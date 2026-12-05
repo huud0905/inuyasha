@@ -310,6 +310,8 @@ const _ATTR_ROWS_BY_ID = new WeakMap();
 const _MATE_CHEER_INDEX = new WeakMap();
 const _TREASURE_ACTIVATION_INDEX = new WeakMap();
 const _MAX_NUM_KEY_CACHE = new WeakMap();
+const _NODE_ROWS_INDEX = new WeakMap();
+const _BATTLE_NODE_DROPS_INDEX = new WeakMap();
 const _ATTR_PAIRS_STR_CACHE = new Map();
 const _ENUM_TO_STAT = {
     201: "hp", 202: "ap", 203: "df", 204: "fsp", 205: "rp",
@@ -496,13 +498,57 @@ function _id(row) {
 
 function _rows_for_node(filename, node_id) {
     const items = _load_items(filename);
-    const values = _isPlainObject(items)
-        ? Object.values(items)
-        : (Array.isArray(items) ? items : []);
-    const targetNodeId = _int(node_id);
-    return values.filter(
-        (row) => _isPlainObject(row) && _int(_fieldD(row, ["nodeModelID", "nodeModelId"], -1)) === targetNodeId
-    );
+    if (!items || typeof items !== "object") return [];
+    let byNode = _NODE_ROWS_INDEX.get(items);
+    if (byNode === undefined) {
+        byNode = new Map();
+        const values = _isPlainObject(items)
+            ? Object.values(items)
+            : (Array.isArray(items) ? items : []);
+        for (const row of values) {
+            if (!_isPlainObject(row)) continue;
+            const nid = _int(_fieldD(row, ["nodeModelID", "nodeModelId"], -1));
+            if (nid < 0) continue;
+            let list = byNode.get(nid);
+            if (list === undefined) {
+                list = [];
+                byNode.set(nid, list);
+            }
+            list.push(row);
+        }
+        _NODE_ROWS_INDEX.set(items, byNode);
+    }
+    return byNode.get(_int(node_id)) ?? [];
+}
+
+function _get_battle_node_drops(node_id) {
+    const items = _load_items("BattleNodeDropRelation.json");
+    if (!items || typeof items !== "object") return [];
+    let byNode = _BATTLE_NODE_DROPS_INDEX.get(items);
+    if (byNode === undefined) {
+        byNode = new Map();
+        const values = _isPlainObject(items)
+            ? Object.values(items)
+            : (Array.isArray(items) ? items : []);
+        for (const row of values) {
+            if (!_isPlainObject(row)) continue;
+            const nid = _int(_fieldD(row, ["nodeModelID", "nodeModelId"], -1));
+            if (nid < 0) continue;
+            const drop_odds = _int(_fieldD(row, ["dropOdds"], 0));
+            if (drop_odds < 0) continue;
+            const resource = parse_resource_str(
+                `${_int(row.typeID)},${_int(row.modelID)},${_int(row.num)}`
+            );
+            let list = byNode.get(nid);
+            if (list === undefined) {
+                list = [];
+                byNode.set(nid, list);
+            }
+            list.push({ drop_odds, resource });
+        }
+        _BATTLE_NODE_DROPS_INDEX.set(items, byNode);
+    }
+    return byNode.get(_int(node_id)) ?? [];
 }
 
 function _parse_attr_pairs(value, sep_pair = ",", sep_kv = "|") {
@@ -2231,8 +2277,8 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const gained_gold = Math.trunc(_int(_fieldD(node_row, ["dropGold"], 80), 80) * infScale * goldMult);
     const gained_hexp = Math.trunc(_int(_fieldD(node_row, ["dropHeroExp"], 50), 50) * infScale * expMult);
     const reward = {};
-    for (const row of _rows_for_node("BattleNodeDropRelation.json", rewardNodeId)) {
-        const drop_odds = _int(_fieldD(row, ["dropOdds"], 0));
+    for (const drop of _get_battle_node_drops(rewardNodeId)) {
+        const drop_odds = drop.drop_odds;
         if (drop_odds === 0) {
             if (!is_first_clear) continue;
         } else if (drop_odds > 0) {
@@ -2241,10 +2287,7 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
         } else {
             continue;
         }
-        const resource = parse_resource_str(
-            `${_int(row.typeID)},${_int(row.modelID)},${_int(row.num)}`
-        );
-        merge_reward_dict(reward, resource);
+        merge_reward_dict(reward, drop.resource);
     }
     return [gained_gold, gained_hexp, reward];
 }

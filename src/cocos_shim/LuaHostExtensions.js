@@ -3113,19 +3113,17 @@ do
     error(res, 2)
   end
 end
-table.getn = table.getn or function(t) return type(t) == "table" and #t or 0 end
-if not table.maxn then
+if not _G.__inuSafeTablePolyfills then
+  _G.__inuSafeTablePolyfills = true
+  table.getn = function(t) return type(t) == "table" and #t or 0 end
   function table.maxn(t)
-    local m = 0
-    if type(t) == "table" then
-      for k in pairs(t) do
-        if type(k) == "number" and k > m then m = k end
-      end
+    if type(t) ~= "table" then return 0 end
+    local m = #t
+    for k in pairs(t) do
+      if type(k) == "number" and k > m then m = k end
     end
     return m
   end
-end
-if not table.max then
   table.max = table.maxn
 end
 table.foreach = table.foreach or function(t, f) if type(t) ~= "table" or type(f) ~= "function" then return nil end for k, v in pairs(t) do local r = f(k, v) if r ~= nil then return r end end return nil end
@@ -3141,7 +3139,7 @@ if not _G.__r47_safe_table_remove then
       return _orig_table_remove(list)
     end
     pos = math.floor(tonumber(pos) or 0)
-    if pos < 1 or pos > n then
+    if not (pos >= 1 and pos <= n) then
       return nil
     end
     return _orig_table_remove(list, pos)
@@ -3354,7 +3352,12 @@ end
 local function register_node_tree(node, depth)
   depth = depth or 0
   if type(node) ~= "table" or depth > 128 then return end
+  rawset(node, "_isCleanedUp", false)
   register_node(node)
+  local stencil = rawget(node, "_stencil")
+  if type(stencil) == "table" then
+    register_node_tree(stencil, depth + 1)
+  end
   local kids = rawget(node, "_children")
   if type(kids) == "table" then
     for i = 1, #kids do register_node_tree(kids[i], depth + 1) end
@@ -3367,6 +3370,10 @@ local function unregister_node_tree(node, depth)
   local nid = rawget(node, "_nodeId")
   if nid and __node_registry[nid] == node then
     __node_registry[nid] = nil
+  end
+  local stencil = rawget(node, "_stencil")
+  if type(stencil) == "table" then
+    unregister_node_tree(stencil, depth + 1)
   end
   local kids = rawget(node, "_children")
   if type(kids) == "table" then
@@ -4000,8 +4007,26 @@ local function cleanup_node_tree(node, depth)
     for i = 1, #kids do snap[i] = kids[i] end
     for i = 1, #snap do cleanup_node_tree(snap[i], depth + 1) end
   end
+  local stencil = rawget(node, "_stencil")
+  if type(stencil) == "table" then
+    rawset(stencil, "_stencilHost", nil)
+    cleanup_node_tree(stencil, depth + 1)
+  end
+  local reuse = rawget(node, "_tableReuse")
+  if type(reuse) == "table" then
+    for i = 1, #reuse do
+      cleanup_node_tree(reuse[i], depth + 1)
+    end
+  end
+  local progSprite = rawget(node, "_sprite")
+  if type(progSprite) == "table" and progSprite ~= node then
+    cleanup_node_tree(progSprite, depth + 1)
+  end
   if rawget(node, "_isCleanedUp") then
-    unregister_node_tree(node, 0)
+    local nid = rawget(node, "_nodeId")
+    if nid and __node_registry[nid] == node then
+      __node_registry[nid] = nil
+    end
     return
   end
   rawset(node, "_isCleanedUp", true)
@@ -4049,7 +4074,20 @@ local function cleanup_node_tree(node, depth)
   rawset(node, "_textFieldFn", nil)
   rawset(node, "_editBoxFn", nil)
   rawset(node, "_sliderFn", nil)
-  unregister_node_tree(node, 0)
+  rawset(node, "_eventFn", nil)
+  rawset(node, "_scrollHandlers", nil)
+  rawset(node, "_tableHandlers", nil)
+  rawset(node, "_tableDelegate", nil)
+  rawset(node, "_tableDataSource", nil)
+  rawset(node, "_tableReuse", nil)
+  rawset(node, "_tableCells", nil)
+  rawset(node, "_sprite", nil)
+  rawset(node, "_stencil", nil)
+  rawset(node, "_stencilHost", nil)
+  local nid = rawget(node, "_nodeId")
+  if nid and __node_registry[nid] == node then
+    __node_registry[nid] = nil
+  end
 end
 
 local _sceneStack = {}
@@ -10436,7 +10474,7 @@ function __host_dispatch_pointer(pointerId, phaseNum, x, y)
 
     local function visit(node)
       if type(node) ~= "table" then return false end
-      if rawget(node, "_destroyed") or rawget(node, "_isDestroyed") == true then return false end
+      if rawget(node, "_destroyed") or rawget(node, "_isDestroyed") == true or rawget(node, "_isCleanedUp") == true then return false end
       if rawget(node, "_v") == false or rawget(node, "_o") == 0 then return false end
 
       local children = pointer_sorted_children(node)
@@ -10580,7 +10618,7 @@ function __host_dispatch_pointer(pointerId, phaseNum, x, y)
     for i = 1, #session.claimed do
       local entry = session.claimed[i]
       local node = entry.node
-      if type(node) == "table" and not rawget(node, "_destroyed") and rawget(node, "_isDestroyed") ~= true then
+      if type(node) == "table" and not rawget(node, "_destroyed") and rawget(node, "_isDestroyed") ~= true and rawget(node, "_isCleanedUp") ~= true then
         if entry.kind == "listener" then
           local listener = entry.listener
           local cb = (handler_key and listener[handler_key]) or listener[phaseNum]

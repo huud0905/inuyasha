@@ -654,21 +654,27 @@ function NetworkResData:updateAvatar(avatar)
     end
     if avatar.AddPet then
         local added = type(avatar.AddPet) == "table" and avatar.AddPet or {}
-        if #added > 0 then
-            for i, p in ipairs(added) do
-                self:insertPet(p, true)
-            end
-            self:refreshPetAssistCache()
-        elseif added.Id then
+        if added.Id then
             self:insertPet(added)
+        elseif next(added) ~= nil then
+            local hasInserted = false
+            for _, p in pairs(added) do
+                if type(p) == "table" and p.Id then
+                    self:insertPet(p, true)
+                    hasInserted = true
+                end
+            end
+            if hasInserted then
+                self:refreshPetAssistCache()
+            end
         end
     end
     if avatar.ModPet then
         local modded = type(avatar.ModPet) == "table" and avatar.ModPet or {}
         if modded.Id then
             self:modifyPetItem(modded)
-        else
-            for _, p in ipairs(modded) do
+        elseif next(modded) ~= nil then
+            for _, p in pairs(modded) do
                 if type(p) == "table" and p.Id then
                     self:modifyPetItem(p)
                 end
@@ -676,10 +682,14 @@ function NetworkResData:updateAvatar(avatar)
         end
     end
     if avatar.DelPet then
-        local deleted = type(avatar.DelPet) == "table" and avatar.DelPet or {}
-        if #deleted > 0 then
-            self:deletePetItems(deleted)
-        elseif type(avatar.DelPet) == "string" then
+        if type(avatar.DelPet) == "table" then
+            local deleted = avatar.DelPet
+            if deleted.Id then
+                self:deletePetItems({ deleted })
+            elseif next(deleted) ~= nil then
+                self:deletePetItems(deleted)
+            end
+        elseif type(avatar.DelPet) == "string" and avatar.DelPet ~= "" then
             self:deletePetItems({ avatar.DelPet })
         end
     end
@@ -714,17 +724,17 @@ function NetworkResData:updateAvatar(avatar)
         for modelId, itemList in pairs(avatar.GoodsInfo) do
             -- 先删除缓存数据中相关模型Id的数据
             local delItemList = self:deleteGoodsByModelId(modelId)
-            local function getOldItemNum(id)
-                for _, item in pairs(delItemList) do
-                    if item.Id == id then
-                        return item.Num
-                    end
+            local oldNumById = {}
+            for _, item in pairs(delItemList or {}) do
+                if type(item) == "table" and item.Id ~= nil then
+                    oldNumById[item.Id] = item.Num
                 end
-                return 0
             end
             -- 把请求到的数据更新到缓存中
-            for index, item in pairs(itemList) do
-                self:insertGoodsItem(item, getOldItemNum(item.Id))
+            for _, item in pairs(type(itemList) == "table" and itemList or {}) do
+                if type(item) == "table" then
+                    self:insertGoodsItem(item, oldNumById[item.Id] or 0)
+                end
             end
 
             if modelId == 16050003 or modelId == 16050001 or modelId == "16050061" then -- 召唤符 、突破石
@@ -765,17 +775,17 @@ function NetworkResData:updateAvatar(avatar)
     end
 
     --- 走马灯信息
-    if avatar.MarqueeMessage then
+    if type(avatar.MarqueeMessage) == "table" then
         print_X(avatar.MarqueeMessage, "avatar.MarqueeMessage")
         self.mMarqueeMessage = self.mMarqueeMessage or {}
 
         -- 服务器删除系统走马灯的情况（MarqueeMessage列表为空或MarqueeMessage中有系统走马灯信息）
         local needDelSys = false
-        if #avatar.MarqueeMessage == 0 then
+        if #avatar.MarqueeMessage == 0 and next(avatar.MarqueeMessage) == nil then
             needDelSys = true
         else
-            for index, item in pairs(avatar.MarqueeMessage) do
-                if item.TemplateName == "System" then
+            for _, item in pairs(avatar.MarqueeMessage) do
+                if type(item) == "table" and item.TemplateName == "System" then
                     needDelSys = true
                     break
                 end
@@ -783,14 +793,16 @@ function NetworkResData:updateAvatar(avatar)
         end
         if needDelSys then
             for index = #self.mMarqueeMessage, 1, -1 do
-                if self.mMarqueeMessage[index].TemplateName == "System" then
+                if self.mMarqueeMessage[index] and self.mMarqueeMessage[index].TemplateName == "System" then
                     table.remove(self.mMarqueeMessage, index)
                 end
             end
         end
 
-        for index, item in pairs(avatar.MarqueeMessage) do
-            table.insert(self.mMarqueeMessage, item)
+        for _, item in pairs(avatar.MarqueeMessage) do
+            if type(item) == "table" then
+                table.insert(self.mMarqueeMessage, item)
+            end
         end
         table.sort(self.mMarqueeMessage, function(item1, item2)
             local weight1 = item1.Weight or 0

@@ -512,19 +512,26 @@ end
 --检测是否可进阶 
 function FashionLayer:checkCanStep(fashionModelId)
     local goodsConsumeData = {}
-    local maxLevel = table.maxn(FashionStepRelation.items[fashionModelId])
     local fashionModel = NetworkResData:getHeroFashionStepModel(fashionModelId)
     --没有时装
-    if not fashionModel then return false end 
+    if not fashionModel then return false end
+    local stepTable = fashionModelId and FashionStepRelation and FashionStepRelation.items and FashionStepRelation.items[fashionModelId]
+    if type(stepTable) ~= "table" then return false end
+    local maxLevel = table.maxn(stepTable)
     --等级已经最大
-    if not fashionModel.Step or fashionModel.Step >= maxLevel then return false end 
-    local relationModel = FashionStepRelation.items[fashionModelId][fashionModel.Step]
+    if not fashionModel.Step or fashionModel.Step >= maxLevel then return false end
+    local relationModel = stepTable[fashionModel.Step]
+    if not relationModel or type(relationModel.stepUpUse) ~= "string" or relationModel.stepUpUse == "" then
+        return false
+    end
     --加载消耗物品数据
     local pointStrList = string.split(relationModel.stepUpUse, "||")
-    for i = 1, table.maxn(pointStrList) do
-        local itemStr = string.split(pointStrList[i], ",")
-        if table.maxn(itemStr) == 3 then
-           table.insert(goodsConsumeData, {resourceTypeSub = tonumber(itemStr[1]), modelId = tonumber(itemStr[2]),num = tonumber(itemStr[3])})
+    if type(pointStrList) == "table" then
+        for i = 1, table.maxn(pointStrList) do
+            local itemStr = string.split(pointStrList[i], ",")
+            if type(itemStr) == "table" and table.maxn(itemStr) == 3 then
+               table.insert(goodsConsumeData, {resourceTypeSub = tonumber(itemStr[1]), modelId = tonumber(itemStr[2]),num = tonumber(itemStr[3])})
+            end
         end
     end
     --检测消耗道具是否充足

@@ -922,24 +922,23 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
     };
 
     const rawGems = slotGemsMap[String(s.slot_id)];
-    const gemSlots =
-      Array.isArray(rawGems) && rawGems.length === 6
-        ? rawGems.map((g) => {
-            if (!g || !g.Id || String(g.Id) === EMPTY_ENTITY_ID) {
-              return { Id: EMPTY_ENTITY_ID, ModelId: 0 };
-            }
-            const mid = Math.trunc(Number(g.ModelId ?? g.GemModelId ?? 0));
-            const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 0;
-            const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 0;
-            return {
-              Id: String(g.Id),
-              ModelId: mid,
-              Lv: Math.trunc(Number(g.Lv ?? gLv)),
-              Limit: Math.trunc(Number(g.Limit ?? gType)),
-              GemType: Math.trunc(Number(g.GemType ?? gType)),
-            };
-          })
-        : Array.from({ length: 6 }, () => ({ Id: EMPTY_ENTITY_ID, ModelId: 0 }));
+    const rawGemList = Array.isArray(rawGems) ? rawGems : [];
+    const gemSlots = Array.from({ length: 6 }, (_, idx) => {
+      const g = rawGemList[idx];
+      if (!g || !g.Id || String(g.Id) === EMPTY_ENTITY_ID) {
+        return { Id: EMPTY_ENTITY_ID, ModelId: 0 };
+      }
+      const mid = Math.trunc(Number(g.ModelId ?? g.GemModelId ?? 0));
+      const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 0;
+      const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 0;
+      return {
+        Id: String(g.Id),
+        ModelId: mid,
+        Lv: Math.trunc(Number(g.Lv ?? gLv)),
+        Limit: Math.trunc(Number(g.Limit ?? gType)),
+        GemType: Math.trunc(Number(g.GemType ?? gType)),
+      };
+    });
 
     const bigId = giBigSlots[String(s.slot_id)] || "";
     const bigObj = bigId && giBigById[String(bigId)] ? giBigById[String(bigId)] : {};
@@ -2321,6 +2320,7 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
   }
   const hid = nextSeqId(cur, "hero");
   const skills = [{ id: hmid * 10 + 1, level: 1 }];
+  const rebornId = normalizeHeroRebornId(hm, 0);
   cur.execute(
     `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, hp, ap, def, skills_json)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -2335,7 +2335,15 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
     WarfareColorLv: 0,
     WarfareLv: 0,
     UpRedStep: 0,
+    RebornId: rebornId,
+    RebornStepInfo: [
+      { Num: 1, Status: 0 },
+      { Num: 2, Status: 0 },
+      { Num: 3, Status: 0 },
+      { Num: 4, Status: 0 },
+    ],
     DemonLv: 0,
+    DemonBuffId: 0,
     DemonBuff: "",
     DemonFashion: EMPTY_ENTITY_ID,
     DemonFashionModelId: 0,

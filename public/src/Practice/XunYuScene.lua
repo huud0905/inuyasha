@@ -223,15 +223,23 @@ end
 
 -- 创建顶部进度条
 function XunYuScene:createScoreProcess()
-    local rewardsItems = clone(ExploreRewardNumsRelation.items)
+    local rawRewardsItems = (ExploreRewardNumsRelation and ExploreRewardNumsRelation.items) or {}
+    local rewardsItems = {}
+    if type(rawRewardsItems) == "table" then
+        for _, v in pairs(rawRewardsItems) do
+            if type(v) == "table" and v.ID ~= nil then
+                table.insert(rewardsItems, clone(v))
+            end
+        end
+    end
     table.sort(rewardsItems, function(a, b)
         -- 看似ID，实则次数
-        return a.ID < b.ID
+        return (tonumber(a.ID) or 0) < (tonumber(b.ID) or 0)
     end)
 
     -- 以次数为索引
     local rewardModelIndexByScore = {}
-    for _, v in pairs(rewardsItems) do
+    for _, v in ipairs(rewardsItems) do
         rewardModelIndexByScore[v.ID] = clone(v)
         rewardModelIndexByScore[v.ID].rewards = AnalysisStrResList(v.rewards)
     end
@@ -296,9 +304,10 @@ function XunYuScene:createScoreProcess()
     local boxClickAction = function(btn)
         local score = btn:getTag()
 
+        local rewardCfg = rewardModelIndexByScore[score]
         local layer
         layer = require("Task.TaskRewardPreviewLayer").new{
-            rewards = rewardModelIndexByScore[score].rewards,
+            rewards = rewardCfg and rewardCfg.rewards or {},
             status  = btn.status,
             score   = score,
             fmt     = TR("寻玉达到%s%d次%s可领取"),
@@ -322,14 +331,14 @@ function XunYuScene:createScoreProcess()
     local boxWidth = 80
     local barWidth = progressSize.width
     local boxCnt = #rewardsItems       -- 宝箱数量
-    local maxNums = rewardsItems[table.maxn(rewardsItems)].ID
+    local maxNums = boxCnt > 0 and rewardsItems[boxCnt].ID or 0
     local boxBtns, boxStatus = {}, {}  -- 保存宝箱按钮和宝箱状态
 
     local percentList = {1/4,2/4,3/4,1}
 
     if boxCnt > 0 then
         for i, v in ipairs(rewardsItems) do
-            local xPos = barWidth * percentList[i]
+            local xPos = barWidth * (percentList[i] or (i / math.max(boxCnt, 1)))
             -- 创建宝箱
             local boxBtn = ui.newButton{
                 normalImage = getBoxImageByStatus(v.ID, 0),
@@ -373,22 +382,25 @@ function XunYuScene:createScoreProcess()
             local progressVal = 0
             for i,v in ipairs(rewardsItems) do
                 local diffVal = rewardsItems[i - 1] and rewardsItems[i - 1].ID or 0
-                if curNums - diffVal >= 0 then
-                    progressVal = progressVal + (math.min(curNums - diffVal,v.ID - diffVal) / (v.ID - diffVal))
-                else
+                local stepSpan = (v.ID or 0) - diffVal
+                if curNums - diffVal >= 0 and stepSpan > 0 then
+                    progressVal = progressVal + (math.min(curNums - diffVal, stepSpan) / stepSpan)
+                elseif curNums - diffVal < 0 then
                     break
                 end
             end
 
-            local rewardMaxNum = rewardsItems[table.maxn(rewardsItems)].ID
-            if curNums > rewardMaxNum then
+            local rewardMaxNum = #rewardsItems > 0 and rewardsItems[#rewardsItems].ID or 0
+            if rewardMaxNum > 0 and curNums > rewardMaxNum then
                 local totalXunNum = self.model.xun_max
-                local tempTab = ExploreResetUseRelation.items
-                for i = 1,self.model.buy_max do
-                    if not tempTab[i] then
-                        totalXunNum = totalXunNum + tempTab[table.maxn(tempTab)].buyNum
-                    else
-                        totalXunNum = totalXunNum + tempTab[i].buyNum
+                local tempTab = ExploreResetUseRelation and ExploreResetUseRelation.items
+                local maxTabIdx = type(tempTab) == "table" and table.maxn(tempTab) or 0
+                if type(tempTab) == "table" and maxTabIdx > 0 then
+                    for i = 1,self.model.buy_max do
+                        local entry = tempTab[i] or tempTab[maxTabIdx]
+                        if entry and entry.buyNum then
+                            totalXunNum = totalXunNum + entry.buyNum
+                        end
                     end
                 end
                 progressVal = progressVal + (curNums - rewardMaxNum) / 80--(totalXunNum - rewardMaxNum)

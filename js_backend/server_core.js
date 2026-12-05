@@ -146,6 +146,40 @@ function safeInt(val, fallback = 0) {
   return Number.isFinite(n) ? Math.trunc(n) : fallback;
 }
 
+const MAX_SAFE_CURRENCY = 9000000000000000;
+function addSafeCurrency(base, gain) {
+  const cur = Number.isFinite(Number(base)) ? Math.max(0, Math.trunc(Number(base))) : 0;
+  const add = Number.isFinite(Number(gain)) ? Math.max(0, Math.trunc(Number(gain))) : 0;
+  if (cur >= MAX_SAFE_CURRENCY) return MAX_SAFE_CURRENCY;
+  if (add >= MAX_SAFE_CURRENCY - cur) return MAX_SAFE_CURRENCY;
+  return cur + add;
+}
+
+const BENIGN_UNHANDLED_EXACT = new Set([
+  "beat",
+  "heartbeat",
+  "ping",
+  "poll",
+  "getinfo",
+  "getallinfo",
+  "getinviteinfo",
+  "getnoticelist",
+  "getmyteaminfo",
+  "getfriendsorguildmembers",
+  "getranklist",
+]);
+
+function isBenignUnhandledProbeRpc(key) {
+  const dot = key.indexOf(".");
+  const method = dot >= 0 ? key.slice(dot + 1) : key;
+  if (!method) return false;
+  if (BENIGN_UNHANDLED_EXACT.has(method)) return true;
+  if (/(?:reward|award|gift|box|prize|vit|sta|drop|goods|hero|equip|draw|buy|sell|use|claim)/.test(method)) {
+    return false;
+  }
+  return /^(?:check|query|sync)/.test(method);
+}
+
 function queryOne(conn, sql, params = []) {
   return conn.execute(sql, params).fetchone();
 }
@@ -160,7 +194,14 @@ function runExec(conn, sql, params = []) {
 
 const _sessionAdminSyncVer = new Map();
 
-export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thành công", includeAdminMeta = false) {
+export function formatRpcResponse(value, avatar = null, status = 0, msg = undefined, includeAdminMeta = false) {
+  const safeStatus = Number.isFinite(Number(status)) ? Math.trunc(Number(status)) : 0;
+  const safeMsg =
+    msg !== undefined && msg !== null
+      ? String(msg)
+      : safeStatus === 0
+        ? "Thành công"
+        : "Thao tác thất bại";
   const av = avatar ? { ...avatar } : {};
   let guildAvatar = null;
   if (av.__GuildAvatar && typeof av.__GuildAvatar === "object") {
@@ -179,12 +220,12 @@ export function formatRpcResponse(value, avatar = null, status = 0, msg = "Thàn
     }
   }
   const resp = {
-    Status: status,
-    Msg: msg,
-    Message: msg,
+    Status: safeStatus,
+    Msg: safeMsg,
+    Message: safeMsg,
     TimeTick: nowTs(),
     Avatar: av,
-    Value: value,
+    Value: value === undefined ? {} : value,
   };
   if (guildAvatar) {
     resp.GuildAvatar = guildAvatar;
@@ -359,7 +400,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const goods_avatar = {};
   let drop_avatar = {};
 
-  if (drop_reward) {
+  if (drop_reward && Object.keys(drop_reward).length > 0) {
     drop_avatar = grant_reward_list(conn, player_id, [drop_reward], {
       upsert_player_goods: upsertPlayerGoods,
       check_level_up: checkLevelUp,
@@ -373,8 +414,8 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const new_vit = temp_unlimited_config.is_unlimited()
     ? temp_unlimited_config.UNLIMITED_STAMINA
     : Math.max(0, cur_vit - 5);
-  const new_gold = cur_gold + gained_gold;
-  const new_hexp = cur_hexp + gained_hexp;
+  const new_gold = addSafeCurrency(cur_gold, gained_gold);
+  const new_hexp = addSafeCurrency(cur_hexp, gained_hexp);
 
   runExec(
     conn,
@@ -1688,7 +1729,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           ],
         };
 
-        if (drop_reward) {
+        if (drop_reward && Object.keys(drop_reward).length > 0) {
           const drop_av = grant_reward_list(
             conn, player_id, [drop_reward], reward_ctx
           ) || {};
@@ -1715,8 +1756,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const new_vit = temp_unlimited_config.is_unlimited()
         ? temp_unlimited_config.UNLIMITED_STAMINA
         : Math.max(0, cur_vit - 5 * fight_count);
-      const new_gold = cur_gold + total_gold;
-      const new_hexp = cur_hexp + total_hexp;
+      const new_gold = addSafeCurrency(cur_gold, total_gold);
+      const new_hexp = addSafeCurrency(cur_hexp, total_hexp);
 
       runExec(
         conn,
@@ -3173,8 +3214,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
         const [exp_reward, exp_rmid, exp_dtid, g_gain, hexp_gain, exp_gain] = apk_config_engine.roll_explore_rewards(p_lv, runs);
 
-        const new_gold = gold + g_gain;
-        const new_hexp = hero_exp + hexp_gain;
+        const new_gold = addSafeCurrency(gold, g_gain);
+        const new_hexp = addSafeCurrency(hero_exp, hexp_gain);
         const new_xy = xy_cur_count + runs;
 
         runExec(
@@ -3346,7 +3387,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       if (!handled) {
-        rpcResponseObj = formatRpcResponse({});
+        console.warn(`[RPC UNHANDLED] ${key} (pid=${player_id || "anon"})`);
+        rpcResponseObj = isBenignUnhandledProbeRpc(key)
+          ? formatRpcResponse({})
+          : formatRpcResponse({}, null, -1, `Tính năng chưa được hỗ trợ (${key})`);
       }
     }
 
@@ -3408,7 +3452,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
     // Delta-sync TimedActivityOpenInfo & ModulesInfo: always attach on login/init/sync/activity RPCs
     // or whenever Admin changes events/modules; omit ~5KB payload on unchanged hot gameplay RPCs.
-    if (rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
+    if (rpcResponseObj && safeInt(rpcResponseObj.Status, 0) === 0 && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
       const syncVer = admin_engine.getAdminSyncVersion();
       const syncKey = String(rpcResponseObj?.Value?.Session || session_id || player_id || "");
       const forceAdminMeta =

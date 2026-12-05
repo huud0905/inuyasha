@@ -1061,9 +1061,14 @@ function makeTeamHuntMember(conn, playerId, order = 1, isLeader = 1) {
 }
 
 function handleTeamHunt(conn, playerId, method, data, ctx) {
+  const now = nowTs();
+  const sid = mp.getPlayerServerId(conn, playerId);
+  const pidStr = String(playerId);
+  const p = getPlayerRow(conn, playerId);
   const state = load_feature_state(conn, playerId, "v600_teamhunt", () => ({
     Base: buildTeamHuntDefaultBase(),
     Team: [],
+    TeamId: "",
     LastFight: null,
   }));
   if (!state.Base) state.Base = buildTeamHuntDefaultBase();
@@ -1077,6 +1082,17 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
     state.Base.HuntInfo.TargetInfo = buildTeamHuntDefaultTargets();
   }
   if (!Array.isArray(state.Team)) state.Team = [];
+  if (typeof state.TeamId !== "string") state.TeamId = toStr(state.TeamId, "");
+
+  const loadSharedTeamHunt = () => {
+    const sh = mp.loadSharedState(conn, mp.serverScope(sid), "shared_teamhunt", () => ({
+      rooms: [],
+      invitesByPlayer: {},
+    }));
+    if (!Array.isArray(sh.rooms)) sh.rooms = [];
+    if (!sh.invitesByPlayer || typeof sh.invitesByPlayer !== "object") sh.invitesByPlayer = {};
+    return sh;
+  };
 
   if (method === "getinfo") {
     save_feature_state(conn, playerId, "v600_teamhunt", state);
@@ -1090,9 +1106,36 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
   }
 
   if (method === "creatteams" || method === "interteam") {
-    state.Team = [makeTeamHuntMember(conn, playerId, 1, 1)];
+    const shared = loadSharedTeamHunt();
+    const targetTeamId = method === "interteam" ? toStr(arg(data, 0, "")) : "";
+    let joinedRoom = null;
+    if (method === "interteam" && targetTeamId) {
+      joinedRoom = shared.rooms.find((r) => String(r?.RoomId) === targetTeamId) || null;
+      if (Array.isArray(shared.invitesByPlayer[pidStr])) {
+        shared.invitesByPlayer[pidStr] = shared.invitesByPlayer[pidStr].filter(
+          (inv) => String(inv?.TeamId ?? inv?.RoomId ?? "") !== targetTeamId,
+        );
+      }
+    }
+    if (joinedRoom && Array.isArray(joinedRoom.Members)) {
+      if (!joinedRoom.Members.some((m) => String(m.PlayerId) === pidStr) && joinedRoom.Members.length < 3) {
+        joinedRoom.Members.push(makeTeamHuntMember(conn, playerId, joinedRoom.Members.length + 1, 0));
+      }
+      state.TeamId = String(joinedRoom.RoomId);
+      state.Team = joinedRoom.Members;
+    } else {
+      const teamId = targetTeamId || state.TeamId || nextNumericEntityId("89");
+      state.TeamId = teamId;
+      state.Team = [makeTeamHuntMember(conn, playerId, 1, 1)];
+      const existingIdx = shared.rooms.findIndex((r) => String(r?.RoomId) === teamId);
+      const roomObj = { RoomId: teamId, LeaderId: pidStr, Members: state.Team, UpdatedAt: now };
+      if (existingIdx >= 0) shared.rooms[existingIdx] = roomObj;
+      else shared.rooms.unshift(roomObj);
+      if (shared.rooms.length > 50) shared.rooms = shared.rooms.slice(0, 50);
+    }
+    mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
     save_feature_state(conn, playerId, "v600_teamhunt", state);
-    return ok({ TeamInfo: state.Team, TeamsInfo: state.Team });
+    return ok({ TeamId: state.TeamId, TeamInfo: state.Team, TeamsInfo: state.Team });
   }
 
   if (method === "exitteam" || method === "dismissteam") {
@@ -1157,19 +1200,105 @@ function handleTeamHunt(conn, playerId, method, data, ctx) {
   }
 
   if (method === "getfriendsorguildmembers") {
+    const inbox = mp.loadFriendInbox(conn, playerId);
+    const friendIds = (Array.isArray(inbox.friendIds) ? inbox.friendIds : []).map(String).filter((id) => id && id !== pidStr);
+    const { guild } = mp.getPlayerGuild(conn, playerId, sid);
+    const guildIds = (Array.isArray(guild?.Members) ? guild.Members : [])
+      .map((m) => String(m?.PlayerId || ""))
+      .filter((id) => id && id !== pidStr);
+    const cardsMap = mp.getSocialPlayerCardsBatch(conn, [...friendIds, ...guildIds]);
     const bots = rank_fixtures();
+    const friendList = friendIds.map((id) => cardsMap.get(id)).filter(Boolean);
+    for (const b of bots.slice(0, 3)) {
+      if (friendList.length >= 3) break;
+      friendList.push(b);
+    }
+    const guildList = guildIds.map((id) => cardsMap.get(id)).filter(Boolean);
+    for (const b of bots.slice(3, 6)) {
+      if (guildList.length >= 3) break;
+      guildList.push(b);
+    }
     return ok({
-      FriendPlayer: bots.slice(0, 3),
-      GuildPlayer: bots.slice(3, 6),
+      FriendPlayer: friendList,
+      GuildPlayer: guildList,
     });
   }
 
   if (method === "getinviteinfo") {
-    return ok({ InviteInfo: [] });
+    const shared = loadSharedTeamHunt();
+    const rawList = Array.isArray(shared.invitesByPlayer[pidStr]) ? shared.invitesByPlayer[pidStr] : [];
+    const validList = rawList.filter((inv) => inv && now - toInt(inv.Time, now) <= 1800);
+    if (validList.length !== rawList.length) {
+      shared.invitesByPlayer[pidStr] = validList;
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
+    }
+    return ok({ InviteInfo: validList });
   }
 
   if (["inviteall", "invitefriends", "invitefriendsforonekey"].includes(method)) {
-    return ok({});
+    const shared = loadSharedTeamHunt();
+    if (!state.TeamId) {
+      state.TeamId = nextNumericEntityId("89");
+    }
+    if (state.Team.length === 0) {
+      state.Team = [makeTeamHuntMember(conn, playerId, 1, 1)];
+    }
+    const existingIdx = shared.rooms.findIndex((r) => String(r?.RoomId) === String(state.TeamId));
+    const roomObj = { RoomId: state.TeamId, LeaderId: pidStr, Members: state.Team, UpdatedAt: now };
+    if (existingIdx >= 0) shared.rooms[existingIdx] = roomObj;
+    else shared.rooms.unshift(roomObj);
+    if (shared.rooms.length > 50) shared.rooms = shared.rooms.slice(0, 50);
+    save_feature_state(conn, playerId, "v600_teamhunt", state);
+
+    const inbox = mp.loadFriendInbox(conn, playerId);
+    const friendIds = (Array.isArray(inbox.friendIds) ? inbox.friendIds : []).map(String);
+    const friendSet = new Set(friendIds);
+    const { guild } = mp.getPlayerGuild(conn, playerId, sid);
+    const guildIds = (Array.isArray(guild?.Members) ? guild.Members : []).map((m) => String(m?.PlayerId || ""));
+
+    const targetSet = new Set(parseIdList(arg(data, 0, [])));
+    if (method === "invitefriendsforonekey" || (method === "invitefriends" && targetSet.size === 0)) {
+      for (const fid of friendIds) if (fid) targetSet.add(fid);
+      for (const gid of guildIds) if (gid) targetSet.add(gid);
+    } else if (method === "inviteall") {
+      for (const fid of friendIds) if (fid) targetSet.add(fid);
+      for (const gid of guildIds) if (gid) targetSet.add(gid);
+      const realPeers = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: playerId, limit: 30 });
+      for (const rp of realPeers) {
+        if (rp?.PlayerId) targetSet.add(String(rp.PlayerId));
+      }
+    }
+
+    let invitedCount = 0;
+    const petModelId = toInt(state.Base?.HuntInfo?.PetId, 24010601);
+    for (const tid of targetSet) {
+      if (!tid || tid === pidStr || mp.isBotPlayerId(tid)) continue;
+      const curList = Array.isArray(shared.invitesByPlayer[tid]) ? shared.invitesByPlayer[tid] : [];
+      const filtered = curList.filter(
+        (inv) => inv && String(inv.LeaderId ?? inv.PlayerId) !== pidStr && now - toInt(inv.Time, now) <= 1800,
+      );
+      filtered.unshift({
+        TeamId: state.TeamId,
+        RoomId: state.TeamId,
+        PlayerId: pidStr,
+        LeaderId: pidStr,
+        Name: String(p.player_name || "Chiến Binh"),
+        LeaderName: String(p.player_name || "Chiến Binh"),
+        Lv: toInt(p.lv, 50),
+        FAP: toInt(p.fap, 50000),
+        HeadImageId: toInt(p.head_image_id, 12010001),
+        FashionModelId: toInt(p.fashion_model_id, 0),
+        PVPInterLv: 0,
+        PetModelId: petModelId,
+        IsFriend: friendSet.has(tid) ? 1 : 0,
+        IsTeamhuntHelp: 0,
+        Time: now,
+      });
+      shared.invitesByPlayer[tid] = filtered.slice(0, 15);
+      invitedCount += 1;
+    }
+    mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
+    return ok({ Invited: invitedCount, TeamId: state.TeamId });
   }
 
   if (method === "testadd") {
@@ -1278,19 +1407,50 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
 
   if (module === "zhenjue" && method === "stepup") {
     const entityId = toStr(arg(data, 1, ""));
-    const consumeIds = new Set(parseIdList(arg(data, 2, [])));
-    let target = st.Items.find((z) => String(z.Id) === entityId);
+    const consumeIds = parseIdList(arg(data, 2, []));
+    const itemsById = new Map();
+    for (const z of st.Items) {
+      if (z && z.Id !== undefined && z.Id !== null) {
+        itemsById.set(String(z.Id), z);
+      }
+    }
+    const target = entityId ? itemsById.get(entityId) : null;
     if (!target) {
-      target = { Id: entityId || nextNumericEntityId("7"), ModelId: 18010101, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
-      st.Items.push(target);
+      return err("Không tìm thấy Yêu Hồn để đột phá");
     }
     const nextStep = toInt(target.Step, 0) + 1;
     const stepTbl = getLuaItems("ZhenjueStepRelation.lua");
-    const stepRow = stepTbl[String(target.ModelId)]?.[String(nextStep)] || null;
+    const modelStepMap = stepTbl[String(target.ModelId)] || null;
+    const stepRow = modelStepMap?.[String(nextStep)] || null;
+    if (modelStepMap && !stepRow) {
+      return err("Yêu Hồn đã đạt cấp đột phá tối đa");
+    }
     const needDupes = Math.max(0, toInt(stepRow?.num, 0));
-    const validConsumes = [...consumeIds].filter(
-      (cid) => cid !== String(target.Id) && st.Items.some((z) => String(z.Id) === cid),
-    );
+
+    const equippedZjIds = new Set();
+    if (st.SlotZhenjue && typeof st.SlotZhenjue === "object") {
+      for (const arr of Object.values(st.SlotZhenjue)) {
+        if (!Array.isArray(arr)) continue;
+        for (const zid of arr) {
+          if (isValidEntityId(zid)) equippedZjIds.add(String(zid));
+        }
+      }
+    }
+
+    const targetIdStr = String(target.Id);
+    const targetModelId = toInt(target.ModelId, 0);
+    const validConsumes = [];
+    const seenConsume = new Set();
+    for (const cid of consumeIds) {
+      if (validConsumes.length >= needDupes) break;
+      if (!cid || cid === targetIdStr || equippedZjIds.has(cid) || seenConsume.has(cid)) continue;
+      const mat = itemsById.get(cid);
+      if (!mat) continue;
+      if (toInt(mat.ModelId, 0) !== targetModelId) continue;
+      seenConsume.add(cid);
+      validConsumes.push(cid);
+    }
+
     if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && validConsumes.length < needDupes) {
       return err(`Cần ${needDupes} Yêu Hồn cùng loại để đột phá`);
     }
@@ -1300,8 +1460,10 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
 
     target.Step = nextStep;
     target.UpAttrRecord = toInt(target.UpAttrRecord, 0);
-    const delSet = new Set(validConsumes);
-    st.Items = st.Items.filter((z) => String(z.Id) === String(target.Id) || !delSet.has(String(z.Id)));
+    if (validConsumes.length > 0) {
+      const delSet = new Set(validConsumes);
+      st.Items = st.Items.filter((z) => String(z.Id) === targetIdStr || !delSet.has(String(z.Id)));
+    }
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
@@ -3957,6 +4119,16 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
   }
 
   if (module === "goddomainteam") {
+    const pidStr = String(playerId);
+    const loadGodDomainInvites = () => {
+      const sh = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", () => ({
+        invitesByPlayer: {},
+        teamsById: {},
+      }));
+      if (!sh.invitesByPlayer || typeof sh.invitesByPlayer !== "object") sh.invitesByPlayer = {};
+      if (!sh.teamsById || typeof sh.teamsById !== "object") sh.teamsById = {};
+      return sh;
+    };
     const mkTeam = (tid = nextNumericEntityId("89")) => {
       const m = [makeTeamHuntMember(conn, playerId, 1, 1)];
       return {
@@ -3971,6 +4143,9 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       st.State = 1;
       st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
       st.TeamInfo = mkTeam();
+      const sh = loadGodDomainInvites();
+      sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
@@ -3981,6 +4156,21 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "dismissteam" || method === "exitteam") {
+      const oldTeamId = st.TeamInfo?.TeamId ? String(st.TeamInfo.TeamId) : "";
+      if (oldTeamId) {
+        const sh = loadGodDomainInvites();
+        if (sh.teamsById[oldTeamId]) {
+          if (method === "dismissteam") {
+            delete sh.teamsById[oldTeamId];
+          } else if (Array.isArray(sh.teamsById[oldTeamId]?.TeamInfo?.TeamMember)) {
+            sh.teamsById[oldTeamId].TeamInfo.TeamMember = sh.teamsById[oldTeamId].TeamInfo.TeamMember.filter(
+              (m) => String(m.PlayerId) !== pidStr,
+            );
+            sh.teamsById[oldTeamId].TeamInfo.Members = sh.teamsById[oldTeamId].TeamInfo.TeamMember;
+          }
+          mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
+        }
+      }
       st.State = 0;
       st.LeaderId = [];
       st.TeamInfo = null;
@@ -3989,9 +4179,27 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
     if (method === "enterteam") {
       st.State = 1;
-      if (!st.TeamInfo) {
-        st.TeamInfo = mkTeam(toStr(arg(data, 0, nextNumericEntityId("89"))));
+      const targetTeamId = toStr(arg(data, 0, ""));
+      const sh = loadGodDomainInvites();
+      if (targetTeamId && Array.isArray(sh.invitesByPlayer[pidStr])) {
+        sh.invitesByPlayer[pidStr] = sh.invitesByPlayer[pidStr].filter(
+          (inv) => String(inv?.TeamId ?? "") !== targetTeamId,
+        );
       }
+      const storedTeamWrap = targetTeamId ? sh.teamsById[targetTeamId] : null;
+      if (storedTeamWrap?.TeamInfo && Array.isArray(storedTeamWrap.TeamInfo.TeamMember)) {
+        const members = storedTeamWrap.TeamInfo.TeamMember;
+        if (!members.some((m) => String(m.PlayerId) === pidStr) && members.length < 3) {
+          members.push(makeTeamHuntMember(conn, playerId, members.length + 1, 0));
+        }
+        storedTeamWrap.TeamInfo.Members = members;
+        storedTeamWrap.UpdatedAt = now;
+        st.TeamInfo = storedTeamWrap.TeamInfo;
+      } else if (!st.TeamInfo) {
+        st.TeamInfo = mkTeam(targetTeamId || nextNumericEntityId("89"));
+        sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
+      }
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
@@ -4015,14 +4223,92 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({});
     }
     if (method === "getfriendsorguildmembers") {
-      const bots = rank_fixtures();
-      return ok({ FriendPlayer: bots.slice(0, 3), GuildPlayer: bots.slice(3, 6) });
+      const sid = toInt(p.server_id, mp.getPlayerServerId(conn, playerId));
+      const inbox = mp.loadFriendInbox(conn, playerId);
+      const friendIds = (Array.isArray(inbox.friendIds) ? inbox.friendIds : []).map(String).filter((id) => id && id !== pidStr);
+      const { guild } = mp.getPlayerGuild(conn, playerId, sid);
+      const guildIds = (Array.isArray(guild?.Members) ? guild.Members : [])
+        .map((m) => String(m?.PlayerId || ""))
+        .filter((id) => id && id !== pidStr);
+      const cardsMap = mp.getSocialPlayerCardsBatch(conn, [...friendIds, ...guildIds]);
+      const bots = rank_fixtures().map((b) => ({ ...b, State: 0 }));
+      const friendList = friendIds.map((id) => cardsMap.get(id)).filter(Boolean).map((c) => ({ ...c, State: 0 }));
+      for (const b of bots.slice(0, 3)) {
+        if (friendList.length >= 3) break;
+        friendList.push(b);
+      }
+      const guildList = guildIds.map((id) => cardsMap.get(id)).filter(Boolean).map((c) => ({ ...c, State: 0 }));
+      for (const b of bots.slice(3, 6)) {
+        if (guildList.length >= 3) break;
+        guildList.push(b);
+      }
+      return ok({ FriendPlayer: friendList, GuildPlayer: guildList });
     }
     if (method === "getinviteinfo") {
-      return ok({ InviteInfo: [] });
+      const sh = loadGodDomainInvites();
+      const rawList = Array.isArray(sh.invitesByPlayer[pidStr]) ? sh.invitesByPlayer[pidStr] : [];
+      const validList = rawList.filter((inv) => inv && now - toInt(inv.Time, now) <= 1800);
+      if (validList.length !== rawList.length) {
+        sh.invitesByPlayer[pidStr] = validList;
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
+      }
+      const filterIds = parseIdList(arg(data, 0, []));
+      if (filterIds.length > 0) {
+        const filterSet = new Set(filterIds);
+        const matched = validList.filter(
+          (inv) =>
+            filterSet.has(String(inv.InviteId || "")) ||
+            filterSet.has(String(inv.TeamId || "")) ||
+            filterSet.has(String(inv.PlayerId || "")),
+        );
+        if (matched.length > 0) {
+          return ok({ InviteInfo: matched });
+        }
+      }
+      return ok({ InviteInfo: validList });
     }
     if (method === "invitefriends") {
-      return ok({});
+      const sh = loadGodDomainInvites();
+      if (!st.TeamInfo) {
+        st.State = 1;
+        st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
+        st.TeamInfo = mkTeam();
+        save_feature_state(conn, playerId, "v600_goddomain", st);
+      }
+      const teamIdStr = String(st.TeamInfo.TeamId);
+      sh.teamsById[teamIdStr] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
+
+      const inbox = mp.loadFriendInbox(conn, playerId);
+      const friendSet = new Set((Array.isArray(inbox.friendIds) ? inbox.friendIds : []).map(String));
+      const targetIds = parseIdList(arg(data, 0, []));
+      let invitedCount = 0;
+      for (const tid of targetIds) {
+        if (!tid || tid === pidStr || mp.isBotPlayerId(tid)) continue;
+        const curList = Array.isArray(sh.invitesByPlayer[tid]) ? sh.invitesByPlayer[tid] : [];
+        const filtered = curList.filter(
+          (inv) => inv && String(inv.PlayerId) !== pidStr && now - toInt(inv.Time, now) <= 1800,
+        );
+        const fapVal = toInt(p.fap, 50000);
+        filtered.unshift({
+          InviteId: nextNumericEntityId("89"),
+          TeamId: teamIdStr,
+          PlayerId: pidStr,
+          LeaderId: pidStr,
+          Name: String(p.player_name || "Chiến Binh"),
+          HeadImageId: toInt(p.head_image_id, 12010001),
+          FashionModelId: toInt(p.fashion_model_id, 0),
+          PVPInterLv: 0,
+          Fap: fapVal,
+          FAP: fapVal,
+          Lv: toInt(p.lv, 50),
+          Relation: friendSet.has(tid) ? 2 : 1,
+          Time: now,
+        });
+        sh.invitesByPlayer[tid] = filtered.slice(0, 15);
+        invitedCount += 1;
+      }
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
+      return ok({ Invited: invitedCount, TeamId: teamIdStr });
     }
     if (method === "relive") {
       const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");

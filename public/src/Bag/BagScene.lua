@@ -158,8 +158,8 @@ end
 
 -- 加载妖灵数据
 function BagScene:loadGemData()
-    -- 未上阵宝石
-    local rawGems = clone(NetworkResData:getGemList({unbattle = true,})) or {}
+    -- 未上阵宝石（noClone避免重复深拷贝，下面逐堆生成独立copy表）
+    local rawGems = NetworkResData:getGemList({unbattle = true, noClone = true}) or {}
     local totalCount = 0
     local gemData = {}
     local gemStacks = {}
@@ -372,20 +372,21 @@ end
 -- 加载道具数据
 function BagScene:loadPropsData()
     local goodsData = {}
+    local goodsList = NetworkResData:getGoodsList(false)
     --道具表里面派出战纹
-    for i,v in pairs(clone(NetworkResData:getGoodsList(false)["Props"])) do
+    for _, v in pairs((goodsList and goodsList["Props"]) or {}) do
         local gmid = tonumber(v.GoodsModelId) or 0
         if gmid > 0 and math.floor(gmid / 10000) ~= ResourcetypeSub.eWarfareArms then
-        local hasModel = (GoodsModel and GoodsModel.items and GoodsModel.items[gmid])
-        or (GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[gmid])
-        if hasModel then
-            table.insert(goodsData, v)
-        end
+            local hasModel = (GoodsModel and GoodsModel.items and GoodsModel.items[gmid])
+                or (GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[gmid])
+            if hasModel then
+                table.insert(goodsData, v)
+            end
         end
     end
 
     -- 神将时装列表
-    local tempList = clone(NetworkResData:getDemonFashionDebrisList())
+    local tempList = NetworkResData:getDemonFashionDebrisList() or {}
     for _, v in ipairs(tempList) do
         table.insert(goodsData, v)
     end
@@ -636,16 +637,18 @@ end
 -- 加载战纹数据
 function BagScene:loadWarfareArms()
     local goodsData = {}
+    local goodsList = NetworkResData:getGoodsList(false)
 
     --道具表里面派出战纹
-    for i,v in pairs(clone(NetworkResData:getGoodsList(false)["Props"])) do
-        if math.floor(v.GoodsModelId / 10000) == ResourcetypeSub.eWarfareArms then
+    for _, v in pairs((goodsList and goodsList["Props"]) or {}) do
+        local gmid = tonumber(v.GoodsModelId) or 0
+        if gmid > 0 and math.floor(gmid / 10000) == ResourcetypeSub.eWarfareArms then
             table.insert(goodsData, v)
         end
     end
 
     localTableSort(goodsData, function(a, b)
-        return a.GoodsModelId < b.GoodsModelId
+        return (tonumber(a.GoodsModelId) or 0) < (tonumber(b.GoodsModelId) or 0)
     end)
 
     return goodsData
@@ -3151,13 +3154,15 @@ end
 
 function BagScene:responseBattleData(result, callBack)
     LoadingWait:ends()
-    if result and result.Status == 0 then
+    if result and result.Status == 0 and type(result.Value) == "table" then
+        local battleInfo = type(result.Value.BattleInfo) == "table" and result.Value.BattleInfo or {}
+        local chapterList = type(result.Value.ChapterList) == "table" and result.Value.ChapterList or {}
         -- 缓存数据
-        BattleDataCache:writeBattleInfo(result.Value.BattleInfo)
-        BattleDataCache:writeChapterList(result.Value.ChapterList)
+        BattleDataCache:writeBattleInfo(battleInfo)
+        BattleDataCache:writeChapterList(chapterList)
 
-        self.mBattleInfo = clone(result.Value.BattleInfo)
-        self.mChapterList = clone(result.Value.ChapterList)
+        self.mBattleInfo = clone(battleInfo)
+        self.mChapterList = clone(chapterList)
 
         -- 调用callBac函数
         return callBack and callBack()

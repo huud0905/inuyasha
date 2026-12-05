@@ -146,6 +146,7 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   const remoteVersion = String(remoteManifest.version || bundledManifest.version);
   const changed = [];
   for (const [rel, hash] of Object.entries(remoteManifest.files)) {
+    if (rel.startsWith("native_cpp/")) continue;
     if (localHashes[rel] !== hash) {
       changed.push([rel, hash]);
     }

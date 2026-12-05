@@ -124,7 +124,7 @@ function TimedTreasure:createUi()
         outlineColor = ColorList.ccOutline,
         clickAction  = function()
             local vipLv = NetworkResData:getPlayerInfo().Vip
-            local canBuyCount = VipModel.items[vipLv].buyXSBZNum
+            local canBuyCount = (VipModel and VipModel.items and VipModel.items[vipLv] and VipModel.items[vipLv].buyXSBZNum) or 0
 
             if  NetworkResData:getPlayerInfo().VIT < XxbzConfig.items[1].needVIT then
                 showStaOrVitNotEnough(ResourcetypeSub.eVIT)
@@ -132,20 +132,37 @@ function TimedTreasure:createUi()
             end
 
             local tempInfor = {}
-            for i,v in pairs(self.mInforList) do
-                if v.TreasureId == self.mData[self.mIndex].ID then
+            for i,v in pairs(self.mInforList or {}) do
+                if self.mData and self.mData[self.mIndex] and v.TreasureId == self.mData[self.mIndex].ID then
                     tempInfor = v
                 end
             end
 
-            if tempInfor.RemainCount < 1 then
-                if canBuyCount - self.mHaveRefreshNum <= 0 then
+            if (tempInfor.RemainCount or 0) < 1 then
+                local haveRefreshNum = self.mHaveRefreshNum or 0
+                if canBuyCount - haveRefreshNum <= 0 then
                     ui.showFlashView({parent = self, text = TR("宝藏的今日挑战次数已达上限!")})
                     return
                 end
 
-                local tempTab = XxbzFightnumBuyRelation.items
-                local price = tempTab[math.min(self.mHaveRefreshNum + 1,table.maxn(tempTab))].useDiamond
+                local tempTab = XxbzFightnumBuyRelation and XxbzFightnumBuyRelation.items
+                local buyList = {}
+                if type(tempTab) == "table" then
+                    for k, v in pairs(tempTab) do
+                        if type(v) == "table" and v.useDiamond ~= nil then
+                            table.insert(buyList, { idx = tonumber(v.num or k) or 0, item = v })
+                        end
+                    end
+                    table.sort(buyList, function(a, b) return a.idx < b.idx end)
+                end
+                if #buyList == 0 then
+                    ui.showFlashView({parent = self, text = TR("购买次数配置异常!")})
+                    return
+                end
+                local nextBuyIdx = haveRefreshNum + 1
+                local priceEntry = (type(tempTab[nextBuyIdx]) == "table" and tempTab[nextBuyIdx].useDiamond ~= nil and tempTab[nextBuyIdx])
+                    or buyList[math.min(nextBuyIdx, #buyList)].item
+                local price = priceEntry.useDiamond
                 local messageBoxLayer = require("Common.MessageBoxLayer").new({
                     bgImage          = "c_43.png",
                     title            = TR("提示"),

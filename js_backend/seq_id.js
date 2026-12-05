@@ -42,7 +42,7 @@ let _fallbackJsonCounter = 0;
 
 function _getCounterMap(conn) {
   const key = conn && typeof conn === "object"
-    ? (conn._sharedConn || conn._conn?._sharedConn || conn._conn || conn)
+    ? (conn._sharedConn || conn._backing?._sharedConn || conn._conn?._sharedConn || conn._backing || conn._conn || conn)
     : null;
   if (!key || typeof key !== "object") return null;
   let m = _dbCounters.get(key);
@@ -56,6 +56,7 @@ function _getCounterMap(conn) {
 export function resetSeqCountersForConn(conn) {
   if (conn && typeof conn === "object") {
     if (conn._sharedConn) _dbCounters.delete(conn._sharedConn);
+    if (conn._backing) _dbCounters.delete(conn._backing._sharedConn || conn._backing);
     if (conn._conn) _dbCounters.delete(conn._conn?._sharedConn || conn._conn);
     _dbCounters.delete(conn);
   }
@@ -262,65 +263,106 @@ export function nextSeqId(conn, kind = "misc") {
   return formatSeqId(cur, spec.pad);
 }
 
+const _tursoAccountState = new WeakMap();
+
 /**
  * Async version for direct Turso HTTP registration before RAM DB lookup.
+ * Uses a per-client in-process mutex queue + cached high-water mark so
+ * concurrent registrations never issue duplicate IDs or repeat MAX scans.
  */
 export async function nextAccountIdTurso(turso) {
-  try {
-    // O(1) 1-row read from seq_high_water_mark; only fall back to MAX scan if uninitialized
-    const [hwmRes] = await turso.executeBatch([
-      {
-        sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
-        params: [mp.GLOBAL_SCOPE, "seq_high_water_mark"],
-      },
-    ]);
-    let hwm = {};
-    let mx = 0;
-    try {
-      const hwmRaw = hwmRes?.rows?.[0]?.data_json;
-      hwm = hwmRaw ? JSON.parse(hwmRaw) : {};
-      const saved = Number(hwm?.account || 0);
-      if (Number.isFinite(saved) && saved > 0 && saved < 90_000_000) mx = Math.trunc(saved);
-    } catch {
-      hwm = {};
-    }
-    if (mx <= 0) {
-      const [res, pAccRes] = await turso.executeBatch([
+  if (!turso || typeof turso.executeBatch !== "function") {
+    return nextNumericEntityId("9");
+  }
+  let state = _tursoAccountState.get(turso);
+  if (!state) {
+    state = {
+      queue: Promise.resolve(),
+      initialized: false,
+      accountMax: 0,
+      hwmObj: {},
+    };
+    _tursoAccountState.set(turso, state);
+  }
+
+  const run = state.queue.then(async () => {
+    if (!state.initialized) {
+      // O(1) 1-row read from seq_high_water_mark; only fall back to MAX scan once if uninitialized
+      const [hwmRes] = await turso.executeBatch([
         {
-          sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
-                FROM accounts
-                WHERE account_id GLOB '[0-9]*'
-                  AND LENGTH(account_id) BETWEEN 6 AND 12
-                  AND CAST(account_id AS INTEGER) < 90000000`,
-          params: [],
-        },
-        {
-          sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
-                FROM players
-                WHERE account_id GLOB '[0-9]*'
-                  AND LENGTH(account_id) BETWEEN 6 AND 12
-                  AND CAST(account_id AS INTEGER) < 90000000`,
-          params: [],
+          sql: "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+          params: [mp.GLOBAL_SCOPE, "seq_high_water_mark"],
         },
       ]);
-      mx = Math.max(Number(res?.rows?.[0]?.mx ?? 0), Number(pAccRes?.rows?.[0]?.mx ?? 0));
-      if (!Number.isFinite(mx)) mx = 0;
+      let hwm = {};
+      let mx = 0;
+      try {
+        const hwmRaw = hwmRes?.rows?.[0]?.data_json;
+        const parsed = hwmRaw ? JSON.parse(hwmRaw) : {};
+        hwm = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        const saved = Number(hwm?.account || 0);
+        if (Number.isFinite(saved) && saved > 0 && (saved <= 89_999_999 || saved >= 100_000_000)) {
+          mx = Math.trunc(saved);
+        }
+      } catch {
+        hwm = {};
+      }
+      if (mx <= 0) {
+        const [res, pAccRes] = await turso.executeBatch([
+          {
+            sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+                  FROM accounts
+                  WHERE account_id GLOB '[0-9]*'
+                    AND LENGTH(account_id) BETWEEN 6 AND 12
+                    AND CAST(account_id AS INTEGER) < 90000000`,
+            params: [],
+          },
+          {
+            sql: `SELECT COALESCE(MAX(CAST(account_id AS INTEGER)), 0) AS mx
+                  FROM players
+                  WHERE account_id GLOB '[0-9]*'
+                    AND LENGTH(account_id) BETWEEN 6 AND 12
+                    AND CAST(account_id AS INTEGER) < 90000000`,
+            params: [],
+          },
+        ]);
+        mx = Math.max(Number(res?.rows?.[0]?.mx ?? 0), Number(pAccRes?.rows?.[0]?.mx ?? 0));
+        if (!Number.isFinite(mx) || mx < 0) mx = 0;
+        mx = Math.trunc(mx);
+      }
+      state.accountMax = mx;
+      state.hwmObj = hwm;
+      state.initialized = true;
     }
-    const nextVal = Math.trunc(mx) + 1;
+
+    let nextVal = state.accountMax + 1;
+    if (nextVal > 89_999_999 && nextVal < 100_000_000) {
+      nextVal = 100_000_000;
+    }
+    state.accountMax = nextVal;
+    const nextHwm = {
+      ...(state.hwmObj || {}),
+      account: Math.max(Number(state.hwmObj?.account || 0), nextVal),
+    };
+    state.hwmObj = nextHwm;
     try {
-      hwm.account = Math.max(Number(hwm.account || 0), nextVal);
       await turso.executeBatch([
         {
           sql: `INSERT INTO player_feature_state (player_id, feature, data_json)
                 VALUES (?, ?, ?)
                 ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
-          params: [mp.GLOBAL_SCOPE, "seq_high_water_mark", JSON.stringify(hwm)],
+          params: [mp.GLOBAL_SCOPE, "seq_high_water_mark", JSON.stringify(nextHwm)],
         },
       ]);
     } catch {
-      // ignore
+      // In-memory HWM already advanced; best-effort Turso persistence
     }
     return formatSeqId(nextVal, 8);
+  });
+
+  state.queue = run.catch(() => {});
+  try {
+    return await run;
   } catch {
     return nextNumericEntityId("9");
   }

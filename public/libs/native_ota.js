@@ -249,6 +249,7 @@
         remoteVersion = String(remoteManifest.version || bundledVersion);
         const changed = [];
         for (const [rel, hash] of Object.entries(remoteManifest.files)) {
+          if (rel.startsWith("native_cpp/")) continue;
           if (localHashes[rel] !== hash) {
             changed.push([rel, hash]);
           }
@@ -276,7 +277,8 @@
               const [rel, hash] = changed[idx++];
               try {
                 const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : activeCodeBase;
-                const resp = await fetch(fileBase + "/" + rel + "?v=" + encodeURIComponent(remoteVersion), {
+                const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
+                const resp = await fetch(fileBase + "/" + encodedRel + "?v=" + encodeURIComponent(remoteVersion), {
                   cache: "no-store",
                 });
                 if (resp.ok) {

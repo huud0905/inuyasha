@@ -169,7 +169,10 @@ export function getSpineBatchStats() {
 
 export function invalidateSpineVfxState() {
   for (const container of activeSpineContainers) {
-    if (!container || container.destroyed) continue;
+    if (!container || container.destroyed) {
+      activeSpineContainers.delete(container);
+      continue;
+    }
     container._needsMeshSync = true;
     container._meshAccum = 0;
   }
@@ -351,7 +354,11 @@ function ensureTicker() {
       const scale = Number(globalThis.__INU_SCHED_TIME_SCALE__ ?? 1);
       const effectiveDt = dt * (Number.isFinite(scale) && scale >= 0 ? scale : 1);
       for (const container of activeSpineContainers) {
-        if (!container.destroyed) updateSpineContainer(container, effectiveDt, stage);
+        if (!container || container.destroyed) {
+          activeSpineContainers.delete(container);
+          continue;
+        }
+        updateSpineContainer(container, effectiveDt, stage);
       }
     });
   }
@@ -477,7 +484,7 @@ function getAttachmentOverrideTexture(spec, container) {
     overrideTextureCache.set(resolved, tex);
   }
   if (!tex) {
-    const bust = /(?:^|\/)zj_(?:290[1-6]|90(?:09|1[0-6]))\.png$/i.test(resolved) ? '?v=20261204r255' : '';
+    const bust = /(?:^|\/)zj_(?:29\d{2}|90\d{2})\.png$/i.test(resolved) ? '?v=20261205r270' : '';
     const url = `public/res/${resolved}${bust}`;
     const absUrl = typeof document !== 'undefined' ? new URL(url, document.baseURI).href : url;
     const cachedBt = PIXI.utils?.BaseTextureCache?.[url] || PIXI.utils?.BaseTextureCache?.[absUrl];
@@ -1155,7 +1162,7 @@ function updateSpineMeshes(container, data) {
       if (!mesh || !mesh._isSpineBatchMesh) {
         if (mesh) {
           meshContainer.removeChildAt(activeBatchCount);
-          try { mesh.destroy({ children: false }); } catch { /* ignore */ }
+          disposeSpineMesh(mesh);
         }
         mesh = createSpineBatchMesh(activeTexture, nextBlend);
         meshContainer.addChildAt(mesh, activeBatchCount);
@@ -1536,12 +1543,19 @@ export function getOrCreateSpineNode(node) {
 
   loadSpineData(skelPath, atlasPath).then((spineData) => {
     if (!spineData || !spineData.skeletonData) {
-      if (!container.destroyed && instanceCache.get(key) === container) {
+      if (container.destroyed) {
+        activeSpineContainers.delete(container);
+        if (instanceCache.get(key) === container) instanceCache.delete(key);
+      } else if (instanceCache.get(key) === container) {
         container._spineFailed = true;
       }
       return;
     }
     if (container.destroyed || instanceCache.get(key) !== container) {
+      activeSpineContainers.delete(container);
+      if (container.destroyed && instanceCache.get(key) === container) {
+        instanceCache.delete(key);
+      }
       return;
     }
 
@@ -1641,31 +1655,103 @@ function applyRequestedAnimation(container) {
   }
 }
 
+function disposeSpineMesh(mesh) {
+  if (!mesh) return;
+  try {
+    mesh._posDataCache = null;
+    const geom = mesh.geometry;
+    if (geom) {
+      if (typeof geom.destroy === 'function') geom.destroy();
+      else if (typeof geom.dispose === 'function') geom.dispose();
+    }
+    if (!mesh.destroyed) mesh.destroy({ children: false });
+  } catch {
+    // ignore cleanup errors on already-disposed meshes
+  }
+}
+
+function disposeContainerMeshes(container) {
+  const data = container?._spineData;
+  if (!data) return;
+  const mc = data.meshContainer;
+  if (mc && !mc.destroyed && Array.isArray(mc.children)) {
+    while (mc.children.length > 0) {
+      const child = mc.children[mc.children.length - 1];
+      mc.removeChild(child);
+      disposeSpineMesh(child);
+    }
+  }
+  if (Array.isArray(data.meshes)) {
+    for (let i = 0; i < data.meshes.length; i++) {
+      if (data.meshes[i]) data.meshes[i]._posDataCache = null;
+    }
+  }
+}
+
+function destroySpineContainerInternal(container) {
+  if (!container) return;
+  activeSpineContainers.delete(container);
+  disposeContainerMeshes(container);
+  container._spineData = null;
+  container._attachmentTextures = null;
+  container._mixes = null;
+  container._pendingOverrideBts = null;
+  if (!container.destroyed) {
+    try {
+      container.filters = null;
+      container.mask = null;
+      container.destroy({ children: true });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function evictOldestPooledSpine() {
+  for (const [poolKey, bucket] of spinePool) {
+    if (!Array.isArray(bucket) || bucket.length === 0) {
+      spinePool.delete(poolKey);
+      continue;
+    }
+    const c = bucket.shift();
+    spinePoolTotal = Math.max(0, spinePoolTotal - 1);
+    if (bucket.length === 0) spinePool.delete(poolKey);
+    destroySpineContainerInternal(c);
+    return true;
+  }
+  return false;
+}
+
 function acquirePooledSpine(poolKey) {
   const bucket = spinePool.get(poolKey);
-  if (!bucket || bucket.length === 0) return null;
+  if (!bucket || bucket.length === 0) {
+    if (bucket) spinePool.delete(poolKey);
+    return null;
+  }
   while (bucket.length > 0) {
     const c = bucket.pop();
     spinePoolTotal = Math.max(0, spinePoolTotal - 1);
-    if (!c || c.destroyed || !c._spineData?.skeleton || !c._spineData?.state) continue;
-    const pages = c._spineData.atlas?.pages;
-    if (Array.isArray(pages) && pages.some((p) => p?.rendererObject?.destroyed)) {
-      try { c.destroy({ children: true }); } catch { /* ignore */ }
+    if (!c || c.destroyed || !c._spineData?.skeleton || !c._spineData?.state) {
+      if (c) destroySpineContainerInternal(c);
       continue;
     }
+    const pages = c._spineData.atlas?.pages;
+    if (Array.isArray(pages) && pages.some((p) => p?.rendererObject?.destroyed)) {
+      destroySpineContainerInternal(c);
+      continue;
+    }
+    // Refresh bucket LRU position when remaining items exist; remove empty bucket
+    spinePool.delete(poolKey);
+    if (bucket.length > 0) spinePool.set(poolKey, bucket);
     return c;
   }
+  spinePool.delete(poolKey);
   return null;
 }
 
 function destroySpineInstance(key, container) {
   instanceCache.delete(key);
-  activeSpineContainers.delete(container);
-  container._spineData = null;
-  container._attachmentTextures = null;
-  container._mixes = null;
-  container._pendingOverrideBts = null;
-  if (!container.destroyed) container.destroy({ children: true });
+  destroySpineContainerInternal(container);
 }
 
 function releaseOrDestroySpineInstance(key, container, forceDestroy = false) {
@@ -1674,37 +1760,36 @@ function releaseOrDestroySpineInstance(key, container, forceDestroy = false) {
   if (!container || container.destroyed) return;
   const canPool =
     !forceDestroy &&
-    spinePoolTotal < MAX_POOL_TOTAL &&
     Boolean(container._spineData?.skeleton && container._spineData?.state) &&
     !container._attachmentTextures;
   if (canPool) {
     const poolKey = `${container._spinePath || ''}|${container._spineAtlas || ''}`;
     let bucket = spinePool.get(poolKey);
-    if (!bucket) {
-      bucket = [];
-      spinePool.set(poolKey, bucket);
-    }
-    if (bucket.length < MAX_POOL_PER_KEY) {
-      container.visible = false;
-      if (container.parent) container.parent.removeChild(container);
-      try { container._spineData.state.clearTracks(); } catch { /* ignore */ }
-      container._pendingOverrideBts = null;
-      bucket.push(container);
-      spinePoolTotal++;
-      return;
+    const bucketLen = bucket ? bucket.length : 0;
+    if (bucketLen < MAX_POOL_PER_KEY) {
+      while (spinePoolTotal >= MAX_POOL_TOTAL && evictOldestPooledSpine()) {
+        // Evict oldest pooled Spine to honor MAX_POOL_TOTAL without dropping newer ones
+      }
+      if (spinePoolTotal < MAX_POOL_TOTAL) {
+        // Re-fetch bucket in case eviction removed it
+        bucket = spinePool.get(poolKey);
+        if (!bucket) bucket = [];
+        container.visible = false;
+        container.filters = null;
+        container.mask = null;
+        if (container.parent) container.parent.removeChild(container);
+        try { container._spineData.state.clearTracks(); } catch { /* ignore */ }
+        container._pendingOverrideBts = null;
+        bucket.push(container);
+        // Move poolKey to most-recent position for LRU eviction
+        spinePool.delete(poolKey);
+        spinePool.set(poolKey, bucket);
+        spinePoolTotal++;
+        return;
+      }
     }
   }
-  const meshes = container._spineData?.meshes;
-  if (Array.isArray(meshes)) {
-    for (let i = 0; i < meshes.length; i++) {
-      if (meshes[i]?._posDataCache) meshes[i]._posDataCache = null;
-    }
-  }
-  container._spineData = null;
-  container._attachmentTextures = null;
-  container._mixes = null;
-  container._pendingOverrideBts = null;
-  container.destroy({ children: true });
+  destroySpineContainerInternal(container);
 }
 
 export function syncActiveSpines(activeIds, forcePrune = false) {
@@ -1712,6 +1797,10 @@ export function syncActiveSpines(activeIds, forcePrune = false) {
   const maxActive = isIOSRuntime ? 14 : 24;
   const prune = forcePrune || instanceCache.size > maxActive;
   for (const [key, container] of instanceCache) {
+    if (!container || container.destroyed) {
+      destroySpineInstance(key, container);
+      continue;
+    }
     if (!activeSet.has(key)) {
       if (prune) {
         releaseOrDestroySpineInstance(key, container, forcePrune);
@@ -1739,7 +1828,10 @@ export function collectCachedSpineBaseTextures(out = new Set()) {
     }
   }
   for (const container of activeSpineContainers) {
-    if (!container || container.destroyed) continue;
+    if (!container || container.destroyed) {
+      activeSpineContainers.delete(container);
+      continue;
+    }
     const pages = container._spineData?.atlas?.pages;
     if (Array.isArray(pages)) {
       for (const page of pages) {
@@ -1753,20 +1845,41 @@ export function collectCachedSpineBaseTextures(out = new Set()) {
 
 export function pruneSpineCaches(activeIds, aggressive = false) {
   syncActiveSpines(activeIds, true);
+  // First purge any destroyed or invalidated-atlas pooled containers and recount spinePoolTotal accurately
+  let livePoolTotal = 0;
+  for (const [poolKey, bucket] of spinePool) {
+    if (!Array.isArray(bucket) || bucket.length === 0) {
+      spinePool.delete(poolKey);
+      continue;
+    }
+    let writeIdx = 0;
+    for (let i = 0; i < bucket.length; i++) {
+      const c = bucket[i];
+      const pages = c?._spineData?.atlas?.pages;
+      const dead =
+        !c ||
+        c.destroyed ||
+        !c._spineData?.skeleton ||
+        !c._spineData?.state ||
+        (Array.isArray(pages) && pages.some((p) => p?.rendererObject?.destroyed));
+      if (dead) {
+        destroySpineContainerInternal(c);
+      } else {
+        bucket[writeIdx++] = c;
+      }
+    }
+    bucket.length = writeIdx;
+    if (writeIdx === 0) {
+      spinePool.delete(poolKey);
+    } else {
+      livePoolTotal += writeIdx;
+    }
+  }
+  spinePoolTotal = livePoolTotal;
   // Trim pooled spines so VRAM can be reclaimed between scenes
   const maxPool = isIOSRuntime ? (aggressive ? 0 : 8) : (aggressive ? 12 : 24);
-  if (spinePoolTotal > maxPool) {
-    for (const [poolKey, bucket] of spinePool) {
-      while (bucket.length > 0 && spinePoolTotal > maxPool) {
-        const c = bucket.shift();
-        spinePoolTotal = Math.max(0, spinePoolTotal - 1);
-        if (c && !c.destroyed) {
-          c._spineData = null;
-          try { c.destroy({ children: true }); } catch { /* ignore */ }
-        }
-      }
-      if (bucket.length === 0) spinePool.delete(poolKey);
-    }
+  while (spinePoolTotal > maxPool && evictOldestPooledSpine()) {
+    // Evict oldest pooled Spines down to maxPool
   }
   const maxOverride = isIOSRuntime ? (aggressive ? 6 : 12) : 24;
   if (overrideTextureCache.size > maxOverride) {

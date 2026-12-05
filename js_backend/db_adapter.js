@@ -449,6 +449,33 @@ function decodeTursoCell(cell) {
   return cell.value ?? null;
 }
 
+const TURSO_DDL_OR_TX_RE = /^(?:CREATE|DROP|ALTER|VACUUM|REINDEX|ATTACH|DETACH|PRAGMA|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/;
+const TURSO_WRITE_DML_RE = /^(?:INSERT|UPDATE|DELETE|REPLACE)\b/;
+
+function isTransientTursoSqlError(msg) {
+  const s = String(msg || "").toLowerCase();
+  return (
+    s.includes("sqlite_busy") ||
+    s.includes("database is locked") ||
+    s.includes("table is locked") ||
+    s.includes("stream expired") ||
+    s.includes("baton") ||
+    s.includes("internal server error")
+  );
+}
+
+function decodeTursoStmtResult(r) {
+  const cols = (r?.cols || []).map((c) => c.name);
+  const rows = (r?.rows || []).map((rowCells) => {
+    const obj = {};
+    for (let c = 0; c < cols.length; c++) {
+      obj[cols[c]] = decodeTursoCell(rowCells[c]);
+    }
+    return obj;
+  });
+  return { cols, rows };
+}
+
 export class TursoHttpClient {
   constructor(dbUrl, authToken) {
     this.pipelineUrl = normalizeTursoPipelineUrl(dbUrl);
@@ -465,17 +492,64 @@ export class TursoHttpClient {
     }
     const timeoutMs = Math.max(5000, Number(opts?.timeoutMs) || 25000);
     const maxAttempts = Math.max(1, Number(opts?.retries) || 4);
-    const requests = statements.map((s) => ({
-      type: "execute",
-      stmt: {
-        sql: String(s.sql),
-        args: (s.params || []).map(encodeTursoArg),
-      },
-    }));
-    requests.push({ type: "close" });
+
+    let hasDdlOrTx = false;
+    let hasWriteDml = false;
+    for (const s of statements) {
+      const upper = stripSqlStringsAndComments(s?.sql).trim().toUpperCase();
+      if (TURSO_DDL_OR_TX_RE.test(upper)) hasDdlOrTx = true;
+      if (TURSO_WRITE_DML_RE.test(upper)) hasWriteDml = true;
+    }
+    const useAtomicTxBatch =
+      statements.length > 1 &&
+      opts?.transactional !== false &&
+      !hasDdlOrTx &&
+      (hasWriteDml || opts?.transactional === true);
+
+    let requests;
+    let totalSteps = 0;
+    let commitStepIdx = -1;
+    if (useAtomicTxBatch) {
+      const steps = [{ condition: null, stmt: { sql: "BEGIN", args: [] } }];
+      for (let i = 0; i < statements.length; i++) {
+        const s = statements[i];
+        steps.push({
+          condition: { type: "ok", step: i },
+          stmt: {
+            sql: String(s.sql),
+            args: (s.params || []).map(encodeTursoArg),
+          },
+        });
+      }
+      commitStepIdx = statements.length + 1;
+      steps.push({
+        condition: { type: "ok", step: statements.length },
+        stmt: { sql: "COMMIT", args: [] },
+      });
+      steps.push({
+        condition: {
+          type: "and",
+          conds: [
+            { type: "ok", step: 0 },
+            { type: "not", cond: { type: "ok", step: commitStepIdx } },
+          ],
+        },
+        stmt: { sql: "ROLLBACK", args: [] },
+      });
+      totalSteps = steps.length;
+      requests = [{ type: "batch", batch: { steps } }, { type: "close" }];
+    } else {
+      requests = statements.map((s) => ({
+        type: "execute",
+        stmt: {
+          sql: String(s.sql),
+          args: (s.params || []).map(encodeTursoArg),
+        },
+      }));
+      requests.push({ type: "close" });
+    }
     const payload = JSON.stringify({ requests });
 
-    let json = null;
     let lastErr = null;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -498,42 +572,90 @@ export class TursoHttpClient {
           try { await res.body?.cancel?.(); } catch {}
           lastErr = new Error(`Turso HTTP ${res.status}`);
         } else {
-          json = await res.json();
-          break;
+          const json = await res.json();
+          const results = json?.results || [];
+          const parsed = [];
+          if (useAtomicTxBatch) {
+            const batchItem = results[0];
+            if (!batchItem) {
+              throw Object.assign(new Error("Turso batch response missing"), { isSqlError: true, transientSql: true });
+            }
+            if (batchItem.type === "error") {
+              const msg = batchItem.error?.message || JSON.stringify(batchItem.error);
+              throw Object.assign(new Error(`Turso SQL error: ${msg}`), {
+                isSqlError: true,
+                transientSql: isTransientTursoSqlError(msg),
+              });
+            }
+            const batchRes = batchItem.response?.result;
+            const stepErrors = batchRes?.step_errors;
+            const stepResults = batchRes?.step_results;
+            if (!batchRes || !Array.isArray(stepErrors) || !Array.isArray(stepResults)) {
+              throw Object.assign(new Error("Turso invalid batch response"), { isSqlError: true, transientSql: true });
+            }
+            for (let k = 0; k < totalSteps; k++) {
+              const stepErr = stepErrors[k];
+              if (stepErr) {
+                const msg = stepErr.message || JSON.stringify(stepErr);
+                throw Object.assign(new Error(`Turso SQL error: ${msg}`), {
+                  isSqlError: true,
+                  transientSql: isTransientTursoSqlError(msg),
+                });
+              }
+            }
+            if (!stepResults[commitStepIdx]) {
+              throw Object.assign(new Error("Turso SQL error: transaction batch did not commit"), {
+                isSqlError: true,
+                transientSql: true,
+              });
+            }
+            for (let i = 0; i < statements.length; i++) {
+              const r = stepResults[i + 1];
+              if (!r) {
+                throw Object.assign(new Error(`Turso batch step ${i + 1} result missing`), {
+                  isSqlError: true,
+                  transientSql: true,
+                });
+              }
+              parsed.push(decodeTursoStmtResult(r));
+            }
+          } else {
+            for (let i = 0; i < statements.length; i++) {
+              const item = results[i];
+              if (!item) {
+                throw Object.assign(new Error(`Turso response missing for statement ${i}`), {
+                  isSqlError: true,
+                  transientSql: true,
+                });
+              }
+              if (item.type === "error") {
+                const msg = item.error?.message || JSON.stringify(item.error);
+                throw Object.assign(new Error(`Turso SQL error: ${msg}`), {
+                  isSqlError: true,
+                  transientSql: isTransientTursoSqlError(msg),
+                });
+              }
+              parsed.push(decodeTursoStmtResult(item.response?.result));
+            }
+          }
+          return parsed;
         }
       } catch (err) {
         lastErr = err;
-        if (attempt === maxAttempts - 1 || String(err?.message || "").startsWith("Turso HTTP ")) {
+        if (
+          attempt === maxAttempts - 1 ||
+          String(err?.message || "").startsWith("Turso HTTP ") ||
+          (err?.isSqlError && !err?.transientSql)
+        ) {
           throw err;
         }
       } finally {
         if (timer) clearTimeout(timer);
       }
-      await new Promise((r) => setTimeout(r, 300 * Math.pow(2, attempt)));
+      const jitter = Math.floor(Math.random() * 80);
+      await new Promise((r) => setTimeout(r, 300 * Math.pow(2, attempt) + jitter));
     }
-    if (!json) {
-      throw lastErr || new Error("Turso request failed");
-    }
-    const results = json?.results || [];
-    const parsed = [];
-    for (let i = 0; i < statements.length; i++) {
-      const item = results[i];
-      if (!item) continue;
-      if (item.type === "error") {
-        throw new Error(`Turso SQL error: ${item.error?.message || JSON.stringify(item.error)}`);
-      }
-      const r = item.response?.result;
-      const cols = (r?.cols || []).map((c) => c.name);
-      const rows = (r?.rows || []).map((rowCells) => {
-        const obj = {};
-        for (let c = 0; c < cols.length; c++) {
-          obj[cols[c]] = decodeTursoCell(rowCells[c]);
-        }
-        return obj;
-      });
-      parsed.push({ cols, rows });
-    }
-    return parsed;
+    throw lastErr || new Error("Turso request failed");
   }
 }
 

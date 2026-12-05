@@ -6,12 +6,13 @@
     Loaded by `Content/src_override/main.lua` BEFORE and AFTER `require("cocos.init")`
     so the original unmodified `public/src/*.lua` game codebase runs directly on
     Axmol 2.x C++ and connects cleanly to:
-      https://inuyasha-web.huud09052009.workers.dev
+      https://inuyasha-server.onrender.com
       - SDK Login/Register: /api/sdk/*
       - Server List:        /api/serverlist (and /API/ServerList_Client.ashx)
       - Game RPC:           /api/rpc (and /client.aspx)
-      - Realtime Chat WS:   wss://inuyasha-web.huud09052009.workers.dev/api/chat
-      - GodDomain WS:       wss://inuyasha-web.huud09052009.workers.dev/api/goddomain
+      - Realtime Chat WS:   wss://inuyasha-server.onrender.com/api/chat
+      - GodDomain WS:       wss://inuyasha-server.onrender.com/api/goddomain
+      - Static Assets CDN:  https://inuyasha-web.huud09052009.workers.dev/public/res/*
       - Differential OTA:   /public/app_manifest.json (handled in C++ OtaUpdater)
 --]]
 
@@ -169,23 +170,27 @@ local function installLuaRuntimeShims()
         end
     end
 
-    if not table.maxn then
-        table.maxn = function(t)
-            local m = 0
-            for k in pairs(t) do
-                if type(k) == "number" and k > m then
-                    m = k
+    if not _G.__inuSafeTablePolyfills then
+        _G.__inuSafeTablePolyfills = true
+        if not table.maxn then
+            table.maxn = function(t)
+                if type(t) ~= "table" then return 0 end
+                local m = #t
+                for k in pairs(t) do
+                    if type(k) == "number" and k > m then
+                        m = k
+                    end
                 end
+                return m
             end
-            return m
         end
-    end
-    if not table.max then
-        table.max = table.maxn
-    end
-    if not table.getn then
-        table.getn = function(t)
-            return #t
+        if not table.max then
+            table.max = table.maxn
+        end
+        if not table.getn then
+            table.getn = function(t)
+                return type(t) == "table" and #t or 0
+            end
         end
     end
     if not table.foreach then
@@ -208,7 +213,7 @@ local function installLuaRuntimeShims()
             return nil
         end
     end
-    -- Lua 5.1-compatible table.remove (Lua 5.4 throws on pos=0 or pos>#t+1)
+    -- Lua 5.1-compatible table.remove (Lua 5.4 throws on pos=0, pos>#t, or NaN)
     if not _G.__inuSafeTableRemove then
         _G.__inuSafeTableRemove = true
         local origRemove = table.remove
@@ -220,7 +225,7 @@ local function installLuaRuntimeShims()
                 return origRemove(list)
             end
             pos = math.floor(tonumber(pos) or 0)
-            if pos < 1 or pos > n then
+            if not (pos >= 1 and pos <= n) then
                 return nil
             end
             return origRemove(list, pos)

@@ -7,7 +7,13 @@
 
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
-import { check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
+import {
+  MAX_ENTITIES_PER_KIND,
+  check_bag_capacity_for_rewards,
+  grant_reward_list,
+  hydrate_reward_groups,
+  maxNonStackableEntitiesInReward,
+} from "./rpc_common.js";
 import { nextNumericEntityId } from "./seq_id.js";
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
@@ -379,6 +385,19 @@ export function getAdminEvents(conn) {
   return list;
 }
 
+function eventTimeRangesOverlap(a, b) {
+  const aStartRaw = parseDateTimeToSec(a?.startDate);
+  const aEndRaw = parseDateTimeToSec(a?.endDate);
+  const bStartRaw = parseDateTimeToSec(b?.startDate);
+  const bEndRaw = parseDateTimeToSec(b?.endDate);
+  const aStart = aStartRaw > 0 ? aStartRaw : -Infinity;
+  const aEnd = aEndRaw > 0 ? aEndRaw : Infinity;
+  const bStart = bStartRaw > 0 ? bStartRaw : -Infinity;
+  const bEnd = bEndRaw > 0 ? bEndRaw : Infinity;
+  if (aEnd < aStart || bEnd < bStart) return false;
+  return aStart <= bEnd && bStart <= aEnd;
+}
+
 export function saveAdminEvents(conn, list) {
   const clean = (Array.isArray(list) ? list : []).map((e, idx) => ({
     id: String(e.id || `evt-${Date.now()}-${idx}`),
@@ -391,17 +410,19 @@ export function saveAdminEvents(conn, list) {
     xssx: mp.safeInt(e.xssx, idx + 1),
     enabled: Boolean(e.enabled),
   }));
-  const seenEnabled = new Map();
+  const seenEnabledByKey = new Map();
   for (const ev of clean) {
     if (!ev.enabled) continue;
     const info = getEventConflictInfo(ev);
-    if (seenEnabled.has(info.key)) {
-      const prev = seenEnabled.get(info.key);
+    const prevList = seenEnabledByKey.get(info.key) || [];
+    const overlapping = prevList.find((prev) => eventTimeRangesOverlap(prev, ev));
+    if (overlapping) {
       throw new Error(
-        `Chỉ được bật tối đa 1 sự kiện "${info.label}" cùng lúc! Đang xung đột giữa "${prev.name}" và "${ev.name}". Vui lòng tắt bớt 1 sự kiện trước khi lưu.`
+        `Chỉ được bật tối đa 1 sự kiện "${info.label}" trùng khung giờ! Đang xung đột giữa "${overlapping.name}" (${overlapping.startDate} → ${overlapping.endDate}) và "${ev.name}" (${ev.startDate} → ${ev.endDate}). Vui lòng chỉnh lại thời gian không trùng hoặc tắt bớt 1 sự kiện.`
       );
     }
-    seenEnabled.set(info.key, ev);
+    prevList.push(ev);
+    seenEnabledByKey.set(info.key, prevList);
   }
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: clean });
   return clean;
@@ -2260,43 +2281,100 @@ export function cleanupUnnamedAccounts(conn) {
   return { deletedPlayers: targets.length, deletedAccounts };
 }
 
-export function listRealPlayers(conn, search = "", runtimeInfo = {}) {
+export function listRealPlayers(conn, search = "", runtimeInfo = {}, opts = {}) {
   const q = String(search || "").trim().toLowerCase();
   const onlineSet = runtimeInfo?.onlinePlayerIds instanceof Set ? runtimeInfo.onlinePlayerIds : null;
   const lastSeenMap = runtimeInfo?.lastSeenMap instanceof Map ? runtimeInfo.lastSeenMap : null;
   const serverNow = mp.safeInt(runtimeInfo?.nowSec ?? runtimeInfo?.serverNow, nowTs());
+  const rawLimit = mp.safeInt(opts?.limit ?? runtimeInfo?.limit, 500);
+  const limit = rawLimit > 0 ? Math.min(2000, rawLimit) : 500;
+  const offset = Math.max(0, mp.safeInt(opts?.offset ?? runtimeInfo?.offset, 0));
+
   const banMap = getBannedPlayers(conn);
   const chatMod = getChatModeration(conn);
   const mutedMap = chatMod.muted || {};
+
+  const whereClauses = [
+    "TRIM(COALESCE(p.player_name, '')) != ''",
+    `NOT (
+      p.player_id = ''
+      OR (p.player_id GLOB '9*' AND LENGTH(p.player_id) = 8)
+      OR p.player_id = '00000000-0000-4000-8000-000000010001'
+      OR p.player_id LIKE 'npc\\_%' ESCAPE '\\'
+      OR p.player_id LIKE 'gddh\\_npc\\_%' ESCAPE '\\'
+      OR p.player_id LIKE '25000000-0000-0000-0000-%'
+      OR p.player_id LIKE 'bot-%'
+      OR p.player_id LIKE 'bot\\_%' ESCAPE '\\'
+    )`,
+  ];
+  const params = [];
+  if (q) {
+    const escaped = q.replace(/[\\%_]/g, (m) => `\\${m}`);
+    const likePattern = `%${escaped}%`;
+    whereClauses.push(
+      "(LOWER(p.player_name) LIKE ? ESCAPE '\\' OR LOWER(p.player_id) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(a.account_key, '')) LIKE ? ESCAPE '\\')",
+    );
+    params.push(likePattern, likePattern, likePattern);
+  }
+  params.push(limit, offset);
+
   const rows = conn
     .execute(
       `SELECT p.player_id, p.account_id, p.player_name, p.server_id, p.lv, p.exp, p.vip, p.fap, p.diamond, p.gold,
               p.credit, p.hero_exp, p.hero_coin, p.pvp_coin, p.vit, p.sta, p.star_count, p.last_login_time,
-              a.account_key, a.created_at AS acc_created_at, a.last_login_at AS acc_last_login_at,
-              COALESCE((SELECT MAX(chapter_id) FROM player_chapters c WHERE c.player_id = p.player_id), 11) AS max_ch,
-              COALESCE((SELECT COUNT(*) FROM player_heroes h WHERE h.player_id = p.player_id), 0) AS hero_cnt,
-              COALESCE((SELECT COUNT(*) FROM player_equips e WHERE e.player_id = p.player_id), 0) AS equip_cnt
+              a.account_key, a.created_at AS acc_created_at, a.last_login_at AS acc_last_login_at
        FROM players p
        LEFT JOIN accounts a ON a.account_id = p.account_id
-       ORDER BY p.fap DESC, p.lv DESC`
+       WHERE ${whereClauses.join(" AND ")}
+       ORDER BY p.fap DESC, p.lv DESC
+       LIMIT ? OFFSET ?`,
+      params,
     )
     .fetchall();
 
-  const out = [];
+  const filteredRows = [];
+  const pids = [];
   for (const r of rows) {
     const pid = String(r.player_id || "");
     if (mp.isBotPlayerId(pid)) continue;
     const name = String(r.player_name || "").trim();
     if (!name) continue;
-    const accKey = String(r.account_key || "").trim();
-    if (
-      q &&
-      !name.toLowerCase().includes(q) &&
-      !pid.toLowerCase().includes(q) &&
-      !accKey.toLowerCase().includes(q)
-    ) {
-      continue;
+    filteredRows.push(r);
+    pids.push(pid);
+  }
+
+  // Batched GROUP BY lookups ONLY for the returned real player IDs (eliminates 3xN correlated subqueries)
+  const maxChMap = new Map();
+  const heroCntMap = new Map();
+  const equipCntMap = new Map();
+  for (let i = 0; i < pids.length; i += 400) {
+    const chunk = pids.slice(i, i + 400);
+    const ph = chunk.map(() => "?").join(",");
+    for (const cr of conn.execute(
+      `SELECT player_id, MAX(chapter_id) AS max_ch FROM player_chapters WHERE player_id IN (${ph}) GROUP BY player_id`,
+      chunk,
+    ).fetchall()) {
+      maxChMap.set(String(cr.player_id), mp.safeInt(cr.max_ch, 11));
     }
+    for (const hr of conn.execute(
+      `SELECT player_id, COUNT(*) AS cnt FROM player_heroes WHERE player_id IN (${ph}) GROUP BY player_id`,
+      chunk,
+    ).fetchall()) {
+      heroCntMap.set(String(hr.player_id), mp.safeInt(hr.cnt, 0));
+    }
+    for (const er of conn.execute(
+      `SELECT player_id, COUNT(*) AS cnt FROM player_equips WHERE player_id IN (${ph}) GROUP BY player_id`,
+      chunk,
+    ).fetchall()) {
+      equipCntMap.set(String(er.player_id), mp.safeInt(er.cnt, 0));
+    }
+  }
+
+  const out = [];
+  for (const r of filteredRows) {
+    const pid = String(r.player_id || "");
+    const name = String(r.player_name || "").trim();
+    const accKey = String(r.account_key || "").trim();
     const ban = banMap[pid] || null;
     const mute = mutedMap[pid] || null;
     const dbLastLogin = Math.max(mp.safeInt(r.last_login_time, 0), mp.safeInt(r.acc_last_login_at, 0));
@@ -2322,9 +2400,9 @@ export function listRealPlayers(conn, search = "", runtimeInfo = {}) {
       vit: mp.safeInt(r.vit, 0),
       sta: mp.safeInt(r.sta, 0),
       star_count: mp.safeInt(r.star_count, 0),
-      max_chapter: Math.max(1, mp.safeInt(r.max_ch, 11) - 10),
-      hero_count: mp.safeInt(r.hero_cnt, 0),
-      equip_count: mp.safeInt(r.equip_cnt, 0),
+      max_chapter: Math.max(1, (maxChMap.get(pid) ?? 11) - 10),
+      hero_count: heroCntMap.get(pid) ?? 0,
+      equip_count: equipCntMap.get(pid) ?? 0,
       created_at: mp.safeInt(r.acc_created_at, 0),
       last_login_at: dbLastLogin,
       is_online: isOnline,
@@ -2787,6 +2865,14 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   const bagCheck = check_bag_capacity_for_rewards(conn, pid, groups);
   if (!bagCheck.ok) {
     return { ok: false, errCode: -1, error: bagCheck.error };
+  }
+  const maxEntities = groups.reduce((mx, g) => Math.max(mx, maxNonStackableEntitiesInReward(g)), 0);
+  if (maxEntities > MAX_ENTITIES_PER_KIND) {
+    return {
+      ok: false,
+      errCode: -1,
+      error: `Giftcode vượt quá giới hạn tối đa ${MAX_ENTITIES_PER_KIND} vật phẩm không xếp chồng mỗi loại!`,
+    };
   }
   const avatar = grant_reward_list(conn, pid, groups, ctx);
   const displayGroups = hydrate_reward_groups(groups, avatar);

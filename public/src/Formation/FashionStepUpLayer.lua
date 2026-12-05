@@ -38,7 +38,10 @@ end
 function FashionStepUpLayer:loadData()
     self.mAttrData = {}
     self.mGoodsConsumeData = {}
-    self.mMaxLevel = table.maxn(FashionStepRelation.items[self.mFashionModel.FashionModelId])
+    local fashionModelId = self.mFashionModel and self.mFashionModel.FashionModelId
+    local curStep = (self.mFashionModel and tonumber(self.mFashionModel.Step)) or 0
+    local stepTable = fashionModelId and FashionStepRelation and FashionStepRelation.items and FashionStepRelation.items[fashionModelId]
+    self.mMaxLevel = type(stepTable) == "table" and table.maxn(stepTable) or 0
     --属性类型名称用于转换
     local attrTypeName = 
     {
@@ -51,35 +54,49 @@ function FashionStepUpLayer:loadData()
         TR("后排"),
     }
     --加载当前等级数据
-    local relationModel = FashionStepRelation.items[self.mFashionModel.FashionModelId][self.mFashionModel.Step]
-    local pointStrList = string.split(relationModel.heroAttrStrR, "||")
-    for i = 1, table.maxn(pointStrList) do
-        local itemStr = string.split(pointStrList[i], ",")
-        if table.maxn(itemStr) == 3 then
-            table.insert(self.mAttrData, {color = ColorList.ccGreen, name = attrTypeName[tonumber(itemStr[1])] .. FightattrName[tonumber(itemStr[2])] .. ":", curValue = itemStr[3]})
+    local relationModel = type(stepTable) == "table" and stepTable[curStep]
+    if relationModel and type(relationModel.heroAttrStrR) == "string" and relationModel.heroAttrStrR ~= "" then
+        local pointStrList = string.split(relationModel.heroAttrStrR, "||")
+        if type(pointStrList) == "table" then
+            for i = 1, table.maxn(pointStrList) do
+                local itemStr = string.split(pointStrList[i], ",")
+                if type(itemStr) == "table" and table.maxn(itemStr) == 3 then
+                    local typeLabel = attrTypeName[tonumber(itemStr[1])] or ""
+                    local attrLabel = FightattrName[tonumber(itemStr[2])] or ""
+                    table.insert(self.mAttrData, {color = ColorList.ccGreen, name = typeLabel .. attrLabel .. ":", curValue = itemStr[3]})
+                end
+            end
         end
     end
     --加载消耗物品数据
-    pointStrList = string.split(relationModel.stepUpUse, "||")
-    for i = 1, table.maxn(pointStrList) do
-        local itemStr = string.split(pointStrList[i], ",")
-        if table.maxn(itemStr) == 3 then
-           table.insert(self.mGoodsConsumeData, {resourceTypeSub = tonumber(itemStr[1]), modelId = tonumber(itemStr[2]),num = tonumber(itemStr[3])})
+    if relationModel and type(relationModel.stepUpUse) == "string" and relationModel.stepUpUse ~= "" then
+        local pointStrList = string.split(relationModel.stepUpUse, "||")
+        if type(pointStrList) == "table" then
+            for i = 1, table.maxn(pointStrList) do
+                local itemStr = string.split(pointStrList[i], ",")
+                if type(itemStr) == "table" and table.maxn(itemStr) == 3 then
+                   table.insert(self.mGoodsConsumeData, {resourceTypeSub = tonumber(itemStr[1]), modelId = tonumber(itemStr[2]),num = tonumber(itemStr[3])})
+                end
+            end
         end
     end
     --加载下一等级数据
-    if self.mFashionModel.Step < self.mMaxLevel then 
-        relationModel = FashionStepRelation.items[self.mFashionModel.FashionModelId][self.mFashionModel.Step + 1]
-        pointStrList = string.split(relationModel.heroAttrStrR, "||")
-        for i = 1, table.maxn(pointStrList) do
-            local itemStr = string.split(pointStrList[i], ",")
-            if table.maxn(itemStr) == 3 then
-                self.mAttrData[i].nextValue = itemStr[3]
+    if curStep < self.mMaxLevel then 
+        local nextRelationModel = type(stepTable) == "table" and stepTable[curStep + 1]
+        if nextRelationModel and type(nextRelationModel.heroAttrStrR) == "string" and nextRelationModel.heroAttrStrR ~= "" then
+            local pointStrList = string.split(nextRelationModel.heroAttrStrR, "||")
+            if type(pointStrList) == "table" then
+                for i = 1, table.maxn(pointStrList) do
+                    local itemStr = string.split(pointStrList[i], ",")
+                    if type(itemStr) == "table" and table.maxn(itemStr) == 3 and self.mAttrData[i] then
+                        self.mAttrData[i].nextValue = itemStr[3]
+                    end
+                end
             end
         end
     end
     --加载进阶等级属性
-    table.insert(self.mAttrData, 1, {isLv = true ,color = ColorList.ccPink, name = TR("进阶")..":", curValue = tostring(self.mFashionModel.Step), nextValue = self.mFashionModel.Step < self.mMaxLevel and tostring(self.mFashionModel.Step + 1)})
+    table.insert(self.mAttrData, 1, {isLv = true ,color = ColorList.ccPink, name = TR("进阶")..":", curValue = tostring(curStep), nextValue = curStep < self.mMaxLevel and tostring(curStep + 1)})
     --加载已拥有道具数据
     self:loadGoodsData()
 end
@@ -447,7 +464,7 @@ function FashionStepUpLayer:onBtnStepUp()
                 })
     end
     --检测等级
-    if self.mFashionModel.Step >= self.mMaxLevel then 
+    if (self.mFashionModel and tonumber(self.mFashionModel.Step) or 0) >= (self.mMaxLevel or 0) then 
         ui.showFlashView{text = TR("已达最大进阶等级")}
         return
     end 

@@ -1109,7 +1109,7 @@ function resolveCocosTexture(rawName) {
   if (resolvedPath) {
     const bust = (resolvedPath === 'ui/xshd_115.png' || resolvedPath === 'ui/xshd_118.png')
       ? '?v=20261129d'
-      : (/(?:^|\/)zj_(?:290[1-8]|90(?:09|1[0-6]))\.png$/i.test(resolvedPath) ? '?v=20261205r270' : '');
+      : (/(?:^|\/)zj_(?:29\d{2}|90\d{2})\.png$/i.test(resolvedPath) ? '?v=20261205r270' : '');
     return getOrCreateTextureFromUrl(`public/res/${resolvedPath}${bust}`);
   }
 
@@ -1190,6 +1190,13 @@ function destroyOldDisplayTree(node) {
   const isTextOrGraphic =
     (PIXI.Text && node instanceof PIXI.Text) ||
     (PIXI.Graphics && node instanceof PIXI.Graphics);
+  const auxGraphics = [
+    node._drawGraphics,
+    node._progressMask,
+    node._opacityFill,
+    node._rootBackdrop,
+    node._invertedCutout,
+  ];
   node._sceneNode = null;
   node._omittedStub = null;
   node._cocosChildren = null;
@@ -1221,6 +1228,17 @@ function destroyOldDisplayTree(node) {
     });
   } catch {
     // Bỏ qua nếu đối tượng đã được giải phóng
+  }
+  for (let i = 0; i < auxGraphics.length; i++) {
+    const gfx = auxGraphics[i];
+    if (gfx && gfx !== node && !gfx.destroyed) {
+      try {
+        if (gfx.parent) gfx.parent.removeChild(gfx);
+        gfx.destroy({ children: false, texture: true, baseTexture: true });
+      } catch {
+        // ignore detached graphics already freed
+      }
+    }
   }
 }
 
@@ -2825,11 +2843,18 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           if (node.color != null && canTintSceneTexture(node)) {
             plane.tint = parseNodeColor(node.color, 0xffffff);
           }
-          const insertIdx =
+          const backdropOffset =
             display._rootBackdrop && display._rootBackdrop.parent === display ? 1 : 0;
+          const ownCount = Array.isArray(display._ownVisuals) ? display._ownVisuals.length : 0;
+          const insertIdx = Number.isFinite(display._cocosChildStart)
+            ? Math.max(backdropOffset, display._cocosChildStart - ownCount)
+            : backdropOffset;
           display.addChildAt(plane, Math.min(insertIdx, display.children.length));
           if (Array.isArray(display._ownVisuals) && !display._ownVisuals.includes(plane)) {
             display._ownVisuals.unshift(plane);
+            if (Number.isFinite(display._cocosChildStart)) {
+              display._cocosChildStart++;
+            }
           }
           display._nineSlicePlane = plane;
           display._tintTarget = plane;
@@ -3231,7 +3256,8 @@ function sameDisplayStructure(display, node) {
     if (previous[field] !== node[field]) return false;
   }
   if ((!node.charMapFile && hasSceneText(previous) !== hasSceneText(node)) ||
-      Boolean(previous.stencil) !== Boolean(node.stencil)) return false;
+      Boolean(previous.stencil) !== Boolean(node.stencil) ||
+      Boolean(Array.isArray(previous.drawOps)) !== Boolean(Array.isArray(node.drawOps))) return false;
   if (!display._liveTextSize && !display._isCharMapLabel &&
       (previous.w !== node.w || previous.h !== node.h ||
        previous.width !== node.width || previous.height !== node.height)) return false;
@@ -3928,7 +3954,12 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
       updateInvertedCutout(display, node.stencil);
     } else {
       if (display._invertedCutout) {
-        display._invertedCutout.destroy();
+        if (display._invertedCutout.parent) {
+          display._invertedCutout.parent.removeChild(display._invertedCutout);
+        }
+        if (!display._invertedCutout.destroyed) {
+          display._invertedCutout.destroy();
+        }
         display._invertedCutout = null;
         display._cutoutBoxKey = null;
       }

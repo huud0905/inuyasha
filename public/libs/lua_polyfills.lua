@@ -103,18 +103,25 @@ if not getfenv then
   end
 end
 
--- 5. table.maxn / table.max (Lua 5.1, removed in 5.2+)
-if not table.maxn then
-  table.maxn = function(t)
-    local max = 0
-    for k in pairs(t) do
-      if type(k) == "number" and k > max then max = k end
-    end
-    return max
+-- 5. table.maxn / table.max / table.getn (Lua 5.1, removed in 5.2+)
+if not _G.__inuSafeTablePolyfills then
+  _G.__inuSafeTablePolyfills = true
+  table.getn = table.getn or function(t)
+    return type(t) == "table" and #t or 0
   end
-end
-if not table.max then
-  table.max = table.maxn
+  if not table.maxn then
+    table.maxn = function(t)
+      if type(t) ~= "table" then return 0 end
+      local max = #t
+      for k in pairs(t) do
+        if type(k) == "number" and k > max then max = k end
+      end
+      return max
+    end
+  end
+  if not table.max then
+    table.max = table.maxn
+  end
 end
 if not table.foreach then
   table.foreach = function(t, f)
@@ -137,7 +144,7 @@ if not table.foreachi then
   end
 end
 
--- 5b. Lua 5.1-compatible table.remove (Lua 5.3 throws on out-of-bounds pos like 0)
+-- 5b. Lua 5.1-compatible table.remove (Lua 5.3+ throws on out-of-bounds pos like 0, >#t, or NaN)
 if not _G.__r47_safe_table_remove then
   _G.__r47_safe_table_remove = true
   local _orig_table_remove = table.remove
@@ -149,7 +156,7 @@ if not _G.__r47_safe_table_remove then
       return _orig_table_remove(list)
     end
     pos = math.floor(tonumber(pos) or 0)
-    if pos < 1 or pos > n then
+    if not (pos >= 1 and pos <= n) then
       return nil
     end
     return _orig_table_remove(list, pos)

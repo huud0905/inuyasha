@@ -465,11 +465,14 @@ function BattleData:coreInit(params)
 	if params.data.petData and params.data.petData.friendsPets then
 		BattleData.stage.petData.friendSkill = {}
 		BattleData.stage.petData.friendsPets = params.data.petData.friendsPets
-		for k, v in pairs(params.data.petData.friendsPets.buffList) do
+		local friendBuffList = type(params.data.petData.friendsPets.buffList) == "table" and params.data.petData.friendsPets.buffList or {}
+		for k, v in pairs(friendBuffList) do
 			BattleData.stage.petData.friendSkill[k] = {}
 			local tmp  = string:split(v)
-			for _, id in ipairs(tmp) do
-				table.insert(BattleData.stage.petData.friendSkill[k], tonumber(id))
+			if type(tmp) == "table" then
+				for _, id in ipairs(tmp) do
+					table.insert(BattleData.stage.petData.friendSkill[k], tonumber(id))
+				end
 			end
 		end
 	end
@@ -477,11 +480,14 @@ function BattleData:coreInit(params)
 		BattleData.stage.petData.enemySkill = {}
 		BattleData.stage.petData.enemyPets = params.data.petData.enemyPets
 		BattleData.stage.petData.pets = params.data.petData.pets
-		for k, v in pairs(params.data.petData.enemyPets.buffList) do
+		local enemyBuffList = type(params.data.petData.enemyPets.buffList) == "table" and params.data.petData.enemyPets.buffList or {}
+		for k, v in pairs(enemyBuffList) do
 			BattleData.stage.petData.enemySkill[k] = {}
 			local tmp  = string:split(v)
-			for _, id in ipairs(tmp) do
-				table.insert(BattleData.stage.petData.enemySkill[k], tonumber(id))
+			if type(tmp) == "table" then
+				for _, id in ipairs(tmp) do
+					table.insert(BattleData.stage.petData.enemySkill[k], tonumber(id))
+				end
 			end
 		end
 	end

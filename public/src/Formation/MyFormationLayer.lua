@@ -904,13 +904,15 @@ function MyFormationLayer:createHeroOptBtn(parent, parentSize)
                 local tempSlot = self.mFormationInfo.SlotInfos[self.mSelectedIndex]
                 local hero = tempSlot and tempSlot.Hero or NetworkResData:getHero(tempSlot and tempSlot.HeroId)
 
-                if haveHero and isSuperHero(heroModel.quality) then
+                if haveHero and heroModel and isSuperHero(heroModel.quality) then
                     table.insert(optBtnInfo, {
                         text          = TR("时装"),
                         operateBtnTag = OperateBtnTag.eDemon,
                         clickAction   = function ( ... )
-                            local needStep = DemonModel.items[heroModel.valueLv][1].needHeroStep
-                            if hero.Step < needStep then
+                            local demonList = DemonModel and DemonModel.items and (DemonModel.items[heroModel.valueLv] or DemonModel.items[15])
+                            local demonCfg = type(demonList) == "table" and (demonList[1] or demonList[0])
+                            local needStep = (demonCfg and demonCfg.needHeroStep) or 0
+                            if not hero or (hero.Step or 0) < needStep then
                                 ui.showFlashView({text = string.format(TR("突破+%d,开启神将时装"), needStep)})
                                 return
                             end

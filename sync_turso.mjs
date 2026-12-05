@@ -237,42 +237,137 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   return counts;
 }
 
+function estimateStatementBytes(sql, params) {
+  let bytes = String(sql || "").length + 32;
+  for (const p of params || []) {
+    if (p === null || p === undefined) bytes += 16;
+    else if (typeof p === "string") bytes += p.length + 28;
+    else bytes += 28;
+  }
+  return bytes;
+}
+
 export async function pushSqliteToTurso(db, turso, opts = {}) {
-  const chunkSize = Math.max(20, Math.trunc(opts.chunkSize || 200));
+  const chunkSize = Math.max(10, Math.trunc(opts.chunkSize || 15));
+  const maxStmtBytes = Math.max(65_536, Math.trunc(opts.maxStmtBytes || 512_000));
+  const maxBatchBytes = Math.max(131_072, Math.trunc(opts.maxBatchBytes || 1_500_000));
   const counts = {};
-  const statements = [];
+  const stageSetupStatements = [];
+  const stageInsertStatements = [];
+  const swapStatements = [];
+  const cleanupStatements = [];
 
   const conn = db.getConnection();
   try {
+    createSchemaTables(conn);
+    await ensureTursoSchema(conn, turso);
+    await ensureTursoIndexes(turso);
     for (const table of TURSO_TABLES) {
       const infoRows = conn.execute(`PRAGMA table_info("${table}")`).fetchall();
       const cols = infoRows.map((r) => String(r.name ?? r[1]));
-      statements.push({ sql: `DELETE FROM "${table}"`, params: [] });
       if (cols.length === 0) {
         counts[table] = 0;
+        swapStatements.push({ sql: `DELETE FROM "${table}"`, params: [] });
         continue;
       }
       const rows = conn.execute(`SELECT * FROM "${table}"`).fetchall();
+      counts[table] = rows.length;
+      swapStatements.push({ sql: `DELETE FROM "${table}"`, params: [] });
+      if (rows.length === 0) {
+        continue;
+      }
+      const tmpTable = `_sync_tmp_${table}`;
       const colList = cols.map((c) => `"${c}"`).join(", ");
-      const placeholders = cols.map(() => "?").join(", ");
-      const insertSql = `INSERT OR REPLACE INTO "${table}" (${colList}) VALUES (${placeholders})`;
-      for (const row of rows) {
-        statements.push({
-          sql: insertSql,
-          params: cols.map((c) => row[c]),
+      stageSetupStatements.push({ sql: `DROP TABLE IF EXISTS "${tmpTable}"`, params: [] });
+      stageSetupStatements.push({
+        sql: `CREATE TABLE "${tmpTable}" AS SELECT ${colList} FROM "${table}" WHERE 0`,
+        params: [],
+      });
+      cleanupStatements.push({ sql: `DROP TABLE IF EXISTS "${tmpTable}"`, params: [] });
+
+      const rowsPerStmt = Math.max(1, Math.min(80, Math.floor(850 / cols.length)));
+      const rowPh = `(${cols.map(() => "?").join(", ")})`;
+      let idx = 0;
+      while (idx < rows.length) {
+        const chunk = [];
+        let approxBytes = 64 + tmpTable.length + colList.length;
+        while (idx < rows.length && chunk.length < rowsPerStmt) {
+          const row = rows[idx];
+          let rowBytes = rowPh.length + 4;
+          for (const c of cols) {
+            const v = row[c];
+            rowBytes += typeof v === "string" ? v.length + 28 : 28;
+          }
+          if (chunk.length > 0 && approxBytes + rowBytes > maxStmtBytes) {
+            break;
+          }
+          chunk.push(row);
+          approxBytes += rowBytes;
+          idx++;
+        }
+        const params = [];
+        for (const row of chunk) {
+          for (const c of cols) params.push(row[c] === undefined ? null : row[c]);
+        }
+        const sql = `INSERT OR REPLACE INTO "${tmpTable}" (${colList}) VALUES ${chunk.map(() => rowPh).join(", ")}`;
+        stageInsertStatements.push({
+          sql,
+          params,
+          _bytes: estimateStatementBytes(sql, params),
         });
       }
-      counts[table] = rows.length;
+      swapStatements.push({
+        sql: `INSERT OR REPLACE INTO "${table}" (${colList}) SELECT ${colList} FROM "${tmpTable}"`,
+        params: [],
+      });
     }
   } finally {
     conn.close();
   }
 
-  for (let i = 0; i < statements.length; i += chunkSize) {
-    const chunk = statements.slice(i, i + chunkSize);
-    await turso.executeBatch(chunk);
+  const cleanupTempTables = async () => {
+    for (let i = 0; i < cleanupStatements.length; i += 24) {
+      try {
+        await turso.executeBatch(cleanupStatements.slice(i, i + 24), { timeoutMs: 30000, retries: 2 });
+      } catch {
+        // best-effort cleanup
+      }
+    }
+  };
+
+  try {
+    // 1. Create empty staging tables on Turso (live tables stay untouched)
+    for (let i = 0; i < stageSetupStatements.length; i += 24) {
+      await turso.executeBatch(stageSetupStatements.slice(i, i + 24), { timeoutMs: 30000, retries: 3 });
+    }
+
+    // 2. Upload multi-row batches into staging tables with both statement-count & byte-size caps
+    let batch = [];
+    let batchBytes = 0;
+    for (const stmt of stageInsertStatements) {
+      const stmtBytes = stmt._bytes || estimateStatementBytes(stmt.sql, stmt.params);
+      if (batch.length > 0 && (batch.length >= chunkSize || batchBytes + stmtBytes > maxBatchBytes)) {
+        await turso.executeBatch(batch, { timeoutMs: 45000, retries: 3 });
+        batch = [];
+        batchBytes = 0;
+      }
+      batch.push({ sql: stmt.sql, params: stmt.params });
+      batchBytes += stmtBytes;
+    }
+    if (batch.length > 0) {
+      await turso.executeBatch(batch, { timeoutMs: 45000, retries: 3 });
+    }
+
+    // 3. Atomically swap all live tables from staging inside one transaction (max 24 small SQL stmts)
+    if (swapStatements.length > 0) {
+      await turso.executeBatch(swapStatements, { timeoutMs: 60000, retries: 3, transactional: true });
+    }
+  } catch (err) {
+    await cleanupTempTables();
+    throw err;
   }
 
+  await cleanupTempTables();
   return counts;
 }
 

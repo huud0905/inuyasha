@@ -4711,6 +4711,19 @@
         return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };
       }
 
+      function eventTimeRangesOverlap(a, b) {
+        const aStartRaw = parseVnDateMs(a?.startDate);
+        const aEndRaw = parseVnDateMs(a?.endDate);
+        const bStartRaw = parseVnDateMs(b?.startDate);
+        const bEndRaw = parseVnDateMs(b?.endDate);
+        const aStart = aStartRaw > 0 ? aStartRaw : -Infinity;
+        const aEnd = aEndRaw > 0 ? aEndRaw : Infinity;
+        const bStart = bStartRaw > 0 ? bStartRaw : -Infinity;
+        const bEnd = bEndRaw > 0 ? bEndRaw : Infinity;
+        if (aEnd < aStart || bEnd < bStart) return false;
+        return aStart <= bEnd && bStart <= aEnd;
+      }
+
       function findEnabledEventConflict(list, candidate, excludeIdx = -1) {
         const targetInfo = getEventConflictInfo(candidate);
         for (let i = 0; i < (list || []).length; i++) {
@@ -4718,7 +4731,7 @@
           const ev = list[i];
           if (!ev || !ev.enabled) continue;
           const info = getEventConflictInfo(ev);
-          if (info.key === targetInfo.key) {
+          if (info.key === targetInfo.key && eventTimeRangesOverlap(ev, candidate)) {
             return { conflict: ev, index: i, info: targetInfo };
           }
         }
@@ -4730,10 +4743,13 @@
         for (const ev of list || []) {
           if (!ev || !ev.enabled) continue;
           const info = getEventConflictInfo(ev);
-          if (seen.has(info.key)) {
-            return { first: seen.get(info.key), second: ev, info };
+          const prevList = seen.get(info.key) || [];
+          const overlapping = prevList.find((prev) => eventTimeRangesOverlap(prev, ev));
+          if (overlapping) {
+            return { first: overlapping, second: ev, info };
           }
-          seen.set(info.key, ev);
+          prevList.push(ev);
+          seen.set(info.key, prevList);
         }
         return null;
       }
@@ -4880,32 +4896,38 @@
             const pSub = Number(preset.moduleSub) || 4401;
             const pAid = Number(preset.activityId) || pSub;
             const pEid = Number(preset.activityEnumId) || 1;
-            const exactDup = DASH.events.find(
-              (e) =>
-                Number(e.moduleSub) === pSub &&
-                Number(e.activityId) === pAid &&
-                Number(e.activityEnumId) === pEid
-            );
-            if (exactDup) {
-              toast(`Sự kiện "${preset.name || exactDup.name}" đã có trong danh sách! Chỉ được bật 1 sự kiện cùng loại.`, "err");
-              return;
-            }
-            const hit = findEnabledEventConflict(DASH.events, {
+            const now = new Date();
+            const end = new Date(now.getTime() + 7 * 86400 * 1000);
+            const startDate = fmtDateLocal(now);
+            const endDate = fmtDateLocal(end);
+            const candidate = {
               moduleSub: pSub,
               activityId: pAid,
               activityEnumId: pEid,
               name: preset.name,
-            });
-            const now = new Date();
-            const end = new Date(now.getTime() + 7 * 86400 * 1000);
+              startDate,
+              endDate,
+            };
+            const exactDup = DASH.events.find(
+              (e) =>
+                Number(e.moduleSub) === pSub &&
+                Number(e.activityId) === pAid &&
+                Number(e.activityEnumId) === pEid &&
+                eventTimeRangesOverlap(e, candidate)
+            );
+            if (exactDup) {
+              toast(`Sự kiện "${preset.name || exactDup.name}" đã có trong danh sách trùng khung giờ!`, "err");
+              return;
+            }
+            const hit = findEnabledEventConflict(DASH.events, candidate);
             DASH.events.push({
               id: `evt-${pSub}-${Date.now()}`,
               moduleSub: pSub,
               activityId: pAid,
               activityEnumId: pEid,
               name: preset.name || "Sự Kiện Mới",
-              startDate: fmtDateLocal(now),
-              endDate: fmtDateLocal(end),
+              startDate,
+              endDate,
               xssx: DASH.events.length + 1,
               enabled: !hit,
             });
@@ -4962,24 +4984,51 @@
         const presets = DASH.eventPresets || [];
         const now = new Date();
         const end = new Date(now.getTime() + 30 * 86400 * 1000);
+        const startDate = fmtDateLocal(now);
+        const endDate = fmtDateLocal(end);
         let added = 0;
         for (const sub of recommendedSubs) {
-          const p = presets.find((x) => Number(x.moduleSub) === sub);
-          if (!p) continue;
-          const pKey = getEventConflictInfo(p).key;
-          if (DASH.events.some((e) => Number(e.moduleSub) === sub || (e.enabled && getEventConflictInfo(e).key === pKey))) continue;
-          DASH.events.push({
-            id: `evt-${p.moduleSub}-${Date.now()}-${added}`,
-            moduleSub: p.moduleSub,
-            activityId: p.activityId,
-            activityEnumId: p.activityEnumId,
-            name: p.name,
-            startDate: fmtDateLocal(now),
-            endDate: fmtDateLocal(end),
-            xssx: DASH.events.length + 1,
-            enabled: true,
-          });
-          added++;
+          const matchingPresets = sub === 9300
+            ? presets.filter((x) => Number(x.moduleSub) === sub)
+            : [presets.find((x) => Number(x.moduleSub) === sub)].filter(Boolean);
+          for (const p of matchingPresets) {
+            const pEnum = Number(p.activityEnumId ?? p.activityId ?? 0);
+            const pSlotKey = `${Number(p.moduleSub)}:${pEnum}`;
+            const candidate = {
+              moduleSub: p.moduleSub,
+              activityId: p.activityId,
+              activityEnumId: p.activityEnumId,
+              name: p.name,
+              startDate,
+              endDate,
+            };
+            const pKey = getEventConflictInfo(p).key;
+            const alreadyExists = DASH.events.some((e) => {
+              const eSub = Number(e.moduleSub);
+              const eSlotKey = `${eSub}:${Number(e.activityEnumId ?? e.activityId ?? 0)}`;
+              if (eSub === 9300 || Number(p.moduleSub) === 9300) {
+                return eSlotKey === pSlotKey && eventTimeRangesOverlap(e, candidate);
+              }
+              return (
+                (eSub === sub && eventTimeRangesOverlap(e, candidate)) ||
+                (e.enabled && getEventConflictInfo(e).key === pKey && eventTimeRangesOverlap(e, candidate))
+              );
+            });
+            if (alreadyExists) continue;
+            if (findEnabledEventConflict(DASH.events, candidate)) continue;
+            DASH.events.push({
+              id: `evt-${p.moduleSub}-${pEnum}-${Date.now()}-${added}`,
+              moduleSub: p.moduleSub,
+              activityId: p.activityId,
+              activityEnumId: p.activityEnumId,
+              name: p.name,
+              startDate,
+              endDate,
+              xssx: DASH.events.length + 1,
+              enabled: true,
+            });
+            added++;
+          }
         }
         renderEvents();
         toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu Tất Cả Sự Kiện)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
@@ -5013,15 +5062,22 @@
         DASH.events = collectEventsFromDom();
         const now = new Date();
         const end = new Date(now.getTime() + 7 * 86400 * 1000);
-        const hit = findEnabledEventConflict(DASH.events, { moduleSub: 4401, name: "Sự Kiện Tùy Chỉnh" });
+        const startDate = fmtDateLocal(now);
+        const endDate = fmtDateLocal(end);
+        const hit = findEnabledEventConflict(DASH.events, {
+          moduleSub: 4401,
+          name: "Sự Kiện Tùy Chỉnh",
+          startDate,
+          endDate,
+        });
         DASH.events.push({
           id: `evt-custom-${Date.now()}`,
           moduleSub: 4401,
           activityId: 4401,
           activityEnumId: 1,
           name: "Sự Kiện Tùy Chỉnh",
-          startDate: fmtDateLocal(now),
-          endDate: fmtDateLocal(end),
+          startDate,
+          endDate,
           xssx: DASH.events.length + 1,
           enabled: !hit,
         });
@@ -5645,6 +5701,7 @@
 
       async function refreshWorldChat(silent = false) {
         if (!ADMIN_KEY) return;
+        if (silent && document.hidden) return;
         try {
           const res = await api("chat/history");
           if (DASH) DASH.chatHistory = res.world || [];
@@ -5668,10 +5725,10 @@
       });
 
       setInterval(() => {
-        if (ADMIN_KEY && $("chat-auto-poll")?.checked && $("tab-overview")?.classList.contains("active")) {
+        if (!document.hidden && ADMIN_KEY && $("chat-auto-poll")?.checked && $("tab-overview")?.classList.contains("active")) {
           refreshWorldChat(true);
         }
-      }, 5000);
+      }, 10000);
 
       $("btn-quick-bc").addEventListener("click", () => {
         const message = $("quick-bc-msg").value.trim();
@@ -6474,12 +6531,16 @@
       });
 
       let _playersRefreshInFlight = false;
-      async function silentRefreshPlayers() {
-        if (!ADMIN_KEY || _playersRefreshInFlight) return;
+      let _lastPlayersRefreshAt = 0;
+      async function silentRefreshPlayers(force = false) {
+        if (!ADMIN_KEY || _playersRefreshInFlight || document.hidden) return;
+        const nowMs = Date.now();
+        if (!force && nowMs - _lastPlayersRefreshAt < 8000) return;
         _playersRefreshInFlight = true;
         try {
           const q = ($("player-search")?.value || "").trim();
           const res = await fetchPlayersAllClusters(q);
+          _lastPlayersRefreshAt = Date.now();
           if (res.server_now) syncPlayersServerClock(res.server_now);
           if (Array.isArray(res.players)) {
             if (!q) {
@@ -6527,10 +6588,18 @@
         if (e.key === "Enter") searchPlayers();
       });
       setInterval(() => {
-        if (ADMIN_KEY && $("tab-players")?.classList.contains("active")) {
+        if (!document.hidden && ADMIN_KEY && $("tab-players")?.classList.contains("active")) {
           silentRefreshPlayers();
         }
-      }, 15000);
+      }, 30000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !ADMIN_KEY) return;
+        if ($("tab-players")?.classList.contains("active")) {
+          silentRefreshPlayers();
+        } else if ($("chat-auto-poll")?.checked && $("tab-overview")?.classList.contains("active")) {
+          refreshWorldChat(true);
+        }
+      });
 
       // ---- SYSTEM CONFIG ----
       function renderSystem() {
