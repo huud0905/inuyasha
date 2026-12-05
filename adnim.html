@@ -2457,6 +2457,29 @@
               </table>
             </div>
           </div>
+
+          <div class="card" id="server-merge-card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> 🔀 Gộp Máy Chủ (Server Merge)</h2>
+            </div>
+            <div class="callout callout-teal" style="margin-bottom:12px;">
+              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+              <div>Chuyển toàn bộ người chơi, phiên đăng nhập và công hội từ <strong>Máy chủ nguồn</strong> sang <strong>Máy chủ đích</strong>, rồi gỡ máy chủ nguồn khỏi danh sách. Nếu 1 tài khoản có nhân vật ở cả 2 server, hệ thống tự giữ <strong>nhân vật mạnh hơn</strong> (Lực chiến / Cấp cao hơn). Hãy bấm <strong>Xem trước (Dry-Run)</strong> trước khi gộp!</div>
+            </div>
+            <div class="row-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="field" style="min-width:200px;margin-bottom:0;">
+                <label>Máy chủ nguồn (sẽ gộp đi)</label>
+                <select id="merge-src-sv"></select>
+              </div>
+              <div class="field" style="min-width:200px;margin-bottom:0;">
+                <label>Máy chủ đích (nhận dữ liệu)</label>
+                <select id="merge-dst-sv"></select>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-merge-preview">🔍 Xem trước (Dry-Run)</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-merge-execute">🔀 Gộp Máy Chủ Ngay</button>
+            </div>
+            <div id="merge-preview-box" style="display:none;margin-top:12px;padding:12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);font-size:12.5px;"></div>
+          </div>
         </section>
 
         <!-- TAB: GUILDS & TOP RANKINGS -->
@@ -6394,12 +6417,101 @@
             const target = listNow[idx];
             if (!target || Number(target.id) === 1) return toast("Không thể xóa máy chủ mặc định S1!", "err");
             if (!confirm(`Xóa máy chủ "${target.name}" (S${target.id}) khỏi danh sách?`)) return;
-            listNow.splice(idx, 1);
-            DASH.servers = listNow;
-            renderServers();
-          });
+          listNow.splice(idx, 1);
+          DASH.servers = listNow;
+          renderServers();
         });
+      });
+      renderServerMergeSelects();
+    }
+
+    function renderServerMergeSelects() {
+      const srcSel = $("merge-src-sv");
+      const dstSel = $("merge-dst-sv");
+      const card = $("server-merge-card");
+      if (!srcSel || !dstSel) return;
+      const list = getServerList();
+      const nonS1 = list.filter((s) => Number(s.id) > 1);
+      if (card) card.style.display = nonS1.length > 0 ? "block" : "none";
+      const prevSrc = Number(srcSel.value) || (nonS1[0]?.id || 2);
+      const prevDst = Number(dstSel.value) || 1;
+      srcSel.innerHTML = nonS1
+        .map((s) => `<option value="${s.id}" ${Number(s.id) === prevSrc ? "selected" : ""}>${esc(s.name || `S${s.id}`)}</option>`)
+        .join("");
+      dstSel.innerHTML = list
+        .map((s) => `<option value="${s.id}" ${Number(s.id) === prevDst ? "selected" : ""}>${esc(s.name || `S${s.id}`)}</option>`)
+        .join("");
+    }
+
+    function renderMergeResultBox(r) {
+      const box = $("merge-preview-box");
+      if (!box || !r) return;
+      const conflicts = Array.isArray(r.conflicts) ? r.conflicts : [];
+      const conflictHtml =
+        conflicts.length > 0
+          ? `<div style="margin-top:8px;"><strong>Tài khoản trùng ở cả 2 server (${conflicts.length}):</strong>
+              <ul style="margin:4px 0 0 18px;padding:0;">
+                ${conflicts
+                  .map(
+                    (c) =>
+                      `<li>${esc(c.target?.name || "?")} (S${r.targetServerId} Lv.${fmtNum(c.target?.lv)} • LC ${fmtNum(c.target?.fap)}) vs ${esc(c.source?.name || "?")} (S${r.sourceServerId} Lv.${fmtNum(c.source?.lv)} • LC ${fmtNum(c.source?.fap)}) → <strong>Giữ ${esc(c.winner)}</strong></li>`
+                  )
+                  .join("")}
+              </ul>
+            </div>`
+          : `<div style="margin-top:6px;color:var(--green-text);">✓ Không có tài khoản nào bị trùng nhân vật giữa S${r.sourceServerId} và S${r.targetServerId}.</div>`;
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">${r.dryRun ? "🔍 Kết quả Xem trước (chưa ghi DB)" : "✅ Đã Gộp Máy Chủ Thành Công"}: S${r.sourceServerId} → S${r.targetServerId}</div>
+        <div>
+          Người chơi ở S${r.sourceServerId}: <strong>${fmtNum(r.sourceTotalPlayers)}</strong> •
+          Chuyển sang S${r.targetServerId}: <strong style="color:var(--green-text);">${fmtNum(r.movedCount)}</strong> •
+          Trùng (giữ S${r.targetServerId}): <strong>${fmtNum(r.keptTargetConflicts)}</strong> •
+          Trùng (giữ S${r.sourceServerId}): <strong>${fmtNum(r.keptSourceConflicts)}</strong> •
+          Công hội gộp sang: <strong>${fmtNum(r.mergedGuilds)}</strong>
+        </div>
+        ${conflictHtml}
+      `;
+    }
+
+    $("btn-merge-preview")?.addEventListener("click", () => {
+      const sourceServerId = Number($("merge-src-sv")?.value || 0);
+      const targetServerId = Number($("merge-dst-sv")?.value || 1);
+      if (sourceServerId <= 1 || sourceServerId === targetServerId) {
+        return toast("Hãy chọn máy chủ nguồn (> S1) khác máy chủ đích!", "err");
       }
+      withBusyButton($("btn-merge-preview"), "Đang phân tích...", async () => {
+        const res = await api("servers/merge", {
+          method: "POST",
+          body: { sourceServerId, targetServerId, dryRun: true },
+        });
+        renderMergeResultBox(res.result);
+      }, { errPrefix: "Lỗi xem trước gộp: " });
+    });
+
+    $("btn-merge-execute")?.addEventListener("click", () => {
+      const sourceServerId = Number($("merge-src-sv")?.value || 0);
+      const targetServerId = Number($("merge-dst-sv")?.value || 1);
+      if (sourceServerId <= 1 || sourceServerId === targetServerId) {
+        return toast("Hãy chọn máy chủ nguồn (> S1) khác máy chủ đích!", "err");
+      }
+      if (
+        !confirm(
+          `Xác nhận GỘP toàn bộ người chơi & công hội từ S${sourceServerId} sang S${targetServerId} và gỡ S${sourceServerId} khỏi danh sách máy chủ?\n\nHành động này sẽ ghi ngay vào Turso DB và không thể hoàn tác!`
+        )
+      ) {
+        return;
+      }
+      withBusyButton($("btn-merge-execute"), "Đang gộp máy chủ...", async () => {
+        const res = await api("servers/merge", {
+          method: "POST",
+          body: { sourceServerId, targetServerId, dryRun: false, removeSourceServer: true },
+        });
+        renderMergeResultBox(res.result);
+        toast(`Đã gộp S${sourceServerId} → S${targetServerId} thành công (${res.result?.movedCount || 0} người chơi)!`);
+        await loadDashboard();
+      }, { errPrefix: "Lỗi gộp máy chủ: " });
+    });
 
       function collectServersFromDom() {
         return Array.from(document.querySelectorAll("#servers-tbody tr.sv-row")).map((tr, i) => ({

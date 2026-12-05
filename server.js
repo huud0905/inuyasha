@@ -1661,6 +1661,27 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, servers: saved, pushedOnline: broadcastLiveUpdate(conn, "servers") } };
             }
+            if (sub === "servers/merge" && req.method === "POST") {
+              const result = admin_engine.mergeServerAdmin(conn, body || {});
+              if (!result.dryRun) {
+                admin_engine.appendAuditLog(conn, {
+                  action: "servers.merge",
+                  category: "servers",
+                  summary: `Gộp máy chủ S${result.sourceServerId} → S${result.targetServerId} (chuyển ${result.movedCount} người chơi, ${result.mergedGuilds} bang hội)`,
+                  detail: {
+                    sourceServerId: result.sourceServerId,
+                    targetServerId: result.targetServerId,
+                    movedCount: result.movedCount,
+                    keptTargetConflicts: result.keptTargetConflicts,
+                    keptSourceConflicts: result.keptSourceConflicts,
+                    mergedGuilds: result.mergedGuilds,
+                  },
+                });
+                await flushWrites();
+                return { status: 200, data: { ok: true, result, servers: result.servers, pushedOnline: broadcastLiveUpdate(conn, "servers") } };
+              }
+              return { status: 200, data: { ok: true, result } };
+            }
             if (sub === "audit" && req.method === "GET") {
               const logs = admin_engine.getAuditLogs(conn, {
                 category: parsedUrl.searchParams.get("category") || "",

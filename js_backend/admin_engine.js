@@ -2938,6 +2938,240 @@ export function isServerInMaintenance(conn, serverId) {
   return getServerMaintenanceInfo(conn, serverId).maintenance;
 }
 
+function _comparePlayerStrength(a, b) {
+  const aActive = mp.safeInt(a?.is_new_player, 0) === 0 ? 1 : 0;
+  const bActive = mp.safeInt(b?.is_new_player, 0) === 0 ? 1 : 0;
+  if (aActive !== bActive) return aActive - bActive;
+  const aFap = Math.trunc(Number(a?.fap || 0));
+  const bFap = Math.trunc(Number(b?.fap || 0));
+  if (aFap !== bFap) return aFap - bFap;
+  const aLv = mp.safeInt(a?.lv, 1);
+  const bLv = mp.safeInt(b?.lv, 1);
+  if (aLv !== bLv) return aLv - bLv;
+  return mp.safeInt(a?.vip, 0) - mp.safeInt(b?.vip, 0);
+}
+
+export function mergeServerAdmin(conn, payload = {}) {
+  const sourceServerId = mp.safeInt(payload.sourceServerId ?? payload.fromServerId, 0);
+  const targetServerId = mp.safeInt(payload.targetServerId ?? payload.toServerId, 1);
+  const dryRun = Boolean(payload.dryRun);
+  const removeSourceServer = payload.removeSourceServer !== false;
+
+  if (sourceServerId <= 1) {
+    throw new Error("Không thể dùng S1 làm máy chủ nguồn để gộp đi (S1 là máy chủ gốc).");
+  }
+  if (targetServerId < 1 || targetServerId === sourceServerId) {
+    throw new Error("Máy chủ nguồn và máy chủ đích phải khác nhau!");
+  }
+
+  const servers = getAdminServers(conn);
+  if (!servers.some((s) => s.id === targetServerId)) {
+    throw new Error(`Không tìm thấy máy chủ đích S${targetServerId}.`);
+  }
+
+  const srcRows = conn
+    .execute(
+      `SELECT player_id, account_id, player_name, server_id, lv, vip, fap, is_new_player
+       FROM players WHERE server_id = ?`,
+      [sourceServerId]
+    )
+    .fetchall()
+    .filter((r) => {
+      const pid = String(r.player_id || "");
+      return pid && !mp.isBotPlayerId(pid);
+    });
+
+  const dstRows = conn
+    .execute(
+      `SELECT player_id, account_id, player_name, server_id, lv, vip, fap, is_new_player
+       FROM players WHERE server_id = ?`,
+      [targetServerId]
+    )
+    .fetchall()
+    .filter((r) => {
+      const pid = String(r.player_id || "");
+      return pid && !mp.isBotPlayerId(pid);
+    });
+
+  const dstByAcc = new Map();
+  const dstNames = new Set();
+  for (const d of dstRows) {
+    const acc = String(d.account_id || "").trim();
+    if (acc) dstByAcc.set(acc, d);
+    const nm = normText(d.player_name);
+    if (nm) dstNames.add(nm);
+  }
+
+  const toMove = []; // { row, newName }
+  const toDelete = []; // { row, reason }
+  const conflicts = [];
+  const deletedPids = new Set();
+
+  for (const s of srcRows) {
+    const acc = String(s.account_id || "").trim();
+    const conflict = acc ? dstByAcc.get(acc) : null;
+    if (!conflict) {
+      let newName = String(s.player_name || "").trim();
+      const nm = normText(newName);
+      if (nm && dstNames.has(nm)) {
+        newName = `${newName}.S${sourceServerId}`.slice(0, 32);
+      }
+      if (newName) dstNames.add(normText(newName));
+      toMove.push({ row: s, newName });
+    } else {
+      const cmp = _comparePlayerStrength(s, conflict);
+      if (cmp > 0) {
+        // Source (S2) character is stronger -> replace weaker target (S1) character
+        toDelete.push({ row: conflict, reason: "weaker_target_duplicate" });
+        deletedPids.add(String(conflict.player_id));
+        toMove.push({ row: s, newName: String(s.player_name || "").trim() });
+        conflicts.push({
+          account_id: acc,
+          winner: `S${sourceServerId}`,
+          source: { player_id: String(s.player_id), name: String(s.player_name || ""), lv: mp.safeInt(s.lv, 1), fap: Math.trunc(Number(s.fap || 0)) },
+          target: { player_id: String(conflict.player_id), name: String(conflict.player_name || ""), lv: mp.safeInt(conflict.lv, 1), fap: Math.trunc(Number(conflict.fap || 0)) },
+        });
+      } else {
+        // Target (S1) character is stronger/equal -> drop weaker source (S2) duplicate
+        toDelete.push({ row: s, reason: "weaker_source_duplicate" });
+        deletedPids.add(String(s.player_id));
+        conflicts.push({
+          account_id: acc,
+          winner: `S${targetServerId}`,
+          source: { player_id: String(s.player_id), name: String(s.player_name || ""), lv: mp.safeInt(s.lv, 1), fap: Math.trunc(Number(s.fap || 0)) },
+          target: { player_id: String(conflict.player_id), name: String(conflict.player_name || ""), lv: mp.safeInt(conflict.lv, 1), fap: Math.trunc(Number(conflict.fap || 0)) },
+        });
+      }
+    }
+  }
+
+  // Guilds preview
+  const srcGuildReg = mp.loadGuildRegistry(conn, sourceServerId) || { guilds: {}, memberToGuild: {} };
+  const dstGuildReg = mp.loadGuildRegistry(conn, targetServerId) || { guilds: {}, memberToGuild: {} };
+  const defaultSrcGuildId = `guild-default-s${sourceServerId}`;
+  const dstGuildNames = new Set(
+    Object.values(dstGuildReg.guilds || {})
+      .filter((g) => g && typeof g === "object")
+      .map((g) => normText(g.Name))
+      .filter(Boolean)
+  );
+
+  const guildsToMerge = [];
+  for (const [gKey, g] of Object.entries(srcGuildReg.guilds || {})) {
+    if (!g || typeof g !== "object") continue;
+    if (gKey === defaultSrcGuildId) continue;
+    const members = (Array.isArray(g.Members) ? g.Members : []).filter((m) => {
+      const mpid = String(m?.PlayerId || "");
+      return mpid && !mp.isBotPlayerId(mpid) && !deletedPids.has(mpid);
+    });
+    if (members.length === 0) continue;
+    let newName = String(g.Name || `Bang S${sourceServerId}`).trim();
+    if (dstGuildNames.has(normText(newName))) {
+      newName = `${newName} (S${sourceServerId})`.slice(0, 40);
+    }
+    dstGuildNames.add(normText(newName));
+    guildsToMerge.push({ oldKey: gKey, guild: g, members, newName });
+  }
+
+  const keptSourceConflicts = conflicts.filter((c) => c.winner === `S${sourceServerId}`).length;
+  const keptTargetConflicts = conflicts.filter((c) => c.winner === `S${targetServerId}`).length;
+
+  if (dryRun) {
+    return {
+      ok: true,
+      dryRun: true,
+      sourceServerId,
+      targetServerId,
+      sourceTotalPlayers: srcRows.length,
+      targetTotalPlayers: dstRows.length,
+      movedCount: toMove.length,
+      keptTargetConflicts,
+      keptSourceConflicts,
+      mergedGuilds: guildsToMerge.length,
+      conflicts: conflicts.slice(0, 30),
+      removeSourceServer,
+    };
+  }
+
+  // Execute merge atomically in memory SQLite (caller flushes to Turso)
+  for (const item of toDelete) {
+    _removeSinglePlayerRows(conn, String(item.row.player_id), item.row);
+  }
+  for (const item of toMove) {
+    const pid = String(item.row.player_id);
+    const oldName = String(item.row.player_name || "").trim();
+    if (item.newName && item.newName !== oldName) {
+      conn.execute("UPDATE players SET server_id = ?, player_name = ? WHERE player_id = ?", [
+        targetServerId,
+        item.newName,
+        pid,
+      ]);
+    } else {
+      conn.execute("UPDATE players SET server_id = ? WHERE player_id = ?", [targetServerId, pid]);
+    }
+    conn.execute("UPDATE sessions SET server_id = ? WHERE player_id = ?", [targetServerId, pid]);
+  }
+  // Re-point any lingering sessions on sourceServerId
+  conn.execute("UPDATE sessions SET server_id = ? WHERE server_id = ?", [targetServerId, sourceServerId]);
+
+  // Merge guilds into target server registry
+  if (!dstGuildReg.guilds || typeof dstGuildReg.guilds !== "object") dstGuildReg.guilds = {};
+  if (!dstGuildReg.memberToGuild || typeof dstGuildReg.memberToGuild !== "object") dstGuildReg.memberToGuild = {};
+  for (const entry of guildsToMerge) {
+    const newGid = dstGuildReg.guilds[entry.oldKey]
+      ? `${entry.oldKey}_s${sourceServerId}`
+      : entry.oldKey;
+    const cloned = structuredClone(entry.guild);
+    cloned.Id = newGid;
+    cloned.Name = entry.newName;
+    cloned.Members = entry.members;
+    const leaderSurvived = entry.members.some((m) => String(m?.PlayerId || "") === String(cloned.LeaderId || ""));
+    if (!leaderSurvived && entry.members.length > 0) {
+      cloned.LeaderId = String(entry.members[0].PlayerId || "");
+      cloned.LeaderName = String(entry.members[0].Name || entry.members[0].PlayerName || "");
+    }
+    dstGuildReg.guilds[newGid] = cloned;
+    for (const m of entry.members) {
+      const mpid = String(m?.PlayerId || "");
+      if (mpid) dstGuildReg.memberToGuild[mpid] = newGid;
+    }
+  }
+  mp.saveGuildRegistry(conn, targetServerId, dstGuildReg);
+  mp.saveGuildRegistry(conn, sourceServerId, { guilds: {}, memberToGuild: {} });
+
+  // Clean up source-only reward/email campaigns & notices
+  const rwCamps = getGlobalRewardCampaigns(conn).filter((c) => mp.safeInt(c?.ServerId, 0) !== sourceServerId);
+  saveGlobalRewardCampaigns(conn, rwCamps);
+  const emCamps = getGlobalEmailCampaigns(conn).filter((c) => mp.safeInt(c?.ServerId, 0) !== sourceServerId);
+  saveGlobalEmailCampaigns(conn, emCamps);
+  const notices = getAdminNotices(conn).filter((n) => mp.safeInt(n?.ServerId, 0) !== sourceServerId);
+  saveAdminNotices(conn, notices);
+
+  // Remove sourceServerId from admin_servers if requested
+  let nextServers = servers;
+  if (removeSourceServer) {
+    nextServers = saveAdminServers(
+      conn,
+      servers.filter((s) => s.id !== sourceServerId)
+    );
+  }
+
+  return {
+    ok: true,
+    dryRun: false,
+    sourceServerId,
+    targetServerId,
+    sourceTotalPlayers: srcRows.length,
+    targetTotalPlayers: dstRows.length,
+    movedCount: toMove.length,
+    keptTargetConflicts,
+    keptSourceConflicts,
+    mergedGuilds: guildsToMerge.length,
+    conflicts: conflicts.slice(0, 30),
+    servers: nextServers,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 2. Audit Log (admin_audit_log, max 200 entries)
 // ---------------------------------------------------------------------------
