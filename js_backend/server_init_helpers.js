@@ -3,6 +3,7 @@
  * and SDK / ServerList handlers (Node.js + Cloudflare Workers compatible).
  */
 
+import crypto from "node:crypto";
 import {
   HERO_MODELS,
   EQUIP_MODELS,
@@ -2871,6 +2872,10 @@ export function extractServerlistCandidates(queryObj = {}, bodyStr = "") {
       if (isNonTrivialAuthToken(raw)) handoffToken = raw;
     }
   }
+  if (handoffToken && handoffToken.startsWith("sso1.")) {
+    const parsed = verifyClusterSsoToken(handoffToken);
+    if (parsed && parsed.handoffToken) handoffToken = parsed.handoffToken;
+  }
   const safeUid = isNonTrivialAuthToken(cleanUid) ? cleanUid : "";
   return {
     handoffToken,
@@ -2890,12 +2895,57 @@ function resolveChatHostPort(serverOrigin) {
   }
 }
 
+function _getClusterSsoSecret() {
+  return String(process.env.INU_SSO_SECRET || process.env.ADMIN_KEY || "inu-cluster-sso-v1").trim();
+}
+
+export function signClusterSsoToken(accountId, handoffToken) {
+  const acc = String(accountId || "").trim();
+  const tok = String(handoffToken || "").trim();
+  if (!acc || !tok) return tok;
+  const payload = `${acc}.${tok}`;
+  const sig = crypto
+    .createHmac("sha256", _getClusterSsoSecret())
+    .update(payload)
+    .digest("hex")
+    .slice(0, 16);
+  return `sso1.${acc}.${tok}.${sig}`;
+}
+
+export function verifyClusterSsoToken(raw) {
+  const s = String(raw || "").trim();
+  if (!s.startsWith("sso1.")) return null;
+  const parts = s.split(".");
+  if (parts.length !== 4) return null;
+  const [, acc, tok, sig] = parts;
+  if (!acc || !tok || !sig) return null;
+  const expected = crypto
+    .createHmac("sha256", _getClusterSsoSecret())
+    .update(`${acc}.${tok}`)
+    .digest("hex")
+    .slice(0, 16);
+  if (sig.length !== expected.length) return null;
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  } catch {
+    if (sig !== expected) return null;
+  }
+  return { accountId: acc, handoffToken: tok };
+}
+
 function buildServerlistResponse(serverOrigin, accountId, handoffToken, history, clientServers = null) {
-  const chatUrl = resolveChatHostPort(serverOrigin);
+  const defaultOrigin = String(serverOrigin || "http://127.0.0.1:8089").replace(/\/+$/, "");
   const serverRows =
     Array.isArray(clientServers) && clientServers.length > 0
       ? clientServers
       : admin_engine.formatServersForClient(admin_engine.DEFAULT_SERVERS);
+  const hasRemoteCluster = serverRows.some(
+    (s) => s.ApiUrl && /^https?:\/\//i.test(s.ApiUrl) && s.ApiUrl.replace(/\/+$/, "") !== defaultOrigin
+  );
+  const loginInfoToken =
+    hasRemoteCluster && accountId && handoffToken
+      ? signClusterSsoToken(accountId, handoffToken)
+      : handoffToken;
   return {
     statusCode: 200,
     data: {
@@ -2903,18 +2953,23 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history,
       Message: "Thành công",
       Data: {
         ServerHistory: history,
-        Server: serverRows.map((s) => ({
-          ServerID: s.ServerID,
-          ServerName: s.ServerName,
-          ServerUrl: serverOrigin,
-          ChatServerUrl: chatUrl,
-          ServerState: s.ServerState,
-          ServerHeat: s.ServerHeat,
-        })),
+        Server: serverRows.map((s) => {
+          const effOrigin =
+            s.ApiUrl && /^https?:\/\//i.test(s.ApiUrl) ? s.ApiUrl.replace(/\/+$/, "") : defaultOrigin;
+          return {
+            ServerID: s.ServerID,
+            ServerName: s.ServerName,
+            ServerUrl: effOrigin,
+            ApiUrl: effOrigin,
+            ChatServerUrl: resolveChatHostPort(effOrigin),
+            ServerState: s.ServerState,
+            ServerHeat: s.ServerHeat,
+          };
+        }),
         Resource: {},
         UserInfo: {
           UserID: accountId,
-          LoginInfo: handoffToken,
+          LoginInfo: loginInfoToken,
           PartnerId: "1",
         },
       },

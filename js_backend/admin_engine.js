@@ -2840,6 +2840,10 @@ function normalizeServerEntry(raw, fallbackId = 1) {
       .trim()
       .slice(0, 300) || `Máy chủ S${id} đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!`;
   const openTime = String(raw?.openTime || formatVietnamTime(nowTs())).trim().slice(0, 32);
+  const rawApiUrl = String(raw?.apiUrl ?? raw?.ApiUrl ?? raw?.serverUrl ?? raw?.ServerUrl ?? "").trim();
+  const apiUrl = /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(rawApiUrl)
+    ? rawApiUrl.replace(/\/+$/, "").slice(0, 200)
+    : "";
   return {
     id,
     name,
@@ -2847,6 +2851,7 @@ function normalizeServerEntry(raw, fallbackId = 1) {
     maintenance,
     maintenanceMsg,
     openTime,
+    apiUrl,
   };
 }
 
@@ -2910,6 +2915,7 @@ export function formatServersForClient(serverList) {
       Maintenance: isMaint,
       MaintenanceMsg: s.maintenanceMsg,
       OpenTime: s.openTime,
+      ApiUrl: s.apiUrl || "",
     };
   });
 }

@@ -2957,8 +2957,10 @@ function M.rewriteBackendUrl(rawUrl)
     query = query or ""
     local pathLower = string.lower(pathOnly)
 
-    if pathLower:match("/client%.aspx$") then
-        url = origin .. "/api/rpc" .. query
+    if pathLower:match("/client%.aspx$") or pathLower:match("/api/rpc$") then
+        local reqOrigin = pathOnly:match("^(https?://[^/]+)") or origin
+        _G.__INU_ACTIVE_BACKEND_ORIGIN__ = reqOrigin
+        url = reqOrigin .. "/api/rpc" .. query
     elseif pathLower:match("serverlist_client%.ashx$") then
         url = origin .. "/api/serverlist" .. query
     else

@@ -2157,7 +2157,7 @@ export function installHostExtensions(vm) {
   function resolveLiveSyncUrl() {
     const pid = String(globalThis.__INU_ACTIVE_PLAYER_ID__ || '').trim();
     const qs = pid ? `?pid=${encodeURIComponent(pid)}` : '';
-    const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
+    const apiBase = String(globalThis.__INU_ACTIVE_API_BASE__ || globalThis.__INU_API_BASE__ || '').trim();
     if (apiBase) {
       try {
         const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');
@@ -2244,7 +2244,7 @@ export function installHostExtensions(vm) {
     const wsPath = customPath && customPath.startsWith('/api/') ? customPath : defaultPath;
     const qs = `?channel=${encodeURIComponent(ch)}`;
 
-    const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
+    const apiBase = String(globalThis.__INU_ACTIVE_API_BASE__ || globalThis.__INU_API_BASE__ || '').trim();
     if (apiBase) {
       try {
         const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');

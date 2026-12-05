@@ -533,8 +533,42 @@ export class NetworkHook {
     this.activeSession = '';
     this.activePlayerId = '';
     this.activeServerId = 1;
+    this.serverApiMap = new Map();
     this.authEpoch = 0;
     this.resetMockState();
+  }
+
+  getActiveRpcBase() {
+    const mapped = this.serverApiMap?.get(Number(this.activeServerId) || 1) || "";
+    const base = mapped || globalThis.__INU_ACTIVE_API_BASE__ || globalThis.__INU_API_BASE__ || "";
+    return String(base).replace(/\/+$/, "");
+  }
+
+  setActiveServerId(sid) {
+    const n = Math.floor(Number(sid) || 0);
+    if (n >= 1) {
+      this.activeServerId = n;
+      const mapped = this.serverApiMap?.get(n) || "";
+      globalThis.__INU_ACTIVE_API_BASE__ = mapped || globalThis.__INU_API_BASE__ || "";
+    }
+  }
+
+  cacheServerUrlsFromServerlist(rawText) {
+    try {
+      const parsed = JSON.parse(String(rawText || "{}"));
+      const list = parsed?.Data?.Server;
+      if (Array.isArray(list)) {
+        for (const s of list) {
+          const sid = Math.floor(Number(s?.ServerID) || 0);
+          const url = String(s?.ApiUrl || s?.ServerUrl || "").trim().replace(/\/+$/, "");
+          if (sid >= 1 && /^https?:\/\//i.test(url)) {
+            this.serverApiMap.set(sid, url);
+          }
+        }
+        const curMapped = this.serverApiMap.get(Number(this.activeServerId) || 1);
+        if (curMapped) globalThis.__INU_ACTIVE_API_BASE__ = curMapped;
+      }
+    } catch { /* ignore */ }
   }
 
   clearAuthSession() {
@@ -649,7 +683,9 @@ export class NetworkHook {
         body: String(body || ''),
       });
       if (!res.ok) throw new Error(`Backend serverlist status ${res.status}`);
-      return await res.text();
+      const txt = await res.text();
+      this.cacheServerUrlsFromServerlist(txt);
+      return txt;
     }
 
     let request = {};
@@ -685,9 +721,10 @@ export class NetworkHook {
       if (!request.PlayerId && this.activePlayerId) request.PlayerId = this.activePlayerId;
     }
     const reqEpoch = this.authEpoch;
+    if (request.ServerId) this.setActiveServerId(request.ServerId);
     if (!request.ServerId && this.activeServerId) request.ServerId = this.activeServerId;
 
-    const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
+    const res = await this.fetchWithRetry(this.getActiveRpcBase() + "/api/rpc", {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
@@ -1659,8 +1696,9 @@ export class NetworkHook {
             if (!body.PlayerId && this.activePlayerId) body.PlayerId = this.activePlayerId;
           }
           const reqEpoch = this.authEpoch;
+          if (body.ServerId) this.setActiveServerId(body.ServerId);
           if (!body.ServerId && this.activeServerId) body.ServerId = this.activeServerId;
-          const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
+          const res = await fetch(this.getActiveRpcBase() + "/api/rpc", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
@@ -1772,7 +1810,7 @@ export class NetworkHook {
       const dValue = argString(state, 3);
       const srvRaw = Number(argString(state, 5));
       if (Number.isFinite(srvRaw) && srvRaw >= 1) {
-        self.activeServerId = Math.floor(srvRaw);
+        self.setActiveServerId(srvRaw);
       }
       const isLogin = self.isLoginRpc(moduleName, methodName);
       if (isLogin) {
@@ -1799,7 +1837,7 @@ export class NetworkHook {
             if (!body.Session && reqSession) body.Session = reqSession;
             if (!body.PlayerId && reqPlayerId) body.PlayerId = reqPlayerId;
           }
-          const res = await fetch((globalThis.__INU_API_BASE__ || "") + "/api/rpc", {
+          const res = await fetch(self.getActiveRpcBase() + "/api/rpc", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),

@@ -29,6 +29,7 @@ import {
   upsertPlayerGoods,
   makeHeroRowAndDict,
   checkLevelUp,
+  verifyClusterSsoToken,
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
@@ -716,12 +717,40 @@ export function handleRpcRequest(conn, rawBodyStr) {
       // and never silently spawn a new account on invalid/expired token.
       let acc_row = null;
       for (const cand of cands) {
+        const ssoParsed = verifyClusterSsoToken(cand);
+        const lookupTok = ssoParsed ? ssoParsed.handoffToken : cand;
         acc_row = queryOne(
           conn,
           "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
-          [cand]
+          [lookupTok]
         );
         if (acc_row) break;
+        if (ssoParsed && ssoParsed.accountId && ssoParsed.handoffToken) {
+          // Cross-cluster SSO: account authenticated on primary cluster (S1) logging into remote physical cluster (S2+)
+          const existingById = queryOne(
+            conn,
+            "SELECT account_id, handoff_token FROM accounts WHERE account_id = ? LIMIT 1",
+            [ssoParsed.accountId]
+          );
+          const ssoNow = nowTs();
+          if (existingById) {
+            runExec(
+              conn,
+              "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
+              [ssoParsed.handoffToken, ssoNow, ssoParsed.accountId]
+            );
+            acc_row = { account_id: ssoParsed.accountId, handoff_token: ssoParsed.handoffToken };
+          } else {
+            runExec(
+              conn,
+              `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+               VALUES (?, ?, '', '', '', ?, 'sso_cluster', ?, ?)`,
+              [ssoParsed.accountId, `sso_${ssoParsed.accountId}`, ssoParsed.handoffToken, ssoNow, ssoNow]
+            );
+            acc_row = { account_id: ssoParsed.accountId, handoff_token: ssoParsed.handoffToken };
+          }
+          break;
+        }
       }
 
       if (!acc_row) {

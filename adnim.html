@@ -1888,6 +1888,7 @@
         <span class="badge warn adv-only" id="hdr-ver">r130</span>
       </div>
       <div class="row-flex">
+        <select id="hdr-cluster-select" title="Chọn cụm máy chủ vật lý (Backend) để quản trị" style="max-width:210px;height:32px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
         <label class="adv-toggle-pill" title="Bật để hiện các mã số kỹ thuật, ID và dữ liệu JSON gốc">
           <input type="checkbox" id="toggle-adv-global" style="margin:0;"> Hiện mã kỹ thuật (Nâng cao)
         </label>
@@ -2449,6 +2450,7 @@
                     <th>Trạng Thái</th>
                     <th>Bảo Trì</th>
                     <th>Lời Nhắn Bảo Trì</th>
+                    <th>Backend URL (API riêng)</th>
                     <th>Ngày Mở</th>
                     <th></th>
                   </tr>
@@ -6375,7 +6377,8 @@
                 </select>
               </td>
               <td><label class="switch"><input type="checkbox" class="sv-maint" ${maint ? "checked" : ""}><span class="slider"></span></label></td>
-              <td><input type="text" class="sv-maint-msg" value="${esc(sv.maintenanceMsg || "")}" placeholder="Lời nhắn khi máy chủ bảo trì..." style="min-width:200px;"></td>
+              <td><input type="text" class="sv-maint-msg" value="${esc(sv.maintenanceMsg || "")}" placeholder="Lời nhắn khi máy chủ bảo trì..." style="min-width:180px;"></td>
+              <td><input type="text" class="sv-api-url" value="${esc(sv.apiUrl || "")}" placeholder="Trống = cụm hiện tại (hoặc https://inuyasha-server-s2.onrender.com)" style="min-width:220px;font-size:12px;"></td>
               <td><input type="text" class="sv-open-time" value="${esc(sv.openTime || "")}" placeholder="YYYY-MM-DD HH:mm:ss" style="width:155px;"></td>
               <td style="white-space:nowrap;">
                 ${
@@ -6423,7 +6426,61 @@
         });
       });
       renderServerMergeSelects();
+      renderClusterSwitcher();
     }
+
+    function renderClusterSwitcher() {
+      const sel = $("hdr-cluster-select");
+      if (!sel) return;
+      const curBase = String(API_BASE || defaultApiBase || "").replace(/\/+$/, "");
+      const opts = [];
+      const seen = new Set();
+      const pushOpt = (url, label) => {
+        const clean = String(url || "").trim().replace(/\/+$/, "");
+        if (!clean || seen.has(clean)) return;
+        seen.add(clean);
+        opts.push({ url: clean, label });
+      };
+      pushOpt(defaultApiBase, "Cụm S1 (Mặc định)");
+      for (const sv of getServerList()) {
+        if (sv && sv.apiUrl) {
+          pushOpt(sv.apiUrl, `Cụm S${sv.id} — ${sv.name || `S${sv.id}`}`);
+        }
+      }
+      if (curBase && !seen.has(curBase)) {
+        pushOpt(curBase, `Cụm hiện tại (${curBase.replace(/^https?:\/\//i, "")})`);
+      }
+      sel.innerHTML =
+        opts
+          .map((o) => `<option value="${esc(o.url)}" ${o.url === curBase ? "selected" : ""}>🖥️ ${esc(o.label)}</option>`)
+          .join("") + `<option value="__custom__">➕ Nhập URL cụm backend khác...</option>`;
+    }
+
+    $("hdr-cluster-select")?.addEventListener("change", async (e) => {
+      let nextUrl = String(e.target.value || "").trim();
+      if (nextUrl === "__custom__") {
+        const entered = prompt("Nhập URL Backend Render của cụm máy chủ muốn quản trị (VD: https://inuyasha-server-s2.onrender.com):", "https://inuyasha-server-s2.onrender.com");
+        if (!entered || !/^https?:\/\//i.test(entered.trim())) {
+          renderClusterSwitcher();
+          return;
+        }
+        nextUrl = entered.trim().replace(/\/+$/, "");
+      }
+      if (!nextUrl || nextUrl === API_BASE) return;
+      const prevBase = API_BASE;
+      API_BASE = nextUrl;
+      sessionStorage.setItem("inu_admin_api", API_BASE);
+      toast(`Đang chuyển sang cụm ${API_BASE}...`);
+      try {
+        await loadDashboard();
+        toast(`Đã kết nối cụm ${API_BASE}!`);
+      } catch (err) {
+        API_BASE = prevBase;
+        sessionStorage.setItem("inu_admin_api", API_BASE);
+        renderClusterSwitcher();
+        toast(`Không kết nối được cụm mới: ${err.message}`, "err");
+      }
+    });
 
     function renderServerMergeSelects() {
       const srcSel = $("merge-src-sv");
@@ -6520,6 +6577,7 @@
           status: tr.querySelector(".sv-status").value || "normal",
           maintenance: tr.querySelector(".sv-maint").checked,
           maintenanceMsg: tr.querySelector(".sv-maint-msg").value.trim(),
+          apiUrl: (tr.querySelector(".sv-api-url")?.value || "").trim().replace(/\/+$/, ""),
           openTime: tr.querySelector(".sv-open-time").value.trim(),
         }));
       }
