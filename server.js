@@ -1685,7 +1685,9 @@ async function main() {
             }
             if (sub === "servers/export" && req.method === "GET") {
               const sid = Number(parsedUrl.searchParams.get("serverId") || 2);
-              const bundle = admin_engine.exportServerDataAdmin(conn, sid);
+              const offset = Number(parsedUrl.searchParams.get("offset") || 0);
+              const limit = Number(parsedUrl.searchParams.get("limit") || 5);
+              const bundle = admin_engine.exportServerDataAdmin(conn, sid, { offset, limit });
               return { status: 200, data: { ok: true, bundle } };
             }
             if (sub === "servers/import" && req.method === "POST") {

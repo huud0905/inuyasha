@@ -3199,16 +3199,20 @@ function _rowToPlain(row) {
   return out;
 }
 
-export function exportServerDataAdmin(conn, serverIdRaw = 2) {
+export function exportServerDataAdmin(conn, serverIdRaw = 2, opts = {}) {
   const serverId = mp.safeInt(serverIdRaw, 2);
   if (serverId < 1) throw new Error("serverId không hợp lệ!");
+  const offset = Math.max(0, mp.safeInt(opts.offset, 0));
+  const limit = Math.max(1, Math.min(20, mp.safeInt(opts.limit, 5)));
 
-  const playerRows = conn
-    .execute("SELECT * FROM players WHERE server_id = ?", [serverId])
+  const allPlayerRows = conn
+    .execute("SELECT * FROM players WHERE server_id = ? ORDER BY rowid ASC", [serverId])
     .fetchall()
     .map(_rowToPlain)
     .filter((p) => p.player_id && !mp.isBotPlayerId(String(p.player_id)));
 
+  const totalPlayers = allPlayerRows.length;
+  const playerRows = allPlayerRows.slice(offset, offset + limit);
   const playerIds = playerRows.map((p) => String(p.player_id));
   const accountIds = [...new Set(playerRows.map((p) => String(p.account_id || "")).filter(Boolean))];
 
@@ -3228,22 +3232,31 @@ export function exportServerDataAdmin(conn, serverIdRaw = 2) {
     childTables[tbl] = rows;
   }
 
-  // Server-scoped feature state (e.g., server:2 shared_guilds)
+  // Server-scoped feature state (e.g., server:2 shared_guilds) — only include on first batch (offset === 0)
   const scopeKey = mp.serverScope(serverId);
-  const serverFeatureStates = conn
-    .execute("SELECT * FROM player_feature_state WHERE player_id = ?", [scopeKey])
-    .fetchall()
-    .map(_rowToPlain);
+  const serverFeatureStates =
+    offset === 0
+      ? conn
+          .execute("SELECT * FROM player_feature_state WHERE player_id = ?", [scopeKey])
+          .fetchall()
+          .map(_rowToPlain)
+      : [];
 
   return {
     version: 1,
     serverId,
+    offset,
+    limit,
+    totalPlayers,
+    hasMore: offset + playerRows.length < totalPlayers,
     exportedAt: nowTs(),
     accounts,
     players: playerRows,
     childTables,
     serverFeatureStates,
     summary: {
+      totalPlayers,
+      batchPlayers: playerRows.length,
       accounts: accounts.length,
       players: playerRows.length,
       heroes: (childTables.player_heroes || []).length,

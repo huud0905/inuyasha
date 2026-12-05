@@ -5,7 +5,7 @@
   "type": "module",
   "description": "JavaScript ES Module backend for InuYasha Web (Node.js local + Cloudflare Workers)",
   "scripts": {
-    "start": "node --max-old-space-size=384 server.js",
+    "start": "node --max-old-space-size=320 server.js",
     "dev:cf": "npx wrangler dev",
     "deploy:cf": "node scripts/build_app_manifest.mjs && npx wrangler deploy",
     "build:config": "node js_backend/build_config_bundle.js",

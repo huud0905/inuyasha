@@ -6488,29 +6488,49 @@
         return;
       }
       withBusyButton($("btn-migrate-server"), "Đang chuyển dữ liệu...", async () => {
-        const exp = await api(`servers/export?serverId=${encodeURIComponent(sid)}`);
-        const bundle = exp?.bundle;
-        if (!bundle) throw new Error("Không trích xuất được dữ liệu S" + sid);
-        const impResp = await fetch(`${targetUrl}/api/admin/servers/import`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-key": ADMIN_KEY,
-          },
-          body: JSON.stringify({ bundle }),
-        });
-        const impJson = await impResp.json().catch(() => ({}));
-        if (!impResp.ok || impJson.ok === false) {
-          throw new Error(impJson.error || `HTTP ${impResp.status} từ ${targetUrl}`);
-        }
-        const r = impJson.result || {};
         const box = $("mig-result-box");
+        const batchSize = 5;
+        let offset = 0;
+        let totalPlayers = 0;
+        let sumAcc = 0, sumPlayers = 0, sumHeroes = 0, sumGoods = 0, sumStates = 0;
+        while (true) {
+          if (box) {
+            box.style.display = "block";
+            box.innerHTML = `⏳ Đang chuyển theo lô nhỏ (5 nhân vật/lượt để tránh quá RAM)... Đã xử lý <strong>${fmtNum(sumPlayers)}${totalPlayers ? ` / ${fmtNum(totalPlayers)}` : ""}</strong> nhân vật...`;
+          }
+          const exp = await api(`servers/export?serverId=${encodeURIComponent(sid)}&offset=${offset}&limit=${batchSize}`);
+          const bundle = exp?.bundle;
+          if (!bundle) throw new Error("Không trích xuất được dữ liệu S" + sid);
+          totalPlayers = Number(bundle.totalPlayers || 0);
+          if ((bundle.players?.length || 0) > 0 || (bundle.serverFeatureStates?.length || 0) > 0) {
+            const impResp = await fetch(`${targetUrl}/api/admin/servers/import`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-admin-key": ADMIN_KEY,
+              },
+              body: JSON.stringify({ bundle }),
+            });
+            const impJson = await impResp.json().catch(() => ({}));
+            if (!impResp.ok || impJson.ok === false) {
+              throw new Error(impJson.error || `HTTP ${impResp.status} từ ${targetUrl}`);
+            }
+            const r = impJson.result || {};
+            sumAcc += Number(r.importedAccounts || 0);
+            sumPlayers += Number(r.importedPlayers || 0);
+            sumHeroes += Number(r.importedChildren?.player_heroes || 0);
+            sumGoods += Number(r.importedChildren?.player_goods || 0);
+            sumStates += Number(r.importedServerStates || 0);
+          }
+          if (!bundle.hasMore || (bundle.players?.length || 0) === 0) break;
+          offset += batchSize;
+        }
         if (box) {
           box.style.display = "block";
           box.innerHTML = `<strong style="color:var(--green-text);">✅ Đã chuyển thành công dữ liệu S${sid} sang ${esc(targetUrl)}!</strong>
-            <div style="margin-top:4px;">Tài khoản: <strong>${fmtNum(r.importedAccounts)}</strong> • Nhân vật: <strong>${fmtNum(r.importedPlayers)}</strong> • Tướng: <strong>${fmtNum(r.importedChildren?.player_heroes || 0)}</strong> • Vật phẩm túi: <strong>${fmtNum(r.importedChildren?.player_goods || 0)}</strong> • Công hội/State cụm: <strong>${fmtNum(r.importedServerStates || 0)}</strong></div>`;
+            <div style="margin-top:4px;">Tài khoản: <strong>${fmtNum(sumAcc)}</strong> • Nhân vật: <strong>${fmtNum(sumPlayers)}</strong> • Tướng: <strong>${fmtNum(sumHeroes)}</strong> • Vật phẩm túi: <strong>${fmtNum(sumGoods)}</strong> • Công hội/State cụm: <strong>${fmtNum(sumStates)}</strong></div>`;
         }
-        toast(`Đã chuyển xong ${r.importedPlayers || 0} nhân vật S${sid} sang ${targetUrl}!`);
+        toast(`Đã chuyển xong ${sumPlayers} nhân vật S${sid} sang ${targetUrl}!`);
       }, { errPrefix: "Lỗi di chuyển dữ liệu: " });
     });
 
