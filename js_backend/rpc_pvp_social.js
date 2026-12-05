@@ -1849,6 +1849,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     "gddh.applygroup",
     "gddh.buyrankcount",
     "gddh.rankwrestlerace",
+    "gddh.fightsync",
     "gddh.receivereward",
   ]);
   if (!methods.has(key)) {
@@ -1938,13 +1939,25 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const isWin = fight.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
     const addIntegral = isWin ? 10 : 5;
-    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
-    state.Integral += addIntegral;
+    const prevIntegral = _safe_int(state.Integral, 100);
     const prevRank = state.Rank;
+    const prevHistortRank = _safe_int(state.HistortRank, prevRank);
+    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
+    state.Integral = prevIntegral + addIntegral;
     if (isWin) {
       state.Rank = Math.min(state.Rank, target.Rank);
-      state.HistortRank = Math.min(state.HistortRank, state.Rank);
+      state.HistortRank = Math.min(prevHistortRank, state.Rank);
     }
+    state.lastFight = {
+      targetId: target_id,
+      targetRank: _safe_int(target.Rank, prevRank),
+      prevRank,
+      prevHistortRank,
+      prevIntegral,
+      serverWin: winInt,
+      synced: false,
+      ts: now,
+    };
     state.LastRecoveTime = now;
     save_feature_state(conn, player_id, "gddh", state);
     const ranks = isWin && state.Rank !== prevRank
@@ -1965,6 +1978,33 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       GddhRankList: ranks[label],
       GddhRankTargetList: targets,
       LastRecoveTime: now,
+    });
+  }
+
+  if (key === "gddh.fightsync") {
+    const reqWin = _safe_int(_arg(data, 1), -1);
+    const lf = state.lastFight;
+    let settledWin = reqWin === 1 ? 1 : 0;
+    if (lf && !lf.synced) {
+      const actualWin = reqWin === 1 || reqWin === 0 ? reqWin === 1 : lf.serverWin === 1;
+      settledWin = actualWin ? 1 : 0;
+      if (settledWin !== lf.serverWin) {
+        state.Integral = _safe_int(lf.prevIntegral, 100) + (actualWin ? 10 : 5);
+        state.Rank = actualWin ? Math.min(lf.prevRank, lf.targetRank) : lf.prevRank;
+        state.HistortRank = actualWin ? Math.min(lf.prevHistortRank, state.Rank) : lf.prevHistortRank;
+      }
+      lf.synced = true;
+      lf.serverWin = settledWin;
+      save_feature_state(conn, player_id, "gddh", state);
+    }
+    return ok({
+      IsWin: settledWin,
+      IsWinFight: settledWin,
+      FightResult: settledWin,
+      AddIntegral: settledWin === 1 ? 10 : 5,
+      Rank: state.Rank,
+      Integral: state.Integral,
+      RankCount: state.RankCount,
     });
   }
 

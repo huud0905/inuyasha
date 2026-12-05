@@ -1625,10 +1625,25 @@ function WrestleRaceScene:playFight(addCall)
                 self.mCurrPvpFightData = mCurrPvpFightData
                 self.mTargetHero = mTargetHero
 
-                --挑战次数
-                WinCount = WinCount + 1
+                local hasRealResult = (type(result) == "table" and result.result ~= nil)
+                local serverWin = (self.mCurrPvpFightData.IsWinFight ~= 0)
+                local realWin = serverWin
+                if hasRealResult then
+                    realWin = (result.result == true or result.result == 1)
+                end
 
-                if self.mCurrPvpFightData.IsWinFight ~= 0 then
+                local function finishWrestleBattle()
+                    local winInt = realWin and 1 or 0
+                    self.mCurrPvpFightData.IsWinFight = winInt
+                    self.mCurrPvpFightData.IsWin = winInt
+                    self.mCurrPvpFightData.FightResult = winInt
+                    self.mCurrPvpFightData.Win = realWin
+                    self.mCurrPvpFightData.AddIntegral = realWin and 10 or 5
+
+                    --挑战次数
+                    WinCount = WinCount + 1
+
+                    if self.mCurrPvpFightData.IsWinFight ~= 0 then
 
 
                     okBtnCallback = function()
@@ -1870,23 +1885,36 @@ function WrestleRaceScene:playFight(addCall)
                     end
                 end
 
-                local blanceLayer = require("Grab.FightBalanceLayer").new({
-                    type = BattleType.eWrestle,
-                    enemyName = self.mTargetHero.Name,
-                    enemyFap = self.mTargetHero.FAP or 0,
-                    enemyId = self.mTargetHero.PlayerId,
-                    fightValue = self.mCurrPvpFightData,
-                    buttonFunc = okBtnCallback,
-                })
-                cc.Director:getInstance():getRunningScene():addChild(blanceLayer, 256)
+                    local blanceLayer = require("Grab.FightBalanceLayer").new({
+                        type = BattleType.eWrestle,
+                        enemyName = self.mTargetHero.Name,
+                        enemyFap = self.mTargetHero.FAP or 0,
+                        enemyId = self.mTargetHero.PlayerId,
+                        fightValue = self.mCurrPvpFightData,
+                        buttonFunc = okBtnCallback,
+                    })
+                    cc.Director:getInstance():getRunningScene():addChild(blanceLayer, 256)
 
+                    NetworkResData:showUpdateLayer(function()
+                        -- 检查是否有新功能开始，如果有显示跳转页面
+                        GuideMng:checkModuleJump()
+                    end)
 
-                NetworkResData:showUpdateLayer(function()
-                    -- 检查是否有新功能开始，如果有显示跳转页面
-                    GuideMng:checkModuleJump()
-                end)
+                    local _ = addCall and addCall()
+                end
 
-                local result = addCall and addCall()
+                if hasRealResult and realWin ~= serverWin then
+                    local targetId = self.mTargetHero and self.mTargetHero.PlayerId or ""
+                    HttpRequest("Gddh", "FightSync", {tostring(targetId), realWin and 1 or 0}, function(syncRet)
+                        if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
+                            if syncRet.Value.Rank then self.mCurrPvpFightData.Rank = syncRet.Value.Rank end
+                            if syncRet.Value.Integral then self.mCurrPvpFightData.Integral = syncRet.Value.Integral end
+                        end
+                        finishWrestleBattle()
+                    end)
+                    return
+                end
+                finishWrestleBattle()
             end
         })
     end
