@@ -2428,7 +2428,10 @@
           <div class="card">
             <div class="card-header">
               <h3><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Danh Sách Giftcode Đang Có</h3>
-              <button class="btn btn-sm btn-gold" id="btn-gc-save-all"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Trạng Thái</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm" id="btn-gc-reset-all" title="Đặt lại toàn bộ lượt đã nhận trên cụm đang chọn">🔄 Reset tất cả lượt</button>
+                <button class="btn btn-sm btn-gold" id="btn-gc-save-all"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Trạng Thái</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -4325,10 +4328,31 @@
           const seenGids = new Set();
           const mergedChat = [];
           let totalOnlineChat = 0;
+          const gcByKey = new Map();
+          const mergedGiftcodes = [];
 
           for (const { cl, res } of okList) {
             const d = res.data || {};
             totalOnlineChat += Number(d.stats?.onlineChat || 0);
+            for (const g of d.giftcodes || []) {
+              const key = String(g.code || g.id || "").toUpperCase();
+              if (!key) continue;
+              const existing = gcByKey.get(key);
+              if (!existing) {
+                const copy = {
+                  ...g,
+                  usedBy: Array.isArray(g.usedBy) ? [...g.usedBy] : [],
+                  usedCount: Number(g.usedCount || 0),
+                };
+                gcByKey.set(key, copy);
+                mergedGiftcodes.push(copy);
+              } else {
+                existing.usedCount += Number(g.usedCount || 0);
+                if (Array.isArray(g.usedBy) && g.usedBy.length > 0) {
+                  existing.usedBy = Array.from(new Set([...existing.usedBy, ...g.usedBy]));
+                }
+              }
+            }
             for (const p of d.players || []) {
               const pid = String(p.player_id || "");
               if (!pid || seenPids.has(pid)) continue;
@@ -4350,6 +4374,7 @@
 
           DASH = {
             ...primary,
+            giftcodes: mergedGiftcodes.length > 0 ? mergedGiftcodes : (primary.giftcodes || []),
             players: mergedPlayers,
             guilds: mergedGuilds,
             chatHistory: mergedChat.slice(-100),
@@ -6599,12 +6624,17 @@
             const idx = Number(el.dataset.i);
             const target = DASH.giftcodes?.[idx];
             if (!target) return;
-            if (!confirm(`Reset lượt đã nhận của mã "${target.code}" trên cụm hiện tại?`)) return;
+            const scopeLabel = ALL_CLUSTERS_MODE ? "TẤT CẢ máy chủ" : "máy chủ hiện tại";
+            if (!confirm(`Reset lượt đã nhận của mã "${target.code}" trên ${scopeLabel}?`)) return;
             withBusyButton(el, "Đang reset...", async () => {
-              const res = await apiAt(API_BASE, "giftcodes/reset-usage", { method: "POST", body: { id: target.id } });
-              DASH.giftcodes = res.giftcodes || [];
-              renderGiftcodes();
-              toast(`Đã reset lượt nhận mã "${target.code}" trên cụm hiện tại!`);
+              const res = await api("giftcodes/reset-usage", { method: "POST", body: { id: target.id } });
+              if (ALL_CLUSTERS_MODE) {
+                await loadDashboard();
+              } else {
+                DASH.giftcodes = res.giftcodes || [];
+                renderGiftcodes();
+              }
+              toast(`Đã reset lượt nhận mã "${target.code}" trên ${scopeLabel}!`);
             }, { errPrefix: "Lỗi reset Giftcode: " });
           });
         });
@@ -6624,9 +6654,13 @@
       async function saveGiftcodesToServer(nextList = null) {
         const payloadList = (Array.isArray(nextList) ? nextList : (DASH.giftcodes || [])).map(({ usedBy, usedCount, ...rest }) => rest);
         const res = await api("giftcodes", { method: "POST", body: { giftcodes: payloadList } });
-        DASH.giftcodes = res.giftcodes || [];
-        renderGiftcodes();
-        renderOverviewSummary();
+        if (ALL_CLUSTERS_MODE) {
+          await loadDashboard();
+        } else {
+          DASH.giftcodes = res.giftcodes || [];
+          renderGiftcodes();
+          renderOverviewSummary();
+        }
         toast("Đã lưu danh sách Giftcode vào Turso!");
       }
 
@@ -6652,6 +6686,21 @@
           $("gc-code").value = "";
           $("gc-name").value = "";
         }, { errPrefix: "Lỗi tạo Giftcode: " });
+      });
+
+      $("btn-gc-reset-all")?.addEventListener("click", () => {
+        const scopeLabel = ALL_CLUSTERS_MODE ? "TẤT CẢ máy chủ" : "máy chủ hiện tại";
+        if (!confirm(`Reset toàn bộ lượt đã nhận của TẤT CẢ Giftcode trên ${scopeLabel}?`)) return;
+        withBusyButton($("btn-gc-reset-all"), "Đang reset...", async () => {
+          const res = await api("giftcodes/reset-usage", { method: "POST", body: { id: "ALL" } });
+          if (ALL_CLUSTERS_MODE) {
+            await loadDashboard();
+          } else {
+            DASH.giftcodes = res.giftcodes || [];
+            renderGiftcodes();
+          }
+          toast(`Đã reset toàn bộ lượt Giftcode trên ${scopeLabel}!`);
+        }, { errPrefix: "Lỗi reset Giftcode: " });
       });
 
       $("btn-gc-save-all")?.addEventListener("click", () => {
