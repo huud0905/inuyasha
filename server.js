@@ -39,7 +39,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r275";
+const APP_VERSION = "r276";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -520,9 +520,11 @@ async function main() {
     const nowSec = Math.floor(Date.now() / 1000);
     const onlinePlayerIds = new Set();
     for (const [sock, meta] of chatClients.entries()) {
-      if (!sock || sock.destroyed || !sock.writable) {
+      const lastRx = Number(meta?.lastRxAt || meta?.connectedAt || 0);
+      if (!sock || sock.destroyed || !sock.writable || (lastRx > 0 && nowSec - lastRx > 120)) {
         chatClients.delete(sock);
         if (meta?.playerId) markPlayerWsDisconnect(meta.playerId);
+        try { sock?.destroy(); } catch {}
         continue;
       }
       const pid = String(meta?.playerId || "").trim();
@@ -1901,6 +1903,8 @@ async function main() {
         }
 
         if (pathLower === "/api/live-sync") {
+          const livePid = parsedUrl.searchParams.get("pid") || "";
+          if (livePid) markPlayerActivity(livePid);
           const syncConn = db.getConnection();
           try {
             const payload = admin_engine.getLiveSyncPayload(syncConn, "poll");
@@ -1963,6 +1967,7 @@ async function main() {
       `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
     );
 
+    const nowConnectedSec = Math.floor(Date.now() / 1000);
     const meta = {
       playerId: "",
       sessionId: "",
@@ -1972,6 +1977,8 @@ async function main() {
       lv: 1,
       vip: 0,
       extraMsg: "",
+      connectedAt: nowConnectedSec,
+      lastRxAt: nowConnectedSec,
       isGodDomain: pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws"),
     };
     chatClients.set(socket, meta);
@@ -1980,6 +1987,7 @@ async function main() {
     const MAX_WS_RX_BYTES = 256 * 1024;
     socket.on("data", async (chunk) => {
       try {
+        meta.lastRxAt = Math.floor(Date.now() / 1000);
         if (rxBuf.length + chunk.length > MAX_WS_RX_BYTES) {
           chatClients.delete(socket);
           try { socket.destroy(); } catch {}
@@ -1996,12 +2004,21 @@ async function main() {
             return;
           }
           if (frame.opcode === 0x09) {
+            if (meta.playerId) markPlayerActivity(meta.playerId, meta.lastRxAt);
             try { socket.write(wsEncodePongFrame(frame.payload)); } catch {}
+            continue;
+          }
+          if (frame.opcode === 0x0A) {
+            if (meta.playerId) markPlayerActivity(meta.playerId, meta.lastRxAt);
             continue;
           }
           if (frame.opcode !== 0x01) continue;
           const raw = frame.payload.toString("utf8").trim();
-          if (!raw) continue;
+          if (!raw) {
+            if (meta.playerId) markPlayerActivity(meta.playerId, meta.lastRxAt);
+            try { socket.write(wsEncodePongFrame(Buffer.alloc(0))); } catch {}
+            continue;
+          }
           let packet;
           try { packet = JSON.parse(raw); } catch { continue; }
           if (!packet || typeof packet !== "object") continue;
@@ -2070,7 +2087,8 @@ async function main() {
           }
 
           const cmd = mp.safeInt(packet.CommandType ?? packet.cmd, 0);
-          const data = packet.Data || packet.data || {};
+          const rawCmdPayload = packet.Data ?? packet.data ?? packet.Command ?? packet.command;
+          const data = rawCmdPayload && typeof rawCmdPayload === "object" ? rawCmdPayload : {};
           if (cmd === 1) {
             meta.playerId = String(data.PlayerId || data.Id || meta.playerId || "");
             meta.name = String(data.Name || data.PlayerName || meta.name || "Chiến Binh");
@@ -2084,6 +2102,18 @@ async function main() {
             if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
             markPlayerActivity(meta.playerId);
             wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
+          } else if (cmd === 2) {
+            chatClients.delete(socket);
+            markPlayerWsDisconnect(meta.playerId);
+            try { socket.end(); } catch {}
+            return;
+          } else if (cmd === 4) {
+            if (data.Name || data.PlayerName) meta.name = String(data.Name || data.PlayerName);
+            if (data.UnionId !== undefined) meta.unionId = String(data.UnionId || "");
+            if (data.Lv !== undefined) meta.lv = mp.safeInt(data.Lv, meta.lv);
+            if (data.Vip !== undefined) meta.vip = mp.safeInt(data.Vip, meta.vip);
+            if (data.ExtraMsg !== undefined) meta.extraMsg = String(data.ExtraMsg || "");
+            markPlayerActivity(meta.playerId);
           } else if (cmd === 3) {
             markPlayerActivity(meta.playerId || data.FromId);
             const msgData = normalizeChatMsgData({

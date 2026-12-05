@@ -541,6 +541,7 @@ export class NetworkHook {
     this.authEpoch += 1;
     this.activeSession = '';
     this.activePlayerId = '';
+    try { globalThis.__INU_ACTIVE_PLAYER_ID__ = ''; } catch {}
   }
 
   async probeBackend() {
@@ -602,6 +603,7 @@ export class NetworkHook {
       if (parsed && Number(parsed.Status) === 0 && parsed.Value && parsed.Value.Session && parsed.Value.PlayerId) {
         this.activeSession = String(parsed.Value.Session);
         this.activePlayerId = String(parsed.Value.PlayerId);
+        try { globalThis.__INU_ACTIVE_PLAYER_ID__ = this.activePlayerId; } catch {}
       }
     } catch {}
     return text;

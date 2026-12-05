@@ -2155,15 +2155,17 @@ export function installHostExtensions(vm) {
   let lastLiveSyncSig = '';
 
   function resolveLiveSyncUrl() {
+    const pid = String(globalThis.__INU_ACTIVE_PLAYER_ID__ || '').trim();
+    const qs = pid ? `?pid=${encodeURIComponent(pid)}` : '';
     const apiBase = String(globalThis.__INU_API_BASE__ || '').trim();
     if (apiBase) {
       try {
         const u = new URL(apiBase, globalThis.location?.href || 'https://localhost');
-        return `${u.protocol}//${u.host}/api/live-sync`;
+        return `${u.protocol}//${u.host}/api/live-sync${qs}`;
       } catch {}
     }
-    if (globalThis.location?.origin) return `${globalThis.location.origin}/api/live-sync`;
-    return '/api/live-sync';
+    if (globalThis.location?.origin) return `${globalThis.location.origin}/api/live-sync${qs}`;
+    return `/api/live-sync${qs}`;
   }
 
   function dispatchLiveSync(data, fromPush = false) {
