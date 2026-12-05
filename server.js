@@ -1576,6 +1576,13 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, giftcodes: saved } };
             }
+            if (sub === "giftcodes/reset-usage" && req.method === "POST") {
+              const target = body?.id || body?.code || "";
+              const saved = admin_engine.resetGiftCodeUsage(conn, target);
+              admin_engine.appendAuditLog(conn, { action: "giftcodes.reset_usage", category: "giftcodes", summary: `Reset lượt nhận Giftcode (${target || "ALL"})`, detail: { target } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, giftcodes: saved } };
+            }
             if (sub === "players" && req.method === "GET") {
               const presence = buildAdminPresenceSnapshot();
               return {

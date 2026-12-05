@@ -6583,13 +6583,30 @@
               <td style="font-size:12px;">${rwHtml}</td>
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
-              <td><button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm gc-reset-usage" data-i="${i}" title="Đặt lại danh sách đã nhận trên cụm đang chọn">🔄 Reset lượt</button>
+                <button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button>
+              </td>
             </tr>`;
           })
           .join("") || '<tr><td colspan="7" style="color:var(--muted);">Chưa có Giftcode nào.</td></tr>';
 
         tb.querySelectorAll(".gc-en").forEach((el) => {
           el.addEventListener("change", () => { DASH.giftcodes[Number(el.dataset.i)].enabled = el.checked; });
+        });
+        tb.querySelectorAll(".gc-reset-usage").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.i);
+            const target = DASH.giftcodes?.[idx];
+            if (!target) return;
+            if (!confirm(`Reset lượt đã nhận của mã "${target.code}" trên cụm hiện tại?`)) return;
+            withBusyButton(el, "Đang reset...", async () => {
+              const res = await apiAt(API_BASE, "giftcodes/reset-usage", { method: "POST", body: { id: target.id } });
+              DASH.giftcodes = res.giftcodes || [];
+              renderGiftcodes();
+              toast(`Đã reset lượt nhận mã "${target.code}" trên cụm hiện tại!`);
+            }, { errPrefix: "Lỗi reset Giftcode: " });
+          });
         });
         tb.querySelectorAll(".gc-del").forEach((el) => {
           el.addEventListener("click", () => {
@@ -6605,7 +6622,7 @@
       }
 
       async function saveGiftcodesToServer(nextList = null) {
-        const payloadList = Array.isArray(nextList) ? nextList : (DASH.giftcodes || []);
+        const payloadList = (Array.isArray(nextList) ? nextList : (DASH.giftcodes || [])).map(({ usedBy, usedCount, ...rest }) => rest);
         const res = await api("giftcodes", { method: "POST", body: { giftcodes: payloadList } });
         DASH.giftcodes = res.giftcodes || [];
         renderGiftcodes();
@@ -6901,7 +6918,7 @@
           tasks.push({ path: "events", body: { events: DASH.events } });
         }
         if (Array.isArray(DASH.giftcodes)) {
-          tasks.push({ path: "giftcodes", body: { giftcodes: DASH.giftcodes } });
+          tasks.push({ path: "giftcodes", body: { giftcodes: DASH.giftcodes.map(({ usedBy, usedCount, ...rest }) => rest) } });
         }
         if (Array.isArray(DASH.notices)) {
           tasks.push({ path: "notices", body: { notices: DASH.notices } });

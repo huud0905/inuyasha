@@ -2652,13 +2652,18 @@ export function getGiftCodes(conn) {
   return list.map(normalizeGiftCodeItem).filter((g) => g.code);
 }
 
-export function saveGiftCodes(conn, list) {
+export function saveGiftCodes(conn, list, opts = {}) {
   const prevById = new Map(getGiftCodes(conn).map((g) => [g.id, g]));
+  const prevByCode = new Map(getGiftCodes(conn).map((g) => [g.code, g]));
+  const allowOverwriteUsage = Boolean(opts?.allowOverwriteUsage);
   const normalized = (Array.isArray(list) ? list : [])
     .map((item, idx) => {
       const n = normalizeGiftCodeItem(item, idx);
-      const old = prevById.get(n.id);
-      if (old && n.usedBy.length === 0 && old.usedBy.length > 0) {
+      const old = prevById.get(n.id) || prevByCode.get(n.code);
+      if (!allowOverwriteUsage) {
+        n.usedBy = old ? [...old.usedBy] : [];
+        n.usedCount = old ? old.usedCount : 0;
+      } else if (old && n.usedBy.length === 0 && old.usedBy.length > 0) {
         n.usedBy = old.usedBy;
         n.usedCount = Math.max(n.usedCount, old.usedCount);
       }
@@ -2667,6 +2672,25 @@ export function saveGiftCodes(conn, list) {
     .filter((g) => g.code);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", normalized);
   return normalized;
+}
+
+export function resetGiftCodeUsage(conn, idOrCode = "") {
+  const target = String(idOrCode || "").trim();
+  const list = getGiftCodes(conn);
+  let changed = 0;
+  for (const gc of list) {
+    if (!target || target === "ALL" || gc.id === target || gc.code === target.toUpperCase()) {
+      if (gc.usedBy.length > 0 || gc.usedCount > 0) {
+        gc.usedBy = [];
+        gc.usedCount = 0;
+        changed++;
+      }
+    }
+  }
+  if (changed > 0) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
+  }
+  return list;
 }
 
 function toRewardGroups(list) {
