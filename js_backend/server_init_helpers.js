@@ -2682,6 +2682,72 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
   return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
 }
 
+const PWD_RESET_OTP_STORE = new Map(); // normEmail -> { hash, salt, expiresAt, lastSentAt, attempts, hourWindowStart, hourCount }
+const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds between sends
+const OTP_MAX_PER_HOUR = 5;
+const OTP_MAX_ATTEMPTS = 5;
+
+function hashOtpCode(salt, code) {
+  return crypto.createHash("sha256").update(`${salt}:${code}`).digest("hex");
+}
+
+function pruneExpiredResetOtps(nowMs) {
+  if (PWD_RESET_OTP_STORE.size <= 500) return;
+  for (const [k, v] of PWD_RESET_OTP_STORE.entries()) {
+    if (nowMs > v.expiresAt && nowMs - v.hourWindowStart > 3600_000) {
+      PWD_RESET_OTP_STORE.delete(k);
+    }
+  }
+}
+
+async function sendBrevoOtpEmail(toEmail, otpCode) {
+  const apiKey = String(process.env.BREVO_API_KEY || "").trim();
+  const senderEmail = String(process.env.BREVO_SENDER_EMAIL || "").trim();
+  const senderName = String(process.env.BREVO_SENDER_NAME || "InuYasha - Khuyển Dạ Xoa").trim();
+  if (!apiKey || !senderEmail) {
+    throw new Error("Hệ thống chưa cấu hình gửi mail Brevo (thiếu BREVO_API_KEY hoặc BREVO_SENDER_EMAIL).");
+  }
+  const htmlContent = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#161320;color:#f5f2eb;border-radius:12px;border:1px solid #d4af37;">
+      <h2 style="margin:0 0 12px;color:#f5c542;text-align:center;">InuYasha — Khôi Phục Mật Khẩu</h2>
+      <p style="font-size:14px;line-height:1.6;color:#e5e0d5;">Xin chào,</p>
+      <p style="font-size:14px;line-height:1.6;color:#e5e0d5;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${toEmail}</strong>. Mã xác thực OTP của bạn là:</p>
+      <div style="margin:20px 0;padding:16px;text-align:center;background:#241e35;border-radius:10px;border:1px dashed #f5c542;">
+        <span style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#ffd86b;">${otpCode}</span>
+      </div>
+      <p style="font-size:13px;color:#bfb8aa;">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ dùng 1 lần. Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này.</p>
+    </div>
+  `.trim();
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+  try {
+    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "api-key": apiKey,
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: toEmail }],
+        subject: `[InuYasha] Mã OTP đặt lại mật khẩu: ${otpCode}`,
+        htmlContent,
+      }),
+      signal: controller ? controller.signal : undefined,
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Brevo API lỗi HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+    }
+    return true;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
   const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
@@ -2783,6 +2849,142 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       return {
         statusCode: 200,
         data: { State: -1110001, Message: "Account does not exist" },
+      };
+    }
+
+    if (action === "otp_send" || action === "pwdfindback") {
+      const normEmail = account.toLowerCase();
+      if (!normEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail)) {
+        return {
+          statusCode: 200,
+          data: { State: -1110007, Message: "Vui lòng nhập đúng địa chỉ email đã đăng ký!" },
+        };
+      }
+      const row = cursor
+        .execute("SELECT account_id, account_key FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [normEmail])
+        .fetchone();
+      if (!row) {
+        return {
+          statusCode: 200,
+          data: { State: -1110001, Message: "Email này chưa đăng ký tài khoản!" },
+        };
+      }
+      const nowMs = Date.now();
+      pruneExpiredResetOtps(nowMs);
+      const prev = PWD_RESET_OTP_STORE.get(normEmail);
+      if (prev) {
+        const waitMs = OTP_COOLDOWN_MS - (nowMs - prev.lastSentAt);
+        if (waitMs > 0) {
+          const waitSec = Math.ceil(waitMs / 1000);
+          return {
+            statusCode: 200,
+            data: { State: -1110013, Message: `Vui lòng đợi ${waitSec} giây trước khi gửi lại mã OTP!` },
+          };
+        }
+        const sameHour = nowMs - prev.hourWindowStart < 3600_000;
+        if (sameHour && prev.hourCount >= OTP_MAX_PER_HOUR) {
+          return {
+            statusCode: 200,
+            data: { State: -1110014, Message: "Bạn đã yêu cầu OTP quá nhiều lần trong 1 giờ. Vui lòng thử lại sau!" },
+          };
+        }
+      }
+      const otpCode = String(crypto.randomInt(100000, 1000000));
+      const salt = crypto.randomBytes(12).toString("hex");
+      try {
+        await sendBrevoOtpEmail(normEmail, otpCode);
+      } catch (mailErr) {
+        console.warn("[SDK OTP] Brevo send failed:", mailErr?.message || mailErr);
+        return {
+          statusCode: 200,
+          data: { State: -1110015, Message: String(mailErr?.message || "Không thể gửi email OTP lúc này, vui lòng thử lại sau!") },
+        };
+      }
+      const sameHour = prev && nowMs - prev.hourWindowStart < 3600_000;
+      PWD_RESET_OTP_STORE.set(normEmail, {
+        hash: hashOtpCode(salt, otpCode),
+        salt,
+        expiresAt: nowMs + OTP_TTL_MS,
+        lastSentAt: nowMs,
+        attempts: 0,
+        hourWindowStart: sameHour ? prev.hourWindowStart : nowMs,
+        hourCount: sameHour ? prev.hourCount + 1 : 1,
+      });
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: "Đã gửi mã OTP 6 số về email! Vui lòng kiểm tra Hộp thư đến (hoặc Spam).",
+          Result: { ExpiresIn: 300, Cooldown: 60 },
+        },
+      };
+    }
+
+    if (action === "otp_reset") {
+      const normEmail = account.toLowerCase();
+      const otpInput = String(params.otp || params.code || "").replace(/\D+/g, "").trim();
+      if (!normEmail || !otpInput || !pwd) {
+        return {
+          statusCode: 200,
+          data: { State: -1110007, Message: "Vui lòng nhập đầy đủ Email, mã OTP và mật khẩu mới!" },
+        };
+      }
+      const entry = PWD_RESET_OTP_STORE.get(normEmail);
+      const nowMs = Date.now();
+      if (!entry || nowMs > entry.expiresAt) {
+        if (entry) PWD_RESET_OTP_STORE.delete(normEmail);
+        return {
+          statusCode: 200,
+          data: { State: -1110010, Message: "Mã OTP không tồn tại hoặc đã hết hạn. Vui lòng gửi lại mã mới!" },
+        };
+      }
+      if (entry.attempts >= OTP_MAX_ATTEMPTS) {
+        PWD_RESET_OTP_STORE.delete(normEmail);
+        return {
+          statusCode: 200,
+          data: { State: -1110011, Message: "Nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới!" },
+        };
+      }
+      const expectedBuf = Buffer.from(entry.hash, "hex");
+      const actualBuf = Buffer.from(hashOtpCode(entry.salt, otpInput), "hex");
+      const matched = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+      if (!matched) {
+        entry.attempts += 1;
+        const left = Math.max(0, OTP_MAX_ATTEMPTS - entry.attempts);
+        if (left <= 0) PWD_RESET_OTP_STORE.delete(normEmail);
+        return {
+          statusCode: 200,
+          data: {
+            State: -1110012,
+            Message: left > 0 ? `Mã OTP không đúng! (Còn ${left} lần thử)` : "Mã OTP không đúng! Vui lòng gửi lại mã mới.",
+          },
+        };
+      }
+      const row = cursor
+        .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [normEmail])
+        .fetchone();
+      if (!row) {
+        PWD_RESET_OTP_STORE.delete(normEmail);
+        return {
+          statusCode: 200,
+          data: { State: -1110001, Message: "Tài khoản không tồn tại!" },
+        };
+      }
+      PWD_RESET_OTP_STORE.delete(normEmail);
+      const [newSalt, newHash] = await hashPwFastAsync(pwd);
+      cursor.execute(
+        "UPDATE accounts SET pw_salt = ?, pw_hash = ?, handoff_token = '' WHERE account_id = ?",
+        [newSalt, newHash, row.account_id]
+      );
+      cursor.execute("DELETE FROM sessions WHERE account_id = ?", [row.account_id]);
+      conn.commit();
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: "Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.",
+          Result: { UserID: row.account_id },
+        },
       };
     }
 

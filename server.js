@@ -1891,7 +1891,7 @@ async function main() {
           return sendJson(res, data, statusCode);
         }
         // Indexed on-demand lookup on RAM cache-miss (handles Render zero-downtime deploy overlap; ~3 row reads, negative-cached 60s).
-        if (turso && tursoHydrated && (action === "login" || action === "exists")) {
+        if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback" || action === "otp_reset")) {
           const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
           if (accCand) {
             await hydrateAccountFromTursoIfMissing([accCand]);
