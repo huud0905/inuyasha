@@ -2501,6 +2501,7 @@
                 <input type="text" id="mig-target-url" placeholder="https://inuyasha-server-2.onrender.com">
               </div>
               <button type="button" class="btn btn-sm btn-primary" id="btn-migrate-server">🚀 Chuyển Dữ Liệu Sang DB Mới</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-purge-local-server" title="Chỉ bấm SAU KHI đã chuyển xong sang DB2! Giữ nguyên tài khoản đăng nhập.">🧹 Dọn S2 cũ khỏi DB1</button>
             </div>
             <div id="mig-result-box" style="display:none;margin-top:12px;padding:12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);font-size:12.5px;"></div>
           </div>
@@ -6532,6 +6533,29 @@
         }
         toast(`Đã chuyển xong ${sumPlayers} nhân vật S${sid} sang ${targetUrl}!`);
       }, { errPrefix: "Lỗi di chuyển dữ liệu: " });
+    });
+
+    $("btn-purge-local-server")?.addEventListener("click", () => {
+      const sid = Number($("mig-sv-id")?.value || 2);
+      if (sid <= 1) return toast("Không thể dọn dữ liệu của S1!", "err");
+      if (
+        !confirm(
+          `Xác nhận DỌN toàn bộ nhân vật & công hội S${sid} cũ khỏi DB cụm hiện tại (DB1)?\n\n⚠️ CHỈ bấm sau khi bạn đã chuyển xong toàn bộ S${sid} sang DB2!\n✓ Bảng tài khoản (accounts) sẽ được GIỮ NGUYÊN để đăng nhập SSO.`
+        )
+      ) {
+        return;
+      }
+      withBusyButton($("btn-purge-local-server"), "Đang dọn DB1...", async () => {
+        const res = await api("servers/purge-local", { method: "POST", body: { serverId: sid } });
+        const cnt = res?.result?.purgedPlayers || 0;
+        const box = $("mig-result-box");
+        if (box) {
+          box.style.display = "block";
+          box.innerHTML = `<strong style="color:var(--green-text);">🧹 Đã dọn ${fmtNum(cnt)} nhân vật S${sid} cũ khỏi DB1 (giữ nguyên toàn bộ tài khoản đăng nhập)!</strong>`;
+        }
+        toast(`Đã dọn ${cnt} nhân vật S${sid} cũ khỏi DB1!`);
+        await loadDashboard();
+      }, { errPrefix: "Lỗi dọn DB1: " });
     });
 
     function renderClusterSwitcher() {

@@ -3313,6 +3313,35 @@ export function importServerDataAdmin(conn, bundle = {}) {
   };
 }
 
+export function purgeLocalServerPlayersAdmin(conn, serverIdRaw = 2) {
+  const serverId = mp.safeInt(serverIdRaw, 0);
+  if (serverId <= 1) {
+    throw new Error("Không thể dọn dữ liệu của máy chủ gốc S1!");
+  }
+  const rows = conn
+    .execute("SELECT player_id, account_id, player_name, server_id FROM players WHERE server_id = ?", [serverId])
+    .fetchall()
+    .filter((r) => {
+      const pid = String(r.player_id || "");
+      return pid && !mp.isBotPlayerId(pid);
+    });
+
+  let purgedPlayers = 0;
+  for (const r of rows) {
+    _removeSinglePlayerRows(conn, String(r.player_id), r);
+    purgedPlayers++;
+  }
+  conn.execute("DELETE FROM sessions WHERE server_id = ?", [serverId]);
+  conn.execute("DELETE FROM player_feature_state WHERE player_id = ?", [mp.serverScope(serverId)]);
+  mp.invalidateGlobalStateCache();
+
+  return {
+    ok: true,
+    serverId,
+    purgedPlayers,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 2. Audit Log (admin_audit_log, max 200 entries)
 // ---------------------------------------------------------------------------

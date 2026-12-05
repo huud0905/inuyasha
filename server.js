@@ -1702,6 +1702,18 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, result } };
             }
+            if (sub === "servers/purge-local" && req.method === "POST") {
+              const sid = Number(body?.serverId || 0);
+              const result = admin_engine.purgeLocalServerPlayersAdmin(conn, sid);
+              admin_engine.appendAuditLog(conn, {
+                action: "servers.purge_local",
+                category: "servers",
+                summary: `Dọn ${result.purgedPlayers} nhân vật S${result.serverId} cũ khỏi DB cụm hiện tại (giữ nguyên tài khoản)`,
+                detail: result,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
+            }
             if (sub === "audit" && req.method === "GET") {
               const logs = admin_engine.getAuditLogs(conn, {
                 category: parsedUrl.searchParams.get("category") || "",
