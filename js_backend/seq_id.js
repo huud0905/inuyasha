@@ -70,6 +70,73 @@ export function formatSeqId(num, pad = 8) {
   return String(n).padStart(pad, "0");
 }
 
+export function formatServerPlayerId(serverId, seqNum) {
+  const srv = Math.max(1, Math.min(999, Math.trunc(Number(serverId) || 1)));
+  const n = Math.max(1, Math.trunc(Number(seqNum) || 1));
+  return `${String(srv).padStart(3, "0")}${String(n).padStart(12, "0")}`;
+}
+
+export function isServer15PlayerId(val, serverId = null) {
+  if (typeof val !== "string" || !/^\d{15}$/.test(val)) return false;
+  if (serverId !== null && serverId !== undefined) {
+    const srv = Math.max(1, Math.min(999, Math.trunc(Number(serverId) || 1)));
+    return val.startsWith(String(srv).padStart(3, "0"));
+  }
+  return true;
+}
+
+export function nextPlayerId(conn, serverId = 1) {
+  const srv = Math.max(1, Math.min(999, Math.trunc(Number(serverId) || 1)));
+  const prefix = String(srv).padStart(3, "0");
+  const counterKey = `player:${prefix}`;
+  const hwmKey = `player_${prefix}`;
+
+  if (!conn || typeof conn.execute !== "function") {
+    return `${prefix}${nextNumericEntityId("1").slice(0, 12).padStart(12, "0")}`;
+  }
+
+  const map = _getCounterMap(conn);
+  let cur = map ? map.get(counterKey) : undefined;
+  if (cur === undefined) {
+    let dbMax = 0;
+    try {
+      const row = conn
+        .execute(
+          `SELECT COALESCE(MAX(CAST(SUBSTR(player_id, 4, 12) AS INTEGER)), 0) AS mx
+           FROM players
+           WHERE LENGTH(player_id) = 15 AND SUBSTR(player_id, 1, 3) = ? AND player_id GLOB '[0-9]*'`,
+          [prefix]
+        )
+        .fetchone();
+      const rawMx = Number(row?.mx ?? row?.[0] ?? 0);
+      if (Number.isFinite(rawMx) && rawMx > 0) dbMax = Math.trunc(rawMx);
+    } catch {
+      dbMax = 0;
+    }
+    try {
+      const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => null);
+      const saved = Number(hwm?.[hwmKey] || 0);
+      if (Number.isFinite(saved) && saved > dbMax) dbMax = Math.trunc(saved);
+    } catch {
+      // ignore
+    }
+    cur = dbMax;
+  }
+
+  cur += 1;
+  if (map) map.set(counterKey, cur);
+  try {
+    const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
+    if (cur > Number(hwm?.[hwmKey] || 0)) {
+      hwm[hwmKey] = cur;
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
+    }
+  } catch {
+    // ignore
+  }
+  return formatServerPlayerId(srv, cur);
+}
+
 /**
  * Generates a pure-digit cryptographically random token (no confusing letters)
  * for `sessions.session_id` so auth stays unguessable.
@@ -598,4 +665,138 @@ export function resolveLegacyAccountId(conn, candidate) {
     return "";
   }
   return "";
+}
+
+/**
+ * Migrates all real player_id values to 15-digit `PPPYYYYYYYYYYYY` format
+ * (`PPP` = 3-digit zero-padded server_id, `YYYYYYYYYYYY` = 12-digit player number,
+ * preserving existing 8-digit suffix e.g. S1 "00000001" -> "001000000000001",
+ * S3 "12344321" -> "003000012344321").
+ * Safe, idempotent, and skips Bot IDs (`90000001`..`90009999`).
+ */
+export function migratePlayerIdsToServer15Digit(conn) {
+  if (!conn || typeof conn.execute !== "function") return { skipped: true, reason: "no_conn" };
+
+  const plRows = conn
+    .execute("SELECT player_id, server_id FROM players ORDER BY rowid ASC")
+    .fetchall();
+
+  const usedIds = new Set();
+  const maxSeqByPrefix = new Map();
+  const pendingRows = [];
+
+  for (const r of plRows) {
+    const oldPid = String(r.player_id || "");
+    if (!oldPid) continue;
+    usedIds.add(oldPid);
+    if (mp.isBotPlayerId(oldPid)) continue;
+    const srv = Math.max(1, Math.min(999, Math.trunc(Number(r.server_id) || 1)));
+    const prefix = String(srv).padStart(3, "0");
+    if (isServer15PlayerId(oldPid, srv)) {
+      const seqNum = Math.trunc(Number(oldPid.slice(3)) || 0);
+      if (seqNum > (maxSeqByPrefix.get(prefix) || 0)) {
+        maxSeqByPrefix.set(prefix, seqNum);
+      }
+    } else {
+      pendingRows.push({ oldPid, srv, prefix });
+    }
+  }
+
+  if (pendingRows.length === 0) {
+    const flag = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "db_player_id_15d_v1", () => null);
+    if (!flag || flag.done !== true) {
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "db_player_id_15d_v1", {
+        done: true,
+        migratedAt: Math.floor(Date.now() / 1000),
+        count: 0,
+      });
+    }
+    return { skipped: true, reason: "all_15d" };
+  }
+
+  const pidMap = new Map();
+  for (const item of pendingRows) {
+    const { oldPid, srv, prefix } = item;
+    let newPid = "";
+    if (/^\d{1,12}$/.test(oldPid) && Number(oldPid) > 0) {
+      const cand = formatServerPlayerId(srv, Number(oldPid));
+      if (!usedIds.has(cand)) newPid = cand;
+    } else if (/^\d{15}$/.test(oldPid) && Number(oldPid.slice(3)) > 0) {
+      const cand = formatServerPlayerId(srv, Number(oldPid.slice(3)));
+      if (!usedIds.has(cand)) newPid = cand;
+    }
+    if (!newPid) {
+      let nextSeq = (maxSeqByPrefix.get(prefix) || 0) + 1;
+      while (usedIds.has(formatServerPlayerId(srv, nextSeq))) {
+        nextSeq += 1;
+      }
+      newPid = formatServerPlayerId(srv, nextSeq);
+    }
+    usedIds.add(newPid);
+    const seqVal = Math.trunc(Number(newPid.slice(3)) || 0);
+    if (seqVal > (maxSeqByPrefix.get(prefix) || 0)) {
+      maxSeqByPrefix.set(prefix, seqVal);
+    }
+    pidMap.set(oldPid, newPid);
+  }
+
+  for (const [oldPid, newPid] of pidMap.entries()) {
+    conn.execute("UPDATE players SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE sessions SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_heroes SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_slots SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_equips SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_treasures SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_goods SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_guides SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_battle_nodes SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_chapters SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute("UPDATE player_feature_state SET player_id = ? WHERE player_id = ?", [newPid, oldPid]);
+    conn.execute(
+      "UPDATE player_feature_state SET player_id = ? WHERE player_id = ?",
+      [mp.inboxScope(newPid), mp.inboxScope(oldPid)]
+    );
+  }
+
+  let featRemapped = 0;
+  const skipFeatures = new Set(["db_clean_id_v1", "db_player_id_15d_v1", "legacy_account_id_map", "legacy_player_id_map", "seq_high_water_mark"]);
+  const featRows = conn.execute("SELECT player_id, feature, data_json FROM player_feature_state").fetchall();
+  for (const fr of featRows) {
+    const pid = String(fr.player_id || "");
+    const feat = String(fr.feature || "");
+    if (skipFeatures.has(feat)) continue;
+    let parsed;
+    try { parsed = JSON.parse(String(fr.data_json || "null")); } catch { continue; }
+    if (!parsed || typeof parsed !== "object") continue;
+    const { value: remapped, changed } = remapJsonDeep(parsed, pidMap);
+    if (changed) {
+      conn.execute(
+        "UPDATE player_feature_state SET data_json = ? WHERE player_id = ? AND feature = ?",
+        [JSON.stringify(remapped), pid, feat]
+      );
+      featRemapped += 1;
+    }
+  }
+
+  const legacyPidMap = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "legacy_player_id_map", () => ({}));
+  for (const [oldPid, newPid] of pidMap.entries()) {
+    legacyPidMap[oldPid] = newPid;
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "legacy_player_id_map", legacyPidMap);
+
+  const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
+  for (const [prefix, mx] of maxSeqByPrefix.entries()) {
+    const key = `player_${prefix}`;
+    if (mx > Number(hwm?.[key] || 0)) hwm[key] = mx;
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
+
+  resetSeqCountersForConn(conn);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "db_player_id_15d_v1", {
+    done: true,
+    migratedAt: Math.floor(Date.now() / 1000),
+    count: pidMap.size,
+    featRemapped,
+  });
+  return { skipped: false, count: pidMap.size, featRemapped };
 }

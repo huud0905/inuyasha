@@ -30,7 +30,7 @@ import {
   handleServerlistTursoRequest,
   extractServerlistCandidates,
 } from "./js_backend/server_init_helpers.js";
-import { migrateDbIdsToCleanNumeric } from "./js_backend/seq_id.js";
+import { migrateDbIdsToCleanNumeric, migratePlayerIdsToServer15Digit } from "./js_backend/seq_id.js";
 import {
   handleRpcRequest,
   extractPlayerLoginCandidates,
@@ -484,6 +484,7 @@ async function main() {
     initDbSchema(initConn, { skipSeed: hasTursoPre });
     if (!hasTursoPre) {
       migrateDbIdsToCleanNumeric(initConn);
+      migratePlayerIdsToServer15Digit(initConn);
     }
     createReadableViews(initConn);
     initConn.commit();
@@ -634,12 +635,16 @@ async function main() {
         }
         admin_engine.cleanupUnnamedAccounts(rec);
         const migRes = migrateDbIdsToCleanNumeric(rec);
+        const mig15Res = migratePlayerIdsToServer15Digit(rec);
         const writes = rec.drainWrites();
         for (let i = 0; i < writes.length; i += 80) {
           await turso.executeBatch(writes.slice(i, i + 80));
         }
         if (migRes && !migRes.skipped) {
           console.log(`[InuYasha Web JS] Clean ID migration applied & synced to Turso:`, JSON.stringify(migRes.stats || {}));
+        }
+        if (mig15Res && !mig15Res.skipped) {
+          console.log(`[InuYasha Web JS] 15-digit Server PlayerId migration applied & synced to Turso:`, JSON.stringify(mig15Res));
         }
         if (writes.length > 0) {
           warmRuntimeCachesFromDb(postConn);

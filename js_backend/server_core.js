@@ -6,7 +6,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
-import { nextSeqId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
+import { nextSeqId, nextPlayerId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
 import {
   saveGuideInfo,
   getPlayerFullInit,
@@ -790,7 +790,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const now = nowTs();
 
       if (!p_row) {
-        const p_id = nextSeqId(conn, "player");
+        const p_id = nextPlayerId(conn, server_id);
         runExec(
           conn,
           `INSERT INTO players (player_id, account_id, server_id, is_new_player, last_login_time)
