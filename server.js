@@ -493,6 +493,7 @@ async function main() {
 
   let turso = null;
   let tursoHydrated = false;
+  let tursoHydratedAtMs = 0;
   let tursoLastError = null;
   let tursoReadsBlocked = false;
   let tursoRehydrateInFlight = false;
@@ -724,8 +725,6 @@ async function main() {
   const tursoWriteQueue = [];
   let tursoFlushTimer = null;
   let tursoFlushInFlight = null;
-
-  let tursoHydratedAtMs = 0;
 
   function tursoWriteDedupeKey(w) {
     if (!w || typeof w.sql !== "string") return null;
