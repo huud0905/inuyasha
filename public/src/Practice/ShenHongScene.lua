@@ -6,6 +6,8 @@
     创建时间: 2017.7.28
 -- ]]
 local Ctrl = require("Common.Ctrl")
+require("Config.UpRedModel")
+require("Config.TalModel")
 
 -- 圆环上 东西的位置
 local posOnRing = {cc.p(350, 60), cc.p(81, 105), cc.p(0, 310), cc.p(100, 595)
@@ -102,7 +104,8 @@ function ShenHongScene:setUI(isPushScene)
     bgSprite:addChild(self.mRingSprite)
 
     -- 材料节点
-    self.mRingSprite:addChild(self.mNeedNode)
+    self.mNeedNode:setLocalZOrder(10)
+    self.mRingSprite:addChild(self.mNeedNode, 10)
 
     -- 天赋描述 激活按钮（字）
     local introLbPosY = attributePanel:getContentSize().height - 38
@@ -205,10 +208,14 @@ function ShenHongScene:reloadNodes()
                 haveNum = NetworkResData:getGoodsCountByModelId(item.modelId)
             end
 
-            card[CardShowAttr.eNum].label:setString(string.format("%s/%s", NumberToBigUnit(haveNum), NumberToBigUnit(item.count)))
+            if card and card[CardShowAttr.eNum] and card[CardShowAttr.eNum].label then
+                card[CardShowAttr.eNum].label:setString(string.format("%s/%s", NumberToBigUnit(haveNum), NumberToBigUnit(item.count)))
+            end
 
             if haveNum < item.count then
-                card[CardShowAttr.eNum].label:setColor(cc.c3b(255, 0, 0))
+                if card and card[CardShowAttr.eNum] and card[CardShowAttr.eNum].label then
+                    card[CardShowAttr.eNum].label:setColor(cc.c3b(255, 0, 0))
+                end
 
                 -- 看看下一档够不够材料
                 if upRedStep+1 == stepNum then
@@ -249,15 +256,48 @@ function ShenHongScene:reloadNodes()
 
         -- 激活按钮（字）
         if stepNum > upRedStep then
+            local stepEnough = enough
+            local curStepNum = stepNum
+            local nextRequiredStep = upRedStep + 1
+            local missingParts = {}
+            for _, needItem in ipairs(needTabel or {}) do
+                local curHave = 0
+                local itemLabel = "Nguyên liệu"
+                if needItem.resourcetypeSub == ResourcetypeSub.eGold then
+                    curHave = NetworkResData:getPlayerAttr(needItem.resourcetypeSub) or 0
+                    itemLabel = "Vàng"
+                elseif needItem.resourcetypeSub == ResourcetypeSub.eFunctionProps then
+                    curHave = NetworkResData:getGoodsCountByModelId(needItem.modelId) or 0
+                    local gm = GoodsModel and GoodsModel.items and GoodsModel.items[needItem.modelId]
+                    itemLabel = (gm and gm.name) or "Đan Tài Chất"
+                end
+                if curHave < needItem.count then
+                    table.insert(missingParts, string.format("%s (%s/%s)", itemLabel, NumberToBigUnit(curHave), NumberToBigUnit(needItem.count)))
+                end
+            end
             local ziBtn = ui.newButton({
-                normalImage = imageVec[stepNum].pic,
+                normalImage = imageVec[curStepNum].pic,
                 clickAction = function ()
+                    if curStepNum ~= nextRequiredStep then
+                        ui.showFlashView({
+                            parent = self,
+                            text = string.format("Hãy kích hoạt Thăng Hoa bậc %d trước!", nextRequiredStep),
+                        })
+                        return
+                    end
+                    if not stepEnough then
+                        local reason = #missingParts > 0
+                            and ("Chưa đủ nguyên liệu: " .. table.concat(missingParts, ", "))
+                            or "Chưa đủ Đan Tài Chất hoặc Vàng để Thăng Hoa!"
+                        ui.showFlashView({ parent = self, text = reason })
+                        return
+                    end
                     self:requestStepUp()
                 end
             })
-            ziBtn:setEnabled(enough and (upRedStep+1 == stepNum))
-            ziBtn:setPosition(imageVec[stepNum].pos)
-            self.mNeedNode:addChild(ziBtn)
+            ziBtn:setLocalZOrder(15)
+            ziBtn:setPosition(imageVec[curStepNum].pos)
+            self.mNeedNode:addChild(ziBtn, 15)
         end
     end
 

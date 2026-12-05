@@ -726,8 +726,9 @@ function LightenStarScene:updataUi()
                     end
                 })
 
+                self.shenHongBtn:setLocalZOrder(25)
                 self.shenHongBtn:setPosition(self.bgSprite:getContentSize().width * 0.4,self.bgSprite:getContentSize().height * 0.32)
-                self.bgSprite:addChild(self.shenHongBtn)
+                self.bgSprite:addChild(self.shenHongBtn, 25)
             end
         end
     end
