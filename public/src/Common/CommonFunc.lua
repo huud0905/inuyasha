@@ -211,8 +211,11 @@ function FormatLargeNumbersWithDots(str)
             local prevCh = s > 1 and string.sub(seg, s - 1, s - 1) or ""
             local nextCh = e < len and string.sub(seg, e + 1, e + 1) or ""
             local digits = string.sub(seg, s, e)
+            local prefixCtx = string.lower(string.sub(seg, math.max(1, s - 8), s - 1))
             local skip = (prevCh ~= "" and string.match(prevCh, "[%w_#%.]"))
                 or (nextCh ~= "" and string.match(nextCh, "[%w_%.]"))
+                or string.sub(digits, 1, 1) == "0"
+                or string.find(prefixCtx, "uid%s*[:=]%s*$") ~= nil
             if skip then
                 table.insert(out, digits)
             else

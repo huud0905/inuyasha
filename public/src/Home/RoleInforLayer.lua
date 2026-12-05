@@ -101,11 +101,12 @@ function RoleInforLayer:ctor(alterInforCallBack)
         monthDay:setString(string.format(TR("{fbfe00}月卡所剩天数: {ffffff}%d{fbfe00} 天"), roleInforData.MonthCardExpireTime))
     end
 
-    local rawUid = tostring(NetworkResData:getUserLoginInfo().UserID or "")
-    local shortUid = string.len(rawUid) > 12 and (string.sub(rawUid, 1, 12) .. "...") or rawUid
+    local pInfo = NetworkResData:getPlayerInfo() or {}
+    local rawUid = tostring(pInfo.PlayerId or NetworkResData:getUserLoginInfo().UserID or "")
+    local shortUid = string.len(rawUid) > 20 and (string.sub(rawUid, 1, 18) .. "...") or rawUid
     local userIdLabel = ui.newLabel({
         text        = string.format("UID: %s", shortUid),
-        size        = 20,
+        size        = 19,
         needOutLine = true,
         font        = _FONT_PANGWA,
         color       = ColorList.ccGold,
