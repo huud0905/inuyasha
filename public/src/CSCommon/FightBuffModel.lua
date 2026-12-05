@@ -1259,6 +1259,19 @@ function FightBuffModel:buffCalc(battleCalc, buffHero, buffUseConditions, fightR
         return
     end
 
+    if battleCalc and battleCalc.mCreateRandom then
+        local effPct = 0
+        if battleCalc.mMaxRoundCount == -1 then
+            local curRound = battleCalc.mCurRoundCount or 1
+            if curRound >= 16 then
+                effPct = 10 + 2 * (curRound - 15)
+            elseif curRound >= 11 then
+                effPct = 2 * (curRound - 10)
+            end
+        end
+        battleCalc.mCreateRandom._pvpFatigueEffPct = effPct
+    end
+
     --做一个触发条件1的拷贝(使这里的操作不影响到buffUseConditions.triggerCondition1Table)
     local triggerCondition1Table = newObject(buffUseConditions.triggerCondition1Table)
     local triggerCondition2Table = newObject(buffUseConditions.triggerCondition2Table)
@@ -1859,7 +1872,8 @@ end
 function FightBuffModel:isTriggerBuff(triggerOdds, createRandom)
     if createRandom and triggerOdds then
         local rand = createRandom:getRandom(0, 9999) --产生0~9999之间的随机值
-        return (rand < triggerOdds)
+        local extra = (createRandom._pvpFatigueEffPct and createRandom._pvpFatigueEffPct > 0) and (createRandom._pvpFatigueEffPct * 100) or 0
+        return (rand < (triggerOdds + extra))
     else
         return false
     end

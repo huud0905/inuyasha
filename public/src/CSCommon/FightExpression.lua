@@ -117,20 +117,35 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
     local valueOfBlo = locMathMin(locMathMax(victimHero:getBLO() - attackHero:getBOG(), 0), 70) --格挡值
 
     -- Đấu 1 server (Quyết đấu) & Liên server (mMaxRoundCount == -1):
-    -- Round 10..14: giảm 3% hồi phục & đỡ đòn; tăng 3% công, bạo, sát thương
-    -- Round >= 15: giảm (5 + (round - 15))% hồi phục & đỡ đòn; tăng (5 + (round - 15))% công, bạo, sát thương
-    local fatiguePct = 0
+    -- Round 8..10: +5% Công cố định (không cộng dồn)
+    -- Round 11..15: cộng dồn mỗi hiệp +2% Công, +2% Hiệu ứng, -1% Thủ (cộng dồn trên mốc 8-10)
+    -- Round 16+: cộng dồn mỗi hiệp +2% Công, +2% Hiệu ứng, -2% Thủ (cộng dồn trên mốc 10-15)
+    local atkPct, effPct, defRedPct = 0, 0, 0
     if battleCalc and battleCalc.mMaxRoundCount == -1 then
         local curRound = battleCalc.mCurRoundCount or 1
-        if curRound >= 15 then
-            fatiguePct = 5 + (curRound - 15)
-        elseif curRound >= 10 then
-            fatiguePct = 3
+        if curRound >= 16 then
+            local d = curRound - 15
+            atkPct = 15 + 2 * d
+            effPct = 10 + 2 * d
+            defRedPct = 5 + 2 * d
+        elseif curRound >= 11 then
+            local d = curRound - 10
+            atkPct = 5 + 2 * d
+            effPct = 2 * d
+            defRedPct = d
+        elseif curRound >= 8 then
+            atkPct = 5
         end
     end
-    if fatiguePct > 0 then
-        valueOfCri = locMathMin(locMathMax(valueOfCri + fatiguePct, 0), 85)
-        valueOfBlo = locMathMin(locMathMax(valueOfBlo - fatiguePct, 0), 70)
+    if mCreateRandom then
+        mCreateRandom._pvpFatigueEffPct = effPct
+    end
+    if atkPct > 0 then
+        valueOfCri = locMathMin(locMathMax(valueOfCri + atkPct, 0), 85)
+    end
+    if defRedPct > 0 then
+        valueOfDod = locMathMin(locMathMax(valueOfDod - defRedPct, 0), 60)
+        valueOfBlo = locMathMin(locMathMax(valueOfBlo - defRedPct, 0), 70)
     end
 
     --产生[0, 100)区间伪随机数值
@@ -142,19 +157,22 @@ function FightExpression:calc(attackHero, victimHero, mCreateRandom, attackFacto
 
     --攻方攻击
     local attackAP = attackHero:getAP() * (attackHero.mCurrentFightAttributes.apr + 1)
-    if fatiguePct > 0 and attackType ~= 1 then
-        attackAP = attackAP * (1 + fatiguePct / 100)
+    if atkPct > 0 and attackType ~= 1 then
+        attackAP = attackAP * (1 + atkPct / 100)
     end
     --防方防御
     local victimDEF = victimHero:getDEF() * (victimHero.mCurrentFightAttributes.defr + 1)
+    if defRedPct > 0 then
+        victimDEF = locMathMax(victimDEF * locMathMax(1 - defRedPct / 100, 0), 0)
+    end
 
     if attackType == 1 then
         --原始治疗值
         local valueOfOrgTreatment = attackAP * attackFactor
         --正常治疗值
         valueOfNormalTreatment = locMathMax((valueOfOrgTreatment + attackHero.mCurrentFightAttributes.cp + victimHero.mCurrentFightAttributes.bcp) * (1 + attackHero.mCurrentFightAttributes.cpr + victimHero.mCurrentFightAttributes.bcpr), 0)
-        if fatiguePct > 0 then
-            valueOfNormalTreatment = locMathMax(valueOfNormalTreatment * locMathMax(1 - fatiguePct / 100, 0), 0)
+        if defRedPct > 0 then
+            valueOfNormalTreatment = locMathMax(valueOfNormalTreatment * locMathMax(1 - defRedPct / 100, 0), 0)
         end
     else
     --原始伤害值
@@ -176,8 +194,8 @@ local countryHurt = attackHero:getHeroCountryRxdamaddr(victimHero:getHeroCountry
 --正常伤害值
 --valueOfNormalHurt = locMathMax(valueOfOrgHurt + (attackHero.mCurrentFightAttributes.damadd - victimHero.mCurrentFightAttributes.damcut), 1) * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.01)
 valueOfNormalHurt = valueOfOrgHurt * locMathMax(1 + (attackHero.mCurrentFightAttributes.damaddr - victimHero.mCurrentFightAttributes.damcutr) + countryHurt, 0.15)
-if fatiguePct > 0 then
-    valueOfNormalHurt = valueOfNormalHurt * (1 + fatiguePct / 100)
+if atkPct > 0 then
+    valueOfNormalHurt = valueOfNormalHurt * (1 + atkPct / 100)
 end
 end
 
