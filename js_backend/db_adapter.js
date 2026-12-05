@@ -550,23 +550,30 @@ export function isWriteQuery(sql) {
   );
 }
 
+const DML_WRITE_RE = /^(?:INSERT|UPDATE|DELETE|REPLACE)\b/i;
+
 export class TursoWriteRecorderConn {
   constructor(backingConn) {
     this._backing = backingConn;
     this._pendingWrites = [];
+    this._noopSkipped = 0;
   }
 
-  _recordIfWrite(sql, params) {
+  _recordIfWrite(sql, params, changes = null) {
     const trimmed = String(sql || "").trim();
     if (!trimmed) return;
     if (isWriteQuery(trimmed)) {
+      if (changes !== null && Number(changes) === 0 && DML_WRITE_RE.test(trimmed)) {
+        this._noopSkipped++;
+        return;
+      }
       this._pendingWrites.push({ sql: trimmed, params: normalizeParams(params) });
     }
   }
 
   execute(sql, params = []) {
     const cur = this._backing.execute(sql, params);
-    this._recordIfWrite(sql, params);
+    this._recordIfWrite(sql, params, cur?.rowcount ?? null);
     return cur;
   }
 
@@ -574,8 +581,13 @@ export class TursoWriteRecorderConn {
     const cur = this._backing.executemany(sql, seqOfParams);
     const trimmed = String(sql || "").trim();
     if (trimmed && isWriteQuery(trimmed)) {
-      for (const p of seqOfParams || []) {
-        this._pendingWrites.push({ sql: trimmed, params: normalizeParams(p) });
+      const list = Array.isArray(seqOfParams) ? seqOfParams : [...(seqOfParams || [])];
+      if (Number(cur?.rowcount) === 0 && DML_WRITE_RE.test(trimmed)) {
+        this._noopSkipped += list.length;
+      } else {
+        for (const p of list) {
+          this._pendingWrites.push({ sql: trimmed, params: normalizeParams(p) });
+        }
       }
     }
     return cur;
@@ -598,12 +610,18 @@ export class TursoWriteRecorderConn {
 
   _runQuery(sql, params) {
     const res = this._backing._runQuery(sql, params);
-    this._recordIfWrite(sql, params);
+    this._recordIfWrite(sql, params, res?.changes ?? null);
     return res;
   }
 
   pendingCount() {
     return this._pendingWrites.length;
+  }
+
+  drainNoopSkipped() {
+    const n = this._noopSkipped;
+    this._noopSkipped = 0;
+    return n;
   }
 
   drainWrites() {

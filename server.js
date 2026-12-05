@@ -725,6 +725,17 @@ async function main() {
   const tursoWriteQueue = [];
   let tursoFlushTimer = null;
   let tursoFlushInFlight = null;
+  const TURSO_FLUSH_DEBOUNCE_MS = 15_000;
+  const TURSO_FLUSH_MAX_QUEUE = 800;
+  const tursoStats = {
+    startedAt: Date.now(),
+    noopSkipped: 0,
+    queuedWrites: 0,
+    compactedDropped: 0,
+    flushedStatements: 0,
+    flushedBatches: 0,
+    directFlushedStatements: 0,
+  };
 
   function tursoWriteDedupeKey(w) {
     if (!w || typeof w.sql !== "string") return null;
@@ -764,7 +775,7 @@ async function main() {
     ) {
       return { table: "player_slots", key: `ps:${norm}:${p[p.length - 2]}:${p[p.length - 1]}` };
     }
-    // Absolute-value UPDATE of player_goods (parameterized or literal category)
+    // Absolute-value UPDATE / full-row UPSERT of player_goods (parameterized or literal category)
     if (
       /^UPDATE\s+player_goods\s+SET\s+num\s*=\s*\?\s+WHERE\s+player_id\s*=\s*\?\s+AND\s+category\s*=\s*\?\s+AND\s+goods_model_id\s*=\s*\?$/i.test(norm) &&
       p.length >= 4
@@ -776,6 +787,32 @@ async function main() {
     );
     if (pgLitUpd && p.length >= 3) {
       return { table: "player_goods", key: `pg:${p[1]}:${pgLitUpd[1]}:${p[2]}` };
+    }
+    if (
+      /^INSERT\s+OR\s+REPLACE\s+INTO\s+player_goods\s*\(\s*player_id\s*,\s*id\s*,\s*category\s*,\s*goods_model_id\s*,\s*num\s*\)\s+VALUES\s*\(\s*\?\s*,\s*\?\s*,\s*\?\s*,\s*\?\s*,\s*\?\s*\)$/i.test(norm) &&
+      p.length >= 5
+    ) {
+      return { table: "player_goods", key: `pg:${p[0]}:${p[2]}:${p[3]}` };
+    }
+    const pgLitIns = norm.match(
+      /^INSERT\s+OR\s+REPLACE\s+INTO\s+player_goods\s*\(\s*player_id\s*,\s*id\s*,\s*category\s*,\s*goods_model_id\s*,\s*num\s*\)\s+VALUES\s*\(\s*\?\s*,\s*\?\s*,\s*'([^']+)'\s*,\s*\?\s*,\s*\?\s*\)$/i
+    );
+    if (pgLitIns && p.length >= 4) {
+      return { table: "player_goods", key: `pg:${p[0]}:${pgLitIns[1]}:${p[2]}` };
+    }
+    // Absolute-value UPDATE of player_battle_nodes by exact SQL template & PK
+    if (
+      /^UPDATE\s+player_battle_nodes\s+SET\b/i.test(norm) &&
+      !/[+-]\s*\?/i.test(norm) &&
+      p.length >= 3
+    ) {
+      if (/\bWHERE\s+player_id\s*=\s*\?\s+AND\s+mode\s*=\s*\?\s+AND\s+chapter_id\s*=\s*\?\s+AND\s+node_id\s*=\s*\?$/i.test(norm) && p.length >= 4) {
+        return { table: "player_battle_nodes", key: `pbn:${norm}:${p[p.length - 4]}:${p[p.length - 3]}:${p[p.length - 2]}:${p[p.length - 1]}` };
+      }
+      const pbnLit = norm.match(/\bWHERE\s+player_id\s*=\s*\?\s+AND\s+mode\s*=\s*'([^']+)'\s+AND\s+chapter_id\s*=\s*\?\s+AND\s+node_id\s*=\s*\?$/i);
+      if (pbnLit) {
+        return { table: "player_battle_nodes", key: `pbn:${norm}:${p[p.length - 3]}:${pbnLit[1]}:${p[p.length - 2]}:${p[p.length - 1]}` };
+      }
     }
     // Absolute-value UPDATE of players by exact SQL template & player_id (no +/-/COALESCE/MAX)
     if (
@@ -845,7 +882,7 @@ async function main() {
         tSet.add(info.key);
       } else {
         const sqlLower = String(w?.sql || "").toLowerCase();
-        for (const tbl of ["player_feature_state", "player_slots", "player_goods", "players", "player_heroes", "player_equips", "player_treasures"]) {
+        for (const tbl of ["player_feature_state", "player_slots", "player_goods", "players", "player_heroes", "player_equips", "player_treasures", "player_chapters", "player_battle_nodes"]) {
           if (sqlLower.includes(tbl)) clearTable(tbl);
         }
         out.push(w);
@@ -862,17 +899,24 @@ async function main() {
     }
     tursoFlushInFlight = (async () => {
       while (tursoWriteQueue.length > 0) {
-        const rawChunk = tursoWriteQueue.splice(0, 1000);
+        const rawChunk = tursoWriteQueue.splice(0, 1600);
         const compacted = compactTursoBatch(rawChunk);
+        if (rawChunk.length > compacted.length) {
+          tursoStats.compactedDropped += rawChunk.length - compacted.length;
+        }
         for (let i = 0; i < compacted.length; i += 120) {
           const batch = compacted.slice(i, i + 120);
           try {
             await turso.executeBatch(batch);
+            tursoStats.flushedStatements += batch.length;
+            tursoStats.flushedBatches++;
           } catch (err) {
             console.warn("[Turso] Batch flush failed, retrying once:", err?.message || err);
             try {
               await new Promise((r) => setTimeout(r, 250));
               await turso.executeBatch(batch);
+              tursoStats.flushedStatements += batch.length;
+              tursoStats.flushedBatches++;
             } catch (err2) {
               console.error("[Turso] Batch flush retry failed:", err2?.message || err2);
               // Re-queue failed batch AND remaining compacted tail at the FRONT so nothing is dropped or reordered.
@@ -912,8 +956,9 @@ async function main() {
 
   function scheduleTursoFlush(writes, immediate = false) {
     if (!turso || !Array.isArray(writes) || writes.length === 0) return;
+    tursoStats.queuedWrites += writes.length;
     for (const w of writes) tursoWriteQueue.push(w);
-    if (immediate || tursoWriteQueue.length >= 400) {
+    if (immediate || tursoWriteQueue.length >= TURSO_FLUSH_MAX_QUEUE) {
       if (tursoFlushTimer) {
         clearTimeout(tursoFlushTimer);
         tursoFlushTimer = null;
@@ -925,7 +970,7 @@ async function main() {
       tursoFlushTimer = setTimeout(() => {
         tursoFlushTimer = null;
         void drainTursoQueue();
-      }, 5000);
+      }, TURSO_FLUSH_DEBOUNCE_MS);
       if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
     }
   }
@@ -988,6 +1033,8 @@ async function main() {
         while (nextIdx < writes.length) {
           const batch = writes.slice(nextIdx, nextIdx + 120);
           await turso.executeBatch(batch);
+          tursoStats.directFlushedStatements += batch.length;
+          tursoStats.flushedBatches++;
           nextIdx += batch.length;
         }
       } catch (err) {
@@ -1046,6 +1093,7 @@ async function main() {
       flushWrites: async () => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return;
+        tursoStats.queuedWrites += writes.length;
         for (const w of writes) tursoWriteQueue.push(w);
         if (tursoFlushTimer) {
           clearTimeout(tursoFlushTimer);
@@ -1064,7 +1112,10 @@ async function main() {
           scheduleTursoFlush(writes, false);
         }
       },
-      cleanup: () => baseConn.close(),
+      cleanup: () => {
+        tursoStats.noopSkipped += recConn.drainNoopSkipped();
+        baseConn.close();
+      },
     };
   }
 
@@ -2027,12 +2078,19 @@ async function main() {
 
       if (req.method === "GET") {
         if (pathLower === "/api/health") {
+          const uptimeSec = Math.max(1, Math.floor((Date.now() - tursoStats.startedAt) / 1000));
           return sendJson(res, {
             ok: true,
             db: turso ? (tursoHydrated ? "sqlite+turso-sync" : "sqlite-hydrating") : "sqlite",
             tursoHydrated: Boolean(!turso || tursoHydrated),
             ...(tursoLastError ? { tursoError: tursoLastError } : {}),
             version: APP_VERSION,
+            uptimeSec,
+            tursoStats: {
+              ...tursoStats,
+              queuePending: tursoWriteQueue.length,
+              flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
+            },
           });
         }
 

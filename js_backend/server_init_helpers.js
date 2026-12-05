@@ -2289,6 +2289,9 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
       );
       return [];
     }
+    if (newNum === curNum) {
+      return [{ Id: row.id, GoodsModelId: goodsModelId, Num: newNum }];
+    }
     cur.execute(
       "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
       [newNum, playerId, category, goodsModelId]
