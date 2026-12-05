@@ -5867,8 +5867,37 @@
         return filtered;
       }
 
+      let _ssoKeySyncDone = false;
+      async function autoSyncSsoAccountKeys(players) {
+        if (_ssoKeySyncDone || !ADMIN_KEY || !Array.isArray(players)) return;
+        const needIds = players.filter((p) => String(p.account_key || "").startsWith("sso_") && p.account_id).map((p) => String(p.account_id));
+        if (needIds.length === 0) return;
+        _ssoKeySyncDone = true;
+        try {
+          const primaryBase = "https://inuyasha-server.onrender.com";
+          if (API_BASE.replace(/\/+$/, "") === primaryBase) return;
+          const r1 = await fetch(`${primaryBase}/api/admin/players`, { headers: { "x-admin-key": ADMIN_KEY } });
+          if (!r1.ok) return;
+          const j1 = await r1.json();
+          const map = {};
+          for (const p of (j1?.players || [])) {
+            if (p.account_id && p.account_key && !String(p.account_key).startsWith("sso_")) {
+              map[String(p.account_id)] = String(p.account_key);
+            }
+          }
+          if (Object.keys(map).length === 0) return;
+          const syncRes = await api("accounts/sync-keys", { method: "POST", body: { map } });
+          if (syncRes?.updated > 0 && Array.isArray(syncRes.players)) {
+            DASH.players = syncRes.players;
+            renderPlayers(syncRes.players);
+            toast(`Đã tự động đồng bộ ${syncRes.updated} Gmail từ S1!`);
+          }
+        } catch { /* ignore */ }
+      }
+
       function renderPlayers(players) {
         lastPlayersDataset = Array.isArray(players) ? players : [];
+        autoSyncSsoAccountKeys(lastPlayersDataset);
         renderPlayersSummaryStrip(lastPlayersDataset);
         const filtered = applyPlayerFilterList(lastPlayersDataset);
         const mutedMap = getActiveMutedMap();

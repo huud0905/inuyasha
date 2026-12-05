@@ -1597,6 +1597,23 @@ async function main() {
               const summary = admin_engine.getPlayerSummaryAdmin(conn, pid, presence);
               return { status: 200, data: { ok: true, server_now: presence.nowSec, summary } };
             }
+            if (sub === "accounts/sync-keys" && req.method === "POST") {
+              const mapObj = body?.map && typeof body.map === "object" ? body.map : {};
+              let updated = 0;
+              for (const [accId, rawKey] of Object.entries(mapObj)) {
+                const id = String(accId || "").trim();
+                const key = String(rawKey || "").trim();
+                if (!id || !key || key.startsWith("sso_")) continue;
+                const row = conn.execute("SELECT account_key FROM accounts WHERE account_id = ? LIMIT 1", [id]).fetchone();
+                if (row && (!row.account_key || String(row.account_key).startsWith("sso_"))) {
+                  conn.execute("UPDATE accounts SET account_key = ? WHERE account_id = ?", [key, id]);
+                  updated++;
+                }
+              }
+              if (updated > 0) await flushWrites();
+              const presence = buildAdminPresenceSnapshot();
+              return { status: 200, data: { ok: true, updated, server_now: presence.nowSec, players: admin_engine.listRealPlayers(conn, "", presence) } };
+            }
             if (sub === "player/reset-password" && req.method === "POST") {
               const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
               admin_engine.appendAuditLog(conn, {
