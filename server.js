@@ -42,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r328";
+const APP_VERSION = "r329";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1937,6 +1937,19 @@ async function main() {
     return { token, tokenSource, orgSlug, dbName };
   }
 
+  function decodeTursoJwtPayload(token) {
+    try {
+      const parts = String(token || "").split(".");
+      if (parts.length !== 3) return null;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const payload = JSON.parse(Buffer.from(b64 + pad, "base64").toString("utf8"));
+      return payload && typeof payload === "object" ? payload : null;
+    } catch {
+      return null;
+    }
+  }
+
   function validateTursoPlatformTokenShape(token) {
     if (!token) return;
     if (/^(libsql|https?|wss?):\/\//i.test(token)) {
@@ -1946,18 +1959,12 @@ async function main() {
     if (parts.length !== 3) {
       throw new Error("Token không đúng định dạng JWT của Turso Platform API Token (thiếu 3 phần header.payload.signature).");
     }
-    try {
-      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
-      const payload = JSON.parse(Buffer.from(b64 + pad, "base64").toString("utf8"));
-      if (payload && typeof payload === "object") {
-        // Database tokens carry "a" ("rw"/"ro") or "p" (fine-grained DB permissions); Platform API tokens do not
-        if (typeof payload.a === "string" || (payload.p && typeof payload.p === "object")) {
-          throw new Error("Bạn đang dán nhầm Database Auth Token (dùng cho SQL). Hãy vào Turso Dashboard → Settings → API Tokens (hoặc chạy: turso auth api-tokens mint inuyasha-monitor) để tạo Platform API Token.");
-        }
+    const payload = decodeTursoJwtPayload(token);
+    if (payload) {
+      // Database tokens carry "a" ("rw"/"ro") or "p" (fine-grained DB permissions) without platform api token id format
+      if (typeof payload.a === "string" || (payload.p && typeof payload.p === "object" && !Array.isArray(payload.p))) {
+        throw new Error("Bạn đang dán nhầm Database Auth Token (dùng cho SQL). Hãy vào Turso Dashboard → Settings → API Tokens (hoặc chạy: turso auth api-tokens mint inuyasha-monitor) để tạo Platform API Token.");
       }
-    } catch (e) {
-      if (e && e.message && e.message.includes("Database Auth Token")) throw e;
     }
   }
 
@@ -1984,59 +1991,152 @@ async function main() {
     return json || {};
   }
 
-  async function resolveTursoCloudTarget(token, preferredOrg, preferredDb) {
+  function inferTursoCloudCandidates(token, preferredOrg, preferredDb, accountNote) {
     let tursoHost = "";
     try {
       if (turso?.pipelineUrl) tursoHost = new URL(turso.pipelineUrl).hostname.toLowerCase();
     } catch { /* ignore */ }
     const shortDb = String(turso?.dbName || "").toLowerCase();
+    const payload = decodeTursoJwtPayload(token);
+
+    const orgList = [];
+    const addOrg = (v) => {
+      const s = String(v || "").trim().toLowerCase();
+      if (s && /^[a-z0-9][a-z0-9-]*$/i.test(s) && !orgList.includes(s)) orgList.push(s);
+    };
+    if (preferredOrg) addOrg(preferredOrg);
+    if (payload) {
+      addOrg(payload.org);
+      addOrg(payload.organization);
+      addOrg(payload.org_slug);
+      addOrg(payload.orgSlug);
+    }
+    // Turso hostname / shortDb pattern: <dbName>-<orgSlug> (e.g. inuyasha-server-s3-huud09052009)
+    const dbList = [];
+    const addDb = (v) => {
+      const s = String(v || "").trim().toLowerCase();
+      if (s && !dbList.includes(s)) dbList.push(s);
+    };
+    if (preferredDb) addDb(preferredDb);
+    const lastDash = shortDb.lastIndexOf("-");
+    if (lastDash > 0 && lastDash < shortDb.length - 1) {
+      addDb(shortDb.slice(0, lastDash));
+      addOrg(shortDb.slice(lastDash + 1));
+    }
+    addDb(shortDb);
+    const emailMatch = String(accountNote || "").match(/([a-z0-9][a-z0-9._-]*)@/i);
+    if (emailMatch) {
+      addOrg(emailMatch[1].replace(/[^a-z0-9-]/gi, ""));
+    }
+    return { tursoHost, shortDb, orgList, dbList };
+  }
+
+  async function resolveTursoCloudTarget(token, preferredOrg, preferredDb, accountNote = "") {
+    const { tursoHost, shortDb, orgList: inferredOrgs, dbList: inferredDbs } = inferTursoCloudCandidates(
+      token,
+      preferredOrg,
+      preferredDb,
+      accountNote
+    );
 
     let orgCandidates = [];
+    let isGroupScoped = false;
     if (preferredOrg) {
       orgCandidates = [preferredOrg];
     } else {
-      const orgListRes = await fetchTursoPlatformJson("/v1/organizations", token);
-      const rawOrgs = Array.isArray(orgListRes) ? orgListRes : (orgListRes.organizations || []);
-      orgCandidates = rawOrgs.map((o) => String(o?.slug || o?.Slug || "").trim()).filter(Boolean);
+      try {
+        const orgListRes = await fetchTursoPlatformJson("/v1/organizations", token);
+        const rawOrgs = Array.isArray(orgListRes) ? orgListRes : (orgListRes.organizations || []);
+        orgCandidates = rawOrgs.map((o) => String(o?.slug || o?.Slug || "").trim()).filter(Boolean);
+      } catch (err) {
+        const msg = String(err?.message || "");
+        if (/group-scoped|org-level|forbidden|HTTP 403/i.test(msg)) {
+          isGroupScoped = true;
+          orgCandidates = inferredOrgs;
+        } else {
+          throw err;
+        }
+      }
     }
     if (orgCandidates.length === 0) {
-      throw new Error("Không tìm thấy Organization nào từ Turso API Token này");
+      throw new Error(
+        isGroupScoped
+          ? "Token giới hạn nhóm (group-scoped): hãy điền 'Tên Org / Account' Turso vào ô bên cạnh (xem trong URL app.turso.tech/<tên-org>) hoặc tạo API Token không chọn Group."
+          : "Không tìm thấy Organization nào từ Turso API Token này"
+      );
     }
 
     if (preferredDb && preferredOrg) {
-      return { orgSlug: preferredOrg, dbName: preferredDb };
+      return { orgSlug: preferredOrg, dbName: preferredDb, prefetchedUsage: null };
     }
 
+    let lastErr = null;
     for (const org of orgCandidates) {
-      const dbsRes = await fetchTursoPlatformJson(`/v1/organizations/${encodeURIComponent(org)}/databases`, token);
-      const dbs = Array.isArray(dbsRes?.databases) ? dbsRes.databases : [];
-      if (preferredDb) {
-        const matchPref = dbs.find((d) => String(d?.Name || d?.name || "").toLowerCase() === preferredDb.toLowerCase());
-        if (matchPref) return { orgSlug: org, dbName: String(matchPref.Name || matchPref.name) };
-        continue;
+      let dbsRes = null;
+      let dbListForbidden = false;
+      try {
+        dbsRes = await fetchTursoPlatformJson(`/v1/organizations/${encodeURIComponent(org)}/databases`, token);
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || "");
+        if (/group-scoped|org-level|forbidden|HTTP 403|HTTP 404/i.test(msg)) {
+          if (/group-scoped|org-level/i.test(msg)) isGroupScoped = true;
+          dbListForbidden = true;
+        } else {
+          continue;
+        }
       }
-      const matchHost = tursoHost
-        ? dbs.find((d) => String(d?.Hostname || d?.hostname || "").toLowerCase() === tursoHost)
-        : null;
-      if (matchHost) return { orgSlug: org, dbName: String(matchHost.Name || matchHost.name) };
 
-      const matchName = shortDb
-        ? dbs.find((d) => {
-            const dn = String(d?.Name || d?.name || "").toLowerCase();
-            return dn && (shortDb === dn || shortDb.startsWith(dn + "-"));
-          })
-        : null;
-      if (matchName) return { orgSlug: org, dbName: String(matchName.Name || matchName.name) };
+      if (dbsRes && !dbListForbidden) {
+        const dbs = Array.isArray(dbsRes?.databases) ? dbsRes.databases : [];
+        if (preferredDb) {
+          const matchPref = dbs.find((d) => String(d?.Name || d?.name || "").toLowerCase() === preferredDb.toLowerCase());
+          if (matchPref) return { orgSlug: org, dbName: String(matchPref.Name || matchPref.name), prefetchedUsage: null };
+        }
+        const matchHost = tursoHost
+          ? dbs.find((d) => String(d?.Hostname || d?.hostname || "").toLowerCase() === tursoHost)
+          : null;
+        if (matchHost) return { orgSlug: org, dbName: String(matchHost.Name || matchHost.name), prefetchedUsage: null };
 
-      if (orgCandidates.length === 1 && dbs.length === 1) {
-        const only = dbs[0];
-        const nm = String(only?.Name || only?.name || "");
-        if (nm) return { orgSlug: org, dbName: nm };
+        const matchName = shortDb
+          ? dbs.find((d) => {
+              const dn = String(d?.Name || d?.name || "").toLowerCase();
+              return dn && (shortDb === dn || shortDb.startsWith(dn + "-"));
+            })
+          : null;
+        if (matchName) return { orgSlug: org, dbName: String(matchName.Name || matchName.name), prefetchedUsage: null };
+
+        if (orgCandidates.length === 1 && dbs.length === 1) {
+          const only = dbs[0];
+          const nm = String(only?.Name || only?.name || "");
+          if (nm) return { orgSlug: org, dbName: nm, prefetchedUsage: null };
+        }
+      }
+
+      // Direct usage probe (works for group-scoped tokens when /databases list is blocked!)
+      for (const dbCand of inferredDbs) {
+        try {
+          const usageRes = await fetchTursoPlatformJson(
+            `/v1/organizations/${encodeURIComponent(org)}/databases/${encodeURIComponent(dbCand)}/usage`,
+            token
+          );
+          if (usageRes && (usageRes.database || usageRes.uuid)) {
+            return { orgSlug: org, dbName: dbCand, prefetchedUsage: usageRes };
+          }
+        } catch (uErr) {
+          lastErr = uErr;
+        }
       }
     }
 
+    if (isGroupScoped) {
+      throw new Error(
+        `Group-scoped token không dò tự động được (đã thử org: ${orgCandidates.join(", ") || "?"}). Hãy nhập đúng Tên Org Turso (phần sau app.turso.tech/ trên trình duyệt) hoặc tạo API Token cấp Organization.`
+      );
+    }
     throw new Error(
-      `Không khớp được database "${turso?.dbName || "?"}" trong organization (${orgCandidates.join(", ")})`
+      lastErr?.message ||
+        `Không khớp được database "${turso?.dbName || "?"}" trong organization (${orgCandidates.join(", ")})`
     );
   }
 
@@ -2072,28 +2172,31 @@ async function main() {
       try {
         let orgSlug = cfg.orgSlug || tursoCloudState.resolvedOrgSlug;
         let dbName = cfg.dbName || tursoCloudState.resolvedDbName;
+        let usageRes = null;
         if (!orgSlug || !dbName) {
-          const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName);
+          const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName, meta?.accountNote || "");
           orgSlug = target.orgSlug;
           dbName = target.dbName;
+          if (target.prefetchedUsage) usageRes = target.prefetchedUsage;
         }
-        let usageRes;
-        try {
-          usageRes = await fetchTursoPlatformJson(
-            `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
-            cfg.token
-          );
-        } catch (err) {
-          if (tursoCloudState.resolvedOrgSlug || tursoCloudState.resolvedDbName) {
-            const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName);
-            orgSlug = target.orgSlug;
-            dbName = target.dbName;
+        if (!usageRes) {
+          try {
             usageRes = await fetchTursoPlatformJson(
               `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
               cfg.token
             );
-          } else {
-            throw err;
+          } catch (err) {
+            if (tursoCloudState.resolvedOrgSlug || tursoCloudState.resolvedDbName) {
+              const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName, meta?.accountNote || "");
+              orgSlug = target.orgSlug;
+              dbName = target.dbName;
+              usageRes = target.prefetchedUsage || await fetchTursoPlatformJson(
+                `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
+                cfg.token
+              );
+            } else {
+              throw err;
+            }
           }
         }
         const total = usageRes?.database?.total || {};
