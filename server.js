@@ -42,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r321";
+const APP_VERSION = "r322";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1916,6 +1916,197 @@ async function main() {
   }, 30 * 60_000);
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
+  const TURSO_CLOUD_TTL_MS = 60_000;
+  const TURSO_CLOUD_ERR_TTL_MS = 15_000;
+  const tursoCloudState = {
+    key: "",
+    data: null,
+    resolvedOrgSlug: "",
+    resolvedDbName: "",
+    fetchedAt: 0,
+    inFlight: null,
+  };
+
+  function getTursoPlatformConfig(meta) {
+    const adminTok = String(meta?.platformApiToken || "").trim();
+    const envTok = String(process.env.TURSO_PLATFORM_TOKEN || process.env.TURSO_API_TOKEN || "").trim();
+    const token = adminTok || envTok;
+    const tokenSource = adminTok ? "admin" : envTok ? "env" : "";
+    const orgSlug = String(meta?.platformOrgSlug || process.env.TURSO_ORG || "").trim();
+    const dbName = String(meta?.platformDbName || process.env.TURSO_DB_NAME || "").trim();
+    return { token, tokenSource, orgSlug, dbName };
+  }
+
+  async function fetchTursoPlatformJson(apiPath, token) {
+    const resp = await fetch(`https://api.turso.tech${apiPath}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,
+    });
+    const text = await resp.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : {}; } catch { json = null; }
+    if (!resp.ok) {
+      const msg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
+      throw new Error(msg);
+    }
+    return json || {};
+  }
+
+  async function resolveTursoCloudTarget(token, preferredOrg, preferredDb) {
+    let tursoHost = "";
+    try {
+      if (turso?.pipelineUrl) tursoHost = new URL(turso.pipelineUrl).hostname.toLowerCase();
+    } catch { /* ignore */ }
+    const shortDb = String(turso?.dbName || "").toLowerCase();
+
+    let orgCandidates = [];
+    if (preferredOrg) {
+      orgCandidates = [preferredOrg];
+    } else {
+      const orgListRes = await fetchTursoPlatformJson("/v1/organizations", token);
+      const rawOrgs = Array.isArray(orgListRes) ? orgListRes : (orgListRes.organizations || []);
+      orgCandidates = rawOrgs.map((o) => String(o?.slug || o?.Slug || "").trim()).filter(Boolean);
+    }
+    if (orgCandidates.length === 0) {
+      throw new Error("Không tìm thấy Organization nào từ Turso API Token này");
+    }
+
+    if (preferredDb && preferredOrg) {
+      return { orgSlug: preferredOrg, dbName: preferredDb };
+    }
+
+    for (const org of orgCandidates) {
+      const dbsRes = await fetchTursoPlatformJson(`/v1/organizations/${encodeURIComponent(org)}/databases`, token);
+      const dbs = Array.isArray(dbsRes?.databases) ? dbsRes.databases : [];
+      if (preferredDb) {
+        const matchPref = dbs.find((d) => String(d?.Name || d?.name || "").toLowerCase() === preferredDb.toLowerCase());
+        if (matchPref) return { orgSlug: org, dbName: String(matchPref.Name || matchPref.name) };
+        continue;
+      }
+      const matchHost = tursoHost
+        ? dbs.find((d) => String(d?.Hostname || d?.hostname || "").toLowerCase() === tursoHost)
+        : null;
+      if (matchHost) return { orgSlug: org, dbName: String(matchHost.Name || matchHost.name) };
+
+      const matchName = shortDb
+        ? dbs.find((d) => {
+            const dn = String(d?.Name || d?.name || "").toLowerCase();
+            return dn && (shortDb === dn || shortDb.startsWith(dn + "-"));
+          })
+        : null;
+      if (matchName) return { orgSlug: org, dbName: String(matchName.Name || matchName.name) };
+
+      if (orgCandidates.length === 1 && dbs.length === 1) {
+        const only = dbs[0];
+        const nm = String(only?.Name || only?.name || "");
+        if (nm) return { orgSlug: org, dbName: nm };
+      }
+    }
+
+    throw new Error(
+      `Không khớp được database "${turso?.dbName || "?"}" trong organization (${orgCandidates.join(", ")})`
+    );
+  }
+
+  async function refreshTursoCloudUsage(conn, { force = false } = {}) {
+    const meta = admin_engine.getTursoMeta(conn);
+    const cfg = getTursoPlatformConfig(meta);
+    if (!cfg.token) {
+      tursoCloudState.key = "";
+      tursoCloudState.data = null;
+      tursoCloudState.resolvedOrgSlug = "";
+      tursoCloudState.resolvedDbName = "";
+      tursoCloudState.fetchedAt = 0;
+      return null;
+    }
+    const cfgKey = `${cfg.token}|${cfg.orgSlug}|${cfg.dbName}`;
+    if (tursoCloudState.key !== cfgKey) {
+      tursoCloudState.key = cfgKey;
+      tursoCloudState.data = null;
+      tursoCloudState.resolvedOrgSlug = "";
+      tursoCloudState.resolvedDbName = "";
+      tursoCloudState.fetchedAt = 0;
+    }
+    const ageMs = Date.now() - tursoCloudState.fetchedAt;
+    const ttl = tursoCloudState.data?.ok ? TURSO_CLOUD_TTL_MS : TURSO_CLOUD_ERR_TTL_MS;
+    if (!force && tursoCloudState.data && ageMs < ttl) {
+      return tursoCloudState.data;
+    }
+    if (tursoCloudState.inFlight) {
+      return await tursoCloudState.inFlight;
+    }
+
+    const run = (async () => {
+      try {
+        let orgSlug = cfg.orgSlug || tursoCloudState.resolvedOrgSlug;
+        let dbName = cfg.dbName || tursoCloudState.resolvedDbName;
+        if (!orgSlug || !dbName) {
+          const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName);
+          orgSlug = target.orgSlug;
+          dbName = target.dbName;
+        }
+        let usageRes;
+        try {
+          usageRes = await fetchTursoPlatformJson(
+            `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
+            cfg.token
+          );
+        } catch (err) {
+          if (tursoCloudState.resolvedOrgSlug || tursoCloudState.resolvedDbName) {
+            const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName);
+            orgSlug = target.orgSlug;
+            dbName = target.dbName;
+            usageRes = await fetchTursoPlatformJson(
+              `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
+              cfg.token
+            );
+          } else {
+            throw err;
+          }
+        }
+        const total = usageRes?.database?.total || {};
+        const storageBytes = Math.max(0, Number(total.storage_bytes || 0));
+        const cloudData = {
+          ok: true,
+          syncedAt: Date.now(),
+          orgSlug,
+          dbName,
+          rowsRead: Math.max(0, Number(total.rows_read || 0)),
+          rowsWritten: Math.max(0, Number(total.rows_written || 0)),
+          storageBytes,
+          storageMb: Number((storageBytes / (1024 * 1024)).toFixed(2)),
+          bytesSynced: Math.max(0, Number(total.bytes_synced || 0)),
+          error: null,
+        };
+        tursoCloudState.resolvedOrgSlug = orgSlug;
+        tursoCloudState.resolvedDbName = dbName;
+        tursoCloudState.data = cloudData;
+        tursoCloudState.fetchedAt = Date.now();
+        return cloudData;
+      } catch (err) {
+        const errData = {
+          ok: false,
+          syncedAt: Date.now(),
+          orgSlug: cfg.orgSlug || tursoCloudState.resolvedOrgSlug || "",
+          dbName: cfg.dbName || tursoCloudState.resolvedDbName || "",
+          error: String(err?.message || err || "Lỗi kết nối Turso Platform API"),
+        };
+        tursoCloudState.data = errData;
+        tursoCloudState.fetchedAt = Date.now();
+        return errData;
+      } finally {
+        tursoCloudState.inFlight = null;
+      }
+    })();
+
+    tursoCloudState.inFlight = run;
+    return await run;
+  }
+
   function buildAdminMetricsPayload(conn) {
     const latest = metricsHistory[metricsHistory.length - 1] || sampleRuntimeMetrics();
     const uptimeSec = Math.max(1, Math.floor((Date.now() - tursoStats.startedAt) / 1000));
@@ -1934,6 +2125,7 @@ async function main() {
     const presence = buildAdminPresenceSnapshot();
     const tm = turso?.metrics || { requests: 0, rowsRead: 0, rowsWritten: 0, bytesSynced: 0, lastSyncAt: 0 };
     const meta = admin_engine.getTursoMeta(conn);
+    const platformCfg = getTursoPlatformConfig(meta);
     const curMonth = new Date().toISOString().slice(0, 7);
     if (tursoMetaMonth !== curMonth) {
       tursoMetaMonth = curMonth;
@@ -1942,9 +2134,10 @@ async function main() {
     }
     const deltaR = Math.max(0, Number(tm.rowsRead || 0) - tursoCheckpointedRead);
     const deltaW = Math.max(0, Number(tm.rowsWritten || 0) - tursoCheckpointedWrite);
-    const monthlyRowsRead = Math.max(0, Number(meta.readAccumulated || 0) + deltaR);
-    const monthlyRowsWritten = Math.max(0, Number(meta.writeAccumulated || 0) + deltaW);
-    const storageMb = Number((storageBytes / (1024 * 1024)).toFixed(2));
+    const cloudOk = tursoCloudState.data?.ok ? tursoCloudState.data : null;
+    const monthlyRowsRead = cloudOk ? cloudOk.rowsRead : Math.max(0, Number(meta.readAccumulated || 0) + deltaR);
+    const monthlyRowsWritten = cloudOk ? cloudOk.rowsWritten : Math.max(0, Number(meta.writeAccumulated || 0) + deltaW);
+    const storageMb = cloudOk ? cloudOk.storageMb : Number((storageBytes / (1024 * 1024)).toFixed(2));
     return {
       ok: true,
       server: {
@@ -1977,7 +2170,7 @@ async function main() {
         lastSyncAt: tm.lastSyncAt,
         lastError: tursoLastError || null,
         storageBytes,
-        storageMb,
+        storageMb: Number((storageBytes / (1024 * 1024)).toFixed(2)),
         queuePending: tursoWriteQueue.length,
         flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
         ...tursoStats,
@@ -1993,8 +2186,14 @@ async function main() {
         readRemaining: Math.max(0, meta.readLimit - monthlyRowsRead),
         writeRemaining: Math.max(0, meta.writeLimit - monthlyRowsWritten),
         storageRemainingMb: Number(Math.max(0, meta.storageLimitMb - storageMb).toFixed(2)),
+        hasPlatformToken: Boolean(platformCfg.token),
+        platformTokenSource: platformCfg.tokenSource,
+        platformTokenMasked: admin_engine.maskSecretToken(platformCfg.token),
+        platformOrgSlug: meta.platformOrgSlug || tursoCloudState.resolvedOrgSlug || platformCfg.orgSlug || "",
+        platformDbName: meta.platformDbName || tursoCloudState.resolvedDbName || platformCfg.dbName || "",
         updatedAt: meta.updatedAt || 0,
       },
+      tursoCloud: tursoCloudState.data || null,
       history: metricsHistory,
     };
   }
@@ -2102,6 +2301,20 @@ async function main() {
               return { status: 200, data: { ok: true, data: dash } };
             }
             if (sub === "metrics" && req.method === "GET") {
+              const forceCloud = parsedUrl.searchParams.get("forceCloud") === "1";
+              const metaNow = admin_engine.getTursoMeta(conn);
+              const pCfg = getTursoPlatformConfig(metaNow);
+              if (pCfg.token) {
+                if (forceCloud || !tursoCloudState.fetchedAt) {
+                  await refreshTursoCloudUsage(conn, { force: forceCloud });
+                } else {
+                  const age = Date.now() - tursoCloudState.fetchedAt;
+                  const ttl = tursoCloudState.data?.ok ? TURSO_CLOUD_TTL_MS : TURSO_CLOUD_ERR_TTL_MS;
+                  if (age >= ttl) {
+                    void refreshTursoCloudUsage(conn, { force: false });
+                  }
+                }
+              }
               return { status: 200, data: buildAdminMetricsPayload(conn) };
             }
             if (sub === "turso/flush" && req.method === "POST") {
@@ -2121,9 +2334,20 @@ async function main() {
                 action: "turso.meta",
                 category: "system",
                 summary: `Cập nhật ghi chú/hạn mức Turso${saved.accountNote ? ` (${saved.accountNote.slice(0, 60)})` : ""}`,
-                detail: saved,
+                detail: {
+                  ...saved,
+                  platformApiToken: saved.platformApiToken ? admin_engine.maskSecretToken(saved.platformApiToken) : "",
+                },
               });
               await flushWrites();
+              const pCfg = getTursoPlatformConfig(saved);
+              if (pCfg.token) {
+                await refreshTursoCloudUsage(conn, { force: true });
+              } else {
+                tursoCloudState.key = "";
+                tursoCloudState.data = null;
+                tursoCloudState.fetchedAt = 0;
+              }
               return { status: 200, data: buildAdminMetricsPayload(conn) };
             }
             if (sub === "system" && req.method === "POST") {

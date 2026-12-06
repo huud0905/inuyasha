@@ -379,6 +379,9 @@ const DEFAULT_TURSO_META = {
   storageLimitMb: 5120,
   readAccumulated: 0,
   writeAccumulated: 0,
+  platformApiToken: "",
+  platformOrgSlug: "",
+  platformDbName: "",
   updatedAt: 0,
 };
 
@@ -386,7 +389,14 @@ function currentTursoBillingMonth() {
   return new Date().toISOString().slice(0, 7);
 }
 
-/** Load persisted per-cluster Turso owner note, plan quotas, and monthly accumulated usage. */
+export function maskSecretToken(token) {
+  const s = String(token || "").trim();
+  if (!s) return "";
+  if (s.length <= 10) return "••••••••";
+  return `${s.slice(0, 6)}••••${s.slice(-4)}`;
+}
+
+/** Load persisted per-cluster Turso owner note, plan quotas, and optional Platform API credentials. */
 export function getTursoMeta(conn) {
   const curMonth = currentTursoBillingMonth();
   if (!conn) return { ...DEFAULT_TURSO_META, cycleMonth: curMonth };
@@ -404,11 +414,14 @@ export function getTursoMeta(conn) {
     storageLimitMb: Math.max(1, Math.floor(Number(raw?.storageLimitMb) || DEFAULT_TURSO_META.storageLimitMb)),
     readAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.readAccumulated) || 0)) : 0,
     writeAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.writeAccumulated) || 0)) : 0,
+    platformApiToken: String(raw?.platformApiToken || "").trim().slice(0, 2000),
+    platformOrgSlug: String(raw?.platformOrgSlug || "").trim().slice(0, 120),
+    platformDbName: String(raw?.platformDbName || "").trim().slice(0, 120),
     updatedAt: Math.max(0, Math.floor(Number(raw?.updatedAt) || 0)),
   };
 }
 
-/** Update Turso owner note, monthly quotas, or usage calibration baseline/checkpoint. */
+/** Update Turso owner note, monthly quotas, usage baseline/checkpoint, or Platform API settings. */
 export function saveTursoMeta(conn, patch = {}) {
   const cur = getTursoMeta(conn);
   const next = { ...cur };
@@ -440,6 +453,17 @@ export function saveTursoMeta(conn, patch = {}) {
   } else if (patch.addWrites !== undefined) {
     const v = Number(patch.addWrites);
     if (Number.isFinite(v) && v > 0) next.writeAccumulated = Math.floor(cur.writeAccumulated + v);
+  }
+  if (patch.clearPlatformToken) {
+    next.platformApiToken = "";
+  } else if (typeof patch.platformApiToken === "string" && patch.platformApiToken.trim()) {
+    next.platformApiToken = patch.platformApiToken.trim().slice(0, 2000);
+  }
+  if (patch.platformOrgSlug !== undefined) {
+    next.platformOrgSlug = String(patch.platformOrgSlug || "").trim().slice(0, 120);
+  }
+  if (patch.platformDbName !== undefined) {
+    next.platformDbName = String(patch.platformDbName || "").trim().slice(0, 120);
   }
   next.cycleMonth = currentTursoBillingMonth();
   next.updatedAt = Math.floor(Date.now() / 1000);

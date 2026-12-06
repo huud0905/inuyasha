@@ -3151,7 +3151,30 @@
         </div>
       </div>
       <div style="margin-top:8px;padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Đối chiếu số đã dùng tháng này (từ trang quản lý Turso Web)</div>
+        <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
+          <div style="font-size:12px;font-weight:700;">Lấy dữ liệu thật trực tiếp từ Turso Cloud (API)</div>
+          <span class="badge" id="tm-cloud-status" style="font-size:10.5px;">Chưa kết nối</span>
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="tm-api-token" style="font-size:11.5px;">Turso Platform API Token</label>
+            <input type="password" id="tm-api-token" autocomplete="off" placeholder="Dán Turso API Token...">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="tm-org-slug" style="font-size:11.5px;">Tên Org / Account (tùy chọn)</label>
+            <input type="text" id="tm-org-slug" placeholder="Tự động nhận diện nếu bỏ trống">
+          </div>
+        </div>
+        <label id="tm-clear-token-wrap" class="row-flex" style="display:none;gap:6px;margin-top:6px;font-size:11.5px;cursor:pointer;color:var(--muted);">
+          <input type="checkbox" id="tm-clear-token" style="width:auto;margin:0;">
+          <span>Xóa Platform API Token đang lưu</span>
+        </label>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45;">
+          Lấy token trên máy đã đăng nhập Turso CLI: <code>turso auth api-tokens mint inuyasha-monitor</code> (hoặc đặt biến <code>TURSO_PLATFORM_TOKEN</code> trên Render).
+        </div>
+      </div>
+      <div style="margin-top:8px;padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Đối chiếu thủ công (chỉ dùng khi chưa gắn API Token)</div>
         <div class="grid-2" style="gap:10px;">
           <div class="field" style="margin-bottom:0;">
             <label for="tm-read-used" style="font-size:11.5px;">Đã đọc tháng này (dòng)</label>
@@ -9108,18 +9131,21 @@
 
           if ($("metrics-stat-cards")) {
             const tmMeta = activeData.tursoMeta || {};
+            const cloud = activeData.tursoCloud?.ok ? activeData.tursoCloud : null;
             const totalWritten = Number(tu.rowsWritten || (Number(tu.flushedStatements || 0) + Number(tu.directFlushedStatements || 0)));
-            const mRead = Number(tmMeta.monthlyRowsRead ?? tu.rowsRead ?? 0);
-            const mWrite = Number(tmMeta.monthlyRowsWritten ?? totalWritten);
+            const mRead = Number(cloud ? cloud.rowsRead : (tmMeta.monthlyRowsRead ?? tu.rowsRead ?? 0));
+            const mWrite = Number(cloud ? cloud.rowsWritten : (tmMeta.monthlyRowsWritten ?? totalWritten));
             const rLim = Number(tmMeta.readLimit || 500_000_000);
             const wLim = Number(tmMeta.writeLimit || 10_000_000);
             const sLimMb = Number(tmMeta.storageLimitMb || 5120);
-            const sUsedMb = Number(tu.storageMb || 0);
+            const sBytes = Number(cloud ? cloud.storageBytes : (tu.storageBytes || 0));
+            const sUsedMb = Number(cloud ? cloud.storageMb : (tu.storageMb || 0));
+            const syncBytes = Number(cloud ? cloud.bytesSynced : (tu.bytesSynced || 0));
             $("metrics-stat-cards").innerHTML = [
               ["Mức Dùng CPU", `${sv.cpuPct}%`, `${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} lượt/p · Trễ ${sv.eventLoopLagMs || 0}ms`],
               ["Mức Dùng RAM", `${sv.memPct}%`, `${sv.rssMb} / ${sv.memLimitMb} MB · Node ${sv.heapUsedMb} MB`],
-              ["Đọc / Ghi Turso", `${fmtQuotaNum(mRead)} / ${fmtQuotaNum(mWrite)}`, `Hạn mức ${fmtQuotaNum(rLim)} đọc · ${fmtQuotaNum(wLim)} ghi`],
-              ["Đồng Bộ & Dung Lượng", `${fmtBytes(tu.bytesSynced || 0)}`, `CSDL ${fmtBytes(tu.storageBytes || 0)} / ${fmtQuotaMb(sLimMb)} (Còn ${fmtQuotaMb(Math.max(0, sLimMb - sUsedMb))})`],
+              [cloud ? "Đọc / Ghi (Turso Thật)" : "Đọc / Ghi (Phiên Server)", `${fmtQuotaNum(mRead)} / ${fmtQuotaNum(mWrite)}`, `Hạn mức ${fmtQuotaNum(rLim)} đọc · ${fmtQuotaNum(wLim)} ghi`],
+              ["Đồng Bộ & Dung Lượng", `${fmtBytes(syncBytes)}`, `CSDL ${fmtBytes(sBytes)} / ${fmtQuotaMb(sLimMb)} (Còn ${fmtQuotaMb(Math.max(0, sLimMb - sUsedMb))})`],
             ]
               .map(
                 ([label, val, sub]) => `
@@ -9167,19 +9193,31 @@
               const t = d.turso;
               const s = d.server || {};
               const meta = d.tursoMeta || {};
+              const cloud = d.tursoCloud?.ok ? d.tursoCloud : null;
+              const cloudErr = d.tursoCloud && d.tursoCloud.ok === false ? d.tursoCloud.error : "";
               const rowsW = Number(t.rowsWritten || (Number(t.flushedStatements || 0) + Number(t.directFlushedStatements || 0)));
-              const usedR = Number(meta.monthlyRowsRead ?? t.rowsRead ?? 0);
-              const usedW = Number(meta.monthlyRowsWritten ?? rowsW);
+              const usedR = Number(cloud ? cloud.rowsRead : (meta.monthlyRowsRead ?? t.rowsRead ?? 0));
+              const usedW = Number(cloud ? cloud.rowsWritten : (meta.monthlyRowsWritten ?? rowsW));
               const limR = Math.max(1, Number(meta.readLimit || 500_000_000));
               const limW = Math.max(1, Number(meta.writeLimit || 10_000_000));
               const remR = Math.max(0, limR - usedR);
               const remW = Math.max(0, limW - usedW);
               const pctR = Math.min(100, (usedR / limR) * 100);
               const pctW = Math.min(100, (usedW / limW) * 100);
-              const usedMb = Number(t.storageMb || ((Number(t.storageBytes) || 0) / (1024 * 1024)));
+              const displayStorageBytes = Number(cloud ? cloud.storageBytes : (t.storageBytes || 0));
+              const usedMb = Number(cloud ? cloud.storageMb : (t.storageMb || ((Number(t.storageBytes) || 0) / (1024 * 1024))));
               const limMb = Math.max(1, Number(meta.storageLimitMb || 5120));
               const remMb = Math.max(0, limMb - usedMb);
               const pctS = Math.min(100, (usedMb / limMb) * 100);
+              const displaySyncBytes = Number(cloud ? cloud.bytesSynced : (t.bytesSynced || 0));
+              const syncTip = cloud
+                ? `Turso Cloud: ${fmtBytes(cloud.bytesSynced || 0)} · Lưu lượng từ lúc bật server: ${fmtBytes(t.bytesSynced || 0)}`
+                : `Lưu lượng đồng bộ từ lúc bật server: ${fmtBytes(t.bytesSynced || 0)}`;
+              const sourceBadge = cloud
+                ? `<span class="badge ok" style="font-size:10px;padding:1px 6px;" title="Lấy trực tiếp từ Turso Platform API (${esc(cloud.orgSlug)}/${esc(cloud.dbName)}) lúc ${fmtTimeShort(cloud.syncedAt)}">☁️ Turso thật</span>`
+                : cloudErr
+                  ? `<span class="badge err" style="font-size:10px;padding:1px 6px;" title="${esc(cloudErr)}">⚠️ Lỗi API Turso</span>`
+                  : `<span class="badge warn" style="font-size:10px;padding:1px 6px;" title="Chưa gắn Turso Platform API Token (đang chỉ đếm từ lúc bật server hoặc số đối chiếu thủ công)">Đếm phiên</span>`;
               const noteHtml = meta.accountNote
                 ? `<div style="margin-top:4px;font-size:11px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--bg-sub);border:1px solid var(--border);color:var(--text);"><svg class="ico ico-sm" style="width:11px;height:11px;color:var(--gold);" aria-hidden="true"><use href="#i-user"/></svg>${esc(meta.accountNote)}</div>`
                 : `<div style="margin-top:3px;font-size:11px;color:var(--muted);opacity:0.75;">Chưa ghi chú tài khoản</div>`;
@@ -9189,23 +9227,26 @@
               return `<tr>
                 <td>
                   <strong><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> ${esc(t.databaseName || "turso-db")}</strong>
-                  <div style="font-size:11px;color:var(--muted);">${esc(s.dbMode || "sqlite+turso")} · ${esc(s.version || "")}</div>
+                  <div class="row-flex" style="gap:5px;margin-top:2px;font-size:11px;color:var(--muted);">
+                    <span>${esc(s.dbMode || "sqlite+turso")} · ${esc(s.version || "")}</span>
+                    ${sourceBadge}
+                  </div>
                   ${noteHtml}
                 </td>
                 <td><span class="badge">${cl.serverId ? `S${cl.serverId}` : esc(cl.label)}</span></td>
-                <td title="Đã dùng tháng này: ${fmtNum(usedR)} / ${fmtNum(limR)} · Phiên hiện tại: ${fmtNum(t.rowsRead || 0)}">
+                <td title="${cloud ? "Turso Cloud thật" : "Ước tính phiên/đối chiếu"}: ${fmtNum(usedR)} / ${fmtNum(limR)} · Phiên server: ${fmtNum(t.rowsRead || 0)}">
                   <div style="white-space:nowrap;"><strong>${fmtNum(usedR)}</strong> <span style="color:var(--muted);font-size:11px;">/ ${fmtQuotaNum(limR)}</span></div>
                   <div style="font-size:11px;color:${pctR >= 90 ? "var(--danger)" : "var(--muted)"};white-space:nowrap;">Còn: ${fmtQuotaNum(remR)}</div>
                   ${renderQuotaBar(pctR)}
                 </td>
-                <td title="Đã ghi tháng này: ${fmtNum(usedW)} / ${fmtNum(limW)} · Phiên hiện tại: ${fmtNum(rowsW)}">
+                <td title="${cloud ? "Turso Cloud thật" : "Ước tính phiên/đối chiếu"}: ${fmtNum(usedW)} / ${fmtNum(limW)} · Phiên server: ${fmtNum(rowsW)}">
                   <div style="white-space:nowrap;"><strong style="color:var(--gold);">${fmtNum(usedW)}</strong> <span style="color:var(--muted);font-size:11px;">/ ${fmtQuotaNum(limW)}</span></div>
                   <div style="font-size:11px;color:${pctW >= 90 ? "var(--danger)" : "var(--muted)"};white-space:nowrap;">Còn: ${fmtQuotaNum(remW)}</div>
                   ${renderQuotaBar(pctW)}
                 </td>
-                <td style="white-space:nowrap;">${fmtBytes(t.bytesSynced || 0)}</td>
-                <td>
-                  <div style="white-space:nowrap;"><strong>${fmtBytes(t.storageBytes || 0)}</strong> <span style="color:var(--muted);font-size:11px;">/ ${fmtQuotaMb(limMb)}</span></div>
+                <td style="white-space:nowrap;" title="${esc(syncTip)}">${fmtBytes(displaySyncBytes)}</td>
+                <td title="${cloud ? `Turso Cloud: ${fmtBytes(cloud.storageBytes)} · SQLite cục bộ: ${fmtBytes(t.storageBytes || 0)}` : `SQLite cục bộ: ${fmtBytes(t.storageBytes || 0)}`}">
+                  <div style="white-space:nowrap;"><strong>${fmtBytes(displayStorageBytes)}</strong> <span style="color:var(--muted);font-size:11px;">/ ${fmtQuotaMb(limMb)}</span></div>
                   <div style="font-size:11px;color:${pctS >= 90 ? "var(--danger)" : "var(--muted)"};white-space:nowrap;">Còn: ${fmtQuotaMb(remMb)}</div>
                   ${renderQuotaBar(pctS)}
                 </td>
@@ -9242,15 +9283,16 @@
         }
       }
 
-      async function loadServerMetrics(silent = false) {
+      async function loadServerMetrics(silent = false, forceCloud = false) {
         if (!ADMIN_KEY || _metricsRefreshInFlight) return;
         _metricsRefreshInFlight = true;
         try {
           const clusters = getKnownClusters();
+          const metricsPath = forceCloud ? "metrics?forceCloud=1" : "metrics";
           await Promise.allSettled(
             clusters.map(async (cl) => {
               try {
-                const res = await apiAt(cl.url, "metrics");
+                const res = await apiAt(cl.url, metricsPath);
                 SERVER_METRICS_CACHE.set(cl.url, { data: res, error: "", fetchedAt: Date.now() });
               } catch (err) {
                 SERVER_METRICS_CACHE.set(cl.url, { data: null, error: err?.message || "Lỗi kết nối", fetchedAt: Date.now() });
@@ -9283,6 +9325,33 @@
         const rowsW = Number(t.rowsWritten || (Number(t.flushedStatements || 0) + Number(t.directFlushedStatements || 0)));
         if ($("tm-read-used")) $("tm-read-used").value = Number(m.monthlyRowsRead ?? t.rowsRead ?? 0);
         if ($("tm-write-used")) $("tm-write-used").value = Number(m.monthlyRowsWritten ?? rowsW);
+        if ($("tm-api-token")) {
+          $("tm-api-token").value = "";
+          $("tm-api-token").placeholder = m.hasPlatformToken
+            ? `Đã lưu (${m.platformTokenMasked || "***"}) — để trống để giữ nguyên`
+            : "Dán Turso Platform API Token...";
+        }
+        if ($("tm-org-slug")) $("tm-org-slug").value = m.platformOrgSlug || "";
+        if ($("tm-clear-token")) $("tm-clear-token").checked = false;
+        if ($("tm-clear-token-wrap")) {
+          $("tm-clear-token-wrap").style.display = m.platformTokenSource === "admin" ? "flex" : "none";
+        }
+        const cs = $("tm-cloud-status");
+        if (cs) {
+          if (d.tursoCloud?.ok) {
+            cs.className = "badge ok";
+            cs.textContent = `☁️ Đã kết nối (${d.tursoCloud.orgSlug}/${d.tursoCloud.dbName})`;
+          } else if (d.tursoCloud && d.tursoCloud.ok === false) {
+            cs.className = "badge err";
+            cs.textContent = `Lỗi: ${String(d.tursoCloud.error || "API").slice(0, 42)}`;
+          } else if (m.hasPlatformToken) {
+            cs.className = "badge warn";
+            cs.textContent = "Đã lưu token (đang chờ đồng bộ)";
+          } else {
+            cs.className = "badge";
+            cs.textContent = "Chưa gắn API Token";
+          }
+        }
         $("turso-meta-modal-backdrop")?.classList.add("open");
       }
       function closeTursoMetaModal() {
@@ -9307,14 +9376,28 @@
             readLimit: Math.max(1, Number($("tm-read-limit")?.value || 500_000_000)),
             writeLimit: Math.max(1, Number($("tm-write-limit")?.value || 10_000_000)),
             storageLimitMb: Math.max(1, Number($("tm-storage-limit")?.value || 5120)),
-            readUsedNow: Math.max(0, Number($("tm-read-used")?.value || 0)),
-            writeUsedNow: Math.max(0, Number($("tm-write-used")?.value || 0)),
+            platformOrgSlug: ($("tm-org-slug")?.value || "").trim(),
+            clearPlatformToken: Boolean($("tm-clear-token")?.checked),
           };
+          const tok = ($("tm-api-token")?.value || "").trim();
+          if (tok) payload.platformApiToken = tok;
+          const prevEntry = SERVER_METRICS_CACHE.get(_tmTargetUrl)?.data || {};
+          const prevCloudOk = Boolean(prevEntry.tursoCloud?.ok);
+          if (!prevCloudOk && !tok) {
+            payload.readUsedNow = Math.max(0, Number($("tm-read-used")?.value || 0));
+            payload.writeUsedNow = Math.max(0, Number($("tm-write-used")?.value || 0));
+          }
           const res = await apiAt(_tmTargetUrl, "turso/meta", { method: "POST", body: payload });
-          SERVER_METRICS_CACHE.set(_tmTargetUrl, { data: res, error: "" });
+          SERVER_METRICS_CACHE.set(_tmTargetUrl, { data: res, error: "", fetchedAt: Date.now() });
           renderServerMetricsUI();
           closeTursoMetaModal();
-          toast("Đã lưu ghi chú tài khoản & hạn mức Turso!");
+          if (res?.tursoCloud?.ok) {
+            toast(`Đã kết nối & lấy số liệu thật từ Turso Cloud (${res.tursoCloud.orgSlug}/${res.tursoCloud.dbName})!`);
+          } else if (res?.tursoCloud && res.tursoCloud.ok === false) {
+            toast(`Đã lưu ghi chú nhưng lỗi kết nối Turso API: ${res.tursoCloud.error}`, "err");
+          } else {
+            toast("Đã lưu ghi chú tài khoản & hạn mức Turso!");
+          }
         }, { errPrefix: "Lỗi lưu ghi chú Turso: " });
       });
 
@@ -9327,7 +9410,7 @@
         }
       });
       $("btn-metrics-refresh")?.addEventListener("click", () => {
-        withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false));
+        withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false, true));
       });
       $("btn-turso-flush")?.addEventListener("click", () => {
         const targetUrl = $("metrics-cluster-select")?.value || normalizeClusterUrl(API_BASE);
