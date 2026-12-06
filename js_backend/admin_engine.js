@@ -371,6 +371,84 @@ export function saveSystemConfig(conn, patch) {
   return next;
 }
 
+const DEFAULT_TURSO_META = {
+  accountNote: "",
+  cycleMonth: "",
+  readLimit: 500_000_000,
+  writeLimit: 10_000_000,
+  storageLimitMb: 5120,
+  readAccumulated: 0,
+  writeAccumulated: 0,
+  updatedAt: 0,
+};
+
+function currentTursoBillingMonth() {
+  return new Date().toISOString().slice(0, 7);
+}
+
+/** Load persisted per-cluster Turso owner note, plan quotas, and monthly accumulated usage. */
+export function getTursoMeta(conn) {
+  const curMonth = currentTursoBillingMonth();
+  if (!conn) return { ...DEFAULT_TURSO_META, cycleMonth: curMonth };
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_turso_meta", () => ({
+    ...DEFAULT_TURSO_META,
+    cycleMonth: curMonth,
+  }));
+  const storedMonth = String(raw?.cycleMonth || "");
+  const sameMonth = !storedMonth || storedMonth === curMonth;
+  return {
+    accountNote: String(raw?.accountNote || "").slice(0, 300),
+    cycleMonth: curMonth,
+    readLimit: Math.max(1, Math.floor(Number(raw?.readLimit) || DEFAULT_TURSO_META.readLimit)),
+    writeLimit: Math.max(1, Math.floor(Number(raw?.writeLimit) || DEFAULT_TURSO_META.writeLimit)),
+    storageLimitMb: Math.max(1, Math.floor(Number(raw?.storageLimitMb) || DEFAULT_TURSO_META.storageLimitMb)),
+    readAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.readAccumulated) || 0)) : 0,
+    writeAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.writeAccumulated) || 0)) : 0,
+    updatedAt: Math.max(0, Math.floor(Number(raw?.updatedAt) || 0)),
+  };
+}
+
+/** Update Turso owner note, monthly quotas, or usage calibration baseline/checkpoint. */
+export function saveTursoMeta(conn, patch = {}) {
+  const cur = getTursoMeta(conn);
+  const next = { ...cur };
+  if (patch.accountNote !== undefined) {
+    next.accountNote = String(patch.accountNote || "").trim().slice(0, 300);
+  }
+  if (patch.readLimit !== undefined) {
+    const v = Number(patch.readLimit);
+    if (Number.isFinite(v) && v >= 1) next.readLimit = Math.floor(v);
+  }
+  if (patch.writeLimit !== undefined) {
+    const v = Number(patch.writeLimit);
+    if (Number.isFinite(v) && v >= 1) next.writeLimit = Math.floor(v);
+  }
+  if (patch.storageLimitMb !== undefined) {
+    const v = Number(patch.storageLimitMb);
+    if (Number.isFinite(v) && v >= 1) next.storageLimitMb = Math.floor(v);
+  }
+  if (patch.readUsedNow !== undefined && patch.readUsedNow !== null && patch.readUsedNow !== "") {
+    const v = Number(patch.readUsedNow);
+    if (Number.isFinite(v) && v >= 0) next.readAccumulated = Math.floor(v);
+  } else if (patch.addReads !== undefined) {
+    const v = Number(patch.addReads);
+    if (Number.isFinite(v) && v > 0) next.readAccumulated = Math.floor(cur.readAccumulated + v);
+  }
+  if (patch.writeUsedNow !== undefined && patch.writeUsedNow !== null && patch.writeUsedNow !== "") {
+    const v = Number(patch.writeUsedNow);
+    if (Number.isFinite(v) && v >= 0) next.writeAccumulated = Math.floor(v);
+  } else if (patch.addWrites !== undefined) {
+    const v = Number(patch.addWrites);
+    if (Number.isFinite(v) && v > 0) next.writeAccumulated = Math.floor(cur.writeAccumulated + v);
+  }
+  next.cycleMonth = currentTursoBillingMonth();
+  next.updatedAt = Math.floor(Date.now() / 1000);
+  if (conn) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_turso_meta", next);
+  }
+  return next;
+}
+
 export function getAdminEvents(conn) {
   if (!conn) return defaultEventsList();
   const cKey = _globalFeatureCacheKey("admin_events");

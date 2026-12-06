@@ -42,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r319";
+const APP_VERSION = "r320";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1876,6 +1876,46 @@ async function main() {
   const metricsTimer = setInterval(sampleRuntimeMetrics, METRICS_INTERVAL_MS);
   if (typeof metricsTimer.unref === "function") metricsTimer.unref();
 
+  let tursoCheckpointedRead = 0;
+  let tursoCheckpointedWrite = 0;
+  let tursoMetaMonth = new Date().toISOString().slice(0, 7);
+
+  function syncTursoUsageSnapshot(conn, { force = false } = {}) {
+    const tm = turso?.metrics || { rowsRead: 0, rowsWritten: 0 };
+    const curMonth = new Date().toISOString().slice(0, 7);
+    const curR = Number(tm.rowsRead || 0);
+    const curW = Number(tm.rowsWritten || 0);
+    if (tursoMetaMonth !== curMonth) {
+      tursoMetaMonth = curMonth;
+      tursoCheckpointedRead = curR;
+      tursoCheckpointedWrite = curW;
+      return false;
+    }
+    const dR = Math.max(0, curR - tursoCheckpointedRead);
+    const dW = Math.max(0, curW - tursoCheckpointedWrite);
+    if (!force && dR < 1000 && dW < 200) return false;
+    if (dR > 0 || dW > 0 || force) {
+      admin_engine.saveTursoMeta(conn, { addReads: dR, addWrites: dW });
+      tursoCheckpointedRead = curR;
+      tursoCheckpointedWrite = curW;
+      return true;
+    }
+    return false;
+  }
+
+  const tursoUsageCkptTimer = setInterval(() => {
+    if (!turso || !tursoHydrated || shuttingDown) return;
+    const reqDb = makeRequestDb(db.getConnection());
+    try {
+      if (syncTursoUsageSnapshot(reqDb.conn)) {
+        reqDb.flushWritesAsync();
+      }
+    } finally {
+      reqDb.cleanup();
+    }
+  }, 30 * 60_000);
+  if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
+
   function buildAdminMetricsPayload(conn) {
     const latest = metricsHistory[metricsHistory.length - 1] || sampleRuntimeMetrics();
     const uptimeSec = Math.max(1, Math.floor((Date.now() - tursoStats.startedAt) / 1000));
@@ -1893,6 +1933,18 @@ async function main() {
     }
     const presence = buildAdminPresenceSnapshot();
     const tm = turso?.metrics || { requests: 0, rowsRead: 0, rowsWritten: 0, bytesSynced: 0, lastSyncAt: 0 };
+    const meta = admin_engine.getTursoMeta(conn);
+    const curMonth = new Date().toISOString().slice(0, 7);
+    if (tursoMetaMonth !== curMonth) {
+      tursoMetaMonth = curMonth;
+      tursoCheckpointedRead = Number(tm.rowsRead || 0);
+      tursoCheckpointedWrite = Number(tm.rowsWritten || 0);
+    }
+    const deltaR = Math.max(0, Number(tm.rowsRead || 0) - tursoCheckpointedRead);
+    const deltaW = Math.max(0, Number(tm.rowsWritten || 0) - tursoCheckpointedWrite);
+    const monthlyRowsRead = Math.max(0, Number(meta.readAccumulated || 0) + deltaR);
+    const monthlyRowsWritten = Math.max(0, Number(meta.writeAccumulated || 0) + deltaW);
+    const storageMb = Number((storageBytes / (1024 * 1024)).toFixed(2));
     return {
       ok: true,
       server: {
@@ -1925,10 +1977,23 @@ async function main() {
         lastSyncAt: tm.lastSyncAt,
         lastError: tursoLastError || null,
         storageBytes,
-        storageMb: Number((storageBytes / (1024 * 1024)).toFixed(2)),
+        storageMb,
         queuePending: tursoWriteQueue.length,
         flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
         ...tursoStats,
+      },
+      tursoMeta: {
+        accountNote: meta.accountNote || "",
+        cycleMonth: meta.cycleMonth || curMonth,
+        readLimit: meta.readLimit,
+        writeLimit: meta.writeLimit,
+        storageLimitMb: meta.storageLimitMb,
+        monthlyRowsRead,
+        monthlyRowsWritten,
+        readRemaining: Math.max(0, meta.readLimit - monthlyRowsRead),
+        writeRemaining: Math.max(0, meta.writeLimit - monthlyRowsWritten),
+        storageRemainingMb: Number(Math.max(0, meta.storageLimitMb - storageMb).toFixed(2)),
+        updatedAt: meta.updatedAt || 0,
       },
       history: metricsHistory,
     };
@@ -2041,6 +2106,24 @@ async function main() {
             }
             if (sub === "turso/flush" && req.method === "POST") {
               await drainTursoQueue();
+              return { status: 200, data: buildAdminMetricsPayload(conn) };
+            }
+            if (sub === "turso/meta" && req.method === "POST") {
+              const tm = turso?.metrics || { rowsRead: 0, rowsWritten: 0 };
+              if (body?.readUsedNow !== undefined && body?.readUsedNow !== null && body?.readUsedNow !== "") {
+                tursoCheckpointedRead = Number(tm.rowsRead || 0);
+              }
+              if (body?.writeUsedNow !== undefined && body?.writeUsedNow !== null && body?.writeUsedNow !== "") {
+                tursoCheckpointedWrite = Number(tm.rowsWritten || 0);
+              }
+              const saved = admin_engine.saveTursoMeta(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "turso.meta",
+                category: "system",
+                summary: `Cập nhật ghi chú/hạn mức Turso${saved.accountNote ? ` (${saved.accountNote.slice(0, 60)})` : ""}`,
+                detail: saved,
+              });
+              await flushWrites();
               return { status: 200, data: buildAdminMetricsPayload(conn) };
             }
             if (sub === "system" && req.method === "POST") {
@@ -3070,6 +3153,7 @@ async function main() {
       console.log(`[InuYasha Web JS] Received ${sig}, draining active requests and flushing pending Turso writes...`);
       try {
         clearInterval(_idemPruneTimer);
+        clearInterval(tursoUsageCkptTimer);
         if (tursoRehydrateTimer) {
           clearTimeout(tursoRehydrateTimer);
           tursoRehydrateTimer = null;
@@ -3085,6 +3169,17 @@ async function main() {
           try { sock.end(); } catch {}
         }
         chatClients.clear();
+
+        if (turso && tursoHydrated) {
+          const ckptReqDb = makeRequestDb(db.getConnection());
+          try {
+            if (syncTursoUsageSnapshot(ckptReqDb.conn, { force: true })) {
+              await ckptReqDb.flushWritesFast(3000);
+            }
+          } catch {} finally {
+            ckptReqDb.cleanup();
+          }
+        }
 
         if (activeAdminFlushes.size > 0) {
           await Promise.allSettled([...activeAdminFlushes]);
