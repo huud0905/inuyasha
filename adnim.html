@@ -7249,6 +7249,11 @@
         await loadDashboard();
         if (typeof rankHasLoaded !== "undefined") rankHasLoaded = false;
         if ($("tab-guilds-rank")?.classList.contains("active")) loadRankings(true);
+        _metricsSelectedUrl = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
+        if (typeof renderServerMetricsUI === "function") renderServerMetricsUI();
+        if ($("tab-servers")?.classList.contains("active") && typeof loadServerMetrics === "function") {
+          loadServerMetrics(true);
+        }
         toast(`Đã kết nối ${targetName}!`);
       } catch (err) {
         API_BASE = prevBase;
@@ -8922,6 +8927,7 @@
       // === Server & Turso Cloud Metrics (CPU / RAM Charts + Turso Read/Write Table) ===
       const SERVER_METRICS_CACHE = new Map();
       let _metricsRefreshInFlight = false;
+      let _metricsSelectedUrl = "";
 
       function fmtBytes(bytes) {
         const b = Math.max(0, Number(bytes) || 0);
@@ -9063,14 +9069,20 @@
       function renderServerMetricsUI() {
         const clusters = getKnownClusters();
         const sel = $("metrics-cluster-select");
-        const prevSelected = sel?.value || normalizeClusterUrl(API_BASE);
+        const activeBase = !ALL_CLUSTERS_MODE ? normalizeClusterUrl(API_BASE || defaultApiBase || location.origin) : "";
+        const targetSelected = _metricsSelectedUrl || activeBase || sel?.value || clusters[0]?.url || "";
         if (sel) {
           sel.innerHTML = clusters
-            .map((c) => `<option value="${esc(c.url)}" ${c.url === prevSelected ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
+            .map((c) => `<option value="${esc(c.url)}" ${c.url === targetSelected ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
             .join("");
-          if (!sel.value && clusters[0]) sel.value = clusters[0].url;
+          if (targetSelected && clusters.some((c) => c.url === targetSelected)) {
+            sel.value = targetSelected;
+          } else if (clusters[0]) {
+            sel.value = clusters[0].url;
+          }
+          _metricsSelectedUrl = sel.value || _metricsSelectedUrl;
         }
-        const activeUrl = sel?.value || clusters[0]?.url || normalizeClusterUrl(API_BASE);
+        const activeUrl = _metricsSelectedUrl || sel?.value || clusters[0]?.url || activeBase;
         const activeEntry = SERVER_METRICS_CACHE.get(activeUrl);
         const activeData = activeEntry?.data;
 
@@ -9239,9 +9251,9 @@
             clusters.map(async (cl) => {
               try {
                 const res = await apiAt(cl.url, "metrics");
-                SERVER_METRICS_CACHE.set(cl.url, { data: res, error: "" });
+                SERVER_METRICS_CACHE.set(cl.url, { data: res, error: "", fetchedAt: Date.now() });
               } catch (err) {
-                SERVER_METRICS_CACHE.set(cl.url, { data: null, error: err?.message || "Lỗi kết nối" });
+                SERVER_METRICS_CACHE.set(cl.url, { data: null, error: err?.message || "Lỗi kết nối", fetchedAt: Date.now() });
               }
             })
           );
@@ -9306,7 +9318,14 @@
         }, { errPrefix: "Lỗi lưu ghi chú Turso: " });
       });
 
-      $("metrics-cluster-select")?.addEventListener("change", () => renderServerMetricsUI());
+      $("metrics-cluster-select")?.addEventListener("change", (e) => {
+        _metricsSelectedUrl = normalizeClusterUrl(e?.target?.value || $("metrics-cluster-select")?.value || "");
+        renderServerMetricsUI();
+        const cached = SERVER_METRICS_CACHE.get(_metricsSelectedUrl);
+        if (!cached?.data || Date.now() - (cached.fetchedAt || 0) > 4000) {
+          loadServerMetrics(true);
+        }
+      });
       $("btn-metrics-refresh")?.addEventListener("click", () => {
         withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false));
       });
