@@ -2635,8 +2635,11 @@ function ui.newEffect(params)
     end
     if params.eventListener then
         eventListener = function(p)
-            p.self = effect
-            params.eventListener(p)
+            local evCopy = p
+            deferNativeCallback(function()
+                if type(evCopy) == "table" then evCopy.self = effect end
+                params.eventListener(evCopy)
+            end)
         end
     end
     SkeletonAnimation.action({

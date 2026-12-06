@@ -788,6 +788,9 @@ end
 --params.time      抖动次数
 --params.duration  抖动间隔
 bd.shakeTimes = function (params)
+    if not params or not params.node or (tolua and tolua.isnull and tolua.isnull(params.node)) then
+        return
+    end
     if (params.node.shakeNodePos) then
         if params.node.ptr_action then
             params.node:stopAction(params.node.ptr_action)
@@ -974,27 +977,52 @@ bd.addEffect = function(params)
         end
     end
 
+    local function deferNativeBattleCb(fn)
+        if _G.__INU_NATIVE_CPP__ then
+            local sched = cc.Director:getInstance():getScheduler()
+            local h = nil
+            h = sched:scheduleScriptFunc(function()
+                if h then
+                    sched:unscheduleScriptEntry(h)
+                    h = nil
+                end
+                fn()
+            end, 0, false)
+        else
+            fn()
+        end
+    end
+
     endListener = function(p)
-        if params.endListener then
-            p.self = effect
-            params.endListener(p)
-        end
-        if params.endRelease then
-            effect:removeFromParent()
-        end
+        local evCopy = p
+        deferNativeBattleCb(function()
+            if params.endListener then
+                if type(evCopy) == "table" then evCopy.self = effect end
+                params.endListener(evCopy)
+            end
+            if params.endRelease and effect and not (tolua and tolua.isnull and tolua.isnull(effect)) then
+                effect:removeFromParent()
+            end
+        end)
     end
 
     if params.completeListener then
         completeListener = function(p)
-            p.self = effect
-            params.completeListener(p)
+            local evCopy = p
+            deferNativeBattleCb(function()
+                if type(evCopy) == "table" then evCopy.self = effect end
+                params.completeListener(evCopy)
+            end)
         end
     end
     if params.eventListener then
         eventListener = function(p)
-            p.self = effect
-            bd.handleShakeEvent(p)
-            params.eventListener(p)
+            local evCopy = p
+            deferNativeBattleCb(function()
+                if type(evCopy) == "table" then evCopy.self = effect end
+                bd.handleShakeEvent(evCopy)
+                params.eventListener(evCopy)
+            end)
         end
     end
     SkeletonAnimation.action({skeleton = effect , action = params.animation , loop = params.loop,

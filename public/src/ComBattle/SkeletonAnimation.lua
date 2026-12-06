@@ -223,6 +223,22 @@ if not entry then
     return
 end
 
+local function deferNativeSpineCb(fn)
+    if _G.__INU_NATIVE_CPP__ then
+        local sched = cc.Director:getInstance():getScheduler()
+        local h = nil
+        h = sched:scheduleScriptFunc(function()
+            if h then
+                sched:unscheduleScriptEntry(h)
+                h = nil
+            end
+            fn()
+        end, 0, false)
+    else
+        fn()
+    end
+end
+
 --注册回调
 if params.startListener then
     --[[
@@ -231,29 +247,38 @@ if params.startListener then
     --]]
     if not params.delay then
         params.startListener({trackIndex = trackIndex})
-    else
-    params.skeleton:setTrackStartListener(entry , function(trackIndex)
-    params.startListener({trackIndex = trackIndex})
-end)
-end
+    elseif entry then
+        params.skeleton:setTrackStartListener(entry , function(trackIndex)
+            deferNativeSpineCb(function()
+                params.startListener({trackIndex = trackIndex})
+            end)
+        end)
+    end
 end
 
-if params.endListener then
+if params.endListener and entry then
     params.skeleton:setTrackEndListener(entry , function(trackIndex)
-    params.endListener({trackIndex = trackIndex})
-end)
+        deferNativeSpineCb(function()
+            params.endListener({trackIndex = trackIndex})
+        end)
+    end)
 end
 
-if params.completeListener then
+if params.completeListener and entry then
     params.skeleton:setTrackCompleteListener(entry , function(trackIndex, loopCount)
-    params.completeListener({trackIndex = trackIndex, loopCount = loopCount})
-end)
+        deferNativeSpineCb(function()
+            params.completeListener({trackIndex = trackIndex, loopCount = loopCount})
+        end)
+    end)
 end
 
-if params.eventListener then
+if params.eventListener and entry then
     params.skeleton:setTrackEventListener(entry , function(p)
-    params.eventListener(p)
-end)
+        local evCopy = p
+        deferNativeSpineCb(function()
+            params.eventListener(evCopy)
+        end)
+    end)
 end
 --[[
 --处理自定义动作

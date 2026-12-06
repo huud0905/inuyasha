@@ -521,7 +521,11 @@ local function skillFeature_bg_appear(layer)
 end
 
 local function skillFeature_bg_disappear(layer)
-    layer.display_bg:removeFromParent()
+    if layer and not (tolua and tolua.isnull and tolua.isnull(layer)) and
+       layer.display_bg and not (tolua and tolua.isnull and tolua.isnull(layer.display_bg)) then
+        layer.display_bg:removeFromParent()
+        layer.display_bg = nil
+    end
 end
 
 
@@ -890,12 +894,16 @@ local function skillFeature_multi(list , callback)
                     total = total - 1
                     if total == 0 then
                         --设置解开屏蔽
-                        listenner:setSwallowTouches(false)
+                        if listenner and not (tolua and tolua.isnull and tolua.isnull(listenner)) then
+                            listenner:setSwallowTouches(false)
+                        end
 
                         --背景消失
                         skillFeature_bg_disappear(layer)
 
-                        layer:removeFromParent()
+                        if layer and not (tolua and tolua.isnull and tolua.isnull(layer)) then
+                            layer:removeFromParent()
+                        end
                     end
                 end
             })
@@ -924,12 +932,16 @@ local function skillFeature_single(posId , callback)
         posId = posId ,
         callback = function( ... )
             --设置解开屏蔽
-            listenner:setSwallowTouches(false)
+            if listenner and not (tolua and tolua.isnull and tolua.isnull(listenner)) then
+                listenner:setSwallowTouches(false)
+            end
 
             --背景消失
             skillFeature_bg_disappear(layer)
 
-            layer:removeFromParent()
+            if layer and not (tolua and tolua.isnull and tolua.isnull(layer)) then
+                layer:removeFromParent()
+            end
 
             callback()
         end
