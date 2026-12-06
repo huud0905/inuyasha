@@ -2870,6 +2870,9 @@ local function installFontAndUiCompat()
                         st.isPassword = (f == 0)
                         local ret = origSetInputFlag(self, flag)
                         if st.isPassword then
+                            if type(self.setInputMode) == "function" then
+                                pcall(self.setInputMode, self, _G.cc and _G.cc.EDITBOX_INPUT_MODE_SINGLELINE or 6)
+                            end
                             if type(origSetFont) == "function" then
                                 pcall(origSetFont, self, "", st.fontSize or 24)
                             elseif type(origSetFontName) == "function" then
