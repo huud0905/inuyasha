@@ -336,18 +336,39 @@ function EliteLayer:refershListView()
     end
     self.mListView:forceDoLayout()
     local index = BattleDataCache:getSelectEliteIndex()
-    print("getSelectEliteIndex = ", index)
-    if table.maxn(self.mEliteNodeList) >= 4 then
-        if index and index > 0 then
-            local offset = -320 * (index - 1)
-            self.mListView:getInnerContainer():setPosition(cc.p(offset, 0))
-            return
+    local totalCount = table.maxn(self.mEliteNodeList)
+    if totalCount >= 4 then
+        local targetIdx = (index and index > 0) and index or nil
+        if not targetIdx then
+            local lastOpenIdx = 1
+            local firstUnstarOpenIdx = nil
+            for idx = 1, totalCount do
+                local info = self.mEliteNodeList[idx]
+                if info and info.Flag ~= 0 then
+                    lastOpenIdx = idx
+                    if not firstUnstarOpenIdx and (tonumber(info.StarCount) or 0) == 0 then
+                        firstUnstarOpenIdx = idx
+                    end
+                end
+            end
+            targetIdx = firstUnstarOpenIdx or lastOpenIdx
         end
-        self.mListView:runAction(cc.CallFunc:create(function( ... )
-            -- body
-            self.mListView:jumpToRight()
+        targetIdx = math.max(1, math.min(totalCount, targetIdx))
+
+        local firstItem = self.mListView:getItem(0)
+        local itemW = (firstItem and firstItem:getContentSize().width > 0) and firstItem:getContentSize().width or (340 * (Adapter.WidthScale or 1))
+        local viewW = self.mListView:getContentSize().width
+        local innerW = math.max(self.mListView:getInnerContainerSize().width, itemW * totalCount)
+        local minOffset = math.min(0, viewW - innerW)
+        local centeredX = math.max(0, (targetIdx - 1) * itemW - math.max(0, (viewW - itemW) * 0.5))
+        local offset = math.max(minOffset, math.min(0, -centeredX))
+
+        self.mListView:getInnerContainer():setPosition(cc.p(offset, 0))
+        self.mListView:runAction(cc.CallFunc:create(function()
+            if not tolua.isnull(self.mListView) then
+                self.mListView:getInnerContainer():setPosition(cc.p(offset, 0))
+            end
         end))
-        self.mListView:jumpToRight()
     end
 end
 
