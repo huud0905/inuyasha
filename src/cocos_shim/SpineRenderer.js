@@ -583,7 +583,7 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       }
       ensureSpine21BlendPatch(spine);
 
-      const skelCacheBust = /(?:^|\/)(?:hero_quanyecha_kc|hero_shashengwan_btn)\.skel$/i.test(resolvedSkel) ? '?v=20261205r274' : '';
+      const skelCacheBust = /(?:^|\/)(?:hero_quanyecha_kc|hero_shashengwan_btn)\.skel$/i.test(resolvedSkel) ? '?v=20261206r332' : '';
       const skelUrl = `public/res/${resolvedSkel}${skelCacheBust}`;
       const atlasUrl = `public/res/${resolvedAtlas}`;
       // Fetch .skel, .atlas, and WebP manifest in parallel to eliminate sequential network RTTs
@@ -616,7 +616,9 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           // Directory-qualified atlas pages take precedence over basename
           // aliases, which may identify a page belonging to another atlas.
           const resolvedPage = resIndex?.sizes?.[path] ? path : resolveResPath(path);
-          const vfxCacheBust = /(?:^|\/)(?:effect_|effcet_)[^/]+\.png$/i.test(resolvedPage) ? '?v=20261130r124' : '';
+          const vfxCacheBust = /(?:^|\/)hero_quanyecha_kc\.png$/i.test(resolvedPage)
+            ? '?v=20261206r332'
+            : (/(?:^|\/)(?:effect_|effcet_)[^/]+\.png$/i.test(resolvedPage) ? '?v=20261130r124' : '');
           const pngUrl = `public/res/${resolvedPage}${vfxCacheBust}`;
           const webpMeta = (webpMap && resolvedPage) ? (webpMap[resolvedPage] || webpMap[resolvedPage.toLowerCase()]) : null;
           let textureUrl = pngUrl;
