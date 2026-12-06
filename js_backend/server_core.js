@@ -870,7 +870,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const now = nowTs();
 
       if (!p_row) {
-        const p_id = nextPlayerId(conn, server_id);
+        const p_id = nextPlayerId(conn, req_server_id);
         runExec(
           conn,
           `INSERT INTO players (player_id, account_id, server_id, is_new_player, last_login_time)
