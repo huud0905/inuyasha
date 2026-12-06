@@ -3298,28 +3298,75 @@
       function resolveTargetClusterUrl(path, body) {
         const clusters = getKnownClusters();
         const pStr = String(path || "");
-        // Player-specific route or body.playerId
-        const pidMatch = pStr.match(/^players?\/([^/?]+)/i);
-        const targetPid = (pidMatch && pidMatch[1]) || body?.playerId || body?.player_id || (typeof body?.target === "string" && body.target.startsWith("player:") ? body.target.slice(7) : "");
-        if (targetPid && Array.isArray(DASH?.players)) {
-          const found = DASH.players.find((p) => String(p.player_id) === String(targetPid));
+        const qIdx = pStr.indexOf("?");
+        const pathOnly = (qIdx >= 0 ? pStr.slice(0, qIdx) : pStr).replace(/^\/+/, "");
+        if (pathOnly.startsWith("servers/")) {
+          return null;
+        }
+        const queryParams = qIdx >= 0 ? new URLSearchParams(pStr.slice(qIdx + 1)) : null;
+
+        // Player-specific route (ignore action verbs like player/vip, player/ban, player/summary, etc.)
+        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "update"]);
+        const pidMatch = pathOnly.match(/^players?\/([^/]+)$/i);
+        const pathPid = pidMatch && !RESERVED_PLAYER_VERBS.has(pidMatch[1].toLowerCase()) ? pidMatch[1] : "";
+        const rawTarget = typeof body?.target === "string" ? body.target.trim() : "";
+        const targetIsPlayerId =
+          Boolean(rawTarget) &&
+          rawTarget.toUpperCase() !== "ALL" &&
+          !/^S\d+$/i.test(rawTarget) &&
+          !rawTarget.startsWith("server:");
+        const singleBatchPid =
+          Array.isArray(body?.player_ids) && body.player_ids.length === 1 ? body.player_ids[0] : "";
+        const targetPid =
+          pathPid ||
+          queryParams?.get("player_id") ||
+          queryParams?.get("playerId") ||
+          body?.playerId ||
+          body?.player_id ||
+          singleBatchPid ||
+          (rawTarget.startsWith("player:") ? rawTarget.slice(7) : "") ||
+          (targetIsPlayerId ? rawTarget : "");
+
+        if (targetPid) {
+          const playerPool = [
+            ...(Array.isArray(DASH?.players) ? DASH.players : []),
+            ...(typeof qvipPlayersCache !== "undefined" && Array.isArray(qvipPlayersCache) ? qvipPlayersCache : []),
+          ];
+          const found = playerPool.find((p) => String(p.player_id) === String(targetPid));
           if (found?._clusterUrl) return found._clusterUrl;
           if (found?.server_id) {
             const cl = clusters.find((c) => Number(c.serverId) === Number(found.server_id));
             if (cl) return cl.url;
           }
         }
+
+        // Guild target
+        const targetGid = body?.guildId || body?.guild_id || "";
+        if (targetGid && Array.isArray(DASH?.guilds)) {
+          const g = DASH.guilds.find((x) => String(x.guildId || x.guild_id || x.id) === String(targetGid));
+          if (g?._clusterUrl) return g._clusterUrl;
+          const gSid = Number(g?.serverId || g?.server_id || 0);
+          if (gSid > 0) {
+            const cl = clusters.find((c) => Number(c.serverId) === gSid);
+            if (cl) return cl.url;
+          }
+        }
+
         // Charge order target
         if (body?.orderId && Array.isArray(DASH?.chargeOrders)) {
           const ord = DASH.chargeOrders.find((o) => String(o.OrderId) === String(body.orderId));
           if (ord?._clusterUrl) return ord._clusterUrl;
         }
-        // Server-specific target (e.g. "server:2", body.serverId, or ?serverId=2)
-        const querySrvMatch = pStr.match(/[?&]serverId=(\d+)/i);
-        const querySrv = querySrvMatch ? Number(querySrvMatch[1]) : 0;
-        const targetSrv =
-          (typeof body?.target === "string" && body.target.startsWith("server:") ? Number(body.target.slice(7)) : 0) ||
-          Number(body?.serverId || body?.server_id || querySrv || 0);
+
+        // Server-specific target (e.g. "server:2", "S2", body.serverId, or ?serverId=2)
+        const querySrv = Number(queryParams?.get("serverId") || queryParams?.get("server_id") || 0);
+        let targetSrv = 0;
+        if (rawTarget.startsWith("server:")) {
+          targetSrv = Number(rawTarget.slice(7)) || 0;
+        } else if (/^S\d+$/i.test(rawTarget)) {
+          targetSrv = Number(rawTarget.slice(1)) || 0;
+        }
+        targetSrv = targetSrv || Number(body?.serverId || body?.server_id || querySrv || 0);
         if (targetSrv > 0) {
           const cl = clusters.find((c) => Number(c.serverId) === targetSrv);
           if (cl) return cl.url;
@@ -4305,6 +4352,9 @@
           if (!res.ok || data.ok === false) {
             throw new Error(data.error || `HTTP ${res.status}`);
           }
+          if (data && typeof data === "object" && !Array.isArray(data) && Object.isExtensible(data)) {
+            data._clusterUrl = cleanBase;
+          }
           return data;
         } catch (err) {
           if (err && err.name === "AbortError") {
@@ -4339,6 +4389,11 @@
             return await apiAt(API_BASE, path, opts);
           }
 
+          const pathOnly = String(path || "").split("?")[0].replace(/^\/+/, "");
+          if (pathOnly.startsWith("servers/")) {
+            return await apiAt(API_BASE || clusters[0].url, path, opts);
+          }
+
           // Specific player / server target -> route directly to owning cluster
           const specificUrl = resolveTargetClusterUrl(path, opts.body);
           if (specificUrl) {
@@ -4348,9 +4403,11 @@
           // Fan-out global mutations (events, giftcodes, notices, broadcast, reward/all, servers, modules, chat)
           const fanoutPrefixes = [
             "events", "giftcodes", "notices", "campaigns", "broadcast",
-            "reward/", "email/", "servers", "modules", "system", "chat/", "rankings/reward",
+            "reward/", "email/", "modules", "system", "chat/", "rankings/reward",
           ];
-          const shouldFanout = isMutation && fanoutPrefixes.some((pf) => String(path || "").startsWith(pf));
+          const shouldFanout =
+            isMutation &&
+            (pathOnly === "servers" || fanoutPrefixes.some((pf) => pathOnly.startsWith(pf)));
           if (shouldFanout) {
             const results = await Promise.allSettled(
               clusters.map((cl) => apiAt(cl.url, path, opts))
@@ -4483,6 +4540,63 @@
         return mergedPlayers;
       }
 
+      function mergeSingleClusterPlayers(clusterUrl, updatedPlayers) {
+        const cleanUrl = normalizeClusterUrl(clusterUrl || API_BASE || defaultApiBase);
+        const cl = getKnownClusters().find((c) => normalizeClusterUrl(c.url) === cleanUrl);
+        const list = Array.isArray(updatedPlayers) ? updatedPlayers : [];
+        const tagged = list.map((p) => ({
+          ...p,
+          _clusterUrl: cleanUrl || p._clusterUrl || "",
+          _clusterLabel: cl?.label || p._clusterLabel || "",
+        }));
+        if (!ALL_CLUSTERS_MODE || !cleanUrl) {
+          return tagged;
+        }
+        const targetSid = Number(cl?.serverId || 0);
+        const kept = (Array.isArray(DASH?.players) ? DASH.players : []).filter((p) => {
+          const pUrl = normalizeClusterUrl(p._clusterUrl);
+          if (pUrl) return pUrl !== cleanUrl;
+          return targetSid > 0 ? Number(p.server_id) !== targetSid : true;
+        });
+        const merged = [...kept, ...tagged];
+        const seen = new Set();
+        const deduped = [];
+        for (const p of merged) {
+          const pid = String(p.player_id || "");
+          if (!pid) continue;
+          const key = `${normalizeClusterUrl(p._clusterUrl) || cleanUrl}:${pid}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          deduped.push(p);
+        }
+        deduped.sort(
+          (a, b) => Number(b.fap || 0) - Number(a.fap || 0) || Number(b.lv || 0) - Number(a.lv || 0)
+        );
+        return deduped;
+      }
+
+      function mergeSingleClusterGuilds(clusterUrl, updatedGuilds) {
+        const cleanUrl = normalizeClusterUrl(clusterUrl || API_BASE || defaultApiBase);
+        const cl = getKnownClusters().find((c) => normalizeClusterUrl(c.url) === cleanUrl);
+        const list = Array.isArray(updatedGuilds) ? updatedGuilds : [];
+        const tagged = list.map((g) => ({
+          ...g,
+          _clusterUrl: cleanUrl || g._clusterUrl || "",
+          _clusterLabel: cl?.label || g._clusterLabel || "",
+        }));
+        if (!ALL_CLUSTERS_MODE || !cleanUrl) {
+          return tagged;
+        }
+        const targetSid = Number(cl?.serverId || 0);
+        const kept = (Array.isArray(DASH?.guilds) ? DASH.guilds : []).filter((g) => {
+          const gUrl = normalizeClusterUrl(g._clusterUrl);
+          if (gUrl) return gUrl !== cleanUrl;
+          const gSid = Number(g.serverId || g.server_id || 0);
+          return targetSid > 0 ? gSid !== targetSid : true;
+        });
+        return [...kept, ...tagged];
+      }
+
       async function fetchAllClusters(path) {
         let clusters = getKnownClusters();
         if (clusters.length <= 1) {
@@ -4579,7 +4693,7 @@
               }
             }
             for (const g of d.guilds || []) {
-              const gid = String(g.guild_id || g.id || "");
+              const gid = String(g.guildId || g.guild_id || g.id || "");
               const key = `${cl.url}:${gid}`;
               if (!gid || seenGids.has(key)) continue;
               seenGids.add(key);
@@ -6217,8 +6331,8 @@
           if (Object.keys(map).length === 0) return;
           const syncRes = await api("accounts/sync-keys", { method: "POST", body: { map } });
           if (syncRes?.updated > 0 && Array.isArray(syncRes.players)) {
-            DASH.players = syncRes.players;
-            renderPlayers(syncRes.players);
+            DASH.players = mergeSingleClusterPlayers(syncRes._clusterUrl, syncRes.players);
+            renderPlayers(DASH.players);
             toast(`Đã tự động đồng bộ ${syncRes.updated} Gmail từ S1!`);
           }
         } catch { /* ignore */ }
@@ -6329,7 +6443,9 @@
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: true, reason },
               });
-              DASH.players = res.players || DASH.players;
+              if (Array.isArray(res.players)) {
+                DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+              }
               renderPlayers(DASH.players);
               toast(`Đã cấm người chơi "${b.dataset.name}"!`);
             }, { errPrefix: "Lỗi cấm người chơi: " });
@@ -6344,7 +6460,9 @@
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: false },
               });
-              DASH.players = res.players || DASH.players;
+              if (Array.isArray(res.players)) {
+                DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+              }
               renderPlayers(DASH.players);
               toast(`Đã mở cấm cho "${b.dataset.name}"!`);
             }, { errPrefix: "Lỗi mở cấm: " });
@@ -6414,20 +6532,47 @@
         const isBatch = targets.length > 1;
         withBusyButton($("btn-delp-confirm"), "Đang xóa...", async () => {
           if (isBatch) {
-            const res = await api("player/delete-batch", {
-              method: "POST",
-              body: {
-                player_ids: targets.map((t) => t.player_id),
-                delete_account: deleteAccount,
-              },
-            });
+            let deletedCount = 0;
+            let deletedAccountsCount = 0;
+            if (ALL_CLUSTERS_MODE) {
+              const groups = new Map();
+              const fallbackUrl = normalizeClusterUrl(getKnownClusters()[0]?.url || API_BASE);
+              for (const t of targets) {
+                const clUrl =
+                  normalizeClusterUrl(t._clusterUrl || resolveTargetClusterUrl("player/delete", { player_id: t.player_id }) || fallbackUrl);
+                if (!groups.has(clUrl)) groups.set(clUrl, []);
+                groups.get(clUrl).push(t.player_id);
+              }
+              for (const [clUrl, pids] of groups.entries()) {
+                const res = await apiAt(clUrl, "player/delete-batch", {
+                  method: "POST",
+                  body: { player_ids: pids, delete_account: deleteAccount },
+                });
+                if (Array.isArray(res.players)) {
+                  DASH.players = mergeSingleClusterPlayers(res._clusterUrl || clUrl, res.players);
+                }
+                deletedCount += Number(res.result?.deletedCount || pids.length);
+                deletedAccountsCount += Number(res.result?.deletedAccountsCount || 0);
+              }
+            } else {
+              const res = await api("player/delete-batch", {
+                method: "POST",
+                body: {
+                  player_ids: targets.map((t) => t.player_id),
+                  delete_account: deleteAccount,
+                },
+              });
+              if (Array.isArray(res.players)) {
+                DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+              }
+              deletedCount = Number(res.result?.deletedCount || targets.length);
+              deletedAccountsCount = Number(res.result?.deletedAccountsCount || 0);
+            }
             for (const t of targets) selectedPlayerIds.delete(String(t.player_id));
-            DASH.players = res.players || DASH.players;
             closeDeletePlayerModal();
             renderAll();
             if ($("tab-db")?.classList.contains("active")) loadDbInspector();
-            const r = res.result || {};
-            toast(`Đã xóa ${r.deletedCount || targets.length} người chơi${r.deletedAccountsCount ? ` (+${r.deletedAccountsCount} tài khoản)` : ""}!`);
+            toast(`Đã xóa ${deletedCount} người chơi${deletedAccountsCount ? ` (+${deletedAccountsCount} tài khoản)` : ""}!`);
           } else {
             const t = targets[0];
             const res = await api("player/delete", {
@@ -6439,7 +6584,9 @@
               },
             });
             selectedPlayerIds.delete(String(t.player_id));
-            DASH.players = res.players || DASH.players;
+            if (Array.isArray(res.players)) {
+              DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+            }
             closeDeletePlayerModal();
             renderAll();
             if ($("tab-db")?.classList.contains("active")) {
@@ -7877,7 +8024,7 @@
             body: { player_id: playerId, vip: targetVip },
           });
           if (DASH && Array.isArray(res.players)) {
-            DASH.players = res.players;
+            DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
           }
           if (fromModal) closeVipModal();
           renderPlayers(DASH?.players || []);
@@ -7943,7 +8090,7 @@
           });
           if (DASH) {
             DASH.chatModeration = res.moderation || DASH.chatModeration;
-            if (Array.isArray(res.players)) DASH.players = res.players;
+            if (Array.isArray(res.players)) DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
           }
           closeMuteModal();
           renderChatModeration();
@@ -7962,7 +8109,7 @@
           });
           if (DASH) {
             DASH.chatModeration = res.moderation || DASH.chatModeration;
-            if (Array.isArray(res.players)) DASH.players = res.players;
+            if (Array.isArray(res.players)) DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
           }
           renderChatModeration();
           renderPlayers(DASH?.players || []);
@@ -8075,7 +8222,9 @@
                 method: "POST",
                 body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1, name: trimmed },
               });
-              DASH.guilds = res.guilds || DASH.guilds;
+              if (Array.isArray(res.guilds)) {
+                DASH.guilds = mergeSingleClusterGuilds(res._clusterUrl, res.guilds);
+              }
               renderGuilds(DASH.guilds);
               toast(`Đã đổi tên công hội thành "${trimmed}"!`);
             }, { errPrefix: "Lỗi đổi tên công hội: " });
@@ -8090,7 +8239,9 @@
                 method: "POST",
                 body: { guildId: String(b.dataset.gid), serverId: Number(b.dataset.sid) || 1 },
               });
-              DASH.guilds = res.guilds || DASH.guilds;
+              if (Array.isArray(res.guilds)) {
+                DASH.guilds = mergeSingleClusterGuilds(res._clusterUrl, res.guilds);
+              }
               renderGuilds(DASH.guilds);
               renderOverviewSummary();
               toast(`Đã giải tán Công Hội "${b.dataset.name}"!`);
@@ -8102,8 +8253,25 @@
       async function searchGuilds() {
         await withBusyButton($("btn-guild-search"), "Đang tìm...", async () => {
           const q = ($("guild-search")?.value || "").trim();
-          const res = await api(`guilds?q=${encodeURIComponent(q)}`);
-          renderGuilds(res.guilds || []);
+          const path = `guilds?q=${encodeURIComponent(q)}`;
+          let guilds = [];
+          if (ALL_CLUSTERS_MODE) {
+            const { okList } = await fetchAllClusters(path);
+            const seen = new Set();
+            for (const { cl, res } of okList) {
+              for (const g of res?.guilds || []) {
+                const gid = String(g.guildId || g.guild_id || g.id || "");
+                const key = `${cl.url}:${gid}`;
+                if (!gid || seen.has(key)) continue;
+                seen.add(key);
+                guilds.push({ ...g, _clusterUrl: cl.url, _clusterLabel: cl.label });
+              }
+            }
+          } else {
+            const res = await api(path);
+            guilds = res.guilds || [];
+          }
+          renderGuilds(guilds);
         }, { errPrefix: "Lỗi tìm công hội: " });
       }
       $("btn-guild-search")?.addEventListener("click", searchGuilds);
