@@ -68,17 +68,12 @@ if _G.__INU_NATIVE_CPP__ then
 end
 
 if isIOSNative then
-    -- iOS Retina phones/iPads: use exact 1136x640 design space so Adapter.AutoScaleX == AutoScaleY == MinScale == 1,
-    -- eliminating ultrawide NO_BORDER vertical cropping & side bleed-through gaps behind ModalColorLayer/TeamLayer.
+    -- iOS Retina phones/iPads: use exact 1136x640 design space with SHOW_ALL so the 16:9 viewport
+    -- stays centered safely inside the iPhone Notch / Dynamic Island with zero stretching or clipping,
+    -- and Adapter.AutoScaleX == AutoScaleY == MinScale == 1.
     display.width = CONFIG_SCREEN_WIDTH or 1136
     display.height = CONFIG_SCREEN_HEIGHT or 640
-    local longSide = math.max(w or 1136, h or 640)
-    local shortSide = math.min(w or 1136, h or 640)
-    local aspect = (shortSide > 0) and (longSide / shortSide) or (1136 / 640)
-    local policy = (aspect >= (14 / 9) and aspect <= (24 / 9))
-        and (cc.ResolutionPolicy.EXACT_FIT or 0)
-        or (cc.ResolutionPolicy.SHOW_ALL or 2)
-    glview:setDesignResolutionSize(display.width, display.height, policy)
+    glview:setDesignResolutionSize(display.width, display.height, cc.ResolutionPolicy.SHOW_ALL or 2)
 elseif display.widthInPixels==2048 and display.heightInPixels==1536 then
     -- ipad高清时
     display.width = display.widthInPixels/2.0

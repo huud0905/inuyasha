@@ -1897,9 +1897,24 @@ local function installAxmolAliases()
     _G.cc.TEXTURE2_D_PIXEL_FORMAT_PVRTC2    = _G.cc.TEXTURE2_D_PIXEL_FORMAT_PVRTC2    or 11
     _G.cc.TEXTURE2_D_PIXEL_FORMAT_DEFAULT   = _G.cc.TEXTURE2_D_PIXEL_FORMAT_DEFAULT   or 2
 
-    -- cc.Texture2D:setDefaultAlphaPixelFormat & TextureCache:reloadTexture safety
-    if _G.cc.Texture2D and type(_G.cc.Texture2D.setDefaultAlphaPixelFormat) ~= "function" then
-        _G.cc.Texture2D.setDefaultAlphaPixelFormat = function() end
+    -- cc.Texture2D:setDefaultAlphaPixelFormat & TextureCache:reloadTexture safety:
+    -- CRITICAL (iOS Metal): Cocos2d-x 3.x used RGBA8888=2 / RGB888=3, whereas in Axmol 2.x
+    -- PixelFormat(2)=PVRTC2 and PixelFormat(3)=PVRTC2A! Passing legacy ints 2/3 into Axmol's
+    -- Texture2D::setDefaultAlphaPixelFormat poisons Metal texture creation so .jpg maps & UI
+    -- backgrounds fail to render (black/transparent). Always keep Axmol's native RGBA8 default!
+    do
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        local noopSetFmt = function() end
+        for _, texTbl in ipairs({
+            _G.cc and _G.cc.Texture2D,
+            _G.ax and _G.ax.Texture2D,
+            reg and reg["ax.Texture2D"],
+            reg and reg["cc.Texture2D"],
+        }) do
+            if type(texTbl) == "table" then
+                rawset(texTbl, "setDefaultAlphaPixelFormat", noopSetFmt)
+            end
+        end
     end
     if _G.cc.TextureCache and type(_G.cc.TextureCache.reloadTexture) ~= "function" then
         _G.cc.TextureCache.reloadTexture = function(self, filename)

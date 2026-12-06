@@ -297,6 +297,9 @@ if not shareTextureCache.__defalut_addImage then
 end
 shareTextureCache.addImage = function(_, filename)
     local ret
+    if _G.__INU_NATIVE_CPP__ then
+        return shareTextureCache:__defalut_addImage(filename)
+    end
     local alphoFormat = display.TEXTURES_PIXEL_FORMAT[filename]
     if not alphoFormat and string.lower(filename):match("[^%s+]%.jpg") then
         alphoFormat = cc.TEXTURE2_D_PIXEL_FORMAT_RG_B888
@@ -426,16 +429,20 @@ function ui.newSprite(filename, textureResType, texturePlist)
             sprite = cc.Sprite:createWithSpriteFrameName(filename)
         else
             require("Common.Display")
-            local alphoFormat = display.TEXTURES_PIXEL_FORMAT[filename]
-            if not alphoFormat and string.lower(filename):match("[^%s+]%.jpg") then
-                alphoFormat = cc.TEXTURE2_D_PIXEL_FORMAT_RG_B888
-            end
-            if alphoFormat then
-                cc.Texture2D:setDefaultAlphaPixelFormat(alphoFormat)
+            if _G.__INU_NATIVE_CPP__ then
                 sprite = spriteClass_create(filename)
-                cc.Texture2D:setDefaultAlphaPixelFormat(cc.TEXTURE2_D_PIXEL_FORMAT_RGB_A8888)
             else
-                sprite = spriteClass_create(filename)
+                local alphoFormat = display.TEXTURES_PIXEL_FORMAT[filename]
+                if not alphoFormat and string.lower(filename):match("[^%s+]%.jpg") then
+                    alphoFormat = cc.TEXTURE2_D_PIXEL_FORMAT_RG_B888
+                end
+                if alphoFormat then
+                    cc.Texture2D:setDefaultAlphaPixelFormat(alphoFormat)
+                    sprite = spriteClass_create(filename)
+                    cc.Texture2D:setDefaultAlphaPixelFormat(cc.TEXTURE2_D_PIXEL_FORMAT_RGB_A8888)
+                else
+                    sprite = spriteClass_create(filename)
+                end
             end
         end
 
