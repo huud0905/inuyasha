@@ -819,7 +819,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
   // Giftcode redemption (CDKExchangeLayer -> ActiveGift.ActiveGift) linked with adnim.html.
   if (key === "activegift.activegift") {
-    const code = String(item.Code ?? _arg(args, 0, "")).trim();
+    const code = String(item.Code ?? _arg(args, 0, "")).replace(/[^A-Za-z0-9_-]/g, "");
     const res = admin_engine.redeemGiftCode(conn, player_id, code, ctx);
     if (!res.ok) {
       return err(res.error || "Giftcode không hợp lệ", null, res.errCode || -8901);

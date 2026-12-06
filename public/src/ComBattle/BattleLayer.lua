@@ -63,6 +63,31 @@ function BattleLayer:onExit( ... )
             BattleData.game.LogicCore = nil
         end
     end
+
+    -- Giải phóng texture/sprite frame & Lua GC sau mỗi trận để tránh tràn RAM sau 1-5 map
+    pcall(function()
+        if cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance then
+            local sfc = cc.SpriteFrameCache:getInstance()
+            if sfc and sfc.removeUnusedSpriteFrames then
+                sfc:removeUnusedSpriteFrames()
+            end
+        end
+        local dir = cc.Director and cc.Director:getInstance()
+        if dir then
+            if dir.getTextureCache then
+                local tc = dir:getTextureCache()
+                if tc and tc.removeUnusedTextures then
+                    tc:removeUnusedTextures()
+                end
+            end
+            if dir.purgeCachedData then
+                dir:purgeCachedData()
+            end
+        end
+    end)
+    if type(collectgarbage) == "function" then
+        pcall(collectgarbage, "collect")
+    end
 end
 
 function BattleLayer:ctor(params)

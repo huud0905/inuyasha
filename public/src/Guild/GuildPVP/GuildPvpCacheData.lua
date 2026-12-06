@@ -58,20 +58,23 @@ function GuildPvpCacheData:getCurrFightRound( ... )
 end
 
 function GuildPvpCacheData:getTotalGuildInfo( round )
-    return self.mTotalInfo[round].TotalGuildInfo
+    local info = self.mTotalInfo and self.mTotalInfo[round]
+    return (info and info.TotalGuildInfo) or {}
 end
 
 function GuildPvpCacheData:getFightResult( round )
-    return self.mTotalInfo[round].Result
+    local info = self.mTotalInfo and self.mTotalInfo[round]
+    return (info and info.Result) or {}
 end
 
 function GuildPvpCacheData:getBetInfo( ... )
-    return self.mBetInfo
+    return self.mBetInfo or {}
 end
 
 -- 获取某一公会的战斗结果,胜利或者失败
 function GuildPvpCacheData:getGuildIsWin( round, guildId )
-    return self.mTotalInfo[round].Result[guildId]
+    local info = self.mTotalInfo and self.mTotalInfo[round]
+    return info and info.Result and info.Result[guildId]
 end
 
 -- 判断当前阶段是否战斗已经完成战斗

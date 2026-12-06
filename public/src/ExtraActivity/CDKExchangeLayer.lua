@@ -42,15 +42,16 @@ local obtainButton = ui.newButton({
 normalImage= "c_7.png",
 text= TR("立即领取"),
 clickAction= function()
-local code = string.trim(self.mCodeEditbox:getText())
+local rawCode = tostring(self.mCodeEditbox:getText() or "")
+local code = rawCode:gsub("[^%a%d_%-]", "")
 if #code > 0 then
-    if string.match(code, "^[%a%d_%-]+$") then
-        self:requestActiveGift(code)
-    else
-    ui.showFlashView(TR("邀请码无效"))
-end
+    self:requestActiveGift(code)
 else
-ui.showFlashView(TR("请输入邀请码"))
+    if #string.trim(rawCode) > 0 then
+        ui.showFlashView(TR("邀请码无效"))
+    else
+        ui.showFlashView(TR("请输入邀请码"))
+    end
 end
 end,
 })
@@ -76,7 +77,7 @@ function CDKExchangeLayer:handleActiveGift(ok, content)
 
     -- 给平台设置礼品码兑换的统计信息
     local codeTable = {Type = "GiftCode",
-    Code = string.trim(self.mCodeEditbox:getText()),}
+    Code = tostring(self.mCodeEditbox:getText() or ""):gsub("[^%a%d_%-]", ""),}
     IPlatform:getInstance():cpInfo(json.encode(codeTable))
     dump(codeTable, "Call IPlatform cpInfo GiftCode:")
 

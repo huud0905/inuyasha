@@ -37,8 +37,8 @@ function GuildPvpCalcTime.calcCurrFightRound( ... )
 
 	week = (week == 0 and 7 or week)
 	if week == 1 and compareTime(time, {hour = 19, min = 30, sec = 0}) or week == 7 then
-		-- 周一八点才开始生成跨服战数据,星期天开始休战
-		return -1
+		-- Luôn mở xem/đấu bảng mặc định vòng 32 thay vì khóa vào Chủ Nhật / sáng Thứ 2
+		return 32
 	end
 
 	local startTime = splitStrBySep(GuildWarfareConfig.items[1].startGameTime, ":")
