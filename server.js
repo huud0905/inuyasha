@@ -42,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r327";
+const APP_VERSION = "r328";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1928,8 +1928,8 @@ async function main() {
   };
 
   function getTursoPlatformConfig(meta) {
-    const adminTok = String(meta?.platformApiToken || "").trim();
-    const envTok = String(process.env.TURSO_PLATFORM_TOKEN || process.env.TURSO_API_TOKEN || "").trim();
+    const adminTok = admin_engine.normalizeTursoPlatformToken(meta?.platformApiToken || "");
+    const envTok = admin_engine.normalizeTursoPlatformToken(process.env.TURSO_PLATFORM_TOKEN || process.env.TURSO_API_TOKEN || "");
     const token = adminTok || envTok;
     const tokenSource = adminTok ? "admin" : envTok ? "env" : "";
     const orgSlug = String(meta?.platformOrgSlug || process.env.TURSO_ORG || "").trim();
@@ -1937,7 +1937,32 @@ async function main() {
     return { token, tokenSource, orgSlug, dbName };
   }
 
+  function validateTursoPlatformTokenShape(token) {
+    if (!token) return;
+    if (/^(libsql|https?|wss?):\/\//i.test(token)) {
+      throw new Error("Bạn đang dán URL Database thay vì Turso Platform API Token. Vào Turso Dashboard → API Tokens để lấy API Token.");
+    }
+    const parts = token.split(".");
+    if (parts.length !== 3) {
+      throw new Error("Token không đúng định dạng JWT của Turso Platform API Token (thiếu 3 phần header.payload.signature).");
+    }
+    try {
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const payload = JSON.parse(Buffer.from(b64 + pad, "base64").toString("utf8"));
+      if (payload && typeof payload === "object") {
+        // Database tokens carry "a" ("rw"/"ro") or "p" (fine-grained DB permissions); Platform API tokens do not
+        if (typeof payload.a === "string" || (payload.p && typeof payload.p === "object")) {
+          throw new Error("Bạn đang dán nhầm Database Auth Token (dùng cho SQL). Hãy vào Turso Dashboard → Settings → API Tokens (hoặc chạy: turso auth api-tokens mint inuyasha-monitor) để tạo Platform API Token.");
+        }
+      }
+    } catch (e) {
+      if (e && e.message && e.message.includes("Database Auth Token")) throw e;
+    }
+  }
+
   async function fetchTursoPlatformJson(apiPath, token) {
+    validateTursoPlatformTokenShape(token);
     const resp = await fetch(`https://api.turso.tech${apiPath}`, {
       method: "GET",
       headers: {
@@ -1950,8 +1975,11 @@ async function main() {
     let json = null;
     try { json = text ? JSON.parse(text) : {}; } catch { json = null; }
     if (!resp.ok) {
-      const msg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
-      throw new Error(msg);
+      const rawMsg = String((json && (json.error || json.message)) || `HTTP ${resp.status}`);
+      if (/could not parse jwt id|invalid token|unauthorized/i.test(rawMsg)) {
+        throw new Error(`Token không hợp lệ cho Turso Platform API (${rawMsg}). Đừng dùng Database Token; hãy vào app.turso.tech → Settings → API Tokens → Create Token (hoặc chạy: turso auth api-tokens mint inuyasha-monitor).`);
+      }
+      throw new Error(rawMsg);
     }
     return json || {};
   }

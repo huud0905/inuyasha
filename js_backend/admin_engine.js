@@ -397,6 +397,14 @@ export function maskSecretToken(token) {
 }
 
 /** Load persisted per-cluster Turso owner note, plan quotas, and optional Platform API credentials. */
+export function normalizeTursoPlatformToken(raw) {
+  let s = String(raw || "").trim();
+  s = s.replace(/^["'`]+|["'`]+$/g, "").trim();
+  if (/^bearer\s+/i.test(s)) s = s.replace(/^bearer\s+/i, "").trim();
+  s = s.replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, "");
+  return s.slice(0, 2000);
+}
+
 export function getTursoMeta(conn) {
   const curMonth = currentTursoBillingMonth();
   if (!conn) return { ...DEFAULT_TURSO_META, cycleMonth: curMonth };
@@ -414,7 +422,7 @@ export function getTursoMeta(conn) {
     storageLimitMb: Math.max(1, Math.floor(Number(raw?.storageLimitMb) || DEFAULT_TURSO_META.storageLimitMb)),
     readAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.readAccumulated) || 0)) : 0,
     writeAccumulated: sameMonth ? Math.max(0, Math.floor(Number(raw?.writeAccumulated) || 0)) : 0,
-    platformApiToken: String(raw?.platformApiToken || "").trim().slice(0, 2000),
+    platformApiToken: normalizeTursoPlatformToken(raw?.platformApiToken),
     platformOrgSlug: String(raw?.platformOrgSlug || "").trim().slice(0, 120),
     platformDbName: String(raw?.platformDbName || "").trim().slice(0, 120),
     updatedAt: Math.max(0, Math.floor(Number(raw?.updatedAt) || 0)),
@@ -456,8 +464,8 @@ export function saveTursoMeta(conn, patch = {}) {
   }
   if (patch.clearPlatformToken) {
     next.platformApiToken = "";
-  } else if (typeof patch.platformApiToken === "string" && patch.platformApiToken.trim()) {
-    next.platformApiToken = patch.platformApiToken.trim().slice(0, 2000);
+  } else if (typeof patch.platformApiToken === "string" && normalizeTursoPlatformToken(patch.platformApiToken)) {
+    next.platformApiToken = normalizeTursoPlatformToken(patch.platformApiToken);
   }
   if (patch.platformOrgSlug !== undefined) {
     next.platformOrgSlug = String(patch.platformOrgSlug || "").trim().slice(0, 120);
