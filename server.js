@@ -42,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r329";
+const APP_VERSION = "r330";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2031,6 +2031,111 @@ async function main() {
     return { tursoHost, shortDb, orgList, dbList };
   }
 
+  function extractTursoUsageMetrics(usageRes, targetDbName = "") {
+    const num = (obj, keys) => {
+      if (!obj || typeof obj !== "object") return 0;
+      for (const k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null && Number.isFinite(Number(obj[k]))) {
+          return Math.max(0, Number(obj[k]));
+        }
+      }
+      return 0;
+    };
+    const readBlock = (obj) => ({
+      rowsRead: num(obj, ["rows_read", "rowsRead"]),
+      rowsWritten: num(obj, ["rows_written", "rowsWritten"]),
+      storageBytes: num(obj, ["storage_bytes", "storageBytes", "disk_usage_bytes"]),
+      bytesSynced: num(obj, ["bytes_synced", "bytesSynced"]),
+    });
+    const sumMetrics = (a, b) => ({
+      rowsRead: a.rowsRead + b.rowsRead,
+      rowsWritten: a.rowsWritten + b.rowsWritten,
+      storageBytes: a.storageBytes + b.storageBytes,
+      bytesSynced: a.bytesSynced + b.bytesSynced,
+    });
+    const hasNonZero = (m) => m.rowsRead > 0 || m.rowsWritten > 0 || m.storageBytes > 0 || m.bytesSynced > 0;
+
+    const candidates = [
+      usageRes?.database?.total,
+      usageRes?.total,
+      usageRes?.database?.usage,
+      usageRes?.usage,
+      usageRes?.organization?.usage,
+    ];
+    for (const c of candidates) {
+      const m = readBlock(c);
+      if (hasNonZero(m)) return m;
+    }
+    const instances = usageRes?.database?.instances || usageRes?.instances;
+    if (Array.isArray(instances) && instances.length > 0) {
+      const summed = instances.reduce((acc, inst) => sumMetrics(acc, readBlock(inst?.usage || inst)), {
+        rowsRead: 0, rowsWritten: 0, storageBytes: 0, bytesSynced: 0,
+      });
+      if (hasNonZero(summed)) return summed;
+    }
+    const orgDbs = usageRes?.databases || usageRes?.organization?.databases;
+    if (Array.isArray(orgDbs) && orgDbs.length > 0) {
+      const matched = targetDbName
+        ? orgDbs.find((d) => String(d?.name || d?.Name || "").toLowerCase() === String(targetDbName).toLowerCase())
+        : null;
+      if (matched) {
+        const m = readBlock(matched?.usage || matched?.total || matched);
+        if (hasNonZero(m)) return m;
+      }
+      const summed = orgDbs.reduce((acc, d) => sumMetrics(acc, readBlock(d?.usage || d?.total || d)), {
+        rowsRead: 0, rowsWritten: 0, storageBytes: 0, bytesSynced: 0,
+      });
+      if (hasNonZero(summed)) return summed;
+    }
+    return readBlock(candidates.find((c) => c && typeof c === "object") || {});
+  }
+
+  function buildTursoUsageWindows() {
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
+    const tomorrow = new Date(now.getTime() + 86400_000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400_000);
+    const fmt = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+    return [
+      `?from=${encodeURIComponent(fmt(monthStart))}&to=${encodeURIComponent(fmt(tomorrow))}`,
+      "",
+      `?from=${encodeURIComponent(fmt(thirtyDaysAgo))}&to=${encodeURIComponent(fmt(tomorrow))}`,
+    ];
+  }
+
+  async function fetchBestTursoUsage(orgSlug, dbName, token) {
+    const windows = buildTursoUsageWindows();
+    let bestRes = null;
+    let bestMetrics = { rowsRead: 0, rowsWritten: 0, storageBytes: 0, bytesSynced: 0 };
+    let usedPath = "";
+
+    for (const qs of windows) {
+      const p = `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage${qs}`;
+      const res = await fetchTursoPlatformJson(p, token);
+      const m = extractTursoUsageMetrics(res, dbName);
+      if (!bestRes) {
+        bestRes = res;
+        bestMetrics = m;
+        usedPath = p;
+      }
+      if (m.rowsRead > 0 || m.rowsWritten > 0 || m.storageBytes > 0) {
+        return { usageRes: res, metrics: m, usedPath: p };
+      }
+    }
+
+    // Also probe /v1/organizations/{org}/usage (org billing endpoint) when DB-level usage returns all zeroes
+    try {
+      const orgPath = `/v1/organizations/${encodeURIComponent(orgSlug)}/usage`;
+      const orgUsageRes = await fetchTursoPlatformJson(orgPath, token);
+      const om = extractTursoUsageMetrics(orgUsageRes, dbName);
+      if (om.rowsRead > 0 || om.rowsWritten > 0 || om.storageBytes > 0) {
+        return { usageRes: orgUsageRes, metrics: om, usedPath: orgPath };
+      }
+    } catch { /* group-scoped token may block org-level usage; ignore */ }
+
+    return { usageRes: bestRes, metrics: bestMetrics, usedPath };
+  }
+
   async function resolveTursoCloudTarget(token, preferredOrg, preferredDb, accountNote = "") {
     const { tursoHost, shortDb, orgList: inferredOrgs, dbList: inferredDbs } = inferTursoCloudCandidates(
       token,
@@ -2116,11 +2221,12 @@ async function main() {
       // Direct usage probe (works for group-scoped tokens when /databases list is blocked!)
       for (const dbCand of inferredDbs) {
         try {
+          const qs = buildTursoUsageWindows()[0];
           const usageRes = await fetchTursoPlatformJson(
-            `/v1/organizations/${encodeURIComponent(org)}/databases/${encodeURIComponent(dbCand)}/usage`,
+            `/v1/organizations/${encodeURIComponent(org)}/databases/${encodeURIComponent(dbCand)}/usage${qs}`,
             token
           );
-          if (usageRes && (usageRes.database || usageRes.uuid)) {
+          if (usageRes && (usageRes.database || usageRes.total || usageRes.uuid || usageRes.instances)) {
             return { orgSlug: org, dbName: dbCand, prefetchedUsage: usageRes };
           }
         } catch (uErr) {
@@ -2173,44 +2279,57 @@ async function main() {
         let orgSlug = cfg.orgSlug || tursoCloudState.resolvedOrgSlug;
         let dbName = cfg.dbName || tursoCloudState.resolvedDbName;
         let usageRes = null;
+        let metrics = null;
+        let usedPath = "";
         if (!orgSlug || !dbName) {
           const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName, meta?.accountNote || "");
           orgSlug = target.orgSlug;
           dbName = target.dbName;
-          if (target.prefetchedUsage) usageRes = target.prefetchedUsage;
+          if (target.prefetchedUsage) {
+            const pm = extractTursoUsageMetrics(target.prefetchedUsage, dbName);
+            if (pm.rowsRead > 0 || pm.rowsWritten > 0 || pm.storageBytes > 0) {
+              usageRes = target.prefetchedUsage;
+              metrics = pm;
+              usedPath = "prefetch";
+            }
+          }
         }
         if (!usageRes) {
           try {
-            usageRes = await fetchTursoPlatformJson(
-              `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
-              cfg.token
-            );
+            const fetched = await fetchBestTursoUsage(orgSlug, dbName, cfg.token);
+            usageRes = fetched.usageRes;
+            metrics = fetched.metrics;
+            usedPath = fetched.usedPath;
           } catch (err) {
             if (tursoCloudState.resolvedOrgSlug || tursoCloudState.resolvedDbName) {
               const target = await resolveTursoCloudTarget(cfg.token, cfg.orgSlug, cfg.dbName, meta?.accountNote || "");
               orgSlug = target.orgSlug;
               dbName = target.dbName;
-              usageRes = target.prefetchedUsage || await fetchTursoPlatformJson(
-                `/v1/organizations/${encodeURIComponent(orgSlug)}/databases/${encodeURIComponent(dbName)}/usage`,
-                cfg.token
-              );
+              const fetched = await fetchBestTursoUsage(orgSlug, dbName, cfg.token);
+              usageRes = fetched.usageRes;
+              metrics = fetched.metrics;
+              usedPath = fetched.usedPath;
             } else {
               throw err;
             }
           }
         }
-        const total = usageRes?.database?.total || {};
-        const storageBytes = Math.max(0, Number(total.storage_bytes || 0));
+        const m = metrics || extractTursoUsageMetrics(usageRes, dbName);
+        const storageBytes = m.storageBytes;
+        const rawKeys = usageRes && typeof usageRes === "object" ? Object.keys(usageRes).join(",") : "";
+        const dbKeys = usageRes?.database && typeof usageRes.database === "object" ? Object.keys(usageRes.database).join(",") : "";
         const cloudData = {
           ok: true,
           syncedAt: Date.now(),
           orgSlug,
           dbName,
-          rowsRead: Math.max(0, Number(total.rows_read || 0)),
-          rowsWritten: Math.max(0, Number(total.rows_written || 0)),
+          rowsRead: m.rowsRead,
+          rowsWritten: m.rowsWritten,
           storageBytes,
           storageMb: Number((storageBytes / (1024 * 1024)).toFixed(2)),
-          bytesSynced: Math.max(0, Number(total.bytes_synced || 0)),
+          bytesSynced: m.bytesSynced,
+          usedPath,
+          rawKeys: `${rawKeys}${dbKeys ? `[${dbKeys}]` : ""}`,
           error: null,
         };
         tursoCloudState.resolvedOrgSlug = orgSlug;
