@@ -757,6 +757,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       // Never allow logging into an account via bare sequential account_id or email without its handoff_token,
       // and never silently spawn a new account on invalid/expired token.
       let acc_row = null;
+      let resolvedViaSso = false;
       for (const cand of cands) {
         const ssoParsed = verifyClusterSsoToken(cand);
         const lookupTok = ssoParsed ? ssoParsed.handoffToken : cand;
@@ -765,27 +766,64 @@ export function handleRpcRequest(conn, rawBodyStr) {
           "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
           [lookupTok]
         );
-        if (acc_row) break;
+        if (acc_row) {
+          if (ssoParsed) resolvedViaSso = true;
+          break;
+        }
         if (ssoParsed && ssoParsed.accountId && ssoParsed.handoffToken) {
           // Cross-cluster SSO: account authenticated on primary cluster (S1) logging into remote physical cluster (S2+)
+          const ssoNow = nowTs();
+          const ssoAccKey = String(ssoParsed.accountKey || "").trim();
           const existingById = queryOne(
             conn,
             "SELECT account_id, account_key, handoff_token FROM accounts WHERE account_id = ? LIMIT 1",
             [ssoParsed.accountId]
           );
-          const ssoNow = nowTs();
-          const ssoAccKey = String(ssoParsed.accountKey || "").trim();
-          if (existingById) {
-            const curKey = String(existingById.account_key || "").trim();
-            const nextKey = ssoAccKey && (!curKey || curKey.startsWith("sso_")) ? ssoAccKey : curKey;
+          const existingByKey = ssoAccKey
+            ? queryOne(
+                conn,
+                "SELECT account_id, account_key, handoff_token FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1",
+                [ssoAccKey]
+              )
+            : null;
+
+          // Prefer existingByKey when it exists with a different account_id (e.g. account was created/migrated on S2/S3
+          // before S1 SSO mirror), so we bind to the player's real existing character & never hit UNIQUE(account_key)!
+          let targetAcc = existingById;
+          if (existingByKey && (!existingById || existingByKey.account_id !== existingById.account_id)) {
+            const reqSrvTmp = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
+            const keyHasPlayer = queryOne(
+              conn,
+              "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+              [existingByKey.account_id, reqSrvTmp]
+            );
+            const idHasPlayer = existingById
+              ? queryOne(
+                  conn,
+                  "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+                  [existingById.account_id, reqSrvTmp]
+                )
+              : null;
+            if (!existingById || (keyHasPlayer && !idHasPlayer)) {
+              targetAcc = existingByKey;
+            }
+          }
+
+          if (targetAcc) {
+            const curKey = String(targetAcc.account_key || "").trim();
+            const canUpdateKey =
+              Boolean(ssoAccKey) &&
+              (!curKey || curKey.startsWith("sso_")) &&
+              (!existingByKey || existingByKey.account_id === targetAcc.account_id);
+            const nextKey = canUpdateKey ? ssoAccKey : curKey;
             runExec(
               conn,
               "UPDATE accounts SET account_key = ?, handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-              [nextKey, ssoParsed.handoffToken, ssoNow, ssoParsed.accountId]
+              [nextKey, ssoParsed.handoffToken, ssoNow, targetAcc.account_id]
             );
-            acc_row = { account_id: ssoParsed.accountId, account_key: nextKey, handoff_token: ssoParsed.handoffToken };
+            acc_row = { account_id: targetAcc.account_id, account_key: nextKey, handoff_token: ssoParsed.handoffToken };
           } else {
-            const insertKey = ssoAccKey || `sso_${ssoParsed.accountId}`;
+            const insertKey = (ssoAccKey && !existingByKey) ? ssoAccKey : `sso_${ssoParsed.accountId}`;
             runExec(
               conn,
               `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
@@ -794,6 +832,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             );
             acc_row = { account_id: ssoParsed.accountId, account_key: insertKey, handoff_token: ssoParsed.handoffToken };
           }
+          resolvedViaSso = true;
           break;
         }
       }
@@ -809,7 +848,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       const acc_id = String(acc_row.account_id);
-      if (user_id_in && user_id_in !== acc_id && user_id_in !== String(acc_row.handoff_token || "")) {
+      if (!resolvedViaSso && user_id_in && user_id_in !== acc_id && user_id_in !== String(acc_row.handoff_token || "")) {
         const mappedAccId = resolveLegacyAccountId(conn, user_id_in);
         if (!mappedAccId || mappedAccId !== acc_id) {
           console.warn(
