@@ -95,11 +95,18 @@ function ShenHongScene:setUI(isPushScene)
 
     -- 大佛sprite
     local foSprite = cc.Sprite:create("SH1.png")
-    foSprite:setPosition(spriteW*0.39, spriteH*0.5)
-    bgSprite:addChild(foSprite)
+    if foSprite then
+        foSprite:setPosition(spriteW*0.39, spriteH*0.5)
+        bgSprite:addChild(foSprite)
+    end
 
     -- 环形sprite
     self.mRingSprite = cc.Sprite:create("SH2.png")
+    if not self.mRingSprite then
+        self.mRingSprite = cc.Node:create()
+        self.mRingSprite:setContentSize(cc.size(666, 619))
+        self.mRingSprite:setAnchorPoint(cc.p(0.5, 0.5))
+    end
     self.mRingSprite:setPosition(spriteW*0.37, spriteH*0.5)
     bgSprite:addChild(self.mRingSprite)
 
@@ -240,18 +247,17 @@ function ShenHongScene:reloadNodes()
 
         -- 下一集材料够不够
         if enough and (upRedStep+1 == stepNum) then
-            -- 特效
-            local effect = ui.newEffect({
-                parent     = self.mNeedNode,
-                effectName = "effect_shanguang",
-                position   = imageVec[stepNum].pos,
-                loop       = true,
-                endRelease = true,
-                startListener = function()
-                end,
-                completeListener = function()
-                end
-            })
+            -- 特效 (effect_shanguang.skel uses "heibai" track, not "animation")
+            pcall(function()
+                ui.newEffect({
+                    parent     = self.mNeedNode,
+                    effectName = "effect_shanguang",
+                    animation  = "heibai",
+                    position   = imageVec[stepNum].pos,
+                    loop       = true,
+                    endRelease = false,
+                })
+            end)
         end
 
         -- 激活按钮（字）
@@ -278,26 +284,37 @@ function ShenHongScene:reloadNodes()
             local ziBtn = ui.newButton({
                 normalImage = imageVec[curStepNum].pic,
                 clickAction = function ()
-                    if curStepNum ~= nextRequiredStep then
-                        ui.showFlashView({
-                            parent = self,
-                            text = string.format("Hãy kích hoạt Thăng Hoa bậc %d trước!", nextRequiredStep),
-                        })
-                        return
+                    local ok, err = xpcall(function()
+                        if curStepNum ~= nextRequiredStep then
+                            ui.showFlashView({
+                                parent = self,
+                                text = string.format("Hãy kích hoạt Thăng Hoa bậc %d trước!", nextRequiredStep),
+                            })
+                            return
+                        end
+                        if not stepEnough then
+                            local reason = #missingParts > 0
+                                and ("Chưa đủ nguyên liệu: " .. table.concat(missingParts, ", "))
+                                or "Chưa đủ Đan Tài Chất hoặc Vàng để Thăng Hoa!"
+                            ui.showFlashView({ parent = self, text = reason })
+                            return
+                        end
+                        self:requestStepUp()
+                    end, function(e)
+                        return tostring(e)
+                    end)
+                    if not ok and ui and ui.showFlashView then
+                        ui.showFlashView({ parent = self, text = "Lỗi Thăng Hoa: " .. tostring(err):sub(1, 140) })
                     end
-                    if not stepEnough then
-                        local reason = #missingParts > 0
-                            and ("Chưa đủ nguyên liệu: " .. table.concat(missingParts, ", "))
-                            or "Chưa đủ Đan Tài Chất hoặc Vàng để Thăng Hoa!"
-                        ui.showFlashView({ parent = self, text = reason })
-                        return
-                    end
-                    self:requestStepUp()
                 end
             })
-            ziBtn:setLocalZOrder(15)
-            ziBtn:setPosition(imageVec[curStepNum].pos)
-            self.mNeedNode:addChild(ziBtn, 15)
+            if ziBtn then
+                if ziBtn.setTouchEnabled then ziBtn:setTouchEnabled(true) end
+                if ziBtn.setSwallowTouches then ziBtn:setSwallowTouches(true) end
+                ziBtn:setLocalZOrder(15)
+                ziBtn:setPosition(imageVec[curStepNum].pos)
+                self.mNeedNode:addChild(ziBtn, 15)
+            end
         end
     end
 
@@ -382,6 +399,11 @@ function ShenHongScene:requestStepUp()
             performWithDelay(self, function()
                 finishStepUp()
             end, 1.5)
+        elseif ret and ret.Status ~= 0 then
+            ui.showFlashView({
+                parent = self,
+                text = (ret.Message and tostring(ret.Message) ~= "") and tostring(ret.Message) or ("Thăng Hoa thất bại (mã " .. tostring(ret.Status) .. ")"),
+            })
         end
     end)
 end

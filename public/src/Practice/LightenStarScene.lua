@@ -722,14 +722,39 @@ function LightenStarScene:updataUi()
                     fontSize     = 26,
                     outlineSize  = 2,
                     clickAction  = function()
-                        local scene = require("Practice.ShenHongScene").new(true)
-                        game.replaceScene(scene, "CCtransitionCrossFade", 0.15)
+                        local ok, err = xpcall(function()
+                            local ShenHongCls = require("Practice.ShenHongScene")
+                            local scene = ShenHongCls.new(true)
+                            if not scene then
+                                error("ShenHongScene.new returned nil")
+                            end
+                            game.replaceScene(scene, "CCtransitionCrossFade", 0.15)
+                        end, function(e)
+                            return debug and debug.traceback and debug.traceback(tostring(e), 2) or tostring(e)
+                        end)
+                        if not ok then
+                            if ui and ui.showFlashView then
+                                ui.showFlashView({
+                                    parent = self,
+                                    text = "Lỗi mở Thăng Hoa: " .. tostring(err):sub(1, 140),
+                                })
+                            end
+                            if release_print then
+                                pcall(release_print, "[ShenHong] open error: " .. tostring(err))
+                            end
+                        end
                     end
                 })
 
-                self.shenHongBtn:setLocalZOrder(50)
+                if self.shenHongBtn.setTouchEnabled then
+                    self.shenHongBtn:setTouchEnabled(true)
+                end
+                if self.shenHongBtn.setSwallowTouches then
+                    self.shenHongBtn:setSwallowTouches(true)
+                end
+                self.shenHongBtn:setLocalZOrder(100)
                 self.shenHongBtn:setPosition(self.bgSprite:getContentSize().width * 0.4,self.bgSprite:getContentSize().height * 0.32)
-                self.bgSprite:addChild(self.shenHongBtn, 50)
+                self.bgSprite:addChild(self.shenHongBtn, 100)
             end
         end
     end
