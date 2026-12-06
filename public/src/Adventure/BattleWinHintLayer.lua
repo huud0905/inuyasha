@@ -83,7 +83,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
         and self.mBattleType ~= BattleType.eGuildBoss
         and self.mBattleType ~= BattleType.eGuildFB
 
-    local leftCenterX = self.mSplitStats and 295 or (1136 / 2)
+    local leftCenterX = self.mSplitStats and 275 or (1136 / 2)
     local closeBtnPosX = leftCenterX
     local effectPosY = self.mSplitStats and 455 or 440
     local effectScale = self.mSplitStats and (0.86 * Adapter.MinScale) or Adapter.MinScale
@@ -187,7 +187,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     if self.mBattleType == BattleType.eNormal
         and require("Adventure.AutoAdventure"):isAutoAdventure()
         and not haveGuide then
-        closeBtnPosX = self.mSplitStats and 210 or 475
+        closeBtnPosX = self.mSplitStats and 195 or 475
         btTip = TR("结束挂机")
     end
 
@@ -209,7 +209,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
             normalImage     = "c_7.png",
             text            =  TR("继续挂机"),
             fontSize        = 26,
-            position        = Adapter.AutoPos(self.mSplitStats and 385 or 655, 75),
+            position        = Adapter.AutoPos(self.mSplitStats and 365 or 655, 75),
             textColor       = ColorList.ccWhite,
             outlineColor    = ColorList.ccOutline,
             clickAction     = function()
@@ -233,10 +233,10 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                 allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
                 enemyName = "Đội Địch",
                 isWin     = true,
-                width     = 516,
-                height    = 416,
+                width     = 582,
+                height    = 432,
             })
-            inlineStats:setPosition(Adapter.AutoPos(845, 337))
+            inlineStats:setPosition(Adapter.AutoPos(826, 336))
             inlineStats:setScale(Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
@@ -613,8 +613,8 @@ function BattleWinHintLayer:addReceiptInfo(receipt)
     local heroExpIcon = GetPlayerAttrImage(ResourcetypeSub.eHeroExp)
     local imgExt = GetPlayerAttrImage(ResourcetypeSub.eEXP) or "c_46.png"
     local rewardData = self.mSplitStats and {
-        {icon = imgGold, posX = 148, posY = 368, count = receipt.coin},
-        {icon = imgExt,  posX = 342, posY = 368, count = receipt.exp},
+        {icon = imgGold, posX = 135, posY = 368, count = receipt.coin},
+        {icon = imgExt,  posX = 315, posY = 368, count = receipt.exp},
     } or {
         {icon = imgGold, posX = 420, posY = 375, count = receipt.coin},
         {icon = imgExt,  posX = 680, posY = 375, count = receipt.exp},
@@ -649,8 +649,8 @@ end
 function BattleWinHintLayer:addCurExpProg()
     --- 显示当前等级
     local level = NetworkResData:getPlayerInfo().Lv
-    local expY = self.mSplitStats and 578 or 320
-    local lvX = self.mSplitStats and 592 or 300
+    local expY = self.mSplitStats and 584 or 320
+    local lvX = self.mSplitStats and 544 or 300
     local labelCount = ui.newLabel({
         text = TR("等级.")..tostring(level),
         x = Adapter.AutoPosX(lvX),
@@ -685,8 +685,8 @@ function BattleWinHintLayer:addCurExpProg()
         outlineColor = ColorList.ccBlack
     })
     if self.mSplitStats then
-        self.mProgressBar:setScale(0.74 * Adapter.MinScale)
-        self.mProgressBar:setPosition(Adapter.AutoPos(914, expY))
+        self.mProgressBar:setScale(0.76 * Adapter.MinScale)
+        self.mProgressBar:setPosition(Adapter.AutoPos(902, expY))
     else
         self.mProgressBar:setScale(Adapter.MinScale)
         self.mProgressBar:setPosition(cc.p(display.cx + Adapter.AutoPosX(25), Adapter.AutoPosY(expY)))
@@ -727,7 +727,7 @@ function BattleWinHintLayer:addPropsListView()
     end
     local titleLabel = ui.newLabel({
         text = textStr,
-        x = self.mSplitStats and Adapter.AutoPosX(295) or display.cx,
+        x = self.mSplitStats and Adapter.AutoPosX(275) or display.cx,
         y = Adapter.AutoPosY(txtPosY),
         size = txtSize,
         color = ColorList.ccBlack, --cc.c3b(0xf6, 0xf2, 0x86),
@@ -741,8 +741,8 @@ function BattleWinHintLayer:addPropsListView()
     -- set list view ex direction
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
-    self.mListView:setContentSize(Adapter.AutoSize(480, 128))
-    self.mListView:setPosition(Adapter.AutoPos(self.mSplitStats and 55 or 330, self.mSplitStats and 150 or 125))
+    self.mListView:setContentSize(Adapter.AutoSize(self.mSplitStats and 450 or 480, 128))
+    self.mListView:setPosition(Adapter.AutoPos(self.mSplitStats and 50 or 330, self.mSplitStats and 150 or 125))
     self.mParentLayer:addChild(self.mListView)
 
     local firstStartX = self:getFirstPositionX()
@@ -838,13 +838,13 @@ end
 function BattleWinHintLayer:setAutoFight(isAuto)
     if isAuto then
         self.mCloseBtn:setTitleText(TR("结束挂机"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 210 or 475))
+        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 195 or 475))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(true)
         end
     else
         self.mCloseBtn:setTitleText(TR("关闭"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 295 or 568))
+        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 275 or 568))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(false)
         end
