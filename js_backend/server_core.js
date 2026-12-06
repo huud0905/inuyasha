@@ -37,7 +37,7 @@ import { handle_social_rpc } from "./rpc_pvp_social.js";
 import { handle_progression_rpc } from "./rpc_progression_items.js";
 import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
-import { handle_events_activities_rpc } from "./rpc_events_activities.js";
+import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
 import { grant_reward_list } from "./rpc_common.js";
 
@@ -904,6 +904,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           };
         }
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
+        record_daily_login_progress(conn, p_row.player_id, now);
       }
 
       const existingSessions = conn
@@ -3465,6 +3466,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
           rpcResponseObj.Value,
           diamondSpent
         );
+        if (diamondSpent > 0) {
+          record_timed_diamond_spend(conn, player_id, diamondSpent, nowTs());
+        }
         if (dailyTrack?.updated && typeof conn.commit === "function") {
           conn.commit();
         }

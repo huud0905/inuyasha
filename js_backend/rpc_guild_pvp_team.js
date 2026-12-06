@@ -387,26 +387,26 @@ function _handle_pvp_top_worship(conn, player_id, method, args, ctx) {
 
 function _default_random_redbag_state() {
     const fixtures = rank_fixtures();
+    const mkBag = (id, fx, diamond, groupId, strong, fund) => ({
+        Id: id,
+        PlayerId: fx.PlayerId,
+        SenderId: fx.PlayerId,
+        PlayerName: fx.Name,
+        SenderName: fx.Name,
+        ServerName: "S1",
+        GroupId: groupId,
+        Strong: strong,
+        TotalFund: fund,
+        Num: 1,
+        HeadImageId: fx.HeadImageId,
+        Diamond: diamond,
+        Status: 0,
+        CreateTime: nowTs() - 30,
+    });
     return {
         RandomRedBagList: [
-            {
-                Id: "rrb-001",
-                SenderId: fixtures[0].PlayerId,
-                SenderName: fixtures[0].Name,
-                HeadImageId: fixtures[0].HeadImageId,
-                Diamond: 30,
-                Status: 0,
-                CreateTime: nowTs() - 60,
-            },
-            {
-                Id: "rrb-002",
-                SenderId: fixtures[1].PlayerId,
-                SenderName: fixtures[1].Name,
-                HeadImageId: fixtures[1].HeadImageId,
-                Diamond: 20,
-                Status: 0,
-                CreateTime: nowTs() - 30,
-            },
+            mkBag("rrb-001", fixtures[0], 50, 1, 1, 648),
+            mkBag("rrb-002", fixtures[1], 30, 2, 2, 328),
         ],
     };
 }
@@ -415,23 +415,43 @@ function _handle_random_redbag(conn, player_id, method, args, ctx) {
     const state = load_feature_state(
         conn, player_id, "random_redbag", _default_random_redbag_state,
     );
-    const bags = state.RandomRedBagList;
+    const bags = (Array.isArray(state.RandomRedBagList) ? state.RandomRedBagList : []).map((b, idx) => ({
+        ServerName: "S1",
+        GroupId: 1,
+        Strong: 1,
+        TotalFund: 648,
+        Num: 1,
+        ...b,
+        PlayerId: b.PlayerId || b.SenderId || `bot-rb-${idx + 1}`,
+        PlayerName: b.PlayerName || b.SenderName || "Đại Hiệp",
+    }));
+    state.RandomRedBagList = bags;
 
     if (method === "getrandomredbaginfo") {
-        return ok({ RandomRedBagList: bags });
+        const available = bags.filter((entry) => Number(entry.Status ?? 0) === 0);
+        return ok({ RandomRedBagList: available });
     }
     if (method === "receiverandomredbag") {
-        const bag_id = _str_arg(args, 0, "rrb-001");
-        const bag = bags.find((entry) => String(entry.Id) === bag_id) ?? bags[0];
-        const gain = (bag.Status ?? 0) === 0 ? Number(bag.Diamond ?? 20) : 0;
+        const bag_id = _str_arg(args, 0, "");
+        const available = bags.filter((entry) => Number(entry.Status ?? 0) === 0);
+        const bag =
+            available.find((entry) => String(entry.PlayerId) === bag_id || String(entry.Id) === bag_id)
+            ?? available[0];
+        if (!bag) {
+            return err("Lì xì liên server đã được nhận hết");
+        }
+        const gain = Math.max(10, Number(bag.Diamond ?? 20));
         bag.Status = 1;
         save_feature_state(conn, player_id, "random_redbag", state);
-        const avatar = gain > 0
-            ? _safe_grant(conn, player_id, [
-                { PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain }] },
-            ], ctx)
-            : {};
-        return ok({ Id: bag.Id, Diamond: gain, RandomRedBagList: bags }, avatar);
+        const rewardGroup = { PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain }] };
+        const avatar = _safe_grant(conn, player_id, [rewardGroup], ctx) || {};
+        const remaining = bags.filter((entry) => Number(entry.Status ?? 0) === 0);
+        return ok({
+            Id: bag.Id,
+            Diamond: gain,
+            BaseGetGameResourceList: [rewardGroup],
+            RandomRedBagList: remaining,
+        }, avatar);
     }
     return null;
 }

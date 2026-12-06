@@ -615,6 +615,8 @@ export function record_daily_task_progress(
   // ID 26: 1 lần mua tại Shop Giờ Vàng (Trader / Senior / SVIP MysteryShop)
   if (
     key === "traderinfo.buygoods" ||
+    key === "mysteryshop.seniormysteryshopbuygoods" ||
+    key === "mysteryshop.svipmysteryshopbuygoods" ||
     key === "mysteryshopsenior.mysteryshopbuygoods" ||
     key === "mysteryshopsvip.mysteryshopbuygoods"
   ) {
@@ -735,6 +737,12 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     const resources = state.ResourceList;
     state.NeedReachedNum += 1;
     state.CooledTime = now + state.NeedReachedNum * 60;
+    state.ResourceList = apk_story_fap_engine.reward_dict_to_flat_list(
+      apk_story_fap_engine.get_online_reward_for_level(
+        _player_level(conn, player_id),
+        state.NeedReachedNum
+      )
+    );
     return _claim(
       conn,
       player_id,
@@ -909,20 +917,31 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     if (method === "getearlytasklist") {
       return ok({ EarlytaskList: Object.values(rows) });
     }
-    const row = rows[_integer(args, 0)];
+    const modelId = _integer(args, 0);
+    const row = rows[modelId];
     const threshold = _integer(args, 1);
     if (!row || threshold === null || threshold > row.ReachedNum || row.DrawNumList.includes(threshold)) {
       return err(UNAVAILABLE);
     }
     row.DrawNumList.push(threshold);
+    let claimRewards = null;
+    if (modelId !== LEVEL_TASK_ID && Array.isArray(row.RewardList)) {
+      const matched = row.RewardList.find((r) => Number(r?.NeedReachedNum) === threshold);
+      if (matched && Array.isArray(matched.ResourceList) && matched.ResourceList.length > 0) {
+        claimRewards = matched.ResourceList;
+      }
+    }
+    if (!claimRewards) {
+      claimRewards = apk_story_fap_engine.reward_dict_to_flat_list(
+        apk_story_fap_engine.get_early_task_reward_for_level(_player_level(conn, player_id), threshold)
+      );
+    }
     return _claim(
       conn,
       player_id,
       feature,
       state,
-      apk_story_fap_engine.reward_dict_to_flat_list(
-        apk_story_fap_engine.get_early_task_reward_for_level(_player_level(conn, player_id), threshold)
-      ),
+      claimRewards,
       ctx
     );
   }
@@ -979,9 +998,6 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     return [status, value, avatar, message];
   }
 
-  if (key === "yiyuan.getinfo") {
-    return ok({ EndTime: now + 1800, DrawEndTime: now + 3600 });
-  }
 
   if (module === "playeremail" && ["getemailsbypage", "deleteemail"].includes(method)) {
     const feature = "player_email";
@@ -1045,9 +1061,6 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     return ok(entry);
   }
 
-  if (key === "traderinfo.getinfo") {
-    return ok({ OpenDate: now + 3600 });
-  }
 
   return null;
 }

@@ -236,7 +236,7 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
                 end
                 if v.CanDraw == REWADSTATUS.active then
                     -- 可领取
-                    self:requestSign(function()
+                    self:requestSign(v.Id, function()
                         v.CanDraw = REWADSTATUS.done
                         setRewardStatus(i, v.CanDraw)
 
@@ -359,9 +359,9 @@ function MonthlySignLayer:requestSignInfo()
 end
 
 -- 请求领取奖励
-function MonthlySignLayer:requestSign(callback)
+function MonthlySignLayer:requestSign(dayId, callback)
     LoadingWait:begin(self)
-    HttpRequest("MonthSignInfo", "DrawReward", {id}, function(ret)
+    HttpRequest("MonthSignInfo", "DrawReward", {dayId}, function(ret)
         LoadingWait:ends()
         if ret and ret.Status == 0 then
             Ctrl.showRewardList(ret.Value)

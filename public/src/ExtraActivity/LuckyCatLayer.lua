@@ -297,6 +297,7 @@ function LuckyCatLayer:requestLucky()
             ui.showFlashView({text = string.format(TR("%s不足，快去商店购买吧！"), 
                     GetResourceName(tempCostInfo.resourcetypeSub, tempCostInfo.modelId))})
         end
+        return
     end
 
     LoadingWait:begin(self)

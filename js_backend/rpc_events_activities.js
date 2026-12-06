@@ -11,6 +11,7 @@ import {
   load_feature_state,
   save_feature_state,
   spend_currency,
+  spend_resource_str,
   grant_reward_list,
 } from "./rpc_common.js";
 
@@ -50,7 +51,7 @@ const _HANDLED = new Set([
   "timedinfo.getdoublediamondinfo", "timedinfo.gettimelimitinfo",
   "timedlimitexchange.getinfo", "timedlimitexchange.exchange",
   "timedluckdrawinfo.getinfo", "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
-  "timedmoneytree.shaketree", "timedmoneytree.drawreward",
+  "timedmoneytree.shaketree", "timedmoneytree.drawreward", "timedmoneytree.buy",
   "timedrecruitinfo.gettimedrecruitinfo", "timedrecruitinfo.recruit", "timedrecruitinfo.drawcreditreward", "timedrecruitinfo.drawgoldhero",
   "timedscorerank.getinfo", "timedscorerank.getreward", "timedscorerank.drawreward",
   "timedsmashingeggsinfo.getrewardlist",
@@ -58,13 +59,147 @@ const _HANDLED = new Set([
   "timedsmashingeggsinfo.smashingeggs", "timedxssbinfo.getinfo",
   "timedxssbinfo.callequip", "timedxssbinfo.receivereward",
   "timesmiaosha.getinfo", "timesmiaosha.receive", "timespike.getinfo",
-  "timespike.receivedreward", "traderinfo.buygoods",
+  "timespike.receivedreward", "traderinfo.getinfo", "traderinfo.buygoods",
   "vipwelfare.getvipwelfare", "vipwelfare.drawvipwelfare",
   "traderinfo.refreshtgoodslist", "wechat.getinfo",
   "wechatgiftbagrecord.getwechatgiftbag", "wechatinfo.getinfo",
   "xhzw.receiverewardforonekey", "xhzw.refreshxhzwrewardlist",
-  "yiyuan.join", "yiyuan.drawreward", "zcsf.zcsfinfo", "zcsf.zc",
+  "yiyuan.getinfo", "yiyuan.join", "yiyuan.drawreward", "zcsf.zcsfinfo", "zcsf.zc",
 ]);
+
+function _vnDayIndex(now = nowTs()) {
+  return Math.floor((Number(now || nowTs()) + 25200) / 86400);
+}
+
+function _vnMonthMeta(now = nowTs()) {
+  const d = new Date((Number(now || nowTs()) + 25200) * 1000);
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + 1;
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    monthKey: `${y}-${String(m).padStart(2, "0")}`,
+    dayOfMonth: d.getUTCDate(),
+    daysInMonth,
+  };
+}
+
+export function record_daily_login_progress(conn, player_id, now = nowTs()) {
+  if (!conn || !player_id) return null;
+  const vnDay = _vnDayIndex(now);
+  const { monthKey, daysInMonth } = _vnMonthMeta(now);
+  const tracker = _state(conn, player_id, "login_tracker", {
+    LastDay: -1,
+    TotalDays: 0,
+    MonthKey: monthKey,
+    MonthDays: 0,
+  });
+
+  const isNewDay = _int(tracker.LastDay, -1) !== vnDay;
+  const isNewMonth = String(tracker.MonthKey || "") !== monthKey;
+  if (!isNewDay && !isNewMonth && _int(tracker.TotalDays, 0) > 0) {
+    return tracker;
+  }
+
+  if (isNewMonth) {
+    tracker.MonthKey = monthKey;
+    tracker.MonthDays = 1;
+    const ms = _state(conn, player_id, "month_sign", { MonthKey: monthKey, ClaimedDays: [] });
+    ms.MonthKey = monthKey;
+    ms.ClaimedDays = [];
+    _save(conn, player_id, "month_sign", ms);
+  } else if (isNewDay) {
+    tracker.MonthDays = Math.min(daysInMonth, Math.max(1, _int(tracker.MonthDays, 0) + 1));
+  }
+
+  if (isNewDay) {
+    tracker.LastDay = vnDay;
+    tracker.TotalDays = Math.max(1, _int(tracker.TotalDays, 0) + 1);
+
+    // 1. Unlock next GiftLogin tier (1..7)
+    const gl = _state(conn, player_id, "gift_login", {
+      GiftList: [...Array(7)].map((_, i) => ({ Id: i + 1, Status: i === 0 ? 1 : 0 })),
+    });
+    if (Array.isArray(gl.GiftList)) {
+      const unlockMax = Math.min(7, tracker.TotalDays);
+      let glDirty = false;
+      for (const row of gl.GiftList) {
+        if (_int(row.Id, 0) <= unlockMax && _int(row.Status, 0) === 0) {
+          row.Status = 1;
+          glDirty = true;
+        }
+      }
+      if (glDirty) _save(conn, player_id, "gift_login", gl);
+    }
+
+    // 2. Advance TimedInfo cumulative login days
+    const tc = _state(conn, player_id, "timed_charge", {
+      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+      UseNum: 0, AccumDays: 0, DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
+    });
+    tc.AccumDays = tracker.TotalDays <= 1
+      ? Math.max(1, _int(tc.AccumDays, 0))
+      : Math.max(tracker.TotalDays, _int(tc.AccumDays, 0) + 1);
+    _save(conn, player_id, "timed_charge", tc);
+
+    // 3. Advance Swdiamonds (Vạn Kim Cương) login days
+    const td = _state(conn, player_id, "trial_diamonds", { LoginDays: 0, ClaimedDays: [] });
+    td.LoginDays = tracker.TotalDays <= 1
+      ? Math.max(1, _int(td.LoginDays, 0))
+      : Math.max(tracker.TotalDays, _int(td.LoginDays, 0) + 1);
+    _save(conn, player_id, "trial_diamonds", td);
+  }
+
+  _save(conn, player_id, "login_tracker", tracker);
+  return tracker;
+}
+
+export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, now = nowTs()) {
+  const amt = Math.max(0, Math.trunc(Number(diamondSpent || 0)));
+  if (!conn || !player_id || amt <= 0) return;
+
+  // 1. TimedInfo.UseTotal (Tiêu KC tích lũy)
+  const tc = _state(conn, player_id, "timed_charge", {
+    ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+    UseNum: 0, AccumDays: 1, DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
+  });
+  tc.UseNum = _int(tc.UseNum, 0) + amt;
+  _save(conn, player_id, "timed_charge", tc);
+
+  // 2. HopeTree (Cây Nguyện Ước) cumulative diamond spend
+  const ht = _state(conn, player_id, "hope_tree", { Num: 0, ClaimedDays: [] });
+  ht.Num = _int(ht.Num, 0) + amt;
+  _save(conn, player_id, "hope_tree", ht);
+
+  // 3. TimedCriticalInfo (Nhiệm vụ giới hạn) spend tracking
+  const crit = _state(conn, player_id, "timed_critical", { SpendAccum: 0, Tasks: null, ClaimedIds: [] });
+  crit.SpendAccum = _int(crit.SpendAccum, 0) + amt;
+  if (Array.isArray(crit.Tasks)) {
+    for (const t of crit.Tasks) {
+      if (t && t.TrackKind === "spend" && _int(t.status, 0) === 0) {
+        t.DoneNum = Math.min(_int(t.CompleteComplete, 1000), crit.SpendAccum);
+        if (t.DoneNum >= _int(t.CompleteComplete, 1000)) t.status = 1;
+      }
+    }
+  }
+  _save(conn, player_id, "timed_critical", crit);
+
+  // 4. Score events progress gently from diamond spend (F2P progression)
+  const pts = Math.floor(amt / 10);
+  if (pts > 0) {
+    let sc = _state(conn, player_id, "v600_score_new", null);
+    if (!sc || typeof sc !== "object") sc = { Info: { Score: 0, DailyScore: 0, Reward: "" } };
+    if (!sc.Info || typeof sc.Info !== "object") sc.Info = { Score: 0, DailyScore: 0, Reward: "" };
+    sc.Info.Score = _int(sc.Info.Score, 0) + pts;
+    sc.Info.DailyScore = _int(sc.Info.DailyScore, 0) + pts;
+    _save(conn, player_id, "v600_score_new", sc);
+
+    let me = _state(conn, player_id, "v600_mount_exchange", null);
+    if (!me || typeof me !== "object") me = { ActivityInfo: { Score: 0 } };
+    if (!me.ActivityInfo || typeof me.ActivityInfo !== "object") me.ActivityInfo = { Score: 0 };
+    me.ActivityInfo.Score = _int(me.ActivityInfo.Score, 0) + pts;
+    _save(conn, player_id, "v600_mount_exchange", me);
+  }
+}
 
 const _CHARGE_PRODUCTS = [
   { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 60, GiveGamePoint: 0, FirstRatio: 2 },
@@ -172,21 +307,59 @@ function _player_level(conn, player_id) {
 }
 
 function _reward_entry(resource_type = 1112, amount = 1000, model_id = 0) {
-  if (resource_type >= 1500) {
-    return { GoodsModelId: model_id, ResourceTypeSub: resource_type, Num: amount };
+  const rts = _int(resource_type, 1112);
+  const mid = _int(model_id, 0);
+  if (rts === 1201) {
+    return { HeroModelId: mid, ResourceTypeSub: rts, ModelId: mid, Num: amount };
   }
-  return { ResourceTypeSub: resource_type, Num: amount };
+  if (rts >= 1301 && rts <= 1304) {
+    return { EquipModelId: mid, ResourceTypeSub: rts, ModelId: mid, Num: amount };
+  }
+  if (rts >= 1401 && rts <= 1402) {
+    return { TreasureModelId: mid, ResourceTypeSub: rts, ModelId: mid, Num: amount };
+  }
+  if (rts >= 1500) {
+    return { GoodsModelId: mid, ResourceTypeSub: rts, ModelId: mid, Num: amount };
+  }
+  return { ResourceTypeSub: rts, ModelId: mid, Num: amount };
 }
 
 function _groups(resources) {
   const grouped = {};
   for (const resource of resources) {
     const entry = { ...resource };
+    const rts = _int(entry.ResourceTypeSub, 0);
+    const mid = _int(entry.ModelId ?? entry.GoodsModelId ?? entry.EquipModelId ?? entry.TreasureModelId ?? entry.HeroModelId, 0);
     let kind;
-    if (entry.HeroModelId !== undefined && entry.ResourceTypeSub === undefined) {
+    if (rts === 1201 || (entry.HeroModelId !== undefined && rts === 0)) {
       kind = "Hero";
+      entry.HeroModelId = entry.HeroModelId ?? mid;
+    } else if (rts >= 1301 && rts <= 1304) {
+      kind = "Equip";
+      entry.EquipModelId = entry.EquipModelId ?? mid;
+      entry.ModelId = entry.ModelId ?? entry.EquipModelId;
+    } else if (rts >= 1401 && rts <= 1402) {
+      kind = "Treasure";
+      entry.TreasureModelId = entry.TreasureModelId ?? mid;
+      entry.ModelId = entry.ModelId ?? entry.TreasureModelId;
+    } else if (rts === 1503 || rts === 1504 || (mid >= 15030000 && mid < 15050000)) {
+      kind = "TreasureDebris";
+      entry.TreasureDebrisModelId = entry.TreasureDebrisModelId ?? mid;
+      entry.GoodsModelId = entry.GoodsModelId ?? mid;
+    } else if (rts === 1801) {
+      kind = "Zhenjue";
+      entry.ZhenjueModelId = entry.ZhenjueModelId ?? mid;
+    } else if (rts === 1901) {
+      kind = "Fashion";
+      entry.FashionModelId = entry.FashionModelId ?? mid;
+    } else if (rts === 2401) {
+      kind = "Pet";
+      entry.PetModelId = entry.PetModelId ?? mid;
+    } else if (rts >= 1500) {
+      kind = "Goods";
+      entry.GoodsModelId = entry.GoodsModelId ?? mid;
     } else {
-      kind = _int(entry.ResourceTypeSub) >= 1500 ? "Goods" : "PlayerAttr";
+      kind = "PlayerAttr";
     }
     if (!grouped[kind]) grouped[kind] = [];
     grouped[kind].push(entry);
@@ -399,7 +572,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const buildFundPayload = () => ({
       Multiple: _int(state.Multiple, 0),
       CooledTime: _int(state.CooledTime, 0),
-      IfDraw: Boolean(state.Invested && !state.Harvested),
+      IfDraw: Boolean(!state.Invested || state.Harvested),
       HarvestList: sharedHarvests.list.slice(0, 20),
     });
 
@@ -414,6 +587,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (state.Harvested) {
         return err("Hôm nay bạn đã hoàn thành đầu tư và thu hoạch Quỹ Kim Tệ");
       }
+      const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", 100);
+      if (!okSpend) {
+        return err("Kim Cương không đủ (cần 100 Kim Cương để đầu tư)");
+      }
       const mult = 30 + Math.floor(Math.random() * 31); // DaydayfundModel: multipleMin=30..multipleMax=60
       state.Invested = true;
       state.Harvested = false;
@@ -421,7 +598,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.Multiple = mult;
       state.CooledTime = now; // Immediately ready to harvest on Web
       _save(conn, player_id, feature, state);
-      return ok(buildFundPayload());
+      return ok(buildFundPayload(), spendAv || {});
     }
 
     if (key === "daydayfund.harvest") {
@@ -440,10 +617,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       sharedHarvests.list.unshift({ PlayerName: pName, Multiple: mult });
       sharedHarvests.list = sharedHarvests.list.slice(0, 30);
       mp.saveSharedState(conn, mp.serverScope(sid), "shared_daydayfund_harvests", sharedHarvests);
+      const rewards = [_reward_entry(1112, totalGold)];
+      if (mult % 10 === 8) {
+        rewards.push(_reward_entry(1111, 50));
+      }
       return _claim_res(
         feature,
         state,
-        [_reward_entry(1112, totalGold), _reward_entry(1111, 50)],
+        rewards,
         buildFundPayload(),
       );
     }
@@ -452,11 +633,35 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Competition ranking.
   if (key.startsWith("globalopencontestrank.")) {
     const feature = "open_contest";
-    let state = _state(conn, player_id, feature, { RewardClaimed: false });
+    let state = _state(conn, player_id, feature, { ClaimedDays: [] });
+    if (!Array.isArray(state.ClaimedDays)) {
+      state.ClaimedDays = state.RewardClaimed ? [1] : [];
+    }
+    const pRow = conn.execute("SELECT lv, fap FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pLv = Math.max(1, _int(pRow?.[0], 1));
+    const pFap = Math.max(0, _int(pRow?.[1], 0));
+    const dayConfigs = {
+      1: { cond: 25, val: pLv, res: [_reward_entry(1603, 5, 16030006)] },
+      2: { cond: 20, val: pLv, res: [_reward_entry(1603, 10, 16030008)] },
+      3: { cond: 500, val: 500, res: [_reward_entry(1602, 1, 16020012)] },
+      4: { cond: 1, val: pLv >= 10 ? 1 : 0, res: [_reward_entry(1112, 500000)] },
+      5: { cond: 100000, val: pFap, res: [_reward_entry(1112, 500000)] },
+      6: { cond: 30, val: pLv, res: [_reward_entry(1605, 1, 16050066)] },
+      7: { cond: 500000, val: pFap, res: [_reward_entry(1111, 300)] },
+    };
+    const buildStateMap = () => {
+      const m = {};
+      for (let d = 1; d <= 7; d++) {
+        if (state.ClaimedDays.includes(d)) m[String(d)] = 2;
+        else if (dayConfigs[d].val >= dayConfigs[d].cond) m[String(d)] = 1;
+        else m[String(d)] = 0;
+      }
+      return m;
+    };
     const rank_rows = [
-      { Rank: 1, Name: "Kagome", Score: 15840 },
-      { Rank: 2, Name: "Sango", Score: 14920 },
-      { Rank: 3, Name: "Kikyo", Score: 14210 },
+      { Rank: 1, Name: "Sesshomaru", Score: Math.max(50000, pFap + 10000) },
+      { Rank: 2, Name: "Kagome", Score: Math.max(30000, Math.floor(pFap * 0.8)) },
+      { Rank: 3, Name: "Kikyo", Score: Math.max(15000, Math.floor(pFap * 0.6)) },
     ];
     if (key.endsWith(".getrank")) {
       return ok({ CombatPet: [], OpencontestRank: rank_rows });
@@ -465,17 +670,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return ok({
         EndTime: end_time,
         OpencontestRank: rank_rows,
-        OpencontestState: 1,
-        RankType: _int(_arg(args, 0, 0)),
+        OpencontestState: buildStateMap(),
+        RankType: Math.max(1, Math.min(7, _int(_arg(args, 0, 1), 1))),
       });
     }
-    if (state.RewardClaimed) {
-      return err(_UNAVAILABLE);
+    const day = Math.max(1, Math.min(7, _int(_arg(args, 0, 1), 1)));
+    const stMap = buildStateMap();
+    if (state.ClaimedDays.includes(day)) {
+      return err("Phần thưởng ngày này đã nhận");
     }
-    state.RewardClaimed = true;
+    if (stMap[String(day)] === 0 && !temp_unlimited_config.is_unlimited()) {
+      return err("Chưa đạt điều kiện nhận thưởng ngày này");
+    }
+    state.ClaimedDays.push(day);
     return _claim_res(feature, state,
-      [_reward_entry(1111, 100), _reward_entry(1112, 10000)],
-      { CombatPet: [] },
+      dayConfigs[day]?.res || [_reward_entry(1111, 100)],
+      { CombatPet: [], OpencontestState: buildStateMap() },
     );
   }
 
@@ -719,9 +929,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Monthly sign-in.
   if (key.startsWith("monthsigninfo.")) {
     const feature = "month_sign";
-    let state = _state(conn, player_id, feature, { ClaimedDays: [] });
+    const tracker = record_daily_login_progress(conn, player_id, now);
+    const { monthKey, daysInMonth } = _vnMonthMeta(now);
+    let state = _state(conn, player_id, feature, { MonthKey: monthKey, ClaimedDays: [] });
+    if (state.MonthKey !== monthKey) {
+      state.MonthKey = monthKey;
+      state.ClaimedDays = [];
+    }
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
-    const unlockedDays = Math.min(31, Math.max(1, state.ClaimedDays.length + 1));
+    const unlockedDays = Math.min(daysInMonth, Math.max(1, _int(tracker?.MonthDays, 1)));
     const rewardForDay = (id) => {
       if (id % 5 === 0) return { str: `1111,0,${100 + id * 10}`, entry: _reward_entry(1111, 100 + id * 10) };
       if (id % 3 === 0) return { str: "1605,16050001,5", entry: _reward_entry(1605, 5, 16050001) };
@@ -729,7 +945,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return { str: "1111,0,100", entry: _reward_entry(1111, 100) };
     };
     if (key.endsWith(".getinfo")) {
-      return ok([...Array(31)].map((_, i) => {
+      return ok([...Array(daysInMonth)].map((_, i) => {
         const id = i + 1;
         const canDraw = state.ClaimedDays.includes(id) ? 2 : (id <= unlockedDays ? 1 : 0);
         return {
@@ -742,11 +958,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }));
     }
     let day_id = _int(item.Id ?? _arg(args, 0, 0), 0);
-    if (day_id < 1 || day_id > 31) {
-      day_id = [...Array(31)].map((_, i) => i + 1).find((d) => d <= unlockedDays && !state.ClaimedDays.includes(d)) || 0;
+    if (day_id < 1 || day_id > daysInMonth) {
+      day_id = [...Array(daysInMonth)].map((_, i) => i + 1).find((d) => d <= unlockedDays && !state.ClaimedDays.includes(d)) || 0;
     }
-    if (day_id < 1 || day_id > 31 || state.ClaimedDays.includes(day_id)) {
+    if (day_id < 1 || day_id > daysInMonth || state.ClaimedDays.includes(day_id)) {
       return err(_UNAVAILABLE);
+    }
+    if (day_id > unlockedDays && !temp_unlimited_config.is_unlimited()) {
+      return err("Chưa tới ngày điểm danh này");
     }
     state.ClaimedDays.push(day_id);
     return _claim_res(feature, state, [rewardForDay(day_id).entry]);
@@ -786,35 +1005,51 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Level Plan (Quỹ Đầu Tư - LevelPlanLayer).
   if (key.startsWith("lvplan.")) {
     const feature = "lv_plan";
-    let state = _state(conn, player_id, feature, { Opened: true, Claimed: [] });
+    let state = _state(conn, player_id, feature, { Opened: false, Claimed: [] });
     if (!Array.isArray(state.Claimed)) state.Claimed = [];
+    const pRow = conn.execute("SELECT vip, lv FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const vip = Math.max(0, _int(pRow?.[0], 0));
+    const lv = Math.max(1, _int(pRow?.[1], 1));
+    if (state.Claimed.length > 0 && !state.Opened) state.Opened = true;
     const lvPlanRewards = {
       10: 3000, 15: 4500, 20: 5250, 25: 6000, 30: 6750,
       35: 7500, 40: 8250, 45: 9000, 50: 9750, 55: 13320,
     };
-    const lv = _player_level(conn, player_id);
+    const isEligibleVip = vip >= 11 || temp_unlimited_config.is_unlimited() || state.Opened;
     if (key.endsWith(".getlvplaninfo")) {
-      const canList = state.Opened
+      const canList = isEligibleVip
         ? Object.keys(lvPlanRewards).map(Number).filter((reqLv) => lv >= reqLv && !state.Claimed.includes(reqLv))
         : [];
       return ok({
-        IfOpenLvPlan: state.Opened ? 1 : 0,
+        IfOpenLvPlan: (state.Opened || vip >= 11) ? 1 : 0,
         CanRewardLvList: canList,
         RewardLvList: state.Claimed,
       });
     }
     if (key.endsWith(".openlvplan")) {
+      if (vip < 11 && !temp_unlimited_config.is_unlimited()) {
+        return err("Cần đạt VIP 11 để mở Quỹ Trưởng Thành");
+      }
       state.Opened = true;
       _save(conn, player_id, feature, state);
       return ok({ IfOpenLvPlan: 1 });
     }
     const targetLv = _int(item.LV ?? _arg(args, 0, 0), 0);
     const amount = lvPlanRewards[targetLv];
-    if (!amount || !state.Opened || lv < targetLv || state.Claimed.includes(targetLv)) {
+    if (!amount || lv < targetLv || state.Claimed.includes(targetLv)) {
       return err(_UNAVAILABLE);
     }
+    if (!isEligibleVip) {
+      return err("Cần đạt VIP 11 để mua gói Quỹ Trưởng Thành");
+    }
+    const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", 1500);
+    if (!okSpend) {
+      return err("Không đủ 1.500 Kim Cương để mua gói này");
+    }
+    state.Opened = true;
     state.Claimed.push(targetLv);
-    return _claim_res(feature, state, [_reward_entry(1111, amount)]);
+    const [st, val, claimAv, msg] = _claim_res(feature, state, [_reward_entry(1111, amount)]);
+    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
   }
 
   // Giftcode redemption (CDKExchangeLayer -> ActiveGift.ActiveGift) linked with adnim.html.
@@ -830,69 +1065,153 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Returning-player activities.
   if (key.startsWith("oldplayer.")) {
     const feature = "old_player";
+    const vnToday = _vnDayIndex(now);
+    const tracker = record_daily_login_progress(conn, player_id, now);
+    const curDay = Math.max(1, Math.min(7, _int(tracker?.TotalDays, 1)));
     let state = _state(conn, player_id, feature, {
-      DailyDay: -1, BackClaimed: false,
+      DailyDay: -1, BackClaimed: false, BackTime: now - 3600,
+    });
+    const backRewards = Array.from({ length: 7 }, (_, i) => ({
+      Days: i + 1,
+      RewardType: 1,
+      Reward: "1111,0,300||1112,0,100000||1605,16050001,10",
+    }));
+    const dailyRewards = Array.from({ length: 7 }, (_, i) => ({
+      Days: i + 1,
+      RewardType: 2,
+      Reward: "1111,0,150||1112,0,50000||1603,16030006,2",
+    }));
+    const buildOldPlayerInfo = () => ({
+      IsOldPlayer: true,
+      CurrentDay: curDay,
+      OpenDay: 7,
+      BackTime: _int(state.BackTime, now - 3600),
+      IsReceiveBackReward: Boolean(state.BackClaimed),
+      IsReceiveDailyReward: _int(state.DailyDay, -1) === vnToday,
+      ReceiveDaily: _int(state.DailyDay, -1) === vnToday,
+      ReceiveBack: Boolean(state.BackClaimed),
     });
     if (key.endsWith(".getinfo")) {
       return ok({
-        Config: { BeginTime: now, EndTime: end_time },
-        OldPlayerInfo: {
-          IsOldPlayer: true,
-          ReceiveDaily: state.DailyDay === Math.floor(now / 86400),
-          ReceiveBack: Boolean(state.BackClaimed),
-        },
+        Config: [...backRewards, ...dailyRewards],
+        OldPlayerInfo: buildOldPlayerInfo(),
       });
     }
     if (key.endsWith(".receivedailyreward")) {
-      if (state.DailyDay === Math.floor(now / 86400)) {
-        return err(_UNAVAILABLE);
+      if (_int(state.DailyDay, -1) === vnToday) {
+        return err("Hôm nay bạn đã nhận quà hàng ngày rồi");
       }
-      state.DailyDay = Math.floor(now / 86400);
+      state.DailyDay = vnToday;
       return _claim_res(feature, state,
-        [_reward_entry(1112, 3000), _reward_entry(1111, 10)],
-        { OldPlayerInfo: { ReceiveDaily: true } },
+        [_reward_entry(1111, 150), _reward_entry(1112, 50000), _reward_entry(1603, 2, 16030006)],
+        { OldPlayerInfo: buildOldPlayerInfo() },
       );
     }
     if (state.BackClaimed) {
-      return err(_UNAVAILABLE);
+      return err("Quà trở về đã nhận rồi");
     }
     state.BackClaimed = true;
     return _claim_res(feature, state,
-      [_reward_entry(1112, 10000), _reward_entry(1111, 100)],
-      { OldPlayerInfo: { ReceiveBack: true } },
+      [_reward_entry(1111, 300), _reward_entry(1112, 100000), _reward_entry(1605, 10, 16050001)],
+      { OldPlayerInfo: buildOldPlayerInfo() },
     );
   }
 
   if (key.startsWith("oldplayernewserver.")) {
     const feature = "old_player_new_server";
+    const vnToday = _vnDayIndex(now);
+    const pRow = conn.execute("SELECT lv, vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pLv = Math.max(1, _int(pRow?.[0], 1));
+    const pVip = Math.max(0, _int(pRow?.[1], 0));
     let state = _state(conn, player_id, feature, {
-      Exchanged: 0, DoubleDomain: false, LevelRewards: [],
+      ExchangeDay: vnToday,
+      ExchangeCounts: {},
+      DoubleDomain: false,
+      LevelRewards: [],
     });
+    if (!state.ExchangeCounts || typeof state.ExchangeCounts !== "object" || _int(state.ExchangeDay, -1) !== vnToday) {
+      state.ExchangeDay = vnToday;
+      state.ExchangeCounts = {};
+    }
+    if (!Array.isArray(state.LevelRewards)) state.LevelRewards = [];
+    const lvDefs = [
+      { Id: 10, NeedLv: 10, Reward: "1111,0,200||1112,0,50000" },
+      { Id: 20, NeedLv: 20, Reward: "1111,0,400||1605,16050001,10" },
+      { Id: 30, NeedLv: 30, Reward: "1111,0,600||1605,16050002,5" },
+      { Id: 40, NeedLv: 40, Reward: "1111,0,1000||1605,16050003,10" },
+      { Id: 50, NeedLv: 50, Reward: "1111,0,1500||1602,16020013,1" },
+    ];
+    const exDefs = [
+      { Id: 1, ConsumeResource: "1111,0,100", ExchangeResource: "1605,16050001,20", ExcMaxNum: 5, NeedVipLv: 0 },
+      { Id: 2, ConsumeResource: "1111,0,300", ExchangeResource: "1605,16050002,10", ExcMaxNum: 3, NeedVipLv: 1 },
+      { Id: 3, ConsumeResource: "1112,0,100000", ExchangeResource: "1603,16030006,2", ExcMaxNum: 5, NeedVipLv: 0 },
+    ];
+    const receiveExchangeStr = Object.entries(state.ExchangeCounts)
+      .map(([k, v]) => `${k},${v}`)
+      .join("|");
+    const reciveLvList = state.LevelRewards.join(",");
+
     if (key.endsWith(".getinfo")) {
-      return ok({ ReceiveExchangeStr: String(state.Exchanged ?? 0) });
+      return ok({
+        OldPlayerInfo: {
+          Reward: "1111,0,1000",
+          IsReceive: Boolean(state.DoubleDomain),
+          EndTime: end_time,
+        },
+        Reward: {
+          ReceiveLvStr: reciveLvList,
+          EndTime: end_time,
+        },
+        LevelReward: lvDefs,
+        Exchange: {
+          ReceiveExchangeStr: receiveExchangeStr,
+          EndTime: end_time,
+        },
+        ExchangeList: exDefs,
+      });
     }
     if (key.endsWith(".itemexchange")) {
-      const amount = Math.max(1, _int(item.Num ?? _arg(args, 0, 1), 1));
-      state.Exchanged = _int(state.Exchanged) + amount;
-      return _claim_res(feature, state, [_reward_entry(1111, amount)],
-        { ReceiveExchangeStr: String(state.Exchanged) },
-      );
+      const exId = _int(item.Id ?? _arg(args, 0, 1), 1);
+      const exDef = exDefs.find((d) => d.Id === exId);
+      if (!exDef) return err("Mục đổi không tồn tại");
+      if (pVip < exDef.NeedVipLv && !temp_unlimited_config.is_unlimited()) {
+        return err(`Cần VIP ${exDef.NeedVipLv} để đổi gói này`);
+      }
+      const used = _int(state.ExchangeCounts[String(exId)], 0);
+      if (used >= exDef.ExcMaxNum) {
+        return err("Đã hết lượt đổi hôm nay");
+      }
+      const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, exDef.ConsumeResource, ctx);
+      if (!okSpend) return err(spendMsg || "Không đủ tài nguyên để đổi");
+      state.ExchangeCounts[String(exId)] = used + 1;
+      const nextStr = Object.entries(state.ExchangeCounts).map(([k, v]) => `${k},${v}`).join("|");
+      const outEntries = _parse_res_triple_str(exDef.ExchangeResource);
+      const [st, val, claimAv, msg] = _claim_res(feature, state, outEntries, {
+        ReceiveExchangeStr: nextStr,
+      });
+      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
     }
     if (key.endsWith(".receivedoubledomain")) {
       if (state.DoubleDomain) {
-        return err(_UNAVAILABLE);
+        return err("Bạn đã nhận hoàn trả kim cương rồi");
       }
       state.DoubleDomain = true;
-      return _claim_res(feature, state, [_reward_entry(1112, 5000)]);
+      return _claim_res(feature, state, [_reward_entry(1111, 1000)], { IsReceive: true });
     }
-    const level = Math.max(1, _int(item.Lv ?? _arg(args, 0, 1), 1));
-    if (state.LevelRewards.includes(level)) {
-      return err(_UNAVAILABLE);
+    const lvId = Math.max(1, _int(item.Id ?? _arg(args, 0, 10), 10));
+    const lvDef = lvDefs.find((d) => d.Id === lvId) || { Id: lvId, NeedLv: lvId, Reward: `1111,0,${20 * lvId}` };
+    if (state.LevelRewards.includes(lvId)) {
+      return err("Bạn đã nhận quà cấp độ này rồi");
     }
-    state.LevelRewards.push(level);
-    return _claim_res(feature, state, [_reward_entry(1111, 20 * level)],
-      { ReceiveExchangeStr: String(state.Exchanged) },
-    );
+    if (pLv < lvDef.NeedLv && !temp_unlimited_config.is_unlimited()) {
+      return err(`Chưa đạt Lv.${lvDef.NeedLv}`);
+    }
+    state.LevelRewards.push(lvId);
+    const outEntries = _parse_res_triple_str(lvDef.Reward);
+    return _claim_res(feature, state, outEntries, {
+      reciveLvList: state.LevelRewards.join(","),
+      ReceiveExchangeStr: receiveExchangeStr,
+    });
   }
 
   // Real Recharge & VIP System (PlayerCharge.GetChargeList / GenerateOrderID / ConfirmOrder).
@@ -1239,8 +1558,24 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".getexchangeinfo")) {
+      const reqDay = Math.max(1, Math.min(7, _int(_arg(args, 0, 1), 1)));
+      const sid = mp.getPlayerServerId(conn, player_id);
+      const sharedSp = mp.loadSharedState(conn, mp.serverScope(sid), "shared_success_purchase", () => ({ globalUsed: {} }));
+      const personalUsed = state.PurchaseUsed && typeof state.PurchaseUsed === "object" ? state.PurchaseUsed : {};
+      const actMap = {};
+      for (let d = 1; d <= 7; d++) {
+        actMap[String(d)] = [1, 2].map((seq) => {
+          const k = `${d}:${seq}`;
+          return {
+            Sequence: seq,
+            GlobalNum: _int(sharedSp.globalUsed?.[k], 0),
+            PersonalNum: _int(personalUsed[k], 0),
+          };
+        });
+      }
       return ok({
-        ActivityList: { "1": [] },
+        Day: reqDay,
+        ActivityList: actMap,
         ExchangeInfo: [
           { Id: 1, NeedNum: 5, Num: state.Tokens ?? 0, GoodsModelId: 16050001 },
         ],
@@ -1254,14 +1589,59 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, [_reward_entry(1111, 100)]);
     }
     if (key.endsWith(".exchange")) {
-      const count = Math.max(1, _int(item.Num ?? _arg(args, 0, 1), 1));
-      const price = count * 5;
-      if (_int(state.Tokens) < price) {
-        return err(_UNAVAILABLE);
+      const purchaseCatalog = {
+        "1:1": { day: 1, seq: 1, need: "1111,0,1500", res: "1603,16030006,5", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "1:2": { day: 1, seq: 2, need: "1111,0,1800", res: "1602,16020020,5", singleMax: 1, serverMax: 999999999, needVip: 1, needLv: 1 },
+        "2:1": { day: 2, seq: 1, need: "1111,0,1800", res: "1603,16030008,10", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "2:2": { day: 2, seq: 2, need: "1111,0,1800", res: "1602,16020007,1", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
+        "3:1": { day: 3, seq: 1, need: "1111,0,2700", res: "1602,16020021,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "3:2": { day: 3, seq: 2, need: "1111,0,2700", res: "1602,16020021,2", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
+        "4:1": { day: 4, seq: 1, need: "1111,0,3000", res: "1605,16050001,1000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "4:2": { day: 4, seq: 2, need: "1111,0,3000", res: "1602,16020013,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
+        "5:1": { day: 5, seq: 1, need: "1111,0,3000", res: "1602,16020029,2", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "5:2": { day: 5, seq: 2, need: "1111,0,12000", res: "1602,16020014,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
+        "6:1": { day: 6, seq: 1, need: "1111,0,6000", res: "1116,0,2000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "6:2": { day: 6, seq: 2, need: "1111,0,2700", res: "1605,16050010,60", singleMax: 1, serverMax: 999999999, needVip: 4, needLv: 1 },
+        "7:1": { day: 7, seq: 1, need: "1111,0,3600", res: "1606,16060015,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "7:2": { day: 7, seq: 2, need: "1111,0,7500", res: "1301,13010507,1", singleMax: 1, serverMax: 999999999, needVip: 5, needLv: 1 },
+      };
+      const exDay = _int(item.Day ?? _arg(args, 0, 1), 1);
+      const exSeq = _int(item.Sequence ?? _arg(args, 1, 1), 1);
+      const pair = `${exDay}:${exSeq}`;
+      const spec = purchaseCatalog[pair];
+      if (!spec) {
+        return err("Gói mua ưu đãi không tồn tại");
       }
-      state.Tokens = _int(state.Tokens) - price;
-      const resources = [_reward_entry(1501, count, 16050001)];
-      return _claim_res(feature, state, resources);
+      const pRow = conn.execute("SELECT vip, lv FROM players WHERE player_id = ?", [player_id]).fetchone();
+      const pVip = Math.max(0, _int(pRow?.[0], 0));
+      const pLvNow = Math.max(1, _int(pRow?.[1], 1));
+      if (!temp_unlimited_config.is_unlimited() && (pVip < spec.needVip || pLvNow < spec.needLv)) {
+        return err(`Cần đạt VIP ${spec.needVip} và Lv.${spec.needLv}`);
+      }
+      if (!state.PurchaseUsed || typeof state.PurchaseUsed !== "object") state.PurchaseUsed = {};
+      const sid = mp.getPlayerServerId(conn, player_id);
+      const sharedSp = mp.loadSharedState(conn, mp.serverScope(sid), "shared_success_purchase", () => ({ globalUsed: {} }));
+      if (!sharedSp.globalUsed || typeof sharedSp.globalUsed !== "object") sharedSp.globalUsed = {};
+      const pUsed = _int(state.PurchaseUsed[pair], 0);
+      const gUsed = _int(sharedSp.globalUsed[pair], 0);
+      if (pUsed >= spec.singleMax || gUsed >= spec.serverMax) {
+        return err("Đã hết lượt mua gói ưu đãi này");
+      }
+      const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, spec.need, ctx);
+      if (!okSpend) {
+        return err(spendMsg || "Không đủ Kim Cương để đổi gói ưu đãi");
+      }
+      state.PurchaseUsed[pair] = pUsed + 1;
+      sharedSp.globalUsed[pair] = gUsed + 1;
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_success_purchase", sharedSp);
+      const resources = _parse_res_triple_str(spec.res);
+      const [st, val, claimAv, msg] = _claim_res(feature, state, resources, {
+        Day: exDay,
+        Sequence: exSeq,
+        PersonalNum: state.PurchaseUsed[pair],
+        GlobalNum: sharedSp.globalUsed[pair],
+      });
+      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
     }
     const target_id = _int(item.TargetId ?? item.Id ?? _arg(args, 0, 1), 1);
     const seq_id = _int(item.Sequence ?? _arg(args, 1, 1), 1);
@@ -1294,13 +1674,20 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Trial diamond activity (ShiWanDiamond / Vạn Kim Cương).
   if (key === "swdiamonds.getswdiamondinfo" || key === "swdiamonds.getswdiamondreward") {
     const feature = "trial_diamonds";
-    const swDays = [
-      1, 2, 3, 4, 5, 6, 7, 9, 12, 16, 20, 25, 30, 40, 50, 60, 75,
-      90, 105, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400,
-    ];
-    let state = _state(conn, player_id, feature, { LoginDays: 7, ClaimedDays: [] });
+    const swRewards = {
+      1: 1000, 2: 2000, 3: 3000, 4: 4000, 5: 5000, 6: 6000, 7: 7000,
+      9: 9000, 12: 12000, 16: 16000, 20: 20000, 25: 25000, 30: 30000,
+      40: 40000, 50: 50000, 60: 60000, 75: 75000, 90: 90000, 105: 100000,
+      120: 100000, 140: 100000, 160: 100000, 180: 100000, 200: 100000,
+      220: 100000, 240: 100000, 260: 100000, 280: 100000, 300: 100000,
+      320: 100000, 340: 100000, 360: 100000, 380: 100000, 400: 100000,
+    };
+    const swDays = Object.keys(swRewards).map(Number).sort((a, b) => a - b);
+    const tracker = record_daily_login_progress(conn, player_id, now);
+    let state = _state(conn, player_id, feature, { LoginDays: 1, ClaimedDays: [] });
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
-    const loginDays = Math.max(1, _int(state.LoginDays || 7));
+    const loginDays = Math.max(1, _int(state.LoginDays, 0), _int(tracker?.TotalDays, 1));
+    state.LoginDays = loginDays;
     const buildSwList = () =>
       swDays.map((d) => ({
         Days: d,
@@ -1310,11 +1697,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return ok({ LoginDays: loginDays, SwDiamondInfo: buildSwList() });
     }
     const reqDays = Math.max(1, _int(_arg(data, 0, 1)));
-    if (state.ClaimedDays.includes(reqDays)) {
+    if (!swRewards[reqDays] || state.ClaimedDays.includes(reqDays)) {
       return err(_UNAVAILABLE);
     }
+    if (reqDays > loginDays && !temp_unlimited_config.is_unlimited()) {
+      return err(`Cần đăng nhập tích lũy ${reqDays} ngày để nhận`);
+    }
     state.ClaimedDays.push(reqDays);
-    const diamondAmt = reqDays * 1000;
+    const diamondAmt = swRewards[reqDays];
     const resources = [_reward_entry(1111, diamondAmt)];
     return _claim_res(feature, state, resources, {
       LoginDays: loginDays,
@@ -1326,51 +1716,98 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Timed critical tasks.
   if (key.startsWith("timedcriticalinfo.")) {
     const feature = "timed_critical";
-    let state = _state(conn, player_id, feature, { Progress: 0, Claimed: false });
+    const defaultCritTasks = () => [
+      {
+        Id: 1,
+        TaskType: 1,
+        TrackKind: "spend",
+        Name: "Tiêu Kim Cương Giới Hạn",
+        TasksDescription: "Tiêu 1.000 Kim Cương nhận thưởng",
+        ExpireTime: end_time,
+        DoneNum: 0,
+        CompleteComplete: 1000,
+        status: 0,
+        TasksReward: "1111,0,300||1605,16050001,10",
+      },
+      {
+        Id: 2,
+        TaskType: 2,
+        TrackKind: "login",
+        Name: "Đăng Nhập Ngày",
+        TasksDescription: "Đăng nhập game nhận quà",
+        ExpireTime: end_time,
+        DoneNum: 1,
+        CompleteComplete: 1,
+        status: 1,
+        TasksReward: "1112,0,100000||1605,16050003,3",
+      },
+    ];
+    let state = _state(conn, player_id, feature, { SpendAccum: 0, Tasks: null, ClaimedIds: [] });
+    if (!Array.isArray(state.Tasks) || state.Tasks.length === 0) {
+      state.Tasks = defaultCritTasks();
+    }
+    const spendAccum = _int(state.SpendAccum, 0);
+    for (const t of state.Tasks) {
+      if (!t.ExpireTime || _int(t.ExpireTime, 0) < now) t.ExpireTime = end_time;
+      if (t.TrackKind === "spend" && _int(t.status, 0) !== 2) {
+        t.DoneNum = Math.min(_int(t.CompleteComplete, 1000), Math.max(_int(t.DoneNum, 0), spendAccum));
+      }
+      if (_int(t.status, 0) === 0 && _int(t.DoneNum, 0) >= _int(t.CompleteComplete, 1)) {
+        t.status = 1;
+      }
+    }
     if (key.endsWith(".info")) {
-      return ok({
-        Progress: state.Progress,
-        CanReward: state.Progress >= 1,
-        IsReward: Boolean(state.Claimed),
-      });
+      _save(conn, player_id, feature, state);
+      return ok(state.Tasks);
     }
-    if (state.Claimed) {
-      return err(_UNAVAILABLE);
+    const taskId = _int(item.Id ?? item.TaskType ?? _arg(args, 0, 1), 1);
+    const task = state.Tasks.find((t) => _int(t.TaskType, 0) === taskId || _int(t.Id, 0) === taskId);
+    if (!task || _int(task.status, 0) === 2) {
+      return err("Nhiệm vụ giới hạn đã nhận hoặc không tồn tại");
     }
-    state.Claimed = true;
-    return _claim_res(feature, state, [_reward_entry(1112, 1000)]);
+    if (_int(task.status, 0) !== 1 && !temp_unlimited_config.is_unlimited()) {
+      return err("Chưa hoàn thành nhiệm vụ giới hạn");
+    }
+    task.status = 2;
+    const rewardEntries = _parse_res_triple_str(task.TasksReward || "1112,0,10000");
+    return _claim_res(feature, state, rewardEntries, { Tasks: state.Tasks });
   }
 
   // Prayer tree.
   if (key.startsWith("timedhopetreeinfo.")) {
     const feature = "hope_tree";
-    let state = _state(conn, player_id, feature, { Num: 1, ClaimedDays: [] });
+    let state = _state(conn, player_id, feature, { Num: 0, ClaimedDays: [] });
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
+    const needPerStep = 500;
     const treeRewards = [
-      { Days: 1, ResourceList: "1111,0,200||1112,0,50000", grant: [_reward_entry(1111, 200), _reward_entry(1112, 50000)] },
-      { Days: 2, ResourceList: "1111,0,300||1605,16050001,5", grant: [_reward_entry(1111, 300), _reward_entry(1605, 5, 16050001)] },
-      { Days: 3, ResourceList: "1111,0,500||1112,0,100000", grant: [_reward_entry(1111, 500), _reward_entry(1112, 100000)] },
-      { Days: 4, ResourceList: "1111,0,800||1605,16050002,5", grant: [_reward_entry(1111, 800), _reward_entry(1605, 5, 16050002)] },
-      { Days: 5, ResourceList: "1111,0,1000||1112,0,200000", grant: [_reward_entry(1111, 1000), _reward_entry(1112, 200000)] },
+      { Days: 1, NeedSpend: 500, ResourceList: "1111,0,200||1112,0,50000", grant: [_reward_entry(1111, 200), _reward_entry(1112, 50000)] },
+      { Days: 2, NeedSpend: 1000, ResourceList: "1111,0,300||1605,16050001,5", grant: [_reward_entry(1111, 300), _reward_entry(1605, 5, 16050001)] },
+      { Days: 3, NeedSpend: 1500, ResourceList: "1111,0,500||1112,0,100000", grant: [_reward_entry(1111, 500), _reward_entry(1112, 100000)] },
+      { Days: 4, NeedSpend: 2000, ResourceList: "1111,0,800||1605,16050002,5", grant: [_reward_entry(1111, 800), _reward_entry(1605, 5, 16050002)] },
+      { Days: 5, NeedSpend: 2500, ResourceList: "1111,0,1000||1112,0,200000", grant: [_reward_entry(1111, 1000), _reward_entry(1112, 200000)] },
     ];
+    const curNum = _int(state.Num, 0);
     const buildList = () => treeRewards
       .filter((r) => !state.ClaimedDays.includes(r.Days))
       .map((r) => ({
         Days: r.Days,
-        CanDraw: _int(state.Num) >= 1 ? 1 : 0,
+        CanDraw: (curNum >= r.NeedSpend || temp_unlimited_config.is_unlimited()) ? 1 : 0,
         ResourceList: r.ResourceList,
       }));
     if (key.endsWith(".getinfo")) {
       const hopeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4409] }, end_time);
       return ok({
-        EndTime: hopeEnd, NeedNum: 1, Num: state.Num,
-        RewardList: buildList(), RewardNum: 10,
+        EndTime: hopeEnd, NeedNum: needPerStep, Num: curNum,
+        RewardList: buildList(), RewardNum: treeRewards.length,
       });
     }
     const day = _int(item.Days ?? _arg(args, 0, 1), 1);
     const entry = treeRewards.find((r) => r.Days === day);
-    if (!entry || state.ClaimedDays.includes(day) || _int(state.Num) < 1) {
+    if (!entry || state.ClaimedDays.includes(day)) {
       return err(_UNAVAILABLE);
+    }
+    if (curNum < entry.NeedSpend && !temp_unlimited_config.is_unlimited()) {
+      return err(`Cần tiêu ${entry.NeedSpend} Kim Cương để nhận quà Cây Nguyện Ước ngày ${day}`);
     }
     state.ClaimedDays.push(day);
     return _claim_res(feature, state, entry.grant, { RewardList: buildList() });
@@ -1401,20 +1838,44 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     ];
     if (key.endsWith(".getchargedaysinfo")) {
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4406] }, end_time);
-      return ok({ ChargeDays: state.ChargeDays, EndTime: daysEnd, RewardList: [] });
+      const chargeDays = _int(state.ChargeDays, 0);
+      const dayTiers = [
+        { Id: 1, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
+        { Id: 2, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 15 }] },
+        { Id: 3, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }] },
+        { Id: 5, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1605, ModelId: 16050003, Count: 10 }] },
+      ];
+      return ok({
+        ChargeDaysEndTime: daysEnd,
+        ChargeDaysTotal: chargeDays,
+        ChargeDays: chargeDays,
+        ChargeDaysDrawNums: dayTiers.map((t) => ({
+          Id: t.Id,
+          DailyNum: chargeDays,
+          NeedNum: t.NeedNum,
+          Status: state.DaysClaimed.includes(t.Id) ? 2 : (chargeDays >= t.Id ? 1 : 0),
+          ResourceList: t.res,
+        })),
+      });
     }
     if (key.endsWith(".drawchargedaysreward")) {
-      const tier = _int(item.Stat ?? _arg(args, 0, 1), 1);
+      const tier = _int(item.Id ?? item.Stat ?? _arg(args, 1, _arg(args, 0, 1)), 1);
       if (state.DaysClaimed.includes(tier) || state.ChargeDays < tier) {
         return err(_UNAVAILABLE);
       }
       state.DaysClaimed.push(tier);
-      return _claim_res(feature, state, [_reward_entry(1111, 10 * tier)], { Stat: tier });
+      const dayResMap = {
+        1: [_reward_entry(1111, 200), _reward_entry(1112, 100000)],
+        2: [_reward_entry(1111, 400), _reward_entry(1605, 15, 16050001)],
+        3: [_reward_entry(1111, 600), _reward_entry(1605, 10, 16050002)],
+        5: [_reward_entry(1111, 1000), _reward_entry(1605, 10, 16050003)],
+      };
+      return _claim_res(feature, state, dayResMap[tier] || [_reward_entry(1111, 200 * tier)], { Id: tier, Stat: tier });
     }
     if (key.endsWith(".getchargesingleinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
-      const maxSingle = _int(state.ChargeNum, 0);
+      const maxSingle = _int(state.MaxSingle, 0);
       const list = singleTiers.map((t) => ({
         Id: t.Id,
         Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= t.Id ? 1 : 0),
@@ -1431,7 +1892,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".drawsinglechargereward")) {
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = singleTiers.find((t) => t.Id === tierId);
-      if (!tier || state.SingleClaimedIds.includes(tier.Id) || _int(state.ChargeNum, 0) < tier.Id) {
+      if (!tier || state.SingleClaimedIds.includes(tier.Id) || _int(state.MaxSingle, 0) < tier.Id) {
         return err(_UNAVAILABLE);
       }
       state.SingleClaimedIds.push(tier.Id);
@@ -1491,9 +1952,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
       const enumId = _int(_arg(args, 0, 1), 1);
+      const tracker = record_daily_login_progress(conn, player_id, now);
       const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: enumId, moduleSubs: [4427, 6308, 6408] }, end_time);
       if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
-      const loginDays = Math.max(1, _int(state.AccumDays, 1));
+      const loginDays = Math.max(1, _int(state.AccumDays, 0), _int(tracker?.TotalDays, 1));
+      state.AccumDays = loginDays;
       const tiers = [
         { Day: 1, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }] },
         { Day: 2, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 }] },
@@ -1514,8 +1977,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".drawacumulatedaysreward")) {
       const day = _int(_arg(args, 0, 1), 1);
+      const tracker = record_daily_login_progress(conn, player_id, now);
       if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
-      const loginDays = Math.max(1, _int(state.AccumDays, 1));
+      const loginDays = Math.max(1, _int(state.AccumDays, 0), _int(tracker?.TotalDays, 1));
       if (state.AccumClaimed.includes(day) || loginDays < day) {
         return err(_UNAVAILABLE);
       }
@@ -1548,7 +2012,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const singleEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4401, 6302, 6402] }, end_time);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4403, 6309, 6409] }, end_time);
       const totalCharge = _int(state.ChargeNum, 0);
-      const maxSingle = Math.max(_int(state.MaxSingle, 0), totalCharge);
+      const maxSingle = _int(state.MaxSingle, 0);
       const useTotal = _int(state.UseNum, 0);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       return ok({
@@ -1766,6 +2230,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err("Không đủ điểm tích lũy để đổi");
     }
     if (!temp_unlimited_config.is_unlimited()) {
+      state.RankScore = Math.max(_int(state.RankScore, 0), _int(state.Score, 0));
       state.Score = Math.max(0, _int(state.Score, 0) - totalScoreNeed);
     }
     state.Bought[String(itemIndex)] = _int(state.Bought[String(itemIndex)], 0) + count;
@@ -1781,7 +2246,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedscorerank.")) {
     const feature = "timed_charge_score";
     const sid = mp.getPlayerServerId(conn, player_id);
-    let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
+    let state = _state(conn, player_id, feature, { Score: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false });
     const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
     const rawScores = rankShared.scores && typeof rankShared.scores === "object" ? Object.values(rankShared.scores) : [];
     const rewardStrings = [
@@ -1806,7 +2271,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!entries.some((e) => e.PlayerId === b.PlayerId)) entries.push(b);
     }
     entries.sort((a, b) => b.Score - a.Score);
-    const myScore = _int(state.Score, 0);
+    const myScore = Math.max(_int(state.RankScore, 0), _int(state.Score, 0));
     let myRank = 0;
     entries.forEach((e, idx) => {
       if (e.PlayerId === String(player_id)) myRank = idx + 1;
@@ -1836,7 +2301,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err("Chưa đủ điểm tích lũy hoặc đã nhận thưởng BXH điểm");
     }
     state.RankRewardClaimed = true;
-    return _claim_res(feature, state, [_reward_entry(1111, 500), _reward_entry(1605, 10, 16050002)], {
+    const rewardIdx = myRank > 0 ? Math.min(myRank - 1, rewardStrings.length - 1) : rewardStrings.length - 1;
+    return _claim_res(feature, state, _parse_res_triple_str(rewardStrings[rewardIdx]), {
       CanRewardCount: 0,
     });
   }
@@ -1884,18 +2350,19 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }));
     const luckdrawConfig = {
       ExchangeQuota: 100,
-      ExchangeResource: "1605,16050002,1",
+      ExchangeResource: "1605,16050027,1",
       OrdinaryUseResource: "1111,0,50",
       SeniorUseResource: "1111,0,200",
     };
     const rankReturnConfig = [
-      { Rank: 1, Ratio: 50 },
-      { Rank: 2, Ratio: 30 },
-      { Rank: 3, Ratio: 20 },
+      { Rank: 1, Ratio: 50, ReturnResource: "1111,0,2000" },
+      { Rank: 2, Ratio: 30, ReturnResource: "1111,0,1200" },
+      { Rank: 3, Ratio: 20, ReturnResource: "1111,0,800" },
     ];
+    const chargeSt = _state(conn, player_id, "player_charge", { ChargeNum: 0 });
     const buildInfo = () => ({
       Integral: _int(state.Integral, 0),
-      RechargeNum: 0,
+      RechargeNum: _int(chargeSt?.ChargeNum, 0),
       OrdinaryPlusRatio: 1,
       SeniorPlusRatio: 1,
       Rank: 1,
@@ -2076,6 +2543,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
 
+    if (key.endsWith(".buy")) {
+      const cnt = Math.max(1, Math.min(20, _int(_arg(args, 1, _arg(args, 0, 1)), 1)));
+      const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", cnt * 20);
+      if (!okSpend) {
+        return err("Kim Cương không đủ");
+      }
+      state.BuyCount = _int(state.BuyCount, 0) + cnt;
+      const reward = _reward_entry(1112, cnt * 50000);
+      const [st, val, claimAv, msg] = _claim_res(feature, state, [reward], {
+        Num: state.Num,
+        BuyCount: state.BuyCount,
+        DrawnNums: state.DrawnNums.join(","),
+      });
+      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+    }
+
     return err(_UNAVAILABLE);
   }
 
@@ -2191,6 +2674,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         _save(conn, player_id, feature, state);
         return ok(
           {
+            ActivityEnumId: activeEnumId,
+            DrawGoldHero: 0,
             RecruitInfo: build_recruit_info(),
             BaseGetGameResourceList: [],
           },
@@ -2270,7 +2755,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key === "timedrecruitinfo.drawcreditreward") {
       const credit_val = _int(item.Credit ?? _arg(args, 0, 1), 1);
       if (!state.CreditClaimedList) state.CreditClaimedList = [];
-      if (_int(state.Credit, 0) < credit_val || state.CreditClaimedList.includes(credit_val)) {
+      if (credit_val <= 0 || _int(state.Credit, 0) < credit_val || state.CreditClaimedList.includes(credit_val)) {
         return err(_UNAVAILABLE);
       }
       const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(activeEnumId, credit_val) ?? [_reward_entry(1116, 10)];
@@ -2284,6 +2769,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.drawgoldhero") {
+      if (!temp_unlimited_config.is_unlimited() && _int(state.DrawGoldHero, 1) !== 0) {
+        return err("Chưa mở khóa chọn Tướng Đỏ/Vàng");
+      }
       const hero_id = Math.max(1, _int(item.HeroModelId ?? _arg(args, 0, 12011004), 12011004));
       const hero_list = [];
       const make_hero_row = ctx?.make_hero_row;
@@ -2309,117 +2797,334 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Smash eggs.
   if (key.startsWith("timedsmashingeggsinfo.")) {
     const feature = "smashing_eggs";
+    const eggPool = [
+      { Id: 1, OutResource: "1111,0,100", weight: 18 },
+      { Id: 2, OutResource: "1111,0,300", weight: 8 },
+      { Id: 3, OutResource: "1605,16050001,10", weight: 24 },
+      { Id: 4, OutResource: "1605,16050002,5", weight: 20 },
+      { Id: 5, OutResource: "1112,0,200000", weight: 30 },
+    ];
     let state = _state(conn, player_id, feature, { Draws: 0, Records: [] });
+    if (!Array.isArray(state.Records)) state.Records = [];
     if (key.endsWith(".getrewardlist")) {
       return ok({
         EndDate: end_time,
-        TimedSmashingReward: [
-          { Id: 1, OutResource: "1111,0,100" },
-          { Id: 2, OutResource: "1111,0,300" },
-          { Id: 3, OutResource: "1605,16050001,10" },
-          { Id: 4, OutResource: "1605,16050002,5" },
-          { Id: 5, OutResource: "1112,0,200000" },
-        ],
+        TimedSmashingReward: eggPool.map(({ Id, OutResource }) => ({ Id, OutResource })),
       });
     }
     if (key.endsWith(".getsmashingrecord")) {
-      return ok({ TimedSmashingRecord: state.Records });
+      return ok({
+        TimedSmashingRecord: state.Records.filter((r) => r && r.Name && r.Reward),
+      });
     }
-    const count = Math.max(1, Math.min(10, _int(item.Num ?? _arg(args, 0, 1), 1)));
-    const reward = _reward_entry(1111, count * 10);
+    const count = Math.max(1, Math.min(100, _int(item.Num ?? _arg(args, 0, 1), 1)));
+    const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050061,1", ctx, count);
+    if (!okSpend) {
+      return err(spendMsg || "Không đủ Búa Vàng");
+    }
+    const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pName = String(pRow?.[0] || ctx?.player_name || "Đại Hiệp");
+    const weights = eggPool.map((p) => p.weight);
+    const mergedMap = new Map();
+    let bestDropStr = eggPool[0].OutResource;
+    for (let i = 0; i < count; i++) {
+      const pick = _weightedChoice(eggPool, weights);
+      bestDropStr = pick.OutResource;
+      const [rts, mid, num] = pick.OutResource.split(",").map(Number);
+      const k = `${rts}:${mid}`;
+      const prev = mergedMap.get(k);
+      if (prev) prev.num += num;
+      else mergedMap.set(k, { rts, mid, num });
+    }
+    const rewards = [...mergedMap.values()].map((x) => _reward_entry(x.rts, x.num, x.mid));
     state.Draws += count;
-    state.Records.push({ Num: count, Time: now });
-    return _claim_res(feature, state, [reward]);
+    state.Records.unshift({
+      Type: 1,
+      PlayerId: String(player_id),
+      Name: pName,
+      Reward: bestDropStr,
+      Num: count,
+      Time: now,
+    });
+    state.Records = state.Records.slice(0, 30);
+    const [st, val, claimAv, msg] = _claim_res(feature, state, rewards, {
+      TimedSmashingRecord: state.Records.slice(0, 10),
+    });
+    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
   }
 
-  // Timed equipment recruitment.
+  // Timed equipment recruitment (Thần Binh Giới Hạn — TimedRecruitEquipLayer).
   if (key.startsWith("timedxssbinfo.")) {
     const feature = "timed_xssb";
-    let state = _state(conn, player_id, feature, { Calls: 0, Pending: false });
+    const xssbEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4413, 6306, 6406] }, end_time);
+    const creditTiers = [
+      { Id: 1, NeedIntegral: 100, CreditReward: "1605,16050001,20||1112,0,200000" },
+      { Id: 2, NeedIntegral: 300, CreditReward: "1301,13010507,1" },
+      { Id: 3, NeedIntegral: 600, CreditReward: "1304,13040507,1" },
+      { Id: 4, NeedIntegral: 1000, CreditReward: "1301,13010602,1" },
+    ];
+    const rankRewards = [
+      { Rank: 1, RankReward: "1301,13010608,1||1111,0,1000" },
+      { Rank: 2, RankReward: "1302,13020608,1||1111,0,600" },
+      { Rank: 3, RankReward: "1303,13030608,1||1111,0,400" },
+    ];
+    let state = _state(conn, player_id, feature, {
+      Calls: 0, Integral: 0, RewardIdStr: "", FreeDate: 0, CallCount: 10,
+    });
+    state.Integral = _int(state.Integral, 0);
+    state.CallCount = _int(state.CallCount ?? 10, 10);
+    state.RewardIdStr = String(state.RewardIdStr || "");
+    const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pName = String(pRow?.[0] || ctx?.player_name || "Đại Hiệp");
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const sharedXssb = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", () => ({ scores: {} }));
+    if (!sharedXssb.scores || typeof sharedXssb.scores !== "object") sharedXssb.scores = {};
+    const buildRankData = () => {
+      const list = Object.values(sharedXssb.scores).map((r) => ({
+        PlayerId: String(r.PlayerId || ""),
+        Name: String(r.Name || "Đại Hiệp"),
+        Integral: _int(r.Integral, 0),
+      }));
+      if (!list.some((r) => r.PlayerId === String(player_id))) {
+        list.push({ PlayerId: String(player_id), Name: pName, Integral: state.Integral });
+      }
+      list.sort((a, b) => b.Integral - a.Integral);
+      let myRank = 0;
+      const ranked = list.slice(0, 20).map((r, idx) => {
+        if (r.PlayerId === String(player_id)) myRank = idx + 1;
+        return { ...r, Rank: idx + 1 };
+      });
+      return { ranked, myRank };
+    };
+    const buildXssbPayload = () => {
+      const { ranked, myRank } = buildRankData();
+      return {
+        EndDate: xssbEnd,
+        XssbCreditRelationInfo: creditTiers,
+        RankReward: rankRewards,
+        RankList: ranked,
+        TimedXssbInfo: {
+          Integral: state.Integral,
+          RewardIdStr: state.RewardIdStr,
+          FreeDate: temp_unlimited_config.is_unlimited() ? 0 : _int(state.FreeDate, 0),
+          CallCount: Math.max(0, _int(state.CallCount, 10)),
+          Rank: myRank,
+        },
+      };
+    };
     if (key.endsWith(".getinfo")) {
-      return ok({ CallNum: state.Calls, CanReceive: state.Pending });
+      return ok(buildXssbPayload());
     }
     if (key.endsWith(".callequip")) {
-      state.Calls += 1;
-      state.Pending = true;
-      _save(conn, player_id, feature, state);
-      return ok({ CallNum: state.Calls });
+      const callType = _int(item.Type ?? _arg(args, 0, 1), 1);
+      const count = callType === 2 ? 10 : Math.max(1, Math.min(10, _int(item.Count ?? _arg(args, 1, 1), 1)));
+      const isFree = count === 1 && (_int(state.FreeDate, 0) <= now || temp_unlimited_config.is_unlimited());
+      let spendAv = {};
+      if (!isFree) {
+        const cost = count === 10 ? 1800 : 200 * count;
+        const [okSpend, av] = spend_currency(conn, player_id, "diamond", cost);
+        if (!okSpend) return err("Kim Cương không đủ");
+        spendAv = av || {};
+      } else {
+        state.FreeDate = temp_unlimited_config.is_unlimited() ? 0 : now + 86400;
+      }
+      const purpleEquips = [[1301, 13010401], [1302, 13020401], [1303, 13030401], [1304, 13040401]];
+      const orangeEquips = [[1301, 13010507], [1302, 13020507], [1303, 13030507], [1304, 13040507], [1301, 13010602]];
+      const drops = [];
+      let callCnt = _int(state.CallCount, 10);
+      for (let i = 0; i < count; i++) {
+        callCnt = callCnt <= 1 ? 10 : callCnt - 1;
+        const isHigh = callCnt === 10 || Math.random() < 0.15;
+        const pool = isHigh ? orangeEquips : purpleEquips;
+        const [rts, mid] = pool[Math.floor(Math.random() * pool.length)];
+        drops.push(_reward_entry(rts, 1, mid));
+      }
+      state.CallCount = callCnt;
+      state.Calls = _int(state.Calls, 0) + count;
+      state.Integral += 10 * count;
+      sharedXssb.scores[String(player_id)] = { PlayerId: String(player_id), Name: pName, Integral: state.Integral };
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", sharedXssb);
+      const [st, val, claimAv, msg] = _claim_res(feature, state, drops, buildXssbPayload());
+      return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
     }
-    if (!state.Pending) {
-      return err(_UNAVAILABLE);
+    const rewardId = _int(item.Id ?? _arg(args, 0, 1), 1);
+    const tier = creditTiers.find((t) => t.Id === rewardId);
+    if (!tier) return err("Mốc thưởng tích điểm không tồn tại");
+    const claimedSet = new Set(state.RewardIdStr.split(",").filter(Boolean).map(Number));
+    if (claimedSet.has(tier.Id)) return err("Bạn đã nhận mốc điểm này rồi");
+    if (state.Integral < tier.NeedIntegral && !temp_unlimited_config.is_unlimited()) {
+      return err(`Cần ${tier.NeedIntegral} điểm để nhận`);
     }
-    state.Pending = false;
-    return _claim_res(feature, state, [_reward_entry(1501, 1, 16050002)]);
+    claimedSet.add(tier.Id);
+    state.RewardIdStr = [...claimedSet].sort((a, b) => a - b).join(",");
+    return _claim_res(feature, state, _parse_res_triple_str(tier.CreditReward), buildXssbPayload());
   }
 
-  // Limited-time purchase activities.
+  // Limited-time purchase activities (TimeSpikeKingLayer).
   if (key.startsWith("timesmiaosha.")) {
     const feature = "times_miaosha";
+    const spikeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4431, 6314, 6414] }, end_time);
+    const spikeCatalog = [
+      { Id: 1, ActivityId: 1, ChargeMoney: 6, BuyNum: 299, GetResource: "1602,16020013,1||1112,0,880000" },
+      { Id: 2, ActivityId: 1, ChargeMoney: 6, BuyNum: 399, GetResource: "1402,14021304,3||1401,14011304,3||1606,16060014,1" },
+      { Id: 3, ActivityId: 1, ChargeMoney: 48, BuyNum: 599, GetResource: "1606,16060019,1||1605,16050001,200" },
+      { Id: 4, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1301,13010510,1||1304,13040510,1" },
+      { Id: 5, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060008,1||1605,16050001,300" },
+      { Id: 6, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1602,16020023,1||1116,0,100||1605,16050010,5" },
+      { Id: 7, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060009,1||1603,16030008,3" },
+      { Id: 8, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060032,1||1602,16020039,3" },
+    ];
     let state = _state(conn, player_id, feature, { Received: {} });
+    if (!state.Received || typeof state.Received !== "object") state.Received = {};
+    const tc = _state(conn, player_id, "timed_charge", { ChargeNum: 0 });
+    const realCharge = _int(tc?.ChargeNum, 0);
+    const buildSpikeConfig = () => spikeCatalog.map((itemCfg) => {
+      const pair = `${itemCfg.ActivityId}:${itemCfg.Id}`;
+      const isBought = Boolean(state.Received[pair]);
+      const canBuy = realCharge >= itemCfg.ChargeMoney || temp_unlimited_config.is_unlimited();
+      return {
+        ...itemCfg,
+        EndDate: spikeEnd,
+        IsReceive: isBought ? 2 : (canBuy ? 1 : 0),
+      };
+    });
     if (key.endsWith(".getinfo")) {
-      return ok({ ActivityList: [], ReceiveInfo: state.Received });
+      return ok({ Config: buildSpikeConfig(), ReceiveInfo: state.Received });
     }
     const activity_id = _int(item.ActivityId ?? _arg(args, 0, 1), 1);
     const reward_id = _int(item.Id ?? _arg(args, 1, 1), 1);
     const pair = `${activity_id}:${reward_id}`;
-    if (pair in state.Received) {
+    const spec = spikeCatalog.find((x) => x.Id === reward_id);
+    if (!spec || state.Received[pair]) {
       return err(_UNAVAILABLE);
     }
+    if (realCharge < spec.ChargeMoney && !temp_unlimited_config.is_unlimited()) {
+      return err(`Cần nạp tối thiểu ${spec.ChargeMoney} tệ để mở khóa gói mua`);
+    }
+    const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", spec.BuyNum);
+    if (!okSpend) {
+      return err("Kim Cương không đủ");
+    }
     state.Received[pair] = 1;
-    return _claim_res(feature, state, [_reward_entry(1111, 20)], { BuyNum: 1, IsReceive: 1 });
+    const rewards = _parse_res_triple_str(spec.GetResource);
+    const [st, val, claimAv, msg] = _claim_res(feature, state, rewards, {
+      BuyNum: spec.BuyNum,
+      IsReceive: 2,
+      Config: buildSpikeConfig(),
+    });
+    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
   }
 
-  // Trader shop.
+  // Trader shop (LimitStoreScene).
   if (key.startsWith("traderinfo.")) {
     const feature = "trader_event_shop";
-    let state = _state(conn, player_id, feature, { Goods: [], Refreshes: 0 });
-    if (key.endsWith(".refreshtgoodslist")) {
-      state.Refreshes += 1;
-      state.Goods = [
-        { Id: 1, GoodsModelId: 16050002, Price: 100, Num: 0 },
-        { Id: 2, GoodsModelId: 16050016, Price: 50, Num: 0 },
-        { Id: 3, GoodsModelId: 16030006, Price: 20, Num: 0 },
+    const refreshPrices = [100, 120, 140, 160, 180, 200];
+    const buildDefaultTraderGoods = () => [
+      { Id: 1, SellResourceTypeSub: 1605, SellGoodsModelId: 16050002, SellNum: 2, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 80, Discount: 4000, IsSell: 0 },
+      { Id: 2, SellResourceTypeSub: 1605, SellGoodsModelId: 16050016, SellNum: 5, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 50, Discount: 5000, IsSell: 0 },
+      { Id: 3, SellResourceTypeSub: 1603, SellGoodsModelId: 16030006, SellNum: 3, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 30, Discount: 6000, IsSell: 0 },
+      { Id: 4, SellResourceTypeSub: 1605, SellGoodsModelId: 16050001, SellNum: 20, NeedResourceTypeSub: 1112, NeedGoodsModelId: 0, NeedNum: 40000, Discount: 8000, IsSell: 0 },
+    ];
+    const rollTraderGoods = () => {
+      const pool = [
+        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050002, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 80, Discount: 4000 },
+        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050016, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
+        { SellResourceTypeSub: 1603, SellGoodsModelId: 16030006, SellNum: 3, NeedResourceTypeSub: 1111, NeedNum: 30, Discount: 6000 },
+        { SellResourceTypeSub: 1603, SellGoodsModelId: 16030008, SellNum: 3, NeedResourceTypeSub: 1111, NeedNum: 60, Discount: 6000 },
+        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050001, SellNum: 25, NeedResourceTypeSub: 1112, NeedNum: 50000, Discount: 8000 },
+        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050003, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 120, Discount: 8000 },
       ];
-      _save(conn, player_id, feature, state);
-      return ok({ GoodsList: state.Goods });
+      return pool.sort(() => Math.random() - 0.5).slice(0, 4).map((g, i) => ({
+        Id: i + 1,
+        ...g,
+        NeedGoodsModelId: 0,
+        IsSell: 0,
+      }));
+    };
+    let state = _state(conn, player_id, feature, {
+      Goods: buildDefaultTraderGoods(),
+      GoldCount: 1,
+      OpenDate: now + 3600,
+    });
+    if (!Array.isArray(state.Goods) || !state.Goods[0]?.SellResourceTypeSub) {
+      state.Goods = buildDefaultTraderGoods();
     }
-    if (!state.Goods || state.Goods.length === 0) {
-      state.Goods = [
-        { Id: 1, GoodsModelId: 16050002, Price: 100, Num: 0 },
-        { Id: 2, GoodsModelId: 16050016, Price: 50, Num: 0 },
-        { Id: 3, GoodsModelId: 16030006, Price: 20, Num: 0 },
-      ];
+    if (_int(state.GoldCount, 0) < 1) state.GoldCount = 1;
+    if (_int(state.OpenDate, 0) <= now) state.OpenDate = now + 3600;
+    if (key === "traderinfo.getinfo") {
+      _save(conn, player_id, feature, state);
+      return ok({
+        OpenDate: state.OpenDate,
+        GoldCount: state.GoldCount,
+        RefreshPropModelId: 16050010,
+        TraderGoodsList: state.Goods,
+      });
+    }
+    if (key.endsWith(".refreshtgoodslist")) {
+      const refType = _int(_arg(args, 0, 1), 1);
+      let spendAv = {};
+      if (refType === 2) {
+        const [okSp, av, msgSp] = spend_resource_str(conn, player_id, "1605,16050010,1", ctx);
+        if (!okSp) return err(msgSp || "Không đủ Lệnh Làm Mới");
+        spendAv = av || {};
+      } else if (refType === 3) {
+        const pIdx = Math.min(state.GoldCount, refreshPrices.length) - 1;
+        const price = refreshPrices[Math.max(0, pIdx)];
+        const [okSp, av] = spend_currency(conn, player_id, "diamond", price);
+        if (!okSp) return err("Kim Cương không đủ");
+        spendAv = av || {};
+        state.GoldCount = _int(state.GoldCount, 1) + 1;
+      }
+      state.Goods = rollTraderGoods();
+      _save(conn, player_id, feature, state);
+      return ok({
+        TraderGoodsList: state.Goods,
+        GoldCount: state.GoldCount,
+        OpenDate: state.OpenDate,
+      }, spendAv);
     }
     const good_id = _int(item.Id ?? _arg(args, 0, 1), 1);
-    const good = state.Goods.find((row) => Number(row.Id ?? 0) === good_id);
+    const good = state.Goods.find((row) => _int(row.Id, 0) === good_id);
     if (!good) {
       return err(_INVALID);
     }
-    const count = Math.max(1, Math.min(99, _int(item.Num ?? _arg(args, 1, 1), 1)));
-    const price = Number(good.Price ?? 0) * count;
-    const [success, avatar] = spend_currency(conn, player_id, "diamond", price);
-    if (!success) {
-      return err(_UNAVAILABLE);
+    if (_int(good.IsSell, 0) === 1) {
+      return err("Vật phẩm này đã được mua rồi");
     }
-    good.Num = _int(good.Num) + count;
-    const resources = [_reward_entry(1501, count, Number(good.GoodsModelId ?? 0))];
-    const reward_avatar = grant_reward_list(conn, player_id, _groups(resources), ctx);
+    const needType = _int(good.NeedResourceTypeSub, 1111);
+    const curKind = needType === 1112 ? "gold" : "diamond";
+    const price = Math.max(0, _int(good.NeedNum, 0));
+    const [success, avatar] = price > 0 ? spend_currency(conn, player_id, curKind, price) : [true, {}];
+    if (!success) {
+      return err(curKind === "gold" ? "Vàng không đủ" : "Kim Cương không đủ");
+    }
+    good.IsSell = 1;
+    const sellRts = _int(good.SellResourceTypeSub, 1605);
+    const sellMid = _int(good.SellGoodsModelId, 0);
+    const sellNum = Math.max(1, _int(good.SellNum, 1));
+    const groups = _groups([_reward_entry(sellRts, sellNum, sellMid)]);
+    const reward_avatar = grant_reward_list(conn, player_id, groups, ctx);
     Object.assign(avatar, reward_avatar);
-    state.Goods = state.Goods;
     _save(conn, player_id, feature, state);
-    return ok({ GoodsList: state.Goods, TimeTick: now }, avatar);
+    return ok({
+      TraderGoodsList: state.Goods,
+      BaseGetGameResourceList: groups,
+      TimeTick: now,
+    }, avatar);
   }
 
   if (key === "wechatgiftbagrecord.getwechatgiftbag") {
     const feature = "wechat_gift_bags";
     let state = _state(conn, player_id, feature, { Claimed: [] });
+    if (!Array.isArray(state.Claimed)) state.Claimed = [];
     const bag_id = _int(item.Id ?? _arg(args, 0, 1), 1);
     if (state.Claimed.includes(bag_id)) {
-      return ok({ WechatGiftBagError: 1 });
+      return ok({ WechatGiftBagError: -7103 });
     }
     state.Claimed.push(bag_id);
-    _save(conn, player_id, feature, state);
-    return ok({ WechatGiftBagError: 0 });
+    return _claim_res(feature, state, [_reward_entry(1111, 88), _reward_entry(1112, 88888)], {
+      WechatGiftBagError: 0,
+    });
   }
 
   // Practice rewards assigned here.
@@ -2460,42 +3165,63 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Yi-yuan lottery.
   if (key.startsWith("yiyuan.")) {
     const feature = "yiyuan";
-    let state = _state(conn, player_id, feature, { JoinNum: 0, Drawn: false });
-    if (key.endsWith(".join")) {
-      state.JoinNum += 1;
-      state.GamePoint = _int(state.GamePoint) + 1;
-      state.DrawEndTime = now + 3600;
-      state.EndTime = end_time;
-      state.FakeMin = 5;
-      state.NeedGamePoint = 10;
-      state.Num = state.JoinNum;
-      state.YiYuanDrawNums = [1, 10];
-      state.WinPlayers = [];
-      _save(conn, player_id, feature, state);
-      return ok({
-        DrawEndTime: state.DrawEndTime,
-        EndTime: state.EndTime,
-        FakeMin: state.FakeMin,
-        GamePoint: state.GamePoint,
-        JoinNum: state.JoinNum,
-        NeedGamePoint: state.NeedGamePoint,
-        Num: state.Num,
-        WinPlayers: state.WinPlayers,
-        YiYuanDrawNums: state.YiYuanDrawNums,
-      });
+    let state = _state(conn, player_id, feature, { JoinNum: 0, Drawn: false, RoundEnd: 0 });
+    const tc = _state(conn, player_id, "timed_charge", { ChargeNum: 0 });
+    const gamePoint = _int(tc?.ChargeNum, _int(state.GamePoint, 0));
+    const needGamePoint = 1;
+    const hasJoined = _int(state.JoinNum, 0) > 0;
+    const buildYiYuanPayload = () => {
+      const roundEnd = hasJoined ? _int(state.RoundEnd, now - 1) : now + 1800;
+      const drawStatus = state.Drawn ? 2 : (hasJoined ? 1 : 0);
+      return {
+        ID: 1,
+        Status: state.Drawn ? 2 : (hasJoined ? 1 : 0),
+        JoinNum: hasJoined ? 10001 : 0,
+        Num: Math.max(5, hasJoined ? 1 : 0),
+        FakeMin: 5,
+        GamePoint: gamePoint,
+        NeedGamePoint: needGamePoint,
+        EndTime: roundEnd,
+        DrawEndTime: now + 3600,
+        WinPlayers: [],
+        YiYuanDrawNums: {
+          Id: 1,
+          Status: drawStatus,
+          ResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 5 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 200 }],
+          CResourceList: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }],
+        },
+      };
+    };
+    if (key.endsWith(".getinfo")) {
+      return ok(buildYiYuanPayload());
     }
-    if (state.Drawn || (state.JoinNum ?? 0) < 1) {
+    if (key.endsWith(".join")) {
+      if (hasJoined) {
+        return err("Bạn đã tham gia vòng này rồi");
+      }
+      if (gamePoint < needGamePoint && !temp_unlimited_config.is_unlimited()) {
+        return err("Cần nạp tối thiểu 1 tệ để tham gia Nhất Nguyên Đoạt Bảo");
+      }
+      state.JoinNum = 10001;
+      state.RoundEnd = now - 1; // Immediately transition to draw reward phase for clean UX
+      _save(conn, player_id, feature, state);
+      return ok(buildYiYuanPayload());
+    }
+    if (state.Drawn || !hasJoined) {
       return err(_UNAVAILABLE);
     }
     state.Drawn = true;
-    return _claim_res(feature, state, [_reward_entry(1501, 1, 16050001)]);
+    return _claim_res(feature, state, [_reward_entry(1605, 5, 16050002), _reward_entry(1111, 200)], {
+      YiYuanDrawNums: buildYiYuanPayload().YiYuanDrawNums,
+    });
   }
 
-  // Lucky cat gold investment.
+  // Lucky cat gold investment (Chiêu Tài Mèo — Zcsf).
   if (key === "zcsf.zcsfinfo") {
     const feature = "zcsf";
     let state = _state(conn, player_id, feature, { ZcNum: 0, ActiveSF: 1, LoseEffTime: 0 });
-    const resources = [_reward_entry(1112, Math.max(100, _player_level(conn, player_id) * 100))];
+    const lv = _player_level(conn, player_id);
+    const resources = [_reward_entry(1112, Math.max(1300, lv * 1300))];
     return ok({
       ActiveSF: state.ActiveSF,
       GoldInfo: { Gold: 0, Reward: resources },
@@ -2507,23 +3233,25 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key === "zcsf.zc") {
     const feature = "zcsf";
     let state = _state(conn, player_id, feature, { ZcNum: 0, ActiveSF: 1, LoseEffTime: 0 });
-    const choice = _int(_arg(args, 0, 1), 1);
-    const cost = 10 + state.ZcNum * 5;
-    const [success, avatar] = spend_currency(conn, player_id, "diamond", cost);
-    if (!success) {
-      return err(_UNAVAILABLE);
+    const choice = Math.max(1, Math.min(6, _int(_arg(args, 0, 1), 1)));
+    const rawGoldByChoice = { 1: 1300, 2: 1600, 3: 1850, 4: 2100, 5: 2650, 6: 3950 };
+    const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050104,1", ctx);
+    if (!okSpend) {
+      return err(spendMsg || "Không đủ Mèo Thần Tài");
     }
-    const amount = Math.max(100, _player_level(conn, player_id) * 100) * Math.max(1, choice);
-    state.ZcNum += 1;
+    const lv = _player_level(conn, player_id);
+    const baseGold = rawGoldByChoice[choice] || 1300;
+    const amount = Math.max(1300, lv * baseGold);
+    state.ZcNum = _int(state.ZcNum, 0) + 1;
     state.ActiveSF = choice;
     state.LoseEffTime = now + 60;
     const reward_avatar = grant_reward_list(conn, player_id, _groups([_reward_entry(1112, amount)]), ctx);
-    Object.assign(avatar, reward_avatar);
+    const finalAv = { ...(spendAv || {}), ...(reward_avatar || {}) };
     _save(conn, player_id, feature, state);
     return ok({
       GoldInfo: { Gold: amount },
       ZcsfInfo: state,
-    }, avatar);
+    }, finalAv);
   }
 
   return null;

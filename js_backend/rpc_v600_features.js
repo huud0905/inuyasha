@@ -2959,9 +2959,9 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
         latticeMap.set(toInt(l?.LatticeNum ?? l?.Id, 0), l);
       }
       for (let i = 0; i < count; i++) {
-        let roll = ((now + i * 7 + cur) % 6) + 1;
+        let roll = Math.floor(Math.random() * 6) + 1;
         if (totalW > 0) {
-          let pick = ((now + i * 31 + cur * 17) % totalW);
+          let pick = Math.floor(Math.random() * totalW);
           for (const wr of weightRows) {
             pick -= Math.max(1, toInt(wr?.weight, 1));
             if (pick < 0) {
@@ -3002,45 +3002,90 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     }
   }
 
-  if (key === "timedmoneytree.buy") {
-    const cnt = Math.max(1, Math.min(20, toInt(arg(data, 0, 1), 1)));
-    const [okSpend, spendAv] = spend_currency(conn, playerId, "diamond", cnt * 20);
-    if (!okSpend) return err("Kim Cương không đủ");
-    const reward = { PlayerAttr: [{ ResourceTypeSub: 1112, Num: cnt * 50000 }] };
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    mergeAvatarDiff(av, spendAv);
-    return ok({ BaseGetGameResourceList: [reward] }, av);
-  }
-
   if (key.startsWith("timedmountexchange.")) {
     const method = key.split(".")[1];
+    const defaultMountExchange = () => [
+      { ExchangeId: 1, Id: 1, BaseMountModelId: 26010001, TargetMountModelId: 26010002, Price: 100, Discount: 1, IsHaveTargetMount: 0, IsHaveBaseMount: 1, BuyCount: 0, MaxCount: 5 },
+      { ExchangeId: 2, Id: 2, BaseMountModelId: 26010002, TargetMountModelId: 26010003, Price: 200, Discount: 1, IsHaveTargetMount: 0, IsHaveBaseMount: 0, BuyCount: 0, MaxCount: 5 },
+      { ExchangeId: 3, Id: 3, BaseMountModelId: 26010003, TargetMountModelId: 26010004, Price: 400, Discount: 1, IsHaveTargetMount: 0, IsHaveBaseMount: 0, BuyCount: 0, MaxCount: 5 },
+    ];
+    const defaultChipBuy = () => [
+      { BuyId: 1, Id: 1, Price: 50, Discount: 1, Reward: [{ ResourceTypeSub: 2801, ModelId: 28010001, Count: 1 }], BuyCount: 0, MaxCount: 10 },
+      { BuyId: 2, Id: 2, Price: 80, Discount: 1, Reward: [{ ResourceTypeSub: 2801, ModelId: 28010002, Count: 1 }], BuyCount: 0, MaxCount: 10 },
+    ];
     const st = load_feature_state(conn, playerId, "v600_mount_exchange", () => ({
-      ActivityInfo: { EndDate: now + 7 * 86400, TotalScore: 0 },
-      MountExchangeInfo: [
-        { Id: 1, MountModelId: 28010001, BuyCount: 0, MaxCount: 5 },
-      ],
-      ChipBuyInfo: [
-        { Id: 1, ChipModelId: 28010001, BuyCount: 0, MaxCount: 10, Price: 100 },
-      ],
+      ActivityInfo: { ShowEndDate: now + 7 * 86400, Score: 0 },
+      MountExchangeInfo: defaultMountExchange(),
+      ChipBuyInfo: defaultChipBuy(),
     }));
-    if (method === "getinfo") return ok(st);
+    if (!st.ActivityInfo || typeof st.ActivityInfo !== "object") st.ActivityInfo = { ShowEndDate: now + 7 * 86400, Score: 0 };
+    if (!toInt(st.ActivityInfo.ShowEndDate, 0)) st.ActivityInfo.ShowEndDate = toInt(st.ActivityInfo.EndDate, now + 7 * 86400);
+    st.ActivityInfo.Score = Math.max(0, toInt(st.ActivityInfo.Score ?? st.ActivityInfo.TotalScore, 0));
+    // Also read real mount ownership if stored in goddomain state
+    const gdSt = load_feature_state(conn, playerId, "v600_goddomain", () => null);
+    const ownedMounts = new Set(Array.isArray(gdSt?.MountList) ? gdSt.MountList.map((m) => toInt(m?.ModelId ?? m?.MountModelId ?? m, 0)) : [26010001]);
+    if (!Array.isArray(st.MountExchangeInfo) || !st.MountExchangeInfo[0]?.TargetMountModelId) {
+      st.MountExchangeInfo = defaultMountExchange();
+    }
+    st.MountExchangeInfo = st.MountExchangeInfo.map((m) => {
+      const baseId = toInt(m.BaseMountModelId, 26010001);
+      const tgtId = toInt(m.TargetMountModelId, 26010002);
+      const exId = toInt(m.ExchangeId ?? m.Id, 1);
+      return {
+        ...m,
+        ExchangeId: exId,
+        Id: exId,
+        BaseMountModelId: baseId,
+        TargetMountModelId: tgtId,
+        Price: Math.max(1, toInt(m.Price, 100)),
+        Discount: Math.max(1, Number(m.Discount || 1)),
+        IsHaveBaseMount: (ownedMounts.has(baseId) || temp_unlimited_config.is_unlimited()) ? 1 : toInt(m.IsHaveBaseMount, 0),
+        IsHaveTargetMount: ownedMounts.has(tgtId) || toInt(m.BuyCount, 0) > 0 ? 1 : 0,
+      };
+    });
+    if (!Array.isArray(st.ChipBuyInfo) || !Array.isArray(st.ChipBuyInfo[0]?.Reward)) {
+      st.ChipBuyInfo = defaultChipBuy();
+    }
+    if (method === "getinfo") {
+      save_feature_state(conn, playerId, "v600_mount_exchange", st);
+      return ok(st);
+    }
     if (method === "buychip") {
       const id = toInt(arg(data, 0, 1), 1);
-      const entry = st.ChipBuyInfo.find((c) => toInt(c.Id, 0) === id) || st.ChipBuyInfo[0];
-      const price = Math.max(0, toInt(entry?.Price, 100));
-      const [okSpend, spendAv] = price > 0 ? spend_currency(conn, playerId, "diamond", price) : [true, {}];
-      if (!okSpend) return err("Kim Cương không đủ");
+      const entry = st.ChipBuyInfo.find((c) => toInt(c.BuyId ?? c.Id, 0) === id) || st.ChipBuyInfo[0];
+      const scoreCost = Math.max(1, Math.round(toInt(entry?.Price, 50) * Number(entry?.Discount || 1)));
+      if (!temp_unlimited_config.is_unlimited() && st.ActivityInfo.Score < scoreCost) {
+        return err("Không đủ điểm tích lũy để mua");
+      }
+      if (!temp_unlimited_config.is_unlimited()) {
+        st.ActivityInfo.Score -= scoreCost;
+      }
       if (entry) entry.BuyCount = toInt(entry.BuyCount, 0) + 1;
-      const reward = { Chip: [{ ChipModelId: entry?.ChipModelId || 28010001, Num: 1 }] };
+      const chipSpec = Array.isArray(entry?.Reward) && entry.Reward[0] ? entry.Reward[0] : { ResourceTypeSub: 2801, ModelId: 28010001, Count: 1 };
+      const reward = { Chip: [{ ChipModelId: chipSpec.ModelId || 28010001, Num: chipSpec.Count || 1 }] };
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-      mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_mount_exchange", st);
       return ok({ ...st, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "exchange") {
       const id = toInt(arg(data, 0, 1), 1);
-      const entry = st.MountExchangeInfo.find((m) => toInt(m.Id, 0) === id) || st.MountExchangeInfo[0];
-      if (entry) entry.BuyCount = toInt(entry.BuyCount, 0) + 1;
+      const entry = st.MountExchangeInfo.find((m) => toInt(m.ExchangeId ?? m.Id, 0) === id) || st.MountExchangeInfo[0];
+      if (!entry) return err("Gói đổi tọa kỵ không tồn tại");
+      if (entry.IsHaveTargetMount === 1) return err("Bạn đã sở hữu tọa kỵ này");
+      if (!temp_unlimited_config.is_unlimited() && entry.IsHaveBaseMount === 0) return err("Bạn chưa có tọa kỵ điều kiện");
+      const scoreCost = Math.max(1, Math.round(entry.Price * Number(entry.Discount || 1)));
+      if (!temp_unlimited_config.is_unlimited() && st.ActivityInfo.Score < scoreCost) {
+        return err("Không đủ điểm để đổi tọa kỵ");
+      }
+      if (!temp_unlimited_config.is_unlimited()) {
+        st.ActivityInfo.Score -= scoreCost;
+      }
+      entry.BuyCount = toInt(entry.BuyCount, 0) + 1;
+      entry.IsHaveTargetMount = 1;
+      if (gdSt && Array.isArray(gdSt.MountList) && !gdSt.MountList.some((m) => toInt(m?.ModelId ?? m, 0) === entry.TargetMountModelId)) {
+        gdSt.MountList.push({ ModelId: entry.TargetMountModelId, Lv: 1 });
+        save_feature_state(conn, playerId, "v600_goddomain", gdSt);
+      }
       save_feature_state(conn, playerId, "v600_mount_exchange", st);
       return ok({ ActivityInfo: st.ActivityInfo, MountExchangeInfo: st.MountExchangeInfo });
     }
@@ -3176,12 +3221,16 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       return ok(st);
     }
     if (method === "getreward") {
+      const day = Math.max(1, Math.min(7, toInt(arg(data, 0, 1), 1)));
       const num = toInt(arg(data, 1, 100), 100);
+      if (!temp_unlimited_config.is_unlimited() && toInt(st.Info.Score, 0) < num && toInt(st.Info.DailyScore, 0) < num) {
+        return err("Chưa đủ điểm tích lũy để nhận mốc thưởng này");
+      }
       const claimed = new Set(String(st.Info.Reward || "").split(",").filter(Boolean));
       if (claimed.has(String(num))) return err("Phần thưởng mốc tích điểm này đã nhận");
       claimed.add(String(num));
       st.Info.Reward = [...claimed].join(",");
-      const dayBoxes = st.Reward["1"] || [];
+      const dayBoxes = st.Reward[String(day)] || st.Reward["1"] || [];
       const boxCfg = dayBoxes.find((b) => toInt(b.Num, 0) === num) || null;
       const reward = rewardOrFallback(boxCfg?.Reward, buildBasicReward(20000, 16050001, 10, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
@@ -3193,18 +3242,34 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timespalacetreasures.")) {
     const method = key.split(".")[1];
     const st = load_feature_state(conn, playerId, "v600_palace_treasures", () => ({
-      ChargeMoney: 100,
+      ChargeMoney: 0,
       Config: [
-        { ActivityId: 1, Id: 1, NeedCharge: 10, EndDate: now + 7 * 86400, IsReceive: 1, Reward: "1111,0,200" },
-        { ActivityId: 1, Id: 2, NeedCharge: 50, EndDate: now + 7 * 86400, IsReceive: 1, Reward: "1605,16050001,30" },
+        { ActivityId: 1, Id: 1, NeedCharge: 10, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1111,0,200" },
+        { ActivityId: 1, Id: 2, NeedCharge: 50, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1605,16050001,30" },
       ],
     }));
+    const chargeState = load_feature_state(conn, playerId, "timed_charge", () => ({ ChargeNum: 0 }));
+    const realCharge = temp_unlimited_config.is_unlimited()
+      ? Math.max(100, toInt(chargeState?.ChargeNum, 0))
+      : toInt(chargeState?.ChargeNum, 0);
+    st.ChargeMoney = realCharge;
+    if (Array.isArray(st.Config)) {
+      for (const cfg of st.Config) {
+        if (toInt(cfg.IsReceive, 0) !== 2) {
+          cfg.IsReceive = realCharge >= toInt(cfg.NeedCharge, 0) ? 1 : 0;
+        }
+        if (!toInt(cfg.EndDate, 0) || toInt(cfg.EndDate, 0) < now) cfg.EndDate = now + 7 * 86400;
+      }
+    }
     if (method === "getinfo") return ok(st);
     if (method === "receive") {
       const id = toInt(arg(data, 1, 1), 1);
       const cfg = (st.Config || []).find((c) => toInt(c.Id, 0) === id);
-      if (cfg) cfg.IsReceive = 2;
-      const reward = buildBasicReward(30000, 16050001, 20, 1605);
+      if (!cfg) return err("Gói kho báu không tồn tại");
+      if (toInt(cfg.IsReceive, 0) === 2) return err("Bạn đã nhận phần thưởng này rồi");
+      if (toInt(cfg.IsReceive, 0) !== 1) return err("Chưa đủ mốc nạp để nhận thưởng");
+      cfg.IsReceive = 2;
+      const reward = rewardOrFallback(cfg.Reward, buildBasicReward(30000, 16050001, 20, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_palace_treasures", st);
       return ok({ BaseGetGameResourceList: [reward], Config: st.Config }, av);
@@ -3272,18 +3337,15 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       return ok({ Info: st.Info, Relation: st.Relation });
     }
     if (method === "reward") {
+      const dayId = toInt(arg(data, 0, 1), 1);
       const buffId = toInt(arg(data, 1, 1), 1);
-      const alreadyClaimed = st.Info.some((entry) =>
-        String(entry.RewardId || "")
-          .split(",")
-          .filter(Boolean)
-          .some((idStr) => toInt(idStr, 0) === buffId),
-      );
-      if (alreadyClaimed) return err("Phần thưởng năng động này đã nhận");
-      const todayEntry = st.Info[st.Info.length - 1];
-      const existingIds = String(todayEntry.RewardId || "").split(",").filter(Boolean);
+      const targetEntry = st.Info.find((entry) => toInt(entry.Id, 0) === dayId) || st.Info[st.Info.length - 1];
+      const existingIds = String(targetEntry.RewardId || "").split(",").filter(Boolean);
+      if (existingIds.some((idStr) => toInt(idStr, 0) === buffId)) {
+        return err("Phần thưởng năng động này đã nhận");
+      }
       existingIds.push(String(buffId));
-      todayEntry.RewardId = [...new Set(existingIds)].join(",");
+      targetEntry.RewardId = [...new Set(existingIds)].join(",");
       const relCfg = st.Relation.find((r) => toInt(r.BufId, 0) === buffId) || st.Relation[0];
       const reward = rewardOrFallback(relCfg?.Reward, buildBasicReward(15000, 16050001, 5, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
@@ -3294,25 +3356,54 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
   if (key.startsWith("wechatsign.")) {
     const method = key.split(".")[1];
+    const vnDay = new Date((now + 25200) * 1000).getUTCDay();
+    const weekday = vnDay === 0 ? 7 : vnDay;
+    const defaultRel = [
+      { Id: 1, Reward: "1111,0,100" },
+      { Id: 2, Reward: "1112,0,50000" },
+      { Id: 3, Reward: "1605,16050001,5" },
+      { Id: 4, Reward: "1111,0,150" },
+      { Id: 5, Reward: "1605,16050002,3" },
+      { Id: 6, Reward: "1112,0,100000" },
+      { Id: 7, Reward: "1111,0,300" },
+    ];
     const st = load_feature_state(conn, playerId, "v600_wechat_sign", () => ({
-      RewardOfWeek: [1, 0, 0, 0, 0, 0, 0],
-      IsCanReward: true,
+      RewardOfWeek: "",
+      LastWeekKey: "",
     }));
-    if (method === "getinfo") return ok(st);
+    if (Array.isArray(st.RewardOfWeek)) {
+      const legacyNums = [];
+      st.RewardOfWeek.forEach((v, idx) => {
+        if (toInt(v, 0) > 0) legacyNums.push(idx + 1);
+      });
+      st.RewardOfWeek = legacyNums.join(",");
+    }
+    const rewardSet = new Set(String(st.RewardOfWeek || "").split(",").map((x) => toInt(x, 0)).filter((x) => x >= 1 && x <= 7));
+    const canReward = !rewardSet.has(weekday);
+    if (method === "getinfo") {
+      return ok({
+        IsBound: true,
+        IsCanReward: canReward,
+        RewardOfWeek: [...rewardSet].sort((a, b) => a - b).join(","),
+        Relation: defaultRel,
+      });
+    }
     if (method === "reward") {
-      st.IsCanReward = false;
-      const reward = buildBasicReward(10000, 16050001, 5, 1605);
+      if (!canReward) return err("Hôm nay bạn đã nhận quà điểm danh rồi");
+      rewardSet.add(weekday);
+      st.RewardOfWeek = [...rewardSet].sort((a, b) => a - b).join(",");
+      const dayRel = defaultRel.find((r) => r.Id === weekday) || defaultRel[0];
+      const reward = rewardOrFallback(dayRel.Reward, buildBasicReward(10000, 16050001, 5, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_wechat_sign", st);
-      return ok({ RewardOfWeek: st.RewardOfWeek, IsCanReward: false, BaseGetGameResourceList: [reward] }, av);
+      return ok({
+        IsBound: true,
+        IsCanReward: false,
+        RewardOfWeek: st.RewardOfWeek,
+        Relation: defaultRel,
+        BaseGetGameResourceList: [reward],
+      }, av);
     }
-  }
-
-  if (key === "cardinfo.drawweeklyreward") {
-    const cardId = toInt(arg(data, 0, 1), 1);
-    const reward = { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 300 }] };
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({ CardInfo: [{ CardId: cardId, IsDrawWeekly: 1 }], BaseGetGameResourceList: [reward] }, av);
   }
 
   if (key === "customer.getinfo") {
