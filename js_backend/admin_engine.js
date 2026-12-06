@@ -539,12 +539,17 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
   }
   const events = getAdminEvents(conn);
   const out = {};
+  const seenConflictKeys = new Set();
   for (const ev of events) {
     if (!ev.enabled) continue;
     const startTs = parseDateTimeToSec(ev.startDate);
     const endTs = parseDateTimeToSec(ev.endDate);
     if (startTs > 0 && now < startTs) continue;
     if (endTs > 0 && now > endTs) continue;
+    // Enforce runtime deduplication across mutually-exclusive conflict groups (guards legacy saved events)
+    const conflictInfo = getEventConflictInfo(ev);
+    if (seenConflictKeys.has(conflictInfo.key)) continue;
+    seenConflictKeys.add(conflictInfo.key);
     const key = String(ev.moduleSub);
     if (!out[key]) out[key] = [];
     const endDateVal = endTs || (now + 7 * 86400);
@@ -557,6 +562,26 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
       Xssx: ev.xssx || 1,
       ExtraInfo: { ActivityEnumId: ev.activityEnumId },
     });
+  }
+  // Prevent duplicate "NGÀY LỄ" (sy_107.png) icons on HomeScene:
+  // Module 6300 (FestivalActivity) and 6400 (CommonHoliday) both render sy_107.png side-by-side.
+  // If both 63xx and 64xx events are active concurrently, fold 63xx into 64xx (CommonHolidayScene supports all 11 tabs).
+  const fest63Keys = Object.keys(out).filter((k) => {
+    const n = mp.safeInt(k, 0);
+    return n >= 6301 && n <= 6399 && Array.isArray(out[k]) && out[k].length > 0;
+  });
+  const holiday64Keys = Object.keys(out).filter((k) => {
+    const n = mp.safeInt(k, 0);
+    return n >= 6401 && n <= 6499 && Array.isArray(out[k]) && out[k].length > 0;
+  });
+  if (fest63Keys.length > 0 && holiday64Keys.length > 0) {
+    for (const fKey of fest63Keys) {
+      const target64Key = String(mp.safeInt(fKey, 0) + 100);
+      if (!out[target64Key] || out[target64Key].length === 0) {
+        out[target64Key] = out[fKey];
+      }
+      delete out[fKey];
+    }
   }
   _liveTimedActivities = out;
   if (cacheable) {
@@ -743,9 +768,10 @@ export function getEffectiveModulesInfo(conn) {
       list.push({ SubModuleId: subId, OrderNum: list.length + 1, IfOpen: openVal ? 1 : 0 });
     }
   };
-  // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx / 64xx events are enabled in Admin
+  // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx / 64xx events are enabled in Admin,
+  // and ensure 6300 (Festival) and 6400 (CommonHoliday) are never open simultaneously (both use sy_107.png "NGÀY LỄ").
   setModuleOpen(4400, hasTimed44xx);
-  setModuleOpen(6300, hasFest63xx);
+  setModuleOpen(6300, hasFest63xx && !hasHoliday64xx);
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
 
@@ -1399,15 +1425,29 @@ export function computeTopupResourceListForPlayer(conn, playerRowOrId, resources
     if (rts === 1101 && (r.TargetLevel || 0) > 0) {
       const targetLv = Math.max(1, mp.safeInt(r.TargetLevel, 1));
       if (oldLv >= targetLv) {
-        const d = { rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta: 0, skipped: true, unit: "cấp" };
+        const d = { rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta: 0, skipped: true, reason: "reached", unit: "cấp" };
         skippedItems.push(d);
         details.push(d);
         continue;
       }
-      const targetExp = Math.min(PREVIEW_MAX_SAFE_NUM, Math.max(0, previewExpTotalForLv(conn, targetLv)));
+      const rawTargetExp = Math.max(0, previewExpTotalForLv(conn, targetLv));
+      const targetExp = Math.min(PREVIEW_MAX_SAFE_NUM, rawTargetExp);
       const delta = Math.max(0, targetExp - oldExp);
       if (delta <= 0) {
-        const d = { rts, modelId: mid, name, before: oldLv, target: targetLv, targetLevel: targetLv, delta: 0, skipped: true, unit: "cấp" };
+        const isExpCap = oldExp >= PREVIEW_MAX_SAFE_NUM || rawTargetExp > PREVIEW_MAX_SAFE_NUM;
+        const d = {
+          rts,
+          modelId: mid,
+          name,
+          before: oldLv,
+          target: targetLv,
+          targetLevel: targetLv,
+          delta: 0,
+          skipped: true,
+          reason: isExpCap ? "exp_cap" : "exp_already",
+          capLv: isExpCap ? previewCalcInfiniteLevel(PREVIEW_MAX_SAFE_NUM) : 0,
+          unit: "cấp",
+        };
         skippedItems.push(d);
         details.push(d);
         continue;

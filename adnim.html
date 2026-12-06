@@ -5482,11 +5482,16 @@
         for (const sk of skippedItems) {
           const targetDesc = sk.targetLevel > 0 ? `Lv.${fmtNum(sk.targetLevel)}` : fmtNumWithCompact(sk.target);
           const curDesc = sk.targetLevel > 0 ? `Lv.${fmtNum(sk.before)}` : fmtNumWithCompact(sk.before);
-          rowsHtml.push(`<div class="rw-impact-row" style="opacity:0.75;">
+          let statusHtml = `Hiện có ${curDesc} ≥ ${targetDesc} <span class="badge" style="margin-left:4px;">Đã đạt — Bỏ qua</span>`;
+          if (sk.reason === "exp_cap") {
+            const capTxt = sk.capLv > 0 ? `tối đa ~Lv.${fmtNum(sk.capLv)}` : "9e15";
+            statusHtml = `Hiện có ${curDesc} &lt; ${targetDesc} <span class="badge warn" style="margin-left:4px;" title="EXP tối đa an toàn của hệ thống là 9e15 (${capTxt}).">Chạm trần EXP 9e15 (${capTxt})</span>`;
+          } else if (sk.reason === "exp_already") {
+            statusHtml = `Hiện có ${curDesc} &lt; ${targetDesc} <span class="badge" style="margin-left:4px;">Đủ EXP ngưỡng này — Bỏ qua</span>`;
+          }
+          rowsHtml.push(`<div class="rw-impact-row" style="opacity:${sk.reason === "exp_cap" ? "0.92" : "0.75"};">
             <span class="rw-impact-row-name">${rewardIcon(sk.rts)} ${esc(sk.name)}</span>
-            <span class="rw-impact-row-val">
-              Hiện có ${curDesc} ≥ ${targetDesc} <span class="badge" style="margin-left:4px;">Đã đạt — Bỏ qua</span>
-            </span>
+            <span class="rw-impact-row-val">${statusHtml}</span>
           </div>`);
         }
         if (rowsHtml.length > 0) {
