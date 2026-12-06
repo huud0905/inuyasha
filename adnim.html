@@ -1910,6 +1910,7 @@
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
         <button class="btn btn-sm btn-gold topbar-icon-btn" id="btn-sync-all-clusters" type="button" title="Lưu & đồng bộ toàn bộ cấu hình (Máy chủ, Sự kiện, Giftcode, Thông báo, Tính năng, Hệ thống) sang TẤT CẢ máy chủ" aria-label="Lưu & đồng bộ toàn bộ máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg></button>
+        <button class="btn btn-sm btn-danger topbar-icon-btn" id="btn-restart-topbar" type="button" title="Khởi động lại máy chủ đang chọn (hoặc toàn bộ nếu đang chọn Tất cả máy chủ)" aria-label="Khởi động lại máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <label class="adv-toggle-pill topbar-icon-btn" title="Bật/Tắt hiện mã kỹ thuật (Nâng cao)" aria-label="Hiện mã kỹ thuật (Nâng cao)">
           <input type="checkbox" id="toggle-adv-global" style="display:none;">
           <svg class="ico ico-sm" aria-hidden="true"><use href="#i-code"/></svg>
@@ -2458,6 +2459,7 @@
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Quản Lý Máy Chủ (Server List)</h2>
               <div class="row-flex">
+                <button class="btn btn-sm btn-danger" id="btn-restart-all-servers" type="button" title="Khởi động lại toàn bộ các máy chủ (S1, S2, S3...)"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Khởi Động Lại Toàn Bộ</button>
                 <button class="btn btn-sm btn-gold" id="btn-add-server"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Mở Máy Chủ Mới</button>
                 <button class="btn btn-sm btn-primary" id="btn-save-servers"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> 💾 Lưu Máy Chủ</button>
               </div>
@@ -6892,6 +6894,7 @@
               <td><input type="text" class="sv-api-url" value="${esc(sv.apiUrl || "")}" placeholder="Trống = cụm hiện tại (hoặc https://inuyasha-server-s2.onrender.com)" style="min-width:220px;font-size:12px;"></td>
               <td><input type="text" class="sv-open-time" value="${esc(sv.openTime || "")}" placeholder="YYYY-MM-DD HH:mm:ss" style="width:155px;"></td>
               <td style="white-space:nowrap;">
+                <button class="btn btn-sm btn-warn sv-restart" type="button" data-idx="${idx}" data-id="${id}" title="Khởi động lại riêng máy chủ S${id}">${ico("refresh", "ico-sm")} Restart S${id}</button>
                 ${
                   isS1
                     ? `<span class="badge" title="Máy chủ mặc định được bảo vệ">Mặc định</span>`
@@ -6921,6 +6924,18 @@
             if (!tr) return;
             const chk = tr.querySelector(".sv-maint");
             if (chk) chk.checked = sel.value === "maintenance";
+          });
+        });
+
+        tb.querySelectorAll(".sv-restart").forEach((b) => {
+          b.addEventListener("click", () => {
+            const listNow = collectServersFromDom();
+            const idx = Number(b.dataset.idx);
+            const target = listNow[idx];
+            if (!target) return;
+            const svId = Number(target.id) || (idx + 1);
+            const svUrl = normalizeClusterUrl(target.apiUrl || defaultApiBase);
+            void restartClusters([{ label: target.name || `S${svId}`, url: svUrl }], b);
           });
         });
 
@@ -7109,6 +7124,83 @@
         sessionStorage.setItem("inu_admin_api", API_BASE);
         renderClusterSwitcher();
         toast(`Không kết nối được máy chủ: ${err.message}`, "err");
+      }
+    });
+
+    async function restartClusters(targets, btnEl) {
+      const seen = new Set();
+      const uniqueTargets = [];
+      for (const t of targets || []) {
+        const cleanUrl = normalizeClusterUrl(t?.url || defaultApiBase);
+        if (!cleanUrl || seen.has(cleanUrl)) continue;
+        seen.add(cleanUrl);
+        uniqueTargets.push({ label: t?.label || cleanUrl, url: cleanUrl });
+      }
+      if (uniqueTargets.length === 0) return toast("Không tìm thấy máy chủ nào để khởi động lại!", "err");
+      const names = uniqueTargets.map((c) => `• ${c.label}`).join("\n");
+      const title = uniqueTargets.length > 1
+        ? `Khởi động lại TOÀN BỘ ${uniqueTargets.length} máy chủ sau?`
+        : `Khởi động lại máy chủ sau?`;
+      if (!confirm(`${title}\n\n${names}\n\nHệ thống sẽ tự động lưu toàn bộ dữ liệu Turso trước khi khởi động lại (~10-20 giây sẽ online lại).`)) {
+        return;
+      }
+      const run = async () => {
+        const results = await Promise.allSettled(
+          uniqueTargets.map((cl) =>
+            apiAt(cl.url, "restart", { method: "POST", body: { reason: `Admin restart (${cl.label})` } }).then(() => cl)
+          )
+        );
+        const okList = [];
+        const errList = [];
+        results.forEach((r, i) => {
+          const cl = uniqueTargets[i];
+          if (r.status === "fulfilled") okList.push(cl);
+          else errList.push(`${cl.label}: ${r.reason?.message || "Lỗi kết nối"}`);
+        });
+        if (okList.length > 0) {
+          toast(`Đã gửi lệnh khởi động lại ${okList.map((c) => c.label).join(", ")}! Đang chờ máy chủ online lại (~15s)...`, "ok");
+          // Poll /api/health until restarted servers come back online
+          setTimeout(async () => {
+            for (let attempt = 0; attempt < 12; attempt++) {
+              await new Promise((r) => setTimeout(r, 3000));
+              const checks = await Promise.allSettled(
+                okList.map((cl) =>
+                  fetch(`${cl.url}/api/health?t=${Date.now()}`, { cache: "no-store" })
+                    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+                    .then((h) => (h && h.ok && h.tursoHydrated ? cl : Promise.reject(new Error("hydrating"))))
+                )
+              );
+              if (checks.every((c) => c.status === "fulfilled")) {
+                toast(`✅ ${okList.map((c) => c.label).join(", ")} đã khởi động lại thành công và online!`, "ok");
+                try { await refreshAll(true); } catch {}
+                return;
+              }
+            }
+          }, 4000);
+        }
+        if (errList.length > 0) {
+          toast(`Một số máy chủ chưa nhận lệnh: ${errList.join(" | ")}`, "err");
+        }
+      };
+      if (btnEl) {
+        return withBusyButton(btnEl, "", run);
+      }
+      return run();
+    }
+
+    $("btn-restart-all-servers")?.addEventListener("click", () => {
+      const clusters = getKnownClusters();
+      void restartClusters(clusters, $("btn-restart-all-servers"));
+    });
+
+    $("btn-restart-topbar")?.addEventListener("click", () => {
+      const clusters = getKnownClusters();
+      if (ALL_CLUSTERS_MODE) {
+        void restartClusters(clusters, $("btn-restart-topbar"));
+      } else {
+        const curUrl = normalizeClusterUrl(API_BASE || defaultApiBase);
+        const cur = clusters.find((c) => normalizeClusterUrl(c.url) === curUrl) || { label: curUrl, url: curUrl };
+        void restartClusters([cur], $("btn-restart-topbar"));
       }
     });
 

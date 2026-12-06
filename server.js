@@ -41,7 +41,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r312";
+const APP_VERSION = "r313";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1852,6 +1852,28 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "system.save", category: "system", summary: `Cập nhật cấu hình hệ thống (Bảo trì: ${saved.maintenanceMode ? "BẬT" : "TẮT"})`, detail: saved });
               await flushWrites();
               return { status: 200, data: { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") } };
+            }
+            if (sub === "restart" && req.method === "POST") {
+              const reason = String(body?.reason || "Admin yêu cầu khởi động lại máy chủ").slice(0, 200);
+              admin_engine.appendAuditLog(conn, {
+                action: "server.restart",
+                category: "system",
+                summary: `Khởi động lại máy chủ (${reason})`,
+                detail: { reason, version: APP_VERSION },
+              });
+              await flushWrites();
+              setTimeout(() => {
+                void gracefulShutdown("ADMIN_RESTART");
+              }, 350);
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  restarting: true,
+                  version: APP_VERSION,
+                  message: "Đã lưu dữ liệu Turso và gửi lệnh khởi động lại máy chủ (dự kiến online lại sau ~10-20s).",
+                },
+              };
             }
             if (sub === "events" && req.method === "POST") {
               const saved = admin_engine.saveAdminEvents(conn, body.events ?? body.list ?? []);
