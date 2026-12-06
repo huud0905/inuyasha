@@ -180,6 +180,7 @@ function HeroSelectLayer:getHeroList()
     if self.mExceptIdList then
         for _, exceptItem in pairs(self.mExceptIdList) do
             exceptIdSet[exceptItem] = true
+            exceptIdSet[tostring(exceptItem)] = true
         end
     end
     local exceptModelSet = {}
@@ -202,7 +203,9 @@ function HeroSelectLayer:getHeroList()
     end
     local tempHeroList = NetworkResData:getHeroList(false)
     for _, item in ipairs(tempHeroList) do
-        if item and not exceptIdSet[item.Id] and not exceptModelSet[item.HeroModelId] then
+        local hModelCfg = item and HeroModel and HeroModel.items and HeroModel.items[item.HeroModelId]
+        local isProtagonist = hModelCfg and hModelCfg.specialType == 255
+        if item and not isProtagonist and not exceptIdSet[item.Id] and not exceptIdSet[tostring(item.Id)] and not exceptModelSet[item.HeroModelId] then
             if self.mIsHideSameName then
                 -- Hide duplicate heroes with the same HeroModelId: keep only the strongest 1 copy per model
                 local prev = bestByModel[item.HeroModelId]
@@ -551,9 +554,16 @@ function HeroSelectLayer:executeGuide()
     print("eventId:", eventId)
     if eventId == 109  -- 箭头指向蓝色战将对应的上阵按钮
             or eventId == 1092 then -- 箭头指向战将对应的上阵按钮（135）
---            or eventId == 135 then -- 箭头指向紫色战将对应的上阵按钮
-        createGuideLayer(eventId)
-        return
+        if self.mSelectBtnList and self.mSelectBtnList[1] then
+            createGuideLayer(eventId)
+            return
+        else
+            -- Không còn tướng khả dụng để ra trận -> tự bỏ qua bước hướng dẫn để tránh kẹt màn hình
+            GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
+            if ui and ui.showFlashView then
+                ui.showFlashView({ text = "Chưa có Tướng mới khả dụng để ra trận, hãy vào Triệu Hồi trước!" })
+            end
+        end
     elseif otherGuideId then
         eventId = GuideMng:getGuideEventID(otherGuideId)
         if eventId == 1904 then -- 无箭头提示
