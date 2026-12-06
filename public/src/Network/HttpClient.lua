@@ -511,9 +511,22 @@ LoadingWait:ends()--add
 return
 elseif (statusCode == 503 or statusCode == 404) or (statusCode == 302) or (statusCode == 500) then
 RequestQueue = {}
-local detail = (type(response) == "table" and ((type(response.Msg) == "string" and response.Msg ~= "" and response.Msg) or (type(response.Message) == "string" and response.Message ~= "" and response.Message))) or nil
-local maintMsg = detail and (detail .. " (HTTP " .. tostring(statusCode) .. ")")
-    or (TR("服务器正在维护或已关闭，请重新登录") .. " (HTTP " .. tostring(statusCode) .. ")")
+local errBody = nil
+if xhr and type(xhr.response) == "string" and #xhr.response > 0 then
+    local okDec, dec = pcall(cjson.decode, xhr.response)
+    if okDec and type(dec) == "table" then
+        errBody = dec
+    end
+end
+local detail = (type(errBody) == "table" and (
+    (type(errBody.Msg) == "string" and errBody.Msg ~= "" and errBody.Msg)
+    or (type(errBody.Message) == "string" and errBody.Message ~= "" and errBody.Message)
+    or (type(errBody.ErrMsg) == "string" and errBody.ErrMsg ~= "" and errBody.ErrMsg)
+)) or nil
+local rpcTag = tostring(moduleName or "?") .. "." .. tostring(methodName or "?")
+local maintMsg = detail
+    and ("Lỗi " .. rpcTag .. " (HTTP " .. tostring(statusCode) .. "): " .. detail)
+    or (TR("服务器正在维护或已关闭，请重新登录") .. " [" .. rpcTag .. " HTTP " .. tostring(statusCode) .. "]")
 showHintLayer(maintMsg, true)
 LoadingWait:ends()--add
 return
