@@ -86,7 +86,7 @@ function CommonBgLayer:ctor(params)
         local tempBgSprite = cc.Sprite:create("sy_59.jpg")
         tempBgSprite:setScale((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
         tempBgSprite:setPosition(cc.p(display.cx, display.cy))
-        self:addChild(tempBgSprite)
+        self:addChild(tempBgSprite, -2)
     end
     -- 创建背景图
     local tempBgPos = params.useBgAsParent
@@ -107,14 +107,21 @@ function CommonBgLayer:ctor(params)
         local bh = (self.mBgSize and self.mBgSize.height) or 0
         local isBattleOverlay = (params.bgSprite == "zdjs_5.png" or params.bgSprite == "zdjs_6.png")
         local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not params.bgScaleX) and (not params.bgScaleY)
+        local useSeparateBackdrop = false
         if isFullSceneBg and display and display.width and display.height then
             local hasHorizSafeInset = ((Adapter.SafeInsetLeft or 0) > 4) or ((Adapter.SafeInsetRight or 0) > 4)
             if bh >= 700 then
-                -- Overscan scene backdrops (e.g. jd_8.jpg 1136x880): cover full viewport cleanly
-                local coverX = display.width / bw
-                bgScaleX = coverX
-                bgScaleY = math.max(Adapter.FullScaleY or Adapter.AutoScaleY or 1, coverX)
-                tempBgPos = cc.p(display.cx, display.cy)
+                -- Overscan scene backdrops (e.g. blwd_12.jpg Ngộ Đạo, jd_8.jpg Quyết Đấu, shsk_2.jpg, ... 1136x880):
+                -- Layer 1: tempSprite covers 100% full-bleed viewport (zero black bars, zero seam);
+                -- Layer 2: self.mBgSprite is a clean container at un-zoomed MinScale so top/bottom UI NEVER clips!
+                local coverScale = math.max(display.width / bw, Adapter.FullScaleY or Adapter.AutoScaleY or 1)
+                tempSprite:setPosition(cc.p(display.cx, display.cy))
+                tempSprite:setScale(coverScale)
+                self:addChild(tempSprite, -1)
+                bgScaleX = Adapter.SafeMinScale or Adapter.MinScale
+                bgScaleY = Adapter.SafeMinScale or Adapter.MinScale
+                tempBgPos = cc.p(Adapter.SafeCx or display.cx, display.cy)
+                useSeparateBackdrop = true
             elseif hasHorizSafeInset then
                 -- Notched / Dynamic Island phones: Layer 1 full-bleed backdrop + Layer 2 UI fitted inside Safe Area
                 local bleedSp
@@ -150,7 +157,16 @@ function CommonBgLayer:ctor(params)
             end
         end
 
-        if needScale9List[params.bgSprite] and needScale9List[params.bgSprite].originalSize then
+        if useSeparateBackdrop then
+            self.mBgSprite = cc.Node:create()
+            self.mBgSprite:setContentSize(self.mBgSize)
+            self.mBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
+            self.mBgSprite:ignoreAnchorPointForPosition(false)
+            self.mBgSprite:setPosition(tempBgPos)
+            self.mBgSprite:setScaleX(bgScaleX)
+            self.mBgSprite:setScaleY(bgScaleY)
+            self:addChild(self.mBgSprite)
+        elseif needScale9List[params.bgSprite] and needScale9List[params.bgSprite].originalSize then
             local tempSize = needScale9List[params.bgSprite].originalSize
 
             self.mBgSprite = cc.Node:create()

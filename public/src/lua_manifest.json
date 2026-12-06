@@ -1,6 +1,6 @@
 {
   "total_files": 1381,
-  "total_size_bytes": 31263824,
+  "total_size_bytes": 31264862,
   "files": [
     "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
     {
@@ -2676,7 +2676,7 @@
     {
       "path": "Common/CommonBgLayer.lua",
       "module": "Common.CommonBgLayer",
-      "size": 25977
+      "size": 27015
     },
     {
       "path": "Common/CommonFunc.lua",
