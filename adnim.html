@@ -2455,6 +2455,64 @@
 
         <!-- TAB: SERVERS -->
         <section class="tab-pane" id="tab-servers">
+          <div class="card" id="server-metrics-card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> 📊 Giám Sát Máy Chủ &amp; Đọc/Ghi Turso Cloud</h2>
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+                <select id="metrics-cluster-select" title="Chọn máy chủ để xem đồ thị CPU/RAM" style="max-width:210px;height:32px;padding:0 8px;font-size:12px;"></select>
+                <label class="adv-toggle-pill" style="height:32px;">
+                  <input type="checkbox" id="metrics-auto-toggle" checked style="margin:0;"> Tự cập nhật (8s)
+                </label>
+                <button type="button" class="btn btn-sm btn-gold" id="btn-turso-flush" title="Đẩy toàn bộ hàng đợi ghi từ RAM lên Turso Cloud ngay">⚡ Flush Turso</button>
+                <button type="button" class="btn btn-sm" id="btn-metrics-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+              </div>
+            </div>
+            <div class="grid-4" id="metrics-stat-cards" style="margin-bottom:14px;"></div>
+            <div class="grid-2" style="gap:14px;margin-bottom:16px;">
+              <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Average Memory Utilization</div>
+                    <div id="metrics-mem-sub" style="font-size:11.5px;color:var(--muted);">Đang tải...</div>
+                  </div>
+                  <span class="badge" id="metrics-mem-badge">—</span>
+                </div>
+                <div id="metrics-chart-mem" style="position:relative;min-height:175px;"></div>
+              </div>
+              <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Average CPU Utilization</div>
+                    <div id="metrics-cpu-sub" style="font-size:11.5px;color:var(--muted);">Đang tải...</div>
+                  </div>
+                  <span class="badge" id="metrics-cpu-badge">—</span>
+                </div>
+                <div id="metrics-chart-cpu" style="position:relative;min-height:175px;"></div>
+              </div>
+            </div>
+            <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🗄️ Turso Cloud Databases (Đọc / Ghi / Đồng bộ / Dung lượng)</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Database Name</th>
+                    <th>Máy Chủ</th>
+                    <th>Rows Read</th>
+                    <th>Rows Written</th>
+                    <th>Bytes Synced</th>
+                    <th>Storage</th>
+                    <th>Queue / Batch</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="metrics-turso-tbody">
+                  <tr><td colspan="9" style="color:var(--muted);">Bấm Làm mới để tải thông số Turso &amp; server...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Quản Lý Máy Chủ (Server List)</h2>
@@ -4513,6 +4571,9 @@
         }
         if (ADMIN_KEY && tabName === "notices") {
           renderChatModeration();
+        }
+        if (ADMIN_KEY && tabName === "servers" && typeof loadServerMetrics === "function") {
+          loadServerMetrics(true);
         }
         if (ADMIN_KEY && tabName === "players" && typeof silentRefreshPlayers === "function") {
           silentRefreshPlayers();
@@ -8785,6 +8846,297 @@
       $("db-inspect-query")?.addEventListener("keydown", (e) => {
         if (e.key === "Enter") loadDbInspector();
       });
+
+      // === Server & Turso Cloud Metrics (CPU / RAM Charts + Turso Read/Write Table) ===
+      const SERVER_METRICS_CACHE = new Map();
+      let _metricsRefreshInFlight = false;
+
+      function fmtBytes(bytes) {
+        const b = Math.max(0, Number(bytes) || 0);
+        if (b < 1024) return `${b} B`;
+        if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+        if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+        return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+      }
+
+      function fmtUptime(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h ${m}m`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m ${s % 60}s`;
+      }
+
+      function fmtTimeShort(ts) {
+        const d = new Date(Number(ts) || Date.now());
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function renderMetricsLineChart(containerId, history, opts) {
+        const el = $(containerId);
+        if (!el) return;
+        const rawPts = Array.isArray(history) ? history : [];
+        const pts = rawPts.length === 1 ? [rawPts[0], { ...rawPts[0], ts: rawPts[0].ts + 1000 }] : rawPts;
+        if (pts.length === 0) {
+          el.innerHTML = '<div style="height:175px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">Chưa có dữ liệu đồ thị</div>';
+          return;
+        }
+        const W = 540, H = 175, padL = 36, padR = 12, padT = 12, padB = 24;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const minTs = Number(pts[0].ts);
+        const maxTs = Math.max(minTs + 1, Number(pts[pts.length - 1].ts));
+
+        const coords = pts.map((p, idx) => {
+          const val = Math.max(0, Math.min(100, Number(p[opts.key]) || 0));
+          const xRatio = pts.length > 1 ? (Number(p.ts) - minTs) / (maxTs - minTs) : idx;
+          const x = padL + Math.max(0, Math.min(1, xRatio)) * plotW;
+          const y = padT + plotH - (val / 100) * plotH;
+          return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val, pt: p };
+        });
+
+        const linePoints = coords.map((c) => `${c.x},${c.y}`).join(" ");
+        const areaPath = `M ${coords[0].x},${padT + plotH} L ` + coords.map((c) => `${c.x},${c.y}`).join(" L ") + ` L ${coords[coords.length - 1].x},${padT + plotH} Z`;
+        const gradId = `${containerId}-grad`;
+        const last = coords[coords.length - 1];
+        const yTicks = [0, 20, 40, 60, 80, 100];
+        const xTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => {
+          const t = minTs + r * (maxTs - minTs);
+          return { x: padL + r * plotW, label: fmtTimeShort(t).slice(0, 5) };
+        });
+
+        el.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:175px;display:block;overflow:visible;user-select:none;">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${opts.stroke}" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="${opts.stroke}" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            ${yTicks.map((tv) => {
+              const ty = (padT + plotH - (tv / 100) * plotH).toFixed(1);
+              return `<line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="var(--border)" stroke-width="1" stroke-dasharray="${tv === 0 ? "" : "3,3"}"/>
+                      <text x="${padL - 5}" y="${Number(ty) + 3}" text-anchor="end" fill="var(--muted)" font-size="9.5">${tv}%</text>`;
+            }).join("")}
+            ${xTicks.map((xt) => `<text x="${xt.x.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted)" font-size="9.5">${xt.label}</text>`).join("")}
+            <path d="${areaPath}" fill="url(#${gradId})"/>
+            <polyline fill="none" stroke="${opts.stroke}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${linePoints}"/>
+            <circle cx="${last.x}" cy="${last.y}" r="3.5" fill="${opts.stroke}" stroke="var(--bg-card)" stroke-width="1.5"/>
+            <line id="${containerId}-hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2,2" style="display:none;"/>
+            <circle id="${containerId}-hover-dot" cx="0" cy="0" r="4" fill="var(--gold)" style="display:none;"/>
+          </svg>
+          <div id="${containerId}-tip" style="display:none;position:absolute;top:6px;right:8px;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.9);color:#f8fafc;font-size:11px;border:1px solid var(--border);pointer-events:none;white-space:nowrap;"></div>
+        `;
+
+        const svg = el.querySelector("svg");
+        const tip = $(`${containerId}-tip`);
+        const hLine = $(`${containerId}-hover-line`);
+        const hDot = $(`${containerId}-hover-dot`);
+        if (svg && tip && hLine && hDot) {
+          svg.addEventListener("mousemove", (ev) => {
+            const rect = svg.getBoundingClientRect();
+            const svgX = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * W;
+            let best = coords[0];
+            let bestDist = Infinity;
+            for (const c of coords) {
+              const d = Math.abs(c.x - svgX);
+              if (d < bestDist) { bestDist = d; best = c; }
+            }
+            hLine.setAttribute("x1", best.x);
+            hLine.setAttribute("x2", best.x);
+            hLine.style.display = "block";
+            hDot.setAttribute("cx", best.x);
+            hDot.setAttribute("cy", best.y);
+            hDot.style.display = "block";
+            tip.style.display = "block";
+            tip.textContent = `${fmtTimeShort(best.pt.ts)} · ${opts.formatTip(best.pt)}`;
+          });
+          svg.addEventListener("mouseleave", () => {
+            hLine.style.display = "none";
+            hDot.style.display = "none";
+            tip.style.display = "none";
+          });
+        }
+      }
+
+      function renderServerMetricsUI() {
+        const clusters = getKnownClusters();
+        const sel = $("metrics-cluster-select");
+        const prevSelected = sel?.value || normalizeClusterUrl(API_BASE);
+        if (sel) {
+          sel.innerHTML = clusters
+            .map((c) => `<option value="${esc(c.url)}" ${c.url === prevSelected ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
+            .join("");
+          if (!sel.value && clusters[0]) sel.value = clusters[0].url;
+        }
+        const activeUrl = sel?.value || clusters[0]?.url || normalizeClusterUrl(API_BASE);
+        const activeEntry = SERVER_METRICS_CACHE.get(activeUrl);
+        const activeData = activeEntry?.data;
+
+        if (activeData?.ok && activeData.server && activeData.turso) {
+          const sv = activeData.server;
+          const tu = activeData.turso;
+          const memBadge = $("metrics-mem-badge");
+          if (memBadge) {
+            memBadge.className = sv.memPct >= 85 ? "badge err" : sv.memPct >= 70 ? "badge warn" : "badge ok";
+            memBadge.textContent = `${sv.memPct}%`;
+          }
+          if ($("metrics-mem-sub")) {
+            $("metrics-mem-sub").textContent = `${sv.rssMb} MB / ${sv.memLimitMb} MB RAM · Heap ${sv.heapUsedMb} MB · Uptime ${fmtUptime(sv.uptimeSec)}`;
+          }
+          const cpuBadge = $("metrics-cpu-badge");
+          if (cpuBadge) {
+            cpuBadge.className = sv.cpuPct >= 85 ? "badge err" : sv.cpuPct >= 65 ? "badge warn" : "badge ok";
+            cpuBadge.textContent = `${sv.cpuPct}%`;
+          }
+          if ($("metrics-cpu-sub")) {
+            $("metrics-cpu-sub").textContent = `Limit ${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} req/phút · Loop lag ${sv.eventLoopLagMs || 0}ms`;
+          }
+
+          if ($("metrics-stat-cards")) {
+            const totalWritten = Number(tu.rowsWritten || (Number(tu.flushedStatements || 0) + Number(tu.directFlushedStatements || 0)));
+            $("metrics-stat-cards").innerHTML = [
+              ["CPU Utilization", `${sv.cpuPct}%`, `${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} req/m · Lag ${sv.eventLoopLagMs || 0}ms`],
+              ["Memory Utilization", `${sv.memPct}%`, `${sv.rssMb} / ${sv.memLimitMb} MB · Heap ${sv.heapUsedMb} MB`],
+              ["Turso Đọc / Ghi", `${fmtNum(tu.rowsRead || 0)} / ${fmtNum(totalWritten)}`, `Batch: ${fmtNum(tu.flushedBatches || 0)} · No-op tiết kiệm: ${fmtNum(tu.noopSkipped || 0)}`],
+              ["Turso Sync & Storage", `${fmtBytes(tu.bytesSynced || 0)}`, `DB: ${fmtBytes(tu.storageBytes || 0)} · Hàng đợi: ${fmtNum(tu.queuePending || 0)}`],
+            ]
+              .map(
+                ([label, val, sub]) => `
+                <div class="stat-card">
+                  <div class="stat-label">${label}</div>
+                  <div class="stat-value" style="font-size:20px;">${val}</div>
+                  <div class="stat-sub">${sub}</div>
+                </div>`
+              )
+              .join("");
+          }
+
+          renderMetricsLineChart("metrics-chart-mem", activeData.history || [], {
+            key: "memPct",
+            stroke: "#7c8cff",
+            formatTip: (p) => `RAM ${p.memPct}% (${p.rssMb} MB)`,
+          });
+          renderMetricsLineChart("metrics-chart-cpu", activeData.history || [], {
+            key: "cpuPct",
+            stroke: "#38bdf8",
+            formatTip: (p) => `CPU ${p.cpuPct}% · ${p.reqPerMin || 0} req/m · Lag ${p.eventLoopLagMs || 0}ms`,
+          });
+        } else if ($("metrics-stat-cards")) {
+          const errMsg = activeEntry?.error || "Cụm này chưa cập nhật API /api/admin/metrics";
+          $("metrics-stat-cards").innerHTML = `<div class="callout callout-gold" style="grid-column:1/-1;margin:0;"><span>⚠️ ${esc(errMsg)}</span></div>`;
+          renderMetricsLineChart("metrics-chart-mem", [], { key: "memPct", stroke: "#7c8cff", formatTip: () => "" });
+          renderMetricsLineChart("metrics-chart-cpu", [], { key: "cpuPct", stroke: "#38bdf8", formatTip: () => "" });
+        }
+
+        const tb = $("metrics-turso-tbody");
+        if (tb) {
+          tb.innerHTML = clusters
+            .map((cl) => {
+              const entry = SERVER_METRICS_CACHE.get(cl.url);
+              const d = entry?.data;
+              if (!d?.ok || !d.turso) {
+                return `<tr>
+                  <td><strong>${esc(cl.label)}</strong></td>
+                  <td><span class="badge">${cl.serverId ? `S${cl.serverId}` : "—"}</span></td>
+                  <td colspan="5" style="color:var(--muted);font-size:12px;">${esc(entry?.error || "Chưa có dữ liệu metrics")}</td>
+                  <td><span class="badge warn">Offline / Cũ</span></td>
+                  <td></td>
+                </tr>`;
+              }
+              const t = d.turso;
+              const s = d.server || {};
+              const rowsW = Number(t.rowsWritten || (Number(t.flushedStatements || 0) + Number(t.directFlushedStatements || 0)));
+              const statusBadge = t.hydrated
+                ? '<span class="badge ok">Active</span>'
+                : '<span class="badge warn">Hydrating</span>';
+              return `<tr>
+                <td>
+                  <strong>🗄️ ${esc(t.databaseName || "turso-db")}</strong>
+                  <div style="font-size:11px;color:var(--muted);">${esc(s.dbMode || "sqlite+turso-sync")} · ${esc(s.version || "")}</div>
+                </td>
+                <td><span class="badge">${cl.serverId ? `S${cl.serverId}` : esc(cl.label)}</span></td>
+                <td style="font-weight:700;">${fmtNum(t.rowsRead || 0)}</td>
+                <td style="font-weight:700;color:var(--gold);">${fmtNum(rowsW)}</td>
+                <td>${fmtBytes(t.bytesSynced || 0)}</td>
+                <td>${fmtBytes(t.storageBytes || 0)}</td>
+                <td style="font-size:11.5px;">
+                  Hàng đợi: <strong>${fmtNum(t.queuePending || 0)}</strong> · Nén: ${fmtNum(t.compactedDropped || 0)}<br>
+                  <span style="color:var(--muted);">No-op bỏ qua: ${fmtNum(t.noopSkipped || 0)} · Lỗi: ${fmtNum(t.droppedErrors || 0)}</span>
+                </td>
+                <td>${statusBadge}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-flush-one" data-url="${esc(cl.url)}" title="Flush hàng đợi Turso cho cụm này">⚡ Flush</button>
+                </td>
+              </tr>`;
+            })
+            .join("") || '<tr><td colspan="9" style="color:var(--muted);">Chưa cấu hình máy chủ.</td></tr>';
+
+          tb.querySelectorAll(".btn-flush-one").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const targetUrl = btn.dataset.url;
+              withBusyButton(btn, "...", async () => {
+                const res = await apiAt(targetUrl, "turso/flush", { method: "POST", body: {} });
+                SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "" });
+                renderServerMetricsUI();
+                toast("Đã đồng bộ (Flush) hàng đợi lên Turso thành công!");
+              }, { errPrefix: "Lỗi Flush Turso: " });
+            });
+          });
+        }
+      }
+
+      async function loadServerMetrics(silent = false) {
+        if (!ADMIN_KEY || _metricsRefreshInFlight) return;
+        _metricsRefreshInFlight = true;
+        try {
+          const clusters = getKnownClusters();
+          await Promise.allSettled(
+            clusters.map(async (cl) => {
+              try {
+                const res = await apiAt(cl.url, "metrics");
+                SERVER_METRICS_CACHE.set(cl.url, { data: res, error: "" });
+              } catch (err) {
+                SERVER_METRICS_CACHE.set(cl.url, { data: null, error: err?.message || "Lỗi kết nối" });
+              }
+            })
+          );
+          renderServerMetricsUI();
+        } catch (err) {
+          if (!silent) toast("Lỗi tải metrics máy chủ: " + (err?.message || err), "err");
+        } finally {
+          _metricsRefreshInFlight = false;
+        }
+      }
+
+      $("metrics-cluster-select")?.addEventListener("change", () => renderServerMetricsUI());
+      $("btn-metrics-refresh")?.addEventListener("click", () => {
+        withBusyButton($("btn-metrics-refresh"), "Đang tải...", () => loadServerMetrics(false));
+      });
+      $("btn-turso-flush")?.addEventListener("click", () => {
+        const targetUrl = $("metrics-cluster-select")?.value || normalizeClusterUrl(API_BASE);
+        if (!targetUrl) return;
+        withBusyButton($("btn-turso-flush"), "Đang Flush...", async () => {
+          const res = await apiAt(targetUrl, "turso/flush", { method: "POST", body: {} });
+          SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "" });
+          renderServerMetricsUI();
+          toast("Đã Flush toàn bộ hàng đợi ghi lên Turso Cloud!");
+        }, { errPrefix: "Lỗi Flush Turso: " });
+      });
+      setInterval(() => {
+        if (
+          ADMIN_KEY &&
+          $("tab-servers")?.classList.contains("active") &&
+          $("metrics-auto-toggle")?.checked
+        ) {
+          loadServerMetrics(true);
+        }
+      }, 8000);
 
       // Auto-login if key already in sessionStorage
       if (ADMIN_KEY) {

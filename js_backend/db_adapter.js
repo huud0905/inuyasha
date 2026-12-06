@@ -480,6 +480,33 @@ export class TursoHttpClient {
   constructor(dbUrl, authToken) {
     this.pipelineUrl = normalizeTursoPipelineUrl(dbUrl);
     this.authToken = String(authToken || "").trim();
+    this.dbName = (() => {
+      try {
+        const host = new URL(this.pipelineUrl).hostname || "";
+        return host.split(".")[0] || host || "turso-db";
+      } catch {
+        return "turso-db";
+      }
+    })();
+    this.metrics = {
+      requests: 0,
+      rowsRead: 0,
+      rowsWritten: 0,
+      bytesSynced: 0,
+      lastSyncAt: 0,
+    };
+  }
+
+  _recordTursoResultStats(rawResult) {
+    if (!rawResult || typeof rawResult !== "object") return;
+    const rRead = Number(rawResult.rows_read);
+    const rWritten = Number(rawResult.rows_written);
+    this.metrics.rowsRead += Number.isFinite(rRead)
+      ? rRead
+      : (Array.isArray(rawResult.rows) ? rawResult.rows.length : 0);
+    this.metrics.rowsWritten += Number.isFinite(rWritten)
+      ? rWritten
+      : Math.max(0, Number(rawResult.affected_row_count || 0));
   }
 
   isConfigured() {
@@ -572,7 +599,14 @@ export class TursoHttpClient {
           try { await res.body?.cancel?.(); } catch {}
           lastErr = new Error(`Turso HTTP ${res.status}`);
         } else {
-          const json = await res.json();
+          const rawText = await res.text();
+          const byteLen = typeof Buffer !== "undefined"
+            ? Buffer.byteLength(payload, "utf8") + Buffer.byteLength(rawText, "utf8")
+            : payload.length + rawText.length;
+          this.metrics.requests += 1;
+          this.metrics.bytesSynced += byteLen;
+          this.metrics.lastSyncAt = Date.now();
+          const json = JSON.parse(rawText);
           const results = json?.results || [];
           const parsed = [];
           if (useAtomicTxBatch) {
@@ -617,6 +651,7 @@ export class TursoHttpClient {
                   transientSql: true,
                 });
               }
+              this._recordTursoResultStats(r);
               parsed.push(decodeTursoStmtResult(r));
             }
           } else {
@@ -635,6 +670,7 @@ export class TursoHttpClient {
                   transientSql: isTransientTursoSqlError(msg),
                 });
               }
+              this._recordTursoResultStats(item.response?.result);
               parsed.push(decodeTursoStmtResult(item.response?.result));
             }
           }

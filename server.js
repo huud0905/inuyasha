@@ -9,6 +9,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -41,7 +42,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r317";
+const APP_VERSION = "r318";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1757,7 +1758,184 @@ async function main() {
     if (recent500s.length > 15) recent500s.shift();
   }
 
+  // ---- Lightweight Runtime Metrics (CPU %, RAM %, Event Loop Lag, Turso Sync) ----
+  function detectContainerLimits() {
+    let memLimitBytes = 0;
+    for (const p of ["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]) {
+      try {
+        const raw = fs.readFileSync(p, "utf8").trim();
+        if (raw && raw !== "max") {
+          const val = Number(raw);
+          if (Number.isFinite(val) && val > 0 && val < 64 * 1024 * 1024 * 1024) {
+            memLimitBytes = val;
+            break;
+          }
+        }
+      } catch { /* ignore */ }
+    }
+    if (!memLimitBytes) {
+      memLimitBytes = process.env.RENDER
+        ? Number(process.env.RENDER_INSTANCE_MEMORY_MB || 512) * 1024 * 1024
+        : os.totalmem();
+    }
+
+    let cpuCoresLimit = 0;
+    try {
+      const cpuMax = fs.readFileSync("/sys/fs/cgroup/cpu.max", "utf8").trim().split(/\s+/);
+      if (cpuMax.length >= 2 && cpuMax[0] !== "max") {
+        const quota = Number(cpuMax[0]);
+        const period = Number(cpuMax[1]);
+        if (quota > 0 && period > 0) cpuCoresLimit = quota / period;
+      }
+    } catch { /* ignore */ }
+    if (!cpuCoresLimit) {
+      try {
+        const q = Number(fs.readFileSync("/sys/fs/cgroup/cpu/cpu.cfs_quota_us", "utf8").trim());
+        const per = Number(fs.readFileSync("/sys/fs/cgroup/cpu/cpu.cfs_period_us", "utf8").trim());
+        if (q > 0 && per > 0) cpuCoresLimit = q / per;
+      } catch { /* ignore */ }
+    }
+    if (!cpuCoresLimit) {
+      cpuCoresLimit = process.env.RENDER ? 0.1 : Math.max(1, os.cpus().length);
+    }
+    return { memLimitBytes, cpuCoresLimit };
+  }
+
+  const containerLimits = detectContainerLimits();
+  const loopDelayMonitor = typeof monitorEventLoopDelay === "function" ? monitorEventLoopDelay({ resolution: 20 }) : null;
+  if (loopDelayMonitor) loopDelayMonitor.enable();
+
+  const METRICS_INTERVAL_MS = 10_000;
+  const METRICS_MAX_HISTORY = 360; // 60 minutes @ 10s interval
+  const metricsHistory = [];
+  let totalHttpRequests = 0;
+  let prevSampleCpu = process.cpuUsage();
+  let prevSampleHrMs = Date.now();
+  let prevSampleReqs = 0;
+  let prevRowsRead = turso?.metrics?.rowsRead || 0;
+  let prevRowsWritten = turso?.metrics?.rowsWritten || 0;
+
+  function sampleRuntimeMetrics() {
+    const nowMs = Date.now();
+    const elapsedMs = Math.max(100, nowMs - prevSampleHrMs);
+    const curCpu = process.cpuUsage();
+    const dUser = Math.max(0, curCpu.user - prevSampleCpu.user);
+    const dSys = Math.max(0, curCpu.system - prevSampleCpu.system);
+    prevSampleCpu = curCpu;
+    prevSampleHrMs = nowMs;
+
+    const cpuUsedSec = (dUser + dSys) / 1e6;
+    const cpuCapSec = (elapsedMs / 1000) * Math.max(0.05, containerLimits.cpuCoresLimit);
+    const cpuPct = Math.min(100, Math.max(0, Number(((cpuUsedSec / cpuCapSec) * 100).toFixed(1))));
+
+    const mem = process.memoryUsage();
+    const rssMb = Number((mem.rss / (1024 * 1024)).toFixed(1));
+    const heapUsedMb = Number((mem.heapUsed / (1024 * 1024)).toFixed(1));
+    const memLimitMb = Number((containerLimits.memLimitBytes / (1024 * 1024)).toFixed(0));
+    const memPct = Math.min(100, Math.max(0, Number(((mem.rss / containerLimits.memLimitBytes) * 100).toFixed(1))));
+
+    let eventLoopLagMs = 0;
+    if (loopDelayMonitor) {
+      const p95 = Number(loopDelayMonitor.percentile(95)) || 0;
+      eventLoopLagMs = Number((p95 / 1e6).toFixed(1));
+      loopDelayMonitor.reset();
+    }
+
+    const reqDelta = totalHttpRequests - prevSampleReqs;
+    prevSampleReqs = totalHttpRequests;
+    const reqPerMin = Math.round((reqDelta / elapsedMs) * 60_000);
+
+    const curRowsRead = turso?.metrics?.rowsRead || 0;
+    const curRowsWritten = turso?.metrics?.rowsWritten || 0;
+    const rowsReadDelta = Math.max(0, curRowsRead - prevRowsRead);
+    const rowsWrittenDelta = Math.max(0, curRowsWritten - prevRowsWritten);
+    prevRowsRead = curRowsRead;
+    prevRowsWritten = curRowsWritten;
+
+    const sample = {
+      ts: nowMs,
+      cpuPct,
+      memPct,
+      rssMb,
+      heapUsedMb,
+      memLimitMb,
+      eventLoopLagMs,
+      reqPerMin,
+      rowsReadDelta,
+      rowsWrittenDelta,
+      queuePending: tursoWriteQueue.length,
+    };
+    metricsHistory.push(sample);
+    if (metricsHistory.length > METRICS_MAX_HISTORY) {
+      metricsHistory.shift();
+    }
+    return sample;
+  }
+
+  sampleRuntimeMetrics();
+  const metricsTimer = setInterval(sampleRuntimeMetrics, METRICS_INTERVAL_MS);
+  if (typeof metricsTimer.unref === "function") metricsTimer.unref();
+
+  function buildAdminMetricsPayload(conn) {
+    const latest = metricsHistory[metricsHistory.length - 1] || sampleRuntimeMetrics();
+    const uptimeSec = Math.max(1, Math.floor((Date.now() - tursoStats.startedAt) / 1000));
+    let storageBytes = 0;
+    try {
+      const pc = conn.execute("PRAGMA page_count").fetchone();
+      const ps = conn.execute("PRAGMA page_size").fetchone();
+      const pages = Number(pc?.page_count ?? Object.values(pc || {})[0] ?? 0);
+      const pageSize = Number(ps?.page_size ?? Object.values(ps || {})[0] ?? 4096);
+      storageBytes = Math.max(0, pages * pageSize);
+    } catch {
+      try {
+        storageBytes = fs.statSync(opts.db).size;
+      } catch { /* ignore */ }
+    }
+    const presence = buildAdminPresenceSnapshot();
+    const tm = turso?.metrics || { requests: 0, rowsRead: 0, rowsWritten: 0, bytesSynced: 0, lastSyncAt: 0 };
+    return {
+      ok: true,
+      server: {
+        version: APP_VERSION,
+        uptimeSec,
+        nodeVersion: process.version,
+        platform: process.platform,
+        renderService: process.env.RENDER_SERVICE_NAME || "",
+        cpuCoresLimit: Number(containerLimits.cpuCoresLimit.toFixed(2)),
+        memLimitMb: Math.round(containerLimits.memLimitBytes / (1024 * 1024)),
+        rssMb: latest.rssMb,
+        heapUsedMb: latest.heapUsedMb,
+        cpuPct: latest.cpuPct,
+        memPct: latest.memPct,
+        eventLoopLagMs: latest.eventLoopLagMs,
+        reqPerMin: latest.reqPerMin,
+        totalRequests: totalHttpRequests,
+        activePlayersOnline: presence.onlinePlayerIds.length,
+        wsClients: chatClients.size,
+        dbMode: turso ? (tursoHydrated ? "sqlite+turso-sync" : "sqlite-hydrating") : "sqlite",
+      },
+      turso: {
+        configured: Boolean(turso),
+        hydrated: Boolean(!turso || tursoHydrated),
+        databaseName: turso?.dbName || path.basename(String(opts.db || "inuyasha.db")),
+        rowsRead: tm.rowsRead,
+        rowsWritten: tm.rowsWritten,
+        bytesSynced: tm.bytesSynced,
+        httpRequests: tm.requests,
+        lastSyncAt: tm.lastSyncAt,
+        lastError: tursoLastError || null,
+        storageBytes,
+        storageMb: Number((storageBytes / (1024 * 1024)).toFixed(2)),
+        queuePending: tursoWriteQueue.length,
+        flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
+        ...tursoStats,
+      },
+      history: metricsHistory,
+    };
+  }
+
   const server = http.createServer(async (req, res) => {
+    totalHttpRequests++;
     res._acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
     if (req.method === "OPTIONS") {
       res.writeHead(204, corsHeaders());
@@ -1857,6 +2035,13 @@ async function main() {
               });
               dash.chatHistory = (chatHistory.world || []).slice(-60);
               return { status: 200, data: { ok: true, data: dash } };
+            }
+            if (sub === "metrics" && req.method === "GET") {
+              return { status: 200, data: buildAdminMetricsPayload(conn) };
+            }
+            if (sub === "turso/flush" && req.method === "POST") {
+              await drainTursoQueue();
+              return { status: 200, data: buildAdminMetricsPayload(conn) };
             }
             if (sub === "system" && req.method === "POST") {
               const saved = admin_engine.saveSystemConfig(conn, body);
