@@ -101,6 +101,55 @@ function CommonBgLayer:ctor(params)
             self.mBgSize = params.bgSize
         end
 
+        -- Full-screen scenes (Đội c_25.jpg, Quyết đấu / Đấu liên server jd_8.jpg, Bùa zhh_46.jpg, KM Tướng xshd_104.jpg, ...)
+        -- MUST fill 100% width on Windows/Android/iOS instead of shrinking to MinScale with side strips!
+        local bw = (self.mBgSize and self.mBgSize.width) or 0
+        local bh = (self.mBgSize and self.mBgSize.height) or 0
+        local isBattleOverlay = (params.bgSprite == "zdjs_5.png" or params.bgSprite == "zdjs_6.png")
+        local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not params.bgScaleX) and (not params.bgScaleY)
+        if isFullSceneBg and display and display.width and display.height then
+            local hasHorizSafeInset = ((Adapter.SafeInsetLeft or 0) > 4) or ((Adapter.SafeInsetRight or 0) > 4)
+            if bh >= 700 then
+                -- Overscan scene backdrops (e.g. jd_8.jpg 1136x880): cover full viewport cleanly
+                local coverX = display.width / bw
+                bgScaleX = coverX
+                bgScaleY = math.max(Adapter.FullScaleY or Adapter.AutoScaleY or 1, coverX)
+                tempBgPos = cc.p(display.cx, display.cy)
+            elseif hasHorizSafeInset then
+                -- Notched / Dynamic Island phones: Layer 1 full-bleed backdrop + Layer 2 UI fitted inside Safe Area
+                local bleedSp
+                if needScale9List[params.bgSprite] then
+                    bleedSp = cc.Scale9Sprite:create(params.bgSprite)
+                    local info9 = needScale9List[params.bgSprite]
+                    if info9 and info9.capRect and bleedSp.setCapInsets then
+                        pcall(bleedSp.setCapInsets, bleedSp, info9.capRect)
+                    end
+                    bleedSp:setContentSize(cc.size(display.width, display.height))
+                else
+                    bleedSp = cc.Sprite:create(params.bgSprite)
+                    if bleedSp then
+                        local bsz = bleedSp:getContentSize()
+                        if bsz.width > 0 and bsz.height > 0 then
+                            bleedSp:setScaleX(display.width / bsz.width)
+                            bleedSp:setScaleY(display.height / bsz.height)
+                        end
+                    end
+                end
+                if bleedSp then
+                    bleedSp:setPosition(cc.p(display.cx, display.cy))
+                    self:addChild(bleedSp, -1)
+                end
+                bgScaleX = (Adapter.SafeAreaWidth or display.width) / bw
+                bgScaleY = display.height / math.max(1, bh)
+                tempBgPos = cc.p(Adapter.SafeCx or display.cx, display.cy)
+            else
+                -- Windows / Android / iPhone 5..8: stretch full-screen scene cleanly 100% edge-to-edge
+                bgScaleX = display.width / bw
+                bgScaleY = display.height / math.max(1, bh)
+                tempBgPos = cc.p(display.cx, display.cy)
+            end
+        end
+
         if needScale9List[params.bgSprite] and needScale9List[params.bgSprite].originalSize then
             local tempSize = needScale9List[params.bgSprite].originalSize
 

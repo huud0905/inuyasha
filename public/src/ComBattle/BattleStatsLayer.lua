@@ -1,8 +1,9 @@
 --[[
     文件名：BattleStatsLayer.lua
-    描述：Bảng thống kê Sát thương / Hồi phục / Gánh chịu 2 phe sau trận đấu
-         - BattleStatsLayer.new(params): Popup toàn màn hình 2 cột (940x540) dùng Scale9Sprite chuẩn
-         - BattleStatsLayer.createInlinePanel(params): Bảng 2 phe song song nhúng nửa phải màn Chiến Thắng (582x432)
+    描述：Bảng thống kê Sát thương / Hồi phục / Gánh chịu 2 phe chuẩn phong cách Nhật Bản InuYasha
+         - Khung cuộn giấy c_43.png (đầu gỗ sóng Seigaiha + giấy da kem hoa văn góc)
+         - Tab mây Nhật c_9.png / c_10.png đồng kích thước, chữ rõ nét
+         - Thanh tiến trình nét mực tàu zdjs_12.png đồng bộ với thanh EXP của game + gradient fb_78 / sy_50 / sc_12
 --]]
 
 local BattleStatsLayer = class("BattleStatsLayer", function()
@@ -13,34 +14,25 @@ end)
 
 local METRICS = {
     {
-        key        = "dmg",
-        label      = "Sát thương",
-        short      = "Sát thương",
-        barImg     = "fb_78.png",
-        barColor   = cc.c4b(226, 56, 48, 255),
-        glowColor  = cc.c4b(255, 196, 150, 165),
-        darkValC   = cc.c3b(255, 132, 108),
-        lightValC  = cc.c3b(198, 36, 30),
+        key       = "dmg",
+        label     = "Sát thương",
+        barImg    = "fb_78.png",
+        barColor  = cc.c4b(214, 46, 40, 255),
+        valColor  = cc.c3b(192, 34, 28),
     },
     {
-        key        = "heal",
-        label      = "Hồi phục",
-        short      = "Hồi phục",
-        barImg     = "sy_50.png",
-        barColor   = cc.c4b(48, 204, 102, 255),
-        glowColor  = cc.c4b(200, 255, 210, 165),
-        darkValC   = cc.c3b(112, 242, 148),
-        lightValC  = cc.c3b(20, 138, 62),
+        key       = "heal",
+        label     = "Hồi phục",
+        barImg    = "sy_50.png",
+        barColor  = cc.c4b(36, 178, 86, 255),
+        valColor  = cc.c3b(20, 134, 58),
     },
     {
-        key        = "tank",
-        label      = "Gánh chịu",
-        short      = "Gánh chịu",
-        barImg     = "sc_12.png",
-        barColor   = cc.c4b(242, 178, 36, 255),
-        glowColor  = cc.c4b(255, 245, 185, 175),
-        darkValC   = cc.c3b(255, 214, 92),
-        lightValC  = cc.c3b(176, 106, 10),
+        key       = "tank",
+        label     = "Gánh chịu",
+        barImg    = "sc_12.png",
+        barColor  = cc.c4b(226, 154, 26, 255),
+        valColor  = cc.c3b(176, 102, 8),
     },
 }
 
@@ -58,21 +50,6 @@ local function makeScale9(filename, w, h, capRect)
     end
     sp:setContentSize(cc.size(w, h))
     return sp
-end
-
-local function addHairlineRect(parent, x, y, w, h, color4b)
-    local top = cc.LayerColor:create(color4b, w, 1)
-    top:setPosition(cc.p(x, y + h - 1))
-    parent:addChild(top)
-    local bot = cc.LayerColor:create(color4b, w, 1)
-    bot:setPosition(cc.p(x, y))
-    parent:addChild(bot)
-    local lft = cc.LayerColor:create(color4b, 1, h)
-    lft:setPosition(cc.p(x, y))
-    parent:addChild(lft)
-    local rgt = cc.LayerColor:create(color4b, 1, h)
-    rgt:setPosition(cc.p(x + w - 1, y))
-    parent:addChild(rgt)
 end
 
 local function fmtStatNum(n)
@@ -118,16 +95,27 @@ local function sortEntries(list, key)
     end)
 end
 
--- Thanh tiến trình bọc khung vàng fb_77 + texture gradient thật (fb_78 / sy_50 / sc_12) + độ bóng + % ở giữa
-local function addStylizedStatBar(parent, x, y, barW, barH, val, globalMax, pct, meta)
-    local frame = makeScale9("fb_77.png", barW, barH, cc.rect(14, 10, 432, 18))
-    frame:setAnchorPoint(cc.p(0, 0.5))
-    frame:setPosition(cc.p(x, y))
-    parent:addChild(frame)
+-- Thanh tiến trình nét cọ mực tàu zdjs_12.png (đồng bộ phong cách thanh EXP của game)
+-- lồng texture gradient thật (fb_78 đỏ / sy_50 lục / sc_12 vàng) + chữ % nổi rõ
+local function addInkBrushBar(parent, x, y, barW, barH, val, globalMax, pct, meta)
+    local okBg, bgSp = pcall(cc.Sprite.create, cc.Sprite, "zdjs_12.png")
+    if okBg and bgSp and bgSp:getContentSize().width > 0 then
+        local bsz = bgSp:getContentSize()
+        bgSp:setAnchorPoint(cc.p(0, 0.5))
+        bgSp:setPosition(cc.p(x, y))
+        bgSp:setScaleX(barW / bsz.width)
+        bgSp:setScaleY(barH / bsz.height)
+        parent:addChild(bgSp)
+    else
+        local track = cc.LayerColor:create(cc.c4b(42, 30, 20, 220), barW, barH - 2)
+        track:setPosition(cc.p(x, y - (barH - 2) * 0.5))
+        parent:addChild(track)
+    end
 
-    local padX = 3
-    local innerW = math.max(4, barW - padX * 2)
-    local innerH = math.max(6, barH - 6)
+    local padL = math.floor(barW * 0.045)
+    local padR = math.floor(barW * 0.055)
+    local innerW = math.max(6, barW - padL - padR)
+    local innerH = math.max(6, math.floor(barH * 0.62))
 
     if val > 0 and globalMax > 0 then
         local ratio = math.max(0, math.min(1, val / globalMax))
@@ -137,45 +125,37 @@ local function addStylizedStatBar(parent, x, y, barW, barH, val, globalMax, pct,
         if okSp and fillSp and fillSp:getContentSize().width > 0 then
             local sz = fillSp:getContentSize()
             fillSp:setAnchorPoint(cc.p(0, 0.5))
-            fillSp:setPosition(cc.p(x + padX, y))
+            fillSp:setPosition(cc.p(x + padL, y))
             fillSp:setScaleX(fillW / sz.width)
             fillSp:setScaleY(innerH / sz.height)
             parent:addChild(fillSp)
         else
             local fallback = cc.LayerColor:create(meta.barColor, fillW, innerH)
-            fallback:setPosition(cc.p(x + padX, y - innerH * 0.5))
+            fallback:setPosition(cc.p(x + padL, y - innerH * 0.5))
             parent:addChild(fallback)
         end
 
-        -- Dải phản chiếu kính trên cùng thanh để nổi khối 3D
         local sheenH = math.max(2, math.floor(innerH * 0.28))
-        local sheen = cc.LayerColor:create(cc.c4b(255, 255, 255, 68), fillW, sheenH)
-        sheen:setPosition(cc.p(x + padX, y + innerH * 0.5 - sheenH))
+        local sheen = cc.LayerColor:create(cc.c4b(255, 255, 255, 65), fillW, sheenH)
+        sheen:setPosition(cc.p(x + padL, y + innerH * 0.5 - sheenH))
         parent:addChild(sheen)
-
-        -- Viền sáng đầu thanh (tip spark)
-        if fillW >= 8 then
-            local tip = cc.LayerColor:create(meta.glowColor, 2, innerH)
-            tip:setPosition(cc.p(x + padX + fillW - 2, y - innerH * 0.5))
-            parent:addChild(tip)
-        end
     end
 
     local pctText = (val > 0) and string.format("%.1f%%", pct) or "0%"
     local pctLbl = ui.newLabel({
         text         = pctText,
-        size         = (barH <= 18) and 12 or 13,
+        size         = (barH <= 18) and 12 or 14,
         font         = _FONT_PANGWA,
-        color        = (val > 0) and ColorList.ccWhite or cc.c3b(175, 170, 162),
+        color        = (val > 0) and ColorList.ccWhite or cc.c3b(205, 198, 186),
         needOutLine  = true,
         outlineColor = ColorList.ccOutline,
     })
-    pctLbl:setPosition(cc.p(x + barW * 0.5, y + 1))
+    pctLbl:setPosition(cc.p(x + barW * 0.5, y))
     parent:addChild(pctLbl)
 end
 
--- Một dòng tướng (hỗ trợ cả dark theme trên màn Victory và light parchment trên popup 940x540)
-local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, rowH, statsStages, isDark)
+-- Một dòng tướng phong cách giấy da ấm InuYasha (chữ nâu đậm sắc nét giống giao diện Đội)
+local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, rowH, statsStages)
     local item = ccui.Layout:create()
     item:setContentSize(cc.size(rowW, rowH))
 
@@ -183,36 +163,28 @@ local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, r
     local pct = (teamTotal > 0) and (val * 100 / teamTotal) or 0
     local isMvp = (rankIdx == 1 and val > 0)
 
-    local cardBgColor
-    if isDark then
-        if isMvp then
-            cardBgColor = cc.c4b(196, 138, 28, 62)
-        elseif rankIdx % 2 == 1 then
-            cardBgColor = cc.c4b(255, 244, 218, 20)
-        else
-            cardBgColor = cc.c4b(10, 14, 22, 85)
-        end
+    local rowBgColor
+    if isMvp then
+        rowBgColor = cc.c4b(238, 182, 52, 62)
+    elseif rankIdx % 2 == 1 then
+        rowBgColor = cc.c4b(150, 114, 68, 32)
     else
-        if isMvp then
-            cardBgColor = cc.c4b(232, 174, 48, 52)
-        elseif rankIdx % 2 == 1 then
-            cardBgColor = cc.c4b(130, 96, 58, 34)
-        else
-            cardBgColor = cc.c4b(130, 96, 58, 14)
-        end
+        rowBgColor = cc.c4b(150, 114, 68, 12)
     end
-    local rowBg = cc.LayerColor:create(cardBgColor, rowW - 4, rowH - 4)
-    rowBg:setPosition(cc.p(2, 2))
+    local rowBg = cc.LayerColor:create(rowBgColor, rowW - 4, rowH - 3)
+    rowBg:setPosition(cc.p(2, 1))
     item:addChild(rowBg)
 
     if isMvp then
-        addHairlineRect(item, 2, 2, rowW - 4, rowH - 4, cc.c4b(245, 198, 72, isDark and 185 or 210))
+        local accent = cc.LayerColor:create(cc.c4b(226, 152, 22, 255), 3, rowH - 3)
+        accent:setPosition(cc.p(2, 1))
+        item:addChild(accent)
     end
 
     local compact = (rowW < 320)
-    local avatarScale = compact and 0.38 or 0.46
-    local avatarX = compact and 24 or 31
-    local contentX = compact and 48 or 64
+    local avatarScale = compact and 0.37 or 0.46
+    local avatarX = compact and 23 or 31
+    local contentX = compact and 46 or 64
 
     local hasAvatar = false
     local mid = tonumber(h.heroId) or 0
@@ -232,8 +204,8 @@ local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, r
         end
     end
     if not hasAvatar then
-        local boxSz = compact and 34 or 42
-        local badge = cc.LayerColor:create(cc.c4b(74, 56, 38, 220), boxSz, boxSz)
+        local boxSz = compact and 32 or 42
+        local badge = cc.LayerColor:create(cc.c4b(92, 68, 44, 215), boxSz, boxSz)
         badge:setPosition(cc.p(avatarX - boxSz * 0.5, (rowH - boxSz) * 0.5))
         item:addChild(badge)
         local rankLbl = ui.newLabel({
@@ -255,22 +227,20 @@ local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, r
         dispName = string.format("[W%d] %s", h.stageIdx, dispName)
     end
 
-    local topY = compact and (rowH - 15) or (rowH - 17)
+    local topY = compact and (rowH - 13) or (rowH - 17)
     local nameSize = compact and 14 or 17
     local valSize = compact and 14 or 17
 
     local nameLbl = ui.newLabel({
-        text         = dispName,
-        size         = nameSize,
-        font         = _FONT_PANGWA,
-        color        = isDark and ColorList.ccWhite or cc.c3b(52, 34, 20),
-        needOutLine  = isDark,
-        outlineColor = ColorList.ccOutline,
+        text  = dispName,
+        size  = nameSize,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(54, 34, 18),
     })
     nameLbl:setAnchorPoint(cc.p(0, 0.5))
     nameLbl:setPosition(cc.p(contentX, topY))
-    local reserveRight = compact and (isMvp and 96 or 64) or (isMvp and 148 or 106)
-    local maxNameW = math.max(78, rowW - contentX - reserveRight)
+    local reserveRight = compact and (isMvp and 90 or 60) or (isMvp and 148 or 106)
+    local maxNameW = math.max(76, rowW - contentX - reserveRight)
     if nameLbl:getContentSize().width > maxNameW then
         nameLbl:setScale(maxNameW / nameLbl:getContentSize().width)
     end
@@ -280,45 +250,38 @@ local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, r
         local nameRight = contentX + nameLbl:getContentSize().width * nameLbl:getScaleX()
         local mvpW = compact and 30 or 38
         local mvpH = compact and 14 or 16
-        local mvpBg = cc.LayerColor:create(cc.c4b(232, 154, 18, 245), mvpW, mvpH)
+        local mvpBg = cc.LayerColor:create(cc.c4b(208, 62, 32, 240), mvpW, mvpH)
         mvpBg:setPosition(cc.p(nameRight + 4, topY - mvpH * 0.5))
         item:addChild(mvpBg)
-        addHairlineRect(item, nameRight + 4, topY - mvpH * 0.5, mvpW, mvpH, cc.c4b(255, 232, 140, 220))
         local mvpLbl = ui.newLabel({
             text  = "MVP",
             size  = compact and 10 or 12,
             font  = _FONT_PANGWA,
-            color = ColorList.ccWhite,
+            color = cc.c3b(255, 238, 152),
         })
         mvpLbl:setPosition(cc.p(nameRight + 4 + mvpW * 0.5, topY))
         item:addChild(mvpLbl)
     end
 
-    local valColor = isDark and meta.darkValC or meta.lightValC
-    if val <= 0 then
-        valColor = isDark and cc.c3b(165, 160, 152) or cc.c3b(135, 118, 100)
-    end
+    local valColor = (val > 0) and meta.valColor or cc.c3b(138, 120, 98)
     local valLbl = ui.newLabel({
-        text         = fmtStatNum(val),
-        size         = valSize,
-        font         = _FONT_PANGWA,
-        color        = valColor,
-        needOutLine  = isDark,
-        outlineColor = ColorList.ccOutline,
+        text  = fmtStatNum(val),
+        size  = valSize,
+        font  = _FONT_PANGWA,
+        color = valColor,
     })
     valLbl:setAnchorPoint(cc.p(1, 0.5))
-    valLbl:setPosition(cc.p(rowW - 7, topY))
+    valLbl:setPosition(cc.p(rowW - 6, topY))
     item:addChild(valLbl)
 
-    local barW = rowW - contentX - 7
-    local barH = compact and 18 or 21
-    local barY = compact and 15 or 18
-    addStylizedStatBar(item, contentX, barY, barW, barH, val, globalMax, pct, meta)
+    local barW = rowW - contentX - 6
+    local barH = compact and 17 or 21
+    local barY = compact and 13 or 17
+    addInkBrushBar(item, contentX, barY, barW, barH, val, globalMax, pct, meta)
 
     return item
 end
 
--- Tab đồng kích thước c_9.png (xanh hoa văn Nhật) / c_10.png (nâu đồng), không bị phình ngang
 local function styleUniformTab(btn, isActive, baseScale)
     if not btn then return end
     if btn.loadTextures then
@@ -326,11 +289,11 @@ local function styleUniformTab(btn, isActive, baseScale)
         pcall(btn.loadTextures, btn, img, img, img)
     end
     btn:setScale(isActive and (baseScale * 1.04) or baseScale)
-    btn:setOpacity(isActive and 255 or 210)
+    btn:setOpacity(isActive and 255 or 215)
 end
 
 -- ============================================================================
--- 1. Popup toàn màn hình 2 cột song song (940 x 540, Scale9Sprite chuẩn)
+-- 1. Popup toàn màn hình 2 cột song song (940 x 540, c_43.png Scale9 chuẩn)
 -- ============================================================================
 function BattleStatsLayer:ctor(params)
     params = params or {}
@@ -353,7 +316,6 @@ function BattleStatsLayer:ctor(params)
     self:addChild(panel)
     self.mBgSprite = panel
 
-    -- Khung gỗ/giấy c_43.png (482x156) giãn chuẩn 9-slice bằng setCapInsets + setContentSize
     local bg = makeScale9("c_43.png", w, h, cc.rect(68, 62, 346, 36))
     bg:setPosition(cc.p(w * 0.5, h * 0.5))
     panel:addChild(bg)
@@ -491,7 +453,7 @@ function BattleStatsLayer:initColumns()
     self.mAllyList:setPosition(cc.p(leftX, 22))
     self.mBgSprite:addChild(self.mAllyList)
 
-    local vLine = cc.LayerColor:create(cc.c4b(145, 112, 74, 140), 2, listH + 36)
+    local vLine = cc.LayerColor:create(cc.c4b(145, 112, 74, 155), 2, listH + 36)
     vLine:setPosition(cc.p(math.floor(w * 0.5) - 1, 22))
     self.mBgSprite:addChild(vLine)
 
@@ -565,19 +527,19 @@ function BattleStatsLayer:refreshView()
 
     self.mAllyList:removeAllItems()
     for idx, h in ipairs(allyList) do
-        self.mAllyList:pushBackCustomItem(createHeroStatRow(h, idx, allyTotal, globalMax, meta, 434, 60, self.mStats.stages, false))
+        self.mAllyList:pushBackCustomItem(createHeroStatRow(h, idx, allyTotal, globalMax, meta, 434, 60, self.mStats.stages))
     end
     self.mAllyList:forceDoLayout()
 
     self.mEnemyList:removeAllItems()
     for idx, h in ipairs(enemyList) do
-        self.mEnemyList:pushBackCustomItem(createHeroStatRow(h, idx, enemyTotal, globalMax, meta, 434, 60, self.mStats.stages, false))
+        self.mEnemyList:pushBackCustomItem(createHeroStatRow(h, idx, enemyTotal, globalMax, meta, 434, 60, self.mStats.stages))
     end
     self.mEnemyList:forceDoLayout()
 end
 
 -- ============================================================================
--- 2. Bảng thống kê 2 phe song song nhúng nửa phải màn Chiến Thắng (582 x 432)
+-- 2. Bảng cuộn giấy 2 phe song song nhúng nửa phải màn Tổng Kết (c_43.png)
 -- ============================================================================
 function BattleStatsLayer.createInlinePanel(params)
     params = params or {}
@@ -586,79 +548,46 @@ function BattleStatsLayer.createInlinePanel(params)
     local enemyName = tostring(params.enemyName or "Đội Địch")
     local isWin = params.isWin
 
-    local w = tonumber(params.width) or 582
-    local h = tonumber(params.height) or 432
+    local w = tonumber(params.width) or 580
+    local h = tonumber(params.height) or 436
 
     local root = cc.Node:create()
     root:setContentSize(cc.size(w, h))
     root:setAnchorPoint(cc.p(0.5, 0.5))
     root:ignoreAnchorPointForPosition(false)
 
-    -- Khung mực tàu tối zd_4.png giãn chuẩn 9-slice hoà hợp với màn Chiến Thắng
-    local bg = makeScale9("zd_4.png", w, h, cc.rect(24, 24, 66, 63))
+    -- Khung cuộn giấy c_43.png chuẩn phong cách game InuYasha (đầu gỗ Seigaiha + giấy da kem)
+    local bg = makeScale9("c_43.png", w, h, cc.rect(68, 62, 346, 36))
     bg:setPosition(cc.p(w * 0.5, h * 0.5))
-    bg:setOpacity(232)
     root:addChild(bg)
 
-    -- Viền chỉ vàng mảnh tạo độ sắc nét
-    addHairlineRect(root, 8, 8, w - 16, h - 16, cc.c4b(220, 178, 88, 125))
-
-    -- Dải tiêu đề trên cùng
-    local topStrip = cc.LayerColor:create(cc.c4b(36, 26, 18, 195), w - 18, 40)
-    topStrip:setPosition(cc.p(9, h - 49))
-    root:addChild(topStrip)
-    local topSep = cc.LayerColor:create(cc.c4b(220, 178, 88, 145), w - 18, 1)
-    topSep:setPosition(cc.p(9, h - 49))
-    root:addChild(topSep)
-
+    -- Tiêu đề nằm gọn trên thanh gỗ sóng Seigaiha
     local rounds = tonumber(stats.rounds) or 0
     local titleStr = rounds > 0 and string.format("THỐNG KÊ · %d HIỆP", rounds) or "THỐNG KÊ TRẬN ĐẤU"
     local titleLbl = ui.newLabel({
         text         = titleStr,
-        size         = 18,
+        size         = 21,
         font         = _FONT_PANGWA,
-        color        = cc.c3b(255, 226, 138),
+        color        = ColorList.ccWhite,
         needOutLine  = true,
         outlineColor = ColorList.ccOutline,
     })
     titleLbl:setAnchorPoint(cc.p(0, 0.5))
-    titleLbl:setPosition(cc.p(18, h - 29))
+    titleLbl:setPosition(cc.p(20, h - 24))
     root:addChild(titleLbl)
 
     local curMetric = "dmg"
     local metricBtns = {}
     local refreshInline
 
-    -- 3 nút chuyển Sát thương / Hồi phục / Gánh chịu đồng kích thước c_9 / c_10
-    local tabBaseX = 248
-    local tabGap = 86
-    for i, m in ipairs(METRICS) do
-        local b = ui.newButton({
-            normalImage  = "c_10.png",
-            text         = m.short,
-            fontSize     = 19,
-            textColor    = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            position     = cc.p(tabBaseX + (i - 1) * tabGap, h - 29),
-            clickAction  = function()
-                if curMetric ~= m.key then
-                    curMetric = m.key
-                    if refreshInline then refreshInline() end
-                end
-            end,
-        })
-        root:addChild(b)
-        metricBtns[m.key] = b
-    end
-
-    -- Nút phóng to toàn màn hình 940x540
+    -- Nút phóng to gọn góc phải thanh gỗ
     local expandBtn = ui.newButton({
         normalImage  = "c_8.png",
         text         = "Phóng to",
-        fontSize     = 17,
+        fontSize     = 19,
         textColor    = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
-        position     = cc.p(w - 50, h - 29),
+        position     = cc.p(w - 52, h - 24),
         clickAction  = function()
             local running = cc.Director:getInstance():getRunningScene()
             if running then
@@ -673,34 +602,59 @@ function BattleStatsLayer.createInlinePanel(params)
             end
         end,
     })
-    expandBtn:setScale(0.62)
+    expandBtn:setScale(0.60)
     root:addChild(expandBtn)
 
-    -- Chia đôi 2 cột song song: PHE TA (trái) | PHE ĐỊCH (phải)
-    local padSide = 14
+    -- Hàng 3 tab lớn rõ chữ: Sát thương | Hồi phục | Gánh chịu (c_9 xanh / c_10 nâu đồng)
+    local tabY = h - 72
+    local tabXs = { math.floor(w * 0.24), math.floor(w * 0.50), math.floor(w * 0.76) }
+    for i, m in ipairs(METRICS) do
+        local b = ui.newButton({
+            normalImage  = "c_10.png",
+            text         = m.label,
+            fontSize     = 22,
+            textColor    = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            position     = cc.p(tabXs[i], tabY),
+            clickAction  = function()
+                if curMetric ~= m.key then
+                    curMetric = m.key
+                    if refreshInline then refreshInline() end
+                end
+            end,
+        })
+        root:addChild(b)
+        metricBtns[m.key] = b
+    end
+
+    local hLine = cc.LayerColor:create(cc.c4b(145, 112, 74, 155), w - 36, 2)
+    hLine:setPosition(cc.p(18, h - 94))
+    root:addChild(hLine)
+
+    -- 2 cột song song PHE TA | PHE ĐỊCH
+    local padSide = 16
     local midGap = 10
     local colW = math.floor((w - padSide * 2 - midGap) * 0.5)
     local leftX = padSide
     local rightX = padSide + colW + midGap
-    local hdrY = h - 70
     local hdrH = 26
-    local listH = h - 98
+    local hdrY = h - 110
+    local listY = 14
+    local listH = h - 138
 
     -- Header Phe Ta
-    local allyHdrBg = cc.LayerColor:create(cc.c4b(30, 134, 68, 120), colW, hdrH)
+    local allyHdrBg = cc.LayerColor:create(cc.c4b(42, 138, 72, 48), colW, hdrH)
     allyHdrBg:setPosition(cc.p(leftX, hdrY - hdrH * 0.5))
     root:addChild(allyHdrBg)
-    local allyAccent = cc.LayerColor:create(cc.c4b(72, 232, 120, 255), 3, hdrH)
+    local allyAccent = cc.LayerColor:create(cc.c4b(34, 158, 72, 255), 4, hdrH)
     allyAccent:setPosition(cc.p(leftX, hdrY - hdrH * 0.5))
     root:addChild(allyAccent)
 
     local allyTitle = ui.newLabel({
-        text         = "PHE TA · " .. allyName,
-        size         = 15,
-        font         = _FONT_PANGWA,
-        color        = cc.c3b(136, 255, 166),
-        needOutLine  = true,
-        outlineColor = ColorList.ccOutline,
+        text  = "PHE TA · " .. allyName,
+        size  = 16,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(18, 122, 48),
     })
     allyTitle:setAnchorPoint(cc.p(0, 0.5))
     allyTitle:setPosition(cc.p(leftX + 8, hdrY))
@@ -710,12 +664,10 @@ function BattleStatsLayer.createInlinePanel(params)
     root:addChild(allyTitle)
 
     local allyTotalLbl = ui.newLabel({
-        text         = "0",
-        size         = 15,
-        font         = _FONT_PANGWA,
-        color        = cc.c3b(255, 224, 116),
-        needOutLine  = true,
-        outlineColor = ColorList.ccOutline,
+        text  = "0",
+        size  = 16,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(68, 46, 26),
     })
     allyTotalLbl:setAnchorPoint(cc.p(1, 0.5))
     allyTotalLbl:setPosition(cc.p(leftX + colW - 6, hdrY))
@@ -726,29 +678,27 @@ function BattleStatsLayer.createInlinePanel(params)
     allyList:setBounceEnabled(true)
     allyList:setClippingEnabled(true)
     allyList:setContentSize(cc.size(colW, listH))
-    allyList:setPosition(cc.p(leftX, 12))
+    allyList:setPosition(cc.p(leftX, listY))
     root:addChild(allyList)
 
-    -- Đường kẻ dọc vàng ngăn giữa 2 phe
-    local vLine = cc.LayerColor:create(cc.c4b(220, 178, 88, 125), 2, listH + hdrH + 4)
-    vLine:setPosition(cc.p(math.floor(w * 0.5) - 1, 12))
+    -- Đường kẻ dọc phân cách 2 phe
+    local vLine = cc.LayerColor:create(cc.c4b(145, 112, 74, 150), 2, listH + hdrH + 4)
+    vLine:setPosition(cc.p(math.floor(w * 0.5) - 1, listY))
     root:addChild(vLine)
 
     -- Header Phe Địch
-    local enemyHdrBg = cc.LayerColor:create(cc.c4b(182, 42, 38, 120), colW, hdrH)
+    local enemyHdrBg = cc.LayerColor:create(cc.c4b(198, 52, 48, 48), colW, hdrH)
     enemyHdrBg:setPosition(cc.p(rightX, hdrY - hdrH * 0.5))
     root:addChild(enemyHdrBg)
-    local enemyAccent = cc.LayerColor:create(cc.c4b(255, 92, 82, 255), 3, hdrH)
+    local enemyAccent = cc.LayerColor:create(cc.c4b(204, 46, 42, 255), 4, hdrH)
     enemyAccent:setPosition(cc.p(rightX, hdrY - hdrH * 0.5))
     root:addChild(enemyAccent)
 
     local enemyTitle = ui.newLabel({
-        text         = "PHE ĐỊCH · " .. enemyName,
-        size         = 15,
-        font         = _FONT_PANGWA,
-        color        = cc.c3b(255, 148, 138),
-        needOutLine  = true,
-        outlineColor = ColorList.ccOutline,
+        text  = "PHE ĐỊCH · " .. enemyName,
+        size  = 16,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(184, 34, 30),
     })
     enemyTitle:setAnchorPoint(cc.p(0, 0.5))
     enemyTitle:setPosition(cc.p(rightX + 8, hdrY))
@@ -758,12 +708,10 @@ function BattleStatsLayer.createInlinePanel(params)
     root:addChild(enemyTitle)
 
     local enemyTotalLbl = ui.newLabel({
-        text         = "0",
-        size         = 15,
-        font         = _FONT_PANGWA,
-        color        = cc.c3b(255, 224, 116),
-        needOutLine  = true,
-        outlineColor = ColorList.ccOutline,
+        text  = "0",
+        size  = 16,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(68, 46, 26),
     })
     enemyTotalLbl:setAnchorPoint(cc.p(1, 0.5))
     enemyTotalLbl:setPosition(cc.p(rightX + colW - 6, hdrY))
@@ -774,7 +722,7 @@ function BattleStatsLayer.createInlinePanel(params)
     enemyList:setBounceEnabled(true)
     enemyList:setClippingEnabled(true)
     enemyList:setContentSize(cc.size(colW, listH))
-    enemyList:setPosition(cc.p(rightX, 12))
+    enemyList:setPosition(cc.p(rightX, listY))
     root:addChild(enemyList)
 
     refreshInline = function()
@@ -782,7 +730,7 @@ function BattleStatsLayer.createInlinePanel(params)
         local key = meta.key
 
         for mKey, b in pairs(metricBtns) do
-            styleUniformTab(b, mKey == key, 0.54)
+            styleUniformTab(b, mKey == key, 0.66)
         end
 
         local allyEntries = collectEntries(stats.ally)
@@ -805,16 +753,16 @@ function BattleStatsLayer.createInlinePanel(params)
         allyTotalLbl:setString(fmtStatNum(allyTotal))
         enemyTotalLbl:setString(fmtStatNum(enemyTotal))
 
-        local rowH = 54
+        local rowH = 49
         allyList:removeAllItems()
         for idx, it in ipairs(allyEntries) do
-            allyList:pushBackCustomItem(createHeroStatRow(it, idx, allyTotal, globalMax, meta, colW, rowH, stats.stages, true))
+            allyList:pushBackCustomItem(createHeroStatRow(it, idx, allyTotal, globalMax, meta, colW, rowH, stats.stages))
         end
         allyList:forceDoLayout()
 
         enemyList:removeAllItems()
         for idx, it in ipairs(enemyEntries) do
-            enemyList:pushBackCustomItem(createHeroStatRow(it, idx, enemyTotal, globalMax, meta, colW, rowH, stats.stages, true))
+            enemyList:pushBackCustomItem(createHeroStatRow(it, idx, enemyTotal, globalMax, meta, colW, rowH, stats.stages))
         end
         enemyList:forceDoLayout()
     end

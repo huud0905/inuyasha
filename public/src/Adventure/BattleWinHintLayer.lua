@@ -745,13 +745,14 @@ function BattleWinHintLayer:addPropsListView()
     self.mListView:setPosition(Adapter.SafePos(self.mSplitStats and 50 or 330, self.mSplitStats and 150 or 125))
     self.mParentLayer:addChild(self.mListView)
 
+    local cellW = self.mSplitStats and 112 or 120
     local firstStartX = self:getFirstPositionX()
     local index = 1
 
     local function createDropCrad()
         local data = self.mGoodsList[index]
         local lvItem = ccui.Layout:create()
-        lvItem:setContentSize(Adapter.AutoSize(120, 120))
+        lvItem:setContentSize(self.mSplitStats and Adapter.SafeSize(cellW, 120) or Adapter.AutoSize(cellW, 120))
         local v = {
             resourceTypeSub = data.ResourceTypeSub,
             modelId = data.propsModelId,
@@ -762,7 +763,11 @@ function BattleWinHintLayer:addPropsListView()
         }
         local tempCard = createCardNode(v)
         tempCard:setScale(Adapter.MinScale)
-        tempCard:setPosition(Adapter.AutoPos(firstStartX, 70))
+        if self.mSplitStats then
+            tempCard:setPosition(cc.p(Adapter.SafeWidth(firstStartX), Adapter.SafeHeight(70)))
+        else
+            tempCard:setPosition(Adapter.AutoPos(firstStartX, 70))
+        end
         lvItem:addChild(tempCard)
         tempCard:setScale(1.5 * Adapter.MinScale)
         local scaleAction = cc.Sequence:create(cc.ScaleTo:create(1/30 * 7, 0.8 * Adapter.MinScale), cc.ScaleTo:create(1/30 * 2, 1.0 * Adapter.MinScale),
@@ -774,10 +779,11 @@ function BattleWinHintLayer:addPropsListView()
                 end
                 if index > 4 and not self.mLeftArrows then
                     self.mLeftArrows = cc.Sprite:create("c_59.png")
-                    self.mLeftArrows:setPosition(Adapter.AutoPos(self.mSplitStats and 42 or 310, self.mSplitStats and 220 or 195))
+                    self.mLeftArrows:setPosition(Adapter.SafePos(self.mSplitStats and 42 or 310, self.mSplitStats and 220 or 195))
                     self.mParentLayer:addChild(self.mLeftArrows)
                 end
-                self.mListView:getInnerContainer():setPosition(cc.p(-120 * math.max(index - 4, 0), 0))
+                local stepPx = self.mSplitStats and Adapter.SafeWidth(cellW) or cellW
+                self.mListView:getInnerContainer():setPosition(cc.p(-stepPx * math.max(index - 4, 0), 0))
                 createDropCrad()
             end))
         tempCard:runAction(scaleAction)
@@ -827,10 +833,11 @@ function BattleWinHintLayer:createXzyyInfor()
 end
 
 function BattleWinHintLayer:getFirstPositionX()
-    local x = 60
+    local half = self.mSplitStats and 56 or 60
+    local x = half
     local dropsCount = table.maxn(self.mGoodsList)
     if dropsCount < 4 then
-        x = 60 * (5 - dropsCount)
+        x = half * (5 - dropsCount)
     end
     return x
 end

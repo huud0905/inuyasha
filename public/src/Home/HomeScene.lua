@@ -2144,8 +2144,8 @@ function HomeScene:createBottomLayer()
     })
     local safeLeft = Adapter.SafeLeft or 0
     local safeRight = Adapter.SafeRight or display.width
-    local safeBottom = Adapter.SafeBottom or 0
-    local expBarY = safeBottom + expBgSize.height * 0.5 * Adapter.MinScale
+    -- Thanh EXP sát đáy màn hình (không nâng cao trên iOS .ipa); nút menu nằm phía trên thanh EXP nên tự thoát thanh vuốt Home
+    local expBarY = expBgSize.height * 0.5 * Adapter.MinScale
     expProgressBar:setPosition(cc.p(0, expBarY))
     expProgressBar:setAnchorPoint(cc.p(0, 0.5))
     expProgressBar:setScale(Adapter.FullScaleX or Adapter.AutoScaleX)
@@ -2156,7 +2156,7 @@ function HomeScene:createBottomLayer()
     -- 经验标识
     local tempSprite = cc.Sprite:create("sy_40.png")
     tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(safeLeft, safeBottom + 2 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p(safeLeft, 2 * Adapter.MinScale))
     tempSprite:setAnchorPoint(cc.p(0, 0))
     self.mBottomLayer:addChild(tempSprite)
 
@@ -2188,13 +2188,13 @@ function HomeScene:createBottomLayer()
             local btnSize = ui.getImageSize(btnInfo.normalImage, btnInfo.textureResType, btnInfo.texturePlist)
             posXStart = posXStart - (btnSize.width / 2)* Adapter.MinScale
             --
-            local btnY = safeBottom + (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
+            local btnY = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
             btnInfo.scale = Adapter.MinScale
             btnInfo.anchorPoint = cc.p(0.5, 0.5)
             btnInfo.position = cc.p(posXStart, btnY)
             local pButton = ui.newButton(btnInfo)
             pButton._inuBasePos = { x = posXStart, y = btnY }
-            self._inuExpBarTop = safeBottom + expBgSize.height * Adapter.MinScale
+            self._inuExpBarTop = expBgSize.height * Adapter.MinScale
             self.mBottomLayer:addChild(pButton)
 
             table.insert(self.mBottomBtnList, pButton)
@@ -2228,7 +2228,7 @@ function HomeScene:applyUiIconScale()
     if LocalData and type(LocalData.getUiIconScale) == "function" then
         uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
     end
-    local expBarTop = self._inuExpBarTop or ((Adapter.SafeBottom or 0) + 22 * Adapter.MinScale)
+    local expBarTop = self._inuExpBarTop or (22 * Adapter.MinScale)
     local safeRightAnchor = Adapter.SafeRight or display.width
     local safeTopAnchor = Adapter.SafeTop or display.height
     local groups = {

@@ -111,8 +111,9 @@ function BattleLayer:ctor(titleBkg, parentLayer, battleInfo, chapter, nodeModelI
     self.mNightmare = isNightmare
     self.mPopFightNodeId = nodeModelId
     self.mBackground = cc.Sprite:create(mapImage)
-    self.mBackground:setPosition(Adapter.AutoPos(568, 320))
-    self.mBackground:setScale(Adapter.MinScale)
+    self.mBackground:setPosition(cc.p(display.cx, display.cy))
+    self.mBackground:setScaleX(Adapter.FullScaleX or Adapter.AutoScaleX)
+    self.mBackground:setScaleY(Adapter.FullScaleY or Adapter.AutoScaleY)
     self:addChild(self.mBackground)
 
     self.mCurrentIndex = -1
@@ -1381,8 +1382,9 @@ function BattleLayer:createBattleScene()
             end
 
             local battleMap = cc.Sprite:create(mapImage)
-            battleMap:setPosition(Adapter.AutoPos(568, 320))
-            battleMap:setScale(Adapter.MinScale)
+            battleMap:setPosition(cc.p(display.cx, display.cy))
+            battleMap:setScaleX(Adapter.FullScaleX or Adapter.AutoScaleX)
+            battleMap:setScaleY(Adapter.FullScaleY or Adapter.AutoScaleY)
             node:addChild(battleMap)
 
             local ret, nodeList = BattleDataCache:readBattleNodes(charpterList[index + 1].ChapterModelId)

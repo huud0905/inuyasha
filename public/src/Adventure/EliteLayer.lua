@@ -36,7 +36,8 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     self.mElitebattleConfig = ElitebattleConfig.items[1]
 
     local background = cc.Sprite:create("jygq_bg.jpg")
-    background:setScale(Adapter.MinScale)
+    background:setScaleX(Adapter.FullScaleX or Adapter.AutoScaleX)
+    background:setScaleY(Adapter.FullScaleY or Adapter.AutoScaleY)
     background:setPosition(Adapter.AutoPos(568, 320))
     self:addChild(background)
 
