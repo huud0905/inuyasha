@@ -1746,6 +1746,17 @@ async function main() {
         : `http://127.0.0.1:${opts.port}`
       : `http://${bindHost}:${opts.port}`;
 
+  const recent500s = [];
+  function record500(rpcTag, errMsg, stackStr) {
+    recent500s.push({
+      at: new Date().toISOString(),
+      rpc: String(rpcTag || ""),
+      msg: String(errMsg || "").slice(0, 220),
+      stack: String(stackStr || "").split("\n").slice(0, 3).join(" | ").slice(0, 260),
+    });
+    if (recent500s.length > 15) recent500s.shift();
+  }
+
   const server = http.createServer(async (req, res) => {
     res._acceptsGzip = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
     if (req.method === "OPTIONS") {
@@ -2418,10 +2429,12 @@ async function main() {
           }
           let isLoginRpc = false;
           let peekPlayerId = "";
+          let peekRpcKey = "";
           if (bodyStr) {
             try {
               const peek = JSON.parse(bodyStr);
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
+              peekRpcKey = rpcKey;
               peekPlayerId = String(peek?.PlayerId || "").trim();
               if (["player.login", "player.login_fortest", "player.login_for_test", "player.newplayer"].includes(rpcKey)) {
                 isLoginRpc = true;
@@ -2495,6 +2508,7 @@ async function main() {
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
             if (statusCode >= 500) {
               if (typeof baseConn.rollback === "function") baseConn.rollback();
+              record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", "");
               return sendJson(res, data, statusCode);
             }
             if (typeof baseConn.commit === "function") baseConn.commit();
@@ -2568,6 +2582,7 @@ async function main() {
               queuePending: tursoWriteQueue.length,
               flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
             },
+            ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
         }
 
@@ -2605,6 +2620,7 @@ async function main() {
       res.end("Not Found");
     } catch (err) {
       console.error("[server.js] Error handling request:", err);
+      record500(pathLower, err?.message || err, err?.stack || "");
       sendJson(res, { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) }, 500);
     } finally {
       endInFlightOp();
