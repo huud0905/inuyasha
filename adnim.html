@@ -2457,14 +2457,15 @@
         <section class="tab-pane" id="tab-servers">
           <div class="card" id="server-metrics-card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> 📊 Giám Sát Máy Chủ &amp; Đọc/Ghi Turso Cloud</h2>
-              <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
-                <select id="metrics-cluster-select" title="Chọn máy chủ để xem đồ thị CPU/RAM" style="max-width:210px;height:32px;padding:0 8px;font-size:12px;"></select>
-                <label class="adv-toggle-pill" style="height:32px;">
-                  <input type="checkbox" id="metrics-auto-toggle" checked style="margin:0;"> Tự cập nhật (8s)
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> 📊 Theo Dõi Tài Nguyên &amp; Dữ Liệu Turso</h2>
+              <div class="row-flex" style="gap:6px;flex-wrap:nowrap;">
+                <select id="metrics-cluster-select" title="Chọn máy chủ để xem biểu đồ CPU/RAM" style="max-width:190px;height:32px;padding:0 8px;font-size:12px;"></select>
+                <label class="adv-toggle-pill" style="height:32px;white-space:nowrap;" title="Tự động cập nhật thông số mỗi 8 giây">
+                  <input type="checkbox" id="metrics-auto-toggle" checked style="margin:0;">
+                  <svg class="ico ico-sm" aria-hidden="true"><use href="#i-clock"/></svg> 8s
                 </label>
-                <button type="button" class="btn btn-sm btn-gold" id="btn-turso-flush" title="Đẩy toàn bộ hàng đợi ghi từ RAM lên Turso Cloud ngay">⚡ Flush Turso</button>
-                <button type="button" class="btn btn-sm" id="btn-metrics-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm mới</button>
+                <button type="button" class="btn btn-sm btn-gold topbar-icon-btn" id="btn-turso-flush" title="Lưu ngay dữ liệu đang chờ từ RAM lên Turso Cloud" aria-label="Lưu ngay lên Turso"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg></button>
+                <button type="button" class="btn btn-sm topbar-icon-btn" id="btn-metrics-refresh" title="Làm mới thông số" aria-label="Làm mới thông số"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
               </div>
             </div>
             <div class="grid-4" id="metrics-stat-cards" style="margin-bottom:14px;"></div>
@@ -2472,7 +2473,7 @@
               <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
                 <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
                   <div>
-                    <div style="font-weight:700;font-size:13.5px;">Average Memory Utilization</div>
+                    <div style="font-weight:700;font-size:13.5px;">Biểu Đồ RAM Đang Dùng</div>
                     <div id="metrics-mem-sub" style="font-size:11.5px;color:var(--muted);">Đang tải...</div>
                   </div>
                   <span class="badge" id="metrics-mem-badge">—</span>
@@ -2482,7 +2483,7 @@
               <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
                 <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
                   <div>
-                    <div style="font-weight:700;font-size:13.5px;">Average CPU Utilization</div>
+                    <div style="font-weight:700;font-size:13.5px;">Biểu Đồ CPU Đang Chạy</div>
                     <div id="metrics-cpu-sub" style="font-size:11.5px;color:var(--muted);">Đang tải...</div>
                   </div>
                   <span class="badge" id="metrics-cpu-badge">—</span>
@@ -2490,24 +2491,24 @@
                 <div id="metrics-chart-cpu" style="position:relative;min-height:175px;"></div>
               </div>
             </div>
-            <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">🗄️ Turso Cloud Databases (Đọc / Ghi / Đồng bộ / Dung lượng)</div>
+            <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> Cơ Sở Dữ Liệu Các Máy Chủ (Turso)</div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Database Name</th>
+                    <th>Tên CSDL</th>
                     <th>Máy Chủ</th>
-                    <th>Rows Read</th>
-                    <th>Rows Written</th>
-                    <th>Bytes Synced</th>
-                    <th>Storage</th>
-                    <th>Queue / Batch</th>
-                    <th>Status</th>
+                    <th>Đã Đọc (Dòng)</th>
+                    <th>Đã Ghi (Dòng)</th>
+                    <th>Lưu Lượng Đồng Bộ</th>
+                    <th>Dung Lượng</th>
+                    <th>Hàng Đợi Lưu</th>
+                    <th>Trạng Thái</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody id="metrics-turso-tbody">
-                  <tr><td colspan="9" style="color:var(--muted);">Bấm Làm mới để tải thông số Turso &amp; server...</td></tr>
+                  <tr><td colspan="9" style="color:var(--muted);">Đang tải thông số...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -8987,7 +8988,7 @@
             memBadge.textContent = `${sv.memPct}%`;
           }
           if ($("metrics-mem-sub")) {
-            $("metrics-mem-sub").textContent = `${sv.rssMb} MB / ${sv.memLimitMb} MB RAM · Heap ${sv.heapUsedMb} MB · Uptime ${fmtUptime(sv.uptimeSec)}`;
+            $("metrics-mem-sub").textContent = `${sv.rssMb} / ${sv.memLimitMb} MB · Node ${sv.heapUsedMb} MB · Đã chạy ${fmtUptime(sv.uptimeSec)}`;
           }
           const cpuBadge = $("metrics-cpu-badge");
           if (cpuBadge) {
@@ -8995,16 +8996,16 @@
             cpuBadge.textContent = `${sv.cpuPct}%`;
           }
           if ($("metrics-cpu-sub")) {
-            $("metrics-cpu-sub").textContent = `Limit ${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} req/phút · Loop lag ${sv.eventLoopLagMs || 0}ms`;
+            $("metrics-cpu-sub").textContent = `Giới hạn ${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} lượt/phút · Độ trễ ${sv.eventLoopLagMs || 0}ms`;
           }
 
           if ($("metrics-stat-cards")) {
             const totalWritten = Number(tu.rowsWritten || (Number(tu.flushedStatements || 0) + Number(tu.directFlushedStatements || 0)));
             $("metrics-stat-cards").innerHTML = [
-              ["CPU Utilization", `${sv.cpuPct}%`, `${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} req/m · Lag ${sv.eventLoopLagMs || 0}ms`],
-              ["Memory Utilization", `${sv.memPct}%`, `${sv.rssMb} / ${sv.memLimitMb} MB · Heap ${sv.heapUsedMb} MB`],
-              ["Turso Đọc / Ghi", `${fmtNum(tu.rowsRead || 0)} / ${fmtNum(totalWritten)}`, `Batch: ${fmtNum(tu.flushedBatches || 0)} · No-op tiết kiệm: ${fmtNum(tu.noopSkipped || 0)}`],
-              ["Turso Sync & Storage", `${fmtBytes(tu.bytesSynced || 0)}`, `DB: ${fmtBytes(tu.storageBytes || 0)} · Hàng đợi: ${fmtNum(tu.queuePending || 0)}`],
+              ["Mức Dùng CPU", `${sv.cpuPct}%`, `${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin || 0} lượt/p · Trễ ${sv.eventLoopLagMs || 0}ms`],
+              ["Mức Dùng RAM", `${sv.memPct}%`, `${sv.rssMb} / ${sv.memLimitMb} MB · Node ${sv.heapUsedMb} MB`],
+              ["Đọc / Ghi Turso", `${fmtNum(tu.rowsRead || 0)} / ${fmtNum(totalWritten)}`, `${fmtNum(tu.flushedBatches || 0)} đợt gửi · Bỏ trùng ${fmtNum(tu.noopSkipped || 0)}`],
+              ["Đồng Bộ & Dung Lượng", `${fmtBytes(tu.bytesSynced || 0)}`, `CSDL ${fmtBytes(tu.storageBytes || 0)} · Chờ lưu ${fmtNum(tu.queuePending || 0)}`],
             ]
               .map(
                 ([label, val, sub]) => `
@@ -9025,10 +9026,10 @@
           renderMetricsLineChart("metrics-chart-cpu", activeData.history || [], {
             key: "cpuPct",
             stroke: "#38bdf8",
-            formatTip: (p) => `CPU ${p.cpuPct}% · ${p.reqPerMin || 0} req/m · Lag ${p.eventLoopLagMs || 0}ms`,
+            formatTip: (p) => `CPU ${p.cpuPct}% · ${p.reqPerMin || 0} lượt/p · Trễ ${p.eventLoopLagMs || 0}ms`,
           });
         } else if ($("metrics-stat-cards")) {
-          const errMsg = activeEntry?.error || "Cụm này chưa cập nhật API /api/admin/metrics";
+          const errMsg = activeEntry?.error || "Máy chủ này chưa cập nhật API theo dõi tài nguyên";
           $("metrics-stat-cards").innerHTML = `<div class="callout callout-gold" style="grid-column:1/-1;margin:0;"><span>⚠️ ${esc(errMsg)}</span></div>`;
           renderMetricsLineChart("metrics-chart-mem", [], { key: "memPct", stroke: "#7c8cff", formatTip: () => "" });
           renderMetricsLineChart("metrics-chart-cpu", [], { key: "cpuPct", stroke: "#38bdf8", formatTip: () => "" });
@@ -9044,8 +9045,8 @@
                 return `<tr>
                   <td><strong>${esc(cl.label)}</strong></td>
                   <td><span class="badge">${cl.serverId ? `S${cl.serverId}` : "—"}</span></td>
-                  <td colspan="5" style="color:var(--muted);font-size:12px;">${esc(entry?.error || "Chưa có dữ liệu metrics")}</td>
-                  <td><span class="badge warn">Offline / Cũ</span></td>
+                  <td colspan="5" style="color:var(--muted);font-size:12px;">${esc(entry?.error || "Chưa có dữ liệu")}</td>
+                  <td><span class="badge warn">Ngoại tuyến</span></td>
                   <td></td>
                 </tr>`;
               }
@@ -9053,12 +9054,12 @@
               const s = d.server || {};
               const rowsW = Number(t.rowsWritten || (Number(t.flushedStatements || 0) + Number(t.directFlushedStatements || 0)));
               const statusBadge = t.hydrated
-                ? '<span class="badge ok">Active</span>'
-                : '<span class="badge warn">Hydrating</span>';
+                ? '<span class="badge ok">Hoạt động</span>'
+                : '<span class="badge warn">Đang tải</span>';
               return `<tr>
                 <td>
-                  <strong>🗄️ ${esc(t.databaseName || "turso-db")}</strong>
-                  <div style="font-size:11px;color:var(--muted);">${esc(s.dbMode || "sqlite+turso-sync")} · ${esc(s.version || "")}</div>
+                  <strong><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> ${esc(t.databaseName || "turso-db")}</strong>
+                  <div style="font-size:11px;color:var(--muted);">${esc(s.dbMode || "sqlite+turso")} · ${esc(s.version || "")}</div>
                 </td>
                 <td><span class="badge">${cl.serverId ? `S${cl.serverId}` : esc(cl.label)}</span></td>
                 <td style="font-weight:700;">${fmtNum(t.rowsRead || 0)}</td>
@@ -9066,12 +9067,12 @@
                 <td>${fmtBytes(t.bytesSynced || 0)}</td>
                 <td>${fmtBytes(t.storageBytes || 0)}</td>
                 <td style="font-size:11.5px;">
-                  Hàng đợi: <strong>${fmtNum(t.queuePending || 0)}</strong> · Nén: ${fmtNum(t.compactedDropped || 0)}<br>
-                  <span style="color:var(--muted);">No-op bỏ qua: ${fmtNum(t.noopSkipped || 0)} · Lỗi: ${fmtNum(t.droppedErrors || 0)}</span>
+                  Chờ: <strong>${fmtNum(t.queuePending || 0)}</strong> · Gộp: ${fmtNum(t.compactedDropped || 0)}<br>
+                  <span style="color:var(--muted);">Bỏ trùng: ${fmtNum(t.noopSkipped || 0)} · Lỗi: ${fmtNum(t.droppedErrors || 0)}</span>
                 </td>
                 <td>${statusBadge}</td>
                 <td>
-                  <button type="button" class="btn btn-sm btn-flush-one" data-url="${esc(cl.url)}" title="Flush hàng đợi Turso cho cụm này">⚡ Flush</button>
+                  <button type="button" class="btn btn-sm btn-gold topbar-icon-btn btn-flush-one" data-url="${esc(cl.url)}" title="Lưu ngay dữ liệu đang chờ của máy chủ này lên Turso" aria-label="Lưu ngay lên Turso"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"/></svg></button>
                 </td>
               </tr>`;
             })
@@ -9080,12 +9081,12 @@
           tb.querySelectorAll(".btn-flush-one").forEach((btn) => {
             btn.addEventListener("click", () => {
               const targetUrl = btn.dataset.url;
-              withBusyButton(btn, "...", async () => {
+              withBusyButton(btn, "", async () => {
                 const res = await apiAt(targetUrl, "turso/flush", { method: "POST", body: {} });
                 SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "" });
                 renderServerMetricsUI();
-                toast("Đã đồng bộ (Flush) hàng đợi lên Turso thành công!");
-              }, { errPrefix: "Lỗi Flush Turso: " });
+                toast("Đã lưu toàn bộ dữ liệu chờ lên Turso!");
+              }, { errPrefix: "Lỗi lưu lên Turso: " });
             });
           });
         }
@@ -9116,17 +9117,17 @@
 
       $("metrics-cluster-select")?.addEventListener("change", () => renderServerMetricsUI());
       $("btn-metrics-refresh")?.addEventListener("click", () => {
-        withBusyButton($("btn-metrics-refresh"), "Đang tải...", () => loadServerMetrics(false));
+        withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false));
       });
       $("btn-turso-flush")?.addEventListener("click", () => {
         const targetUrl = $("metrics-cluster-select")?.value || normalizeClusterUrl(API_BASE);
         if (!targetUrl) return;
-        withBusyButton($("btn-turso-flush"), "Đang Flush...", async () => {
+        withBusyButton($("btn-turso-flush"), "", async () => {
           const res = await apiAt(targetUrl, "turso/flush", { method: "POST", body: {} });
           SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "" });
           renderServerMetricsUI();
-          toast("Đã Flush toàn bộ hàng đợi ghi lên Turso Cloud!");
-        }, { errPrefix: "Lỗi Flush Turso: " });
+          toast("Đã lưu toàn bộ dữ liệu chờ lên Turso!");
+        }, { errPrefix: "Lỗi lưu lên Turso: " });
       });
       setInterval(() => {
         if (
