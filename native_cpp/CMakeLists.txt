@@ -102,11 +102,13 @@ elseif(APPLE)
     if(IOS)
         list(APPEND GAME_HEADER
             proj.ios_mac/ios/AppController.h
+            proj.ios_mac/ios/GameSceneDelegate.h
             proj.ios_mac/ios/RootViewController.h
         )
         list(APPEND GAME_SOURCE
             proj.ios_mac/ios/main.m
             proj.ios_mac/ios/AppController.mm
+            proj.ios_mac/ios/GameSceneDelegate.mm
             proj.ios_mac/ios/RootViewController.mm
             Source/platform/ios/IPlatformIOS.mm
         )

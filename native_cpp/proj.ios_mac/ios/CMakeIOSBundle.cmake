@@ -63,6 +63,8 @@ function(inuyasha_configure_ios_target target)
         "${_ios_dir}/main.m"
         "${_ios_dir}/AppController.h"
         "${_ios_dir}/AppController.mm"
+        "${_ios_dir}/GameSceneDelegate.h"
+        "${_ios_dir}/GameSceneDelegate.mm"
         "${_ios_dir}/RootViewController.h"
         "${_ios_dir}/RootViewController.mm"
         "${_native_root}/Source/platform/ios/IPlatformIOS.mm"

@@ -1,9 +1,11 @@
 #pragma once
 
-#import <UIKit/UIKit.h>
+#if __has_include("axmol/platform/ios/AxmolAppController.h")
+#import "axmol/platform/ios/AxmolAppController.h"
+#else
+#import "platform/ios/AxmolAppController.h"
+#endif
 
-@interface AppController : UIResponder <UIApplicationDelegate>
-
-@property(nonatomic, strong) UIWindow *window;
+@interface AppController : AxmolAppController
 
 @end

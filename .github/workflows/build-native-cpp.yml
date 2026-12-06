@@ -34,6 +34,7 @@ on:
   push:
     tags:
       - "cpp-v*"
+      - "ios-v*"
 
 permissions:
   contents: write
@@ -47,7 +48,7 @@ jobs:
   # 1. Windows Pure C++ Native Client (Win32 x64 .exe + DLLs + Content/ ZIP)
   # ============================================================================
   build-cpp-windows:
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/cpp-v')) || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
@@ -311,7 +312,7 @@ jobs:
   # 2. Android Pure C++ Native Client (NDK + Gradle -> InuYasha-Cpp-Android.apk)
   # ============================================================================
   build-cpp-android:
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'android' }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/cpp-v')) || inputs.platforms == 'all' || inputs.platforms == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -607,6 +608,15 @@ jobs:
           lipo -info "$DST_APP/InuYasha" | grep -q "arm64"
           otool -l "$DST_APP/InuYasha" | grep -E "platform|LC_BUILD_VERSION" | head -n 10
 
+          # Ensure compiled Axmol Metal shaders (axslc/) are bundled inside InuYasha.app
+          if [ ! -d "$DST_APP/axslc" ]; then
+            AXSLC_SRC=$(find native_cpp/build_ios -type d -name "axslc" | head -n 1 || true)
+            if [ -n "$AXSLC_SRC" ] && [ -d "$AXSLC_SRC" ]; then
+              cp -R "$AXSLC_SRC" "$DST_APP/axslc"
+            fi
+          fi
+          test -d "$DST_APP/axslc" || { echo "iOS .app MISSING CRITICAL axslc/ shaders!" >&2; exit 1; }
+
           # Verify critical bundled Lua/asset files exist
           for f in \
             "$DST_APP/InuYasha" \
@@ -682,4 +692,34 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --title "InuYasha Native $TAG_NAME" \
               --notes "Pure C++ Native Client build ($TAG_NAME): Android APK, Windows Setup EXE + Portable ZIP, iOS IPA."
+          fi
+
+  # ============================================================================
+  # 5. Publish iOS-only GitHub Release on ios-v* tags
+  # ============================================================================
+  publish-ios-release:
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ios-v') }}
+    needs: [build-cpp-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download iOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: InuYasha-iOS
+          path: release_assets
+
+      - name: Publish iOS GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ls -lh release_assets
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release_assets/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG_NAME" release_assets/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "InuYasha iOS $TAG_NAME" \
+              --notes "Pure C++ iOS Native Client ($TAG_NAME): fixed iOS 13+ UIScene/UIWindow black screen and verified Metal axslc shaders."
           fi
