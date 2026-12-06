@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261206r332">
+  <link rel="manifest" href="manifest.json?v=20261206r333">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -648,13 +648,13 @@
   <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
   <script src="https://inuyasha-game.pages.dev/public/libs/fengari-web.js"></script>
   <script src="https://inuyasha-game.pages.dev/public/libs/pixi.min.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261206r332"></script></script>
+  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261206r333"></script></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r332</div>
+    <div id="app-version-badge" aria-hidden="true">r333</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1190,7 +1190,7 @@
             return;
           }
 
-          var buildVer = "?v=20261206r332";
+          var buildVer = "?v=20261206r333";
           var urls = [
             codeBase + "/public/libs/wasmoon.js?v=20261202r172",
             codeBase + "/public/libs/lua54.wasm?v=20261202r172",
@@ -1282,7 +1282,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r332";
+    const defaultVer = "r333";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1312,7 +1312,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261206r332");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261206r333");
         } else {
           throw e;
         }
@@ -1323,7 +1323,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261206r332");
+          await import("./src/main.js?v=20261206r333");
         } else {
           throw e;
         }

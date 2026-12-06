@@ -73,16 +73,30 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
 
     self:initRewardList(response)
 
-    local closeBtnPosX = 1136 / 2
+    local haveGuide = GuideMng:haveGuide()
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    self.mLastBattleStats = lastStats
+    self.mSplitStats = (lastStats ~= nil)
+        and (not haveGuide)
+        and self.mBattleType ~= BattleType.eBoss
+        and self.mBattleType ~= BattleType.eXSBZ
+        and self.mBattleType ~= BattleType.eGuildBoss
+        and self.mBattleType ~= BattleType.eGuildFB
+
+    local leftCenterX = self.mSplitStats and 295 or (1136 / 2)
+    local closeBtnPosX = leftCenterX
+    local effectPosY = self.mSplitStats and 455 or 440
+    local effectScale = self.mSplitStats and (0.86 * Adapter.MinScale) or Adapter.MinScale
+
     local effect = ui.newEffect({
         parent      = self.mParentLayer,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "xunzhuan",
-        position    = cc.p(display.cx, Adapter.AutoPosY(440)),
+        position    = Adapter.AutoPos(leftCenterX, effectPosY),
         loop        = true,
         endRelease  = false
     })
-    effect:setScale(Adapter.MinScale)
+    effect:setScale(effectScale)
 
     if self.mBattleType == BattleType.eBoss or self.mBattleType == BattleType.eXSBZ then
         local textSprite = cc.Sprite:create("zdjs_1.png")
@@ -113,12 +127,13 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
             parent = self.mParentLayer,
             effectName = "effect_ui_zhandoushengli",
             animation = "zhandoushengli",
-            position = cc.p(display.cx, Adapter.AutoPosY(440)),
+            position = Adapter.AutoPos(leftCenterX, effectPosY),
             loop = false,
             endRelease = false,
             completeListener = function()
                 if starCount > 0 then
                     if  self.mBattleType == BattleType.eNightmare then
+                        local nmBaseX = self.mSplitStats and 160 or 400
                         for i = 1, starCount do
                             self:runAction(cc.Sequence:create({cc.DelayTime:create(0.3 * (i -1)), cc.CallFunc:create(function()
                                 local effect3 = ui.newEffect({
@@ -126,14 +141,14 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                                     effectName = "effect_ui_zhandoushengli",
                                     speed = 1.0,
                                     animation = "yixing",
-                                    position = cc.p(Adapter.AutoPosX(400 + i * 50), Adapter.AutoPosY(490)),
+                                    position = cc.p(Adapter.AutoPosX(nmBaseX + i * 50), Adapter.AutoPosY(self.mSplitStats and 500 or 490)),
                                     loop = false,
                                     endRelease = false,
                                     startListener =  function()
                                         playEffect("sound_xingxing.mp3")
                                     end
                                 })
-                                effect3:setScale(Adapter.MinScale)
+                                effect3:setScale(effectScale)
                               end)
                             }))
                         end
@@ -143,19 +158,19 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                             effectName = "effect_ui_zhandoushengli",
                             speed = 1.0,
                             animation = getStarCountName(starCount),
-                            position = cc.p(display.cx, Adapter.AutoPosY(490)),
+                            position = Adapter.AutoPos(leftCenterX, self.mSplitStats and 500 or 490),
                             loop = false,
                             endRelease = false,
                             startListener =  function()
                                 playEffect("sound_xingxing.mp3")
                             end
                         })
-                        effect3:setScale(Adapter.MinScale)
+                        effect3:setScale(effectScale)
                     end
                 end
             end
         })
-        effect2:setScale(Adapter.MinScale)
+        effect2:setScale(effectScale)
         if self.mBattleType == BattleType.eXZYY then
             self.mXzyyData =  isShowFirstBox
             self.mShowFirstBox = false
@@ -169,11 +184,10 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     end
 
     local btTip = TR("关闭")
-    local haveGuide =  GuideMng:haveGuide()
     if self.mBattleType == BattleType.eNormal
         and require("Adventure.AutoAdventure"):isAutoAdventure()
         and not haveGuide then
-        closeBtnPosX = 475
+        closeBtnPosX = self.mSplitStats and 210 or 475
         btTip = TR("结束挂机")
     end
 
@@ -195,7 +209,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
             normalImage     = "c_7.png",
             text            =  TR("继续挂机"),
             fontSize        = 26,
-            position        = Adapter.AutoPos(655, 75),
+            position        = Adapter.AutoPos(self.mSplitStats and 385 or 655, 75),
             textColor       = ColorList.ccWhite,
             outlineColor    = ColorList.ccOutline,
             clickAction     = function()
@@ -211,29 +225,48 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     -- 添加获取的战利品(道具)显示
     self:addPropsListView()
 
-    -- Nút xem Thống Kê Sát thương / Hồi phục / Gánh chịu 2 phe (Ải chương)
-    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    -- Bảng Thống Kê Sát thương / Hồi phục / Gánh chịu ở nửa phải (hoặc nút mở popup cho Boss/Guild)
     if lastStats and not haveGuide then
-        local statsBtn = ui.newButton({
-            normalImage  = "c_8.png",
-            text         = "Thống kê",
-            fontSize     = 22,
-            textColor    = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            position     = Adapter.AutoPos(1005, 560),
-            clickAction  = function()
-                local layer = require("ComBattle.BattleStatsLayer").new({
-                    stats     = lastStats,
-                    allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
-                    enemyName = "Đội Địch",
-                    isWin     = true,
-                })
-                self.mParentLayer:addChild(layer, 50)
-            end,
-        })
-        statsBtn:setScale(Adapter.MinScale)
-        self.mParentLayer:addChild(statsBtn, 20)
-        self.mStatsBtn = statsBtn
+        if self.mSplitStats then
+            local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+                stats     = lastStats,
+                allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+                enemyName = "Đội Địch",
+                isWin     = true,
+                width     = 516,
+                height    = 416,
+            })
+            inlineStats:setPosition(Adapter.AutoPos(845, 337))
+            inlineStats:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(inlineStats, 15)
+            self.mInlineStatsPanel = inlineStats
+        else
+            local statsBtn = ui.newButton({
+                normalImage  = "c_8.png",
+                text         = "Thống kê",
+                fontSize     = 22,
+                textColor    = ColorList.ccWhite,
+                outlineColor = ColorList.ccOutline,
+                position     = Adapter.AutoPos(1005, 560),
+                clickAction  = function()
+                    local running = cc.Director:getInstance():getRunningScene()
+                    local layer = require("ComBattle.BattleStatsLayer").new({
+                        stats     = lastStats,
+                        allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+                        enemyName = "Đội Địch",
+                        isWin     = true,
+                    })
+                    if running then
+                        running:addChild(layer, 500)
+                    else
+                        self.mParentLayer:addChild(layer, 500)
+                    end
+                end,
+            })
+            statsBtn:setScale(Adapter.MinScale)
+            self.mParentLayer:addChild(statsBtn, 20)
+            self.mStatsBtn = statsBtn
+        end
     end
 
     -- 执行该页面当前的新手引导
@@ -579,11 +612,15 @@ function BattleWinHintLayer:addReceiptInfo(receipt)
     local imgGold = GetPlayerAttrImage(ResourcetypeSub.eGold)
     local heroExpIcon = GetPlayerAttrImage(ResourcetypeSub.eHeroExp)
     local imgExt = GetPlayerAttrImage(ResourcetypeSub.eEXP) or "c_46.png"
-    local rewardData = {
+    local rewardData = self.mSplitStats and {
+        {icon = imgGold, posX = 148, posY = 368, count = receipt.coin},
+        {icon = imgExt,  posX = 342, posY = 368, count = receipt.exp},
+    } or {
         {icon = imgGold, posX = 420, posY = 375, count = receipt.coin},
-        {icon = imgExt, posX = 680, posY = 375, count = receipt.exp},
+        {icon = imgExt,  posX = 680, posY = 375, count = receipt.exp},
         --{icon = heroExpIcon, posX = 720, posY = 375, count = receipt.heroExp},
     }
+    local countOffset = self.mSplitStats and 96 or 110
     for i = 1, 2 do
         if rewardData[i].count then
             local icon = cc.Sprite:create(rewardData[i].icon)
@@ -593,14 +630,14 @@ function BattleWinHintLayer:addReceiptInfo(receipt)
 
             local labelCount = ui.newLabel({
                 text = "+"..tostring(rewardData[i].count),
-                x = Adapter.AutoPosX(rewardData[i].posX + 110),
+                x = Adapter.AutoPosX(rewardData[i].posX + countOffset),
                 y = Adapter.AutoPosY(rewardData[i].posY),
                 size = 24,
                 color = ColorList.ccBlack,
                 --outlineColor = ccc3(0,0,0),
                 align = ui.TEXT_ALIGN_LEFT,
                 valign = ui.TEXT_ALIGN_CENTER,
-                dimensions = cc.size(125, 31)
+                dimensions = cc.size(135, 31)
             })
             labelCount:setScale(Adapter.MinScale)
             self.mParentLayer:addChild(labelCount)
@@ -612,17 +649,22 @@ end
 function BattleWinHintLayer:addCurExpProg()
     --- 显示当前等级
     local level = NetworkResData:getPlayerInfo().Lv
+    local expY = self.mSplitStats and 578 or 320
+    local lvX = self.mSplitStats and 592 or 300
     local labelCount = ui.newLabel({
         text = TR("等级.")..tostring(level),
-        x = Adapter.AutoPosX(300),
-        y = Adapter.AutoPosY(320),
-        size = 23,
+        x = Adapter.AutoPosX(lvX),
+        y = Adapter.AutoPosY(expY),
+        size = self.mSplitStats and 21 or 23,
         font = _FONT_TITLE,
         color = ColorList.ccWhite,
         needShadow = true,
         align = ui.TEXT_ALIGN_LEFT,
         valign = ui.TEXT_ALIGN_CENTER,
     })
+    if self.mSplitStats then
+        labelCount:setAnchorPoint(cc.p(0, 0.5))
+    end
     labelCount:setScale(Adapter.MinScale)
     self.mParentLayer:addChild(labelCount)
 
@@ -642,8 +684,13 @@ function BattleWinHintLayer:addCurExpProg()
         color = ColorList.ccWhite,
         outlineColor = ColorList.ccBlack
     })
-    self.mProgressBar:setScale(Adapter.MinScale)
-    self.mProgressBar:setPosition(cc.p(display.cx + Adapter.AutoPosX(25), Adapter.AutoPosY(320)))
+    if self.mSplitStats then
+        self.mProgressBar:setScale(0.74 * Adapter.MinScale)
+        self.mProgressBar:setPosition(Adapter.AutoPos(914, expY))
+    else
+        self.mProgressBar:setScale(Adapter.MinScale)
+        self.mProgressBar:setPosition(cc.p(display.cx + Adapter.AutoPosX(25), Adapter.AutoPosY(expY)))
+    end
     self.mParentLayer:addChild(self.mProgressBar)
 
     --经验条需要动态
@@ -671,16 +718,16 @@ end
 function BattleWinHintLayer:addPropsListView()
     local textStr = TR("恭喜殿下,获得战利品:")
     local txtSize = 26
-    local txtPosY = 270
+    local txtPosY = self.mSplitStats and 305 or 270
     if table.maxn(self.mGoodsList) == 0 then
         self.mCloseBtn:setVisible(true)
         textStr =  TR("没有战利品掉落!")
         txtSize = 30
-        txtPosY = 200
+        txtPosY = self.mSplitStats and 220 or 200
     end
     local titleLabel = ui.newLabel({
         text = textStr,
-        x = display.cx,
+        x = self.mSplitStats and Adapter.AutoPosX(295) or display.cx,
         y = Adapter.AutoPosY(txtPosY),
         size = txtSize,
         color = ColorList.ccBlack, --cc.c3b(0xf6, 0xf2, 0x86),
@@ -695,7 +742,7 @@ function BattleWinHintLayer:addPropsListView()
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
     self.mListView:setContentSize(Adapter.AutoSize(480, 128))
-    self.mListView:setPosition(Adapter.AutoPos(330, 125))
+    self.mListView:setPosition(Adapter.AutoPos(self.mSplitStats and 55 or 330, self.mSplitStats and 150 or 125))
     self.mParentLayer:addChild(self.mListView)
 
     local firstStartX = self:getFirstPositionX()
@@ -727,7 +774,7 @@ function BattleWinHintLayer:addPropsListView()
                 end
                 if index > 4 and not self.mLeftArrows then
                     self.mLeftArrows = cc.Sprite:create("c_59.png")
-                    self.mLeftArrows:setPosition(Adapter.AutoPos(310, 195))
+                    self.mLeftArrows:setPosition(Adapter.AutoPos(self.mSplitStats and 42 or 310, self.mSplitStats and 220 or 195))
                     self.mParentLayer:addChild(self.mLeftArrows)
                 end
                 self.mListView:getInnerContainer():setPosition(cc.p(-120 * math.max(index - 4, 0), 0))
@@ -791,13 +838,13 @@ end
 function BattleWinHintLayer:setAutoFight(isAuto)
     if isAuto then
         self.mCloseBtn:setTitleText(TR("结束挂机"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(475))
+        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 210 or 475))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(true)
         end
     else
         self.mCloseBtn:setTitleText(TR("关闭"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(568))
+        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 295 or 568))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(false)
         end

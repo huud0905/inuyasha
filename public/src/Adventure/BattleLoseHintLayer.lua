@@ -145,13 +145,18 @@ function BattleLoseHintLayer:ctor(rewards, callback, xzyyData, battleType)
             outlineColor = ColorList.ccOutline,
             position     = Adapter.AutoPos(1005, 560),
             clickAction  = function()
+                local running = cc.Director:getInstance():getRunningScene()
                 local layer = require("ComBattle.BattleStatsLayer").new({
                     stats     = lastStats,
                     allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
                     enemyName = "Đội Địch",
                     isWin     = false,
                 })
-                self.mParentLayer:addChild(layer, 50)
+                if running then
+                    running:addChild(layer, 500)
+                else
+                    self.mParentLayer:addChild(layer, 500)
+                end
             end,
         })
         statsBtn:setScale(Adapter.MinScale)

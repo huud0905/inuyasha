@@ -1,6 +1,6 @@
 {
   "total_files": 1381,
-  "total_size_bytes": 31210105,
+  "total_size_bytes": 31225742,
   "files": [
     "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
     {
@@ -36,7 +36,7 @@
     {
       "path": "Adventure/BattleLoseHintLayer.lua",
       "module": "Adventure.BattleLoseHintLayer",
-      "size": 13086
+      "size": 14477
     },
     {
       "path": "Adventure/BattleSettleLayer.lua",
@@ -51,7 +51,7 @@
     {
       "path": "Adventure/BattleWinHintLayer.lua",
       "module": "Adventure.BattleWinHintLayer",
-      "size": 36028
+      "size": 39954
     },
     {
       "path": "Adventure/BossAppearLayer.lua",
@@ -5241,7 +5241,7 @@
     {
       "path": "Grab/FightBalanceLayer.lua",
       "module": "Grab.FightBalanceLayer",
-      "size": 37842
+      "size": 39374
     },
     {
       "path": "Grab/GrabForOneKeyLayer.lua",
@@ -6901,7 +6901,7 @@
     {
       "path": "ComBattle/BattleStatsLayer.lua",
       "module": "ComBattle.BattleStatsLayer",
-      "size": 14200
+      "size": 22988
     }
   ]
 }

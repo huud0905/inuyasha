@@ -200,13 +200,18 @@ function FightBalanceLayer:ctor(params)
             outlineColor = ColorList.ccOutline,
             position     = cc.p(self.mBgSize.width * 0.87, self.mBgSize.height * 0.84),
             clickAction  = function()
+                local running = cc.Director:getInstance():getRunningScene()
                 local layer = require("ComBattle.BattleStatsLayer").new({
                     stats     = lastStats,
                     allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
                     enemyName = self.mEnemyName or "Đối Thủ",
                     isWin     = (self.mFightValue and self.mFightValue.IsWinFight == 1),
                 })
-                self:addChild(layer, 50)
+                if running then
+                    running:addChild(layer, 500)
+                else
+                    self:addChild(layer, 500)
+                end
             end,
         })
         self.mBgSprite:addChild(statsBtn, 20)
