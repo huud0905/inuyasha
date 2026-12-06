@@ -106,7 +106,15 @@ function CommonBgLayer:ctor(params)
         local bw = (self.mBgSize and self.mBgSize.width) or 0
         local bh = (self.mBgSize and self.mBgSize.height) or 0
         local isBattleOverlay = (params.bgSprite == "zdjs_5.png" or params.bgSprite == "zdjs_6.png")
-        local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not params.bgScaleX) and (not params.bgScaleY)
+        local scale9Info = needScale9List[params.bgSprite]
+        local isPopupFrame = (scale9Info and scale9Info.originalSize ~= nil)
+            or params.bgSprite == "c_36.png"
+            or params.bgSprite == "c_37.png"
+            or params.bgSprite == "c_42.png"
+            or params.bgSprite == "c_43.png"
+            or params.bgSprite == "c_64.png"
+            or params.bgSprite == "c_139.png"
+        local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not isPopupFrame) and (not params.bgScaleX) and (not params.bgScaleY)
         local useSeparateBackdrop = false
         if isFullSceneBg and display and display.width and display.height then
             local hasHorizSafeInset = ((Adapter.SafeInsetLeft or 0) > 4) or ((Adapter.SafeInsetRight or 0) > 4)

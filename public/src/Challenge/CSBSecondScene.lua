@@ -217,7 +217,13 @@ end
 end
 })
 self:addChild(noodRoot)
-self.mNodeRoot = noodRoot
+self.mBgLayer = noodRoot
+local contentRoot = cc.Node:create()
+local designWidth = 1136 * Adapter.MinScale
+local centerOffsetX = math.max(0, ((Adapter and Adapter.SafeCx) or display.cx) - designWidth * 0.5)
+contentRoot:setPosition(cc.p(centerOffsetX, 0))
+noodRoot:addChild(contentRoot, 1)
+self.mNodeRoot = contentRoot
 end
 
 function CSBSecondScene:createButton( ... )
@@ -434,7 +440,7 @@ end
 function CSBSecondScene:createPlayerListView( ... )
     -- 段位标题背景图
     local tempSprite = ui.newSprite("kfpw_22.png")
-    tempSprite:setPosition(cc.p((display.width - 190 * Adapter.MinScale) * 0.5 + 190 * Adapter.MinScale, display.height - 30 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p((1136 * Adapter.MinScale - 190 * Adapter.MinScale) * 0.5 + 190 * Adapter.MinScale, display.height - 30 * Adapter.MinScale))
     tempSprite:setScale(Adapter.MinScale * 1.2)
     self.mNodeRoot:addChild(tempSprite)
 
@@ -454,7 +460,7 @@ function CSBSecondScene:createPlayerListView( ... )
     tempSprite:addChild(stageLab)
 
     local timeNode = cc.Node:create()
-    timeNode:setPosition(cc.p((display.width - 190 * Adapter.MinScale) * 0.5 + 190 * Adapter.MinScale, display.height - 100 * Adapter.MinScale))
+    timeNode:setPosition(cc.p((1136 * Adapter.MinScale - 190 * Adapter.MinScale) * 0.5 + 190 * Adapter.MinScale, display.height - 100 * Adapter.MinScale))
     timeNode:setVisible(false)
     self.mNodeRoot:addChild(timeNode)
 

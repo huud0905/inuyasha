@@ -1,6 +1,6 @@
 {
   "total_files": 1381,
-  "total_size_bytes": 31264862,
+  "total_size_bytes": 31266207,
   "files": [
     "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
     {
@@ -256,7 +256,7 @@
     {
       "path": "Challenge/CrossServerBattleScene.lua",
       "module": "Challenge.CrossServerBattleScene",
-      "size": 49858
+      "size": 50456
     },
     {
       "path": "Challenge/CrossServerBlanceLayer.lua",
@@ -306,7 +306,7 @@
     {
       "path": "Challenge/CSBSecondScene.lua",
       "module": "Challenge.CSBSecondScene",
-      "size": 58981
+      "size": 59298
     },
     {
       "path": "Challenge/FairPVP/FairCacheData.lua",
@@ -2676,7 +2676,7 @@
     {
       "path": "Common/CommonBgLayer.lua",
       "module": "Common.CommonBgLayer",
-      "size": 27015
+      "size": 27445
     },
     {
       "path": "Common/CommonFunc.lua",

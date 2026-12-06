@@ -123,7 +123,13 @@ function CrossServerBattleScene:createUI( ... )
 end
 })
 self:addChild(noodRoot)
-self.mNodeRoot = noodRoot--.mBgSprite
+self.mBgLayer = noodRoot
+local contentRoot = cc.Node:create()
+local designWidth = 1136 * Adapter.MinScale
+local centerOffsetX = math.max(0, ((Adapter and Adapter.SafeCx) or display.cx) - designWidth * 0.5)
+contentRoot:setPosition(cc.p(centerOffsetX, 0))
+noodRoot:addChild(contentRoot, 1)
+self.mNodeRoot = contentRoot
 
 self:createBattleRecordUI()
 end
@@ -513,7 +519,7 @@ function CrossServerBattleScene:createBuyBattleTimes( ... )
     layer:removeFromParent()
 end
 }))
-self.mNodeRoot:addChild(layer,10)
+(self.mBgLayer or self):addChild(layer,10)
 local w,h = layer.mBgSprite:getContentSize().width,layer.mBgSprite:getContentSize().height
 
 layer.mCloseButton:setPosition(w * 0.92,h * 0.88)
@@ -1051,8 +1057,9 @@ vsSprite:setPosition(0, -30)
 vsSprite:setOpacity(0)
 midleNode:addChild(vsSprite, 1)
 
-leftNode:setPosition(-self.mNodeRoot.mBgSize.width * 0.6, -20)
-rightNode:setPosition(self.mNodeRoot.mBgSize.width * 0.6, -40)
+local bgW = (self.mBgLayer and self.mBgLayer.mBgSize and self.mBgLayer.mBgSize.width) or 1136
+leftNode:setPosition(-bgW * 0.6, -20)
+rightNode:setPosition(bgW * 0.6, -40)
 -----------------------------
 local inTime = 0.5      -- 飞入飞出时间
 local stayTime = 1      -- 停留时间
@@ -1061,14 +1068,14 @@ local stayTime = 1      -- 停留时间
 local leftAction = {
 cc.MoveTo:create(inTime, cc.p(0, -20)),
 cc.DelayTime:create(stayTime + inTime),
-cc.MoveTo:create(inTime, cc.p(-self.mNodeRoot.mBgSize.width * 0.6, -20)),
+cc.MoveTo:create(inTime, cc.p(-bgW * 0.6, -20)),
 }
 
 -- 右边信息动作
 local rightAction = {
 cc.MoveTo:create(inTime, cc.p(0, -40)),
 cc.DelayTime:create(stayTime + inTime),
-cc.MoveTo:create(inTime, cc.p(self.mNodeRoot.mBgSize.width * 0.6, -20)),
+cc.MoveTo:create(inTime, cc.p(bgW * 0.6, -20)),
 }
 
 -- VS精灵动作
