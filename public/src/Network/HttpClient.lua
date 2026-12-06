@@ -182,8 +182,20 @@ if isRequesting then
     return
 end
 
-local serverInfo = LocalData:getLoginServer()
-local url = serverInfo.ServerUrl..__PAGE_NAME
+local serverInfo = LocalData:getLoginServer() or {}
+local srvId = tonumber(serverInfo.ServerID) or 1
+local rawSrvUrl = tostring(serverInfo.ServerUrl or ""):gsub("/+$", "")
+if rawSrvUrl == "" or rawSrvUrl:find("inuyasha%.onrender%.com", 1, false) or rawSrvUrl:find("pages%.dev", 1, false) or rawSrvUrl:find("workers%.dev", 1, false) then
+    if srvId == 2 then
+        rawSrvUrl = "https://inuyasha-server-2.onrender.com"
+    elseif srvId == 3 then
+        rawSrvUrl = "https://inuyasha-server-s3.onrender.com"
+    else
+        rawSrvUrl = "https://inuyasha-server.onrender.com"
+    end
+    serverInfo.ServerUrl = rawSrvUrl
+end
+local url = rawSrvUrl..__PAGE_NAME
 if not isLogin then
     local playerInfo = NetworkResData:getPlayerInfo()
     if playerInfo then
@@ -499,7 +511,10 @@ LoadingWait:ends()--add
 return
 elseif (statusCode == 503 or statusCode == 404) or (statusCode == 302) or (statusCode == 500) then
 RequestQueue = {}
-showHintLayer(TR("服务器正在维护或已关闭，请重新登录"), true)
+local detail = (type(response) == "table" and ((type(response.Msg) == "string" and response.Msg ~= "" and response.Msg) or (type(response.Message) == "string" and response.Message ~= "" and response.Message))) or nil
+local maintMsg = detail and (detail .. " (HTTP " .. tostring(statusCode) .. ")")
+    or (TR("服务器正在维护或已关闭，请重新登录") .. " (HTTP " .. tostring(statusCode) .. ")")
+showHintLayer(maintMsg, true)
 LoadingWait:ends()--add
 return
 end
