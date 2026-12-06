@@ -1025,8 +1025,8 @@
       };
 
       var DOWNLOAD_URLS = {
-        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android.apk",
-        windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-Setup.exe",
+        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android.apk?v=1.3.3",
+        windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-Setup.exe?v=1.3.3",
       };
 
       var startDirectDownload = function (url, label) {
@@ -1282,7 +1282,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r316";
+    const defaultVer = "r317";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1312,7 +1312,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261205r316");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261205r317");
         } else {
           throw e;
         }
