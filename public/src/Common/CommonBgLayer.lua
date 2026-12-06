@@ -71,8 +71,8 @@ function CommonBgLayer:ctor(params)
     if params.useBgAsParent == nil then
         params.useBgAsParent = params.bgScaleX == params.bgScaleY
     end
-    local bgScaleX = params.bgScaleX or params.useBgAsParent and Adapter.MinScale or Adapter.AutoScaleX
-    local bgScaleY = params.bgScaleY or params.useBgAsParent and Adapter.MinScale or Adapter.AutoScaleY
+    local bgScaleX = params.bgScaleX or params.useBgAsParent and (Adapter.SafeMinScale or Adapter.MinScale) or (Adapter.FullScaleX or Adapter.AutoScaleX)
+    local bgScaleY = params.bgScaleY or params.useBgAsParent and (Adapter.SafeMinScale or Adapter.MinScale) or (Adapter.FullScaleY or Adapter.AutoScaleY)
     if params.bgSprite == nil then
         params.bgSprite = "c_25.jpg"
     end
@@ -81,15 +81,17 @@ function CommonBgLayer:ctor(params)
     end
     self.mShowPlayerAttrs = params.showPlayerAttrs and clone(params.showPlayerAttrs) or nil
 
-    -- 创建半透明的大背景，默认需要大背景
+    -- 创建半透明的大背景，默认需要大背景 (Layer 1: tràn viền toàn màn hình, không dải đen tai thỏ)
     if params.needDealMargin == nil or params.needDealMargin then
         local tempBgSprite = cc.Sprite:create("sy_59.jpg")
-        tempBgSprite:setScale(Adapter.AutoScaleY * 4)
+        tempBgSprite:setScale((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
         tempBgSprite:setPosition(cc.p(display.cx, display.cy))
         self:addChild(tempBgSprite)
     end
     -- 创建背景图
-    local tempBgPos = cc.p(display.cx, display.cy)
+    local tempBgPos = params.useBgAsParent
+        and cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
+        or cc.p(display.cx, display.cy)
     if params.bgSprite ~= "" then
         self.mBgSize = ui.getImageSize(params.bgSprite)
 
@@ -230,17 +232,20 @@ function CommonBgLayer:ctor(params)
         end
     end
 
-    -- 获取title栏中所有内容默认的Y坐标
+    -- 获取title栏中所有内容默认的Y坐标 (Layer 2: neo trong vùng Safe Area)
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeTop = Adapter.SafeTop or display.height
     local function getDefTitlePosY()
         local tempInfo = getBgTitleInfo()
         local tempOffset = tempInfo.closeRate < 1 and (tempInfo.titleOffsetY + 2) or tempInfo.titleOffsetY
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
-            local tempPosY2 = display.height / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
+            local tempPosY2 = (Adapter.SafeAreaHeight or display.height) / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
             return math.min(tempPosY1, tempPosY2)
         else
             local tempPosY1 = tempBgPos.y + (self.mBgSize.height / 2 - tempOffset) * bgScaleY
-            local tempPosY2 = display.height - tempOffset * bgScaleY
+            local tempPosY2 = safeTop - tempOffset * Adapter.MinScale
             return math.min(tempPosY1, tempPosY2)
         end
     end
@@ -254,10 +259,10 @@ function CommonBgLayer:ctor(params)
 
         local tempInfo = getBgTitleInfo()
         if tempInfo and tempInfo.titleAtLeft then
-            local tempPosX = params.useBgAsParent and 40 or (tempBgPos.x - (self.mBgSize.width / 2 - 40) * bgScaleX)
+            local tempPosX = params.useBgAsParent and 40 or math.max(safeLeft + 40 * Adapter.MinScale, tempBgPos.x - (self.mBgSize.width / 2 - 40) * bgScaleX)
             return cc.p(tempPosX, defTitlePosY), cc.p(0, 0.5)
         else
-            local tempPosX = params.useBgAsParent and (self.mBgSize.width / 2) or tempBgPos.x
+            local tempPosX = params.useBgAsParent and (self.mBgSize.width / 2) or (Adapter.SafeCx or tempBgPos.x)
             return cc.p(tempPosX, defTitlePosY), cc.p(0.5, 0.5)
         end
     end
@@ -267,11 +272,11 @@ function CommonBgLayer:ctor(params)
         local tempOffset = getBgTitleInfo().closeOffsetY
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
-            local tempPosY2 = display.height / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
+            local tempPosY2 = (Adapter.SafeAreaHeight or display.height) / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
             return math.min(tempPosY1, tempPosY2)
         else
             local tempPosY1 = tempBgPos.y + (self.mBgSize.height / 2 - tempOffset) * bgScaleY
-            local tempPosY2 = display.height - tempOffset * bgScaleY
+            local tempPosY2 = safeTop - tempOffset * Adapter.MinScale
             return math.min(tempPosY1, tempPosY2)
         end
     end
@@ -282,13 +287,13 @@ function CommonBgLayer:ctor(params)
             return params.closeBtnPos
         end
         local tempInfo = getBgTitleInfo()
-        if tempInfo and tempInfo.closeOffsetX then
-            local tempPosX = params.useBgAsParent and (self.mBgSize.width - tempInfo.closeOffsetX) or
-                    (tempBgPos.x + (self.mBgSize.width / 2 - tempInfo.closeOffsetX) * bgScaleX)
-            return cc.p(tempPosX, getDefCloseBtnPosY())
+        local offX = (tempInfo and tempInfo.closeOffsetX) or 40
+        if params.useBgAsParent then
+            return cc.p(self.mBgSize.width - offX, getDefCloseBtnPosY())
         else
-            local tempPosX = params.useBgAsParent and (self.mBgSize.width - 40) or (tempBgPos.x + (self.mBgSize.width / 2 - 40) * bgScaleX)
-            return cc.p(tempPosX, getDefCloseBtnPosY())
+            local rawX = tempBgPos.x + (self.mBgSize.width / 2 - offX) * bgScaleX
+            local clampedX = math.min(safeRight - offX * Adapter.MinScale, rawX)
+            return cc.p(clampedX, getDefCloseBtnPosY())
         end
     end
 

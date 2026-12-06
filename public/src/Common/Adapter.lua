@@ -30,13 +30,96 @@ function Adapter.init()
     CCLog("# Adapter scaleX = %0.2f, scaleY = %0.2f, minScale = %0.2f", scaleX, scaleY, minScale)
     CCLog("# ")
 
-    -- set scale
+    -- set scale (Layer 1: full viewport)
     Adapter.AutoScaleX = scaleX
     Adapter.WidthScale = scaleX
     Adapter.AutoScaleY = scaleY
     Adapter.HeightScale = scaleY
     Adapter.MinScale = minScale
+    Adapter.FullWidth = display.width
+    Adapter.FullHeight = display.height
+    Adapter.FullScaleX = scaleX
+    Adapter.FullScaleY = scaleY
+    Adapter.CoverScale = (scaleX > scaleY) and scaleX or scaleY
 
+    Adapter.refreshSafeArea()
+end
+
+-- Query OS-reported Safe Area (iOS UIKit safeAreaInsets via Director:getSafeAreaRect(),
+-- or Web/PWA/Capacitor CSS env(safe-area-inset-*)) with zero hardcoded device constants.
+function Adapter.refreshSafeArea()
+    local dw = (display and tonumber(display.width)) or CONFIG_SCREEN_WIDTH or 1136
+    local dh = (display and tonumber(display.height)) or CONFIG_SCREEN_HEIGHT or 640
+    local sx, sy, sw, sh = 0, 0, dw, dh
+
+    local okRect, r = pcall(function()
+        local dir = cc and cc.Director and cc.Director:getInstance()
+        if dir and type(dir.getSafeAreaRect) == "function" then
+            return dir:getSafeAreaRect()
+        end
+        if type(_G.__native_dir_get_safe_area_rect) == "function" then
+            return _G.__native_dir_get_safe_area_rect()
+        end
+        if type(_G.__INU_WEB_SAFE_AREA__) == "table" then
+            return _G.__INU_WEB_SAFE_AREA__
+        end
+        return nil
+    end)
+
+    if okRect and type(r) == "table" then
+        local rx = tonumber(r.x or (r.origin and r.origin.x))
+        local ry = tonumber(r.y or (r.origin and r.origin.y))
+        local rw = tonumber(r.width or (r.size and r.size.width))
+        local rh = tonumber(r.height or (r.size and r.size.height))
+        if rx and ry and rw and rh and rw > 100 and rh > 100 then
+            sx = math.max(0, math.min(dw - 100, rx))
+            sy = math.max(0, math.min(dh - 100, ry))
+            sw = math.max(100, math.min(dw - sx, rw))
+            sh = math.max(100, math.min(dh - sy, rh))
+        end
+    end
+
+    Adapter.SafeLeft = sx
+    Adapter.SafeBottom = sy
+    Adapter.SafeRight = sx + sw
+    Adapter.SafeTop = sy + sh
+    Adapter.SafeAreaWidth = sw
+    Adapter.SafeAreaHeight = sh
+    Adapter.SafeCx = sx + sw * 0.5
+    Adapter.SafeCy = sy + sh * 0.5
+    Adapter.SafeInsetLeft = sx
+    Adapter.SafeInsetRight = math.max(0, dw - (sx + sw))
+    Adapter.SafeInsetBottom = sy
+    Adapter.SafeInsetTop = math.max(0, dh - (sy + sh))
+    Adapter.SafeScaleX = sw / (CONFIG_SCREEN_WIDTH or 1136)
+    Adapter.SafeScaleY = sh / (CONFIG_SCREEN_HEIGHT or 640)
+    Adapter.SafeMinScale = math.min(Adapter.SafeScaleX, Adapter.SafeScaleY)
+    Adapter.SafeRect = cc.rect(sx, sy, sw, sh)
+end
+
+-- Layer 2: Safe Area positioning & sizing helpers (for interactive HUD & edge content)
+function Adapter.SafePosX(xpos)
+    return (Adapter.SafeLeft or 0) + xpos * (Adapter.SafeScaleX or Adapter.AutoScaleX)
+end
+
+function Adapter.SafePosY(ypos)
+    return (Adapter.SafeBottom or 0) + ypos * (Adapter.SafeScaleY or Adapter.AutoScaleY)
+end
+
+function Adapter.SafePos(x, y)
+    return cc.p(Adapter.SafePosX(x), Adapter.SafePosY(y))
+end
+
+function Adapter.SafeWidth(w)
+    return w * (Adapter.SafeScaleX or Adapter.AutoScaleX)
+end
+
+function Adapter.SafeHeight(h)
+    return h * (Adapter.SafeScaleY or Adapter.AutoScaleY)
+end
+
+function Adapter.SafeSize(width, height)
+    return cc.size(Adapter.SafeWidth(width), Adapter.SafeHeight(height))
 end
 
 -- auto pos

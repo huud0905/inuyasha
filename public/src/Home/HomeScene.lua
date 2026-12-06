@@ -1727,7 +1727,7 @@ function HomeScene:createLeftLayer()
         --
         btnInfo.scale = Adapter.MinScale
         btnInfo.anchorPoint = cc.p(0.5, 0.5)
-        btnInfo.position = cc.p((tempWidth / 2 + 30) * Adapter.AutoScaleX, posYStart)
+        btnInfo.position = cc.p((Adapter.SafeLeft or 0) + (tempWidth / 2 + 30) * (Adapter.SafeScaleX or Adapter.AutoScaleX), posYStart)
         local pButton = ui.newButton(btnInfo)
         self.mLeftLayer:addChild(pButton)
 
@@ -2142,9 +2142,13 @@ function HomeScene:createBottomLayer()
         barType     = ProgressBarType.eHorizontal,
         needLabel   = true
     })
-    expProgressBar:setPosition(cc.p(0, expBgSize.height * 0.5 * Adapter.MinScale))
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeBottom = Adapter.SafeBottom or 0
+    local expBarY = safeBottom + expBgSize.height * 0.5 * Adapter.MinScale
+    expProgressBar:setPosition(cc.p(0, expBarY))
     expProgressBar:setAnchorPoint(cc.p(0, 0.5))
-    expProgressBar:setScale(Adapter.AutoScaleX)
+    expProgressBar:setScale(Adapter.FullScaleX or Adapter.AutoScaleX)
     self.mBottomLayer:addChild(expProgressBar)
     setExpProgress(expProgressBar)
     Notification:registerAutoObserver(expProgressBar, setExpProgress, {EventsName.eEXP, EventsName.eLv})
@@ -2152,14 +2156,14 @@ function HomeScene:createBottomLayer()
     -- 经验标识
     local tempSprite = cc.Sprite:create("sy_40.png")
     tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(0, 2 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p(safeLeft, safeBottom + 2 * Adapter.MinScale))
     tempSprite:setAnchorPoint(cc.p(0, 0))
     self.mBottomLayer:addChild(tempSprite)
 
 --    -- 出战按钮的大小
 --    local battleBtnSize = ui.getImageSize("sy_26.png")
     -- 底部按钮
-    local posXStart = display.width - 5 * Adapter.AutoScaleX
+    local posXStart = safeRight - 5 * (Adapter.SafeScaleX or Adapter.AutoScaleX)
     for index = 1, #bottomBtnInfos do
     local btnInfo = bottomBtnInfos[index]
         local isInGuide = false
@@ -2184,13 +2188,13 @@ function HomeScene:createBottomLayer()
             local btnSize = ui.getImageSize(btnInfo.normalImage, btnInfo.textureResType, btnInfo.texturePlist)
             posXStart = posXStart - (btnSize.width / 2)* Adapter.MinScale
             --
-            local btnY = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
+            local btnY = safeBottom + (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
             btnInfo.scale = Adapter.MinScale
             btnInfo.anchorPoint = cc.p(0.5, 0.5)
             btnInfo.position = cc.p(posXStart, btnY)
             local pButton = ui.newButton(btnInfo)
             pButton._inuBasePos = { x = posXStart, y = btnY }
-            self._inuExpBarTop = expBgSize.height * Adapter.MinScale
+            self._inuExpBarTop = safeBottom + expBgSize.height * Adapter.MinScale
             self.mBottomLayer:addChild(pButton)
 
             table.insert(self.mBottomBtnList, pButton)
@@ -2224,11 +2228,13 @@ function HomeScene:applyUiIconScale()
     if LocalData and type(LocalData.getUiIconScale) == "function" then
         uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
     end
-    local expBarTop = self._inuExpBarTop or (22 * Adapter.MinScale)
+    local expBarTop = self._inuExpBarTop or ((Adapter.SafeBottom or 0) + 22 * Adapter.MinScale)
+    local safeRightAnchor = Adapter.SafeRight or display.width
+    local safeTopAnchor = Adapter.SafeTop or display.height
     local groups = {
-        { list = self.mTopBtnList,    ax = display.width, ay = display.height },
-        { list = self.mRightBtnList,  ax = display.width, ay = display.height },
-        { list = self.mBottomBtnList, ax = display.width, ay = expBarTop },
+        { list = self.mTopBtnList,    ax = safeRightAnchor, ay = safeTopAnchor },
+        { list = self.mRightBtnList,  ax = safeRightAnchor, ay = safeTopAnchor },
+        { list = self.mBottomBtnList, ax = safeRightAnchor, ay = expBarTop },
     }
     for _, grp in ipairs(groups) do
         local list = grp.list
@@ -2518,8 +2524,8 @@ function HomeScene:createRightLayer()
         tempWidth = ui.getImageSize("sy_43.png", ccui.TextureResType.plistType, "homeNaviBtn.plist").width * 0.9
     end
 
-    local posYStart = display.height - 5 * Adapter.AutoScaleY
-    local posXStart = display.width - (tempWidth / 2 + 5) * Adapter.AutoScaleX
+    local posYStart = (Adapter.SafeTop or display.height) - 5 * (Adapter.SafeScaleY or Adapter.AutoScaleY)
+    local posXStart = (Adapter.SafeRight or display.width) - (tempWidth / 2 + 5) * (Adapter.SafeScaleX or Adapter.AutoScaleX)
     for index, btnInfo in pairs(rightBtnInfos) do
 
         local isInGuide = false
@@ -3530,13 +3536,14 @@ function HomeScene:setTopBtnAttr()
     tempSize.width = tempSize.width * 0.9
     tempSize.height = tempSize.height * 0.9
 
-    local tempPosX = display.width - (tempSize.width + 9) * Adapter.MinScale
+    local safeRightTop = Adapter.SafeRight or display.width
+    local tempPosX = safeRightTop - (tempSize.width + 9) * Adapter.MinScale
     local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eDaliyTask)
     if not isOpen then
         local tempSize = ui.getImageSize("sy_43.png", ccui.TextureResType.plistType, "homeNaviBtn.plist")
         tempSize.width = tempSize.width * 0.9
         tempSize.height = tempSize.height * 0.9
-        tempPosX = display.width - (tempSize.width + 9) * Adapter.MinScale
+        tempPosX = safeRightTop - (tempSize.width + 9) * Adapter.MinScale
     end
 
     local needVisibleCount = 0 -- 需要显示按钮的个数
@@ -3712,7 +3719,7 @@ function HomeScene:setTopBtnAttr()
                 btnSize.width = btnSize.width * 0.9
                 btnSize.height = btnSize.height * 0.9
 
-                local tempPosY = display.height - btnSize.height * (0.6 + 1.1 * (math.ceil(needVisibleCount / 7) - 1)) * Adapter.MinScale
+                local tempPosY = (Adapter.SafeTop or display.height) - btnSize.height * (0.6 + 1.1 * (math.ceil(needVisibleCount / 7) - 1)) * Adapter.MinScale
                 local xDir = (math.ceil(needVisibleCount / 7) % 2 ~= 0) and -1 or 1
 
                 tempPosX = tempPosX + xDir * (btnSize.width / 2) * Adapter.MinScale
@@ -3736,8 +3743,8 @@ function HomeScene:createPlayerInfo()
     -- 玩家信息的背景
     local tempBgSprite = cc.Sprite:create("sy_46.png")
     tempBgSprite:setScale(Adapter.MinScale)
-    local pCardX = 15 * Adapter.AutoScaleX
-    local pCardY = display.height - 5 * Adapter.MinScale
+    local pCardX = (Adapter.SafeLeft or 0) + 15 * (Adapter.SafeScaleX or Adapter.AutoScaleX)
+    local pCardY = (Adapter.SafeTop or display.height) - 5 * Adapter.MinScale
     tempBgSprite:setPosition(cc.p(pCardX, pCardY))
     tempBgSprite:setAnchorPoint(cc.p(0, 1))
     tempBgSprite._inuBasePos = { x = pCardX, y = pCardY }

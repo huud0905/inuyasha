@@ -1142,6 +1142,15 @@ function director_instance:getOpenGLView() return gl_view end
 function director_instance:getWinSize() return { width = 1136, height = 640 } end
 function director_instance:getVisibleSize() return { width = 1136, height = 640 } end
 function director_instance:getVisibleOrigin() return { x = 0, y = 0 } end
+function director_instance:getSafeAreaRect()
+  if type(__host_get_safe_area) == "function" then
+    local x, y, w, h = __host_get_safe_area()
+    if x and y and w and h and w > 100 and h > 100 then
+      return { x = x, y = y, width = w, height = h }
+    end
+  end
+  return { x = 0, y = 0, width = 1136, height = 640 }
+end
 function director_instance:getTextureCache() return texture_cache_instance end
 function director_instance:getActionManager() return action_manager_instance end
 function director_instance:getScheduler() return scheduler_instance end
@@ -1593,6 +1602,19 @@ export class LuaVMHost extends LuaBridge {
       lua.lua_pushcfunction(L, fn);
       lua.lua_setglobal(L, str(name));
     };
+
+    register('__host_get_safe_area', state => {
+      const sa = (typeof window !== 'undefined' && window.__INU_WEB_SAFE_AREA__) || null;
+      const x = sa && Number.isFinite(sa.x) ? sa.x : 0;
+      const y = sa && Number.isFinite(sa.y) ? sa.y : 0;
+      const w = sa && Number.isFinite(sa.width) && sa.width > 100 ? sa.width : 1136;
+      const h = sa && Number.isFinite(sa.height) && sa.height > 100 ? sa.height : 640;
+      lua.lua_pushnumber(state, x);
+      lua.lua_pushnumber(state, y);
+      lua.lua_pushnumber(state, w);
+      lua.lua_pushnumber(state, h);
+      return 4;
+    });
 
     register('__host_searcher', state => {
       const name = arg(state, 1);

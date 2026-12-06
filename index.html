@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261206r335">
+  <link rel="manifest" href="manifest.json?v=20261206r336">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -139,17 +139,25 @@
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
 
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+    }
+
     body {
       display: grid;
       place-items: center;
-      padding-left: env(safe-area-inset-left, 0px);
-      padding-right: env(safe-area-inset-right, 0px);
+      padding: 0;
     }
 
+    /* Layer 1: full-bleed edge-to-edge viewport (zero black bars on iPhone 5..18 & iPad);
+       Layer 2: interactive HUD & overlays read live OS env(safe-area-inset-*) dynamically. */
     #game-container {
       position: relative;
-      width: min(calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), calc(100vh * 1136 / 640));
-      width: min(calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), calc(100dvh * 1136 / 640));
+      width: min(100vw, calc(100vh * 1136 / 640));
+      width: min(100vw, calc(100dvh * 1136 / 640));
       aspect-ratio: 1136 / 640;
       max-height: 100vh;
       max-height: 100dvh;
@@ -160,7 +168,7 @@
 
     @media (orientation: landscape) and (min-aspect-ratio: 14 / 9) and (max-aspect-ratio: 24 / 9) {
       #game-container {
-        width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+        width: 100vw;
         height: 100vh;
         height: 100dvh;
         max-height: 100dvh;
@@ -189,8 +197,8 @@
 
     #app-version-badge {
       position: absolute;
-      right: 8px;
-      bottom: 3px;
+      right: max(12px, env(safe-area-inset-right, 0px));
+      bottom: max(4px, env(safe-area-inset-bottom, 0px));
       z-index: 18;
       pointer-events: none;
       user-select: none;
@@ -648,13 +656,13 @@
   <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
   <script src="https://inuyasha-game.pages.dev/public/libs/fengari-web.js"></script>
   <script src="https://inuyasha-game.pages.dev/public/libs/pixi.min.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261206r335"></script></script>
+  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261206r336"></script></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r335</div>
+    <div id="app-version-badge" aria-hidden="true">r336</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -747,6 +755,40 @@
         return false;
       };
 
+      var _safeAreaProbe = null;
+      var syncWebSafeArea = function () {
+        try {
+          if (!_safeAreaProbe && document.body) {
+            _safeAreaProbe = document.createElement("div");
+            _safeAreaProbe.setAttribute("aria-hidden", "true");
+            _safeAreaProbe.style.cssText =
+              "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+              "padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);";
+            document.body.appendChild(_safeAreaProbe);
+          }
+          var container = document.getElementById("game-container");
+          var rect = container ? container.getBoundingClientRect() : null;
+          var cw = (rect && rect.width > 0) ? rect.width : (window.innerWidth || 1136);
+          var ch = (rect && rect.height > 0) ? rect.height : (window.innerHeight || 640);
+          var cs = _safeAreaProbe ? window.getComputedStyle(_safeAreaProbe) : null;
+          var topPx = cs ? (parseFloat(cs.paddingTop) || 0) : 0;
+          var rightPx = cs ? (parseFloat(cs.paddingRight) || 0) : 0;
+          var bottomPx = cs ? (parseFloat(cs.paddingBottom) || 0) : 0;
+          var leftPx = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
+          // Convert physical safe-area insets into Cocos design coords (origin bottom-left, 1136x640)
+          var sx = Math.max(0, Math.min(260, (leftPx / Math.max(1, cw)) * 1136));
+          var sr = Math.max(0, Math.min(260, (rightPx / Math.max(1, cw)) * 1136));
+          var sb = Math.max(0, Math.min(120, (bottomPx / Math.max(1, ch)) * 640));
+          var st = Math.max(0, Math.min(120, (topPx / Math.max(1, ch)) * 640));
+          window.__INU_WEB_SAFE_AREA__ = {
+            x: sx,
+            y: sb,
+            width: Math.max(400, 1136 - sx - sr),
+            height: Math.max(300, 640 - sb - st)
+          };
+        } catch (e) {}
+      };
+
       var syncOrientationGate = function () {
         var w = window.innerWidth || document.documentElement.clientWidth || 0;
         var h = window.innerHeight || document.documentElement.clientHeight || 0;
@@ -756,6 +798,7 @@
         var prev = Boolean(window.__INU_PORTRAIT_LOCKED__);
         window.__INU_PORTRAIT_LOCKED__ = locked;
         document.body.classList.toggle("portrait-locked", locked);
+        syncWebSafeArea();
         if (locked !== prev) {
           window.dispatchEvent(new CustomEvent("inu-orientation-lock", { detail: { locked: locked } }));
         }
@@ -1190,7 +1233,7 @@
             return;
           }
 
-          var buildVer = "?v=20261206r335";
+          var buildVer = "?v=20261206r336";
           var urls = [
             codeBase + "/public/libs/wasmoon.js?v=20261202r172",
             codeBase + "/public/libs/lua54.wasm?v=20261202r172",
@@ -1282,7 +1325,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r335";
+    const defaultVer = "r336";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1312,7 +1355,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261206r335");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261206r336");
         } else {
           throw e;
         }
@@ -1323,7 +1366,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261206r335");
+          await import("./src/main.js?v=20261206r336");
         } else {
           throw e;
         }

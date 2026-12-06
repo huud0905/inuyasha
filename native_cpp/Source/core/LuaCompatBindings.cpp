@@ -1458,6 +1458,34 @@ int l_native_director_set_stats_display(lua_State* L) {
     return 0;
 }
 
+int l_native_director_get_safe_area_rect(lua_State* L) {
+#if INU_HAS_AXMOL
+    if (auto* dir = ax::Director::getInstance()) {
+        const auto r = dir->getSafeAreaRect();
+        lua_newtable(L);
+        lua_pushnumber(L, static_cast<lua_Number>(r.origin.x));
+        lua_setfield(L, -2, "x");
+        lua_pushnumber(L, static_cast<lua_Number>(r.origin.y));
+        lua_setfield(L, -2, "y");
+        lua_pushnumber(L, static_cast<lua_Number>(r.size.width));
+        lua_setfield(L, -2, "width");
+        lua_pushnumber(L, static_cast<lua_Number>(r.size.height));
+        lua_setfield(L, -2, "height");
+        return 1;
+    }
+#endif
+    lua_newtable(L);
+    lua_pushnumber(L, 0.0);
+    lua_setfield(L, -2, "x");
+    lua_pushnumber(L, 0.0);
+    lua_setfield(L, -2, "y");
+    lua_pushnumber(L, 1136.0);
+    lua_setfield(L, -2, "width");
+    lua_pushnumber(L, 640.0);
+    lua_setfield(L, -2, "height");
+    return 1;
+}
+
 int l_host_get_graphics_quality(lua_State* L) {
     const int tier = g_graphicsQualityTier.load(std::memory_order_relaxed);
     if (tier == 0) {
@@ -2184,6 +2212,8 @@ int registerLuaCompatBindings(lua_State* L) {
     lua_setglobal(L, "__native_rv_get_scale");
     lua_pushcfunction(L, l_native_director_set_stats_display);
     lua_setglobal(L, "__native_dir_set_stats");
+    lua_pushcfunction(L, l_native_director_get_safe_area_rect);
+    lua_setglobal(L, "__native_dir_get_safe_area_rect");
     lua_pushcfunction(L, l_host_get_graphics_quality);
     lua_setglobal(L, "__host_get_graphics_quality");
     lua_pushcfunction(L, l_host_set_graphics_quality);

@@ -68,12 +68,29 @@ if _G.__INU_NATIVE_CPP__ then
 end
 
 if isIOSNative then
-    -- iOS Retina phones/iPads: use exact 1136x640 design space with SHOW_ALL so the 16:9 viewport
-    -- stays centered safely inside the iPhone Notch / Dynamic Island with zero stretching or clipping,
-    -- and Adapter.AutoScaleX == AutoScaleY == MinScale == 1.
-    display.width = CONFIG_SCREEN_WIDTH or 1136
-    display.height = CONFIG_SCREEN_HEIGHT or 640
-    glview:setDesignResolutionSize(display.width, display.height, cc.ResolutionPolicy.SHOW_ALL or 2)
+    -- iOS (iPhone 5..18 & iPad): Layer 1 full-bleed viewport with ZERO black pillarbox bars.
+    -- Wide phones (>= 16:9) use FIXED_HEIGHT so backgrounds stretch edge-to-edge;
+    -- narrower screens (iPad 4:3) use FIXED_WIDTH. Layer 2 interactive HUD anchors strictly inside
+    -- iOS Safe Area via Director:getSafeAreaRect() in Adapter.lua (zero hardcoded notch constants).
+    local designW = CONFIG_SCREEN_WIDTH or 1136
+    local designH = CONFIG_SCREEN_HEIGHT or 640
+    local frameAspect = (h > 0) and (w / h) or (designW / designH)
+    local designAspect = designW / designH
+    local pol = (frameAspect >= designAspect)
+        and (cc.ResolutionPolicy.FIXED_HEIGHT or 3)
+        or (cc.ResolutionPolicy.FIXED_WIDTH or 4)
+    glview:setDesignResolutionSize(designW, designH, pol)
+    local vis = (glview.getVisibleSize and glview:getVisibleSize())
+        or (sharedDirector.getVisibleSize and sharedDirector:getVisibleSize())
+        or sharedDirector:getWinSize()
+    if vis and tonumber(vis.width) and tonumber(vis.width) > 0 and tonumber(vis.height) and tonumber(vis.height) > 0 then
+        display.width = vis.width
+        display.height = vis.height
+    else
+        display.width = (frameAspect >= designAspect) and (designH * frameAspect) or designW
+        display.height = (frameAspect >= designAspect) and designH or (designW / frameAspect)
+    end
+    display.size = {width = display.width, height = display.height}
 elseif display.widthInPixels==2048 and display.heightInPixels==1536 then
     -- ipad高清时
     display.width = display.widthInPixels/2.0

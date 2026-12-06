@@ -1698,6 +1698,20 @@ local function installAxmolAliases()
         end
         setMethod("isDisplayStats", nativeIsStats)
 
+        local nativeGetSafeArea = (dirInst and dirInst.getSafeAreaRect) or dirTbl.getSafeAreaRect
+        if type(nativeGetSafeArea) ~= "function" then
+            nativeGetSafeArea = function(self)
+                if type(_G.__native_dir_get_safe_area_rect) == "function" then
+                    return _G.__native_dir_get_safe_area_rect()
+                end
+                local ws = (self and type(self.getVisibleSize) == "function" and self:getVisibleSize())
+                    or (self and type(self.getWinSize) == "function" and self:getWinSize())
+                    or { width = 1136, height = 640 }
+                return { x = 0, y = 0, width = tonumber(ws.width) or 1136, height = tonumber(ws.height) or 640 }
+            end
+        end
+        setMethod("getSafeAreaRect", nativeGetSafeArea)
+
         if type(dirTbl.getSceneStackCount) ~= "function" then
             setMethod("getSceneStackCount", function(self)
                 if type(self.getRunningScene) == "function" and self:getRunningScene() ~= nil then

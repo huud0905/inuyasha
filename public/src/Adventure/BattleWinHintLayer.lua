@@ -86,13 +86,13 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     local leftCenterX = self.mSplitStats and 275 or (1136 / 2)
     local closeBtnPosX = leftCenterX
     local effectPosY = self.mSplitStats and 455 or 440
-    local effectScale = self.mSplitStats and (0.86 * Adapter.MinScale) or Adapter.MinScale
+    local effectScale = self.mSplitStats and (0.86 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
 
     local effect = ui.newEffect({
         parent      = self.mParentLayer,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "xunzhuan",
-        position    = Adapter.AutoPos(leftCenterX, effectPosY),
+        position    = Adapter.SafePos(leftCenterX, effectPosY),
         loop        = true,
         endRelease  = false
     })
@@ -195,7 +195,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
         normalImage     = "c_7.png",
         text            =  btTip,
         fontSize        = 26,
-        position        = Adapter.AutoPos(closeBtnPosX, 75),
+        position        = Adapter.SafePos(closeBtnPosX, 75),
         textColor       = ColorList.ccWhite,
         outlineColor    = ColorList.ccOutline,
         clickAction     = handler(self, self.onBtnCloseClicked)
@@ -209,7 +209,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
             normalImage     = "c_7.png",
             text            =  TR("继续挂机"),
             fontSize        = 26,
-            position        = Adapter.AutoPos(self.mSplitStats and 365 or 655, 75),
+            position        = Adapter.SafePos(self.mSplitStats and 365 or 655, 75),
             textColor       = ColorList.ccWhite,
             outlineColor    = ColorList.ccOutline,
             clickAction     = function()
@@ -236,8 +236,8 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                 width     = 582,
                 height    = 432,
             })
-            inlineStats:setPosition(Adapter.AutoPos(826, 336))
-            inlineStats:setScale(Adapter.MinScale)
+            inlineStats:setPosition(Adapter.SafePos(826, 336))
+            inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
         else
@@ -624,14 +624,14 @@ function BattleWinHintLayer:addReceiptInfo(receipt)
     for i = 1, 2 do
         if rewardData[i].count then
             local icon = cc.Sprite:create(rewardData[i].icon)
-            icon:setPosition(Adapter.AutoPos(rewardData[i].posX, rewardData[i].posY))
+            icon:setPosition(Adapter.SafePos(rewardData[i].posX, rewardData[i].posY))
             icon:setScale(Adapter.MinScale)
             self.mParentLayer:addChild(icon)
 
             local labelCount = ui.newLabel({
                 text = "+"..tostring(rewardData[i].count),
-                x = Adapter.AutoPosX(rewardData[i].posX + countOffset),
-                y = Adapter.AutoPosY(rewardData[i].posY),
+                x = Adapter.SafePosX(rewardData[i].posX + countOffset),
+                y = Adapter.SafePosY(rewardData[i].posY),
                 size = 24,
                 color = ColorList.ccBlack,
                 --outlineColor = ccc3(0,0,0),
@@ -653,8 +653,8 @@ function BattleWinHintLayer:addCurExpProg()
     local lvX = self.mSplitStats and 544 or 300
     local labelCount = ui.newLabel({
         text = TR("等级.")..tostring(level),
-        x = Adapter.AutoPosX(lvX),
-        y = Adapter.AutoPosY(expY),
+        x = Adapter.SafePosX(lvX),
+        y = Adapter.SafePosY(expY),
         size = self.mSplitStats and 21 or 23,
         font = _FONT_TITLE,
         color = ColorList.ccWhite,
@@ -685,11 +685,11 @@ function BattleWinHintLayer:addCurExpProg()
         outlineColor = ColorList.ccBlack
     })
     if self.mSplitStats then
-        self.mProgressBar:setScale(0.76 * Adapter.MinScale)
-        self.mProgressBar:setPosition(Adapter.AutoPos(902, expY))
+        self.mProgressBar:setScale(0.76 * (Adapter.SafeMinScale or Adapter.MinScale))
+        self.mProgressBar:setPosition(Adapter.SafePos(902, expY))
     else
         self.mProgressBar:setScale(Adapter.MinScale)
-        self.mProgressBar:setPosition(cc.p(display.cx + Adapter.AutoPosX(25), Adapter.AutoPosY(expY)))
+        self.mProgressBar:setPosition(Adapter.SafePos(568 + 25, expY))
     end
     self.mParentLayer:addChild(self.mProgressBar)
 
@@ -727,8 +727,8 @@ function BattleWinHintLayer:addPropsListView()
     end
     local titleLabel = ui.newLabel({
         text = textStr,
-        x = self.mSplitStats and Adapter.AutoPosX(275) or display.cx,
-        y = Adapter.AutoPosY(txtPosY),
+        x = self.mSplitStats and Adapter.SafePosX(275) or (Adapter.SafeCx or display.cx),
+        y = Adapter.SafePosY(txtPosY),
         size = txtSize,
         color = ColorList.ccBlack, --cc.c3b(0xf6, 0xf2, 0x86),
         align = ui.TEXT_ALIGN_LEFT,
@@ -741,8 +741,8 @@ function BattleWinHintLayer:addPropsListView()
     -- set list view ex direction
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
-    self.mListView:setContentSize(Adapter.AutoSize(self.mSplitStats and 450 or 480, 128))
-    self.mListView:setPosition(Adapter.AutoPos(self.mSplitStats and 50 or 330, self.mSplitStats and 150 or 125))
+    self.mListView:setContentSize(Adapter.SafeSize(self.mSplitStats and 450 or 480, 128))
+    self.mListView:setPosition(Adapter.SafePos(self.mSplitStats and 50 or 330, self.mSplitStats and 150 or 125))
     self.mParentLayer:addChild(self.mListView)
 
     local firstStartX = self:getFirstPositionX()
@@ -838,13 +838,13 @@ end
 function BattleWinHintLayer:setAutoFight(isAuto)
     if isAuto then
         self.mCloseBtn:setTitleText(TR("结束挂机"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 195 or 475))
+        self.mCloseBtn:setPositionX(Adapter.SafePosX(self.mSplitStats and 195 or 475))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(true)
         end
     else
         self.mCloseBtn:setTitleText(TR("关闭"))
-        self.mCloseBtn:setPositionX(Adapter.AutoPosX(self.mSplitStats and 275 or 568))
+        self.mCloseBtn:setPositionX(Adapter.SafePosX(self.mSplitStats and 275 or 568))
         if self.btnAutoFight then
             self.btnAutoFight:setVisible(false)
         end

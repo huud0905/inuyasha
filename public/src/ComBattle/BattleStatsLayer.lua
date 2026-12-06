@@ -348,8 +348,8 @@ function BattleStatsLayer:ctor(params)
     panel:setContentSize(self.mBgSize)
     panel:setAnchorPoint(cc.p(0.5, 0.5))
     panel:ignoreAnchorPointForPosition(false)
-    panel:setPosition(cc.p(display.cx, display.cy))
-    panel:setScale(Adapter.MinScale)
+    panel:setPosition(cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy))
+    panel:setScale(Adapter.SafeMinScale or Adapter.MinScale)
     self:addChild(panel)
     self.mBgSprite = panel
 

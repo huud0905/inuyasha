@@ -175,6 +175,11 @@ function FightBalanceLayer:ctor(params)
         end
     end
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local haveGuide = (GuideMng and GuideMng:haveGuide()) or false
+    self.mLastBattleStats = lastStats
+    self.mSplitStats = (lastStats ~= nil) and (not haveGuide)
+
     if self.mFightValue.IsWinFight == 1 then
         self:winFight()
     else
@@ -183,39 +188,33 @@ function FightBalanceLayer:ctor(params)
 
     local centerIdx = (#self.mSpriteList + 1) / 2
     for i, v in pairs(self.mSpriteList) do
-        local tempX = self.mBgSize.width * (0.5 + (i - centerIdx) * 0.2)
-
-        v:setPosition(cc.p(tempX, self.mBgSize.height * 0.57))
+        local tempX
+        if self.mSplitStats then
+            local leftCx = self.mBgSize.width * 0.255
+            local gap = (#self.mSpriteList >= 3) and 132 or 155
+            tempX = leftCx + (i - centerIdx) * gap
+            v:setScale(0.88)
+            v:setPosition(cc.p(tempX, self.mBgSize.height * 0.545))
+        else
+            tempX = self.mBgSize.width * (0.5 + (i - centerIdx) * 0.2)
+            v:setPosition(cc.p(tempX, self.mBgSize.height * 0.57))
+        end
         self.mBgSprite:addChild(v)
     end
 
-    -- Nút xem Thống Kê Sát thương / Hồi phục / Gánh chịu 2 phe (PvP & Đấu Võ)
-    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
-    if lastStats and not (GuideMng and GuideMng:haveGuide()) then
-        local statsBtn = ui.newButton({
-            normalImage  = "c_8.png",
-            text         = "Thống kê",
-            fontSize     = 22,
-            textColor    = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            position     = cc.p(self.mBgSize.width * 0.87, self.mBgSize.height * 0.84),
-            clickAction  = function()
-                local running = cc.Director:getInstance():getRunningScene()
-                local layer = require("ComBattle.BattleStatsLayer").new({
-                    stats     = lastStats,
-                    allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
-                    enemyName = self.mEnemyName or "Đối Thủ",
-                    isWin     = (self.mFightValue and self.mFightValue.IsWinFight == 1),
-                })
-                if running then
-                    running:addChild(layer, 500)
-                else
-                    self:addChild(layer, 500)
-                end
-            end,
+    -- Bảng Thống Kê Sát thương / Hồi phục / Gánh chịu 2 phe song song (Đấu Liên Server, Đấu Võ, Đấu Nội Server, Đoạt Bảo...)
+    if self.mSplitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+            enemyName = self.mEnemyName or "Đối Thủ",
+            isWin     = (self.mFightValue and self.mFightValue.IsWinFight == 1),
+            width     = 562,
+            height    = 456,
         })
-        self.mBgSprite:addChild(statsBtn, 20)
-        self.mStatsBtn = statsBtn
+        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.742, self.mBgSize.height * 0.50))
+        self.mBgSprite:addChild(inlineStats, 20)
+        self.mInlineStatsPanel = inlineStats
     end
 
     -- 执行该页面当前的新手引导
@@ -236,33 +235,37 @@ function FightBalanceLayer:winFight()
 
     local bgLayer =  self.mBgSprite
     local size = self.mBgSprite:getContentSize()
+    local cx = self.mSplitStats and (size.width * 0.255) or (size.width * 0.5)
+    local effScale = self.mSplitStats and 0.80 or 1.0
 
     local effect = ui.newEffect({
         parent     = bgLayer,
         effectName = "effect_ui_zhandoushengli",
         animation  = "xunzhuan",
-        position   = cc.p(size.width * 0.5 , self.mEnemyName and size.height * 0.76 or size.height * 0.68),
+        position   = cc.p(cx, self.mEnemyName and size.height * 0.76 or size.height * 0.68),
         loop       = true,
         endRelease = true,
     })
+    if self.mSplitStats then effect:setScale(effScale) end
 
     local effect1 = ui.newEffect({
         parent = bgLayer,
         effectName       = "effect_ui_zhandoushengli",
         animation        = "zhandoushengli",
-        position         = cc.p(size.width * 0.5 , self.mEnemyName and (size.width * 0.58 + 5) or (size.width * 0.5 + 5)),
+        position         = cc.p(cx, self.mEnemyName and (size.width * 0.58 + 5) or (size.width * 0.5 + 5)),
         loop             = false,
         endRelease       = false,
     })
+    if self.mSplitStats then effect1:setScale(effScale) end
 
     self:showPlayerInfo()
 
     local isLootSucessLable =  ui.newLabel({
         text        = "",
-        size        = 26,
+        size        = self.mSplitStats and 23 or 26,
         needOutLine = true,
     })
-    isLootSucessLable:setPosition(cc.p(size.width * 0.5, size.height * 0.52))
+    isLootSucessLable:setPosition(cc.p(cx, self.mSplitStats and (size.height * 0.49) or (size.height * 0.52)))
     bgLayer:addChild(isLootSucessLable)
     --
     if self.mFightValue.IsWinLootSuccess == 1 then
@@ -342,9 +345,10 @@ function FightBalanceLayer:winFight()
                     self.mCardButtonList[1]:stopActionByTag(2)
                     self.mCardButtonList[2]:stopActionByTag(2)
                     self.mCardButtonList[3]:stopActionByTag(2)
-                    self.mCardButtonList[1]:setScale(1)
-                    self.mCardButtonList[2]:setScale(1)
-                    self.mCardButtonList[3]:setScale(1)
+                    local baseCardScale = self.mSplitStats and 0.80 or 1
+                    self.mCardButtonList[1]:setScale(baseCardScale)
+                    self.mCardButtonList[2]:setScale(baseCardScale)
+                    self.mCardButtonList[3]:setScale(baseCardScale)
                     local camer1 = CCOrbitCamera:create(0.4, 1, 30, 0, 90, 0, 0)
                     local camer2 = CCOrbitCamera:create(0.4, 1, 30, 90, 90, 0, 0)
 
@@ -416,23 +420,28 @@ function FightBalanceLayer:winFight()
                     end
                 --- 新手引导逻辑结束
                 end,
-                position = cc.p(size.width * 0.35 + (i - 1) * size.width * 0.15, size.height * 0.4),
+                position = self.mSplitStats
+                    and cc.p(cx + (i - 2) * 144, size.height * 0.37)
+                    or cc.p(size.width * 0.35 + (i - 1) * size.width * 0.15, size.height * 0.4),
             })
+            if self.mSplitStats then pButton:setScale(0.80) end
             bgLayer:addChild(pButton)
             table.insert(self.mCardButtonList, pButton)
         end
 
+        local cBase = self.mSplitStats and 0.80 or 1.0
+        local cPeak = cBase * 1.18
         local actionArray = {}
-        table.insert(actionArray, cc.ScaleTo:create(0.2, 1.2))
-        table.insert(actionArray, cc.ScaleTo:create(0.2, 1))
+        table.insert(actionArray, cc.ScaleTo:create(0.2, cPeak))
+        table.insert(actionArray, cc.ScaleTo:create(0.2, cBase))
         table.insert(actionArray, cc.CallFunc:create(function()
             local actionArray = {}
-            table.insert(actionArray, cc.ScaleTo:create(0.2, 1.2))
-            table.insert(actionArray, cc.ScaleTo:create(0.2, 1))
+            table.insert(actionArray, cc.ScaleTo:create(0.2, cPeak))
+            table.insert(actionArray, cc.ScaleTo:create(0.2, cBase))
             table.insert(actionArray, cc.CallFunc:create(function()
                 local actionArray = {}
-                table.insert(actionArray, cc.ScaleTo:create(0.2, 1.2))
-                table.insert(actionArray, cc.ScaleTo:create(0.2, 1))
+                table.insert(actionArray, cc.ScaleTo:create(0.2, cPeak))
+                table.insert(actionArray, cc.ScaleTo:create(0.2, cBase))
                 table.insert(actionArray, cc.CallFunc:create(function()
                 end))
                 local action = self.mCardButtonList[3]:runAction(cc.Sequence:create(actionArray))
@@ -454,7 +463,8 @@ function FightBalanceLayer:winFight()
         if self.mType == BattleType.eCrossServer then
             local zhanji = cc.Sprite:create("kfpw_38.png")
             bgLayer:addChild(zhanji)
-            zhanji:setPosition(cc.p(size.width * 0.5, size.height * 0.5))
+            zhanji:setPosition(cc.p(cx, self.mSplitStats and (size.height * 0.44) or (size.height * 0.5)))
+            if self.mSplitStats then zhanji:setScale(0.84) end
 
             --胜 (kfpw_38.png 406x52: "KQ:" 12..68, gap 69..137, "THẮNG" 138..240, gap 241..296, "THUA" 297..381)
             local win = ui.newLabel({
@@ -505,7 +515,9 @@ function FightBalanceLayer:winFight()
 
                 self.mButtonFunc(self)
             end,
-            position = cc.p(size.width  * 0.6, size.height  * 0.25),
+            position = self.mSplitStats
+                and cc.p(cx + 98, size.height * 0.22)
+                or cc.p(size.width  * 0.6, size.height  * 0.25),
         },
         {
             normalImage = (self.mType == BattleType.eCrossServer 
@@ -549,7 +561,9 @@ function FightBalanceLayer:winFight()
                     self.mButtonFunc(self)
                 end
             end,
-            position = cc.p(size.width  * 0.4, size.height  * 0.25),
+            position = self.mSplitStats
+                and cc.p(cx - 98, size.height * 0.22)
+                or cc.p(size.width  * 0.4, size.height  * 0.25),
         },
     }
 
@@ -569,7 +583,7 @@ function FightBalanceLayer:winFight()
                 if i == 1 then
                     pButton:setVisible(false)
                 elseif i == 2 then
-                    pButton:setPositionX(size.width * 0.5)
+                    pButton:setPositionX(cx)
                 end
         end
 
@@ -590,41 +604,49 @@ function FightBalanceLayer:loseFight()
 
     local bgLayer = self.mBgSprite
     local size = self.mBgSprite:getContentSize()
+    local cx = self.mSplitStats and (size.width * 0.255) or (size.width * 0.5)
+    local effScale = self.mSplitStats and 0.80 or 1.0
 
     local effect = ui.newEffect({
         parent      = bgLayer,
         effectName  = "effect_ui_zhandoushibai",
         animation   = "xuanzhuan",
-        position    = cc.p(size.width * 0.5, size.height * 0.72),
+        position    = cc.p(cx, self.mSplitStats and (size.height * 0.75) or (size.height * 0.72)),
         loop        = true,
     })
+    if self.mSplitStats then effect:setScale(effScale) end
 
     local effect = ui.newEffect({
         parent      = bgLayer,
         effectName  = "effect_ui_zhandoushibai",
         animation   = "zi",
-        position    = cc.p(size.width * 0.5, size.height * 0.72),
+        position    = cc.p(cx, self.mSplitStats and (size.height * 0.75) or (size.height * 0.72)),
         loop        = false,
         endRelease  = false,
     })
+    if self.mSplitStats then effect:setScale(effScale) end
 
     self:showPlayerInfo()
 
     --失败提示语
     local isLootSucessLable =  ui.newLabel({
         text        = "{ffffff}"..TR("胜负乃兵家常事，通过以下方式都可以提升战斗力"),
-        size        = 26,
+        size        = self.mSplitStats and 20 or 26,
         needOutLine = true,
     })
-    isLootSucessLable:setPosition(cc.p(size.width * 0.5, size.height * 0.49))
+    isLootSucessLable:setPosition(cc.p(cx, size.height * 0.49))
+    if self.mSplitStats and isLootSucessLable:getContentSize().width > 480 then
+        isLootSucessLable:setScale(480 / isLootSucessLable:getContentSize().width)
+    end
     bgLayer:addChild(isLootSucessLable)
 
     --去强化装备，强化学员，观星，占卜
+    local btnY = self.mSplitStats and (size.height * 0.21) or (size.height * 0.22)
     local buttons = {
         {
             normalImage = "c_7.png",
             text        = TR("敌方阵容"),
-            position    = cc.p(size.width * 0.3, size.height * 0.22),
+            position    = cc.p(self.mSplitStats and (cx - 154) or (size.width * 0.3), btnY),
             clickAction = function()
             --- 查看其他玩家的阵容
                 if not self.mEnemyId then
@@ -653,7 +675,7 @@ function FightBalanceLayer:loseFight()
         {
             normalImage = "c_7.png",
             text        = TR("重播"),
-            position    = cc.p(size.width * 0.5, size.height * 0.22),
+            position    = cc.p(cx, btnY),
             clickAction = function()
                 local display = getBattleDisplayInfo(self.mType)
                 local fightInfo = self.mFightValue.FightInfo
@@ -674,7 +696,7 @@ function FightBalanceLayer:loseFight()
         {
             normalImage = "c_7.png",
             text        = TR("确定"),
-            position    = cc.p(size.width * 0.7, size.height * 0.22),
+            position    = cc.p(self.mSplitStats and (cx + 154) or (size.width * 0.7), btnY),
             clickAction = function()
                 if self.mType == BattleType.eArena then
                     self.mButtonFunc()
@@ -705,12 +727,14 @@ function FightBalanceLayer:loseFight()
         or self.mType == BattleType.eUnchartedTerritory then
         local tempBtn = ui.newButton(buttons[3])
         if tempBtn then
-            tempBtn:setPosition(cc.p(size.width * 0.5, size.height * 0.22))
+            tempBtn:setPosition(cc.p(cx, btnY))
+            if self.mSplitStats then tempBtn:setScale(0.86) end
             bgLayer:addChild(tempBtn)
         end
     else
         table.foreach(buttons, function(i, var)
             local pButton = ui.newButton(var)
+            if self.mSplitStats then pButton:setScale(0.82) end
             bgLayer:addChild(pButton)
         end)
     end
@@ -769,15 +793,17 @@ function FightBalanceLayer:loseFight()
             end
         },
     }
-    local listSize = cc.size(size.width * 0.53, 140)
+    local listSize = self.mSplitStats and cc.size(476, 128) or cc.size(size.width * 0.53, 140)
     local tempListView = ccui.ListView:create()
     tempListView:setDirection(ccui.ScrollViewDir.horizontal)
     tempListView:setBounceEnabled(true)
     tempListView:setItemsMargin(10)
     tempListView:setContentSize(listSize)
-    tempListView:setPosition(cc.p(size.width * 0.235, size.height * 0.3))
+    tempListView:setPosition(self.mSplitStats
+        and cc.p(cx - listSize.width * 0.5, size.height * 0.29)
+        or cc.p(size.width * 0.235, size.height * 0.3))
     bgLayer:addChild(tempListView)
-    local cellSize = cc.size(140, listSize.height)
+    local cellSize = self.mSplitStats and cc.size(116, listSize.height) or cc.size(140, listSize.height)
     for index = 1, #jumpItems do
         local lvItem = ccui.Layout:create()
         lvItem:setContentSize(cellSize)
@@ -793,10 +819,15 @@ function FightBalanceLayer:loseFight()
 end
 
 function FightBalanceLayer:showPlayerInfo( ... )
+    local cx = self.mSplitStats and (self.mBgSize.width * 0.255) or (self.mBgSize.width * 0.5)
     --VS
     local vs = cc.Sprite:create("ggzj_2.png")
-    vs:setPosition(cc.p(self.mBgSize.width * 0.5, self.mBgSize.height * 0.65))
+    vs:setPosition(cc.p(cx, self.mBgSize.height * 0.65))
+    if self.mSplitStats then vs:setScale(0.72) end
     self.mBgSprite:addChild(vs, 5)
+
+    local infoScale = self.mSplitStats and 0.74 or 1.0
+    local sideDx = 128
 
     if self.mEnemyName then
         -- 我方名字
@@ -809,8 +840,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        myName:setPosition(cc.p(self.mBgSize.width * 0.2 , self.mBgSize.height * 0.66))
-        myName:setAnchorPoint(cc.p(0, 0.5))
+        if self.mSplitStats then
+            myName:setAnchorPoint(cc.p(0.5, 0.5))
+            myName:setPosition(cc.p(cx - sideDx, self.mBgSize.height * 0.665))
+            myName:setScale(infoScale)
+        else
+            myName:setPosition(cc.p(self.mBgSize.width * 0.2 , self.mBgSize.height * 0.66))
+            myName:setAnchorPoint(cc.p(0, 0.5))
+        end
         self.mBgSprite:addChild(myName)
 
         --敌方名字
@@ -823,8 +860,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        enemyName:setPosition(cc.p(self.mBgSize.width * 0.8 , self.mBgSize.height * 0.66))
-        enemyName:setAnchorPoint(cc.p(1, 0.5))
+        if self.mSplitStats then
+            enemyName:setAnchorPoint(cc.p(0.5, 0.5))
+            enemyName:setPosition(cc.p(cx + sideDx, self.mBgSize.height * 0.665))
+            enemyName:setScale(infoScale)
+        else
+            enemyName:setPosition(cc.p(self.mBgSize.width * 0.8 , self.mBgSize.height * 0.66))
+            enemyName:setAnchorPoint(cc.p(1, 0.5))
+        end
         self.mBgSprite:addChild(enemyName)
     end
 
@@ -839,8 +882,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        myFAP:setPosition(cc.p(self.mBgSize.width * 0.25 , self.mBgSize.height * 0.62))
-        myFAP:setAnchorPoint(cc.p(0, 0.5))
+        if self.mSplitStats then
+            myFAP:setAnchorPoint(cc.p(0.5, 0.5))
+            myFAP:setPosition(cc.p(cx - sideDx, self.mBgSize.height * 0.615))
+            myFAP:setScale(infoScale)
+        else
+            myFAP:setPosition(cc.p(self.mBgSize.width * 0.25 , self.mBgSize.height * 0.62))
+            myFAP:setAnchorPoint(cc.p(0, 0.5))
+        end
         self.mBgSprite:addChild(myFAP)
 
         --敌方战斗力
@@ -853,8 +902,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        enemyFAP:setPosition(cc.p(self.mBgSize.width * 0.75 , self.mBgSize.height * 0.62))
-        enemyFAP:setAnchorPoint(cc.p(1, 0.5))
+        if self.mSplitStats then
+            enemyFAP:setAnchorPoint(cc.p(0.5, 0.5))
+            enemyFAP:setPosition(cc.p(cx + sideDx, self.mBgSize.height * 0.615))
+            enemyFAP:setScale(infoScale)
+        else
+            enemyFAP:setPosition(cc.p(self.mBgSize.width * 0.75 , self.mBgSize.height * 0.62))
+            enemyFAP:setAnchorPoint(cc.p(1, 0.5))
+        end
         self.mBgSprite:addChild(enemyFAP)
     end
 
@@ -869,8 +924,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        myZone:setPosition(cc.p(self.mBgSize.width * 0.25 , self.mBgSize.height * 0.62))
-        myZone:setAnchorPoint(cc.p(0, 0.5))
+        if self.mSplitStats then
+            myZone:setAnchorPoint(cc.p(0.5, 0.5))
+            myZone:setPosition(cc.p(cx - sideDx, self.mBgSize.height * 0.615))
+            myZone:setScale(infoScale)
+        else
+            myZone:setPosition(cc.p(self.mBgSize.width * 0.25 , self.mBgSize.height * 0.62))
+            myZone:setAnchorPoint(cc.p(0, 0.5))
+        end
         self.mBgSprite:addChild(myZone)
 
         --敌方战斗力
@@ -883,8 +944,14 @@ function FightBalanceLayer:showPlayerInfo( ... )
             fontName    = _FONT_DEFAULT,
             needOutLine = true,
         })
-        enemyZone:setPosition(cc.p(self.mBgSize.width * 0.75 , self.mBgSize.height * 0.62))
-        enemyZone:setAnchorPoint(cc.p(1, 0.5))
+        if self.mSplitStats then
+            enemyZone:setAnchorPoint(cc.p(0.5, 0.5))
+            enemyZone:setPosition(cc.p(cx + sideDx, self.mBgSize.height * 0.615))
+            enemyZone:setScale(infoScale)
+        else
+            enemyZone:setPosition(cc.p(self.mBgSize.width * 0.75 , self.mBgSize.height * 0.62))
+            enemyZone:setAnchorPoint(cc.p(1, 0.5))
+        end
         self.mBgSprite:addChild(enemyZone)
     end
 end
