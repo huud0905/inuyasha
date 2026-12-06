@@ -756,18 +756,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
       // SECURITY: Resolve account STRICTLY by secret handoff_token issued by /api/sdk/login or /api/sdk/register.
       // Never allow logging into an account via bare sequential account_id or email without its handoff_token,
       // and never silently spawn a new account on invalid/expired token.
+      const req_server_id = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
       let acc_row = null;
       let resolvedViaSso = false;
       for (const cand of cands) {
         const ssoParsed = verifyClusterSsoToken(cand);
         const lookupTok = ssoParsed ? ssoParsed.handoffToken : cand;
-        acc_row = queryOne(
+        const existingByTok = queryOne(
           conn,
-          "SELECT account_id, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
+          "SELECT account_id, account_key, handoff_token FROM accounts WHERE handoff_token = ? AND handoff_token != '' LIMIT 1",
           [lookupTok]
         );
-        if (acc_row) {
-          if (ssoParsed) resolvedViaSso = true;
+        if (existingByTok && !ssoParsed) {
+          acc_row = existingByTok;
           break;
         }
         if (ssoParsed && ssoParsed.accountId && ssoParsed.handoffToken) {
@@ -787,25 +788,36 @@ export function handleRpcRequest(conn, rawBodyStr) {
               )
             : null;
 
-          // Prefer existingByKey when it exists with a different account_id (e.g. account was created/migrated on S2/S3
-          // before S1 SSO mirror), so we bind to the player's real existing character & never hit UNIQUE(account_key)!
-          let targetAcc = existingById;
-          if (existingByKey && (!existingById || existingByKey.account_id !== existingById.account_id)) {
-            const reqSrvTmp = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
-            const keyHasPlayer = queryOne(
+          // Collect all distinct candidate account rows (by token, by account_id, by account_key)
+          // and pick the one owning the strongest real character on req_server_id so a Lv.1 clone
+          // can NEVER shadow a player's real existing character!
+          const candAccMap = new Map();
+          for (const row of [existingByKey, existingByTok, existingById]) {
+            if (row && row.account_id && !candAccMap.has(String(row.account_id))) {
+              candAccMap.set(String(row.account_id), row);
+            }
+          }
+
+          let targetAcc = null;
+          let bestScore = -1;
+          for (const row of candAccMap.values()) {
+            const pCheck = queryOne(
               conn,
-              "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
-              [existingByKey.account_id, reqSrvTmp]
+              "SELECT player_id, is_new_player, lv, fap FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+              [row.account_id, req_server_id]
             );
-            const idHasPlayer = existingById
-              ? queryOne(
-                  conn,
-                  "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
-                  [existingById.account_id, reqSrvTmp]
-                )
-              : null;
-            if (!existingById || (keyHasPlayer && !idHasPlayer)) {
-              targetAcc = existingByKey;
+            let score = 0;
+            if (pCheck) {
+              const isReal = Number(pCheck.is_new_player) === 0 ? 1 : 0;
+              const lv = safeInt(pCheck.lv, 1);
+              const fap = Number(pCheck.fap) || 0;
+              score = 1_000_000_000 + isReal * 100_000_000 + lv * 1000 + Math.min(999, Math.floor(fap / 1_000_000));
+            } else if (existingByKey && String(row.account_id) === String(existingByKey.account_id)) {
+              score = 10;
+            }
+            if (!targetAcc || score > bestScore) {
+              targetAcc = row;
+              bestScore = score;
             }
           }
 
@@ -814,8 +826,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
             const canUpdateKey =
               Boolean(ssoAccKey) &&
               (!curKey || curKey.startsWith("sso_")) &&
-              (!existingByKey || existingByKey.account_id === targetAcc.account_id);
+              (!existingByKey || String(existingByKey.account_id) === String(targetAcc.account_id));
             const nextKey = canUpdateKey ? ssoAccKey : curKey;
+            // Clear stale handoff_token from any other duplicate candidate row so future lookups resolve directly to targetAcc
+            for (const other of candAccMap.values()) {
+              if (String(other.account_id) !== String(targetAcc.account_id) && other.handoff_token === ssoParsed.handoffToken) {
+                runExec(conn, "UPDATE accounts SET handoff_token = '' WHERE account_id = ?", [other.account_id]);
+              }
+            }
             runExec(
               conn,
               "UPDATE accounts SET account_key = ?, handoff_token = ?, last_login_at = ? WHERE account_id = ?",
@@ -861,7 +879,6 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
       }
 
-      const req_server_id = Math.max(1, safeInt(req.ServerId ?? req.ServerID, 1));
       let p_row = queryOne(
         conn,
         "SELECT * FROM players WHERE account_id = ? AND server_id = ?",
