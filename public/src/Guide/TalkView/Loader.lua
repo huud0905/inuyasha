@@ -106,8 +106,11 @@ function TalkLoader:load_heroIn(data)
             v.name = NetworkResData:getPlayerInfo().PlayerName
         else
             -- 非主角
-            if not v.name then
+            if not v.name or v.name == "" then
                 v.name = ConfigFunc:getHeroName(v.heroID)
+            end
+            if not v.name or v.name == "" then
+                v.name = v.tag or ""
             end
         end
     end

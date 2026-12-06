@@ -17,6 +17,7 @@ import {
   grant_reward_list,
   load_feature_state,
   ok,
+  parse_resource_str_to_reward,
   rank_fixtures,
   save_feature_state,
   spend_currency,
@@ -1722,6 +1723,16 @@ export const _GDDH_SHOP_CATALOG = [
   [16, 1501, 15010023, 1, 20, 30, 0, 0, 1],
 ];
 
+const _GDDH_ATTACK_MILESTONES = [
+  { id: 5, reward: "1607,16070002,5||1111,0,60||1605,16050090,30||2112,0,125" },
+  { id: 15, reward: "1607,16070002,5||1111,0,90||1119,0,20||1605,16050090,30||2112,0,255" },
+  { id: 25, reward: "1607,16070002,10||1111,0,150||1119,0,40||1605,16050090,40||2112,0,380" },
+];
+
+function _gddh_today_key(now) {
+  return Math.floor((now + 7 * 3600) / 86400);
+}
+
 function _round32g_gddh_default(now) {
   return {
     IsApply: 0,
@@ -1737,6 +1748,9 @@ function _round32g_gddh_default(now) {
     HistortRank: 7,
     PerRankCount: 999,
     ReceiveIdList: [],
+    DailyAttackDay: _gddh_today_key(now),
+    DailyAttackCount: 0,
+    DailyAttackRewarded: [],
   };
 }
 
@@ -1750,18 +1764,18 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
     const pid = String(p.PlayerId);
     if (seen.has(pid)) continue;
     seen.add(pid);
-    pool.push(p);
+    pool.push({ ...p });
   }
   for (const fx of fixtures) {
     const pid = String(fx.PlayerId);
     if (seen.has(pid)) continue;
     seen.add(pid);
-    pool.push(fx);
+    pool.push({ ...fx });
   }
-  const targets = pool.slice(0, 6);
-  while (targets.length < 3) {
-    const rank = targets.length + 1;
-    targets.push(_round32g_rank_strings({
+  const poolRows = pool.slice(0, 6);
+  while (poolRows.length < 3) {
+    const rank = poolRows.length + 1;
+    poolRows.push(_round32g_rank_strings({
       PlayerId: `gddh_npc_${rank}`,
       Rank: rank,
       HeadImageId: 12010001,
@@ -1771,15 +1785,18 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
       FAP: 10000,
     }));
   }
-  for (let rank = 0; rank < targets.length; rank++) {
-    const row = targets[rank];
+  for (let rank = 0; rank < poolRows.length; rank++) {
+    const row = poolRows[rank];
     row.Rank = rank + 1;
     row.GroupId = state.GroupId;
     row.Integral = Math.max(100, 300 - (rank + 1) * 15);
+    row.HighValueMin = rank === 0 ? 1 : 0;
     row.HeadImageId = _safe_int(row.HeadImageId, 12010001);
     row.FashionModelId = _safe_int(row.FashionModelId, 0);
     row.Lv = _safe_int(row.Lv, 35);
     row.FAP = _safe_int(row.FAP, 10000);
+    row.Guild = String(row.Guild ?? row.GuildName ?? "");
+    row.GuildName = String(row.GuildName ?? row.Guild ?? "");
     row.ServerName = row.ServerName || mp.getServerName(row.ServerId ?? 1);
     row.Zone = row.Zone || row.ServerName;
   }
@@ -1790,15 +1807,17 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
   const groups = {};
   const labels = ["One", "Two", "Three", "Four"];
   for (let group = 1; group <= 4; group++) {
-    const rows = targets.map(row => ({ ...row, GroupId: group }));
+    const rows = poolRows.map((row, idx) => ({ ...row, GroupId: group, Rank: idx + 1 }));
     if (group === own.GroupId) {
-      rows.push(own);
+      rows.push({ ...own });
     }
     rows.sort((a, b) => _safe_int(b.Integral, 0) - _safe_int(a.Integral, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
-    rows.forEach((r, idx) => { r.Rank = idx + 1; });
-    if (group === own.GroupId) {
-      state.Rank = own.Rank;
-    }
+    rows.forEach((r, idx) => {
+      r.Rank = idx + 1;
+      if (group === own.GroupId && String(r.PlayerId) === String(player_id)) {
+        state.Rank = r.Rank;
+      }
+    });
     groups[labels[group - 1]] = rows;
   }
   const { guild: myGuild } = mp.getPlayerGuild(conn, player_id);
@@ -1809,6 +1828,12 @@ function _round32g_gddh_rows(conn, player_id, state, ctx) {
     Integral: 500,
     LV: myGuild ? myGuild.Lv : 3,
   }];
+  // WrestlePVP/WrestleRaceScene.lua positions exactly 3 challengers (tempPoint has 3 slots) with distinct ranks & HighValueMin
+  const targets = poolRows.slice(0, 3).map((row, idx) => ({
+    ...row,
+    Rank: idx + 1,
+    HighValueMin: idx === 0 ? 1 : 0,
+  }));
   return [targets, groups];
 }
 
@@ -1923,8 +1948,11 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   if (key === "gddh.rankwrestlerace") {
     state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
     const [targets, initialRanks] = _round32g_gddh_rows(conn, player_id, state, ctx);
+    const label = ["One", "Two", "Three", "Four"][Math.max(0, Math.min(3, _safe_int(state.GroupId, 1) - 1))];
     const target_id = String(_arg(data, 0));
-    const target = targets.find(row => String(row.PlayerId) === target_id);
+    const target =
+      targets.find(row => String(row.PlayerId) === target_id) ||
+      (initialRanks[label] || []).find(row => String(row.PlayerId) === target_id && String(row.PlayerId) !== String(player_id));
     if (!target) return err("Unknown challenger");
     const fight = mp.buildRealOpponentFightInfo(
       conn,
@@ -1948,6 +1976,43 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       state.Rank = Math.min(state.Rank, target.Rank);
       state.HistortRank = Math.min(prevHistortRank, state.Rank);
     }
+
+    // Track daily challenge-count milestones (GddhAttackRewardRelation: 5, 15, 25).
+    // Only return IntegralRewardIdList when a NEW milestone is actually earned;
+    // returning [] causes WrestleRaceScene.lua to open a blank modal and crash on ID == nil.
+    const todayKey = _gddh_today_key(now);
+    if (_safe_int(state.DailyAttackDay, 0) !== todayKey) {
+      state.DailyAttackDay = todayKey;
+      state.DailyAttackCount = 0;
+      state.DailyAttackRewarded = [];
+    }
+    if (!Array.isArray(state.DailyAttackRewarded)) state.DailyAttackRewarded = [];
+    state.DailyAttackCount = _safe_int(state.DailyAttackCount, 0) + 1;
+    const newAttackMilestoneIds = [];
+    let milestoneAvatar = null;
+    for (const ms of _GDDH_ATTACK_MILESTONES) {
+      if (state.DailyAttackCount >= ms.id && !state.DailyAttackRewarded.includes(ms.id)) {
+        state.DailyAttackRewarded.push(ms.id);
+        newAttackMilestoneIds.push(ms.id);
+        const pRow = _fetch_player(conn, player_id);
+        const pLv = Math.max(1, _safe_int(pRow?.lv, 1));
+        const normalizedRewardStr = ms.reward
+          .split("||")
+          .map((part) => {
+            const segs = part.split(",");
+            if (segs[0] === "2112") {
+              return `1112,0,${_safe_int(segs[2], 0) * pLv}`;
+            }
+            return part;
+          })
+          .join("||");
+        const parsedReward = parse_resource_str_to_reward(normalizedRewardStr);
+        if (parsedReward && Object.keys(parsedReward).length > 0) {
+          milestoneAvatar = grant_reward_list(conn, player_id, [parsedReward], ctx) || milestoneAvatar;
+        }
+      }
+    }
+
     state.lastFight = {
       targetId: target_id,
       targetRank: _safe_int(target.Rank, prevRank),
@@ -1963,22 +2028,24 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const ranks = isWin && state.Rank !== prevRank
       ? _round32g_gddh_rows(conn, player_id, state, ctx)[1]
       : initialRanks;
-    const label = ["One", "Two", "Three", "Four"][state.GroupId - 1];
     mp.recordEnemyAttack(conn, player_id, target_id, "gddh");
-    return ok({
+    const resp = {
       FightInfo: fight,
       IsWin: winInt,
       IsWinFight: winInt,
       FightResult: winInt,
       AddIntegral: addIntegral,
-      IntegralRewardIdList: state.ReceiveIdList,
       RankCount: state.RankCount,
       Rank: state.Rank,
       Integral: state.Integral,
       GddhRankList: ranks[label],
       GddhRankTargetList: targets,
       LastRecoveTime: now,
-    });
+    };
+    if (newAttackMilestoneIds.length > 0) {
+      resp.IntegralRewardIdList = newAttackMilestoneIds;
+    }
+    return ok(resp, milestoneAvatar);
   }
 
   if (key === "gddh.fightsync") {

@@ -135,7 +135,7 @@ function UpgradeLayer:ctor(info, callback)
     self.mParentLayer:addChild(newXunYuBkg)
 
     local oldLvLabel = ui.newLabel({
-        text = string.format(TR("等级: {ffffff}%d"), info.oldLv),
+        text = string.format(TR("等级: {ffffff}%d"), tonumber(info and info.oldLv) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -148,7 +148,7 @@ function UpgradeLayer:ctor(info, callback)
     oldLvBkg:addChild(oldLvLabel)
 
     local oldSTALabel = ui.newLabel({
-        text = string.format(TR("耐力: {ffffff}%d"), info.oldMaxSTA),
+        text = string.format(TR("耐力: {ffffff}%d"), tonumber(info and info.oldMaxSTA) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -161,7 +161,7 @@ function UpgradeLayer:ctor(info, callback)
     oldSTABkg:addChild(oldSTALabel)
 
     local oldXunYuLabel = ui.newLabel({
-        text = string.format(TR("寻玉次数: {ffffff}%d"), info.oldXYCurCount or 0),
+        text = string.format(TR("寻玉次数: {ffffff}%d"), tonumber(info and info.oldXYCurCount) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -175,7 +175,7 @@ function UpgradeLayer:ctor(info, callback)
 
 
     self.mNewLvLabel = ui.newLabel({
-        text = string.format(TR("等级: {06FF00}%d"), info.newLv),
+        text = string.format(TR("等级: {06FF00}%d"), tonumber(info and info.newLv) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -188,7 +188,7 @@ function UpgradeLayer:ctor(info, callback)
     newLvBkg:addChild(self.mNewLvLabel)
 
     local oldSTALabel = ui.newLabel({
-        text = string.format(TR("耐力: {06FF00}%d"), info.newMaxSTA),
+        text = string.format(TR("耐力: {06FF00}%d"), tonumber(info and info.newMaxSTA) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -201,7 +201,7 @@ function UpgradeLayer:ctor(info, callback)
     newSTABkg:addChild(oldSTALabel)
 
     local newXunYuLabel = ui.newLabel({
-        text = string.format(TR("寻玉次数: {06FF00}%d"), info.newXYCurCount or 0),
+        text = string.format(TR("寻玉次数: {06FF00}%d"), tonumber(info and info.newXYCurCount) or 0),
         x = 227 / 2,
         y = 11,
         font = _FONT_TITLE,
@@ -269,10 +269,13 @@ end
 
 function UpgradeLayer:onEnterTransitionFinish()
     print("UpgradeLayer:onEnterTransitionFinish")
+    -- Clamp vertical beam effect (raw skeleton is 500x1154 with tall 748-814px pillars)
+    -- and place behind stat rows so it frames the level-up popup cleanly instead of stretching across the screen.
     local effect2 = ui.newEffect({
         parent = self.mParentLayer,
         effectName = "effect_ui_zhujuedengjitisheng",
-        position = cc.p(self.mCenterPos.x, 160),
+        position = cc.p(self.mCenterPos.x, 340),
+        scale = 0.5,
         loop = false,
         endRelease = true,
         startListener = function()
@@ -282,35 +285,60 @@ function UpgradeLayer:onEnterTransitionFinish()
             playEffect("sound_js_shengji.mp3")
         end
     })
+    if effect2 and not (tolua and tolua.isnull and tolua.isnull(effect2)) then
+        effect2:setLocalZOrder(-1)
+        effect2:setScaleX(0.65)
+        effect2:setScaleY(0.38)
+        effect2:runAction(cc.Sequence:create(
+            cc.DelayTime:create(1.8),
+            cc.CallFunc:create(function()
+                if effect2 and not (tolua and tolua.isnull and tolua.isnull(effect2)) then
+                    effect2:removeFromParent()
+                end
+            end)
+        ))
+    end
+
+    local function revealConfirmAndGuide()
+        if self.mGuideLayer and not (tolua and tolua.isnull and tolua.isnull(self.mGuideLayer)) then
+            local needSound
+            local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
+            if otherGuideId then
+                local eventId = GuideMng:getGuideEventID(otherGuideId)
+                local tempEvent = GuideEventModel.items[eventId]
+                if tempEvent and tempEvent.eventTypeEnum == GuideEventType.eGoto then
+                    needSound = false
+                end
+            end
+            self.mGuideLayer:setVisible(true, needSound)
+        end
+
+        if self.mcCloseBtn and not (tolua and tolua.isnull and tolua.isnull(self.mcCloseBtn)) then
+            self.mcCloseBtn:setVisible(true)
+        end
+    end
 
     local onScheduler = function()
         ui.newEffect({
             parent = self.mParentLayer,
             effectName = "effect_ui_gongxishengji",
             position = cc.p(self.mCenterPos.x, 600),
+            scale = 0.85,
             loop = false,
             endRelease = false,
-            endListener = function()
-                if self.mGuideLayer then
-                    local needSound
-                    local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
-                    if otherGuideId then
-                        local eventId = GuideMng:getGuideEventID(otherGuideId)
-                        local tempEvent = GuideEventModel.items[eventId]
-                        if tempEvent and tempEvent.eventTypeEnum == GuideEventType.eGoto then
-                            needSound = false
-                        end
-                    end
-                    self.mGuideLayer:setVisible(true, needSound)
-                end
-
-                self.mcCloseBtn:setVisible(true)
-            end
+            endListener = revealConfirmAndGuide,
         })
-        scheduler:unscheduleScriptEntry(self.mScheduleHandle)
-        self.mScheduleHandle = nil
+        if self.mScheduleHandle then
+            scheduler:unscheduleScriptEntry(self.mScheduleHandle)
+            self.mScheduleHandle = nil
+        end
+        -- Safety fallback so Confirm button always appears even if Spine endListener is skipped.
+        self:runAction(cc.Sequence:create(
+            cc.DelayTime:create(1.2),
+            cc.CallFunc:create(revealConfirmAndGuide)
+        ))
     end
-    --- 延迟0.8秒后显示文字
+    --- 延迟0.4秒后显示文字
     self.mScheduleHandle = scheduler:scheduleScriptFunc(onScheduler, 0.4, false)
 end
 

@@ -796,7 +796,7 @@ function BagScene:createUI(params)
     self.mBtnExpandBag = ui.newButton{
         normalImage  = "dwdh_20.png",
         --text         = TR("扩充"),
-        position     = cc.p(1090, 540),
+        position     = cc.p(1096, 540),
         clickAction  = handler(self, self.onBtnExpandBagClicked)
     }
     self.mBgSprite:addChild(self.mBtnExpandBag)
@@ -805,8 +805,8 @@ function BagScene:createUI(params)
     self.mBagCapacityLabel = ui.newLabel{
         text        = "",
         color       = ColorList.ccBlack,
-        size        = 24,
-        x           = 1060,
+        size        = 19,
+        x           = 1068,
         y           = 540,
         font        = _FONT_PANGWA,
     }
@@ -828,7 +828,7 @@ function BagScene:createUI(params)
     self.mCurrTab = params.selectedTab
 
     self.mTabCtrl = self:createTabView(cc.size(460, 503))
-    self.mTabCtrl:setPosition(32, 15)
+    self.mTabCtrl:setPosition(18, 15)
     self.mBgSprite:addChild(self.mTabCtrl)
 
     -- 分割线
@@ -1039,8 +1039,9 @@ function BagScene:createTabView(viewSize)
         tabMargin      = 0,
         tabAlign       = 4,            -- 按钮左对齐
         default        = self.mCurrTab,-- 默认选中页
-        itemScaleY     = 0.85,
-        itemScaleX     = 0.85,
+        fontSize       = 20,
+        itemScaleY     = 0.78,
+        itemScaleX     = 0.66,
         cellHandler    = tabCellHandler,
         changedHandler = tabChangedHandler,
         tabList        = tabInfo,
@@ -1184,6 +1185,16 @@ function BagScene:createGoodsItem(tabTag, data, onClickCallback, showAttr)
             local setCardData, defaultShowAttr, isNewTag, isPartner = BagTabInfo[tabTag].createItemFunc(self, data)
             card[setCardData](card, data, show or defaultShowAttr)
             isNew = isNewTag
+
+            -- Yêu Hồn tab: lift score label above stack-count pill so they never overlap
+            if tabTag == BagSceneTab.eZhenJue and card.mShowAttrControl then
+                local scoreCtrl = card.mShowAttrControl[CardShowAttr.eScore]
+                local numCtrl = card.mShowAttrControl[CardShowAttr.eNum]
+                if scoreCtrl and scoreCtrl.label and not tolua.isnull(scoreCtrl.label)
+                    and numCtrl and numCtrl.sprite and not tolua.isnull(numCtrl.sprite) then
+                    scoreCtrl.label:setPosition(cc.p(card:getContentSize().width * 0.5, 34))
+                end
+            end
 
             -- 是否需要创建new标识
             if isNew then

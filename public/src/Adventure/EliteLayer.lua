@@ -42,8 +42,8 @@ function EliteLayer:ctor(titleBkg, parentLayer)
 
     local labelGetReward = ui.newLabel({
         text = TR("挑战次数:"),
-        size = 22,
-        x = 450,
+        size = 18,
+        x = 435,
         y = 30,
         font = _FONT_TITLE,
         needOutLine = true,
@@ -52,11 +52,27 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     })
     labelGetReward:setAnchorPoint(cc.p(0, 0.5))
     self.mTitleBkg:addChild(labelGetReward)
+    self.mLabelGetRewardTitle = labelGetReward
+
+    local countPosX = labelGetReward:getPositionX() + (labelGetReward:getContentSize().width or 145) + 6
+    self.mLabelGetReward = ui.newLabel({
+        text = "0",
+        x = countPosX,
+        y = 30,
+        size = 18,
+        font = _FONT_TITLE,
+        needOutLine = true,
+        color = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        align = ui.TEXT_ALIGN_LEFT,
+    })
+    self.mLabelGetReward:setAnchorPoint(cc.p(0, 0.5))
+    self.mTitleBkg:addChild(self.mLabelGetReward)
 
     local labelResetHint = ui.newLabel({
         text = TR("每天{06FF00}0点，18点{FFFFFF}重置挑战"),
-        size = 22,
-        x = 600,
+        size = 16,
+        x = math.max(635, countPosX + 48),
         y = 30,
         font = _FONT_TITLE,
         needOutLine = true,
@@ -65,22 +81,7 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     })
     labelResetHint:setAnchorPoint(cc.p(0, 0.5))
     self.mTitleBkg:addChild(labelResetHint)
-
-
-    self.mLabelGetReward = ui.newLabel({
-        text = "0",
-        x = 550,
-        y = 30,
-        size = 22,
-        font = _FONT_TITLE,
-        needOutLine = true,
-        color = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
-        align = ui.TEXT_ALIGN_LEFT,
-        dimensions = cc.size(230, 35)
-    })
-    self.mLabelGetReward:setAnchorPoint(cc.p(0, 0.5))
-    self.mTitleBkg:addChild(self.mLabelGetReward)
+    self.mLabelResetHint = labelResetHint
 
     local resource = AnalysisStrResList(self.mElitebattleConfig.addFightNumUseResource)
     local resCount = NetworkResData:getGoodsCountByModelId(resource[1].modelId)
@@ -101,9 +102,9 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     --显示玩家的体力
     self.vitLable = ui.newLabel({
         text = TR("体力:") .. NumberToBigUnit(NetworkResData:getPlayerInfo().VIT),
-        x = 930,
+        x = 935,
         y = 30,
-        size = 22,
+        size = 20,
         font = _FONT_TITLE,
         needOutLine = true,
         color = ColorList.ccWhite,
@@ -376,6 +377,10 @@ end
 function EliteLayer:updateLayer()
     self.mLeftFightCount = self.mEliteInfo.FightCount + (self.mEliteInfo.BuyCount - self.mEliteInfo.ConsumeBuyCount)
     self.mLabelGetReward:setString(string.format("%d",  self.mLeftFightCount))
+    if self.mLabelResetHint and not tolua.isnull(self.mLabelResetHint) then
+        local countEnd = self.mLabelGetReward:getPositionX() + (self.mLabelGetReward:getContentSize().width or 36) + 12
+        self.mLabelResetHint:setPositionX(math.max(635, countEnd))
+    end
     self:refershListView()
 
 
@@ -425,6 +430,10 @@ function EliteLayer:updateBattleInfo(info)
     self.mEliteInfo.CanFightTime = info.CanFightTime
     self.mLeftFightCount = self.mEliteInfo.FightCount + (self.mEliteInfo.BuyCount - self.mEliteInfo.ConsumeBuyCount)
     self.mLabelGetReward:setString(string.format("%d",  self.mLeftFightCount))
+    if self.mLabelResetHint and not tolua.isnull(self.mLabelResetHint) then
+        local countEnd = self.mLabelGetReward:getPositionX() + (self.mLabelGetReward:getContentSize().width or 36) + 12
+        self.mLabelResetHint:setPositionX(math.max(635, countEnd))
+    end
 end
 
 function EliteLayer:getMappingChapterName(id)

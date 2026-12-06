@@ -417,35 +417,41 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
             end,
         })
 
-        -- 名字标签
+        -- 名字标签 (horizontal ribbon above hero so Vietnamese names never truncate vertically)
         if tolua.isnull(self.mNameLabel) then
             self.mNameSprite = ui.newSprite("bz_2.png")
-            self.mNameSprite:setPosition(cc.p(0, 100))
+            self.mNameSprite:setRotation(-90)
+            self.mNameSprite:setPosition(cc.p(self.mSize.width / 2 + 12, 200))
             self:addChild(self.mNameSprite, 5)
 
             self.mNameLabel = ui.newLabel({
-                text        = utf8CharLineFeed(tempModel.name),
+                text        = tempModel.name or "",
                 color       = GetColorByQuality(tempModel.quality, 1, true),
                 font        = _FONT_PANGWA,
                 needOutLine = true,
-                size        = 22,
+                size        = 18,
             })
-            self.mNameLabel:setPosition(cc.p(self.mNameSprite:getContentSize().width * 0.45, self.mNameSprite:getContentSize().height / 2))
-            self.mNameSprite:addChild(self.mNameLabel)
+            self.mNameLabel:setPosition(cc.p(self.mSize.width / 2 + 12, 200))
+            self:addChild(self.mNameLabel, 6)
         else
-            self.mNameLabel:setString(GetColorByQuality(tempModel.quality, 2, true) .. utf8CharLineFeed(tempModel.name))
+            self.mNameLabel:setString(GetColorByQuality(tempModel.quality, 2, true) .. (tempModel.name or ""))
+        end
+        if not tolua.isnull(self.mNameLabel) then
+            local nw = self.mNameLabel:getContentSize().width or 0
+            local maxNameW = 142
+            self.mNameLabel:setScale((nw > maxNameW and nw > 0) and (maxNameW / nw) or 1)
         end
         
         -- 等级
         if tolua.isnull(self.mLvLabel) then
             self.mLvLabel = ui.newLabel({
                 text        = string.format((TR("等级:").."%d"), heroInfo.Lv),
-                size        = 22,
+                size        = 20,
                 color       = ColorList.ccLabelText,
                 font        = _FONT_PANGWA,
                 needOutLine = true,
             })
-            self.mLvLabel:setPosition(cc.p(self.mSize.width / 2, self.mSize.height / 2))
+            self.mLvLabel:setPosition(cc.p(self.mSize.width / 2, self.mSize.height / 2 + 4))
             self:addChild(self.mLvLabel, 5)
         else
             self.mLvLabel:setString(string.format((TR("等级:").."%d"), heroInfo.Lv))
@@ -454,16 +460,16 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
         -- 战力
         if tolua.isnull(self.mFAPLabel) then
             self.mFAPLabel = ui.newLabel({
-                text        = string.format((TR("战力:").. "#00FF00" .. "%s"), NumberToBigUnit(heroInfo.FAP)),
-                size        = 22,
+                text        = string.format((TR("战力:").. "{00FF00}%s"), NumberToBigUnit(heroInfo.FAP)),
+                size        = 20,
                 color       = ColorList.ccLabelText,
                 font        = _FONT_PANGWA,
                 needOutLine = true,
             })
-            self.mFAPLabel:setPosition(cc.p(self.mSize.width / 2, self.mSize.height / 2 - 30))
+            self.mFAPLabel:setPosition(cc.p(self.mSize.width / 2, self.mSize.height / 2 - 20))
             self:addChild(self.mFAPLabel, 5)
         else
-            self.mFAPLabel:setString(string.format((TR("战力:").. "#00FF00" .. "%s"), NumberToBigUnit(heroInfo.FAP)))
+            self.mFAPLabel:setString(string.format((TR("战力:").. "{00FF00}%s"), NumberToBigUnit(heroInfo.FAP)))
         end
     end
 
@@ -499,6 +505,7 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
 
         if not tolua.isnull(self.mSkeleton) then self.mSkeleton:removeFromParent() end
         if not tolua.isnull(self.mNameSprite) then self.mNameSprite:removeFromParent() end
+        if not tolua.isnull(self.mNameLabel) then self.mNameLabel:removeFromParent() end
         if not tolua.isnull(self.mLvLabel) then self.mLvLabel:removeFromParent() end
         if not tolua.isnull(self.mFAPLabel) then self.mFAPLabel:removeFromParent() end
 

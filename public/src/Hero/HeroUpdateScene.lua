@@ -1230,8 +1230,10 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
 
     --创建解锁天赋
     local tianfu = cc.Sprite:create("rw_11.png")
+    tianfu:setAnchorPoint(cc.p(0, 1))
+    tianfu:setScale(0.9)
+    tianfu:setPosition(cc.p(185, -75))
     node:addChild(tianfu)
-    tianfu:setPosition(cc.p(260,-100))
 
     if HeroTalRelation.items[self.mHero.HeroModelId] and HeroTalRelation.items[self.mHero.HeroModelId][heroStep + 1] then
         --开启天赋
@@ -1239,16 +1241,16 @@ function HeroUpdateScene:createBreakthroughHeroInfor(heroStep)
         require("Config.TalModel")
         local talName = TalModel.items[talTable.TALModelID].intro
         local inborn = ui.newLabel({
-            text        = "                       " .. talName,
-            size        = 24,
+            text        = talName,
+            size        = 21,
             needOutLine = true,
             font        = _FONT_PANGWA,
             align       = ui.TEXT_ALIGN_LEFT,
             valign      = ui.TEXT_VALIGN_TOP,
-            dimensions = cc.size(380, 0)
+            dimensions = cc.size(395, 0)
         })
         inborn:setAnchorPoint(cc.p(0, 1))
-        inborn:setPosition(cc.p(190, -90))
+        inborn:setPosition(cc.p(190, -118))
         node:addChild(inborn)
     end
     return node
@@ -1622,7 +1624,12 @@ function HeroUpdateScene:createWarfare( ... )
         leftLayer:addChild(autoEquipSpiritBtn)
 
         local warfareSkillBtn = ui.newButton({
-            normalImage = "jj_16.png",
+            normalImage = "c_7.png",
+            text = TR("结界技能"),
+            fontSize = 18,
+            textColor = ColorList.ccBtnText,
+            outlineColor = ColorList.ccOutline,
+            outlineSize = 2,
             clickAction = function ( ... )
                 local layer = require("Warfare.WarfareInfoLayer").new({
                     heroModelId = self.mHero.HeroModelId,
@@ -1630,7 +1637,7 @@ function HeroUpdateScene:createWarfare( ... )
                 self:addChild(layer)
             end
         })
-        warfareSkillBtn:setPosition(cc.p(450,60))
+        warfareSkillBtn:setPosition(cc.p(430, 60))
         leftLayer:addChild(warfareSkillBtn)
     end
     leftLayer.createFunc = createLeftUI

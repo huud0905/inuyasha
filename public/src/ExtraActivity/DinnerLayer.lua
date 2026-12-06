@@ -31,17 +31,18 @@ function DinnerLayer:initUI()
     local parent = self
     local parentSize = parent:getContentSize()
 
-    -- 可领取体力到提示
+    -- 可领取体力到提示 (jchd_18.jpg 974x567: top-left parchment box spans x=19..252, y=379..552)
     local tempLabel = ui.newLabel({
         text = TR("12点到14点\n18点到20点\n21点到23点\n可领取体力耐力"),
-        size = 24,
+        size = 19,
         color = cc.c3b(0x50, 0x20, 0x10),
         font = _FONT_DEFAULT,
         align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_VALIGN_CENTER,
+        dimensions = cc.size(210, 0),
     })
-    tempLabel:setAnchorPoint(cc.p(0, 1))
-    tempLabel:setPosition(cc.p(45, parentSize.height - 35))
+    tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    tempLabel:setPosition(cc.p(135, parentSize.height - 101))
     parent:addChild(tempLabel)
 
     local obtainButton = ui.newButton({

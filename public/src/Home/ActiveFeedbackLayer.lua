@@ -26,9 +26,11 @@ function ActiveFeedbackLayer:ctor( ... )
     self.mBgSprite:addChild(self.mInfoNode, 2)
 
     -- 获取活动信息
-    local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true)
-    local actId        = activityInfo[ModuleSub.eActiveFeedback] and activityInfo[ModuleSub.eActiveFeedback][1].ActivityId
-    local endDate      = activityInfo[ModuleSub.eActiveFeedback] and activityInfo[ModuleSub.eActiveFeedback][1].EndDate
+    local activityInfo = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
+    local actList      = activityInfo[ModuleSub.eActiveFeedback]
+    local firstAct     = (type(actList) == "table") and actList[1] or nil
+    local actId        = (firstAct and firstAct.ActivityId) or ModuleSub.eActiveFeedback
+    local endDate      = (firstAct and tonumber(firstAct.EndDate)) or (NetworkResData:getCurrentTime() + 86400)
     
     self.mActId        = actId    -- 活动id
     self.mEndDate      = endDate  -- 结束时间
@@ -70,8 +72,9 @@ function ActiveFeedbackLayer:setUI()
     bgSprite:addChild(titleLabel)
 
     -- 剩余时间
+    local remainSec = math.max(0, (tonumber(self.mEndDate) or 0) - NetworkResData:getCurrentTime())
     self.mRemainTimeLabel = ui.newLabel({
-        text        = string.format(TR("{7rdj_20.png}{FBFE00}活动倒计时:{00FF00}%s"), formatTime(self.mEndDate - NetworkResData:getCurrentTime())),
+        text        = string.format(TR("{7rdj_20.png}{FBFE00}活动倒计时:{00FF00}%s"), formatTime(remainSec)),
         size        = 30,
         font        = _FONT_PANGWA,
         anchorPoint = cc.p(0, 0.5),
@@ -135,10 +138,10 @@ function ActiveFeedbackLayer:refreshNodes()
         self.mSeleRewardId = {} -- 至空选择列表
     end
 
-    local info      = self.mPageInfo.Info                    -- 玩家活动信息
-    local cofig     = self.mPageInfo.Relation                -- 活动配置
+    local info      = (self.mPageInfo and type(self.mPageInfo.Info) == "table") and self.mPageInfo.Info or {} -- 玩家活动信息
+    local cofig     = (self.mPageInfo and type(self.mPageInfo.Relation) == "table") and self.mPageInfo.Relation or {} -- 活动配置
 
-    local toDayInfo = next(info)~=nil and info[#info] or {}  -- 今日活动信息(取最新一条)
+    local toDayInfo = (#info > 0 and type(info[#info]) == "table") and info[#info] or {} -- 今日活动信息(取最新一条)
     local cur, max  = self:figureProgValue()                 -- 计算进度条值
     local cellbgImg = {"xshd_52.png", "xshd_53.png", "xshd_54.png"}  -- 奖励栏位背景图
     local str, lnum, remainTime = self:figureRewarValue()    -- 计算计时显示与奖励条数
@@ -202,12 +205,13 @@ function ActiveFeedbackLayer:refreshNodes()
             end
         end
 
-        local rewardTable = AnalysisStrResList(lvConfig.Reward)
+        local rewardTable = (type(lvConfig.Reward) == "string" and lvConfig.Reward ~= "") and AnalysisStrResList(lvConfig.Reward) or {}
         local lvItem = ccui.Layout:create()
         lvItem:setContentSize(cc.size(600, 140))
 
         -- 背景
-        local cellBkg = cc.Scale9Sprite:create(cellbgImg[bid])
+        local bgImgName = cellbgImg[bid] or cellbgImg[#cellbgImg]
+        local cellBkg = cc.Scale9Sprite:create(bgImgName)
         cellBkg:setAnchorPoint(0.5, 0.5)
         cellBkg:setPreferredSize(cc.size(600, 140))
         cellBkg:setPosition(cc.p(300, 70))
@@ -328,7 +332,7 @@ function ActiveFeedbackLayer:refreshNodes()
         text        = TR("立即领取"),
         position    = cc.p(720, 85),
         clickAction = function()
-            if toDayInfo.Charge <= 0 then
+            if (tonumber(toDayInfo.Charge) or 0) <= 0 then
                 local director = cc.Director:getInstance()
                 local scene = require("Store.RechargeScene").new(function()
                         director:popScene()
@@ -365,7 +369,7 @@ function ActiveFeedbackLayer:refreshNodes()
             endRelease = true,
         })
 
-        if toDayInfo.Charge <= 0 then
+        if (tonumber(toDayInfo.Charge) or 0) <= 0 then
             darwBtn:setTitleText(TR("立即充值"))
         end
 
@@ -380,85 +384,87 @@ end
 -- 计算进度条值
 function ActiveFeedbackLayer:figureProgValue()
     local cur, max  = 1, 1
-    local info      = self.mPageInfo.Info                    -- 玩家活动信息
-    local cofig     = self.mPageInfo.Relation                -- 活动配置
-    local toDayInfo = next(info)~=nil and info[#info] or {}  -- 今日活动信息(取最新一条)
-    local toDayId   = toDayInfo.Id                           -- 今日id（即buffid）
-    local online    = toDayInfo.Online                       -- 累计时长（本日）
+    local info      = (self.mPageInfo and type(self.mPageInfo.Info) == "table") and self.mPageInfo.Info or {} -- 玩家活动信息
+    local cofig     = (self.mPageInfo and type(self.mPageInfo.Relation) == "table") and self.mPageInfo.Relation or {} -- 活动配置
+    local toDayInfo = (#info > 0 and type(info[#info]) == "table") and info[#info] or {} -- 今日活动信息(取最新一条)
+    local toDayId   = tonumber(toDayInfo.Id) or 1            -- 今日id（即buffid）
+    local online    = tonumber(toDayInfo.Online) or 0        -- 累计时长（本日）
     local dayConfig = {}                                     -- 主键为buffid的配置表
 
     for k, v in ipairs(cofig) do
-        dayConfig[v.BufId] = v
+        if type(v) == "table" and v.BufId then
+            dayConfig[v.BufId] = v
+        end
     end
+
+    local d1Online = (dayConfig[1] and tonumber(dayConfig[1].Online)) or 30
+    local d2Online = (dayConfig[2] and tonumber(dayConfig[2].Online)) or 60
+    local d3Online = (dayConfig[3] and tonumber(dayConfig[3].Online)) or 120
+    local info1Online = (info[1] and tonumber(info[1].Online)) or online
+    local info2Online = (info[2] and tonumber(info[2].Online)) or info1Online
 
     -- 第一天
     if toDayId == 1 then
-        if online < dayConfig[1].Online then -- 第一天时间没够
-            cur, max = online, dayConfig[1].Online
-        end
-
-        if online >= dayConfig[1].Online then -- 累够了第一天的时间
+        if online < d1Online then -- 第一天时间没够
+            cur, max = online, math.max(1, d1Online)
+        else -- 累够了第一天的时间
             cur, max = 1, 3
         end
-    end
-
     -- 第二天
-    if toDayId == 2 then
-        if info[1].Online < dayConfig[1].Online then -- 第一天没有累计够第一天的时间
-            cur = (online >= dayConfig[1].Online) and 1 or online
-            max = (online >= dayConfig[1].Online) and 3 or dayConfig[1].Online
+    elseif toDayId == 2 then
+        if info1Online < d1Online then -- 第一天没有累计够第一天的时间
+            cur = (online >= d1Online) and 1 or online
+            max = (online >= d1Online) and 3 or math.max(1, d1Online)
         else -- 第一天累计够了第一天的时间
-            local needTime  = dayConfig[2].Online - dayConfig[1].Online
-            local toDayTime = online - info[1].Online
+            local needTime  = math.max(1, d2Online - d1Online)
+            local toDayTime = math.max(0, online - info1Online)
 
-            cur = (online >= dayConfig[2].Online) and 2 or (needTime + toDayTime)
-            max = (online >= dayConfig[2].Online) and 3 or (needTime * 3)
+            cur = (online >= d2Online) and 2 or (needTime + toDayTime)
+            max = (online >= d2Online) and 3 or (needTime * 3)
         end
-    end
-
-    if toDayId == 3 then
-        if info[2].Online < dayConfig[1].Online then -- 前两天没有累计够第一天的时间
-            cur = (online >= dayConfig[1].Online) and 1 or online
-            max = (online >= dayConfig[1].Online) and 3 or dayConfig[1].Online
+    elseif toDayId >= 3 then
+        if info2Online < d1Online then -- 前两天没有累计够第一天的时间
+            cur = (online >= d1Online) and 1 or online
+            max = (online >= d1Online) and 3 or math.max(1, d1Online)
         else -- 前两天累计够了第一天的时间
-            if info[2].Online < dayConfig[2].Online then -- 前两天没有累计够第二天的时间
-                local needTime  = dayConfig[2].Online - dayConfig[1].Online
-                local toDayTime = online - info[2].Online
+            if info2Online < d2Online then -- 前两天没有累计够第二天的时间
+                local needTime  = math.max(1, d2Online - d1Online)
+                local toDayTime = math.max(0, online - info2Online)
 
-                cur = (online >= dayConfig[2].Online) and 2 or (needTime + toDayTime)
-                max = (online >= dayConfig[2].Online) and 3 or (needTime * 3)
+                cur = (online >= d2Online) and 2 or (needTime + toDayTime)
+                max = (online >= d2Online) and 3 or (needTime * 3)
             else -- 前两天累计够了第二天的时间
-                local needTime  = dayConfig[3].Online - dayConfig[2].Online
-                local toDayTime = online - info[2].Online
+                local needTime  = math.max(1, d3Online - d2Online)
+                local toDayTime = math.max(0, online - info2Online)
 
-                cur = (online >= dayConfig[3].Online) and 3 or (needTime * 2 + toDayTime)
-                max = (online >= dayConfig[3].Online) and 3 or (needTime * 3)
+                cur = (online >= d3Online) and 3 or (needTime * 2 + toDayTime)
+                max = (online >= d3Online) and 3 or (needTime * 3)
             end
         end
     end
 
-    return cur, max
+    return cur, math.max(1, max)
 end
 
 -- 计算进度条图片
 function ActiveFeedbackLayer:figureProgBgPic()
-    local info      = self.mPageInfo.Info                    -- 玩家活动信息
-    local cofig     = self.mPageInfo.Relation                -- 活动配置
+    local info      = (self.mPageInfo and type(self.mPageInfo.Info) == "table") and self.mPageInfo.Info or {} -- 玩家活动信息
+    local cofig     = (self.mPageInfo and type(self.mPageInfo.Relation) == "table") and self.mPageInfo.Relation or {} -- 活动配置
     local pic       = "c_50062.png"
 
-    local toDayInfo    = next(info)~=nil and info[#info] or {}  -- 今日活动信息(取最新一条)
-    local toDayId      = toDayInfo.Id                           -- 今日id（即buffid）
-    local online       = toDayInfo.Online                       -- 累计时长（本日）
+    local toDayInfo    = (#info > 0 and type(info[#info]) == "table") and info[#info] or {} -- 今日活动信息(取最新一条)
+    local online       = tonumber(toDayInfo.Online) or 0        -- 累计时长（本日）
     local dayOneConfig = {}                                     -- 第一天配置
 
     for k, v in ipairs(cofig) do
-        if v.BufId == 1 then
+        if type(v) == "table" and v.BufId == 1 then
             dayOneConfig = v
         end
     end
 
+    local d1Online = tonumber(dayOneConfig.Online) or 30
     -- 只有 还没有累计够第一天时间时间的情况下 显示这张图
-    if online < dayOneConfig.Online then
+    if online < d1Online then
         pic = "c_55.png"
     end
 
@@ -469,82 +475,84 @@ end
 function ActiveFeedbackLayer:figureRewarValue()
     local str, listCount, remainTime = "", 1, 0
 
-    local info      = self.mPageInfo.Info                    -- 玩家活动信息
-    local cofig     = self.mPageInfo.Relation                -- 活动配置
-    local toDayInfo = next(info)~=nil and info[#info] or {}  -- 今日活动信息(取最新一条)
-    local toDayId   = toDayInfo.Id                           -- 今日id（即buffid）
-    local online    = toDayInfo.Online                       -- 累计时长（本日）
+    local info      = (self.mPageInfo and type(self.mPageInfo.Info) == "table") and self.mPageInfo.Info or {} -- 玩家活动信息
+    local cofig     = (self.mPageInfo and type(self.mPageInfo.Relation) == "table") and self.mPageInfo.Relation or {} -- 活动配置
+    local toDayInfo = (#info > 0 and type(info[#info]) == "table") and info[#info] or {} -- 今日活动信息(取最新一条)
+    local toDayId   = tonumber(toDayInfo.Id) or 1            -- 今日id（即buffid）
+    local online    = tonumber(toDayInfo.Online) or 0        -- 累计时长（本日）
     local dayConfig = {}                                     -- 主键为buffid的配置表
 
     for k, v in ipairs(cofig) do
-        dayConfig[v.BufId] = v
+        if type(v) == "table" and v.BufId then
+            dayConfig[v.BufId] = v
+        end
     end
+
+    local d1Online = (dayConfig[1] and tonumber(dayConfig[1].Online)) or 30
+    local d2Online = (dayConfig[2] and tonumber(dayConfig[2].Online)) or 60
+    local d3Online = (dayConfig[3] and tonumber(dayConfig[3].Online)) or 120
+    local info1Online = (info[1] and tonumber(info[1].Online)) or online
+    local info2Online = (info[2] and tonumber(info[2].Online)) or info1Online
 
     -- 第一天
     if toDayId == 1 then
-        if online < dayConfig[1].Online then -- 第一天时间没够
-            remainTime = dayConfig[1].Online - online
+        if online < d1Online then -- 第一天时间没够
+            remainTime = d1Online - online
             str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
-        end
-
-        if online >= dayConfig[1].Online then -- 累够了第一天的时间
+        else -- 累够了第一天的时间
             str = TR("立即充值即可选择下列奖励")
         end
-    end
-
     -- 第二天
-    if toDayId == 2 then
-        if info[1].Online < dayConfig[1].Online then -- 第一天没有累计够第一天的时间
-            if online >= dayConfig[1].Online then
+    elseif toDayId == 2 then
+        if info1Online < d1Online then -- 第一天没有累计够第一天的时间
+            if online >= d1Online then
                 str = TR("立即充值即可选择下列奖励")
             else
-                remainTime = dayConfig[1].Online - online
+                remainTime = d1Online - online
                 str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
             end
         else -- 第一天累计够了第一天的时间
-            local needTime  = dayConfig[2].Online - dayConfig[1].Online
-            local toDayTime = online - info[1].Online
+            local needTime  = math.max(0, d2Online - d1Online)
+            local toDayTime = math.max(0, online - info1Online)
 
-            if online >= dayConfig[2].Online then
+            if online >= d2Online then
                 str = TR("立即充值即可选择下列奖励")
             else
-                remainTime = needTime - toDayTime
+                remainTime = math.max(0, needTime - toDayTime)
                 str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
             end
             
             listCount = 2
         end
-    end
-
-    if toDayId == 3 then
-        if info[2].Online < dayConfig[1].Online then -- 前两天没有累计够第一天的时间
-            if online >= dayConfig[1].Online then
+    elseif toDayId >= 3 then
+        if info2Online < d1Online then -- 前两天没有累计够第一天的时间
+            if online >= d1Online then
                 str = TR("立即充值即可选择下列奖励")
             else
-                remainTime = dayConfig[1].Online - online
+                remainTime = d1Online - online
                 str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
             end
         else -- 前两天累计够了第一天的时间
-            if info[2].Online < dayConfig[2].Online then -- 前两天没有累计够第二天的时间
-                local needTime  = dayConfig[2].Online - dayConfig[1].Online
-                local toDayTime = online - info[2].Online
+            if info2Online < d2Online then -- 前两天没有累计够第二天的时间
+                local needTime  = math.max(0, d2Online - d1Online)
+                local toDayTime = math.max(0, online - info2Online)
 
-                if online >= dayConfig[2].Online then
+                if online >= d2Online then
                     str = TR("立即充值即可选择下列奖励")
                 else
-                    remainTime = needTime - toDayTime
+                    remainTime = math.max(0, needTime - toDayTime)
                     str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
                 end
 
                 listCount = 2
             else -- 前两天累计够了第二天的时间
-                local needTime  = dayConfig[3].Online - dayConfig[2].Online
-                local toDayTime = online - info[2].Online
+                local needTime  = math.max(0, d3Online - d2Online)
+                local toDayTime = math.max(0, online - info2Online)
 
-                if online >= dayConfig[3].Online then
+                if online >= d3Online then
                     str = TR("立即充值即可选择下列奖励")
                 else
-                    remainTime = needTime - toDayTime
+                    remainTime = math.max(0, needTime - toDayTime)
                     str = string.format(TR("还差%d分钟即可选择下列奖励"), remainTime)
                 end
 
@@ -558,10 +566,10 @@ end
 
 -- 根据buffid判断是否领取过此奖励
 function ActiveFeedbackLayer:ifDrawdReward(buffId)
-    local info = self.mPageInfo.Info
+    local info = (self.mPageInfo and type(self.mPageInfo.Info) == "table") and self.mPageInfo.Info or {}
 
     for k, v in ipairs(info) do
-        if v.RewardId and string.len(v.RewardId)~=0 then
+        if type(v) == "table" and v.RewardId and string.len(v.RewardId)~=0 then
             local list = string.split(v.RewardId, ",")
             for k, v in ipairs(list) do
                 if tonumber(v) == buffId then
@@ -577,7 +585,8 @@ end
 -- 定时器
 function ActiveFeedbackLayer:upTime()
     if not tolua.isnull(self.mRemainTimeLabel) then
-        self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}活动倒计时:{00FF00}%s"), formatTime(self.mEndDate - NetworkResData:getCurrentTime())))
+        local remainSec = math.max(0, (tonumber(self.mEndDate) or 0) - NetworkResData:getCurrentTime())
+        self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}活动倒计时:{00FF00}%s"), formatTime(remainSec)))
     end
 end
 
@@ -600,7 +609,10 @@ function ActiveFeedbackLayer:getData()
         LoadingWait:ends()
         if retVal then
             if retVal.Status == 0 then
-                self.mPageInfo = retVal.Value
+                self.mPageInfo = (type(retVal.Value) == "table") and retVal.Value or {}
+                if self.mPageInfo.EndDate and tonumber(self.mPageInfo.EndDate) then
+                    self.mEndDate = tonumber(self.mPageInfo.EndDate)
+                end
 
                 -- 请求成功后开启每分钟定时刷新
                 if not self.mRefreshSchedule then
@@ -623,7 +635,9 @@ function ActiveFeedbackLayer:darwReward(buffId)
         if retVal then
             if retVal.Status == 0 then
                 dump(retVal, "retVal")
-                self.mPageInfo.Info = retVal.Value.Info
+                if retVal.Value and retVal.Value.Info then
+                    self.mPageInfo.Info = retVal.Value.Info
+                end
 
                 -- 展示掉落
                 self.mMessageBoxLayer = require("Common.MessageBoxLayer").new({

@@ -319,21 +319,23 @@ function ArenaHomeScene:createLayerLeft()
     cardNode:setHero({HeroModelId = NetworkResData:getPlayerInfo().HeadImageId},
         {}, true, "", player.FashionModelId)
 
-    -- 领衔战将
-    local tempSprite, tempLabel = ui.createLabelWithBg({
-        bgFilename = "bz_2.png",
-        labelStr = TR("领衔战将"),
-        fontSize = 22,
-        fontName = _FONT_DEFAULT,
+    -- 领衔战将 (horizontal ribbon cleanly above player/warrior name)
+    local fontBg = ui.newSprite("bz_2.png")
+    fontBg:setRotation(-90)
+    fontBg:setScale(Adapter.MinScale)
+    fontBg:setPosition(cc.p(self.mLeftBgSize.width * 0.22, self.mLeftBgSize.height * 0.77))
+    self.mLeftNode:addChild(fontBg)
+
+    local tempSprite = ui.newLabel({
+        text = TR("领衔战将"),
+        size = 20 * Adapter.MinScale,
+        font = _FONT_DEFAULT,
         color = ColorList.ccWhite,
-        alignType = ui.TEXT_ALIGN_CENTER,
-        valignType = ui.TEXT_VALIGN_CENTER,
-        needShadow = true,                  -- 是否需要阴影
-        labelWidth = 40,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_VALIGN_CENTER,
+        needShadow = true,
     })
-    tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(self.mLeftBgSize.width * 0.1, self.mLeftBgSize.height * 0.8))
-    tempSprite:setAnchorPoint(cc.p(0.5, 1))
+    tempSprite:setPosition(cc.p(self.mLeftBgSize.width * 0.22, self.mLeftBgSize.height * 0.77))
     self.mLeftNode:addChild(tempSprite)
     -- 领衔战将的名字
     require("Config.HeroModel")
@@ -344,22 +346,19 @@ function ArenaHomeScene:createLayerLeft()
     if tempModel and tempModel.specialType == 255 then
         nameWarrior = NetworkResData:getPlayerInfo().PlayerName
     end
-    tempLabel = ui.newLabel({
+    local tempLabel = ui.newLabel({
         text = TR(nameWarrior),
         font = _FONT_DEFAULT,
-        size = 26 * Adapter.MinScale,
+        size = 24 * Adapter.MinScale,
         color = GetColorByQuality(tempModel and tempModel.quality or 1, 1,true),
         needShadow = true,                  -- 是否需要阴影
         align = ui.TEXT_ALIGN_CENTER,
-        valign = ui.TEXT_VALIGN_TOP,
-        x = self.mLeftBgSize.width * 0.16,
-        y = self.mLeftBgSize.height * 0.67,
-        --dimensions = cc.size(30 * Adapter.MinScale, 150 * Adapter.MinScale)
+        valign = ui.TEXT_VALIGN_CENTER,
+        x = self.mLeftBgSize.width * 0.22,
+        y = self.mLeftBgSize.height * 0.69,
     })
-    tempLabel:setAnchorPoint(cc.p(0.5, 1))
-    self.mLeftNode:addChild(tempLabel)
-    -- Hiển thị tên ngang (không xoay dọc 90 độ)
     tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    self.mLeftNode:addChild(tempLabel)
 
     -- 玩家的等级
     self.mPlayerLvLabel = ui.newLabel({
@@ -597,22 +596,23 @@ function ArenaHomeScene:createLayerRight()
     tempLabel = ui.newLabel({
         text = TR("3阶及以上决斗场需要6人同时上阵"),
         font = _FONT_DEFAULT,                   -- 显示的字体, 默认为 _FONT_DEFAULT
-        size = 20 * Adapter.MinScale,           -- 显示字体的大小,默认为24号字
+        size = 18 * Adapter.MinScale,           -- 显示字体的大小,默认为24号字
         color = ColorList.ccWhite,              -- 显示的颜色，默认为 ColorList.ccWhite
         needOutLine = true,                     -- 是否需要描边
         align = ui.TEXT_ALIGN_LEFT,             -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
         valign = ui.TEXT_VALIGN_CENTER,         -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-        x = display.width * 0.49,               -- x坐标， 默认为0
+        x = display.width * 0.47,               -- x坐标， 默认为0
         y = 60 * Adapter.MinScale,              -- y坐标，默认为0
+        dimensions = cc.size(display.width * 0.28, 0),
     })
     tempLabel:setAnchorPoint(cc.p(0, 0.5))
     self.mBgLayer:addChild(tempLabel)
 
     local oneKeyChallenge = ui.newButton({
-        normalImage     = "c_8.png" ,
+        normalImage     = "c_7.png" ,
         text            = TR("吊打5次"),
-        fontSize        = 24,
-        position        = cc.p(display.width * 0.82, 60 * Adapter.MinScale),
+        fontSize        = 20,
+        position        = cc.p(display.width * 0.85, 60 * Adapter.MinScale),
         clickAction     = function()
             require("Config.StaConfig")
             local staItem = StaConfig and StaConfig.items and StaConfig.items[1]

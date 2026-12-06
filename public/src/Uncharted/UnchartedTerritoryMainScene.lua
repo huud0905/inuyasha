@@ -186,8 +186,9 @@ end
 
 -- 设置页面信息
 function UnchartedTerritoryMainScene:setInfoNodes()
-    local mapId    = self.mPageInfo.Info.MapId
-    local mapModel = UnchartedMapModel.items[mapId]
+    local info     = (self.mPageInfo and self.mPageInfo.Info) or {}
+    local mapId    = info.MapId or 1
+    local mapModel = (UnchartedMapModel and UnchartedMapModel.items and UnchartedMapModel.items[mapId]) or {}
     local mapPic   = (mapModel.pic and string.len(mapModel.pic) ~= 0) and mapModel.pic or "xshd_37.jpg"
     local matchBtnName = {TR("搜索"), TR("取消搜索"), TR("据守中")} -- self.mStatus 0：初始状态 1：匹配状态 2：正在据守中
     local goalstr  = self:getGoalStr()
@@ -221,7 +222,7 @@ function UnchartedTerritoryMainScene:setInfoNodes()
 
     -- 标题文字
     local titleLabel = ui.newLabel{
-        text        = mapModel.name,
+        text        = mapModel.name or "",
         x           = self.mBgSize.width * 0.45,
         y           = titleBgPosY,
         font        = _FONT_PANGWA,
@@ -238,9 +239,14 @@ function UnchartedTerritoryMainScene:setInfoNodes()
     prestigeSprite:setPosition(cc.p(self.mBgSize.width * 0.7, self.mBgSize.height * 0.33))
     self.mBgSprite:addChild(prestigeSprite)
 
+    local curPrestige = tonumber(info.Prestige) or 0
+    local curStar     = tonumber(info.Star) or 0
+    local upLvStars   = tonumber(mapModel.upLvStarsNum) or 0
+    local territoryN  = tonumber(mapModel.territoryNum) or -1
+
     -- 当前威望
     local prestigeLabel = ui.newLabel({
-        text        = string.format(TR("当前威望:{FBFE00}%d"), self.mPageInfo.Info.Prestige),
+        text        = string.format(TR("当前威望:{FBFE00}%d"), curPrestige),
         x           = self.mBgSize.width * 0.7,
         y           = self.mBgSize.height * 0.33,
         font        = _FONT_PANGWA,
@@ -251,9 +257,9 @@ function UnchartedTerritoryMainScene:setInfoNodes()
     self.mBgSprite:addChild(prestigeLabel)
 
     -- 当前星星
-    for k = 1, mapModel.upLvStarsNum do
+    for k = 1, upLvStars do
         local star
-        if k <= self.mPageInfo.Info.Star then
+        if k <= curStar then
             star = cc.Sprite:create("star1.png")
         else
             star = cc.Sprite:create("star2.png")
@@ -263,7 +269,7 @@ function UnchartedTerritoryMainScene:setInfoNodes()
     end
 
     -- 领地争夺按钮
-    if mapModel.territoryNum >= 0 then
+    if territoryN >= 0 then
         local mapBtn = ui.newButton({
             normalImage = "ldzd_12.png",
             position    = cc.p(self.mBgSize.width * 0.58, self.mBgSize.height * 0.2),
@@ -316,8 +322,9 @@ function UnchartedTerritoryMainScene:setInfoNodes()
         self.mRewardBtn.redDot = redDot
 
         self.mRewardBtn.refresh = function()
-            local doneid   = self.mPageInfo.Info.Reward
-            local winNum   = self.mPageInfo.Info.WinNum
+            local curInfo  = (self.mPageInfo and self.mPageInfo.Info) or {}
+            local doneid   = tostring(curInfo.Reward or "")
+            local winNum   = tonumber(curInfo.WinNum) or 0
             local donelist = string.split(doneid, ",")
             local rewardRelation  = {}
             local rewardRelation2 = {}

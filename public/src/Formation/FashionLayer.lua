@@ -58,25 +58,26 @@ function FashionLayer:createTitle()
 	bgTitle:setPosition(cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2  + 260))
 	self.mBgSprite:addChild(bgTitle)
 
+	local bgTitleSize = bgTitle:getContentSize()
 	local label = ui.newLabel({
 		text = TR("直灵"),
-		size = 24,
+		size = 22,
 		--font = _FONT_PANGWA,
 		color = ColorList.ccGold,
 		--needOutLine = true
 	})
-	label:setPosition(cc.p(200, 30))
+	label:setPosition(cc.p(bgTitleSize.width / 2, 30))
 	bgTitle:addChild(label)
 
 	local label2 = ui.newLabel({
 		text = TR("预览中"),
-		size = 19,
+		size = 18,
 		--font = _FONT_PANGWA,
 		color = ColorList.ccGreen,
 		--needOutLine = true
 	})
-	label2:setAnchorPoint(cc.p(0,0.5))
-	label2:setPosition(cc.p(225 + label:getContentSize().width/2, 27))
+	label2:setAnchorPoint(cc.p(0, 0.5))
+	label2:setPosition(cc.p(bgTitleSize.width / 2 + label:getContentSize().width / 2 + 12, 29))
 	bgTitle:addChild(label2)
 
 	function bgTitle.update(bgTitle, params)
@@ -94,6 +95,19 @@ function FashionLayer:createTitle()
 			end
 		end
 		label2:setString(tempStr)
+		local nameW = label:getContentSize().width or 0
+		local statusW = (tempStr ~= "" and (label2:getContentSize().width or 0)) or 0
+		local gap = (statusW > 0) and 12 or 0
+		local totalW = nameW + gap + statusW
+		local maxW = bgTitleSize.width - 32
+		local scale = (totalW > maxW and totalW > 0) and (maxW / totalW) or 1
+		label:setScale(scale)
+		label2:setScale(scale)
+		local scaledNameW = nameW * scale
+		local scaledTotalW = totalW * scale
+		local startX = (bgTitleSize.width - scaledTotalW) * 0.5
+		label:setPosition(cc.p(startX + scaledNameW * 0.5, 30))
+		label2:setPosition(cc.p(startX + scaledNameW + gap * scale, 29))
 	end
 	-- 标题栏状态对象
 	self.title = bgTitle
@@ -379,9 +393,10 @@ function FashionLayer:createFashionView()
 	local listView = ccui.ListView:create()
 	listView:setDirection(ccui.ScrollViewDir.vertical)
     listView:setBounceEnabled(true)
-	listView:setContentSize(cc.size(bgSize.width * 0.95, bgSize.height * 0.5))
-	listView:setAnchorPoint(cc.p(0.5,0))
-	listView:setPosition(cc.p(bgSize.width/2, 70))
+	listView:setClippingEnabled(true)
+	listView:setContentSize(cc.size(bgSize.width * 0.95, 256))
+	listView:setAnchorPoint(cc.p(0.5, 0))
+	listView:setPosition(cc.p(bgSize.width / 2, 78))
 	bgView:addChild(listView)
 
 	local modelList = {}
@@ -396,7 +411,7 @@ function FashionLayer:createFashionView()
 	local cellCount = math.ceil(FashionModel.items_count / 2)
 	for k = 1, cellCount do
 		local layout = ccui.Layout:create()
-		layout:setContentSize(cc.size(bgSize.width * 0.95, 150))
+		layout:setContentSize(cc.size(bgSize.width * 0.95, 156))
 		listView:pushBackCustomItem(layout)
 		for i = 1, 2 do
 			index = 2 * (k-1) + i
@@ -414,7 +429,7 @@ function FashionLayer:createFashionView()
 		        	end,
 			        cardShowAttrs = {CardShowAttr.eName, CardShowAttr.eBorder},
 				})
-				card:setPosition(cc.p(70 + (i - 1) * 120, 90))
+				card:setPosition(cc.p(70 + (i - 1) * 120, 102))
 				layout:addChild(card)
 				card.value = v.modelId
 				--小红点
@@ -664,19 +679,20 @@ function FashionLayer:createAttributView()
 	}
 	--最多只有3个属性
 	local titleInfo = {
-		[1] = {text = "", size = 22, x = 100, y = 72, font = _FONT_PANGWA,needOutLine = true},
-		[2] = {text = "", size = 22, x = 240, y = 72, font = _FONT_PANGWA,needOutLine = true},
-		[3] = {text = "", size = 22, x = 380, y = 72, font = _FONT_PANGWA,needOutLine = true},
+		[1] = {text = "", size = 19, x = 24, y = 72, font = _FONT_PANGWA, needOutLine = true},
+		[2] = {text = "", size = 19, x = 190, y = 72, font = _FONT_PANGWA, needOutLine = true},
+		[3] = {text = "", size = 19, x = 356, y = 72, font = _FONT_PANGWA, needOutLine = true},
 	}
 	for i = 1, #titleInfo do
 		local v =  titleInfo[i]
 		local attrNameLabel = ui.newLabel(v)
+		attrNameLabel:setAnchorPoint(cc.p(0, 0.5))
 		bgView:addChild(attrNameLabel)
 
 		local labelValue = ui.newLabel({
 			text = "0",
 			color = ColorList.ccGreen,
-			size = 22,
+			size = 19,
 			x = v.x + 40,
 			y = v.y,
 		})
@@ -705,16 +721,43 @@ function FashionLayer:createAttributView()
 			for k,v in pairs(t) do 
 				local ts = string.split(v,"|")
 				if #ts == 2 and self.attribut[index] then
-					self.attribut[index].name:setString(FightattrName[tonumber(ts[1])])
+					self.attribut[index].name:setString(FightattrName[tonumber(ts[1])] or "")
 					self.attribut[index].value:setString("+"..ts[2])
 					index = index + 1
 				end
 			end
 
+			local activeCount = index - 1
 			for i = index, #self.attribut do
 				if self.attribut[i] then
 					self.attribut[i].name:setString("")
 					self.attribut[i].value:setString("")
+				end
+			end
+
+			if activeCount > 0 then
+				local valGap = 5
+				local pairGap = 16
+				local totalW = 0
+				local pairWidths = {}
+				for i = 1, activeCount do
+					local nw = self.attribut[i].name:getContentSize().width or 0
+					local vw = self.attribut[i].value:getContentSize().width or 0
+					pairWidths[i] = { nw = nw, vw = vw, w = nw + valGap + vw }
+					totalW = totalW + pairWidths[i].w
+				end
+				totalW = totalW + pairGap * math.max(0, activeCount - 1)
+				local maxW = bgSize.width - 36
+				local scale = (totalW > maxW and totalW > 0) and (maxW / totalW) or 1
+				local scaledTotalW = totalW * scale
+				local curX = (bgSize.width - scaledTotalW) * 0.5
+				for i = 1, activeCount do
+					local item = self.attribut[i]
+					item.name:setScale(scale)
+					item.value:setScale(scale)
+					item.name:setPosition(cc.p(curX, 72))
+					item.value:setPosition(cc.p(curX + (pairWidths[i].nw + valGap) * scale, 72))
+					curX = curX + (pairWidths[i].w + pairGap) * scale
 				end
 			end
 			setDescribe(self.mFashionData.description)

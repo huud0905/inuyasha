@@ -547,8 +547,9 @@ function BattleGuider:deal(data)
     elseif data.delay then
         self:actionDelayTime({data = data.delay.time , callback = callback})
     elseif data.ain then
-        if BattleData:findNodeByPos(data.ain.pos) then
+        if BattleData:findNodeByPos(data.ain.posId) then
             ui.showFlashView({text = TR("当前位置已存在人物") , duration = 3})
+            callback()
             return
         end
 
@@ -690,10 +691,14 @@ end
 function BattleGuider:actionChat(params)
     --对话根节点
     local chat = cc.Node:create()
+    local chatDelay = tonumber(params.data and params.data.delay) or 2.0
     chat:runAction(cc.Sequence:create({
-        cc.DelayTime:create(params.data.delay),
+        cc.DelayTime:create(chatDelay),
         cc.CallFunc:create(function( ... )
-            chat:removeFromParent()
+            if chat and not (tolua and tolua.isnull and tolua.isnull(chat)) then
+                chat:removeFromParent()
+            end
+            chat = nil
         end)
     }))
 
@@ -718,22 +723,31 @@ function BattleGuider:actionChat(params)
 
     ui.registerSwallowTouch({
         node = chat ,
-        allowTouch = true,
+        swallowTouch = true,
         beganEvent = function(touch, event)
+            if not chat or (tolua and tolua.isnull and tolua.isnull(chat)) then
+                return false
+            end
             if chat.soundId then
                 bd.audio_stopEffect(chat.soundId)
                 chat.soundId = nil
             end
-            chat:removeFromParent()
+            local curChat = chat
             chat = nil
-            if BattleData.battle.layer.delayNode then
-                local callback = BattleData.battle.layer.delayNode.callback
-                BattleData.battle.layer.delayNode:removeFromParent()
+            curChat:stopAllActions()
+            curChat:removeFromParent()
+            local dNode = BattleData.battle and BattleData.battle.layer and BattleData.battle.layer.delayNode
+            if dNode and not (tolua and tolua.isnull and tolua.isnull(dNode)) then
+                local callback = dNode.callback
+                dNode.callback = nil
                 BattleData.battle.layer.delayNode = nil
+                dNode:stopAllActions()
+                dNode:removeFromParent()
                 if callback then
                     callback()
                 end
             end
+            return true
         end
     })
 
@@ -823,7 +837,7 @@ function BattleGuider:actionChat(params)
         end
 
         node.followNode:addChild(chat , bd.FollowNodeZorder.eChat)
-        chat:setVisible(node.followNode.visible)
+        chat:setVisible(node.followNode.visible ~= false)
         chat:setScale(bd.MinScale * 0.2)
         chat:setPosition(cc.p(p.x , p.y))
         chat:runAction(cc.ScaleTo:create(0.2, bd.MinScale))
@@ -846,7 +860,7 @@ function BattleGuider:actionChat(params)
         end
         chat:runAction(cc.ScaleTo:create(0.2, bd.MinScale))
         chat:runAction(cc.Sequence:create({
-            cc.MoveBy:create(0.2, cc.p(- fix.x , fix,y)),
+            cc.MoveBy:create(0.2, cc.p(- fix.x , fix.y)),
         }))
     elseif params.data.pos == ChatPositionType.eRight then
         --右侧
@@ -862,7 +876,7 @@ function BattleGuider:actionChat(params)
         end
         chat:runAction(cc.ScaleTo:create(0.2, bd.MinScale))
         chat:runAction(cc.Sequence:create({
-            cc.MoveBy:create(0.2, cc.p(- fix.x , fix,y)),
+            cc.MoveBy:create(0.2, cc.p(- fix.x , fix.y)),
         }))
     elseif params.data.pos == ChatPositionType.ePosHero then
         --玩家的主角
@@ -885,6 +899,9 @@ function BattleGuider:actionChat(params)
             addNodeChatLabel(params.data.pos , node , chat)
         else
             ui.showFlashView({text = TR("目标位置上没有人物！") , duration = 3})
+            if params.callback then
+                params.callback()
+            end
             return
         end
     end
@@ -1020,8 +1037,10 @@ function BattleGuider:actionFight(params)
                         if params.data.dead then
                             for i , v in pairs(params.data.dead) do
                                 local tmpNode = BattleData:findNodeByPos(v)
-                                require("ComBattle.BattleFigureNode").dead({posId = v , function( ... )
-                                    tmpNode:removeFromParent()
+                                require("ComBattle.BattleFigureNode").dead({posId = v , callback = function( ... )
+                                    if tmpNode and not (tolua and tolua.isnull and tolua.isnull(tmpNode)) then
+                                        tmpNode:removeFromParent()
+                                    end
                                 end})
                             end
                         end
@@ -1208,20 +1227,30 @@ end
         NULL
 ]]
 function BattleGuider:actionDelayTime(params)
-    if not BattleData.battle.layer.delayNode then
-        local node = cc.Layer:create()
-        BattleData.battle.layer:addChild(node)
-        BattleData.battle.layer.delayNode = node
+    local dNode = BattleData.battle.layer.delayNode
+    if not dNode or (tolua and tolua.isnull and tolua.isnull(dNode)) then
+        dNode = cc.Layer:create()
+        BattleData.battle.layer:addChild(dNode)
+        BattleData.battle.layer.delayNode = dNode
+    else
+        dNode:stopAllActions()
     end
 
-    BattleData.battle.layer.delayNode.callback = params.callback
+    dNode.callback = params.callback
 
-    BattleData.battle.layer.delayNode:runAction(cc.Sequence:create({
-        cc.DelayTime:create(params.data),
+    dNode:runAction(cc.Sequence:create({
+        cc.DelayTime:create(tonumber(params.data) or 0),
         cc.CallFunc:create(function( ... )
-            local callback = BattleData.battle.layer.delayNode.callback
-            BattleData.battle.layer.delayNode:removeFromParent()
+            local cur = BattleData.battle and BattleData.battle.layer and BattleData.battle.layer.delayNode
+            if not cur or cur ~= dNode then
+                return
+            end
+            local callback = cur.callback
+            cur.callback = nil
             BattleData.battle.layer.delayNode = nil
+            if not (tolua and tolua.isnull and tolua.isnull(cur)) then
+                cur:removeFromParent()
+            end
             if callback then
                 callback()
             end

@@ -975,7 +975,7 @@ function WrestleRaceScene:addRankTableView()
 
     local function cellInTableHandler(tableview, idx)
         local cell = ccui.Widget:create()
-        cell:setContentSize(cc.size(350,110))
+        cell:setContentSize(cc.size(350, 102))
 
         local cellBkg = CCSprite:create("c_19.png")
         cellBkg:setPosition(cc.p(200, 0))
@@ -1034,12 +1034,12 @@ function WrestleRaceScene:addRankTableView()
             font        = _FONT_PANGWA,
             needOutLine = true,
         })
-        lblPlayerName:setPosition(cc.p(170, 85))
+        lblPlayerName:setPosition(cc.p(170, 82))
         lblPlayerName:setAnchorPoint(cc.p(0,0.5))
         cell:addChild(lblPlayerName)
 
         --没有公会显示暂无
-        local Sociaty = string.len(item.Guild) == 0 and TR("暂无") or item.Guild
+        local Sociaty = string.len(item.Guild or "") == 0 and TR("暂无") or item.Guild
 
         local sociatyLabel = ui.createLabelWithBg({
             bgFilename  = "c_63.png",
@@ -1049,7 +1049,7 @@ function WrestleRaceScene:addRankTableView()
             fontSize    = 20,
             offsetRate  = 0.1
         })
-        sociatyLabel:setPosition(295, 55)
+        sociatyLabel:setPosition(295, 52)
         cell:addChild(sociatyLabel)
 
         local sociatyLabelName = ui.newLabel({
@@ -1070,7 +1070,7 @@ function WrestleRaceScene:addRankTableView()
             needOutLine = true,
             font        = _FONT_PANGWA,
         })
-        lblCorporName:setPosition(cc.p(170, 55))
+        lblCorporName:setPosition(cc.p(170, 52))
         lblCorporName:setAnchorPoint(cc.p(0,0.5))
         cell:addChild(lblCorporName)
 
@@ -1082,7 +1082,7 @@ function WrestleRaceScene:addRankTableView()
             fontSize = 20,
             offsetRate = 0.1
         })
-        pointsLabel:setPosition(295,20)
+        pointsLabel:setPosition(295, 22)
         cell:addChild(pointsLabel)
 
         --- 格斗积分
@@ -1093,7 +1093,7 @@ function WrestleRaceScene:addRankTableView()
             needOutLine = true,
             font        = _FONT_PANGWA,
         })
-        lblWrestlePoints:setPosition(cc.p(170, 20))
+        lblWrestlePoints:setPosition(cc.p(170, 22))
         lblWrestlePoints:setAnchorPoint(cc.p(0,0.5))
         cell:addChild(lblWrestlePoints)
 
@@ -1104,21 +1104,24 @@ function WrestleRaceScene:addRankTableView()
     self.mTableView = self.mTableView and self.mTableView:removeFromParent()
     local listView = ccui.ListView:create()
 
-    --当前组为玩家的组且排名在10名外需要创建玩家的固定位置
+    --当前组为玩家的组且排名在5名外需要创建玩家的固定位置
     if self.mPlayerGroup == self.mCurrentGroup
         and self.mPlayerWrestleInfo
         and self.mPlayerWrestleInfo.Rank > 5
         then
         self.showPlayerInfo(true)
-        listView:setPosition(-4, 200)
+        listView:setPosition(-4, 206)
     else
         self.showPlayerInfo(false)
         listView:setPosition(-4, 80)
     end
 
     --需要根据分辨率来适配Listview的高度
-    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 20
-    listView:setContentSize(cc.size(410, listH))
+    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 12
+    listView:setContentSize(cc.size(410, math.max(120, listH)))
+    if listView.setClippingEnabled then
+        listView:setClippingEnabled(true)
+    end
 
     listView:setBounceEnabled(true)
     self.mGroupBackground:addChild(listView)
@@ -1327,21 +1330,24 @@ function WrestleRaceScene:addGuildRankTableView( ... )
     self.mTableView = self.mTableView and self.mTableView:removeFromParent()
     local listView = ccui.ListView:create()
 
-    --当前组为玩家的组且排名在10名外需要创建玩家的固定位置
+    --当前组为玩家的组且排名在5名外需要创建玩家的固定位置
     if self.mPlayerGroup == self.mCurrentGroup
         and self.mPlayerWrestleInfo
         and self.mPlayerWrestleInfo.Rank > 5
         then
         self.showPlayerInfo(true)
-        listView:setPosition(-4,195)
+        listView:setPosition(-4, 206)
     else
         self.showPlayerInfo(false)
-        listView:setPosition(-4,80)
+        listView:setPosition(-4, 80)
     end
 
     --需要根据分辨率来适配Listview的高度
-    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 20
-    listView:setContentSize(cc.size(410,listH))
+    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 12
+    listView:setContentSize(cc.size(410, math.max(120, listH)))
+    if listView.setClippingEnabled then
+        listView:setClippingEnabled(true)
+    end
 
     listView:setBounceEnabled(true)
     self.mGroupBackground:addChild(listView)
@@ -1469,14 +1475,14 @@ function WrestleRaceScene:updateChallenger()
         return
     end
 
-    local function createPlayerView( playerInfo )
+    local function createPlayerView( playerInfo, slotIdx )
         local tempNode = cc.Node:create()
 
         local tempSprite = ui.newSprite("bz_1.png")
         tempSprite:setPosition(cc.p(0, -10))
         tempNode:addChild(tempSprite)
 
-        local tempModel = HeroModel.items[playerInfo.HeadImageId]
+        local tempModel = HeroModel.items[playerInfo.HeadImageId] or HeroModel.items[12010001]
         local figureName = tempModel.largePic
         if tempModel.specialType == 255 then  -- 主角
             local fashionModelId = playerInfo.FashionModelId
@@ -1502,7 +1508,7 @@ function WrestleRaceScene:updateChallenger()
 
         -- 名字标签
         local tempLabel = ui.newLabel({
-            text        = utf8CharLineFeed(playerInfo.Name),
+            text        = utf8CharLineFeed(playerInfo.Name or ""),
             color       = GetColorByQuality(tempModel.quality, 1),
             font        = _FONT_PANGWA,
             needOutLine = true,
@@ -1513,7 +1519,7 @@ function WrestleRaceScene:updateChallenger()
 
         -- 等级
         tempLabel = ui.newLabel({
-            text        = string.format((TR("等级.").."%d"), playerInfo.Lv),
+            text        = string.format((TR("等级.").."%d"), tonumber(playerInfo.Lv) or 1),
             size        = 20,
             color       = ColorList.ccLabelText,
             font        = _FONT_PANGWA,
@@ -1523,8 +1529,9 @@ function WrestleRaceScene:updateChallenger()
         tempNode:addChild(tempLabel)
 
         -- 公会
+        local guildStr = tostring(playerInfo.Guild or "")
         tempLabel = ui.newLabel({
-            text        = playerInfo.Guild:len() == 0 and "#ffee33" .. TR("暂无公会") or playerInfo.Guild,
+            text        = guildStr:len() == 0 and "#ffee33" .. TR("暂无公会") or guildStr,
             size        = 20,
             color       = cc.c3b(254,197,53),
             font        = _FONT_PANGWA,
@@ -1535,16 +1542,25 @@ function WrestleRaceScene:updateChallenger()
 
         --设置超高积分的颜色
         local integralStr
-        if playerInfo.HighValueMin then
+        if playerInfo.HighValueMin ~= nil then
             integralStr = playerInfo.HighValueMin == 1 and ColorList.purple .. TR("高积分") or ColorList.blue .. TR("一般积分")
             --如果跟玩家是同组需要加个标签
-            if playerInfo.GroupId == self.mPlayerWrestleInfo.GroupId then
+            if self.mPlayerWrestleInfo and playerInfo.GroupId == self.mPlayerWrestleInfo.GroupId then
                 local sameGroupTag = cc.Sprite:create("c_196.png")
                 sameGroupTag:setPosition(50, 150)
                 tempNode:addChild(sameGroupTag)
             end
         else
-            integralStr = ColorList.purple .. TR("第一名")
+            local rank = tonumber(playerInfo.Rank) or slotIdx or 1
+            if rank == 1 then
+                integralStr = ColorList.purple .. TR("第一名")
+            elseif rank == 2 then
+                integralStr = ColorList.blue .. TR("第二名")
+            elseif rank == 3 then
+                integralStr = ColorList.green .. TR("第三名")
+            else
+                integralStr = ColorList.blue .. string.format(TR("第%d名"), rank)
+            end
         end
         tempLabel = ui.newLabel({
             text        = integralStr,
@@ -1570,11 +1586,13 @@ function WrestleRaceScene:updateChallenger()
     self.mChallengerNodeList = {}
 
     for i, v in ipairs(self.mChallengerList) do
-        local tempNode = createPlayerView(v)
-        tempNode:setPosition(tempPoint[i])
-        self.mParentLayer:addChild(tempNode)
+        if tempPoint[i] then
+            local tempNode = createPlayerView(v, i)
+            tempNode:setPosition(tempPoint[i])
+            self.mParentLayer:addChild(tempNode)
 
-        table.insert(self.mChallengerNodeList, tempNode)
+            table.insert(self.mChallengerNodeList, tempNode)
+        end
     end
 
     self:updateChallengerEffect()
@@ -1658,7 +1676,10 @@ function WrestleRaceScene:playFight(addCall)
 
                         --self.mCurrPvpFightData.IntegralRewardIdList = {[1] = 20}
                         --需要检测是否获得了固定奖励
-                        if self.mCurrPvpFightData.IntegralRewardIdList then
+                        local winRewardIds = self.mCurrPvpFightData and self.mCurrPvpFightData.IntegralRewardIdList
+                        local winRewardId = (type(winRewardIds) == "table" and #winRewardIds > 0) and winRewardIds[1] or nil
+                        local winRewardItem = winRewardId and GddhAttackRewardRelation and GddhAttackRewardRelation.items and GddhAttackRewardRelation.items[winRewardId] or nil
+                        if winRewardId and winRewardItem and winRewardItem.reward and winRewardItem.reward ~= "" then
                             --创建layer
                             local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
                                     bgImage = "c_43.png",
@@ -1685,7 +1706,7 @@ function WrestleRaceScene:playFight(addCall)
                             layer.mBgSprite:addChild(view)
                             --创建固定奖励的详细列表
                             --获得固定奖励列表的ID
-                            local ID = self.mCurrPvpFightData.IntegralRewardIdList[1]
+                            local ID = winRewardId
                             local label = ui.newLabel({
                                     text = TR("恭喜获得挑战") .. "{6c0101}" .. ID .. TR("{000000}次奖励"),
                                     font = _FONT_BUTTON,
@@ -1703,7 +1724,7 @@ function WrestleRaceScene:playFight(addCall)
                             layer.mCloseButton:setVisible(false)
 
                             --找到奖励物品的详细
-                            local rewardList = AnalysisStrResList(GddhAttackRewardRelation.items[ID].reward)
+                            local rewardList = AnalysisStrResList(winRewardItem.reward) or {}
 
                             local node = ccui.ScrollView:create()
                             node:setContentSize(cc.size(450,150))
@@ -1777,7 +1798,10 @@ function WrestleRaceScene:playFight(addCall)
 
                         --self.mCurrPvpFightData.IntegralRewardIdList = {[1] = 20}
                         --需要检测是否获得了固定奖励
-                        if self.mCurrPvpFightData.IntegralRewardIdList then
+                        local loseRewardIds = self.mCurrPvpFightData and self.mCurrPvpFightData.IntegralRewardIdList
+                        local loseRewardId = (type(loseRewardIds) == "table" and #loseRewardIds > 0) and loseRewardIds[1] or nil
+                        local loseRewardItem = loseRewardId and GddhAttackRewardRelation and GddhAttackRewardRelation.items and GddhAttackRewardRelation.items[loseRewardId] or nil
+                        if loseRewardId and loseRewardItem and loseRewardItem.reward and loseRewardItem.reward ~= "" then
                             --创建layer
                             local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
                                     bgImage = "c_43.png",
@@ -1805,7 +1829,7 @@ function WrestleRaceScene:playFight(addCall)
                             layer.mBgSprite:addChild(view)
                             --创建固定奖励的详细列表
                             --获得固定奖励列表的ID
-                            local ID = self.mCurrPvpFightData.IntegralRewardIdList[1]
+                            local ID = loseRewardId
                             local label = ui.newLabel({
                                     text = TR("恭喜获得挑战胜利") .. "{6c0101}" .. ID .. TR("{000000}次奖励"),
                                     font = _FONT_BUTTON,
@@ -1823,7 +1847,7 @@ function WrestleRaceScene:playFight(addCall)
                             layer.mCloseButton:setVisible(false)
 
                             --找到奖励物品的详细
-                            local rewardList = AnalysisStrResList(GddhAttackRewardRelation.items[ID].reward)
+                            local rewardList = AnalysisStrResList(loseRewardItem.reward) or {}
 
                             local node = ccui.ScrollView:create()
                             node:setContentSize(cc.size(450,150))

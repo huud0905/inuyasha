@@ -3048,20 +3048,142 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
   if (key.startsWith("timedscorenew.")) {
     const method = key.split(".")[1];
+    const buildDefaultDailyRelation = () => {
+      const tierTemplates = [
+        { RankMin: 1, RankMax: 1, Reward: "1605,16050003,30" },
+        { RankMin: 2, RankMax: 3, Reward: "1605,16050002,25" },
+        { RankMin: 4, RankMax: 10, Reward: "1605,16050001,20" },
+        { RankMin: 11, RankMax: 50, Reward: "1111,0,300" },
+      ];
+      const rel = {};
+      for (let day = 1; day <= 7; day++) {
+        rel[String(day)] = tierTemplates.map((t) => ({
+          Days: day,
+          RankMin: t.RankMin,
+          RankMax: t.RankMax,
+          Reward: t.Reward,
+        }));
+      }
+      return rel;
+    };
+    const buildDefaultBoxRewards = () => {
+      const boxTemplates = [
+        { Num: 100, Reward: "1112,0,50000||1605,16050001,10" },
+        { Num: 300, Reward: "1111,0,200||1605,16050001,20" },
+        { Num: 600, Reward: "1111,0,500||1605,16050002,15" },
+      ];
+      const map = {};
+      for (let day = 1; day <= 7; day++) {
+        map[String(day)] = boxTemplates.map((b) => ({ Num: b.Num, Reward: b.Reward }));
+      }
+      return map;
+    };
+    const buildDefaultTotalRelation = () => [
+      { RankMin: 1, RankMax: 1, Reward: "1111,0,2000||1605,16050003,50" },
+      { RankMin: 2, RankMax: 3, Reward: "1111,0,1200||1605,16050002,35" },
+      { RankMin: 4, RankMax: 10, Reward: "1111,0,800||1605,16050001,25" },
+      { RankMin: 11, RankMax: 50, Reward: "1111,0,400||1605,16050001,15" },
+      { RankMin: 51, RankMax: 100, Reward: "1111,0,200||1112,0,100000" },
+    ];
+
     const st = load_feature_state(conn, playerId, "v600_score_new", () => ({
-      Info: { Score: 500, DailyScore: 200, DrawList: [], EndDate: now + 7 * 86400 },
-      DailyRelation: { "1": [{ Num: 100, Reward: "1112,0,20000" }] },
-      Relation: [{ Num: 500, Reward: "1111,0,100" }],
-      DailyRank: buildRankList(conn, playerId, 500),
-      Rank: buildRankList(conn, playerId, 1500),
-      MyRank: getPlayerRankEntry(conn, playerId, 1, 1500),
+      Info: { Score: 500, DailyScore: 200, Reward: "", EndDate: now + 7 * 86400 },
+      DailyRelation: buildDefaultDailyRelation(),
+      Reward: buildDefaultBoxRewards(),
+      Relation: buildDefaultTotalRelation(),
+      DailyRank: [],
+      Rank: [],
+      MyRank: 1,
     }));
-    if (method === "getinfo") return ok(st);
+
+    // Normalize/migrate existing saved states so IntegralRankingScene.lua never hits nil RankMin/RankMax/Reward/MyRank
+    if (!st.Info || typeof st.Info !== "object") {
+      st.Info = { Score: 500, DailyScore: 200, Reward: "", EndDate: now + 7 * 86400 };
+    }
+    st.Info.Score = Math.max(0, toInt(st.Info.Score, 500));
+    st.Info.DailyScore = Math.max(0, toInt(st.Info.DailyScore, 200));
+    if (typeof st.Info.Reward !== "string") {
+      const legacyDraw = Array.isArray(st.Info.DrawList)
+        ? st.Info.DrawList.map((n) => toInt(n, 0)).filter((n) => n > 0)
+        : [];
+      st.Info.Reward = [...new Set(legacyDraw)].join(",");
+    }
+    st.Info.EndDate = toInt(st.Info.EndDate, 0) > now ? toInt(st.Info.EndDate, now + 7 * 86400) : now + 7 * 86400;
+
+    const validDailyRelation =
+      st.DailyRelation &&
+      typeof st.DailyRelation === "object" &&
+      !Array.isArray(st.DailyRelation) &&
+      Object.keys(st.DailyRelation).length >= 7 &&
+      Object.entries(st.DailyRelation).every(
+        ([k, arr]) =>
+          Array.isArray(arr) &&
+          arr.length > 0 &&
+          arr.every(
+            (r) =>
+              r &&
+              Number.isFinite(Number(r.Days)) &&
+              Number.isFinite(Number(r.RankMin)) &&
+              Number.isFinite(Number(r.RankMax)) &&
+              typeof r.Reward === "string" &&
+              r.Reward.length > 0 &&
+              String(r.Days) === String(k),
+          ),
+      );
+    if (!validDailyRelation) {
+      st.DailyRelation = buildDefaultDailyRelation();
+    }
+
+    const validBoxReward =
+      st.Reward &&
+      typeof st.Reward === "object" &&
+      !Array.isArray(st.Reward) &&
+      Object.keys(st.Reward).length >= 7 &&
+      Object.values(st.Reward).every(
+        (arr) =>
+          Array.isArray(arr) &&
+          arr.length > 0 &&
+          arr.every((b) => b && Number.isFinite(Number(b.Num)) && typeof b.Reward === "string" && b.Reward.length > 0),
+      );
+    if (!validBoxReward) {
+      st.Reward = buildDefaultBoxRewards();
+    }
+
+    const validTotalRelation =
+      Array.isArray(st.Relation) &&
+      st.Relation.length > 0 &&
+      st.Relation.every(
+        (r) =>
+          r &&
+          Number.isFinite(Number(r.RankMin)) &&
+          Number.isFinite(Number(r.RankMax)) &&
+          typeof r.Reward === "string" &&
+          r.Reward.length > 0,
+      );
+    if (!validTotalRelation) {
+      st.Relation = buildDefaultTotalRelation();
+    }
+
+    const dailyRankList = buildRankList(conn, playerId, st.Info.DailyScore);
+    const totalRankList = buildRankList(conn, playerId, st.Info.Score);
+    const myRankIdx = totalRankList.findIndex((r) => String(r.PlayerId) === String(playerId));
+    st.DailyRank = dailyRankList;
+    st.Rank = totalRankList;
+    st.MyRank = myRankIdx >= 0 ? myRankIdx + 1 : 0;
+
+    if (method === "getinfo") {
+      save_feature_state(conn, playerId, "v600_score_new", st);
+      return ok(st);
+    }
     if (method === "getreward") {
       const num = toInt(arg(data, 1, 100), 100);
-      if (!Array.isArray(st.Info.DrawList)) st.Info.DrawList = [];
-      if (!st.Info.DrawList.includes(num)) st.Info.DrawList.push(num);
-      const reward = buildBasicReward(20000, 16050001, 10, 1605);
+      const claimed = new Set(String(st.Info.Reward || "").split(",").filter(Boolean));
+      if (claimed.has(String(num))) return err("Phần thưởng mốc tích điểm này đã nhận");
+      claimed.add(String(num));
+      st.Info.Reward = [...claimed].join(",");
+      const dayBoxes = st.Reward["1"] || [];
+      const boxCfg = dayBoxes.find((b) => toInt(b.Num, 0) === num) || null;
+      const reward = rewardOrFallback(boxCfg?.Reward, buildBasicReward(20000, 16050001, 10, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_score_new", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
@@ -3091,14 +3213,79 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
   if (key.startsWith("timedbuf.")) {
     const method = key.split(".")[1];
+    const p = getPlayerRow(conn, playerId);
+    const defaultRelation = () => [
+      { BufId: 1, Online: 30, Reward: "1111,0,300||1112,0,100000||1605,16050001,10" },
+      { BufId: 2, Online: 60, Reward: "1111,0,600||1112,0,200000||1605,16050002,15" },
+      { BufId: 3, Online: 120, Reward: "1111,0,1200||1112,0,500000||1605,16050003,20" },
+    ];
+    const chargeVal = Math.max(100, toInt(p.vip, 0) * 100);
+    const defaultInfo = () => [
+      { Id: 1, Online: 30, Charge: chargeVal, RewardId: "" },
+      { Id: 2, Online: 60, Charge: chargeVal, RewardId: "" },
+      { Id: 3, Online: 120, Charge: chargeVal, RewardId: "" },
+    ];
     const st = load_feature_state(conn, playerId, "v600_timed_buf", () => ({
-      Info: { ActiveScore: 100, ClaimedIds: [], EndDate: now + 7 * 86400 },
+      Info: defaultInfo(),
+      Relation: defaultRelation(),
     }));
-    if (method === "getinfo") return ok(st);
+
+    // Normalize/migrate legacy object-shaped Info or missing Relation so ActiveFeedbackLayer.lua never crashes
+    const validRelation =
+      Array.isArray(st.Relation) &&
+      st.Relation.length >= 3 &&
+      [1, 2, 3].every((bid) =>
+        st.Relation.some(
+          (r) =>
+            r &&
+            toInt(r.BufId, 0) === bid &&
+            toInt(r.Online, 0) > 0 &&
+            typeof r.Reward === "string" &&
+            r.Reward.length > 0,
+        ),
+      );
+    if (!validRelation) {
+      st.Relation = defaultRelation();
+    }
+
+    const legacyClaimed =
+      !Array.isArray(st.Info) && st.Info && Array.isArray(st.Info.ClaimedIds)
+        ? st.Info.ClaimedIds.map((x) => toInt(x, 0)).filter((x) => x >= 1 && x <= 3)
+        : [];
+    if (!Array.isArray(st.Info) || st.Info.length === 0) {
+      st.Info = defaultInfo();
+      if (legacyClaimed.length > 0) {
+        st.Info[st.Info.length - 1].RewardId = [...new Set(legacyClaimed)].join(",");
+      }
+    } else {
+      const minOnlineByDay = [30, 60, 120];
+      st.Info = st.Info.slice(0, 3).map((entry, idx) => ({
+        Id: idx + 1,
+        Online: Math.max(minOnlineByDay[idx] || 30, toInt(entry?.Online, minOnlineByDay[idx] || 30)),
+        Charge: Math.max(chargeVal, toInt(entry?.Charge, chargeVal)),
+        RewardId: entry?.RewardId === null || entry?.RewardId === undefined ? "" : String(entry.RewardId),
+      }));
+    }
+
+    if (method === "getinfo") {
+      save_feature_state(conn, playerId, "v600_timed_buf", st);
+      return ok({ Info: st.Info, Relation: st.Relation });
+    }
     if (method === "reward") {
       const buffId = toInt(arg(data, 1, 1), 1);
-      if (!st.Info.ClaimedIds.includes(buffId)) st.Info.ClaimedIds.push(buffId);
-      const reward = buildBasicReward(15000, 16050001, 5, 1605);
+      const alreadyClaimed = st.Info.some((entry) =>
+        String(entry.RewardId || "")
+          .split(",")
+          .filter(Boolean)
+          .some((idStr) => toInt(idStr, 0) === buffId),
+      );
+      if (alreadyClaimed) return err("Phần thưởng năng động này đã nhận");
+      const todayEntry = st.Info[st.Info.length - 1];
+      const existingIds = String(todayEntry.RewardId || "").split(",").filter(Boolean);
+      existingIds.push(String(buffId));
+      todayEntry.RewardId = [...new Set(existingIds)].join(",");
+      const relCfg = st.Relation.find((r) => toInt(r.BufId, 0) === buffId) || st.Relation[0];
+      const reward = rewardOrFallback(relCfg?.Reward, buildBasicReward(15000, 16050001, 5, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_timed_buf", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
@@ -3695,6 +3882,8 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       MapId: 1,
       Status: 0,
       WinNum: 0,
+      Star: 0,
+      Lv: 1,
       Reward: "",
       Prestige: 1000,
       FightCount: 10,
@@ -3722,6 +3911,34 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     Reports: [],
     ShopBought: {},
   }));
+
+  // Normalize/hydrate st.Info even on existing saved v600_uncharted states that lack Star/Lv/etc.
+  if (!st.Info || typeof st.Info !== "object") st.Info = {};
+  const mapItems = getLuaItems("UnchartedMapModel.lua");
+  const reqMapId = toInt(st.Info.MapId, 1);
+  const validMapId = mapItems[String(reqMapId)] ? reqMapId : 1;
+  const mapCfg = mapItems[String(validMapId)] || {};
+  const maxStars = Math.max(1, toInt(mapCfg.upLvStarsNum, 5));
+  st.Info.MapId = validMapId;
+  st.Info.Status = toInt(st.Info.Status, 0);
+  st.Info.WinNum = Math.max(0, toInt(st.Info.WinNum, 0));
+  st.Info.Star = Math.max(0, Math.min(maxStars, toInt(st.Info.Star, 0)));
+  st.Info.Lv = Math.max(1, toInt(st.Info.Lv, validMapId));
+  st.Info.Prestige = Math.max(0, toInt(st.Info.Prestige, 1000));
+  st.Info.Reward = st.Info.Reward === null || st.Info.Reward === undefined ? "" : String(st.Info.Reward);
+  st.Info.FightCount = Math.max(0, toInt(st.Info.FightCount, 10));
+  st.Info.MaxFightCount = Math.max(1, toInt(st.Info.MaxFightCount, 10));
+  st.Info.EndTime = toInt(st.Info.EndTime, 0) > now ? toInt(st.Info.EndTime, now + 7 * 86400) : now + 7 * 86400;
+  if (!st.Formation || typeof st.Formation !== "object") {
+    st.Formation = {
+      Formation1: 1, Formation2: 2, Formation3: 3,
+      Formation4: 4, Formation5: 5, Formation6: 6,
+      Formation7: 7, Formation8: 8, Formation9: 9,
+    };
+  }
+  if (!Array.isArray(st.Attribute)) st.Attribute = [];
+  if (!Array.isArray(st.Reports)) st.Reports = [];
+  if (!st.ShopBought || typeof st.ShopBought !== "object") st.ShopBought = {};
 
   const loadSharedTerritories = () => {
     const shared = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", () => ({ Maps: {} }));
@@ -3820,10 +4037,14 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       return ok({ Formation: st.Formation, Attribute: st.Attribute });
     }
     if (method === "match") {
-      const mapId = toInt(arg(data, 0, st.Info.MapId || 1), 1);
+      const mapId = mapItems[String(toInt(arg(data, 0, st.Info.MapId || 1), 1))]
+        ? toInt(arg(data, 0, st.Info.MapId || 1), 1)
+        : st.Info.MapId;
       st.Info.MapId = mapId;
       st.Info.Status = 1;
       st.Info.WinNum = toInt(st.Info.WinNum, 0) + 1;
+      const curMaxStars = Math.max(1, toInt(mapItems[String(mapId)]?.upLvStarsNum, 5));
+      st.Info.Star = Math.min(curMaxStars, toInt(st.Info.Star, 0) + 1);
       st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 100;
       const reportId = nextNumericEntityId("88");
       const { list: sharedList } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });

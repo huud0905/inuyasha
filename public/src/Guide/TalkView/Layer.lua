@@ -145,65 +145,75 @@ function TalkLayer:onEnterTransitionFinish()
 end
 
 
+local function resolvePortraitFile(heroID, emotion)
+    local baseFile = string.format("npcbs_%s.png", tostring(heroID or ""))
+    if not emotion or emotion == "" then
+        return baseFile
+    end
+    local emoFile = string.format("npcbs_%s_%s.png", tostring(heroID or ""), tostring(emotion))
+    local fu = cc and cc.FileUtils and cc.FileUtils:getInstance()
+    if fu and fu.isFileExist then
+        if fu:isFileExist(emoFile) then
+            return emoFile
+        end
+        return baseFile
+    end
+    return emoFile
+end
+
 function TalkLayer:loadResource(head_ptr)
-    if not head_ptr then
-        return
-    end
-
-    local next_ptr
-
-    local data = head_ptr.data
-    local act = head_ptr.action
-    if act == "talk" then
-        local heroID = self.tagToHeroID_[data.tag]
-        if heroID then
-            if data.emotion then
-                self:loadPic(string.format("npcbs_%s_%s.png", heroID, data.emotion))
+    -- Synchronously queue all portraits/maps/audio across the dialogue graph so
+    -- emotion swaps (e.g. Sesshomaru / Myoga) never flash blank waiting on per-frame preload.
+    local visited = {}
+    local function preloadChain(ptr)
+        local cur = ptr
+        while cur and not visited[cur] do
+            visited[cur] = true
+            local data = cur.data
+            local act = cur.action
+            if act == "talk" and data then
+                local heroID = self.tagToHeroID_[data.tag]
+                if heroID then
+                    self:loadPic(resolvePortraitFile(heroID, data.emotion))
+                end
+                if data.sound then
+                    self:loadAudio(data.sound)
+                end
+                cur = cur.next
+            elseif act == "heroIn" and data then
+                for _, v in pairs(data) do
+                    if type(v) == "table" and v.heroID then
+                        self.tagToHeroID_[v.tag] = v.heroID
+                        self:loadPic(resolvePortraitFile(v.heroID, v.emotion))
+                    end
+                end
+                cur = cur.next
+            elseif act == "pick" and data then
+                if data.sound then
+                    self:loadAudio(data.sound)
+                end
+                for i = 1, #data do
+                    if type(data[i]) == "table" and data[i].next then
+                        preloadChain(data[i].next)
+                    end
+                end
+                cur = nil
+            elseif act == "map" and data then
+                if data.file then
+                    self:loadPic(data.file)
+                end
+                cur = cur.next
+            elseif act == "textBD" and data then
+                if data.sound then
+                    self:loadAudio(data.sound)
+                end
+                cur = cur.next
             else
-                self:loadPic(string.format("npcbs_%s.png", heroID))
+                cur = cur.next
             end
         end
-        if data.sound then
-            self:loadAudio(data.sound)
-        end
-
-        next_ptr = head_ptr.next
-    elseif act == "heroIn" then
-        for _, v in pairs(data) do
-            if v.heroID then
-                self.tagToHeroID_[v.tag] = v.heroID
-                self:loadPic(string.format("npcbs_%s.png", v.heroID))
-            end
-        end
-        next_ptr = head_ptr.next
-    elseif act == "pick" then
-        if data.sound then
-            self:loadAudio(data.sound)
-        end
-        performWithDelay(self.baseNode, function()
-            self:loadResource(data[2].next)
-        end, 1)
-        performWithDelay(self.baseNode, function()
-            self:loadResource(data[3] and data[3].next)
-        end, 1.5)
-        next_ptr = data[1].next
-    elseif act == "map" then
-        if data.file then
-            self:loadPic(data.file)
-        end
-        next_ptr = head_ptr.next
-    elseif act == "textBD" then
-        if data.sound then
-            self:loadAudio(data.sound)
-        end
-        next_ptr = head_ptr.next
-    else
-        next_ptr = head_ptr.next
     end
-
-    performWithDelay(self.baseNode, function()
-        self:loadResource(next_ptr)
-    end, 0)
+    preloadChain(head_ptr)
 end
 
 -- 加载骨骼
@@ -1000,9 +1010,10 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
     local heroNode
     if data.origin then
         -- 创建原画形象
-        heroNode = ui.newSprite(string.format("npcbs_%s.png", data.heroID))
+        local initFile = resolvePortraitFile(data.heroID, data.emotion)
+        heroNode = ui.newSprite(initFile)
         if not heroNode then
-            dump(string.format("can not found image for heroID:%s", data.heroID))
+            dump(string.format("can not found image for heroID:%s", tostring(data.heroID)))
             heroNode = cc.Node:create()
         end
     else
@@ -1016,7 +1027,7 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
             needType    = false,
         }
         if heroNode and data.animation then
-            SkeletonAnimation.action({skeleton = node, action = data.animation , loop = true})
+            SkeletonAnimation.action({skeleton = heroNode, action = data.animation , loop = true})
         end
     end
 
@@ -1051,7 +1062,7 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
 
     -- 设置名字
     function baseNode.setName(baseNode, name)
-        if not name then
+        if not name or name == "" then
             nameBg:setVisible(false)
             nameLabel:setVisible(false)
         else
@@ -1060,16 +1071,19 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
             nameLabel:setString(name)
         end
     end
+    baseNode:setName(data.name)
 
     -- 情感
     function baseNode.showEmotion(baseNode, type)
-        if not data.origin then
+        local curData = baseNode.data or data
+        if not curData or not curData.origin then
             return
         end
-        if type then
-            heroNode:setTexture(string.format("npcbs_%s_%s.png", data.heroID, type or DEFINE.normal))
-        else
-            heroNode:setTexture(string.format("npcbs_%s.png", data.heroID))
+        local texFile = resolvePortraitFile(curData.heroID, type)
+        if heroNode and heroNode.setTexture then
+            heroNode:setTexture(texFile)
+            heroNode:setVisible(true)
+            heroNode:setOpacity(255)
         end
     end
 
@@ -1083,6 +1097,10 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
         local actions = {}
         if active then
             -- 激活
+            baseNode:setVisible(true)
+            baseNode:setOpacity(255)
+            baseNode.heroNode:setVisible(true)
+            baseNode.heroNode:setOpacity(255)
             baseNode.heroNode:setColor(activeColor)
             baseNode.nameBg:setColor(activeColor)
             baseNode.nameLabel:setColor(activeColor)
@@ -1104,48 +1122,30 @@ function TalkLayer:createNewHeroNode(data, pos, skewY)
         baseNode:runAction(cc.Sequence:create(actions))
     end
 
-    baseNode:showEmotion(data.emotion)
-
     return baseNode
 end
 
 
 function TalkLayer:createHeroNode(data, pos, skewY)
-    local thisHeroNodes = self.freeHeroNode[data.heroID]
-
-    if thisHeroNodes and #thisHeroNodes > 0 then
-        local node = thisHeroNodes[1]
-        table.remove(thisHeroNodes, 1)
-
-        node.data = data -- 绑定数据
-        node:setPosition(pos) -- 位置
-        node.heroNode:setRotationSkewY(skewY or 0) -- 朝向
-        node.heroNode:setPositionX(skewY == 0 and -260 or 260)
-        node:active(false) -- 初始置灰
-        node:setVisible(true)
-        node:setName(data.name)
-
-        return node
-    else
-        return self:createNewHeroNode(data, pos, skewY)
-    end
+    return self:createNewHeroNode(data, pos, skewY)
 end
 
--- "删除"主将
+-- "删除"主将 (destroy cleanly so previous speaker portraits never ghost behind new speakers)
 function TalkLayer:removeHeroNode(node)
-    -- 准备删除
+    if not node or (tolua and tolua.isnull and tolua.isnull(node)) then
+        return
+    end
     if self._activingHeroNode == node then
         self._activingHeroNode = nil
     end
-
-    local heroID = node.data.heroID
-    if not self.freeHeroNode[heroID] then
-        self.freeHeroNode[heroID] = {}
+    node:stopAllActions()
+    if node.heroNode and not (tolua and tolua.isnull and tolua.isnull(node.heroNode)) then
+        node.heroNode:stopAllActions()
+        node.heroNode:setVisible(false)
     end
     node:setVisible(false)
-    -- 隐藏姓名板
     node:setName()
-    table.insert(self.freeHeroNode[heroID], node)
+    node:removeFromParent()
 end
 
 
@@ -1167,11 +1167,20 @@ function TalkLayer:act_heroIn(config)
     if not self.heroes then
         self.heroes = {}
     end
-    -- 创建主将
+    -- 创建主将 (clear any prior occupant of the same tag or same side to prevent portrait ghosting)
     for _, v in ipairs(data) do
-        local c = heroConfig[v.pos]
+        if self.heroes[v.tag] then
+            self:removeHeroNode(self.heroes[v.tag])
+            self.heroes[v.tag] = nil
+        end
+        for oldTag, existing in pairs(self.heroes) do
+            if existing and existing.data and existing.data.pos == v.pos then
+                self:removeHeroNode(existing)
+                self.heroes[oldTag] = nil
+            end
+        end
 
-        -- 创建主将形象
+        local c = heroConfig[v.pos] or heroConfig[DEFINE.left]
         local heroNode = self:createHeroNode(v, c.pos, c.skewY)
         self.heroes[v.tag] = heroNode
     end
@@ -1181,16 +1190,14 @@ end
 
 -- 主将出
 function TalkLayer:act_heroOut(config)
-    for i, v in ipairs(config.data) do
-        local heroNode = self.heroes[v.tag]
+    for _, v in ipairs(config.data) do
+        local heroNode = self.heroes and self.heroes[v.tag]
         if heroNode then
             self.heroes[v.tag] = nil
             self:removeHeroNode(heroNode)
-            if i == #config.data then
-                return self:doMapAction(config.next)
-            end
         end
     end
+    return self:doMapAction(config.next)
 end
 
 -- 对话
@@ -1302,7 +1309,7 @@ function TalkLayer:frontTextWrapper(isFront)
     if isFront then
         for k, lv in ipairs(wrapperLv) do
             if self.controlWrappers[lv] then
-                self.controlWrappers[lv]:setLocalZOrder(30)
+                self.controlWrappers[lv]:setLocalZOrder(30 + lv)
             end
         end
     else

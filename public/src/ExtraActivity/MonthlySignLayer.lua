@@ -52,17 +52,17 @@ function MonthlySignLayer:createUI(params)
     local container = self
     local containerSize = self:getContentSize()
 
-    -- 标题"X月签到"
+    -- 标题"QUÀ ĐIỂM DANH THÁNG X" (jchd_51.jpg 974x567: title text spans x=260..675)
     local titleSprite = ui.newLabel{
         text        = "",
         font        = _FONT_PANGWA,
-        size        = 75,
+        size        = 62,
         color       = ColorList.ccGold,
         needOutLine = true,
-        x           = 420,
-        y           = containerSize.height - 95,
+        x           = 685,
+        y           = containerSize.height - 54,
     }
-    titleSprite:setAnchorPoint(cc.p(1, 0))
+    titleSprite:setAnchorPoint(cc.p(0, 0.5))
     container:addChild(titleSprite)
 
     -- 使用此函数设置标题上的月份

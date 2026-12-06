@@ -126,12 +126,20 @@ function DemonFashionSelectedLayer:showFashionView( fashionIdList, modelInfo )
             text        = TR("已穿戴"),
             font        = _FONT_PANGWA,
             needOutLine = true,
-            size        = 20,
+            size        = 19,
             color       = ColorList.ccGreen,
         })
-        local tempX = nameLabel:getContentSize().width / 2 + self.mBgSize.width / 2 + 5
+        local nameW = nameLabel:getContentSize().width or 0
+        local statusW = tempLabel:getContentSize().width or 0
+        local gap = 10
+        local totalW = nameW + gap + statusW
+        if totalW + 40 > 300 then
+            nameBg:setContentSize(cc.size(totalW + 40, 40))
+        end
+        local startX = self.mBgSize.width * 0.5 - totalW * 0.5
+        nameLabel:setPosition(cc.p(startX + nameW * 0.5, self.mBgSize.height * 0.82))
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
-        tempLabel:setPosition(cc.p(tempX, self.mBgSize.height * 0.81))
+        tempLabel:setPosition(cc.p(startX + nameW + gap, self.mBgSize.height * 0.82))
         self.mViewNode:addChild(tempLabel)
     end
     --else
@@ -171,8 +179,8 @@ function DemonFashionSelectedLayer:showFashionView( fashionIdList, modelInfo )
     end
 
     local tempLayout = ccui.Layout:create()
-    tempLayout:setContentSize(cc.size(160, 330))
-    tempLayout:setPosition(cc.p(70, 165))
+    tempLayout:setContentSize(cc.size(280, 330))
+    tempLayout:setPosition(cc.p(50, 165))
     tempLayout:setClippingEnabled(true)
     self.mViewNode:addChild(tempLayout, 5)
 

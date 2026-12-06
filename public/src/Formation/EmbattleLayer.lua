@@ -104,13 +104,13 @@ function EmbattleLayer:ctor(param)
         --需要显示改位置布阵顺序的信息
         local indexLabel = ui.newLabel({
            text = TR("号位") .. " " .. k,
-           size = 26,
+           size = 22,
            outlineColor = ColorList.ccOutline,
            outlineSize = 2,
            font = _FONT_BUTTON,
            needOutLine = true,
         })
-        indexLabel:setPosition(115,45)
+        indexLabel:setPosition(113, -4)
         sprite:addChild(indexLabel)
     end
     

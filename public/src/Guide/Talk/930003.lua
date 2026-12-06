@@ -83,6 +83,9 @@ local Talk_demo = {
             {
                 tag    = "Nhân Vật Chính",
             },
+            {
+                tag    = "Bà Kaede",
+            },
         },
     },
     {

@@ -1313,12 +1313,12 @@ function PlayerFormationLayer:createBigHeroView()
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = item.imageName,   -- 背景图片的文件名
             labelStr    = item.name,       -- 需要显示的字符串
-            fontSize    = 20,              -- 字体大小(可选参数), 默认为24
+            fontSize    = 18,              -- 字体大小(可选参数), 默认为24
             fontName    = _FONT_PANGWA,     -- 显示文字的字体(可选参数), 默认为_FONT_DEFAULT
-            labelWidth  = 75,           --  显示label的宽度(可选参数)，默认为背景图的宽度
+            labelWidth  = 58,           --  显示label的宽度(可选参数)，默认为背景图的宽度
             color       = ColorList.ccWhite,  --  label显示的颜色(可选参数)， 默认为 display.COLOR_WHITE
             alignType   = ui.TEXT_ALIGN_LEFT,    --  label X 方向与背景图的对齐方式(可选参数)，默认为左对齐(ui.TEXT_ALIGN_LEFT)
-            offsetRate  = 1,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
+            offsetRate  = 0.88,   --  如果offset为nil，那么偏移为bgWidth * offsetRate，(可选参数)
             needOutLine = true,                  -- 是否需要阴影
         })
         tempSprite:setAnchorPoint(cc.p(0, 0.5))
@@ -1330,13 +1330,13 @@ function PlayerFormationLayer:createBigHeroView()
             text        = "",                          -- 显示的内容
             font        = _FONT_PANGWA,                -- 显示的字体, 默认为 _FONT_DEFAULT
             needOutLine = true,
-            size        = 21,                          -- 显示字体的大小,默认为24号字
+            size        = 17,                          -- 显示字体的大小,默认为24号字
             color       = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
             align       = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
             valign      = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-            x           = tempSize.width * 0.48 + 8,           -- x坐标， 默认为0
+            x           = 76,           -- x坐标， 默认为0
             y           = tempSize.height / 2,            -- y坐标，默认为0
-            dimensions  = cc.size(130, 40),      -- 显示区域大小，默认不设置大小
+            dimensions  = cc.size(90, 34),      -- 显示区域大小，默认不设置大小
         })
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
         tempBgSprite:addChild(tempLabel)
@@ -1591,12 +1591,13 @@ function PlayerFormationLayer:createSlotHero(parent)
     self:createHeroOptBtn(parent, self.mSoltCellSize)
     local scrollPosY = 20
     if self.mIsMyself then
-        tempSize.height = tempSize.height - 50
-        scrollPosY = scrollPosY + 50
+        tempSize.height = tempSize.height - 64
+        scrollPosY = scrollPosY + 64
     end
 
     -- 创建显示信息的 ScrollView
     local tempScrView = ccui.ScrollView:create()
+    tempScrView:setClippingEnabled(true)
     tempScrView:setContentSize(tempSize)
     tempScrView:setPosition(cc.p((self.mSoltCellSize.width - tempSize.width) / 2, scrollPosY));
     tempScrView:setDirection(ccui.ScrollViewDir.vertical);
@@ -1862,7 +1863,7 @@ function PlayerFormationLayer:createSlotHero(parent)
                 {name=TR("治疗加成"), str="CPR"}, {name=TR("被治疗加成"), str="BCPR"},
             }
             for k, property in ipairs(propertyList) do
-                local posx = (k-1)%2*250+80
+                local posx = (k-1)%2 * 235 + 24
                 local rawVal = propertyInfo[property.str]
                 if rawVal == nil and tempSlot and property.str ~= "" then
                     rawVal = tempSlot[property.str]
@@ -1914,7 +1915,7 @@ function PlayerFormationLayer:createSlotHero(parent)
 
                 local propertyLabel = ui.newLabel({
                     text       = property.name and string.format("{000000}%s:{1F9200}%s", property.name, str) or "",
-                    size       = IntroFontSize,
+                    size       = 19,
                     font       = _FONT_DEFAULT,
                     x          = posx,
                     y          = parentPosY,

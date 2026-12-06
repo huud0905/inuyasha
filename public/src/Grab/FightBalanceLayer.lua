@@ -427,14 +427,14 @@ function FightBalanceLayer:winFight()
             bgLayer:addChild(zhanji)
             zhanji:setPosition(cc.p(size.width * 0.5, size.height * 0.5))
 
-            --胜
+            --胜 (kfpw_38.png 406x52: "KQ:" 12..68, gap 69..137, "THẮNG" 138..240, gap 241..296, "THUA" 297..381)
             local win = ui.newLabel({
                 text = self.mZhanji.win,
                 size = 30,
                 needOutLine = true,
                 font = _FONT_PANGWA,
             })
-            win:setPosition(cc.p(208, 26))
+            win:setPosition(cc.p(103, 26))
             zhanji:addChild(win)
 
             --失败
@@ -444,7 +444,7 @@ function FightBalanceLayer:winFight()
                 needOutLine = true,
                 font = _FONT_PANGWA,
             })
-            lose:setPosition(cc.p(320, 26))
+            lose:setPosition(cc.p(268, 26))
             zhanji:addChild(lose)
         end
     end

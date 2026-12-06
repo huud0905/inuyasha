@@ -22,10 +22,27 @@ local lastGuidInfo = { -- 上一次引导信息, 用于防止同一个音效重�
 
 local jumpChat = {}  -- 标记是否需要跳过所有对话
 
+local function isNodeAndAncestorsVisible(aNode)
+    local cur = aNode
+    while cur do
+        if tolua and tolua.isnull and tolua.isnull(cur) then
+            return false
+        end
+        if cur.isVisible and not cur:isVisible() then
+            return false
+        end
+        cur = cur.getParent and cur:getParent() or nil
+    end
+    return true
+end
+
 function getControlWorldSpaceRect(aNode)
     local ret = cc.rect(0, 0, 0, 0)
-    if not aNode or not aNode:getParent() then
+    if not aNode or (tolua and tolua.isnull and tolua.isnull(aNode)) or not aNode:getParent() then
         print("getControlWorldSpaceRect aNode is nil, so return nil")
+        return nil
+    end
+    if not isNodeAndAncestorsVisible(aNode) then
         return nil
     end
 
@@ -70,26 +87,19 @@ function GuideLayer:ctor(params)
     self:setGuideInfo(params)
 
     local function touchBegin(touch, event)
-        if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) and self.mSkipBtn:isVisible() then
-            local loc = touch:getLocation()
-            local localPt = self.mSkipBtn:convertToNodeSpace(loc)
-            local sz = self.mSkipBtn:getContentSize()
-            if localPt and sz and localPt.x >= -12 and localPt.y >= -12
-                and localPt.x <= (sz.width + 12) and localPt.y <= (sz.height + 12) then
-                return false
-            end
-            local skipRect = getControlWorldSpaceRect(self.mSkipBtn)
-            if skipRect and cc.rectContainsPoint(skipRect, loc) then
-                return false
-            end
+        if self.mTargetMissing then
+            return false
         end
         if (not self.mClickRect) or (not self.ok_) then
             return true
         end
 
         local isContain = cc.rectContainsPoint(self.mClickRect, touch:getLocation())
-        if isContain and self.mAlwaysCallNext then
-            self:gotoNextGuideView()
+        if isContain then
+            self.mTargetWasClicked = true
+            if self.mAlwaysCallNext then
+                self:gotoNextGuideView()
+            end
         end
         return not isContain
     end
@@ -123,96 +133,12 @@ function GuideLayer:ctor(params)
         elseif "enterTransitionFinish" == event then
             -- Todo
         elseif "exit" == event then
-            -- Todo
+            self:stopTargetTracker()
         end
     end
     self:registerScriptHandler(onNodeEvent)
-
-    -- Nút "Bỏ qua HD" góc trên phải để không bao giờ bị kẹt hướng dẫn tân thủ
-    local skipBtn = ui.newButton({
-        normalImage = "c_78.png",
-        size        = cc.size(132, 46),
-        text        = TR("Bỏ qua HD"),
-        fontSize    = 20,
-        position    = cc.p(display.width - 80 * Adapter.MinScale, display.height - 40 * Adapter.MinScale),
-        clickAction = function()
-            local function alive(node)
-                return node ~= nil and not (tolua and tolua.isnull and tolua.isnull(node))
-            end
-
-            if not alive(self) then
-                return
-            end
-            self.mHasGuideParams = false
-
-            local director = sharedDirector
-            local scene = alive(director) and director:getRunningScene()
-            local p = self:getParent()
-            local parentName = alive(p) and p.__cname
-            local goHome = scene and alive(scene) and scene.__cname ~= "HomeScene" and (
-                scene.__cname == nil
-                or scene.__cname == "BattleScene"
-                or scene.__cname == "CgScene"
-                or parentName == "BattleLayer"
-                or parentName == "BattleWinHintLayer"
-                or parentName == "BattleDropLayer"
-                or parentName == "CgScene"
-            )
-
-            local guide = GuideMng
-            if guide then
-                pcall(function()
-                    if type(guide.skipAllGuides) == "function" then
-                        guide:skipAllGuides()
-                    elseif type(guide.setGuideOrdinal) == "function" and guide.mainGuideId then
-                        guide:setGuideOrdinal(guide.mainGuideId, 999)
-                    end
-                end)
-                local talk = guide.talkLayer_
-                guide.talkLayer_ = nil
-                if alive(talk) then
-                    talk:removeFromParent()
-                end
-            end
-
-            if alive(p) then
-                if p.mGuideLayer == self then
-                    p.mGuideLayer = nil
-                end
-                p.mNeedGuide = false
-                if alive(p.mBattleShowzhiNode) then
-                    p.mBattleShowzhiNode:setVisible(false)
-                end
-                if alive(p.mChatLayer) then
-                    p.mChatLayer:setVisible(true)
-                end
-            end
-            if alive(self) then
-                self:setVisible(false, false)
-                self:removeFromParent()
-            end
-
-            if goHome and alive(director) then
-                local sched = director:getScheduler()
-                local entry
-                entry = sched:scheduleScriptFunc(function()
-                    sched:unscheduleScriptEntry(entry)
-                    local current = director:getRunningScene()
-                    if not alive(current) or current.__cname ~= "HomeScene" then
-                        pcall(function()
-                            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.1)
-                        end)
-                    end
-                end, 0.05, false)
-            end
-        end,
-    })
-    if skipBtn then
-        skipBtn:setScale(Adapter.MinScale)
-        skipBtn:setVisible(self.mHasGuideParams == true)
-        self:addChild(skipBtn, 999)
-        self.mSkipBtn = skipBtn
-    end
+    -- "Bỏ qua HD" button permanently disabled per product requirement.
+    self.mSkipBtn = nil
 end
 
 -- 设置引导页面当前的引导步骤
@@ -228,22 +154,23 @@ end
     }
  ]]
 function GuideLayer:setGuideInfo(params)
+    self:stopTargetTracker()
+    self.mTargetMissing = false
+    self.mTargetWasClicked = false
+    self.mMissingTicks = 0
+    self.mHadTargetRect = false
     if not params or not params.eventID or params.eventID == 0 then
         self.mHasGuideParams = false
-        if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
-            self.mSkipBtn:setVisible(false)
-        end
+        self.mGetClickRectCb = nil
         return
     end
     self.mHasGuideParams = true
-    if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
-        self.mSkipBtn:setVisible(true)
-    end
     self.mIsMute = params.mute
     self:setVisible(true, false)
     self.mClickRect = nil  -- 置为nil是避免玩家点击太快跳过某些引导步骤，因为获取该值做了延迟处理。
     self.mDragToRect = nil -- 拖动到某个区域
     self.mAllowSound = true
+    self.mGetClickRectCb = params.getClickRectCb
 
     -- dump(params)
     self.mEventID =  params.eventID
@@ -256,9 +183,11 @@ function GuideLayer:setGuideInfo(params)
         self.mAlwaysCallNext = params.alwaysCallNext
         self.nextStepCb = params.nextStepCb
         self.getHintPosCb = params.getHintPosCb
+        self.mGetClickRectCb = params.getClickRectCb
         self:setOpacityUI(params.getCrystalRectCb)
         self:setClickRect(params.getClickRectCb)
         self:analysisGuideInfo()
+        self:startTargetTracker()
     end)
     self:runAction(cc.Sequence:create(moveAction, callFunc))
 end
@@ -266,9 +195,6 @@ end
 -- 设置
 function GuideLayer:setVisible(visible, allowSound)
     self.mParentNode:setVisible(visible)
-    if self.mSkipBtn and not tolua.isnull(self.mSkipBtn) then
-        self.mSkipBtn:setVisible(visible == true and self.mHasGuideParams == true)
-    end
 
     self.mAllowSound = visible and allowSound == nil or allowSound
     if self.mAllowSound then
@@ -292,7 +218,181 @@ function GuideLayer:setClickRect(getClickRectCb)
     self.mClickRect = self.mCrystalRect
     self.mDragToRect = nil
     if getClickRectCb then
-        self.mClickRect, self.mDragToRect = getClickRectCb(self.mEventID)
+        local ok, clickRect, dragRect = pcall(getClickRectCb, self.mEventID)
+        if ok then
+            self.mClickRect, self.mDragToRect = clickRect, dragRect
+        else
+            self.mClickRect, self.mDragToRect = nil, nil
+        end
+    end
+    if self.mClickRect and (self.mClickRect.width or 0) > 0 and (self.mClickRect.height or 0) > 0 then
+        self.mHadTargetRect = true
+        self.mTargetMissing = false
+    elseif not self.mClickRect then
+        self.mTargetMissing = true
+    end
+end
+
+function GuideLayer:isEventStillCurrent(eventId)
+    if not eventId or eventId == 0 or not GuideMng then
+        return false
+    end
+    if GuideMng.isAllSkipped and GuideMng:isAllSkipped() then
+        return false
+    end
+    if GuideMng:getGuideEventID(GuideMng.mainGuideId) == eventId then
+        return true
+    end
+    local otherGuideId = GuideMng:getOtherGuideId()
+    if otherGuideId and GuideMng:getGuideEventID(otherGuideId) == eventId then
+        return true
+    end
+    if GuideMng.getAppendGuideInfo then
+        local _, _, appendEventId = GuideMng:getAppendGuideInfo()
+        if appendEventId == eventId then
+            return true
+        end
+    end
+    if GuideMng.getSpecialGuide then
+        local specialGuideId = GuideMng:getSpecialGuide()
+        if specialGuideId and GuideMng:getGuideEventID(specialGuideId) == eventId then
+            return true
+        end
+    end
+    return false
+end
+
+function GuideLayer:stopTargetTracker()
+    if self.mTrackNode and not (tolua and tolua.isnull and tolua.isnull(self.mTrackNode)) then
+        self.mTrackNode:stopAllActions()
+    end
+end
+
+function GuideLayer:startTargetTracker()
+    self:stopTargetTracker()
+    if not self.mGetClickRectCb or not self.mGuideInfo then
+        return
+    end
+    local evType = self.mGuideInfo.eventTypeEnum
+    if evType ~= GuideEventType.ePoint and evType ~= GuideEventType.eGoto then
+        return
+    end
+    if not self.mTrackNode or (tolua and tolua.isnull and tolua.isnull(self.mTrackNode)) then
+        self.mTrackNode = cc.Node:create()
+        self:addChild(self.mTrackNode)
+    end
+    self.mTrackNode:runAction(cc.RepeatForever:create(cc.Sequence:create(
+        cc.DelayTime:create(0.2),
+        cc.CallFunc:create(function()
+            self:syncTargetRect()
+        end)
+    )))
+end
+
+function GuideLayer:applyHintLayout()
+    if not self.mClickRect then
+        return
+    end
+    if self.mArrowSprite and not (tolua and tolua.isnull and tolua.isnull(self.mArrowSprite)) then
+        if self.mClickRect.width == 0 or self.mClickRect.height == 0 then
+            self.mArrowSprite:setVisible(false)
+        else
+            local tempRotation = self:getArrowRotation(cc.p(cc.rectGetMidX(self.mClickRect), cc.rectGetMidY(self.mClickRect)))
+            self.mArrowSprite:setRotation(tempRotation)
+            self.mArrowSprite:setPosition(cc.p(self.mClickRect.x + self.mClickRect.width / 2,
+                self.mClickRect.y + self.mClickRect.height / 2))
+            self.mArrowSprite:setVisible(true)
+        end
+    end
+
+    local hintPos, needFlipX
+    if self.getHintPosCb then
+        local ok, pos, flip = pcall(self.getHintPosCb, self.mEventID)
+        if ok and pos then
+            hintPos, needFlipX = pos, flip
+        else
+            hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
+        end
+    else
+        hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
+    end
+    if self.mHintBgSprite and not (tolua and tolua.isnull and tolua.isnull(self.mHintBgSprite)) then
+        self.mHintBgSprite:setPosition(hintPos)
+        self.mHintBgSprite:setFlippedX(needFlipX == true)
+    end
+    if self.mHintLabel and not (tolua and tolua.isnull and tolua.isnull(self.mHintLabel)) then
+        self.mHintLabel:setPosition(hintPos)
+    end
+    if self.mHintEffect and self.mHintEffectOffset and not (tolua and tolua.isnull and tolua.isnull(self.mHintEffect)) then
+        if needFlipX then
+            self.mHintEffect:setRotationSkewY(180)
+            self.mHintEffect:setPosition(cc.p(hintPos.x - self.mHintEffectOffset.width, hintPos.y - self.mHintEffectOffset.height))
+        else
+            self.mHintEffect:setRotationSkewY(0)
+            self.mHintEffect:setPosition(cc.p(hintPos.x + self.mHintEffectOffset.width, hintPos.y - self.mHintEffectOffset.height))
+        end
+    end
+end
+
+function GuideLayer:syncTargetRect()
+    if tolua and tolua.isnull and tolua.isnull(self) then
+        return
+    end
+    if not self.mParentNode or not self.mParentNode:isVisible() or not self.mGetClickRectCb then
+        return
+    end
+    -- If the guide step already advanced elsewhere, clean up any stale ring/finger immediately.
+    if not self:isEventStillCurrent(self.mEventID) then
+        self:stopTargetTracker()
+        self.mClickRect = nil
+        self.mTargetMissing = true
+        if self.mViewNode and not (tolua and tolua.isnull and tolua.isnull(self.mViewNode)) then
+            self.mViewNode:removeAllChildren()
+        end
+        self:setVisible(false, false)
+        return
+    end
+    if not self.mHadTargetRect then
+        return
+    end
+
+    local ok, newRect, newDrag = pcall(self.mGetClickRectCb, self.mEventID)
+    local valid = ok and newRect and (newRect.width or 0) > 0 and (newRect.height or 0) > 0
+    if valid then
+        self.mMissingTicks = 0
+        self.mTargetMissing = false
+        local moved = (not self.mClickRect)
+            or math.abs((newRect.x or 0) - (self.mClickRect.x or 0)) > 2
+            or math.abs((newRect.y or 0) - (self.mClickRect.y or 0)) > 2
+            or math.abs((newRect.width or 0) - (self.mClickRect.width or 0)) > 2
+            or math.abs((newRect.height or 0) - (self.mClickRect.height or 0)) > 2
+        self.mClickRect = newRect
+        self.mDragToRect = newDrag
+        if moved then
+            self:applyHintLayout()
+        elseif self.mArrowSprite and not (tolua and tolua.isnull and tolua.isnull(self.mArrowSprite)) then
+            self.mArrowSprite:setVisible(true)
+        end
+    else
+        self.mMissingTicks = (self.mMissingTicks or 0) + 1
+        -- Immediately hide stale pointer so it never points at empty space.
+        if self.mArrowSprite and not (tolua and tolua.isnull and tolua.isnull(self.mArrowSprite)) then
+            self.mArrowSprite:setVisible(false)
+        end
+        if self.mMissingTicks >= 3 then
+            self:stopTargetTracker()
+            if self.mTargetWasClicked and self.nextStepCb then
+                self.mTargetWasClicked = false
+                self:gotoNextGuideView()
+            else
+                self.mTargetMissing = true
+                self.mClickRect = nil
+                if self.mViewNode and not (tolua and tolua.isnull and tolua.isnull(self.mViewNode)) then
+                    self.mViewNode:removeAllChildren()
+                end
+                self:setVisible(false, false)
+            end
+        end
     end
 end
 
@@ -561,39 +661,18 @@ function GuideLayer:setHintView()
     hintLabel:setPosition(cc.p(hintBgSize.width / 2 * Adapter.MinScale, hintBgSize.height / 2* Adapter.MinScale))
     self.mViewNode:addChild(hintLabel)
 
+    self.mArrowSprite = arrowSprite
+    self.mHintBgSprite = hintBgSprite
+    self.mHintLabel = hintLabel
+    self.mHintEffect = hintEffect
+    self.mHintEffectOffset = effectOffset
+
     if not self.mGuideInfo.dialogList or self.mGuideInfo.dialogList == "" then
         hintBgSprite:setVisible(false)
         hintLabel:setVisible(false)
         hintEffect:setVisible(false)
     end
-    if self.mClickRect.width == 0 or self.mClickRect.height == 0 then
-        arrowSprite:setVisible(false)
-    else
-        local tempRotation = self:getArrowRotation(cc.p(cc.rectGetMidX(self.mClickRect), cc.rectGetMidY(self.mClickRect)))
-        arrowSprite:setRotation(tempRotation)
-        arrowSprite:setPosition(cc.p(self.mClickRect.x + self.mClickRect.width/2,
-            self.mClickRect.y + self.mClickRect.height/2))
-    end
-
-    local hintPos, needFlipX
-    if self.getHintPosCb then
-        hintPos, needFlipX = self.getHintPosCb(self.mEventID)
-        if not hintPos then
-            hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
-        end
-    else
-        hintPos, needFlipX = self:getHintViewPos(self.mClickRect)
-    end
-    print("hintPos, needFlipX", hintPos.x, hintPos.y, needFlipX)
-    hintBgSprite:setPosition(hintPos)
-    hintLabel:setPosition(hintPos)
-    if needFlipX then
-        hintBgSprite:setFlippedX(true)
-        hintEffect:setRotationSkewY(180)
-        hintEffect:setPosition(cc.p(hintPos.x - effectOffset.width, hintPos.y - effectOffset.height))
-    else
-        hintEffect:setPosition(cc.p(hintPos.x + effectOffset.width, hintPos.y - effectOffset.height))
-    end
+    self:applyHintLayout()
 end
 
 -- 获取对话列表

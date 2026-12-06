@@ -320,20 +320,18 @@ function ArenaHomeScene:createLayerLeft()
     {}, true, "", player.FashionModelId)
     local fontBg = ui.newSprite("bz_2.png")
     fontBg:setRotation(-90)
-    fontBg:setPosition(cc.p(self.mLeftBgSize.width * 0.2, self.mLeftBgSize.height * 0.75))
+    fontBg:setScale(Adapter.MinScale)
+    fontBg:setPosition(cc.p(self.mLeftBgSize.width * 0.22, self.mLeftBgSize.height * 0.77))
     self.mLeftNode:addChild(fontBg)
     -- 领衔战将
-    local tempSprite, tempLabel = ui.newLabel({
+    local tempSprite = ui.newLabel({
     text = TR("领衔战将"),
-    size = 22,
+    size = 20 * Adapter.MinScale,
     color = ColorList.ccWhite,
     align= ui.TEXT_ALIGN_CENTER,
     valign = ui.TEXT_VALIGN_CENTER,
-    dimensions = cc.size(200 * Adapter.MinScale, 0)
     })
-    tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(self.mLeftBgSize.width * 0.2, self.mLeftBgSize.height * 0.77))
-    tempSprite:setAnchorPoint(cc.p(0.5, 1))
+    tempSprite:setPosition(cc.p(self.mLeftBgSize.width * 0.22, self.mLeftBgSize.height * 0.77))
     self.mLeftNode:addChild(tempSprite)
     -- 领衔战将的名字
     require("Config.HeroModel")
@@ -341,30 +339,22 @@ function ArenaHomeScene:createLayerLeft()
     --战将的名字
     local nameWarrior = tempModel and tempModel.name or ""
     --如果玩家的头像模型ID  specialType == 255
-    if tempModel.specialType == 255 then
+    if tempModel and tempModel.specialType == 255 then
         nameWarrior = NetworkResData:getPlayerInfo().PlayerName
     end
-    tempLabel = ui.newLabel({
+    local tempLabel = ui.newLabel({
     text = nameWarrior,
     font = _FONT_DEFAULT,
-    size = 26 * Adapter.MinScale,
+    size = 24 * Adapter.MinScale,
     color = GetColorByQuality(tempModel and tempModel.quality or 1, 1,true),
     needShadow = true,                  -- 是否需要阴影
     align = ui.TEXT_ALIGN_CENTER,
-    valign = ui.TEXT_VALIGN_TOP,
-    x = self.mLeftBgSize.width * 0.16,
-    y = self.mLeftBgSize.height * 0.68,
-    --dimensions = cc.size(30 * Adapter.MinScale, 150 * Adapter.MinScale)
+    valign = ui.TEXT_VALIGN_CENTER,
+    x = self.mLeftBgSize.width * 0.22,
+    y = self.mLeftBgSize.height * 0.69,
     })
-    tempLabel:setAnchorPoint(cc.p(0.5, 1))
+    tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
     self.mLeftNode:addChild(tempLabel)
-    --如果含有字符进行旋转90度
-    if nameWarrior:find("%a") then
-        -- tempLabel:setRotation(90)
-        tempLabel:setAnchorPoint(cc.p(0,0.5))
-    else
-    tempLabel:setMaxLineWidth(30 * Adapter.MinScale)
-end
 
 -- 玩家的等级
 self.mPlayerLvLabel = ui.newLabel({

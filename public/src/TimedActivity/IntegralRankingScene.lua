@@ -179,7 +179,7 @@ function IntegralRankingScene:createTabView()
 end
 
 function IntegralRankingScene:createDailyView(parent, index)
-    local toDayRelation = self.mPageInfo.DailyRelation[tostring(index)]
+    local toDayRelation = self.mPageInfo and self.mPageInfo.DailyRelation and self.mPageInfo.DailyRelation[tostring(index)]
     if (not toDayRelation) or (next(toDayRelation) == nil) then return end
 
     local parentSize = parent:getContentSize()
@@ -188,7 +188,7 @@ function IntegralRankingScene:createDailyView(parent, index)
     local cellPosX   = 100
     local cellPosY   = 50
     local headPic    = {"xshd_48.png", "xshd_47.png", "xshd_44.png", "xshd_46.png"}
-    local playerInfo = self.mPageInfo.Info
+    local playerInfo = (self.mPageInfo and self.mPageInfo.Info) or {}
     local playerRank = 0
 
     -- 排名区间特殊奖励的展示
@@ -201,8 +201,10 @@ function IntegralRankingScene:createDailyView(parent, index)
         parent:addChild(cell)
 
         -- 名次区间
+        local rankMin = tonumber(v and v.RankMin) or 0
+        local rankMax = tonumber(v and v.RankMax) or rankMin
         local rankRegionLabel = ui.newLabel{
-            text        = string.format(TR("%d~%d名"), v.RankMin, v.RankMax),
+            text        = string.format(TR("%d~%d名"), rankMin, rankMax),
             x           = cellWidth * 0.5,
             y           = cellHeight - 30,
             font        = _FONT_PANGWA,
@@ -213,35 +215,41 @@ function IntegralRankingScene:createDailyView(parent, index)
         cell:addChild(rankRegionLabel)
 
         -- 人物头像装饰
-        local headSprite = ui.newSprite(headPic[k])
-        headSprite:setPosition(cellWidth * 0.5, cellHeight + 50)
-        cell:addChild(headSprite)
+        local headName = headPic[k] or headPic[((k - 1) % #headPic) + 1]
+        local headSprite = headName and ui.newSprite(headName)
+        if headSprite then
+            headSprite:setPosition(cellWidth * 0.5, cellHeight + 50)
+            cell:addChild(headSprite)
+        end
 
         -- 奖励物品 确认一定只有一个
-        local reward = AnalysisStrResList(v.Reward)[1]
+        local parsedRewards = (v and type(v.Reward) == "string" and v.Reward ~= "") and AnalysisStrResList(v.Reward) or {}
+        local reward = parsedRewards and parsedRewards[1] or nil
 
         -- 物品
-        local rewardCard = require("Common.CardNode").new({
-            isBigCard        = false,
-            isTouchEnabled   = true,
-            nameOutlineColor = ColorList.ccOutline,
-            onClickCallback  = function(cardNode, data)
-                showResourceInfo({
-                    resourceTypeSub = reward.resourcetypeSub,
-                    modelId         = reward.modelId,
-                    num             = reward.count,
-                    })
-            end
-        })
+        if reward then
+            local rewardCard = require("Common.CardNode").new({
+                isBigCard        = false,
+                isTouchEnabled   = true,
+                nameOutlineColor = ColorList.ccOutline,
+                onClickCallback  = function(cardNode, data)
+                    showResourceInfo({
+                        resourceTypeSub = reward.resourcetypeSub,
+                        modelId         = reward.modelId,
+                        num             = reward.count,
+                        })
+                end
+            })
 
-        rewardCard:setCardData({
-            resourceTypeSub = reward.resourcetypeSub,
-            modelId         = reward.modelId,
-            num             = reward.count,
-            cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eBorder}
-        })
-        rewardCard:setPosition(cellWidth * 0.5, cellHeight - 100)
-        cell:addChild(rewardCard)
+            rewardCard:setCardData({
+                resourceTypeSub = reward.resourcetypeSub,
+                modelId         = reward.modelId,
+                num             = reward.count,
+                cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eBorder}
+            })
+            rewardCard:setPosition(cellWidth * 0.5, cellHeight - 100)
+            cell:addChild(rewardCard)
+        end
 
         cellHeight = cellHeight - 30
         cellPosX   = cellPosX   + 150
@@ -257,38 +265,43 @@ function IntegralRankingScene:createDailyView(parent, index)
     boxBgSprite.reLoadBoxes = function(dayKey)
         boxBgSprite:removeAllChildren()
 
-        local boxInfo    = self.mPageInfo.Reward[tostring(dayKey)]
+        local boxInfo    = self.mPageInfo and self.mPageInfo.Reward and self.mPageInfo.Reward[tostring(dayKey)]
         local boxPic     = {"c_258.png", "c_260.png", "c_262.png"}
         local boxOpenPic = {"c_259.png", "c_261.png", "c_263.png"}
         local boxList    = {}
-        local currentDay = self.mShowCurrentDay
+        local currentDay = self.mShowCurrentDay or 1
 
         -- 计算boxList
         if boxInfo and next(boxInfo) ~= nil then
             for k, v in pairs(boxInfo) do
-                table.insert(boxList, v)
+                if type(v) == "table" then
+                    table.insert(boxList, v)
+                end
             end
 
             table.sort(boxList, function(a, b)
-                return a.Num < b.Num
+                return (tonumber(a.Num) or 0) < (tonumber(b.Num) or 0)
                 end)
         end
 
         -- 积分宝箱奖励展示
+        local curInfo = (self.mPageInfo and self.mPageInfo.Info) or {}
+        local dailyScore = tonumber(curInfo.DailyScore) or 0
+        local doneList = tostring(curInfo.Reward or "")
         for k, v in ipairs(boxList) do
             -- 计算宝箱后面字符串 与宝箱状态
             local boxStr   = ""
             local boxState = 0 -- 0:初始状态 1:已过期 2:可以领取 3:已经领取
+            local needNum  = tonumber(v.Num) or 0
 
-            if currentDay > dayKey then
+            if currentDay > (tonumber(dayKey) or currentDay) then
                 boxStr   = TR("已过期")
                 boxState = 1
             else
-                local doneList = self.mPageInfo.Info.Reward
                 local haveDarw = false
 
-                for _, num in ipairs(splitStrBySep(doneList, ",")) do
-                    if tonumber(num) == v.Num then
+                for _, num in ipairs(splitStrBySep(doneList, ",") or {}) do
+                    if tonumber(num) == needNum then
                         haveDarw = true
                         break
                     end
@@ -298,21 +311,22 @@ function IntegralRankingScene:createDailyView(parent, index)
                     boxStr   = TR("已经领取")
                     boxState = 3
                 else
-                    if self.mPageInfo.Info.DailyScore >= v.Num then
+                    if dailyScore >= needNum then
                         boxStr   = TR("立即领取")
                         boxState = 2
                     else
-                        boxStr = string.format(TR("%d积分即可领取"), v.Num)
+                        boxStr = string.format(TR("%d积分即可领取"), needNum)
                     end
                 end
             end
 
+            local picIdx = ((k - 1) % #boxPic) + 1
             local boxBtn = ui.newButton({
-                normalImage = boxState == 3 and boxOpenPic[k] or boxPic[k],
+                normalImage = boxState == 3 and boxOpenPic[picIdx] or boxPic[picIdx],
                 position    = cc.p(80, 75+100*(k-1)),
                 clickAction = function()
-                    local rl = AnalysisStrResList(v.Reward)
-                    self:showBoxPopLayer({rewardList = rl, boxState = boxState, boxNumber = v.Num, dayKey = dayKey})
+                    local rl = (type(v.Reward) == "string" and v.Reward ~= "") and AnalysisStrResList(v.Reward) or {}
+                    self:showBoxPopLayer({rewardList = rl, boxState = boxState, boxNumber = needNum, dayKey = dayKey})
                 end
             })
             boxBgSprite:addChild(boxBtn)
@@ -339,13 +353,14 @@ function IntegralRankingScene:createDailyView(parent, index)
         end
     end
 
-    boxBgSprite.reLoadBoxes(toDayRelation[1].Days)
+    local firstDays = (toDayRelation[1] and toDayRelation[1].Days) or index
+    boxBgSprite.reLoadBoxes(firstDays)
 
-    if self.mBoxBgList[toDayRelation[1].Days] then
-        self.mBoxBgList[toDayRelation[1].Days] = nil
-        self.mBoxBgList[toDayRelation[1].Days] = boxBgSprite
+    if self.mBoxBgList[firstDays] then
+        self.mBoxBgList[firstDays] = nil
+        self.mBoxBgList[firstDays] = boxBgSprite
     else
-        self.mBoxBgList[toDayRelation[1].Days] = boxBgSprite
+        self.mBoxBgList[firstDays] = boxBgSprite
     end
 
     -- 自己的信息背景图
@@ -357,7 +372,7 @@ function IntegralRankingScene:createDailyView(parent, index)
 
     -- 今日积分
     local playerScoreLabel = ui.newLabel({
-        text  = string.format(TR("今日积分:{FBFE00}%d"), playerInfo.DailyScore),
+        text  = string.format(TR("今日积分:{FBFE00}%d"), tonumber(playerInfo.DailyScore) or 0),
         size  = 24,
         x     = 130,
         y     = selfInfoBgSize.height / 2,

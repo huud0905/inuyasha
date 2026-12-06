@@ -3647,9 +3647,24 @@ function HomeScene:setTopBtnAttr()
                         elseif btnInfo.muduleId == ModuleSub.eFestivalActivity then
                         local activityList = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
                         local hasAny = false
+                        local hasCommon64 = false
                         for k, v in pairs(activityList) do
                         local kn = tonumber(k) or 0
                         if kn >= 6301 and kn <= 6399 and type(v) == "table" and next(v) then
+                        hasAny = true
+                        elseif kn >= 6401 and kn <= 6499 and type(v) == "table" and next(v) then
+                        hasCommon64 = true
+                        end
+                        end
+                        if not hasAny or hasCommon64 then
+                        needVisible = false
+                    end
+                        elseif btnInfo.muduleId == ModuleSub.eCommonHoliday then
+                        local activityList = NetworkResData:getTimedActivityOpenInfo(true, true) or {}
+                        local hasAny = false
+                        for k, v in pairs(activityList) do
+                        local kn = tonumber(k) or 0
+                        if kn >= 6401 and kn <= 6499 and type(v) == "table" and next(v) then
                         hasAny = true
                         break
                         end
