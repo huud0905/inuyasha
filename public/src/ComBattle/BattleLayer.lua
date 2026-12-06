@@ -109,6 +109,7 @@ function BattleLayer:ctor(params)
     BattleData.battle.layer = self
     --初始化战斗场次
     BattleData.battle.stageIdx = 1
+    BattleData:resetBattleStats()
 
     --创建人物平台
     self:createBattlePlant()
@@ -315,6 +316,7 @@ end
 --解析数据
 function BattleLayer:parseBattleData(callback)
     local data = BattleData:getCurrentStage()
+    BattleData:registerStageStatsHeroes(BattleData.battle.stageIdx or 1, data and data.heros)
     for i , v in pairs(data.heros) do
         if next(v) ~= nil then
             local node = BattleData:createNode({

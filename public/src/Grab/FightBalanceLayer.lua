@@ -189,6 +189,30 @@ function FightBalanceLayer:ctor(params)
         self.mBgSprite:addChild(v)
     end
 
+    -- Nút xem Thống Kê Sát thương / Hồi phục / Gánh chịu 2 phe (PvP & Đấu Võ)
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    if lastStats and not (GuideMng and GuideMng:haveGuide()) then
+        local statsBtn = ui.newButton({
+            normalImage  = "c_8.png",
+            text         = "Thống kê",
+            fontSize     = 22,
+            textColor    = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            position     = cc.p(self.mBgSize.width * 0.87, self.mBgSize.height * 0.84),
+            clickAction  = function()
+                local layer = require("ComBattle.BattleStatsLayer").new({
+                    stats     = lastStats,
+                    allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+                    enemyName = self.mEnemyName or "Đối Thủ",
+                    isWin     = (self.mFightValue and self.mFightValue.IsWinFight == 1),
+                })
+                self:addChild(layer, 50)
+            end,
+        })
+        self.mBgSprite:addChild(statsBtn, 20)
+        self.mStatsBtn = statsBtn
+    end
+
     -- 执行该页面当前的新手引导
     self:executeGuide()
 end

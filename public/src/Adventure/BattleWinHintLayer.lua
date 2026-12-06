@@ -211,6 +211,31 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     -- 添加获取的战利品(道具)显示
     self:addPropsListView()
 
+    -- Nút xem Thống Kê Sát thương / Hồi phục / Gánh chịu 2 phe (Ải chương)
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    if lastStats and not haveGuide then
+        local statsBtn = ui.newButton({
+            normalImage  = "c_8.png",
+            text         = "Thống kê",
+            fontSize     = 22,
+            textColor    = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            position     = Adapter.AutoPos(1005, 560),
+            clickAction  = function()
+                local layer = require("ComBattle.BattleStatsLayer").new({
+                    stats     = lastStats,
+                    allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+                    enemyName = "Đội Địch",
+                    isWin     = true,
+                })
+                self.mParentLayer:addChild(layer, 50)
+            end,
+        })
+        statsBtn:setScale(Adapter.MinScale)
+        self.mParentLayer:addChild(statsBtn, 20)
+        self.mStatsBtn = statsBtn
+    end
+
     -- 执行该页面当前的新手引导
     self:executeGuide()
 

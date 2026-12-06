@@ -14,6 +14,7 @@ BattleData = {
 		tuoguan_backup,	--上次的托管状态
 		viewName,		--显示人物名称
 		speed,			--播放速度
+		lastBattleStats,--Thống kê Sát thương / Hồi phục / Gánh chịu trận gần nhất
 	},
 	battle = {			--存储的变量生命周期为一场战斗
 		initThread,
@@ -313,6 +314,216 @@ function BattleData:getMaxStageCount( ... )
 	return BattleData.battle.data and #BattleData.battle.data or 1
 end
 
+-- Khởi tạo bảng thống kê Sát thương / Hồi phục / Gánh chịu cho trận mới
+function BattleData:resetBattleStats()
+	BattleData.game.lastBattleStats = {
+		stages = 1,
+		rounds = 0,
+		stageBaseRounds = 0,
+		lastStageIdx = 1,
+		ally = {},
+		enemy = {},
+		stageEnemyKeyMap = {},
+	}
+end
+
+local function ensureStatEntry(stats, posId, stageIdx)
+	if not stats then return nil end
+	local pos = tonumber(posId)
+	if not pos then return nil end
+	local sIdx = tonumber(stageIdx) or (BattleData.battle and BattleData.battle.stageIdx) or 1
+	local isAlly = (pos >= 1 and pos <= 6) or (bd and pos == bd.BattleTeamPet)
+	local isEnemy = (pos >= 7 and pos <= 12) or (bd and pos == bd.BattleEnemyPet)
+	if not isAlly and not isEnemy then return nil end
+
+	local bucket = isAlly and stats.ally or stats.enemy
+	local key
+	if isAlly then
+		key = pos
+	else
+		local sMap = stats.stageEnemyKeyMap[sIdx]
+		if sMap and sMap[pos] then
+			key = sMap[pos]
+		elseif bd and pos == bd.BattleEnemyPet then
+			key = "pet_enemy"
+		else
+			key = string.format("%d_%d", sIdx, pos)
+		end
+	end
+
+	local entry = bucket[key]
+	if not entry then
+		local isPet = (bd and (pos == bd.BattleTeamPet or pos == bd.BattleEnemyPet))
+		entry = {
+			key = key,
+			posId = pos,
+			stageIdx = sIdx,
+			heroId = 0,
+			name = isPet and "Sủng Vật" or ("Tướng " .. tostring(pos)),
+			quality = 13,
+			tupo = 0,
+			fashionModelId = 0,
+			isBoss = false,
+			isPet = isPet and true or false,
+			dmg = 0,
+			heal = 0,
+			tank = 0,
+		}
+		bucket[key] = entry
+	end
+	return entry, isAlly
+end
+
+-- Đăng ký danh sách tướng của từng wave/ải vào bảng thống kê
+function BattleData:registerStageStatsHeroes(stageIdx, heros)
+	if not BattleData.game.lastBattleStats then
+		BattleData:resetBattleStats()
+	end
+	local stats = BattleData.game.lastBattleStats
+	local sIdx = tonumber(stageIdx) or 1
+	if sIdx > (stats.stages or 1) then
+		stats.stages = sIdx
+	end
+	if sIdx ~= stats.lastStageIdx then
+		stats.stageBaseRounds = stats.rounds or 0
+		stats.lastStageIdx = sIdx
+	end
+	stats.stageEnemyKeyMap[sIdx] = stats.stageEnemyKeyMap[sIdx] or {}
+
+	if type(heros) ~= "table" then return end
+	for rawPos, h in pairs(heros) do
+		local pos = tonumber(rawPos)
+		if pos and type(h) == "table" and next(h) ~= nil then
+			local heroId = (type(h.getHeroID) == "function") and (tonumber(h:getHeroID()) or 0) or (tonumber(h.heroId or h.HeroModelId) or 0)
+			local dispName = h.displayName or h.name or h.Name
+			if (not dispName or dispName == "") and heroId > 0 and HeroModel and HeroModel.items and HeroModel.items[heroId] then
+				dispName = HeroModel.items[heroId].name
+			end
+			local isEnemy = (pos >= 7 and pos <= 12)
+			if isEnemy then
+				-- Với ải nhiều wave, tách khóa theo wave+pos để không ghi đè quái wave trước
+				local eKey = string.format("%d_%d", sIdx, pos)
+				stats.stageEnemyKeyMap[sIdx][pos] = eKey
+			end
+			local entry = ensureStatEntry(stats, pos, sIdx)
+			if entry then
+				if heroId > 0 then entry.heroId = heroId end
+				if dispName and dispName ~= "" then entry.name = tostring(dispName) end
+				if h.quality then entry.quality = tonumber(h.quality) or entry.quality end
+				if h.tupo then entry.tupo = tonumber(h.tupo) or entry.tupo end
+				if h.DemonFashionId then entry.fashionModelId = tonumber(h.DemonFashionId) or 0 end
+				if type(h.getIsBoss) == "function" then
+					entry.isBoss = (h:getIsBoss() == true)
+				end
+			end
+		end
+	end
+end
+
+-- Ghi nhận số liệu sát thương / hồi phục / gánh chịu từ kết quả 1 lượt tính (dùng chung cho cả đánh thường & Bỏ Qua)
+function BattleData:recordFightRetStats(mFightRetData)
+	if type(mFightRetData) ~= "table" then return end
+	local stats = BattleData.game.lastBattleStats
+	if not stats then return end
+	local sIdx = (BattleData.battle and BattleData.battle.stageIdx) or stats.lastStageIdx or 1
+
+	local curRound = tonumber(mFightRetData.roundCount)
+	if curRound and curRound > 0 then
+		local totalR = (stats.stageBaseRounds or 0) + curRound
+		if totalR > (stats.rounds or 0) then
+			stats.rounds = totalR
+		end
+	end
+
+	local hpAttr = FightEnum_FightAttr and FightEnum_FightAttr.hp or nil
+	local damAttr = FightEnum_FightAttr and FightEnum_FightAttr.dam or nil
+
+	local function recordBuffRecords(records, fallbackFromPos)
+		if type(records) ~= "table" then return end
+		for _, q in pairs(records) do
+			if type(q) == "table" and q.attrType ~= nil and q.attrChangeValue ~= nil then
+				if (hpAttr and q.attrType == hpAttr) or (damAttr and q.attrType == damAttr) then
+					local val = tonumber(q.attrChangeValue) or 0
+					if val ~= 0 then
+						local toPos = tonumber(q.posID)
+						local fromPos = tonumber(q.buffHeroPosID) or fallbackFromPos or toPos
+						local toEntry, toIsAlly = ensureStatEntry(stats, toPos, sIdx)
+						local fromEntry, fromIsAlly = ensureStatEntry(stats, fromPos, sIdx)
+						if val < 0 then
+							local absVal = -val
+							if toEntry then toEntry.tank = toEntry.tank + absVal end
+							if fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
+								fromEntry.dmg = fromEntry.dmg + absVal
+							end
+						else
+							if fromEntry and fromIsAlly == toIsAlly then
+								fromEntry.heal = fromEntry.heal + val
+							elseif toEntry then
+								toEntry.heal = toEntry.heal + val
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	if type(mFightRetData.FightRecords) == "table" then
+		for _, path in pairs(mFightRetData.FightRecords) do
+			if type(path) == "table" then
+				local fromPos = tonumber(path.posID)
+				local fromEntry, fromIsAlly = ensureStatEntry(stats, fromPos, sIdx)
+				local pathHp = tonumber(path.hp) or 0
+				if pathHp > 0 and fromEntry then
+					fromEntry.heal = fromEntry.heal + pathHp
+				elseif pathHp < 0 and fromEntry then
+					fromEntry.tank = fromEntry.tank + (-pathHp)
+				end
+				if type(path.AffectLists) == "table" then
+					for _, q in pairs(path.AffectLists) do
+						if type(q) == "table" then
+							local toPos = tonumber(q.posID)
+							local toEntry, toIsAlly = ensureStatEntry(stats, toPos, sIdx)
+							local qHp = tonumber(q.hp) or 0
+							if qHp < 0 then
+								local absVal = -qHp
+								if fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
+									fromEntry.dmg = fromEntry.dmg + absVal
+								end
+								if toEntry then
+									toEntry.tank = toEntry.tank + absVal
+								end
+							elseif qHp > 0 then
+								if fromEntry and fromIsAlly == toIsAlly then
+									fromEntry.heal = fromEntry.heal + qHp
+								elseif toEntry then
+									toEntry.heal = toEntry.heal + qHp
+								end
+							end
+							recordBuffRecords(q.beforeCalcBuffRecords, fromPos)
+							recordBuffRecords(q.afterCalcBuffRecords, fromPos)
+						end
+					end
+				end
+				recordBuffRecords(path.beforeCalcBuffRecords, fromPos)
+				recordBuffRecords(path.afterCalcBuffRecords, fromPos)
+			end
+		end
+	end
+
+	recordBuffRecords(mFightRetData.beforeCalcBuffRecords, nil)
+	recordBuffRecords(mFightRetData.afterCalcBuffRecords, nil)
+end
+
+function BattleData:getLastBattleStats()
+	local stats = BattleData.game and BattleData.game.lastBattleStats
+	if type(stats) ~= "table" then return nil end
+	if next(stats.ally or {}) == nil and next(stats.enemy or {}) == nil then
+		return nil
+	end
+	return stats
+end
+
 --记录战斗数据
 function BattleData:recordStepData(data)
     if not BattleData.battle.records[BattleData.battle.stageIdx] then
@@ -599,6 +810,7 @@ function BattleData:coreSkip(params)
 					break
 				end
 				if mFightRetData then
+					BattleData:recordFightRetStats(mFightRetData)
 					if (mFightRetData.isWin ~= nil) or (mFightRetData.resultType ~= nil) then
 						finishVal = {
 							value = (mFightRetData.isWin == true),
@@ -716,6 +928,7 @@ function BattleData:coreNext(params)
             --记录当前步骤
             BattleData:setRound(mFightRetData.roundCount)
             BattleData:setStep(mFightRetData.fightCount)
+            BattleData:recordFightRetStats(mFightRetData)
 
             local res = {}
             if (mFightRetData.FightRecords) then
