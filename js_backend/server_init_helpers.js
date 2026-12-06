@@ -2757,6 +2757,11 @@ async function sendBrevoOtpEmail(toEmail, otpCode) {
   }
 }
 
+export function signPeerAccountQuery(account) {
+  const norm = String(account || "").trim().toLowerCase();
+  return crypto.createHmac("sha256", _getClusterSsoSecret()).update(`peer-acc:${norm}`).digest("hex").slice(0, 24);
+}
+
 export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr = "") {
   const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
@@ -2845,14 +2850,18 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "exists") {
-      if (
-        cursor
-          .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", [account])
-          .fetchone()
-      ) {
+      const existsRow = cursor
+        .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", [account])
+        .fetchone();
+      if (existsRow) {
+        const result = { UserID: "1" };
+        const peerSig = String(queryObj?._peerSig || "").trim();
+        if (peerSig && peerSig === signPeerAccountQuery(account)) {
+          result.AccountId = String(existsRow.account_id || "");
+        }
         return {
           statusCode: 200,
-          data: { State: 1, Message: "Thành công", Result: { UserID: "1" } },
+          data: { State: 1, Message: "Thành công", Result: result },
         };
       }
       return {

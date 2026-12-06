@@ -18,7 +18,7 @@ import {
   TursoHttpClient,
   TursoWriteRecorderConn,
 } from "./js_backend/db_adapter.js";
-import { setRuntimeEnv } from "./js_backend/runtime_env.js";
+import { setRuntimeEnv, hashPwFastAsync, nowTs } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
   createSchemaTables,
@@ -29,6 +29,7 @@ import {
   handleServerlistRequest,
   handleServerlistTursoRequest,
   extractServerlistCandidates,
+  signPeerAccountQuery,
 } from "./js_backend/server_init_helpers.js";
 import { migrateDbIdsToCleanNumeric, migratePlayerIdsToServer15Digit } from "./js_backend/seq_id.js";
 import {
@@ -2240,6 +2241,60 @@ async function main() {
         return sendJson(res, resp.data, resp.status);
       }
 
+      const getPeerClusterApiUrls = (conn) => {
+        const selfHost = String(req.headers.host || "").toLowerCase().split(":")[0];
+        const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
+        const urls = [];
+        const seen = new Set();
+        try {
+          for (const sv of admin_engine.getAdminServers(conn) || []) {
+            const raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
+            if (!raw || !/^https?:\/\//i.test(raw)) continue;
+            const low = raw.toLowerCase();
+            if (selfExt && low === selfExt) continue;
+            if (selfHost && low.includes(`://${selfHost}`)) continue;
+            if (!seen.has(low)) {
+              seen.add(low);
+              urls.push(raw);
+            }
+          }
+        } catch { /* ignore */ }
+        return urls;
+      };
+
+      const fetchPeerJson = async (url, headers = {}, timeoutMs = 4500) => {
+        const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+        try {
+          const resp = await fetch(url, { headers, signal: ctl ? ctl.signal : undefined });
+          if (!resp.ok) return null;
+          return await resp.json().catch(() => null);
+        } catch {
+          return null;
+        } finally {
+          if (tm) clearTimeout(tm);
+        }
+      };
+
+      const mirrorAccountIntoLocalDb = async (conn, { accountId, accountKey, rawPwd, token = "" }) => {
+        const accId = String(accountId || "").trim();
+        const normKey = String(accountKey || "").trim().toLowerCase();
+        if (!accId || !normKey) return false;
+        const existing = conn
+          .execute("SELECT account_id FROM accounts WHERE account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", [accId, normKey])
+          .fetchone();
+        if (existing) return false;
+        const secretPwd = rawPwd || crypto.randomBytes(16).toString("hex");
+        const [salt, pwhash] = await hashPwFastAsync(secretPwd);
+        const now = nowTs();
+        conn.execute(
+          `INSERT OR IGNORE INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+           VALUES (?, ?, ?, ?, '', ?, '', ?, ?)`,
+          [accId, normKey, salt, pwhash, String(token || ""), now, now]
+        );
+        return true;
+      };
+
       const handleSdkHttpRoute = async (action, queryDict, bodyStr) => {
         if (turso && !tursoHydrated) {
           if (tursoReadsBlocked) {
@@ -2248,16 +2303,58 @@ async function main() {
           const { statusCode, data } = await handleSdkTursoRequest(turso, action, queryDict, bodyStr);
           return sendJson(res, data, statusCode);
         }
+        const qWithPeer = { ...queryDict, _peerSig: String(req.headers["x-inu-peer-sig"] || "") };
+        const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
         // Indexed on-demand lookup on RAM cache-miss (handles Render zero-downtime deploy overlap; ~3 row reads, negative-cached 60s).
         if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback" || action === "otp_reset")) {
-          const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
           if (accCand) {
             await hydrateAccountFromTursoIfMissing([accCand]);
           }
         }
         const reqDb = makeRequestDb(db.getConnection());
         try {
-          const { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, queryDict, bodyStr);
+          let { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, qWithPeer, bodyStr);
+          // Peer-cluster account recovery: if account only exists on S2/S3 (e.g. after S2 split), mirror it back to S1 transparently.
+          const isPeerLookup = action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback";
+          if (data?.State === -1110001 && isPeerLookup && accCand && !qWithPeer._peerSig) {
+            const peerUrls = getPeerClusterApiUrls(reqDb.conn);
+            if (action === "login") {
+              const pwdCand = String(queryDict?.pwd || queryDict?.password || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+              if (pwdCand) {
+                for (const peerBase of peerUrls) {
+                  const pUrl = `${peerBase}/api/sdk/login?account=${encodeURIComponent(accCand)}&pwd=${encodeURIComponent(pwdCand)}`;
+                  const pData = await fetchPeerJson(pUrl, { "x-inu-peer-sig": signPeerAccountQuery(accCand) });
+                  if (pData?.State === 1 && pData?.Result?.UserID) {
+                    await mirrorAccountIntoLocalDb(reqDb.conn, {
+                      accountId: pData.Result.UserID,
+                      accountKey: accCand,
+                      rawPwd: pwdCand,
+                      token: pData.Result.Token || pData.Result.Session || "",
+                    });
+                    data = pData;
+                    break;
+                  }
+                }
+              }
+            } else {
+              for (const peerBase of peerUrls) {
+                const pUrl = `${peerBase}/api/sdk/exists?account=${encodeURIComponent(accCand)}`;
+                const pData = await fetchPeerJson(pUrl, { "x-inu-peer-sig": signPeerAccountQuery(accCand) });
+                if (pData?.State === 1 && pData?.Result?.AccountId) {
+                  await mirrorAccountIntoLocalDb(reqDb.conn, {
+                    accountId: pData.Result.AccountId,
+                    accountKey: accCand,
+                    rawPwd: "",
+                    token: "",
+                  });
+                  const retryRes = await handleSdkRequest(reqDb.dbManager, action, qWithPeer, bodyStr);
+                  statusCode = retryRes.statusCode;
+                  data = retryRes.data;
+                  break;
+                }
+              }
+            }
+          }
           if (action === "exists") {
             reqDb.flushWritesAsync();
           } else {
