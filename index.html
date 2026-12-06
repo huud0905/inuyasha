@@ -9,6 +9,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -118,6 +119,8 @@
     .editbox-dark::placeholder { color: #6b7280; opacity: 1; }
 
     html, body {
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       height: 100dvh;
@@ -125,6 +128,7 @@
       padding: 0;
       overflow: hidden;
       overscroll-behavior: none;
+      color-scheme: dark;
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
@@ -650,7 +654,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r308</div>
+    <div id="app-version-badge" aria-hidden="true">r309</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -757,19 +761,61 @@
         }
       };
 
+      // Hide native StatusBar on Capacitor/WebView & re-apply immersive fullscreen on Android after notification shade swipe
+      var enforceDarkImmersive = function (allowFs) {
+        try { window.scrollTo(0, 0); } catch (e) {}
+        try {
+          var cap = window.Capacitor;
+          var sb = cap && cap.Plugins && cap.Plugins.StatusBar;
+          if (sb) {
+            if (typeof sb.setBackgroundColor === "function") sb.setBackgroundColor({ color: "#000000" }).catch(function () {});
+            if (typeof sb.setOverlaysWebView === "function") sb.setOverlaysWebView({ overlay: true }).catch(function () {});
+            if (typeof sb.hide === "function") sb.hide().catch(function () {});
+          }
+        } catch (e) {}
+        if (allowFs && /Android/i.test(navigator.userAgent || "")) {
+          var isStandalone = Boolean(
+            (window.matchMedia && (window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches)) ||
+            window.__INU_NATIVE_APP__
+          );
+          if (isStandalone && !document.fullscreenElement) {
+            tryLockLandscape(true);
+          }
+        }
+      };
+
       // Try automatic landscape lock on load & on first user gesture (for Android Chrome/Edge/PWA)
       syncOrientationGate();
       if (isTouchMobile()) {
+        enforceDarkImmersive(false);
         tryLockLandscape(false);
-        var onceGestureLock = function (ev) {
+        var needsImmersiveRestore = true;
+        var markImmersiveDirty = function () {
+          needsImmersiveRestore = true;
+          enforceDarkImmersive(false);
+        };
+        window.addEventListener("focus", markImmersiveDirty, { passive: true });
+        window.addEventListener("resize", function () {
+          try { window.scrollTo(0, 0); } catch (e) {}
+        }, { passive: true });
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") markImmersiveDirty();
+        });
+        document.addEventListener("fullscreenchange", function () {
+          if (!document.fullscreenElement) needsImmersiveRestore = true;
+        });
+
+        var onMobileGesture = function (ev) {
           var t = ev && ev.target;
           if (t && t.closest && t.closest("#btn-force-landscape, #btn-rotate-install, #pwa-install-pill, #pwa-guide-modal")) return;
-          tryLockLandscape(false);
-          window.removeEventListener("pointerdown", onceGestureLock, true);
-          window.removeEventListener("touchstart", onceGestureLock, true);
+          if (needsImmersiveRestore) {
+            needsImmersiveRestore = false;
+            enforceDarkImmersive(true);
+            tryLockLandscape(false);
+          }
         };
-        window.addEventListener("pointerdown", onceGestureLock, { passive: true, capture: true });
-        window.addEventListener("touchstart", onceGestureLock, { passive: true, capture: true });
+        window.addEventListener("pointerdown", onMobileGesture, { passive: true, capture: true });
+        window.addEventListener("touchstart", onMobileGesture, { passive: true, capture: true });
       }
 
       var btn = document.getElementById("btn-force-landscape");
@@ -1236,7 +1282,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r308";
+    const defaultVer = "r309";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1266,7 +1312,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261205r308");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261205r309");
         } else {
           throw e;
         }
