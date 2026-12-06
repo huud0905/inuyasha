@@ -1853,6 +1853,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
             FashionModelId: Number(p.FashionModelId || 0),
             PetModelId: 24010601,
             FightOrder: order,
+            FightAdd: isLeader ? 10 : 0,
             IsLeader: isLeader,
             Status: 1,
         };

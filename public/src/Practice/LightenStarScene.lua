@@ -722,13 +722,14 @@ function LightenStarScene:updataUi()
                     fontSize     = 26,
                     outlineSize  = 2,
                     clickAction  = function()
-                        cc.Director:getInstance():pushScene(require("Practice.ShenHongScene").new(true))
+                        local scene = require("Practice.ShenHongScene").new(true)
+                        game.replaceScene(scene, "CCtransitionCrossFade", 0.15)
                     end
                 })
 
-                self.shenHongBtn:setLocalZOrder(25)
+                self.shenHongBtn:setLocalZOrder(50)
                 self.shenHongBtn:setPosition(self.bgSprite:getContentSize().width * 0.4,self.bgSprite:getContentSize().height * 0.32)
-                self.bgSprite:addChild(self.shenHongBtn, 25)
+                self.bgSprite:addChild(self.shenHongBtn, 50)
             end
         end
     end

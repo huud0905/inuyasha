@@ -233,6 +233,51 @@ export function ensure_player_unlimited(conn, player_id) {
   }
 
   seedUnlimitedTreasuresAndDebris(conn, player_id, integerOrNull(pRow.is_new_player ?? pRow[0]));
+
+  // Ensure at least 6 GodindiaBig ("Cổ Đại Khắc Dấu") so all 6 formation slots can equip one
+  try {
+    const giRow = conn
+      .execute(
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_godindia'",
+        [player_id],
+      )
+      .fetchone();
+    let giState = { Big: [], Small: [], SlotBig: {}, EquipSmall: {} };
+    if (giRow) {
+      const rawJson = giRow.data_json ?? giRow[0];
+      if (rawJson) {
+        try {
+          const parsed = JSON.parse(rawJson);
+          if (parsed && typeof parsed === "object") giState = parsed;
+        } catch {}
+      }
+    }
+    if (!Array.isArray(giState.Big)) giState.Big = [];
+    if (!Array.isArray(giState.Small)) giState.Small = [];
+    if (!giState.SlotBig || typeof giState.SlotBig !== "object") giState.SlotBig = {};
+    if (!giState.EquipSmall || typeof giState.EquipSmall !== "object") giState.EquipSmall = {};
+    if (giState.Big.length < 6) {
+      const need = 6 - giState.Big.length;
+      for (let i = 0; i < need; i += 1) {
+        giState.Big.push({
+          Id: nextSeqId(conn, "goods"),
+          ModelId: 30000008,
+          Lv: 1,
+          Exp: 0,
+          TalIDStr: "1001",
+        });
+      }
+      conn.execute(
+        `
+        INSERT INTO player_feature_state (player_id, feature, data_json)
+        VALUES (?, 'v600_godindia', ?)
+        ON CONFLICT (player_id, feature)
+        DO UPDATE SET data_json = excluded.data_json
+        `,
+        [player_id, JSON.stringify(giState)],
+      );
+    }
+  } catch {}
 }
 
 function isRecord(value) {

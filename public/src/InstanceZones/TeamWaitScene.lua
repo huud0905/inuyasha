@@ -282,9 +282,9 @@ end
     local figureNode = cc.Node:create()
     node:addChild(figureNode)
 
-    local heroModel = HeroModel.items[itemInfor.HeadImageId]
-    local figureName = heroModel.largePic
-    if heroModel.specialType == 255 then  -- 主角
+    local heroModel = HeroModel.items[itemInfor.HeadImageId] or HeroModel.items[itemInfor.HeroModelId] or HeroModel.items[12010001]
+    local figureName = heroModel and heroModel.largePic or "hero_quanyeacha"
+    if heroModel and heroModel.specialType == 255 then  -- 主角
         local fashionModelId = itemInfor.FashionModelId
         if fashionModelId and FashionModel.items[fashionModelId] then
             figureName = FashionModel.items[fashionModelId].actionPic
@@ -316,7 +316,7 @@ end
         tempSprite:setPosition(cc.p(50, 420))
         node:addChild(tempSprite)
 
-        self.mTitleLable:setString(string.format("+%d%s", itemInfor.FightAdd,"%"))
+        self.mTitleLable:setString(string.format("+%d%s", tonumber(itemInfor.FightAdd) or 0,"%"))
     elseif self.mIsLeader == true then
         local kuang = cc.Sprite:create("hy_2.png")
         kuang:setPosition(cc.p(220, 320))
@@ -341,7 +341,7 @@ end
 
     --等级
     local lv =  ui.newLabel({
-        text = string.format("%d", itemInfor.Lv),
+        text = string.format("%d", tonumber(itemInfor.Lv) or 1),
         size = 22,
         needOutLine = true
     })
@@ -350,7 +350,7 @@ end
 
     --名字
     local name =  ui.newLabel({
-        text = itemInfor.Name,
+        text = tostring(itemInfor.Name or ""),
         size = 22,
         font = _FONT_PANGWA,
         needOutLine = true
@@ -361,7 +361,7 @@ end
 
     --战斗力
     local FAP =  ui.newLabel({
-        text = string.format(TR("战力:{fbfe00}%d"), itemInfor.FAP),
+        text = string.format(TR("战力:{fbfe00}%d"), tonumber(itemInfor.FAP) or 0),
         size = 22,
         needOutLine = true
     })

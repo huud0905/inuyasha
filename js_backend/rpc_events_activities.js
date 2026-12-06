@@ -789,8 +789,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { Opened: true, Claimed: [] });
     if (!Array.isArray(state.Claimed)) state.Claimed = [];
     const lvPlanRewards = {
-      10: 200, 15: 300, 20: 350, 25: 400, 30: 450,
-      35: 500, 40: 550, 45: 600, 50: 650, 55: 888,
+      10: 3000, 15: 4500, 20: 5250, 25: 6000, 30: 6750,
+      35: 7500, 40: 8250, 45: 9000, 50: 9750, 55: 13320,
     };
     const lv = _player_level(conn, player_id);
     if (key.endsWith(".getlvplaninfo")) {

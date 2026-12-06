@@ -44,7 +44,7 @@ function ShenHongScene:setUI(isPushScene)
         returnAction = function()
             --关闭按钮执行不同的操作
             if isPushScene then
-                cc.Director:getInstance():popScene()
+                game.replaceScene(require("Practice.LightenStarScene").new(), "CCtransitionCrossFade", 0.15)
                 return
             end
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
@@ -355,6 +355,13 @@ function ShenHongScene:requestStepUp()
                 cc.Director:getInstance():getRunningScene():addChild(breakLayer, 255)
             end
 
+            local finishDone = false
+            local function finishStepUp()
+                if finishDone then return end
+                finishDone = true
+                callFuc()
+            end
+
             ui.newEffect({
                 parent          = self.mBgSprite,
                 effectName      = "effect_ui_renwutupo",
@@ -363,13 +370,18 @@ function ShenHongScene:requestStepUp()
                 loop            = false,
                 endRelease      = true,
                 startListener   = function()
-                    self:addChild(layer)
-                    ui.registerSwallowTouch({node = layer})
+                    if not tolua.isnull(layer) and not layer:getParent() then
+                        self:addChild(layer)
+                        ui.registerSwallowTouch({node = layer})
+                    end
                 end,
                 completeListener = function()
-                    callFuc()
+                    finishStepUp()
                 end,
             })
+            performWithDelay(self, function()
+                finishStepUp()
+            end, 1.5)
         end
     end)
 end
