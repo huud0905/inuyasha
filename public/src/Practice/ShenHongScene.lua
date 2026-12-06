@@ -245,20 +245,8 @@ function ShenHongScene:reloadNodes()
         node:setPositionY(posOnRing[stepNum].y - 45)
         self.mNeedNode:addChild(node)
 
-        -- 下一集材料够不够
-        if enough and (upRedStep+1 == stepNum) then
-            -- 特效 (effect_shanguang.skel uses "heibai" track, not "animation")
-            pcall(function()
-                ui.newEffect({
-                    parent     = self.mNeedNode,
-                    effectName = "effect_shanguang",
-                    animation  = "heibai",
-                    position   = imageVec[stepNum].pos,
-                    loop       = true,
-                    endRelease = false,
-                })
-            end)
-        end
+        -- 下一集材料够不够: bỏ effect_shanguang (atlas baidi 909x512 gây khung trắng lớn đè nửa màn hình)
+        -- Thay bằng hiệu ứng nhịp sáng/phóng to nhẹ ngay trên nút bậc kế tiếp (ziBtn) bên dưới.
 
         -- 激活按钮（字）
         if stepNum > upRedStep then
@@ -313,6 +301,12 @@ function ShenHongScene:reloadNodes()
                 if ziBtn.setSwallowTouches then ziBtn:setSwallowTouches(true) end
                 ziBtn:setLocalZOrder(15)
                 ziBtn:setPosition(imageVec[curStepNum].pos)
+                if stepEnough and curStepNum == nextRequiredStep then
+                    ziBtn:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                        cc.ScaleTo:create(0.55, 1.12),
+                        cc.ScaleTo:create(0.55, 1.0)
+                    )))
+                end
                 self.mNeedNode:addChild(ziBtn, 15)
             end
         end
@@ -324,6 +318,58 @@ function ShenHongScene:reloadNodes()
             label:setColor(cc.c3b(0x1F, 0x92, 0x00))
         else
             label:setColor(cc.c3b(0x00, 0x00, 0x00))
+        end
+    end
+
+    -- Nút Thăng Hoa nhanh ngay phía trên bảng thuộc tính (dễ bấm trên cả Windows & Mobile)
+    if self.mQuickStepBtn and not tolua.isnull(self.mQuickStepBtn) then
+        self.mQuickStepBtn:removeFromParent()
+        self.mQuickStepBtn = nil
+    end
+    if upRedStep < #UpRedModel.items then
+        local nextStep = upRedStep + 1
+        local nextItem = UpRedModel.items[nextStep]
+        local nextNeed = nextItem and nextItem.use and AnalysisStrResList(nextItem.use) or {}
+        local nextMissing = {}
+        for _, needItem in ipairs(nextNeed) do
+            local curHave = 0
+            local itemLabel = "Nguyên liệu"
+            if needItem.resourcetypeSub == ResourcetypeSub.eGold then
+                curHave = NetworkResData:getPlayerAttr(needItem.resourcetypeSub) or 0
+                itemLabel = "Vàng"
+            elseif needItem.resourcetypeSub == ResourcetypeSub.eFunctionProps then
+                curHave = NetworkResData:getGoodsCountByModelId(needItem.modelId) or 0
+                local gm = GoodsModel and GoodsModel.items and GoodsModel.items[needItem.modelId]
+                itemLabel = (gm and gm.name) or "Đan Tài Chất"
+            end
+            if curHave < needItem.count then
+                table.insert(nextMissing, string.format("%s (%s/%s)", itemLabel, NumberToBigUnit(curHave), NumberToBigUnit(needItem.count)))
+            end
+        end
+        local layerW = cc.Director:getInstance():getWinSize().width
+        local quickBtn = ui.newButton({
+            normalImage  = "c_7.png",
+            text         = string.format("Thăng Hoa (%d/7)", nextStep),
+            outlineColor = ColorList.ccOutline,
+            fontSize     = 22,
+            outlineSize  = 2,
+            position     = cc.p(layerW - 165, 375),
+            clickAction  = function()
+                if #nextMissing > 0 then
+                    ui.showFlashView({
+                        parent = self,
+                        text = "Chưa đủ nguyên liệu: " .. table.concat(nextMissing, ", "),
+                    })
+                    return
+                end
+                self:requestStepUp()
+            end,
+        })
+        if quickBtn then
+            if quickBtn.setTouchEnabled then quickBtn:setTouchEnabled(true) end
+            if quickBtn.setSwallowTouches then quickBtn:setSwallowTouches(true) end
+            self.mWinLayer:addChild(quickBtn)
+            self.mQuickStepBtn = quickBtn
         end
     end
 end
