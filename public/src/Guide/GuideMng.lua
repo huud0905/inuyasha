@@ -360,12 +360,13 @@ function GuideMng:correctMainGuideOrdinal()
             or eventId == 1051 -- 精灵引导指向宿命召唤模块（130）
             or eventId == 1052 -- 精灵引导指向宿命召唤模块（130）
             or eventId == 106 then -- 箭头指向召唤界面的关闭按钮
-        if heroCount > 2 then
+        local inFormCnt = NetworkResData:getInFormationHeroCount(true) or 0
+        if inFormCnt >= 2 then
+            newEventId = 111
+        elseif heroCount >= 2 then
             newEventId = 107
-        elseif heroCount > 1 then
-            newEventId = 1051
         else
-            newEventId = 104
+            newEventId = 103
         end
     --- 队伍上阵相关 (tránh kẹt acc mới ở bước 107/1071/109 khi ô 2 đã có tướng hoặc không có tướng dự bị)
     elseif eventId == 107

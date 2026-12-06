@@ -4147,20 +4147,26 @@ function HomeScene:correctGuideEventId()
         or eventId == 1052 -- 精灵引导指向宿命召唤模块（130）
         or eventId == 106 -- 箭头指向召唤界面的关闭按钮
       then -- 箭头大厅的“队伍”按钮
-        if heroCount > 2 then
+        if formationHeroCount >= 2 then
+            newEventId = 111
+        elseif heroCount >= 2 then
             newEventId = 107
         else
             newEventId = 103
         end
-    elseif eventId == 109 -- 箭头指向蓝色战将对应的上阵按钮
+    elseif eventId == 107
+            or eventId == 1071
+            or eventId == 109 -- 箭头指向蓝色战将对应的上阵按钮
             or eventId == 1091 -- 箭头指向3号位的选项框（1331）
             or eventId == 1092 -- 箭头指向战将对应的上阵按钮（135）
             or eventId == 110 -- 箭头指向队伍界面上的关闭按钮
             or eventId == 111 then -- 箭头指向大厅的“冒险”按钮
-        if formationHeroCount < 3 then -- 一个学员也没有上阵，则需要回滚
-            newEventId = 107    -- 箭头指向“队伍”按钮
-        else
+        -- GuideRelation chỉ hướng dẫn xuất trận slot 2 (107->1071->109->110->111, tổng 2 tướng);
+        -- kiểm tra < 3 cũ gây vòng lặp vô hạn 107->1071->110->111->107 trên acc mới!
+        if formationHeroCount >= 2 or heroCount <= 1 then
             newEventId = 111
+        else
+            newEventId = 107    -- 箭头指向“队伍”按钮
         end
     elseif otherGuideId then
         guideId = otherGuideId
