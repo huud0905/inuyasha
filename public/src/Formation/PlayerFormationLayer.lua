@@ -421,10 +421,12 @@ function PlayerFormationLayer:createMateLayer()
             -- 创建该学员的羁绊信息
             local prCount = 0
             local prViewHeight = 0
-            local prTopPosY = itemSize.height
+            local prNameX = prBgSize.width * 0.25
+            local prNameWidth = 128
+            local prIntroX = prNameX + prNameWidth + 8
+            local prIntroRight = prBgSize.width * (self.mIsMyself and 0.81 or 0.95)
+            local prIntroMaxW = math.max(220, prIntroRight - prIntroX)
             for prIndex, prItem in ipairs(tempItem.heroPrInfo) do
-                local prNameWidth = 120
-                local fontSize = 22
                 local havePr = self:slotHavePrMember(tempItem.slotId, prItem)
                 local nameColor = havePr and PrColor or NotPrColor
                 local introColor = havePr and PrColor or NotPrColor
@@ -434,16 +436,16 @@ function PlayerFormationLayer:createMateLayer()
                 end
                 -- 搭配的名字
                 local nameLabel = ui.newLabel({
-                    text        = prItem.name,                 -- 显示的内容
-                    font        = _FONT_DEFAULT,               -- 显示的字体, 默认为 _FONT_DEFAULT
-                    size        = IntroFontSize,               -- 显示字体的大小,默认为24号字
-                    color       = nameColor,                  -- 显示的颜色，默认为 ColorList.ccWhite
-                    align       = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
-                    valign      = ui.TEXT_VALIGN_TOP,        -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-                    x           = prBgSize.width * 0.28,           -- x坐标，默认为0
-                    y           = -(prIndex - 1) * 35, -- y坐标，默认为0
-                    dimensions  = cc.size(prNameWidth, 40),      -- 显示区域大小，默认不设置大小
+                    text        = prItem.name,
+                    font        = _FONT_DEFAULT,
+                    size        = IntroFontSize,
+                    color       = nameColor,
+                    align       = ui.TEXT_ALIGN_LEFT,
+                    valign      = ui.TEXT_VALIGN_TOP,
+                    x           = prNameX,
+                    y           = -prViewHeight,
                 })
+                nameLabel:setMaxLineWidth(prNameWidth)
                 nameLabel:setAnchorPoint(cc.p(0, 1))
                 prInfoNode:addChild(nameLabel)
 
@@ -455,21 +457,31 @@ function PlayerFormationLayer:createMateLayer()
                         slotId = index + 1,
                         formationInfo = self.mFormationInfo,
                     }),
-                    font    = _FONT_DEFAULT,               -- 显示的字体, 默认为 _FONT_DEFAULT
-                    size    = IntroFontSize,               -- 显示字体的大小,默认为24号字
-                    color   = introColor,                  -- 显示的颜色，默认为 ColorList.ccWhite
-                    align   = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
-                    valign  = ui.TEXT_VALIGN_TOP,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-                    x       = prBgSize.width * 0.28 + prNameWidth,           -- x坐标，默认为0
-                    y       = -(prIndex - 1) * 35,     -- y坐标，默认为0
+                    font    = _FONT_DEFAULT,
+                    size    = IntroFontSize,
+                    color   = introColor,
+                    align   = ui.TEXT_ALIGN_LEFT,
+                    valign  = ui.TEXT_VALIGN_TOP,
+                    x       = prIntroX,
+                    y       = -prViewHeight,
                 })
-                introLabel:setMaxLineWidth(itemSize.width * 0.7)
+                introLabel:setMaxLineWidth(prIntroMaxW)
                 introLabel:setAnchorPoint(cc.p(0, 1))
                 prInfoNode:addChild(introLabel)
 
-                prViewHeight = prViewHeight + introLabel:getContentSize().height + 10
+                local nameH = nameLabel:getContentSize().height or 24
+                local introH = introLabel:getContentSize().height or 24
+                local rowH = math.max(nameH, introH, 24) + 6
+                prViewHeight = prViewHeight + rowH
             end
-            prInfoNode:setPosition(cc.p(0, (itemSize.height + prViewHeight) / 2))
+            local maxAvailH = math.max(120, itemSize.height - 12)
+            local fitScale = (prViewHeight > maxAvailH and prViewHeight > 0) and (maxAvailH / prViewHeight) or 1.0
+            if fitScale < 1.0 then
+                prInfoNode:setScaleY(fitScale)
+                prInfoNode:setScaleX(math.max(0.85, fitScale))
+            end
+            local finalH = prViewHeight * fitScale
+            prInfoNode:setPosition(cc.p(0, (itemSize.height + finalH) / 2))
 
             if index == 0 then
                 -- 设置当前选中羁绊激活数
