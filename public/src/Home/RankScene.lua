@@ -348,11 +348,11 @@ function RankScene:formatMetricShort(row)
     elseif rType == RankType.eTowerRank then
         return "Tầng " .. fmtNum(row.TowerCount or 0)
     elseif rType == RankType.eStarRank then
-        return fmtNum(row.StarCount or 0) .. " ★"
+        return fmtNum(row.StarCount or 0) .. " sao"
     elseif rType == RankType.eGuildRank then
         return fmtBig(row.FAP or 0)
     elseif rType == RankType.ePraiseRank then
-        return fmtNum(row.PraiseNum or 0) .. " 👍"
+        return fmtNum(row.PraiseNum or 0) .. " thích"
     elseif rType == RankType.eCrossServerRank then
         return fmtNum(row.Rate or row.Score or 0)
     elseif rType == RankType.eRedBag then
@@ -388,7 +388,7 @@ function RankScene:formatShowcaseStats(row)
         local line2 = string.format("Uy Vọng: %s • Lực: %s", fmtNum(row.UnchartedPrestige or 0), fmtBig(row.FAP or 0))
         return line1, line2
     elseif rType == RankType.eStarRank then
-        local line1 = string.format("Tổng Sao Ải: %s ★", fmtNum(row.StarCount or 0))
+        local line1 = string.format("Tổng Sao Ải: %s sao", fmtNum(row.StarCount or 0))
         local line2 = string.format("Cấp Độ: Lv.%s • Lực: %s", fmtNum(row.Lv or 1), fmtBig(row.FAP or 0))
         return line1, line2
     elseif rType == RankType.eCrossServerRank then
@@ -409,7 +409,7 @@ function RankScene:formatShowcaseStats(row)
         return line1, line2
     end
     local line1 = string.format("Chiến Lực: %s", fmtBig(row.FAP or 0))
-    local line2 = string.format("Lv.%s • Nhân Khí: %s 👍", fmtNum(row.Lv or 1), fmtNum(row.PraiseNum or 0))
+    local line2 = string.format("Lv.%s • Nhân Khí: %s", fmtNum(row.Lv or 1), fmtNum(row.PraiseNum or 0))
     return line1, line2
 end
 
@@ -472,19 +472,19 @@ function RankScene:createBgAndHeader()
     self.mHeaderFapLab:setPosition(cc.p(62, 13))
     topBar:addChild(self.mHeaderFapLab, 4)
 
-    -- Tiêu đề góc phải (nhường khoảng bên phải cho nút Đóng mặc định của CommonBgLayer)
-    local titleBadge = makeColorBox(cc.size(22, 22), 245, 188, 32, 255)
-    titleBadge:setPosition(cc.p(896, 15))
+    -- Tiêu đề góc phải + nút Đóng nổi bật phía trên thanh header
+    local titleBadge = makeColorBox(cc.size(24, 24), 245, 188, 32, 255)
+    titleBadge:setPosition(cc.p(888, 14))
     topBar:addChild(titleBadge, 4)
 
     local badgeTxt = ui.newLabel({
-        text        = "★",
+        text        = "#",
         font        = _FONT_PANGWA,
-        size        = 16,
+        size        = 18,
         color       = cc.c3b(20, 16, 10),
         needOutLine = false,
     })
-    badgeTxt:setPosition(cc.p(11, 11))
+    badgeTxt:setPosition(cc.p(12, 12))
     titleBadge:addChild(badgeTxt, 5)
 
     local titleLab = ui.newLabel({
@@ -495,8 +495,18 @@ function RankScene:createBgAndHeader()
         needOutLine = true,
     })
     titleLab:setAnchorPoint(cc.p(0, 0.5))
-    titleLab:setPosition(cc.p(926, 26))
+    titleLab:setPosition(cc.p(920, 26))
     topBar:addChild(titleLab, 4)
+
+    local closeBtn = ui.newButton({
+        normalImage = "c_22.png",
+        position    = cc.p(1100, 26),
+        clickAction = function()
+            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+        end,
+    })
+    closeBtn:setScale(0.76)
+    topBar:addChild(closeBtn, 20)
 end
 
 -- =========================================================================
@@ -556,9 +566,9 @@ function RankScene:rebuildSidebar()
         hdrLayout:addChild(hdrLab, 4)
 
         local arrowLab = ui.newLabel({
-            text        = isExpanded and "▲" or "▼",
+            text        = isExpanded and "^" or "v",
             font        = _FONT_PANGWA,
-            size        = 14,
+            size        = 18,
             color       = isCatActive and cc.c3b(24, 18, 10) or cc.c3b(235, 195, 70),
             needOutLine = false,
         })
@@ -568,10 +578,17 @@ function RankScene:rebuildSidebar()
 
         bindTapLayout(hdrLayout, function()
             local nowOpen = not self.mExpandedCats[cat.id]
-            self.mExpandedCats[cat.id] = nowOpen
-            if nowOpen and activeCatId ~= cat.id and cat.items[1] then
-                self:switchTab(cat.items[1].tag)
+            if nowOpen then
+                for _, c in ipairs(CATEGORY_DEFS) do
+                    self.mExpandedCats[c.id] = (c.id == cat.id)
+                end
+                if activeCatId ~= cat.id and cat.items[1] then
+                    self:switchTab(cat.items[1].tag)
+                else
+                    self:rebuildSidebar()
+                end
             else
+                self.mExpandedCats[cat.id] = false
                 self:rebuildSidebar()
             end
         end)
@@ -633,9 +650,9 @@ function RankScene:createCenterTable()
     -- Thanh Scope Tabs trên đầu bảng (BẢN SERVER | LIÊN SERVER | BẠN BÈ) + Nút chọn máy chủ
     self.mScopeTabs = {}
     local scopeDefs = {
-        { id = ScopeType.eServer,  label = "BẢN SERVER",  x = 12  },
-        { id = ScopeType.eCross,   label = "LIÊN SERVER", x = 124 },
-        { id = ScopeType.eFriends, label = "BẠN BÈ",      x = 236 },
+        { id = ScopeType.eServer,  label = "Bản Server",  x = 12  },
+        { id = ScopeType.eCross,   label = "Liên Server", x = 124 },
+        { id = ScopeType.eFriends, label = "Bạn Bè",      x = 236 },
     }
     for _, sd in ipairs(scopeDefs) do
         local tabW, tabH = 106, 34
@@ -1147,8 +1164,8 @@ function RankScene:updateScopeVisuals()
                     break
                 end
             end
-            local suffix = (type(self.mServerList) == "table" and #self.mServerList > 1) and "  ▾" or ""
-            self.mServerChipLab:setString(truncateText(activeName, 22) .. suffix)
+            local suffix = (type(self.mServerList) == "table" and #self.mServerList > 1) and "  v" or ""
+            self.mServerChipLab:setString(truncateText(activeName, 21) .. suffix)
             self.mServerChipLab:setColor(cc.c3b(255, 228, 120))
         end
     end
@@ -1349,7 +1366,9 @@ function RankScene:switchTab(rankType)
     self.mRankType = rankType
     local meta = BOARD_META[rankType]
     if meta and meta.catId then
-        self.mExpandedCats[meta.catId] = true
+        for _, c in ipairs(CATEGORY_DEFS) do
+            self.mExpandedCats[c.id] = (c.id == meta.catId)
+        end
     end
     if rankType == RankType.eCrossServerRank and self.mScope == ScopeType.eServer then
         self.mScope = ScopeType.eCross
