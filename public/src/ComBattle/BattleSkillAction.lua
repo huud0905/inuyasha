@@ -30,10 +30,11 @@ function BattleSkillAction:excute(params)
     -- 表示第几次打击
     local dmgTimes = 0
     local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
-    local deferDamageNum = BattleFigureLabel.isAfterSkillMode()
+    local showPerHit = BattleFigureLabel.shouldShowPerHit()
+    local showTotalBanner = BattleFigureLabel.shouldShowTotalBanner()
     local deferredFlushed = false
     local function flushTotalDamageOnce()
-        if not deferDamageNum or deferredFlushed then return end
+        if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
         local fullAcc = {}
         for _, v in pairs(params.data.affect or {}) do
@@ -58,7 +59,7 @@ function BattleSkillAction:excute(params)
             hp = hpDelta,
             rp = affectData.rage and affectData.rage * affectValue,
             effect = affectData.effect,
-            isView = not deferDamageNum,
+            isView = showPerHit,
         })
     end
 
@@ -1163,10 +1164,11 @@ function BattleSkillAction:petexcute(params)
     local damageCount = 0
     local totalCount = table.getn(params.data.action.affect)
     local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
-    local deferDamageNum = BattleFigureLabel.isAfterSkillMode()
+    local showPerHit = BattleFigureLabel.shouldShowPerHit()
+    local showTotalBanner = BattleFigureLabel.shouldShowTotalBanner()
     local deferredFlushed = false
     local function flushTotalDamageOnce()
-        if not deferDamageNum or deferredFlushed then return end
+        if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
         local fullAcc = {}
         for _, v in pairs(params.data.action.affect or {}) do
@@ -1187,7 +1189,7 @@ function BattleSkillAction:petexcute(params)
                 require("ComBattle.BattleFigureNode").changeAction({
                     idx = affectData.toPos,
                     hp = hpDelta,
-                    isView = not deferDamageNum,
+                    isView = showPerHit,
                 })
 
                 if affectData.changeValue < 0 then

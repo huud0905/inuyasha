@@ -769,9 +769,10 @@ function SettingLayer:ctor()
     end, 26)
 
     addGridOptionRow(sv3, "Số Sát Thương:", innerH3 - 218, {
-        { key = "off",         val = "off",         label = "Ẩn Số",     toast = "Đã ẩn số sát thương (giảm lag)" },
-        { key = "per_hit",     val = "per_hit",     label = "Theo Đòn",  toast = "Hiện sát thương theo từng đòn (không gộp)" },
-        { key = "after_skill", val = "after_skill", label = "Gộp 1 Lần", toast = "Hiện tổng sát thương ngay khi tung đòn đầu (không delay)" },
+        { key = "off",        val = "off",        label = "Ẩn Số",    toast = "1. Đã ẩn toàn bộ số sát thương (giảm lag)" },
+        { key = "per_hit",    val = "per_hit",    label = "Theo Đòn", toast = "2. Hiện sát thương theo từng đợt đánh" },
+        { key = "total_only", val = "total_only", label = "Gộp ST",   toast = "3. Chỉ hiện bảng Tổng ST / Hồi HP ở phía dưới" },
+        { key = "both",       val = "both",       label = "Gộp 2+3",  toast = "4. Hiện cả số từng đợt đánh và bảng Tổng ST phía dưới" },
     }, function()
         if type(LocalData.getDamageNumMode) == "function" then
             return LocalData:getDamageNumMode()
@@ -790,7 +791,7 @@ function SettingLayer:ctor()
     sv3:addChild(tipBg)
 
     local tipLbl = ui.newLabel({
-        text = "Mẹo: Chọn [Gộp 1 Lần] để hiện ngay tổng sát thương ở đòn chạm đầu tiên (không delay, gọn chữ); máy yếu chọn Đồ Họa [Thấp] + [Ẩn Số].",
+        text = "Mẹo: [Gộp ST] chỉ hiện tổng ST/Hồi HP gọn phía dưới (thoáng màn, ít lag); [Gộp 2+3] hiện cả số từng đòn lẫn tổng phía dưới.",
         size = 20,
         color = cc.c3b(92, 48, 16),
         font = _FONT_LiSHU,

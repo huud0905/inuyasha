@@ -28,10 +28,11 @@ function BattleAttackAction:excute(params)
     -- 表示第几次打击
     local dmgTimes = 0
     local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
-    local deferDamageNum = BattleFigureLabel.isAfterSkillMode()
+    local showPerHit = BattleFigureLabel.shouldShowPerHit()
+    local showTotalBanner = BattleFigureLabel.shouldShowTotalBanner()
     local deferredFlushed = false
     local function flushTotalDamageOnce()
-        if not deferDamageNum or deferredFlushed then return end
+        if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
         local fullAcc = {}
         for _, v in pairs(params.data.affect or {}) do
@@ -57,7 +58,7 @@ idx = affectData.toPos,
 hp = hpDelta,
 rp = affectData.rage and affectData.rage * affectValue,
 effect = affectData.effect,
-isView = not deferDamageNum,
+isView = showPerHit,
 })
 end
 

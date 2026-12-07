@@ -681,7 +681,10 @@ end
 function LocalData:getDamageNumMode()
     local s = self:_ensureUserSetting()
     local m = s.damageNumMode
-    if m == "off" or m == "per_hit" or m == "after_skill" then
+    if m == "after_skill" then
+        return "total_only"
+    end
+    if m == "off" or m == "per_hit" or m == "total_only" or m == "both" then
         return m
     end
     if s.showDamageNum == false then
@@ -692,7 +695,10 @@ end
 
 function LocalData:setDamageNumMode(mode)
     local s = self:_ensureUserSetting()
-    if mode ~= "off" and mode ~= "per_hit" and mode ~= "after_skill" then
+    if mode == "after_skill" then
+        mode = "total_only"
+    end
+    if mode ~= "off" and mode ~= "per_hit" and mode ~= "total_only" and mode ~= "both" then
         mode = "per_hit"
     end
     s.damageNumMode = mode

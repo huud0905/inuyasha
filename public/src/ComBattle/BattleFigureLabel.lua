@@ -157,15 +157,7 @@ end
 --params.delta              生命变化
 --params.type               效果类型
 function BattleFigureLabel:lableAction(params)
-    local dmgMode = "per_hit"
-    if LocalData then
-        if type(LocalData.getDamageNumMode) == "function" then
-            dmgMode = LocalData:getDamageNumMode()
-        elseif type(LocalData.getShowDamageNum) == "function" and not LocalData:getShowDamageNum() then
-            dmgMode = "off"
-        end
-    end
-    if dmgMode == "off" then
+    if not params.forceShow and not BattleFigureLabel.shouldShowPerHit() then
         return
     end
     if not params.type and params.delta then
@@ -325,11 +317,29 @@ local function formatCompactBattleNum(val)
     return formatSpacedDigits(n)
 end
 
-function BattleFigureLabel.isAfterSkillMode()
-    if LocalData and type(LocalData.getDamageNumMode) == "function" then
-        return LocalData:getDamageNumMode() == "after_skill"
+function BattleFigureLabel.getDamageMode()
+    if LocalData then
+        if type(LocalData.getDamageNumMode) == "function" then
+            return LocalData:getDamageNumMode()
+        elseif type(LocalData.getShowDamageNum) == "function" and not LocalData:getShowDamageNum() then
+            return "off"
+        end
     end
-    return false
+    return "per_hit"
+end
+
+function BattleFigureLabel.shouldShowPerHit()
+    local m = BattleFigureLabel.getDamageMode()
+    return m == "per_hit" or m == "both"
+end
+
+function BattleFigureLabel.shouldShowTotalBanner()
+    local m = BattleFigureLabel.getDamageMode()
+    return m == "total_only" or m == "both"
+end
+
+function BattleFigureLabel.isAfterSkillMode()
+    return BattleFigureLabel.shouldShowTotalBanner()
 end
 
 function BattleFigureLabel.recordDeferredHit(accumByPos, posId, hpDelta, effect)
@@ -343,7 +353,6 @@ function BattleFigureLabel.recordDeferredHit(accumByPos, posId, hpDelta, effect)
     if hpDelta and hpDelta ~= 0 then
         rec.hp = rec.hp + hpDelta
     end
-    -- Keep highest-priority effect badge (Crit > Block > Normal > Dodge; CritHeal > Heal)
     if effect then
         if not rec.effect then
             rec.effect = effect
@@ -358,6 +367,9 @@ function BattleFigureLabel.recordDeferredHit(accumByPos, posId, hpDelta, effect)
 end
 
 function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
+    if not BattleFigureLabel.shouldShowTotalBanner() then
+        return
+    end
     local layer = BattleData and BattleData.battle and BattleData.battle.layer
     if not layer or (tolua and tolua.isnull and tolua.isnull(layer)) then
         return
@@ -374,50 +386,119 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
         prev:removeFromParent(true)
     end
 
-    local textStr
-    local textColor
-    if dmgVal > 0 and healVal > 0 then
-        textStr = string.format("Tổng ST: %s  |  Hồi: +%s", formatCompactBattleNum(dmgVal), formatCompactBattleNum(healVal))
-        textColor = cc.c3b(255, 224, 96)
-    elseif dmgVal > 0 then
-        textStr = string.format("Tổng ST: %s", formatCompactBattleNum(dmgVal))
-        textColor = cc.c3b(255, 214, 72)
-    else
-        textStr = string.format("Tổng Hồi HP: +%s", formatCompactBattleNum(healVal))
-        textColor = cc.c3b(120, 255, 130)
-    end
+    local uiScale = (Adapter and Adapter.MinScale) or (bd and bd.MinScale) or 1
+    local cx = (display and display.cx) or (bd and bd.width and bd.width * 0.5) or 568
+    local baseY = 48 * uiScale
 
+    -- Authentic InuYasha dark-lacquer tapered scroll ribbon (dl_7.png) + gold trim lines (c_19.png)
     local banner = cc.Node:create()
     banner:setTag(BANNER_TAG)
     banner:setCascadeOpacityEnabled(true)
-    local cx = (display and display.cx) or (bd and bd.width and bd.width * 0.5) or 568
-    local cy = ((display and display.height) or (bd and bd.height) or 640) * 0.78
-    banner:setPosition(cc.p(cx, cy))
+    banner:setPosition(cc.p(cx, baseY - 12 * uiScale))
 
-    local lbl = ui.newLabel({
-        text = textStr,
-        size = math.max(24, math.floor(32 * ((Adapter and Adapter.MinScale) or (bd and bd.MinScale) or 1) + 0.5)),
-        font = _FONT_PANGWA,
-        color = textColor,
-        outlineColor = cc.c3b(32, 12, 6),
-        outlineSize = 3,
-        align = ui.TEXT_ALIGN_CENTER,
-        valign = ui.TEXT_ALIGN_CENTER,
-    })
-    if lbl then
-        lbl:setPosition(cc.p(0, 0))
-        banner:addChild(lbl, 2)
+    local isDual = (dmgVal > 0 and healVal > 0)
+    local ribbonW = isDual and 500 or 380
+    local ribbonH = 54
+
+    local bgRibbon = cc.Sprite:create("dl_7.png")
+    if bgRibbon then
+        local sz = bgRibbon:getContentSize()
+        if sz and sz.width > 0 and sz.height > 0 then
+            bgRibbon:setScaleX(ribbonW / sz.width)
+            bgRibbon:setScaleY(ribbonH / sz.height)
+        end
+        bgRibbon:setOpacity(235)
+        bgRibbon:setPosition(cc.p(0, 0))
+        banner:addChild(bgRibbon, 0)
+    else
+        local fallbackBg = cc.LayerColor:create(cc.c4b(24, 12, 8, 205), ribbonW, ribbonH)
+        fallbackBg:setPosition(cc.p(-ribbonW * 0.5, -ribbonH * 0.5))
+        banner:addChild(fallbackBg, 0)
     end
 
-    layer:addChild(banner, (bd and bd.BattleLayerZorder and bd.BattleLayerZorder.eSkillMask or 50) + 15)
-    banner:setScale(0.65)
+    -- Top & bottom InuYasha gold ornamental trim lines (c_19.png)
+    for _, yOff in ipairs({ ribbonH * 0.5 - 2, -ribbonH * 0.5 + 2 }) do
+        local line = cc.Sprite:create("c_19.png")
+        if line then
+            local lsz = line:getContentSize()
+            if lsz and lsz.width > 0 then
+                line:setScaleX((ribbonW * 0.82) / lsz.width)
+                line:setScaleY(0.8)
+            end
+            line:setOpacity(220)
+            line:setPosition(cc.p(0, yOff))
+            banner:addChild(line, 1)
+        end
+    end
+
+    -- Crisp InuYasha typography (warm parchment title + fiery gold / emerald jade value)
+    if isDual then
+        local dualLbl = ui.newLabel({
+            text = string.format("TỔNG ST: %s   |   HỒI HP: +%s", formatCompactBattleNum(dmgVal), formatCompactBattleNum(healVal)),
+            size = 24,
+            font = _FONT_PANGWA,
+            color = cc.c3b(255, 218, 88),
+            outlineColor = cc.c3b(38, 12, 4),
+            outlineSize = 3,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        if dualLbl then
+            dualLbl:setPosition(cc.p(0, 1))
+            banner:addChild(dualLbl, 2)
+        end
+    else
+        local titleStr = (dmgVal > 0) and "TỔNG ST:" or "TỔNG HỒI HP:"
+        local valStr = (dmgVal > 0) and formatCompactBattleNum(dmgVal) or ("+" .. formatCompactBattleNum(healVal))
+        local titleColor = (dmgVal > 0) and cc.c3b(255, 240, 205) or cc.c3b(215, 255, 222)
+        local valColor = (dmgVal > 0) and cc.c3b(255, 198, 42) or cc.c3b(96, 255, 128)
+        local valOutline = (dmgVal > 0) and cc.c3b(58, 12, 4) or cc.c3b(8, 42, 16)
+
+        local lblTitle = ui.newLabel({
+            text = titleStr,
+            size = 23,
+            font = _FONT_PANGWA,
+            color = titleColor,
+            outlineColor = cc.c3b(32, 14, 6),
+            outlineSize = 2,
+            align = ui.TEXT_ALIGN_RIGHT,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        local lblVal = ui.newLabel({
+            text = valStr,
+            size = 29,
+            font = _FONT_PANGWA,
+            color = valColor,
+            outlineColor = valOutline,
+            outlineSize = 3,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        if lblTitle and lblVal then
+            local tw = lblTitle:getContentSize().width
+            local vw = lblVal:getContentSize().width
+            local gap = 10
+            local totalW = tw + gap + vw
+            lblTitle:setAnchorPoint(cc.p(0, 0.5))
+            lblVal:setAnchorPoint(cc.p(0, 0.5))
+            lblTitle:setPosition(cc.p(-totalW * 0.5, 0))
+            lblVal:setPosition(cc.p(-totalW * 0.5 + tw + gap, 1))
+            banner:addChild(lblTitle, 2)
+            banner:addChild(lblVal, 2)
+        end
+    end
+
+    layer:addChild(banner, (bd and bd.BattleLayerZorder and bd.BattleLayerZorder.eSkillMask or 50) + 18)
+    banner:setScale(0.75 * uiScale)
     banner:runAction(cc.Sequence:create({
-        cc.EaseBackOut:create(cc.ScaleTo:create(0.16, 1.05)),
-        cc.ScaleTo:create(0.08, 1.0),
-        cc.DelayTime:create(0.75),
         cc.Spawn:create({
-            cc.MoveBy:create(0.35, cc.p(0, 28)),
-            cc.FadeOut:create(0.35),
+            cc.EaseBackOut:create(cc.ScaleTo:create(0.15, uiScale)),
+            cc.EaseSineOut:create(cc.MoveTo:create(0.15, cc.p(cx, baseY))),
+        }),
+        cc.DelayTime:create(0.95),
+        cc.Spawn:create({
+            cc.MoveBy:create(0.28, cc.p(0, -10 * uiScale)),
+            cc.FadeOut:create(0.28),
         }),
         cc.CallFunc:create(function()
             if banner and not (tolua and tolua.isnull and tolua.isnull(banner)) then
@@ -428,28 +509,15 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
 end
 
 function BattleFigureLabel.flushSkillSummary(accumByPos)
-    if not accumByPos then return end
-    if LocalData and type(LocalData.getDamageNumMode) == "function" and LocalData:getDamageNumMode() == "off" then
-        return
-    end
+    if not accumByPos or not BattleFigureLabel.shouldShowTotalBanner() then return end
     local totalDmg = 0
     local totalHeal = 0
-    for posId, rec in pairs(accumByPos) do
+    for _, rec in pairs(accumByPos) do
         local hpSum = tonumber(rec.hp) or 0
         if hpSum < 0 then
             totalDmg = totalDmg + math.abs(hpSum)
         elseif hpSum > 0 then
             totalHeal = totalHeal + hpSum
-        end
-        local targetNode = BattleData and BattleData:findNodeByPos(posId)
-        if targetNode and not (tolua and tolua.isnull and tolua.isnull(targetNode)) and targetNode.hurtLabel then
-            if hpSum ~= 0 or rec.effect == bd.BattleEffectType.eShanBi then
-                targetNode.hurtLabel:lableAction({
-                    delta = hpSum ~= 0 and hpSum or nil,
-                    type = rec.effect,
-                    forceShow = true,
-                })
-            end
         end
     end
     if totalDmg > 0 or totalHeal > 0 then
