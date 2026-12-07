@@ -303,18 +303,19 @@ function BattleFigureLabel:killAddRage(params)
     killRage:runAction(cc.MoveBy:create(1.0 , cc.p(0 , 50)))
 end
 
-local function formatCompactBattleNum(val)
+local function formatFullBattleNum(val)
     local n = math.floor(math.abs(tonumber(val) or 0) + 0.5)
-    if n >= 1e12 then
-        return string.format("%.2fT", n / 1e12)
-    elseif n >= 1e9 then
-        return string.format("%.2fB", n / 1e9)
-    elseif n >= 1e6 then
-        return string.format("%.2fM", n / 1e6)
-    elseif n >= 1e4 then
-        return string.format("%.1fK", n / 1e3)
+    if n <= 0 then
+        return "0"
     end
-    return formatSpacedDigits(n)
+    local s = string.format("%.0f", n)
+    if #s <= 3 then
+        return s
+    end
+    local rev = string.reverse(s)
+    local grouped = string.gsub(rev, "(%d%d%d)", "%1.")
+    grouped = string.gsub(grouped, "%.$", "")
+    return string.reverse(grouped)
 end
 
 function BattleFigureLabel.getDamageMode()
@@ -397,8 +398,69 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
     banner:setPosition(cc.p(cx, baseY - 12 * uiScale))
 
     local isDual = (dmgVal > 0 and healVal > 0)
-    local ribbonW = isDual and 500 or 380
     local ribbonH = 54
+    local contentW = 320
+
+    -- Crisp InuYasha typography (warm parchment title + fiery gold / emerald jade full value)
+    if isDual then
+        local dualLbl = ui.newLabel({
+            text = string.format("TỔNG SÁT THƯƠNG: %s   |   HỒI HP: +%s", formatFullBattleNum(dmgVal), formatFullBattleNum(healVal)),
+            size = 22,
+            font = _FONT_PANGWA,
+            color = cc.c3b(255, 218, 88),
+            outlineColor = cc.c3b(38, 12, 4),
+            outlineSize = 3,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        if dualLbl then
+            contentW = dualLbl:getContentSize().width
+            dualLbl:setPosition(cc.p(0, 1))
+            banner:addChild(dualLbl, 2)
+        end
+    else
+        local titleStr = (dmgVal > 0) and "TỔNG SÁT THƯƠNG:" or "TỔNG HỒI HP:"
+        local valStr = (dmgVal > 0) and formatFullBattleNum(dmgVal) or ("+" .. formatFullBattleNum(healVal))
+        local titleColor = (dmgVal > 0) and cc.c3b(255, 240, 205) or cc.c3b(215, 255, 222)
+        local valColor = (dmgVal > 0) and cc.c3b(255, 198, 42) or cc.c3b(96, 255, 128)
+        local valOutline = (dmgVal > 0) and cc.c3b(58, 12, 4) or cc.c3b(8, 42, 16)
+
+        local lblTitle = ui.newLabel({
+            text = titleStr,
+            size = 22,
+            font = _FONT_PANGWA,
+            color = titleColor,
+            outlineColor = cc.c3b(32, 14, 6),
+            outlineSize = 2,
+            align = ui.TEXT_ALIGN_RIGHT,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        local lblVal = ui.newLabel({
+            text = valStr,
+            size = 28,
+            font = _FONT_PANGWA,
+            color = valColor,
+            outlineColor = valOutline,
+            outlineSize = 3,
+            align = ui.TEXT_ALIGN_LEFT,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        if lblTitle and lblVal then
+            local tw = lblTitle:getContentSize().width
+            local vw = lblVal:getContentSize().width
+            local gap = 10
+            local totalW = tw + gap + vw
+            contentW = totalW
+            lblTitle:setAnchorPoint(cc.p(0, 0.5))
+            lblVal:setAnchorPoint(cc.p(0, 0.5))
+            lblTitle:setPosition(cc.p(-totalW * 0.5, 0))
+            lblVal:setPosition(cc.p(-totalW * 0.5 + tw + gap, 1))
+            banner:addChild(lblTitle, 2)
+            banner:addChild(lblVal, 2)
+        end
+    end
+
+    local ribbonW = math.max(440, math.min(980, contentW + 130))
 
     local bgRibbon = cc.Sprite:create("dl_7.png")
     if bgRibbon then
@@ -422,69 +484,12 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
         if line then
             local lsz = line:getContentSize()
             if lsz and lsz.width > 0 then
-                line:setScaleX((ribbonW * 0.82) / lsz.width)
+                line:setScaleX((ribbonW * 0.84) / lsz.width)
                 line:setScaleY(0.8)
             end
             line:setOpacity(220)
             line:setPosition(cc.p(0, yOff))
             banner:addChild(line, 1)
-        end
-    end
-
-    -- Crisp InuYasha typography (warm parchment title + fiery gold / emerald jade value)
-    if isDual then
-        local dualLbl = ui.newLabel({
-            text = string.format("TỔNG ST: %s   |   HỒI HP: +%s", formatCompactBattleNum(dmgVal), formatCompactBattleNum(healVal)),
-            size = 24,
-            font = _FONT_PANGWA,
-            color = cc.c3b(255, 218, 88),
-            outlineColor = cc.c3b(38, 12, 4),
-            outlineSize = 3,
-            align = ui.TEXT_ALIGN_CENTER,
-            valign = ui.TEXT_ALIGN_CENTER,
-        })
-        if dualLbl then
-            dualLbl:setPosition(cc.p(0, 1))
-            banner:addChild(dualLbl, 2)
-        end
-    else
-        local titleStr = (dmgVal > 0) and "TỔNG ST:" or "TỔNG HỒI HP:"
-        local valStr = (dmgVal > 0) and formatCompactBattleNum(dmgVal) or ("+" .. formatCompactBattleNum(healVal))
-        local titleColor = (dmgVal > 0) and cc.c3b(255, 240, 205) or cc.c3b(215, 255, 222)
-        local valColor = (dmgVal > 0) and cc.c3b(255, 198, 42) or cc.c3b(96, 255, 128)
-        local valOutline = (dmgVal > 0) and cc.c3b(58, 12, 4) or cc.c3b(8, 42, 16)
-
-        local lblTitle = ui.newLabel({
-            text = titleStr,
-            size = 23,
-            font = _FONT_PANGWA,
-            color = titleColor,
-            outlineColor = cc.c3b(32, 14, 6),
-            outlineSize = 2,
-            align = ui.TEXT_ALIGN_RIGHT,
-            valign = ui.TEXT_ALIGN_CENTER,
-        })
-        local lblVal = ui.newLabel({
-            text = valStr,
-            size = 29,
-            font = _FONT_PANGWA,
-            color = valColor,
-            outlineColor = valOutline,
-            outlineSize = 3,
-            align = ui.TEXT_ALIGN_LEFT,
-            valign = ui.TEXT_ALIGN_CENTER,
-        })
-        if lblTitle and lblVal then
-            local tw = lblTitle:getContentSize().width
-            local vw = lblVal:getContentSize().width
-            local gap = 10
-            local totalW = tw + gap + vw
-            lblTitle:setAnchorPoint(cc.p(0, 0.5))
-            lblVal:setAnchorPoint(cc.p(0, 0.5))
-            lblTitle:setPosition(cc.p(-totalW * 0.5, 0))
-            lblVal:setPosition(cc.p(-totalW * 0.5 + tw + gap, 1))
-            banner:addChild(lblTitle, 2)
-            banner:addChild(lblVal, 2)
         end
     end
 
