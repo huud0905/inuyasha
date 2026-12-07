@@ -3292,14 +3292,11 @@
 
           <div class="card" id="vietqr-config-card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS)</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS) <span class="badge ok" style="margin-left:6px;">🌐 Toàn bộ Server</span></h2>
               <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
                 <span id="vqr-status-badges" class="row-flex" style="gap:6px;"></span>
-                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
-                  <input type="checkbox" id="vqr-sync-all" checked> Đồng bộ toàn cụm (S1/S2/S3)
-                </label>
                 <a class="btn btn-sm" href="./nap.html" target="_blank" rel="noopener">Mở Web Nạp (nap.html) ↗</a>
-                <button class="btn btn-sm btn-gold" id="btn-vqr-save">Lưu Cấu Hình VietQR</button>
+                <button class="btn btn-sm btn-gold" id="btn-vqr-save">Lưu &amp; Đồng Bộ Tất Cả Server</button>
               </div>
             </div>
             <div class="grid-3" style="gap:10px;">
@@ -5547,7 +5544,7 @@
         }
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         targetPane.classList.add("active");
-        const isGlobalAllTab = tabName === "events" || tabName === "giftcodes" || tabName === "modules";
+        const isGlobalAllTab = tabName === "events" || tabName === "giftcodes" || tabName === "modules" || tabName === "charges";
         const hdrClusterSel = $("hdr-cluster-select");
         const hdrGlobalBadge = $("hdr-global-scope-badge");
         if (hdrClusterSel) hdrClusterSel.style.display = isGlobalAllTab ? "none" : "";
@@ -9673,15 +9670,16 @@
               } else if (o.Status < 0) {
                 statusBadge = `<span class="badge err">Đã hủy</span>`;
               }
+              const clAttr = o._clusterUrl ? ` data-cluster="${esc(o._clusterUrl)}"` : "";
               const btns =
                 o.Status === 0
                   ? `<div class="row-flex" style="gap:6px;flex-wrap:wrap;">
-                      <button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}">Xác nhận</button>
-                      ${o.PayCode ? `<button class="btn btn-sm btn-gold" data-charge-act="test_webhook" data-oid="${esc(o.PayCode)}" title="Giả lập Webhook SePay để test cộng tự động">Test QR</button>` : ""}
-                      <button class="btn btn-sm btn-danger" data-charge-act="reject" data-oid="${esc(o.OrderId)}">Hủy</button>
+                      <button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}"${clAttr}>Xác nhận</button>
+                      ${o.PayCode ? `<button class="btn btn-sm btn-gold" data-charge-act="test_webhook" data-oid="${esc(o.PayCode)}"${clAttr} title="Giả lập Webhook SePay để test cộng tự động">Test QR</button>` : ""}
+                      <button class="btn btn-sm btn-danger" data-charge-act="reject" data-oid="${esc(o.OrderId)}"${clAttr}>Hủy</button>
                     </div>`
                   : o.Status === 1 && !o.Reconciled
-                  ? `<button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}">Đánh dấu đối soát</button>`
+                  ? `<button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}"${clAttr}>Đánh dấu đối soát</button>`
                   : `<span style="font-size:11.5px;color:var(--muted);">${esc(o.ReconcileNote || "Hoàn tất")}</span>`;
               const packLabel = o.ProductLabel
                 ? o.ProductLabel
@@ -9718,36 +9716,51 @@
             .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào phù hợp bộ lọc.</td></tr>';
       }
 
+      let _allClusterChargePlayers = [];
       async function loadChargeOrders(silent = false) {
         if (!ADMIN_KEY) return;
         const q = ($("charges-search")?.value || "").trim();
         const status = $("charges-status")?.value || "all";
         try {
           const path = `charges?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&limit=150`;
-          let orders = [];
-          let summary = {};
-          if (ALL_CLUSTERS_MODE) {
-            const { okList } = await fetchAllClusters(path);
-            for (const { cl, res } of okList) {
-              for (const o of res?.orders || []) {
-                orders.push({ ...o, _clusterUrl: cl.url });
-              }
-              const s = res?.summary || {};
-              for (const [k, v] of Object.entries(s)) {
-                if (typeof v === "number") summary[k] = (summary[k] || 0) + v;
-              }
+          const orders = [];
+          const summary = {};
+          const { okList } = await fetchAllClusters(path);
+          for (const { cl, res } of okList) {
+            for (const o of res?.orders || []) {
+              orders.push({ ...o, _clusterUrl: cl.url });
             }
-            orders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
-          } else {
-            const res = await api(path);
-            orders = res.orders || [];
-            summary = res.summary || {};
+            const s = res?.summary || {};
+            for (const [k, v] of Object.entries(s)) {
+              if (typeof v === "number") summary[k] = (summary[k] || 0) + v;
+            }
           }
+          orders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
           if (DASH && !q && status === "all") {
             DASH.chargeOrders = orders;
             DASH.chargeSummary = summary;
           }
           renderChargeOrders(orders, summary);
+          // Populate datalist with players from all clusters (S1/S2/S3) for Manual Grant
+          if (!_allClusterChargePlayers.length) {
+            fetchAllClusters("players").then(({ okList: pOk }) => {
+              const merged = [];
+              for (const { cl, res } of pOk) {
+                for (const p of res?.players || []) {
+                  merged.push({ ...p, _clusterUrl: cl.url });
+                }
+              }
+              if (merged.length) {
+                _allClusterChargePlayers = merged;
+                const dl = $("charge-players-datalist");
+                if (dl) {
+                  dl.innerHTML = merged
+                    .map((p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • VIP ${p.vip})</option>`)
+                    .join("");
+                }
+              }
+            }).catch(() => {});
+          }
         } catch (e) {
           if (!silent) toast("Lỗi tải danh sách đơn nạp: " + e.message, "err");
         }
@@ -9772,12 +9785,13 @@
         if (!btn) return;
         const action = btn.dataset.chargeAct;
         const orderId = btn.dataset.oid;
+        const targetCluster = btn.dataset.cluster || API_BASE;
         if (!orderId) return;
         if (action === "test_webhook") {
           if (!confirm(`Giả lập Webhook SePay xác nhận tự động đơn ${orderId} và cộng Kim Cương + VIP ngay?`)) return;
           withBusyButton(btn, "Đang test...", async () => {
-            const res = await api("payment-test-webhook", { method: "POST", body: { payCode: orderId, provider: "sepay" } });
-            renderChargeOrders(res.orders || [], res.summary || {});
+            await apiAt(targetCluster, "payment-test-webhook", { method: "POST", body: { payCode: orderId, provider: "sepay" } });
+            await loadChargeOrders(true);
             toast(`Webhook test thành công cho đơn ${orderId}!`);
           }, { errPrefix: "Lỗi test webhook: " });
           return;
@@ -9791,11 +9805,11 @@
         const note = prompt(promptMsg, "");
         if (note === null) return;
         withBusyButton(btn, "Đang xử lý...", async () => {
-          const res = await api("charges/reconcile", {
+          await apiAt(targetCluster, "charges/reconcile", {
             method: "POST",
             body: { action, orderId, note },
           });
-          renderChargeOrders(res.orders || [], res.summary || {});
+          await loadChargeOrders(true);
           toast(`Đã cập nhật đối soát đơn ${orderId}!`);
         }, { errPrefix: "Lỗi đối soát đơn nạp: " });
       });
@@ -9808,11 +9822,33 @@
         if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
         if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (${chargePoint} điểm nạp) cho ${playerId}?`)) return;
         withBusyButton($("btn-charge-manual-grant"), "Đang nạp bù...", async () => {
-          const res = await api("charges/reconcile", {
-            method: "POST",
-            body: { action: "grant_manual", playerId, chargePoint, diamond, note },
-          });
-          renderChargeOrders(res.orders || [], res.summary || {});
+          const hitPlayer = _allClusterChargePlayers.find((p) => String(p.player_id) === playerId)
+            || (DASH?.players || []).find((p) => String(p.player_id) === playerId);
+          let targetUrl = hitPlayer?._clusterUrl || resolveTargetClusterUrl("charges/reconcile", { playerId }) || "";
+          let res = null;
+          if (targetUrl) {
+            res = await apiAt(targetUrl, "charges/reconcile", {
+              method: "POST",
+              body: { action: "grant_manual", playerId, chargePoint, diamond, note },
+            });
+          } else {
+            // Try each cluster until owning player is found
+            const clusters = getKnownClusters();
+            let lastErr = null;
+            for (const cl of clusters) {
+              try {
+                res = await apiAt(cl.url, "charges/reconcile", {
+                  method: "POST",
+                  body: { action: "grant_manual", playerId, chargePoint, diamond, note },
+                });
+                break;
+              } catch (e) {
+                lastErr = e;
+              }
+            }
+            if (!res) throw lastErr || new Error(`Không tìm thấy nhân vật ${playerId} trên cả 3 máy chủ!`);
+          }
+          await loadChargeOrders(true);
           toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
         }, { errPrefix: "Lỗi nạp bù: " });
@@ -9870,8 +9906,21 @@
       async function loadPaymentConfig(silent = false) {
         if (!ADMIN_KEY) return;
         try {
-          const res = await api("payment-config");
-          if (res?.config) renderPaymentConfig(res.config);
+          const { okList } = await fetchAllClusters("payment-config");
+          const cfgs = okList.map((x) => ({ cl: x.cl, cfg: x.res?.config })).filter((x) => x.cfg);
+          if (!cfgs.length) return;
+          const best = cfgs.find((x) => x.cfg.bankConfigured && x.cfg.sepayConfigured)
+            || cfgs.find((x) => x.cfg.bankConfigured)
+            || cfgs[0];
+          renderPaymentConfig(best.cfg);
+          const syncedCount = cfgs.filter((x) => x.cfg.bankConfigured && x.cfg.accountNo === best.cfg.accountNo).length;
+          const badges = $("vqr-status-badges");
+          if (badges && cfgs.length > 1) {
+            const syncBadge = syncedCount === cfgs.length
+              ? `<span class="badge ok">Đồng bộ ${syncedCount}/${cfgs.length} cụm</span>`
+              : `<span class="badge warn">Mới đồng bộ ${syncedCount}/${cfgs.length} cụm — bấm Lưu để đồng bộ hết</span>`;
+            badges.insertAdjacentHTML("beforeend", syncBadge);
+          }
         } catch (e) {
           if (!silent) toast("Lỗi tải cấu hình VietQR: " + e.message, "err");
         }
@@ -9921,26 +9970,27 @@
         if (pk) body.payosApiKey = pk;
         if (chk) body.payosChecksumKey = chk;
 
-        withBusyButton($("btn-vqr-save"), "Đang lưu...", async () => {
-          const syncAll = $("vqr-sync-all")?.checked !== false;
-          if (syncAll && typeof getKnownClusters === "function") {
-            let clusters = getKnownClusters();
-            if (!clusters.length) clusters = [{ name: "Current", url: API_BASE }];
-            const settled = await Promise.allSettled(
-              clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, "payment-config", { method: "POST", body }) }))
-            );
-            const okItems = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
-            const failItems = settled.filter((s) => s.status === "rejected");
-            const curHit = okItems.find((x) => x.cl.url === API_BASE) || okItems[0];
-            if (curHit?.res?.config) renderPaymentConfig(curHit.res.config);
-            if (!okItems.length) throw new Error("Không lưu được trên cụm nào!");
-            const names = okItems.map((x) => x.cl.name || x.cl.url).join(", ");
-            toast(`Đã đồng bộ VietQR lên ${okItems.length}/${clusters.length} cụm (${names})${failItems.length ? ` · Lỗi ${failItems.length}` : ""}!`);
-          } else {
-            const res = await api("payment-config", { method: "POST", body });
-            if (res?.config) renderPaymentConfig(res.config);
-            toast("Đã lưu cấu hình VietQR & bảng giá VND cho cụm hiện tại!");
+        withBusyButton($("btn-vqr-save"), "Đang đồng bộ 3 máy chủ...", async () => {
+          let clusters = typeof getKnownClusters === "function" ? getKnownClusters() : [];
+          if (clusters.length <= 1) {
+            try {
+              const baseRes = await apiAt(API_BASE, "dashboard");
+              if (baseRes?.data && (!DASH || !Array.isArray(DASH.servers))) {
+                DASH = { ...(DASH || {}), servers: baseRes.data.servers || [] };
+                clusters = getKnownClusters();
+              }
+            } catch {}
           }
+          if (!clusters.length) clusters = [{ name: "Current", url: API_BASE }];
+          const settled = await Promise.allSettled(
+            clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, "payment-config", { method: "POST", body }) }))
+          );
+          const okItems = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+          const failItems = settled.filter((s) => s.status === "rejected");
+          if (!okItems.length) throw new Error("Không lưu được trên cụm nào!");
+          await loadPaymentConfig(true);
+          const names = okItems.map((x) => x.cl.label || x.cl.name || x.cl.url).join(", ");
+          toast(`Đã lưu & đồng bộ VietQR lên TẤT CẢ ${okItems.length}/${clusters.length} máy chủ (${names})${failItems.length ? ` · Lỗi ${failItems.length}` : ""}!`);
         }, { errPrefix: "Lỗi lưu VietQR: " });
       });
 
