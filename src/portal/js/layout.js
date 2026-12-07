@@ -115,7 +115,7 @@
             </a>
             <nav class="nav-links" aria-label="Điều hướng chính">${linksHtml}</nav>
             <div class="nav-actions">
-              <a class="btn btn-ghost btn-sm hide-sm" href="/nap.html"><svg class="ico"><use href="#i-gem"/></svg>Nạp VietQR</a>
+              <a class="btn ${activePage === "nap" ? "btn-gold" : "btn-ghost"} btn-sm hide-sm" href="/nap.html"><svg class="ico"><use href="#i-gem"/></svg>Nạp VietQR</a>
               <a id="nav-account-btn" class="nav-account-pill" href="/tai-khoan">
                 <span class="nav-account-dot"></span>
                 <span id="nav-account-label">Đăng Nhập</span>
@@ -152,7 +152,7 @@
           <div class="container footer-inner">
             <div>
               <strong style="color:var(--gold-soft);">InuYasha — Khuyển Dạ Xoa</strong>
-              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r383</span>
+              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r384</span>
               <div style="margin-top:4px;font-size:12px;color:var(--text-dim);">
                 Cổng Game Chính Thức • Web / PC / Android / iOS • Chơi game điều độ, bảo vệ sức khỏe.
               </div>
@@ -178,7 +178,7 @@
           <a class="mbn-item mbn-play" href="/play.html">
             <svg class="ico"><use href="#i-play"/></svg><span>CHƠI</span>
           </a>
-          <a class="mbn-item" href="/nap.html">
+          <a class="mbn-item ${activePage === "nap" ? "active" : ""}" href="/nap.html">
             <svg class="ico"><use href="#i-gem"/></svg><span>Nạp QR</span>
           </a>
           <a class="mbn-item ${activePage === "tai-game" || activePage === "bang-xep-hang" || activePage === "su-kien" ? "active" : ""}" href="/tai-game">

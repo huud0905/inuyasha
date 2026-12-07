@@ -1,0 +1,633 @@
+/* ==========================================================================
+   InuYasha Official Portal — VietQR Top-up Controller (src/portal/js/nap.js)
+   Unified with core.js & layout.js • Multi-cluster S1/S2/S3 • SSO inu_pay_session
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const P = window.InuPortal;
+  const { $, normApi, escHtml, fmtNum, fmtVnd, toast } = P;
+  const qs = new URLSearchParams(location.search);
+  const PRIMARY_API = normApi(qs.get("api") || P.DEFAULT_PRIMARY_API);
+
+  const state = {
+    clusters: [{ serverId: 1, name: "S1", apiUrl: PRIMARY_API }],
+    payToken: "",
+    clusterTokens: {},
+    account: "",
+    accountId: "",
+    profile: { email: "", phone: "" },
+    characters: [],
+    selectedPlayerId: "",
+    config: null,
+    currentOrder: null,
+    currentOrderApi: PRIMARY_API,
+    pollTimer: null,
+    tickTimer: null,
+  };
+
+  async function apiFetchAt(baseUrl, path, opts = {}) {
+    const cleanBase = normApi(baseUrl || PRIMARY_API);
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    const tok = opts.token || state.clusterTokens[cleanBase] || state.payToken;
+    if (tok) headers["Authorization"] = "Bearer " + tok;
+    const res = await fetch(cleanBase + path, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || data.message || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  function getSelectedChar() {
+    return state.characters.find((c) => c.playerId === state.selectedPlayerId) || state.characters[0] || null;
+  }
+
+  function getActiveApiBase() {
+    const cur = getSelectedChar();
+    return normApi((cur && cur.apiUrl) || PRIMARY_API);
+  }
+
+  function apiFetch(path, opts = {}) {
+    return apiFetchAt(opts.baseUrl || getActiveApiBase(), path, opts);
+  }
+
+  function syncSessionStorage() {
+    if (!state.payToken) {
+      P.clearSession();
+      return;
+    }
+    P.writeSession({
+      payToken: state.payToken,
+      clusterTokens: state.clusterTokens,
+      account: state.account,
+      accountId: state.accountId,
+      profile: state.profile,
+      characters: state.characters,
+      selectedPlayerId: state.selectedPlayerId,
+      config: state.config,
+    });
+  }
+
+  function stopTimers() {
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
+  }
+
+  function showView(name) {
+    $("view-login")?.classList.toggle("hidden", name !== "login");
+    $("view-shop")?.classList.toggle("hidden", name !== "shop");
+    $("view-checkout")?.classList.toggle("hidden", name !== "checkout");
+    $("btn-nap-logout")?.classList.toggle("hidden", !state.payToken);
+  }
+
+  function renderCharBar() {
+    const sel = $("sel-char");
+    if (!sel) return;
+    sel.innerHTML = "";
+    if (!state.characters.length) {
+      sel.innerHTML = '<option value="">Tài khoản chưa tạo nhân vật trong game!</option>';
+      if ($("char-stats")) $("char-stats").innerHTML = "";
+      if ($("lbl-account")) $("lbl-account").textContent = state.account || "---";
+      return;
+    }
+    for (const c of state.characters) {
+      const opt = document.createElement("option");
+      opt.value = c.playerId;
+      opt.textContent = `[S${c.serverId}] ${c.playerName} — Lv.${c.lv}`;
+      if (c.playerId === state.selectedPlayerId) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    const cur = getSelectedChar();
+    if (!cur) return;
+    if ($("lbl-account")) $("lbl-account").textContent = state.account || "---";
+    if ($("char-stats")) {
+      $("char-stats").innerHTML = `
+        <span class="badge badge-new">VIP ${fmtNum(cur.vip)}</span>
+        <span class="badge badge-shikon">${fmtNum(cur.diamond)} Kim Cương</span>
+        <span class="badge badge-ok">Server S${fmtNum(cur.serverId)}</span>
+      `;
+    }
+  }
+
+  function renderPackages() {
+    const cfg = state.config || {};
+    const cur = getSelectedChar();
+    const usedFirst = new Set((cur?.firstUsedProducts || []).map(String));
+    const bonusPct = Number(cfg.bonusPercent || 0);
+    const promoEl = $("badge-promo");
+    if (promoEl) {
+      if (bonusPct > 0) {
+        promoEl.classList.remove("hidden");
+        promoEl.textContent = `Khuyến mãi +${bonusPct}% KC`;
+      } else {
+        promoEl.classList.add("hidden");
+      }
+    }
+
+    const diamonds = cfg.products?.diamonds || [];
+    const gridDia = $("grid-diamonds");
+    if (gridDia) {
+      gridDia.innerHTML = diamonds.length
+        ? diamonds
+            .map((p) => {
+              const isFirst = !usedFirst.has(p.ProductId);
+              const promo = bonusPct > 0 ? Math.floor((p.GamePoint * bonusPct) / 100) : 0;
+              const bonus = (isFirst ? p.GamePoint : p.GiveGamePoint) + promo;
+              const total = p.GamePoint + bonus;
+              return `
+                <article class="pack-card">
+                  ${isFirst ? '<span class="badge badge-hot pack-ribbon">x2 LẦN ĐẦU</span>' : ""}
+                  <div>
+                    <div class="pack-name">${escHtml(p.Label)}</div>
+                    <div class="pack-dia">+${fmtNum(total)} KC</div>
+                    <div class="pack-bonus">${
+                      isFirst || bonus > 0
+                        ? `Gốc ${fmtNum(p.GamePoint)} + Tặng ${fmtNum(bonus)} KC`
+                        : "Gói khởi đầu Nạp Đầu"
+                    }</div>
+                    <div class="pack-vip">+${fmtNum(p.ChargePoint * 10)} VIP EXP · +${fmtNum(p.ChargePoint)} Điểm Nạp</div>
+                  </div>
+                  <div>
+                    <div class="pack-price">${fmtVnd(p.PriceVnd)}</div>
+                    <button type="button" class="btn btn-crimson" style="width:100%;" data-buy-prod="${escHtml(p.ProductId)}">
+                      Tạo Mã VietQR
+                    </button>
+                  </div>
+                </article>`;
+            })
+            .join("")
+        : '<div class="empty-state" style="grid-column:1/-1;">Chưa tải được danh sách gói Kim Cương.</div>';
+    }
+
+    const cards = cfg.products?.cards || [];
+    const now = Math.floor(Date.now() / 1000);
+    const gridCards = $("grid-cards");
+    if (gridCards) {
+      gridCards.innerHTML = cards.length
+        ? cards
+            .map((c) => {
+              const mcState = cur?.monthCards?.[String(c.CardId)];
+              const leftDays = mcState && mcState.ExpireTime > now ? Math.ceil((mcState.ExpireTime - now) / 86400) : 0;
+              return `
+                <article class="pack-card">
+                  ${
+                    leftDays > 0
+                      ? `<span class="badge badge-ok pack-ribbon">Còn ${leftDays} ngày</span>`
+                      : '<span class="badge badge-new pack-ribbon">30 NGÀY</span>'
+                  }
+                  <div>
+                    <div class="pack-name">${escHtml(c.Label)}</div>
+                    <div class="pack-dia">Ngay +${fmtNum(c.GamePoint)} KC</div>
+                    <div class="pack-bonus">Mỗi ngày nhận thêm +${fmtNum(c.DailyDiamond)} KC suốt 30 ngày</div>
+                    <div class="pack-vip">+${fmtNum(c.ChargePoint * 10)} VIP EXP · Tính mốc Nạp Đầu</div>
+                  </div>
+                  <div>
+                    <div class="pack-price">${fmtVnd(c.PriceVnd)}</div>
+                    <button type="button" class="btn btn-gold" style="width:100%;" data-buy-card="${escHtml(c.CardId)}">
+                      ${leftDays > 0 ? "Gia Hạn VietQR" : "Mua Thẻ Tháng QR"}
+                    </button>
+                  </div>
+                </article>`;
+            })
+            .join("")
+        : '<div class="empty-state" style="grid-column:1/-1;">Chưa có dữ liệu Thẻ Tháng.</div>';
+    }
+  }
+
+  async function loadHistory() {
+    const cur = getSelectedChar();
+    if (!cur || !state.payToken) return;
+    try {
+      const res = await apiFetch(`/api/pay/history?playerId=${encodeURIComponent(cur.playerId)}`);
+      if (res.character) {
+        cur.diamond = res.character.diamond;
+        cur.vip = res.character.vip;
+        cur.firstUsedProducts = res.character.firstUsedProducts || cur.firstUsedProducts;
+        syncSessionStorage();
+        renderCharBar();
+        renderPackages();
+      }
+      const rows = res.history || [];
+      const tb = $("history-tbody");
+      if (!tb) return;
+      if (!rows.length) {
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:22px;">Chưa có giao dịch nạp nào.</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows
+        .map((r) => {
+          let st = '<span class="badge badge-warn">Chờ CK</span>';
+          if (r.Status === 1) st = '<span class="badge badge-ok">Thành công</span>';
+          else if (r.Status === -1) st = '<span class="badge badge-hot">Đã hủy</span>';
+          else if (r.Status === -2) st = '<span class="badge badge-hot">Hết hạn</span>';
+          const act =
+            r.Status === 0 && r.PayCode
+              ? `<button type="button" class="btn btn-gold btn-sm" data-open-order="${escHtml(r.PayCode)}">Mở QR</button>`
+              : `<span style="color:var(--text-muted);font-size:12px;">${escHtml(r.Provider ? r.Provider.toUpperCase() : "—")}</span>`;
+          return `
+            <tr>
+              <td><strong style="font-family:monospace;color:var(--gold-soft);">${escHtml(r.PayCode || r.OrderId)}</strong></td>
+              <td>${escHtml(r.ProductLabel || "Gói Nạp")}</td>
+              <td style="font-weight:700;">${fmtVnd(r.AmountVnd)}</td>
+              <td style="color:#7dd3fc;font-weight:700;">+${fmtNum(r.TotalDiamond)} KC</td>
+              <td>${st}</td>
+              <td>${act}</td>
+            </tr>`;
+        })
+        .join("");
+    } catch (e) {
+      toast("Lỗi tải lịch sử: " + e.message, "err");
+    }
+  }
+
+  function drawQrCanvas(canvas, qrMatrix) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    if (!qrMatrix || !Array.isArray(qrMatrix.rows) || !qrMatrix.rows.length) return false;
+    const n = qrMatrix.size || qrMatrix.rows.length;
+    const quiet = 3;
+    const cell = Math.floor(Math.min(W, H) / (n + quiet * 2));
+    const totalPx = cell * (n + quiet * 2);
+    const ox = Math.floor((W - totalPx) / 2) + quiet * cell;
+    const oy = Math.floor((H - totalPx) / 2) + quiet * cell;
+    ctx.fillStyle = "#111111";
+    for (let r = 0; r < n; r++) {
+      const row = qrMatrix.rows[r];
+      for (let c = 0; c < n; c++) {
+        if (row[c] === "1") ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+      }
+    }
+    return true;
+  }
+
+  function updateCheckoutStatusUi(order) {
+    const banner = $("ck-status");
+    if (!banner) return;
+    banner.classList.remove("paid", "err");
+    if (order.Status === 1) {
+      banner.classList.add("paid");
+      banner.innerHTML = `✓ <span>NẠP THÀNH CÔNG! Đã cộng <strong>+${fmtNum(order.TotalDiamond)} Kim Cương</strong> (VIP ${fmtNum(
+        order.CurrentVip ?? order.VipAfter ?? 0
+      )}) vào nhân vật ${escHtml(order.PlayerName || "")}!</span>`;
+      if ($("qr-timer")) $("qr-timer").textContent = "GIAO DỊCH HOÀN TẤT";
+      stopTimers();
+    } else if (order.Status === -1) {
+      banner.classList.add("err");
+      banner.innerHTML = `✕ <span>Đơn nạp đã bị hủy. ${escHtml(order.ReconcileNote || "")}</span>`;
+      stopTimers();
+    } else if (order.Status === -2) {
+      banner.classList.add("err");
+      banner.innerHTML = "⏱ <span>Đơn đã hết hạn 15 phút. Vui lòng tạo đơn mới!</span>";
+      stopTimers();
+    } else if (order.ReconcileNote) {
+      banner.classList.add("err");
+      banner.innerHTML = `⚠ <span>${escHtml(order.ReconcileNote)}</span>`;
+    } else {
+      banner.innerHTML = "⏳ <span>Đang chờ bạn chuyển khoản VietQR... Tự động cộng KC sau 2–5 giây!</span>";
+    }
+  }
+
+  function renderOrderCheckout(order) {
+    stopTimers();
+    state.currentOrder = order;
+    showView("checkout");
+
+    if ($("qr-order-title")) $("qr-order-title").textContent = `Thanh Toán Đơn ${order.PayCode || order.OrderId}`;
+    if ($("ck-player")) $("ck-player").textContent = `${order.PlayerName || "---"} (S${order.ServerId || 1})`;
+    if ($("ck-pack")) {
+      $("ck-pack").textContent = `${order.ProductLabel || "Gói nạp"} (+${fmtNum(order.TotalDiamond)} KC${
+        order.IsFirstDouble ? " · x2" : ""
+      })`;
+    }
+    if ($("ck-bank")) $("ck-bank").textContent = order.BankName || order.BankCode || "Chưa cấu hình";
+    if ($("ck-acc")) $("ck-acc").textContent = order.AccountNo || "---";
+    if ($("ck-owner")) $("ck-owner").textContent = order.AccountName || "---";
+    if ($("ck-amount")) {
+      $("ck-amount").textContent = fmtVnd(order.AmountVnd);
+      $("ck-amount").dataset.raw = String(order.AmountVnd || 0);
+    }
+    if ($("ck-memo")) $("ck-memo").textContent = order.PayCode || order.OrderId;
+
+    const hasQr = order.QrMatrix && Array.isArray(order.QrMatrix.rows) && order.QrMatrix.rows.length > 0;
+    const canvas = $("qr-canvas");
+    if (hasQr && canvas) {
+      canvas.classList.remove("hidden");
+      $("qr-missing-msg")?.classList.add("hidden");
+      drawQrCanvas(canvas, order.QrMatrix);
+      if ($("btn-save-qr")) $("btn-save-qr").disabled = false;
+    } else {
+      canvas?.classList.add("hidden");
+      if ($("qr-missing-msg")) {
+        $("qr-missing-msg").classList.remove("hidden");
+        $("qr-missing-msg").textContent = "Admin chưa cấu hình Số Tài Khoản ngân hàng nhận VietQR trong trang quản trị.";
+      }
+      if ($("btn-save-qr")) $("btn-save-qr").disabled = true;
+    }
+
+    const payosBtn = $("btn-payos-link");
+    if (payosBtn) {
+      if (order.CheckoutUrl) {
+        payosBtn.href = order.CheckoutUrl;
+        payosBtn.classList.remove("hidden");
+      } else {
+        payosBtn.classList.add("hidden");
+      }
+    }
+
+    $("btn-back-shop")?.classList.toggle("hidden", !state.payToken);
+    updateCheckoutStatusUi(order);
+
+    if (order.Status === 0) {
+      const expireAt = Number(order.ExpireAt || 0);
+      const updateClock = () => {
+        const left = Math.max(0, expireAt - Math.floor(Date.now() / 1000));
+        const mm = String(Math.floor(left / 60)).padStart(2, "0");
+        const ss = String(left % 60).padStart(2, "0");
+        if ($("qr-timer")) $("qr-timer").textContent = left > 0 ? `Hiệu lực: ${mm}:${ss}` : "ĐƠN ĐÃ HẾT HẠN";
+        if (left <= 0) {
+          stopTimers();
+          updateCheckoutStatusUi(Object.assign({}, state.currentOrder, { Status: -2 }));
+        }
+      };
+      updateClock();
+      state.tickTimer = setInterval(updateClock, 1000);
+      state.pollTimer = setInterval(() => pollOrderStatus(false), 3000);
+    }
+  }
+
+  async function pollOrderStatus(isManual) {
+    const ord = state.currentOrder;
+    if (!ord) return;
+    const code = ord.PayCode || ord.OrderId;
+    if (!code) return;
+    try {
+      const res = await apiFetchAt(state.currentOrderApi || getActiveApiBase(), `/api/pay/order/${encodeURIComponent(code)}`);
+      if (res.order) {
+        state.currentOrder = Object.assign({}, ord, res.order, { QrMatrix: res.order.QrMatrix || ord.QrMatrix });
+        updateCheckoutStatusUi(state.currentOrder);
+        if (res.order.Status === 1) {
+          toast(`Nạp thành công +${fmtNum(res.order.TotalDiamond)} Kim Cương!`, "ok");
+          if (state.payToken) loadHistory();
+        } else if (isManual) {
+          toast(res.order.ReconcileNote || "Chưa nhận được giao dịch — hệ thống tự kiểm tra mỗi 3 giây!");
+        }
+      }
+    } catch (e) {
+      if (isManual) toast("Lỗi kiểm tra: " + e.message, "err");
+    }
+  }
+
+  function wire() {
+    $("login-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("btn-login");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Đang đăng nhập tất cả máy chủ...";
+      }
+      try {
+        state.clusters = await P.discoverClusters();
+        const acc = ($("inp-acc")?.value || "").trim();
+        const pwd = $("inp-pwd")?.value || "";
+        const settled = await Promise.allSettled(
+          state.clusters.map(async (cl) => ({
+            cl,
+            res: await apiFetchAt(cl.apiUrl, "/api/pay/login", { method: "POST", body: { account: acc, password: pwd } }),
+          }))
+        );
+        const okHits = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+        if (!okHits.length) {
+          const firstErr = settled.find((s) => s.status === "rejected")?.reason?.message || "Sai tài khoản hoặc mật khẩu!";
+          throw new Error(firstErr);
+        }
+        const mergedChars = [];
+        const seenPid = new Set();
+        const clusterTokens = {};
+        let pickedCfg = null;
+        for (const { cl, res } of okHits) {
+          const cleanApi = normApi(cl.apiUrl);
+          clusterTokens[cleanApi] = res.payToken;
+          if (!pickedCfg || (res.config?.bankConfigured && !pickedCfg.bankConfigured)) pickedCfg = res.config;
+          for (const ch of res.characters || []) {
+            const key = `${cleanApi}::${ch.playerId}`;
+            if (seenPid.has(key)) continue;
+            seenPid.add(key);
+            mergedChars.push(Object.assign({}, ch, { apiUrl: cleanApi, clusterName: cl.name }));
+          }
+        }
+        mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
+        state.clusterTokens = clusterTokens;
+        state.payToken = okHits[0].res.payToken;
+        state.account = okHits[0].res.account || acc;
+        state.accountId = okHits[0].res.accountId || "";
+        state.characters = mergedChars;
+        state.selectedPlayerId = mergedChars[0]?.playerId || "";
+        state.config = pickedCfg || okHits[0].res.config;
+        syncSessionStorage();
+        renderCharBar();
+        renderPackages();
+        showView("shop");
+        toast(`Đăng nhập thành công! Tìm thấy ${mergedChars.length} nhân vật.`, "ok");
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Đăng Nhập & Chọn Gói Nạp";
+        }
+      }
+    });
+
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.togglePw);
+        if (!inp) return;
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        btn.textContent = showing ? "Hiện" : "Ẩn";
+      });
+    });
+
+    $("btn-nap-logout")?.addEventListener("click", () => {
+      stopTimers();
+      state.payToken = "";
+      state.clusterTokens = {};
+      state.account = "";
+      state.characters = [];
+      state.currentOrder = null;
+      syncSessionStorage();
+      showView("login");
+      toast("Đã đăng xuất tài khoản.");
+    });
+
+    $("sel-char")?.addEventListener("change", () => {
+      state.selectedPlayerId = $("sel-char").value;
+      syncSessionStorage();
+      renderCharBar();
+      renderPackages();
+      loadHistory();
+    });
+
+    $("btn-refresh-char")?.addEventListener("click", async () => {
+      await loadHistory();
+      toast("Đã cập nhật số dư nhân vật!", "ok");
+    });
+
+    $("btn-reload-history")?.addEventListener("click", () => loadHistory());
+
+    document.querySelectorAll("[data-nap-tab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("[data-nap-tab]").forEach((x) => x.classList.toggle("active", x === b));
+        const tab = b.dataset.napTab;
+        $("pane-diamonds")?.classList.toggle("hidden", tab !== "diamonds");
+        $("pane-cards")?.classList.toggle("hidden", tab !== "cards");
+        $("pane-history")?.classList.toggle("hidden", tab !== "history");
+        if (tab === "history") loadHistory();
+      });
+    });
+
+    document.addEventListener("click", async (e) => {
+      const buyProd = e.target.closest("[data-buy-prod]");
+      const buyCard = e.target.closest("[data-buy-card]");
+      const openOrder = e.target.closest("[data-open-order]");
+      const copyBtn = e.target.closest("[data-copy]");
+
+      if (copyBtn) {
+        const targetId = copyBtn.dataset.copy;
+        const val = targetId === "ck-amount-raw" ? ($("ck-amount")?.dataset.raw || "") : ($(targetId)?.textContent || "");
+        if (val) {
+          try {
+            await navigator.clipboard.writeText(val);
+            toast("Đã sao chép: " + val, "ok");
+          } catch {
+            toast("Nội dung: " + val);
+          }
+        }
+        return;
+      }
+
+      if (openOrder) {
+        const code = openOrder.dataset.openOrder;
+        try {
+          const res = await apiFetch(`/api/pay/order/${encodeURIComponent(code)}`);
+          state.currentOrderApi = getActiveApiBase();
+          renderOrderCheckout(res.order);
+        } catch (err) {
+          toast(err.message, "err");
+        }
+        return;
+      }
+
+      if (buyProd || buyCard) {
+        const cur = getSelectedChar();
+        if (!cur) return toast("Tài khoản chưa có nhân vật! Vào game tạo nhân vật trước nhé.", "err");
+        const btn = buyProd || buyCard;
+        const oldTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Đang tạo QR...";
+        try {
+          const body = buyProd
+            ? { playerId: cur.playerId, productId: buyProd.dataset.buyProd }
+            : { playerId: cur.playerId, cardId: Number(buyCard.dataset.buyCard) };
+          const res = await apiFetchAt(cur.apiUrl || PRIMARY_API, "/api/pay/create-order", { method: "POST", body });
+          state.currentOrderApi = cur.apiUrl || PRIMARY_API;
+          renderOrderCheckout(res.order);
+        } catch (err) {
+          toast(err.message, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = oldTxt;
+        }
+      }
+    });
+
+    $("btn-back-shop")?.addEventListener("click", () => {
+      stopTimers();
+      showView("shop");
+      loadHistory();
+    });
+
+    $("btn-check-now")?.addEventListener("click", () => pollOrderStatus(true));
+
+    $("btn-save-qr")?.addEventListener("click", () => {
+      const ord = state.currentOrder;
+      if (!ord) return;
+      const canvas = $("qr-canvas");
+      try {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `VietQR_${ord.PayCode || "InuYasha"}.png`;
+        a.click();
+        toast("Đã tải ảnh mã VietQR về máy!", "ok");
+      } catch {
+        if (ord.QrImageUrl) window.open(ord.QrImageUrl, "_blank");
+      }
+    });
+  }
+
+  async function boot() {
+    wire();
+    state.clusters = await P.discoverClusters();
+    const deepOrder = (qs.get("order") || "").trim();
+
+    const saved = P.readSession();
+    if (saved && saved.payToken) {
+      state.payToken = saved.payToken;
+      state.clusterTokens = saved.clusterTokens || {};
+      state.account = saved.account || "";
+      state.accountId = saved.accountId || "";
+      state.profile = saved.profile || { email: "", phone: "" };
+      state.characters = saved.characters || [];
+      state.selectedPlayerId = saved.selectedPlayerId || state.characters[0]?.playerId || "";
+      state.config = saved.config || null;
+    }
+
+    if (deepOrder) {
+      let found = null;
+      let foundApi = PRIMARY_API;
+      for (const cl of state.clusters) {
+        try {
+          const res = await apiFetchAt(cl.apiUrl, `/api/pay/order/${encodeURIComponent(deepOrder)}`);
+          if (res?.order) {
+            found = res.order;
+            foundApi = cl.apiUrl;
+            break;
+          }
+        } catch {}
+      }
+      if (found) {
+        state.currentOrderApi = foundApi;
+        renderOrderCheckout(found);
+        return;
+      }
+      toast("Không tìm thấy đơn " + deepOrder, "err");
+    }
+
+    if (state.payToken) {
+      try {
+        const cfgRes = await apiFetch("/api/pay/config");
+        state.config = cfgRes.config;
+      } catch {}
+      renderCharBar();
+      renderPackages();
+      showView("shop");
+      loadHistory();
+    } else {
+      showView("login");
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

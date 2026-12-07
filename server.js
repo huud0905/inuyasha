@@ -59,7 +59,7 @@ import {
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r383";
+const APP_VERSION = "r384";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4140,6 +4140,8 @@ async function main() {
         if (
           pathLower === "/api/portal/register" ||
           pathLower === "/api/portal/login" ||
+          pathLower === "/api/portal/forgot-password/request" ||
+          pathLower === "/api/portal/forgot-password/confirm" ||
           pathLower === "/api/portal/change-password" ||
           pathLower === "/api/portal/profile" ||
           pathLower === "/api/portal/redeem-giftcode"
@@ -4149,7 +4151,12 @@ async function main() {
           const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
           const tokenStr = authHdr || String(payload.payToken || "").trim();
 
-          if (pathLower === "/api/portal/login" || pathLower === "/api/portal/register") {
+          if (
+            pathLower === "/api/portal/login" ||
+            pathLower === "/api/portal/register" ||
+            pathLower === "/api/portal/forgot-password/request" ||
+            pathLower === "/api/portal/forgot-password/confirm"
+          ) {
             const accCand = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
             if (accCand && turso && tursoHydrated) {
               await hydrateAccountFromTursoIfMissing([accCand]);
@@ -4163,6 +4170,10 @@ async function main() {
               out = await portalApi.portalRegister(reqDb, payload);
             } else if (pathLower === "/api/portal/login") {
               out = await portalApi.portalLogin(reqDb, payload);
+            } else if (pathLower === "/api/portal/forgot-password/request") {
+              out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload);
+            } else if (pathLower === "/api/portal/forgot-password/confirm") {
+              out = await portalApi.portalForgotPasswordConfirm(reqDb.conn, payload);
             } else {
               const tok = vietqr.verifyPayToken(tokenStr);
               if (!tok || !tok.accountId) {

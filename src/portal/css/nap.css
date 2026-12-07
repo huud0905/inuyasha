@@ -1,0 +1,279 @@
+/* ==========================================================================
+   InuYasha Official Portal — VietQR Top-up Stylesheet (src/portal/css/nap.css)
+   100% Unified with /trang-chu (tokens.css + layout.css + components.css)
+   ========================================================================== */
+
+.nap-char-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.nap-char-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nap-char-select-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nap-char-select-row .select {
+  max-width: 420px;
+  font-weight: 700;
+}
+
+.nap-char-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Package Grid */
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.pack-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, rgba(34, 17, 24, 0.92) 0%, rgba(16, 8, 12, 0.94) 100%);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.pack-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-gold-strong);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
+}
+
+.pack-ribbon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.pack-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-right: 92px;
+}
+
+.pack-dia {
+  font-size: 25px;
+  font-weight: 800;
+  color: #7dd3fc;
+  margin-top: 6px;
+  line-height: 1.15;
+}
+
+.pack-bonus {
+  font-size: 13px;
+  color: var(--gold-soft);
+  margin-top: 5px;
+}
+
+.pack-vip {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.pack-price {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+/* VietQR Checkout Split Layout */
+.qr-layout {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.qr-card {
+  background: linear-gradient(180deg, #fffdf7 0%, #f8ebd2 100%);
+  color: #361d0f;
+  border-radius: var(--radius-lg);
+  padding: 22px 18px;
+  text-align: center;
+  border: 2px solid var(--gold);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+
+.qr-card canvas {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin: 14px auto 12px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #3a1a0e;
+  color: #ffe399;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.bank-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--border-subtle);
+  padding: 6px 16px;
+}
+
+.bank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+}
+
+.bank-row:last-child {
+  border-bottom: none;
+}
+
+.bank-label {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.bank-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.memo-highlight {
+  margin-top: 14px;
+  padding: 15px 18px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(245, 200, 91, 0.14) 0%, rgba(200, 30, 43, 0.16) 100%);
+  border: 1.5px solid var(--border-gold-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.memo-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft);
+  margin-top: 4px;
+}
+
+.status-banner {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #e0f2fe;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-banner.paid {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #bbf7d0;
+}
+
+.status-banner.err {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fecaca;
+}
+
+.note-box {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.btn-green {
+  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  color: #fff;
+  border-color: rgba(134, 239, 172, 0.45);
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
+}
+
+.btn-green:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 960px) {
+  .qr-layout {
+    grid-template-columns: 1fr;
+  }
+  .qr-card {
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 780px) {
+  .pack-grid {
+    grid-template-columns: 1fr;
+  }
+  .nap-char-select-row .select {
+    max-width: none;
+  }
+  .memo-code {
+    font-size: 20px;
+  }
+}

@@ -4,9 +4,11 @@
  * Admin Engine (events, notices, giftcodes, rankings), and VietQR HMAC SSO.
  */
 
+import crypto from "node:crypto";
 import {
   HERO_MODELS,
   EQUIP_MODELS,
+  getEnvVar,
   hashPwFastAsync,
   verifyPwAsync,
   nowTs,
@@ -524,6 +526,312 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
       serverId: mp.safeInt(ownerRow.server_id, 1),
       rewards,
       message: `Đổi Giftcode ${code} thành công! Quà đã được cộng thẳng vào nhân vật ${ownerRow.player_name || playerId}.`,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Forgot Password (Rate-limited, Multi-Cluster Safe, Dual Email-OTP / Verified Recovery)
+// ---------------------------------------------------------------------------
+
+const FORGOT_RATE_WINDOW_MS = 15 * 60_000;
+const FORGOT_RATE_MAX = 6;
+const _forgotRateBuckets = new Map();
+
+function checkForgotRateLimit(key) {
+  const k = String(key || "").toLowerCase();
+  const now = Date.now();
+  const arr = (_forgotRateBuckets.get(k) || []).filter((ts) => now - ts < FORGOT_RATE_WINDOW_MS);
+  if (arr.length >= FORGOT_RATE_MAX) {
+    _forgotRateBuckets.set(k, arr);
+    return false;
+  }
+  arr.push(now);
+  _forgotRateBuckets.set(k, arr);
+  return true;
+}
+
+function normalizePhoneDigits(phone) {
+  let s = cleanStr(phone, 24).replace(/[^\d+]/g, "");
+  if (s.startsWith("+84")) s = "0" + s.slice(3);
+  else if (s.startsWith("84") && s.length >= 10) s = "0" + s.slice(2);
+  return s;
+}
+
+function sha256Hex(v) {
+  return crypto.createHash("sha256").update(String(v)).digest("hex");
+}
+
+function maskEmail(email) {
+  const [user, dom] = String(email || "").split("@");
+  if (!user || !dom) return "***";
+  const head = user.slice(0, Math.min(2, user.length));
+  return `${head}***@${dom}`;
+}
+
+async function trySendOtpEmail({ toEmail, account, otpCode }) {
+  const resendKey = cleanStr(getEnvVar("RESEND_API_KEY", ""), 160);
+  const brevoKey = cleanStr(getEnvVar("BREVO_API_KEY", ""), 160);
+  const fromAddr = cleanStr(getEnvVar("MAIL_FROM", "InuYasha Support <no-reply@inuyasha.vn>"), 160);
+  const subject = `[InuYasha] Mã OTP Khôi Phục Mật Khẩu: ${otpCode}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:20px;background:#12090d;color:#f8f1eb;border-radius:14px;border:1px solid #d4941f;">
+      <h2 style="margin:0 0 12px;color:#fde68a;">InuYasha — Khuyển Dạ Xoa</h2>
+      <p>Xin chào chiến binh <strong>${account}</strong>,</p>
+      <p>Mã xác nhận đặt lại mật khẩu tài khoản của bạn là:</p>
+      <div style="font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:14px;background:#241118;color:#fde68a;border-radius:10px;margin:16px 0;">${otpCode}</div>
+      <p style="font-size:13px;color:#c2adb1;">Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
+    </div>`;
+
+  if (resendKey) {
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ from: fromAddr, to: [toEmail], subject, html }),
+      });
+      if (r.ok) return { sent: true, provider: "resend" };
+    } catch {}
+  }
+
+  if (brevoKey) {
+    try {
+      const senderEmail = (fromAddr.match(/<([^>]+)>/)?.[1] || fromAddr).trim();
+      const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: "InuYasha Support", email: senderEmail },
+          to: [{ email: toEmail }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+      if (r.ok) return { sent: true, provider: "brevo" };
+    } catch {}
+  }
+
+  return { sent: false, provider: "" };
+}
+
+export async function portalForgotPasswordRequest(conn, body = {}) {
+  const acc = cleanStr(body.account || body.username, 32).toLowerCase();
+  const contactRaw = cleanStr(body.contact || body.email || body.phone, 120);
+  const playerNameRaw = cleanStr(body.playerName, 64);
+
+  if (!acc) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập tên tài khoản cần khôi phục!" } };
+  }
+  if (!contactRaw) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email hoặc Số Điện Thoại đã liên kết!" } };
+  }
+  if (!checkForgotRateLimit(acc)) {
+    return {
+      status: 429,
+      data: { ok: false, error: "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau 15 phút!" },
+    };
+  }
+
+  const row = conn
+    .execute("SELECT account_id, account_key, phone FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [acc])
+    .fetchone();
+  if (!row) {
+    return { status: 404, data: { ok: false, error: "Tài khoản này chưa tồn tại trên cụm máy chủ!" } };
+  }
+
+  const accountId = String(row.account_id);
+  const profile = getAccountProfile(conn, accountId);
+  const boundEmail = cleanStr(profile.email, 120).toLowerCase();
+  const boundPhone = normalizePhoneDigits(profile.phone || row.phone || "");
+
+  if (!boundEmail && !boundPhone) {
+    return {
+      status: 400,
+      data: {
+        ok: false,
+        code: "NO_RECOVERY_CONTACT",
+        error: "Tài khoản này chưa liên kết Email hoặc SĐT bảo mật. Vui lòng liên hệ Admin để được cấp lại mật khẩu!",
+      },
+    };
+  }
+
+  const inputEmail = contactRaw.toLowerCase();
+  const inputPhone = normalizePhoneDigits(contactRaw);
+  const emailMatched = Boolean(boundEmail && inputEmail === boundEmail);
+  const phoneMatched = Boolean(boundPhone && inputPhone && inputPhone === boundPhone);
+
+  if (!emailMatched && !phoneMatched) {
+    return {
+      status: 400,
+      data: { ok: false, error: "Email hoặc Số Điện Thoại không khớp với thông tin đã liên kết của tài khoản!" },
+    };
+  }
+
+  // Check if account has characters — require character name match when not using external Email OTP
+  const charRows = conn
+    .execute("SELECT player_name FROM players WHERE account_id = ?", [accountId])
+    .fetchall()
+    .map((r) => cleanStr(r.player_name, 64))
+    .filter(Boolean);
+
+  const now = nowTs();
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+
+  // If external email provider is configured AND user matched bound email -> send real Email OTP
+  if (emailMatched) {
+    const mailRes = await trySendOtpEmail({ toEmail: boundEmail, account: row.account_key, otpCode });
+    if (mailRes.sent) {
+      mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
+        mode: "email_otp",
+        codeHash: sha256Hex(`${accountId}:${otpCode}`),
+        expireAt: now + 600,
+        attempts: 0,
+        used: false,
+      });
+      conn.commit();
+      return {
+        status: 200,
+        mutated: true,
+        data: {
+          ok: true,
+          mode: "email_otp",
+          account: String(row.account_key),
+          maskedContact: maskEmail(boundEmail),
+          expiresInSec: 600,
+          message: `Đã gửi mã xác nhận 6 số tới ${maskEmail(boundEmail)}. Vui lòng kiểm tra hộp thư (kể cả Spam)!`,
+        },
+      };
+    }
+  }
+
+  // Instant Verified Recovery Mode (when SMTP/Resend is not configured):
+  // Require exact character name match if account already created at least 1 character
+  if (charRows.length > 0) {
+    if (!playerNameRaw) {
+      return {
+        status: 400,
+        data: {
+          ok: false,
+          requirePlayerName: true,
+          error: "Vui lòng nhập chính xác tên 1 nhân vật thuộc tài khoản này để xác minh chủ sở hữu!",
+        },
+      };
+    }
+    const normInputChar = playerNameRaw.toLowerCase();
+    const charMatched = charRows.some((n) => n.toLowerCase() === normInputChar);
+    if (!charMatched) {
+      return {
+        status: 400,
+        data: { ok: false, error: "Tên nhân vật không khớp với tài khoản này!" },
+      };
+    }
+  }
+
+  const resetToken = crypto.randomBytes(24).toString("hex");
+  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
+    mode: "verified_token",
+    tokenHash: sha256Hex(`${accountId}:${resetToken}`),
+    expireAt: now + 300,
+    attempts: 0,
+    used: false,
+  });
+  conn.commit();
+
+  return {
+    status: 200,
+    mutated: true,
+    data: {
+      ok: true,
+      mode: "verified_token",
+      account: String(row.account_key),
+      resetToken,
+      expiresInSec: 300,
+      message: "Xác minh chủ tài khoản thành công! Vui lòng đặt mật khẩu mới trong vòng 5 phút.",
+    },
+  };
+}
+
+export async function portalForgotPasswordConfirm(conn, body = {}) {
+  const acc = cleanStr(body.account || body.username, 32).toLowerCase();
+  const code = cleanStr(body.code || body.otp, 16);
+  const resetToken = cleanStr(body.resetToken, 96);
+  const newPassword = cleanStr(body.newPassword || body.password, 64);
+
+  if (!acc) {
+    return { status: 400, data: { ok: false, error: "Thiếu tên tài khoản!" } };
+  }
+  if (!newPassword || newPassword.length < 6 || newPassword.length > 32) {
+    return { status: 400, data: { ok: false, error: "Mật khẩu mới phải từ 6–32 ký tự!" } };
+  }
+
+  const row = conn
+    .execute("SELECT account_id, account_key FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [acc])
+    .fetchone();
+  if (!row) {
+    return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
+  }
+
+  const accountId = String(row.account_id);
+  const state = mp.loadSharedState(conn, `acct:${accountId}`, "pw_reset_otp", () => null);
+  if (!state || state.used) {
+    return { status: 400, data: { ok: false, error: "Phiên khôi phục không tồn tại hoặc đã được sử dụng!" } };
+  }
+  if (nowTs() > Number(state.expireAt || 0)) {
+    return { status: 400, data: { ok: false, error: "Mã khôi phục đã hết hạn, vui lòng yêu cầu lại!" } };
+  }
+  if (Number(state.attempts || 0) >= 5) {
+    return { status: 400, data: { ok: false, error: "Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới!" } };
+  }
+
+  let verified = false;
+  if (state.mode === "email_otp") {
+    verified = Boolean(code && sha256Hex(`${accountId}:${code}`) === state.codeHash);
+  } else if (state.mode === "verified_token") {
+    verified = Boolean(resetToken && sha256Hex(`${accountId}:${resetToken}`) === state.tokenHash);
+  }
+
+  if (!verified) {
+    state.attempts = Number(state.attempts || 0) + 1;
+    mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", state);
+    conn.commit();
+    return {
+      status: 400,
+      mutated: true,
+      data: {
+        ok: false,
+        error: state.mode === "email_otp"
+          ? `Mã OTP không đúng (còn ${Math.max(0, 5 - state.attempts)} lần thử)!`
+          : "Mã xác minh khôi phục không hợp lệ!",
+      },
+    };
+  }
+
+  const [newSalt, newHash] = await hashPwFastAsync(newPassword);
+  conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
+    newSalt,
+    newHash,
+    accountId,
+  ]);
+  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
+    mode: state.mode,
+    used: true,
+    usedAt: nowTs(),
+  });
+  conn.commit();
+
+  return {
+    status: 200,
+    mutated: true,
+    data: {
+      ok: true,
+      account: String(row.account_key),
+      message: "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.",
     },
   };
 }

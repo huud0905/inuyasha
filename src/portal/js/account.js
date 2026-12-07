@@ -12,6 +12,7 @@
   const state = {
     clusters: [],
     sess: null,
+    forgotHits: [], // [{ apiUrl, account, mode, resetToken }]
   };
 
   function getTokenForApi(apiUrl) {
@@ -542,9 +543,13 @@
     const list = Array.isArray(res.data.history) ? res.data.history : [];
     let paidCount = 0;
     let paidTotal = 0;
+    const isOrderPaid = (o) => {
+      if (o.Status === 1) return true;
+      const st = String(o.Status ?? "").toLowerCase();
+      return st === "paid" || st === "completed" || st === "fulfilled";
+    };
     for (const o of list) {
-      const st = String(o.Status || "").toLowerCase();
-      if (st === "paid" || st === "completed" || st === "fulfilled") {
+      if (isOrderPaid(o)) {
         paidCount += 1;
         paidTotal += Number(o.AmountVnd || 0);
       }
@@ -559,15 +564,17 @@
 
     tbody.innerHTML = list
       .map((o) => {
-        const st = String(o.Status || "").toLowerCase();
+        const stNum = Number(o.Status);
+        const stStr = String(o.Status ?? "").toLowerCase();
         let stBadge = '<span class="badge badge-warn">Chờ CK</span>';
-        if (st === "paid" || st === "completed" || st === "fulfilled") stBadge = '<span class="badge badge-ok">Thành Công</span>';
-        else if (st === "expired" || st === "cancelled") stBadge = '<span class="badge badge-hot">Hết Hạn</span>';
+        if (isOrderPaid(o)) stBadge = '<span class="badge badge-ok">Thành Công</span>';
+        else if (stNum === -1 || stStr === "cancelled") stBadge = '<span class="badge badge-hot">Đã Hủy</span>';
+        else if (stNum === -2 || stStr === "expired") stBadge = '<span class="badge badge-hot">Hết Hạn</span>';
         const payCode = o.PayCode || o.OrderId || "";
         return `
           <tr>
             <td style="font-weight:700;color:var(--gold-soft);">${escHtml(payCode)}</td>
-            <td>${escHtml(o.ProductName || o.ProductId || "Gói Nạp")}</td>
+            <td>${escHtml(o.ProductLabel || o.ProductName || o.ProductId || "Gói Nạp")}</td>
             <td style="font-weight:700;">${fmtVnd(o.AmountVnd || 0)}</td>
             <td>${stBadge}</td>
             <td>${fmtTs(o.CreatedAt || o.PaidAt)}</td>
@@ -577,9 +584,9 @@
       .join("");
   }
 
-  function updatePwStrength(pw) {
-    const fill = $("pw-strength-fill");
-    const txt = $("pw-strength-text");
+  function updatePwStrength(pw, fillId = "pw-strength-fill", txtId = "pw-strength-text") {
+    const fill = $(fillId);
+    const txt = $(txtId);
     if (!fill || !txt) return;
     if (!pw) {
       fill.style.width = "0%";
@@ -599,17 +606,145 @@
     txt.textContent = "Độ mạnh mật khẩu: " + labels[Math.max(0, pts - 1)];
   }
 
+  function switchAuthTab(tab) {
+    const valid = ["login", "register", "forgot"].includes(tab) ? tab : "login";
+    document.querySelectorAll("[data-auth-tab]").forEach((b) => {
+      const act = b.dataset.authTab === valid;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", String(act));
+    });
+    $("form-login")?.classList.toggle("hidden", valid !== "login");
+    $("form-register")?.classList.toggle("hidden", valid !== "register");
+    $("panel-forgot")?.classList.toggle("hidden", valid !== "forgot");
+  }
+
+  async function handleForgotReqSubmit(ev) {
+    ev.preventDefault();
+    const account = ($("fg-account")?.value || "").trim().toLowerCase();
+    const contact = ($("fg-contact")?.value || "").trim();
+    const playerName = ($("fg-player")?.value || "").trim();
+    if (!account || !contact) return toast("Vui lòng nhập đầy đủ Tên tài khoản và Email/SĐT!", "err");
+
+    const btn = $("btn-fg-req-submit");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang xác minh trên S1 / S2 / S3...";
+    }
+    try {
+      const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+      state.clusters = clusters;
+      const hits = await Promise.all(
+        clusters.map(async (cl) => ({
+          apiUrl: normApi(cl.apiUrl),
+          res: await fetchJson(cl.apiUrl, "/api/portal/forgot-password/request", {
+            method: "POST",
+            body: { account, contact, playerName },
+            timeoutMs: 12000,
+          }),
+        }))
+      );
+
+      const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
+      if (!okHits.length) {
+        const bestErr =
+          hits.find((h) => h.res.status === 429)?.res.data?.error ||
+          hits.find((h) => h.res.status === 400 && h.res.data?.requirePlayerName)?.res.data?.error ||
+          hits.find((h) => h.res.status === 400)?.res.data?.error ||
+          hits.find((h) => h.res.data?.error)?.res.data?.error ||
+          "Không thể xác minh thông tin tài khoản!";
+        return toast(bestErr, "err");
+      }
+
+      state.forgotHits = okHits.map((h) => ({
+        apiUrl: h.apiUrl,
+        account: h.res.data.account || account,
+        mode: h.res.data.mode || "verified_token",
+        resetToken: h.res.data.resetToken || "",
+      }));
+
+      const needsOtp = state.forgotHits.some((h) => h.mode === "email_otp");
+      $("fg-otp-field")?.classList.toggle("hidden", !needsOtp);
+      if ($("fg-otp")) $("fg-otp").required = needsOtp;
+      if ($("fg-verified-banner")) {
+        $("fg-verified-banner").textContent =
+          okHits[0].res.data.message || "✓ Xác minh thành công! Hãy đặt mật khẩu mới bên dưới.";
+      }
+      $("form-forgot-req")?.classList.add("hidden");
+      $("form-forgot-confirm")?.classList.remove("hidden");
+      toast(okHits[0].res.data.message || "Xác minh thành công!", "ok");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Xác Minh & Khôi Phục Mật Khẩu";
+      }
+    }
+  }
+
+  async function handleForgotConfirmSubmit(ev) {
+    ev.preventDefault();
+    if (!state.forgotHits.length) return toast("Vui lòng xác minh lại từ Bước 1!", "err");
+    const code = ($("fg-otp")?.value || "").trim();
+    const newPassword = ($("fg-new-pw")?.value || "").trim();
+    const newPassword2 = ($("fg-new-pw2")?.value || "").trim();
+    if (newPassword !== newPassword2) return toast("Mật khẩu mới xác nhận không khớp!", "err");
+
+    const btn = $("btn-fg-confirm-submit");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang đặt lại mật khẩu...";
+    }
+    try {
+      const hits = await Promise.all(
+        state.forgotHits.map((h) =>
+          fetchJson(h.apiUrl, "/api/portal/forgot-password/confirm", {
+            method: "POST",
+            body: {
+              account: h.account,
+              code: h.mode === "email_otp" ? code : "",
+              resetToken: h.resetToken || "",
+              newPassword,
+            },
+            timeoutMs: 12000,
+          })
+        )
+      );
+      const okCount = hits.filter((r) => r.ok && r.data?.ok).length;
+      if (!okCount) {
+        return toast(hits[0]?.data?.error || "Đặt lại mật khẩu thất bại!", "err");
+      }
+
+      const accRecovered = state.forgotHits[0].account;
+      state.forgotHits = [];
+      $("form-forgot-req")?.reset();
+      $("form-forgot-confirm")?.reset();
+      $("form-forgot-confirm")?.classList.add("hidden");
+      $("form-forgot-req")?.classList.remove("hidden");
+      updatePwStrength("", "fg-pw-fill", "fg-pw-text");
+      if ($("login-account")) $("login-account").value = accRecovered;
+      switchAuthTab("login");
+      $("login-password")?.focus();
+      toast(`Đặt lại mật khẩu thành công trên ${okCount} cụm máy chủ! Hãy đăng nhập ngay.`, "ok");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Đặt Lại Mật Khẩu Ngay";
+      }
+    }
+  }
+
   function wire() {
     document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tab = btn.dataset.authTab;
-        document.querySelectorAll("[data-auth-tab]").forEach((b) => {
-          b.classList.toggle("active", b === btn);
-          b.setAttribute("aria-selected", String(b === btn));
-        });
-        $("form-login")?.classList.toggle("hidden", tab !== "login");
-        $("form-register")?.classList.toggle("hidden", tab !== "register");
-      });
+      btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
+    });
+    $("btn-goto-forgot")?.addEventListener("click", () => {
+      const curAcc = ($("login-account")?.value || "").trim();
+      if (curAcc && $("fg-account")) $("fg-account").value = curAcc;
+      switchAuthTab("forgot");
+    });
+    $("btn-fg-back")?.addEventListener("click", () => {
+      state.forgotHits = [];
+      $("form-forgot-confirm")?.classList.add("hidden");
+      $("form-forgot-req")?.classList.remove("hidden");
     });
 
     document.querySelectorAll("[data-dash-tab]").forEach((btn) => {
@@ -629,7 +764,8 @@
       });
     });
 
-    $("pw-new")?.addEventListener("input", (e) => updatePwStrength(e.target.value));
+    $("pw-new")?.addEventListener("input", (e) => updatePwStrength(e.target.value, "pw-strength-fill", "pw-strength-text"));
+    $("fg-new-pw")?.addEventListener("input", (e) => updatePwStrength(e.target.value, "fg-pw-fill", "fg-pw-text"));
 
     $("btn-gc-paste")?.addEventListener("click", async () => {
       try {
@@ -645,6 +781,8 @@
 
     $("form-login")?.addEventListener("submit", handleLoginSubmit);
     $("form-register")?.addEventListener("submit", handleRegisterSubmit);
+    $("form-forgot-req")?.addEventListener("submit", handleForgotReqSubmit);
+    $("form-forgot-confirm")?.addEventListener("submit", handleForgotConfirmSubmit);
     $("form-giftcode")?.addEventListener("submit", handleGiftcodeSubmit);
     $("form-profile")?.addEventListener("submit", handleProfileSubmit);
     $("form-change-pw")?.addEventListener("submit", handleChangePwSubmit);
@@ -663,8 +801,13 @@
     state.sess = P.readSession();
     renderUI();
 
-    const qsTab = new URLSearchParams(location.search).get("tab");
-    if (qsTab && state.sess) switchDashTab(qsTab);
+    const qs = new URLSearchParams(location.search);
+    const qsTab = qs.get("tab") || qs.get("auth") || "";
+    if (!state.sess && ["login", "register", "forgot"].includes(qsTab)) {
+      switchAuthTab(qsTab);
+    } else if (qsTab && state.sess) {
+      switchDashTab(qsTab);
+    }
 
     state.clusters = await P.discoverClusters();
     if (state.sess) {

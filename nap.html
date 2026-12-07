@@ -1,973 +1,252 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="inu-entry" content="payment">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>InuYasha — Cổng Nạp VietQR Tự Động 24/7</title>
-  <meta name="theme-color" content="#1a0e0a">
-  <style>
-    :root {
-      --bg: #120906;
-      --bg2: #1c0f0a;
-      --card: #24140e;
-      --card-soft: #2e1a12;
-      --parchment: #fcf3df;
-      --parchment-ink: #3c2212;
-      --gold: #e6b450;
-      --gold-dim: #b48434;
-      --crimson: #c9332b;
-      --crimson-hi: #e0463c;
-      --green: #2ca352;
-      --text: #f7ead2;
-      --muted: #b89c7c;
-      --border: rgba(230, 180, 80, 0.28);
-      --radius: 18px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: radial-gradient(circle at top center, #381810 0%, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
-    }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 14px 18px; border-radius: var(--radius);
-      background: linear-gradient(135deg, rgba(96, 36, 24, 0.92), rgba(38, 18, 12, 0.95));
-      border: 1.5px solid var(--border);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      margin-bottom: 18px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 44px; height: 44px; border-radius: 14px;
-      background: linear-gradient(135deg, var(--crimson), #7a1712);
-      border: 2px solid var(--gold);
-      display: grid; place-items: center; font-weight: 900; font-size: 20px; color: #fff5d6;
-      box-shadow: 0 4px 14px rgba(201, 51, 43, 0.45);
-    }
-    .brand h1 { font-size: 19px; letter-spacing: 0.3px; color: #fff6de; }
-    .brand p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .pill-link, .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13.5px;
-      border: 1.5px solid transparent; cursor: pointer; text-decoration: none;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-gold { background: linear-gradient(180deg, #f2c460, #c88e2a); color: #2b1407; border-color: #ffe39c; }
-    .btn-crimson { background: linear-gradient(180deg, var(--crimson-hi), #9f2018); color: #fff; border-color: rgba(255, 224, 150, 0.45); }
-    .btn-green { background: linear-gradient(180deg, #35b960, #208040); color: #fff; border-color: rgba(255, 232, 160, 0.45); }
-    .btn-ghost { background: rgba(255, 240, 210, 0.08); color: var(--text); border-color: var(--border); }
-    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
-
-    .card {
-      background: linear-gradient(180deg, rgba(44, 24, 16, 0.94), rgba(28, 15, 10, 0.96));
-      border: 1.5px solid var(--border); border-radius: var(--radius);
-      padding: 20px; margin-bottom: 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
-    }
-    .card-title {
-      font-size: 17px; font-weight: 800; color: var(--gold); margin-bottom: 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
-      background: rgba(230, 180, 80, 0.16); color: var(--gold); border: 1px solid rgba(230, 180, 80, 0.35);
-    }
-    .badge-ok { background: rgba(44, 163, 82, 0.2); color: #74f09d; border-color: rgba(84, 224, 130, 0.4); }
-    .badge-warn { background: rgba(224, 148, 36, 0.22); color: #ffd578; border-color: rgba(244, 184, 68, 0.45); }
-    .badge-hot { background: linear-gradient(90deg, #d8362c, #e68a24); color: #fff; border: none; }
-    .badge-err { background: rgba(212, 54, 46, 0.22); color: #ff9a94; border-color: rgba(236, 86, 78, 0.45); }
-
-    .login-box { max-width: 440px; margin: 20px auto; }
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    .field input, .field select {
-      width: 100%; padding: 12px 14px; border-radius: 12px;
-      border: 1.5px solid rgba(230, 180, 80, 0.32);
-      background: rgba(14, 7, 4, 0.72); color: var(--text); font-size: 15px;
-      outline: none;
-    }
-    .field input:focus, .field select:focus { border-color: var(--gold); }
-
-    .char-bar {
-      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
-      padding: 14px 16px; border-radius: 14px;
-      background: rgba(255, 238, 200, 0.06); border: 1px solid var(--border);
-    }
-    .char-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn {
-      padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 14px;
-      background: rgba(255, 236, 198, 0.08); color: var(--muted);
-      border: 1.5px solid var(--border); cursor: pointer;
-    }
-    .tab-btn.active {
-      background: linear-gradient(180deg, var(--crimson-hi), #9f2018);
-      color: #fff; border-color: var(--gold);
-    }
-
-    .pack-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
-    }
-    .pack-card {
-      position: relative; border-radius: 16px; padding: 16px;
-      background: linear-gradient(180deg, rgba(66, 36, 22, 0.85), rgba(36, 18, 12, 0.94));
-      border: 1.5px solid rgba(230, 180, 80, 0.3);
-      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-      transition: transform 0.14s ease, border-color 0.14s ease;
-    }
-    .pack-card:hover { transform: translateY(-2px); border-color: var(--gold); }
-    .pack-ribbon { position: absolute; top: 10px; right: 10px; }
-    .pack-name { font-size: 16px; font-weight: 800; color: #fff4d6; padding-right: 68px; }
-    .pack-dia { font-size: 21px; font-weight: 900; color: #7be0ff; }
-    .pack-bonus { font-size: 13px; color: #ffd978; font-weight: 700; }
-    .pack-vip { font-size: 12px; color: var(--muted); }
-    .pack-price { font-size: 19px; font-weight: 900; color: var(--gold); margin-top: 4px; }
-
-    /* VietQR Checkout Panel */
-    .qr-layout {
-      display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start;
-    }
-    @media (max-width: 780px) {
-      .qr-layout { grid-template-columns: 1fr; }
-      .char-bar { grid-template-columns: 1fr; }
-    }
-    .qr-card {
-      background: var(--parchment); color: var(--parchment-ink);
-      border-radius: 18px; padding: 16px; text-align: center;
-      border: 2.5px solid var(--gold); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-    .qr-card canvas {
-      width: 248px; height: 248px; max-width: 100%; border-radius: 12px;
-      background: #fff; display: block; margin: 10px auto;
-    }
-    .timer-pill {
-      display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px;
-      background: #5b2e1a; color: #ffe69e; font-weight: 800; font-size: 13.5px;
-    }
-    .bank-table {
-      background: rgba(255, 245, 224, 0.06); border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 14px 16px;
-    }
-    .bank-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 0; border-bottom: 1px dashed rgba(230, 180, 80, 0.2);
-    }
-    .bank-row:last-child { border-bottom: none; }
-    .bank-label { font-size: 13.5px; color: var(--muted); }
-    .bank-val { font-size: 15.5px; font-weight: 800; color: #fff6df; display: flex; align-items: center; gap: 8px; text-align: right; }
-    .memo-highlight {
-      margin-top: 12px; padding: 12px 14px; border-radius: 14px;
-      background: rgba(242, 186, 56, 0.16); border: 1.5px solid rgba(242, 186, 56, 0.6);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .memo-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; font-weight: 900; color: #ffe07c; letter-spacing: 1px; }
-    .status-banner {
-      margin-top: 14px; padding: 12px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px;
-      display: flex; align-items: center; gap: 10px;
-      background: rgba(58, 146, 218, 0.18); border: 1.5px solid rgba(92, 178, 246, 0.45); color: #bae3ff;
-    }
-    .status-banner.paid {
-      background: rgba(44, 163, 82, 0.22); border-color: rgba(86, 228, 134, 0.6); color: #8dffb2;
-    }
-    .status-banner.err {
-      background: rgba(212, 54, 46, 0.22); border-color: rgba(238, 92, 84, 0.55); color: #ffaaa5;
-    }
-    .history-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    .history-table th, .history-table td {
-      padding: 10px 8px; text-align: left; border-bottom: 1px solid rgba(230, 180, 80, 0.15);
-    }
-    .history-table th { color: var(--gold); font-size: 12.5px; text-transform: uppercase; }
-    .toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-      background: #2b160d; color: #fff5dc; border: 1.5px solid var(--gold);
-      padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13.5px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); z-index: 9999; display: none;
-    }
-    .hidden { display: none !important; }
-    .note-box {
-      font-size: 13px; color: var(--muted); line-height: 1.55;
-      background: rgba(255, 236, 200, 0.04); border: 1px solid rgba(230, 180, 80, 0.2);
-      border-radius: 12px; padding: 12px 14px; margin-top: 12px;
-    }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo">犬</div>
-        <div>
-          <h1>InuYasha — Cổng Nạp VietQR Tự Động</h1>
-          <p>0% chiết khấu · Cộng Kim Cương &amp; VIP tự động sau 2–5 giây · Dùng chung Web / iOS / Android / PC</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <a class="pill-link btn-ghost" href="/trang-chu">← Trang Chủ</a>
-        <a class="pill-link btn-ghost" href="/tai-khoan">Tài Khoản</a>
-        <a class="pill-link btn-ghost" href="/play.html">▶ Chơi Game</a>
-        <button class="btn btn-ghost btn-sm hidden" id="btn-logout">Đăng xuất</button>
-      </div>
-    </header>
-
-    <!-- VIEW 1: LOGIN -->
-    <section class="card login-box hidden" id="view-login">
-      <div class="card-title">
-        <span>Đăng Nhập Tài Khoản Game</span>
-        <span class="badge badge-ok">VietQR 24/7</span>
-      </div>
-      <form id="login-form">
-        <div class="field">
-          <label for="inp-acc">Tên tài khoản</label>
-          <input id="inp-acc" type="text" autocomplete="username" placeholder="Nhập tài khoản đăng nhập game..." required>
-        </div>
-        <div class="field">
-          <label for="inp-pwd">Mật khẩu</label>
-          <input id="inp-pwd" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu..." required>
-        </div>
-        <button class="btn btn-crimson" type="submit" id="btn-login" style="width:100%;padding:12px;">
-          Đăng Nhập &amp; Chọn Gói Nạp
-        </button>
-      </form>
-      <div class="note-box">
-        Đăng nhập bằng đúng tài khoản bạn dùng chơi game trên <strong>Web / iOS / Android / PC</strong>. Kim Cương, x2 nạp đầu, Thẻ Tháng và VIP sẽ được cộng thẳng vào nhân vật đã chọn.
-      </div>
-    </section>
-
-    <!-- VIEW 2: SHOP & PACKAGES -->
-    <section class="hidden" id="view-shop">
-      <div class="card">
-        <div class="char-bar">
-          <div>
-            <div style="font-size:13px;color:var(--muted);">Tài khoản: <strong id="lbl-account" style="color:var(--gold);">---</strong></div>
-            <div style="margin-top:8px;">
-              <select id="sel-char" style="max-width:360px;padding:9px 12px;border-radius:10px;background:#140905;color:#fff6df;border:1.5px solid var(--border);font-weight:700;"></select>
-            </div>
-            <div class="char-stats" id="char-stats"></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-sm" id="btn-refresh-char">↻ Cập nhật số dư</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="diamonds">💎 Gói Kim Cương</button>
-        <button class="tab-btn" data-tab="cards">👑 Thẻ Tháng (30 Ngày)</button>
-        <button class="tab-btn" data-tab="history">📜 Lịch Sử Nạp</button>
-      </div>
-
-      <div class="card" id="pane-diamonds">
-        <div class="card-title">
-          <span>Chọn Gói Kim Cương (Tặng x2 Nạp Lần Đầu)</span>
-          <span class="badge" id="badge-promo" style="display:none;"></span>
-        </div>
-        <div class="pack-grid" id="grid-diamonds"></div>
-      </div>
-
-      <div class="card hidden" id="pane-cards">
-        <div class="card-title">
-          <span>Thẻ Tháng — Nhận Kim Cương &amp; Tài Nguyên Mỗi Ngày</span>
-          <span class="badge badge-warn">Tích VIP &amp; Nạp Đầu</span>
-        </div>
-        <div class="pack-grid" id="grid-cards"></div>
-      </div>
-
-      <div class="card hidden" id="pane-history">
-        <div class="card-title">
-          <span>Lịch Sử Giao Dịch Nạp</span>
-          <button class="btn btn-ghost btn-sm" id="btn-reload-history">↻ Tải lại</button>
-        </div>
-        <div style="overflow-x:auto;">
-          <table class="history-table">
-            <thead>
-              <tr>
-                <th>Mã CK</th>
-                <th>Gói Nạp</th>
-                <th>Số Tiền</th>
-                <th>Kim Cương</th>
-                <th>Trạng Thái</th>
-                <th>Thao Tác</th>
-              </tr>
-            </thead>
-            <tbody id="history-tbody">
-              <tr><td colspan="6" style="color:var(--muted);">Chưa có giao dịch nào.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW 3: VIETQR CHECKOUT -->
-    <section class="card hidden" id="view-checkout">
-      <div class="card-title">
-        <span id="qr-order-title">Thanh Toán VietQR Tự Động</span>
-        <button class="btn btn-ghost btn-sm" id="btn-back-shop">← Chọn gói khác</button>
-      </div>
-
-      <div class="qr-layout">
-        <div class="qr-card">
-          <div style="font-weight:900;font-size:15px;color:#7a2614;">MÃ VIETQR CHÍNH THỨC</div>
-          <div style="font-size:12px;color:#7c5b3e;margin-top:2px;">Quét bằng App Ngân Hàng · MoMo · ZaloPay</div>
-          <canvas id="qr-canvas" width="320" height="320"></canvas>
-          <div id="qr-missing-msg" class="hidden" style="padding:18px 8px;color:#b22c20;font-weight:700;font-size:13.5px;"></div>
-          <div class="timer-pill" id="qr-timer">Hiệu lực: 15:00</div>
-          <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
-            <button class="btn btn-gold btn-sm" id="btn-save-qr">⬇ Lưu Ảnh QR</button>
-            <a class="btn btn-crimson btn-sm hidden" id="btn-payos-link" target="_blank" rel="noopener">Mở Cổng PayOS ↗</a>
-          </div>
-        </div>
-
-        <div>
-          <div class="bank-table">
-            <div class="bank-row">
-              <span class="bank-label">Nhân vật nhận</span>
-              <span class="bank-val" id="ck-player">---</span>
-            </div>
-            <div class="bank-row">
-              <span class="bank-label">Gói nạp &amp; Quyền lợi</span>
-              <span class="bank-val" id="ck-pack" style="color:#7be0ff;">---</span>
-            </div>
-            <div class="bank-row">
-              <span class="bank-label">Ngân hàng</span>
-              <span class="bank-val" id="ck-bank">---</span>
-            </div>
-            <div class="bank-row">
-              <span class="bank-label">Số tài khoản</span>
-              <span class="bank-val">
-                <span id="ck-acc">---</span>
-                <button class="btn btn-ghost btn-sm" data-copy="ck-acc">Copy</button>
-              </span>
-            </div>
-            <div class="bank-row">
-              <span class="bank-label">Chủ tài khoản</span>
-              <span class="bank-val" id="ck-owner">---</span>
-            </div>
-            <div class="bank-row">
-              <span class="bank-label">Số tiền chính xác</span>
-              <span class="bank-val" style="color:var(--gold);font-size:19px;">
-                <span id="ck-amount">---</span>
-                <button class="btn btn-ghost btn-sm" data-copy="ck-amount-raw">Copy</button>
-              </span>
-            </div>
-          </div>
-
-          <div class="memo-highlight">
-            <div>
-              <div style="font-size:12px;color:#ffd898;font-weight:700;">NỘI DUNG CHUYỂN KHOẢN (BẮT BUỘC GIỮ NGUYÊN)</div>
-              <div class="memo-code" id="ck-memo">---</div>
-            </div>
-            <button class="btn btn-gold btn-sm" data-copy="ck-memo">Copy Nội Dung</button>
-          </div>
-
-          <div class="status-banner" id="ck-status">
-            <span>⏳ Đang chờ bạn chuyển khoản... Hệ thống tự động cộng sau 2–5 giây!</span>
-          </div>
-
-          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-            <button class="btn btn-green" id="btn-check-now">✓ Tôi Đã Chuyển Khoản (Kiểm Tra)</button>
-          </div>
-
-          <div class="note-box">
-            <strong>Lưu ý:</strong> Chuyển <strong>đúng số tiền</strong> và <strong>đúng nội dung chuyển khoản</strong> để hệ thống tự động xác nhận ngay lập tức. Nếu lỡ ghi sai nội dung, hãy chụp biên lai gửi Admin để đối soát cộng bù.
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
   <script>
-    (function () {
-      const qs = new URLSearchParams(location.search);
-      const PRIMARY_API = (qs.get("api") || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
-        ? location.origin
-        : "https://inuyasha-server.onrender.com")).replace(/\/+$/, "");
-
-      const $ = (id) => document.getElementById(id);
-      const fmtVnd = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
-      const fmtNum = (n) => Number(n || 0).toLocaleString("vi-VN");
-
-      let state = {
-        clusters: [{ serverId: 1, name: "S1", apiUrl: PRIMARY_API }],
-        payToken: "",
-        clusterTokens: {}, // apiUrl -> payToken
-        account: "",
-        characters: [],
-        selectedPlayerId: "",
-        config: null,
-        currentOrder: null,
-        currentOrderApi: PRIMARY_API,
-        pollTimer: null,
-        tickTimer: null,
-      };
-
-      function toast(msg) {
-        const el = $("toast");
-        el.textContent = msg;
-        el.style.display = "block";
-        clearTimeout(el._t);
-        el._t = setTimeout(() => { el.style.display = "none"; }, 2800);
-      }
-
-      async function discoverClusters() {
-        try {
-          const res = await fetch(PRIMARY_API + "/api/serverlist?_cb=" + Date.now());
-          const j = await res.json();
-          const list = j?.Data?.Server || [];
-          const seen = new Set();
-          const out = [];
-          for (const sv of list) {
-            const url = String(sv?.ApiUrl || sv?.ServerUrl || "").trim().replace(/\/+$/, "");
-            if (!url || !/^https?:\/\//i.test(url)) continue;
-            if (seen.has(url.toLowerCase())) continue;
-            seen.add(url.toLowerCase());
-            out.push({
-              serverId: Number(sv.ServerID || 1),
-              name: String(sv.ServerName || ("S" + (sv.ServerID || 1))),
-              apiUrl: url,
-            });
-          }
-          if (out.length) state.clusters = out;
-        } catch {}
-      }
-
-      async function apiFetchAt(baseUrl, path, opts = {}) {
-        const cleanBase = String(baseUrl || PRIMARY_API).replace(/\/+$/, "");
-        const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-        const tok = opts.token || state.clusterTokens[cleanBase] || state.payToken;
-        if (tok) headers["Authorization"] = "Bearer " + tok;
-        const res = await fetch(cleanBase + path, {
-          method: opts.method || "GET",
-          headers,
-          body: opts.body ? JSON.stringify(opts.body) : undefined,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || data.message || `HTTP ${res.status}`);
-        }
-        return data;
-      }
-
-      function getSelectedChar() {
-        return state.characters.find((c) => c.playerId === state.selectedPlayerId) || state.characters[0] || null;
-      }
-
-      function getActiveApiBase() {
-        const cur = getSelectedChar();
-        return (cur && cur.apiUrl) || PRIMARY_API;
-      }
-
-      async function apiFetch(path, opts = {}) {
-        return apiFetchAt(opts.baseUrl || getActiveApiBase(), path, opts);
-      }
-
-      function showView(name) {
-        $("view-login").classList.toggle("hidden", name !== "login");
-        $("view-shop").classList.toggle("hidden", name !== "shop");
-        $("view-checkout").classList.toggle("hidden", name !== "checkout");
-        $("btn-logout").classList.toggle("hidden", !state.payToken);
-      }
-
-      function stopTimers() {
-        if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
-        if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
-      }
-
-      function renderCharBar() {
-        const sel = $("sel-char");
-        sel.innerHTML = "";
-        if (!state.characters.length) {
-          sel.innerHTML = `<option value="">Tài khoản chưa tạo nhân vật trong game!</option>`;
-          $("char-stats").innerHTML = "";
-          return;
-        }
-        for (const c of state.characters) {
-          const opt = document.createElement("option");
-          opt.value = c.playerId;
-          opt.textContent = `[S${c.serverId}] ${c.playerName} — Lv.${c.lv}`;
-          if (c.playerId === state.selectedPlayerId) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        const cur = getSelectedChar();
-        if (!cur) return;
-        $("lbl-account").textContent = state.account;
-        $("char-stats").innerHTML = `
-          <span class="badge badge-warn">VIP ${cur.vip}</span>
-          <span class="badge">💎 ${fmtNum(cur.diamond)} Kim Cương</span>
-          <span class="badge badge-ok">Server S${cur.serverId}</span>
-        `;
-      }
-
-      function renderPackages() {
-        const cfg = state.config || {};
-        const cur = getSelectedChar();
-        const usedFirst = new Set((cur?.firstUsedProducts || []).map(String));
-        const bonusPct = Number(cfg.bonusPercent || 0);
-        if (bonusPct > 0) {
-          $("badge-promo").style.display = "inline-flex";
-          $("badge-promo").textContent = `Khuyến mãi +${bonusPct}% KC`;
-        } else {
-          $("badge-promo").style.display = "none";
-        }
-
-        const diamonds = cfg.products?.diamonds || [];
-        $("grid-diamonds").innerHTML = diamonds.map((p) => {
-          const isFirst = !usedFirst.has(p.ProductId);
-          const promo = bonusPct > 0 ? Math.floor((p.GamePoint * bonusPct) / 100) : 0;
-          const bonus = (isFirst ? p.GamePoint : p.GiveGamePoint) + promo;
-          const total = p.GamePoint + bonus;
-          return `
-            <div class="pack-card">
-              ${isFirst ? '<span class="badge badge-hot pack-ribbon">x2 LẦN ĐẦU</span>' : ""}
-              <div>
-                <div class="pack-name">${p.Label}</div>
-                <div class="pack-dia">+${fmtNum(total)} KC</div>
-                <div class="pack-bonus">${isFirst ? `Gốc ${fmtNum(p.GamePoint)} + Tặng ${fmtNum(bonus)} KC` : (bonus > 0 ? `Gốc ${fmtNum(p.GamePoint)} + Tặng ${fmtNum(bonus)} KC` : "Gói khởi đầu Nạp Đầu")}</div>
-                <div class="pack-vip">+${fmtNum(p.ChargePoint * 10)} VIP EXP · +${p.ChargePoint} Điểm Nạp</div>
-              </div>
-              <div>
-                <div class="pack-price">${fmtVnd(p.PriceVnd)}</div>
-                <button class="btn btn-crimson" style="width:100%;margin-top:8px;" data-buy-prod="${p.ProductId}">
-                  Tạo Mã VietQR
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        const cards = cfg.products?.cards || [];
-        const now = Math.floor(Date.now() / 1000);
-        $("grid-cards").innerHTML = cards.map((c) => {
-          const mcState = cur?.monthCards?.[String(c.CardId)];
-          const leftDays = mcState && mcState.ExpireTime > now ? Math.ceil((mcState.ExpireTime - now) / 86400) : 0;
-          return `
-            <div class="pack-card">
-              ${leftDays > 0 ? `<span class="badge badge-ok pack-ribbon">Còn ${leftDays} ngày</span>` : '<span class="badge badge-warn pack-ribbon">30 NGÀY</span>'}
-              <div>
-                <div class="pack-name">${c.Label}</div>
-                <div class="pack-dia">Ngay +${fmtNum(c.GamePoint)} KC</div>
-                <div class="pack-bonus">Mỗi ngày nhận thêm +${fmtNum(c.DailyDiamond)} KC suốt 30 ngày</div>
-                <div class="pack-vip">+${fmtNum(c.ChargePoint * 10)} VIP EXP · Tính mốc Nạp Đầu</div>
-              </div>
-              <div>
-                <div class="pack-price">${fmtVnd(c.PriceVnd)}</div>
-                <button class="btn btn-gold" style="width:100%;margin-top:8px;" data-buy-card="${c.CardId}">
-                  ${leftDays > 0 ? "Gia Hạn VietQR" : "Mua Thẻ Tháng QR"}
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-
-      async function loadHistory() {
-        const cur = getSelectedChar();
-        if (!cur || !state.payToken) return;
-        try {
-          const res = await apiFetch(`/api/pay/history?playerId=${encodeURIComponent(cur.playerId)}`);
-          if (res.character) {
-            cur.diamond = res.character.diamond;
-            cur.vip = res.character.vip;
-            cur.firstUsedProducts = res.character.firstUsedProducts || cur.firstUsedProducts;
-            renderCharBar();
-            renderPackages();
-          }
-          const rows = res.history || [];
-          const tb = $("history-tbody");
-          if (!rows.length) {
-            tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Chưa có giao dịch nạp nào.</td></tr>`;
-            return;
-          }
-          tb.innerHTML = rows.map((r) => {
-            let st = `<span class="badge badge-warn">Chờ CK</span>`;
-            if (r.Status === 1) st = `<span class="badge badge-ok">Thành công</span>`;
-            else if (r.Status === -1) st = `<span class="badge badge-err">Đã hủy</span>`;
-            else if (r.Status === -2) st = `<span class="badge">Hết hạn</span>`;
-            const act = r.Status === 0 && r.PayCode
-              ? `<button class="btn btn-gold btn-sm" data-open-order="${r.PayCode}">Mở QR</button>`
-              : `<span style="color:var(--muted);font-size:12px;">${r.Provider ? r.Provider.toUpperCase() : "—"}</span>`;
-            return `
-              <tr>
-                <td><strong style="font-family:monospace;">${r.PayCode || r.OrderId}</strong></td>
-                <td>${r.ProductLabel}</td>
-                <td>${fmtVnd(r.AmountVnd)}</td>
-                <td style="color:#7be0ff;font-weight:700;">+${fmtNum(r.TotalDiamond)} KC</td>
-                <td>${st}</td>
-                <td>${act}</td>
-              </tr>
-            `;
-          }).join("");
-        } catch (e) {
-          toast("Lỗi tải lịch sử: " + e.message);
-        }
-      }
-
-      function drawQrCanvas(canvas, qrMatrix, order) {
-        const ctx = canvas.getContext("2d");
-        const W = canvas.width;
-        const H = canvas.height;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, W, H);
-        if (!qrMatrix || !Array.isArray(qrMatrix.rows) || !qrMatrix.rows.length) {
-          return false;
-        }
-        const n = qrMatrix.size || qrMatrix.rows.length;
-        const quiet = 3;
-        const cell = Math.floor(Math.min(W, H) / (n + quiet * 2));
-        const totalPx = cell * (n + quiet * 2);
-        const ox = Math.floor((W - totalPx) / 2) + quiet * cell;
-        const oy = Math.floor((H - totalPx) / 2) + quiet * cell;
-        ctx.fillStyle = "#111111";
-        for (let r = 0; r < n; r++) {
-          const row = qrMatrix.rows[r];
-          for (let c = 0; c < n; c++) {
-            if (row[c] === "1") {
-              ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
-            }
-          }
-        }
-        return true;
-      }
-
-      function renderOrderCheckout(order) {
-        stopTimers();
-        state.currentOrder = order;
-        showView("checkout");
-
-        $("qr-order-title").textContent = `Thanh Toán Đơn ${order.PayCode || order.OrderId}`;
-        $("ck-player").textContent = `${order.PlayerName || "---"} (S${order.ServerId || 1})`;
-        $("ck-pack").textContent = `${order.ProductLabel || "Gói nạp"} (+${fmtNum(order.TotalDiamond)} KC${order.IsFirstDouble ? " · x2" : ""})`;
-        $("ck-bank").textContent = order.BankName || order.BankCode || "Chưa cấu hình";
-        $("ck-acc").textContent = order.AccountNo || "---";
-        $("ck-owner").textContent = order.AccountName || "---";
-        $("ck-amount").textContent = fmtVnd(order.AmountVnd);
-        $("ck-amount").dataset.raw = String(order.AmountVnd || 0);
-        $("ck-memo").textContent = order.PayCode || order.OrderId;
-
-        const hasQr = order.QrMatrix && Array.isArray(order.QrMatrix.rows) && order.QrMatrix.rows.length > 0;
-        const canvas = $("qr-canvas");
-        if (hasQr) {
-          canvas.classList.remove("hidden");
-          $("qr-missing-msg").classList.add("hidden");
-          drawQrCanvas(canvas, order.QrMatrix, order);
-          $("btn-save-qr").disabled = false;
-        } else {
-          canvas.classList.add("hidden");
-          $("qr-missing-msg").classList.remove("hidden");
-          $("qr-missing-msg").textContent = "Admin chưa cấu hình Số Tài Khoản ngân hàng nhận VietQR trong trang quản trị.";
-          $("btn-save-qr").disabled = true;
-        }
-
-        if (order.CheckoutUrl) {
-          $("btn-payos-link").href = order.CheckoutUrl;
-          $("btn-payos-link").classList.remove("hidden");
-        } else {
-          $("btn-payos-link").classList.add("hidden");
-        }
-
-        $("btn-back-shop").classList.toggle("hidden", !state.payToken);
-        updateCheckoutStatusUi(order);
-
-        if (order.Status === 0) {
-          const expireAt = Number(order.ExpireAt || 0);
-          const updateClock = () => {
-            const left = Math.max(0, expireAt - Math.floor(Date.now() / 1000));
-            const mm = String(Math.floor(left / 60)).padStart(2, "0");
-            const ss = String(left % 60).padStart(2, "0");
-            $("qr-timer").textContent = left > 0 ? `Hiệu lực: ${mm}:${ss}` : "ĐƠN ĐÃ HẾT HẠN";
-            if (left <= 0) {
-              stopTimers();
-              updateCheckoutStatusUi({ ...state.currentOrder, Status: -2 });
-            }
-          };
-          updateClock();
-          state.tickTimer = setInterval(updateClock, 1000);
-          state.pollTimer = setInterval(() => pollOrderStatus(false), 3000);
-        }
-      }
-
-      function updateCheckoutStatusUi(order) {
-        const banner = $("ck-status");
-        banner.classList.remove("paid", "err");
-        if (order.Status === 1) {
-          banner.classList.add("paid");
-          banner.innerHTML = `✅ <span>NẠP THÀNH CÔNG! Đã cộng <strong>+${fmtNum(order.TotalDiamond)} Kim Cương</strong> (VIP ${order.CurrentVip ?? order.VipAfter ?? 0}) vào nhân vật ${order.PlayerName}!</span>`;
-          $("qr-timer").textContent = "GIAO DỊCH HOÀN TẤT";
-          stopTimers();
-        } else if (order.Status === -1) {
-          banner.classList.add("err");
-          banner.innerHTML = `✕ <span>Đơn nạp đã bị hủy. ${order.ReconcileNote || ""}</span>`;
-          stopTimers();
-        } else if (order.Status === -2) {
-          banner.classList.add("err");
-          banner.innerHTML = `⏱ <span>Đơn đã hết hạn 15 phút. Vui lòng tạo đơn mới!</span>`;
-          stopTimers();
-        } else if (order.ReconcileNote) {
-          banner.classList.add("err");
-          banner.innerHTML = `⚠ <span>${order.ReconcileNote}</span>`;
-        } else {
-          banner.innerHTML = `⏳ <span>Đang chờ bạn chuyển khoản VietQR... Tự động cộng KC sau 2–5 giây!</span>`;
-        }
-      }
-
-      async function pollOrderStatus(isManual) {
-        const ord = state.currentOrder;
-        if (!ord) return;
-        const code = ord.PayCode || ord.OrderId;
-        if (!code) return;
-        try {
-          const res = await apiFetchAt(state.currentOrderApi || getActiveApiBase(), `/api/pay/order/${encodeURIComponent(code)}`);
-          if (res.order) {
-            state.currentOrder = { ...ord, ...res.order, QrMatrix: res.order.QrMatrix || ord.QrMatrix };
-            updateCheckoutStatusUi(state.currentOrder);
-            if (res.order.Status === 1) {
-              toast(`Nạp thành công +${fmtNum(res.order.TotalDiamond)} Kim Cương!`);
-              if (state.payToken) loadHistory();
-            } else if (isManual) {
-              toast(res.order.ReconcileNote || "Chưa nhận được giao dịch — hệ thống tự kiểm tra mỗi 3 giây!");
-            }
-          }
-        } catch (e) {
-          if (isManual) toast("Lỗi kiểm tra: " + e.message);
-        }
-      }
-
-      // Events
-      $("login-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = $("btn-login");
-        btn.disabled = true;
-        btn.textContent = "Đang đăng nhập tất cả máy chủ...";
-        try {
-          await discoverClusters();
-          const acc = $("inp-acc").value.trim();
-          const pwd = $("inp-pwd").value;
-          const settled = await Promise.allSettled(
-            state.clusters.map(async (cl) => ({
-              cl,
-              res: await apiFetchAt(cl.apiUrl, "/api/pay/login", { method: "POST", body: { account: acc, password: pwd } }),
-            }))
-          );
-          const okHits = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
-          if (!okHits.length) {
-            const firstErr = settled.find((s) => s.status === "rejected")?.reason?.message || "Sai tài khoản hoặc mật khẩu!";
-            throw new Error(firstErr);
-          }
-          const mergedChars = [];
-          const seenPid = new Set();
-          const clusterTokens = {};
-          let pickedCfg = null;
-          for (const { cl, res } of okHits) {
-            clusterTokens[cl.apiUrl] = res.payToken;
-            if (!pickedCfg || (res.config?.bankConfigured && !pickedCfg.bankConfigured)) {
-              pickedCfg = res.config;
-            }
-            for (const ch of res.characters || []) {
-              const key = `${cl.apiUrl}::${ch.playerId}`;
-              if (seenPid.has(key)) continue;
-              seenPid.add(key);
-              mergedChars.push({ ...ch, apiUrl: cl.apiUrl, clusterName: cl.name });
-            }
-          }
-          mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
-          state.clusterTokens = clusterTokens;
-          state.payToken = okHits[0].res.payToken;
-          state.account = okHits[0].res.account || acc;
-          state.characters = mergedChars;
-          state.selectedPlayerId = mergedChars[0]?.playerId || "";
-          state.config = pickedCfg || okHits[0].res.config;
-          sessionStorage.setItem("inu_pay_session", JSON.stringify({
-            payToken: state.payToken,
-            clusterTokens: state.clusterTokens,
-            account: state.account,
-            characters: state.characters,
-            selectedPlayerId: state.selectedPlayerId,
-            config: state.config,
-          }));
-          renderCharBar();
-          renderPackages();
-          showView("shop");
-          toast(`Đăng nhập thành công! Tìm thấy ${mergedChars.length} nhân vật.`);
-        } catch (err) {
-          toast(err.message);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Đăng Nhập & Chọn Gói Nạp";
-        }
-      });
-
-      $("btn-logout").addEventListener("click", () => {
-        stopTimers();
-        sessionStorage.removeItem("inu_pay_session");
-        state.payToken = "";
-        state.account = "";
-        state.characters = [];
-        state.currentOrder = null;
-        showView("login");
-      });
-
-      $("sel-char").addEventListener("change", () => {
-        state.selectedPlayerId = $("sel-char").value;
-        renderCharBar();
-        renderPackages();
-        loadHistory();
-      });
-
-      $("btn-refresh-char").addEventListener("click", async () => {
-        await loadHistory();
-        toast("Đã cập nhật số dư nhân vật!");
-      });
-
-      $("btn-reload-history").addEventListener("click", () => loadHistory());
-
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
-          b.classList.add("active");
-          const tab = b.dataset.tab;
-          $("pane-diamonds").classList.toggle("hidden", tab !== "diamonds");
-          $("pane-cards").classList.toggle("hidden", tab !== "cards");
-          $("pane-history").classList.toggle("hidden", tab !== "history");
-          if (tab === "history") loadHistory();
-        });
-      });
-
-      document.addEventListener("click", async (e) => {
-        const buyProd = e.target.closest("[data-buy-prod]");
-        const buyCard = e.target.closest("[data-buy-card]");
-        const openOrder = e.target.closest("[data-open-order]");
-        const copyBtn = e.target.closest("[data-copy]");
-
-        if (copyBtn) {
-          const targetId = copyBtn.dataset.copy;
-          const val = targetId === "ck-amount-raw" ? ($("ck-amount").dataset.raw || "") : ($(targetId)?.textContent || "");
-          if (val) {
-            try { await navigator.clipboard.writeText(val); toast("Đã sao chép: " + val); }
-            catch { toast("Nội dung: " + val); }
-          }
-          return;
-        }
-
-        if (openOrder) {
-          const code = openOrder.dataset.openOrder;
-          try {
-            const res = await apiFetch(`/api/pay/order/${encodeURIComponent(code)}`);
-            state.currentOrderApi = getActiveApiBase();
-            renderOrderCheckout(res.order);
-          } catch (err) { toast(err.message); }
-          return;
-        }
-
-        if (buyProd || buyCard) {
-          const cur = getSelectedChar();
-          if (!cur) return toast("Tài khoản chưa có nhân vật! Vào game tạo nhân vật trước nhé.");
-          const btn = buyProd || buyCard;
-          const oldTxt = btn.textContent;
-          btn.disabled = true;
-          btn.textContent = "Đang tạo QR...";
-          try {
-            const body = buyProd
-              ? { playerId: cur.playerId, productId: buyProd.dataset.buyProd }
-              : { playerId: cur.playerId, cardId: Number(buyCard.dataset.buyCard) };
-            const res = await apiFetchAt(cur.apiUrl || PRIMARY_API, "/api/pay/create-order", { method: "POST", body });
-            state.currentOrderApi = cur.apiUrl || PRIMARY_API;
-            renderOrderCheckout(res.order);
-          } catch (err) {
-            toast(err.message);
-          } finally {
-            btn.disabled = false;
-            btn.textContent = oldTxt;
-          }
-        }
-      });
-
-      $("btn-back-shop").addEventListener("click", () => {
-        stopTimers();
-        showView("shop");
-        loadHistory();
-      });
-
-      $("btn-check-now").addEventListener("click", () => pollOrderStatus(true));
-
-      $("btn-save-qr").addEventListener("click", () => {
-        const ord = state.currentOrder;
-        if (!ord) return;
-        const canvas = $("qr-canvas");
-        try {
-          const a = document.createElement("a");
-          a.href = canvas.toDataURL("image/png");
-          a.download = `VietQR_${ord.PayCode || "InuYasha"}.png`;
-          a.click();
-          toast("Đã tải ảnh mã VietQR về máy!");
-        } catch {
-          if (ord.QrImageUrl) window.open(ord.QrImageUrl, "_blank");
-        }
-      });
-
-      // Init: discover S1/S2/S3 clusters, then handle deep-link ?order=INU... OR restore sessionStorage
-      async function boot() {
-        await discoverClusters();
-        const deepOrder = (qs.get("order") || "").trim();
-        try {
-          const saved = JSON.parse(sessionStorage.getItem("inu_pay_session") || "null");
-          if (saved && saved.payToken) {
-            state.payToken = saved.payToken;
-            state.clusterTokens = saved.clusterTokens || {};
-            state.account = saved.account;
-            state.characters = saved.characters || [];
-            state.selectedPlayerId = saved.selectedPlayerId || state.characters[0]?.playerId || "";
-            state.config = saved.config;
-          }
-        } catch {}
-
-        if (deepOrder) {
-          let found = null;
-          let foundApi = PRIMARY_API;
-          for (const cl of state.clusters) {
-            try {
-              const res = await apiFetchAt(cl.apiUrl, `/api/pay/order/${encodeURIComponent(deepOrder)}`);
-              if (res?.order) {
-                found = res.order;
-                foundApi = cl.apiUrl;
-                break;
-              }
-            } catch {}
-          }
-          if (found) {
-            state.currentOrderApi = foundApi;
-            renderOrderCheckout(found);
-            return;
-          }
-          toast("Không tìm thấy đơn " + deepOrder);
-        }
-
-        if (state.payToken) {
-          try {
-            const cfgRes = await apiFetch("/api/pay/config");
-            state.config = cfgRes.config;
-          } catch {}
-          renderCharBar();
-          renderPackages();
-          showView("shop");
-          loadHistory();
-        } else {
-          showView("login");
-        }
-      }
-
-      boot();
-    })();
+    if (location.hostname === "inuyasha.onrender.com") {
+      location.replace("https://inuyasha-game.pages.dev" + location.pathname + location.search + location.hash);
+    }
   </script>
+  <meta charset="utf-8">
+  <meta name="inu-entry" content="payment">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090507">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Cổng Nạp Kim Cương & Thẻ Tháng VietQR tự động 24/7 cho InuYasha — Khuyển Dạ Xoa. 0% chiết khấu, tự động cộng sau 2–5 giây trên S1/S2/S3.">
+  <title>InuYasha — Cổng Nạp VietQR Tự Động 24/7</title>
+  <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
+  <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
+  <link rel="manifest" href="/manifest.json?v=20261208r384">
+  <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261208r384">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261208r384">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261208r384">
+  <link rel="stylesheet" href="/src/portal/css/nap.css?v=20261208r384">
+</head>
+<body data-page="nap">
+  <div id="portal-header"></div>
+
+  <main>
+    <!-- Unified Portal Page Banner -->
+    <section class="page-banner">
+      <div class="container page-banner-inner">
+        <div>
+          <div class="breadcrumb"><a href="/trang-chu">Trang Chủ</a> <span>/</span> <span>Cổng Nạp VietQR</span></div>
+          <h1 class="page-title">Cổng Nạp VietQR Tự Động 24/7</h1>
+          <p class="page-sub">0% chiết khấu • Cộng Kim Cương, x2 Nạp Đầu, Thẻ Tháng &amp; VIP tự động sau 2–5 giây • Dùng chung Web / PC / Android / iOS.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-ghost btn-sm" href="/tai-khoan"><svg class="ico"><use href="#i-user"/></svg>Quản Lý Tài Khoản</a>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-nap-logout"><svg class="ico"><use href="#i-logout"/></svg>Đăng Xuất</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <!-- VIEW 1: LOGIN -->
+        <div id="view-login" class="auth-grid hidden">
+          <div class="auth-showcase">
+            <div>
+              <span class="badge badge-ok" style="margin-bottom:12px;">VietQR 24/7 • Xác Nhận Tự Động</span>
+              <h2 style="margin:0 0 10px;font-size:24px;font-family:'Noto Serif',Georgia,serif;color:#fff6e0;">
+                Nạp Trực Tiếp — Nhận Đầy Đủ Quyền Lợi
+              </h2>
+              <p style="margin:0;color:var(--text-muted);font-size:14px;">
+                Quét mã VietQR bằng mọi ứng dụng Ngân Hàng, MoMo hoặc ZaloPay — hệ thống đối soát và cộng quà ngay lập tức.
+              </p>
+              <ul class="feature-list">
+                <li><span class="feature-bullet">✓</span><span>Đăng nhập 1 lần dùng chung giữa <strong>Quản Lý Tài Khoản</strong> &amp; <strong>Cổng Nạp</strong>.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Tự động nhận diện nhân vật trên toàn bộ cụm S1, S2, S3.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Tính đủ x2 Nạp Lần Đầu, mốc Quà Nạp Đầu, Thẻ Tháng 30 ngày và VIP EXP.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Không cần thoát game — Kim Cương tự đồng bộ về túi ngay sau khi chuyển khoản.</span></li>
+              </ul>
+            </div>
+            <div style="margin-top:20px;font-size:12.5px;color:var(--text-dim);">
+              Chưa có tài khoản? <a href="/tai-khoan?tab=register" style="color:var(--gold-soft);font-weight:700;text-decoration:underline;">Đăng ký ngay tại đây</a>.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2><svg class="ico"><use href="#i-gem"/></svg>Đăng Nhập Tài Khoản Game</h2>
+              <span class="badge badge-ok">SSO S1/S2/S3</span>
+            </div>
+            <form id="login-form" class="form-grid" autocomplete="on">
+              <div class="field">
+                <label for="inp-acc">Tên tài khoản</label>
+                <input id="inp-acc" class="input" type="text" autocomplete="username" placeholder="Nhập tài khoản đăng nhập game..." required>
+              </div>
+              <div class="field">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <label for="inp-pwd">Mật khẩu</label>
+                  <a href="/tai-khoan?tab=forgot" style="color:var(--gold-soft);font-size:12.5px;font-weight:700;">Quên mật khẩu?</a>
+                </div>
+                <div class="input-wrap">
+                  <input id="inp-pwd" class="input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu..." required>
+                  <button type="button" class="input-action-btn" data-toggle-pw="inp-pwd">Hiện</button>
+                </div>
+              </div>
+              <button class="btn btn-crimson btn-lg" type="submit" id="btn-login">Đăng Nhập &amp; Chọn Gói Nạp</button>
+            </form>
+            <div class="note-box">
+              Đăng nhập bằng đúng tài khoản bạn dùng chơi game trên <strong>Web / iOS / Android / PC</strong>.
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: SHOP & PACKAGES -->
+        <div id="view-shop" class="hidden">
+          <div class="card" style="margin-bottom:20px;">
+            <div class="nap-char-bar">
+              <div class="nap-char-left">
+                <div style="font-size:13px;color:var(--text-muted);">Tài khoản đang nạp: <strong id="lbl-account" style="color:var(--gold-soft);">---</strong></div>
+                <div class="nap-char-select-row">
+                  <select id="sel-char" class="select"></select>
+                  <div class="nap-char-badges" id="char-stats"></div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-char"><svg class="ico"><use href="#i-refresh"/></svg>Cập nhật số dư</button>
+                <a class="btn btn-crimson btn-sm" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>Vào Game</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-nap-tab="diamonds"><svg class="ico"><use href="#i-gem"/></svg>Gói Kim Cương</button>
+            <button type="button" class="tab-btn" data-nap-tab="cards"><svg class="ico"><use href="#i-trophy"/></svg>Thẻ Tháng (30 Ngày)</button>
+            <button type="button" class="tab-btn" data-nap-tab="history"><svg class="ico"><use href="#i-history"/></svg>Lịch Sử Nạp</button>
+          </div>
+
+          <div class="card" id="pane-diamonds">
+            <div class="card-head">
+              <h2>Chọn Gói Kim Cương (Tặng x2 Nạp Lần Đầu)</h2>
+              <span class="badge badge-hot hidden" id="badge-promo"></span>
+            </div>
+            <div class="pack-grid" id="grid-diamonds"></div>
+          </div>
+
+          <div class="card hidden" id="pane-cards">
+            <div class="card-head">
+              <h2>Thẻ Tháng — Nhận Kim Cương &amp; Tài Nguyên Mỗi Ngày</h2>
+              <span class="badge badge-new">Tích VIP &amp; Nạp Đầu</span>
+            </div>
+            <div class="pack-grid" id="grid-cards"></div>
+          </div>
+
+          <div class="card hidden" id="pane-history">
+            <div class="card-head">
+              <h2>Lịch Sử Giao Dịch Nạp</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reload-history"><svg class="ico"><use href="#i-refresh"/></svg>Tải lại</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã CK</th>
+                    <th>Gói Nạp</th>
+                    <th>Số Tiền</th>
+                    <th>Kim Cương</th>
+                    <th>Trạng Thái</th>
+                    <th>Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:22px;">Chưa có giao dịch nào.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: VIETQR CHECKOUT -->
+        <div class="card hidden" id="view-checkout">
+          <div class="card-head" style="margin-bottom:20px;">
+            <h2 id="qr-order-title">Thanh Toán VietQR Tự Động</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-back-shop">← Chọn gói khác</button>
+          </div>
+
+          <div class="qr-layout">
+            <div class="qr-card">
+              <div style="font-weight:900;font-size:15px;color:#7a2614;">MÃ VIETQR CHÍNH THỨC</div>
+              <div style="font-size:12px;color:#7c5b3e;margin-top:2px;">Quét bằng App Ngân Hàng · MoMo · ZaloPay</div>
+              <canvas id="qr-canvas" width="320" height="320"></canvas>
+              <div id="qr-missing-msg" class="hidden" style="padding:18px 8px;color:#b22c20;font-weight:700;font-size:13.5px;"></div>
+              <div class="timer-pill" id="qr-timer">Hiệu lực: 15:00</div>
+              <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-gold btn-sm" id="btn-save-qr">⬇ Lưu Ảnh QR</button>
+                <a class="btn btn-crimson btn-sm hidden" id="btn-payos-link" target="_blank" rel="noopener">Mở Cổng PayOS ↗</a>
+              </div>
+            </div>
+
+            <div>
+              <div class="bank-table">
+                <div class="bank-row">
+                  <span class="bank-label">Nhân vật nhận</span>
+                  <span class="bank-val" id="ck-player">---</span>
+                </div>
+                <div class="bank-row">
+                  <span class="bank-label">Gói nạp &amp; Quyền lợi</span>
+                  <span class="bank-val" id="ck-pack" style="color:#7dd3fc;">---</span>
+                </div>
+                <div class="bank-row">
+                  <span class="bank-label">Ngân hàng</span>
+                  <span class="bank-val" id="ck-bank">---</span>
+                </div>
+                <div class="bank-row">
+                  <span class="bank-label">Số tài khoản</span>
+                  <span class="bank-val">
+                    <span id="ck-acc">---</span>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy="ck-acc">Copy</button>
+                  </span>
+                </div>
+                <div class="bank-row">
+                  <span class="bank-label">Chủ tài khoản</span>
+                  <span class="bank-val" id="ck-owner">---</span>
+                </div>
+                <div class="bank-row">
+                  <span class="bank-label">Số tiền chính xác</span>
+                  <span class="bank-val" style="color:var(--gold);font-size:19px;">
+                    <span id="ck-amount">---</span>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy="ck-amount-raw">Copy</button>
+                  </span>
+                </div>
+              </div>
+
+              <div class="memo-highlight">
+                <div>
+                  <div style="font-size:12px;color:#ffd898;font-weight:700;">NỘI DUNG CHUYỂN KHOẢN (BẮT BUỘC GIỮ NGUYÊN)</div>
+                  <div class="memo-code" id="ck-memo">---</div>
+                </div>
+                <button type="button" class="btn btn-gold btn-sm" data-copy="ck-memo">Copy Nội Dung</button>
+              </div>
+
+              <div class="status-banner" id="ck-status">
+                <span>⏳ Đang chờ bạn chuyển khoản... Hệ thống tự động cộng sau 2–5 giây!</span>
+              </div>
+
+              <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-green btn-lg" id="btn-check-now">✓ Tôi Đã Chuyển Khoản (Kiểm Tra)</button>
+              </div>
+
+              <div class="note-box">
+                <strong>Lưu ý:</strong> Chuyển <strong>đúng số tiền</strong> và <strong>đúng nội dung chuyển khoản</strong> để hệ thống tự động xác nhận ngay lập tức. Nếu lỡ ghi sai nội dung, hãy chụp biên lai gửi Admin để đối soát cộng bù.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="portal-footer"></div>
+
+  <script src="/src/portal/js/core.js?v=20261208r384" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261208r384" defer></script>
+  <script src="/src/portal/js/nap.js?v=20261208r384" defer></script>
 </body>
 </html>

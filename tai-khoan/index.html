@@ -15,15 +15,15 @@
   <title>InuYasha — Quản Lý Tài Khoản &amp; Giftcode</title>
   <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
-  <link rel="manifest" href="/manifest.json?v=20261207r383">
+  <link rel="manifest" href="/manifest.json?v=20261208r384">
   <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261207r383">
-  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261207r383">
-  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261207r383">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261208r384">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261208r384">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261208r384">
 </head>
 <body data-page="tai-khoan">
   <div id="portal-header"></div>
@@ -71,7 +71,8 @@
           <div class="card">
             <div class="tab-bar" role="tablist">
               <button type="button" class="tab-btn active" data-auth-tab="login" role="tab" aria-selected="true">Đăng Nhập</button>
-              <button type="button" class="tab-btn" data-auth-tab="register" role="tab" aria-selected="false">Đăng Ký Tài Khoản Mới</button>
+              <button type="button" class="tab-btn" data-auth-tab="register" role="tab" aria-selected="false">Đăng Ký Mới</button>
+              <button type="button" class="tab-btn" data-auth-tab="forgot" role="tab" aria-selected="false">Quên Mật Khẩu</button>
             </div>
 
             <form id="form-login" class="form-grid" autocomplete="on">
@@ -80,7 +81,10 @@
                 <input id="login-account" class="input" type="text" name="username" placeholder="Nhập tài khoản game của bạn" required minlength="2" maxlength="32">
               </div>
               <div class="field">
-                <label for="login-password">Mật khẩu</label>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <label for="login-password">Mật khẩu</label>
+                  <button type="button" id="btn-goto-forgot" style="background:none;border:none;padding:0;color:var(--gold-soft);font-size:12.5px;font-weight:700;cursor:pointer;">Quên mật khẩu?</button>
+                </div>
                 <div class="input-wrap">
                   <input id="login-password" class="input" type="password" name="password" placeholder="Nhập mật khẩu" required minlength="1" maxlength="64">
                   <button type="button" class="input-action-btn" data-toggle-pw="login-password">Hiện</button>
@@ -120,6 +124,56 @@
               </div>
               <button id="btn-reg-submit" class="btn btn-gold btn-lg" type="submit">Tạo Tài Khoản &amp; Vào Cổng</button>
             </form>
+
+            <!-- Forgot Password 2-Step Flow -->
+            <div id="panel-forgot" class="hidden">
+              <form id="form-forgot-req" class="form-grid" autocomplete="off">
+                <div style="padding:12px 14px;border-radius:12px;background:rgba(245,200,91,0.08);border:1px solid var(--border-gold);font-size:13px;color:var(--text-muted);">
+                  <strong style="color:var(--gold-soft);">Bước 1/2 — Xác minh chủ tài khoản:</strong> Nhập tên đăng nhập, Email hoặc SĐT đã liên kết và tên nhân vật để cấp quyền đặt lại mật khẩu mới.
+                </div>
+                <div class="field">
+                  <label for="fg-account">Tên tài khoản cần khôi phục *</label>
+                  <input id="fg-account" class="input" type="text" placeholder="Nhập chính xác tên đăng nhập" required maxlength="32">
+                </div>
+                <div class="field">
+                  <label for="fg-contact">Email hoặc Số Điện Thoại đã liên kết *</label>
+                  <input id="fg-contact" class="input" type="text" placeholder="VD: example@gmail.com hoặc 0912345678" required maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="fg-player">Tên 1 nhân vật thuộc tài khoản (nếu đã tạo nhân vật)</label>
+                  <input id="fg-player" class="input" type="text" placeholder="Nhập đúng tên nhân vật trong game" maxlength="64">
+                  <div class="field-hint">Bắt buộc nhập nếu tài khoản đã có nhân vật để chống người lạ đặt lại mật khẩu.</div>
+                </div>
+                <button id="btn-fg-req-submit" class="btn btn-gold btn-lg" type="submit">Xác Minh &amp; Khôi Phục Mật Khẩu</button>
+              </form>
+
+              <form id="form-forgot-confirm" class="form-grid hidden" autocomplete="off">
+                <div id="fg-verified-banner" style="padding:12px 14px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.4);font-size:13.5px;color:#bbf7d0;">
+                  ✓ Đã xác minh chủ tài khoản! Hãy nhập mật khẩu mới bên dưới.
+                </div>
+                <div id="fg-otp-field" class="field hidden">
+                  <label for="fg-otp">Mã xác nhận 6 số gửi qua Email *</label>
+                  <input id="fg-otp" class="input" type="text" inputmode="numeric" placeholder="Nhập 6 chữ số OTP" maxlength="8" style="letter-spacing:0.2em;font-weight:800;">
+                </div>
+                <div class="field">
+                  <label for="fg-new-pw">Mật khẩu mới *</label>
+                  <div class="input-wrap">
+                    <input id="fg-new-pw" class="input" type="password" placeholder="6–32 ký tự" required minlength="6" maxlength="32">
+                    <button type="button" class="input-action-btn" data-toggle-pw="fg-new-pw">Hiện</button>
+                  </div>
+                  <div class="pw-strength-bar"><div id="fg-pw-fill" class="pw-strength-fill"></div></div>
+                  <div id="fg-pw-text" class="field-hint">Nên kết hợp chữ hoa, chữ thường và số.</div>
+                </div>
+                <div class="field">
+                  <label for="fg-new-pw2">Xác nhận mật khẩu mới *</label>
+                  <input id="fg-new-pw2" class="input" type="password" placeholder="Nhập lại mật khẩu mới" required minlength="6" maxlength="32">
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button id="btn-fg-confirm-submit" class="btn btn-crimson btn-lg" style="flex:1;" type="submit">Đặt Lại Mật Khẩu Ngay</button>
+                  <button id="btn-fg-back" class="btn btn-ghost" type="button">← Quay Lại</button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
 
@@ -329,8 +383,8 @@
 
   <div id="portal-footer"></div>
 
-  <script src="/src/portal/js/core.js?v=20261207r383" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261207r383" defer></script>
-  <script src="/src/portal/js/account.js?v=20261207r383" defer></script>
+  <script src="/src/portal/js/core.js?v=20261208r384" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261208r384" defer></script>
+  <script src="/src/portal/js/account.js?v=20261208r384" defer></script>
 </body>
 </html>
