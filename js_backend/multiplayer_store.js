@@ -9,8 +9,9 @@ import * as bot_players_engine from "./bot_players_engine.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 
 export const SERVERS = [
-  { ServerID: 1, ServerName: "S1 - Khuyển Dạ Xoa", ShortName: "S1", ServerState: 1, ServerHeat: 3 },
-  { ServerID: 2, ServerName: "S2 - Sát Sinh Hoàn", ShortName: "S2", ServerState: 1, ServerHeat: 2 },
+  { ServerID: 1, ServerName: "S1 - Thiết Toái Nha", ShortName: "S1", ServerState: 1, ServerHeat: 3 },
+  { ServerID: 2, ServerName: "S2 - Thiên Sinh Nha", ShortName: "S2", ServerState: 1, ServerHeat: 2 },
+  { ServerID: 3, ServerName: "S3 - Tùng Vân Nha", ShortName: "S3", ServerState: 1, ServerHeat: 2 },
 ];
 
 export const GLOBAL_SCOPE = "__global__";
@@ -106,6 +107,10 @@ export function getLiveServerMeta(conn, serverId) {
 
 export function getServerMeta(serverId) {
   const sid = safeInt(serverId, 1);
+  if (Array.isArray(_srvCacheList)) {
+    const liveHit = _srvCacheList.find((s) => safeInt(s.ServerID, 0) === sid);
+    if (liveHit) return liveHit;
+  }
   return SERVERS.find((s) => s.ServerID === sid) || { ServerID: sid, ServerName: `S${sid}`, ShortName: `S${sid}` };
 }
 
@@ -288,6 +293,179 @@ export function getPlayerGuildId(conn, playerId, serverId = null) {
 }
 
 // ---------------------------------------------------------------------------
+// Cross-Cluster PvP Peer Registry (In-Memory RAM Cache, 0 Extra Turso Reads)
+// ---------------------------------------------------------------------------
+
+const _remotePeerRosters = new Map(); // apiUrl -> { players, fetchedAt, serverId, serverName }
+const _remotePlayerToApi = new Map(); // playerId -> apiUrl
+const _remoteFighterCache = new Map(); // playerId -> { team, enemyPets6, fetchedAt, apiUrl }
+const REMOTE_FIGHTER_MAX = 240;
+const REMOTE_FIGHTER_STALE_MAX_MS = 10 * 60 * 1000; // allow stale fallback up to 10m during transient peer blips
+const REMOTE_ROSTER_STALE_MAX_MS = 10 * 60 * 1000;
+
+export function setCrossClusterPeerRoster(apiUrl, players, meta = {}) {
+  const key = String(apiUrl || "").trim().replace(/\/+$/, "");
+  if (!key) return;
+  const now = Date.now();
+  const peerSid = safeInt(meta.serverId, 0);
+  const peerSName = String(meta.serverName || (peerSid > 0 ? getServerName(peerSid) : "")).trim();
+  const peerShort = String(meta.shortName || (peerSid > 0 ? `S${peerSid}` : "")).trim();
+
+  // Remove old playerId -> apiUrl entries owned by this peer
+  for (const [pid, owner] of _remotePlayerToApi.entries()) {
+    if (owner === key) _remotePlayerToApi.delete(pid);
+  }
+
+  const normalized = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(players) ? players : []) {
+    if (!raw || typeof raw !== "object") continue;
+    const pid = String(raw.PlayerId || raw.Id || "").trim();
+    if (!pid || seen.has(pid) || isBotPlayerId(pid)) continue;
+    seen.add(pid);
+    const sid = peerSid > 0 ? peerSid : safeInt(raw.ServerId, 1);
+    const sName = peerSName || String(raw.ServerName || raw.Zone || getServerName(sid));
+    const sShort = peerShort || String(raw.ServerShort || `S${sid}`);
+    normalized.push({
+      ...raw,
+      Id: pid,
+      PlayerId: pid,
+      ServerId: sid,
+      ServerName: sName,
+      ServerShort: sShort,
+      Zone: sName,
+      IsBot: 0,
+      IsCrossCluster: true,
+      RemoteApiUrl: key,
+    });
+    _remotePlayerToApi.set(pid, key);
+  }
+
+  _remotePeerRosters.set(key, {
+    players: normalized,
+    fetchedAt: now,
+    serverId: peerSid,
+    serverName: peerSName,
+  });
+}
+
+export function getCrossClusterRosterMeta(apiUrl) {
+  const key = String(apiUrl || "").trim().replace(/\/+$/, "");
+  return _remotePeerRosters.get(key) || null;
+}
+
+export function getCrossClusterRosterStats() {
+  const now = Date.now();
+  let peerCount = 0;
+  let remotePlayers = 0;
+  const peers = [];
+  for (const [apiUrl, entry] of _remotePeerRosters.entries()) {
+    if (!entry || now - entry.fetchedAt > REMOTE_ROSTER_STALE_MAX_MS) continue;
+    peerCount += 1;
+    remotePlayers += entry.players.length;
+    peers.push({
+      serverId: entry.serverId,
+      serverName: entry.serverName,
+      players: entry.players.length,
+      ageSec: Math.round((now - entry.fetchedAt) / 1000),
+    });
+  }
+  return {
+    peerCount,
+    remotePlayers,
+    cachedFighters: _remoteFighterCache.size,
+    peers,
+  };
+}
+
+export function getRemotePeerApiUrl(playerId) {
+  const pid = String(playerId || "").trim();
+  if (!pid) return "";
+  return _remotePlayerToApi.get(pid) || "";
+}
+
+export function listCrossClusterPlayers({ excludePlayerId = null, limit = 50 } = {}) {
+  const now = Date.now();
+  const maxOut = Math.max(1, safeInt(limit, 50));
+  const seen = new Set();
+  if (excludePlayerId) seen.add(String(excludePlayerId));
+  const buckets = [];
+  for (const entry of _remotePeerRosters.values()) {
+    if (!entry || now - entry.fetchedAt > REMOTE_ROSTER_STALE_MAX_MS) continue;
+    const filtered = entry.players.filter((p) => p && p.PlayerId && !seen.has(String(p.PlayerId)));
+    if (filtered.length > 0) buckets.push(filtered);
+  }
+  if (buckets.length === 0) return [];
+
+  // Round-robin across peer clusters so newer servers (e.g. S3) are never drowned out by older high-FAP servers (e.g. S1)
+  const out = [];
+  const cursors = buckets.map(() => 0);
+  let progressed = true;
+  while (out.length < maxOut && progressed) {
+    progressed = false;
+    for (let b = 0; b < buckets.length && out.length < maxOut; b++) {
+      const list = buckets[b];
+      while (cursors[b] < list.length) {
+        const p = list[cursors[b]++];
+        const pid = String(p.PlayerId);
+        if (seen.has(pid)) continue;
+        seen.add(pid);
+        out.push({ ...p });
+        progressed = true;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+export function setCrossClusterFighter(playerId, snapshot) {
+  const pid = String(playerId || "").trim();
+  if (!pid || !snapshot || !snapshot.team) return;
+  const now = Date.now();
+  if (_remoteFighterCache.size >= REMOTE_FIGHTER_MAX) {
+    let oldestKey = null;
+    let oldestTs = Infinity;
+    for (const [k, v] of _remoteFighterCache.entries()) {
+      if (now - v.fetchedAt > REMOTE_FIGHTER_STALE_MAX_MS) {
+        _remoteFighterCache.delete(k);
+      } else if (v.fetchedAt < oldestTs) {
+        oldestTs = v.fetchedAt;
+        oldestKey = k;
+      }
+    }
+    if (_remoteFighterCache.size >= REMOTE_FIGHTER_MAX && oldestKey) {
+      _remoteFighterCache.delete(oldestKey);
+    }
+  }
+  _remoteFighterCache.set(pid, {
+    team: snapshot.team,
+    enemyPets6: Array.isArray(snapshot.enemyPets6) ? snapshot.enemyPets6 : [],
+    fetchedAt: now,
+    apiUrl: String(snapshot.apiUrl || ""),
+  });
+}
+
+export function getCrossClusterFighter(playerId) {
+  const pid = String(playerId || "").trim();
+  if (!pid) return null;
+  const hit = _remoteFighterCache.get(pid);
+  if (!hit) return null;
+  if (Date.now() - hit.fetchedAt > REMOTE_FIGHTER_STALE_MAX_MS) {
+    _remoteFighterCache.delete(pid);
+    return null;
+  }
+  return hit;
+}
+
+export function isCrossClusterFighterFresh(playerId, maxAgeMs = 60_000) {
+  const pid = String(playerId || "").trim();
+  if (!pid) return false;
+  const hit = _remoteFighterCache.get(pid);
+  return Boolean(hit && Date.now() - hit.fetchedAt <= maxAgeMs);
+}
+
+// ---------------------------------------------------------------------------
 // Real Player Roster (Same-Server & Cross-Server)
 // ---------------------------------------------------------------------------
 
@@ -311,7 +489,7 @@ export function getSlotHeroModelList(conn, playerId) {
   }
 }
 
-export function listRealPlayers(conn, { serverId = null, excludePlayerId = null, limit = 50 } = {}) {
+export function listRealPlayers(conn, { serverId = null, excludePlayerId = null, limit = 50, includeRemote = true } = {}) {
   if (!conn) return [];
   let rows = [];
   try {
@@ -417,6 +595,27 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
       IsBot: isBotPlayerId(pid) ? 1 : 0,
     });
   }
+
+  // Cross-server mode (serverId == null): merge real human players synced from peer clusters (S1 <-> S2 <-> S3)
+  if ((serverId === null || serverId === undefined) && includeRemote !== false) {
+    const remoteList = listCrossClusterPlayers({ excludePlayerId, limit: safeInt(limit, 50) });
+    if (remoteList.length > 0) {
+      const seen = new Set(out.map((p) => String(p.PlayerId)));
+      for (const rp of remoteList) {
+        const rpid = String(rp.PlayerId || "");
+        if (!rpid || seen.has(rpid)) continue;
+        seen.add(rpid);
+        out.push(rp);
+      }
+      out.sort((a, b) => {
+        const botA = safeInt(a.IsBot, 0);
+        const botB = safeInt(b.IsBot, 0);
+        if (botA !== botB) return botA - botB;
+        return safeInt(b.FAP, 0) - safeInt(a.FAP, 0) || safeInt(b.Lv, 0) - safeInt(a.Lv, 0);
+      });
+      return out.slice(0, safeInt(limit, 50));
+    }
+  }
   return out;
 }
 
@@ -431,7 +630,29 @@ export function buildRealOpponentFightInfo(
   targetMeta = null
 ) {
   const models = ctx?.HERO_MODELS || {};
-  const myTeam = rpc_economy_shops.buildTeamSideFighters(conn, playerId, ctx, false);
+  let myTeam = rpc_economy_shops.buildTeamSideFighters(conn, playerId, ctx, false);
+  let remotePlayerPets6 = null;
+  if (!myTeam.hasRealTeam && playerId) {
+    const remoteAlly = getCrossClusterFighter(String(playerId));
+    if (remoteAlly?.team?.hasRealTeam && Array.isArray(remoteAlly.team.slots6)) {
+      const remappedSlots = remoteAlly.team.slots6.slice(0, 6).map((s, idx) =>
+        s && typeof s === "object" && Object.keys(s).length > 0
+          ? { ...s, SlotId: idx + 1, IsBoss: false }
+          : {}
+      );
+      while (remappedSlots.length < 6) remappedSlots.push({});
+      myTeam = {
+        slots6: remappedSlots,
+        fighters: remappedSlots.filter((s) => Object.keys(s).length > 0),
+        fsp: safeInt(remoteAlly.team.fsp, 0),
+        fap: safeInt(remoteAlly.team.fap, 0),
+        hasRealTeam: true,
+      };
+      if (Array.isArray(remoteAlly.enemyPets6)) {
+        remotePlayerPets6 = remoteAlly.enemyPets6;
+      }
+    }
+  }
   const mySlots6 = myTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
   if (!mySlots6.some((h) => Object.keys(h).length > 0)) {
     mySlots6[0] = rpc_economy_shops._build_fighter_object(
@@ -463,10 +684,33 @@ export function buildRealOpponentFightInfo(
         ) || 2469;
 
   // Build opponent side directly from that target account's real formation, stats, and positions
-  const enemyTeam =
+  // (falls back to cross-cluster cached real fighter snapshot when opponent is on a peer cluster like S2 <-> S3!)
+  let enemyTeam =
     conn && targetId
       ? rpc_economy_shops.buildTeamSideFighters(conn, String(targetId), ctx, true)
       : { slots6: Array.from({ length: 6 }, () => ({})), fighters: [], fsp: 0, fap: 0, hasRealTeam: false };
+  let remoteEnemyPets6 = null;
+  if (!enemyTeam.hasRealTeam && targetId) {
+    const remoteOpp = getCrossClusterFighter(String(targetId));
+    if (remoteOpp?.team?.hasRealTeam && Array.isArray(remoteOpp.team.slots6)) {
+      const remappedEnemy = remoteOpp.team.slots6.slice(0, 6).map((s, idx) =>
+        s && typeof s === "object" && Object.keys(s).length > 0
+          ? { ...s, SlotId: 7 + idx }
+          : {}
+      );
+      while (remappedEnemy.length < 6) remappedEnemy.push({});
+      enemyTeam = {
+        slots6: remappedEnemy,
+        fighters: remappedEnemy.filter((s) => Object.keys(s).length > 0),
+        fsp: safeInt(remoteOpp.team.fsp, 0),
+        fap: safeInt(remoteOpp.team.fap, 0),
+        hasRealTeam: true,
+      };
+      if (Array.isArray(remoteOpp.enemyPets6)) {
+        remoteEnemyPets6 = remoteOpp.enemyPets6;
+      }
+    }
+  }
 
   let enemySlots6 = enemyTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
   let enemyFighters = enemyTeam.fighters;
@@ -613,7 +857,12 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
         CombatRounds: unlimitedRounds ? -1 : 30,
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
-        Pets: conn ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId, heroes12) : [],
+        Pets: (conn || remotePlayerPets6 || remoteEnemyPets6)
+          ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId, heroes12, {
+              remotePlayerPets6,
+              remoteEnemyPets6,
+            })
+          : [],
       },
     ],
   };

@@ -43,13 +43,15 @@ import {
   handleRpcRequest,
   extractPlayerLoginCandidates,
 } from "./js_backend/server_core.js";
+import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
+import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r369";
+const APP_VERSION = "r370";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1238,12 +1240,35 @@ async function main() {
     }
   }
 
-  // Short-lived RAM caches for cross-cluster leaderboard & formation sync (0 Turso reads!)
+  // Short-lived RAM caches for cross-cluster leaderboard, formation & PvP bridge (0 Turso reads!)
   const peerLeaderboardCache = new Map(); // key -> { data, expiresAt }
   const peerFormationCache = new Map(); // key -> { data, expiresAt }
+  const peerPvpFighterInFlight = new Map(); // playerId -> Promise
+  let peerPvpRosterInFlight = null;
+  let lastObservedSelfHost = String(process.env.RENDER_EXTERNAL_HOSTNAME || "").trim().toLowerCase();
   const PEER_LB_TTL_MS = 45_000;
   const PEER_FM_TTL_MS = 30_000;
+  const PEER_PVP_ROSTER_TTL_MS = 45_000;
+  const PEER_PVP_FIGHTER_TTL_MS = 60_000;
   const PEER_CACHE_MAX = 240;
+
+  const CROSS_CLUSTER_PVP_RPCS = new Set([
+    "pvpinter.getpvpinterinfo",
+    "pvpinter.fightformatch",
+    "pvpinter.fightforuping",
+    "pvpinter.getpvpintertoprank",
+    "pvpintertop.open",
+    "pvpintertop.getowninfo",
+    "pvpintertop.getbattlereport",
+    "pvpintertop.getbattlecontent",
+    "pvpintertop.bet",
+    "gddh.getwrestleraceinfo",
+    "gddh.refreshwrestleraceranklist",
+    "gddh.rankwrestlerace",
+    "gddh.onekeychallenge",
+    "gddh.getwrestleracerank",
+    "gddh.getwrestleracerevivelist",
+  ]);
 
   function prunePeerCache(map) {
     if (map.size <= PEER_CACHE_MAX) return;
@@ -1255,7 +1280,11 @@ async function main() {
   }
 
   function getPeerClusterServers(conn, req) {
-    const selfHost = String(req?.headers?.host || "").toLowerCase().split(":")[0];
+    const reqHost = String(req?.headers?.host || "").toLowerCase().split(":")[0];
+    if (reqHost && !reqHost.startsWith("127.0.0.1") && !reqHost.startsWith("localhost")) {
+      lastObservedSelfHost = reqHost;
+    }
+    const selfHost = reqHost || lastObservedSelfHost;
     const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
     const out = [];
     const seen = new Set();
@@ -1280,6 +1309,168 @@ async function main() {
       }
     } catch { /* ignore */ }
     return out;
+  }
+
+  async function ensureCrossClusterPvpRoster(conn, req, { force = false } = {}) {
+    const peers = getPeerClusterServers(conn, req);
+    if (peers.length === 0) return [];
+    const now = Date.now();
+    const stalePeers = force
+      ? peers
+      : peers.filter((p) => {
+          const meta = mp.getCrossClusterRosterMeta(p.apiUrl);
+          return !meta || now - meta.fetchedAt > PEER_PVP_ROSTER_TTL_MS;
+        });
+    if (stalePeers.length === 0) return peers;
+    if (peerPvpRosterInFlight) {
+      await peerPvpRosterInFlight;
+      return peers;
+    }
+    const run = (async () => {
+      const limit = 50;
+      const sig = signPeerAccountQuery(`pvp_roster:${limit}`);
+      await Promise.allSettled(
+        stalePeers.map(async (p) => {
+          const url = `${p.apiUrl}/api/internal/pvp/roster?limit=${limit}`;
+          const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 3500);
+          if (res && res.ok && Array.isArray(res.players)) {
+            mp.setCrossClusterPeerRoster(p.apiUrl, res.players, {
+              serverId: p.serverId,
+              serverName: p.serverName,
+              shortName: p.shortName,
+            });
+          }
+        })
+      );
+    })();
+    peerPvpRosterInFlight = run;
+    try {
+      await run;
+    } finally {
+      if (peerPvpRosterInFlight === run) peerPvpRosterInFlight = null;
+    }
+    return peers;
+  }
+
+  async function fetchPeerPvpFighter(apiUrl, playerId, { force = false } = {}) {
+    const pid = String(playerId || "").trim();
+    const cleanApi = String(apiUrl || "").trim().replace(/\/+$/, "");
+    if (!pid || !cleanApi) return null;
+    if (!force && mp.isCrossClusterFighterFresh(pid, PEER_PVP_FIGHTER_TTL_MS)) {
+      return mp.getCrossClusterFighter(pid);
+    }
+    const inflightKey = `${cleanApi}:${pid}`;
+    const existing = peerPvpFighterInFlight.get(inflightKey);
+    if (existing) return existing;
+    const p = (async () => {
+      const url = `${cleanApi}/api/internal/pvp/fighter?playerId=${encodeURIComponent(pid)}`;
+      const sig = signPeerAccountQuery(`pvp_fighter:${pid}`);
+      const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 3500);
+      if (res && res.ok && res.team && res.team.hasRealTeam) {
+        const snap = {
+          team: res.team,
+          enemyPets6: Array.isArray(res.enemyPets6) ? res.enemyPets6 : [],
+          apiUrl: cleanApi,
+        };
+        mp.setCrossClusterFighter(pid, snap);
+        return snap;
+      }
+      return mp.getCrossClusterFighter(pid);
+    })();
+    peerPvpFighterInFlight.set(inflightKey, p);
+    try {
+      return await p;
+    } finally {
+      if (peerPvpFighterInFlight.get(inflightKey) === p) {
+        peerPvpFighterInFlight.delete(inflightKey);
+      }
+    }
+  }
+
+  async function prepareCrossClusterPvpBeforeRpc(dbRef, req, rpcKey, rpcArgs, activePid, sessionId) {
+    if (!CROSS_CLUSTER_PVP_RPCS.has(rpcKey)) return;
+    const tmpConn = dbRef.getConnection();
+    let resolvedPid = String(activePid || "").trim();
+    let peers = [];
+    let upingTargetIds = [];
+    try {
+      if (!resolvedPid && sessionId) {
+        const sRow = tmpConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(sessionId)]).fetchone();
+        if (sRow?.player_id) resolvedPid = String(sRow.player_id);
+      }
+      peers = await ensureCrossClusterPvpRoster(tmpConn, req);
+      if (peers.length === 0) return;
+
+      if (rpcKey === "pvpinter.fightforuping" && resolvedPid) {
+        const reqTarget = String(rpcArgs?.[0] || "").trim();
+        if (reqTarget) upingTargetIds.push(reqTarget);
+        try {
+          const stRow = tmpConn
+            .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pvp_inter' LIMIT 1", [resolvedPid])
+            .fetchone();
+          if (stRow?.data_json) {
+            const st = JSON.parse(stRow.data_json);
+            if (Array.isArray(st?.PVPinterUpingInfo)) {
+              for (const slot of st.PVPinterUpingInfo) {
+                if (Number(slot?.Status || 0) === 0 && slot?.TargetId) {
+                  upingTargetIds.push(String(slot.TargetId));
+                }
+              }
+            }
+          }
+        } catch { /* ignore */ }
+      }
+    } finally {
+      tmpConn.close();
+    }
+
+    const targetsToFetch = [];
+    const seenPid = new Set();
+    const queueTarget = (pid, apiOverride = "") => {
+      const cleanPid = String(pid || "").trim();
+      if (!cleanPid || cleanPid === resolvedPid || seenPid.has(cleanPid)) return;
+      if (mp.isCrossClusterFighterFresh(cleanPid, PEER_PVP_FIGHTER_TTL_MS)) return;
+      const apiUrl = apiOverride || mp.getRemotePeerApiUrl(cleanPid);
+      if (!apiUrl) return;
+      seenPid.add(cleanPid);
+      targetsToFetch.push({ pid: cleanPid, apiUrl });
+    };
+
+    if (rpcKey === "pvpinter.fightformatch") {
+      // Prefetch up to 3 uncached remote opponents across peer clusters (round-robin S1/S2/S3)
+      const remotePool = mp.listCrossClusterPlayers({ excludePlayerId: resolvedPid, limit: 24 });
+      const uncached = remotePool.filter((p) => !mp.isCrossClusterFighterFresh(p.PlayerId, PEER_PVP_FIGHTER_TTL_MS));
+      const pickList = uncached.slice(0, 3);
+      for (const cand of pickList) {
+        queueTarget(cand.PlayerId, cand.RemoteApiUrl);
+      }
+    } else if (rpcKey === "pvpinter.fightforuping") {
+      for (const tid of upingTargetIds) queueTarget(tid);
+      if (targetsToFetch.length === 0) {
+        for (const cand of mp.listCrossClusterPlayers({ excludePlayerId: resolvedPid, limit: 6 }).slice(0, 2)) {
+          queueTarget(cand.PlayerId, cand.RemoteApiUrl);
+        }
+      }
+    } else if (rpcKey === "gddh.rankwrestlerace" || rpcKey === "gddh.onekeychallenge") {
+      for (const arg of Array.isArray(rpcArgs) ? rpcArgs : []) {
+        if (typeof arg === "string" || typeof arg === "number") {
+          queueTarget(String(arg));
+        }
+      }
+      if (targetsToFetch.length === 0) {
+        for (const cand of mp.listCrossClusterPlayers({ excludePlayerId: resolvedPid, limit: 6 }).slice(0, 3)) {
+          queueTarget(cand.PlayerId, cand.RemoteApiUrl);
+        }
+      }
+    } else if (rpcKey === "pvpintertop.getbattlecontent") {
+      for (const cand of mp.listCrossClusterPlayers({ excludePlayerId: null, limit: 16 }).slice(0, 4)) {
+        queueTarget(cand.PlayerId, cand.RemoteApiUrl);
+      }
+    }
+
+    if (targetsToFetch.length > 0) {
+      await Promise.allSettled(targetsToFetch.map((t) => fetchPeerPvpFighter(t.apiUrl, t.pid)));
+    }
   }
 
   async function fetchPeerJsonGlobal(url, headers = {}, timeoutMs = 4500) {
@@ -1401,13 +1592,73 @@ async function main() {
       return;
     }
 
-    if (rpcKey === "leaderboard.formation") {
-      const targetPid = String(rpcArgs?.[2] || "").trim();
+    if (rpcKey === "pvpinter.getpvpintertoprank") {
+      const peers = getPeerClusterServers(conn, req);
+      if (peers.length === 0) return;
+      const page = Math.max(0, Number(rpcArgs?.[0] || 0) || 0);
+      const pageSize = 10;
+      const lbCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+      const localRes = _build_leaderboard_rows(conn, activePid, 3, lbCtx, {
+        crossServer: true,
+        withMeta: true,
+        noFallbackBots: true,
+      });
+      const peerSettled = await Promise.allSettled(
+        peers.map(async (p) => ({ peer: p, res: await fetchPeerLeaderboard(p.apiUrl, 3, p.serverId) }))
+      );
+      const merged = [];
+      const seen = new Set();
+      const pushRow = (r, fallbackPeer = null) => {
+        if (!r || Number(r.IsBot || 0) === 1) return;
+        const pid = String(r.PlayerId || r.Id || "").trim();
+        if (!pid || seen.has(pid)) return;
+        seen.add(pid);
+        const rSid = Number(r.ServerId || fallbackPeer?.serverId || 1);
+        merged.push({
+          ...r,
+          ServerId: rSid,
+          ServerName: r.ServerName || fallbackPeer?.serverName || `S${rSid}`,
+          ServerShort: r.ServerShort || fallbackPeer?.shortName || `S${rSid}`,
+          Zone: r.Zone || fallbackPeer?.serverName || `S${rSid}`,
+        });
+      };
+      for (const r of localRes?.rows || []) pushRow(r, null);
+      for (const st of peerSettled) {
+        if (st.status !== "fulfilled" || !st.value?.res?.rows) continue;
+        for (const r of st.value.res.rows) pushRow(r, st.value.peer);
+      }
+      if (merged.length > 0) {
+        const sorted = sort_and_rank_leaderboard_rows(merged, 3, activePid);
+        const allRows = sorted.rows || [];
+        const totalPage = Math.max(1, Math.ceil(allRows.length / pageSize));
+        const clampedPage = Math.min(page, totalPage - 1);
+        data.Value.PVPinterTopRank = allRows.slice(clampedPage * pageSize, (clampedPage + 1) * pageSize);
+        data.Value.TotalPage = totalPage;
+      }
+      return;
+    }
+
+    if (
+      rpcKey === "leaderboard.formation" ||
+      rpcKey === "pvpinter.getslotformations" ||
+      rpcKey === "slot.slotformations"
+    ) {
+      const targetPid = String(
+        rpcKey === "leaderboard.formation" ? (rpcArgs?.[2] || "") : (rpcArgs?.[0] || "")
+      ).trim();
       if (!targetPid || targetPid.startsWith("npc_")) return;
       const localExists = conn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
       if (localExists) return;
       const peers = getPeerClusterServers(conn, req);
       if (peers.length === 0) return;
+      const ownerApi = mp.getRemotePeerApiUrl(targetPid);
+      if (ownerApi) {
+        const direct = await fetchPeerFormation(ownerApi, targetPid);
+        if (direct?.ok && direct.formation) {
+          data.Value = direct.formation;
+          return;
+        }
+      }
       const settled = await Promise.allSettled(peers.map((p) => fetchPeerFormation(p.apiUrl, targetPid)));
       for (const st of settled) {
         if (st.status === "fulfilled" && st.value?.ok && st.value.formation) {
@@ -3467,6 +3718,22 @@ async function main() {
               // ignore non-JSON body here; handleRpcRequest reports cleanly
             }
           }
+          let prePeekArgs = [];
+          let prePeekSession = "";
+          if (bodyStr) {
+            try {
+              const pObj = JSON.parse(bodyStr);
+              prePeekArgs = Array.isArray(pObj?.Data) ? pObj.Data : [];
+              prePeekSession = String(pObj?.Session || "").trim();
+            } catch { /* ignore */ }
+          }
+          if (CROSS_CLUSTER_PVP_RPCS.has(peekRpcKey)) {
+            try {
+              await prepareCrossClusterPvpBeforeRpc(db, req, peekRpcKey, prePeekArgs, peekPlayerId, prePeekSession);
+            } catch (pvpPeerErr) {
+              console.warn("[CrossClusterPvP] Pre-sync warning:", pvpPeerErr?.message || pvpPeerErr);
+            }
+          }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
           try {
@@ -3501,7 +3768,13 @@ async function main() {
                 peekRpcArgs = Array.isArray(parsedArgs?.Data) ? parsedArgs.Data : [];
               } catch { /* ignore */ }
             }
-            if (peekRpcKey === "leaderboard.ranklist" || peekRpcKey === "leaderboard.formation") {
+            if (
+              peekRpcKey === "leaderboard.ranklist" ||
+              peekRpcKey === "leaderboard.formation" ||
+              peekRpcKey === "pvpinter.getpvpintertoprank" ||
+              peekRpcKey === "pvpinter.getslotformations" ||
+              peekRpcKey === "slot.slotformations"
+            ) {
               try {
                 await enrichCrossClusterLeaderboardRpc(reqDb.conn, req, peekRpcKey, peekRpcArgs, data, activePid);
               } catch (lbErr) {
@@ -3683,6 +3956,7 @@ async function main() {
               queuePending: tursoWriteQueue.length,
               flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
             },
+            crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
         }
@@ -3732,6 +4006,55 @@ async function main() {
             return sendJson(res, { ok: true, formation });
           } finally {
             fmConn.close();
+          }
+        }
+
+        if (pathLower === "/api/internal/pvp/roster") {
+          const limit = Math.max(1, Math.min(80, Number(parsedUrl.searchParams.get("limit") || 50) || 50));
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || sig !== signPeerAccountQuery(`pvp_roster:${limit}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const pvpConn = db.getConnection();
+          try {
+            const localPlayers = mp
+              .listRealPlayers(pvpConn, { serverId: null, limit, includeRemote: false })
+              .filter((p) => p && Number(p.IsBot || 0) !== 1 && !mp.isBotPlayerId(p.PlayerId));
+            return sendJson(res, {
+              ok: true,
+              count: localPlayers.length,
+              players: localPlayers,
+            });
+          } finally {
+            pvpConn.close();
+          }
+        }
+
+        if (pathLower === "/api/internal/pvp/fighter") {
+          const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!targetPid || !sig || sig !== signPeerAccountQuery(`pvp_fighter:${targetPid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const pvpConn = db.getConnection();
+          try {
+            const exists = pvpConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
+            if (!exists) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const pvpCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+            const team = buildTeamSideFighters(pvpConn, targetPid, pvpCtx, true);
+            const enemyPets6 = team.hasRealTeam
+              ? buildEnemySidePetsArray(pvpConn, targetPid, team.slots6)
+              : [];
+            return sendJson(res, {
+              ok: true,
+              playerId: targetPid,
+              team,
+              enemyPets6,
+            });
+          } finally {
+            pvpConn.close();
           }
         }
 
@@ -4166,6 +4489,22 @@ async function main() {
   // a pooled socket at 5s while Render is sending a request (eliminates net::ERR_CONNECTION_CLOSED).
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
+
+  // Background cross-cluster PvP roster warmup (non-blocking, unref'd, 0 Turso reads)
+  const triggerCrossClusterWarmup = async () => {
+    try {
+      const wConn = db.getConnection();
+      try {
+        await ensureCrossClusterPvpRoster(wConn, null);
+      } finally {
+        wConn.close();
+      }
+    } catch { /* ignore transient startup network error */ }
+  };
+  const _pvpWarmupBoot = setTimeout(() => { void triggerCrossClusterWarmup(); }, 10_000);
+  if (typeof _pvpWarmupBoot.unref === "function") _pvpWarmupBoot.unref();
+  const _pvpWarmupInterval = setInterval(() => { void triggerCrossClusterWarmup(); }, 90_000);
+  if (typeof _pvpWarmupInterval.unref === "function") _pvpWarmupInterval.unref();
 
   server.listen(opts.port, bindHost, () => {
     console.log(`[InuYasha Web JS] Server listening on ${bindHost}:${opts.port} (DB: ${opts.db})`);

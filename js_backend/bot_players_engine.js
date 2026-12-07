@@ -1212,15 +1212,47 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels, h
   return added;
 }
 
-export function buildBattlePetsArray(conn, playerId, enemyPlayerId = null, heroes12 = null) {
-  if (!conn) return [];
+export function buildEnemySidePetsArray(conn, enemyPlayerId, enemySlots6 = null) {
+  if (!conn || !enemyPlayerId) return Array.from({ length: 6 }, () => ({}));
   const petModels = _getBattlePetModelsLua();
   const talModels = _getBattlePetTalTreeLua();
   const out = Array.from({ length: 12 }, () => ({}));
-  const hasPlayer = _populateBattlePetsSide(conn, playerId, out, 0, petModels, talModels, heroes12);
-  const hasEnemy = enemyPlayerId && String(enemyPlayerId) !== String(playerId)
+  const heroes12 = Array.isArray(enemySlots6)
+    ? [...Array.from({ length: 6 }, () => ({})), ...enemySlots6.slice(0, 6)]
+    : null;
+  _populateBattlePetsSide(conn, enemyPlayerId, out, 6, petModels, talModels, heroes12);
+  return out.slice(6, 12);
+}
+
+export function buildBattlePetsArray(conn, playerId, enemyPlayerId = null, heroes12 = null, remoteOpts = null) {
+  if (!conn && !remoteOpts) return [];
+  const petModels = _getBattlePetModelsLua();
+  const talModels = _getBattlePetTalTreeLua();
+  const out = Array.from({ length: 12 }, () => ({}));
+  let hasPlayer = conn && playerId
+    ? _populateBattlePetsSide(conn, playerId, out, 0, petModels, talModels, heroes12)
+    : false;
+  if (!hasPlayer && Array.isArray(remoteOpts?.remotePlayerPets6)) {
+    for (let i = 0; i < 6; i++) {
+      const p = remoteOpts.remotePlayerPets6[i];
+      if (p && typeof p === "object" && Object.keys(p).length > 0) {
+        out[i] = { ...p };
+        hasPlayer = true;
+      }
+    }
+  }
+  let hasEnemy = conn && enemyPlayerId && String(enemyPlayerId) !== String(playerId)
     ? _populateBattlePetsSide(conn, enemyPlayerId, out, 6, petModels, talModels, heroes12)
     : false;
+  if (!hasEnemy && Array.isArray(remoteOpts?.remoteEnemyPets6)) {
+    for (let i = 0; i < 6; i++) {
+      const p = remoteOpts.remoteEnemyPets6[i];
+      if (p && typeof p === "object" && Object.keys(p).length > 0) {
+        out[6 + i] = { ...p };
+        hasEnemy = true;
+      }
+    }
+  }
   if (!hasPlayer && !hasEnemy) return [];
   return out;
 }

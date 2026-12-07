@@ -2348,7 +2348,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   const info = _normalize_pvp_inter_info(state.PVPinterInfo, track);
   if (track.__changed) save_feature_state(conn, player_id, "pvp_inter", state);
 
-  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 25 });
+  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 60 });
   const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
   const opponents = [...realPeers];
   for (const fx of rank_fixtures()) {
@@ -2434,7 +2434,19 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     }
 
     const realHumans = realPeers.filter((p) => !mp.isBotPlayerId(p.PlayerId));
-    const matchPool = realHumans.length > 0 ? realHumans : opponents;
+    const remoteReady = realHumans.filter((p) => p.IsCrossCluster && mp.getCrossClusterFighter(p.PlayerId));
+    const localHumans = realHumans.filter((p) => !p.IsCrossCluster);
+    let matchPool;
+    if (remoteReady.length > 0 && localHumans.length > 0) {
+      // Favor cross-cluster peers (60%) so S1/S2/S3 players actively battle each other in Đấu Liên Server
+      matchPool = crypto.randomInt(100) < 60 ? remoteReady : localHumans;
+    } else if (remoteReady.length > 0) {
+      matchPool = remoteReady;
+    } else if (localHumans.length > 0) {
+      matchPool = localHumans;
+    } else {
+      matchPool = realHumans.length > 0 ? realHumans : opponents;
+    }
     if (matchPool.length === 0) {
       return err("Hiện chưa có đối thủ ghép trận khả dụng");
     }
