@@ -51,7 +51,7 @@ import * as vietqr from "./js_backend/vietqr_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r374";
+const APP_VERSION = "r375";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3814,9 +3814,48 @@ async function main() {
         if (pathLower === "/api/pay/sepay-webhook") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
+          const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay:${payload?.id || payload?.referenceCode || payload?.transferAmount || ""}`);
           const reqDb = makeRequestDb(db.getConnection());
           try {
-            const out = vietqr.handleSePayWebhook(reqDb.conn, { headers: req.headers, body: payload });
+            const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
+            const out = vietqr.handleSePayWebhook(reqDb.conn, {
+              headers: req.headers,
+              body: payload,
+              skipAuth: trustedPeerFwd,
+              skipOrphanLog: isPeerFwd || peers.length > 0,
+            });
+            if (out.status === 200 && out.data?.matched === false && !isPeerFwd && peers.length > 0 && out.data?.payCode) {
+              const fwdSig = signPeerAccountQuery(`sepay:${payload?.id || payload?.referenceCode || payload?.transferAmount || ""}`);
+              for (const peerBase of peers) {
+                try {
+                  const ctrl = new AbortController();
+                  const timer = setTimeout(() => ctrl.abort(), 5000);
+                  const fwdRes = await fetch(`${peerBase}/api/pay/sepay-webhook`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      "x-inu-pay-fwd": "1",
+                      "x-inu-peer-sig": fwdSig,
+                      ...(req.headers.authorization ? { Authorization: String(req.headers.authorization) } : {}),
+                    },
+                    body: JSON.stringify(payload),
+                    signal: ctrl.signal,
+                  });
+                  clearTimeout(timer);
+                  const fwdData = await fwdRes.json().catch(() => null);
+                  if (fwdRes.ok && fwdData?.matched) {
+                    return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                  }
+                } catch (fwdErr) {
+                  console.warn("[SePay] Forward peer warning:", peerBase, fwdErr?.message || fwdErr);
+                }
+              }
+              vietqr.logOrphanSePayTransfer(reqDb.conn, { body: payload, payCode: out.data.payCode });
+            } else if (out.status === 200 && out.data?.matched === false && !isPeerFwd && peers.length > 0 && !out.data?.payCode) {
+              vietqr.logOrphanSePayTransfer(reqDb.conn, { body: payload, payCode: "" });
+            }
             await reqDb.flushWritesFast(4000);
             return sendJson(res, out.data, out.status);
           } finally {
@@ -3827,9 +3866,39 @@ async function main() {
         if (pathLower === "/api/pay/payos-webhook") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
+          const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos:${payload?.data?.orderCode || payload?.data?.reference || ""}`);
           const reqDb = makeRequestDb(db.getConnection());
           try {
-            const out = vietqr.handlePayOSWebhook(reqDb.conn, { body: payload });
+            const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
+            const out = vietqr.handlePayOSWebhook(reqDb.conn, { body: payload, skipAuth: trustedPeerFwd });
+            if (out.status === 200 && out.data?.matched === false && !out.data?.verified && !out.data?.ignored && !isPeerFwd && peers.length > 0) {
+              const fwdSig = signPeerAccountQuery(`payos:${payload?.data?.orderCode || payload?.data?.reference || ""}`);
+              for (const peerBase of peers) {
+                try {
+                  const ctrl = new AbortController();
+                  const timer = setTimeout(() => ctrl.abort(), 5000);
+                  const fwdRes = await fetch(`${peerBase}/api/pay/payos-webhook`, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      "x-inu-pay-fwd": "1",
+                      "x-inu-peer-sig": fwdSig,
+                    },
+                    body: JSON.stringify(payload),
+                    signal: ctrl.signal,
+                  });
+                  clearTimeout(timer);
+                  const fwdData = await fwdRes.json().catch(() => null);
+                  if (fwdRes.ok && fwdData?.matched) {
+                    return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                  }
+                } catch (fwdErr) {
+                  console.warn("[PayOS] Forward peer warning:", peerBase, fwdErr?.message || fwdErr);
+                }
+              }
+            }
             await reqDb.flushWritesFast(4000);
             return sendJson(res, out.data, out.status);
           } finally {

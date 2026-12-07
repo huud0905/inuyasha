@@ -387,7 +387,7 @@
   <script>
     (function () {
       const qs = new URLSearchParams(location.search);
-      const API_BASE = (qs.get("api") || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
+      const PRIMARY_API = (qs.get("api") || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
         ? location.origin
         : "https://inuyasha-server.onrender.com")).replace(/\/+$/, "");
 
@@ -396,12 +396,15 @@
       const fmtNum = (n) => Number(n || 0).toLocaleString("vi-VN");
 
       let state = {
+        clusters: [{ serverId: 1, name: "S1", apiUrl: PRIMARY_API }],
         payToken: "",
+        clusterTokens: {}, // apiUrl -> payToken
         account: "",
         characters: [],
         selectedPlayerId: "",
         config: null,
         currentOrder: null,
+        currentOrderApi: PRIMARY_API,
         pollTimer: null,
         tickTimer: null,
       };
@@ -414,10 +417,34 @@
         el._t = setTimeout(() => { el.style.display = "none"; }, 2800);
       }
 
-      async function apiFetch(path, opts = {}) {
+      async function discoverClusters() {
+        try {
+          const res = await fetch(PRIMARY_API + "/api/serverlist?_cb=" + Date.now());
+          const j = await res.json();
+          const list = j?.Data?.Server || [];
+          const seen = new Set();
+          const out = [];
+          for (const sv of list) {
+            const url = String(sv?.ApiUrl || sv?.ServerUrl || "").trim().replace(/\/+$/, "");
+            if (!url || !/^https?:\/\//i.test(url)) continue;
+            if (seen.has(url.toLowerCase())) continue;
+            seen.add(url.toLowerCase());
+            out.push({
+              serverId: Number(sv.ServerID || 1),
+              name: String(sv.ServerName || ("S" + (sv.ServerID || 1))),
+              apiUrl: url,
+            });
+          }
+          if (out.length) state.clusters = out;
+        } catch {}
+      }
+
+      async function apiFetchAt(baseUrl, path, opts = {}) {
+        const cleanBase = String(baseUrl || PRIMARY_API).replace(/\/+$/, "");
         const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-        if (state.payToken) headers["Authorization"] = "Bearer " + state.payToken;
-        const res = await fetch(API_BASE + path, {
+        const tok = opts.token || state.clusterTokens[cleanBase] || state.payToken;
+        if (tok) headers["Authorization"] = "Bearer " + tok;
+        const res = await fetch(cleanBase + path, {
           method: opts.method || "GET",
           headers,
           body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -427,6 +454,19 @@
           throw new Error(data.error || data.message || `HTTP ${res.status}`);
         }
         return data;
+      }
+
+      function getSelectedChar() {
+        return state.characters.find((c) => c.playerId === state.selectedPlayerId) || state.characters[0] || null;
+      }
+
+      function getActiveApiBase() {
+        const cur = getSelectedChar();
+        return (cur && cur.apiUrl) || PRIMARY_API;
+      }
+
+      async function apiFetch(path, opts = {}) {
+        return apiFetchAt(opts.baseUrl || getActiveApiBase(), path, opts);
       }
 
       function showView(name) {
@@ -439,10 +479,6 @@
       function stopTimers() {
         if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
         if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
-      }
-
-      function getSelectedChar() {
-        return state.characters.find((c) => c.playerId === state.selectedPlayerId) || state.characters[0] || null;
       }
 
       function renderCharBar() {
@@ -688,7 +724,7 @@
         const code = ord.PayCode || ord.OrderId;
         if (!code) return;
         try {
-          const res = await apiFetch(`/api/pay/order/${encodeURIComponent(code)}`);
+          const res = await apiFetchAt(state.currentOrderApi || getActiveApiBase(), `/api/pay/order/${encodeURIComponent(code)}`);
           if (res.order) {
             state.currentOrder = { ...ord, ...res.order, QrMatrix: res.order.QrMatrix || ord.QrMatrix };
             updateCheckoutStatusUi(state.currentOrder);
@@ -709,19 +745,48 @@
         e.preventDefault();
         const btn = $("btn-login");
         btn.disabled = true;
-        btn.textContent = "Đang đăng nhập...";
+        btn.textContent = "Đang đăng nhập tất cả máy chủ...";
         try {
-          const res = await apiFetch("/api/pay/login", {
-            method: "POST",
-            body: { account: $("inp-acc").value.trim(), password: $("inp-pwd").value },
-          });
-          state.payToken = res.payToken;
-          state.account = res.account;
-          state.characters = res.characters || [];
-          state.selectedPlayerId = state.characters[0]?.playerId || "";
-          state.config = res.config;
+          await discoverClusters();
+          const acc = $("inp-acc").value.trim();
+          const pwd = $("inp-pwd").value;
+          const settled = await Promise.allSettled(
+            state.clusters.map(async (cl) => ({
+              cl,
+              res: await apiFetchAt(cl.apiUrl, "/api/pay/login", { method: "POST", body: { account: acc, password: pwd } }),
+            }))
+          );
+          const okHits = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+          if (!okHits.length) {
+            const firstErr = settled.find((s) => s.status === "rejected")?.reason?.message || "Sai tài khoản hoặc mật khẩu!";
+            throw new Error(firstErr);
+          }
+          const mergedChars = [];
+          const seenPid = new Set();
+          const clusterTokens = {};
+          let pickedCfg = null;
+          for (const { cl, res } of okHits) {
+            clusterTokens[cl.apiUrl] = res.payToken;
+            if (!pickedCfg || (res.config?.bankConfigured && !pickedCfg.bankConfigured)) {
+              pickedCfg = res.config;
+            }
+            for (const ch of res.characters || []) {
+              const key = `${cl.apiUrl}::${ch.playerId}`;
+              if (seenPid.has(key)) continue;
+              seenPid.add(key);
+              mergedChars.push({ ...ch, apiUrl: cl.apiUrl, clusterName: cl.name });
+            }
+          }
+          mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
+          state.clusterTokens = clusterTokens;
+          state.payToken = okHits[0].res.payToken;
+          state.account = okHits[0].res.account || acc;
+          state.characters = mergedChars;
+          state.selectedPlayerId = mergedChars[0]?.playerId || "";
+          state.config = pickedCfg || okHits[0].res.config;
           sessionStorage.setItem("inu_pay_session", JSON.stringify({
             payToken: state.payToken,
+            clusterTokens: state.clusterTokens,
             account: state.account,
             characters: state.characters,
             selectedPlayerId: state.selectedPlayerId,
@@ -730,7 +795,7 @@
           renderCharBar();
           renderPackages();
           showView("shop");
-          toast("Đăng nhập thành công!");
+          toast(`Đăng nhập thành công! Tìm thấy ${mergedChars.length} nhân vật.`);
         } catch (err) {
           toast(err.message);
         } finally {
@@ -795,6 +860,7 @@
           const code = openOrder.dataset.openOrder;
           try {
             const res = await apiFetch(`/api/pay/order/${encodeURIComponent(code)}`);
+            state.currentOrderApi = getActiveApiBase();
             renderOrderCheckout(res.order);
           } catch (err) { toast(err.message); }
           return;
@@ -811,7 +877,8 @@
             const body = buyProd
               ? { playerId: cur.playerId, productId: buyProd.dataset.buyProd }
               : { playerId: cur.playerId, cardId: Number(buyCard.dataset.buyCard) };
-            const res = await apiFetch("/api/pay/create-order", { method: "POST", body });
+            const res = await apiFetchAt(cur.apiUrl || PRIMARY_API, "/api/pay/create-order", { method: "POST", body });
+            state.currentOrderApi = cur.apiUrl || PRIMARY_API;
             renderOrderCheckout(res.order);
           } catch (err) {
             toast(err.message);
@@ -845,13 +912,15 @@
         }
       });
 
-      // Init: deep-link ?order=INU... OR restore sessionStorage
+      // Init: discover S1/S2/S3 clusters, then handle deep-link ?order=INU... OR restore sessionStorage
       async function boot() {
+        await discoverClusters();
         const deepOrder = (qs.get("order") || "").trim();
         try {
           const saved = JSON.parse(sessionStorage.getItem("inu_pay_session") || "null");
           if (saved && saved.payToken) {
             state.payToken = saved.payToken;
+            state.clusterTokens = saved.clusterTokens || {};
             state.account = saved.account;
             state.characters = saved.characters || [];
             state.selectedPlayerId = saved.selectedPlayerId || state.characters[0]?.playerId || "";
@@ -860,13 +929,24 @@
         } catch {}
 
         if (deepOrder) {
-          try {
-            const res = await apiFetch(`/api/pay/order/${encodeURIComponent(deepOrder)}`);
-            renderOrderCheckout(res.order);
-            return;
-          } catch (err) {
-            toast("Không tìm thấy đơn " + deepOrder + ": " + err.message);
+          let found = null;
+          let foundApi = PRIMARY_API;
+          for (const cl of state.clusters) {
+            try {
+              const res = await apiFetchAt(cl.apiUrl, `/api/pay/order/${encodeURIComponent(deepOrder)}`);
+              if (res?.order) {
+                found = res.order;
+                foundApi = cl.apiUrl;
+                break;
+              }
+            } catch {}
           }
+          if (found) {
+            state.currentOrderApi = foundApi;
+            renderOrderCheckout(found);
+            return;
+          }
+          toast("Không tìm thấy đơn " + deepOrder);
         }
 
         if (state.payToken) {

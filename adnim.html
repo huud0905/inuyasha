@@ -3294,6 +3294,9 @@
               <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS)</h2>
               <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
                 <span id="vqr-status-badges" class="row-flex" style="gap:6px;"></span>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
+                  <input type="checkbox" id="vqr-sync-all" checked> Đồng bộ toàn cụm (S1/S2/S3)
+                </label>
                 <a class="btn btn-sm" href="./nap.html" target="_blank" rel="noopener">Mở Web Nạp (nap.html) ↗</a>
                 <button class="btn btn-sm btn-gold" id="btn-vqr-save">Lưu Cấu Hình VietQR</button>
               </div>
@@ -9870,9 +9873,25 @@
         if (chk) body.payosChecksumKey = chk;
 
         withBusyButton($("btn-vqr-save"), "Đang lưu...", async () => {
-          const res = await api("payment-config", { method: "POST", body });
-          if (res?.config) renderPaymentConfig(res.config);
-          toast("Đã lưu cấu hình VietQR & bảng giá VND thành công!");
+          const syncAll = $("vqr-sync-all")?.checked !== false;
+          if (syncAll && typeof getKnownClusters === "function") {
+            let clusters = getKnownClusters();
+            if (!clusters.length) clusters = [{ name: "Current", url: API_BASE }];
+            const settled = await Promise.allSettled(
+              clusters.map(async (cl) => ({ cl, res: await apiAt(cl.url, "payment-config", { method: "POST", body }) }))
+            );
+            const okItems = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+            const failItems = settled.filter((s) => s.status === "rejected");
+            const curHit = okItems.find((x) => x.cl.url === API_BASE) || okItems[0];
+            if (curHit?.res?.config) renderPaymentConfig(curHit.res.config);
+            if (!okItems.length) throw new Error("Không lưu được trên cụm nào!");
+            const names = okItems.map((x) => x.cl.name || x.cl.url).join(", ");
+            toast(`Đã đồng bộ VietQR lên ${okItems.length}/${clusters.length} cụm (${names})${failItems.length ? ` · Lỗi ${failItems.length}` : ""}!`);
+          } else {
+            const res = await api("payment-config", { method: "POST", body });
+            if (res?.config) renderPaymentConfig(res.config);
+            toast("Đã lưu cấu hình VietQR & bảng giá VND cho cụm hiện tại!");
+          }
         }, { errPrefix: "Lỗi lưu VietQR: " });
       });
 

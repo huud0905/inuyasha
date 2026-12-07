@@ -1488,9 +1488,56 @@ function extractPayCodeFromText(prefix, ...texts) {
   return "";
 }
 
-export function handleSePayWebhook(conn, { headers = {}, body = {} }) {
+export function logOrphanSePayTransfer(conn, { body = {}, payCode = "" }) {
+  const amount = safeInt(body.transferAmount ?? body.amount ?? 0, 0);
+  const txId = String(body.id ?? body.referenceCode ?? body.reference_code ?? "").trim();
+  const content = String(body.content ?? body.description ?? "").trim();
+  if (amount <= 0) return;
+  const now = nowSec();
+  if (payCode) {
+    upsertGlobalOrder(conn, {
+      OrderId: `ORPHAN-SEPAY-${txId || payCode}`,
+      PayCode: payCode,
+      PlayerId: "",
+      PlayerName: "(Mã đơn không tồn tại)",
+      ServerId: 0,
+      ProductId: "unmatched",
+      ProductLabel: `Mã ${payCode} (${amount.toLocaleString("vi-VN")}đ)`,
+      ChargePoint: 0,
+      AmountVnd: amount,
+      PaidVnd: amount,
+      Provider: "sepay",
+      GatewayTxId: txId,
+      Status: 0,
+      Reconciled: false,
+      ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — mã ${payCode} không khớp đơn chờ`,
+      CreatedAt: now,
+    });
+  } else if (txId) {
+    upsertGlobalOrder(conn, {
+      OrderId: `UNMATCHED-SEPAY-${txId}`,
+      PayCode: "",
+      PlayerId: "",
+      PlayerName: "(Chưa khớp mã đơn)",
+      ServerId: 0,
+      ProductId: "unmatched",
+      ProductLabel: `CK không rõ mã (${amount.toLocaleString("vi-VN")}đ)`,
+      ChargePoint: 0,
+      AmountVnd: amount,
+      PaidVnd: amount,
+      Provider: "sepay",
+      GatewayTxId: txId,
+      Status: 0,
+      Reconciled: false,
+      ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — ND: ${content.slice(0, 120)}`,
+      CreatedAt: now,
+    });
+  }
+}
+
+export function handleSePayWebhook(conn, { headers = {}, body = {}, skipAuth = false, skipOrphanLog = false }) {
   const cfg = getPaymentConfig(conn);
-  if (cfg.sepayApiKey) {
+  if (!skipAuth && cfg.sepayApiKey) {
     const authHeader = String(headers.authorization || headers.Authorization || "").trim();
     const xApiKey = String(headers["x-api-key"] || headers["X-Api-Key"] || "").trim();
     let incomingKey = xApiKey;
@@ -1515,29 +1562,8 @@ export function handleSePayWebhook(conn, { headers = {}, body = {} }) {
   const payCode = extractPayCodeFromText(cfg.orderPrefix, codeField, content);
 
   if (!payCode) {
-    // Log unmatched incoming transfer so Admin can manually reconcile in 1 click
-    if (amount > 0 && txId) {
-      const now = nowSec();
-      upsertGlobalOrder(conn, {
-        OrderId: `UNMATCHED-SEPAY-${txId}`,
-        PayCode: "",
-        PlayerId: "",
-        PlayerName: "(Chưa khớp mã đơn)",
-        ServerId: 0,
-        ProductId: "unmatched",
-        ProductLabel: `CK không rõ mã (${amount.toLocaleString("vi-VN")}đ)`,
-        ChargePoint: 0,
-        AmountVnd: amount,
-        PaidVnd: amount,
-        Provider: "sepay",
-        GatewayTxId: txId,
-        Status: 0,
-        Reconciled: false,
-        ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — ND: ${content.slice(0, 120)}`,
-        CreatedAt: now,
-      });
-    }
-    return { status: 200, data: { success: true, matched: false, message: "No PayCode found in transfer content" } };
+    if (!skipOrphanLog) logOrphanSePayTransfer(conn, { body, payCode: "" });
+    return { status: 200, data: { success: true, matched: false, payCode: "", message: "No PayCode found in transfer content" } };
   }
 
   const result = fulfillChargeOrder(conn, {
@@ -1549,32 +1575,14 @@ export function handleSePayWebhook(conn, { headers = {}, body = {} }) {
   });
 
   if (result.notFound) {
-    const now = nowSec();
-    upsertGlobalOrder(conn, {
-      OrderId: `ORPHAN-SEPAY-${txId || payCode}`,
-      PayCode: payCode,
-      PlayerId: "",
-      PlayerName: "(Mã đơn không tồn tại)",
-      ServerId: 0,
-      ProductId: "unmatched",
-      ProductLabel: `Mã ${payCode} (${amount.toLocaleString("vi-VN")}đ)`,
-      ChargePoint: 0,
-      AmountVnd: amount,
-      PaidVnd: amount,
-      Provider: "sepay",
-      GatewayTxId: txId,
-      Status: 0,
-      Reconciled: false,
-      ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — mã ${payCode} không khớp đơn chờ`,
-      CreatedAt: now,
-    });
-    return { status: 200, data: { success: true, matched: false, payCode } };
+    if (!skipOrphanLog) logOrphanSePayTransfer(conn, { body, payCode });
+    return { status: 200, data: { success: true, matched: false, notFound: true, payCode } };
   }
 
-  return { status: 200, data: { success: true, ...result } };
+  return { status: 200, data: { success: true, matched: true, ...result } };
 }
 
-export function handlePayOSWebhook(conn, { body = {} }) {
+export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
   const cfg = getPaymentConfig(conn);
   const data = body?.data && typeof body.data === "object" ? body.data : null;
 
@@ -1583,7 +1591,7 @@ export function handlePayOSWebhook(conn, { body = {} }) {
     return { status: 200, data: { success: true, verified: true } };
   }
 
-  if (cfg.payosChecksumKey) {
+  if (!skipAuth && cfg.payosChecksumKey) {
     const incomingSig = String(body.signature || "").trim();
     const expectedSig = signPayOSData(data, cfg.payosChecksumKey);
     if (!timingSafeStrEq(incomingSig, expectedSig)) {
@@ -1611,7 +1619,7 @@ export function handlePayOSWebhook(conn, { body = {} }) {
     note: `PayOS #${txId} · ${amount.toLocaleString("vi-VN")}đ`,
   });
 
-  return { status: 200, data: { success: true, ...result } };
+  return { status: 200, data: { success: true, matched: !result.notFound, ...result } };
 }
 
 export function getPlayerChargeHistory(conn, playerId, limit = 30) {
