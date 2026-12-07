@@ -1,6 +1,6 @@
 {
   "total_files": 1384,
-  "total_size_bytes": 31322980,
+  "total_size_bytes": 31325898,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -895,7 +895,7 @@
     {
       "path": "ComBattle/Config/hero_jiegeng_km_nuji.lua",
       "module": "ComBattle.Config.hero_jiegeng_km_nuji",
-      "size": 4280
+      "size": 7198
     },
     {
       "path": "ComBattle/Config/hero_jiegeng_km_pugong.lua",
