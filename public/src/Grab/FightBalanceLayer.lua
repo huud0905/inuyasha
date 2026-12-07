@@ -190,7 +190,7 @@ function FightBalanceLayer:ctor(params)
     for i, v in pairs(self.mSpriteList) do
         local tempX
         if self.mSplitStats then
-            local leftCx = self.mBgSize.width * 0.255
+            local leftCx = self.mBgSize.width * 0.228
             local gap = (#self.mSpriteList >= 3) and 132 or 155
             tempX = leftCx + (i - centerIdx) * gap
             v:setScale(0.88)
@@ -209,10 +209,10 @@ function FightBalanceLayer:ctor(params)
             allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
             enemyName = self.mEnemyName or "Đối Thủ",
             isWin     = (self.mFightValue and self.mFightValue.IsWinFight == 1),
-            width     = 562,
-            height    = 456,
+            width     = 636,
+            height    = 564,
         })
-        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.742, self.mBgSize.height * 0.50))
+        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.716, self.mBgSize.height * 0.50))
         self.mBgSprite:addChild(inlineStats, 20)
         self.mInlineStatsPanel = inlineStats
     end
@@ -235,7 +235,7 @@ function FightBalanceLayer:winFight()
 
     local bgLayer =  self.mBgSprite
     local size = self.mBgSprite:getContentSize()
-    local cx = self.mSplitStats and (size.width * 0.255) or (size.width * 0.5)
+    local cx = self.mSplitStats and (size.width * 0.228) or (size.width * 0.5)
     local effScale = self.mSplitStats and 0.80 or 1.0
 
     local effect = ui.newEffect({
@@ -604,7 +604,7 @@ function FightBalanceLayer:loseFight()
 
     local bgLayer = self.mBgSprite
     local size = self.mBgSprite:getContentSize()
-    local cx = self.mSplitStats and (size.width * 0.255) or (size.width * 0.5)
+    local cx = self.mSplitStats and (size.width * 0.228) or (size.width * 0.5)
     local effScale = self.mSplitStats and 0.80 or 1.0
 
     local effect = ui.newEffect({
@@ -793,7 +793,7 @@ function FightBalanceLayer:loseFight()
             end
         },
     }
-    local listSize = self.mSplitStats and cc.size(476, 128) or cc.size(size.width * 0.53, 140)
+    local listSize = self.mSplitStats and cc.size(456, 128) or cc.size(size.width * 0.53, 140)
     local tempListView = ccui.ListView:create()
     tempListView:setDirection(ccui.ScrollViewDir.horizontal)
     tempListView:setBounceEnabled(true)
@@ -819,7 +819,7 @@ function FightBalanceLayer:loseFight()
 end
 
 function FightBalanceLayer:showPlayerInfo( ... )
-    local cx = self.mSplitStats and (self.mBgSize.width * 0.255) or (self.mBgSize.width * 0.5)
+    local cx = self.mSplitStats and (self.mBgSize.width * 0.228) or (self.mBgSize.width * 0.5)
     --VS
     local vs = cc.Sprite:create("ggzj_2.png")
     vs:setPosition(cc.p(cx, self.mBgSize.height * 0.65))

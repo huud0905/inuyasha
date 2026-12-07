@@ -1,6 +1,6 @@
 {
   "total_files": 1384,
-  "total_size_bytes": 31288823,
+  "total_size_bytes": 31322980,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -35,7 +35,7 @@
     {
       "path": "Adventure/BattleLoseHintLayer.lua",
       "module": "Adventure.BattleLoseHintLayer",
-      "size": 16828
+      "size": 16852
     },
     {
       "path": "Adventure/BattleSettleLayer.lua",
@@ -680,7 +680,7 @@
     {
       "path": "ComBattle/BattleStatsLayer.lua",
       "module": "ComBattle.BattleStatsLayer",
-      "size": 27986
+      "size": 62119
     },
     {
       "path": "ComBattle/BattleUILayer.lua",

@@ -233,10 +233,10 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                 allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
                 enemyName = "Đội Địch",
                 isWin     = true,
-                width     = 582,
-                height    = 432,
+                width     = 616,
+                height    = 492,
             })
-            inlineStats:setPosition(Adapter.SafePos(826, 336))
+            inlineStats:setPosition(Adapter.SafePos(816, 326))
             inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
@@ -649,7 +649,7 @@ end
 function BattleWinHintLayer:addCurExpProg()
     --- 显示当前等级
     local level = NetworkResData:getPlayerInfo().Lv
-    local expY = self.mSplitStats and 584 or 320
+    local expY = self.mSplitStats and 594 or 320
     local lvX = self.mSplitStats and 544 or 300
     local labelCount = ui.newLabel({
         text = TR("等级.")..tostring(level),

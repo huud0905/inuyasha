@@ -153,11 +153,11 @@ function BattleLoseHintLayer:ctor(rewards, callback, xzyyData, battleType)
                 allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
                 enemyName = "Đội Địch",
                 isWin     = false,
-                width     = 582,
-                height    = 432,
+                width     = 616,
+                height    = 536,
             })
-            inlineStats:setPosition(Adapter.SafePos(826, 336))
-            inlineStats:setScale(Adapter.MinScale)
+            inlineStats:setPosition(Adapter.SafePos(816, 342))
+            inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
         else
