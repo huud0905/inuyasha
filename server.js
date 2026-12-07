@@ -51,7 +51,7 @@ import * as vietqr from "./js_backend/vietqr_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r370";
+const APP_VERSION = "r371";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -948,6 +948,10 @@ async function main() {
         ensureFullPlayerLvRelation(postConn);
         createReadableViews(postConn);
         warmRuntimeCachesFromDb(postConn);
+        const _postHydrateWarm = setTimeout(() => {
+          if (typeof triggerCrossClusterWarmup === "function") void triggerCrossClusterWarmup();
+        }, 3000);
+        if (typeof _postHydrateWarm.unref === "function") _postHydrateWarm.unref();
         const rec = new TursoWriteRecorderConn(postConn);
         initDbSchema(rec, { skipDdl: true, skipLvRelation: true });
         const nowSec = Math.floor(Date.now() / 1000);
@@ -4015,6 +4019,9 @@ async function main() {
           if (!sig || sig !== signPeerAccountQuery(`pvp_roster:${limit}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
           const pvpConn = db.getConnection();
           try {
             const localPlayers = mp
@@ -4035,6 +4042,9 @@ async function main() {
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
           if (!targetPid || !sig || sig !== signPeerAccountQuery(`pvp_fighter:${targetPid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
           }
           const pvpConn = db.getConnection();
           try {
@@ -4490,8 +4500,9 @@ async function main() {
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
 
-  // Background cross-cluster PvP roster warmup (non-blocking, unref'd, 0 Turso reads)
-  const triggerCrossClusterWarmup = async () => {
+  // Background cross-cluster PvP roster warmup (runs only after Turso hydration, non-blocking, unref'd)
+  async function triggerCrossClusterWarmup() {
+    if (turso && !tursoHydrated) return;
     try {
       const wConn = db.getConnection();
       try {
@@ -4500,8 +4511,8 @@ async function main() {
         wConn.close();
       }
     } catch { /* ignore transient startup network error */ }
-  };
-  const _pvpWarmupBoot = setTimeout(() => { void triggerCrossClusterWarmup(); }, 10_000);
+  }
+  const _pvpWarmupBoot = setTimeout(() => { void triggerCrossClusterWarmup(); }, 15_000);
   if (typeof _pvpWarmupBoot.unref === "function") _pvpWarmupBoot.unref();
   const _pvpWarmupInterval = setInterval(() => { void triggerCrossClusterWarmup(); }, 90_000);
   if (typeof _pvpWarmupInterval.unref === "function") _pvpWarmupInterval.unref();
