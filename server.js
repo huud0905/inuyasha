@@ -52,7 +52,7 @@ import * as portalApi from "./js_backend/portal_api.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r379";
+const APP_VERSION = "r380";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",

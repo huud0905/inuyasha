@@ -36,7 +36,7 @@
   <meta charset="utf-8">
   <meta name="inu-entry" content="portal">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0709">
+  <meta name="theme-color" content="#090507">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="InuYasha — Khuyển Dạ Xoa: Cổng game chính thức đa nền tảng Web, PC, Android, iOS. Quản lý tài khoản, nhập Giftcode, Nạp VietQR tự động và Bảng Xếp Hạng liên cụm S1/S2/S3.">
   <title>InuYasha — Khuyển Dạ Xoa | Trang Chủ & Quản Lý Tài Khoản</title>
@@ -44,20 +44,42 @@
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261207r379">
+  <link rel="manifest" href="manifest.json?v=20261207r380">
   <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
-  <link rel="stylesheet" href="./src/portal.css?v=20261207r379">
+  <link rel="stylesheet" href="./src/portal.css?v=20261207r380">
 </head>
 <body>
-  <!-- Sticky Navigation -->
+  <!-- Inline SVG Icon Sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9.8 4.6-1.4 8-4.8 8-9.8V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8Z"/><path d="M12 8h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><polygon points="6,3 18,3 22,9 12,21 2,9"/><path d="M2 9h20"/><path d="M12 21 8 9l4-6 4 6-4 12Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4Z"/><path d="M12 16v4"/><path d="M8 20h8"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1" fill="currentColor"/><circle cx="7" cy="17" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><path d="m14.5 17.5 3 3 3-3-3-3"/><path d="M3 21 15 9"/><path d="M14 4h6v6"/><path d="M20 4 9 15"/><path d="m6.5 14.5 3 3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  </svg>
+
+  <!-- Sticky Full-Width Navigation -->
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand" href="#trang-chu">
-        <img class="brand-icon" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="40" height="40">
+        <img class="brand-icon" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="42" height="42">
         <span class="brand-text">
           <span class="brand-title">INUYASHA</span>
           <span class="brand-sub">Khuyển Dạ Xoa • Cổng Chính Thức</span>
@@ -65,31 +87,40 @@
       </a>
 
       <nav class="nav-links" aria-label="Điều hướng chính">
-        <a href="#trang-chu">Trang Chủ</a>
-        <a href="#tai-khoan">Tài Khoản</a>
-        <a href="#su-kien">Sự Kiện & Tin Tức</a>
-        <a href="#bang-xep-hang">Bảng Xếp Hạng</a>
-        <a href="#tai-game">Tải Game</a>
+        <a href="#trang-chu" data-nav-sec="trang-chu"><svg class="ico"><use href="#i-home"/></svg>Trang Chủ</a>
+        <a href="#tai-khoan" data-nav-sec="tai-khoan"><svg class="ico"><use href="#i-user"/></svg>Quản Lý Tài Khoản</a>
+        <a href="#su-kien" data-nav-sec="su-kien"><svg class="ico"><use href="#i-calendar"/></svg>Sự Kiện</a>
+        <a href="#bang-xep-hang" data-nav-sec="bang-xep-hang"><svg class="ico"><use href="#i-trophy"/></svg>Xếp Hạng</a>
+        <a href="#tai-game" data-nav-sec="tai-game"><svg class="ico"><use href="#i-download"/></svg>Tải Game</a>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn btn-ghost btn-sm hide-sm" href="./nap.html">Nạp VietQR</a>
-        <a id="nav-account-btn" class="btn btn-ghost btn-sm hide-sm" href="#tai-khoan">Đăng Nhập</a>
-        <a class="btn btn-crimson btn-sm" href="./play.html">CHƠI NGAY</a>
-        <button id="btn-mobile-menu" class="nav-burger" type="button" aria-label="Mở menu" aria-expanded="false">☰</button>
+        <a class="btn btn-ghost btn-sm hide-sm" href="./nap.html">
+          <svg class="ico"><use href="#i-gem"/></svg>Nạp VietQR
+        </a>
+        <a id="nav-account-btn" class="nav-account-pill" href="#tai-khoan">
+          <span class="nav-account-dot"></span>
+          <span id="nav-account-label">Tài Khoản</span>
+        </a>
+        <a class="btn btn-crimson btn-sm hide-sm" href="./play.html">
+          <svg class="ico"><use href="#i-play"/></svg>CHƠI NGAY
+        </a>
+        <button id="btn-mobile-menu" class="nav-burger" type="button" aria-label="Mở menu" aria-expanded="false">
+          <svg class="ico ico-lg"><use href="#i-menu"/></svg>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- Mobile Navigation Drawer -->
   <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
-    <a href="#trang-chu">Trang Chủ</a>
-    <a href="#tai-khoan">Quản Lý Tài Khoản & Giftcode</a>
-    <a href="#su-kien">Sự Kiện & Thông Báo</a>
-    <a href="#bang-xep-hang">Bảng Xếp Hạng Liên Cụm</a>
-    <a href="#tai-game">Tải Game (PC / Android / iOS)</a>
-    <a href="./nap.html">Nạp Kim Cương VietQR</a>
-    <a href="./play.html" style="background:linear-gradient(135deg,#d92332,#99131f);color:#fff;text-align:center;">CHƠI GAME NGAY</a>
+    <a href="#trang-chu"><svg class="ico"><use href="#i-home"/></svg>Trang Chủ</a>
+    <a href="#tai-khoan"><svg class="ico"><use href="#i-user"/></svg>Quản Lý Tài Khoản & Giftcode</a>
+    <a href="#su-kien"><svg class="ico"><use href="#i-calendar"/></svg>Sự Kiện & Thông Báo</a>
+    <a href="#bang-xep-hang"><svg class="ico"><use href="#i-trophy"/></svg>Bảng Xếp Hạng Liên Cụm</a>
+    <a href="#tai-game"><svg class="ico"><use href="#i-download"/></svg>Tải Game (PC / Android / iOS)</a>
+    <a href="./nap.html" style="border-color:rgba(245,200,91,0.45);color:var(--gold-soft);"><svg class="ico"><use href="#i-gem"/></svg>Nạp Kim Cương VietQR</a>
+    <a href="./play.html" style="background:linear-gradient(135deg,#e12636,#99131f);color:#fff;justify-content:center;"><svg class="ico"><use href="#i-play"/></svg>CHƠI GAME NGAY</a>
   </div>
 
   <main>
@@ -100,27 +131,36 @@
         <div>
           <div class="hero-pill">
             <span class="pulse-dot"></span>
-            <span>Phiên Bản Chính Thức • Chơi Chung Web / PC / Android / iOS</span>
+            <span>Phiên Bản Chính Thức • Web / PC / Android / iOS</span>
           </div>
           <h1 class="hero-title">INUYASHA<br>KHUYỂN DẠ XOA</h1>
           <p class="hero-desc">
-            Bước vào thời Chiến Quốc huyền bí, chiêu mộ InuYasha, Sesshomaru, Kikyo, Naraku và thu thập mảnh vỡ Tứ Hồn Chi Ngọc. Chơi trực tiếp trên trình duyệt không cần tải, đồng bộ dữ liệu thời gian thực trên mọi thiết bị.
+            Bước vào thời Chiến Quốc huyền bí, chiêu mộ InuYasha, Sesshomaru, Kikyo, Naraku và thu thập mảnh vỡ Tứ Hồn Chi Ngọc. Chơi trực tiếp trên trình duyệt không cần cài đặt, đồng bộ tài khoản thời gian thực trên mọi thiết bị.
           </p>
           <div class="hero-cta-row">
-            <a class="btn btn-crimson btn-lg" href="./play.html">▶ CHƠI NGAY TRÊN WEB</a>
-            <a class="btn btn-gold btn-lg" href="./nap.html">💎 NẠP VIETQR TỰ ĐỘNG</a>
-            <a class="btn btn-ghost btn-lg" href="#tai-game">⬇ TẢI PC / MOBILE</a>
+            <a class="btn btn-crimson btn-lg" href="./play.html">
+              <svg class="ico"><use href="#i-play"/></svg>CHƠI NGAY TRÊN WEB
+            </a>
+            <a class="btn btn-gold btn-lg" href="./nap.html">
+              <svg class="ico"><use href="#i-gem"/></svg>NẠP VIETQR TỰ ĐỘNG
+            </a>
+            <a class="btn btn-shikon btn-lg" href="#tai-khoan">
+              <svg class="ico"><use href="#i-user"/></svg>QUẢN LÝ TÀI KHOẢN
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#tai-game">
+              <svg class="ico"><use href="#i-download"/></svg>TẢI PC / MOBILE
+            </a>
           </div>
           <div class="hero-stats" id="hero-stats-strip">
-            <div class="hero-stat-pill">Chiến Binh: <strong id="stat-total-players">...</strong></div>
-            <div class="hero-stat-pill">Trực Tuyến: <strong id="stat-online-now">...</strong></div>
-            <div class="hero-stat-pill">Cụm Máy Chủ: <strong id="stat-total-servers">...</strong></div>
+            <div class="hero-stat-pill"><span>Chiến Binh</span><strong id="stat-total-players">...</strong></div>
+            <div class="hero-stat-pill"><span>Trực Tuyến</span><strong id="stat-online-now">...</strong></div>
+            <div class="hero-stat-pill"><span>Cụm Máy Chủ</span><strong id="stat-total-servers">...</strong></div>
           </div>
         </div>
 
         <aside class="hero-status-card" aria-label="Trạng thái máy chủ">
           <div class="status-card-head">
-            <h2>Trạng Thái Máy Chủ</h2>
+            <h2><svg class="ico"><use href="#i-server"/></svg>Trạng Thái Máy Chủ</h2>
             <span class="badge badge-ok" id="hero-sync-badge">Đang đồng bộ...</span>
           </div>
           <div id="hero-servers-strip" class="server-list-stack">
@@ -128,22 +168,22 @@
             <div class="skeleton"></div>
             <div class="skeleton"></div>
           </div>
-          <div style="margin-top:14px;display:flex;gap:8px;">
-            <a class="btn btn-crimson btn-sm" style="flex:1;" href="./play.html">Vào Game Ngay</a>
-            <a class="btn btn-ghost btn-sm" style="flex:1;" href="#tai-khoan">Quản Lý Tài Khoản</a>
+          <div class="hero-card-actions">
+            <a class="btn btn-crimson btn-sm" href="./play.html"><svg class="ico"><use href="#i-play"/></svg>Vào Game</a>
+            <a class="btn btn-ghost btn-sm" href="#tai-khoan"><svg class="ico"><use href="#i-user"/></svg>Tài Khoản</a>
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- Account Management Center -->
+    <!-- Account Management Hub -->
     <section id="tai-khoan" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="section-kicker">Trung Tâm Tài Khoản • SSO Đa Cụm</div>
-            <h2 class="section-title">Quản Lý Tài Khoản, Nhân Vật & Giftcode</h2>
-            <p class="section-sub">Đăng nhập một lần dùng chung cho Cổng Tài Khoản & Cổng Nạp VietQR trên toàn cụm S1 / S2 / S3.</p>
+            <div class="section-kicker">Trung Tâm Quản Lý Tài Khoản • SSO Đa Cụm</div>
+            <h2 class="section-title">Quản Lý Tài Khoản, Nhân Vật &amp; Giftcode</h2>
+            <p class="section-sub">Theo dõi toàn bộ nhân vật S1/S2/S3, bảo mật Email/SĐT, đổi mật khẩu, nhập Giftcode và xem lịch sử nạp tại một nơi duy nhất.</p>
           </div>
         </div>
 
@@ -152,28 +192,28 @@
           <div class="auth-showcase">
             <div>
               <span class="badge badge-shikon" style="margin-bottom:12px;">Tài Khoản Dùng Chung Đa Nền Tảng</span>
-              <h3 style="margin:0 0 10px;font-size:22px;font-family:'Noto Serif',Georgia,serif;color:#fff6e0;">
+              <h3 style="margin:0 0 10px;font-size:23px;font-family:'Noto Serif',Georgia,serif;color:#fff6e0;">
                 Một Tài Khoản — Trọn Vẹn Hành Trình
               </h3>
               <p style="margin:0;color:var(--text-muted);font-size:14px;">
-                Quản lý tập trung toàn bộ nhân vật ở tất cả cụm máy chủ mà không cần mở game.
+                Quản lý tập trung toàn bộ nhân vật ở mọi cụm máy chủ mà không cần mở game.
               </p>
               <ul class="feature-list">
-                <li><span class="feature-bullet">✓</span><span>Tra cứu danh sách nhân vật, cấp độ, VIP, Lực Chiến và Kim Cương trên S1 / S2 / S3.</span></li>
-                <li><span class="feature-bullet">✓</span><span>Nhập Giftcode trực tiếp trên web — quà cộng ngay vào túi đồ nhân vật đã chọn.</span></li>
-                <li><span class="feature-bullet">✓</span><span>Liên kết Email, Số Điện Thoại bảo vệ tài khoản & đổi mật khẩu đồng bộ toàn cụm.</span></li>
-                <li><span class="feature-bullet">✓</span><span>Đăng nhập sẵn khi chuyển sang Cổng Nạp VietQR & theo dõi lịch sử giao dịch 24/7.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Tổng quan tài khoản: tổng Lực Chiến, Kim Cương, VIP cao nhất &amp; điểm bảo mật trên S1 / S2 / S3.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Nhập Giftcode trực tiếp trên web — quà cộng thẳng vào túi đồ nhân vật đã chọn.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Liên kết Email, Số Điện Thoại bảo vệ tài khoản &amp; đổi mật khẩu đồng bộ toàn cụm.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Tự động đăng nhập sẵn (SSO) khi mở Cổng Nạp VietQR &amp; tra cứu lịch sử giao dịch 24/7.</span></li>
               </ul>
             </div>
             <div style="margin-top:20px;font-size:12.5px;color:var(--text-dim);">
-              Mẹo: Sau khi đăng ký tài khoản mới tại đây, bạn có thể nhấn <strong>Chơi Ngay</strong> để đăng nhập luôn vào game.
+              Mẹo: Sau khi đăng ký tài khoản mới tại đây, nhấn <strong>Chơi Ngay</strong> để đăng nhập thẳng vào game.
             </div>
           </div>
 
           <div class="card">
             <div class="tab-bar" role="tablist">
               <button type="button" class="tab-btn active" data-auth-tab="login" role="tab" aria-selected="true">Đăng Nhập</button>
-              <button type="button" class="tab-btn" data-auth-tab="register" role="tab" aria-selected="false">Đăng Ký Mới</button>
+              <button type="button" class="tab-btn" data-auth-tab="register" role="tab" aria-selected="false">Đăng Ký Tài Khoản Mới</button>
             </div>
 
             <!-- Login Form -->
@@ -184,10 +224,13 @@
               </div>
               <div class="field">
                 <label for="login-password">Mật khẩu</label>
-                <input id="login-password" class="input" type="password" name="password" placeholder="Nhập mật khẩu" required minlength="1" maxlength="64">
+                <div class="input-wrap">
+                  <input id="login-password" class="input" type="password" name="password" placeholder="Nhập mật khẩu" required minlength="1" maxlength="64">
+                  <button type="button" class="input-action-btn" data-toggle-pw="login-password">Hiện</button>
+                </div>
               </div>
-              <button id="btn-login-submit" class="btn btn-crimson btn-lg" type="submit">Đăng Nhập Tài Khoản</button>
-              <div class="field-hint">Hỗ trợ tự động quét nhân vật trên toàn bộ máy chủ S1, S2, S3.</div>
+              <button id="btn-login-submit" class="btn btn-crimson btn-lg" type="submit">Đăng Nhập Quản Lý Tài Khoản</button>
+              <div class="field-hint">Tự động quét &amp; gộp toàn bộ nhân vật của bạn trên cụm S1, S2, S3.</div>
             </form>
 
             <!-- Register Form -->
@@ -199,7 +242,10 @@
               <div class="form-row-2">
                 <div class="field">
                   <label for="reg-password">Mật khẩu *</label>
-                  <input id="reg-password" class="input" type="password" placeholder="Tối thiểu 6 ký tự" required minlength="6" maxlength="32">
+                  <div class="input-wrap">
+                    <input id="reg-password" class="input" type="password" placeholder="Tối thiểu 6 ký tự" required minlength="6" maxlength="32">
+                    <button type="button" class="input-action-btn" data-toggle-pw="reg-password">Hiện</button>
+                  </div>
                 </div>
                 <div class="field">
                   <label for="reg-password2">Nhập lại mật khẩu *</label>
@@ -216,17 +262,17 @@
                   <input id="reg-phone" class="input" type="tel" placeholder="09xxxxxxxx" maxlength="20">
                 </div>
               </div>
-              <button id="btn-reg-submit" class="btn btn-gold btn-lg" type="submit">Tạo Tài Khoản & Vào Cổng</button>
+              <button id="btn-reg-submit" class="btn btn-gold btn-lg" type="submit">Tạo Tài Khoản &amp; Vào Cổng</button>
             </form>
           </div>
         </div>
 
-        <!-- Logged-In Dashboard View -->
+        <!-- Logged-In Full Account Management Dashboard -->
         <div id="acc-dashboard-view" class="card hidden">
           <div class="acc-banner">
             <div class="acc-identity">
               <div id="dash-avatar" class="acc-avatar">I</div>
-              <div>
+              <div style="min-width:0;">
                 <div class="acc-name" id="dash-username">---</div>
                 <div class="acc-meta">
                   <span class="badge badge-ok">SSO Đã Kích Hoạt</span>
@@ -236,46 +282,122 @@
               </div>
             </div>
             <div class="acc-actions">
-              <a class="btn btn-crimson btn-sm" href="./play.html">▶ Vào Game Ngay</a>
-              <a class="btn btn-gold btn-sm" href="./nap.html">💎 Nạp VietQR (Đã Đăng Nhập)</a>
-              <button id="btn-refresh-me" class="btn btn-ghost btn-sm" type="button">↻ Làm Mới</button>
-              <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Đăng Xuất</button>
+              <a class="btn btn-crimson btn-sm" href="./play.html"><svg class="ico"><use href="#i-play"/></svg>Vào Game</a>
+              <a class="btn btn-gold btn-sm" href="./nap.html"><svg class="ico"><use href="#i-gem"/></svg>Nạp VietQR</a>
+              <button id="btn-refresh-me" class="btn btn-ghost btn-sm" type="button"><svg class="ico"><use href="#i-refresh"/></svg>Làm Mới</button>
+              <button id="btn-logout" class="btn btn-ghost btn-sm" type="button"><svg class="ico"><use href="#i-logout"/></svg>Đăng Xuất</button>
             </div>
           </div>
 
           <div class="tab-bar" role="tablist">
-            <button type="button" class="tab-btn active" data-dash-tab="chars">Nhân Vật (S1/S2/S3)</button>
-            <button type="button" class="tab-btn" data-dash-tab="giftcode">Nhập Giftcode</button>
-            <button type="button" class="tab-btn" data-dash-tab="security">Bảo Mật & Hồ Sơ</button>
-            <button type="button" class="tab-btn" data-dash-tab="history">Lịch Sử Nạp</button>
+            <button type="button" class="tab-btn active" data-dash-tab="overview"><svg class="ico"><use href="#i-user"/></svg>Tổng Quan Tài Khoản</button>
+            <button type="button" class="tab-btn" data-dash-tab="chars"><svg class="ico"><use href="#i-swords"/></svg>Nhân Vật (<span id="tab-char-badge">0</span>)</button>
+            <button type="button" class="tab-btn" data-dash-tab="giftcode"><svg class="ico"><use href="#i-gift"/></svg>Nhập Giftcode</button>
+            <button type="button" class="tab-btn" data-dash-tab="security"><svg class="ico"><use href="#i-shield"/></svg>Bảo Mật &amp; Mật Khẩu</button>
+            <button type="button" class="tab-btn" data-dash-tab="history"><svg class="ico"><use href="#i-history"/></svg>Lịch Sử Nạp</button>
+          </div>
+
+          <!-- Sub-tab 0: Account Overview Hub -->
+          <div id="dash-panel-overview">
+            <div class="kpi-grid-4">
+              <div class="kpi-box">
+                <div class="kpi-label">Tổng Nhân Vật</div>
+                <div class="kpi-val" id="ov-kpi-chars">0</div>
+                <div class="kpi-sub" id="ov-kpi-servers">Trên cụm S1 / S2 / S3</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Tổng Lực Chiến</div>
+                <div class="kpi-val" id="ov-kpi-fap">0</div>
+                <div class="kpi-sub">Cộng dồn toàn tài khoản</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Tổng Kim Cương</div>
+                <div class="kpi-val" id="ov-kpi-diamond">0</div>
+                <div class="kpi-sub" id="ov-kpi-vip">VIP cao nhất: VIP 0</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Mức Độ Bảo Mật</div>
+                <div class="kpi-val" id="ov-kpi-sec-pct">25%</div>
+                <div class="kpi-sub" id="ov-kpi-sec-label">Nên liên kết Email &amp; SĐT</div>
+              </div>
+            </div>
+
+            <div class="overview-split">
+              <div class="security-meter-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <strong style="font-size:15px;color:var(--gold-soft);">Tiến Độ Bảo Vệ Tài Khoản</strong>
+                  <span class="badge badge-new" id="ov-sec-badge">Cơ Bản</span>
+                </div>
+                <div class="meter-track"><div id="ov-sec-fill" class="meter-fill" style="width:25%;"></div></div>
+                <div class="check-list">
+                  <div class="check-item"><span>Khởi tạo tài khoản</span><span class="badge badge-ok">Đã xong</span></div>
+                  <div class="check-item"><span>Tạo nhân vật in-game</span><span id="chk-char" class="badge badge-warn">Chưa có</span></div>
+                  <div class="check-item"><span>Liên kết Email</span><span id="chk-email" class="badge badge-warn">Chưa gắn</span></div>
+                  <div class="check-item"><span>Liên kết SĐT</span><span id="chk-phone" class="badge badge-warn">Chưa gắn</span></div>
+                </div>
+              </div>
+
+              <div class="quick-tiles">
+                <button type="button" class="quick-tile" data-jump-tab="chars">
+                  <svg class="ico ico-lg" style="color:var(--gold);"><use href="#i-swords"/></svg>
+                  <strong>Quản Lý Nhân Vật</strong>
+                  <span>Xem chỉ số S1/S2/S3 &amp; chọn nạp</span>
+                </button>
+                <button type="button" class="quick-tile" data-jump-tab="giftcode">
+                  <svg class="ico ico-lg" style="color:var(--crimson-bright);"><use href="#i-gift"/></svg>
+                  <strong>Nhập Giftcode Web</strong>
+                  <span>Đổi quà nhận thẳng vào túi đồ</span>
+                </button>
+                <button type="button" class="quick-tile" data-jump-tab="security">
+                  <svg class="ico ico-lg" style="color:var(--shikon);"><use href="#i-shield"/></svg>
+                  <strong>Đổi Mật Khẩu &amp; Hồ Sơ</strong>
+                  <span>Gắn Email/SĐT &amp; bảo vệ tài khoản</span>
+                </button>
+                <button type="button" class="quick-tile" data-jump-tab="history">
+                  <svg class="ico ico-lg" style="color:var(--emerald);"><use href="#i-history"/></svg>
+                  <strong>Lịch Sử Nạp VietQR</strong>
+                  <span>Kiểm tra đơn nạp &amp; trạng thái</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Sub-tab 1: Characters -->
-          <div id="dash-panel-chars">
+          <div id="dash-panel-chars" class="hidden">
             <div id="dash-chars-grid" class="char-grid"></div>
           </div>
 
           <!-- Sub-tab 2: Giftcode -->
           <div id="dash-panel-giftcode" class="hidden">
-            <form id="form-giftcode" class="form-grid" style="max-width:560px;">
+            <form id="form-giftcode" class="form-grid" style="max-width:620px;">
               <div class="field">
                 <label for="gc-char-select">Chọn nhân vật nhận quà</label>
                 <select id="gc-char-select" class="select"></select>
               </div>
               <div class="field">
                 <label for="gc-code-input">Mã Giftcode</label>
-                <input id="gc-code-input" class="input" type="text" placeholder="Nhập mã Giftcode (VD: INUYASHA2026)" maxlength="48" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em;">
+                <div class="input-wrap">
+                  <input id="gc-code-input" class="input" type="text" placeholder="Nhập mã Giftcode (VD: INUYASHA2026)" maxlength="48" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em;">
+                  <button type="button" id="btn-gc-paste" class="input-action-btn">Dán</button>
+                </div>
               </div>
-              <button id="btn-gc-submit" class="btn btn-gold" type="submit">🎁 Đổi Giftcode Ngay</button>
+              <button id="btn-gc-submit" class="btn btn-gold btn-lg" type="submit">
+                <svg class="ico"><use href="#i-gift"/></svg>Đổi Giftcode Ngay
+              </button>
             </form>
             <div id="gc-result-box" class="reward-result hidden"></div>
           </div>
 
           <!-- Sub-tab 3: Security & Profile -->
           <div id="dash-panel-security" class="hidden">
+            <div class="info-kv">
+              <div class="info-kv-box">Tên Đăng Nhập<strong id="sec-info-account">---</strong></div>
+              <div class="info-kv-box">Mã Tài Khoản (Account ID)<strong id="sec-info-id">---</strong></div>
+              <div class="info-kv-box">Đăng Nhập Gần Nhất<strong id="sec-info-login">---</strong></div>
+            </div>
             <div class="security-grid">
               <form id="form-profile" class="sub-panel form-grid">
-                <h3>Liên Kết Email & Số Điện Thoại</h3>
+                <h3>Liên Kết Email &amp; Số Điện Thoại</h3>
                 <div class="field">
                   <label for="prof-email">Email bảo mật</label>
                   <input id="prof-email" class="input" type="email" placeholder="Nhập email nhận hỗ trợ tài khoản" maxlength="120">
@@ -291,11 +413,19 @@
                 <h3>Đổi Mật Khẩu Tài Khoản</h3>
                 <div class="field">
                   <label for="pw-old">Mật khẩu hiện tại</label>
-                  <input id="pw-old" class="input" type="password" placeholder="Nhập mật khẩu cũ" required maxlength="64">
+                  <div class="input-wrap">
+                    <input id="pw-old" class="input" type="password" placeholder="Nhập mật khẩu cũ" required maxlength="64">
+                    <button type="button" class="input-action-btn" data-toggle-pw="pw-old">Hiện</button>
+                  </div>
                 </div>
                 <div class="field">
                   <label for="pw-new">Mật khẩu mới</label>
-                  <input id="pw-new" class="input" type="password" placeholder="6–32 ký tự" required minlength="6" maxlength="32">
+                  <div class="input-wrap">
+                    <input id="pw-new" class="input" type="password" placeholder="6–32 ký tự" required minlength="6" maxlength="32">
+                    <button type="button" class="input-action-btn" data-toggle-pw="pw-new">Hiện</button>
+                  </div>
+                  <div class="pw-strength-bar"><div id="pw-strength-fill" class="pw-strength-fill"></div></div>
+                  <div id="pw-strength-text" class="field-hint">Nên kết hợp chữ hoa, chữ thường và số.</div>
                 </div>
                 <div class="field">
                   <label for="pw-new2">Xác nhận mật khẩu mới</label>
@@ -309,11 +439,14 @@
           <!-- Sub-tab 4: Recharge History -->
           <div id="dash-panel-history" class="hidden">
             <div class="filter-row">
-              <div class="field" style="min-width:260px;">
+              <div class="field" style="min-width:260px;flex:1;max-width:420px;">
                 <label for="hist-char-select">Xem lịch sử nạp theo nhân vật</label>
                 <select id="hist-char-select" class="select"></select>
               </div>
-              <a class="btn btn-gold btn-sm" href="./nap.html">+ Tạo Đơn Nạp Mới</a>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span id="hist-summary-badge" class="badge badge-new">0 đơn thành công</span>
+                <a class="btn btn-gold btn-sm" href="./nap.html">+ Tạo Đơn Nạp Mới</a>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table">
@@ -343,14 +476,14 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">Cập Nhật Trực Tiếp Từ Máy Chủ</div>
-            <h2 class="section-title">Sự Kiện Đang Diễn Ra & Thông Báo</h2>
+            <h2 class="section-title">Sự Kiện Đang Diễn Ra &amp; Thông Báo</h2>
           </div>
         </div>
 
         <div class="news-grid">
           <div class="card">
             <div class="status-card-head">
-              <h2>Sự Kiện Trong Game</h2>
+              <h2><svg class="ico"><use href="#i-calendar"/></svg>Sự Kiện Trong Game</h2>
               <span class="badge badge-hot">Live Sync</span>
             </div>
             <div id="events-list" class="list-stack">
@@ -362,7 +495,7 @@
 
           <div class="card">
             <div class="status-card-head">
-              <h2>Thông Báo Chính Thức</h2>
+              <h2><svg class="ico"><use href="#i-shield"/></svg>Thông Báo Chính Thức</h2>
               <span class="badge badge-new">Tin Mới</span>
             </div>
             <div id="notices-list" class="list-stack">
@@ -391,8 +524,8 @@
               <button type="button" class="pill-btn active" data-lb-server="all">Tất Cả Cụm</button>
             </div>
             <div class="pill-group" role="group" aria-label="Loại bảng xếp hạng">
-              <button type="button" class="pill-btn active" data-lb-kind="fap">⚔ Top Lực Chiến</button>
-              <button type="button" class="pill-btn" data-lb-kind="lv">★ Top Cấp Độ</button>
+              <button type="button" class="pill-btn active" data-lb-kind="fap">Top Lực Chiến</button>
+              <button type="button" class="pill-btn" data-lb-kind="lv">Top Cấp Độ</button>
             </div>
           </div>
 
@@ -423,41 +556,41 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">Đa Nền Tảng • Một Tài Khoản Duy Nhất</div>
-            <h2 class="section-title">Tải Game & Chơi Trên Mọi Thiết Bị</h2>
-            <p class="section-sub">Hỗ trợ tự động cập nhật OTA, đồng bộ tức thì giữa Web, PC Windows, Android và iOS.</p>
+            <h2 class="section-title">Tải Game &amp; Chơi Trên Mọi Thiết Bị</h2>
+            <p class="section-sub">Tự động cập nhật OTA, đồng bộ dữ liệu tức thì giữa Web, PC Windows, Android và iOS.</p>
           </div>
         </div>
 
         <div class="dl-grid">
           <article class="dl-card">
-            <div class="dl-icon">🌐</div>
+            <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-globe"/></svg></div>
             <h3>Chơi Ngay Trên Web</h3>
-            <p>Không cần cài đặt, chạy mượt 60 FPS trực tiếp trên Chrome, Safari, Edge ở cả PC và điện thoại.</p>
+            <p>Không cần cài đặt, chạy mượt 60 FPS trực tiếp trên Chrome, Safari, Edge ở cả PC lẫn điện thoại.</p>
             <div class="dl-actions">
               <a class="btn btn-crimson" href="./play.html">Vào Game Ngay</a>
             </div>
           </article>
 
           <article class="dl-card">
-            <div class="dl-icon">💻</div>
+            <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-laptop"/></svg></div>
             <h3>Windows PC (.exe)</h3>
-            <p>Bản Desktop chuyên dụng có màn hình riêng, phím tắt, bộ đệm tài nguyên cục bộ và tự động cập nhật OTA.</p>
+            <p>Bản Desktop chuyên dụng có màn hình riêng, phím tắt, bộ đệm cục bộ và tự động cập nhật OTA.</p>
             <div class="dl-actions">
               <a class="btn btn-gold" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải Bản Windows (.exe)</a>
             </div>
           </article>
 
           <article class="dl-card">
-            <div class="dl-icon">🤖</div>
+            <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-phone"/></svg></div>
             <h3>Android (.apk)</h3>
-            <p>Ứng dụng Android tối ưu toàn màn hình ngang, cài đặt nhanh không qua cửa hàng, tự cập nhật bản mới.</p>
+            <p>Ứng dụng Android tối ưu toàn màn hình ngang, cài đặt nhanh trực tiếp, tự cập nhật phiên bản mới.</p>
             <div class="dl-actions">
               <a class="btn btn-ghost" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải File APK Mới Nhất</a>
             </div>
           </article>
 
           <article class="dl-card">
-            <div class="dl-icon">📱</div>
+            <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-download"/></svg></div>
             <h3>iOS (iPhone / iPad)</h3>
             <p>Cài nhanh biểu tượng toàn màn hình qua cấu hình WebClip chính thức hoặc tải gói .ipa (AltStore / Sideloadly).</p>
             <div class="dl-actions">
@@ -475,7 +608,7 @@
     <div class="container footer-inner">
       <div>
         <strong style="color:var(--gold-soft);">InuYasha — Khuyển Dạ Xoa</strong>
-        <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r379</span>
+        <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r380</span>
         <div style="margin-top:4px;font-size:12px;color:var(--text-dim);">
           Cổng Game Chính Thức • Web / PC / Android / iOS • Chơi game điều độ, bảo vệ sức khỏe.
         </div>
@@ -484,11 +617,30 @@
         <a href="#trang-chu">Trang Chủ</a>
         <a href="./play.html">Chơi Game</a>
         <a href="./nap.html">Nạp VietQR</a>
-        <a href="#tai-khoan">Tài Khoản</a>
+        <a href="#tai-khoan">Quản Lý Tài Khoản</a>
         <a href="#tai-game">Tải Game</a>
       </div>
     </div>
   </footer>
+
+  <!-- Fixed Mobile Bottom Navigation Bar (Easy Thumb Ergonomics) -->
+  <nav class="mobile-bottom-nav" aria-label="Điều hướng nhanh trên điện thoại">
+    <a class="mbn-item active" href="#trang-chu" data-mbn="trang-chu">
+      <svg class="ico"><use href="#i-home"/></svg><span>Trang Chủ</span>
+    </a>
+    <a class="mbn-item" href="#tai-khoan" data-mbn="tai-khoan">
+      <svg class="ico"><use href="#i-user"/></svg><span>Tài Khoản</span>
+    </a>
+    <a class="mbn-item mbn-play" href="./play.html">
+      <svg class="ico"><use href="#i-play"/></svg><span>CHƠI</span>
+    </a>
+    <a class="mbn-item" href="./nap.html">
+      <svg class="ico"><use href="#i-gem"/></svg><span>Nạp QR</span>
+    </a>
+    <a class="mbn-item" href="#tai-game" data-mbn="tai-game">
+      <svg class="ico"><use href="#i-download"/></svg><span>Tải Game</span>
+    </a>
+  </nav>
 
   <!-- Notice Detail Modal -->
   <div id="notice-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notice-modal-title">
@@ -507,6 +659,6 @@
   <!-- Toast Container -->
   <div id="toast-container" aria-live="polite"></div>
 
-  <script src="./src/portal_app.js?v=20261207r379" defer></script>
+  <script src="./src/portal_app.js?v=20261207r380" defer></script>
 </body>
 </html>

@@ -1,8 +1,9 @@
 /* ==========================================================================
-   InuYasha Official Web Portal Controller (src/portal_app.js)
+   InuYasha Official Web Portal Controller (src/portal_app.js — r380)
    Multi-cluster S1/S2/S3 discovery, unified SSO with nap.html (inu_pay_session),
-   Account Center (Register, Login, Characters, Giftcode, Profile, Password,
-   Recharge History), Live Events, Notices, and Cross-Server Leaderboard.
+   Full Account Management Hub (Overview, Security Meter, Characters, Giftcode,
+   Profile, Password, Recharge History), Live Events, Notices, Leaderboard,
+   and Mobile Bottom Nav / Scroll-Spy.
    ========================================================================== */
 (function () {
   "use strict";
@@ -15,9 +16,9 @@
       : "https://inuyasha-server.onrender.com");
 
   const FALLBACK_CLUSTERS = [
-    { id: 1, name: "S1 - InuYasha", apiUrl: "https://inuyasha-server.onrender.com" },
-    { id: 2, name: "S2 - Sesshomaru", apiUrl: "https://inuyasha-server-2.onrender.com" },
-    { id: 3, name: "S3 - Kikyo", apiUrl: "https://inuyasha-server-s3.onrender.com" },
+    { id: 1, name: "S1 - Thiết Toái Nha", apiUrl: "https://inuyasha-server.onrender.com" },
+    { id: 2, name: "S2 - Thiên Sinh Nha", apiUrl: "https://inuyasha-server-2.onrender.com" },
+    { id: 3, name: "S3 - Tùng Vân Nha", apiUrl: "https://inuyasha-server-s3.onrender.com" },
   ];
 
   const state = {
@@ -33,7 +34,7 @@
     clusterTokens: {},
     account: "",
     accountId: "",
-    profile: { email: "", phone: "" },
+    profile: { email: "", phone: "", createdAt: 0, lastLoginAt: 0 },
     characters: [],
     selectedPlayerId: "",
     config: null,
@@ -126,7 +127,10 @@
       return {
         ok: false,
         status: 0,
-        data: { ok: false, error: err?.name === "AbortError" ? "Máy chủ phản hồi chậm, vui lòng thử lại." : String(err?.message || err) },
+        data: {
+          ok: false,
+          error: err?.name === "AbortError" ? "Máy chủ phản hồi chậm, vui lòng thử lại." : String(err?.message || err),
+        },
       };
     } finally {
       clearTimeout(timer);
@@ -148,7 +152,7 @@
       if (name && !entry.name) entry.name = name;
     };
 
-    addCluster(primary, 1, "S1 - InuYasha");
+    addCluster(primary, 1, "S1");
 
     try {
       const r = await fetchJson(primary, "/api/serverlist", { timeoutMs: 7000 });
@@ -167,7 +171,6 @@
       }
     } catch {}
 
-    // Always include fallback clusters if running on production host
     if (!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
       for (const fb of FALLBACK_CLUSTERS) {
         addCluster(fb.apiUrl, fb.id, fb.name);
@@ -206,12 +209,10 @@
       syncBadge.className = "badge badge-ok";
     }
 
-    // Version badge
     if (primaryHit.res.data.version && $("footer-version")) {
       $("footer-version").textContent = "v." + primaryHit.res.data.version;
     }
 
-    // Merge server list & cluster online status
     const serverMap = new Map();
     const baseServers = Array.isArray(primaryHit.res.data.servers) ? primaryHit.res.data.servers : [];
     for (const s of baseServers) {
@@ -333,7 +334,7 @@
     const el = $("notices-list");
     if (!el) return;
     if (!state.notices.length) {
-      el.innerHTML = '<div class="empty-state">Chưa có thông báo mới.</div>';
+      el.innerHTML = '<div class="empty-state">Chưa có thông báo mới từ Ban Quản Trị.</div>';
       return;
     }
     el.innerHTML = state.notices
@@ -378,7 +379,11 @@
   function renderLeaderboardFilters() {
     const group = $("lb-server-pills");
     if (!group) return;
-    const pills = ['<button type="button" class="pill-btn' + (state.lbServerFilter === "all" ? " active" : "") + '" data-lb-server="all">Tất Cả Cụm</button>'];
+    const pills = [
+      '<button type="button" class="pill-btn' +
+        (state.lbServerFilter === "all" ? " active" : "") +
+        '" data-lb-server="all">Tất Cả Cụm</button>',
+    ];
     for (const s of state.servers) {
       const sid = String(s.id);
       const active = state.lbServerFilter === sid ? " active" : "";
@@ -453,7 +458,7 @@
     state.clusterTokens = {};
     state.account = "";
     state.accountId = "";
-    state.profile = { email: "", phone: "" };
+    state.profile = { email: "", phone: "", createdAt: 0, lastLoginAt: 0 };
     state.characters = [];
     state.selectedPlayerId = "";
     state.config = null;
@@ -469,7 +474,7 @@
         state.clusterTokens = saved.clusterTokens || {};
         state.account = saved.account || "";
         state.accountId = saved.accountId || "";
-        state.profile = saved.profile || { email: "", phone: "" };
+        state.profile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, saved.profile || {});
         state.characters = Array.isArray(saved.characters) ? saved.characters : [];
         state.selectedPlayerId = saved.selectedPlayerId || state.characters[0]?.playerId || "";
         state.config = saved.config || null;
@@ -479,21 +484,74 @@
     return false;
   }
 
+  function renderAccountOverview() {
+    const chars = state.characters || [];
+    const totalFap = chars.reduce((s, c) => s + Number(c.fap || 0), 0);
+    const totalDiamond = chars.reduce((s, c) => s + Number(c.diamond || 0), 0);
+    const maxVip = chars.reduce((m, c) => Math.max(m, Number(c.vip || 0)), 0);
+    const serverSet = new Set(chars.map((c) => `S${c.serverId}`));
+
+    if ($("tab-char-badge")) $("tab-char-badge").textContent = String(chars.length);
+    if ($("ov-kpi-chars")) $("ov-kpi-chars").textContent = String(chars.length);
+    if ($("ov-kpi-servers")) {
+      $("ov-kpi-servers").textContent = serverSet.size
+        ? "Đang chơi tại " + Array.from(serverSet).join(", ")
+        : "Chưa tạo nhân vật";
+    }
+    if ($("ov-kpi-fap")) $("ov-kpi-fap").textContent = fmtNum(totalFap);
+    if ($("ov-kpi-diamond")) $("ov-kpi-diamond").textContent = fmtNum(totalDiamond);
+    if ($("ov-kpi-vip")) $("ov-kpi-vip").textContent = `VIP cao nhất: VIP ${maxVip}`;
+
+    // Security score calculation (25% account + 25% character + 25% email + 25% phone)
+    const hasChar = chars.length > 0;
+    const hasEmail = Boolean(state.profile?.email);
+    const hasPhone = Boolean(state.profile?.phone);
+    const score = 25 + (hasChar ? 25 : 0) + (hasEmail ? 25 : 0) + (hasPhone ? 25 : 0);
+
+    if ($("ov-kpi-sec-pct")) $("ov-kpi-sec-pct").textContent = score + "%";
+    if ($("ov-sec-fill")) $("ov-sec-fill").style.width = score + "%";
+    const secLabel = score >= 100 ? "An Toàn Tối Đa" : score >= 75 ? "Khá Tốt" : "Nên liên kết Email & SĐT";
+    if ($("ov-kpi-sec-label")) $("ov-kpi-sec-label").textContent = secLabel;
+    if ($("ov-sec-badge")) {
+      $("ov-sec-badge").textContent = score >= 100 ? "Tối Đa" : score >= 75 ? "Tốt" : "Cơ Bản";
+      $("ov-sec-badge").className = "badge " + (score >= 100 ? "badge-ok" : score >= 75 ? "badge-new" : "badge-warn");
+    }
+
+    const setCheck = (id, ok, yesText, noText) => {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = ok ? yesText : noText;
+      el.className = "badge " + (ok ? "badge-ok" : "badge-warn");
+    };
+    setCheck("chk-char", hasChar, `${chars.length} NV`, "Chưa có");
+    setCheck("chk-email", hasEmail, "Đã gắn", "Chưa gắn");
+    setCheck("chk-phone", hasPhone, "Đã gắn", "Chưa gắn");
+
+    if ($("sec-info-account")) $("sec-info-account").textContent = state.account || "---";
+    if ($("sec-info-id")) $("sec-info-id").textContent = state.accountId || state.profile?.accountId || "---";
+    if ($("sec-info-login")) {
+      $("sec-info-login").textContent = state.profile?.lastLoginAt ? fmtTs(state.profile.lastLoginAt) : "Vừa đăng nhập";
+    }
+  }
+
   function renderAuthUI() {
     const guest = $("acc-guest-view");
     const dash = $("acc-dashboard-view");
-    const navBtn = $("nav-account-btn");
+    const navPill = $("nav-account-btn");
+    const navLbl = $("nav-account-label");
 
     if (!state.payToken) {
       guest?.classList.remove("hidden");
       dash?.classList.add("hidden");
-      if (navBtn) navBtn.textContent = "Đăng Nhập";
+      navPill?.classList.remove("logged-in");
+      if (navLbl) navLbl.textContent = "Đăng Nhập";
       return;
     }
 
     guest?.classList.add("hidden");
     dash?.classList.remove("hidden");
-    if (navBtn) navBtn.textContent = state.account || "Tài Khoản";
+    navPill?.classList.add("logged-in");
+    if (navLbl) navLbl.textContent = state.account || "Tài Khoản";
 
     const initial = (state.account || "I").trim().charAt(0).toUpperCase();
     if ($("dash-avatar")) $("dash-avatar").textContent = initial;
@@ -501,8 +559,8 @@
     if ($("dash-char-count")) $("dash-char-count").textContent = `${state.characters.length} nhân vật`;
 
     const parts = [];
-    if (state.profile?.email) parts.push("✉ " + state.profile.email);
-    if (state.profile?.phone) parts.push("☎ " + state.profile.phone);
+    if (state.profile?.email) parts.push("Email: " + state.profile.email);
+    if (state.profile?.phone) parts.push("SĐT: " + state.profile.phone);
     if ($("dash-email-phone")) {
       $("dash-email-phone").textContent = parts.length ? parts.join(" • ") : "Chưa liên kết Email / SĐT";
     }
@@ -510,6 +568,7 @@
     if ($("prof-email")) $("prof-email").value = state.profile?.email || "";
     if ($("prof-phone")) $("prof-phone").value = state.profile?.phone || "";
 
+    renderAccountOverview();
     renderCharactersGrid();
     populateCharSelects();
   }
@@ -521,7 +580,7 @@
       grid.innerHTML = `
         <div class="empty-state" style="grid-column:1/-1;">
           Tài khoản <strong>${escHtml(state.account)}</strong> chưa tạo nhân vật trên cụm S1/S2/S3.<br>
-          <a class="btn btn-crimson btn-sm" href="./play.html" style="margin-top:12px;">▶ Vào Game Tạo Nhân Vật Ngay</a>
+          <a class="btn btn-crimson btn-sm" href="./play.html" style="margin-top:12px;">Vào Game Tạo Nhân Vật Ngay</a>
         </div>`;
       return;
     }
@@ -545,8 +604,8 @@
               <div class="char-stat">Bạc (Gold)<strong>${fmtNum(c.gold)}</strong></div>
             </div>
             <div class="char-actions">
-              <button type="button" class="btn btn-gold btn-sm" data-char-topup="${escHtml(c.playerId)}">💎 Nạp VietQR</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-char-gc="${escHtml(c.playerId)}">🎁 Nhập Code</button>
+              <button type="button" class="btn btn-gold btn-sm" data-char-topup="${escHtml(c.playerId)}">Nạp VietQR</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-char-gc="${escHtml(c.playerId)}">Nhập Code</button>
             </div>
           </article>`;
       })
@@ -644,7 +703,7 @@
       const mergedChars = [];
       const seenKey = new Set();
       let pickedCfg = null;
-      let mergedProfile = { email: "", phone: "" };
+      let mergedProfile = { email: "", phone: "", createdAt: 0, lastLoginAt: 0 };
 
       for (const h of okHits) {
         const api = normApi(h.cluster.apiUrl);
@@ -655,6 +714,12 @@
         const pf = h.res.data.profile || {};
         if (pf.email && !mergedProfile.email) mergedProfile.email = pf.email;
         if (pf.phone && !mergedProfile.phone) mergedProfile.phone = pf.phone;
+        if (pf.createdAt && (!mergedProfile.createdAt || pf.createdAt < mergedProfile.createdAt)) {
+          mergedProfile.createdAt = pf.createdAt;
+        }
+        if (pf.lastLoginAt && pf.lastLoginAt > mergedProfile.lastLoginAt) {
+          mergedProfile.lastLoginAt = pf.lastLoginAt;
+        }
 
         for (const ch of Array.isArray(h.res.data.characters) ? h.res.data.characters : []) {
           const k = `${ch.serverId}:${ch.playerId}`;
@@ -681,7 +746,7 @@
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Đăng Nhập Tài Khoản";
+        btn.textContent = "Đăng Nhập Quản Lý Tài Khoản";
       }
     }
   }
@@ -722,7 +787,7 @@
       state.clusterTokens = { [api]: res.data.payToken };
       state.account = res.data.account || acc;
       state.accountId = res.data.accountId || "";
-      state.profile = res.data.profile || { email, phone };
+      state.profile = Object.assign({ email, phone, createdAt: 0, lastLoginAt: 0 }, res.data.profile || {});
       state.characters = [];
       state.selectedPlayerId = "";
       state.config = res.data.config || null;
@@ -730,7 +795,7 @@
       saveSession();
       renderAuthUI();
       $("form-register")?.reset();
-      toast("Tạo tài khoản thành công! Nhấn 'Vào Game Ngay' để tạo nhân vật.", "ok");
+      toast("Tạo tài khoản thành công! Nhấn 'Vào Game' để tạo nhân vật.", "ok");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -767,11 +832,15 @@
 
     const mergedChars = [];
     const seen = new Set();
-    let mergedProfile = Object.assign({ email: "", phone: "" }, state.profile);
+    let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, state.profile);
     for (const h of okHits) {
+      if (!state.accountId && h.res.data.accountId) state.accountId = h.res.data.accountId;
       const pf = h.res.data.profile || {};
       if (pf.email) mergedProfile.email = pf.email;
       if (pf.phone) mergedProfile.phone = pf.phone;
+      if (pf.lastLoginAt && pf.lastLoginAt > (mergedProfile.lastLoginAt || 0)) {
+        mergedProfile.lastLoginAt = pf.lastLoginAt;
+      }
       for (const ch of Array.isArray(h.res.data.characters) ? h.res.data.characters : []) {
         const k = `${ch.serverId}:${ch.playerId}`;
         if (seen.has(k)) continue;
@@ -787,7 +856,7 @@
     }
     saveSession();
     renderAuthUI();
-    if (!silent) toast("Đã cập nhật dữ liệu nhân vật mới nhất!", "ok");
+    if (!silent) toast("Đã cập nhật dữ liệu tài khoản mới nhất!", "ok");
   }
 
   /* ---------- Giftcode, Profile, Password, Recharge History ---------- */
@@ -842,7 +911,7 @@
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "🎁 Đổi Giftcode Ngay";
+        btn.innerHTML = '<svg class="ico"><use href="#i-gift"/></svg>Đổi Giftcode Ngay';
       }
     }
   }
@@ -879,7 +948,7 @@
         toast(hits[0]?.data?.error || "Lưu hồ sơ thất bại!", "err");
         return;
       }
-      state.profile = okHit.data.profile || { email, phone };
+      state.profile = Object.assign(state.profile, okHit.data.profile || { email, phone });
       saveSession();
       renderAuthUI();
       toast("Cập nhật Email & SĐT thành công!", "ok");
@@ -930,6 +999,7 @@
         return;
       }
       $("form-change-pw")?.reset();
+      updatePwStrength("");
       toast(`Đổi mật khẩu thành công trên ${okCount} cụm máy chủ!`, "ok");
     } finally {
       if (btn) {
@@ -941,12 +1011,14 @@
 
   async function loadRechargeHistory() {
     const tbody = $("dash-history-tbody");
+    const badge = $("hist-summary-badge");
     const pid = $("hist-char-select")?.value || "";
     const ch = findCharById(pid);
     if (!tbody) return;
     if (!ch) {
       tbody.innerHTML =
         '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Tài khoản chưa có nhân vật nào.</td></tr>';
+      if (badge) badge.textContent = "0 đơn thành công";
       return;
     }
 
@@ -967,6 +1039,19 @@
     }
 
     const list = Array.isArray(res.data.history) ? res.data.history : [];
+    let paidCount = 0;
+    let paidTotal = 0;
+    for (const o of list) {
+      const st = String(o.Status || "").toLowerCase();
+      if (st === "paid" || st === "completed" || st === "fulfilled") {
+        paidCount += 1;
+        paidTotal += Number(o.AmountVnd || 0);
+      }
+    }
+    if (badge) {
+      badge.textContent = `${paidCount} đơn thành công • ${fmtVnd(paidTotal)}`;
+    }
+
     if (!list.length) {
       tbody.innerHTML =
         '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:22px;">Nhân vật này chưa có giao dịch nạp nào.</td></tr>';
@@ -976,11 +1061,11 @@
     tbody.innerHTML = list
       .map((o) => {
         const st = String(o.Status || "").toLowerCase();
-        let badge = '<span class="badge badge-warn">Chờ CK</span>';
+        let stBadge = '<span class="badge badge-warn">Chờ CK</span>';
         if (st === "paid" || st === "completed" || st === "fulfilled") {
-          badge = '<span class="badge badge-ok">Thành Công</span>';
+          stBadge = '<span class="badge badge-ok">Thành Công</span>';
         } else if (st === "expired" || st === "cancelled") {
-          badge = '<span class="badge badge-hot">Hết Hạn</span>';
+          stBadge = '<span class="badge badge-hot">Hết Hạn</span>';
         }
         const payCode = o.PayCode || o.OrderId || "";
         return `
@@ -988,7 +1073,7 @@
             <td style="font-weight:700;color:var(--gold-soft);">${escHtml(payCode)}</td>
             <td>${escHtml(o.ProductName || o.ProductId || "Gói Nạp")}</td>
             <td style="font-weight:700;">${fmtVnd(o.AmountVnd || 0)}</td>
-            <td>${badge}</td>
+            <td>${stBadge}</td>
             <td>${fmtTs(o.CreatedAt || o.PaidAt)}</td>
             <td><a class="btn btn-ghost btn-sm" href="./nap.html?order=${encodeURIComponent(payCode)}">Chi Tiết</a></td>
           </tr>`;
@@ -996,18 +1081,67 @@
       .join("");
   }
 
-  /* ---------- UI Tabs & Events ---------- */
+  /* ---------- UI Helpers: Tabs, Pw Strength, Scroll-Spy ---------- */
   function switchDashTab(tabName) {
     document.querySelectorAll("[data-dash-tab]").forEach((b) => {
       b.classList.toggle("active", b.dataset.dashTab === tabName);
     });
-    for (const p of ["chars", "giftcode", "security", "history"]) {
+    for (const p of ["overview", "chars", "giftcode", "security", "history"]) {
       const el = $("dash-panel-" + p);
       if (el) el.classList.toggle("hidden", p !== tabName);
     }
     if (tabName === "history") {
       loadRechargeHistory();
     }
+  }
+
+  function updatePwStrength(pw) {
+    const fill = $("pw-strength-fill");
+    const txt = $("pw-strength-text");
+    if (!fill || !txt) return;
+    if (!pw) {
+      fill.style.width = "0%";
+      txt.textContent = "Nên kết hợp chữ hoa, chữ thường và số.";
+      return;
+    }
+    let pts = 0;
+    if (pw.length >= 6) pts += 1;
+    if (pw.length >= 10) pts += 1;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) pts += 1;
+    if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) pts += 1;
+    const pct = [25, 50, 75, 100][Math.max(0, pts - 1)] || 25;
+    const colors = ["#ef4444", "#f59e0b", "#eab308", "#22c55e"];
+    const labels = ["Yếu", "Trung bình", "Khá mạnh", "Rất mạnh"];
+    fill.style.width = pct + "%";
+    fill.style.background = colors[Math.max(0, pts - 1)];
+    txt.textContent = "Độ mạnh mật khẩu: " + labels[Math.max(0, pts - 1)];
+  }
+
+  function initScrollSpy() {
+    const sections = ["trang-chu", "tai-khoan", "su-kien", "bang-xep-hang", "tai-game"]
+      .map((id) => $(id))
+      .filter(Boolean);
+    if (!sections.length || !("IntersectionObserver" in window)) return;
+
+    const setActive = (id) => {
+      document.querySelectorAll("[data-nav-sec]").forEach((a) => {
+        a.classList.toggle("active", a.dataset.navSec === id);
+      });
+      document.querySelectorAll("[data-mbn]").forEach((a) => {
+        a.classList.toggle("active", a.dataset.mbn === id);
+      });
+    };
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible?.target?.id) setActive(visible.target.id);
+      },
+      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35] }
+    );
+    sections.forEach((s) => obs.observe(s));
   }
 
   function wireEvents() {
@@ -1043,9 +1177,39 @@
       });
     });
 
-    // Dashboard sub-tabs
+    // Dashboard sub-tabs & Quick-Action tiles
     document.querySelectorAll("[data-dash-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchDashTab(btn.dataset.dashTab));
+    });
+    document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchDashTab(btn.dataset.jumpTab));
+    });
+
+    // Show/Hide password toggles
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.togglePw);
+        if (!inp) return;
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        btn.textContent = showing ? "Hiện" : "Ẩn";
+      });
+    });
+
+    // Password strength meter
+    $("pw-new")?.addEventListener("input", (e) => updatePwStrength(e.target.value));
+
+    // Giftcode Paste button
+    $("btn-gc-paste")?.addEventListener("click", async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt && $("gc-code-input")) {
+          $("gc-code-input").value = txt.trim().toUpperCase();
+          toast("Đã dán mã Giftcode!", "ok");
+        }
+      } catch {
+        toast("Trình duyệt không cho phép đọc clipboard, hãy dán thủ công.", "err");
+      }
     });
 
     // Leaderboard kind tabs
@@ -1094,6 +1258,7 @@
 
   async function boot() {
     wireEvents();
+    initScrollSpy();
     registerServiceWorkerWebOnly();
     const hadSession = restoreSessionFromStorage();
     renderAuthUI();
