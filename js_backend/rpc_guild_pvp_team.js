@@ -2211,6 +2211,8 @@ const _HANDLED_KEYS = new Set([
     "pvpinter.buyfightcount",
     "pvpinter.fightformatch",
     "pvpinter.fightforuping",
+    "pvpinter.fightsync",
+    "pvpinter.pvpintersync",
     "pvpinter.getpvpinterfightlog",
     "pvpinter.rewardwinbox",
     "pvpintershopinfo.shopinfo",

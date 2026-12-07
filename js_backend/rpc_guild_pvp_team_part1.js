@@ -2658,6 +2658,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       fightId: uuid4(),
       mode: "uping",
       targetId: String(target.PlayerId),
+      slotId: String(slot.Id ?? slot.TargetId ?? target.PlayerId),
       slotIndex,
       beforeRate,
       beforeLv,
@@ -2665,6 +2666,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       beforeUpingList,
       grantedRewardStrs,
       serverWin: winInt,
+      serverIsSucess: isSucess,
       synced: false,
       ts: _now(),
     };
@@ -2700,7 +2702,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     const age = lf ? now - integer(lf.ts, 0) : -1;
     let av = {};
     let settledWin = lf ? integer(lf.serverWin, actualWinInt) : actualWinInt;
-    let isSucess = 0;
+    let isSucess = lf ? integer(lf.serverIsSucess, 0) : 0;
     let updatedLog = null;
     let outRewards = null;
 
@@ -2709,9 +2711,10 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       !lf.synced &&
       age >= 0 &&
       age <= 600 &&
-      (!reqTargetId || String(lf.targetId) === reqTargetId)
+      (!reqTargetId || String(lf.targetId) === reqTargetId || String(lf.slotId || "") === reqTargetId)
     ) {
       if (actualWinInt !== integer(lf.serverWin, 0)) {
+        isSucess = 0;
         if (lf.mode === "match") {
           const beforeRate = integer(lf.beforeRate, 120);
           const beforeLv = Math.max(1, Math.min(8, integer(lf.beforeLv, 1)));
@@ -2827,6 +2830,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       }
       lf.synced = true;
       lf.serverWin = actualWinInt;
+      lf.serverIsSucess = isSucess;
       settledWin = actualWinInt;
       save_feature_state(conn, player_id, "pvp_inter", state);
     }
