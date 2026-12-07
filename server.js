@@ -2532,13 +2532,17 @@ async function main() {
     signPeer: signPeerAccountQuery,
     getSelfMetrics: () => {
       const latest = metricsHistory[metricsHistory.length - 1] || {};
-      const presence = getRealtimePresenceSnapshot();
+      let activePlayersOnline = 0;
+      try {
+        const presence = typeof buildAdminPresenceSnapshot === "function" ? buildAdminPresenceSnapshot() : null;
+        activePlayersOnline = presence?.onlinePlayerIds?.length || 0;
+      } catch { /* ignore */ }
       return {
         cpuPct: latest.cpuPct || 0,
         memPct: latest.memPct || 0,
         eventLoopLagMs: latest.eventLoopLagMs || 0,
         reqPerMin: latest.reqPerMin || 0,
-        activePlayersOnline: presence?.onlinePlayerIds?.length || 0,
+        activePlayersOnline,
       };
     },
     nodeId: snapshotStore?.nodeId || process.env.RENDER_INSTANCE_ID || process.env.HOSTNAME || "node-primary",
