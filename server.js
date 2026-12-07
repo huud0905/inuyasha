@@ -49,10 +49,17 @@ import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import * as portalApi from "./js_backend/portal_api.js";
+import {
+  PlayerSnapshotCoordinator,
+  partitionWritesForSnapshot,
+  verifyStatelessSession,
+  hydratePlayerSnapshotSync,
+  ensureSnapshotTableLocal,
+} from "./js_backend/player_snapshot_store.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r380";
+const APP_VERSION = "r381";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -920,11 +927,19 @@ async function main() {
     }
   }
 
+  let snapshotStore = null;
+  let tursoWriteLockTail = Promise.resolve();
+  function withTursoWriteLock(fn) {
+    const run = tursoWriteLockTail.then(fn, fn);
+    tursoWriteLockTail = run.catch(() => {});
+    return run;
+  }
+
   async function tryHydrateFromTurso(label = "startup") {
     if (!turso || tursoHydrated || tursoRehydrateInFlight) return tursoHydrated;
     tursoRehydrateInFlight = true;
     try {
-      const synced = await pullTursoToSqlite(db, turso);
+      const synced = await pullTursoToSqlite(db, turso, { snapshotStore });
       const totalRows = Object.values(synced).reduce((a, b) => a + b, 0);
       tursoHydrated = true;
       tursoHydratedAtMs = Date.now();
@@ -948,6 +963,7 @@ async function main() {
         // Static config table, local DDL, & views stay strictly in local RAM SQLite
         // (0 redundant Turso DDL writes per boot; Turso indexes are already verified above).
         createSchemaTables(postConn);
+        ensureSnapshotTableLocal(postConn);
         ensureFullPlayerLvRelation(postConn);
         createReadableViews(postConn);
         warmRuntimeCachesFromDb(postConn);
@@ -960,7 +976,11 @@ async function main() {
         const nowSec = Math.floor(Date.now() / 1000);
         const hasExpiredSess = postConn.execute("SELECT 1 FROM sessions WHERE expires_at < ? LIMIT 1", [nowSec]).fetchone();
         if (hasExpiredSess) {
-          rec.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
+          if (snapshotStore && snapshotStore.isEnabled()) {
+            postConn.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
+          } else {
+            rec.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
+          }
         }
         admin_engine.cleanupUnnamedAccounts(rec);
         const migRes = migrateDbIdsToCleanNumeric(rec);
@@ -1002,6 +1022,14 @@ async function main() {
     const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
     if (tursoUrl && tursoToken) {
       turso = new TursoHttpClient(tursoUrl, tursoToken);
+      snapshotStore = new PlayerSnapshotCoordinator({
+        db,
+        turso,
+        withTursoWriteLock,
+        mode: process.env.INU_SNAPSHOT_MODE || "primary",
+        flushIntervalMs: Number(process.env.INU_SNAPSHOT_FLUSH_MS || 120_000),
+        idleFlushMs: Number(process.env.INU_SNAPSHOT_IDLE_MS || 45_000),
+      });
       // Wait up to 25s for initial Turso hydration before binding HTTP port so Render
       // starts fully hydrated while never timing out healthchecks on transient Turso issues.
       await Promise.race([
@@ -1059,7 +1087,6 @@ async function main() {
   const tursoWriteQueue = [];
   let tursoFlushTimer = null;
   let tursoFlushInFlight = null;
-  let tursoWriteLockTail = Promise.resolve();
   const TURSO_FLUSH_DEBOUNCE_MS = 15_000;
   const TURSO_FLUSH_MAX_QUEUE = 800;
   const TURSO_QUEUE_HARD_CAP = 8000;
@@ -1073,12 +1100,6 @@ async function main() {
     directFlushedStatements: 0,
     droppedErrors: 0,
   };
-
-  function withTursoWriteLock(fn) {
-    const run = tursoWriteLockTail.then(fn, fn);
-    tursoWriteLockTail = run.catch(() => {});
-    return run;
-  }
 
   function isTransientTursoError(err) {
     const msg = String(err?.message || err || "").toLowerCase();
@@ -1843,9 +1864,37 @@ async function main() {
       conn: nonClosingConn,
       dbManager: { getConnection: () => nonClosingConn },
       hasWrites: () => recConn.pendingCount() > 0,
-      flushWrites: async () => {
+      flushWrites: async (ctxOpts = null) => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return { ok: true, remaining: 0 };
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          const part = partitionWritesForSnapshot(writes, {
+            conn: baseConn,
+            contextPlayerId: ctxOpts?.playerId || "",
+            singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
+          });
+          snapshotStore.recordPartitionStats({
+            sessionWritesSkipped: part.sessionWritesSkipped,
+            playerSqlCollapsed: part.playerSqlCollapsed,
+            passthroughCount: part.passthroughWrites.length,
+          });
+          let sqlRes = { ok: true, remaining: 0 };
+          if (part.passthroughWrites.length > 0) {
+            tursoStats.queuedWrites += part.passthroughWrites.length;
+            for (const w of part.passthroughWrites) tursoWriteQueue.push(w);
+            if (tursoFlushTimer) {
+              clearTimeout(tursoFlushTimer);
+              tursoFlushTimer = null;
+            }
+            sqlRes = await drainTursoQueue();
+          }
+          if (part.dirtyPlayerIds.size > 0) {
+            for (const pid of part.dirtyPlayerIds) snapshotStore.markDirty(pid, { critical: true });
+            const snapRes = await snapshotStore.flushPlayers([...part.dirtyPlayerIds], { force: false });
+            return { ok: Boolean(sqlRes.ok && snapRes.ok), remaining: sqlRes.remaining || 0 };
+          }
+          return sqlRes;
+        }
         tursoStats.queuedWrites += writes.length;
         for (const w of writes) tursoWriteQueue.push(w);
         if (tursoFlushTimer) {
@@ -1854,18 +1903,63 @@ async function main() {
         }
         return await drainTursoQueue();
       },
-      flushWritesFast: async (timeoutMs = 6000) => {
+      flushWritesFast: async (timeoutMs = 6000, ctxOpts = null) => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) {
           return { ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 };
         }
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          const part = partitionWritesForSnapshot(writes, {
+            conn: baseConn,
+            contextPlayerId: ctxOpts?.playerId || "",
+            singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
+          });
+          snapshotStore.recordPartitionStats({
+            sessionWritesSkipped: part.sessionWritesSkipped,
+            playerSqlCollapsed: part.playerSqlCollapsed,
+            passthroughCount: part.passthroughWrites.length,
+          });
+          let sqlRes = { ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 };
+          if (part.passthroughWrites.length > 0) {
+            sqlRes = await flushAdminWritesFast(part.passthroughWrites, timeoutMs);
+          }
+          if (part.dirtyPlayerIds.size > 0) {
+            for (const pid of part.dirtyPlayerIds) snapshotStore.markDirty(pid, { critical: true });
+            const snapRes = await snapshotStore.flushPlayers([...part.dirtyPlayerIds], { force: false });
+            return {
+              ...sqlRes,
+              ok: Boolean(sqlRes.ok && snapRes.ok),
+              flushed: Boolean(sqlRes.flushed && snapRes.ok),
+              flushedCount: (sqlRes.flushedCount || 0) + (snapRes.flushed || 0),
+            };
+          }
+          return sqlRes;
+        }
         return await flushAdminWritesFast(writes, timeoutMs);
       },
-      flushWritesAsync: () => {
+      flushWritesAsync: (ctxOpts = null) => {
         const writes = recConn.drainWrites();
-        if (writes.length > 0) {
-          scheduleTursoFlush(writes, false);
+        if (writes.length === 0) return;
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          const part = partitionWritesForSnapshot(writes, {
+            conn: baseConn,
+            contextPlayerId: ctxOpts?.playerId || "",
+            singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
+          });
+          snapshotStore.recordPartitionStats({
+            sessionWritesSkipped: part.sessionWritesSkipped,
+            playerSqlCollapsed: part.playerSqlCollapsed,
+            passthroughCount: part.passthroughWrites.length,
+          });
+          for (const pid of part.dirtyPlayerIds) {
+            snapshotStore.markDirty(pid, { critical: false });
+          }
+          if (part.passthroughWrites.length > 0) {
+            scheduleTursoFlush(part.passthroughWrites, false);
+          }
+          return;
         }
+        scheduleTursoFlush(writes, false);
       },
       cleanup: () => {
         tursoStats.noopSkipped += recConn.drainNoopSkipped();
@@ -2027,6 +2121,24 @@ async function main() {
         .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [cleanSess])
         .fetchone();
       if (hit && hit.player_id) return false;
+      // Fast path for stateless HMAC-signed tokens: 0 Turso reads & survives restarts cleanly!
+      if (cleanSess.startsWith("inu1.")) {
+        const sv = verifyStatelessSession(cleanSess);
+        if (sv && !sv.expired && sv.player_id) {
+          const pRow = checkConn
+            .execute("SELECT player_id, account_id, server_id FROM players WHERE player_id = ? LIMIT 1", [sv.player_id])
+            .fetchone();
+          if (pRow && pRow.player_id) {
+            checkConn.execute(
+              "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+              [cleanSess, String(pRow.account_id || sv.account_id), Number(pRow.server_id || sv.server_id), sv.player_id, Math.floor(Date.now() / 1000), sv.expires_at]
+            );
+            if (typeof checkConn.commit === "function") checkConn.commit();
+            return true;
+          }
+        }
+        return false;
+      }
     } finally {
       checkConn.close();
     }
@@ -2100,6 +2212,35 @@ async function main() {
 
     const p = (async () => {
       try {
+        // Fast path: 1 single row read from player_snapshots instead of 7 legacy tables!
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          try {
+            const [snapRes] = await turso.executeBatch(
+              [{ sql: "SELECT player_id, state_blob, state_hash, version, updated_at FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }],
+              { timeoutMs: 8000, retries: 1 }
+            );
+            const snapRow = snapRes?.rows?.[0];
+            if (snapRow && snapRow.state_blob) {
+              if (mutatedPlayersSinceBoot.has(pid)) {
+                bootRefreshedPlayers.add(pid);
+                return false;
+              }
+              const sConn = db.getConnection();
+              try {
+                if (hydratePlayerSnapshotSync(sConn, snapRow, { useTransaction: true })) {
+                  snapshotStore.recordHydratedMeta(snapRow.player_id, snapRow.state_hash, snapRow.version);
+                  bootRefreshedPlayers.add(pid);
+                  console.log(`[Turso Boot Catchup] Refreshed player=${pid} via 1-row snapshot`);
+                  return true;
+                }
+              } finally {
+                sConn.close();
+              }
+            }
+          } catch (snapBootErr) {
+            console.warn(`[Turso Boot Catchup] Snapshot lookup fallback for player=${pid}:`, snapBootErr?.message || snapBootErr);
+          }
+        }
         const tables = [
           "players",
           "player_heroes",
@@ -2869,6 +3010,7 @@ async function main() {
         queuePending: tursoWriteQueue.length,
         flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
         ...tursoStats,
+        ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
       },
       tursoMeta: {
         accountNote: meta.accountNote || "",
@@ -3799,11 +3941,14 @@ async function main() {
             const isCriticalChargeRpc =
               peekRpcKey === "playercharge.createvietqrorder" ||
               peekRpcKey === "playercharge.generateorderid" ||
-              peekRpcKey === "cardinfo.generateorderid";
+              peekRpcKey === "cardinfo.generateorderid" ||
+              peekRpcKey === "player.newplayer" ||
+              peekRpcKey === "giftcode.usegiftcode";
+            const flushCtx = { playerId: activePid, singlePlayerContext: true };
             if (isLoginRpc || isCriticalChargeRpc) {
-              await reqDb.flushWritesFast(3000);
+              await reqDb.flushWritesFast(3000, flushCtx);
             } else {
-              reqDb.flushWritesAsync();
+              reqDb.flushWritesAsync(flushCtx);
             }
             return sendJson(res, data, statusCode);
           } catch (rpcErr) {
@@ -4082,6 +4227,7 @@ async function main() {
               queuePending: tursoWriteQueue.length,
               flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
             },
+            ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
             crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
@@ -4606,6 +4752,17 @@ async function main() {
 
         if (activeAdminFlushes.size > 0) {
           await Promise.allSettled([...activeAdminFlushes]);
+        }
+
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          try {
+            const snapShutdown = await snapshotStore.flushAllOnShutdown();
+            console.log(
+              `[InuYasha Web JS] Shutdown snapshot flush: flushed=${snapShutdown.flushed}, skipped=${snapShutdown.skipped}, ok=${snapShutdown.ok}`
+            );
+          } catch (snapErr) {
+            console.error("[InuYasha Web JS] Shutdown snapshot flush error:", snapErr?.message || snapErr);
+          }
         }
 
         const drainDeadline = Date.now() + 18_000;

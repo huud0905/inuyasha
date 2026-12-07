@@ -7,6 +7,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import { nextSeqId, nextPlayerId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
+import { signStatelessSession, verifyStatelessSession } from "./player_snapshot_store.js";
 import {
   saveGuideInfo,
   getPlayerFullInit,
@@ -639,12 +640,35 @@ export function handleRpcRequest(conn, rawBodyStr) {
     let session_server_id = 0;
     if (!isLoginMethod) {
       if (session_id) {
-        const s_row = queryOne(
+        let s_row = queryOne(
           conn,
           "SELECT player_id, server_id, expires_at FROM sessions WHERE session_id = ?",
           [session_id]
         );
         const nowCheck = nowTs();
+        if (!s_row && session_id.startsWith("inu1.")) {
+          const sv = verifyStatelessSession(session_id, nowCheck);
+          if (sv && !sv.expired && sv.player_id) {
+            const pExists = queryOne(
+              conn,
+              "SELECT player_id, account_id, server_id FROM players WHERE player_id = ?",
+              [sv.player_id]
+            );
+            const banInfo = pExists ? admin_engine.getBanInfo(conn, sv.player_id) : null;
+            if (pExists && !banInfo) {
+              runExec(
+                conn,
+                "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+                [session_id, String(pExists.account_id || sv.account_id), safeInt(pExists.server_id, sv.server_id), sv.player_id, nowCheck, sv.expires_at]
+              );
+              s_row = {
+                player_id: sv.player_id,
+                server_id: safeInt(pExists.server_id, sv.server_id),
+                expires_at: sv.expires_at,
+              };
+            }
+          }
+        }
         if (s_row && s_row.player_id && (!s_row.expires_at || safeInt(s_row.expires_at, 0) >= nowCheck)) {
           const verified_pid = String(s_row.player_id);
           if (claimed_player_id && claimed_player_id !== verified_pid) {
@@ -930,11 +954,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runExec(conn, `DELETE FROM sessions WHERE session_id IN (${ph})`, staleSessionIds);
       }
 
-      const new_sess = nextNumericSecret(20);
+      const sessExp = now + 86400 * 7;
+      const new_sess = signStatelessSession({
+        playerId: p_row.player_id,
+        accountId: acc_id,
+        serverId: req_server_id,
+        expiresAt: sessExp,
+      });
       runExec(
         conn,
-        "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-        [new_sess, acc_id, req_server_id, p_row.player_id, now, now + 86400 * 7]
+        "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+        [new_sess, acc_id, req_server_id, p_row.player_id, now, sessExp]
       );
 
       temp_unlimited_config.ensure_player_unlimited(conn, p_row.player_id);

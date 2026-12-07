@@ -12,6 +12,11 @@ import { fileURLToPath } from "node:url";
 
 import { NodeSqliteDB, TursoHttpClient } from "./js_backend/db_adapter.js";
 import { createSchemaTables } from "./js_backend/server_init_helpers.js";
+import {
+  ensureSnapshotTableLocal,
+  ensureSnapshotTableOnTurso,
+  hydratePlayerSnapshotSync,
+} from "./js_backend/player_snapshot_store.js";
 
 export const DEFAULT_TURSO_URL = "libsql://inuyasha-huud0905.aws-ap-northeast-1.turso.io";
 
@@ -165,8 +170,10 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
   const conn = db.getConnection();
   try {
     createSchemaTables(conn);
+    ensureSnapshotTableLocal(conn);
     if (typeof conn.commit === "function") conn.commit();
     await ensureTursoSchema(conn, turso);
+    await ensureSnapshotTableOnTurso(turso);
     if (typeof conn.begin === "function") conn.begin();
     else conn.exec("BEGIN");
 
@@ -219,6 +226,40 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       }
       counts[table] = tableCount;
     }
+
+    // Hydrate authoritative 1-Row Player Snapshots on top of legacy tables (0 data loss for
+    // players without snapshots yet, and always latest state for snapshot-backed players).
+    let snapLastRowId = 0;
+    let snapCount = 0;
+    const snapPageSize = 100;
+    while (true) {
+      const snapResList = await turso.executeBatch(
+        [
+          {
+            sql: `SELECT rowid AS "__sync_rowid", player_id, state_blob, state_hash, version, updated_at FROM player_snapshots WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
+            params: [snapLastRowId, snapPageSize],
+          },
+        ],
+        { timeoutMs: 30000, retries: 4 }
+      );
+      const snapRows = snapResList?.[0]?.rows || [];
+      if (snapRows.length === 0) break;
+      for (const sr of snapRows) {
+        try {
+          if (hydratePlayerSnapshotSync(conn, sr, { useTransaction: false })) {
+            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version);
+            snapCount++;
+          }
+        } catch (snapErr) {
+          console.warn(`[SyncTurso] Failed to hydrate snapshot for player=${sr?.player_id}:`, snapErr?.message || snapErr);
+        }
+      }
+      const nextSnapRowId = Number(snapRows[snapRows.length - 1]?.__sync_rowid);
+      if (!Number.isFinite(nextSnapRowId) || nextSnapRowId <= snapLastRowId) break;
+      snapLastRowId = nextSnapRowId;
+      if (snapRows.length < snapPageSize) break;
+    }
+    counts.player_snapshots = snapCount;
 
     if (typeof conn.commit === "function") conn.commit();
     else conn.exec("COMMIT");
