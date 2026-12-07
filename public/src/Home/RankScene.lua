@@ -424,6 +424,9 @@ function RankScene:createBgAndHeader()
     })
     self:addChild(nodeRoot)
     self.mNodeRoot = nodeRoot.mBgSprite
+    if nodeRoot.mCloseBtn and not tolua.isnull(nodeRoot.mCloseBtn) then
+        nodeRoot.mCloseBtn:setVisible(false)
+    end
 
     local dim = makeColorBox(cc.size(1136, 640), 8, 10, 18, 138)
     dim:setPosition(cc.p(0, 0))
@@ -498,15 +501,24 @@ function RankScene:createBgAndHeader()
     titleLab:setPosition(cc.p(920, 26))
     topBar:addChild(titleLab, 4)
 
-    local closeBtn = ui.newButton({
-        normalImage = "c_22.png",
-        position    = cc.p(1100, 26),
-        clickAction = function()
-            game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
-        end,
+    local closeBox = makeColorBox(cc.size(40, 34), 178, 38, 44, 240)
+    closeBox:setPosition(cc.p(1082, 9))
+    topBar:addChild(closeBox, 20)
+    addBorderFrame(closeBox, cc.size(40, 34), 255, 196, 196, 210, 1, 8)
+
+    local closeLbl = ui.newLabel({
+        text        = "X",
+        font        = _FONT_PANGWA,
+        size        = 22,
+        color       = cc.c3b(255, 255, 255),
+        needOutLine = true,
     })
-    closeBtn:setScale(0.76)
-    topBar:addChild(closeBtn, 20)
+    closeLbl:setPosition(cc.p(20, 17))
+    closeBox:addChild(closeLbl, 6)
+
+    bindTapLayout(closeBox, function()
+        game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
+    end)
 end
 
 -- =========================================================================
@@ -1165,7 +1177,7 @@ function RankScene:updateScopeVisuals()
                 end
             end
             local suffix = (type(self.mServerList) == "table" and #self.mServerList > 1) and "  v" or ""
-            self.mServerChipLab:setString(truncateText(activeName, 21) .. suffix)
+            self.mServerChipLab:setString(truncateText(activeName, 30) .. suffix)
             self.mServerChipLab:setColor(cc.c3b(255, 228, 120))
         end
     end
