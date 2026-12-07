@@ -157,7 +157,15 @@ end
 --params.delta              生命变化
 --params.type               效果类型
 function BattleFigureLabel:lableAction(params)
-    if LocalData and type(LocalData.getShowDamageNum) == "function" and not LocalData:getShowDamageNum() then
+    local dmgMode = "per_hit"
+    if LocalData then
+        if type(LocalData.getDamageNumMode) == "function" then
+            dmgMode = LocalData:getDamageNumMode()
+        elseif type(LocalData.getShowDamageNum) == "function" and not LocalData:getShowDamageNum() then
+            dmgMode = "off"
+        end
+    end
+    if dmgMode == "off" then
         return
     end
     if not params.type and params.delta then
@@ -174,7 +182,11 @@ function BattleFigureLabel:lableAction(params)
     end
 
     local node = cc.Node:create()
-    node:setPosition(math.random(-50 , 50),-10)
+    if params.forceShow then
+        node:setPosition(0, -6)
+    else
+        node:setPosition(math.random(-50 , 50),-10)
+    end
     self:addChild(node)
 
     if params.type == bd.BattleEffectType.eBaoJi then
@@ -297,6 +309,152 @@ function BattleFigureLabel:killAddRage(params)
         end)
     }))
     killRage:runAction(cc.MoveBy:create(1.0 , cc.p(0 , 50)))
+end
+
+local function formatCompactBattleNum(val)
+    local n = math.floor(math.abs(tonumber(val) or 0) + 0.5)
+    if n >= 1e12 then
+        return string.format("%.2fT", n / 1e12)
+    elseif n >= 1e9 then
+        return string.format("%.2fB", n / 1e9)
+    elseif n >= 1e6 then
+        return string.format("%.2fM", n / 1e6)
+    elseif n >= 1e4 then
+        return string.format("%.1fK", n / 1e3)
+    end
+    return formatSpacedDigits(n)
+end
+
+function BattleFigureLabel.isAfterSkillMode()
+    if LocalData and type(LocalData.getDamageNumMode) == "function" then
+        return LocalData:getDamageNumMode() == "after_skill"
+    end
+    return false
+end
+
+function BattleFigureLabel.recordDeferredHit(accumByPos, posId, hpDelta, effect)
+    if not accumByPos or not posId then return end
+    local rec = accumByPos[posId]
+    if not rec then
+        rec = { hp = 0, effect = effect, hits = 0 }
+        accumByPos[posId] = rec
+    end
+    rec.hits = rec.hits + 1
+    if hpDelta and hpDelta ~= 0 then
+        rec.hp = rec.hp + hpDelta
+    end
+    -- Keep highest-priority effect badge (Crit > Block > Normal > Dodge; CritHeal > Heal)
+    if effect then
+        if not rec.effect then
+            rec.effect = effect
+        elseif effect == bd.BattleEffectType.eBaoJi or effect == bd.BattleEffectType.eBaoHealth then
+            rec.effect = effect
+        elseif effect == bd.BattleEffectType.eGeDang and rec.effect ~= bd.BattleEffectType.eBaoJi then
+            rec.effect = effect
+        elseif effect == bd.BattleEffectType.eNormal and rec.effect == bd.BattleEffectType.eShanBi then
+            rec.effect = effect
+        end
+    end
+end
+
+function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
+    local layer = BattleData and BattleData.battle and BattleData.battle.layer
+    if not layer or (tolua and tolua.isnull and tolua.isnull(layer)) then
+        return
+    end
+    local dmgVal = math.floor(math.abs(tonumber(totalDmg) or 0) + 0.5)
+    local healVal = math.floor(math.abs(tonumber(totalHeal) or 0) + 0.5)
+    if dmgVal <= 0 and healVal <= 0 then
+        return
+    end
+
+    local BANNER_TAG = 987654
+    local prev = layer:getChildByTag(BANNER_TAG)
+    if prev and not (tolua and tolua.isnull and tolua.isnull(prev)) then
+        prev:removeFromParent(true)
+    end
+
+    local textStr
+    local textColor
+    if dmgVal > 0 and healVal > 0 then
+        textStr = string.format("Tổng ST: %s  |  Hồi: +%s", formatCompactBattleNum(dmgVal), formatCompactBattleNum(healVal))
+        textColor = cc.c3b(255, 224, 96)
+    elseif dmgVal > 0 then
+        textStr = string.format("Tổng ST: %s", formatCompactBattleNum(dmgVal))
+        textColor = cc.c3b(255, 214, 72)
+    else
+        textStr = string.format("Tổng Hồi HP: +%s", formatCompactBattleNum(healVal))
+        textColor = cc.c3b(120, 255, 130)
+    end
+
+    local banner = cc.Node:create()
+    banner:setTag(BANNER_TAG)
+    banner:setCascadeOpacityEnabled(true)
+    local cx = (display and display.cx) or (bd and bd.width and bd.width * 0.5) or 568
+    local cy = ((display and display.height) or (bd and bd.height) or 640) * 0.78
+    banner:setPosition(cc.p(cx, cy))
+
+    local lbl = ui.newLabel({
+        text = textStr,
+        size = math.max(24, math.floor(32 * ((Adapter and Adapter.MinScale) or (bd and bd.MinScale) or 1) + 0.5)),
+        font = _FONT_PANGWA,
+        color = textColor,
+        outlineColor = cc.c3b(32, 12, 6),
+        outlineSize = 3,
+        align = ui.TEXT_ALIGN_CENTER,
+        valign = ui.TEXT_ALIGN_CENTER,
+    })
+    if lbl then
+        lbl:setPosition(cc.p(0, 0))
+        banner:addChild(lbl, 2)
+    end
+
+    layer:addChild(banner, (bd and bd.BattleLayerZorder and bd.BattleLayerZorder.eSkillMask or 50) + 15)
+    banner:setScale(0.65)
+    banner:runAction(cc.Sequence:create({
+        cc.EaseBackOut:create(cc.ScaleTo:create(0.16, 1.05)),
+        cc.ScaleTo:create(0.08, 1.0),
+        cc.DelayTime:create(0.75),
+        cc.Spawn:create({
+            cc.MoveBy:create(0.35, cc.p(0, 28)),
+            cc.FadeOut:create(0.35),
+        }),
+        cc.CallFunc:create(function()
+            if banner and not (tolua and tolua.isnull and tolua.isnull(banner)) then
+                banner:removeFromParent(true)
+            end
+        end),
+    }))
+end
+
+function BattleFigureLabel.flushSkillSummary(accumByPos)
+    if not accumByPos then return end
+    if LocalData and type(LocalData.getDamageNumMode) == "function" and LocalData:getDamageNumMode() == "off" then
+        return
+    end
+    local totalDmg = 0
+    local totalHeal = 0
+    for posId, rec in pairs(accumByPos) do
+        local hpSum = tonumber(rec.hp) or 0
+        if hpSum < 0 then
+            totalDmg = totalDmg + math.abs(hpSum)
+        elseif hpSum > 0 then
+            totalHeal = totalHeal + hpSum
+        end
+        local targetNode = BattleData and BattleData:findNodeByPos(posId)
+        if targetNode and not (tolua and tolua.isnull and tolua.isnull(targetNode)) and targetNode.hurtLabel then
+            if hpSum ~= 0 or rec.effect == bd.BattleEffectType.eShanBi then
+                targetNode.hurtLabel:lableAction({
+                    delta = hpSum ~= 0 and hpSum or nil,
+                    type = rec.effect,
+                    forceShow = true,
+                })
+            end
+        end
+    end
+    if totalDmg > 0 or totalHeal > 0 then
+        BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
+    end
 end
 
 return BattleFigureLabel

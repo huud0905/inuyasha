@@ -769,10 +769,20 @@ function SettingLayer:ctor()
     end, 26)
 
     addGridOptionRow(sv3, "Số Sát Thương:", innerH3 - 218, {
-        { key = "false", val = false, label = "Ẩn Số",   toast = "Đã ẩn số sát thương (giảm lag)" },
-        { key = "true",  val = true,  label = "Hiện Số", toast = "Hiển thị chỉ số sát thương" },
-    }, function() return LocalData:getShowDamageNum() and "true" or "false" end, function(opt)
-        LocalData:setShowDamageNum(opt.val)
+        { key = "off",         val = "off",         label = "Ẩn Số",     toast = "Đã ẩn số sát thương (giảm lag)" },
+        { key = "per_hit",     val = "per_hit",     label = "Theo Đòn",  toast = "Hiện sát thương theo từng đòn (không gộp)" },
+        { key = "after_skill", val = "after_skill", label = "Sau Chiêu", toast = "Gộp & hiện tổng sát thương sau khi tung chiêu" },
+    }, function()
+        if type(LocalData.getDamageNumMode) == "function" then
+            return LocalData:getDamageNumMode()
+        end
+        return LocalData:getShowDamageNum() and "per_hit" or "off"
+    end, function(opt)
+        if type(LocalData.setDamageNumMode) == "function" then
+            LocalData:setDamageNumMode(opt.val)
+        else
+            LocalData:setShowDamageNum(opt.val ~= "off")
+        end
     end, 38)
 
     local tipBg = cc.LayerColor:create(cc.c4b(180, 145, 98, 48), SCROLL_W - 12, 92)
@@ -780,7 +790,7 @@ function SettingLayer:ctor()
     sv3:addChild(tipBg)
 
     local tipLbl = ui.newLabel({
-        text = "Mẹo tối ưu máy yếu: Chọn Cài Đặt Chung [Thấp] ở tab Đồ Họa & Âm + Ẩn Số Sát Thương giúp đánh Boss & Bang Chiến mượt hơn rõ rệt.",
+        text = "Mẹo: Chọn [Sau Chiêu] để xem tổng sát thương gọn sau khi hoàn tất tung chiêu (giảm giật chữ bay); máy yếu chọn Đồ Họa [Thấp] + [Ẩn Số].",
         size = 20,
         color = cc.c3b(92, 48, 16),
         font = _FONT_LiSHU,

@@ -678,16 +678,34 @@ function LocalData:setBattleAuto(enable)
     self:saveDataToFile(userSettingFile, s)
 end
 
-function LocalData:getShowDamageNum()
+function LocalData:getDamageNumMode()
     local s = self:_ensureUserSetting()
-    if s.showDamageNum == nil then return true end
-    return s.showDamageNum and true or false
+    local m = s.damageNumMode
+    if m == "off" or m == "per_hit" or m == "after_skill" then
+        return m
+    end
+    if s.showDamageNum == false then
+        return "off"
+    end
+    return "per_hit"
+end
+
+function LocalData:setDamageNumMode(mode)
+    local s = self:_ensureUserSetting()
+    if mode ~= "off" and mode ~= "per_hit" and mode ~= "after_skill" then
+        mode = "per_hit"
+    end
+    s.damageNumMode = mode
+    s.showDamageNum = (mode ~= "off")
+    self:saveDataToFile(userSettingFile, s)
+end
+
+function LocalData:getShowDamageNum()
+    return self:getDamageNumMode() ~= "off"
 end
 
 function LocalData:setShowDamageNum(enable)
-    local s = self:_ensureUserSetting()
-    s.showDamageNum = enable and true or false
-    self:saveDataToFile(userSettingFile, s)
+    self:setDamageNumMode(enable and "per_hit" or "off")
 end
 
 --- ================================ 新手引导纪录信息相关接口 ==========================
