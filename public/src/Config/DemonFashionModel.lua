@@ -12,7 +12,7 @@ DemonFashionModel = {
         decompose = "分解产出"
     },
     key = {"ID"},
-    items_count = 8,
+    items_count = 16,
     items = {
         [29010001] = {
             ID = 29010001,
@@ -133,6 +133,78 @@ DemonFashionModel = {
             NAID = 1001233,
             RAID = 1002233,
             decompose = "1508,15080010,200"
+        },
+        [29010011] = {
+            ID = 29010011,
+            name = "Tứ Hồn Hắc Ám",
+            heroID = 12013005,
+            needDemonLv = 1,
+            attrStr = "6,201,920||6,202,132||6,203,40",
+            actionPic = "hero_nailuo_th",
+            headerPic = "yh_1011",
+            NAID = 1001234,
+            RAID = 1002234,
+            decompose = "1508,15080011,200"
+        },
+        [29010012] = {
+            ID = 29010012,
+            name = "Nguyệt Thần Hoàng Hậu",
+            heroID = 12015023,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_lingyuexianji_nt",
+            headerPic = "yh_1012",
+            NAID = 1001235,
+            RAID = 1002235,
+            decompose = "1508,15080012,200"
+        },
+        [29010013] = {
+            ID = 29010013,
+            name = "Nguyệt Cung Thiên Nữ",
+            heroID = 12013004,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,130||7,203,40",
+            actionPic = "hero_shenjiuye_nc",
+            headerPic = "yh_1013",
+            NAID = 1001236,
+            RAID = 1002236,
+            decompose = "1508,15080013,200"
+        },
+        [29010014] = {
+            ID = 29010014,
+            name = "Lôi Thần Vũ Cơ",
+            heroID = 12012003,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_zouji_lt",
+            headerPic = "yh_1014",
+            NAID = 1001237,
+            RAID = 1002237,
+            decompose = "1508,15080014,200"
+        },
+        [29010015] = {
+            ID = 29010015,
+            name = "Thiên Ma Chiến Giáp",
+            heroID = 12015022,
+            needDemonLv = 1,
+            attrStr = "6,201,920||6,202,132||6,203,40",
+            actionPic = "hero_sidoushen_tm",
+            headerPic = "yh_1015",
+            NAID = 1001238,
+            RAID = 1002238,
+            decompose = "1508,15080015,200"
+        },
+        [29010016] = {
+            ID = 29010016,
+            name = "Phá Ma Thần Tiễn",
+            heroID = 12011005,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,130||7,203,40",
+            actionPic = "hero_gewei_pm",
+            headerPic = "yh_1016",
+            NAID = 1001239,
+            RAID = 1002239,
+            decompose = "1508,15080016,200"
         }
     }
 }
