@@ -314,7 +314,7 @@ function BattleData:getMaxStageCount( ... )
 	return BattleData.battle.data and #BattleData.battle.data or 1
 end
 
--- Khởi tạo bảng thống kê Sát thương / Hồi phục / Gánh chịu cho trận mới
+-- Khởi tạo bảng thống kê Sát thương / Hồi phục / Gánh chịu cho trận mới (tổng trận + từng hiệp)
 function BattleData:resetBattleStats()
 	BattleData.game.lastBattleStats = {
 		stages = 1,
@@ -323,8 +323,56 @@ function BattleData:resetBattleStats()
 		lastStageIdx = 1,
 		ally = {},
 		enemy = {},
+		byRound = {},
+		roundOrder = {},
 		stageEnemyKeyMap = {},
 	}
+end
+
+local function ensureRoundStat(stats, totalRound, stageIdx, stageRound)
+	if not stats then return nil end
+	local r = tonumber(totalRound) or 1
+	if r < 1 then r = 1 end
+	stats.byRound = stats.byRound or {}
+	stats.roundOrder = stats.roundOrder or {}
+	local roundObj = stats.byRound[r]
+	if not roundObj then
+		roundObj = {
+			round = r,
+			stageIdx = tonumber(stageIdx) or 1,
+			stageRound = math.max(1, tonumber(stageRound) or 1),
+			ally = {},
+			enemy = {},
+			allyTotals = { dmg = 0, heal = 0, tank = 0 },
+			enemyTotals = { dmg = 0, heal = 0, tank = 0 },
+		}
+		stats.byRound[r] = roundObj
+		table.insert(stats.roundOrder, r)
+	end
+	return roundObj
+end
+
+local function addStatValue(roundObj, entry, isAlly, field, delta)
+	if not entry or not delta or delta <= 0 then return end
+	entry[field] = (entry[field] or 0) + delta
+	if roundObj then
+		local rBucket = isAlly and roundObj.ally or roundObj.enemy
+		local rEntry = rBucket[entry.key]
+		if not rEntry then
+			rEntry = {
+				key = entry.key,
+				posId = entry.posId,
+				stageIdx = entry.stageIdx,
+				dmg = 0,
+				heal = 0,
+				tank = 0,
+			}
+			rBucket[entry.key] = rEntry
+		end
+		rEntry[field] = (rEntry[field] or 0) + delta
+		local totals = isAlly and roundObj.allyTotals or roundObj.enemyTotals
+		totals[field] = (totals[field] or 0) + delta
+	end
 end
 
 local function ensureStatEntry(stats, posId, stageIdx)
@@ -427,13 +475,13 @@ function BattleData:recordFightRetStats(mFightRetData)
 	if not stats then return end
 	local sIdx = (BattleData.battle and BattleData.battle.stageIdx) or stats.lastStageIdx or 1
 
-	local curRound = tonumber(mFightRetData.roundCount)
-	if curRound and curRound > 0 then
-		local totalR = (stats.stageBaseRounds or 0) + curRound
-		if totalR > (stats.rounds or 0) then
-			stats.rounds = totalR
-		end
+	local rawRound = tonumber(mFightRetData.roundCount)
+	local curRound = (rawRound and rawRound > 0) and rawRound or 1
+	local totalR = (stats.stageBaseRounds or 0) + curRound
+	if totalR > (stats.rounds or 0) then
+		stats.rounds = totalR
 	end
+	local roundObj = ensureRoundStat(stats, totalR, sIdx, curRound)
 
 	local hpAttr = FightEnum_FightAttr and FightEnum_FightAttr.hp or nil
 	local damAttr = FightEnum_FightAttr and FightEnum_FightAttr.dam or nil
@@ -451,15 +499,15 @@ function BattleData:recordFightRetStats(mFightRetData)
 						local fromEntry, fromIsAlly = ensureStatEntry(stats, fromPos, sIdx)
 						if val < 0 then
 							local absVal = -val
-							if toEntry then toEntry.tank = toEntry.tank + absVal end
+							addStatValue(roundObj, toEntry, toIsAlly, "tank", absVal)
 							if fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
-								fromEntry.dmg = fromEntry.dmg + absVal
+								addStatValue(roundObj, fromEntry, fromIsAlly, "dmg", absVal)
 							end
 						else
 							if fromEntry and fromIsAlly == toIsAlly then
-								fromEntry.heal = fromEntry.heal + val
+								addStatValue(roundObj, fromEntry, fromIsAlly, "heal", val)
 							elseif toEntry then
-								toEntry.heal = toEntry.heal + val
+								addStatValue(roundObj, toEntry, toIsAlly, "heal", val)
 							end
 						end
 					end
@@ -475,9 +523,9 @@ function BattleData:recordFightRetStats(mFightRetData)
 				local fromEntry, fromIsAlly = ensureStatEntry(stats, fromPos, sIdx)
 				local pathHp = tonumber(path.hp) or 0
 				if pathHp > 0 and fromEntry then
-					fromEntry.heal = fromEntry.heal + pathHp
+					addStatValue(roundObj, fromEntry, fromIsAlly, "heal", pathHp)
 				elseif pathHp < 0 and fromEntry then
-					fromEntry.tank = fromEntry.tank + (-pathHp)
+					addStatValue(roundObj, fromEntry, fromIsAlly, "tank", -pathHp)
 				end
 				if type(path.AffectLists) == "table" then
 					for _, q in pairs(path.AffectLists) do
@@ -488,16 +536,14 @@ function BattleData:recordFightRetStats(mFightRetData)
 							if qHp < 0 then
 								local absVal = -qHp
 								if fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
-									fromEntry.dmg = fromEntry.dmg + absVal
+									addStatValue(roundObj, fromEntry, fromIsAlly, "dmg", absVal)
 								end
-								if toEntry then
-									toEntry.tank = toEntry.tank + absVal
-								end
+								addStatValue(roundObj, toEntry, toIsAlly, "tank", absVal)
 							elseif qHp > 0 then
 								if fromEntry and fromIsAlly == toIsAlly then
-									fromEntry.heal = fromEntry.heal + qHp
+									addStatValue(roundObj, fromEntry, fromIsAlly, "heal", qHp)
 								elseif toEntry then
-									toEntry.heal = toEntry.heal + qHp
+									addStatValue(roundObj, toEntry, toIsAlly, "heal", qHp)
 								end
 							end
 							recordBuffRecords(q.beforeCalcBuffRecords, fromPos)

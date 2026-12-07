@@ -1325,7 +1325,7 @@
   </script>
   <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r348";
+    const defaultVer = "r349";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1355,7 +1355,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261207r348");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261207r349");
         } else {
           throw e;
         }
@@ -1366,7 +1366,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261207r348");
+          await import("./src/main.js?v=20261207r349");
         } else {
           throw e;
         }
