@@ -438,7 +438,7 @@ export function _round32g_fight_info(
             ],
             RandNum: 12345,
             IsPVP: pvp,
-            Pets: rpc_v600_features.buildBattlePetsArray(conn, player_id),
+            Pets: rpc_v600_features.buildBattlePetsArray(conn, player_id, null, heroes),
         }],
     };
 }

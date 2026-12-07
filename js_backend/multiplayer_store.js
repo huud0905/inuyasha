@@ -554,7 +554,7 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
         CombatRounds: unlimitedRounds ? -1 : 30,
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
-        Pets: conn ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId) : [],
+        Pets: conn ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId, heroes12) : [],
       },
     ],
   };

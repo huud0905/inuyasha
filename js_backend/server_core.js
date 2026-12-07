@@ -1433,7 +1433,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               ],
               RandNum: 12345,
               IsPVP: false,
-              Pets: buildBattlePetsArray(conn, player_id),
+              Pets: buildBattlePetsArray(conn, player_id, null, heros),
             },
           ],
         },

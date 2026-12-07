@@ -1009,7 +1009,7 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
         ],
         RandNum: Math.floor(Math.random() * 2147483647) + 1,
         IsPVP: true,
-        Pets: buildBattlePetsArray(conn, playerId, targetId),
+        Pets: buildBattlePetsArray(conn, playerId, targetId, heroes12),
       },
     ],
   };
@@ -1046,13 +1046,68 @@ function _loadPlayerPetStateRaw(conn, playerId) {
   }
 }
 
-function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels) {
+function _loadSlotFormationMap(conn, pid) {
+  const slotToPos = {};
+  try {
+    const sfRow = conn.execute(
+      "SELECT data_json FROM player_extra WHERE player_id = ? AND key = 'slot_formation'",
+      [pid],
+    ).fetchone();
+    if (sfRow) {
+      const raw = sfRow.data_json !== undefined ? sfRow.data_json : sfRow[0];
+      const sfObj = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (sfObj && typeof sfObj === "object") {
+        for (let pos = 1; pos <= 6; pos += 1) {
+          const sidVal = Number(sfObj[`Formation${pos}`] || 0);
+          if (sidVal >= 1 && sidVal <= 6 && !(sidVal in slotToPos)) {
+            slotToPos[sidVal] = pos;
+          }
+        }
+      }
+    }
+  } catch {
+    // fallback to default slot order
+  }
+  return slotToPos;
+}
+
+function _loadSlotStatsFallback(conn, pid) {
+  const bySlot = {};
+  try {
+    const rows = conn.execute(
+      "SELECT slot_id, hp, ap, def FROM player_slots WHERE player_id = ?",
+      [pid],
+    ).fetchall() || [];
+    for (const r of rows) {
+      const sid = Number(r.slot_id !== undefined ? r.slot_id : r[0]);
+      if (sid >= 1 && sid <= 6) {
+        bySlot[sid] = {
+          hp: Number(r.hp !== undefined ? r.hp : (r[1] || 0)),
+          ap: Number(r.ap !== undefined ? r.ap : (r[2] || 0)),
+          def: Number(r.def !== undefined ? r.def : (r[3] || 0)),
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return bySlot;
+}
+
+function _hasValidHeroStats(h) {
+  return Boolean(h && typeof h === "object" && (Number(h.AP || 0) > 0 || Number(h.TotalHp || h.HP || 0) > 0));
+}
+
+function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels, heroes12 = null) {
   const petState = _loadPlayerPetStateRaw(conn, pid);
   if (!petState) return false;
   const slotPets = petState.SlotPets && typeof petState.SlotPets === "object" ? petState.SlotPets : {};
   const petsList = Array.isArray(petState.Pets) ? petState.Pets : [];
   if (petsList.length === 0) return false;
   const petById = new Map(petsList.map((p) => [String(p?.Id || ""), p]));
+  const slotToPos = _loadSlotFormationMap(conn, pid);
+  const slotFallbackMap = _loadSlotStatsFallback(conn, pid);
+  const MAX_PET_STAT = 900_000_000_000;
   let added = false;
 
   for (let slotIdx = 1; slotIdx <= 6; slotIdx += 1) {
@@ -1061,25 +1116,69 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels) {
     const pm = petModels[String(pet.ModelId)] || petModels[pet.ModelId] || {};
     const lv = Math.max(1, _toIntOrNull(pet.Lv) || 1);
     const upR = Number(pm.upR ?? 0.1);
-    const hp = Math.max(100, Math.round(Number(pm.HPBase ?? 1000) * (1 + (lv - 1) * upR)));
-    const ap = Math.max(20, Math.round(Number(pm.APBase ?? 200) * (1 + (lv - 1) * upR)));
-    const def = Math.max(10, Math.round(Number(pm.DEFBase ?? 100) * (1 + (lv - 1) * upR)));
+    const baseHp = Math.max(100, Math.round(Number(pm.HPBase ?? 1000) * (1 + (lv - 1) * upR)));
+    const baseAp = Math.max(20, Math.round(Number(pm.APBase ?? 200) * (1 + (lv - 1) * upR)));
+    const baseDef = Math.max(10, Math.round(Number(pm.DEFBase ?? 100) * (1 + (lv - 1) * upR)));
+
+    // Official PetHelper.lua formula: actual skill factor = (n * (1 + m / 100))% + e
+    // BuffModel.items[atkBuffID] uses addValue = ±10000 (±100% of pet.AP / pet.DEF / pet.TotalHp),
+    // so pet battle stats must equal (wearingHeroStat * skillPct + extraFlatDmg).
+    const atkFactor = Math.max(0, Number(pm.atkFactor ?? 0));
+    let extraFactorR = 0;
+    let extraFlatDmg = 0;
     const buffIds = [];
     const baseBuff = _toIntOrNull(pm.atkBuffID) || 0;
     if (baseBuff > 0) buffIds.push(baseBuff);
     for (const tal of Array.isArray(pet.TalentInfoList) ? pet.TalentInfoList : []) {
       const tRow = talModels[String(tal?.TalentID)] || talModels[tal?.TalentID];
+      const tNum = Math.max(0, Number(tal?.TalentNum || 0));
+      if (tRow && tNum > 0) {
+        extraFactorR += Number(tRow.perExtraAtkFactorR || 0) * tNum;
+        extraFlatDmg += Number(tRow.perExtraAtkDamage || 0) * tNum;
+      }
       const tBuff = _toIntOrNull(tRow?.buffID) || 0;
       if (tBuff > 0 && !buffIds.includes(tBuff)) buffIds.push(tBuff);
     }
-    out[offset + slotIdx - 1] = {
+
+    const mappedPos = slotToPos[slotIdx] || slotIdx;
+    let formationPos = mappedPos;
+    let wearingHero = null;
+    if (Array.isArray(heroes12)) {
+      const byMapped = heroes12[offset + mappedPos - 1];
+      const bySlot = heroes12[offset + slotIdx - 1];
+      if (_hasValidHeroStats(byMapped)) {
+        wearingHero = byMapped;
+        formationPos = mappedPos;
+      } else if (_hasValidHeroStats(bySlot)) {
+        wearingHero = bySlot;
+        formationPos = slotIdx;
+      }
+    }
+    const slotFb = slotFallbackMap[slotIdx] || null;
+    const heroHp = Number(wearingHero?.TotalHp || wearingHero?.MaxHP || wearingHero?.HP || slotFb?.hp || 0);
+    const heroAp = Number(wearingHero?.AP || slotFb?.ap || 0);
+    const heroDef = Number(wearingHero?.DEF || slotFb?.def || 0);
+    const skillPct = (atkFactor * (1 + extraFactorR / 100)) / 100;
+
+    const hp = heroHp > 0 && skillPct > 0
+      ? Math.min(MAX_PET_STAT, Math.max(baseHp, Math.round(heroHp * skillPct + extraFlatDmg)))
+      : Math.min(MAX_PET_STAT, Math.round(baseHp + extraFlatDmg));
+    const ap = heroAp > 0 && skillPct > 0
+      ? Math.min(MAX_PET_STAT, Math.max(baseAp, Math.round(heroAp * skillPct + extraFlatDmg)))
+      : Math.min(MAX_PET_STAT, Math.round(baseAp + extraFlatDmg));
+    const def = heroDef > 0 && skillPct > 0
+      ? Math.min(MAX_PET_STAT, Math.max(baseDef, Math.round(heroDef * skillPct + extraFlatDmg)))
+      : Math.min(MAX_PET_STAT, Math.round(baseDef + extraFlatDmg));
+
+    const outIdx = offset + formationPos - 1;
+    out[outIdx] = {
       Id: String(pet.Id),
       HeroModelId: _toIntOrNull(pet.ModelId) || 24010401,
       NpcName: String(pm.name || ""),
       Quality: _toIntOrNull(pm.quality) || 10,
       Lv: lv,
       Step: _toIntOrNull(pet.Layer) || 0,
-      FormationId: offset + slotIdx,
+      FormationId: offset + formationPos,
       HP: hp,
       TotalHp: hp,
       AP: ap,
@@ -1113,14 +1212,14 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels) {
   return added;
 }
 
-export function buildBattlePetsArray(conn, playerId, enemyPlayerId = null) {
+export function buildBattlePetsArray(conn, playerId, enemyPlayerId = null, heroes12 = null) {
   if (!conn) return [];
   const petModels = _getBattlePetModelsLua();
   const talModels = _getBattlePetTalTreeLua();
   const out = Array.from({ length: 12 }, () => ({}));
-  const hasPlayer = _populateBattlePetsSide(conn, playerId, out, 0, petModels, talModels);
+  const hasPlayer = _populateBattlePetsSide(conn, playerId, out, 0, petModels, talModels, heroes12);
   const hasEnemy = enemyPlayerId && String(enemyPlayerId) !== String(playerId)
-    ? _populateBattlePetsSide(conn, enemyPlayerId, out, 6, petModels, talModels)
+    ? _populateBattlePetsSide(conn, enemyPlayerId, out, 6, petModels, talModels, heroes12)
     : false;
   if (!hasPlayer && !hasEnemy) return [];
   return out;
