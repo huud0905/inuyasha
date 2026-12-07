@@ -2814,6 +2814,25 @@ GoodsModel = {
             typeID = 1508,
             useResource = ""
         },
+        [15080009] = {
+            goodsOutputOddsCode = 0,
+            ID = 15080009,
+            ifRecordUseNum = false,
+            ifUse = true,
+            intro = "Tập đủ 200 mảnh có thể ghép trang phục tướng [Minh Đạo Tàn Nguyệt Phá]",
+            maxNum = 200,
+            name = "Mảnh Minh Đạo Tàn Nguyệt Phá",
+            orderNum = 3,
+            outputModelID = 29010009,
+            outputNum = 1,
+            outputTypeID = 2901,
+            pic = "yh_1009",
+            quality = 30,
+            sellNum = 0,
+            sellTypeID = 0,
+            typeID = 1508,
+            useResource = ""
+        },
         [16010001] = {
             goodsOutputOddsCode = 16010001,
             ID = 16010001,

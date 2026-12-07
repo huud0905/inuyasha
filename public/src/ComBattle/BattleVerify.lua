@@ -463,6 +463,9 @@ Test_SkillRelation = {
 --犬夜叉·金刚枪破 : hero_quanyecha_kc
 [1001230] = "hero_quanyecha_kc_pugong",
 [1002230] = "hero_quanyecha_kc_nuji",
+--犬夜叉·冥道残月破 : hero_quanyecha_md
+[1001232] = "hero_quanyecha_md_pugong",
+[1002232] = "hero_quanyecha_md_nuji",
 --妖·犬夜叉 : hero_quanyechayaohua
 [1001200] = "common_daoguang_04",
 [1002200] = "hero_quanyechayaohua_nuji",

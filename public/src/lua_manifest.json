@@ -1,8 +1,7 @@
 {
-  "total_files": 1381,
-  "total_size_bytes": 31266207,
+  "total_files": 1382,
+  "total_size_bytes": 31277996,
   "files": [
-    "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
     {
       "path": "Adventure/AdventureScene.lua",
       "module": "Adventure.AdventureScene",
@@ -679,6 +678,11 @@
       "size": 30967
     },
     {
+      "path": "ComBattle/BattleStatsLayer.lua",
+      "module": "ComBattle.BattleStatsLayer",
+      "size": 27986
+    },
+    {
       "path": "ComBattle/BattleUILayer.lua",
       "module": "ComBattle.BattleUILayer",
       "size": 19166
@@ -686,7 +690,7 @@
     {
       "path": "ComBattle/BattleVerify.lua",
       "module": "ComBattle.BattleVerify",
-      "size": 26372
+      "size": 26502
     },
     {
       "path": "ComBattle/Config/attack_empty.lua",
@@ -729,6 +733,11 @@
       "size": 2380
     },
     {
+      "path": "ComBattle/Config/common_pugong_boss.lua",
+      "module": "ComBattle.Config.common_pugong_boss",
+      "size": 3287
+    },
+    {
       "path": "ComBattle/Config/common_pugong01.lua",
       "module": "ComBattle.Config.common_pugong01",
       "size": 2365
@@ -742,11 +751,6 @@
       "path": "ComBattle/Config/common_pugong03.lua",
       "module": "ComBattle.Config.common_pugong03",
       "size": 2543
-    },
-    {
-      "path": "ComBattle/Config/common_pugong_boss.lua",
-      "module": "ComBattle.Config.common_pugong_boss",
-      "size": 3287
     },
     {
       "path": "ComBattle/Config/common_yuancheng_gongjian.lua",
@@ -1134,6 +1138,26 @@
       "size": 1908
     },
     {
+      "path": "ComBattle/Config/hero_quanyecha_kc_nuji.lua",
+      "module": "ComBattle.Config.hero_quanyecha_kc_nuji",
+      "size": 1336
+    },
+    {
+      "path": "ComBattle/Config/hero_quanyecha_kc_pugong.lua",
+      "module": "ComBattle.Config.hero_quanyecha_kc_pugong",
+      "size": 4416
+    },
+    {
+      "path": "ComBattle/Config/hero_quanyecha_md_nuji.lua",
+      "module": "ComBattle.Config.hero_quanyecha_md_nuji",
+      "size": 5447
+    },
+    {
+      "path": "ComBattle/Config/hero_quanyecha_md_pugong.lua",
+      "module": "ComBattle.Config.hero_quanyecha_md_pugong",
+      "size": 3923
+    },
+    {
       "path": "ComBattle/Config/hero_quanyecha_nuji.lua",
       "module": "ComBattle.Config.hero_quanyecha_nuji",
       "size": 1387
@@ -1182,6 +1206,16 @@
       "path": "ComBattle/Config/hero_shanhu_nuji.lua",
       "module": "ComBattle.Config.hero_shanhu_nuji",
       "size": 1766
+    },
+    {
+      "path": "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
+      "module": "ComBattle.Config.hero_shashengwan_btn_nuji",
+      "size": 1894
+    },
+    {
+      "path": "ComBattle/Config/hero_shashengwan_btn_pugong.lua",
+      "module": "ComBattle.Config.hero_shashengwan_btn_pugong",
+      "size": 2873
     },
     {
       "path": "ComBattle/Config/hero_shashengwan_nuji.lua",
@@ -2844,6 +2878,11 @@
       "size": 8393
     },
     {
+      "path": "config.lua",
+      "module": "config",
+      "size": 3005
+    },
+    {
       "path": "Config/ActiverankingModel.lua",
       "module": "Config.ActiverankingModel",
       "size": 2078
@@ -2856,7 +2895,7 @@
     {
       "path": "Config/AttackModel.lua",
       "module": "Config.AttackModel",
-      "size": 255237
+      "size": 256431
     },
     {
       "path": "Config/AttrtreeHeromodelRelation.lua",
@@ -3046,7 +3085,7 @@
     {
       "path": "Config/DemonFashionModel.lua",
       "module": "Config.DemonFashionModel",
-      "size": 3860
+      "size": 4282
     },
     {
       "path": "Config/DemonModel.lua",
@@ -3431,7 +3470,7 @@
     {
       "path": "Config/GoodsModel.lua",
       "module": "Config.GoodsModel",
-      "size": 805658
+      "size": 806331
     },
     {
       "path": "Config/GoodsOutputNumRelation.lua",
@@ -3954,11 +3993,6 @@
       "size": 606893
     },
     {
-      "path": "Config/PvpRankRewardRelation.lua",
-      "module": "Config.PvpRankRewardRelation",
-      "size": 1410
-    },
-    {
       "path": "Config/PvpRankRewardRelation_1.lua",
       "module": "Config.PvpRankRewardRelation_1",
       "size": 261892
@@ -3982,6 +4016,11 @@
       "path": "Config/PvpRankRewardRelation_5.lua",
       "module": "Config.PvpRankRewardRelation_5",
       "size": 265893
+    },
+    {
+      "path": "Config/PvpRankRewardRelation.lua",
+      "module": "Config.PvpRankRewardRelation",
+      "size": 1410
     },
     {
       "path": "Config/PvpShopModel.lua",
@@ -4547,11 +4586,6 @@
       "path": "Config/ZhenjueUpoddsRelation.lua",
       "module": "Config.ZhenjueUpoddsRelation",
       "size": 11461
-    },
-    {
-      "path": "config.lua",
-      "module": "config",
-      "size": 3005
     },
     {
       "path": "CrashInfo/CrashInfo.lua",
@@ -6877,31 +6911,6 @@
       "path": "Warfare/WarfareSpiritSelectLayer.lua",
       "module": "Warfare.WarfareSpiritSelectLayer",
       "size": 5485
-    },
-    {
-      "path": "ComBattle/Config/hero_quanyecha_kc_nuji.lua",
-      "module": "ComBattle.Config.hero_quanyecha_kc_nuji",
-      "size": 1336
-    },
-    {
-      "path": "ComBattle/Config/hero_quanyecha_kc_pugong.lua",
-      "module": "ComBattle.Config.hero_quanyecha_kc_pugong",
-      "size": 4416
-    },
-    {
-      "path": "ComBattle/Config/hero_shashengwan_btn_nuji.lua",
-      "module": "ComBattle.Config.hero_shashengwan_btn_nuji",
-      "size": 1894
-    },
-    {
-      "path": "ComBattle/Config/hero_shashengwan_btn_pugong.lua",
-      "module": "ComBattle.Config.hero_shashengwan_btn_pugong",
-      "size": 2873
-    },
-    {
-      "path": "ComBattle/BattleStatsLayer.lua",
-      "module": "ComBattle.BattleStatsLayer",
-      "size": 27986
     }
   ]
 }

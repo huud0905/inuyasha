@@ -3714,6 +3714,22 @@ AttackModel = {
             type = 0,
             useRP = 0
         },
+        [1001232] = {
+            attackPic = "",
+            buffList = "",
+            effectCode = "hero_quanyecha_md_pugong",
+            factor = 7500,
+            ID = 1001232,
+            intro = "Gây sát thương bằng {e71312}75%{000000} Công lên một hàng dọc địch",
+            moveOffset = 0,
+            moveType = 0,
+            name = "Minh Đạo Trảm",
+            targetCampEnum = 2,
+            targetEnum = 5,
+            targetNum = 2,
+            type = 0,
+            useRP = 0
+        },
         [1002001] = {
             attackPic = "zj_0050",
             buffList = "10100000",
@@ -7407,6 +7423,22 @@ AttackModel = {
             targetCampEnum = 2,
             targetEnum = 3,
             targetNum = 3,
+            type = 0,
+            useRP = 100
+        },
+        [1002232] = {
+            attackPic = "zj_2909",
+            buffList = "20391200",
+            effectCode = "hero_quanyecha_md_nuji",
+            factor = 20000,
+            ID = 1002232,
+            intro = "Gây sát thương bằng {e71312}200%{000000} Công lên một hàng dọc địch, 100% cơ hội tăng 120% tỷ lệ chí mạng cho bản thân trong 2 lượt",
+            moveOffset = 0,
+            moveType = 0,
+            name = "Minh Đạo Tàn Nguyệt Phá",
+            targetCampEnum = 2,
+            targetEnum = 5,
+            targetNum = 2,
             type = 0,
             useRP = 100
         },
