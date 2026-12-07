@@ -438,10 +438,10 @@ function RankScene:createBgAndHeader()
     self.mHeaderFapLab:setPosition(cc.p(72, 599))
     self.mNodeRoot:addChild(self.mHeaderFapLab, 8)
 
-    -- Cúp vàng gốc (syzb_18.png) + chữ XẾP HẠNG + nút đóng mực đỏ gốc (c_15.png)
+    -- Cúp vàng gốc (syzb_18.png) + chữ BẢNG XẾP HẠNG + nút đóng mực đỏ gốc (c_15.png) (chừa lề phải cho màn 16:10 / PC)
     local trophySp = ui.newSprite("syzb_18.png")
     trophySp:setScale(0.46)
-    trophySp:setPosition(cc.p(884, 611))
+    trophySp:setPosition(cc.p(846, 611))
     self.mNodeRoot:addChild(trophySp, 8)
 
     local titleLab = ui.newLabel({
@@ -452,17 +452,17 @@ function RankScene:createBgAndHeader()
         needOutLine = true,
     })
     titleLab:setAnchorPoint(cc.p(0, 0.5))
-    titleLab:setPosition(cc.p(910, 611))
+    titleLab:setPosition(cc.p(872, 611))
     self.mNodeRoot:addChild(titleLab, 8)
 
     local closeBtn = ui.newButton({
         normalImage = "c_15.png",
-        position    = cc.p(1100, 610),
+        position    = cc.p(1064, 610),
         clickAction = function()
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
         end,
     })
-    closeBtn:setScale(0.60)
+    closeBtn:setScale(0.58)
     self.mNodeRoot:addChild(closeBtn, 20)
 end
 
@@ -495,35 +495,35 @@ function RankScene:rebuildSidebar()
         local isCatActive = (cat.id == activeCatId)
         local isExpanded = self.mExpandedCats[cat.id] == true
 
-        -- Header nhóm: nút xanh bóng gốc (c_7.png) khi đang chọn, thanh đen viền vàng gốc (c_11.png) khi ẩn
+        -- Header nhóm: nút xanh bóng gốc (c_7.png) khi đang chọn, nút xám đậm bóng gốc (c_84.png) khi ẩn (không bị chạm hình thoi trên C++)
         local hdrH = 46
         local hdrLayout = ccui.Layout:create()
         hdrLayout:setContentSize(cc.size(rowW, hdrH))
 
-        local hdrBg = createSizedSprite(isCatActive and "c_7.png" or "c_11.png", cc.size(rowW, hdrH))
+        local hdrBg = createSizedSprite(isCatActive and "c_7.png" or "c_84.png", cc.size(rowW, hdrH))
         hdrBg:setPosition(cc.p(rowW / 2, hdrH / 2))
         hdrLayout:addChild(hdrBg, 1)
 
         local hdrLab = ui.newLabel({
             text        = cat.title,
             font        = _FONT_PANGWA,
-            size        = isCatActive and 18 or 16,
+            size        = 18,
             color       = isCatActive and ColorList.ccWhite or cc.c3b(255, 224, 118),
             needOutLine = true,
         })
         hdrLab:setAnchorPoint(cc.p(0, 0.5))
-        hdrLab:setPosition(cc.p(isCatActive and 18 or 28, hdrH / 2))
+        hdrLab:setPosition(cc.p(18, hdrH / 2))
         hdrLayout:addChild(hdrLab, 4)
 
         local arrowLab = ui.newLabel({
             text        = isExpanded and "^" or "v",
             font        = _FONT_PANGWA,
             size        = 16,
-            color       = ColorList.ccWhite,
+            color       = isCatActive and ColorList.ccWhite or cc.c3b(255, 224, 118),
             needOutLine = true,
         })
         arrowLab:setAnchorPoint(cc.p(1, 0.5))
-        arrowLab:setPosition(cc.p(rowW - (isCatActive and 16 or 28), hdrH / 2))
+        arrowLab:setPosition(cc.p(rowW - 16, hdrH / 2))
         hdrLayout:addChild(arrowLab, 4)
 
         bindTapLayout(hdrLayout, function()
@@ -547,12 +547,13 @@ function RankScene:rebuildSidebar()
         if isExpanded then
             for _, item in ipairs(cat.items) do
                 local isSel = (item.tag == self.mRankType)
-                local subH = 40
+                local subH = 38
                 local subLayout = ccui.Layout:create()
                 subLayout:setContentSize(cc.size(rowW, subH))
 
-                local subBg = createSizedSprite(isSel and "dwdh_14.png" or "c_84.png", cc.size(rowW - 10, subH - 2))
-                subBg:setPosition(cc.p(rowW / 2 + 2, subH / 2))
+                local subBg = createSizedSprite(isSel and "dwdh_14.png" or "c_84.png", cc.size(rowW - 18, subH - 2))
+                subBg:setPosition(cc.p(rowW / 2 + 4, subH / 2))
+                if not isSel then subBg:setOpacity(205) end
                 subLayout:addChild(subBg, 1)
 
                 if isSel then
@@ -943,7 +944,7 @@ end
 -- CỘT 3: SÂN KHẤU NHÂN VẬT SPINE + HIỆU ỨNG CÓ SẴN & NÚT GỐC (phb_1..9, effect_ui_*)
 -- =========================================================================
 function RankScene:createRightShowcase()
-    local panelW, panelH = 308, 560
+    local panelW, panelH = 286, 560
     self.mRightPanel = ccui.Layout:create()
     self.mRightPanel:setContentSize(cc.size(panelW, panelH))
     self.mRightPanel:setPosition(cc.p(820, 14))
@@ -1001,7 +1002,7 @@ function RankScene:createRightShowcase()
     self.mRightPanel:addChild(self.mFigureHolder, 5)
 
     -- Banner chỉ số dùng banner đen viền vàng gốc (c_11.png)
-    local cardW, cardH = 292, 68
+    local cardW, cardH = 274, 68
     self.mShowStatCard = ccui.Layout:create()
     self.mShowStatCard:setContentSize(cc.size(cardW, cardH))
     self.mShowStatCard:setPosition(cc.p((panelW - cardW) / 2, 100))
@@ -1034,7 +1035,7 @@ function RankScene:createRightShowcase()
     -- Nút ĐỘI HÌNH gốc của BXH (phb_4.png)
     self.mFormationBtn = ui.newButton({
         normalImage = "phb_4.png",
-        position    = cc.p(76, 48),
+        position    = cc.p(68, 48),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -1042,13 +1043,13 @@ function RankScene:createRightShowcase()
             self:requestFormationByRow(row, tonumber(row.Rank) or self.mSelectIndex)
         end,
     })
-    self.mFormationBtn:setScale(0.86)
+    self.mFormationBtn:setScale(0.84)
     self.mRightPanel:addChild(self.mFormationBtn, 8)
 
     -- Nút THÍCH gốc của BXH (phb_8.png) + đếm lượt thích bằng pill c_63.png & icon phb_9.png
     self.mPraiseBtn = ui.newButton({
         normalImage = "phb_8.png",
-        position    = cc.p(178, 48),
+        position    = cc.p(162, 48),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -1067,17 +1068,17 @@ function RankScene:createRightShowcase()
     self.mRightPanel:addChild(self.mPraiseBtn, 8)
 
     self.mPraiseSparkHolder = cc.Node:create()
-    self.mPraiseSparkHolder:setPosition(cc.p(178, 48))
+    self.mPraiseSparkHolder:setPosition(cc.p(162, 48))
     self.mRightPanel:addChild(self.mPraiseSparkHolder, 9)
 
-    local pCountBg = createSizedSprite("c_63.png", cc.size(84, 34))
-    pCountBg:setPosition(cc.p(258, 48))
+    local pCountBg = createSizedSprite("c_63.png", cc.size(78, 34))
+    pCountBg:setPosition(cc.p(240, 48))
     self.mRightPanel:addChild(pCountBg, 7)
     self.mPraiseCountBg = pCountBg
 
     local pIcon = ui.newSprite("phb_9.png")
-    pIcon:setScale(0.75)
-    pIcon:setPosition(cc.p(234, 48))
+    pIcon:setScale(0.74)
+    pIcon:setPosition(cc.p(218, 48))
     self.mRightPanel:addChild(pIcon, 8)
     self.mPraiseCountIcon = pIcon
 
@@ -1089,7 +1090,7 @@ function RankScene:createRightShowcase()
         needOutLine = true,
     })
     self.mPraiseLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mPraiseLab:setPosition(cc.p(248, 48))
+    self.mPraiseLab:setPosition(cc.p(232, 48))
     self.mRightPanel:addChild(self.mPraiseLab, 8)
 
     self.mEmptyShowcaseLab = ui.newLabel({
