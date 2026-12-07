@@ -1017,6 +1017,7 @@ function BattleStatsLayer:initHeader()
         self.mScopeList:setDirection(ccui.ScrollViewDir.horizontal)
         self.mScopeList:setBounceEnabled(true)
         self.mScopeList:setClippingEnabled(true)
+        if self.mScopeList.setScrollBarEnabled then self.mScopeList:setScrollBarEnabled(false) end
         self.mScopeList:setItemsMargin(8)
         self.mScopeList:setContentSize(cc.size(w - 44, 36))
         self.mScopeList:setPosition(cc.p(22, h - 156))
@@ -1085,6 +1086,7 @@ function BattleStatsLayer:initColumns()
     self.mAllyList:setDirection(ccui.ScrollViewDir.vertical)
     self.mAllyList:setBounceEnabled(true)
     self.mAllyList:setClippingEnabled(true)
+    if self.mAllyList.setScrollBarEnabled then self.mAllyList:setScrollBarEnabled(false) end
     self.mAllyList:setContentSize(cc.size(colW, listH))
     self.mAllyList:setPosition(cc.p(leftX, listY))
     heroContainer:addChild(self.mAllyList)
@@ -1121,6 +1123,7 @@ function BattleStatsLayer:initColumns()
     self.mEnemyList:setDirection(ccui.ScrollViewDir.vertical)
     self.mEnemyList:setBounceEnabled(true)
     self.mEnemyList:setClippingEnabled(true)
+    if self.mEnemyList.setScrollBarEnabled then self.mEnemyList:setScrollBarEnabled(false) end
     self.mEnemyList:setContentSize(cc.size(colW, listH))
     self.mEnemyList:setPosition(cc.p(rightX, listY))
     heroContainer:addChild(self.mEnemyList)
@@ -1177,6 +1180,7 @@ function BattleStatsLayer:initColumns()
     self.mRoundsList:setDirection(ccui.ScrollViewDir.vertical)
     self.mRoundsList:setBounceEnabled(true)
     self.mRoundsList:setClippingEnabled(true)
+    if self.mRoundsList.setScrollBarEnabled then self.mRoundsList:setScrollBarEnabled(false) end
     self.mRoundsList:setContentSize(cc.size(fullW, listH))
     self.mRoundsList:setPosition(cc.p(leftX, listY))
     roundsContainer:addChild(self.mRoundsList)
@@ -1236,6 +1240,7 @@ function BattleStatsLayer:refreshView()
             end
         end
         self.mRoundsList:forceDoLayout()
+        if self.mRoundsList.jumpToTop then self.mRoundsList:jumpToTop() end
         return
     end
 
@@ -1265,12 +1270,14 @@ function BattleStatsLayer:refreshView()
         self.mAllyList:pushBackCustomItem(createHeroStatRow(h, idx, allyTotal, globalMax, meta, colW, 66, showStageTag))
     end
     self.mAllyList:forceDoLayout()
+    if self.mAllyList.jumpToTop then self.mAllyList:jumpToTop() end
 
     self.mEnemyList:removeAllItems()
     for idx, h in ipairs(enemyList) do
         self.mEnemyList:pushBackCustomItem(createHeroStatRow(h, idx, enemyTotal, globalMax, meta, colW, 66, showStageTag))
     end
     self.mEnemyList:forceDoLayout()
+    if self.mEnemyList.jumpToTop then self.mEnemyList:jumpToTop() end
 end
 
 -- ============================================================================
@@ -1370,6 +1377,7 @@ function BattleStatsLayer.createInlinePanel(params)
         scopeList:setDirection(ccui.ScrollViewDir.horizontal)
         scopeList:setBounceEnabled(true)
         scopeList:setClippingEnabled(true)
+        if scopeList.setScrollBarEnabled then scopeList:setScrollBarEnabled(false) end
         scopeList:setItemsMargin(6)
         scopeList:setContentSize(cc.size(w - 36, 32))
         scopeList:setPosition(cc.p(18, h - 138))
@@ -1432,6 +1440,7 @@ function BattleStatsLayer.createInlinePanel(params)
     allyList:setDirection(ccui.ScrollViewDir.vertical)
     allyList:setBounceEnabled(true)
     allyList:setClippingEnabled(true)
+    if allyList.setScrollBarEnabled then allyList:setScrollBarEnabled(false) end
     allyList:setContentSize(cc.size(colW, listH))
     allyList:setPosition(cc.p(leftX, listY))
     heroContainer:addChild(allyList)
@@ -1468,6 +1477,7 @@ function BattleStatsLayer.createInlinePanel(params)
     enemyList:setDirection(ccui.ScrollViewDir.vertical)
     enemyList:setBounceEnabled(true)
     enemyList:setClippingEnabled(true)
+    if enemyList.setScrollBarEnabled then enemyList:setScrollBarEnabled(false) end
     enemyList:setContentSize(cc.size(colW, listH))
     enemyList:setPosition(cc.p(rightX, listY))
     heroContainer:addChild(enemyList)
@@ -1522,6 +1532,7 @@ function BattleStatsLayer.createInlinePanel(params)
     roundsList:setDirection(ccui.ScrollViewDir.vertical)
     roundsList:setBounceEnabled(true)
     roundsList:setClippingEnabled(true)
+    if roundsList.setScrollBarEnabled then roundsList:setScrollBarEnabled(false) end
     roundsList:setContentSize(cc.size(fullW, listH))
     roundsList:setPosition(cc.p(leftX, listY))
     roundsContainer:addChild(roundsList)
@@ -1579,6 +1590,7 @@ function BattleStatsLayer.createInlinePanel(params)
                 end
             end
             roundsList:forceDoLayout()
+            if roundsList.jumpToTop then roundsList:jumpToTop() end
             return
         end
 
@@ -1607,12 +1619,14 @@ function BattleStatsLayer.createInlinePanel(params)
             allyList:pushBackCustomItem(createHeroStatRow(it, idx, allyTotal, globalMax, meta, colW, heroRowH, showStageTag))
         end
         allyList:forceDoLayout()
+        if allyList.jumpToTop then allyList:jumpToTop() end
 
         enemyList:removeAllItems()
         for idx, it in ipairs(enemyEntries) do
             enemyList:pushBackCustomItem(createHeroStatRow(it, idx, enemyTotal, globalMax, meta, colW, heroRowH, showStageTag))
         end
         enemyList:forceDoLayout()
+        if enemyList.jumpToTop then enemyList:jumpToTop() end
     end
 
     refreshInline()

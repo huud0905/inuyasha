@@ -71,32 +71,42 @@ function GGZJWinHintLayer:createUI(params)
     self:addChild(self.mBgSprite)
     Adapter.AbsScale(self.mBgSprite, Adapter.MinScale, Adapter.MinScale)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    self.mSplitStats = (lastStats ~= nil)
+    local cx = self.mSplitStats and (self.mBgSize.width * 0.24) or (self.mBgSize.width / 2)
+    local leftScale = self.mSplitStats and 0.80 or 1.0
+    local vsOffX = self.mSplitStats and 120 or 215
+    local fapOffX = self.mSplitStats and 112 or 190
+
     local effect = ui.newEffect({
         parent = self.mBgSprite,
         effectName = "effect_ui_zhandoushengli",
         animation = "xunzhuan",
-        position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+        position = cc.p(cx, self.mBgSize.height / 2 + 195),
         loop = true,
         endRelease = false
     })
+    if self.mSplitStats then effect:setScale(leftScale) end
 
     local effect2 = ui.newEffect({
         parent = self.mBgSprite,
         effectName = "effect_ui_zhandoushengli",
         animation = "zhandoushengli",
-        position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+        position = cc.p(cx, self.mBgSize.height / 2 + 195),
         loop = false,
         endRelease = false,
     })
+    if self.mSplitStats then effect2:setScale(leftScale) end
 
     -- "vs"
     local vsSprite = cc.Sprite:create("zdjs_9.png")
-    vsSprite:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 + 100)
+    vsSprite:setPosition(cx, self.mBgSize.height / 2 + 100)
+    if self.mSplitStats then vsSprite:setScale(0.75) end
     self.mBgSprite:addChild(vsSprite)
 
     local tipLabel = ui.newLabel{
         text    = TR("点击宝箱获得奖励"),
-        x       = self.mBgSize.width / 2,
+        x       = cx,
         y       = self.mBgSize.height / 2 + 20,
         color   = ColorList.ccBlack,
     }
@@ -106,52 +116,56 @@ function GGZJWinHintLayer:createUI(params)
     local leftNameLabel = ui.createLabelWithBg{
         bgFilename = "zdjs_11.png",
         labelStr = string.format("%s%s", ColorList.gold, params.leftInfo.name),
-        fontSize = 24,
+        fontSize = self.mSplitStats and 20 or 24,
         fontName = _FONT_DEFAULT,
         alignType = ui.TEXT_ALIGN_LEFT,
-        offset = 30,
+        offset = self.mSplitStats and 18 or 30,
     }
-    leftNameLabel:setPosition(self.mBgSize.width / 2 - 215, self.mBgSize.height / 2 + 120)
+    leftNameLabel:setPosition(cx - vsOffX, self.mBgSize.height / 2 + 120)
+    if self.mSplitStats then leftNameLabel:setScale(0.76) end
     self.mBgSprite:addChild(leftNameLabel)
     -- 左边玩家战力
     local leftFAPLabel = ui.createLabelWithBg{
         bgFilename = "zdjs_11.png",
         labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.leftInfo.FAP),
-        fontSize = 24,
+        fontSize = self.mSplitStats and 19 or 24,
         fontName = _FONT_DEFAULT,
         alignType = ui.TEXT_ALIGN_LEFT,
-        offset = 30,
+        offset = self.mSplitStats and 18 or 30,
     }
-    leftFAPLabel:setPosition(self.mBgSize.width / 2 - 190, self.mBgSize.height / 2 + 80)
+    leftFAPLabel:setPosition(cx - fapOffX, self.mBgSize.height / 2 + 80)
+    if self.mSplitStats then leftFAPLabel:setScale(0.76) end
     self.mBgSprite:addChild(leftFAPLabel)
 
     --  右边玩家名称
     local rightNameLabel = ui.createLabelWithBg{
         bgFilename = "zdjs_11.png",
         labelStr = string.format("%s%s", ColorList.gold, params.rightInfo.name),
-        fontSize = 24,
+        fontSize = self.mSplitStats and 20 or 24,
         fontName = _FONT_DEFAULT,
         alignType = ui.TEXT_ALIGN_RIGHT,
-        offset = -30,
+        offset = self.mSplitStats and -18 or -30,
     }
-    rightNameLabel:setPosition(self.mBgSize.width / 2 + 215, self.mBgSize.height / 2 + 120)
+    rightNameLabel:setPosition(cx + vsOffX, self.mBgSize.height / 2 + 120)
+    if self.mSplitStats then rightNameLabel:setScale(0.76) end
     self.mBgSprite:addChild(rightNameLabel)
     -- 右边玩家战力
     local rightFAPLabel = ui.createLabelWithBg{
         bgFilename = "zdjs_11.png",
         labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.rightInfo.FAP),
-        fontSize = 24,
+        fontSize = self.mSplitStats and 19 or 24,
         fontName = _FONT_DEFAULT,
         alignType = ui.TEXT_ALIGN_RIGHT,
-        offset = -30,
+        offset = self.mSplitStats and -18 or -30,
     }
-    rightFAPLabel:setPosition(self.mBgSize.width /2 + 190, self.mBgSize.height / 2 + 80)
+    rightFAPLabel:setPosition(cx + fapOffX, self.mBgSize.height / 2 + 80)
+    if self.mSplitStats then rightFAPLabel:setScale(0.76) end
     self.mBgSprite:addChild(rightFAPLabel)
 
     -- 宝箱
     self.mBtnBox = ui.newButton{
         normalImage = "ggzj_14.png",
-        position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
+        position    = cc.p(cx, self.mBgSize.height / 2 - 100),
         clickAction = function(btn)
             self.mBtnBox:stopAllActions()
             self.mBtnBox:setVisible(false)
@@ -162,7 +176,7 @@ function GGZJWinHintLayer:createUI(params)
             local effect = ui.newEffect({
                 parent      = node,
                 effectName  = "effect_ui_kaibaoxiang",
-                position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100),
+                position    = cc.p(cx, self.mBgSize.height / 2 - 100),
                 loop        = false,
                 endRelease  = false,
                 endListener = function(effect)
@@ -171,14 +185,15 @@ function GGZJWinHintLayer:createUI(params)
                         imageFile = "c_178.png",
                         duration  = 1.5,
                     }
-                    golds:setPosition(self.mBgSize.width / 2 + 10, self.mBgSize.height / 2 - 80)
+                    golds:setPosition(cx + 10, self.mBgSize.height / 2 - 80)
                     self.mBgSprite:addChild(golds)
 
                     local scheduler = cc.Director:getInstance():getScheduler()
                     btn.scheduleHandle = scheduler:scheduleScriptFunc(function ()
                         node:setVisible(false)
                         local list = self:createRewardsList(self.mResponse.Value.BaseGetGameResourceList)
-                        list:setPosition(self.mBgSize.width / 2, self.mBgSize .height / 2 - 90)
+                        list:setPosition(cx, self.mBgSize.height / 2 - 90)
+                        if self.mSplitStats then list:setScale(0.84) end
                         self.mBgSprite:addChild(list)
                         list:startScale()
 
@@ -210,13 +225,26 @@ function GGZJWinHintLayer:createUI(params)
         normalImage = "c_7.png",
         text        = TR("确定"),
         fontSize    = 30,
-        position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 230),
+        position    = cc.p(cx, self.mBgSize.height / 2 - 230),
         textColor   = ColorList.ccWhite,
         outlineColor= ColorList.ccOutline,
         clickAction = handler(self, self.onClose)
     })
     self.mBtnClose:setVisible(false)
     self.mBgSprite:addChild(self.mBtnClose)
+
+    if self.mSplitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (params.leftInfo and params.leftInfo.name) or "Phe Ta",
+            enemyName = (params.rightInfo and params.rightInfo.name) or "Đối Thủ",
+            isWin     = true,
+            width     = 616,
+            height    = 548,
+        })
+        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.725, self.mBgSize.height * 0.50))
+        self.mBgSprite:addChild(inlineStats, 20)
+    end
 
     --自动战斗时自动领取宝箱
     if cache:get("GGZJAutoFlag") then

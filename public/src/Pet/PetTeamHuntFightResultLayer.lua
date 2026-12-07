@@ -27,25 +27,30 @@ function PetTeamHuntFightResultLayer:createSuccessView( ... )
     })
     self:addChild(tempLayer)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local splitStats = (lastStats ~= nil)
+    local leftX = splitStats and Adapter.SafePosX(275) or display.cx
+    local effScale = splitStats and (0.84 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
+
     local tempEffect = ui.newEffect({
         parent      = self,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "xunzhuan",
-        position    = cc.p(display.cx, Adapter.AutoPosY(440)),
+        position    = cc.p(leftX, Adapter.AutoPosY(450)),
         loop        = true,
         endRelease  = false
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
     tempEffect = ui.newEffect({
         parent      = self,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "zhandoushengli",
-        position    = cc.p(display.cx, Adapter.AutoPosY(480)),
+        position    = cc.p(leftX, Adapter.AutoPosY(485)),
         loop        = false,
         endRelease  = false,
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
     local  tempLabel = ui.newLabel({
         text        = TR("恭喜获得以下奖励"),
@@ -53,16 +58,17 @@ function PetTeamHuntFightResultLayer:createSuccessView( ... )
         font        = _FONT_PANGWA,
         size        = 22 * Adapter.MinScale,
     })
-    tempLabel:setPosition(cc.p(Adapter.AutoPosX(480), Adapter.AutoPosY(370)))
+    tempLabel:setPosition(cc.p(leftX, Adapter.AutoPosY(370)))
     self:addChild(tempLabel)
 
     local tempListView = ccui.ListView:create()
-    tempListView:setContentSize(cc.size(460, 180))
+    tempListView:setContentSize(cc.size(splitStats and 430 or 460, 180))
     tempListView:setAnchorPoint(cc.p(0.5, 0))
-    tempListView:setPosition(display.cx, Adapter.AutoPosY(200))
+    tempListView:setPosition(leftX, Adapter.AutoPosY(195))
     tempListView:setDirection(ccui.ScrollViewDir.horizontal)
     tempListView:setTouchEnabled(true)
     tempListView:setBounceEnabled(true)
+    if tempListView.setScrollBarEnabled then tempListView:setScrollBarEnabled(false) end
     tempListView:setScale(Adapter.MinScale)
     self:addChild(tempListView)
 
@@ -87,8 +93,22 @@ function PetTeamHuntFightResultLayer:createSuccessView( ... )
         end
     })
     tempBtn:setScale(Adapter.MinScale)
-    tempBtn:setPosition(cc.p(display.cx, Adapter.AutoPosY(120)))
+    tempBtn:setPosition(cc.p(leftX, Adapter.AutoPosY(105)))
     self:addChild(tempBtn)
+
+    if splitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+            enemyName = "Đội Địch",
+            isWin     = true,
+            width     = 626,
+            height    = 544,
+        })
+        inlineStats:setPosition(Adapter.SafePos(816, 326))
+        inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+        self:addChild(inlineStats, 15)
+    end
 end
 
 function PetTeamHuntFightResultLayer:createFailView( ... )
@@ -98,27 +118,32 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
     })
     self:addChild(tempLayer)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local splitStats = (lastStats ~= nil)
+    local leftX = splitStats and Adapter.SafePosX(275) or Adapter.AutoPosX(1136 / 2)
+    local effScale = splitStats and (0.80 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
+
     local tempEffect = ui.newEffect({
         parent      = self,
         effectName  = "effect_ui_zhandoushibai",
         animation   = "xuanzhuan",
-        position    = Adapter.AutoPos(1136 / 2, 450),
+        position    = cc.p(leftX, Adapter.AutoPosY(465)),
         loop        = true,    -- 是否循环显示
         endRelease  = false
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
     tempEffect = ui.newEffect({
         parent      = self,
         effectName  = "effect_ui_zhandoushibai",
         animation   = "zi",
-        position    = Adapter.AutoPos(1136 / 2, 520),
+        position    = cc.p(leftX, Adapter.AutoPosY(520)),
         loop        = false,
         endRelease  = false
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
-    local tempPoint = {Adapter.AutoPosX(250), Adapter.AutoPosX(886)}
+    local tempPoint = splitStats and {Adapter.SafePosX(110), Adapter.SafePosX(440)} or {Adapter.AutoPosX(250), Adapter.AutoPosX(886)}
     local sideDefs = {
         { text = "Phe Ta", color = cc.c3b(0x66, 0xEE, 0xFF) },
         { text = "Phe Địch", color = cc.c3b(0xFF, 0x66, 0x66) },
@@ -126,8 +151,8 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
     for i, info in ipairs(sideDefs) do
         local pill = ui.newScale9Sprite("c_12.png")
         pill:setContentSize(cc.size(130, 44))
-        pill:setPosition(cc.p(tempPoint[i], Adapter.AutoPosY(300)))
-        pill:setScale(Adapter.MinScale)
+        pill:setPosition(cc.p(tempPoint[i], Adapter.AutoPosY(splitStats and 430 or 300)))
+        pill:setScale((splitStats and 0.78 or 1.0) * Adapter.MinScale)
         self:addChild(pill)
 
         local sideLbl = ui.newLabel({
@@ -144,7 +169,7 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
         pill:addChild(sideLbl)
     end
 
-    tempPoint = {Adapter.AutoPosX(416), Adapter.AutoPosX(720)}
+    tempPoint = splitStats and {Adapter.SafePosX(160), Adapter.SafePosX(390)} or {Adapter.AutoPosX(416), Adapter.AutoPosX(720)}
     local blueInfo, redInfo = self.mData:getGroupHeros()
     for round = 1, 3 do
         for group, v in ipairs({blueInfo[round], redInfo[round]}) do
@@ -157,14 +182,14 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
                 fashionModelId  = v.FashionModelId,
                 PVPInterLv      = v.PVPInterLv,
             })
-            tempCard:setScale(Adapter.MinScale)
-            tempCard:setPosition(cc.p(tempPoint[group], Adapter.AutoPosY(580 - round * 140)))
+            tempCard:setScale((splitStats and 0.76 or 1.0) * Adapter.MinScale)
+            tempCard:setPosition(cc.p(tempPoint[group], Adapter.AutoPosY((splitStats and 485 or 580) - round * (splitStats and 112 or 140))))
             self:addChild(tempCard)
 
             local tempSize = tempCard:getContentSize()
 
             local quality = GetResourceQuality(ResourcetypeSub.eHero, v.HeroModelId)
-            tempLabel = ui.newLabel({
+            local tempLabel = ui.newLabel({
                 text        = v.Name,
                 font        = _FONT_PANGWA,
                 color       = GetColorByQuality(quality, 1, true),
@@ -222,8 +247,8 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
                 end
             end
         })
-        replayBtn:setScale(0.78 * Adapter.MinScale)
-        replayBtn:setPosition(cc.p(display.cx, Adapter.AutoPosY(580 - round * 140)))
+        replayBtn:setScale((splitStats and 0.62 or 0.78) * Adapter.MinScale)
+        replayBtn:setPosition(cc.p(leftX, Adapter.AutoPosY((splitStats and 485 or 580) - round * (splitStats and 112 or 140))))
         self:addChild(replayBtn)
     end
 
@@ -235,8 +260,22 @@ function PetTeamHuntFightResultLayer:createFailView( ... )
         end
     })
     okBtn:setScale(Adapter.MinScale)
-    okBtn:setPosition(cc.p(display.cx, Adapter.AutoPosY(60)))
+    okBtn:setPosition(cc.p(leftX, Adapter.AutoPosY(58)))
     self:addChild(okBtn)
+
+    if splitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+            enemyName = "Đội Địch",
+            isWin     = false,
+            width     = 626,
+            height    = 544,
+        })
+        inlineStats:setPosition(Adapter.SafePos(816, 326))
+        inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+        self:addChild(inlineStats, 15)
+    end
 end
 
 function PetTeamHuntFightResultLayer:startBattle( fightInfo )

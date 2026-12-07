@@ -432,34 +432,39 @@ function GuildPvpFightReplayLayer:showFightResult( ... )
     })
     self:addChild(tempLayer)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local splitStats = (lastStats ~= nil)
+    local leftX = splitStats and Adapter.SafePosX(275) or display.cx
+    local effScale = splitStats and (0.84 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
+
     local tempEffect = ui.newEffect({
         parent      = tempLayer,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "xunzhuan",
-        position    = cc.p(display.cx, Adapter.AutoPosY(440)),
+        position    = cc.p(leftX, Adapter.AutoPosY(450)),
         loop        = true,
         endRelease  = false
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
     tempEffect = ui.newEffect({
         parent      = tempLayer,
         effectName  = "effect_ui_zhandoushengli",
         animation   = "zhandoushengli",
-        position    = cc.p(display.cx, Adapter.AutoPosY(480)),
+        position    = cc.p(leftX, Adapter.AutoPosY(485)),
         loop        = false,
         endRelease  = false,
     })
-    tempEffect:setScale(Adapter.MinScale)
+    tempEffect:setScale(effScale)
 
     local tempLabel = ui.newLabel({
     	text 		= TR("恭喜获得此军团战胜利"),
-    	size 		= 26,
+    	size 		= splitStats and 23 or 26,
     	font        = _FONT_PANGWA,
     	color 		= ColorList.ccGold,
     	needOutLine = true,
     })
-    tempLabel:setPosition(cc.p(display.cx, Adapter.AutoPosY(360)))
+    tempLabel:setPosition(cc.p(leftX, Adapter.AutoPosY(355)))
     tempLayer:addChild(tempLabel)
 
     local winGuildId = table.foreach(self.mBattleRecord, function ( k, v )
@@ -470,21 +475,21 @@ function GuildPvpFightReplayLayer:showFightResult( ... )
 
     local tempGuildInfo = self.mGuildInfo[winGuildId]
     local tempLabel = ui.newLabel({
-        text        = tempGuildInfo.GuildName,
+        text        = tempGuildInfo and tempGuildInfo.GuildName or "",
         font        = _FONT_PANGWA,
-        size 		= 26,
+        size 		= 25,
         needOutLine = true,
     })
-    tempLabel:setPosition(cc.p(display.cx, Adapter.AutoPosY(300)))
+    tempLabel:setPosition(cc.p(leftX, Adapter.AutoPosY(295)))
     tempLayer:addChild(tempLabel)
 
     tempLabel = ui.newLabel({
-        text        = tempGuildInfo.Zone,
+        text        = tempGuildInfo and tempGuildInfo.Zone or "",
         font        = _FONT_PANGWA,
-        size 		= 26,
+        size 		= 23,
         needOutLine = true,
     })
-    tempLabel:setPosition(cc.p(display.cx, Adapter.AutoPosY(260)))
+    tempLabel:setPosition(cc.p(leftX, Adapter.AutoPosY(255)))
     tempLayer:addChild(tempLabel)
 
     local tempSureBtn = ui.newButton({
@@ -494,8 +499,22 @@ function GuildPvpFightReplayLayer:showFightResult( ... )
     		self:removeFromParent()
     	end
     })
-    tempSureBtn:setPosition(cc.p(display.cx, Adapter.AutoPosY(100)))
+    tempSureBtn:setPosition(cc.p(leftX, Adapter.AutoPosY(100)))
     tempLayer:addChild(tempSureBtn)
+
+    if splitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+            enemyName = "Quân Đoàn Địch",
+            isWin     = true,
+            width     = 626,
+            height    = 544,
+        })
+        inlineStats:setPosition(Adapter.SafePos(816, 326))
+        inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+        tempLayer:addChild(inlineStats, 15)
+    end
 end
 
 -- 开始战斗

@@ -54,7 +54,7 @@ function BattleLoseHintLayer:ctor(rewards, callback, xzyyData, battleType)
     local haveGuide = (GuideMng and GuideMng:haveGuide()) or false
     local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
     self.mLastBattleStats = lastStats
-    self.mSplitStats = (lastStats ~= nil) and (not haveGuide) and (not self.mXzyyData)
+    self.mSplitStats = (lastStats ~= nil) and (not haveGuide)
 
     local leftCenterX = self.mSplitStats and 275 or (1136 / 2)
     local effScale = self.mSplitStats and (0.86 * Adapter.MinScale) or Adapter.MinScale
@@ -417,17 +417,18 @@ end
 function BattleLoseHintLayer:createXzyyInfor()
     require("Config.BddClearanceModel")
     require("Config.BddNodeModel")
+    local cx = self.mSplitStats and 275 or (1136 / 2)
 
     --标题
     local title = ui.newLabel({
         text = TR("通关评价"),
-        x = Adapter.AutoPosX(1136/2),
+        x = Adapter.SafePosX(cx),
         y = Adapter.AutoPosY(400),
         font = _FONT_TITLE,
-        size = 30,
+        size = self.mSplitStats and 26 or 30,
         color = ColorList.ccGold,
         needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+        align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_ALIGN_CENTER,
     })
     title:setScale(Adapter.MinScale)
@@ -437,16 +438,19 @@ function BattleLoseHintLayer:createXzyyInfor()
     local text = BddClearanceModel.items[BddNodeModel.items[self.mXzyyData].clearanceID].description
     local labelCount = ui.newLabel({
         text = TR("未达成通关条件:") .. text,
-        x = Adapter.AutoPosX(1136/2),
+        x = Adapter.SafePosX(cx),
         y = Adapter.AutoPosY(340),
         font = _FONT_TITLE,
-        size = 24,
+        size = self.mSplitStats and 20 or 24,
         color = ColorList.ccWhite,
         needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+        align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_ALIGN_CENTER,
     })
     labelCount:setScale(Adapter.MinScale)
+    if self.mSplitStats and labelCount:getContentSize().width > 450 then
+        labelCount:setScale((450 / labelCount:getContentSize().width) * Adapter.MinScale)
+    end
     self.mParentLayer:addChild(labelCount)
 
 end

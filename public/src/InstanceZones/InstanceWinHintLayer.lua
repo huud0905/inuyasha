@@ -79,99 +79,108 @@ function InstanceWinHintLayer:createUI(params)
     self:addChild(self.mBgSprite)
     Adapter.AbsScale(self.mBgSprite, Adapter.MinScale, Adapter.MinScale)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    self.mSplitStats = (lastStats ~= nil)
+    local cx = self.mSplitStats and (self.mBgSize.width * 0.24) or (self.mBgSize.width / 2)
+    local effScale = self.mSplitStats and 0.80 or 1.0
+
     if params.IsWinFight then
-        -- 战斗胜利
         local effect = ui.newEffect({
             parent = self.mBgSprite,
             effectName = "effect_ui_zhandoushengli",
             animation = "xunzhuan",
-            position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+            position = cc.p(cx, self.mBgSize.height / 2 + 195),
             loop = true,
             endRelease = false
         })
+        if self.mSplitStats then effect:setScale(effScale) end
 
         local effect2 = ui.newEffect({
             parent = self.mBgSprite,
             effectName = "effect_ui_zhandoushengli",
             animation = "zhandoushengli",
-            position = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 200),
+            position = cc.p(cx, self.mBgSize.height / 2 + 195),
             loop = false,
             endRelease = false,
         })
+        if self.mSplitStats then effect2:setScale(effScale) end
     else
-        -- 战斗失败
         local effect = ui.newEffect({
             parent      = self.mBgSprite,
             effectName  = "effect_ui_zhandoushibai",
             animation   = "xuanzhuan",
-            position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 180),
-            loop        = true,    -- 是否循环显示
+            position    = cc.p(cx, self.mBgSize.height / 2 + 180),
+            loop        = true,
             endRelease  = false
         })
+        if self.mSplitStats then effect:setScale(effScale) end
 
-        local effect = ui.newEffect({
+        local effect2 = ui.newEffect({
             parent      = self.mBgSprite,
             effectName  = "effect_ui_zhandoushibai",
             animation   = "zi",
-            position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 180),
-            loop        = false,    -- 是否循环显示
+            position    = cc.p(cx, self.mBgSize.height / 2 + 180),
+            loop        = false,
             endRelease  = false
         })
+        if self.mSplitStats then effect2:setScale(effScale) end
     end
 
     local baseNode = cc.Node:create()
     self.mBgSprite:addChild(baseNode)
 
-    -- "vs"
     local vsSprite = cc.Sprite:create("zdjs_9.png")
-    vsSprite:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 + 100)
+    vsSprite:setPosition(cx, self.mBgSize.height / 2 + 95)
+    if self.mSplitStats then vsSprite:setScale(0.76) end
     baseNode:addChild(vsSprite)
 
-    local posLeft = {
-        [1] = cc.p(self.mBgSize.width / 2 - 220, self.mBgSize.height / 2 + 120),
-        [2] = cc.p(self.mBgSize.width / 2 - 100, self.mBgSize.height / 2 + 120),
-        [3] = cc.p(self.mBgSize.width / 2 - 160, self.mBgSize.height / 2 + 25),
+    local cardSc = self.mSplitStats and 0.64 or 0.8
+    local posLeft = self.mSplitStats and {
+        [1] = cc.p(cx - 150, self.mBgSize.height / 2 + 112),
+        [2] = cc.p(cx - 66,  self.mBgSize.height / 2 + 112),
+        [3] = cc.p(cx - 108, self.mBgSize.height / 2 + 30),
+    } or {
+        [1] = cc.p(cx - 220, self.mBgSize.height / 2 + 120),
+        [2] = cc.p(cx - 100, self.mBgSize.height / 2 + 120),
+        [3] = cc.p(cx - 160, self.mBgSize.height / 2 + 25),
     }
-    for i, v in ipairs(params.TeamInfo) do
+    for i, v in ipairs(params.TeamInfo or {}) do
         params.RewardTeamcopyModelId = v.NodeModelId
-        -- 左边玩家头像
         local card = require("Common.CardNode").new{ isTouchEnabled = false, }
         card:setHero({
             HeroModelId = tonumber(v.HeadImageId),
         }, {CardShowAttr.eBorder, CardShowAttr.eName}, false, v.Name)
-        card:setScale(0.8)
-        card:setPosition(posLeft[i])
+        card:setScale(cardSc)
+        if posLeft[i] then card:setPosition(posLeft[i]) end
         baseNode:addChild(card)
     end
 
-    -- BOSS头像
     local instanceModel = TeambattleNodeModel.items[params.RewardTeamcopyModelId] or TeambattleNodeModel.items[1111]
 
     local card = require("Common.CardNode").new{isTouchEnabled = false,}
     card:setHero({
         HeroModelId = tonumber(instanceModel.heroModelID),
     }, {CardShowAttr.eBorder, CardShowAttr.eName}, false, instanceModel.name)
-    card:setScale(0.8)
-    card:setPosition(self.mBgSize.width / 2 + 160, self.mBgSize.height / 2 + 90)
-    card:setScale(1.2)
+    card:setPosition(cx + (self.mSplitStats and 115 or 160), self.mBgSize.height / 2 + 88)
+    card:setScale(self.mSplitStats and 0.86 or 1.2)
     baseNode:addChild(card)
-    
+
     if params.IsWinFight then
         local tipLabel = ui.newLabel{
         text    = TR("恭喜殿下,获得战利品:"),
-        x       = self.mBgSize.width / 2,
+        x       = cx,
         y       = self.mBgSize.height / 2 - 20,
         color   = ColorList.ccBlack,
-        align   = ui.TEXT_ALIGN_LEFT,
-        valign  = ui.TEXT_ALIGN_CENTER,
+        align   = ui.TEXT_ALIGN_CENTER,
+        valign  = ui.TEXT_VALIGN_CENTER,
     }
     baseNode:addChild(tipLabel)
     end
 
-    -- 创建奖励列表
     local rewardsListView, cardData = self:createRewardsList(params.BaseGetGameResourceList or {})
     rewardsListView:setAnchorPoint(cc.p(0.5, 0))
-    rewardsListView:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 - 100)
+    rewardsListView:setPosition(cx, self.mBgSize.height / 2 - 100)
+    if self.mSplitStats then rewardsListView:setScale(0.82) end
     self.mBgSprite:addChild(rewardsListView)
     self.mRewardsListView = rewardsListView
 
@@ -179,13 +188,26 @@ function InstanceWinHintLayer:createUI(params)
         normalImage = "c_7.png",
         text        = TR("确定"),
         fontSize    = 30,
-        position    = cc.p(self.mBgSize.width / 2, params.IsWinFight and (self.mBgSize.height / 2 - 230) or (self.mBgSize.height / 2 - 180)),
+        position    = cc.p(cx, params.IsWinFight and (self.mBgSize.height / 2 - 230) or (self.mBgSize.height / 2 - 180)),
         textColor   = ColorList.ccWhite,
         outlineColor= ColorList.ccOutline,
         clickAction = handler(self, self.onClose)
     })
     self.mBtnClose:setVisible(false)
     self.mBgSprite:addChild(self.mBtnClose)
+
+    if self.mSplitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+            enemyName = (instanceModel and instanceModel.name) or "BOSS Tổ Đội",
+            isWin     = params.IsWinFight == true,
+            width     = 616,
+            height    = 548,
+        })
+        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.725, self.mBgSize.height * 0.50))
+        self.mBgSprite:addChild(inlineStats, 20)
+    end
 end
 
 -- 创建奖励列表

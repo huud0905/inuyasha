@@ -73,100 +73,128 @@ function GGZJLoseHintLayer:createUI(params)
     self:addChild(self.mBgSprite)
     Adapter.AbsScale(self.mBgSprite, Adapter.MinScale, Adapter.MinScale)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    self.mSplitStats = (lastStats ~= nil)
+    local cx = self.mSplitStats and (self.mBgSize.width * 0.24) or (self.mBgSize.width / 2)
+    local leftScale = self.mSplitStats and 0.80 or 1.0
+    local vsOffX = self.mSplitStats and 120 or 215
+    local fapOffX = self.mSplitStats and 112 or 190
+
     local effect = ui.newEffect({
     parent      = self.mBgSprite,
     effectName  = "effect_ui_zhandoushibai",
     animation   = "xuanzhuan",
-    position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 180),
-    loop        = true,    -- 是否循环显示
+    position    = cc.p(cx, self.mBgSize.height / 2 + 180),
+    loop        = true,
     endRelease  = false
     })
+    if self.mSplitStats then effect:setScale(leftScale) end
 
-    local effect = ui.newEffect({
+    local effect2 = ui.newEffect({
     parent      = self.mBgSprite,
     effectName  = "effect_ui_zhandoushibai",
     animation   = "zi",
-    position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 + 180),
-    loop        = false,    -- 是否循环显示
+    position    = cc.p(cx, self.mBgSize.height / 2 + 180),
+    loop        = false,
     endRelease  = false
     })
+    if self.mSplitStats then effect2:setScale(leftScale) end
 
-    -- "vs"
     local vsSprite = cc.Sprite:create("zdjs_9.png")
-    vsSprite:setPosition(self.mBgSize.width / 2, self.mBgSize.height / 2 + 100)
+    vsSprite:setPosition(cx, self.mBgSize.height / 2 + 100)
+    if self.mSplitStats then vsSprite:setScale(0.75) end
     self.mBgSprite:addChild(vsSprite)
 
     local tipLabel = ui.newLabel{
     text    = TR("胜败乃兵家常事，通过以下方式都可以提升战斗力"),
-    x       = self.mBgSize.width / 2,
+    x       = cx,
     y       = self.mBgSize.height / 2 + 20,
+    size    = self.mSplitStats and 18 or 22,
     needShadow = true,
     }
+    if self.mSplitStats and tipLabel:getContentSize().width > 450 then
+        tipLabel:setScale(450 / tipLabel:getContentSize().width)
+    end
     self.mBgSprite:addChild(tipLabel)
 
-    --  左边玩家名称
     local leftNameLabel = ui.createLabelWithBg{
     bgFilename = "zdjs_11.png",
     labelStr = string.format("%s%s", ColorList.gold, params.leftInfo.name),
-    fontSize = 24,
+    fontSize = self.mSplitStats and 20 or 24,
     fontName = _FONT_DEFAULT,
     alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 30,
+    offset = self.mSplitStats and 18 or 30,
     }
-    leftNameLabel:setPosition(self.mBgSize.width / 2 - 215, self.mBgSize.height / 2 + 120)
+    leftNameLabel:setPosition(cx - vsOffX, self.mBgSize.height / 2 + 120)
+    if self.mSplitStats then leftNameLabel:setScale(0.76) end
     self.mBgSprite:addChild(leftNameLabel)
-    -- 左边玩家战力
+
     local leftFAPLabel = ui.createLabelWithBg{
     bgFilename = "zdjs_11.png",
     labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.leftInfo.FAP),
-    fontSize = 24,
+    fontSize = self.mSplitStats and 19 or 24,
     fontName = _FONT_DEFAULT,
     alignType = ui.TEXT_ALIGN_LEFT,
-    offset = 30,
+    offset = self.mSplitStats and 18 or 30,
     }
-    leftFAPLabel:setPosition(self.mBgSize.width / 2 - 190, self.mBgSize.height / 2 + 80)
+    leftFAPLabel:setPosition(cx - fapOffX, self.mBgSize.height / 2 + 80)
+    if self.mSplitStats then leftFAPLabel:setScale(0.76) end
     self.mBgSprite:addChild(leftFAPLabel)
 
-    --  右边玩家名称
     local rightNameLabel = ui.createLabelWithBg{
     bgFilename = "zdjs_11.png",
     labelStr = string.format("%s%s", ColorList.gold, params.rightInfo.name),
-    fontSize = 24,
+    fontSize = self.mSplitStats and 20 or 24,
     fontName = _FONT_DEFAULT,
     alignType = ui.TEXT_ALIGN_RIGHT,
-    offset = -30,
+    offset = self.mSplitStats and -18 or -30,
     }
-    rightNameLabel:setPosition(self.mBgSize.width / 2 + 215, self.mBgSize.height / 2 + 120)
+    rightNameLabel:setPosition(cx + vsOffX, self.mBgSize.height / 2 + 120)
+    if self.mSplitStats then rightNameLabel:setScale(0.76) end
     self.mBgSprite:addChild(rightNameLabel)
-    -- 右边玩家战力
+
     local rightFAPLabel = ui.createLabelWithBg{
     bgFilename = "zdjs_11.png",
     labelStr = string.format(TR("%s战斗力:%s%s"), ColorList.gold, ColorList.white, params.rightInfo.FAP),
-    fontSize = 24,
+    fontSize = self.mSplitStats and 19 or 24,
     fontName = _FONT_DEFAULT,
     alignType = ui.TEXT_ALIGN_RIGHT,
-    offset = -30,
+    offset = self.mSplitStats and -18 or -30,
     }
-    rightFAPLabel:setPosition(self.mBgSize.width / 2 + 190, self.mBgSize.height / 2 + 80)
+    rightFAPLabel:setPosition(cx + fapOffX, self.mBgSize.height / 2 + 80)
+    if self.mSplitStats then rightFAPLabel:setScale(0.76) end
     self.mBgSprite:addChild(rightFAPLabel)
 
-    -- 战力提升方式
     local listView = self:createAdvanceListView(self:getAdvaceBtns())
     listView:setAnchorPoint(cc.p(0.5, 0.5))
-    listView:setPosition(self.mBgSize.width/2, self.mBgSize.height / 2 - 70)
+    listView:setPosition(cx, self.mBgSize.height / 2 - 70)
+    if self.mSplitStats then listView:setScale(0.80) end
+    if listView.setScrollBarEnabled then listView:setScrollBarEnabled(false) end
     self.mBgSprite:addChild(listView)
 
-    -- 确定按钮
     self.mBtnClose = ui.newButton({
     normalImage = "c_7.png",
     text        = TR("确定"),
     fontSize    = 30,
-    position    = cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2 - 220),
+    position    = cc.p(cx, self.mBgSize.height / 2 - 220),
     textColor   = ColorList.ccWhite,
     outlineColor= ColorList.ccOutline,
     clickAction = handler(self, self.onClose)
     })
     self.mBgSprite:addChild(self.mBtnClose)
+
+    if self.mSplitStats then
+        local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+            stats     = lastStats,
+            allyName  = (params.leftInfo and params.leftInfo.name) or "Phe Ta",
+            enemyName = (params.rightInfo and params.rightInfo.name) or "Đối Thủ",
+            isWin     = false,
+            width     = 616,
+            height    = 548,
+        })
+        inlineStats:setPosition(cc.p(self.mBgSize.width * 0.725, self.mBgSize.height * 0.50))
+        self.mBgSprite:addChild(inlineStats, 20)
+    end
 end
 
 -- 切换场景

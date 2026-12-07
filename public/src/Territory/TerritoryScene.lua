@@ -808,33 +808,35 @@ end
 
 --- 添加获取的战利品(道具)显示
 function TerritoryScene:addPropsListView()
+    local splitStats = (TerritoryScene.mTerritorySplitStats == true)
+    local leftX = splitStats and Adapter.SafePosX(275) or display.cx
     local textStr = TR("恭喜开启新的领地,可以前往镇魔")
-    local txtSize = 26
+    local txtSize = splitStats and 22 or 26
     local txtPosY = 350
     if table.maxn(self.mGoodsList) == 0 then
         self.mCloseBtn:setVisible(true)
         textStr =  TR("没有战利品掉落!")
-        txtSize = 30
+        txtSize = splitStats and 24 or 30
         txtPosY = 300
     end
     local titleLabel = ui.newLabel({
     text = textStr,
-    x = display.cx,
+    x = leftX,
     y = Adapter.AutoPosY(txtPosY),
     size = txtSize,
-    color = ColorList.ccBlack, --cc.c3b(0xf6, 0xf2, 0x86),
-    align = ui.TEXT_ALIGN_LEFT,
-    valign = ui.TEXT_ALIGN_CENTER,
+    color = ColorList.ccBlack,
+    align = ui.TEXT_ALIGN_CENTER,
+    valign = ui.TEXT_VALIGN_CENTER,
     })
     titleLabel:setScale(Adapter.MinScale)
     self.mParentLayer:addChild(titleLabel)
 
     self.mListView = ccui.ListView:create()
-    -- set list view ex direction
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
-    self.mListView:setContentSize(Adapter.AutoSize(480, 128))
-    self.mListView:setPosition(Adapter.AutoPos(330, 180))
+    if self.mListView.setScrollBarEnabled then self.mListView:setScrollBarEnabled(false) end
+    self.mListView:setContentSize(splitStats and Adapter.SafeSize(440, 128) or Adapter.AutoSize(480, 128))
+    self.mListView:setPosition(splitStats and Adapter.SafePos(55, 180) or Adapter.AutoPos(330, 180))
     self.mParentLayer:addChild(self.mListView)
 
     local function getFirstPositionX( ... )
@@ -893,7 +895,6 @@ end
 
 --战斗胜利界面
 function TerritoryScene:battleWinLayer( nodeID )
-    -- body
     local layer = require("Common.ModalColorLayer").new({
     bgImage = "zdjs_5.png",
     closeBtnImage = "",
@@ -901,32 +902,37 @@ function TerritoryScene:battleWinLayer( nodeID )
 
     cc.Director:getInstance():getRunningScene():addChild(layer,100)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local splitStats = (lastStats ~= nil)
+    TerritoryScene.mTerritorySplitStats = splitStats
+    local leftX = splitStats and Adapter.SafePosX(275) or display.cx
+    local effScale = splitStats and (0.84 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
+
     local effect = ui.newEffect({
     parent = layer,
     effectName = "effect_ui_zhandoushengli",
     animation = "xunzhuan",
-    position = cc.p(display.cx, Adapter.AutoPosY(440)),
+    position = cc.p(leftX, Adapter.AutoPosY(450)),
     loop = true,
     endRelease = false
     })
-    effect:setScale(Adapter.MinScale)
+    effect:setScale(effScale)
 
     effect = ui.newEffect({
     parent = layer,
     effectName = "effect_ui_zhandoushengli",
     animation = "zhandoushengli",
-    position = cc.p(display.cx, Adapter.AutoPosY(440)),
+    position = cc.p(leftX, Adapter.AutoPosY(450)),
     loop = false,
     endRelease = false
     })
-    effect:setScale(Adapter.MinScale)
+    effect:setScale(effScale)
 
-    --确定按钮
     local mCloseBtn = ui.newButton({
     normalImage = "c_7.png",
     text = TR("确定"),
     fontSize = 28,
-    position = Adapter.AutoPos(1136 / 2, 100),
+    position = cc.p(leftX, Adapter.AutoPosY(100)),
     textColor = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
     clickAction = function( ... )
@@ -968,13 +974,25 @@ end
 end)
 
 TerritoryScene.mParentLayer = layer
---创建掉落物品
 TerritoryScene:addPropsListView()
+
+if splitStats then
+    local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+        stats     = lastStats,
+        allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+        enemyName = "Đội Địch",
+        isWin     = true,
+        width     = 626,
+        height    = 544,
+    })
+    inlineStats:setPosition(Adapter.SafePos(816, 326))
+    inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+    layer:addChild(inlineStats, 15)
+end
 
 end
 --战斗失败界面
 function TerritoryScene:battleLoseLayer( nodeID )
-    -- body
     local layer = require("Common.ModalColorLayer").new({
     bgImage = "zdjs_6.png",
     closeBtnImage = "",
@@ -982,31 +1000,36 @@ function TerritoryScene:battleLoseLayer( nodeID )
 
     cc.Director:getInstance():getRunningScene():addChild(layer,100)
 
+    local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    local splitStats = (lastStats ~= nil)
+    local leftX = splitStats and Adapter.SafePosX(275) or display.cx
+    local effScale = splitStats and (0.84 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
+
     local effect = ui.newEffect({
     parent = layer,
     effectName = "effect_ui_zhandoushibai",
     animation = "xuanzhuan",
-    position = cc.p(display.cx, Adapter.AutoPosY(440)),
+    position = cc.p(leftX, Adapter.AutoPosY(450)),
     loop = true,
     endRelease = false
     })
-    effect:setScale(Adapter.MinScale)
+    effect:setScale(effScale)
 
     effect = ui.newEffect({
     parent = layer,
     effectName = "effect_ui_zhandoushibai",
     animation = "zi",
-    position = cc.p(display.cx, Adapter.AutoPosY(440)),
+    position = cc.p(leftX, Adapter.AutoPosY(450)),
     loop = false,
     endRelease = false
     })
-    effect:setScale(Adapter.MinScale)
+    effect:setScale(effScale)
 
     local btnClose = ui.newButton({
     normalImage = "c_7.png",
     text = TR("确定"),
     fontSize = 23,
-    position = Adapter.AutoPos(1136 / 2, 100),
+    position = cc.p(leftX, Adapter.AutoPosY(100)),
     textColor = ColorList.ccWhite,
     outlineColor = ColorList.ccOutline,
     clickAction = function()
@@ -1045,11 +1068,11 @@ local AdvanceList = {
 }
 
 self.mListView = ccui.ListView:create()
--- set list view ex direction
 self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
 self.mListView:setBounceEnabled(true)
-self.mListView:setContentSize(Adapter.AutoSize(560, 120))
-self.mListView:setPosition(Adapter.AutoPos(290, 180))
+if self.mListView.setScrollBarEnabled then self.mListView:setScrollBarEnabled(false) end
+self.mListView:setContentSize(splitStats and Adapter.SafeSize(450, 120) or Adapter.AutoSize(560, 120))
+self.mListView:setPosition(splitStats and Adapter.SafePos(50, 180) or Adapter.AutoPos(290, 180))
 layer:addChild(self.mListView)
 
 if NetworkResData:getPlayerInfo().VipEXP > 0 then
@@ -1124,18 +1147,35 @@ self.mListView:setItemsMargin(2.5)
 --tip
 local lblLoseHint = ui.newLabel({
 text = TR("失败乃兵家常事，可以通过以下方式提升战斗力"),
-x = Adapter.AutoPosX(1136 / 2),
-y = Adapter.AutoPosY(350),
+x = leftX,
+y = Adapter.AutoPosY(340),
 font = _FONT_TITLE,
-size = 24,
+size = splitStats and 19 or 24,
 color = ColorList.ccWhite,
 needOutLine = true,
 outlineColor = ColorList.ccOutline,
 align = ui.TEXT_ALIGN_CENTER,
-valign = ui.TEXT_ALIGN_CENTER,
+valign = ui.TEXT_VALIGN_CENTER,
 })
 lblLoseHint:setScale(Adapter.MinScale)
+if splitStats and lblLoseHint:getContentSize().width > 450 then
+    lblLoseHint:setScale((450 / lblLoseHint:getContentSize().width) * Adapter.MinScale)
+end
 layer:addChild(lblLoseHint)
+
+if splitStats then
+    local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
+        stats     = lastStats,
+        allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
+        enemyName = "Đội Địch",
+        isWin     = false,
+        width     = 626,
+        height    = 544,
+    })
+    inlineStats:setPosition(Adapter.SafePos(816, 326))
+    inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+    layer:addChild(inlineStats, 15)
+end
 -- 音效
 pauseGameBackgroundMusic()
 local mSoundId = playEffect("music_battle_lost.mp3")

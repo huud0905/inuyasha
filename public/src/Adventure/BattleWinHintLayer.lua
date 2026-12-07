@@ -76,16 +76,11 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     local haveGuide = GuideMng:haveGuide()
     local lastStats = BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
     self.mLastBattleStats = lastStats
-    self.mSplitStats = (lastStats ~= nil)
-        and (not haveGuide)
-        and self.mBattleType ~= BattleType.eBoss
-        and self.mBattleType ~= BattleType.eXSBZ
-        and self.mBattleType ~= BattleType.eGuildBoss
-        and self.mBattleType ~= BattleType.eGuildFB
+    self.mSplitStats = (lastStats ~= nil) and (not haveGuide)
 
     local leftCenterX = self.mSplitStats and 275 or (1136 / 2)
     local closeBtnPosX = leftCenterX
-    local effectPosY = self.mSplitStats and 455 or 440
+    local effectPosY = self.mSplitStats and 465 or 440
     local effectScale = self.mSplitStats and (0.86 * (Adapter.SafeMinScale or Adapter.MinScale)) or Adapter.MinScale
 
     local effect = ui.newEffect({
@@ -104,8 +99,8 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
         effect:addChild(textSprite)
 
         self:createBossView(starCount)
-        if self.mBattleType == BattleType.eBoss then
-            closeBtnPosX = 680
+        if self.mBattleType == BattleType.eBoss and self.mBtnInviteFriend then
+            closeBtnPosX = self.mSplitStats and 365 or 680
         end
         effect:setPositionY(Adapter.AutoPosY(490))
     elseif self.mBattleType == BattleType.eGuildBoss then
@@ -225,16 +220,22 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
     -- 添加获取的战利品(道具)显示
     self:addPropsListView()
 
-    -- Bảng Thống Kê Sát thương / Hồi phục / Gánh chịu ở nửa phải (hoặc nút mở popup cho Boss/Guild)
+    -- Bảng Thống Kê Sát thương / Hồi phục / Gánh chịu ở nửa phải cho MỌI loại trận đấu
     if lastStats and not haveGuide then
         if self.mSplitStats then
+            local enemyLabel = "Đội Địch"
+            if self.mBattleType == BattleType.eBoss or self.mBattleType == BattleType.eGuildBoss or self.mBattleType == BattleType.eXSBZ then
+                enemyLabel = "Yêu Vương"
+            elseif self.mBattleType == BattleType.eGuildFB then
+                enemyLabel = "Phó Bản Bang"
+            end
             local inlineStats = require("ComBattle.BattleStatsLayer").createInlinePanel({
                 stats     = lastStats,
                 allyName  = (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta",
-                enemyName = "Đội Địch",
+                enemyName = enemyLabel,
                 isWin     = true,
-                width     = 616,
-                height    = 492,
+                width     = 626,
+                height    = 544,
             })
             inlineStats:setPosition(Adapter.SafePos(816, 326))
             inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
@@ -278,11 +279,12 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
 end
 
 function BattleWinHintLayer:createBossView( starCount )
+    local cx = self.mSplitStats and 275 or (1136 / 2)
     local lblHint = ui.newLabel({
         text        = self.mBattleType == BattleType.eBoss and TR("本次挑战对妖王造成的伤害:") or TR("本次挑战对妖王造成的伤害:"),
-        x           = Adapter.AutoPosX(1136 / 2),
+        x           = Adapter.SafePosX(cx),
         y           = self.mBattleType == BattleType.eBoss and Adapter.AutoPosY(433) or Adapter.AutoPosY(410),
-        size        = self.mBattleType == BattleType.eBoss and 26 or 30,
+        size        = self.mSplitStats and 22 or (self.mBattleType == BattleType.eBoss and 26 or 30),
         font        = _FONT_TITLE,
         color       = ColorList.ccWhite,
         needOutLine = true,
@@ -294,7 +296,7 @@ function BattleWinHintLayer:createBossView( starCount )
 
     local lblDamage = ui.newLabel({
         text        = self.mBattleType == BattleType.eBoss and tostring(self.mResponse.Value.HurtValue) or starCount,
-        x           = Adapter.AutoPosX(1136 / 2),
+        x           = Adapter.SafePosX(cx),
         y           = self.mBattleType == BattleType.eBoss and Adapter.AutoPosY(393) or Adapter.AutoPosY(350),
         size        = 28,
         font        = _FONT_TITLE,
@@ -309,7 +311,7 @@ function BattleWinHintLayer:createBossView( starCount )
     if self.mBattleType == BattleType.eBoss then
         local lblJiFen = ui.newLabel({
             text        = string.format(TR("获得积分:{06FF00}%d"), self.mResponse.Value.SingleJiFen) ,
-            x           = Adapter.AutoPosX(1136 / 2),
+            x           = Adapter.SafePosX(cx),
             y           = Adapter.AutoPosY(360),
             size        = 23,
             font        = _FONT_TITLE,
@@ -327,7 +329,7 @@ function BattleWinHintLayer:createBossView( starCount )
                 normalImage = "c_7.png",
                 text        = TR("全服邀战"),
                 fontSize    = 23,
-                position    = Adapter.AutoPos(460, 75),
+                position    = Adapter.SafePos(self.mSplitStats and 185 or 460, 75),
                 clickAction = function()
                     self:requestFriendHelp()
                 end
@@ -341,11 +343,12 @@ function BattleWinHintLayer:createBossView( starCount )
 end
 
 function BattleWinHintLayer:createGuildBossView( ... )
+    local cx = self.mSplitStats and 275 or (1136 / 2)
     local lblHint = ui.newLabel({
         text         = TR("本次挑战对妖王造成的伤害:"),
-        x            = Adapter.AutoPosX(1136/2),
+        x            = Adapter.SafePosX(cx),
         y            = Adapter.AutoPosY(410),
-        size         = 30,
+        size         = self.mSplitStats and 22 or 30,
         font         = _FONT_TITLE,
         color        = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
@@ -358,7 +361,7 @@ function BattleWinHintLayer:createGuildBossView( ... )
 
     local lblDamage = ui.newLabel({
         text         = tostring(self.mResponse.Value.HurtValue or self.mResponse.Value.Damage or 0),
-        x            = Adapter.AutoPosX(1136 / 2),
+        x            = Adapter.SafePosX(cx),
         y            = Adapter.AutoPosY(350),
         size         = 28,
         font         = _FONT_TITLE,
@@ -373,11 +376,12 @@ function BattleWinHintLayer:createGuildBossView( ... )
 end
 
 function BattleWinHintLayer:createGuildFBView( ... )
+    local cx = self.mSplitStats and 275 or (1136 / 2)
     local lblHint = ui.newLabel({
         text        = TR("本次挑战造成的伤害:"),
-        x           = Adapter.AutoPosX(1136 / 2),
+        x           = Adapter.SafePosX(cx),
         y           = Adapter.AutoPosY(433),
-        size        = 26,
+        size        = self.mSplitStats and 22 or 26,
         font        = _FONT_TITLE,
         color       = ColorList.ccWhite,
         needOutLine = true,
@@ -389,7 +393,7 @@ function BattleWinHintLayer:createGuildFBView( ... )
 
     local lblDamage = ui.newLabel({
         text        = tostring(self.mResponse.Value.HurtValue or self.mResponse.Value.Damage or 0),
-        x           = Adapter.AutoPosX(1136 / 2),
+        x           = Adapter.SafePosX(cx),
         y           = Adapter.AutoPosY(393),
         size        = 28,
         font        = _FONT_TITLE,
@@ -403,9 +407,9 @@ function BattleWinHintLayer:createGuildFBView( ... )
 
     local lblJiFen = ui.newLabel({
         text        = string.format(TR("获得公会积分:{06FF00}%d"), tonumber(self.mResponse.Value.Points or self.mResponse.Value.Score) or 0) ,
-        x           = Adapter.AutoPosX(1136 / 2),
+        x           = Adapter.SafePosX(cx),
         y           = Adapter.AutoPosY(350),
-        size        = 26,
+        size        = self.mSplitStats and 22 or 26,
         font        = _FONT_TITLE,
         color       = ColorList.ccWhite,
         needOutLine = true,
@@ -741,6 +745,7 @@ function BattleWinHintLayer:addPropsListView()
     -- set list view ex direction
     self.mListView:setDirection(ccui.ScrollViewDir.horizontal)
     self.mListView:setBounceEnabled(true)
+    if self.mListView.setScrollBarEnabled then self.mListView:setScrollBarEnabled(false) end
     self.mListView:setContentSize(Adapter.SafeSize(self.mSplitStats and 450 or 480, 128))
     self.mListView:setPosition(Adapter.SafePos(self.mSplitStats and 50 or 330, self.mSplitStats and 150 or 125))
     self.mParentLayer:addChild(self.mListView)
@@ -798,17 +803,18 @@ end
 function BattleWinHintLayer:createXzyyInfor()
     require("Config.BddClearanceModel")
     require("Config.BddNodeModel")
+    local cx = self.mSplitStats and 275 or (1136 / 2)
 
     --标题
     local title = ui.newLabel({
         text = TR("通关评价"),
-        x = Adapter.AutoPosX(1136/2),
+        x = Adapter.SafePosX(cx),
         y = Adapter.AutoPosY(360),
         font = _FONT_TITLE,
-        size = 30,
+        size = self.mSplitStats and 26 or 30,
         color = ColorList.ccGold,
         needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+        align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_ALIGN_CENTER,
     })
     title:setScale(Adapter.MinScale)
@@ -818,16 +824,19 @@ function BattleWinHintLayer:createXzyyInfor()
     local text = BddClearanceModel.items[BddNodeModel.items[self.mXzyyData].clearanceID].description
     local labelCount = ui.newLabel({
         text = TR("恭喜达成通关条件:") .. text,
-        x = Adapter.AutoPosX(1136/2),
+        x = Adapter.SafePosX(cx),
         y = Adapter.AutoPosY(320),
         font = _FONT_TITLE,
-        size = 24,
+        size = self.mSplitStats and 20 or 24,
         color = ColorList.ccWhite,
         needShadow = true,
-        align = ui.TEXT_ALIGN_LEFT,
+        align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_ALIGN_CENTER,
     })
     labelCount:setScale(Adapter.MinScale)
+    if self.mSplitStats and labelCount:getContentSize().width > 450 then
+        labelCount:setScale((450 / labelCount:getContentSize().width) * Adapter.MinScale)
+    end
     self.mParentLayer:addChild(labelCount)
 
 end
