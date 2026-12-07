@@ -1,6 +1,6 @@
 --[[
     文件名: RankScene.lua
-    描述：Bảng Xếp Hạng đa chuyên mục (Giao diện 3 cột tinh gọn, đồng bộ dữ liệu thật S1/S2/S3 & Liên Server, dropdown chọn máy chủ trực tiếp)
+    描述：Bảng Xếp Hạng đa chuyên mục (Giao diện Kính Tối - Viền Vàng đồng bộ nền Đạo Quán Đêm phb_7.jpg, 10 bảng 1 chạm, dropdown chọn server thật)
 --]]
 
 local RankType = {
@@ -67,21 +67,15 @@ end
 
 local RANK_TOP_COLORS = {
     [1] = cc.c3b(255, 224, 96),  -- Vàng kim Top 1
-    [2] = cc.c3b(214, 232, 255), -- Bạc ánh xanh Top 2
-    [3] = cc.c3b(255, 188, 128), -- Đồng ấm Top 3
-}
-
-local ROW_TINT_COLORS = {
-    [1] = cc.c3b(255, 240, 192), -- Vàng champagne nhẹ (Top 1)
-    [2] = cc.c3b(236, 242, 255), -- Bạc sáng dịu (Top 2)
-    [3] = cc.c3b(255, 234, 212), -- Đồng ấm dịu (Top 3)
+    [2] = cc.c3b(214, 234, 255), -- Bạc ánh trăng Top 2
+    [3] = cc.c3b(255, 192, 128), -- Đồng ấm Top 3
 }
 
 local SERVER_BADGE_COLORS = {
-    [1] = cc.c3b(255, 214, 92),  -- S1 Vàng
-    [2] = cc.c3b(115, 228, 255), -- S2 Lam
-    [3] = cc.c3b(132, 255, 168), -- S3 Lục
-    [4] = cc.c3b(255, 168, 220), -- S4 Hồng
+    [1] = { text = cc.c3b(255, 218, 98),  fill = cc.c4b(68, 52, 16, 225), border = cc.c4b(232, 184, 68, 210) },
+    [2] = { text = cc.c3b(122, 232, 255), fill = cc.c4b(14, 48, 68, 225), border = cc.c4b(88, 206, 240, 210) },
+    [3] = { text = cc.c3b(136, 255, 174), fill = cc.c4b(16, 56, 36, 225), border = cc.c4b(92, 224, 146, 210) },
+    [4] = { text = cc.c3b(255, 178, 228), fill = cc.c4b(60, 24, 52, 225), border = cc.c4b(232, 134, 196, 210) },
 }
 
 local function fmtBig(val)
@@ -138,7 +132,38 @@ local function resolveHeroFigureName(headId, fashionId)
     return figName
 end
 
--- Tạo ảnh đại diện bằng CardNode gốc của game (đủ khung phẩm chất tự nhiên)
+-- Helper vẽ panel kính tối viền sắc nét (hiển thị đẹp & đồng bộ tuyệt đối trên cả PC C++ và Web)
+local function createGlassBox(w, h, fillColor, borderColor, borderThick)
+    local box = ccui.Layout:create()
+    box:setContentSize(cc.size(w, h))
+
+    local bg = cc.LayerColor:create(fillColor or cc.c4b(12, 19, 34, 205), w, h)
+    bg:setPosition(cc.p(0, 0))
+    box:addChild(bg, 1)
+    box._fillLayer = bg
+
+    local bt = borderThick or 1
+    if borderColor and bt > 0 then
+        local topLine = cc.LayerColor:create(borderColor, w, bt)
+        topLine:setPosition(cc.p(0, h - bt))
+        box:addChild(topLine, 2)
+
+        local botLine = cc.LayerColor:create(borderColor, w, bt)
+        botLine:setPosition(cc.p(0, 0))
+        box:addChild(botLine, 2)
+
+        local leftLine = cc.LayerColor:create(borderColor, bt, h)
+        leftLine:setPosition(cc.p(0, 0))
+        box:addChild(leftLine, 2)
+
+        local rightLine = cc.LayerColor:create(borderColor, bt, h)
+        rightLine:setPosition(cc.p(w - bt, 0))
+        box:addChild(rightLine, 2)
+    end
+    return box
+end
+
+-- Tạo ảnh đại diện bằng CardNode gốc của game
 local function createNativeHeroCard(headId, fashionId, scaleVal)
     local mid = tonumber(headId) or 12010001
     if HeroModel and HeroModel.items and not HeroModel.items[mid] then
@@ -156,19 +181,8 @@ local function createNativeHeroCard(headId, fashionId, scaleVal)
         nil,
         fid > 0 and fid or nil
     )
-    card:setScale(scaleVal or 0.55)
+    card:setScale(scaleVal or 0.54)
     return card
-end
-
--- Tạo sprite khớp đúng kích thước (hỗ trợ cả sprite thường và Scale9 gốc)
-local function createSizedSprite(imgName, size)
-    local sp = ui.newScale9Sprite(imgName)
-    if sp.setPreferredSize then
-        sp:setPreferredSize(size)
-    else
-        sp:setContentSize(size)
-    end
-    return sp
 end
 
 local function safeNewEffect(params)
@@ -201,12 +215,8 @@ function RankScene:ctor(params)
     self.mScope = ScopeType.eServer
     self.mSelectIndex = 1
     self.mCache = {}
-    self.mExpandedCats = {
-        power     = true,
-        conquest  = false,
-        community = false,
-    }
     self.mRowNodes = {}
+    self.mSidebarButtons = {}
     self.mServerDropdownNode = nil
 
     local srvInfo = NetworkResData and NetworkResData.getServerInfo and NetworkResData:getServerInfo()
@@ -227,7 +237,7 @@ function RankScene:ctor(params)
     self:createCenterTable()
     self:createRightShowcase()
 
-    self:rebuildSidebar()
+    self:refreshSidebarSelection()
     self:switchTab(RankType.eFAPRank)
 end
 
@@ -382,7 +392,7 @@ function RankScene:formatShowcaseStats(row)
 end
 
 -- =========================================================================
--- NỀN & HEADER TINH GỌN
+-- NỀN ĐẠO QUÁN ĐÊM (phb_7.jpg) & HEADER KÍNH TỐI VIỀN VÀNG
 -- =========================================================================
 function RankScene:createBgAndHeader()
     local nodeRoot = require("Common.CommonBgLayer").new({
@@ -402,21 +412,21 @@ function RankScene:createBgAndHeader()
         nodeRoot.mCloseBtn:setVisible(false)
     end
 
-    -- Dải mực nền header gốc của BXH (phb_6.png)
-    local topStrip = ui.newSprite("phb_6.png")
-    local tsSize = topStrip:getContentSize()
-    if tsSize and tsSize.width > 0 and tsSize.height > 0 then
-        topStrip:setScaleX(1136 / tsSize.width)
-        topStrip:setScaleY(58 / tsSize.height)
-    end
-    topStrip:setPosition(cc.p(568, 611))
-    self.mNodeRoot:addChild(topStrip, 6)
+    -- Phủ tối nhẹ toàn cảnh giúp nền đạo quán lung linh mà chữ nổi bật
+    local ambientDim = cc.LayerColor:create(cc.c4b(6, 10, 20, 72), 1136, 640)
+    ambientDim:setPosition(cc.p(0, 0))
+    self.mNodeRoot:addChild(ambientDim, 1)
 
-    local topDiv = createSizedSprite("c_19.png", cc.size(1124, 3))
-    topDiv:setPosition(cc.p(568, 582))
-    self.mNodeRoot:addChild(topDiv, 7)
+    -- Thanh header kính tối sắc nét + viền vàng mảnh phía dưới
+    local headerBg = cc.LayerColor:create(cc.c4b(9, 14, 26, 224), 1136, 60)
+    headerBg:setPosition(cc.p(0, 580))
+    self.mNodeRoot:addChild(headerBg, 6)
 
-    -- Avatar CardNode gốc + thông tin cá nhân góc trên trái
+    local headerGoldLine = cc.LayerColor:create(cc.c4b(214, 174, 82, 180), 1136, 2)
+    headerGoldLine:setPosition(cc.p(0, 579))
+    self.mNodeRoot:addChild(headerGoldLine, 7)
+
+    -- Avatar & thông tin cá nhân góc trái
     local pInfo = NetworkResData and NetworkResData.getPlayerInfo and NetworkResData:getPlayerInfo()
     local myHead = tonumber(pInfo and pInfo.HeadImageId) or 12010001
     local myFashion = tonumber(pInfo and pInfo.FashionModelId) or 0
@@ -425,201 +435,199 @@ function RankScene:createBgAndHeader()
     local myFap = tonumber(pInfo and pInfo.FAP) or 0
 
     local miniCard = createNativeHeroCard(myHead, myFashion, 0.44)
-    miniCard:setPosition(cc.p(40, 611))
+    miniCard:setPosition(cc.p(38, 610))
     self.mNodeRoot:addChild(miniCard, 8)
 
     self.mHeaderNameLab = ui.newLabel({
         text        = string.format("%s  |  Lv.%s", truncateText(myName, 20), fmtNum(myLv)),
         font        = _FONT_PANGWA,
         size        = 18,
-        color       = cc.c3b(255, 236, 158),
+        color       = cc.c3b(255, 232, 142),
         needOutLine = true,
     })
     self.mHeaderNameLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mHeaderNameLab:setPosition(cc.p(72, 622))
+    self.mHeaderNameLab:setPosition(cc.p(70, 621))
     self.mNodeRoot:addChild(self.mHeaderNameLab, 8)
 
     self.mHeaderFapLab = ui.newLabel({
         text        = string.format("Chiến Lực: %s  |  %s", fmtBig(myFap), self.mServerMeta.ServerName or "S1"),
         font        = _FONT_PANGWA,
-        size        = 15,
-        color       = cc.c3b(210, 230, 252),
+        size        = 14,
+        color       = cc.c3b(182, 206, 236),
         needOutLine = true,
     })
     self.mHeaderFapLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mHeaderFapLab:setPosition(cc.p(72, 599))
+    self.mHeaderFapLab:setPosition(cc.p(70, 598))
     self.mNodeRoot:addChild(self.mHeaderFapLab, 8)
 
-    -- Cúp vàng + tiêu đề BẢNG XẾP HẠNG + nút đóng gọn gàng bên phải
+    -- Tiêu đề trung tâm lệch phải + Cúp vàng + nút đóng gọn gàng
     local trophySp = ui.newSprite("syzb_18.png")
-    trophySp:setScale(0.44)
-    trophySp:setPosition(cc.p(826, 611))
+    trophySp:setScale(0.42)
+    trophySp:setPosition(cc.p(832, 610))
     self.mNodeRoot:addChild(trophySp, 8)
 
     local titleLab = ui.newLabel({
         text        = "BẢNG XẾP HẠNG",
         font        = _FONT_PANGWA,
-        size        = 24,
-        color       = cc.c3b(255, 232, 128),
+        size        = 23,
+        color       = cc.c3b(255, 228, 120),
         needOutLine = true,
     })
     titleLab:setAnchorPoint(cc.p(0, 0.5))
-    titleLab:setPosition(cc.p(852, 611))
+    titleLab:setPosition(cc.p(856, 610))
     self.mNodeRoot:addChild(titleLab, 8)
 
     local closeBtn = ui.newButton({
         normalImage = "c_15.png",
-        position    = cc.p(1088, 610),
+        position    = cc.p(1092, 610),
         clickAction = function()
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
         end,
     })
-    closeBtn:setScale(0.56)
+    closeBtn:setScale(0.54)
     self.mNodeRoot:addChild(closeBtn, 20)
 end
 
 -- =========================================================================
--- CỘT 1: MENU CHUYÊN MỤC GỌN ĐẸP, ĐỒNG BỘ MÀU GỖ & XANH NGỌC
+-- CỘT 1: THANH ĐIỀU HƯỚNG 10 HẠNG MỤC 1 CHẠM (KÍNH TỐI - VIỀN VÀNG, HẾT ĐỐNG GIẤY TRỐNG)
 -- =========================================================================
 function RankScene:createLeftSidebar()
-    local sideW, sideH = 196, 558
-    local sideBg = createSizedSprite("c_42.png", cc.size(sideW, sideH))
-    sideBg:setPosition(cc.p(12 + sideW / 2, 14 + sideH / 2))
-    self.mNodeRoot:addChild(sideBg, 5)
+    local sideX, sideY = 14, 14
+    local sideW, sideH = 186, 554
 
-    self.mSidebarList = ccui.ListView:create()
-    self.mSidebarList:setDirection(ccui.ScrollViewDir.vertical)
-    self.mSidebarList:setBounceEnabled(true)
-    if self.mSidebarList.setScrollBarEnabled then self.mSidebarList:setScrollBarEnabled(false) end
-    self.mSidebarList:setItemsMargin(6)
-    self.mSidebarList:setContentSize(cc.size(sideW - 16, sideH - 22))
-    self.mSidebarList:setPosition(cc.p(20, 25))
-    self.mNodeRoot:addChild(self.mSidebarList, 6)
-end
+    local sideFrame = createGlassBox(sideW, sideH, cc.c4b(10, 16, 30, 198), cc.c4b(198, 162, 82, 140), 1)
+    sideFrame:setPosition(cc.p(sideX, sideY))
+    self.mNodeRoot:addChild(sideFrame, 5)
+    self.mSideFrame = sideFrame
 
-function RankScene:rebuildSidebar()
-    if tolua.isnull(self.mSidebarList) then return end
-    self.mSidebarList:removeAllItems()
+    self.mSidebarButtons = {}
+    local curY = sideH - 12
 
-    local activeCatId = (BOARD_META[self.mRankType] and BOARD_META[self.mRankType].catId) or "power"
-    local rowW = 180
-
-    for _, cat in ipairs(CATEGORY_DEFS) do
-        local isCatActive = (cat.id == activeCatId)
-        local isExpanded = self.mExpandedCats[cat.id] == true
-
-        local hdrH = 44
-        local hdrLayout = ccui.Layout:create()
-        hdrLayout:setContentSize(cc.size(rowW, hdrH))
-
-        local hdrBg = createSizedSprite(isCatActive and "c_7.png" or "c_10.png", cc.size(rowW, hdrH))
-        hdrBg:setPosition(cc.p(rowW / 2, hdrH / 2))
-        hdrLayout:addChild(hdrBg, 1)
-
+    for catIdx, cat in ipairs(CATEGORY_DEFS) do
+        if catIdx > 1 then
+            curY = curY - 6
+        end
+        -- Tiêu đề nhóm tinh tế (không còn nút gỗ/xanh phóng to thô)
+        local hdrH = 22
+        curY = curY - hdrH
         local hdrLab = ui.newLabel({
             text        = cat.title,
             font        = _FONT_PANGWA,
-            size        = 17,
-            color       = isCatActive and cc.c3b(255, 248, 200) or cc.c3b(255, 224, 138),
+            size        = 13,
+            color       = cc.c3b(226, 188, 98),
             needOutLine = true,
         })
         hdrLab:setAnchorPoint(cc.p(0, 0.5))
-        hdrLab:setPosition(cc.p(16, hdrH / 2))
-        hdrLayout:addChild(hdrLab, 4)
+        hdrLab:setPosition(cc.p(14, curY + hdrH / 2))
+        sideFrame:addChild(hdrLab, 4)
 
-        local arrowLab = ui.newLabel({
-            text        = isExpanded and "-" or "+",
-            font        = _FONT_PANGWA,
-            size        = 20,
-            color       = isCatActive and ColorList.ccWhite or cc.c3b(255, 224, 138),
-            needOutLine = true,
-        })
-        arrowLab:setAnchorPoint(cc.p(1, 0.5))
-        arrowLab:setPosition(cc.p(rowW - 14, hdrH / 2))
-        hdrLayout:addChild(arrowLab, 4)
+        local sepLine = cc.LayerColor:create(cc.c4b(214, 174, 82, 90), sideW - 28, 1)
+        sepLine:setPosition(cc.p(14, curY + 1))
+        sideFrame:addChild(sepLine, 4)
+        curY = curY - 5
 
-        bindTapLayout(hdrLayout, function()
-            self:closeServerDropdown()
-            local nowOpen = not self.mExpandedCats[cat.id]
-            if nowOpen then
-                for _, c in ipairs(CATEGORY_DEFS) do
-                    self.mExpandedCats[c.id] = (c.id == cat.id)
-                end
-                if activeCatId ~= cat.id and cat.items[1] then
-                    self:switchTab(cat.items[1].tag)
-                else
-                    self:rebuildSidebar()
-                end
-            else
-                self.mExpandedCats[cat.id] = false
-                self:rebuildSidebar()
-            end
-        end)
-        self.mSidebarList:pushBackCustomItem(hdrLayout)
+        for _, item in ipairs(cat.items) do
+            local btnH = 40
+            local btnW = sideW - 18
+            curY = curY - btnH
 
-        if isExpanded then
-            for _, item in ipairs(cat.items) do
-                local isSel = (item.tag == self.mRankType)
-                local subH = 38
-                local subLayout = ccui.Layout:create()
-                subLayout:setContentSize(cc.size(rowW, subH))
+            local btn = ccui.Layout:create()
+            btn:setContentSize(cc.size(btnW, btnH))
+            btn:setPosition(cc.p(9, curY))
+            sideFrame:addChild(btn, 5)
 
-                local subBg = createSizedSprite(isSel and "dwdh_14.png" or "c_80.png", cc.size(rowW - 14, subH - 2))
-                subBg:setPosition(cc.p(rowW / 2 + 3, subH / 2))
-                if not isSel then
-                    subBg:setColor(cc.c3b(235, 226, 206))
-                end
-                subLayout:addChild(subBg, 1)
+            local normalBg = createGlassBox(btnW, btnH - 2, cc.c4b(20, 30, 50, 165), cc.c4b(92, 118, 158, 70), 1)
+            normalBg:setPosition(cc.p(0, 1))
+            btn:addChild(normalBg, 1)
 
-                local subLab = ui.newLabel({
-                    text        = item.text,
-                    font        = _FONT_PANGWA,
-                    size        = 16,
-                    color       = isSel and cc.c3b(255, 246, 165) or cc.c3b(62, 36, 16),
-                    needOutLine = isSel,
-                })
-                subLab:setPosition(cc.p(rowW / 2 + 3, subH / 2))
-                subLayout:addChild(subLab, 4)
+            local activeBg = createGlassBox(btnW, btnH - 2, cc.c4b(68, 50, 18, 232), cc.c4b(242, 196, 78, 235), 1)
+            activeBg:setPosition(cc.p(0, 1))
+            activeBg:setVisible(false)
+            btn:addChild(activeBg, 2)
 
-                bindTapLayout(subLayout, function()
-                    self:closeServerDropdown()
-                    self:switchTab(item.tag)
-                end)
-                self.mSidebarList:pushBackCustomItem(subLayout)
-            end
+            local activeBar = cc.LayerColor:create(cc.c4b(255, 214, 88, 255), 4, btnH - 10)
+            activeBar:setPosition(cc.p(3, 5))
+            activeBar:setVisible(false)
+            btn:addChild(activeBar, 3)
+
+            local lbl = ui.newLabel({
+                text        = item.text,
+                font        = _FONT_PANGWA,
+                size        = 16,
+                color       = cc.c3b(204, 218, 238),
+                needOutLine = true,
+            })
+            lbl:setAnchorPoint(cc.p(0, 0.5))
+            lbl:setPosition(cc.p(16, btnH / 2))
+            btn:addChild(lbl, 4)
+
+            bindTapLayout(btn, function()
+                self:closeServerDropdown()
+                self:switchTab(item.tag)
+            end, true)
+
+            self.mSidebarButtons[item.tag] = {
+                normalBg  = normalBg,
+                activeBg  = activeBg,
+                activeBar = activeBar,
+                label     = lbl,
+            }
+            curY = curY - 4
+        end
+    end
+end
+
+function RankScene:refreshSidebarSelection()
+    for tag, info in pairs(self.mSidebarButtons or {}) do
+        local isSel = (tag == self.mRankType)
+        if info.normalBg and not tolua.isnull(info.normalBg) then info.normalBg:setVisible(not isSel) end
+        if info.activeBg and not tolua.isnull(info.activeBg) then info.activeBg:setVisible(isSel) end
+        if info.activeBar and not tolua.isnull(info.activeBar) then info.activeBar:setVisible(isSel) end
+        if info.label and not tolua.isnull(info.label) then
+            info.label:setColor(isSel and cc.c3b(255, 234, 128) or cc.c3b(198, 214, 236))
         end
     end
 end
 
 -- =========================================================================
--- CỘT 2: BẢNG XẾP HẠNG THANH LỊCH + DROPDOWN CHỌN MÁY CHỦ TRỰC TIẾP
+-- CỘT 2: BẢNG XẾP HẠNG KÍNH TỐI SANG TRỌNG + THANH TAB & DROPDOWN CHỌN SERVER
 -- =========================================================================
 function RankScene:createCenterTable()
-    local panelX, panelY = 216, 14
-    local panelW, panelH = 602, 518
+    local panelX, panelY = 212, 14
+    local panelW, panelH = 608, 554
     self.mCenterPanelRect = { x = panelX, y = panelY, w = panelW, h = panelH }
 
-    -- 3 Tab phạm vi (Bản Server / Liên Server / Bạn Bè)
+    self.mCenterPanel = createGlassBox(panelW, panelH, cc.c4b(10, 16, 30, 198), cc.c4b(198, 162, 82, 140), 1)
+    self.mCenterPanel:setPosition(cc.p(panelX, panelY))
+    self.mNodeRoot:addChild(self.mCenterPanel, 6)
+
+    -- Thanh điều khiển trên cùng bên trong khung bảng (3 Tab phạm vi + Dropdown Server)
+    local topBarH = 48
+    local topBarBg = cc.LayerColor:create(cc.c4b(14, 22, 40, 215), panelW - 2, topBarH)
+    topBarBg:setPosition(cc.p(1, panelH - topBarH - 1))
+    self.mCenterPanel:addChild(topBarBg, 2)
+
+    local topBarSep = cc.LayerColor:create(cc.c4b(198, 162, 82, 110), panelW - 2, 1)
+    topBarSep:setPosition(cc.p(1, panelH - topBarH - 1))
+    self.mCenterPanel:addChild(topBarSep, 3)
+
     self.mScopeTabs = {}
     local scopeDefs = {
-        { id = ScopeType.eServer,  label = "Bản Server",  x = panelX + 60  },
-        { id = ScopeType.eCross,   label = "Liên Server", x = panelX + 174 },
-        { id = ScopeType.eFriends, label = "Bạn Bè",      x = panelX + 288 },
+        { id = ScopeType.eServer,  label = "Bản Server",  x = 12  },
+        { id = ScopeType.eCross,   label = "Liên Server", x = 122 },
+        { id = ScopeType.eFriends, label = "Bạn Bè",      x = 232 },
     }
     for _, sd in ipairs(scopeDefs) do
-        local tabW, tabH = 110, 40
+        local tabW, tabH = 104, 34
         local tabBox = ccui.Layout:create()
         tabBox:setContentSize(cc.size(tabW, tabH))
-        tabBox:setAnchorPoint(cc.p(0.5, 0.5))
-        tabBox:setPosition(cc.p(sd.x, panelY + panelH + 17))
-        self.mNodeRoot:addChild(tabBox, 6)
+        tabBox:setPosition(cc.p(sd.x, panelH - topBarH + 6))
+        self.mCenterPanel:addChild(tabBox, 6)
 
-        local inactiveSp = createSizedSprite("c_10.png", cc.size(tabW, tabH))
-        inactiveSp:setPosition(cc.p(tabW / 2, tabH / 2))
+        local inactiveSp = createGlassBox(tabW, tabH, cc.c4b(20, 30, 50, 190), cc.c4b(95, 122, 165, 85), 1)
         tabBox:addChild(inactiveSp, 1)
 
-        local activeSp = createSizedSprite("c_9.png", cc.size(tabW, tabH))
-        activeSp:setPosition(cc.p(tabW / 2, tabH / 2))
+        local activeSp = createGlassBox(tabW, tabH, cc.c4b(74, 54, 18, 238), cc.c4b(245, 200, 82, 240), 1)
         activeSp:setVisible(false)
         tabBox:addChild(activeSp, 2)
 
@@ -630,7 +638,7 @@ function RankScene:createCenterTable()
             color       = ColorList.ccWhite,
             needOutLine = true,
         })
-        lbl:setPosition(cc.p(tabW / 2, tabH / 2 + 1))
+        lbl:setPosition(cc.p(tabW / 2, tabH / 2))
         tabBox:addChild(lbl, 4)
 
         bindTapLayout(tabBox, function()
@@ -640,7 +648,7 @@ function RankScene:createCenterTable()
                 return
             end
             self:switchScope(sd.id)
-        end)
+        end, true)
         self.mScopeTabs[sd.id] = {
             box        = tabBox,
             activeSp   = activeSp,
@@ -649,20 +657,15 @@ function RankScene:createCenterTable()
         }
     end
 
-    -- Thanh chọn Máy Chủ (mở Dropdown danh sách máy chủ thật, không lặp vòng!)
-    local srvW, srvH = 248, 38
-    local srvX = panelX + panelW - srvW
-    local srvY = panelY + panelH
-    self.mServerChipRect = { x = srvX, y = srvY, w = srvW, h = srvH }
+    -- Nút Dropdown chọn Máy Chủ gọn đẹp bên phải thanh tab
+    local srvW, srvH = 248, 34
+    local srvLocalX = panelW - srvW - 12
+    local srvLocalY = panelH - topBarH + 6
+    self.mServerChipRect = { x = panelX + srvLocalX, y = panelY + srvLocalY, w = srvW, h = srvH }
 
-    self.mServerChip = ccui.Layout:create()
-    self.mServerChip:setContentSize(cc.size(srvW, srvH))
-    self.mServerChip:setPosition(cc.p(srvX, srvY))
-    self.mNodeRoot:addChild(self.mServerChip, 9)
-
-    local srvBg = createSizedSprite("c_11.png", cc.size(srvW, srvH))
-    srvBg:setPosition(cc.p(srvW / 2, srvH / 2))
-    self.mServerChip:addChild(srvBg, 1)
+    self.mServerChip = createGlassBox(srvW, srvH, cc.c4b(16, 26, 46, 235), cc.c4b(220, 178, 78, 190), 1)
+    self.mServerChip:setPosition(cc.p(srvLocalX, srvLocalY))
+    self.mCenterPanel:addChild(self.mServerChip, 8)
 
     self.mServerChipLab = ui.newLabel({
         text        = self.mServerMeta.ServerName or "S1",
@@ -671,7 +674,8 @@ function RankScene:createCenterTable()
         color       = cc.c3b(255, 228, 120),
         needOutLine = true,
     })
-    self.mServerChipLab:setPosition(cc.p(srvW / 2 - 8, srvH / 2))
+    self.mServerChipLab:setAnchorPoint(cc.p(0, 0.5))
+    self.mServerChipLab:setPosition(cc.p(12, srvH / 2))
     self.mServerChip:addChild(self.mServerChipLab, 4)
 
     self.mServerChipArrow = ui.newLabel({
@@ -681,7 +685,8 @@ function RankScene:createCenterTable()
         color       = cc.c3b(255, 228, 120),
         needOutLine = true,
     })
-    self.mServerChipArrow:setPosition(cc.p(srvW - 22, srvH / 2))
+    self.mServerChipArrow:setAnchorPoint(cc.p(1, 0.5))
+    self.mServerChipArrow:setPosition(cc.p(srvW - 12, srvH / 2))
     self.mServerChip:addChild(self.mServerChipArrow, 4)
 
     bindTapLayout(self.mServerChip, function()
@@ -689,130 +694,120 @@ function RankScene:createCenterTable()
         self:toggleServerDropdown()
     end, true)
 
-    -- Khung bảng chính
-    self.mCenterPanel = ccui.Layout:create()
-    self.mCenterPanel:setContentSize(cc.size(panelW, panelH))
-    self.mCenterPanel:setPosition(cc.p(panelX, panelY))
-    self.mNodeRoot:addChild(self.mCenterPanel, 6)
-
-    local panelBg = createSizedSprite("c_42.png", cc.size(panelW, panelH))
-    panelBg:setPosition(cc.p(panelW / 2, panelH / 2))
-    self.mCenterPanel:addChild(panelBg, 1)
-
-    -- Thanh tiêu đề cột
-    local colHdrBg = createSizedSprite("c_63.png", cc.size(panelW - 18, 28))
-    colHdrBg:setPosition(cc.p(panelW / 2, panelH - 22))
+    -- Thanh tiêu đề cột (HẠNG | NGƯỜI CHƠI | CHIẾN LỰC)
+    local colY = panelH - topBarH - 16
+    local colHdrBg = cc.LayerColor:create(cc.c4b(7, 12, 24, 175), panelW - 16, 26)
+    colHdrBg:setPosition(cc.p(8, colY - 13))
     self.mCenterPanel:addChild(colHdrBg, 4)
 
     local hRank = ui.newLabel({
         text        = "HẠNG",
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(255, 228, 128),
+        size        = 13,
+        color       = cc.c3b(214, 186, 114),
         needOutLine = true,
     })
-    hRank:setPosition(cc.p(48, panelH - 22))
+    hRank:setPosition(cc.p(46, colY))
     self.mCenterPanel:addChild(hRank, 5)
 
     self.mColNameLab = ui.newLabel({
         text        = "NGƯỜI CHƠI",
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(255, 228, 128),
+        size        = 13,
+        color       = cc.c3b(214, 186, 114),
         needOutLine = true,
     })
     self.mColNameLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mColNameLab:setPosition(cc.p(156, panelH - 22))
+    self.mColNameLab:setPosition(cc.p(154, colY))
     self.mCenterPanel:addChild(self.mColNameLab, 5)
 
     self.mColMetricLab = ui.newLabel({
         text        = "CHIẾN LỰC",
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(255, 228, 128),
+        size        = 13,
+        color       = cc.c3b(214, 186, 114),
         needOutLine = true,
     })
     self.mColMetricLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mColMetricLab:setPosition(cc.p(panelW - 26, panelH - 22))
+    self.mColMetricLab:setPosition(cc.p(panelW - 26, colY))
     self.mCenterPanel:addChild(self.mColMetricLab, 5)
 
-    -- Danh sách cuộn: vừa khít đúng 5 dòng trọn vẹn (5*74 + 4*6 = 394px), không bị cắt lửng dòng thứ 6
+    -- Danh sách cuộn: vừa khít đúng 5 dòng trọn vẹn (5*72 + 4*6 = 384px)
     self.mTableListView = ccui.ListView:create()
     self.mTableListView:setDirection(ccui.ScrollViewDir.vertical)
     self.mTableListView:setBounceEnabled(true)
     if self.mTableListView.setScrollBarEnabled then self.mTableListView:setScrollBarEnabled(false) end
     self.mTableListView:setItemsMargin(6)
-    self.mTableListView:setContentSize(cc.size(panelW - 18, 396))
-    self.mTableListView:setPosition(cc.p(9, 78))
+    self.mTableListView:setContentSize(cc.size(panelW - 18, 386))
+    self.mTableListView:setPosition(cc.p(9, 82))
     self.mCenterPanel:addChild(self.mTableListView, 4)
 
     self.mEmptyListLab = ui.newLabel({
         text        = "Chưa có dữ liệu xếp hạng",
         font        = _FONT_PANGWA,
-        size        = 20,
-        color       = cc.c3b(96, 62, 30),
-        needOutLine = false,
+        size        = 19,
+        color       = cc.c3b(165, 184, 214),
+        needOutLine = true,
     })
     self.mEmptyListLab:setPosition(cc.p(panelW / 2, 275))
     self.mEmptyListLab:setVisible(false)
     self.mCenterPanel:addChild(self.mEmptyListLab, 6)
 
-    -- Thanh ghim "HẠNG CỦA BẠN"
-    local myBarW, myBarH = panelW - 12, 64
-    self.mMyRankBar = ccui.Layout:create()
-    self.mMyRankBar:setContentSize(cc.size(myBarW, myBarH))
-    self.mMyRankBar:setPosition(cc.p(6, 7))
+    -- Thanh ghim "HẠNG CỦA BẠN" bằng khung kính tối viền vàng sắc nét (bỏ c_11 kéo giãn thoi vàng)
+    local myBarW, myBarH = panelW - 16, 66
+    self.mMyRankBar = createGlassBox(myBarW, myBarH, cc.c4b(24, 34, 58, 240), cc.c4b(232, 188, 76, 215), 2)
+    self.mMyRankBar:setPosition(cc.p(8, 8))
     self.mCenterPanel:addChild(self.mMyRankBar, 8)
 
-    local myBarBg = createSizedSprite("c_11.png", cc.size(myBarW, myBarH))
-    myBarBg:setPosition(cc.p(myBarW / 2, myBarH / 2))
-    self.mMyRankBar:addChild(myBarBg, 1)
+    local myAccent = cc.LayerColor:create(cc.c4b(255, 214, 88, 255), 5, myBarH - 8)
+    myAccent:setPosition(cc.p(4, 4))
+    self.mMyRankBar:addChild(myAccent, 3)
 
     self.mMyRankNumLab = ui.newLabel({
         text        = "--",
         font        = _FONT_PANGWA,
         size        = 22,
-        color       = cc.c3b(255, 228, 98),
+        color       = cc.c3b(255, 224, 96),
         needOutLine = true,
     })
-    self.mMyRankNumLab:setPosition(cc.p(72, myBarH / 2))
+    self.mMyRankNumLab:setPosition(cc.p(46, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankNumLab, 4)
 
     self.mMyRankAvatarHolder = cc.Node:create()
-    self.mMyRankAvatarHolder:setPosition(cc.p(130, myBarH / 2))
+    self.mMyRankAvatarHolder:setPosition(cc.p(106, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankAvatarHolder, 4)
 
     self.mMyRankNameLab = ui.newLabel({
         text        = "Đang tải hạng của bạn...",
         font        = _FONT_PANGWA,
-        size        = 16,
+        size        = 17,
         color       = ColorList.ccWhite,
         needOutLine = true,
     })
     self.mMyRankNameLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankNameLab:setPosition(cc.p(168, 42))
+    self.mMyRankNameLab:setPosition(cc.p(146, 44))
     self.mMyRankBar:addChild(self.mMyRankNameLab, 4)
 
     self.mMyRankSubLab = ui.newLabel({
         text        = "",
         font        = _FONT_PANGWA,
         size        = 13,
-        color       = cc.c3b(214, 228, 248),
+        color       = cc.c3b(176, 198, 228),
         needOutLine = true,
     })
     self.mMyRankSubLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankSubLab:setPosition(cc.p(168, 20))
+    self.mMyRankSubLab:setPosition(cc.p(146, 20))
     self.mMyRankBar:addChild(self.mMyRankSubLab, 4)
 
     self.mMyRankMetricLab = ui.newLabel({
         text        = "",
         font        = _FONT_PANGWA,
-        size        = 19,
-        color       = cc.c3b(132, 255, 165),
+        size        = 20,
+        color       = cc.c3b(132, 255, 168),
         needOutLine = true,
     })
     self.mMyRankMetricLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 44, 41))
+    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 18, 43))
     self.mMyRankBar:addChild(self.mMyRankMetricLab, 4)
 
     self.mMyRankTagLab = ui.newLabel({
@@ -823,12 +818,12 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankTagLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankTagLab:setPosition(cc.p(myBarW - 44, 18))
+    self.mMyRankTagLab:setPosition(cc.p(myBarW - 18, 18))
     self.mMyRankBar:addChild(self.mMyRankTagLab, 4)
 end
 
 -- =========================================================================
--- DROPDOWN CHỌN MÁY CHỦ THẬT (CHỌN TRỰC TIẾP TOÀN CỤM / S1 / S2 / S3...)
+-- DROPDOWN CHỌN MÁY CHỦ TRỰC TIẾP (TOÀN CỤM / S1 / S2 / S3...)
 -- =========================================================================
 function RankScene:closeServerDropdown()
     if self.mServerDropdownNode and not tolua.isnull(self.mServerDropdownNode) then
@@ -887,29 +882,19 @@ function RankScene:toggleServerDropdown()
     end
 
     local itemH = 40
-    local padY = 10
+    local padY = 8
     local maxVisible = math.min(7, #entries)
-    local dropW = 264
+    local dropW = 266
     local dropH = maxVisible * itemH + padY * 2
-    local chip = self.mServerChipRect or { x = 570, y = 532, w = 248, h = 38 }
+    local chip = self.mServerChipRect or { x = 560, y = 526, w = 248, h = 34 }
     local dropX = math.min(1136 - dropW - 10, math.max(10, chip.x + chip.w - dropW))
-    local dropY = math.max(20, chip.y - dropH - 2)
+    local dropY = math.max(20, chip.y - dropH - 4)
 
-    local menuBox = ccui.Layout:create()
-    menuBox:setContentSize(cc.size(dropW, dropH))
+    local menuBox = createGlassBox(dropW, dropH, cc.c4b(10, 15, 28, 248), cc.c4b(232, 188, 76, 225), 2)
     menuBox:setPosition(cc.p(dropX, dropY))
     menuBox:setTouchEnabled(true)
     menuBox:setSwallowTouches(true)
     overlay:addChild(menuBox, 2)
-
-    local menuShadow = cc.LayerColor:create(cc.c4b(8, 10, 18, 232), dropW, dropH)
-    menuShadow:setPosition(cc.p(0, 0))
-    menuBox:addChild(menuShadow, 1)
-
-    local borderFrame = createSizedSprite("c_42.png", cc.size(dropW, dropH))
-    borderFrame:setPosition(cc.p(dropW / 2, dropH / 2))
-    borderFrame:setColor(cc.c3b(58, 52, 68))
-    menuBox:addChild(borderFrame, 2)
 
     local listView = ccui.ListView:create()
     listView:setDirection(ccui.ScrollViewDir.vertical)
@@ -923,25 +908,25 @@ function RankScene:toggleServerDropdown()
     for _, opt in ipairs(entries) do
         local rowW = dropW - 14
         local rowH = itemH - 4
-        local row = ccui.Layout:create()
-        row:setContentSize(cc.size(rowW, rowH))
-
-        local rowBg = createSizedSprite(opt.active and "dwdh_14.png" or "c_63.png", cc.size(rowW, rowH))
-        rowBg:setPosition(cc.p(rowW / 2, rowH / 2))
-        if not opt.active then rowBg:setOpacity(220) end
-        row:addChild(rowBg, 1)
+        local row = createGlassBox(
+            rowW,
+            rowH,
+            opt.active and cc.c4b(74, 54, 18, 238) or cc.c4b(18, 28, 48, 220),
+            opt.active and cc.c4b(245, 200, 82, 235) or cc.c4b(85, 112, 154, 95),
+            1
+        )
 
         local prefix = opt.active and "> " or "   "
         local rowLab = ui.newLabel({
             text        = truncateText(prefix .. opt.label, 34),
             font        = _FONT_PANGWA,
             size        = 14,
-            color       = opt.active and cc.c3b(255, 240, 140)
-                or (opt.isCross and cc.c3b(132, 232, 255) or ColorList.ccWhite),
+            color       = opt.active and cc.c3b(255, 234, 128)
+                or (opt.isCross and cc.c3b(122, 232, 255) or ColorList.ccWhite),
             needOutLine = true,
         })
         rowLab:setAnchorPoint(cc.p(0, 0.5))
-        rowLab:setPosition(cc.p(12, rowH / 2))
+        rowLab:setPosition(cc.p(10, rowH / 2))
         row:addChild(rowLab, 4)
 
         bindTapLayout(row, function()
@@ -962,66 +947,82 @@ function RankScene:toggleServerDropdown()
 end
 
 -- =========================================================================
--- DÒNG BẢNG XẾP HẠNG THANH LỊCH (KHÔNG CÒN VIỀN ĐEN THÔ & MÀU HỒNG CHÓI)
+-- DÒNG XẾP HẠNG KÍNH TỐI - VIỀN SẮC NÉT, ĐỒNG BỘ 100% VỚI NỀN ĐÊM
 -- =========================================================================
 function RankScene:createRankingRow(row, idx)
-    local rowW, rowH = 584, 74
+    local rowW, rowH = 590, 72
     local rankNum = tonumber(row.Rank) or idx
 
-    local cell = ccui.Layout:create()
-    cell:setContentSize(cc.size(rowW, rowH))
+    local fillColor, borderColor, accentColor
+    if rankNum == 1 then
+        fillColor   = cc.c4b(54, 41, 16, 228)
+        borderColor = cc.c4b(238, 192, 72, 200)
+        accentColor = cc.c4b(255, 214, 78, 255)
+    elseif rankNum == 2 then
+        fillColor   = cc.c4b(26, 38, 62, 224)
+        borderColor = cc.c4b(154, 196, 245, 170)
+        accentColor = cc.c4b(180, 216, 255, 255)
+    elseif rankNum == 3 then
+        fillColor   = cc.c4b(48, 30, 20, 224)
+        borderColor = cc.c4b(226, 152, 92, 175)
+        accentColor = cc.c4b(242, 166, 98, 255)
+    else
+        fillColor   = (idx % 2 == 0) and cc.c4b(18, 27, 46, 208) or cc.c4b(14, 22, 38, 208)
+        borderColor = cc.c4b(84, 110, 150, 88)
+        accentColor = nil
+    end
 
-    -- Dùng nền giấy cuộn đồng bộ c_80.png, phân sắc nhẹ sang trọng cho Top 1/2/3
-    local rowBg = createSizedSprite("c_80.png", cc.size(rowW - 2, rowH - 2))
-    rowBg:setPosition(cc.p(rowW / 2, rowH / 2))
-    rowBg:setColor(ROW_TINT_COLORS[rankNum] or cc.c3b(255, 251, 242))
-    cell:addChild(rowBg, 1)
-    cell._rowBg = rowBg
-    cell._baseTint = ROW_TINT_COLORS[rankNum] or cc.c3b(255, 251, 242)
+    local cell = createGlassBox(rowW, rowH, fillColor, borderColor, 1)
 
-    -- Thanh nhấn tinh tế khi dòng đang được chọn (viền vàng mảnh trên/dưới)
+    if accentColor then
+        local sideAccent = cc.LayerColor:create(accentColor, 4, rowH - 8)
+        sideAccent:setPosition(cc.p(3, 4))
+        cell:addChild(sideAccent, 3)
+    end
+
+    -- Viền sáng nhấn khi dòng đang được chọn
     local selWrap = cc.Node:create()
     selWrap:setVisible(idx == self.mSelectIndex)
     cell:addChild(selWrap, 8)
     cell._selMark = selWrap
 
-    local topGlow = createSizedSprite("c_19.png", cc.size(rowW - 14, 3))
-    topGlow:setPosition(cc.p(rowW / 2, rowH - 3))
-    selWrap:addChild(topGlow, 1)
+    local selOverlay = cc.LayerColor:create(cc.c4b(255, 216, 96, 24), rowW - 4, rowH - 4)
+    selOverlay:setPosition(cc.p(2, 2))
+    selWrap:addChild(selOverlay, 1)
 
-    local botGlow = createSizedSprite("c_19.png", cc.size(rowW - 14, 3))
-    botGlow:setPosition(cc.p(rowW / 2, 3))
-    selWrap:addChild(botGlow, 1)
+    local selTop = cc.LayerColor:create(cc.c4b(255, 218, 92, 240), rowW, 2)
+    selTop:setPosition(cc.p(0, rowH - 2))
+    selWrap:addChild(selTop, 2)
 
-    local leftAccent = cc.LayerColor:create(cc.c4b(245, 194, 66, 230), 5, rowH - 12)
-    leftAccent:setPosition(cc.p(4, 6))
-    selWrap:addChild(leftAccent, 2)
+    local selBot = cc.LayerColor:create(cc.c4b(255, 218, 92, 240), rowW, 2)
+    selBot:setPosition(cc.p(0, 0))
+    selWrap:addChild(selBot, 2)
 
-    -- Cột 1: Huy chương Top 1/2/3 hoặc vòng hoa anh đào
+    -- Cột 1: Huy chương Top 1/2/3 hoặc số hạng
     if rankNum == 1 then
         local cup = ui.newSprite("syzb_18.png")
-        cup:setScale(0.54)
-        cup:setPosition(cc.p(42, rowH / 2))
+        cup:setScale(0.52)
+        cup:setPosition(cc.p(44, rowH / 2))
         cell:addChild(cup, 4)
     elseif rankNum == 2 then
         local cup = ui.newSprite("syzb_19.png")
-        cup:setScale(0.54)
-        cup:setPosition(cc.p(42, rowH / 2))
+        cup:setScale(0.52)
+        cup:setPosition(cc.p(44, rowH / 2))
         cell:addChild(cup, 4)
     else
         local ring = ui.newSprite("c_60.png")
-        ring:setScale(0.37)
-        ring:setPosition(cc.p(42, rowH / 2))
+        ring:setScale(0.36)
+        ring:setPosition(cc.p(44, rowH / 2))
         cell:addChild(ring, 3)
 
         local rLab = ui.newLabel({
             text        = tostring(rankNum),
             font        = _FONT_PANGWA,
-            size        = rankNum == 3 and 24 or 21,
-            color       = rankNum == 3 and cc.c3b(255, 198, 128) or ColorList.ccGold,
+            size        = rankNum == 3 and 23 or 20,
+            color       = rankNum == 3 and cc.c3b(255, 196, 128) or cc.c3b(232, 216, 168),
             needOutLine = true,
         })
-        rLab:setPosition(cc.p(42, rowH / 2))
+        rLab:setPosition(cc.p(44, rowH / 2))
         cell:addChild(rLab, 4)
     end
 
@@ -1029,70 +1030,72 @@ function RankScene:createRankingRow(row, idx)
     local headId = (self.mRankType == RankType.eGeneralsRank and tonumber(row.TopHeroModelId))
         or tonumber(row.HeadImageId)
         or 12010001
-    local card = createNativeHeroCard(headId, row.FashionModelId, 0.54)
-    card:setPosition(cc.p(108, rowH / 2))
+    local card = createNativeHeroCard(headId, row.FashionModelId, 0.52)
+    card:setPosition(cc.p(106, rowH / 2))
     cell:addChild(card, 4)
 
-    -- Nhãn Server [S1]/[S2]/[S3] có màu riêng khi ở tab Liên Server / Bạn Bè
-    local nameStartX = 148
+    -- Nhãn Server [S1]/[S2]/[S3] riêng màu khi ở tab Liên Server / Bạn Bè
+    local nameStartX = 146
     if self.mScope == ScopeType.eCross or self.mScope == ScopeType.eFriends then
         local sSid = self:getServerIdOfRow(row)
         local sTag = self:getShortServerTag(row)
-        local tagBg = createSizedSprite("c_63.png", cc.size(44, 22))
-        tagBg:setPosition(cc.p(nameStartX + 22, 49))
-        cell:addChild(tagBg, 4)
+        local theme = SERVER_BADGE_COLORS[sSid] or SERVER_BADGE_COLORS[1]
+        local tagPill = createGlassBox(38, 22, theme.fill, theme.border, 1)
+        tagPill:setPosition(cc.p(nameStartX, 37))
+        cell:addChild(tagPill, 4)
 
         local tagLab = ui.newLabel({
             text        = sTag,
             font        = _FONT_PANGWA,
             size        = 13,
-            color       = SERVER_BADGE_COLORS[sSid] or cc.c3b(255, 224, 120),
+            color       = theme.text,
             needOutLine = true,
         })
-        tagLab:setPosition(cc.p(nameStartX + 22, 49))
-        cell:addChild(tagLab, 5)
-        nameStartX = nameStartX + 50
+        tagLab:setPosition(cc.p(19, 11))
+        tagPill:addChild(tagLab, 4)
+        nameStartX = nameStartX + 46
     end
 
-    -- Tên nhân vật / Công hội (độ tương phản dịu, dễ đọc trên giấy cuộn)
+    -- Tên nhân vật sáng rõ trên nền kính tối
     local rawTitle = truncateText(tostring(row.Name or row.PlayerName or ""), 20)
     local nameLab = ui.newLabel({
         text        = rawTitle,
         font        = _FONT_PANGWA,
-        size        = 19,
-        color       = rankNum == 1 and cc.c3b(176, 92, 12) or cc.c3b(54, 28, 12),
-        needOutLine = false,
+        size        = 18,
+        color       = RANK_TOP_COLORS[rankNum] or ColorList.ccWhite,
+        needOutLine = true,
     })
     nameLab:setAnchorPoint(cc.p(0, 0.5))
-    nameLab:setPosition(cc.p(nameStartX, 49))
+    nameLab:setPosition(cc.p(nameStartX, 48))
     cell:addChild(nameLab, 5)
 
     local subLab = ui.newLabel({
         text        = self:formatRowSubtitle(row),
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(104, 68, 38),
-        needOutLine = false,
+        size        = 13,
+        color       = cc.c3b(176, 198, 228),
+        needOutLine = true,
     })
     subLab:setAnchorPoint(cc.p(0, 0.5))
-    subLab:setPosition(cc.p(148, 22))
+    subLab:setPosition(cc.p(146, 22))
     cell:addChild(subLab, 5)
 
-    -- Cột 3: Pill chỉ số nổi bật
-    local pillW, pillH = 144, 34
-    local metricBg = createSizedSprite("c_63.png", cc.size(pillW, pillH))
-    metricBg:setPosition(cc.p(rowW - pillW / 2 - 14, rowH / 2))
-    cell:addChild(metricBg, 4)
+    -- Cột 3: Pill chỉ số tối sâu viền sáng tinh gọn
+    local pillW, pillH = 140, 34
+    local metricBorder = rankNum == 1 and cc.c4b(238, 192, 72, 195) or cc.c4b(92, 136, 178, 115)
+    local metricBox = createGlassBox(pillW, pillH, cc.c4b(8, 13, 24, 220), metricBorder, 1)
+    metricBox:setPosition(cc.p(rowW - pillW - 14, (rowH - pillH) / 2))
+    cell:addChild(metricBox, 4)
 
     local metricLab = ui.newLabel({
         text        = self:formatMetricShort(row),
         font        = _FONT_PANGWA,
-        size        = 18,
-        color       = rankNum == 1 and cc.c3b(255, 232, 110) or cc.c3b(136, 255, 170),
+        size        = 17,
+        color       = rankNum == 1 and cc.c3b(255, 228, 108) or cc.c3b(132, 255, 168),
         needOutLine = true,
     })
-    metricLab:setPosition(cc.p(rowW - pillW / 2 - 14, rowH / 2))
-    cell:addChild(metricLab, 5)
+    metricLab:setPosition(cc.p(pillW / 2, pillH / 2))
+    metricBox:addChild(metricLab, 5)
 
     bindTapLayout(cell, function()
         self:closeServerDropdown()
@@ -1103,89 +1106,69 @@ function RankScene:createRankingRow(row, idx)
 end
 
 -- =========================================================================
--- CỘT 3: SÂN KHẤU VINH DANH CÓ KHUNG NỀN CÂN ĐỐI & NÚT HÀNH ĐỘNG ĐỐI XỨNG
+-- CỘT 3: SÂN KHẤU VINH DANH HOÀ QUYỆN ĐẠO QUÁN ĐÊM
 -- =========================================================================
 function RankScene:createRightShowcase()
-    local panelW, panelH = 296, 558
-    self.mRightPanel = ccui.Layout:create()
-    self.mRightPanel:setContentSize(cc.size(panelW, panelH))
-    self.mRightPanel:setPosition(cc.p(828, 14))
+    local panelW, panelH = 290, 554
+    self.mRightPanel = createGlassBox(panelW, panelH, cc.c4b(10, 16, 30, 172), cc.c4b(198, 162, 82, 140), 1)
+    self.mRightPanel:setPosition(cc.p(832, 14))
     self.mNodeRoot:addChild(self.mRightPanel, 6)
 
-    -- Khung sân khấu tối trong suốt tạo độ sâu & neo nhân vật gọn gàng
-    local stageGlass = cc.LayerColor:create(cc.c4b(10, 14, 24, 128), panelW - 8, panelH - 8)
-    stageGlass:setPosition(cc.p(4, 4))
-    self.mRightPanel:addChild(stageGlass, 0)
+    -- Nền đầu sân khấu chứa huy hiệu TOP + tên (nằm hoàn toàn gọn trong khung)
+    local headBanner = cc.LayerColor:create(cc.c4b(14, 22, 42, 200), panelW - 2, 118)
+    headBanner:setPosition(cc.p(1, panelH - 119))
+    self.mRightPanel:addChild(headBanner, 2)
 
-    local topBorder = createSizedSprite("c_19.png", cc.size(panelW - 12, 3))
-    topBorder:setPosition(cc.p(panelW / 2, panelH - 4))
-    self.mRightPanel:addChild(topBorder, 7)
+    local headSep = cc.LayerColor:create(cc.c4b(198, 162, 82, 110), panelW - 2, 1)
+    headSep:setPosition(cc.p(1, panelH - 119))
+    self.mRightPanel:addChild(headSep, 3)
 
-    local botBorder = createSizedSprite("c_19.png", cc.size(panelW - 12, 3))
-    botBorder:setPosition(cc.p(panelW / 2, 4))
-    self.mRightPanel:addChild(botBorder, 7)
-
-    -- Dải mực gốc phía sau tên nhân vật
-    local nameStrip = ui.newSprite("phb_6.png")
-    local nsSize = nameStrip:getContentSize()
-    if nsSize and nsSize.width > 0 and nsSize.height > 0 then
-        nameStrip:setScaleX((panelW - 8) / nsSize.width)
-        nameStrip:setScaleY(62 / nsSize.height)
-    end
-    nameStrip:setPosition(cc.p(panelW / 2, 466))
-    self.mRightPanel:addChild(nameStrip, 2)
-
-    -- Huy hiệu TOP 1/2/3 gốc hoặc HẠNG #N
+    -- Huy hiệu TOP 1/2/3 hoặc HẠNG #N nằm gọn bên trong khung
     self.mCrestHolder = cc.Node:create()
-    self.mCrestHolder:setPosition(cc.p(panelW / 2, 524))
+    self.mCrestHolder:setPosition(cc.p(panelW / 2, panelH - 34))
     self.mRightPanel:addChild(self.mCrestHolder, 6)
 
     self.mShowNameLab = ui.newLabel({
         text        = "",
         font        = _FONT_PANGWA,
-        size        = 20,
-        color       = cc.c3b(255, 232, 115),
+        size        = 19,
+        color       = cc.c3b(255, 228, 112),
         needOutLine = true,
     })
-    self.mShowNameLab:setPosition(cc.p(panelW / 2, 478))
+    self.mShowNameLab:setPosition(cc.p(panelW / 2, panelH - 76))
     self.mRightPanel:addChild(self.mShowNameLab, 6)
 
     self.mShowSubLab = ui.newLabel({
         text        = "",
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(215, 232, 255),
+        size        = 13,
+        color       = cc.c3b(182, 206, 236),
         needOutLine = true,
     })
-    self.mShowSubLab:setPosition(cc.p(panelW / 2, 453))
+    self.mShowSubLab:setPosition(cc.p(panelW / 2, panelH - 101))
     self.mRightPanel:addChild(self.mShowSubLab, 6)
 
     -- Hào quang Spine phía sau nhân vật
     self.mAuraHolder = cc.Node:create()
-    self.mAuraHolder:setPosition(cc.p(panelW / 2, 300))
+    self.mAuraHolder:setPosition(cc.p(panelW / 2, 290))
     self.mRightPanel:addChild(self.mAuraHolder, 1)
 
     -- Bục đứng sáng gốc
     self.mStageRing = ui.newSprite("phb_5.png")
-    self.mStageRing:setPosition(cc.p(panelW / 2, 224))
-    self.mStageRing:setScale(0.64)
+    self.mStageRing:setPosition(cc.p(panelW / 2, 212))
+    self.mStageRing:setScale(0.62)
     self.mRightPanel:addChild(self.mStageRing, 2)
 
     -- Khung chứa nhân vật Spine sống động
     self.mFigureHolder = cc.Node:create()
-    self.mFigureHolder:setPosition(cc.p(panelW / 2, 228))
+    self.mFigureHolder:setPosition(cc.p(panelW / 2, 216))
     self.mRightPanel:addChild(self.mFigureHolder, 5)
 
-    -- Thẻ chỉ số nhân vật
-    local cardW, cardH = 276, 66
-    self.mShowStatCard = ccui.Layout:create()
-    self.mShowStatCard:setContentSize(cc.size(cardW, cardH))
-    self.mShowStatCard:setPosition(cc.p((panelW - cardW) / 2, 102))
+    -- Thẻ chỉ số kính tối viền vàng (gọn đẹp, không bị kéo giãn thoi vàng của c_11)
+    local cardW, cardH = panelW - 24, 62
+    self.mShowStatCard = createGlassBox(cardW, cardH, cc.c4b(14, 22, 42, 228), cc.c4b(226, 182, 76, 185), 1)
+    self.mShowStatCard:setPosition(cc.p(12, 98))
     self.mRightPanel:addChild(self.mShowStatCard, 6)
-
-    local statBg = createSizedSprite("c_11.png", cc.size(cardW, cardH))
-    statBg:setPosition(cc.p(cardW / 2, cardH / 2))
-    self.mShowStatCard:addChild(statBg, 1)
 
     self.mShowStat1Lab = ui.newLabel({
         text        = "",
@@ -1194,23 +1177,23 @@ function RankScene:createRightShowcase()
         color       = cc.c3b(132, 255, 168),
         needOutLine = true,
     })
-    self.mShowStat1Lab:setPosition(cc.p(cardW / 2, 45))
+    self.mShowStat1Lab:setPosition(cc.p(cardW / 2, 42))
     self.mShowStatCard:addChild(self.mShowStat1Lab, 4)
 
     self.mShowStat2Lab = ui.newLabel({
         text        = "",
         font        = _FONT_PANGWA,
-        size        = 14,
-        color       = cc.c3b(228, 236, 248),
+        size        = 13,
+        color       = cc.c3b(196, 214, 238),
         needOutLine = true,
     })
-    self.mShowStat2Lab:setPosition(cc.p(cardW / 2, 20))
+    self.mShowStat2Lab:setPosition(cc.p(cardW / 2, 18))
     self.mShowStatCard:addChild(self.mShowStat2Lab, 4)
 
-    -- Hàng nút hành động cân xứng: ĐỘI HÌNH bên trái, THÍCH + số lượt thích bên phải
+    -- Hàng nút hành động cân xứng: ĐỘI HÌNH trái, THÍCH + đếm phải
     self.mFormationBtn = ui.newButton({
         normalImage = "phb_4.png",
-        position    = cc.p(76, 52),
+        position    = cc.p(72, 48),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -1218,12 +1201,12 @@ function RankScene:createRightShowcase()
             self:requestFormationByRow(row, tonumber(row.Rank) or self.mSelectIndex)
         end,
     })
-    self.mFormationBtn:setScale(0.84)
+    self.mFormationBtn:setScale(0.82)
     self.mRightPanel:addChild(self.mFormationBtn, 8)
 
     self.mPraiseBtn = ui.newButton({
         normalImage = "phb_8.png",
-        position    = cc.p(174, 52),
+        position    = cc.p(166, 48),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -1239,21 +1222,22 @@ function RankScene:createRightShowcase()
             self:requestMakeZan(row, tonumber(row.Rank) or self.mSelectIndex)
         end,
     })
+    self.mPraiseBtn:setScale(0.92)
     self.mRightPanel:addChild(self.mPraiseBtn, 8)
 
     self.mPraiseSparkHolder = cc.Node:create()
-    self.mPraiseSparkHolder:setPosition(cc.p(174, 52))
+    self.mPraiseSparkHolder:setPosition(cc.p(166, 48))
     self.mRightPanel:addChild(self.mPraiseSparkHolder, 9)
 
-    local pCountBg = createSizedSprite("c_63.png", cc.size(76, 34))
-    pCountBg:setPosition(cc.p(248, 52))
+    local pCountBg = createGlassBox(74, 34, cc.c4b(14, 22, 42, 225), cc.c4b(142, 174, 212, 125), 1)
+    pCountBg:setPosition(cc.p(204, 31))
     self.mRightPanel:addChild(pCountBg, 7)
     self.mPraiseCountBg = pCountBg
 
     local pIcon = ui.newSprite("phb_9.png")
-    pIcon:setScale(0.72)
-    pIcon:setPosition(cc.p(226, 52))
-    self.mRightPanel:addChild(pIcon, 8)
+    pIcon:setScale(0.70)
+    pIcon:setPosition(cc.p(18, 17))
+    pCountBg:addChild(pIcon, 4)
     self.mPraiseCountIcon = pIcon
 
     self.mPraiseLab = ui.newLabel({
@@ -1264,18 +1248,18 @@ function RankScene:createRightShowcase()
         needOutLine = true,
     })
     self.mPraiseLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mPraiseLab:setPosition(cc.p(240, 52))
-    self.mRightPanel:addChild(self.mPraiseLab, 8)
+    self.mPraiseLab:setPosition(cc.p(30, 17))
+    pCountBg:addChild(self.mPraiseLab, 4)
 
     self.mEmptyShowcaseLab = ui.newLabel({
         text        = "Chọn người chơi\nđể xem chi tiết",
         font        = _FONT_PANGWA,
-        size        = 19,
-        color       = cc.c3b(215, 224, 240),
+        size        = 18,
+        color       = cc.c3b(182, 202, 230),
         needOutLine = true,
         align       = cc.TEXT_ALIGNMENT_CENTER,
     })
-    self.mEmptyShowcaseLab:setPosition(cc.p(panelW / 2, 310))
+    self.mEmptyShowcaseLab:setPosition(cc.p(panelW / 2, 290))
     self.mEmptyShowcaseLab:setVisible(false)
     self.mRightPanel:addChild(self.mEmptyShowcaseLab, 7)
 end
@@ -1290,7 +1274,7 @@ function RankScene:updateScopeVisuals()
             info.inactiveSp:setVisible(not isSel)
         end
         if info.label and not tolua.isnull(info.label) then
-            info.label:setColor(isSel and cc.c3b(255, 246, 175) or cc.c3b(226, 220, 205))
+            info.label:setColor(isSel and cc.c3b(255, 234, 128) or cc.c3b(196, 212, 234))
         end
     end
 
@@ -1302,10 +1286,10 @@ function RankScene:updateScopeVisuals()
         if self.mScope == ScopeType.eCross then
             local cnt = type(self.mServerList) == "table" and math.max(1, #self.mServerList) or 1
             self.mServerChipLab:setString(string.format("Toàn Cụm (%d Server)", cnt))
-            self.mServerChipLab:setColor(cc.c3b(132, 232, 255))
+            self.mServerChipLab:setColor(cc.c3b(122, 232, 255))
         elseif self.mScope == ScopeType.eFriends then
             self.mServerChipLab:setString("Bạn Bè & Bản Thân")
-            self.mServerChipLab:setColor(cc.c3b(138, 255, 175))
+            self.mServerChipLab:setColor(cc.c3b(136, 255, 174))
         else
             local activeName = self.mServerMeta.ServerName or ("S" .. tostring(self.mActiveServerId))
             for _, sv in ipairs(self.mServerList or {}) do
@@ -1343,7 +1327,7 @@ function RankScene:refreshMyRankBar()
             self.mMyRankSubLab:setString("Tham gia Công Hội để lên bảng xếp hạng")
         elseif self.mScope == ScopeType.eServer and tonumber(self.mActiveServerId) ~= tonumber(self.mMyServerId) then
             self.mMyRankNameLab:setString("Đang xem bảng của máy chủ khác")
-            self.mMyRankSubLab:setString("Mở menu máy chủ phía trên để chọn lại")
+            self.mMyRankSubLab:setString("Mở menu máy chủ phía trên để quay lại")
         else
             self.mMyRankNameLab:setString("Chưa có trên bảng xếp hạng")
             self.mMyRankSubLab:setString("Hãy tăng sức mạnh để ghi danh!")
@@ -1357,7 +1341,7 @@ function RankScene:refreshMyRankBar()
     local headId = (self.mRankType == RankType.eGeneralsRank and tonumber(myRow.TopHeroModelId))
         or tonumber(myRow.HeadImageId)
         or 12010001
-    local card = createNativeHeroCard(headId, myRow.FashionModelId, 0.50)
+    local card = createNativeHeroCard(headId, myRow.FashionModelId, 0.48)
     self.mMyRankAvatarHolder:addChild(card)
 
     self.mMyRankNameLab:setString(truncateText(tostring(myRow.Name or myRow.GuildName or ""), 24))
@@ -1395,8 +1379,6 @@ function RankScene:refreshRightShowcase()
     self.mFormationBtn:setVisible(hasRow)
     self.mPraiseBtn:setVisible(hasRow)
     self.mPraiseCountBg:setVisible(hasRow)
-    self.mPraiseCountIcon:setVisible(hasRow)
-    self.mPraiseLab:setVisible(hasRow)
     self.mEmptyShowcaseLab:setVisible(not hasRow)
 
     if not row then
@@ -1409,18 +1391,20 @@ function RankScene:refreshRightShowcase()
     if rankNum >= 1 and rankNum <= 3 then
         local crestImg = ({ [1] = "phb_1.png", [2] = "phb_2.png", [3] = "phb_3.png" })[rankNum]
         local crest = ui.newSprite(crestImg)
-        crest:setScale(0.82)
+        crest:setScale(0.76)
         self.mCrestHolder:addChild(crest)
     else
-        local pill = createSizedSprite("c_11.png", cc.size(140, 36))
+        local pill = createGlassBox(126, 30, cc.c4b(26, 38, 64, 235), cc.c4b(226, 182, 76, 200), 1)
+        pill:setPosition(cc.p(-63, -15))
         self.mCrestHolder:addChild(pill, 1)
         local rLbl = ui.newLabel({
             text        = "HẠNG #" .. tostring(rankNum),
             font        = _FONT_PANGWA,
-            size        = 17,
+            size        = 16,
             color       = cc.c3b(255, 228, 110),
             needOutLine = true,
         })
+        rLbl:setPosition(cc.p(0, 0))
         self.mCrestHolder:addChild(rLbl, 4)
     end
 
@@ -1444,19 +1428,17 @@ function RankScene:refreshRightShowcase()
     end
     self.mShowSubLab:setString(subLine)
 
-    -- Hiệu ứng hào quang Spine phía sau nhân vật cho Top 1-3
     if rankNum <= 3 then
         safeNewEffect({
             parent     = self.mAuraHolder,
             effectName = "effect_ui_renwutupo_beijingguang",
             animation  = "guang",
             loop       = true,
-            scale      = rankNum == 1 and 0.74 or 0.60,
+            scale      = rankNum == 1 and 0.72 or 0.58,
             position   = cc.p(0, 0),
         })
     end
 
-    -- Nhân vật Spine sống động (to và cân đối hơn trên bục)
     local headId = (self.mRankType == RankType.eGeneralsRank and tonumber(row.TopHeroModelId))
         or tonumber(row.HeadImageId)
         or 12010001
@@ -1485,14 +1467,14 @@ function RankScene:refreshRightShowcase()
             effectName = "effect_ui_baoxiangxingxing",
             animation  = "zhong",
             loop       = true,
-            scale      = 0.44,
+            scale      = 0.42,
             position   = cc.p(0, 0),
         })
     end
 end
 
 function RankScene:renderCurrentBoard()
-    self:rebuildSidebar()
+    self:refreshSidebarSelection()
     self:updateScopeVisuals()
 
     local list = self:getCurrentList()
@@ -1531,17 +1513,11 @@ end
 function RankScene:switchTab(rankType)
     self:closeServerDropdown()
     self.mRankType = rankType
-    local meta = BOARD_META[rankType]
-    if meta and meta.catId then
-        for _, c in ipairs(CATEGORY_DEFS) do
-            self.mExpandedCats[c.id] = (c.id == meta.catId)
-        end
-    end
     if rankType == RankType.eCrossServerRank and self.mScope == ScopeType.eServer then
         self.mScope = ScopeType.eCross
     end
     self.mSelectIndex = 1
-    self:rebuildSidebar()
+    self:refreshSidebarSelection()
     self:updateScopeVisuals()
     self:loadActiveBoard(false)
 end
