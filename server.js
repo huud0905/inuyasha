@@ -59,7 +59,7 @@ import {
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r381";
+const APP_VERSION = "r383";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
