@@ -287,7 +287,7 @@ function RankScene:formatRowSubtitle(row)
             table.insert(parts, self:getShortServerTag(row))
         end
     end
-    return truncateText(table.concat(parts, " • "), 36)
+    return truncateText(table.concat(parts, " • "), 46)
 end
 
 function RankScene:formatMetricShort(row)
@@ -507,23 +507,23 @@ function RankScene:rebuildSidebar()
         local hdrLab = ui.newLabel({
             text        = cat.title,
             font        = _FONT_PANGWA,
-            size        = 18,
+            size        = isCatActive and 18 or 16,
             color       = isCatActive and ColorList.ccWhite or cc.c3b(255, 224, 118),
             needOutLine = true,
         })
         hdrLab:setAnchorPoint(cc.p(0, 0.5))
-        hdrLab:setPosition(cc.p(18, hdrH / 2))
+        hdrLab:setPosition(cc.p(isCatActive and 18 or 28, hdrH / 2))
         hdrLayout:addChild(hdrLab, 4)
 
         local arrowLab = ui.newLabel({
             text        = isExpanded and "^" or "v",
             font        = _FONT_PANGWA,
-            size        = 17,
+            size        = 16,
             color       = ColorList.ccWhite,
             needOutLine = true,
         })
         arrowLab:setAnchorPoint(cc.p(1, 0.5))
-        arrowLab:setPosition(cc.p(rowW - 16, hdrH / 2))
+        arrowLab:setPosition(cc.p(rowW - (isCatActive and 16 or 28), hdrH / 2))
         hdrLayout:addChild(arrowLab, 4)
 
         bindTapLayout(hdrLayout, function()
@@ -762,15 +762,15 @@ function RankScene:createCenterTable()
     self.mMyRankNumLab = ui.newLabel({
         text        = "--",
         font        = _FONT_PANGWA,
-        size        = 24,
+        size        = 23,
         color       = cc.c3b(255, 228, 98),
         needOutLine = true,
     })
-    self.mMyRankNumLab:setPosition(cc.p(54, myBarH / 2))
+    self.mMyRankNumLab:setPosition(cc.p(78, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankNumLab, 4)
 
     self.mMyRankAvatarHolder = cc.Node:create()
-    self.mMyRankAvatarHolder:setPosition(cc.p(116, myBarH / 2))
+    self.mMyRankAvatarHolder:setPosition(cc.p(136, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankAvatarHolder, 4)
 
     self.mMyRankNameLab = ui.newLabel({
@@ -781,7 +781,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankNameLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankNameLab:setPosition(cc.p(154, 42))
+    self.mMyRankNameLab:setPosition(cc.p(174, 42))
     self.mMyRankBar:addChild(self.mMyRankNameLab, 4)
 
     self.mMyRankSubLab = ui.newLabel({
@@ -792,7 +792,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankSubLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankSubLab:setPosition(cc.p(154, 19))
+    self.mMyRankSubLab:setPosition(cc.p(174, 19))
     self.mMyRankBar:addChild(self.mMyRankSubLab, 4)
 
     self.mMyRankMetricLab = ui.newLabel({
@@ -803,7 +803,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankMetricLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 26, 41))
+    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 48, 41))
     self.mMyRankBar:addChild(self.mMyRankMetricLab, 4)
 
     self.mMyRankTagLab = ui.newLabel({
@@ -814,7 +814,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankTagLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankTagLab:setPosition(cc.p(myBarW - 26, 18))
+    self.mMyRankTagLab:setPosition(cc.p(myBarW - 48, 18))
     self.mMyRankBar:addChild(self.mMyRankTagLab, 4)
 end
 
@@ -831,7 +831,7 @@ function RankScene:createRankingRow(row, idx)
     rowBg:setPosition(cc.p(rowW / 2, rowH / 2))
     cell:addChild(rowBg, 1)
 
-    -- Dấu chỉ dòng đang chọn bằng nút/hiệu ứng gốc (syzb_18 nhấp nháy hoặc mũi tên vàng)
+    -- Dấu nhấn dòng đang chọn bằng thanh c_19.png + hiệu ứng lấp lánh gốc
     local selMark = ui.newSprite("c_19.png")
     local smSize = selMark:getContentSize()
     if smSize and smSize.width > 0 then
@@ -843,11 +843,18 @@ function RankScene:createRankingRow(row, idx)
     cell:addChild(selMark, 8)
     cell._selMark = selMark
 
-    local selDot = ui.newSprite("phb_9.png")
-    selDot:setScale(0.75)
-    selDot:setPosition(cc.p(rowW - 16, rowH - 14))
+    local selDot = cc.Node:create()
+    selDot:setPosition(cc.p(rowW - 84, rowH / 2))
     selDot:setVisible(idx == self.mSelectIndex)
     cell:addChild(selDot, 9)
+    safeNewEffect({
+        parent     = selDot,
+        effectName = "effect_ui_baoxiangxingxing",
+        animation  = "zhong",
+        loop       = true,
+        scale      = 0.42,
+        position   = cc.p(0, 0),
+    })
     cell._selDot = selDot
 
     -- Cột 1: Huy chương gốc (syzb_18 cúp cánh Top 1, syzb_19 cúp Top 2, c_60 vòng hoa anh đào cho Top 3+)
