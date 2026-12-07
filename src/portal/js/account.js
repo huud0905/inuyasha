@@ -13,6 +13,8 @@
     clusters: [],
     sess: null,
     forgotHits: [], // [{ apiUrl, account, mode, resetToken }]
+    regOtpTimer: null,
+    regOtpLeft: 0,
   };
 
   function getTokenForApi(apiUrl) {
@@ -288,26 +290,100 @@
     }
   }
 
+  function startRegOtpCooldown(seconds = 60) {
+    if (state.regOtpTimer) clearInterval(state.regOtpTimer);
+    state.regOtpLeft = Math.max(1, Number(seconds) || 60);
+    const btn = $("btn-reg-send-otp");
+    const tick = () => {
+      if (!btn) return;
+      if (state.regOtpLeft > 0) {
+        btn.disabled = true;
+        btn.textContent = `Gửi lại (${state.regOtpLeft}s)`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+        clearInterval(state.regOtpTimer);
+        state.regOtpTimer = null;
+      }
+    };
+    tick();
+    state.regOtpTimer = setInterval(() => {
+      state.regOtpLeft = Math.max(0, state.regOtpLeft - 1);
+      tick();
+    }, 1000);
+  }
+
+  async function handleRegSendOtp() {
+    if (state.regOtpLeft > 0) return;
+    const acc = ($("reg-account")?.value || "").trim().toLowerCase();
+    const email = ($("reg-email")?.value || "").trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return toast("Vui lòng nhập đúng địa chỉ Email để nhận mã OTP!", "err");
+    }
+    const btn = $("btn-reg-send-otp");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+    }
+    try {
+      const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+      state.clusters = clusters;
+      const primary = clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
+      const res = await fetchJson(primary, "/api/portal/register/send-otp", {
+        method: "POST",
+        body: { account: acc || email, email },
+        timeoutMs: 15000,
+      });
+      if (!res.ok || !res.data?.ok) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Gửi Mã OTP";
+        }
+        return toast(res.data?.error || "Không thể gửi mã OTP lúc này!", "err");
+      }
+      if ($("reg-otp-hint")) {
+        $("reg-otp-hint").innerHTML = `<span style="color:#86efac;">✓ ${escHtml(res.data.message || "Đã gửi mã OTP 6 số về Email!")}</span>`;
+      }
+      startRegOtpCooldown(res.data.cooldown || 60);
+      $("reg-otp")?.focus();
+      toast(res.data.message || "Đã gửi mã OTP 6 số về Email!", "ok");
+    } catch {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+      }
+    }
+  }
+
   async function handleRegisterSubmit(ev) {
     ev.preventDefault();
     const acc = ($("reg-account")?.value || "").trim().toLowerCase();
     const pwd = ($("reg-password")?.value || "").trim();
     const pwd2 = ($("reg-password2")?.value || "").trim();
-    const email = ($("reg-email")?.value || "").trim();
+    const email = ($("reg-email")?.value || "").trim().toLowerCase();
+    const otp = ($("reg-otp")?.value || "").replace(/\D+/g, "").trim();
     const phone = ($("reg-phone")?.value || "").trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      return toast("Vui lòng nhập đúng địa chỉ Email xác thực!", "err");
+    }
+    if (otp.length !== 6) {
+      return toast("Vui lòng bấm Gửi Mã OTP và nhập đủ 6 chữ số!", "err");
+    }
     if (pwd !== pwd2) return toast("Mật khẩu xác nhận không khớp!", "err");
 
     const btn = $("btn-reg-submit");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "Đang tạo tài khoản...";
+      btn.textContent = "Đang xác thực OTP & tạo tài khoản...";
     }
 
     try {
-      const primary = state.clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
+      const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+      state.clusters = clusters;
+      const primary = clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
       const res = await fetchJson(primary, "/api/portal/register", {
         method: "POST",
-        body: { account: acc, password: pwd, email, phone },
+        body: { account: acc, password: pwd, email, otp, phone },
         timeoutMs: 12000,
       });
       if (!res.ok || !res.data?.ok) return toast(res.data?.error || "Đăng ký thất bại!", "err");
@@ -330,7 +406,7 @@
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Tạo Tài Khoản & Vào Cổng";
+        btn.textContent = "Xác Thực OTP & Tạo Tài Khoản";
       }
     }
   }
@@ -780,6 +856,7 @@
     });
 
     $("form-login")?.addEventListener("submit", handleLoginSubmit);
+    $("btn-reg-send-otp")?.addEventListener("click", handleRegSendOtp);
     $("form-register")?.addEventListener("submit", handleRegisterSubmit);
     $("form-forgot-req")?.addEventListener("submit", handleForgotReqSubmit);
     $("form-forgot-confirm")?.addEventListener("submit", handleForgotConfirmSubmit);

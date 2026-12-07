@@ -66,11 +66,19 @@ function AccountManage:addUrlSignString(url)
     return signUrl
 end
 
--- 新玩家注册
-function AccountManage:requestRegister(handler, account, password, phone, udid)
-    local url = __OnlineSDKAddr.."/sdk/Register?email=%s&pwd=%s&phone=%s&appid=%d&udid=%s"
+-- Gửi mã OTP xác thực đăng ký tài khoản qua Email
+function AccountManage:requestSendRegisterOtp(handler, email)
+    local url = __OnlineSDKAddr.."/sdk/register_otp_send?email=%s&appid=%d"
+    local formatUrl = string.format(url, email, __AppID)
+    local urlWithSign = AccountManage:addUrlSignString(formatUrl)
+    AccountManage:sendRequeset(urlWithSign, handler)
+end
+
+-- 新玩家注册 (bắt buộc kèm mã OTP 6 số gửi về Email)
+function AccountManage:requestRegister(handler, account, password, phone, udid, otp)
+    local url = __OnlineSDKAddr.."/sdk/Register?email=%s&pwd=%s&phone=%s&otp=%s&appid=%d&udid=%s"
     local md5Password = MD5.sumhexa(password)
-    local formatUrl = string.format(url, account, md5Password, phone, __AppID, udid)
+    local formatUrl = string.format(url, account, md5Password, phone or "", tostring(otp or ""), __AppID, udid or "")
     local urlWithSign = AccountManage:addUrlSignString(formatUrl)
     print(urlWithSign)
     AccountManage:sendRequeset(urlWithSign, handler)

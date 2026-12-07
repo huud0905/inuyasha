@@ -3079,6 +3079,79 @@
               </div>
             </div>
           </div>
+
+          <!-- EMAIL OTP CONFIG CARD (Brevo / Resend / Gmail App Password) -->
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Gửi Email OTP (Đăng Ký &amp; Quên Mật Khẩu)</h2>
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+                <span class="badge" id="mail-status-badge">Đang tải...</span>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+                  <input type="checkbox" id="mail-sync-all" checked> Đồng bộ toàn cụm (S1/S2/S3)
+                </label>
+                <button class="btn btn-gold" id="btn-save-mail-cfg" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Cấu Hình Email OTP</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:14px;">
+              <div class="card-sub">
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:14px;">
+                  <div>
+                    <strong>Bắt buộc nhập mã OTP Email khi tạo tài khoản</strong>
+                    <div style="font-size:12px;color:var(--muted);">Áp dụng đồng thời cho cả Đăng ký trong Game và Web Portal (/tai-khoan)</div>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="mail-require-reg-otp" checked><span class="slider"></span></label>
+                </div>
+                <div class="field">
+                  <label>Nhà cung cấp gửi Email OTP (miễn phí 100%)</label>
+                  <select id="mail-provider">
+                    <option value="auto">Tự động (Ưu tiên Brevo → Resend → Gmail)</option>
+                    <option value="brevo">Brevo API (300 email/ngày miễn phí)</option>
+                    <option value="resend">Resend API (3.000 email/tháng miễn phí)</option>
+                    <option value="gmail">Gmail SMTP (App Password 16 ký tự)</option>
+                  </select>
+                </div>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="field">
+                    <label>Tên người gửi hiển thị</label>
+                    <input type="text" id="mail-sender-name" placeholder="InuYasha — Khuyển Dạ Xoa">
+                  </div>
+                  <div class="field">
+                    <label>Email người gửi (Brevo / Resend)</label>
+                    <input type="email" id="mail-sender-email" placeholder="support@domain.com">
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-sub">
+                <div class="field">
+                  <label>Brevo API Key <span id="mail-brevo-hint" style="color:var(--muted);font-weight:500;"></span></label>
+                  <input type="password" id="mail-brevo-key" placeholder="Nhập xkeysib-... (để trống để giữ nguyên)">
+                </div>
+                <div class="field">
+                  <label>Resend API Key <span id="mail-resend-hint" style="color:var(--muted);font-weight:500;"></span></label>
+                  <input type="password" id="mail-resend-key" placeholder="Nhập re_... (để trống để giữ nguyên)">
+                </div>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="field">
+                    <label>Gmail đăng nhập (SMTP)</label>
+                    <input type="email" id="mail-gmail-user" placeholder="tenban@gmail.com">
+                  </div>
+                  <div class="field">
+                    <label>Gmail App Password (16 ký tự) <span id="mail-gmail-hint" style="color:var(--muted);font-weight:500;"></span></label>
+                    <input type="password" id="mail-gmail-pass" placeholder="xxxx xxxx xxxx xxxx">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-sub" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong style="font-size:13px;">Kiểm tra gửi thử:</strong>
+              <input type="email" id="mail-test-to" placeholder="Nhập email nhận thử nghiệm..." style="max-width:300px;flex:1;">
+              <button class="btn btn-sm btn-primary" id="btn-test-mail-cfg" type="button">Gửi Email OTP Thử Nghiệm</button>
+              <span style="font-size:12px;color:var(--muted);">Gợi ý: Nếu Render đã đặt sẵn <code>BREVO_API_KEY</code> + <code>BREVO_SENDER_EMAIL</code> thì hệ thống tự dùng luôn.</span>
+            </div>
+          </div>
         </section>
 
         <!-- TAB: GIFTCODES -->
@@ -8020,7 +8093,76 @@
         $("lbl-gold-mult").textContent = Number($("sys-gold-mult").value).toFixed(1) + "x";
         $("sys-exp-mult").value = c.storyExpMult ?? 1;
         $("lbl-exp-mult").textContent = Number($("sys-exp-mult").value).toFixed(1) + "x";
+        loadMailOtpConfig();
       }
+
+      async function loadMailOtpConfig() {
+        const badge = $("mail-status-badge");
+        if (!badge) return;
+        try {
+          const res = await api("mail-config");
+          const cfg = res?.config || {};
+          $("mail-require-reg-otp").checked = cfg.requireRegisterOtp !== false;
+          $("mail-provider").value = cfg.provider || "auto";
+          $("mail-sender-name").value = cfg.senderName || "";
+          $("mail-sender-email").value = cfg.senderEmail || "";
+          $("mail-gmail-user").value = cfg.gmailUser || "";
+          $("mail-brevo-key").value = "";
+          $("mail-resend-key").value = "";
+          $("mail-gmail-pass").value = "";
+          $("mail-brevo-hint").textContent = cfg.brevoConfigured ? `(Đã lưu: ${cfg.brevoApiKeyMasked})` : "(Chưa nhập)";
+          $("mail-resend-hint").textContent = cfg.resendConfigured ? `(Đã lưu: ${cfg.resendApiKeyMasked})` : "(Chưa nhập)";
+          $("mail-gmail-hint").textContent = cfg.gmailConfigured ? `(Đã lưu: ${cfg.gmailAppPasswordMasked})` : "";
+          if (cfg.ready) {
+            badge.className = "badge ok";
+            badge.textContent = `Sẵn sàng (${(cfg.readyProviders || []).map((x) => x.toUpperCase()).join(" / ")})`;
+          } else {
+            badge.className = "badge warn";
+            badge.textContent = "Chưa cấu hình khóa gửi Email";
+          }
+        } catch (err) {
+          badge.className = "badge warn";
+          badge.textContent = "Không tải được cấu hình mail";
+        }
+      }
+
+      $("btn-save-mail-cfg")?.addEventListener("click", () => {
+        const body = {
+          requireRegisterOtp: $("mail-require-reg-otp").checked,
+          provider: $("mail-provider").value,
+          senderName: $("mail-sender-name").value.trim(),
+          senderEmail: $("mail-sender-email").value.trim(),
+          brevoApiKey: $("mail-brevo-key").value.trim(),
+          resendApiKey: $("mail-resend-key").value.trim(),
+          gmailUser: $("mail-gmail-user").value.trim(),
+          gmailAppPassword: $("mail-gmail-pass").value.trim(),
+        };
+        const syncAll = $("mail-sync-all")?.checked !== false;
+        withBusyButton($("btn-save-mail-cfg"), "Đang lưu...", async () => {
+          if (syncAll) {
+            const clusters = getKnownClusters();
+            const settled = await Promise.allSettled(
+              clusters.map((cl) => apiAt(cl.url, "mail-config", { method: "POST", body }))
+            );
+            const okCount = settled.filter((s) => s.status === "fulfilled").length;
+            if (!okCount) throw new Error("Không lưu được trên cụm nào!");
+            toast(`Đã lưu & đồng bộ cấu hình Email OTP lên ${okCount}/${clusters.length} cụm máy chủ!`);
+          } else {
+            await api("mail-config", { method: "POST", body });
+            toast("Đã lưu cấu hình Email OTP!");
+          }
+          await loadMailOtpConfig();
+        }, { errPrefix: "Lỗi lưu Email OTP: " });
+      });
+
+      $("btn-test-mail-cfg")?.addEventListener("click", () => {
+        const toEmail = ($("mail-test-to")?.value || "").trim();
+        if (!toEmail) return toast("Vui lòng nhập email nhận thử nghiệm!", "err");
+        withBusyButton($("btn-test-mail-cfg"), "Đang gửi...", async () => {
+          const res = await api("mail-test", { method: "POST", body: { toEmail } });
+          toast(res?.message || "Đã gửi email thử nghiệm thành công!");
+        }, { errPrefix: "Gửi mail thất bại: " });
+      });
 
       $("sys-diff-mult").addEventListener("input", () => {
         $("lbl-diff-mult").textContent = Number($("sys-diff-mult").value).toFixed(2) + "x";

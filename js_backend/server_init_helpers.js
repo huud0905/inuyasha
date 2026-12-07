@@ -23,6 +23,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
+import * as mailOtp from "./mail_otp_engine.js";
 import {
   nextSeqId,
   nextAccountIdTurso,
@@ -2768,12 +2769,32 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
   const conn = dbManager.getConnection();
   try {
     const cursor = conn.cursor();
+    if (action === "register_otp_send") {
+      const normEmail = mailOtp.normalizeEmail(params.verify_email || params.email || account);
+      const normAccount = String(account || normEmail).trim().toLowerCase();
+      const sendRes = await mailOtp.sendRegisterOtp(conn, { email: normEmail, account: normAccount });
+      if (!sendRes.ok) {
+        return {
+          statusCode: 200,
+          data: { State: sendRes.state || -1110015, Message: sendRes.error || "Không thể gửi mã OTP!" },
+        };
+      }
+      return {
+        statusCode: 200,
+        data: {
+          State: 1,
+          Message: sendRes.message,
+          Result: { ExpiresIn: sendRes.expiresInSec || 300, Cooldown: sendRes.cooldownSec || 60 },
+        },
+      };
+    }
+
     if (action === "register") {
       const normAccount = account.toLowerCase();
       if (!normAccount || !pwd) {
         return {
           statusCode: 200,
-          data: { State: -1110007, Message: "Account or password empty" },
+          data: { State: -1110007, Message: "Vui lòng nhập đầy đủ tài khoản và mật khẩu!" },
         };
       }
       if (
@@ -2783,8 +2804,20 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       ) {
         return {
           statusCode: 200,
-          data: { State: -1110006, Message: "Account already exists" },
+          data: { State: -1110006, Message: "Tài khoản đã được đăng ký!" },
         };
+      }
+      const verifyEmail = mailOtp.normalizeEmail(params.verify_email || params.email || normAccount);
+      const requireOtp = mailOtp.isRegisterOtpRequired(conn);
+      if (requireOtp) {
+        const otpCode = String(params.otp || params.code || "").replace(/\D+/g, "").trim();
+        const otpRes = mailOtp.verifyAndConsumeRegisterOtp(conn, { email: verifyEmail, otp: otpCode });
+        if (!otpRes.ok) {
+          return {
+            statusCode: 200,
+            data: { State: otpRes.state || -1110010, Message: otpRes.error || "Mã OTP không hợp lệ hoặc đã hết hạn!" },
+          };
+        }
       }
       const accId = nextSeqId(conn, "account");
       const [salt, pwhash] = await hashPwFastAsync(pwd);
@@ -2795,12 +2828,19 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now]
       );
+      if (mailOtp.isValidEmail(verifyEmail) || params.phone) {
+        mp.saveSharedState(conn, `acct:${accId}`, "portal_profile", {
+          email: mailOtp.isValidEmail(verifyEmail) ? verifyEmail : "",
+          phone: String(params.phone || "").trim(),
+          updatedAt: now,
+        });
+      }
       conn.commit();
       return {
         statusCode: 200,
         data: {
           State: 1,
-          Message: "Thành công",
+          Message: "Đăng ký thành công!",
           Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
         },
       };
@@ -2910,9 +2950,9 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       const otpCode = String(crypto.randomInt(100000, 1000000));
       const salt = crypto.randomBytes(12).toString("hex");
       try {
-        await sendBrevoOtpEmail(normEmail, otpCode);
+        await mailOtp.sendOtpEmail(conn, { toEmail: normEmail, otpCode, purpose: "reset", account: normEmail });
       } catch (mailErr) {
-        console.warn("[SDK OTP] Brevo send failed:", mailErr?.message || mailErr);
+        console.warn("[SDK OTP] Mail send failed:", mailErr?.message || mailErr);
         return {
           statusCode: 200,
           data: { State: -1110015, Message: String(mailErr?.message || "Không thể gửi email OTP lúc này, vui lòng thử lại sau!") },

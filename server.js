@@ -49,6 +49,7 @@ import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import * as portalApi from "./js_backend/portal_api.js";
+import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
   partitionWritesForSnapshot,
@@ -60,7 +61,7 @@ import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r386";
+const APP_VERSION = "r387";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3312,6 +3313,29 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") } };
             }
+            if (sub === "mail-config" && req.method === "GET") {
+              return { status: 200, data: { ok: true, config: mailOtp.getAdminMailOtpConfig(conn) } };
+            }
+            if (sub === "mail-config" && req.method === "POST") {
+              const config = mailOtp.saveMailOtpConfig(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "mail.config.save",
+                category: "system",
+                summary: `Cập nhật cấu hình Email OTP (Provider: ${config.provider}, Bắt buộc OTP ĐK: ${config.requireRegisterOtp ? "BẬT" : "TẮT"})`,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, config } };
+            }
+            if (sub === "mail-test" && req.method === "POST") {
+              const toEmail = String(body?.toEmail || body?.email || "").trim();
+              if (!toEmail) return { status: 400, data: { ok: false, error: "Vui lòng nhập email nhận thử nghiệm!" } };
+              try {
+                const testRes = await mailOtp.sendTestOtpEmail(conn, toEmail);
+                return { status: 200, data: { ok: true, ...testRes, message: `Đã gửi email test thành công qua ${String(testRes.provider || "").toUpperCase()} tới ${testRes.toEmail}!` } };
+              } catch (mailErr) {
+                return { status: 400, data: { ok: false, error: String(mailErr?.message || mailErr) } };
+              }
+            }
             if (sub === "restart" && req.method === "POST") {
               const reason = String(body?.reason || "Admin yêu cầu khởi động lại máy chủ").slice(0, 200);
               admin_engine.appendAuditLog(conn, {
@@ -3824,7 +3848,7 @@ async function main() {
         const qWithPeer = { ...queryDict, _peerSig: String(req.headers["x-inu-peer-sig"] || "") };
         const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
         // Indexed on-demand lookup on RAM cache-miss (handles Render zero-downtime deploy overlap; ~3 row reads, negative-cached 60s).
-        if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback" || action === "otp_reset")) {
+        if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback" || action === "otp_reset" || action === "register_otp_send" || action === "register")) {
           if (accCand) {
             await hydrateAccountFromTursoIfMissing([accCand]);
           }
@@ -4410,6 +4434,7 @@ async function main() {
         }
 
         if (
+          pathLower === "/api/portal/register/send-otp" ||
           pathLower === "/api/portal/register" ||
           pathLower === "/api/portal/login" ||
           pathLower === "/api/portal/forgot-password/request" ||
@@ -4425,11 +4450,12 @@ async function main() {
 
           if (
             pathLower === "/api/portal/login" ||
+            pathLower === "/api/portal/register/send-otp" ||
             pathLower === "/api/portal/register" ||
             pathLower === "/api/portal/forgot-password/request" ||
             pathLower === "/api/portal/forgot-password/confirm"
           ) {
-            const accCand = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+            const accCand = String(payload.account || payload.username || payload.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
             if (accCand && turso && tursoHydrated) {
               await hydrateAccountFromTursoIfMissing([accCand]);
             }
@@ -4438,7 +4464,9 @@ async function main() {
           const reqDb = makeRequestDb(db.getConnection());
           try {
             let out;
-            if (pathLower === "/api/portal/register") {
+            if (pathLower === "/api/portal/register/send-otp") {
+              out = await portalApi.portalRegisterSendOtp(reqDb.conn, payload);
+            } else if (pathLower === "/api/portal/register") {
               out = await portalApi.portalRegister(reqDb, payload);
             } else if (pathLower === "/api/portal/login") {
               out = await portalApi.portalLogin(reqDb, payload);

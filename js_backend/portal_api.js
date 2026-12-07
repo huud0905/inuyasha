@@ -17,6 +17,7 @@ import { handleSdkRequest } from "./server_init_helpers.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as vietqr from "./vietqr_engine.js";
+import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
 const _overviewCache = new Map();
@@ -270,33 +271,75 @@ function validatePhone(phone) {
   return { ok: true, value: s };
 }
 
-export async function portalRegister(reqDb, body = {}) {
-  const acc = cleanStr(body.account || body.username, 32).toLowerCase();
-  const pwd = cleanStr(body.password || body.pwd, 64);
-  if (!acc || acc.length < 4 || acc.length > 24 || !/^[a-z0-9_.-]+$/.test(acc)) {
-    return {
-      status: 400,
-      data: {
-        ok: false,
-        error: "Tên tài khoản phải từ 4–24 ký tự (chỉ gồm chữ cái, số, _, ., -).",
-      },
-    };
+function validateRegisterAccount(raw) {
+  const acc = cleanStr(raw, 64).toLowerCase();
+  if (!acc || acc.length < 4 || acc.length > 48) {
+    return { ok: false, error: "Tên tài khoản phải từ 4–48 ký tự (chữ cái, số, _, ., - hoặc Email)." };
   }
+  const isUsername = /^[a-z0-9_.-]{4,32}$/.test(acc);
+  const isEmailAcc = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(acc);
+  if (!isUsername && !isEmailAcc) {
+    return { ok: false, error: "Tên tài khoản chỉ được gồm chữ cái, số, _, ., - hoặc địa chỉ Email hợp lệ!" };
+  }
+  return { ok: true, value: acc };
+}
+
+export async function portalRegisterSendOtp(conn, body = {}) {
+  const emailCheck = validateEmail(body.email);
+  if (!emailCheck.ok || !emailCheck.value) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập đúng địa chỉ Email để nhận mã OTP!" } };
+  }
+  const rawAcc = cleanStr(body.account || body.username || emailCheck.value, 64).toLowerCase();
+  const accCheck = validateRegisterAccount(rawAcc);
+  if (!accCheck.ok) {
+    return { status: 400, data: { ok: false, error: accCheck.error } };
+  }
+  const res = await mailOtp.sendRegisterOtp(conn, { email: emailCheck.value, account: accCheck.value });
+  return {
+    status: res.status || (res.ok ? 200 : 400),
+    mutated: Boolean(res.mutated),
+    data: res.ok
+      ? {
+          ok: true,
+          cooldown: res.cooldownSec || 60,
+          expiresInSec: res.expiresInSec || 300,
+          message: res.message,
+        }
+      : { ok: false, error: res.error || "Không thể gửi mã OTP lúc này!" },
+  };
+}
+
+export async function portalRegister(reqDb, body = {}) {
+  const accCheck = validateRegisterAccount(body.account || body.username);
+  if (!accCheck.ok) {
+    return { status: 400, data: { ok: false, error: accCheck.error } };
+  }
+  const acc = accCheck.value;
+  const pwd = cleanStr(body.password || body.pwd, 64);
   if (!pwd || pwd.length < 6 || pwd.length > 32) {
     return {
       status: 400,
       data: { ok: false, error: "Mật khẩu phải từ 6–32 ký tự!" },
     };
   }
-  const emailCheck = validateEmail(body.email);
+  const emailInput = body.email || (mailOtp.isValidEmail(acc) ? acc : "");
+  const emailCheck = validateEmail(emailInput);
   if (!emailCheck.ok) return { status: 400, data: { ok: false, error: emailCheck.error } };
+  const requireOtp = mailOtp.isRegisterOtpRequired(reqDb.conn);
+  if (requireOtp && !emailCheck.value) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email để xác thực mã OTP khi đăng ký tài khoản!" } };
+  }
+  const otp = String(body.otp || body.code || "").replace(/\D+/g, "").trim();
+  if (requireOtp && otp.length !== 6) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email!" } };
+  }
   const phoneCheck = validatePhone(body.phone);
   if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
 
   const regRes = await handleSdkRequest(
     reqDb.dbManager,
     "register",
-    { account: acc, pwd, phone: phoneCheck.value },
+    { account: acc, pwd, phone: phoneCheck.value, email: emailCheck.value, verify_email: emailCheck.value, otp },
     ""
   );
   const d = regRes?.data || {};
@@ -571,54 +614,11 @@ function maskEmail(email) {
   return `${head}***@${dom}`;
 }
 
-async function trySendOtpEmail({ toEmail, account, otpCode }) {
-  const resendKey = cleanStr(getEnvVar("RESEND_API_KEY", ""), 160);
-  const brevoKey = cleanStr(getEnvVar("BREVO_API_KEY", ""), 160);
-  const fromAddr = cleanStr(getEnvVar("MAIL_FROM", "InuYasha Support <no-reply@inuyasha.vn>"), 160);
-  const subject = `[InuYasha] Mã OTP Khôi Phục Mật Khẩu: ${otpCode}`;
-  const html = `
-    <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:20px;background:#12090d;color:#f8f1eb;border-radius:14px;border:1px solid #d4941f;">
-      <h2 style="margin:0 0 12px;color:#fde68a;">InuYasha — Khuyển Dạ Xoa</h2>
-      <p>Xin chào chiến binh <strong>${account}</strong>,</p>
-      <p>Mã xác nhận đặt lại mật khẩu tài khoản của bạn là:</p>
-      <div style="font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:14px;background:#241118;color:#fde68a;border-radius:10px;margin:16px 0;">${otpCode}</div>
-      <p style="font-size:13px;color:#c2adb1;">Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
-    </div>`;
-
-  if (resendKey) {
-    try {
-      const r = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ from: fromAddr, to: [toEmail], subject, html }),
-      });
-      if (r.ok) return { sent: true, provider: "resend" };
-    } catch {}
-  }
-
-  if (brevoKey) {
-    try {
-      const senderEmail = (fromAddr.match(/<([^>]+)>/)?.[1] || fromAddr).trim();
-      const r = await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        headers: {
-          "api-key": brevoKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sender: { name: "InuYasha Support", email: senderEmail },
-          to: [{ email: toEmail }],
-          subject,
-          htmlContent: html,
-        }),
-      });
-      if (r.ok) return { sent: true, provider: "brevo" };
-    } catch {}
-  }
-
+async function trySendOtpEmail(conn, { toEmail, account, otpCode }) {
+  try {
+    const r = await mailOtp.sendOtpEmail(conn, { toEmail, otpCode, purpose: "reset", account });
+    if (r && r.ok) return { sent: true, provider: r.provider || "mail" };
+  } catch {}
   return { sent: false, provider: "" };
 }
 
@@ -687,7 +687,7 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
 
   // If external email provider is configured AND user matched bound email -> send real Email OTP
   if (emailMatched) {
-    const mailRes = await trySendOtpEmail({ toEmail: boundEmail, account: row.account_key, otpCode });
+    const mailRes = await trySendOtpEmail(conn, { toEmail: boundEmail, account: row.account_key, otpCode });
     if (mailRes.sent) {
       mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
         mode: "email_otp",
