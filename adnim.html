@@ -2376,6 +2376,138 @@
         min-width: 40px;
       }
     }
+
+    /* === PRO CHARGES & VIETQR FINANCE DASHBOARD === */
+    .chg-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 1120px) { .chg-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .chg-kpi-grid { grid-template-columns: 1fr; } }
+    .chg-kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      min-width: 0;
+    }
+    .chg-kpi-card.is-rev { border-top-color: #16a34a; }
+    .chg-kpi-card.is-ord { border-top-color: #d97706; }
+    .chg-kpi-card.is-dia { border-top-color: #2563eb; }
+    .chg-kpi-card.is-gw  { border-top-color: #9333ea; }
+    .chg-kpi-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    .chg-kpi-val {
+      font-size: 25px; font-weight: 800; line-height: 1.15;
+      color: var(--text); word-break: break-word;
+    }
+    .chg-kpi-sub {
+      font-size: 12px; color: var(--muted); line-height: 1.4;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    }
+    .chg-subtabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+      padding: 8px 10px; border-radius: var(--radius);
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .chg-subtab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chg-subtab {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .chg-subtab:hover { color: var(--text); background: var(--bg-sub); }
+    .chg-subtab.active {
+      background: var(--danger); color: #fff;
+      border-color: rgba(255, 210, 130, 0.35);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.28);
+    }
+    .chg-subpane { display: none; }
+    .chg-subpane.active { display: block; }
+    .chg-analytics-grid {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 14px;
+    }
+    @media (max-width: 960px) { .chg-analytics-grid { grid-template-columns: 1fr; } }
+    .chg-chart-wrap {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
+      align-items: end; height: 148px; padding: 14px 6px 4px;
+    }
+    .chg-bar-col {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      height: 100%; gap: 4px; min-width: 0;
+    }
+    .chg-bar-amt {
+      font-size: 10.5px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .chg-bar-track {
+      width: 100%; max-width: 40px; flex: 1; display: flex; align-items: flex-end;
+      background: var(--bg-sub); border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .chg-bar-fill {
+      width: 100%; border-radius: 6px 6px 0 0; min-height: 4px;
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      transition: height 0.25s ease;
+    }
+    .chg-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .chg-top-list { display: flex; flex-direction: column; gap: 7px; }
+    .chg-top-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; background: var(--bg-sub); border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .chg-filter-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+      background: var(--bg-sub); border: 1px solid var(--border);
+    }
+    .chg-filter-bar input, .chg-filter-bar select { height: 34px; font-size: 12.5px; }
+    .chg-cfg-split {
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start;
+    }
+    @media (max-width: 1050px) { .chg-cfg-split { grid-template-columns: 1fr; } }
+    .chg-preview-card {
+      border-radius: 16px; padding: 16px;
+      background: linear-gradient(145deg, rgba(198, 40, 40, 0.08), rgba(217, 119, 6, 0.08));
+      border: 1.5px solid var(--border);
+    }
+    .chg-cluster-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border);
+      font-size: 12.5px; margin-top: 6px;
+    }
+    .chg-webhook-box {
+      display: flex; align-items: center; gap: 6px; margin-top: 5px;
+      padding: 6px 8px; border-radius: 8px; background: var(--bg-sub); border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .chg-webhook-box code {
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      user-select: all; color: var(--text);
+    }
+    .chg-preset-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chg-detail-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;
+    }
+    @media (max-width: 600px) { .chg-detail-grid { grid-template-columns: 1fr; } }
+    .chg-detail-item {
+      padding: 9px 11px; border-radius: 10px; background: var(--bg-sub); border: 1px solid var(--border);
+    }
+    .chg-detail-item .k { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }
+    .chg-detail-item .v { font-weight: 700; color: var(--text); word-break: break-all; }
   </style>
 </head>
 <body>
@@ -3286,147 +3418,301 @@
           </div>
         </section>
 
-        <!-- TAB: PLAYER CHARGE RECONCILIATION -->
+        <!-- TAB: PLAYER CHARGE RECONCILIATION & VIETQR FINANCE DASHBOARD -->
         <section class="tab-pane" id="tab-charges">
-          <div class="stat-grid" id="charges-stats"></div>
+          <!-- 1. 4-Column Financial KPI Strip -->
+          <div class="chg-kpi-grid" id="charges-stats"></div>
 
-          <div class="card" id="vietqr-config-card">
-            <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS) <span class="badge ok" style="margin-left:6px;">🌐 Toàn bộ Server</span></h2>
-              <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
-                <span id="vqr-status-badges" class="row-flex" style="gap:6px;"></span>
-                <a class="btn btn-sm" href="./nap.html" target="_blank" rel="noopener">Mở Web Nạp (nap.html) ↗</a>
-                <button class="btn btn-sm btn-gold" id="btn-vqr-save">Lưu &amp; Đồng Bộ Tất Cả Server</button>
-              </div>
+          <!-- 2. Sub-Tab Bar + Live Actions -->
+          <div class="chg-subtabs">
+            <div class="chg-subtab-group" id="chg-subtabs">
+              <button class="chg-subtab active" type="button" data-chg-pane="orders">📋 Đơn Nạp &amp; Đối Soát <span class="badge warn" id="chg-pending-pill" style="display:none;margin-left:2px;">0</span></button>
+              <button class="chg-subtab" type="button" data-chg-pane="config">⚙ Cấu Hình VietQR &amp; Bảng Giá <span class="badge ok" id="chg-sync-pill" style="margin-left:2px;">3/3</span></button>
+              <button class="chg-subtab" type="button" data-chg-pane="manual">💎 Nạp Bù &amp; Chỉnh VIP</button>
             </div>
-            <div class="grid-3" style="gap:10px;">
-              <div class="field">
-                <label>Trạng thái cổng VietQR</label>
-                <select id="vqr-enabled">
-                  <option value="1">Đang BẬT (Cho phép tạo đơn &amp; nhận Webhook)</option>
-                  <option value="0">Tạm TẮT (Bảo trì)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Cổng Webhook sử dụng</label>
-                <select id="vqr-provider">
-                  <option value="both">Cả SePay &amp; PayOS (linh hoạt)</option>
-                  <option value="sepay">Chỉ SePay (0% phí, STK cá nhân)</option>
-                  <option value="payos">Chỉ PayOS (Link thanh toán PayOS)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Ngân hàng nhận tiền (VietQR)</label>
-                <select id="vqr-bank-code"></select>
-              </div>
-              <div class="field">
-                <label>Số tài khoản nhận (STK)</label>
-                <input type="text" id="vqr-account-no" placeholder="VD: 0123456789">
-              </div>
-              <div class="field">
-                <label>Tên chủ tài khoản (Không dấu)</label>
-                <input type="text" id="vqr-account-name" placeholder="VD: NGUYEN VAN A">
-              </div>
-              <div class="field">
-                <label>Tiền tố mã CK / Hạn đơn (phút) / KM thêm (%)</label>
-                <div class="row-flex" style="gap:6px;">
-                  <input type="text" id="vqr-prefix" value="INU" style="width:76px;" title="Tiền tố mã CK">
-                  <input type="number" id="vqr-expire" value="15" min="5" max="60" style="width:74px;" title="Hạn đơn (phút)">
-                  <input type="number" id="vqr-bonus-pct" value="0" min="0" max="300" style="width:80px;" title="Khuyến mãi thêm % KC">
-                </div>
-              </div>
-            </div>
-            <div class="grid-2" style="gap:10px;margin-top:10px;">
-              <div class="field">
-                <label>SePay API Key <span id="vqr-sepay-hint" style="color:var(--muted);font-weight:400;"></span></label>
-                <input type="password" id="vqr-sepay-key" placeholder="Nhập API Key SePay (hoặc đặt biến ENV SEPAY_API_KEY trên Render)">
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Webhook SePay: <code id="vqr-sepay-url" style="user-select:all;">https://inuyasha-server.onrender.com/api/pay/sepay-webhook</code></div>
-              </div>
-              <div class="field">
-                <label>PayOS Keys (Client ID / API Key / Checksum Key) <span id="vqr-payos-hint" style="color:var(--muted);font-weight:400;"></span></label>
-                <div class="row-flex" style="gap:6px;">
-                  <input type="password" id="vqr-payos-cid" placeholder="Client ID" style="flex:1;">
-                  <input type="password" id="vqr-payos-key" placeholder="API Key" style="flex:1;">
-                  <input type="password" id="vqr-payos-chk" placeholder="Checksum Key" style="flex:1;">
-                </div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Webhook PayOS: <code id="vqr-payos-url" style="user-select:all;">https://inuyasha-server.onrender.com/api/pay/payos-webhook</code></div>
-              </div>
-            </div>
-            <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
-              <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-                <strong style="font-size:13px;color:var(--gold);">Bảng Giá VND Từng Gói (Khung A mặc định: 20k → 2.000k)</strong>
-                <div class="row-flex" style="gap:6px;">
-                  <button class="btn btn-sm" id="btn-vqr-preset-a" type="button">Đặt Khung A (20k–2M)</button>
-                  <button class="btn btn-sm" id="btn-vqr-preset-b" type="button">Đặt Khung B (10k–500k)</button>
-                </div>
-              </div>
-              <div id="vqr-prices-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;"></div>
+            <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="chg-auto-refresh"> Tự cập nhật 15s
+              </label>
+              <a class="btn btn-sm" href="./nap.html" target="_blank" rel="noopener">Mở Web Nạp ↗</a>
+              <button class="btn btn-sm btn-gold" id="btn-charges-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Làm Mới</button>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Lịch Sử & Đối Soát Đơn Nạp (PlayerCharge / MonthCard)</h2>
-              <div class="row-flex">
-                <input type="text" id="charges-search" placeholder="Tìm mã đơn, nhân vật, gói nạp..." style="width:230px;">
-                <select id="charges-status" style="width:170px;">
+          <!-- SUB-PANE 1: ORDERS, ANALYTICS & RECONCILIATION -->
+          <div class="chg-subpane active" id="chg-pane-orders">
+            <div class="chg-analytics-grid">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header" style="margin-bottom:6px;">
+                  <h3 style="margin:0;font-size:14px;">📊 Doanh Thu VietQR 7 Ngày Gần Nhất (Toàn Cụm)</h3>
+                  <span class="badge ok" id="chg-7d-total">0 đ</span>
+                </div>
+                <div class="chg-chart-wrap" id="chg-revenue-chart"></div>
+              </div>
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header" style="margin-bottom:8px;">
+                  <h3 style="margin:0;font-size:14px;">🏆 Top Đại Gia &amp; Phân Bổ Server</h3>
+                  <span class="badge" id="chg-sv-breakdown">S1 · S2 · S3</span>
+                </div>
+                <div class="chg-top-list" id="chg-top-payers">
+                  <div style="font-size:12.5px;color:var(--muted);">Chưa có dữ liệu nạp.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Sổ Đơn Nạp &amp; Đối Soát Toàn Cụm (S1 / S2 / S3)</h2>
+                <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="btn-charges-export-csv" type="button" title="Tải xuống file CSV mở bằng Excel">📥 Xuất CSV</button>
+                  <button class="btn btn-sm btn-green" id="btn-charges-verify-all" type="button" title="Đánh dấu đã đối soát tất cả đơn đã cộng KC">✓ Đối soát hàng loạt</button>
+                  <button class="btn btn-sm btn-danger" id="btn-charges-clean-expired" type="button" title="Hủy toàn bộ đơn Chờ CK quá hạn (>30 phút)">🗑 Hủy đơn quá hạn</button>
+                </div>
+              </div>
+
+              <div class="chg-filter-bar">
+                <input type="text" id="charges-search" placeholder="Tìm mã CK (INU...), OrderId, nhân vật, mã GD..." style="flex:1;min-width:200px;">
+                <select id="charges-status" style="width:175px;">
                   <option value="all">Tất cả trạng thái</option>
-                  <option value="pending">Chờ xác nhận</option>
+                  <option value="pending">⏳ Chờ chuyển khoản</option>
+                  <option value="mismatch">⚠ Lệch tiền / Sai mã CK</option>
                   <option value="unverified">Đã cộng — Chưa đối soát</option>
-                  <option value="verified">Đã đối soát</option>
+                  <option value="verified">✓ Đã đối soát</option>
                   <option value="confirmed">Tất cả đã cộng KC</option>
-                  <option value="rejected">Đã hủy</option>
+                  <option value="rejected">✕ Đã hủy</option>
                 </select>
-                <button class="btn btn-sm btn-gold" id="btn-charges-refresh"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg> Tải Đơn Nạp</button>
+                <select id="charges-server" style="width:125px;">
+                  <option value="all">Tất cả Server</option>
+                  <option value="1">Server S1</option>
+                  <option value="2">Server S2</option>
+                  <option value="3">Server S3</option>
+                </select>
+                <select id="charges-provider" style="width:135px;">
+                  <option value="all">Tất cả kênh</option>
+                  <option value="sepay">SePay</option>
+                  <option value="payos">PayOS</option>
+                  <option value="manual">Nạp bù Admin</option>
+                </select>
+                <select id="charges-range" style="width:125px;">
+                  <option value="all">Mọi thời điểm</option>
+                  <option value="today">Hôm nay</option>
+                  <option value="7d">7 ngày qua</option>
+                  <option value="30d">30 ngày qua</option>
+                </select>
+                <span class="badge" id="charges-count-badge">0 đơn</span>
               </div>
-            </div>
-            <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã Đơn / Thời Gian</th>
-                    <th>Người Chơi</th>
-                    <th>Gói Nạp</th>
-                    <th>Kim Cương / VIP</th>
-                    <th>Trạng Thái</th>
-                    <th style="width:190px;">Thao Tác Đối Soát</th>
-                  </tr>
-                </thead>
-                <tbody id="charges-tbody">
-                  <tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào.</td></tr>
-                </tbody>
-              </table>
+
+              <div class="table-wrap" style="max-height:520px;overflow-y:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã CK / Thời Gian</th>
+                      <th>Nhân Vật &amp; Server</th>
+                      <th>Gói Nạp &amp; Số Tiền</th>
+                      <th>Kim Cương / VIP</th>
+                      <th>Trạng Thái</th>
+                      <th style="width:230px;">Thao Tác Đối Soát</th>
+                    </tr>
+                  </thead>
+                  <tbody id="charges-tbody">
+                    <tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào.</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nạp Bù / Cấp Kim Cương & VIP Thủ Công</h2>
+          <!-- SUB-PANE 2: VIETQR CONFIG & PRICING TABLE -->
+          <div class="chg-subpane" id="chg-pane-config">
+            <div class="card" id="vietqr-config-card">
+              <div class="card-header">
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS)</h2>
+                <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+                  <span id="vqr-status-badges" class="row-flex" style="gap:6px;"></span>
+                  <button class="btn btn-sm btn-gold" id="btn-vqr-save">💾 Lưu &amp; Đồng Bộ Tất Cả Server</button>
+                </div>
+              </div>
+
+              <div class="chg-cfg-split">
+                <div>
+                  <div class="grid-2" style="gap:12px;">
+                    <div class="field">
+                      <label>Trạng thái cổng VietQR</label>
+                      <select id="vqr-enabled">
+                        <option value="1">Đang BẬT (Nhận đơn &amp; Webhook)</option>
+                        <option value="0">Tạm TẮT (Bảo trì)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Cổng Webhook sử dụng</label>
+                      <select id="vqr-provider">
+                        <option value="both">Cả SePay &amp; PayOS</option>
+                        <option value="sepay">Chỉ SePay (0% phí)</option>
+                        <option value="payos">Chỉ PayOS</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Ngân hàng nhận tiền (VietQR)</label>
+                      <select id="vqr-bank-code"></select>
+                    </div>
+                    <div class="field">
+                      <label>Số tài khoản nhận (STK)</label>
+                      <input type="text" id="vqr-account-no" placeholder="VD: 090509052009">
+                    </div>
+                    <div class="field">
+                      <label>Tên chủ tài khoản (Không dấu)</label>
+                      <input type="text" id="vqr-account-name" placeholder="VD: DINH MANH HUU">
+                    </div>
+                    <div class="field">
+                      <label>Tiền tố mã CK (VD: INU)</label>
+                      <input type="text" id="vqr-prefix" value="INU" maxlength="5" placeholder="INU">
+                    </div>
+                    <div class="field">
+                      <label>Hạn hiệu lực đơn (phút)</label>
+                      <input type="number" id="vqr-expire" value="15" min="5" max="60">
+                    </div>
+                    <div class="field">
+                      <label>Khuyến mãi nạp toàn server (% KC thêm)</label>
+                      <input type="number" id="vqr-bonus-pct" value="0" min="0" max="300">
+                    </div>
+                  </div>
+
+                  <div class="grid-2" style="gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                    <div class="field">
+                      <label>SePay API Key <span id="vqr-sepay-hint" style="color:var(--muted);font-weight:400;"></span></label>
+                      <input type="password" id="vqr-sepay-key" placeholder="Nhập SePay API Key...">
+                      <div class="chg-webhook-box">
+                        <span style="color:var(--muted);font-weight:700;">SePay:</span>
+                        <code id="vqr-sepay-url">https://inuyasha-server.onrender.com/api/pay/sepay-webhook</code>
+                        <button class="btn btn-sm" type="button" data-copy-el="vqr-sepay-url" style="padding:3px 8px;font-size:11px;">Copy</button>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>PayOS Keys (Client ID / API / Checksum) <span id="vqr-payos-hint" style="color:var(--muted);font-weight:400;"></span></label>
+                      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                        <input type="password" id="vqr-payos-cid" placeholder="Client ID">
+                        <input type="password" id="vqr-payos-key" placeholder="API Key">
+                        <input type="password" id="vqr-payos-chk" placeholder="Checksum">
+                      </div>
+                      <div class="chg-webhook-box">
+                        <span style="color:var(--muted);font-weight:700;">PayOS:</span>
+                        <code id="vqr-payos-url">https://inuyasha-server.onrender.com/api/pay/payos-webhook</code>
+                        <button class="btn btn-sm" type="button" data-copy-el="vqr-payos-url" style="padding:3px 8px;font-size:11px;">Copy</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Live Preview + Per-Cluster Sync Status -->
+                <div class="chg-preview-card">
+                  <div style="font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
+                    📱 Xem Trước Thông Tin Chuyển Khoản
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;">
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Ngân hàng:</span><strong id="vqr-prev-bank">MB Bank</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Số TK:</span><strong id="vqr-prev-acc" style="font-family:monospace;">---</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Chủ TK:</span><strong id="vqr-prev-name">---</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Mẫu ND CK:</span><strong id="vqr-prev-memo" style="color:var(--danger-soft);font-family:monospace;">INU7K4M92</strong></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Hiệu lực / KM:</span><strong id="vqr-prev-meta">15 phút · +0% KC</strong></div>
+                  </div>
+                  <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+                    <div style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Trạng Thái Đồng Bộ Từng Cụm</div>
+                    <div id="vqr-cluster-sync-list"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Structured VND Pricing Table -->
+              <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                  <div>
+                    <strong style="font-size:14px;color:var(--gold);">💰 Bảng Giá VND Từng Gói (Đồng bộ cả Game &amp; Web Nạp)</strong>
+                    <div style="font-size:12px;color:var(--muted);">Sửa giá VND trực tiếp từng gói, hệ thống tự tính đơn giá quy đổi và đồng bộ lên cả 3 máy chủ khi lưu.</div>
+                  </div>
+                  <div class="row-flex" style="gap:6px;">
+                    <button class="btn btn-sm" id="btn-vqr-preset-a" type="button">Đặt Khung A (20k–2M)</button>
+                    <button class="btn btn-sm" id="btn-vqr-preset-b" type="button">Đặt Khung B (10k–500k)</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Tên Gói</th>
+                        <th>Điểm Nạp (CP)</th>
+                        <th>Kim Cương Gốc</th>
+                        <th>Thưởng x2 / Đặc Quyền</th>
+                        <th style="width:185px;">Giá Bán (VND)</th>
+                        <th>Tỷ Lệ Quy Đổi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="vqr-prices-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-            <div class="callout callout-teal" style="margin-bottom:12px;">
-              <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
-              <div>Dùng khi đối soát giao dịch nạp ngoài (chuyển khoản/QR) cần cộng trực tiếp <strong>Kim Cương + VipEXP + tự tính lại cấp VIP</strong> cho nhân vật và ghi vào sổ đối soát.</div>
+          </div>
+
+          <!-- SUB-PANE 3: MANUAL GRANT & VIP CALCULATOR -->
+          <div class="chg-subpane" id="chg-pane-manual">
+            <div class="card">
+              <div class="card-header">
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nạp Bù / Cấp Kim Cương &amp; VIP Thủ Công (Toàn Cụm S1/S2/S3)</h2>
+              </div>
+              <div class="callout callout-teal" style="margin-bottom:12px;">
+                <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
+                <div>Dùng khi khách chuyển sai nội dung hoặc đối soát nạp ngoài. Hệ thống tự định vị đúng Server (S1/S2/S3) của nhân vật, cộng <strong>Kim Cương + VipEXP + tự nâng cấp VIP + tính mốc Nạp Đầu / BXH</strong> và ghi nhật ký đối soát.</div>
+              </div>
+
+              <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px;">CHỌN NHANH GÓI MẪU 1 CLICK:</div>
+              <div class="chg-preset-chips" id="chg-manual-presets">
+                <button class="btn btn-sm" type="button" data-mp-cp="6" data-mp-dia="60">Gói 6 CP (60 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="30" data-mp-dia="300">Gói 30 CP (300 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="98" data-mp-dia="980">Gói 98 CP (980 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="1980">Gói 198 CP (1.980 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="3280">Gói 328 CP (3.280 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="6480">Gói 648 CP (6.480 KC)</button>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;margin-left:8px;cursor:pointer;font-weight:700;">
+                  <input type="checkbox" id="charge-manual-x2"> Nhân đôi KC (x2 nạp đầu)
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Chọn nhân vật (S1/S2/S3) hoặc nhập Player ID</label>
+                  <input type="text" id="charge-manual-player" list="charge-players-datalist" placeholder="Tìm theo tên hoặc Player ID...">
+                  <datalist id="charge-players-datalist"></datalist>
+                </div>
+                <div class="field">
+                  <label>Gói quy đổi (Điểm nạp / ChargePoint)</label>
+                  <input type="number" id="charge-manual-point" value="30" min="1">
+                </div>
+                <div class="field">
+                  <label>Kim Cương thực cộng</label>
+                  <input type="number" id="charge-manual-diamond" value="300" min="1">
+                </div>
+                <div class="field">
+                  <label>Ghi chú đối soát (mã GD ngân hàng / lý do)</label>
+                  <input type="text" id="charge-manual-note" placeholder="VD: MB #FT261207... khách ghi thiếu mã INU">
+                </div>
+              </div>
+
+              <div id="charge-manual-preview" style="display:none;margin:10px 0 14px;padding:12px 14px;border-radius:12px;background:var(--bg-sub);border:1px solid var(--border);font-size:13px;"></div>
+
+              <button class="btn btn-primary" id="btn-charge-manual-grant"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Xác Nhận Nạp Bù &amp; Cộng VIP</button>
             </div>
-            <div class="grid-2">
-              <div class="field">
-                <label>Chọn nhân vật (hoặc nhập Player ID)</label>
-                <input type="text" id="charge-manual-player" list="charge-players-datalist" placeholder="Nhập Player ID hoặc chọn nhân vật...">
-                <datalist id="charge-players-datalist"></datalist>
+          </div>
+
+          <!-- Order Detail Modal -->
+          <div class="modal-backdrop" id="chg-detail-modal" style="display:none;">
+            <div class="modal" style="max-width:660px;">
+              <div class="card-header">
+                <h2 id="chg-detail-title" style="margin:0;">Chi Tiết Đơn Nạp</h2>
+                <button class="btn btn-sm" id="btn-chg-detail-close" type="button">✕ Đóng</button>
               </div>
-              <div class="field">
-                <label>Gói quy đổi (Điểm nạp / ChargePoint, VD: 6, 30, 98, 198, 328, 648)</label>
-                <input type="number" id="charge-manual-point" value="30" min="1">
-              </div>
-              <div class="field">
-                <label>Kim Cương cộng (mặc định = Điểm nạp × 10)</label>
-                <input type="number" id="charge-manual-diamond" value="300" min="1">
-              </div>
-              <div class="field">
-                <label>Ghi chú đối soát (mã giao dịch ngân hàng...)</label>
-                <input type="text" id="charge-manual-note" placeholder="VD: CK Vietcombank #FT2611...">
-              </div>
+              <div class="chg-detail-grid" id="chg-detail-body"></div>
+              <div class="row-flex" id="chg-detail-actions" style="margin-top:14px;justify-content:flex-end;gap:8px;flex-wrap:wrap;"></div>
             </div>
-            <button class="btn btn-primary" id="btn-charge-manual-grant"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Xác Nhận Nạp Bù & Cộng VIP</button>
           </div>
         </section>
 
@@ -9625,85 +9911,294 @@
         }, { errPrefix: "Lỗi xóa nhật ký: " });
       });
 
-      // ---- PLAYER CHARGE ORDERS & RECONCILIATION ----
+      // ---- PRO PLAYER CHARGE ORDERS, ANALYTICS & VIETQR FINANCE DASHBOARD ----
+      let _allClusterChargePlayers = [];
+      let _rawChargeOrdersAll = [];
+      let _rawChargeSummaryAll = {};
+      let _vqrConfigCache = null;
+      let _vqrClusterSnapshots = [];
+      let _chgAutoTimer = null;
+      const _ADMIN_VIP_TH = [0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500, 9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000];
+      function calcVipPreview(exp) {
+        let lv = 0;
+        for (let i = 1; i < _ADMIN_VIP_TH.length; i++) if (exp >= _ADMIN_VIP_TH[i]) lv = i;
+        return lv;
+      }
+
+      // Sub-tab switching inside #tab-charges
+      $("chg-subtabs")?.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-chg-pane]");
+        if (!btn) return;
+        const target = btn.dataset.chgPane;
+        document.querySelectorAll("#chg-subtabs .chg-subtab").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll("#tab-charges .chg-subpane").forEach((p) => p.classList.toggle("active", p.id === `chg-pane-${target}`));
+        if (target === "config") loadPaymentConfig(true);
+      });
+
+      // Copy webhook URLs 1-click
+      document.addEventListener("click", async (ev) => {
+        const cp = ev.target.closest("button[data-copy-el]");
+        if (!cp) return;
+        const el = $(cp.dataset.copyEl);
+        const val = (el?.textContent || "").trim();
+        if (!val) return;
+        try { await navigator.clipboard.writeText(val); toast("Đã sao chép: " + val); }
+        catch { toast("URL: " + val); }
+      });
+
       function syncChargePlayersDatalist() {
         const dl = $("charge-players-datalist");
-        if (!dl || !DASH) return;
-        dl.innerHTML = (DASH.players || [])
+        if (!dl) return;
+        const src = _allClusterChargePlayers.length ? _allClusterChargePlayers : (DASH?.players || []);
+        dl.innerHTML = src
           .map((p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • VIP ${p.vip})</option>`)
           .join("");
       }
 
-      function renderChargeOrders(orders, summary) {
-        syncChargePlayersDatalist();
-        const s = summary || {};
-        const statsEl = $("charges-stats");
-        if (statsEl) {
-          statsEl.innerHTML = [
-            ["Doanh thu VietQR", fmtNum(s.totalRevenueVnd || 0) + " đ", `Đơn thành công: ${s.confirmedCount || 0}`],
-            ["Tổng đơn nạp", fmtNum(s.totalOrders || 0), `Chờ CK: ${s.pendingCount || 0} · Đã hủy: ${s.rejectedCount || 0}`],
-            ["Tổng điểm nạp", fmtNum(s.totalChargePoint || 0), `Đã đối soát: ${s.verifiedCount || 0}`],
-            ["Tổng Kim Cương cấp", fmtNum(s.totalDiamondGranted || 0), "Gồm x2 nạp đầu & Thẻ Tháng"],
-          ]
-            .map(
-              ([label, val, sub]) => `
-            <div class="stat-card">
-              <div class="stat-label">${label}</div>
-              <div class="stat-value">${val}</div>
-              <div class="stat-sub">${sub}</div>
-            </div>`
-            )
+      function isMismatchOrder(o) {
+        const note = String(o?.ReconcileNote || "").toLowerCase();
+        return (
+          o.ProductId === "unmatched" ||
+          String(o.OrderId || "").startsWith("UNMATCHED-") ||
+          String(o.OrderId || "").startsWith("ORPHAN-") ||
+          note.includes("chuyển thiếu") ||
+          note.includes("không khớp")
+        );
+      }
+
+      function filterChargeOrdersLocal(allOrders) {
+        const q = ($("charges-search")?.value || "").trim().toLowerCase();
+        const st = $("charges-status")?.value || "all";
+        const sv = $("charges-server")?.value || "all";
+        const pv = $("charges-provider")?.value || "all";
+        const rng = $("charges-range")?.value || "all";
+        const nowSec = Math.floor(Date.now() / 1000);
+        const vnOffset = 7 * 3600;
+        const todayStart = Math.floor((nowSec + vnOffset) / 86400) * 86400 - vnOffset;
+
+        return (Array.isArray(allOrders) ? allOrders : []).filter((o) => {
+          if (st === "pending" && o.Status !== 0) return false;
+          if (st === "mismatch" && !isMismatchOrder(o)) return false;
+          if (st === "confirmed" && o.Status !== 1) return false;
+          if (st === "verified" && !(o.Status === 1 && o.Reconciled)) return false;
+          if (st === "unverified" && !(o.Status === 1 && !o.Reconciled)) return false;
+          if (st === "rejected" && !(o.Status < 0)) return false;
+
+          if (sv !== "all" && String(o.ServerId || 1) !== sv) return false;
+
+          if (pv === "sepay" && String(o.Provider || "").toLowerCase() !== "sepay") return false;
+          if (pv === "payos" && String(o.Provider || "").toLowerCase() !== "payos") return false;
+          if (pv === "manual" && !o.ManualGrant && String(o.Provider || "").toLowerCase() !== "admin") return false;
+
+          const ts = Number(o.ConfirmedAt || o.CreatedAt || 0);
+          if (rng === "today" && ts < todayStart) return false;
+          if (rng === "7d" && ts < nowSec - 7 * 86400) return false;
+          if (rng === "30d" && ts < nowSec - 30 * 86400) return false;
+
+          if (q) {
+            const hay = `${o.OrderId} ${o.PayCode} ${o.PlayerId} ${o.PlayerName} ${o.ProductId} ${o.ProductLabel} ${o.GatewayTxId} ${o.ReconcileNote}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderChargesAnalytics(allOrders) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const vnOffset = 7 * 3600;
+        const todayIdx = Math.floor((nowSec + vnOffset) / 86400);
+
+        // 7-day daily revenue buckets (Vietnam UTC+7)
+        const buckets = [];
+        for (let d = 6; d >= 0; d--) {
+          const dayNum = todayIdx - d;
+          const dt = new Date(dayNum * 86400 * 1000);
+          const lbl = `${String(dt.getUTCDate()).padStart(2, "0")}/${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+          buckets.push({ dayNum, lbl, vnd: 0, count: 0 });
+        }
+        const byDay = new Map(buckets.map((b) => [b.dayNum, b]));
+
+        const payerMap = new Map();
+        const svRev = { 1: 0, 2: 0, 3: 0 };
+        let todayVnd = 0;
+        let monthVnd = 0;
+
+        for (const o of allOrders) {
+          if (o.Status !== 1) continue;
+          const vnd = Number(o.PaidVnd || o.AmountVnd || 0);
+          const ts = Number(o.ConfirmedAt || o.CreatedAt || 0);
+          const dIdx = Math.floor((ts + vnOffset) / 86400);
+          if (byDay.has(dIdx)) {
+            const b = byDay.get(dIdx);
+            b.vnd += vnd;
+            b.count += 1;
+          }
+          if (dIdx === todayIdx) todayVnd += vnd;
+          if (ts >= nowSec - 30 * 86400) monthVnd += vnd;
+          const sid = Number(o.ServerId || 1);
+          svRev[sid] = (svRev[sid] || 0) + vnd;
+
+          const pKey = `${sid}:${o.PlayerId || o.PlayerName}`;
+          const prev = payerMap.get(pKey) || { name: o.PlayerName || o.PlayerId, sid, vnd: 0, cp: 0, orders: 0 };
+          prev.vnd += vnd;
+          prev.cp += Number(o.ChargePoint || 0);
+          prev.orders += 1;
+          payerMap.set(pKey, prev);
+        }
+
+        const total7d = buckets.reduce((a, b) => a + b.vnd, 0);
+        if ($("chg-7d-total")) $("chg-7d-total").textContent = fmtNum(total7d) + " đ";
+
+        const maxVnd = Math.max(1, ...buckets.map((b) => b.vnd));
+        const chartEl = $("chg-revenue-chart");
+        if (chartEl) {
+          chartEl.innerHTML = buckets
+            .map((b) => {
+              const pct = b.vnd > 0 ? Math.max(8, Math.round((b.vnd / maxVnd) * 100)) : 3;
+              const shortAmt = b.vnd >= 1e6 ? (b.vnd / 1e6).toFixed(1) + "M" : b.vnd >= 1e3 ? Math.round(b.vnd / 1e3) + "K" : (b.vnd > 0 ? String(b.vnd) : "—");
+              return `<div class="chg-bar-col" title="${b.lbl}: ${fmtNum(b.vnd)} đ (${b.count} đơn)">
+                <div class="chg-bar-amt">${shortAmt}</div>
+                <div class="chg-bar-track"><div class="chg-bar-fill" style="height:${pct}%;${b.vnd === 0 ? "opacity:0.25;" : ""}"></div></div>
+                <div class="chg-bar-lbl">${b.lbl}</div>
+              </div>`;
+            })
             .join("");
         }
 
+        if ($("chg-sv-breakdown")) {
+          $("chg-sv-breakdown").textContent = [1, 2, 3].map((s) => `S${s}: ${svRev[s] >= 1e3 ? Math.round(svRev[s] / 1e3) + "K" : svRev[s]}`).join(" · ");
+        }
+
+        const topList = Array.from(payerMap.values())
+          .sort((a, b) => (b.vnd - a.vnd) || (b.cp - a.cp))
+          .slice(0, 4);
+        const topEl = $("chg-top-payers");
+        if (topEl) {
+          topEl.innerHTML = topList.length
+            ? topList
+                .map((p, idx) => `<div class="chg-top-item">
+                  <div>
+                    <strong style="color:var(--gold);margin-right:6px;">#${idx + 1}</strong>
+                    <strong>${esc(p.name)}</strong> <span class="badge">S${p.sid}</span>
+                    <span style="color:var(--muted);font-size:11.5px;margin-left:4px;">(${p.orders} đơn)</span>
+                  </div>
+                  <div style="text-align:right;">
+                    <strong style="color:#16a34a;">${p.vnd > 0 ? fmtNum(p.vnd) + " đ" : fmtNum(p.cp) + " CP"}</strong>
+                  </div>
+                </div>`)
+                .join("")
+            : '<div style="font-size:12.5px;color:var(--muted);">Chưa có giao dịch thành công nào.</div>';
+        }
+        return { todayVnd, monthVnd, svRev };
+      }
+
+      function renderChargeOrders(orders, summary) {
+        syncChargePlayersDatalist();
+        const allList = Array.isArray(orders) ? orders : [];
+        const s = summary || {};
+        const { todayVnd, monthVnd } = renderChargesAnalytics(allList);
+
+        const mismatchCount = allList.filter(isMismatchOrder).length;
+        const pendingCount = Number(s.pendingCount || 0);
+        const confirmedCount = Number(s.confirmedCount || 0);
+        const totalOrders = Number(s.totalOrders || allList.length);
+        const convPct = totalOrders > 0 ? Math.round((confirmedCount / totalOrders) * 100) : 0;
+
+        const pill = $("chg-pending-pill");
+        if (pill) {
+          const alertN = pendingCount + mismatchCount;
+          pill.style.display = alertN > 0 ? "inline-flex" : "none";
+          pill.textContent = String(alertN);
+        }
+
+        const cfg = _vqrConfigCache;
+        const gwTitle = cfg
+          ? (cfg.enabled ? (cfg.bankConfigured ? `${cfg.bankCode} · ${cfg.accountNo}` : "Chưa gắn STK") : "ĐANG TẮT")
+          : "Đang tải...";
+        const gwSub = cfg
+          ? `${cfg.sepayConfigured ? "✓ SePay" : "○ SePay"} · ${cfg.payosConfigured ? "✓ PayOS" : "○ PayOS"} · ${String(cfg.provider || "both").toUpperCase()}`
+          : "Đồng bộ S1 / S2 / S3";
+
+        const statsEl = $("charges-stats");
+        if (statsEl) {
+          statsEl.innerHTML = [
+            ["is-rev", "Doanh Thu VietQR (VND)", fmtNum(s.totalRevenueVnd || 0) + " đ", `Hôm nay: <strong>${fmtNum(todayVnd)} đ</strong> · 30 ngày: ${fmtNum(monthVnd)} đ`, `<span class="badge ok">${confirmedCount} đơn thành công</span>`],
+            ["is-ord", "Tổng Đơn & Tỷ Lệ Chốt", `${fmtNum(totalOrders)} đơn`, `Chờ CK: <strong>${pendingCount}</strong> · Hủy: ${s.rejectedCount || 0}${mismatchCount ? ` · <span style="color:var(--danger);">⚠ Lệch: ${mismatchCount}</span>` : ""}`, `<span class="badge warn">${convPct}% chốt</span>`],
+            ["is-dia", "Kim Cương & Điểm Nạp", fmtNum(s.totalDiamondGranted || 0) + " KC", `Điểm nạp: <strong>${fmtNum(s.totalChargePoint || 0)} CP</strong> · Đã đối soát: ${s.verifiedCount || 0}`, `<span class="badge">VIP + x2</span>`],
+            ["is-gw", "Trạng Thái Cổng VietQR", gwTitle, gwSub, cfg?.enabled ? `<span class="badge ok">LIVE</span>` : `<span class="badge err">OFF</span>`],
+          ]
+            .map(([cls, label, val, sub, pillHtml]) => `
+              <div class="chg-kpi-card ${cls}">
+                <div class="chg-kpi-head"><span>${label}</span>${pillHtml}</div>
+                <div class="chg-kpi-val">${val}</div>
+                <div class="chg-kpi-sub">${sub}</div>
+              </div>
+            `)
+            .join("");
+        }
+
+        const filtered = filterChargeOrdersLocal(allList);
+        if ($("charges-count-badge")) $("charges-count-badge").textContent = `${filtered.length}/${allList.length} đơn`;
+
         const tb = $("charges-tbody");
         if (!tb) return;
-        const list = Array.isArray(orders) ? orders : [];
         tb.innerHTML =
-          list
+          filtered
+            .slice(0, 200)
             .map((o) => {
-              let statusBadge = `<span class="badge warn">Chờ xác nhận</span>`;
+              const mismatch = isMismatchOrder(o);
+              let statusBadge = mismatch
+                ? `<span class="badge err">⚠ Lệch / Sai mã</span>`
+                : `<span class="badge warn">⏳ Chờ CK</span>`;
               if (o.Status === 1 && o.Reconciled) {
-                statusBadge = `<span class="badge ok">Đã đối soát</span>`;
+                statusBadge = `<span class="badge ok">✓ Đã đối soát</span>`;
               } else if (o.Status === 1) {
                 statusBadge = `<span class="badge">Đã cộng KC</span>`;
               } else if (o.Status < 0) {
-                statusBadge = `<span class="badge err">Đã hủy</span>`;
+                statusBadge = `<span class="badge err">✕ Đã hủy</span>`;
               }
               const clAttr = o._clusterUrl ? ` data-cluster="${esc(o._clusterUrl)}"` : "";
+              const detailBtn = `<button class="btn btn-sm" data-charge-act="detail" data-oid="${esc(o.OrderId)}"${clAttr} title="Xem chi tiết giao dịch">Chi tiết</button>`;
               const btns =
                 o.Status === 0
-                  ? `<div class="row-flex" style="gap:6px;flex-wrap:wrap;">
-                      <button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}"${clAttr}>Xác nhận</button>
-                      ${o.PayCode ? `<button class="btn btn-sm btn-gold" data-charge-act="test_webhook" data-oid="${esc(o.PayCode)}"${clAttr} title="Giả lập Webhook SePay để test cộng tự động">Test QR</button>` : ""}
+                  ? `<div class="row-flex" style="gap:5px;flex-wrap:wrap;">
+                      ${!mismatch ? `<button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}"${clAttr}>Xác nhận</button>` : ""}
+                      ${o.PayCode && !mismatch ? `<button class="btn btn-sm btn-gold" data-charge-act="test_webhook" data-oid="${esc(o.PayCode)}"${clAttr} title="Giả lập Webhook SePay">Test QR</button>` : ""}
                       <button class="btn btn-sm btn-danger" data-charge-act="reject" data-oid="${esc(o.OrderId)}"${clAttr}>Hủy</button>
+                      ${detailBtn}
                     </div>`
                   : o.Status === 1 && !o.Reconciled
-                  ? `<button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}"${clAttr}>Đánh dấu đối soát</button>`
-                  : `<span style="font-size:11.5px;color:var(--muted);">${esc(o.ReconcileNote || "Hoàn tất")}</span>`;
+                  ? `<div class="row-flex" style="gap:5px;flex-wrap:wrap;">
+                      <button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}"${clAttr}>Đối soát</button>
+                      ${detailBtn}
+                    </div>`
+                  : `<div class="row-flex" style="gap:5px;flex-wrap:wrap;align-items:center;">
+                      ${detailBtn}
+                      <span style="font-size:11px;color:var(--muted);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(o.ReconcileNote || "Hoàn tất")}">${esc(o.ReconcileNote || "Hoàn tất")}</span>
+                    </div>`;
               const packLabel = o.ProductLabel
                 ? o.ProductLabel
                 : o.IsMonthCard
                 ? `Thẻ Tháng #${o.CardId || 1}`
-                : `Gói ${o.ChargePoint} (${o.ProductId || "pack"})`;
+                : `Gói ${o.ChargePoint} CP`;
               const vndLine = (o.PaidVnd || o.AmountVnd)
-                ? `<div style="font-size:11.5px;color:#7be0ff;font-weight:700;">${fmtNum(o.PaidVnd || o.AmountVnd)} đ${o.Provider ? ` · ${esc(o.Provider.toUpperCase())}` : ""}</div>`
+                ? `<div style="font-size:12px;color:#0284c7;font-weight:800;">${fmtNum(o.PaidVnd || o.AmountVnd)} đ${o.Provider ? ` · ${esc(o.Provider.toUpperCase())}` : ""}</div>`
                 : "";
               return `<tr>
                 <td>
-                  <strong style="font-family:monospace;font-size:12px;">${esc(o.PayCode || o.OrderId)}</strong>
+                  <strong style="font-family:monospace;font-size:12.5px;color:var(--gold);">${esc(o.PayCode || o.OrderId)}</strong>
                   ${o.PayCode ? `<div style="font-size:10.5px;color:var(--muted);">${esc(o.OrderId)}</div>` : ""}
                   <div style="font-size:11px;color:var(--muted);">${esc(o.ConfirmedAtStr || o.CreatedAtStr || "")}</div>
                 </td>
                 <td>
-                  <strong>${esc(o.PlayerName || o.PlayerId)}</strong> <span class="badge">S${o.ServerId || 1}</span>
+                  <strong>${esc(o.PlayerName || o.PlayerId || "—")}</strong> <span class="badge">S${o.ServerId || 1}</span>
                   <div class="adv-only" style="font-size:11px;color:var(--muted);">${esc(o.PlayerId)}</div>
                 </td>
                 <td>
-                  ${esc(packLabel)}
+                  <strong>${esc(packLabel)}</strong>
                   ${vndLine}
-                  ${o.IsFirstDouble ? '<span class="badge warn" style="margin-left:4px;">x2 Lần Đầu</span>' : ""}
-                  ${o.ManualGrant ? '<span class="badge" style="margin-left:4px;">Nạp bù</span>' : ""}
+                  ${o.IsFirstDouble ? '<span class="badge warn" style="margin-top:2px;">x2 Lần Đầu</span>' : ""}
+                  ${o.ManualGrant ? '<span class="badge" style="margin-top:2px;">Nạp bù</span>' : ""}
                 </td>
                 <td>
                   <strong style="color:var(--gold);">+${fmtNum(o.TotalDiamond)} KC</strong>
@@ -9713,16 +10208,42 @@
                 <td>${btns}</td>
               </tr>`;
             })
-            .join("") || '<tr><td colspan="6" style="color:var(--muted);">Chưa có đơn nạp nào phù hợp bộ lọc.</td></tr>';
+            .join("") || '<tr><td colspan="6" style="color:var(--muted);">Không có đơn nạp nào phù hợp bộ lọc.</td></tr>';
       }
 
-      let _allClusterChargePlayers = [];
+      function openChargeDetailModal(orderId) {
+        const o = _rawChargeOrdersAll.find((x) => String(x.OrderId) === String(orderId) || String(x.PayCode) === String(orderId));
+        if (!o) return;
+        $("chg-detail-title").textContent = `Chi Tiết Đơn ${o.PayCode || o.OrderId}`;
+        const fields = [
+          ["Mã CK (PayCode)", o.PayCode || "—"],
+          ["Mã Đơn (OrderId)", o.OrderId || "—"],
+          ["Nhân Vật / Server", `${o.PlayerName || "—"} (S${o.ServerId || 1}) · ID: ${o.PlayerId || "—"}`],
+          ["Gói Nạp", `${o.ProductLabel || o.ProductId || "—"} (${o.ChargePoint || 0} CP)`],
+          ["Số Tiền Yêu Cầu / Thực Nhận", `${fmtNum(o.AmountVnd || 0)} đ / ${fmtNum(o.PaidVnd || 0)} đ`],
+          ["Kim Cương (Gốc + Thưởng)", `+${fmtNum(o.TotalDiamond || 0)} KC (${fmtNum(o.BaseDiamond || 0)} + ${fmtNum(o.BonusDiamond || 0)})`],
+          ["Cấp VIP", `VIP ${o.VipBefore || 0} → VIP ${o.VipAfter || 0} (Tổng ${fmtNum(o.VipEXP || 0)} EXP)`],
+          ["Kênh & Mã GD Ngân Hàng", `${(o.Provider || "—").toUpperCase()} · Tx: ${o.GatewayTxId || "—"}`],
+          ["Thời Gian Tạo / Xác Nhận", `${o.CreatedAtStr || "—"} → ${o.ConfirmedAtStr || "Chưa xác nhận"}`],
+          ["Ghi Chú Đối Soát", o.ReconcileNote || "—"],
+        ];
+        $("chg-detail-body").innerHTML = fields
+          .map(([k, v]) => `<div class="chg-detail-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`)
+          .join("");
+        const acts = [];
+        if (o.PayCode) {
+          acts.push(`<a class="btn btn-sm" href="./nap.html?order=${encodeURIComponent(o.PayCode)}" target="_blank" rel="noopener">Mở Trang QR ↗</a>`);
+        }
+        $("chg-detail-actions").innerHTML = acts.join("");
+        $("chg-detail-modal").style.display = "flex";
+      }
+      $("btn-chg-detail-close")?.addEventListener("click", () => { $("chg-detail-modal").style.display = "none"; });
+      $("chg-detail-modal")?.addEventListener("click", (e) => { if (e.target === $("chg-detail-modal")) $("chg-detail-modal").style.display = "none"; });
+
       async function loadChargeOrders(silent = false) {
         if (!ADMIN_KEY) return;
-        const q = ($("charges-search")?.value || "").trim();
-        const status = $("charges-status")?.value || "all";
         try {
-          const path = `charges?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}&limit=150`;
+          const path = "charges?limit=250";
           const orders = [];
           const summary = {};
           const { okList } = await fetchAllClusters(path);
@@ -9736,28 +10257,23 @@
             }
           }
           orders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
-          if (DASH && !q && status === "all") {
+          _rawChargeOrdersAll = orders;
+          _rawChargeSummaryAll = summary;
+          if (DASH) {
             DASH.chargeOrders = orders;
             DASH.chargeSummary = summary;
           }
           renderChargeOrders(orders, summary);
-          // Populate datalist with players from all clusters (S1/S2/S3) for Manual Grant
+
           if (!_allClusterChargePlayers.length) {
             fetchAllClusters("players").then(({ okList: pOk }) => {
               const merged = [];
               for (const { cl, res } of pOk) {
-                for (const p of res?.players || []) {
-                  merged.push({ ...p, _clusterUrl: cl.url });
-                }
+                for (const p of res?.players || []) merged.push({ ...p, _clusterUrl: cl.url });
               }
               if (merged.length) {
                 _allClusterChargePlayers = merged;
-                const dl = $("charge-players-datalist");
-                if (dl) {
-                  dl.innerHTML = merged
-                    .map((p) => `<option value="${esc(p.player_id)}">${esc(p.player_name)} (S${p.server_id} • VIP ${p.vip})</option>`)
-                    .join("");
-                }
+                syncChargePlayersDatalist();
               }
             }).catch(() => {});
           }
@@ -9767,18 +10283,150 @@
       }
 
       $("btn-charges-refresh")?.addEventListener("click", () => {
-        withBusyButton($("btn-charges-refresh"), "Đang tải...", () => loadChargeOrders(false));
+        withBusyButton($("btn-charges-refresh"), "Đang tải...", async () => {
+          await Promise.all([loadChargeOrders(false), loadPaymentConfig(true)]);
+        });
       });
-      $("charges-status")?.addEventListener("change", () => loadChargeOrders(false));
+
+      $("chg-auto-refresh")?.addEventListener("change", (e) => {
+        if (_chgAutoTimer) { clearInterval(_chgAutoTimer); _chgAutoTimer = null; }
+        if (e.target.checked) {
+          _chgAutoTimer = setInterval(() => {
+            if ($("tab-charges")?.classList.contains("active") && ADMIN_KEY) loadChargeOrders(true);
+          }, 15000);
+          toast("Đã bật tự động cập nhật đơn nạp mỗi 15 giây!");
+        }
+      });
+
+      ["charges-status", "charges-server", "charges-provider", "charges-range"].forEach((id) => {
+        $(id)?.addEventListener("change", () => renderChargeOrders(_rawChargeOrdersAll, _rawChargeSummaryAll));
+      });
       let _chargeSearchTimer = null;
       $("charges-search")?.addEventListener("input", () => {
         clearTimeout(_chargeSearchTimer);
-        _chargeSearchTimer = setTimeout(() => loadChargeOrders(true), 250);
+        _chargeSearchTimer = setTimeout(() => renderChargeOrders(_rawChargeOrdersAll, _rawChargeSummaryAll), 180);
+      });
+
+      // Export filtered orders to Excel-ready UTF-8 CSV
+      $("btn-charges-export-csv")?.addEventListener("click", () => {
+        const rows = filterChargeOrdersLocal(_rawChargeOrdersAll);
+        if (!rows.length) return toast("Không có đơn nào để xuất CSV!", "err");
+        const header = ["PayCode", "OrderId", "Server", "PlayerName", "PlayerId", "Product", "ChargePoint", "AmountVnd", "PaidVnd", "TotalDiamond", "VipBefore", "VipAfter", "Status", "Provider", "GatewayTxId", "CreatedAt", "ConfirmedAt", "Note"];
+        const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [header.join(",")].concat(
+          rows.map((o) =>
+            [
+              o.PayCode, o.OrderId, `S${o.ServerId || 1}`, o.PlayerName, o.PlayerId,
+              o.ProductLabel || o.ProductId, o.ChargePoint, o.AmountVnd, o.PaidVnd,
+              o.TotalDiamond, o.VipBefore, o.VipAfter,
+              o.Status === 1 ? (o.Reconciled ? "DaDoiSoat" : "DaCongKC") : o.Status === 0 ? "ChoCK" : "DaHuy",
+              o.Provider, o.GatewayTxId, o.CreatedAtStr, o.ConfirmedAtStr, o.ReconcileNote,
+            ].map(escCsv).join(",")
+          )
+        );
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `InuYasha_DoiSoatNap_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        toast(`Đã xuất ${rows.length} đơn nạp ra file CSV!`);
+      });
+
+      // Batch mark_verified all confirmed but unverified orders
+      $("btn-charges-verify-all")?.addEventListener("click", () => {
+        const targets = _rawChargeOrdersAll.filter((o) => o.Status === 1 && !o.Reconciled);
+        if (!targets.length) return toast("Tất cả đơn đã cộng KC đều đã được đối soát rồi!");
+        if (!confirm(`Đánh dấu ĐÃ ĐỐI SOÁT hàng loạt cho ${targets.length} đơn đã cộng Kim Cương?`)) return;
+        withBusyButton($("btn-charges-verify-all"), "Đang đối soát...", async () => {
+          let okN = 0;
+          for (const o of targets.slice(0, 50)) {
+            try {
+              await apiAt(o._clusterUrl || API_BASE, "charges/reconcile", {
+                method: "POST",
+                body: { action: "mark_verified", orderId: o.OrderId, note: "Đối soát hàng loạt" },
+              });
+              okN++;
+            } catch {}
+          }
+          await loadChargeOrders(true);
+          toast(`Đã đánh dấu đối soát ${okN}/${targets.length} đơn!`);
+        });
+      });
+
+      // Batch cancel expired pending orders (> 30 min old)
+      $("btn-charges-clean-expired")?.addEventListener("click", () => {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const targets = _rawChargeOrdersAll.filter(
+          (o) => o.Status === 0 && !isMismatchOrder(o) && Number(o.CreatedAt || 0) > 0 && nowSec - Number(o.CreatedAt) > 1800
+        );
+        if (!targets.length) return toast("Không có đơn Chờ CK nào quá hạn (>30 phút)!");
+        if (!confirm(`Hủy hàng loạt ${targets.length} đơn Chờ CK quá hạn (>30 phút) trên toàn cụm?`)) return;
+        withBusyButton($("btn-charges-clean-expired"), "Đang dọn...", async () => {
+          let okN = 0;
+          for (const o of targets.slice(0, 50)) {
+            try {
+              await apiAt(o._clusterUrl || API_BASE, "charges/reconcile", {
+                method: "POST",
+                body: { action: "reject", orderId: o.OrderId, note: "Tự động hủy đơn quá hạn (>30 phút)" },
+              });
+              okN++;
+            } catch {}
+          }
+          await loadChargeOrders(true);
+          toast(`Đã hủy ${okN}/${targets.length} đơn quá hạn!`);
+        });
+      });
+
+      // Manual grant presets + live VIP calculator
+      function updateManualPreview() {
+        const box = $("charge-manual-preview");
+        if (!box) return;
+        const pid = ($("charge-manual-player")?.value || "").trim();
+        const cp = Math.max(1, Number($("charge-manual-point")?.value) || 0);
+        const dia = Math.max(1, Number($("charge-manual-diamond")?.value) || cp * 10);
+        const p = _allClusterChargePlayers.find((x) => String(x.player_id) === pid)
+          || (DASH?.players || []).find((x) => String(x.player_id) === pid);
+        if (!p) {
+          box.style.display = "none";
+          return;
+        }
+        const curVip = Number(p.vip || 0);
+        const curVipExp = Number(p.vip_exp || _ADMIN_VIP_TH[curVip] || 0);
+        const nextVipExp = curVipExp + cp * 10;
+        const nextVip = Math.max(curVip, calcVipPreview(nextVipExp));
+        box.style.display = "block";
+        box.innerHTML = `
+          <div><strong>Nhân vật:</strong> ${esc(p.player_name)} <span class="badge">S${p.server_id || 1}</span> · Lv.${p.lv || 1}</div>
+          <div style="margin-top:4px;">
+            💎 Kim Cương: <strong>${fmtNum(p.diamond || 0)}</strong> → <strong style="color:#16a34a;">${fmtNum((p.diamond || 0) + dia)}</strong> (+${fmtNum(dia)})
+            &nbsp;|&nbsp;
+            👑 VIP: <strong>VIP ${curVip}</strong> → <strong style="color:var(--gold);">VIP ${nextVip}</strong> (+${fmtNum(cp * 10)} EXP)
+          </div>
+        `;
+      }
+
+      $("chg-manual-presets")?.addEventListener("click", (ev) => {
+        const b = ev.target.closest("button[data-mp-cp]");
+        if (!b) return;
+        const cp = Number(b.dataset.mpCp) || 30;
+        const baseDia = Number(b.dataset.mpDia) || cp * 10;
+        const mult = $("charge-manual-x2")?.checked ? 2 : 1;
+        if ($("charge-manual-point")) $("charge-manual-point").value = String(cp);
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(baseDia * mult);
+        updateManualPreview();
+      });
+      $("charge-manual-x2")?.addEventListener("change", () => {
+        const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10 * ($("charge-manual-x2").checked ? 2 : 1));
+        updateManualPreview();
       });
       $("charge-manual-point")?.addEventListener("input", () => {
         const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
-        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10);
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10 * ($("charge-manual-x2")?.checked ? 2 : 1));
+        updateManualPreview();
       });
+      $("charge-manual-diamond")?.addEventListener("input", updateManualPreview);
+      $("charge-manual-player")?.addEventListener("input", updateManualPreview);
 
       $("charges-tbody")?.addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-charge-act]");
@@ -9787,6 +10435,10 @@
         const orderId = btn.dataset.oid;
         const targetCluster = btn.dataset.cluster || API_BASE;
         if (!orderId) return;
+        if (action === "detail") {
+          openChargeDetailModal(orderId);
+          return;
+        }
         if (action === "test_webhook") {
           if (!confirm(`Giả lập Webhook SePay xác nhận tự động đơn ${orderId} và cộng Kim Cương + VIP ngay?`)) return;
           withBusyButton(btn, "Đang test...", async () => {
@@ -9832,7 +10484,6 @@
               body: { action: "grant_manual", playerId, chargePoint, diamond, note },
             });
           } else {
-            // Try each cluster until owning player is found
             const clusters = getKnownClusters();
             let lastErr = null;
             for (const cl of clusters) {
@@ -9842,9 +10493,7 @@
                   body: { action: "grant_manual", playerId, chargePoint, diamond, note },
                 });
                 break;
-              } catch (e) {
-                lastErr = e;
-              }
+              } catch (e) { lastErr = e; }
             }
             if (!res) throw lastErr || new Error(`Không tìm thấy nhân vật ${playerId} trên cả 3 máy chủ!`);
           }
@@ -9854,8 +10503,24 @@
         }, { errPrefix: "Lỗi nạp bù: " });
       });
 
-      // === Cấu hình VietQR Tự Động (SePay & PayOS) ===
-      let _vqrConfigCache = null;
+      // === Cấu hình VietQR Tự Động (SePay & PayOS) + Live Preview ===
+      function updateVqrLivePreview() {
+        const bankSel = $("vqr-bank-code");
+        const bankText = bankSel?.options?.[bankSel.selectedIndex]?.textContent || ($("vqr-bank-code")?.value || "MB");
+        if ($("vqr-prev-bank")) $("vqr-prev-bank").textContent = bankText.split("(")[0].trim();
+        if ($("vqr-prev-acc")) $("vqr-prev-acc").textContent = ($("vqr-account-no")?.value || "").trim() || "Chưa nhập STK";
+        if ($("vqr-prev-name")) $("vqr-prev-name").textContent = ($("vqr-account-name")?.value || "").trim().toUpperCase() || "Chưa nhập Chủ TK";
+        const pfx = (($("vqr-prefix")?.value || "INU").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "INU");
+        if ($("vqr-prev-memo")) $("vqr-prev-memo").textContent = `${pfx}7K4M92`;
+        const exp = Number($("vqr-expire")?.value || 15);
+        const km = Number($("vqr-bonus-pct")?.value || 0);
+        if ($("vqr-prev-meta")) $("vqr-prev-meta").textContent = `${exp} phút · +${km}% KC`;
+      }
+      ["vqr-bank-code", "vqr-account-no", "vqr-account-name", "vqr-prefix", "vqr-expire", "vqr-bonus-pct"].forEach((id) => {
+        $(id)?.addEventListener("input", updateVqrLivePreview);
+        $(id)?.addEventListener("change", updateVqrLivePreview);
+      });
+
       function renderPaymentConfig(cfg) {
         if (!cfg) return;
         _vqrConfigCache = cfg;
@@ -9883,24 +10548,35 @@
           $("vqr-sepay-key").value = "";
           $("vqr-sepay-key").placeholder = cfg.sepayConfigured ? `Đã cấu hình (${cfg.sepayApiKeyMasked}) — để trống để giữ nguyên` : "Nhập SePay API Key...";
         }
-        if ($("vqr-sepay-hint")) $("vqr-sepay-hint").textContent = cfg.sepayEnvManaged ? "(Đang dùng ENV Render)" : "";
+        if ($("vqr-sepay-hint")) $("vqr-sepay-hint").textContent = cfg.sepayEnvManaged ? "(ENV Render)" : "";
         if ($("vqr-payos-cid")) $("vqr-payos-cid").placeholder = cfg.payosClientIdMasked ? `Client ID (${cfg.payosClientIdMasked})` : "Client ID";
         if ($("vqr-payos-key")) $("vqr-payos-key").placeholder = cfg.payosApiKeyMasked ? `API Key (${cfg.payosApiKeyMasked})` : "API Key";
-        if ($("vqr-payos-chk")) $("vqr-payos-chk").placeholder = cfg.payosChecksumKeyMasked ? `Checksum (${cfg.payosChecksumKeyMasked})` : "Checksum Key";
-        if ($("vqr-payos-hint")) $("vqr-payos-hint").textContent = cfg.payosEnvManaged ? "(Đang dùng ENV Render)" : "";
+        if ($("vqr-payos-chk")) $("vqr-payos-chk").placeholder = cfg.payosChecksumKeyMasked ? `Checksum (${cfg.payosChecksumKeyMasked})` : "Checksum";
+        if ($("vqr-payos-hint")) $("vqr-payos-hint").textContent = cfg.payosEnvManaged ? "(ENV Render)" : "";
         if ($("vqr-sepay-url") && cfg.sepayWebhookUrl) $("vqr-sepay-url").textContent = cfg.sepayWebhookUrl;
         if ($("vqr-payos-url") && cfg.payosWebhookUrl) $("vqr-payos-url").textContent = cfg.payosWebhookUrl;
 
-        const grid = $("vqr-prices-grid");
-        if (grid && cfg.products) {
+        const ptb = $("vqr-prices-tbody");
+        if (ptb && cfg.products) {
           const allItems = [...(cfg.products.diamonds || []), ...(cfg.products.cards || [])];
-          grid.innerHTML = allItems.map((p) => `
-            <div class="field" style="margin:0;">
-              <label style="font-size:11.5px;">${esc(p.Label)} (${p.ChargePoint} CP)</label>
-              <input type="number" step="1000" min="1000" data-vqr-price="${esc(p.ProductId)}" value="${Number(p.PriceVnd || 0)}">
-            </div>
-          `).join("");
+          ptb.innerHTML = allItems.map((p) => {
+            const vnd = Number(p.PriceVnd || 0);
+            const ratePer100 = p.GamePoint > 0 ? Math.round((vnd / p.GamePoint) * 100) : 0;
+            const bonusDesc = p.IsMonthCard
+              ? `<span class="badge ok">+${fmtNum(p.DailyDiamond || 0)} KC/ngày × 30 ngày</span>`
+              : `<span class="badge warn">Lần đầu: ${fmtNum(p.GamePoint * 2)} KC</span>`;
+            return `<tr>
+              <td><strong>${esc(p.Label)}</strong></td>
+              <td><span class="badge">${p.ChargePoint} CP</span></td>
+              <td><strong>${fmtNum(p.GamePoint)} KC</strong></td>
+              <td>${bonusDesc}</td>
+              <td><input type="number" step="1000" min="1000" data-vqr-price="${esc(p.ProductId)}" value="${vnd}" style="width:150px;font-weight:700;"></td>
+              <td style="font-size:12px;color:var(--muted);">${fmtNum(ratePer100)} đ / 100 KC</td>
+            </tr>`;
+          }).join("");
         }
+        updateVqrLivePreview();
+        if (_rawChargeOrdersAll.length) renderChargeOrders(_rawChargeOrdersAll, _rawChargeSummaryAll);
       }
 
       async function loadPaymentConfig(silent = false) {
@@ -9908,18 +10584,32 @@
         try {
           const { okList } = await fetchAllClusters("payment-config");
           const cfgs = okList.map((x) => ({ cl: x.cl, cfg: x.res?.config })).filter((x) => x.cfg);
+          _vqrClusterSnapshots = cfgs;
           if (!cfgs.length) return;
           const best = cfgs.find((x) => x.cfg.bankConfigured && x.cfg.sepayConfigured)
             || cfgs.find((x) => x.cfg.bankConfigured)
             || cfgs[0];
           renderPaymentConfig(best.cfg);
           const syncedCount = cfgs.filter((x) => x.cfg.bankConfigured && x.cfg.accountNo === best.cfg.accountNo).length;
-          const badges = $("vqr-status-badges");
-          if (badges && cfgs.length > 1) {
-            const syncBadge = syncedCount === cfgs.length
-              ? `<span class="badge ok">Đồng bộ ${syncedCount}/${cfgs.length} cụm</span>`
-              : `<span class="badge warn">Mới đồng bộ ${syncedCount}/${cfgs.length} cụm — bấm Lưu để đồng bộ hết</span>`;
-            badges.insertAdjacentHTML("beforeend", syncBadge);
+          const syncPill = $("chg-sync-pill");
+          if (syncPill) {
+            syncPill.textContent = `${syncedCount}/${cfgs.length}`;
+            syncPill.className = syncedCount === cfgs.length ? "badge ok" : "badge warn";
+          }
+          const listEl = $("vqr-cluster-sync-list");
+          if (listEl) {
+            listEl.innerHTML = cfgs
+              .map(({ cl, cfg: c }) => {
+                const ok = c.bankConfigured && c.accountNo === best.cfg.accountNo;
+                return `<div class="chg-cluster-row">
+                  <span><strong>${esc(cl.label || cl.name || cl.url)}</strong></span>
+                  <span>
+                    ${ok ? `<span class="badge ok">✓ ${esc(c.bankCode)} ${esc(c.accountNo)}</span>` : `<span class="badge warn">Chưa đồng bộ</span>`}
+                    ${c.sepayConfigured ? '<span class="badge ok" style="margin-left:4px;">Key OK</span>' : '<span class="badge" style="margin-left:4px;">No Key</span>'}
+                  </span>
+                </div>`;
+              })
+              .join("");
           }
         } catch (e) {
           if (!silent) toast("Lỗi tải cấu hình VietQR: " + e.message, "err");
@@ -9929,19 +10619,17 @@
       $("btn-vqr-preset-a")?.addEventListener("click", () => {
         const preset = _vqrConfigCache?.presets?.A || {};
         document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
-          const k = inp.dataset.vqrPrice;
-          if (preset[k]) inp.value = String(preset[k]);
+          if (preset[inp.dataset.vqrPrice]) inp.value = String(preset[inp.dataset.vqrPrice]);
         });
-        toast("Đã điền giá Khung A (20k → 2.000k). Bấm Lưu Cấu Hình VietQR để áp dụng!");
+        toast("Đã điền giá Khung A (20k → 2.000k). Bấm Lưu & Đồng Bộ để áp dụng!");
       });
 
       $("btn-vqr-preset-b")?.addEventListener("click", () => {
         const preset = _vqrConfigCache?.presets?.B || {};
         document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
-          const k = inp.dataset.vqrPrice;
-          if (preset[k]) inp.value = String(preset[k]);
+          if (preset[inp.dataset.vqrPrice]) inp.value = String(preset[inp.dataset.vqrPrice]);
         });
-        toast("Đã điền giá Khung B (10k → 500k). Bấm Lưu Cấu Hình VietQR để áp dụng!");
+        toast("Đã điền giá Khung B (10k → 500k). Bấm Lưu & Đồng Bộ để áp dụng!");
       });
 
       $("btn-vqr-save")?.addEventListener("click", () => {
