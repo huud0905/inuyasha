@@ -217,6 +217,10 @@ function BattleStateAction:dealHPRP(data , callback)
         if data.changeType == FightEnum_FightAttr.hp or data.changeType == FightEnum_FightAttr.dam then--生命
             --回血效果
             self:buff_health({posId = data.posId , changeValue = data.changeValue , callback = callback})
+            local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
+            if type(BattleFigureLabel.recordStandaloneBuffChange) == "function" then
+                BattleFigureLabel.recordStandaloneBuffChange(data)
+            end
             --进度条变化
             require("ComBattle.BattleFigureNode").changeAction({
             idx = data.posId,

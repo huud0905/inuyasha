@@ -36,11 +36,7 @@ function BattleSkillAction:excute(params)
     local function flushTotalDamageOnce()
         if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
-        local fullAcc = {}
-        for _, v in pairs(params.data.affect or {}) do
-            BattleFigureLabel.recordDeferredHit(fullAcc, v.toPos, v.hp, v.effect)
-        end
-        BattleFigureLabel.flushSkillSummary(fullAcc)
+        BattleFigureLabel.showActionTotalSummary(params.data)
     end
 
     local affect_handle_func = function(affectData, affectValue)
@@ -1170,13 +1166,7 @@ function BattleSkillAction:petexcute(params)
     local function flushTotalDamageOnce()
         if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
-        local fullAcc = {}
-        for _, v in pairs(params.data.action.affect or {}) do
-            if v.changeType and v.changeValue and (v.changeType == FightEnum_FightAttr.hp or v.changeType == FightEnum_FightAttr.dam) then
-                BattleFigureLabel.recordDeferredHit(fullAcc, v.toPos, v.changeValue, nil)
-            end
-        end
-        BattleFigureLabel.flushSkillSummary(fullAcc)
+        BattleFigureLabel.showActionTotalSummary(params.data and params.data.action)
     end
 
     local affect_handle_func = function(affectData, affectValue)

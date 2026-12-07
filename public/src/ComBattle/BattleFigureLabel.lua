@@ -367,7 +367,38 @@ function BattleFigureLabel.recordDeferredHit(accumByPos, posId, hpDelta, effect)
     end
 end
 
-function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
+local function resolveSideFromPos(posId)
+    if posId == bd.BattleTeamPet then return "left" end
+    if posId == bd.BattleEnemyPet then return "right" end
+    local n = tonumber(posId)
+    if n and n >= 7 then return "right" end
+    return "left"
+end
+
+local function sumStateListTotals(stateList, sideStats, actorSide)
+    if type(stateList) ~= "table" then return end
+    for _, st in pairs(stateList) do
+        if type(st) == "table" and not st._inuCountedInTotal then
+            local ct = st.changeType
+            local cv = tonumber(st.changeValue) or 0
+            if cv ~= 0 and (ct == FightEnum_FightAttr.hp or ct == FightEnum_FightAttr.dam) then
+                st._inuCountedInTotal = true
+                if cv > 0 then
+                    -- Heal belongs to the healed unit's team
+                    local healSide = st.posId and resolveSideFromPos(st.posId) or actorSide
+                    sideStats[healSide].heal = sideStats[healSide].heal + cv
+                else
+                    -- Damage dealt belongs to the opposing team of the damaged target
+                    local tgtSide = st.posId and resolveSideFromPos(st.posId) or (actorSide == "left" and "right" or "left")
+                    local dealerSide = (tgtSide == "left") and "right" or "left"
+                    sideStats[dealerSide].dmg = sideStats[dealerSide].dmg + math.abs(cv)
+                end
+            end
+        end
+    end
+end
+
+local function renderSideTotalBanner(side, dmgVal, healVal)
     if not BattleFigureLabel.shouldShowTotalBanner() then
         return
     end
@@ -375,69 +406,47 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
     if not layer or (tolua and tolua.isnull and tolua.isnull(layer)) then
         return
     end
-    local dmgVal = math.floor(math.abs(tonumber(totalDmg) or 0) + 0.5)
-    local healVal = math.floor(math.abs(tonumber(totalHeal) or 0) + 0.5)
+    dmgVal = math.floor(math.abs(tonumber(dmgVal) or 0) + 0.5)
+    healVal = math.floor(math.abs(tonumber(healVal) or 0) + 0.5)
     if dmgVal <= 0 and healVal <= 0 then
         return
     end
 
-    local BANNER_TAG = 987654
+    local isLeft = (side ~= "right")
+    local BANNER_TAG = isLeft and 987651 or 987652
     local prev = layer:getChildByTag(BANNER_TAG)
     if prev and not (tolua and tolua.isnull and tolua.isnull(prev)) then
         prev:removeFromParent(true)
     end
 
     local uiScale = (Adapter and Adapter.MinScale) or (bd and bd.MinScale) or 1
-    local cx = (display and display.cx) or (bd and bd.width and bd.width * 0.5) or 568
-    local baseY = 48 * uiScale
+    local scrW = (display and display.width) or (bd and bd.width) or 1136
+    local posX = isLeft and (scrW * 0.255) or (scrW * 0.745)
+    local isDual = (dmgVal > 0 and healVal > 0)
+    local ribbonH = isDual and 66 or 48
+    local baseY = (isDual and 44 or 38) * uiScale
 
-    -- Authentic InuYasha dark-lacquer tapered scroll ribbon (dl_7.png) + gold trim lines (c_19.png)
     local banner = cc.Node:create()
     banner:setTag(BANNER_TAG)
     banner:setCascadeOpacityEnabled(true)
-    banner:setPosition(cc.p(cx, baseY - 12 * uiScale))
+    banner:setPosition(cc.p(posX, baseY - 8 * uiScale))
+    banner._inuDmg = dmgVal
+    banner._inuHeal = healVal
 
-    local isDual = (dmgVal > 0 and healVal > 0)
-    local ribbonH = 54
-    local contentW = 320
-
-    -- Crisp InuYasha typography (warm parchment title + fiery gold / emerald jade full value)
-    if isDual then
-        local dualLbl = ui.newLabel({
-            text = string.format("TỔNG SÁT THƯƠNG: %s   |   HỒI HP: +%s", formatFullBattleNum(dmgVal), formatFullBattleNum(healVal)),
-            size = 22,
-            font = _FONT_PANGWA,
-            color = cc.c3b(255, 218, 88),
-            outlineColor = cc.c3b(38, 12, 4),
-            outlineSize = 3,
-            align = ui.TEXT_ALIGN_CENTER,
-            valign = ui.TEXT_ALIGN_CENTER,
-        })
-        if dualLbl then
-            contentW = dualLbl:getContentSize().width
-            dualLbl:setPosition(cc.p(0, 1))
-            banner:addChild(dualLbl, 2)
-        end
-    else
-        local titleStr = (dmgVal > 0) and "TỔNG SÁT THƯƠNG:" or "TỔNG HỒI HP:"
-        local valStr = (dmgVal > 0) and formatFullBattleNum(dmgVal) or ("+" .. formatFullBattleNum(healVal))
-        local titleColor = (dmgVal > 0) and cc.c3b(255, 240, 205) or cc.c3b(215, 255, 222)
-        local valColor = (dmgVal > 0) and cc.c3b(255, 198, 42) or cc.c3b(96, 255, 128)
-        local valOutline = (dmgVal > 0) and cc.c3b(58, 12, 4) or cc.c3b(8, 42, 16)
-
+    local function buildRow(titleStr, valStr, titleColor, valColor, valOutline, yPos, fontTitle, fontVal)
         local lblTitle = ui.newLabel({
             text = titleStr,
-            size = 22,
+            size = fontTitle,
             font = _FONT_PANGWA,
             color = titleColor,
             outlineColor = cc.c3b(32, 14, 6),
             outlineSize = 2,
-            align = ui.TEXT_ALIGN_RIGHT,
+            align = ui.TEXT_ALIGN_LEFT,
             valign = ui.TEXT_ALIGN_CENTER,
         })
         local lblVal = ui.newLabel({
             text = valStr,
-            size = 28,
+            size = fontVal,
             font = _FONT_PANGWA,
             color = valColor,
             outlineColor = valOutline,
@@ -445,22 +454,34 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
             align = ui.TEXT_ALIGN_LEFT,
             valign = ui.TEXT_ALIGN_CENTER,
         })
-        if lblTitle and lblVal then
-            local tw = lblTitle:getContentSize().width
-            local vw = lblVal:getContentSize().width
-            local gap = 10
-            local totalW = tw + gap + vw
-            contentW = totalW
-            lblTitle:setAnchorPoint(cc.p(0, 0.5))
-            lblVal:setAnchorPoint(cc.p(0, 0.5))
-            lblTitle:setPosition(cc.p(-totalW * 0.5, 0))
-            lblVal:setPosition(cc.p(-totalW * 0.5 + tw + gap, 1))
-            banner:addChild(lblTitle, 2)
-            banner:addChild(lblVal, 2)
-        end
+        if not lblTitle or not lblVal then return 0 end
+        local tw = lblTitle:getContentSize().width
+        local vw = lblVal:getContentSize().width
+        local gap = 8
+        local totalW = tw + gap + vw
+        lblTitle:setAnchorPoint(cc.p(0, 0.5))
+        lblVal:setAnchorPoint(cc.p(0, 0.5))
+        lblTitle:setPosition(cc.p(-totalW * 0.5, yPos))
+        lblVal:setPosition(cc.p(-totalW * 0.5 + tw + gap, yPos + 1))
+        banner:addChild(lblTitle, 2)
+        banner:addChild(lblVal, 2)
+        return totalW
     end
 
-    local ribbonW = math.max(440, math.min(980, contentW + 130))
+    local contentW = 240
+    if isDual then
+        local w1 = buildRow("TỔNG ST:", formatFullBattleNum(dmgVal), cc.c3b(255, 240, 205), cc.c3b(255, 198, 42), cc.c3b(58, 12, 4), 14, 19, 24)
+        local w2 = buildRow("HỒI HP:", "+" .. formatFullBattleNum(healVal), cc.c3b(215, 255, 222), cc.c3b(96, 255, 128), cc.c3b(8, 42, 16), -14, 19, 24)
+        contentW = math.max(w1, w2)
+    elseif dmgVal > 0 then
+        contentW = buildRow("TỔNG SÁT THƯƠNG:", formatFullBattleNum(dmgVal), cc.c3b(255, 240, 205), cc.c3b(255, 198, 42), cc.c3b(58, 12, 4), 0, 19, 25)
+    else
+        contentW = buildRow("TỔNG HỒI HP:", "+" .. formatFullBattleNum(healVal), cc.c3b(215, 255, 222), cc.c3b(96, 255, 128), cc.c3b(8, 42, 16), 0, 19, 25)
+    end
+
+    -- Cap ribbon width cleanly so left and right panels never collide at center
+    local maxRibbonW = math.floor((scrW / math.max(0.5, uiScale)) * 0.46)
+    local ribbonW = math.max(330, math.min(maxRibbonW, contentW + 96))
 
     local bgRibbon = cc.Sprite:create("dl_7.png")
     if bgRibbon then
@@ -469,7 +490,7 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
             bgRibbon:setScaleX(ribbonW / sz.width)
             bgRibbon:setScaleY(ribbonH / sz.height)
         end
-        bgRibbon:setOpacity(235)
+        bgRibbon:setOpacity(232)
         bgRibbon:setPosition(cc.p(0, 0))
         banner:addChild(bgRibbon, 0)
     else
@@ -478,14 +499,13 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
         banner:addChild(fallbackBg, 0)
     end
 
-    -- Top & bottom InuYasha gold ornamental trim lines (c_19.png)
     for _, yOff in ipairs({ ribbonH * 0.5 - 2, -ribbonH * 0.5 + 2 }) do
         local line = cc.Sprite:create("c_19.png")
         if line then
             local lsz = line:getContentSize()
             if lsz and lsz.width > 0 then
                 line:setScaleX((ribbonW * 0.84) / lsz.width)
-                line:setScaleY(0.8)
+                line:setScaleY(0.75)
             end
             line:setOpacity(220)
             line:setPosition(cc.p(0, yOff))
@@ -494,16 +514,16 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
     end
 
     layer:addChild(banner, (bd and bd.BattleLayerZorder and bd.BattleLayerZorder.eSkillMask or 50) + 18)
-    banner:setScale(0.75 * uiScale)
+    banner:setScale(0.84 * uiScale)
     banner:runAction(cc.Sequence:create({
         cc.Spawn:create({
-            cc.EaseBackOut:create(cc.ScaleTo:create(0.15, uiScale)),
-            cc.EaseSineOut:create(cc.MoveTo:create(0.15, cc.p(cx, baseY))),
+            cc.EaseBackOut:create(cc.ScaleTo:create(0.14, uiScale)),
+            cc.EaseSineOut:create(cc.MoveTo:create(0.14, cc.p(posX, baseY))),
         }),
-        cc.DelayTime:create(0.95),
+        cc.DelayTime:create(2.2),
         cc.Spawn:create({
-            cc.MoveBy:create(0.28, cc.p(0, -10 * uiScale)),
-            cc.FadeOut:create(0.28),
+            cc.MoveBy:create(0.3, cc.p(0, -8 * uiScale)),
+            cc.FadeOut:create(0.3),
         }),
         cc.CallFunc:create(function()
             if banner and not (tolua and tolua.isnull and tolua.isnull(banner)) then
@@ -513,7 +533,95 @@ function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
     }))
 end
 
-function BattleFigureLabel.flushSkillSummary(accumByPos)
+function BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal, side)
+    renderSideTotalBanner(side or "left", totalDmg, totalHeal)
+end
+
+-- Full-action summary for Attack / Skill / Pet: captures main affect, attacker lifesteal (action.hp),
+-- AND pre/post stateList heals/damage (e.g. Takemaru post-attack heal) for BOTH sides cleanly!
+function BattleFigureLabel.showActionTotalSummary(actionData)
+    if not actionData or not BattleFigureLabel.shouldShowTotalBanner() then
+        return
+    end
+    local actorSide = resolveSideFromPos(actionData.fromPos or actionData.heroSlotID)
+    local sideStats = {
+        left  = { dmg = 0, heal = 0 },
+        right = { dmg = 0, heal = 0 },
+    }
+
+    -- 1. Attacker's own HP change (lifesteal / self-heal / self-recoil)
+    local selfHp = tonumber(actionData.hp) or 0
+    if selfHp > 0 then
+        sideStats[actorSide].heal = sideStats[actorSide].heal + selfHp
+    elseif selfHp < 0 then
+        local other = (actorSide == "left") and "right" or "left"
+        sideStats[other].dmg = sideStats[other].dmg + math.abs(selfHp)
+    end
+
+    -- 2. Main skill/attack/pet affect targets
+    for _, v in pairs(actionData.affect or {}) do
+        local hpVal = tonumber(v.hp)
+        if hpVal == nil and v.changeType and (v.changeType == FightEnum_FightAttr.hp or v.changeType == FightEnum_FightAttr.dam) then
+            hpVal = tonumber(v.changeValue)
+        end
+        hpVal = hpVal or 0
+        if hpVal < 0 then
+            local tgtSide = v.toPos and resolveSideFromPos(v.toPos) or (actorSide == "left" and "right" or "left")
+            local dealerSide = (tgtSide == "left") and "right" or "left"
+            sideStats[dealerSide].dmg = sideStats[dealerSide].dmg + math.abs(hpVal)
+        elseif hpVal > 0 then
+            local healSide = v.toPos and resolveSideFromPos(v.toPos) or actorSide
+            sideStats[healSide].heal = sideStats[healSide].heal + hpVal
+        end
+        sumStateListTotals(v.beforeStateList, sideStats, actorSide)
+        sumStateListTotals(v.afterStateList, sideStats, actorSide)
+    end
+
+    -- 3. Attacker's pre/post buff heals & extra damage (e.g., Takemaru heal after dealing damage!)
+    sumStateListTotals(actionData.beforeStateList, sideStats, actorSide)
+    sumStateListTotals(actionData.afterStateList, sideStats, actorSide)
+
+    if sideStats.left.dmg > 0 or sideStats.left.heal > 0 then
+        renderSideTotalBanner("left", sideStats.left.dmg, sideStats.left.heal)
+    end
+    if sideStats.right.dmg > 0 or sideStats.right.heal > 0 then
+        renderSideTotalBanner("right", sideStats.right.dmg, sideStats.right.heal)
+    end
+end
+
+-- Standalone buff heal/damage (round-start regen, burn, poison, or uncounted post-hit buff)
+function BattleFigureLabel.recordStandaloneBuffChange(stateData)
+    if not stateData or stateData._inuCountedInTotal or not BattleFigureLabel.shouldShowTotalBanner() then
+        return
+    end
+    local cv = tonumber(stateData.changeValue) or 0
+    if cv == 0 then return end
+    stateData._inuCountedInTotal = true
+
+    local layer = BattleData and BattleData.battle and BattleData.battle.layer
+    if not layer or (tolua and tolua.isnull and tolua.isnull(layer)) then
+        return
+    end
+
+    local side
+    local addDmg, addHeal = 0, 0
+    if cv > 0 then
+        side = resolveSideFromPos(stateData.posId)
+        addHeal = cv
+    else
+        local tgtSide = resolveSideFromPos(stateData.posId)
+        side = (tgtSide == "left") and "right" or "left"
+        addDmg = math.abs(cv)
+    end
+
+    local tag = (side == "left") and 987651 or 987652
+    local prev = layer:getChildByTag(tag)
+    local curDmg = (prev and not (tolua and tolua.isnull and tolua.isnull(prev)) and tonumber(prev._inuDmg)) or 0
+    local curHeal = (prev and not (tolua and tolua.isnull and tolua.isnull(prev)) and tonumber(prev._inuHeal)) or 0
+    renderSideTotalBanner(side, curDmg + addDmg, curHeal + addHeal)
+end
+
+function BattleFigureLabel.flushSkillSummary(accumByPos, side)
     if not accumByPos or not BattleFigureLabel.shouldShowTotalBanner() then return end
     local totalDmg = 0
     local totalHeal = 0
@@ -526,7 +634,7 @@ function BattleFigureLabel.flushSkillSummary(accumByPos)
         end
     end
     if totalDmg > 0 or totalHeal > 0 then
-        BattleFigureLabel.showSkillTotalBanner(totalDmg, totalHeal)
+        renderSideTotalBanner(side or "left", totalDmg, totalHeal)
     end
 end
 

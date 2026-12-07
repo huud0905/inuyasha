@@ -34,11 +34,7 @@ function BattleAttackAction:excute(params)
     local function flushTotalDamageOnce()
         if not showTotalBanner or deferredFlushed then return end
         deferredFlushed = true
-        local fullAcc = {}
-        for _, v in pairs(params.data.affect or {}) do
-            BattleFigureLabel.recordDeferredHit(fullAcc, v.toPos, v.hp, v.effect)
-        end
-        BattleFigureLabel.flushSkillSummary(fullAcc)
+        BattleFigureLabel.showActionTotalSummary(params.data)
     end
 
     local affect_handle_func = function(affectData, affectValue)
