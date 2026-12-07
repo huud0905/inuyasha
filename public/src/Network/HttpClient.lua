@@ -64,9 +64,28 @@ end
 
 local caches = {}
 local authEpoch = 0
+local _silentWorkerUrl = nil
+local _HOME_PINNED_MODS = {
+    guild = true, guildfb = true, guildpvp = true, guildbattle = true, guildwarfare = true,
+    playercharge = true, cardinfo = true, giftcode = true, timedactivity = true,
+    redbag = true, friend = true, mail = true, chat = true, goddomain = true,
+    leaderboard = true, pvp = true, pvpinter = true, pvpintertop = true, gddh = true,
+    notice = true, fairpvp = true,
+}
+local function _canUseSilentWorker(modName, methName)
+    if not _silentWorkerUrl or _silentWorkerUrl == "" then return false end
+    local m = string.lower(tostring(modName or ""))
+    local fn = string.lower(tostring(methName or ""))
+    if m == "player" and (fn == "login" or fn == "login_fortest" or fn == "login_for_test" or fn == "newplayer") then
+        return false
+    end
+    if _HOME_PINNED_MODS[m] then return false end
+    return true
+end
 
 function ResetHttpAuthSession()
     authEpoch = authEpoch + 1
+    _silentWorkerUrl = nil
     isRequesting = false
     RequestQueue = {}
     caches = {}
@@ -196,6 +215,11 @@ if rawSrvUrl == "" or rawSrvUrl:find("inuyasha%.onrender%.com", 1, false) or raw
     serverInfo.ServerUrl = rawSrvUrl
 end
 local url = rawSrvUrl..__PAGE_NAME
+local _usedSilentWorker = false
+if not isLogin and _canUseSilentWorker(moduleName, methodName) then
+    url = _silentWorkerUrl .. __PAGE_NAME
+    _usedSilentWorker = true
+end
 if not isLogin then
     local playerInfo = NetworkResData:getPlayerInfo()
     if playerInfo then
@@ -262,6 +286,20 @@ end
 if event == "SUCCESS" then
     if statusCode == 200 then
         response = cjson.decode(xhr.response)
+        if type(response) == "table" then
+            local nextRt = response._rt
+            if nextRt == nil and type(response.Value) == "table" then
+                nextRt = response.Value._rt
+            end
+            if type(nextRt) == "string" then
+                local cleanRt = nextRt:gsub("/+$", "")
+                if cleanRt == "" then
+                    _silentWorkerUrl = nil
+                elseif cleanRt:match("^https?://") then
+                    _silentWorkerUrl = cleanRt
+                end
+            end
+        end
         if CCApplication:getInstance():getTargetPlatform() == cc.PLATFORM_OS_ANDROID then
             dump(response, "Response Data")
         else
@@ -416,6 +454,11 @@ if event == "SUCCESS" then
         end
     elseif response.Status ~= 0 then
     if response.Status == -1101 then -- "已经登陆", 登录已过期，需要重新登陆
+        if _usedSilentWorker then
+            _silentWorkerUrl = nil
+            HttpRequest(moduleName, methodName, dValue, callback)
+            return
+        end
         -- 退出聊天功能
         --require("Chat.ChatMng")
         --ChatMng:logout()
@@ -494,8 +537,17 @@ end
 ui.showFlashView({text = TR("提示") .. ":"..hintStr})
 end
 end
+elseif _usedSilentWorker then
+    _silentWorkerUrl = nil
+    HttpRequest(moduleName, methodName, dValue, callback)
+    return
 end
 else
+if _usedSilentWorker then
+    _silentWorkerUrl = nil
+    HttpRequest(moduleName, methodName, dValue, callback)
+    return
+end
 if not response then
     response = {}
     response.Status = -99999

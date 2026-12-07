@@ -56,10 +56,11 @@ import {
   hydratePlayerSnapshotSync,
   ensureSnapshotTableLocal,
 } from "./js_backend/player_snapshot_store.js";
+import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r384";
+const APP_VERSION = "r385";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -928,6 +929,7 @@ async function main() {
   }
 
   let snapshotStore = null;
+  let clusterBalancer = null;
   let tursoWriteLockTail = Promise.resolve();
   function withTursoWriteLock(fn) {
     const run = tursoWriteLockTail.then(fn, fn);
@@ -1609,7 +1611,22 @@ async function main() {
           for (const r of pRes.rows) pushRow(r, peer);
         }
         if (merged.length > 0) {
-          const sorted = sort_and_rank_leaderboard_rows(merged, rankType, activePid);
+          let sorted = null;
+          if (clusterBalancer && clusterBalancer.getSelfLoadReport().tier !== "normal" && rankType === 1) {
+            const off = await clusterBalancer.tryOffloadCompute(peers, "leaderboard_merge", {
+              rows: merged,
+              sortField: "FAP",
+              secondaryField: "Lv",
+              limit: 100,
+              myPlayerId: activePid,
+            });
+            if (off && off.ok && Array.isArray(off.rows)) {
+              sorted = { rows: off.rows, totalCount: off.totalCount || off.rows.length, myRankRow: off.myRank || null };
+            }
+          }
+          if (!sorted) {
+            sorted = sort_and_rank_leaderboard_rows(merged, rankType, activePid);
+          }
           data.Value.RankList = sorted.rows;
           data.Value.TotalCount = sorted.totalCount;
           if (sorted.myRankRow) {
@@ -1889,9 +1906,29 @@ async function main() {
             sqlRes = await drainTursoQueue();
           }
           if (part.dirtyPlayerIds.size > 0) {
-            for (const pid of part.dirtyPlayerIds) snapshotStore.markDirty(pid, { critical: true });
-            const snapRes = await snapshotStore.flushPlayers([...part.dirtyPlayerIds], { force: false });
-            return { ok: Boolean(sqlRes.ok && snapRes.ok), remaining: sqlRes.remaining || 0 };
+            const localDirty = [];
+            const guestDirty = [];
+            for (const pid of part.dirtyPlayerIds) {
+              if (clusterBalancer && clusterBalancer.isHostedGuest(pid)) {
+                guestDirty.push(pid);
+                clusterBalancer.markHostedGuestDirty(pid, { critical: false });
+              } else {
+                localDirty.push(pid);
+                snapshotStore.markDirty(pid, { critical: true });
+              }
+            }
+            let snapOk = true;
+            if (localDirty.length > 0) {
+              const snapRes = await snapshotStore.flushPlayers(localDirty, { force: false });
+              snapOk = snapOk && Boolean(snapRes.ok);
+            }
+            if (guestDirty.length > 0) {
+              const gResults = await Promise.all(
+                guestDirty.map((pid) => clusterBalancer.syncHostedGuestBack(pid, { release: false, force: false }))
+              );
+              snapOk = snapOk && gResults.every((r) => r && r.ok);
+            }
+            return { ok: Boolean(sqlRes.ok && snapOk), remaining: sqlRes.remaining || 0 };
           }
           return sqlRes;
         }
@@ -1924,13 +1961,36 @@ async function main() {
             sqlRes = await flushAdminWritesFast(part.passthroughWrites, timeoutMs);
           }
           if (part.dirtyPlayerIds.size > 0) {
-            for (const pid of part.dirtyPlayerIds) snapshotStore.markDirty(pid, { critical: true });
-            const snapRes = await snapshotStore.flushPlayers([...part.dirtyPlayerIds], { force: false });
+            const localDirty = [];
+            const guestDirty = [];
+            for (const pid of part.dirtyPlayerIds) {
+              if (clusterBalancer && clusterBalancer.isHostedGuest(pid)) {
+                guestDirty.push(pid);
+                clusterBalancer.markHostedGuestDirty(pid, { critical: false });
+              } else {
+                localDirty.push(pid);
+                snapshotStore.markDirty(pid, { critical: true });
+              }
+            }
+            let snapOk = true;
+            let snapFlushed = 0;
+            if (localDirty.length > 0) {
+              const snapRes = await snapshotStore.flushPlayers(localDirty, { force: false });
+              snapOk = snapOk && Boolean(snapRes.ok);
+              snapFlushed += snapRes.flushed || 0;
+            }
+            if (guestDirty.length > 0) {
+              const gResults = await Promise.all(
+                guestDirty.map((pid) => clusterBalancer.syncHostedGuestBack(pid, { release: false, force: false }))
+              );
+              snapOk = snapOk && gResults.every((r) => r && r.ok);
+              snapFlushed += gResults.filter((r) => r && r.synced).length;
+            }
             return {
               ...sqlRes,
-              ok: Boolean(sqlRes.ok && snapRes.ok),
-              flushed: Boolean(sqlRes.flushed && snapRes.ok),
-              flushedCount: (sqlRes.flushedCount || 0) + (snapRes.flushed || 0),
+              ok: Boolean(sqlRes.ok && snapOk),
+              flushed: Boolean(sqlRes.flushed && snapOk),
+              flushedCount: (sqlRes.flushedCount || 0) + snapFlushed,
             };
           }
           return sqlRes;
@@ -1952,7 +2012,11 @@ async function main() {
             passthroughCount: part.passthroughWrites.length,
           });
           for (const pid of part.dirtyPlayerIds) {
-            snapshotStore.markDirty(pid, { critical: false });
+            if (clusterBalancer && clusterBalancer.isHostedGuest(pid)) {
+              clusterBalancer.markHostedGuestDirty(pid, { critical: false });
+            } else {
+              snapshotStore.markDirty(pid, { critical: false });
+            }
           }
           if (part.passthroughWrites.length > 0) {
             scheduleTursoFlush(part.passthroughWrites, false);
@@ -2461,6 +2525,38 @@ async function main() {
   sampleRuntimeMetrics();
   const metricsTimer = setInterval(sampleRuntimeMetrics, METRICS_INTERVAL_MS);
   if (typeof metricsTimer.unref === "function") metricsTimer.unref();
+
+  clusterBalancer = new ClusterLoadBalancer({
+    db,
+    snapshotStore,
+    signPeer: signPeerAccountQuery,
+    getSelfMetrics: () => {
+      const latest = metricsHistory[metricsHistory.length - 1] || {};
+      const presence = getRealtimePresenceSnapshot();
+      return {
+        cpuPct: latest.cpuPct || 0,
+        memPct: latest.memPct || 0,
+        eventLoopLagMs: latest.eventLoopLagMs || 0,
+        reqPerMin: latest.reqPerMin || 0,
+        activePlayersOnline: presence?.onlinePlayerIds?.length || 0,
+      };
+    },
+    nodeId: snapshotStore?.nodeId || process.env.RENDER_INSTANCE_ID || process.env.HOSTNAME || "node-primary",
+    enabled: String(process.env.INU_LOAD_SHARE_ENABLED ?? "1") !== "0",
+    tierBThreshold: Number(process.env.INU_LOAD_TIER_B || 55),
+    tierAThreshold: Number(process.env.INU_LOAD_TIER_A || 75),
+    peerMaxLoad: Number(process.env.INU_LOAD_PEER_MAX || 50),
+    maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || 150),
+  });
+
+  function resolveSelfPublicApiUrl(req) {
+    const ext = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "");
+    if (ext && /^https?:\/\//i.test(ext)) return ext;
+    const host = String(req?.headers?.host || lastObservedSelfHost || "").trim();
+    if (!host || host.startsWith("127.0.0.1") || host.startsWith("localhost")) return "";
+    const proto = String(req?.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim() || "https";
+    return `${proto}://${host}`;
+  }
 
   let tursoCheckpointedRead = 0;
   let tursoCheckpointedWrite = 0;
@@ -3116,6 +3212,15 @@ async function main() {
               return sendJson(res, existing.response.data, existing.response.status, { "X-Idempotency-Replayed": "cache" });
             }
             adminIdempotencyCache.delete(idemInfo.key);
+          }
+        }
+
+        if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
+          const admPid = String(
+            body?.playerId || body?.PlayerId || parsedUrl.searchParams.get("playerId") || ""
+          ).trim();
+          if (admPid && clusterBalancer.isLoanedOut(admPid)) {
+            await clusterBalancer.recallLoanedPlayer(admPid).catch(() => {});
           }
         }
 
@@ -3883,6 +3988,15 @@ async function main() {
               console.warn("[CrossClusterPvP] Pre-sync warning:", pvpPeerErr?.message || pvpPeerErr);
             }
           }
+          let wasRecalledHome = false;
+          if (clusterBalancer && peekPlayerId && clusterBalancer.isLoanedOut(peekPlayerId)) {
+            try {
+              const rRes = await clusterBalancer.recallLoanedPlayer(peekPlayerId);
+              if (rRes && rRes.recalled) wasRecalledHome = true;
+            } catch (recallErr) {
+              console.warn("[ClusterBalancer] Pre-RPC recall warning:", recallErr?.message || recallErr);
+            }
+          }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
           try {
@@ -3950,6 +4064,48 @@ async function main() {
             } else {
               reqDb.flushWritesAsync(flushCtx);
             }
+            if (clusterBalancer && activePid && clusterBalancer.isHostedGuest(activePid)) {
+              clusterBalancer.touchHostedGuestActivity(activePid);
+            }
+            // Silent Tier A guest handoff on login ONLY when this server is truly overloaded (loadScore >= 75)
+            // and an idle peer exists (loadScore <= 50). 100% invisible to players; client falls back cleanly.
+            if (
+              isLoginRpc &&
+              clusterBalancer &&
+              statusCode === 200 &&
+              Number(data?.Status) === 0 &&
+              data?.Value?.PlayerId &&
+              data?.Value?.Session &&
+              !clusterBalancer.isHostedGuest(data.Value.PlayerId) &&
+              clusterBalancer.getSelfLoadReport().tier === "tier_a"
+            ) {
+              try {
+                const peers = getPeerClusterServers(baseConn, req);
+                const selfUrl = resolveSelfPublicApiUrl(req);
+                if (peers.length > 0 && selfUrl) {
+                  const loginPid = String(data.Value.PlayerId);
+                  const pMeta = baseConn.execute("SELECT account_id, server_id FROM players WHERE player_id = ? LIMIT 1", [loginPid]).fetchone();
+                  const sMeta = baseConn.execute("SELECT expires_at FROM sessions WHERE session_id = ? LIMIT 1", [String(data.Value.Session)]).fetchone();
+                  const handoff = await clusterBalancer.maybeHandoffPlayerOnLogin({
+                    conn: baseConn,
+                    playerId: loginPid,
+                    accountId: pMeta?.account_id || "",
+                    serverId: Number(pMeta?.server_id || 1),
+                    sessionToken: String(data.Value.Session),
+                    sessionExpiresAt: Number(sMeta?.expires_at || Math.floor(Date.now() / 1000) + 86400 * 7),
+                    peers,
+                    selfApiUrl: selfUrl,
+                  });
+                  if (handoff && handoff.workerApiUrl) {
+                    data.Value._rt = handoff.workerApiUrl;
+                  }
+                }
+              } catch (hoErr) {
+                console.warn("[ClusterBalancer] Silent handoff warning:", hoErr?.message || hoErr);
+              }
+            } else if (wasRecalledHome && data && typeof data === "object") {
+              data._rt = "";
+            }
             return sendJson(res, data, statusCode);
           } catch (rpcErr) {
             if (typeof baseConn.rollback === "function") baseConn.rollback();
@@ -3957,6 +4113,62 @@ async function main() {
           } finally {
             reqDb.cleanup();
           }
+        }
+
+        if (pathLower === "/api/internal/offload/compute") {
+          let body = {};
+          try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
+          const taskName = String(body?.task || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || !taskName || sig !== signPeerAccountQuery(`offload:${taskName}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const out = clusterBalancer
+            ? await clusterBalancer.handleIncomingCompute(body)
+            : { ok: false, error: "Balancer not ready" };
+          return sendJson(res, out, out?.ok ? 200 : 400);
+        }
+
+        if (pathLower === "/api/internal/guest-acquire") {
+          let body = {};
+          try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
+          const pid = String(body?.playerId || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_acquire:${pid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const out = clusterBalancer
+            ? clusterBalancer.acceptGuestAcquire(body)
+            : { ok: false, error: "Balancer not ready" };
+          return sendJson(res, out, out?.ok ? 200 : 503);
+        }
+
+        if (pathLower === "/api/internal/guest-sync") {
+          let body = {};
+          try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
+          const pid = String(body?.playerId || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_sync:${pid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const out = clusterBalancer
+            ? clusterBalancer.acceptGuestSync(body)
+            : { ok: false, error: "Balancer not ready" };
+          return sendJson(res, out, out?.ok ? 200 : 400);
+        }
+
+        if (pathLower === "/api/internal/guest-recall") {
+          let body = {};
+          try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
+          const pid = String(body?.playerId || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_recall:${pid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const out = clusterBalancer
+            ? await clusterBalancer.handleGuestRecall(body)
+            : { ok: false, error: "Balancer not ready" };
+          return sendJson(res, out, out?.ok ? 200 : 400);
         }
 
         if (pathLower === "/api/pay/sepay-webhook") {
@@ -4239,9 +4451,18 @@ async function main() {
               flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
             },
             ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
+            ...(clusterBalancer ? { clusterBalancer: clusterBalancer.getHealthStats() } : {}),
             crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
+        }
+
+        if (pathLower === "/api/internal/load") {
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || sig !== signPeerAccountQuery("cluster_load")) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          return sendJson(res, clusterBalancer ? clusterBalancer.getSelfLoadReport() : { ok: false }, 200);
         }
 
         if (pathLower === "/api/internal/leaderboard") {
@@ -4763,6 +4984,17 @@ async function main() {
 
         if (activeAdminFlushes.size > 0) {
           await Promise.allSettled([...activeAdminFlushes]);
+        }
+
+        if (clusterBalancer) {
+          try {
+            const gShut = await clusterBalancer.flushAllHostedGuestsOnShutdown();
+            if (gShut.released > 0) {
+              console.log(`[ClusterBalancer] Shutdown released ${gShut.released} hosted guest(s) back to Home Node`);
+            }
+          } catch (gErr) {
+            console.error("[ClusterBalancer] Shutdown guest release error:", gErr?.message || gErr);
+          }
         }
 
         if (snapshotStore && snapshotStore.isEnabled()) {

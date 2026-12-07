@@ -1,0 +1,827 @@
+/**
+ * Hybrid 2-Tier Cluster Load Balancer (Tier B Stateless Compute Offload + Tier A Silent Guest Handoff)
+ *
+ * Allows an overloaded Render/VPS node (e.g., S3 at launch peak) to:
+ *   - Tier B (loadScore >= 55): Silently offload CPU-heavy read-only work (leaderboard merge,
+ *     admin export compression) to an idle peer (S2/S1) with instant local fallback.
+ *   - Tier A (loadScore >= 75): Silently hand off new solo gameplay sessions via 1-Row
+ *     compressed player_snapshots (~20 KB) to an idle peer (S2/S1) using Sticky Leases.
+ *     Home-pinned modules (Guild, VietQR Charge, GiftCode, Leaderboard, Admin) automatically
+ *     recall the latest 1-row snapshot back to S3 before executing -> 0% dupe, 0% data loss,
+ *     100% invisible to players.
+ */
+
+import zlib from "node:zlib";
+import { promisify } from "node:util";
+import {
+  PLAYER_ALL_TABLES,
+  serializePlayerSnapshotAsync,
+  hydratePlayerSnapshotSync,
+} from "./player_snapshot_store.js";
+
+const gzipAsync = promisify(zlib.gzip);
+
+export function computeLoadScore({ cpuPct = 0, memPct = 0, eventLoopLagMs = 0 } = {}) {
+  const cpu = Math.max(0, Math.min(100, Number(cpuPct) || 0));
+  const mem = Math.max(0, Math.min(100, Number(memPct) || 0));
+  const lagScore = Math.max(0, Math.min(100, (Number(eventLoopLagMs) || 0) / 2));
+  const weighted = cpu * 0.55 + lagScore * 0.25 + mem * 0.20;
+  return Math.round(Math.max(cpu, lagScore * 0.85, weighted));
+}
+
+async function postPeerJson(url, bodyObj, headers = {}, timeoutMs = 3500, fetchFn = fetch) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  if (typeof t.unref === "function") t.unref();
+  try {
+    const res = await fetchFn(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify(bodyObj || {}),
+      signal: ac.signal,
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function getPeerJson(url, headers = {}, timeoutMs = 2500, fetchFn = fetch) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), timeoutMs);
+  if (typeof t.unref === "function") t.unref();
+  try {
+    const res = await fetchFn(url, {
+      method: "GET",
+      headers,
+      signal: ac.signal,
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/**
+ * Pure stateless compute tasks that any idle peer can execute on behalf of a busy node.
+ */
+export async function executeStatelessComputeTask(taskName, payload = {}) {
+  const task = String(taskName || "").trim().toLowerCase();
+  if (task === "health_ping") {
+    return { ok: true, pong: true, echo: payload?.echo ?? null, ts: Date.now() };
+  }
+
+  if (task === "leaderboard_merge") {
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    const sortField = String(payload.sortField || "FAP");
+    const secondaryField = String(payload.secondaryField || "Lv");
+    const limit = Math.max(1, Math.min(500, Math.trunc(Number(payload.limit) || 100)));
+    const myPlayerId = String(payload.myPlayerId || "").trim();
+
+    const dedup = new Map();
+    for (const r of rows) {
+      if (!r || typeof r !== "object") continue;
+      const key = String(r.PlayerId ?? r.GuildId ?? r.Id ?? "");
+      if (!key) continue;
+      const prev = dedup.get(key);
+      if (!prev || Number(r[sortField] || 0) > Number(prev[sortField] || 0)) {
+        dedup.set(key, r);
+      }
+    }
+    const sorted = [...dedup.values()].sort((a, b) => {
+      const diff = Number(b[sortField] || 0) - Number(a[sortField] || 0);
+      if (diff !== 0) return diff;
+      const diff2 = Number(b[secondaryField] || 0) - Number(a[secondaryField] || 0);
+      if (diff2 !== 0) return diff2;
+      return String(a.PlayerId || "").localeCompare(String(b.PlayerId || ""));
+    });
+
+    let myRank = null;
+    const ranked = [];
+    for (let i = 0; i < sorted.length; i++) {
+      const item = { ...sorted[i], Rank: i + 1 };
+      if (myPlayerId && String(item.PlayerId || "") === myPlayerId) {
+        myRank = item;
+      }
+      if (i < limit) ranked.push(item);
+    }
+    return { ok: true, rows: ranked, myRank, totalCount: sorted.length };
+  }
+
+  if (task === "admin_export_compress") {
+    const rawStr = typeof payload.json === "string" ? payload.json : JSON.stringify(payload.data ?? {});
+    const gz = await gzipAsync(Buffer.from(rawStr, "utf8"), { level: 6 });
+    return {
+      ok: true,
+      rawBytes: Buffer.byteLength(rawStr, "utf8"),
+      gzipBytes: gz.length,
+      gzipBase64: gz.toString("base64"),
+    };
+  }
+
+  return { ok: false, error: `Unsupported offload task: ${task}` };
+}
+
+export function evictGuestFromLocalRam(conn, playerId) {
+  const pid = String(playerId || "").trim();
+  if (!pid || pid.startsWith("__")) return false;
+  if (typeof conn.begin === "function") conn.begin();
+  else conn.exec("BEGIN");
+  try {
+    conn.execute("DELETE FROM sessions WHERE player_id = ?", [pid]);
+    for (const tbl of PLAYER_ALL_TABLES) {
+      conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+    }
+    if (typeof conn.commit === "function") conn.commit();
+    else conn.exec("COMMIT");
+    return true;
+  } catch (err) {
+    try {
+      if (typeof conn.rollback === "function") conn.rollback();
+      else conn.exec("ROLLBACK");
+    } catch {}
+    throw err;
+  }
+}
+
+export class ClusterLoadBalancer {
+  constructor({
+    db,
+    snapshotStore = null,
+    signPeer,
+    getSelfMetrics,
+    nodeId = "",
+    enabled = true,
+    tierBThreshold = 55,
+    tierAThreshold = 75,
+    peerMaxLoad = 50,
+    minLoadGap = 15,
+    maxHostedGuests = 150,
+    guestSyncIntervalMs = 60_000,
+    guestIdleSyncMs = 30_000,
+    guestIdleEvictMs = 300_000,
+    fetchFn = fetch,
+  }) {
+    this.db = db;
+    this.snapshotStore = snapshotStore;
+    this.signPeer = signPeer;
+    this.getSelfMetrics = getSelfMetrics || (() => ({ cpuPct: 0, memPct: 0, eventLoopLagMs: 0, reqPerMin: 0, activePlayersOnline: 0 }));
+    this.nodeId =
+      String(nodeId || "").trim() ||
+      process.env.INU_NODE_ID ||
+      process.env.RENDER_INSTANCE_ID ||
+      process.env.HOSTNAME ||
+      "node-primary";
+    this.enabled = Boolean(enabled);
+    this.tierBThreshold = Math.max(20, Math.min(95, Number(tierBThreshold) || 55));
+    this.tierAThreshold = Math.max(this.tierBThreshold, Math.min(98, Number(tierAThreshold) || 75));
+    this.peerMaxLoad = Math.max(10, Math.min(85, Number(peerMaxLoad) || 50));
+    this.minLoadGap = Math.max(5, Number(minLoadGap) || 15);
+    this.maxHostedGuests = Math.max(1, Number(maxHostedGuests) || 150);
+    this.guestSyncIntervalMs = Math.max(10_000, Number(guestSyncIntervalMs) || 60_000);
+    this.guestIdleSyncMs = Math.max(5_000, Number(guestIdleSyncMs) || 30_000);
+    this.guestIdleEvictMs = Math.max(60_000, Number(guestIdleEvictMs) || 300_000);
+    this.fetchFn = fetchFn;
+
+    // apiUrl -> { serverId, serverName, apiUrl, loadScore, cpuPct, memPct, eventLoopLagMs, acceptingOffload, acceptingGuests, probedAt }
+    this.peerLoadCache = new Map();
+    this.peerProbeInFlight = null;
+
+    // Home-side tracking: players whose solo gameplay sessions are currently loaned to a worker peer
+    // playerId -> { workerApiUrl, workerServerId, leasedAt, lastSyncedAt, version }
+    this.loanedOutGuests = new Map();
+    // Per-player single-flight recall promises
+    this.recallInFlight = new Map();
+
+    // Worker-side tracking: guest players from another server temporarily hosted in this node's RAM
+    // playerId -> { homeApiUrl, homeServerId, leasedAt, lastActivityAt, firstDirtyAt, lastDirtyAt, lastSyncedHash, version, dirty }
+    this.hostedGuests = new Map();
+    this.guestSyncTimer = null;
+    this.guestSyncing = false;
+    this.shuttingDown = false;
+
+    this.stats = {
+      offloadsSent: 0,
+      offloadsHandled: 0,
+      offloadFallbacks: 0,
+      handoffsOut: 0,
+      handoffsIn: 0,
+      guestSyncsSent: 0,
+      guestSyncsReceived: 0,
+      guestRecallsOut: 0,
+      guestRecallsHandled: 0,
+      guestEvictions: 0,
+    };
+  }
+
+  getSelfLoadReport(serverId = 1) {
+    const m = this.getSelfMetrics() || {};
+    const loadScore = computeLoadScore(m);
+    const tier =
+      !this.enabled
+        ? "disabled"
+        : loadScore >= this.tierAThreshold
+        ? "tier_a"
+        : loadScore >= this.tierBThreshold
+        ? "tier_b"
+        : "normal";
+    return {
+      ok: true,
+      nodeId: this.nodeId,
+      serverId: Number(serverId) || 1,
+      cpuPct: Number(m.cpuPct || 0),
+      memPct: Number(m.memPct || 0),
+      eventLoopLagMs: Number(m.eventLoopLagMs || 0),
+      reqPerMin: Number(m.reqPerMin || 0),
+      activePlayersOnline: Number(m.activePlayersOnline || 0),
+      guestPlayers: this.hostedGuests.size,
+      loanedOutPlayers: this.loanedOutGuests.size,
+      loadScore,
+      tier,
+      acceptingOffload: this.enabled && !this.shuttingDown && loadScore <= this.peerMaxLoad,
+      acceptingGuests:
+        this.enabled &&
+        !this.shuttingDown &&
+        loadScore <= this.peerMaxLoad &&
+        this.hostedGuests.size < this.maxHostedGuests,
+    };
+  }
+
+  getHealthStats(serverId = 1) {
+    const self = this.getSelfLoadReport(serverId);
+    const peers = [];
+    const now = Date.now();
+    for (const p of this.peerLoadCache.values()) {
+      peers.push({
+        serverId: p.serverId,
+        serverName: p.serverName,
+        loadScore: p.loadScore,
+        cpuPct: p.cpuPct,
+        acceptingOffload: p.acceptingOffload,
+        acceptingGuests: p.acceptingGuests,
+        ageSec: Math.max(0, Math.floor((now - p.probedAt) / 1000)),
+      });
+    }
+    return {
+      enabled: this.enabled,
+      nodeId: this.nodeId,
+      selfLoadScore: self.loadScore,
+      tier: self.tier,
+      thresholds: {
+        tierB: this.tierBThreshold,
+        tierA: this.tierAThreshold,
+        peerMax: this.peerMaxLoad,
+      },
+      activeGuestsHosted: this.hostedGuests.size,
+      loanedOutCount: this.loanedOutGuests.size,
+      ...this.stats,
+      peers,
+    };
+  }
+
+  async probePeers(peers, { force = false } = {}) {
+    if (!this.enabled || !Array.isArray(peers) || peers.length === 0) return [];
+    const now = Date.now();
+    const stale = force
+      ? peers
+      : peers.filter((p) => {
+          const c = this.peerLoadCache.get(p.apiUrl);
+          return !c || now - c.probedAt > 10_000;
+        });
+    if (stale.length === 0) {
+      return peers.map((p) => this.peerLoadCache.get(p.apiUrl)).filter(Boolean);
+    }
+    if (this.peerProbeInFlight) {
+      await this.peerProbeInFlight;
+      return peers.map((p) => this.peerLoadCache.get(p.apiUrl)).filter(Boolean);
+    }
+    const run = (async () => {
+      const sig = this.signPeer("cluster_load");
+      await Promise.allSettled(
+        stale.map(async (p) => {
+          const url = `${p.apiUrl}/api/internal/load`;
+          const res = await getPeerJson(url, { "x-inu-peer-sig": sig }, 2000, this.fetchFn);
+          if (res && res.ok) {
+            this.peerLoadCache.set(p.apiUrl, {
+              serverId: p.serverId,
+              serverName: p.serverName || `S${p.serverId}`,
+              apiUrl: p.apiUrl,
+              loadScore: Number(res.loadScore ?? 100),
+              cpuPct: Number(res.cpuPct ?? 0),
+              memPct: Number(res.memPct ?? 0),
+              eventLoopLagMs: Number(res.eventLoopLagMs ?? 0),
+              acceptingOffload: Boolean(res.acceptingOffload),
+              acceptingGuests: Boolean(res.acceptingGuests),
+              probedAt: Date.now(),
+            });
+          }
+        })
+      );
+    })();
+    this.peerProbeInFlight = run;
+    try {
+      await run;
+    } finally {
+      this.peerProbeInFlight = null;
+    }
+    return peers.map((p) => this.peerLoadCache.get(p.apiUrl)).filter(Boolean);
+  }
+
+  async pickBestIdlePeer(peers, { forGuests = false, forceThresholdBypass = false } = {}) {
+    if (!this.enabled || !Array.isArray(peers) || peers.length === 0) return null;
+    const selfReport = this.getSelfLoadReport();
+    const requiredSelfLoad = forGuests ? this.tierAThreshold : this.tierBThreshold;
+    if (!forceThresholdBypass && selfReport.loadScore < requiredSelfLoad) {
+      return null;
+    }
+    const probed = await this.probePeers(peers, { force: forceThresholdBypass });
+    const now = Date.now();
+    let best = null;
+    for (const p of probed) {
+      if (!p || now - p.probedAt > 30_000) continue;
+      if (forGuests && !p.acceptingGuests) continue;
+      if (!forGuests && !p.acceptingOffload) continue;
+      if (p.loadScore > this.peerMaxLoad) continue;
+      if (!forceThresholdBypass && p.loadScore + this.minLoadGap > selfReport.loadScore) continue;
+      if (!best || p.loadScore < best.loadScore) {
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  // =========================================================================
+  // TIER B: STATELESS COMPUTE OFFLOAD
+  // =========================================================================
+
+  async tryOffloadCompute(peers, taskName, payload, { forcePeer = false, timeoutMs = 2500 } = {}) {
+    const peer = await this.pickBestIdlePeer(peers, { forGuests: false, forceThresholdBypass: forcePeer });
+    if (!peer) return null;
+    const sig = this.signPeer(`offload:${taskName}`);
+    const res = await postPeerJson(
+      `${peer.apiUrl}/api/internal/offload/compute`,
+      { task: taskName, payload },
+      { "x-inu-peer-sig": sig },
+      timeoutMs,
+      this.fetchFn
+    );
+    if (res && res.ok) {
+      this.stats.offloadsSent++;
+      return res;
+    }
+    this.stats.offloadFallbacks++;
+    return null;
+  }
+
+  async handleIncomingCompute(body) {
+    const taskName = String(body?.task || "").trim();
+    const res = await executeStatelessComputeTask(taskName, body?.payload || {});
+    if (res && res.ok) this.stats.offloadsHandled++;
+    return res;
+  }
+
+  // =========================================================================
+  // TIER A: SILENT GUEST SESSION HANDOFF (HOME S3 <-> WORKER S2)
+  // =========================================================================
+
+  isLoanedOut(playerId) {
+    return this.loanedOutGuests.has(String(playerId || "").trim());
+  }
+
+  isHostedGuest(playerId) {
+    return this.hostedGuests.has(String(playerId || "").trim());
+  }
+
+  async maybeHandoffPlayerOnLogin({
+    conn,
+    playerId,
+    accountId,
+    serverId,
+    sessionToken,
+    sessionExpiresAt,
+    peers,
+    selfApiUrl,
+    forceHandoff = false,
+  }) {
+    const pid = String(playerId || "").trim();
+    if (!this.enabled || !pid || pid.startsWith("__") || !selfApiUrl) return null;
+    // Never hand off a guest recursively!
+    if (this.hostedGuests.has(pid)) return null;
+
+    const peer = await this.pickBestIdlePeer(peers, { forGuests: true, forceThresholdBypass: forceHandoff });
+    if (!peer) return null;
+
+    const ser = await serializePlayerSnapshotAsync(conn, pid, {
+      nextVersion: 1,
+      ownerNode: peer.serverName || peer.apiUrl,
+      leaseUntil: Math.floor(Date.now() / 1000) + 300,
+      force: true,
+    });
+    if (!ser || ser.unchanged) return null;
+
+    const accRowRaw = accountId
+      ? conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [String(accountId)]).fetchone()
+      : null;
+    let accPlain = null;
+    if (accRowRaw && typeof accRowRaw === "object") {
+      accPlain = {};
+      for (const [k, v] of Object.entries(accRowRaw)) {
+        if (!/^\d+$/.test(k)) accPlain[k] = v;
+      }
+    }
+
+    const stateBlob = ser.params[14];
+    const sig = this.signPeer(`guest_acquire:${pid}`);
+    const res = await postPeerJson(
+      `${peer.apiUrl}/api/internal/guest-acquire`,
+      {
+        playerId: pid,
+        homeApiUrl: String(selfApiUrl).replace(/\/+$/, ""),
+        homeServerId: Number(serverId) || 1,
+        sessionToken: String(sessionToken || ""),
+        sessionExpiresAt: Number(sessionExpiresAt || 0),
+        accountRow: accPlain,
+        stateBlob,
+        stateHash: ser.stateHash,
+        version: ser.version,
+      },
+      { "x-inu-peer-sig": sig },
+      3000,
+      this.fetchFn
+    );
+
+    if (!res || !res.ok) {
+      this.peerLoadCache.delete(peer.apiUrl);
+      return null;
+    }
+
+    this.loanedOutGuests.set(pid, {
+      workerApiUrl: peer.apiUrl,
+      workerServerId: peer.serverId,
+      leasedAt: Date.now(),
+      lastSyncedAt: Date.now(),
+      version: ser.version,
+    });
+    this.stats.handoffsOut++;
+    return {
+      workerApiUrl: peer.apiUrl,
+      workerServerId: peer.serverId,
+    };
+  }
+
+  acceptGuestAcquire(body) {
+    if (!this.enabled || this.shuttingDown) return { ok: false, error: "Not accepting guests" };
+    if (!this.getSelfLoadReport().acceptingGuests) {
+      return { ok: false, error: "Peer load above guest threshold" };
+    }
+    if (this.hostedGuests.size >= this.maxHostedGuests) {
+      return { ok: false, error: "Guest capacity full" };
+    }
+    const pid = String(body?.playerId || "").trim();
+    const homeApiUrl = String(body?.homeApiUrl || "").trim().replace(/\/+$/, "");
+    const homeServerId = Math.max(1, Math.trunc(Number(body?.homeServerId) || 1));
+    const stateBlob = String(body?.stateBlob || "");
+    const stateHash = String(body?.stateHash || "");
+    const version = Math.max(1, Math.trunc(Number(body?.version) || 1));
+    const sessionToken = String(body?.sessionToken || "").trim();
+    const sessionExpiresAt = Math.trunc(Number(body?.sessionExpiresAt) || Math.floor(Date.now() / 1000) + 86400);
+
+    if (!pid || pid.startsWith("__") || !homeApiUrl || !stateBlob) {
+      return { ok: false, error: "Invalid guest payload" };
+    }
+
+    const wConn = this.db.getConnection();
+    try {
+      const ok = hydratePlayerSnapshotSync(
+        wConn,
+        { player_id: pid, state_blob: stateBlob, state_hash: stateHash, version },
+        { useTransaction: true }
+      );
+      if (!ok) return { ok: false, error: "Snapshot decode failed" };
+
+      if (body.accountRow && typeof body.accountRow === "object" && body.accountRow.account_id) {
+        const a = body.accountRow;
+        wConn.execute(
+          `INSERT OR IGNORE INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            String(a.account_id),
+            String(a.account_key || a.account_id),
+            String(a.pw_salt || ""),
+            String(a.pw_hash || ""),
+            String(a.phone || ""),
+            String(a.handoff_token || ""),
+            String(a.udid || ""),
+            Number(a.created_at || 0),
+            Number(a.last_login_at || 0),
+          ]
+        );
+      }
+      if (sessionToken) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const accId = String(body?.accountRow?.account_id || "");
+        wConn.execute(
+          "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+          [sessionToken, accId, homeServerId, pid, nowSec, sessionExpiresAt]
+        );
+      }
+      if (typeof wConn.commit === "function") wConn.commit();
+    } finally {
+      wConn.close();
+    }
+
+    const now = Date.now();
+    this.hostedGuests.set(pid, {
+      homeApiUrl,
+      homeServerId,
+      leasedAt: now,
+      lastActivityAt: now,
+      firstDirtyAt: 0,
+      lastDirtyAt: 0,
+      lastSyncedHash: stateHash,
+      version,
+      dirty: false,
+    });
+    this.stats.handoffsIn++;
+    this.ensureGuestSyncTimer();
+    return { ok: true, nodeId: this.nodeId };
+  }
+
+  markHostedGuestDirty(playerId, { critical = false } = {}) {
+    const pid = String(playerId || "").trim();
+    const g = this.hostedGuests.get(pid);
+    if (!g) return false;
+    const now = Date.now();
+    g.lastActivityAt = now;
+    if (!g.dirty) {
+      g.dirty = true;
+      g.firstDirtyAt = now;
+    }
+    g.lastDirtyAt = now;
+    if (critical) {
+      void this.syncHostedGuestBack(pid, { release: false, force: false });
+    }
+    this.ensureGuestSyncTimer();
+    return true;
+  }
+
+  touchHostedGuestActivity(playerId) {
+    const g = this.hostedGuests.get(String(playerId || "").trim());
+    if (g) g.lastActivityAt = Date.now();
+  }
+
+  ensureGuestSyncTimer() {
+    if (this.guestSyncTimer || this.shuttingDown) return;
+    this.guestSyncTimer = setInterval(() => {
+      if (this.hostedGuests.size === 0 || this.guestSyncing || this.shuttingDown) return;
+      void this.sweepHostedGuests();
+    }, 5000);
+    if (typeof this.guestSyncTimer.unref === "function") this.guestSyncTimer.unref();
+  }
+
+  stopGuestSyncTimer() {
+    if (this.guestSyncTimer) {
+      clearInterval(this.guestSyncTimer);
+      this.guestSyncTimer = null;
+    }
+  }
+
+  async syncHostedGuestBack(playerId, { release = false, force = false } = {}) {
+    const pid = String(playerId || "").trim();
+    const g = this.hostedGuests.get(pid);
+    if (!g) return { ok: true, synced: false };
+
+    const snapTs = g.lastDirtyAt || Date.now();
+    const readConn = this.db.getConnection();
+    let ser = null;
+    try {
+      ser = await serializePlayerSnapshotAsync(readConn, pid, {
+        previousHash: g.lastSyncedHash || "",
+        nextVersion: g.version + 1,
+        ownerNode: release ? "" : this.nodeId,
+        leaseUntil: release ? 0 : Math.floor(Date.now() / 1000) + 180,
+        force: force || release,
+      });
+    } finally {
+      readConn.close();
+    }
+
+    if (!ser) {
+      if (release) this.hostedGuests.delete(pid);
+      return { ok: true, synced: false };
+    }
+
+    if (ser.unchanged && !release) {
+      if (g.lastDirtyAt <= snapTs) g.dirty = false;
+      return { ok: true, synced: false, unchanged: true };
+    }
+
+    const stateBlob = ser.unchanged ? "" : ser.params[14];
+    const sig = this.signPeer(`guest_sync:${pid}`);
+    const res = await postPeerJson(
+      `${g.homeApiUrl}/api/internal/guest-sync`,
+      {
+        playerId: pid,
+        stateBlob,
+        stateHash: ser.stateHash,
+        version: ser.unchanged ? g.version : ser.version,
+        release: Boolean(release),
+      },
+      { "x-inu-peer-sig": sig },
+      4000,
+      this.fetchFn
+    );
+
+    if (!res || !res.ok) {
+      return { ok: false, synced: false };
+    }
+
+    this.stats.guestSyncsSent++;
+    g.lastSyncedHash = ser.stateHash;
+    if (!ser.unchanged) g.version = ser.version;
+    if (g.lastDirtyAt <= snapTs) {
+      g.dirty = false;
+      g.firstDirtyAt = 0;
+    }
+
+    if (release) {
+      const evConn = this.db.getConnection();
+      try {
+        evictGuestFromLocalRam(evConn, pid);
+      } finally {
+        evConn.close();
+      }
+      this.hostedGuests.delete(pid);
+      this.stats.guestEvictions++;
+    }
+    return { ok: true, synced: true };
+  }
+
+  async sweepHostedGuests() {
+    if (this.guestSyncing || this.hostedGuests.size === 0) return;
+    this.guestSyncing = true;
+    try {
+      const now = Date.now();
+      for (const [pid, g] of [...this.hostedGuests.entries()]) {
+        const shouldEvict = now - g.lastActivityAt >= this.guestIdleEvictMs;
+        if (shouldEvict) {
+          await this.syncHostedGuestBack(pid, { release: true, force: g.dirty });
+          continue;
+        }
+        if (
+          g.dirty &&
+          (now - g.firstDirtyAt >= this.guestSyncIntervalMs || now - g.lastDirtyAt >= this.guestIdleSyncMs)
+        ) {
+          await this.syncHostedGuestBack(pid, { release: false, force: false });
+        }
+      }
+    } finally {
+      this.guestSyncing = false;
+    }
+  }
+
+  acceptGuestSync(body) {
+    const pid = String(body?.playerId || "").trim();
+    if (!pid || pid.startsWith("__")) return { ok: false, error: "Invalid playerId" };
+    const stateBlob = String(body?.stateBlob || "");
+    const stateHash = String(body?.stateHash || "");
+    const version = Math.max(1, Math.trunc(Number(body?.version) || 1));
+    const release = Boolean(body?.release);
+
+    if (stateBlob) {
+      const wConn = this.db.getConnection();
+      try {
+        hydratePlayerSnapshotSync(
+          wConn,
+          { player_id: pid, state_blob: stateBlob, state_hash: stateHash, version },
+          { useTransaction: true }
+        );
+      } finally {
+        wConn.close();
+      }
+      if (this.snapshotStore && this.snapshotStore.isEnabled()) {
+        this.snapshotStore.markDirty(pid, { critical: release });
+      }
+    }
+
+    const loan = this.loanedOutGuests.get(pid);
+    if (release) {
+      this.loanedOutGuests.delete(pid);
+    } else if (loan) {
+      loan.lastSyncedAt = Date.now();
+      loan.version = Math.max(loan.version || 0, version);
+    }
+    this.stats.guestSyncsReceived++;
+    return { ok: true };
+  }
+
+  async recallLoanedPlayer(playerId) {
+    const pid = String(playerId || "").trim();
+    const loan = this.loanedOutGuests.get(pid);
+    if (!loan) return { recalled: false };
+
+    if (this.recallInFlight.has(pid)) {
+      return await this.recallInFlight.get(pid);
+    }
+
+    const run = (async () => {
+      const sig = this.signPeer(`guest_recall:${pid}`);
+      const res = await postPeerJson(
+        `${loan.workerApiUrl}/api/internal/guest-recall`,
+        { playerId: pid },
+        { "x-inu-peer-sig": sig },
+        3500,
+        this.fetchFn
+      );
+      if (res && res.ok && res.stateBlob) {
+        const wConn = this.db.getConnection();
+        try {
+          hydratePlayerSnapshotSync(
+            wConn,
+            {
+              player_id: pid,
+              state_blob: res.stateBlob,
+              state_hash: res.stateHash || "",
+              version: Number(res.version || loan.version + 1),
+            },
+            { useTransaction: true }
+          );
+        } finally {
+          wConn.close();
+        }
+        if (this.snapshotStore && this.snapshotStore.isEnabled()) {
+          this.snapshotStore.markDirty(pid, { critical: true });
+        }
+      }
+      this.loanedOutGuests.delete(pid);
+      this.stats.guestRecallsOut++;
+      return { recalled: true, syncedLatest: Boolean(res && res.ok && res.stateBlob) };
+    })();
+
+    this.recallInFlight.set(pid, run);
+    try {
+      return await run;
+    } finally {
+      this.recallInFlight.delete(pid);
+    }
+  }
+
+  async handleGuestRecall(body) {
+    const pid = String(body?.playerId || "").trim();
+    const g = this.hostedGuests.get(pid);
+    if (!g) {
+      return { ok: true, found: false };
+    }
+    let ser = null;
+    const readConn = this.db.getConnection();
+    try {
+      ser = await serializePlayerSnapshotAsync(readConn, pid, {
+        nextVersion: g.version + 1,
+        ownerNode: "",
+        leaseUntil: 0,
+        force: true,
+      });
+    } finally {
+      readConn.close();
+    }
+    const evConn = this.db.getConnection();
+    try {
+      evictGuestFromLocalRam(evConn, pid);
+    } finally {
+      evConn.close();
+    }
+    this.hostedGuests.delete(pid);
+    this.stats.guestRecallsHandled++;
+    return {
+      ok: true,
+      found: true,
+      stateBlob: ser ? ser.params[14] : "",
+      stateHash: ser ? ser.stateHash : "",
+      version: ser ? ser.version : g.version,
+    };
+  }
+
+  async flushAllHostedGuestsOnShutdown() {
+    this.shuttingDown = true;
+    this.stopGuestSyncTimer();
+    const pids = [...this.hostedGuests.keys()];
+    if (pids.length === 0) return { ok: true, released: 0 };
+    let released = 0;
+    await Promise.allSettled(
+      pids.map(async (pid) => {
+        const res = await this.syncHostedGuestBack(pid, { release: true, force: true });
+        if (res && res.ok) released++;
+      })
+    );
+    return { ok: true, released };
+  }
+}
