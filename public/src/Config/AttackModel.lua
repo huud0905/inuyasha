@@ -3730,6 +3730,22 @@ AttackModel = {
             type = 0,
             useRP = 0
         },
+        [1001233] = {
+            attackPic = "",
+            buffList = "",
+            effectCode = "hero_jiegeng_km_pugong",
+            factor = 13000,
+            ID = 1001233,
+            intro = "Đối với mục tiêu đơn gây {e71312}130%{000000} ST Công",
+            moveOffset = 0,
+            moveType = 0,
+            name = "Phụng Hỏa Tiễn",
+            targetCampEnum = 2,
+            targetEnum = 1,
+            targetNum = 1,
+            type = 0,
+            useRP = 0
+        },
         [1002001] = {
             attackPic = "zj_0050",
             buffList = "10100000",
@@ -7439,6 +7455,22 @@ AttackModel = {
             targetCampEnum = 2,
             targetEnum = 5,
             targetNum = 2,
+            type = 0,
+            useRP = 100
+        },
+        [1002233] = {
+            attackPic = "zj_2910",
+            buffList = "10510607",
+            effectCode = "hero_jiegeng_km_nuji",
+            factor = 19500,
+            ID = 1002233,
+            intro = "Đối với mục tiêu ngẫu nhiên x3 gây {e71312}195%{000000} ST Công, 20% giảm 50đ Nộ của mục tiêu",
+            moveOffset = 0,
+            moveType = 0,
+            name = "Hồng Hạc Phụng Tiễn",
+            targetCampEnum = 2,
+            targetEnum = 7,
+            targetNum = 3,
             type = 0,
             useRP = 100
         },

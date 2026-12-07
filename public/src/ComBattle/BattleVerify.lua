@@ -298,6 +298,9 @@ Test_SkillRelation = {
 --桔梗 : hero_jiegeng
 [1001007] = "common_yuancheng_gongjian",
 [1002007] = "",
+--桔梗·红鹤新年 : hero_jiegeng_km
+[1001233] = "hero_jiegeng_km_pugong",
+[1002233] = "hero_jiegeng_km_nuji",
 --极乐鸟 : hero_jileniao
 [1001142] = "common_yuancheng_nengliang1",
 [1002142] = "skill_yuandi_danti_a_nuji",

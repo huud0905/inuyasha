@@ -2833,6 +2833,25 @@ GoodsModel = {
             typeID = 1508,
             useResource = ""
         },
+        [15080010] = {
+            goodsOutputOddsCode = 0,
+            ID = 15080010,
+            ifRecordUseNum = false,
+            ifUse = true,
+            intro = "Tập đủ 200 mảnh có thể ghép trang phục tướng [Hồng Hạc Tân Niên]",
+            maxNum = 200,
+            name = "Mảnh Hồng Hạc Tân Niên",
+            orderNum = 3,
+            outputModelID = 29010010,
+            outputNum = 1,
+            outputTypeID = 2901,
+            pic = "yh_1010",
+            quality = 30,
+            sellNum = 0,
+            sellTypeID = 0,
+            typeID = 1508,
+            useResource = ""
+        },
         [16010001] = {
             goodsOutputOddsCode = 16010001,
             ID = 16010001,

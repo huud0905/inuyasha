@@ -121,6 +121,18 @@ DemonFashionModel = {
             NAID = 1001232,
             RAID = 1002232,
             decompose = "1508,15080009,200"
+        },
+        [29010010] = {
+            ID = 29010010,
+            name = "Hồng Hạc Tân Niên",
+            heroID = 12011003,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,130||7,203,40",
+            actionPic = "hero_jiegeng_km",
+            headerPic = "yh_1010",
+            NAID = 1001233,
+            RAID = 1002233,
+            decompose = "1508,15080010,200"
         }
     }
 }

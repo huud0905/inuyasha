@@ -1,6 +1,6 @@
 {
-  "total_files": 1382,
-  "total_size_bytes": 31277996,
+  "total_files": 1384,
+  "total_size_bytes": 31288823,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -690,7 +690,7 @@
     {
       "path": "ComBattle/BattleVerify.lua",
       "module": "ComBattle.BattleVerify",
-      "size": 26502
+      "size": 26620
     },
     {
       "path": "ComBattle/Config/attack_empty.lua",
@@ -891,6 +891,16 @@
       "path": "ComBattle/Config/hero_hupo_pugong.lua",
       "module": "ComBattle.Config.hero_hupo_pugong",
       "size": 2249
+    },
+    {
+      "path": "ComBattle/Config/hero_jiegeng_km_nuji.lua",
+      "module": "ComBattle.Config.hero_jiegeng_km_nuji",
+      "size": 4280
+    },
+    {
+      "path": "ComBattle/Config/hero_jiegeng_km_pugong.lua",
+      "module": "ComBattle.Config.hero_jiegeng_km_pugong",
+      "size": 4235
     },
     {
       "path": "ComBattle/Config/hero_laodongjienan_nuji.lua",
@@ -2895,7 +2905,7 @@
     {
       "path": "Config/AttackModel.lua",
       "module": "Config.AttackModel",
-      "size": 256431
+      "size": 257556
     },
     {
       "path": "Config/AttrtreeHeromodelRelation.lua",
@@ -3085,7 +3095,7 @@
     {
       "path": "Config/DemonFashionModel.lua",
       "module": "Config.DemonFashionModel",
-      "size": 4282
+      "size": 4695
     },
     {
       "path": "Config/DemonModel.lua",
@@ -3470,7 +3480,7 @@
     {
       "path": "Config/GoodsModel.lua",
       "module": "Config.GoodsModel",
-      "size": 806331
+      "size": 806987
     },
     {
       "path": "Config/GoodsOutputNumRelation.lua",
