@@ -51,9 +51,56 @@ export function inboxScope(playerId) {
   return `__inbox_${String(playerId || "").trim()}__`;
 }
 
+let _srvCacheVer = -1;
+let _srvCacheList = null;
+
+export function getLiveServers(conn) {
+  const ver = getGlobalVersion();
+  if (_srvCacheList && _srvCacheVer === ver) return _srvCacheList;
+  const fallback = SERVERS.map((s) => ({
+    ServerID: s.ServerID,
+    ServerName: s.ServerName,
+    ShortName: s.ShortName || `S${s.ServerID}`,
+  }));
+  if (!conn) return fallback;
+  try {
+    const raw = loadSharedState(conn, GLOBAL_SCOPE, "admin_servers", null);
+    const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.servers) ? raw.servers : null);
+    if (list && list.length > 0) {
+      const normalized = list
+        .map((s) => {
+          const id = safeInt(s?.id ?? s?.ServerID ?? s?.serverId, 0);
+          if (id <= 0) return null;
+          const name = String(s?.name || s?.ServerName || `S${id}`).trim();
+          const shortName = String(s?.shortName || s?.ShortName || `S${id}`).trim();
+          return { ServerID: id, ServerName: name, ShortName: shortName };
+        })
+        .filter(Boolean);
+      if (normalized.length > 0) {
+        _srvCacheList = normalized;
+        _srvCacheVer = ver;
+        return normalized;
+      }
+    }
+  } catch {
+    // fallback to static SERVERS
+  }
+  _srvCacheList = fallback;
+  _srvCacheVer = ver;
+  return fallback;
+}
+
+export function getLiveServerMeta(conn, serverId) {
+  const sid = safeInt(serverId, 1);
+  const list = getLiveServers(conn);
+  const found = list.find((s) => s.ServerID === sid);
+  if (found) return found;
+  return { ServerID: sid, ServerName: `S${sid}`, ShortName: `S${sid}` };
+}
+
 export function getServerMeta(serverId) {
   const sid = safeInt(serverId, 1);
-  return SERVERS.find((s) => s.ServerID === sid) || SERVERS[0];
+  return SERVERS.find((s) => s.ServerID === sid) || { ServerID: sid, ServerName: `S${sid}`, ShortName: `S${sid}` };
 }
 
 export function getServerName(serverId) {
@@ -328,7 +375,9 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
     const pid = String(r.player_id || "");
     if (!pid || (excludePlayerId && pid === String(excludePlayerId))) continue;
     const sid = safeInt(r.server_id, 1);
-    const sName = getServerName(sid);
+    const sMeta = getLiveServerMeta(conn, sid);
+    const sName = sMeta.ServerName;
+    const sShort = sMeta.ShortName || `S${sid}`;
     const reg = getReg(sid);
     const gid = reg.memberToGuild[pid];
     const gName = gid && reg.guilds[gid] ? String(reg.guilds[gid].Name || "") : "";
@@ -339,14 +388,18 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
       PlayerId: pid,
       Name: String(r.player_name || `Chiến Binh ${pid.slice(0, 4)}`),
       Lv: Math.max(1, safeInt(r.lv, 1)),
+      Exp: Math.max(0, safeInt(r.exp, 0)),
       FAP: Math.max(1000, safeInt(r.fap, 1000)),
       VIP: safeInt(r.vip, 0),
       Vip: safeInt(r.vip, 0),
+      TowerCount: Math.max(0, safeInt(r.tower_count, 0)),
+      StarCount: Math.max(0, safeInt(r.star_count, 0)),
       HeadImageId: headId,
       FashionModelId: safeInt(r.fashion_model_id, 0),
       StarId: safeInt(r.star_id, 0),
       ServerId: sid,
       ServerName: sName,
+      ServerShort: sShort,
       Zone: sName,
       Guild: gName,
       GuildName: gName,

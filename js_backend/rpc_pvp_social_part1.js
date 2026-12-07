@@ -130,8 +130,12 @@ export function _round32g_rank_strings(row, fallbackServerId = 1) {
 export function _build_self_rank_row(conn, player_id, rank, ctx) {
   const player = _fetch_player(conn, player_id);
   const sid = _safe_int(player.server_id, 1);
-  const sName = mp.getServerName(sid);
-  const gName = mp.getPlayerGuildName(conn, player_id, sid);
+  const sMeta = mp.getLiveServerMeta(conn, sid);
+  const sName = sMeta.ServerName;
+  const sShort = sMeta.ShortName || `S${sid}`;
+  const { guild } = mp.getPlayerGuild(conn, player_id, sid);
+  const gName = guild ? String(guild.Name || "") : "";
+  const gId = guild ? String(guild.Id || "") : "";
   const build_slot_info = ctx && ctx.build_slot_info;
   const slots = typeof build_slot_info === "function" ? build_slot_info(conn, player_id) : [];
   const hero_models = _slot_hero_models(slots);
@@ -141,16 +145,23 @@ export function _build_self_rank_row(conn, player_id, rank, ctx) {
     PlayerId: String(player_id),
     Name: player.player_name || player.name || `Player_${player_id}`,
     Lv: _safe_int(player.lv, 1),
+    Exp: _safe_int(player.exp, 0),
+    Vip: _safe_int(player.vip, 0),
+    VIP: _safe_int(player.vip, 0),
     FAP: _safe_int(player.fap, 10000),
+    TowerCount: _safe_int(player.tower_count, 0),
+    StarCount: _safe_int(player.star_count, 0),
     Rank: rank,
     HeadImageId: head_id,
     FashionModelId: _safe_int(player.fashion_model_id, 0),
     StarId: _safe_int(player.star_id, 0),
     ServerId: sid,
     ServerName: sName,
+    ServerShort: sShort,
     Zone: sName,
     Guild: gName,
     GuildName: gName,
+    GuildId: gId,
     SlotHeroModelIdList: hero_models,
     IfAllowRank: 0,
     IsSelf: 1,
@@ -854,16 +865,150 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 // ---------------------------------------------------------------------------
 
 export function _default_leaderboard_state() {
-  return { praised_types: [] };
+  return { praised_types: [], praise_day: 0 };
 }
 
-export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer = false } = {}) {
+function _load_leaderboard_praises(conn) {
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
+  return _isPlainObject(raw) ? raw : {};
+}
+
+function _get_leaderboard_praise_day() {
+  return _pvp_utc7_day(nowTs());
+}
+
+function _is_cross_server_scope(rank_type, rawScope) {
+  if (rank_type === 3) return true;
+  if (rawScope === true || rawScope === 1) return true;
+  const s = String(rawScope ?? "").trim().toLowerCase();
+  return s === "cross" || s === "1" || s === "true" || s === "all";
+}
+
+function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false } = {}) {
+  const player = _fetch_player(conn, player_id);
+  const mySid = _safe_int(player.server_id, 1);
+  const liveServers = mp.getLiveServers(conn);
+  const serverIds = crossServer
+    ? [...new Set([mySid, ...liveServers.map((s) => s.ServerID)])]
+    : [mySid];
+
+  const allPlayerRows = conn
+    .execute(
+      crossServer
+        ? "SELECT player_id, player_name, server_id, lv, vip, fap, head_image_id, fashion_model_id FROM players WHERE is_new_player = 0"
+        : "SELECT player_id, player_name, server_id, lv, vip, fap, head_image_id, fashion_model_id FROM players WHERE is_new_player = 0 AND server_id = ?",
+      crossServer ? [] : [mySid]
+    )
+    .fetchall();
+  const playerById = new Map();
+  for (const r of allPlayerRows) {
+    playerById.set(String(r.player_id), r);
+  }
+
+  const praises = _load_leaderboard_praises(conn);
+  const rows = [];
+  let myGuildId = "";
+  for (const sid of serverIds) {
+    const sMeta = mp.getLiveServerMeta(conn, sid);
+    const reg = mp.loadGuildRegistry(conn, sid);
+    if (sid === mySid) {
+      myGuildId = String(reg.memberToGuild[String(player_id)] || "");
+    }
+    const membersByGuild = new Map();
+    for (const [mpid, gid] of Object.entries(reg.memberToGuild || {})) {
+      const gKey = String(gid || "");
+      if (!gKey) continue;
+      let arr = membersByGuild.get(gKey);
+      if (!arr) {
+        arr = [];
+        membersByGuild.set(gKey, arr);
+      }
+      arr.push(String(mpid));
+    }
+    for (const [gid, g] of Object.entries(reg.guilds || {})) {
+      if (!g || typeof g !== "object") continue;
+      const memberPids = membersByGuild.get(gid) || [];
+      let totalFap = 0;
+      let leaderRow = null;
+      const leaderId = String(g.LeaderId || g.LeaderPlayerId || "");
+      if (leaderId && playerById.has(leaderId)) {
+        leaderRow = playerById.get(leaderId);
+      }
+      for (const mpid of memberPids) {
+        const pr = playerById.get(mpid);
+        if (!pr) continue;
+        totalFap += Math.max(0, _safe_int(pr.fap, 0));
+        if (!leaderRow || _safe_int(pr.fap, 0) > _safe_int(leaderRow.fap, 0)) {
+          if (!leaderId || mpid === leaderId) leaderRow = pr;
+        }
+      }
+      if (!leaderRow && memberPids.length > 0) {
+        leaderRow = playerById.get(memberPids[0]) || null;
+      }
+      const memberCount = Math.max(memberPids.length, _safe_int(g.MemberCount, 0));
+      const guildLv = Math.max(1, _safe_int(g.Lv, 1));
+      const guildFund = Math.max(0, _safe_int(g.GuildFundTotal ?? g.Fund, 0));
+      const displayFap = totalFap > 0 ? totalFap : guildLv * 50000 + memberCount * 10000;
+      const lpid = leaderRow ? String(leaderRow.player_id) : (leaderId || String(player_id));
+      const praiseKey = `guild:${sid}:${gid}`;
+      rows.push({
+        Id: gid,
+        GuildId: gid,
+        PlayerId: lpid,
+        IsGuildRow: 1,
+        Name: String(g.Name || `Công Hội ${gid.slice(0, 6)}`),
+        GuildName: String(g.Name || `Công Hội ${gid.slice(0, 6)}`),
+        Guild: String(g.Name || ""),
+        LeaderName: String(leaderRow?.player_name || g.LeaderName || "Hội Trưởng"),
+        Lv: guildLv,
+        GuildLv: guildLv,
+        MemberCount: memberCount,
+        GuildFund: guildFund,
+        FAP: displayFap,
+        Vip: _safe_int(leaderRow?.vip, 0),
+        HeadImageId: _safe_int(leaderRow?.head_image_id, 12010001),
+        FashionModelId: _safe_int(leaderRow?.fashion_model_id, 0),
+        ServerId: sid,
+        ServerName: sMeta.ServerName,
+        ServerShort: sMeta.ShortName || `S${sid}`,
+        Zone: sMeta.ServerName,
+        PraiseKey: praiseKey,
+        PraiseNum: _safe_int(praises[praiseKey], _safe_int(praises[lpid], 0)),
+        IsSelf: sid === mySid && myGuildId && gid === myGuildId ? 1 : 0,
+      });
+    }
+  }
+
+  rows.sort(
+    (a, b) =>
+      _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0) ||
+      _safe_int(b.GuildLv, 0) - _safe_int(a.GuildLv, 0) ||
+      _safe_int(b.MemberCount, 0) - _safe_int(a.MemberCount, 0)
+  );
+  let myRankRow = null;
+  for (let i = 0; i < rows.length; i++) {
+    rows[i].Rank = i + 1;
+    if (rows[i].IsSelf === 1) myRankRow = rows[i];
+  }
+  const topRows = rows.slice(0, 50);
+  return { rows: topRows, myRankRow, totalCount: rows.length };
+}
+
+export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer = false, withMeta = false } = {}) {
   const player = _fetch_player(conn, player_id);
   const sid = _safe_int(player.server_id, 1);
+  const isCross = Boolean(crossServer || rank_type === 3);
+
+  if (rank_type === 9) {
+    const gRes = _build_guild_leaderboard_rows(conn, player_id, { crossServer: isCross });
+    if (withMeta) return gRes;
+    return gRes.rows;
+  }
+
   const realRows = mp.listRealPlayers(conn, {
-    serverId: crossServer ? null : sid,
+    serverId: isCross ? null : sid,
     excludePlayerId: player_id,
-    limit: 40,
+    limit: 200,
   });
   const pvp_state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
   const my_rank = _safe_int(pvp_state.Rank, 7);
@@ -877,62 +1022,327 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
     seen.add(pid);
     combined.push(r);
   }
-  for (const fx of _normalize_fixtures()) {
-    const pid = String(fx.PlayerId);
-    if (seen.has(pid)) continue;
-    seen.add(pid);
-    combined.push(fx);
+  // Only append fallback NPC fixtures if server has fewer than 10 players
+  if (combined.length < 10) {
+    const mySrvMeta = mp.getLiveServerMeta(conn, sid);
+    for (const fx of _normalize_fixtures()) {
+      if (combined.length >= 15) break;
+      const pid = String(fx.PlayerId);
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      combined.push({
+        ...fx,
+        ServerId: sid,
+        ServerName: mySrvMeta.ServerName,
+        ServerShort: mySrvMeta.ShortName || `S${sid}`,
+        Zone: mySrvMeta.ServerName,
+        IsBot: 1,
+      });
+    }
+  }
+
+  const praises = _load_leaderboard_praises(conn);
+  const realPids = combined
+    .map((r) => String(r.PlayerId || ""))
+    .filter((pid) => pid && !mp.isBotPlayerId(pid) && !pid.startsWith("npc_"));
+
+  // Hydrate persistent PraiseNum on all rows
+  for (const r of combined) {
+    const pid = String(r.PlayerId || "");
+    r.PraiseNum = _safe_int(praises[pid], 0);
+    if (!r.ServerShort) {
+      const rSid = _safe_int(r.ServerId, sid);
+      r.ServerShort = mp.getLiveServerMeta(conn, rSid).ShortName || `S${rSid}`;
+    }
   }
 
   if (rank_type === 2) {
-    combined.sort((a, b) => _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+    // Cấp Độ
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) ||
+        _safe_int(b.Exp, 0) - _safe_int(a.Exp, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
   } else if (rank_type === 3) {
-    combined.sort((a, b) => _safe_int(a.Rank, 999) - _safe_int(b.Rank, 999));
-  } else if (rank_type === 4) {
-    // Hero power ranking (Tướng): batch query across all real players (1 SQL instead of N+1)
-    const heroScoreMap = new Map();
-    const realHeroStats = new Map();
-    const realPids = combined
-      .map((r) => String(r.PlayerId || ""))
-      .filter((pid) => pid && !mp.isBotPlayerId(pid));
+    // PvP Liên Server
+    const pInterMap = new Map();
     if (realPids.length > 0 && conn) {
       try {
         const ph = realPids.map(() => "?").join(",");
+        const pfsRows = conn
+          .execute(
+            `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'pvp_inter' AND player_id IN (${ph})`,
+            realPids
+          )
+          .fetchall();
+        for (const pr of pfsRows) {
+          try {
+            const parsed = JSON.parse(pr.data_json || "{}");
+            if (parsed?.PVPinterInfo) pInterMap.set(String(pr.player_id), parsed.PVPinterInfo);
+          } catch {}
+        }
+      } catch {}
+    }
+    for (const r of combined) {
+      const pi = pInterMap.get(String(r.PlayerId || ""));
+      let lv = _safe_int(pi?.Lv, 1);
+      if (lv === 100) lv = 8;
+      else if (lv > 20) lv -= 20;
+      lv = Math.max(1, Math.min(8, lv));
+      const rate = _safe_int(pi?.Rate, 120);
+      const total = Math.max(0, _safe_int(pi?.TotalCount, 0));
+      const wins = Math.max(0, _safe_int(pi?.WinCount, 0));
+      r.PVPInterLv = lv;
+      r.Rate = rate;
+      r.Score = rate;
+      r.WinRate = total > 0 ? Math.round((wins * 100) / total) : _safe_int(r.WinRate, 50);
+    }
+    combined.sort((a, b) => _safe_int(b.Rate, 0) - _safe_int(a.Rate, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+  } else if (rank_type === 4) {
+    // Tướng Mạnh Nhất: ưu tiên slot FAP thực tế từ player_slots, kết hợp player_heroes
+    const topSlotMap = new Map();
+    const heroCountMap = new Map();
+    const heroFallbackMap = new Map();
+    if (realPids.length > 0 && conn) {
+      try {
+        const ph = realPids.map(() => "?").join(",");
+        const sRows = conn
+          .execute(
+            `SELECT player_id, hero_model_id, fap FROM player_slots
+             WHERE player_id IN (${ph}) AND COALESCE(hero_model_id, 0) > 0`,
+            realPids
+          )
+          .fetchall();
+        for (const sr of sRows) {
+          const rpid = String(sr.player_id ?? sr[0] ?? "");
+          const hmid = _safe_int(sr.hero_model_id ?? sr[1], 0);
+          const sfap = _safe_int(sr.fap ?? sr[2], 0);
+          const prev = topSlotMap.get(rpid);
+          if (!prev || sfap > prev.fap) {
+            topSlotMap.set(rpid, { modelId: hmid, fap: sfap });
+          }
+        }
         const hRows = conn
           .execute(
-            `SELECT player_id, COUNT(*) AS cnt, COALESCE(MAX(hp + ap * 4 + def * 3), 0) AS top_p
+            `SELECT player_id, COUNT(*) AS cnt, MAX(hp + ap * 4 + def * 3) AS top_p
              FROM player_heroes WHERE player_id IN (${ph}) GROUP BY player_id`,
             realPids
           )
           .fetchall();
         for (const hRow of hRows) {
           const rpid = String(hRow.player_id ?? hRow[0] ?? "");
-          const cnt = _safe_int(hRow.cnt ?? hRow[1], 0);
-          const topP = _safe_int(hRow.top_p ?? hRow[2], 0);
-          realHeroStats.set(rpid, topP + cnt * 500);
+          heroCountMap.set(rpid, _safe_int(hRow.cnt ?? hRow[1], 0));
+          heroFallbackMap.set(rpid, _safe_int(hRow.top_p ?? hRow[2], 0));
         }
-      } catch (_e) {}
+      } catch {}
     }
     for (const row of combined) {
       const pid = String(row.PlayerId || "");
-      const score = realHeroStats.has(pid)
-        ? realHeroStats.get(pid)
-        : Math.floor(_safe_int(row.FAP, 0) / Math.max(1, (row.SlotHeroModelIdList || []).length));
-      heroScoreMap.set(pid, score);
+      const slotBest = topSlotMap.get(pid);
+      const fallbackScore = heroFallbackMap.get(pid) || Math.floor(_safe_int(row.FAP, 0) / Math.max(1, (row.SlotHeroModelIdList || []).length));
+      row.TopHeroFAP = slotBest && slotBest.fap > 0 ? slotBest.fap : fallbackScore;
+      row.TopHeroModelId = (slotBest && slotBest.modelId > 0) ? slotBest.modelId : _safe_int(row.HeadImageId, 12010001);
+      row.HeroCount = heroCountMap.get(pid) || (row.SlotHeroModelIdList || []).length;
     }
-    combined.sort((a, b) => (heroScoreMap.get(String(b.PlayerId)) || 0) - (heroScoreMap.get(String(a.PlayerId)) || 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.TopHeroFAP, 0) - _safe_int(a.TopHeroFAP, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rank_type === 5) {
+    // Lì Xì: tổng quỹ đã phát từ shared_redbags (theo server hoặc toàn cụm)
+    const fundMap = new Map();
+    const liveServers = mp.getLiveServers(conn);
+    const sids = isCross ? [...new Set([sid, ...liveServers.map((s) => s.ServerID)])] : [sid];
+    for (const scanSid of sids) {
+      try {
+        const rbState = mp.loadSharedRedBags(conn, scanSid);
+        const bags = Array.isArray(rbState?.bags) ? rbState.bags : (Array.isArray(rbState?.Bags) ? rbState.Bags : []);
+        for (const b of bags) {
+          const ownerPid = String(b?.PlayerId || b?.SenderId || b?.FromId || "");
+          const amount = Math.max(0, _safe_int(b?.TotalFund ?? b?.TotalDiamond ?? b?.Amount ?? b?.Num, 0));
+          if (ownerPid && amount > 0) {
+            fundMap.set(ownerPid, (fundMap.get(ownerPid) || 0) + amount);
+          }
+        }
+        const totals = rbState?.senderTotals || rbState?.SenderTotals;
+        if (_isPlainObject(totals)) {
+          for (const [ownerPid, val] of Object.entries(totals)) {
+            const amt = Math.max(0, _safe_int(val, 0));
+            if (amt > (fundMap.get(ownerPid) || 0)) fundMap.set(ownerPid, amt);
+          }
+        }
+      } catch {}
+    }
+    for (const r of combined) {
+      const pid = String(r.PlayerId || "");
+      r.TotalFund = fundMap.get(pid) || 0;
+    }
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.TotalFund, 0) - _safe_int(a.TotalFund, 0) ||
+        _safe_int(b.Vip, 0) - _safe_int(a.Vip, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rank_type === 6) {
+    // Bồi Dưỡng: tổng Step top 6 tướng + Reborn + Yêu Hóa + Kết Giới
+    const stepSumMap = new Map();
+    const featStatsMap = new Map();
+    if (realPids.length > 0 && conn) {
+      try {
+        const ph = realPids.map(() => "?").join(",");
+        const hRows = conn
+          .execute(
+            `SELECT player_id, step FROM player_heroes WHERE player_id IN (${ph}) AND step > 0 ORDER BY player_id ASC, step DESC`,
+            realPids
+          )
+          .fetchall();
+        const cntPerPid = new Map();
+        for (const hr of hRows) {
+          const rpid = String(hr.player_id ?? hr[0] ?? "");
+          const c = cntPerPid.get(rpid) || 0;
+          if (c < 6) {
+            cntPerPid.set(rpid, c + 1);
+            stepSumMap.set(rpid, (stepSumMap.get(rpid) || 0) + _safe_int(hr.step ?? hr[1], 0));
+          }
+        }
+        const fRows = conn
+          .execute(
+            `SELECT player_id, feature, data_json FROM player_feature_state
+             WHERE player_id IN (${ph}) AND feature IN ('reborn', 'v600_demon', 'v600_warfare')`,
+            realPids
+          )
+          .fetchall();
+        for (const fr of fRows) {
+          const rpid = String(fr.player_id ?? fr[0] ?? "");
+          const feat = String(fr.feature ?? fr[1] ?? "");
+          let cur = featStatsMap.get(rpid);
+          if (!cur) {
+            cur = { reborn: 0, demon: 0, warfare: 0 };
+            featStatsMap.set(rpid, cur);
+          }
+          try {
+            const parsed = JSON.parse(fr.data_json ?? fr[2] ?? "{}");
+            if (feat === "reborn" && _isPlainObject(parsed?.heroes)) {
+              for (const h of Object.values(parsed.heroes)) {
+                const rid = _safe_int(h?.RebornId, 0);
+                if (rid >= 1000) cur.reborn += rid % 1000;
+              }
+            } else if (feat === "v600_demon" && _isPlainObject(parsed?.Heroes)) {
+              for (const h of Object.values(parsed.Heroes)) {
+                cur.demon += Math.max(0, _safe_int(h?.DemonLv, 0));
+              }
+            } else if (feat === "v600_warfare" && _isPlainObject(parsed?.Heroes)) {
+              for (const h of Object.values(parsed.Heroes)) {
+                cur.warfare += Math.max(0, _safe_int(h?.WarfareLv, 0));
+              }
+            }
+          } catch {}
+        }
+      } catch {}
+    }
+    for (const r of combined) {
+      const pid = String(r.PlayerId || "");
+      const tStep = stepSumMap.get(pid) || 0;
+      const fs = featStatsMap.get(pid) || { reborn: 0, demon: 0, warfare: 0 };
+      r.TotalStep = tStep;
+      r.TotalReborn = fs.reborn;
+      r.TotalDemonLv = fs.demon;
+      r.TotalWarfareLv = fs.warfare;
+      r.CultivateScore = tStep + fs.reborn * 10 + fs.demon * 5 + fs.warfare * 2;
+    }
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.CultivateScore, 0) - _safe_int(a.CultivateScore, 0) ||
+        _safe_int(b.TotalStep, 0) - _safe_int(a.TotalStep, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rank_type === 7) {
+    // Leo Tháp (+ Uy danh Bí Cảnh làm tiêu chí phụ)
+    const unchartedMap = new Map();
+    if (realPids.length > 0 && conn) {
+      try {
+        const ph = realPids.map(() => "?").join(",");
+        const fRows = conn
+          .execute(
+            `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'v600_uncharted' AND player_id IN (${ph})`,
+            realPids
+          )
+          .fetchall();
+        for (const fr of fRows) {
+          try {
+            const parsed = JSON.parse(fr.data_json ?? fr[1] ?? "{}");
+            const prestige = _safe_int(parsed?.Info?.Prestige ?? parsed?.Prestige, 0);
+            unchartedMap.set(String(fr.player_id ?? fr[0] ?? ""), prestige);
+          } catch {}
+        }
+      } catch {}
+    }
+    for (const r of combined) {
+      const pid = String(r.PlayerId || "");
+      r.TowerCount = Math.max(0, _safe_int(r.TowerCount, 0));
+      r.UnchartedPrestige = unchartedMap.get(pid) || 0;
+    }
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.TowerCount, 0) - _safe_int(a.TowerCount, 0) ||
+        _safe_int(b.UnchartedPrestige, 0) - _safe_int(a.UnchartedPrestige, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rank_type === 8) {
+    // Tổng Sao Vượt Ải
+    const chapterStarMap = new Map();
+    if (realPids.length > 0 && conn) {
+      try {
+        const ph = realPids.map(() => "?").join(",");
+        const cRows = conn
+          .execute(
+            `SELECT player_id, COALESCE(SUM(star_count), 0) AS total_stars
+             FROM player_chapters WHERE player_id IN (${ph}) GROUP BY player_id`,
+            realPids
+          )
+          .fetchall();
+        for (const cr of cRows) {
+          chapterStarMap.set(String(cr.player_id ?? cr[0] ?? ""), _safe_int(cr.total_stars ?? cr[1], 0));
+        }
+      } catch {}
+    }
+    for (const r of combined) {
+      const pid = String(r.PlayerId || "");
+      r.StarCount = Math.max(_safe_int(r.StarCount, 0), chapterStarMap.get(pid) || 0);
+    }
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.StarCount, 0) - _safe_int(a.StarCount, 0) ||
+        _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rank_type === 10) {
+    // Nhân Khí (Lượt Thích thực tế)
+    combined.sort(
+      (a, b) =>
+        _safe_int(b.PraiseNum, 0) - _safe_int(a.PraiseNum, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
   } else {
+    // Mặc định (1): Chiến Lực
     combined.sort((a, b) => _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
   }
 
+  let myRankRow = null;
   for (let i = 0; i < combined.length; i++) {
     combined[i].Rank = i + 1;
     combined[i].Id = String(combined[i].Id || combined[i].PlayerId || "");
-    if (combined[i].PraiseNum === undefined || combined[i].PraiseNum === null) {
-      combined[i].PraiseNum = Math.max(1, 25 - i * 2);
+    if (String(combined[i].PlayerId) === String(player_id)) {
+      myRankRow = combined[i];
     }
   }
-  return combined;
+  const topRows = combined.slice(0, 50);
+  if (withMeta) {
+    return { rows: topRows, myRankRow, totalCount: combined.length };
+  }
+  return topRows;
 }
 
 const EMPTY_UUID = "00000000-0000-0000-0000-000000000000";
@@ -1296,33 +1706,80 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
 export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   if (key === "leaderboard.ranklist") {
     const rank_type = _safe_int(_arg(data, 0), 1);
+    const crossServer = _is_cross_server_scope(rank_type, _arg(data, 1, ""));
+    const scopeStr = crossServer ? "cross" : "server";
+    const today = _get_leaderboard_praise_day();
     const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
-    const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx);
-    const praisedList = (lb_state.praised_types || []).map((x) => String(x));
-    const is_praised = praisedList.includes(String(rank_type));
-    return ok({ RankList: rows, IsPraise: is_praised });
+    const praisedList = _safe_int(lb_state.praise_day, 0) === today
+      ? (lb_state.praised_types || []).map((x) => String(x))
+      : [];
+    const praiseKey = `${rank_type}:${scopeStr}`;
+    const is_praised = praisedList.includes(praiseKey) || praisedList.includes(String(rank_type));
+
+    const { rows, myRankRow, totalCount } = _build_leaderboard_rows(conn, player_id, rank_type, ctx, {
+      crossServer,
+      withMeta: true,
+    });
+    const pRow = _fetch_player(conn, player_id);
+    const sid = _safe_int(pRow.server_id, 1);
+    const sMeta = mp.getLiveServerMeta(conn, sid);
+    return ok({
+      RankList: rows,
+      MyRank: myRankRow || null,
+      IsPraise: is_praised,
+      Scope: scopeStr,
+      ServerId: sid,
+      ServerName: sMeta.ServerName,
+      ServerShort: sMeta.ShortName || `S${sid}`,
+      TotalCount: totalCount,
+    });
   }
 
   if (key === "leaderboard.praise") {
     const rank_type = _safe_int(_arg(data, 0), 1);
-    const rank = _safe_int(_arg(data, 1), 1);
+    const rank = Math.max(1, _safe_int(_arg(data, 1), 1));
+    const explicitTarget = String(_arg(data, 2, "") || "").trim();
+    const crossServer = _is_cross_server_scope(rank_type, _arg(data, 3, ""));
+    const scopeStr = crossServer ? "cross" : "server";
+    const today = _get_leaderboard_praise_day();
     const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
-    const praised = (lb_state.praised_types || []).map((x) => String(x));
-    if (praised.includes(String(rank_type))) {
+    const praised = _safe_int(lb_state.praise_day, 0) === today
+      ? (lb_state.praised_types || []).map((x) => String(x))
+      : [];
+    const praiseKey = `${rank_type}:${scopeStr}`;
+    if (praised.includes(praiseKey) || praised.includes(String(rank_type))) {
       return err("Hôm nay bạn đã chúc phúc bảng xếp hạng này rồi");
     }
-    praised.push(String(rank_type));
+
+    let targetKey = explicitTarget;
+    if (!targetKey) {
+      const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer });
+      const targetRow = rows[rank - 1] || rows[0];
+      targetKey = String(targetRow?.PraiseKey || targetRow?.PlayerId || "");
+    }
+    let nextPraiseNum = 1;
+    if (targetKey) {
+      const praises = _load_leaderboard_praises(conn);
+      nextPraiseNum = _safe_int(praises[targetKey], 0) + 1;
+      praises[targetKey] = nextPraiseNum;
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", praises);
+    }
+
+    praised.push(praiseKey);
+    lb_state.praise_day = today;
     lb_state.praised_types = praised;
     save_feature_state(conn, player_id, "leaderboard", lb_state);
 
     const reward_group = {
-      PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 }],
+      PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: 10000, Count: 10000 }],
     };
     const av = grant_reward_list(conn, player_id, [reward_group], ctx);
     return ok(
       {
         IsPraise: true,
         Rank: rank,
+        TargetId: targetKey,
+        PraiseNum: nextPraiseNum,
         BaseGetGameResourceList: [reward_group],
       },
       av
@@ -1336,12 +1793,18 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   ) {
     let target_id = _arg(data, 0, player_id);
     if (key === "leaderboard.formation" && Array.isArray(data) && data.length >= 2) {
-      const rank_type = _safe_int(_arg(data, 0), 1);
-      const rank_idx = Math.max(1, _safe_int(_arg(data, 1), 1));
-      const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx);
-      const targetRow = rows[rank_idx - 1] || rows[0];
-      if (targetRow && targetRow.PlayerId) {
-        target_id = targetRow.PlayerId;
+      const explicitTarget = String(_arg(data, 2, "") || "").trim();
+      if (explicitTarget) {
+        target_id = explicitTarget;
+      } else {
+        const rank_type = _safe_int(_arg(data, 0), 1);
+        const rank_idx = Math.max(1, _safe_int(_arg(data, 1), 1));
+        const crossServer = _is_cross_server_scope(rank_type, _arg(data, 3, ""));
+        const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer });
+        const targetRow = rows[rank_idx - 1] || rows[0];
+        if (targetRow && targetRow.PlayerId) {
+          target_id = targetRow.PlayerId;
+        }
       }
     }
     return ok(_build_remote_formation(conn, player_id, target_id, ctx));
@@ -1350,40 +1813,7 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   if (key === "pvpinter.getpvpintertoprank") {
     const page = Math.max(0, _safe_int(_arg(data, 0), 0));
     const pageSize = 10;
-    const allRows = _build_leaderboard_rows(conn, player_id, 1, ctx, { crossServer: true });
-    const pids = allRows.map((r) => String(r.PlayerId || "")).filter(Boolean);
-    const pInterMap = new Map();
-    if (pids.length > 0 && conn) {
-      try {
-        const ph = pids.map(() => "?").join(",");
-        const pfsRows = conn
-          .execute(
-            `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'pvp_inter' AND player_id IN (${ph})`,
-            pids
-          )
-          .fetchall();
-        for (const pr of pfsRows) {
-          try {
-            const parsed = JSON.parse(pr.data_json || "{}");
-            if (parsed?.PVPinterInfo) pInterMap.set(String(pr.player_id), parsed.PVPinterInfo);
-          } catch {}
-        }
-      } catch {}
-    }
-    const enriched = allRows.map((r) => {
-      const pi = pInterMap.get(String(r.PlayerId || ""));
-      let lv = _safe_int(pi?.Lv, 1);
-      if (lv === 100) lv = 8;
-      else if (lv > 20) lv -= 20;
-      lv = Math.max(1, Math.min(8, lv));
-      const rate = _safe_int(pi?.Rate, 120);
-      const total = Math.max(0, _safe_int(pi?.TotalCount, 0));
-      const wins = Math.max(0, _safe_int(pi?.WinCount, 0));
-      const winRate = total > 0 ? Math.round((wins * 100) / total) : _safe_int(r.WinRate, 50);
-      return { ...r, PVPInterLv: lv, Rate: rate, Score: rate, WinRate: winRate };
-    });
-    enriched.sort((a, b) => (b.Rate - a.Rate) || (_safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)));
-    enriched.forEach((r, idx) => { r.Rank = idx + 1; });
+    const enriched = _build_leaderboard_rows(conn, player_id, 3, ctx, { crossServer: true });
     const totalPage = Math.max(1, Math.ceil(enriched.length / pageSize));
     const clampedPage = Math.min(page, totalPage - 1);
     const paged = enriched.slice(clampedPage * pageSize, (clampedPage + 1) * pageSize);

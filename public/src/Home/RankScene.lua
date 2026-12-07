@@ -1,707 +1,995 @@
 --[[
     文件名: RankScene.lua
-    描述：排行榜页面
+    描述：排行榜页面 (Hỗ trợ đa bảng xếp hạng + chế độ Bản Server / Liên Server)
     创建人：yuechunlin
-    创建时间：2016.04.15
 -- ]]
-local TabView = require("Common.TabView")
 
 local RankType = {
-	eFAPRank 		 = 1,
-	eLvRank 		 = 2,
-	eCrossServerRank = 3,
-	eGeneralsRank 	 = 4,
-	eRedBag			 = 5,
+    eFAPRank         = 1,  -- Chiến Lực
+    eLvRank          = 2,  -- Cấp Độ
+    eCrossServerRank = 3,  -- PvP Liên Server
+    eGeneralsRank    = 4,  -- Tướng Mạnh Nhất
+    eRedBag          = 5,  -- Lì Xì
+    eCultivateRank   = 6,  -- Bồi Dưỡng
+    eTowerRank       = 7,  -- Leo Tháp
+    eStarRank        = 8,  -- Tổng Sao Ải
+    eGuildRank       = 9,  -- Công Hội
+    ePraiseRank      = 10, -- Nhân Khí (Lượt Thích)
 }
 
-local selfData = {
-	[RankType.eFAPRank] 		= 0,
-	[RankType.eCrossServerRank] = 0,
-	[RankType.eLvRank] 			= 0,
-	[RankType.eGeneralsRank] 	= 0,
-	[RankType.eRedBag]			= 0,
+local ScopeType = {
+    eServer = "server",
+    eCross  = "cross",
 }
 
-local RankScene = class("RankScene", function( params )
+local TAB_DEFS = {
+    { tag = RankType.eFAPRank,         text = "Chiến Lực",  shortLabel = "Chiến lực" },
+    { tag = RankType.eLvRank,          text = "Cấp Độ",     shortLabel = "Cấp độ" },
+    { tag = RankType.eGeneralsRank,    text = "Tướng",      shortLabel = "Tướng" },
+    { tag = RankType.eCultivateRank,   text = "Bồi Dưỡng",  shortLabel = "Bồi dưỡng" },
+    { tag = RankType.eTowerRank,       text = "Leo Tháp",   shortLabel = "Leo tháp" },
+    { tag = RankType.eStarRank,        text = "Sao Ải",     shortLabel = "Sao ải" },
+    { tag = RankType.eGuildRank,       text = "Công Hội",   shortLabel = "Công hội" },
+    { tag = RankType.ePraiseRank,      text = "Nhân Khí",   shortLabel = "Nhân khí" },
+    { tag = RankType.eCrossServerRank, text = "PvP LSV",    shortLabel = "PvP Liên SV", forceCross = true },
+    { tag = RankType.eRedBag,          text = "Lì Xì",      shortLabel = "Lì xì" },
+}
+
+local RANK_TOP_COLORS = {
+    [1] = cc.c3b(255, 224, 92),  -- Vàng Top 1
+    [2] = cc.c3b(244, 152, 255), -- Tím Hồng Top 2
+    [3] = cc.c3b(115, 228, 255), -- Xanh Lam Top 3
+}
+
+local function fmtBig(val)
+    local n = tonumber(val) or 0
+    if type(NumberToBigUnit) == "function" then
+        return NumberToBigUnit(n)
+    end
+    return tostring(math.floor(n))
+end
+
+local function fmtNum(val)
+    local n = tonumber(val) or 0
+    if type(string.formatNumberThousands) == "function" then
+        return string.formatNumberThousands(math.floor(n))
+    end
+    return tostring(math.floor(n))
+end
+
+local function getHeroDisplayName(modelId)
+    local mid = tonumber(modelId) or 0
+    if mid > 0 and HeroModel and HeroModel.items and HeroModel.items[mid] then
+        return tostring(HeroModel.items[mid].name or "")
+    end
+    return ""
+end
+
+local function makeDarkPanel(size, opacity)
+    local panel = ccui.Layout:create()
+    panel:setContentSize(size)
+    panel:setBackGroundColorType(ccui.LayoutBackGroundColorType.solid)
+    panel:setBackGroundColor(cc.c3b(12, 16, 26))
+    panel:setBackGroundColorOpacity(opacity or 185)
+    panel:setTouchEnabled(false)
+    return panel
+end
+
+local RankScene = class("RankScene", function(params)
     return ui.newScene("RankScene")
 end)
 
-function RankScene:ctor( params )
-	self.mRankType = 0
+function RankScene:ctor(params)
+    self.mRankType = RankType.eFAPRank
+    self.mScope = ScopeType.eServer
+    self.mSelectIndex = 1
+    self.mCache = {}
+    self.mTabBtns = {}
+    self.mServerMeta = {
+        ServerName = (NetworkResData and NetworkResData:getServerInfo() and NetworkResData:getServerInfo().ServerName) or "S1",
+        ServerShort = "S1",
+    }
 
-	self:clearData()
-	self:createBg()
-	self:createRankListView()
+    self:createBg()
+    self:createHeaderAndScopeControls()
+    self:createMyRankBar()
+    self:createRankListView()
+    self:createStageArea()
 
-	self:createTabView()
+    self:switchTab(RankType.eFAPRank)
 end
 
-function RankScene:clearData( ... )
-	-- 清空数据
-	selfData[RankType.eFAPRank] 		= 0
-	selfData[RankType.eCrossServerRank] = 0
-	selfData[RankType.eLvRank] 			= 0
-	selfData[RankType.eGeneralsRank] 	= 0
-	selfData[RankType.eRedBag]			= 0
+function RankScene:cacheKey(rankType, scope)
+    local sc = (rankType == RankType.eCrossServerRank) and ScopeType.eCross or (scope or self.mScope)
+    return tostring(rankType) .. ":" .. tostring(sc)
+end
+
+function RankScene:getCurrentPayload()
+    return self.mCache[self:cacheKey(self.mRankType, self.mScope)]
+end
+
+function RankScene:getCurrentList()
+    local payload = self:getCurrentPayload()
+    return (payload and payload.RankList) or {}
+end
+
+function RankScene:getShortServerTag(row)
+    if not row then return "" end
+    local sShort = tostring(row.ServerShort or "")
+    if sShort == "" then
+        local sid = tonumber(row.ServerId) or 0
+        if sid > 0 then
+            sShort = "S" .. tostring(sid)
+        else
+            local sName = tostring(row.ServerName or row.Zone or "")
+            local m = sName:match("^(S%d+)")
+            sShort = m or self.mServerMeta.ServerShort or "S1"
+        end
+    end
+    return sShort
+end
+
+function RankScene:formatDisplayName(row, includeLevel)
+    if not row then return "" end
+    local rawName = tostring(row.Name or row.PlayerName or "")
+    local prefix = ""
+    if self.mScope == ScopeType.eCross then
+        prefix = "[" .. self:getShortServerTag(row) .. "] "
+    end
+    if row.IsGuildRow == 1 or self.mRankType == RankType.eGuildRank then
+        return prefix .. rawName
+    end
+    if includeLevel then
+        local lv = tonumber(row.Lv or row.LV) or 1
+        return string.format("%sLv.%s %s", prefix, fmtNum(lv), rawName)
+    end
+    return prefix .. rawName
+end
+
+function RankScene:formatMetricLine(row, compact)
+    if not row then return "" end
+    local rType = self.mRankType
+    if rType == RankType.eFAPRank then
+        return "Chiến Lực: " .. fmtBig(row.FAP or 0)
+    elseif rType == RankType.eLvRank then
+        local lv = tonumber(row.Lv or row.LV) or 1
+        if compact then
+            return "Lv." .. fmtNum(lv) .. " • " .. fmtBig(row.FAP or 0)
+        end
+        return string.format("Cấp Độ: Lv.%s  •  Chiến Lực: %s", fmtNum(lv), fmtBig(row.FAP or 0))
+    elseif rType == RankType.eGeneralsRank then
+        local heroName = getHeroDisplayName(row.TopHeroModelId or row.HeadImageId)
+        local heroFap = fmtBig(row.TopHeroFAP or row.FAP or 0)
+        if compact then
+            return (heroName ~= "" and (heroName .. " • ") or "Tướng: ") .. heroFap
+        end
+        return string.format("Tướng mạnh nhất: %s (%s)", heroName ~= "" and heroName or "Thần Tướng", heroFap)
+    elseif rType == RankType.eCultivateRank then
+        local score = tonumber(row.CultivateScore) or 0
+        local tStep = tonumber(row.TotalStep) or 0
+        local tRb = tonumber(row.TotalReborn) or 0
+        if compact then
+            return string.format("Bồi dưỡng: %s (ĐP +%d)", fmtNum(score), tStep)
+        end
+        return string.format("Bồi dưỡng: %s điểm  (ĐP +%d • CS %d • YH %d)", fmtNum(score), tStep, tRb, tonumber(row.TotalDemonLv) or 0)
+    elseif rType == RankType.eTowerRank then
+        local tw = tonumber(row.TowerCount) or 0
+        local pr = tonumber(row.UnchartedPrestige) or 0
+        if compact then
+            return string.format("Tháp: Tầng %s", fmtNum(tw))
+        end
+        if pr > 0 then
+            return string.format("Leo Tháp: Tầng %s  •  Uy danh: %s", fmtNum(tw), fmtBig(pr))
+        end
+        return string.format("Leo Tháp: Tầng %s  •  Chiến Lực: %s", fmtNum(tw), fmtBig(row.FAP or 0))
+    elseif rType == RankType.eStarRank then
+        local stars = tonumber(row.StarCount) or 0
+        if compact then
+            return string.format("Tổng Sao: %s ★", fmtNum(stars))
+        end
+        return string.format("Tổng Sao Vượt Ải: %s ★  •  Chiến Lực: %s", fmtNum(stars), fmtBig(row.FAP or 0))
+    elseif rType == RankType.eGuildRank then
+        local glv = tonumber(row.GuildLv or row.Lv) or 1
+        local mem = tonumber(row.MemberCount) or 0
+        if compact then
+            return string.format("Cấp %d • %s (%d TV)", glv, fmtBig(row.FAP or 0), mem)
+        end
+        return string.format("Bang Cấp %d  •  Tổng Lực Chiến: %s  (%d TV)", glv, fmtBig(row.FAP or 0), mem)
+    elseif rType == RankType.ePraiseRank then
+        local pr = tonumber(row.PraiseNum) or 0
+        if compact then
+            return string.format("Nhân Khí: %s thích", fmtNum(pr))
+        end
+        return string.format("Nhân Khí: %s lượt thích  •  Chiến Lực: %s", fmtNum(pr), fmtBig(row.FAP or 0))
+    elseif rType == RankType.eCrossServerRank then
+        local rate = tonumber(row.Rate or row.Score) or 120
+        local plv = tonumber(row.PVPInterLv) or 1
+        if compact then
+            return string.format("Điểm: %s (Bậc %d)", fmtNum(rate), plv)
+        end
+        return string.format("PvP Liên SV: %s điểm (Bậc %d)  •  Chiến Lực: %s", fmtNum(rate), plv, fmtBig(row.FAP or 0))
+    elseif rType == RankType.eRedBag then
+        local fund = tonumber(row.TotalFund) or 0
+        return "Lì Xì đã phát: " .. fmtBig(fund)
+    end
+    return "Chiến Lực: " .. fmtBig(row.FAP or 0)
+end
+
+function RankScene:formatSubInfoLine(row)
+    if not row then return "" end
+    local sName = tostring(row.ServerName or row.Zone or self.mServerMeta.ServerName or "S1")
+    local sShort = self:getShortServerTag(row)
+    if row.IsGuildRow == 1 or self.mRankType == RankType.eGuildRank then
+        local leader = tostring(row.LeaderName or "Hội Trưởng")
+        return string.format("%s  •  Hội trưởng: %s", sShort, leader)
+    end
+    local gName = tostring(row.GuildName or row.Guild or "")
+    if gName ~= "" then
+        return string.format("%s  •  Bang: %s", sShort, gName)
+    end
+    return "Máy chủ: " .. sName
 end
 
 function RankScene:createBg()
-	-- 创建背景图
-	local noodRoot = require("Common.CommonBgLayer").new({
-        bgSprite 		= "phb_7.jpg",
-        closeFile 		= "c_22.png",
-        bgSize 			= cc.size(1136,640),
-        returnAction 	= function()
+    local nodeRoot = require("Common.CommonBgLayer").new({
+        bgSprite     = "phb_7.jpg",
+        closeFile    = "c_22.png",
+        bgSize       = cc.size(1136, 640),
+        returnAction = function()
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
-        end 
+        end,
     })
-    self:addChild(noodRoot)
-    self.mNodeRoot = noodRoot.mBgSprite
+    self:addChild(nodeRoot)
+    self.mNodeRoot = nodeRoot.mBgSprite
 end
 
-function RankScene:createTabView( ... )
-	-- 按钮背景图
-	local tempSprite = ui.newSprite("phb_6.png")
-	tempSprite:setAnchorPoint(cc.p(0,0.5))
-	tempSprite:setPosition(cc.p(0,590))
-	self.mNodeRoot:addChild(tempSprite)
+function RankScene:createHeaderAndScopeControls()
+    -- Thanh nền cho 10 tab BXH
+    local topStrip = makeDarkPanel(cc.size(1044, 52), 165)
+    topStrip:setPosition(cc.p(10, 576))
+    self.mNodeRoot:addChild(topStrip, 6)
 
-	local tabList = {
-		{
-			text 	= TR("战力 "),
-			tag  	= RankType.eFAPRank,
-			module  = ModuleSub.eFapBoard,
-		},
-		{
-			text 	= TR("等级 "),
-			tag  	= RankType.eLvRank,
-			module 	= ModuleSub.eLvBoard,
-		},
-		{
-			text 	= TR("武将 "),
-			tag  	= RankType.eGeneralsRank,
-			module 	= ModuleSub.eHeroFapBoard,
-		},
-		{
-			text 	= TR("跨服 "),
-			tag  	= RankType.eCrossServerRank,
-			module  = ModuleSub.ePVPInter,
-		}, 
-		{
-			text 	= TR("红包 "),
-			tag  	= RankType.eRedBag,
-			module  = ModuleSub.eRedBagBoard,
-		}
-	}
+    local startX = 62
+    local btnW = 96
+    local gap = 6
+    self.mTabBtns = {}
+    for idx, def in ipairs(TAB_DEFS) do
+        local xPos = startX + (idx - 1) * (btnW + gap)
+        local btn = ui.newButton({
+            normalImage = "dwdh_14.png",
+            size        = cc.size(btnW, 38),
+            text        = def.text,
+            fontName    = _FONT_PANGWA,
+            fontSize    = 17,
+            textColor   = cc.c3b(245, 232, 165),
+            needOutLine = true,
+            position    = cc.p(xPos, 602),
+            clickAction = function()
+                self:switchTab(def.tag)
+            end,
+        })
+        self.mNodeRoot:addChild(btn, 10)
+        self.mTabBtns[def.tag] = btn
+    end
 
-	for i,v in ipairs(tabList) do
-		if not NetworkResData:moduleIsOpenInServer(v.module) then
-			table.remove(tabList,i)
-		else
-			local ret,retTab = NetworkResData:modulePlayerIsOpen(v.module)
-			if not ret then
-				table.remove(tabList,i)
-			end
-		end
-	end
+    -- Thanh điều khiển phạm vi: [Bản Server] | [Liên Server] + Nhãn server + Lượt thích
+    local scopeBar = makeDarkPanel(cc.size(772, 46), 150)
+    scopeBar:setPosition(cc.p(14, 522))
+    self.mNodeRoot:addChild(scopeBar, 6)
 
-	local tabListNode = TabView.new({
-		normalImage   	= "dwdh_14.png",
-        selectedImage 	= "dwdh_14.png",
-        disabledImage 	= "dwdh_14.png",
-        normalColor   	= cc.c3b(248,248,135),
-        selectedColor 	= ColorList.ccWhite,
-        disabledColor 	= ColorList.ccWhite,
-        titlePosRateX 	= 0.52,
-        titlePosRateY 	= 0.5,
-        default 	  	= 1,
-        tabList       	= tabList,
-        tabMargin     	= 20,
-        fontSize      	= 24,             
-        tabPosition   	= TabView.eTop,
-        tabAlign      	= TabView.eLeft,  
-        cellSize      	= cc.size(0,0), 
-		changedHandler 	= function ( tag,index )
-			if self.mRankType == tag then
-				return
-			end
-
-			self.mRankType = tag
-			self:refreshRank(tag)
- 		end
-	})
-	tabListNode:setPosition(cc.p(20,5))
-	tempSprite:addChild(tabListNode)
-end
-
-function RankScene:refreshRank( type )
-	local function refreshZan( ... )
-		if self.mRankType == RankType.eRedBag or self.mRankType == RankType.eCrossServerRank then
-			self.mOpreateBtn[1]:setVisible(false)
-		else
-			self.mOpreateBtn[1]:setVisible(true)
-		end
-	end
-
-	if not self.mEllipseLayer then
-		self:requestRankInfo(type,function ( data )
-			self:createSkeletonListView()
-			if not tolua.isnull(self.mListView) then
-				self.mListView._reload_data(data)
-			end
-			refreshZan()
-		end)
-	elseif self.mEllipseLayer and self.mListView then
-		local callback = function ( data )
-			self.mEllipseLayer:reloadLayer()
-			self.mListView._reload_data(data)
-		end
-
-		if selfData[type] ~= 0 then
-			callback(selfData[self.mRankType])
-		else
-			self:requestRankInfo(type,callback)
-		end
-		refreshZan()
-	end
-end
-
-function RankScene:createSkeletonListView( ... )
-	-- 创建前三名的信息显示
-	local tempSprite = ccui.ImageView:create("phb_6.png")
-	tempSprite:getVirtualRenderer():setScale(300 / 568,120 / 61)
-	tempSprite:getVirtualRenderer():setOpacity(200)
-	tempSprite:setPosition(cc.p(380,68))
-	tempSprite:setAnchorPoint(cc.p(0.5,0.5))
-	self.mNodeRoot:addChild(tempSprite,5)
-
-	-- 玩家名字
-	local nameLab = ui.newLabel({
-		text 		= "",
-		font 		= _FONT_PANGWA,
-		size 		= 25,
-		needOutLine = true,
-	})
-	nameLab:setPosition(cc.p(284,75))
-	tempSprite:addChild(nameLab)
-
-	-- 玩家服务器 或者 公会
-	local serverOrGuildLab = ui.newLabel({
-		text 		= "",
-		size 		= 25,
-		needOutLine = true,
-	})
-	serverOrGuildLab:setPosition(cc.p(284,35))
-	tempSprite:addChild(serverOrGuildLab)
-
-	-- 战斗
-	local FAPLab = ui.newLabel({
-		text 		= "",
-		size 		= 25,
-		needOutLine = true,
-	})
-	FAPLab:setPosition(cc.p(284,0))
-	tempSprite:addChild(FAPLab)
-
-	local goodBgSprite = ccui.ImageView:create("phb_6.png")
-	goodBgSprite:getVirtualRenderer():setScale(0.5)
-	goodBgSprite:setAnchorPoint(cc.p(0.25,0))
-	goodBgSprite:setPosition(cc.p(0,500))
-	self.mNodeRoot:addChild(goodBgSprite)
-
-	local goodSprite = ui.newSprite("phb_9.png")
-	goodSprite:setPosition(180,30)
-	goodBgSprite:addChild(goodSprite)
-
-	local goodTimesLab = ui.newLabel({
-		text  		= "0",
-		color 		= ColorList.ccWhite,
-		font 		= _FONT_PANGWA,
-		--needOutLine = true,
-		size 		= 24,
-	})
-	goodTimesLab:setPosition(cc.p(220,30))
-	goodBgSprite:addChild(goodTimesLab)
-
-	self._update_zan_times = function ( )
-		goodTimesLab:setString(":"..tostring(selfData[self.mRankType][self.mSelectIndex].PraiseNum))
-	end
-
-	-- 刷新不同玩家信息
-	local function refreshPlayerInfo( data )
-		if not data then
-			tempSprite:setVisible(false)
-			goodBgSprite:setVisible(false)
-			return
-		else
-			tempSprite:setVisible(true)
-			if self.mRankType == RankType.eCrossServerRank or self.mRankType == RankType.eRedBag then
-				goodBgSprite:setVisible(false)
-			else
-				goodBgSprite:setVisible(true)
-			end
-		end
-		nameLab:setString(string.format("%d %s",data.Lv or data.LV,data.Name or data.PlayerName))
-
-		-- 处理是否显示公会或者服务器
-		if self.mRankType ~= RankType.eRedBag then
-			serverOrGuildLab:setString(data.ServerName or data.Zone or "")
-		else
-			serverOrGuildLab:setString(string.len(data.GuildName) > 0 and data.GuildName or TR("暂无公会"))
-		end
-
-		if self.mRankType == RankType.eRedBag then
-			FAPLab:setString(string.gsub(TR("已发红包:%d"), "%%d", NumberToBigUnit(data.TotalFund or 0)))
-		else
-			-- 显示战力
-			FAPLab:setString(string.format(TR("战力:%s"), NumberToBigUnit(data.FAP or 0)))
-		end
-		goodTimesLab:setString(":"..tostring(data.PraiseNum or "0"))
-	end
-
-	-- 创建Ellipse 列表,默认选中第一名
-	self.mSelectIndex = 1
-	self.mEllipseLayer = require("Common.EllipseLayer3DX").new({
-        longAxias 			= 350,
-        shortAxias 			= 200,
-        fixAngle 			= 100,
-        totalItemNum 		= 3,
-        unlockItemNum 		= 3,
-        selectIndex 		= 1,
-        itemContentCallback = function(parent, index)
-        	local tempData = selfData[self.mRankType][index]
-
-        	local rankSprite = {[1] = "phb_1.png",[2] = "phb_2.png",[3] = "phb_3.png"}
-        	local tempSprite = ui.newSprite(rankSprite[index])
-   			tempSprite:setPosition(cc.p(10,330))
-   			parent:addChild(tempSprite,5)
-			
-			if tempData then
-				local heroModel = HeroModel.items[tempData.HeadImageId]
-    			local figureName = heroModel.largePic
-    			if heroModel.specialType == 255 and tempData.FashionModelId then -- 主角
-    			    fashionModel = FashionModel.items[tempData.FashionModelId]
-    			    if fashionModel then
-    			        figureName = fashionModel.actionPic
-    			    end
-    			end
-
-   				local figure = figure.createFigure({
-   					figureName  = figureName,
-   					parent 		= parent,
-   					zorder 		= 5,
-   					position 	= cc.p(0,120),
-   					scale 		= 0.5
-   				})
-   			else
-   				local remindLab = ui.newLabel({
-   					text 		= TR("虚位以待"),
-					font 		= _FONT_PANGWA,
-					size 		= 30,
-					needOutLine = true,
-   				})
-   				remindLab:setPosition(cc.p(0,200))
-   				parent:addChild(remindLab)
-   			end
-	
-   			tempSprite = ui.newSprite("bz_1.png")
-   			tempSprite:setPosition(cc.p(0,120))
-   			tempSprite:setScale(0.9)
-   			tempSprite:setName("mark")
-   			parent:addChild(tempSprite)
-    	end,
-    	alignCallback = function ( index,item )
-    		local markSprite = item:getChildByName("mark")
-    		if not tolua.isnull(markSprite) then
-    			markSprite:setTexture("phb_5.png")
-    			markSprite:setScale(0.6)
-    		end
-
-    		if self.mEllipseLayer and index ~= self.mSelectIndex then
-    			local item = self.mEllipseLayer:getItemNode(self.mSelectIndex)
-    			markSprite = item:getChildByName("mark")
-    			if not tolua.isnull(markSprite) then
-    				markSprite:setTexture("bz_1.png")
-    				markSprite:setScale(0.9)
-    			end
-    		end
-    		self.mSelectIndex = index
-    		refreshPlayerInfo(selfData[self.mRankType][index])
-    	end,
+    self.mServerScopeBtn = ui.newButton({
+        normalImage = "c_8.png",
+        size        = cc.size(134, 34),
+        text        = "Bản Server",
+        fontName    = _FONT_PANGWA,
+        fontSize    = 18,
+        textColor   = ColorList.ccWhite,
+        needOutLine = true,
+        position    = cc.p(88, 545),
+        clickAction = function()
+            if self.mRankType == RankType.eCrossServerRank then
+                ui.showFlashView({ parent = self, text = "PvP Liên Server luôn xếp hạng toàn cụm!" })
+                return
+            end
+            self:switchScope(ScopeType.eServer)
+        end,
     })
-    self.mEllipseLayer:setAnchorPoint(cc.p(0,0))
-    self.mEllipseLayer:setPosition(cc.p(380,10))
-	
-	-- 创建事件监听
-	local eventLayout = ccui.Layout:create()
-	eventLayout:setContentSize(cc.size(760,450))
-	eventLayout:setPosition(cc.p(0,80))
-	eventLayout:setTouchEnabled(true)
-	self.mNodeRoot:addChild(eventLayout)
+    self.mNodeRoot:addChild(self.mServerScopeBtn, 10)
 
-	-- 将旋转节点添加到事件layout 
-	eventLayout:addChild(self.mEllipseLayer)
-	
-	-- 添加事件监听
-	eventLayout:addTouchEventListener(function ( pSender,event )
-		-- body
-		local start = pSender:getTouchBeganPosition()
-		if ccui.TouchEventType.began == event then
-			
-		elseif ccui.TouchEventType.moved == event then
-			local pos = pSender:getTouchMovePosition() 
-			if pos.x - start.x > 0 then 
-				self.mEllipseLayer:setRadiansOffset(-1) 
-            elseif pos.x - start.x < 0 then 
-            	self.mEllipseLayer:setRadiansOffset(1) 
-            end
-		elseif ccui.TouchEventType.ended == event or ccui.TouchEventType.canceled == event then
-			local pos = pSender:getTouchEndPosition()
-            if pos.x - start.x > 100 then 
-            	self.mEllipseLayer:moveToPreviousItem() 
-            elseif pos.x - start.x < -100 then 
-            	self.mEllipseLayer:moveToNextItem()
-            else
-            	self.mEllipseLayer:alignTheLayer(true)
-            end
-		end
-	end)
+    self.mCrossScopeBtn = ui.newButton({
+        normalImage = "c_8.png",
+        size        = cc.size(134, 34),
+        text        = "Liên Server",
+        fontName    = _FONT_PANGWA,
+        fontSize    = 18,
+        textColor   = ColorList.ccWhite,
+        needOutLine = true,
+        position    = cc.p(230, 545),
+        clickAction = function()
+            self:switchScope(ScopeType.eCross)
+        end,
+    })
+    self.mNodeRoot:addChild(self.mCrossScopeBtn, 10)
 
-	-- 创建点赞和阵容按钮
-	local btnTable = {
-		{
-			normalImage = "phb_8.png",
-           	position 	= cc.p(580,75),
-           	clickAction = function()
-           		if not selfData[self.mRankType] or not selfData[self.mRankType][self.mSelectIndex] then
-           			ui.showFlashView({parent = self,text = TR("当前没有可以点赞的玩家哦!")})
-           			return
-           		end
+    self.mScopeInfoLab = ui.newLabel({
+        text        = "",
+        font        = _FONT_PANGWA,
+        size        = 19,
+        color       = cc.c3b(255, 228, 128),
+        needOutLine = true,
+    })
+    self.mScopeInfoLab:setAnchorPoint(cc.p(0, 0.5))
+    self.mScopeInfoLab:setPosition(cc.p(312, 545))
+    self.mNodeRoot:addChild(self.mScopeInfoLab, 10)
 
-           		if self.mRankType == RankType.eCrossServerRank then
-           			ui.showFlashView({parent = self,text = TR("跨服排行不能点赞哦!")})
-           			return
-           		end
+    -- Đếm lượt thích của nhân vật đang chọn ở Top 1-3
+    self.mPraiseBg = makeDarkPanel(cc.size(120, 34), 175)
+    self.mPraiseBg:setPosition(cc.p(556, 528))
+    self.mNodeRoot:addChild(self.mPraiseBg, 8)
 
-           		if self.mRankType == RankType.eRedBag then
-           			ui.showFlashView({parent = self,text = TR("红包排行不能点赞哦!")})
-           			return
-           		end
+    local praiseIcon = ui.newSprite("phb_9.png")
+    praiseIcon:setScale(0.85)
+    praiseIcon:setPosition(cc.p(26, 17))
+    self.mPraiseBg:addChild(praiseIcon)
 
-           		if selfData[self.mRankType].IsPraise then
-					ui.showFlashView({parent = self,text = TR("你今天已经点过赞了!")})
-           			return
-           		end
+    self.mPraiseLab = ui.newLabel({
+        text        = ": 0",
+        font        = _FONT_PANGWA,
+        size        = 20,
+        color       = ColorList.ccWhite,
+        needOutLine = true,
+    })
+    self.mPraiseLab:setAnchorPoint(cc.p(0, 0.5))
+    self.mPraiseLab:setPosition(cc.p(48, 17))
+    self.mPraiseBg:addChild(self.mPraiseLab)
 
-                self:requestMakeZan(self.mRankType,self.mSelectIndex)
-            end
-		},
-		{
-			normalImage = "phb_4.png",
-           	position 	= cc.p(765,520),
-           	clickAction = function()
-           		if not selfData[self.mRankType][self.mSelectIndex] then
-           			return
-           		end
-                self:requestFormation(self.mRankType,self.mSelectIndex)
-            end
-		}
-	}
-
-	-- 把按钮保存下
-	self.mOpreateBtn = {}
-
-	for i,v in ipairs(btnTable) do
-		local tempBtn = ui.newButton(v)
-		self.mNodeRoot:addChild(tempBtn)
-
-		table.insert(self.mOpreateBtn,tempBtn)
-	end
+    -- Nút Đội Hình (xem đội hình Top 1-3 đang chọn)
+    self.mFormationBtn = ui.newButton({
+        normalImage = "phb_4.png",
+        position    = cc.p(740, 526),
+        clickAction = function()
+            local list = self:getCurrentList()
+            local row = list[self.mSelectIndex]
+            if not row then return end
+            self:requestFormationByRow(row, self.mSelectIndex)
+        end,
+    })
+    self.mFormationBtn:setScale(0.92)
+    self.mNodeRoot:addChild(self.mFormationBtn, 10)
 end
 
-function RankScene:createRankListView( ... )
-	-- body
-	local listViewSize = cc.size(325,560)
-	local cellSize = cc.size(listViewSize.width,125)
+function RankScene:updateTabAndScopeVisuals()
+    local function setBtnLabelColor(btn, col)
+        if tolua.isnull(btn) then return end
+        if btn.mTitleLabel and not tolua.isnull(btn.mTitleLabel) then
+            btn.mTitleLabel:setColor(col)
+        elseif btn.setTitleColor then
+            btn:setTitleColor(col)
+        end
+    end
 
-	self.mListView = ccui.ListView:create()
-    self.mListView:setDirection(ccui.ScrollViewDir.vertical)
-    self.mListView:setBounceEnabled(true)
-    self.mListView:setContentSize(listViewSize)
-    self.mListView:setPosition(cc.p(810, 20))
-   	self.mNodeRoot:addChild(self.mListView)
+    for tag, btn in pairs(self.mTabBtns) do
+        if not tolua.isnull(btn) then
+            local isSel = (tag == self.mRankType)
+            btn:setOpacity(isSel and 255 or 185)
+            btn:setScale(isSel and 1.04 or 0.96)
+            setBtnLabelColor(btn, isSel and ColorList.ccWhite or cc.c3b(235, 220, 150))
+        end
+    end
 
-	local function cellForListView( data,index,rank)
-		local layout = ccui.Layout:create()
-		layout:setContentSize(cc.size(listViewSize.width,cellSize.height))
-		layout:setTouchEnabled(false)
-
-		-- 玩家名字
-		local tempLab = ui.newLabel({
-			text = string.format("%d %s",data.Lv or data.LV,data.Name or data.PlayerName),
-			size = 26,
-			font = _FONT_PANGWA,
-		})
-		tempLab:setName("name")
-		tempLab:setAnchorPoint(cc.p(0,0.5))
-		tempLab:setPosition(cc.p(90,3 * cellSize.height / 4))
-		layout:addChild(tempLab)
-
-		local str = ""
-		if self.mRankType == RankType.eRedBag then
-			str = string.format(TR("已发红包:%d"),data.TotalFund)
-		else
-			str = string.format(TR("战力:%d"),data.FAP)
-		end
-
-		-- 战斗力
-		tempLab = ui.newLabel({
-			text 		= str,
-			size 		= 24,
-			font 		= _FONT_PANGWA,
-		})
-		tempLab:setName("fap")
-		tempLab:setAnchorPoint(cc.p(0,0.5))
-		tempLab:setPosition(cc.p(90,2 * cellSize.height / 4))
-		layout:addChild(tempLab)
-
-		-- 服务器
-		local serverName = (data.ServerName or data.Zone) or ""
-		if string.len(serverName) == 0 then
-			serverName = NetworkResData:getServerInfo().ServerName
-		end
-
-		str = ""
-		if self.mRankType == RankType.eRedBag then
-			str = string.format(TR("公会:%s"),data.GuildName)
-		else
-			str = string.format(TR("服务器:%s"),serverName)
-		end
-
-		tempLab = ui.newLabel({
-			text = str,
-			size = 24,
-			font = _FONT_PANGWA,
-		})
-		tempLab:setName("server")
-		tempLab:setAnchorPoint(cc.p(0,0.5))
-		tempLab:setPosition(cc.p(90,cellSize.height / 4))
-		layout:addChild(tempLab)
-
-		-- 排名
-		tempLab = ui.newLabel({
-			text 		= rank,
-			size 		= 40,
-			color 		= ColorList.ccGold,
-			font 		= _FONT_PANGWA,
-			needOutLine = true,
-		})
-		tempLab:setName("rank")
-		tempLab:setAnchorPoint(cc.p(0,0.5))
-		tempLab:setPosition(cc.p(30,cellSize.height / 2))
-		layout:addChild(tempLab)
-
-		local tempSprite = ui.newScale9Sprite("c_19.png")
-		tempSprite:setContentSize(cellSize.width * 0.8,5)
-		tempSprite:setPosition(cc.p(cellSize.width / 2,3))
-		layout:addChild(tempSprite)
-
-		return layout
-	end
-
-	local function cellToRefresh( item,data,index,rank)
-		local tempLab = item:getChildByName("name")
-		if not tolua.isnull(tempLab) then
-			tempLab:setString(string.format("%d %s",data.Lv or data.LV,data.Name or data.PlayerName))
-		end
-
-		tempLab = item:getChildByName("fap")
-		if not tolua.isnull(tempLab) then
-			local str = ""
-			if self.mRankType == RankType.eRedBag then
-				str = string.format(TR("已发红包:%d"),data.TotalFund)
-			else
-				str = string.format(TR("战力:%d"),data.FAP or 0)
-			end
-			tempLab:setString(str)
-		end
-
-		tempLab = item:getChildByName("server")
-		if not tolua.isnull(tempLab) then
-			local serverName = (data.ServerName or data.Zone) or ""
-			if string.len(serverName) == 0 then
-				serverName = NetworkResData:getServerInfo().ServerName
-			end
-
-			local str = ""
-			if self.mRankType == RankType.eRedBag then
-				str = string.format(TR("公会:%s"),data.GuildName)
-			else
-				str = string.format(TR("服务器:%s"),serverName)
-			end
-			tempLab:setString(str)
-		end
-
-		tempLab = item:getChildByName("rank")
-		if not tolua.isnull(tempLab) then
-			tempLab:setString(rank)
-		end
-	end
-
-	local unUsedItem = {}
-	local function reloadData( data )
-		local itemCount = table.nums(self.mListView:getItems())
-		local needItem = table.nums(data) - 3
-
-		if itemCount > needItem then
-			for i = itemCount - 1,(needItem - 1 < 0 and 0 or needItem -1 ),-1 do
-				local item = self.mListView:getItem(i)
-				item:retain()
-				table.insert(unUsedItem,item)
-				self.mListView:removeItem(i)
-			end
-		end
-
-		if needItem > 0 then
-			if not tolua.isnull(emptyHintSprite) then
-				emptyHintSprite:setVisible(false)
-			end
-
-			for i,v in ipairs(data) do
-				if i > 3 then
-					local item = self.mListView:getItem(i - 4)
-					if tolua.isnull(item) then
-						if table.nums(unUsedItem) > 0 then
-							item = unUsedItem[1]
-							table.remove(unUsedItem,1)
-							cellToRefresh(item,v,i,v.Rank or i)
-							self.mListView:pushBackCustomItem(item)
-							item:release()
-						else
-							item = cellForListView(v,i,v.Rank or i)
-							self.mListView:pushBackCustomItem(item)
-						end
-					else
-						cellToRefresh(item,v,i,v.Rank or i )
-						item:setVisible(true)
-					end
-				end
-			end
-			self.mListView:jumpToTop()
-		else
-			if tolua.isnull(emptyHintSprite) then
-				emptyHintSprite 	= ui.createLabelWithBg{
-        		    bgFilename  	= "c_136.png",
-        		    labelStr    	= TR("暂无排行"),
-        		    fontSize    	= 40,
-        		    fontName    	= _FONT_PANGWA,
-        		    needOutLine 	= true,
-        		    offsetY     	= -30,
-        		    offset      	= 300,
-        		}
-        		emptyHintSprite:setScale(0.6)
-        		emptyHintSprite:setPosition((830 + listViewSize.width / 2 ),350)
-        		self.mNodeRoot:addChild(emptyHintSprite)
-        	else
-        		emptyHintSprite:setVisible(true)
-        	end
-		end
-	end
-	self.mListView._reload_data = reloadData
-end
-
--- 请求排行版数据
-function RankScene:requestRankInfo( type ,callback )
-	LoadingWait:begin(self)
-	if type == RankType.eCrossServerRank then
-		self:requestCrossServerRank(callback)
-	elseif type == RankType.eRedBag then
-		self:requestRedBagRank(callback)
-	else
-    	HttpRequest("LeaderBoard", "RankList", {type}, function(retVal)
-    	    LoadingWait:ends()
-    	    if retVal.Status and retVal.Status == 0 then
-    	    	selfData[type] = retVal.Value.RankList
-    	    	selfData[type].IsPraise = retVal.Value.IsPraise
-    	    	callback(retVal.Value.RankList)
-    	    end
-    	end)
+    local isCross = (self.mScope == ScopeType.eCross)
+    if not tolua.isnull(self.mServerScopeBtn) then
+        self.mServerScopeBtn:setOpacity(isCross and 140 or 255)
+        self.mServerScopeBtn:setScale(isCross and 0.95 or 1.03)
+        setBtnLabelColor(self.mServerScopeBtn, isCross and cc.c3b(195, 195, 195) or cc.c3b(255, 240, 120))
+    end
+    if not tolua.isnull(self.mCrossScopeBtn) then
+        self.mCrossScopeBtn:setOpacity(isCross and 255 or 140)
+        self.mCrossScopeBtn:setScale(isCross and 1.03 or 0.95)
+        setBtnLabelColor(self.mCrossScopeBtn, isCross and cc.c3b(255, 240, 120) or cc.c3b(195, 195, 195))
+    end
+    if not tolua.isnull(self.mScopeInfoLab) then
+        if isCross then
+            self.mScopeInfoLab:setString("Toàn Cụm Liên Server")
+            self.mScopeInfoLab:setColor(cc.c3b(135, 232, 255))
+        else
+            self.mScopeInfoLab:setString(tostring(self.mServerMeta.ServerName or "Bản Server"))
+            self.mScopeInfoLab:setColor(cc.c3b(255, 228, 128))
+        end
+    end
+    if not tolua.isnull(self.mRightHeaderLab) then
+        local scopeTxt = isCross and "Liên Server" or (self.mServerMeta.ServerShort or "Server")
+        self.mRightHeaderLab:setString("Xếp Hạng 4 - 50 (" .. scopeTxt .. ")")
     end
 end
 
-function RankScene:requestCrossServerRank( callback )
-    HttpRequest("PVPinter", "GetPVPInterTopRank", { 0 }, function(retVal)
-        LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-            selfData[RankType.eCrossServerRank] = retVal.Value.PVPinterTopRank or {}
-            callback(retVal.Value.PVPinterTopRank)
+function RankScene:createMyRankBar()
+    local bar = makeDarkPanel(cc.size(772, 42), 205)
+    bar:setPosition(cc.p(14, 12))
+    self.mNodeRoot:addChild(bar, 12)
+
+    local borderLine = ui.newScale9Sprite("c_19.png")
+    borderLine:setContentSize(cc.size(772, 3))
+    borderLine:setPosition(cc.p(386, 41))
+    bar:addChild(borderLine)
+
+    self.mMyRankLab = ui.newLabel({
+        text        = "Hạng của bạn: Đang tải...",
+        font        = _FONT_PANGWA,
+        size        = 19,
+        color       = cc.c3b(255, 235, 140),
+        needOutLine = true,
+    })
+    self.mMyRankLab:setAnchorPoint(cc.p(0, 0.5))
+    self.mMyRankLab:setPosition(cc.p(16, 20))
+    bar:addChild(self.mMyRankLab)
+end
+
+function RankScene:refreshMyRankBar()
+    if tolua.isnull(self.mMyRankLab) then return end
+    local payload = self:getCurrentPayload()
+    local myRow = payload and payload.MyRank
+    if not myRow then
+        if self.mRankType == RankType.eGuildRank then
+            self.mMyRankLab:setString("Hạng Công Hội của bạn: Chưa gia nhập Công Hội")
+        else
+            self.mMyRankLab:setString("Hạng của bạn: Chưa có hạng trong bảng này")
+        end
+        return
+    end
+    local rankVal = tonumber(myRow.Rank) or 0
+    local rankTxt = rankVal > 0 and ("#" .. tostring(rankVal)) or "Ngoài Top"
+    local metricTxt = self:formatMetricLine(myRow, true)
+    if self.mRankType == RankType.eGuildRank then
+        self.mMyRankLab:setString(string.format(
+            "Hạng Bang của bạn: %s  |  %s  |  %s",
+            rankTxt,
+            tostring(myRow.GuildName or myRow.Name or ""),
+            metricTxt
+        ))
+    else
+        self.mMyRankLab:setString(string.format(
+            "Hạng của bạn: %s  |  Lv.%s %s  |  %s",
+            rankTxt,
+            fmtNum(myRow.Lv or 1),
+            tostring(myRow.Name or ""),
+            metricTxt
+        ))
+    end
+end
+
+function RankScene:createStageArea()
+    -- Khung thông tin chi tiết cho người chơi Top 1-3 đang được chọn
+    local cardW, cardH = 496, 86
+    self.mInfoCard = makeDarkPanel(cc.size(cardW, cardH), 200)
+    self.mInfoCard:setPosition(cc.p(100, 62))
+    self.mNodeRoot:addChild(self.mInfoCard, 8)
+
+    local cardLine = ui.newScale9Sprite("c_19.png")
+    cardLine:setContentSize(cc.size(cardW, 3))
+    cardLine:setPosition(cc.p(cardW / 2, cardH - 1))
+    self.mInfoCard:addChild(cardLine)
+
+    self.mCardNameLab = ui.newLabel({
+        text        = "",
+        font        = _FONT_PANGWA,
+        size        = 22,
+        color       = cc.c3b(255, 232, 115),
+        needOutLine = true,
+    })
+    self.mCardNameLab:setPosition(cc.p(cardW / 2, 66))
+    self.mInfoCard:addChild(self.mCardNameLab)
+
+    self.mCardSubLab = ui.newLabel({
+        text        = "",
+        font        = _FONT_PANGWA,
+        size        = 18,
+        color       = cc.c3b(220, 235, 255),
+        needOutLine = true,
+    })
+    self.mCardSubLab:setPosition(cc.p(cardW / 2, 41))
+    self.mInfoCard:addChild(self.mCardSubLab)
+
+    self.mCardMetricLab = ui.newLabel({
+        text        = "",
+        font        = _FONT_PANGWA,
+        size        = 19,
+        color       = cc.c3b(128, 255, 165),
+        needOutLine = true,
+    })
+    self.mCardMetricLab:setPosition(cc.p(cardW / 2, 16))
+    self.mInfoCard:addChild(self.mCardMetricLab)
+
+    -- Nút Thích (Chúc phúc) kế bên khung thông tin
+    self.mPraiseBtn = ui.newButton({
+        normalImage = "phb_8.png",
+        position    = cc.p(650, 105),
+        clickAction = function()
+            local list = self:getCurrentList()
+            local row = list[self.mSelectIndex]
+            if not row then
+                ui.showFlashView({ parent = self, text = "Hiện không có người chơi để thích!" })
+                return
+            end
+            local payload = self:getCurrentPayload()
+            if payload and payload.IsPraise then
+                ui.showFlashView({ parent = self, text = "Hôm nay bạn đã thích bảng xếp hạng này rồi!" })
+                return
+            end
+            self:requestMakeZan(row, self.mSelectIndex)
+        end,
+    })
+    self.mNodeRoot:addChild(self.mPraiseBtn, 10)
+
+    -- 3D Carousel cho Top 1, Top 2, Top 3
+    self.mSelectIndex = 1
+    self.mEllipseLayer = require("Common.EllipseLayer3DX").new({
+        longAxias           = 345,
+        shortAxias          = 168,
+        fixAngle            = 100,
+        totalItemNum        = 3,
+        unlockItemNum       = 3,
+        selectIndex         = 1,
+        itemContentCallback = function(parent, index)
+            local list = self:getCurrentList()
+            local tempData = list[index]
+            local rankSprite = { [1] = "phb_1.png", [2] = "phb_2.png", [3] = "phb_3.png" }
+
+            local crest = ui.newSprite(rankSprite[index] or "phb_1.png")
+            crest:setPosition(cc.p(6, 336))
+            parent:addChild(crest, 6)
+
+            if tempData then
+                local headId = (self.mRankType == RankType.eGeneralsRank and tonumber(tempData.TopHeroModelId))
+                    or tonumber(tempData.HeadImageId)
+                    or 12010001
+                local heroModel = (HeroModel and HeroModel.items and HeroModel.items[headId])
+                    or (HeroModel and HeroModel.items and HeroModel.items[12010001])
+                local figureName = heroModel and heroModel.largePic or "hero_quanyecha"
+                if heroModel and heroModel.specialType == 255 and tempData.FashionModelId and FashionModel and FashionModel.items then
+                    local fashionModel = FashionModel.items[tempData.FashionModelId]
+                    if fashionModel and fashionModel.actionPic then
+                        figureName = fashionModel.actionPic
+                    end
+                end
+
+                figure.createFigure({
+                    figureName = figureName,
+                    parent     = parent,
+                    zorder     = 5,
+                    position   = cc.p(0, 146),
+                    scale      = 0.46,
+                })
+
+                -- Bảng tên nổi ngay dưới chân MỖI bục Top 1 / Top 2 / Top 3
+                local plateBg = makeDarkPanel(cc.size(214, 52), 175)
+                plateBg:setAnchorPoint(cc.p(0.5, 0.5))
+                plateBg:setPosition(cc.p(0, 96))
+                parent:addChild(plateBg, 7)
+
+                local topNameLab = ui.newLabel({
+                    text        = self:formatDisplayName(tempData, false),
+                    font        = _FONT_PANGWA,
+                    size        = 19,
+                    color       = RANK_TOP_COLORS[index] or ColorList.ccWhite,
+                    needOutLine = true,
+                })
+                topNameLab:setPosition(cc.p(107, 36))
+                plateBg:addChild(topNameLab)
+
+                local topMetricLab = ui.newLabel({
+                    text        = self:formatMetricLine(tempData, true),
+                    font        = _FONT_PANGWA,
+                    size        = 16,
+                    color       = ColorList.ccWhite,
+                    needOutLine = true,
+                })
+                topMetricLab:setPosition(cc.p(107, 14))
+                plateBg:addChild(topMetricLab)
+
+                -- Bấm trực tiếp vào Top 2 / Top 3 để xoay tới xem chi tiết
+                local hitBtn = ccui.Layout:create()
+                hitBtn:setContentSize(cc.size(180, 260))
+                hitBtn:setAnchorPoint(cc.p(0.5, 0))
+                hitBtn:setPosition(cc.p(0, 70))
+                hitBtn:setTouchEnabled(true)
+                hitBtn:setSwallowTouches(false)
+                hitBtn:addTouchEventListener(function(sender, ev)
+                    if ev == ccui.TouchEventType.ended then
+                        local bPos = sender:getTouchBeganPosition()
+                        local ePos = sender:getTouchEndPosition()
+                        if math.abs(ePos.x - bPos.x) < 22 and math.abs(ePos.y - bPos.y) < 22 then
+                            if self.mEllipseLayer and self.mSelectIndex ~= index and self.mEllipseLayer.moveToIndexItem then
+                                self.mEllipseLayer:moveToIndexItem(index, true)
+                            end
+                        end
+                    end
+                end)
+                parent:addChild(hitBtn, 9)
+            else
+                local remindLab = ui.newLabel({
+                    text        = "Đang chờ cao thủ",
+                    font        = _FONT_PANGWA,
+                    size        = 24,
+                    color       = cc.c3b(215, 215, 215),
+                    needOutLine = true,
+                })
+                remindLab:setPosition(cc.p(0, 215))
+                parent:addChild(remindLab, 6)
+            end
+
+            local mark = ui.newSprite("bz_1.png")
+            mark:setPosition(cc.p(0, 144))
+            mark:setScale(0.82)
+            mark:setName("mark")
+            parent:addChild(mark, 2)
+        end,
+        alignCallback = function(index, item)
+            local markSprite = item and item:getChildByName("mark")
+            if not tolua.isnull(markSprite) then
+                markSprite:setTexture("phb_5.png")
+                markSprite:setScale(0.58)
+            end
+
+            if self.mEllipseLayer and index ~= self.mSelectIndex then
+                local prevItem = self.mEllipseLayer:getItemNode(self.mSelectIndex)
+                local prevMark = prevItem and prevItem:getChildByName("mark")
+                if not tolua.isnull(prevMark) then
+                    prevMark:setTexture("bz_1.png")
+                    prevMark:setScale(0.82)
+                end
+            end
+            self.mSelectIndex = index
+            self:refreshSpotlightCard()
+        end,
+    })
+    self.mEllipseLayer:setAnchorPoint(cc.p(0, 0))
+    self.mEllipseLayer:setPosition(cc.p(385, 55))
+
+    local eventLayout = ccui.Layout:create()
+    eventLayout:setContentSize(cc.size(775, 420))
+    eventLayout:setPosition(cc.p(10, 100))
+    eventLayout:setTouchEnabled(true)
+    self.mNodeRoot:addChild(eventLayout, 3)
+    eventLayout:addChild(self.mEllipseLayer)
+
+    eventLayout:addTouchEventListener(function(pSender, event)
+        local start = pSender:getTouchBeganPosition()
+        if event == ccui.TouchEventType.moved then
+            local pos = pSender:getTouchMovePosition()
+            if pos.x - start.x > 12 then
+                self.mEllipseLayer:setRadiansOffset(-1)
+            elseif pos.x - start.x < -12 then
+                self.mEllipseLayer:setRadiansOffset(1)
+            end
+        elseif event == ccui.TouchEventType.ended or event == ccui.TouchEventType.canceled then
+            local pos = pSender:getTouchEndPosition()
+            if pos.x - start.x > 85 then
+                self.mEllipseLayer:moveToPreviousItem()
+            elseif pos.x - start.x < -85 then
+                self.mEllipseLayer:moveToNextItem()
+            else
+                self.mEllipseLayer:alignTheLayer(true)
+            end
         end
     end)
 end
 
--- 红包排行
-function RankScene:requestRedBagRank( callback )
-	HttpRequest("RedBag", "GetRankList", { }, function(retVal)
+function RankScene:refreshSpotlightCard()
+    local list = self:getCurrentList()
+    local row = list[self.mSelectIndex]
+    if not row then
+        if not tolua.isnull(self.mInfoCard) then self.mInfoCard:setVisible(false) end
+        if not tolua.isnull(self.mPraiseBg) then self.mPraiseBg:setVisible(false) end
+        if not tolua.isnull(self.mPraiseBtn) then self.mPraiseBtn:setVisible(false) end
+        if not tolua.isnull(self.mFormationBtn) then self.mFormationBtn:setVisible(false) end
+        return
+    end
+
+    if not tolua.isnull(self.mInfoCard) then self.mInfoCard:setVisible(true) end
+    if not tolua.isnull(self.mPraiseBg) then self.mPraiseBg:setVisible(true) end
+    if not tolua.isnull(self.mPraiseBtn) then self.mPraiseBtn:setVisible(true) end
+    if not tolua.isnull(self.mFormationBtn) then self.mFormationBtn:setVisible(true) end
+
+    local rankNum = tonumber(row.Rank) or self.mSelectIndex
+    local vipVal = tonumber(row.Vip or row.VIP) or 0
+    local vipStr = (vipVal > 0 and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank)
+        and string.format("  [VIP %d]", vipVal)
+        or ""
+    self.mCardNameLab:setString(string.format("#%d  %s%s", rankNum, self:formatDisplayName(row, true), vipStr))
+    self.mCardNameLab:setColor(RANK_TOP_COLORS[self.mSelectIndex] or ColorList.ccWhite)
+    self.mCardSubLab:setString(self:formatSubInfoLine(row))
+    self.mCardMetricLab:setString(self:formatMetricLine(row, false))
+    self.mPraiseLab:setString(": " .. fmtNum(row.PraiseNum or 0))
+end
+
+function RankScene:createRankListView()
+    local panelW, panelH = 332, 558
+    local rightPanel = makeDarkPanel(cc.size(panelW, panelH), 180)
+    rightPanel:setPosition(cc.p(796, 12))
+    self.mNodeRoot:addChild(rightPanel, 5)
+
+    local headerBg = makeDarkPanel(cc.size(panelW, 34), 220)
+    headerBg:setPosition(cc.p(0, panelH - 34))
+    rightPanel:addChild(headerBg)
+
+    self.mRightHeaderLab = ui.newLabel({
+        text        = "Xếp Hạng 4 - 50",
+        font        = _FONT_PANGWA,
+        size        = 19,
+        color       = cc.c3b(255, 224, 110),
+        needOutLine = true,
+    })
+    self.mRightHeaderLab:setPosition(cc.p(panelW / 2, 17))
+    headerBg:addChild(self.mRightHeaderLab)
+
+    local listViewSize = cc.size(panelW, panelH - 38)
+    local cellSize = cc.size(panelW, 102)
+
+    self.mListView = ccui.ListView:create()
+    self.mListView:setDirection(ccui.ScrollViewDir.vertical)
+    self.mListView:setBounceEnabled(true)
+    self.mListView:setContentSize(listViewSize)
+    self.mListView:setPosition(cc.p(0, 2))
+    rightPanel:addChild(self.mListView)
+
+    local function populateCell(layout, row, rankNum)
+        layout._rowData = row
+        layout._rankNum = rankNum
+
+        local rankLab = layout:getChildByName("rank")
+        if not tolua.isnull(rankLab) then
+            rankLab:setString(tostring(rankNum))
+        end
+
+        local nameLab = layout:getChildByName("name")
+        if not tolua.isnull(nameLab) then
+            nameLab:setString(self:formatDisplayName(row, true))
+        end
+
+        local metricLab = layout:getChildByName("metric")
+        if not tolua.isnull(metricLab) then
+            metricLab:setString(self:formatMetricLine(row, true))
+        end
+
+        local subLab = layout:getChildByName("sub")
+        if not tolua.isnull(subLab) then
+            subLab:setString(self:formatSubInfoLine(row))
+        end
+    end
+
+    local function createCell(row, rankNum)
+        local layout = ccui.Layout:create()
+        layout:setContentSize(cellSize)
+        layout:setTouchEnabled(false)
+
+        local rankLab = ui.newLabel({
+            text        = tostring(rankNum),
+            size        = 32,
+            color       = ColorList.ccGold,
+            font        = _FONT_PANGWA,
+            needOutLine = true,
+        })
+        rankLab:setName("rank")
+        rankLab:setAnchorPoint(cc.p(0.5, 0.5))
+        rankLab:setPosition(cc.p(30, cellSize.height * 0.52))
+        layout:addChild(rankLab)
+
+        local nameLab = ui.newLabel({
+            text        = "",
+            size        = 19,
+            color       = ColorList.ccWhite,
+            font        = _FONT_PANGWA,
+            needOutLine = true,
+        })
+        nameLab:setName("name")
+        nameLab:setAnchorPoint(cc.p(0, 0.5))
+        nameLab:setPosition(cc.p(58, 78))
+        layout:addChild(nameLab)
+
+        local metricLab = ui.newLabel({
+            text        = "",
+            size        = 17,
+            color       = cc.c3b(130, 255, 165),
+            font        = _FONT_PANGWA,
+            needOutLine = true,
+        })
+        metricLab:setName("metric")
+        metricLab:setAnchorPoint(cc.p(0, 0.5))
+        metricLab:setPosition(cc.p(58, 50))
+        layout:addChild(metricLab)
+
+        local subLab = ui.newLabel({
+            text        = "",
+            size        = 16,
+            color       = cc.c3b(205, 222, 245),
+            font        = _FONT_PANGWA,
+            needOutLine = true,
+        })
+        subLab:setName("sub")
+        subLab:setAnchorPoint(cc.p(0, 0.5))
+        subLab:setPosition(cc.p(58, 22))
+        layout:addChild(subLab)
+
+        local viewBtn = ui.newButton({
+            normalImage = "c_8.png",
+            size        = cc.size(58, 32),
+            text        = "Xem",
+            fontName    = _FONT_PANGWA,
+            fontSize    = 16,
+            textColor   = ColorList.ccWhite,
+            needOutLine = true,
+            position    = cc.p(cellSize.width - 34, 48),
+            clickAction = function()
+                if layout._rowData then
+                    self:requestFormationByRow(layout._rowData, layout._rankNum)
+                end
+            end,
+        })
+        layout:addChild(viewBtn, 5)
+
+        local divider = ui.newScale9Sprite("c_19.png")
+        divider:setContentSize(cc.size(cellSize.width * 0.92, 3))
+        divider:setPosition(cc.p(cellSize.width / 2, 2))
+        layout:addChild(divider)
+
+        populateCell(layout, row, rankNum)
+        return layout
+    end
+
+    self.mEmptyHintLab = ui.newLabel({
+        text        = "Chưa có thêm thứ hạng",
+        font        = _FONT_PANGWA,
+        size        = 22,
+        color       = cc.c3b(190, 200, 215),
+        needOutLine = true,
+    })
+    self.mEmptyHintLab:setPosition(cc.p(panelW / 2, panelH / 2))
+    self.mEmptyHintLab:setVisible(false)
+    rightPanel:addChild(self.mEmptyHintLab, 6)
+
+    self._reloadListView = function(dataList)
+        self.mListView:removeAllItems()
+        local total = type(dataList) == "table" and #dataList or 0
+        if total <= 3 then
+            self.mEmptyHintLab:setVisible(true)
+            return
+        end
+        self.mEmptyHintLab:setVisible(false)
+        for i = 4, total do
+            local row = dataList[i]
+            if row then
+                self.mListView:pushBackCustomItem(createCell(row, tonumber(row.Rank) or i))
+            end
+        end
+        self.mListView:jumpToTop()
+    end
+end
+
+function RankScene:switchTab(rankType)
+    self.mRankType = rankType
+    if rankType == RankType.eCrossServerRank then
+        self.mScope = ScopeType.eCross
+    end
+    self.mSelectIndex = 1
+    self:updateTabAndScopeVisuals()
+    self:loadActiveBoard(false)
+end
+
+function RankScene:switchScope(scope)
+    if self.mScope == scope then return end
+    self.mScope = scope
+    self.mSelectIndex = 1
+    self:updateTabAndScopeVisuals()
+    self:loadActiveBoard(false)
+end
+
+function RankScene:loadActiveBoard(forceReload)
+    local key = self:cacheKey(self.mRankType, self.mScope)
+    local cached = self.mCache[key]
+    if cached and not forceReload then
+        self:renderCurrentBoard()
+        return
+    end
+    self:requestRankInfo(self.mRankType, self.mScope, function()
+        if tolua.isnull(self) then return end
+        self:renderCurrentBoard()
+    end)
+end
+
+function RankScene:renderCurrentBoard()
+    self:updateTabAndScopeVisuals()
+    local list = self:getCurrentList()
+    if self.mEllipseLayer and not tolua.isnull(self.mEllipseLayer) then
+        self.mEllipseLayer:reloadLayer(1)
+    end
+    self.mSelectIndex = 1
+    self:refreshSpotlightCard()
+    self:refreshMyRankBar()
+    if self._reloadListView then
+        self._reloadListView(list)
+    end
+end
+
+function RankScene:requestRankInfo(rankType, scope, callback)
+    local reqScope = (rankType == RankType.eCrossServerRank) and ScopeType.eCross or (scope or ScopeType.eServer)
+    local reqKey = self:cacheKey(rankType, reqScope)
+    LoadingWait:begin(self)
+    HttpRequest("LeaderBoard", "RankList", { rankType, reqScope }, function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-            selfData[RankType.eRedBag] = retVal.Value or {}
-            callback(retVal.Value)
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
+            local val = retVal.Value
+            if val.ServerName and val.ServerName ~= "" then
+                self.mServerMeta.ServerName = val.ServerName
+            end
+            if val.ServerShort and val.ServerShort ~= "" then
+                self.mServerMeta.ServerShort = val.ServerShort
+            end
+            self.mCache[reqKey] = {
+                RankList   = val.RankList or {},
+                MyRank     = val.MyRank,
+                IsPraise   = val.IsPraise,
+                Scope      = val.Scope or reqScope,
+                TotalCount = val.TotalCount or 0,
+            }
+            if callback then callback(self.mCache[reqKey]) end
         end
     end)
 end
 
--- 请求阵容信息
-function RankScene:requestFormation( type,rank )
-	local ModuleName = "LeaderBoard"
-	local MethodName = "Formation"
-
-	if type == RankType.eCrossServerRank then
-		ModuleName = "PVPinter" MethodName = "GetSlotFormations"
-	elseif type == RankType.eRedBag then
-		ModuleName = "Slot" MethodName = "SlotFormations"
-	end
-
-	local data = {}
-	if type == RankType.eCrossServerRank then
-		data[1] = selfData[type][rank].Id
-	elseif type == RankType.eRedBag then
-		data[1] = selfData[type][rank].PlayerId
-	else
-		data[1] = type
-		data[2] = rank
-	end
-
-	LoadingWait:begin(self)
-    HttpRequest(ModuleName, MethodName, data,function(retVal)
+function RankScene:requestFormationByRow(row, rankIndex)
+    if not row then return end
+    local targetPid = tostring(row.PlayerId or row.Id or "")
+    local reqScope = (self.mRankType == RankType.eCrossServerRank) and ScopeType.eCross or self.mScope
+    LoadingWait:begin(self)
+    HttpRequest("LeaderBoard", "Formation", { self.mRankType, rankIndex or 1, targetPid, reqScope }, function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-        	if retVal.Value.Vip then
-        		retVal.Value.Formation.PlayerInfo.Vip = retVal.Value.Vip
-        	end
-
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
+            local val = retVal.Value
+            if val.Vip and val.Formation and val.Formation.PlayerInfo then
+                val.Formation.PlayerInfo.Vip = val.Vip
+            end
+            local formInfo = val.Formation or val
+            local pInfo = formInfo and formInfo.PlayerInfo or {}
             local tempLayer = require("Formation.PlayerFormationLayer").new({
-                isMyself 		= false,
-				combatPet 		= retVal.Value.Formation and retVal.Value.Formation.CombatPet or retVal.Value.CombatPet,
-                formationInfo 	= retVal.Value.Formation or retVal.Value,             
-                playerLv 		= retVal.Value.Formation and retVal.Value.Formation.PlayerInfo.Lv or retVal.Value.PlayerInfo.Lv,                      
+                isMyself      = false,
+                combatPet     = (val.Formation and val.Formation.CombatPet) or val.CombatPet,
+                formationInfo = formInfo,
+                playerLv      = tonumber(pInfo.Lv or pInfo.LV) or 1,
             })
-            self:addChild(tempLayer,10)
+            self:addChild(tempLayer, 20)
             tempLayer:setPosition(cc.p(0, 0))
         end
     end)
 end
 
--- 请求点赞
-function RankScene:requestMakeZan( type,rank )
-	LoadingWait:begin(self)
-    HttpRequest("LeaderBoard", "Praise", {type,rank}, function(retVal)
+function RankScene:requestMakeZan(row, rankIndex)
+    if not row then return end
+    local targetKey = tostring(row.PraiseKey or row.PlayerId or row.Id or "")
+    local reqScope = (self.mRankType == RankType.eCrossServerRank) and ScopeType.eCross or self.mScope
+    LoadingWait:begin(self)
+    HttpRequest("LeaderBoard", "Praise", { self.mRankType, rankIndex or 1, targetKey, reqScope }, function(retVal)
         LoadingWait:ends()
-        if retVal.Status and retVal.Status == 0 then
-        	ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
-
-        	selfData[self.mRankType][self.mSelectIndex].PraiseNum = selfData[self.mRankType][self.mSelectIndex].PraiseNum + 1
-        	selfData[self.mRankType].IsPraise = true
-        	self._update_zan_times()
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
+            if retVal.Value.BaseGetGameResourceList and type(ShowRewardGoods) == "function" then
+                ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
+            end
+            local newNum = tonumber(retVal.Value.PraiseNum) or ((tonumber(row.PraiseNum) or 0) + 1)
+            row.PraiseNum = newNum
+            local payload = self:getCurrentPayload()
+            if payload then
+                payload.IsPraise = true
+            end
+            -- Xóa cache Nhân Khí để lần chuyển tab Nhân Khí thấy ngay điểm mới
+            self.mCache[self:cacheKey(RankType.ePraiseRank, ScopeType.eServer)] = nil
+            self.mCache[self:cacheKey(RankType.ePraiseRank, ScopeType.eCross)] = nil
+            self:refreshSpotlightCard()
+            if self.mEllipseLayer and not tolua.isnull(self.mEllipseLayer) and self.mEllipseLayer.refreshItem then
+                self.mEllipseLayer:refreshItem(self.mSelectIndex)
+            end
         end
     end)
 end
