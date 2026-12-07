@@ -31,12 +31,15 @@ function BattleSkillAction:excute(params)
     local dmgTimes = 0
     local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
     local deferDamageNum = BattleFigureLabel.isAfterSkillMode()
-    local deferredAcc = {}
     local deferredFlushed = false
-    local function flushDeferredDamage()
+    local function flushTotalDamageOnce()
         if not deferDamageNum or deferredFlushed then return end
         deferredFlushed = true
-        BattleFigureLabel.flushSkillSummary(deferredAcc)
+        local fullAcc = {}
+        for _, v in pairs(params.data.affect or {}) do
+            BattleFigureLabel.recordDeferredHit(fullAcc, v.toPos, v.hp, v.effect)
+        end
+        BattleFigureLabel.flushSkillSummary(fullAcc)
     end
 
     local affect_handle_func = function(affectData, affectValue)
@@ -49,9 +52,6 @@ function BattleSkillAction:excute(params)
         end
 
         local hpDelta = affectData.hp and affectData.hp * affectValue
-        if deferDamageNum then
-            BattleFigureLabel.recordDeferredHit(deferredAcc, affectData.toPos, hpDelta, affectData.effect)
-        end
 
         require("ComBattle.BattleFigureNode").changeAction({
             idx = affectData.toPos,
@@ -67,6 +67,7 @@ function BattleSkillAction:excute(params)
             params.firstAttackCallback()
             params.firstAttackCallback = nil
         end
+        flushTotalDamageOnce()
 
         if affect then
             affect_handle_func(affect, value)
@@ -81,7 +82,6 @@ function BattleSkillAction:excute(params)
             ui.showFlashView(TR("多次伤害结算！"), 3)
         end
         if totalCount - damageCount < 1e-5 then
-            flushDeferredDamage()
             if params.yuanchen then
                 require("ComBattle.BattleProcess"):onMoveBack({idx = params.data.fromPos , callback = function( ... )
                 end})
@@ -1164,12 +1164,17 @@ function BattleSkillAction:petexcute(params)
     local totalCount = table.getn(params.data.action.affect)
     local BattleFigureLabel = require("ComBattle.BattleFigureLabel")
     local deferDamageNum = BattleFigureLabel.isAfterSkillMode()
-    local deferredAcc = {}
     local deferredFlushed = false
-    local function flushDeferredDamage()
+    local function flushTotalDamageOnce()
         if not deferDamageNum or deferredFlushed then return end
         deferredFlushed = true
-        BattleFigureLabel.flushSkillSummary(deferredAcc)
+        local fullAcc = {}
+        for _, v in pairs(params.data.action.affect or {}) do
+            if v.changeType and v.changeValue and (v.changeType == FightEnum_FightAttr.hp or v.changeType == FightEnum_FightAttr.dam) then
+                BattleFigureLabel.recordDeferredHit(fullAcc, v.toPos, v.changeValue, nil)
+            end
+        end
+        BattleFigureLabel.flushSkillSummary(fullAcc)
     end
 
     local affect_handle_func = function(affectData, affectValue)
@@ -1178,9 +1183,6 @@ function BattleSkillAction:petexcute(params)
             if affectData.changeType == FightEnum_FightAttr.hp
                 or affectData.changeType == FightEnum_FightAttr.dam then--生命
                 local hpDelta = affectData.changeValue * affectValue
-                if deferDamageNum then
-                    BattleFigureLabel.recordDeferredHit(deferredAcc, affectData.toPos, hpDelta, nil)
-                end
                 --进度条变化
                 require("ComBattle.BattleFigureNode").changeAction({
                     idx = affectData.toPos,
@@ -1206,6 +1208,7 @@ function BattleSkillAction:petexcute(params)
     end
 
     local damage_handle_func = function(value, affect)
+        flushTotalDamageOnce()
         if affect then
             affect_handle_func(affect, value)
         else
@@ -1216,7 +1219,6 @@ function BattleSkillAction:petexcute(params)
 
         --达到1时表示伤害计算结束
         if math.abs(totalCount - damageCount) < 1e-8 then
-            flushDeferredDamage()
             if params.callback then
                 params.callback()
             end
