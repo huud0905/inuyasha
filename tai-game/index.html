@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <script>
+    if (location.hostname === "inuyasha.onrender.com") {
+      location.replace("https://inuyasha-game.pages.dev" + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <meta charset="utf-8">
+  <meta name="inu-entry" content="portal">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090507">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Tải game InuYasha — Khuyển Dạ Xoa cho Windows PC (.exe), Android (.apk), iOS (WebClip toàn màn hình / .ipa) hoặc chơi trực tiếp trên Web.">
+  <title>InuYasha — Tải Game PC / Android / iOS &amp; Web</title>
+  <link rel="manifest" href="/manifest.json?v=20261207r381">
+  <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261207r381">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261207r381">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261207r381">
+</head>
+<body data-page="tai-game">
+  <div id="portal-header"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container page-banner-inner">
+        <div>
+          <div class="breadcrumb"><a href="/trang-chu">Trang Chủ</a> <span>/</span> <span>Tải Game</span></div>
+          <h1 class="page-title">Tải Game Đa Nền Tảng</h1>
+          <p class="page-sub">Một tài khoản chơi chung mọi thiết bị — tự động cập nhật OTA phiên bản mới nhất.</p>
+        </div>
+        <a class="btn btn-crimson btn-sm" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>Chơi Ngay Không Cần Tải</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="dl-grid">
+          <article class="dl-card" data-platform="web">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-globe"/></svg></div>
+              <span class="badge badge-new hidden" data-rec-badge>Khuyên dùng cho máy bạn</span>
+            </div>
+            <h3>Chơi Ngay Trên Web</h3>
+            <p>Không cần tải hay cài đặt, chạy mượt 60 FPS trực tiếp trên Chrome, Safari, Edge ở cả PC lẫn điện thoại.</p>
+            <div class="dl-actions">
+              <a class="btn btn-crimson" href="/play.html">Vào Game Ngay</a>
+            </div>
+          </article>
+
+          <article class="dl-card" data-platform="windows">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-laptop"/></svg></div>
+              <span class="badge badge-new hidden" data-rec-badge>Khuyên dùng cho máy bạn</span>
+            </div>
+            <h3>Windows PC (.exe)</h3>
+            <p>Bản Desktop chuyên dụng có màn hình riêng, phím tắt, bộ đệm tài nguyên cục bộ và tự động cập nhật OTA.</p>
+            <div class="dl-actions">
+              <a class="btn btn-gold" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải Bản Windows (.exe)</a>
+            </div>
+          </article>
+
+          <article class="dl-card" data-platform="android">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-phone"/></svg></div>
+              <span class="badge badge-new hidden" data-rec-badge>Khuyên dùng cho máy bạn</span>
+            </div>
+            <h3>Android (.apk)</h3>
+            <p>Ứng dụng Android tối ưu toàn màn hình ngang, cài đặt trực tiếp không qua cửa hàng, tự động cập nhật OTA.</p>
+            <div class="dl-actions">
+              <a class="btn btn-ghost" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải File APK Mới Nhất</a>
+            </div>
+          </article>
+
+          <article class="dl-card" data-platform="ios">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="dl-icon"><svg class="ico ico-lg"><use href="#i-download"/></svg></div>
+              <span class="badge badge-new hidden" data-rec-badge>Khuyên dùng cho máy bạn</span>
+            </div>
+            <h3>iOS (iPhone / iPad)</h3>
+            <p>Cài nhanh biểu tượng toàn màn hình qua cấu hình WebClip chính thức hoặc tải gói .ipa (AltStore / Sideloadly).</p>
+            <div class="dl-actions">
+              <a class="btn btn-shikon" href="https://inuyasha-server.onrender.com/inuyasha.mobileconfig">Cài iOS Toàn Màn Hình</a>
+              <a class="btn btn-ghost btn-sm" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải Gói .ipa (Releases)</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation Guide -->
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Hướng Dẫn Nhanh</div>
+            <h2 class="section-title">Cách Cài Đặt Trên Từng Thiết Bị</h2>
+          </div>
+        </div>
+
+        <div class="guide-grid">
+          <div class="card">
+            <div class="card-head"><h3>iPhone / iPad (iOS WebClip)</h3></div>
+            <ol class="guide-steps">
+              <li>Mở trang này bằng trình duyệt <strong>Safari</strong> trên iPhone/iPad.</li>
+              <li>Nhấn nút <strong>Cài iOS Toàn Màn Hình</strong> → chọn <strong>Cho phép</strong>.</li>
+              <li>Vào <strong>Cài đặt → Đã tải về hồ sơ → InuYasha → Cài đặt</strong>.</li>
+              <li>Biểu tượng InuYasha xuất hiện ngoài màn hình chính, mở lên chạy toàn màn hình như App Store.</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Android (.apk)</h3></div>
+            <ol class="guide-steps">
+              <li>Nhấn <strong>Tải File APK Mới Nhất</strong> từ trang Releases chính thức.</li>
+              <li>Mở tệp `.apk` vừa tải → bật quyền <em>Cài đặt từ nguồn này</em> nếu được hỏi.</li>
+              <li>Mở game và đăng nhập bằng tài khoản đã tạo ở mục <a href="/tai-khoan" style="color:var(--gold-soft);text-decoration:underline;">Quản Lý Tài Khoản</a>.</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Windows PC (.exe)</h3></div>
+            <ol class="guide-steps">
+              <li>Tải bộ cài Windows `.exe` mới nhất ở mục Releases.</li>
+              <li>Nếu Windows SmartScreen hiện cảnh báo, chọn <strong>More info → Run anyway</strong>.</li>
+              <li>Client Desktop sẽ tự kiểm tra &amp; đồng bộ bản cập nhật OTA mỗi lần mở game.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="portal-footer"></div>
+
+  <script src="/src/portal/js/core.js?v=20261207r381" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261207r381" defer></script>
+  <script src="/src/portal/js/download.js?v=20261207r381" defer></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v17";
-const CODE_CACHE = "inu-code-v445";
+const CODE_CACHE = "inu-code-v446";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -98,6 +98,21 @@ async function cacheFirstCode(request) {
 const PAGE_ENTRY = new Map([
   ["/", "portal"],
   ["/index.html", "portal"],
+  ["/trang-chu", "portal"],
+  ["/trang-chu/", "portal"],
+  ["/trang-chu/index.html", "portal"],
+  ["/tai-khoan", "portal"],
+  ["/tai-khoan/", "portal"],
+  ["/tai-khoan/index.html", "portal"],
+  ["/su-kien", "portal"],
+  ["/su-kien/", "portal"],
+  ["/su-kien/index.html", "portal"],
+  ["/bang-xep-hang", "portal"],
+  ["/bang-xep-hang/", "portal"],
+  ["/bang-xep-hang/index.html", "portal"],
+  ["/tai-game", "portal"],
+  ["/tai-game/", "portal"],
+  ["/tai-game/index.html", "portal"],
   ["/play", "game"],
   ["/play.html", "game"],
   ["/nap", "payment"],

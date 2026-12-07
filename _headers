@@ -40,6 +40,36 @@
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/trang-chu
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/trang-chu/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/tai-khoan
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/tai-khoan/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/su-kien
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/su-kien/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/bang-xep-hang
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/bang-xep-hang/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/tai-game
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/tai-game/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /play
   Cache-Control: no-cache, no-store, must-revalidate
 
