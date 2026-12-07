@@ -662,7 +662,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mServerChipLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mServerChipLab:setPosition(cc.p(28, srvH / 2))
+    self.mServerChipLab:setPosition(cc.p(36, srvH / 2))
     self.mServerChip:addChild(self.mServerChipLab, 4)
 
     self.mServerChipArrow = ui.newLabel({
@@ -673,7 +673,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mServerChipArrow:setAnchorPoint(cc.p(1, 0.5))
-    self.mServerChipArrow:setPosition(cc.p(srvW - 26, srvH / 2))
+    self.mServerChipArrow:setPosition(cc.p(srvW - 34, srvH / 2))
     self.mServerChip:addChild(self.mServerChipArrow, 4)
 
     bindTapLayout(self.mServerChip, function()
@@ -769,11 +769,11 @@ function RankScene:createCenterTable()
         color       = cc.c3b(255, 228, 98),
         needOutLine = true,
     })
-    self.mMyRankNumLab:setPosition(cc.p(60, myBarH / 2))
+    self.mMyRankNumLab:setPosition(cc.p(78, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankNumLab, 4)
 
     self.mMyRankAvatarHolder = cc.Node:create()
-    self.mMyRankAvatarHolder:setPosition(cc.p(116, myBarH / 2))
+    self.mMyRankAvatarHolder:setPosition(cc.p(132, myBarH / 2))
     self.mMyRankBar:addChild(self.mMyRankAvatarHolder, 4)
 
     self.mMyRankNameLab = ui.newLabel({
@@ -784,7 +784,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankNameLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankNameLab:setPosition(cc.p(154, 45))
+    self.mMyRankNameLab:setPosition(cc.p(168, 45))
     self.mMyRankBar:addChild(self.mMyRankNameLab, 4)
 
     self.mMyRankSubLab = ui.newLabel({
@@ -795,7 +795,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankSubLab:setAnchorPoint(cc.p(0, 0.5))
-    self.mMyRankSubLab:setPosition(cc.p(154, 21))
+    self.mMyRankSubLab:setPosition(cc.p(168, 21))
     self.mMyRankBar:addChild(self.mMyRankSubLab, 4)
 
     self.mMyRankMetricLab = ui.newLabel({
@@ -806,7 +806,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankMetricLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 40, 44))
+    self.mMyRankMetricLab:setPosition(cc.p(myBarW - 58, 44))
     self.mMyRankBar:addChild(self.mMyRankMetricLab, 4)
 
     self.mMyRankTagLab = ui.newLabel({
@@ -817,7 +817,7 @@ function RankScene:createCenterTable()
         needOutLine = true,
     })
     self.mMyRankTagLab:setAnchorPoint(cc.p(1, 0.5))
-    self.mMyRankTagLab:setPosition(cc.p(myBarW - 40, 19))
+    self.mMyRankTagLab:setPosition(cc.p(myBarW - 58, 19))
     self.mMyRankBar:addChild(self.mMyRankTagLab, 4)
 end
 
@@ -1323,8 +1323,8 @@ function RankScene:refreshMyRankBar()
     if not myRow then
         self.mMyRankNumLab:setString("--")
         self.mMyRankMetricLab:setString("")
-        self.mMyRankNameLab:setPosition(cc.p(100, 45))
-        self.mMyRankSubLab:setPosition(cc.p(100, 21))
+        self.mMyRankNameLab:setPosition(cc.p(114, 45))
+        self.mMyRankSubLab:setPosition(cc.p(114, 21))
         if self.mRankType == RankType.eGuildRank then
             self.mMyRankNameLab:setString("Chưa gia nhập Công Hội")
             self.mMyRankSubLab:setString("Tham gia Công Hội để lên bảng xếp hạng")
@@ -1338,8 +1338,8 @@ function RankScene:refreshMyRankBar()
         return
     end
 
-    self.mMyRankNameLab:setPosition(cc.p(154, 45))
-    self.mMyRankSubLab:setPosition(cc.p(154, 21))
+    self.mMyRankNameLab:setPosition(cc.p(168, 45))
+    self.mMyRankSubLab:setPosition(cc.p(168, 21))
 
     local rankVal = tonumber(myRow.Rank) or 0
     self.mMyRankNumLab:setString(rankVal > 0 and ("#" .. tostring(rankVal)) or "--")
