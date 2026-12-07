@@ -2472,6 +2472,7 @@
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
+        <span class="badge ok" id="hdr-global-scope-badge" style="display:none;white-space:nowrap;flex-shrink:0;" title="Mục này luôn áp dụng đồng bộ cho TẤT CẢ máy chủ">🌐 Áp dụng tất cả Server</span>
         <button class="btn btn-sm btn-gold topbar-icon-btn topbar-desktop-only" id="btn-sync-all-clusters" type="button" title="Lưu & đồng bộ toàn bộ cấu hình (Máy chủ, Sự kiện, Giftcode, Thông báo, Tính năng, Hệ thống) sang TẤT CẢ máy chủ" aria-label="Lưu & đồng bộ toàn bộ máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg></button>
         <button class="btn btn-sm btn-danger topbar-icon-btn topbar-desktop-only" id="btn-restart-topbar" type="button" title="Khởi động lại máy chủ đang chọn (hoặc toàn bộ nếu đang chọn Tất cả máy chủ)" aria-label="Khởi động lại máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <label class="adv-toggle-pill topbar-icon-btn topbar-desktop-only" title="Bật/Tắt hiện mã kỹ thuật (Nâng cao)" aria-label="Hiện mã kỹ thuật (Nâng cao)">
@@ -2583,7 +2584,7 @@
         <section class="tab-pane" id="tab-events">
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Quản Lý Sự Kiện Theo Icon Sảnh</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Quản Lý Sự Kiện Theo Icon Sảnh <span class="badge ok" style="margin-left:6px;">🌐 Toàn bộ Server</span></h2>
               <div class="row-flex">
                 <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Mở Bộ Khuyến Nghị</button>
                 <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo Mã</button>
@@ -2763,7 +2764,7 @@
         <section class="tab-pane" id="tab-modules">
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật / Tắt Tính Năng Trong Game</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Bật / Tắt Tính Năng Trong Game <span class="badge ok" style="margin-left:6px;">🌐 Toàn bộ Server</span></h2>
               <div class="row-flex">
                 <input type="text" id="mod-search" placeholder="Tìm tên tính năng..." style="width:190px;">
                 <select id="mod-filter" style="width:130px;">
@@ -2951,7 +2952,7 @@
         <section class="tab-pane" id="tab-giftcodes">
           <div class="card">
             <div class="card-header">
-              <h3><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Tạo Giftcode Mới (Liên kết trực tiếp Đổi Quà trong game)</h3>
+              <h3><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg> Tạo Giftcode Mới (Liên kết trực tiếp Đổi Quà trong game) <span class="badge ok" style="margin-left:6px;">🌐 Toàn bộ Server</span></h3>
               <button class="btn btn-sm" id="btn-gc-random"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shuffle"/></svg> Random Code</button>
             </div>
             <div class="grid-4">
@@ -3001,7 +3002,7 @@
             <div class="card-header">
               <h3><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Danh Sách Giftcode Đang Có</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-sm" id="btn-gc-reset-all" title="Đặt lại toàn bộ lượt đã nhận trên cụm đang chọn">🔄 Reset tất cả lượt</button>
+                <button class="btn btn-sm" id="btn-gc-reset-all" title="Đặt lại toàn bộ lượt đã nhận trên TẤT CẢ máy chủ">🔄 Reset tất cả lượt</button>
                 <button class="btn btn-sm btn-gold" id="btn-gc-save-all"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Trạng Thái</button>
               </div>
             </div>
@@ -5052,6 +5053,47 @@
         updateApiProgressBar();
 
         try {
+          const pathOnly = String(path || "").split("?")[0].replace(/^\/+/, "");
+          const alwaysGlobalPrefixes = ["events", "giftcodes", "modules"];
+          const isAlwaysGlobalMutation =
+            isMutation &&
+            alwaysGlobalPrefixes.some((pf) => pathOnly === pf || pathOnly.startsWith(pf + "/"));
+
+          if (isAlwaysGlobalMutation) {
+            let allClusters = getKnownClusters();
+            if (allClusters.length <= 1) {
+              try {
+                const baseRes = await apiAt(API_BASE, "dashboard");
+                if (baseRes?.data && (!DASH || !Array.isArray(DASH.servers))) {
+                  DASH = { ...(DASH || {}), servers: baseRes.data.servers || [] };
+                  allClusters = getKnownClusters();
+                }
+              } catch {}
+            }
+            if (allClusters.length <= 1) {
+              const singleRes = await apiAt(API_BASE, path, opts);
+              if (singleRes && typeof singleRes === "object") {
+                singleRes._syncedClusters = 1;
+                singleRes._totalClusters = 1;
+              }
+              return singleRes;
+            }
+            const results = await Promise.allSettled(
+              allClusters.map((cl) => apiAt(cl.url, path, opts))
+            );
+            const okList = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
+            if (!okList.length) {
+              const firstErr = results.find((r) => r.status === "rejected");
+              throw firstErr?.reason || new Error("Thao tác thất bại trên tất cả máy chủ!");
+            }
+            const preferred = okList.find((v) => v?._clusterUrl === normalizeClusterUrl(API_BASE)) || okList[0];
+            if (preferred && typeof preferred === "object") {
+              preferred._syncedClusters = okList.length;
+              preferred._totalClusters = allClusters.length;
+            }
+            return preferred;
+          }
+
           if (!ALL_CLUSTERS_MODE) {
             return await apiAt(API_BASE, path, opts);
           }
@@ -5061,7 +5103,6 @@
             return await apiAt(API_BASE, path, opts);
           }
 
-          const pathOnly = String(path || "").split("?")[0].replace(/^\/+/, "");
           if (pathOnly.startsWith("servers/")) {
             return await apiAt(API_BASE || clusters[0].url, path, opts);
           }
@@ -5506,6 +5547,11 @@
         }
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         targetPane.classList.add("active");
+        const isGlobalAllTab = tabName === "events" || tabName === "giftcodes" || tabName === "modules";
+        const hdrClusterSel = $("hdr-cluster-select");
+        const hdrGlobalBadge = $("hdr-global-scope-badge");
+        if (hdrClusterSel) hdrClusterSel.style.display = isGlobalAllTab ? "none" : "";
+        if (hdrGlobalBadge) hdrGlobalBadge.style.display = isGlobalAllTab ? "inline-flex" : "none";
         setMobileNavOpen(false);
         scheduleMobileTableSync();
         if (window.innerWidth <= 900) {
@@ -6124,7 +6170,8 @@
           DASH.activeTimedActivityOpenInfo = res.activeTimedActivityOpenInfo;
           renderEvents();
           renderOverviewSummary();
-          toast("Đã lưu danh sách sự kiện vào Turso! Có hiệu lực ngay.");
+          const nCl = res._syncedClusters || 1;
+          toast(`Đã lưu & đồng bộ Sự kiện cho TẤT CẢ ${nCl} máy chủ! Có hiệu lực ngay.`);
         }, { errPrefix: "Lỗi lưu sự kiện: " });
       });
 
@@ -6896,7 +6943,8 @@
           const res = await api("modules", { method: "POST", body: { modules: mods } });
           DASH.modules = res.modules;
           renderModules();
-          toast("Đã lưu cấu hình ModulesInfo!");
+          const nCl = res._syncedClusters || 1;
+          toast(`Đã lưu & đồng bộ Bật/Tắt Tính Năng cho TẤT CẢ ${nCl} máy chủ!`);
         }, { errPrefix: "Lỗi lưu tính năng: " });
       });
 
@@ -7841,7 +7889,7 @@
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-sm gc-reset-usage" data-i="${i}" title="Đặt lại danh sách đã nhận trên cụm đang chọn">🔄 Reset lượt</button>
+                <button class="btn btn-sm gc-reset-usage" data-i="${i}" title="Đặt lại danh sách đã nhận trên TẤT CẢ máy chủ">🔄 Reset lượt</button>
                 <button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button>
               </td>
             </tr>`;
@@ -7856,8 +7904,7 @@
             const idx = Number(el.dataset.i);
             const target = DASH.giftcodes?.[idx];
             if (!target) return;
-            const scopeLabel = ALL_CLUSTERS_MODE ? "TẤT CẢ máy chủ" : "máy chủ hiện tại";
-            if (!confirm(`Reset lượt đã nhận của mã "${target.code}" trên ${scopeLabel}?`)) return;
+            if (!confirm(`Reset lượt đã nhận của mã "${target.code}" trên TẤT CẢ máy chủ?`)) return;
             withBusyButton(el, "Đang reset...", async () => {
               const res = await api("giftcodes/reset-usage", { method: "POST", body: { id: target.id } });
               if (ALL_CLUSTERS_MODE) {
@@ -7866,7 +7913,8 @@
                 DASH.giftcodes = res.giftcodes || [];
                 renderGiftcodes();
               }
-              toast(`Đã reset lượt nhận mã "${target.code}" trên ${scopeLabel}!`);
+              const nCl = res._syncedClusters || 1;
+              toast(`Đã reset lượt nhận mã "${target.code}" trên TẤT CẢ ${nCl} máy chủ!`);
             }, { errPrefix: "Lỗi reset Giftcode: " });
           });
         });
@@ -7893,7 +7941,8 @@
           renderGiftcodes();
           renderOverviewSummary();
         }
-        toast("Đã lưu danh sách Giftcode vào Turso!");
+        const nCl = res._syncedClusters || 1;
+        toast(`Đã lưu & đồng bộ Giftcode cho TẤT CẢ ${nCl} máy chủ!`);
       }
 
       $("btn-gc-create")?.addEventListener("click", () => {
@@ -7921,8 +7970,7 @@
       });
 
       $("btn-gc-reset-all")?.addEventListener("click", () => {
-        const scopeLabel = ALL_CLUSTERS_MODE ? "TẤT CẢ máy chủ" : "máy chủ hiện tại";
-        if (!confirm(`Reset toàn bộ lượt đã nhận của TẤT CẢ Giftcode trên ${scopeLabel}?`)) return;
+        if (!confirm("Reset toàn bộ lượt đã nhận của TẤT CẢ Giftcode trên TẤT CẢ máy chủ?")) return;
         withBusyButton($("btn-gc-reset-all"), "Đang reset...", async () => {
           const res = await api("giftcodes/reset-usage", { method: "POST", body: { id: "ALL" } });
           if (ALL_CLUSTERS_MODE) {
@@ -7931,7 +7979,8 @@
             DASH.giftcodes = res.giftcodes || [];
             renderGiftcodes();
           }
-          toast(`Đã reset toàn bộ lượt Giftcode trên ${scopeLabel}!`);
+          const nCl = res._syncedClusters || 1;
+          toast(`Đã reset toàn bộ lượt Giftcode trên TẤT CẢ ${nCl} máy chủ!`);
         }, { errPrefix: "Lỗi reset Giftcode: " });
       });
 
