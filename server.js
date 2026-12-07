@@ -45,6 +45,7 @@ import {
 } from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import * as vietqr from "./js_backend/vietqr_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -3167,6 +3168,43 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, result, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
             }
+            if (sub === "payment-config" && req.method === "GET") {
+              return { status: 200, data: { ok: true, config: vietqr.getAdminPaymentConfig(conn) } };
+            }
+            if (sub === "payment-config" && req.method === "POST") {
+              const config = vietqr.savePaymentConfig(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "payment.config.save",
+                category: "charges",
+                summary: `Cập nhật VietQR (${config.provider.toUpperCase()} · ${config.bankCode} ${config.accountNo || "chưa gắn STK"})`,
+                detail: { provider: config.provider, bankCode: config.bankCode, enabled: config.enabled, bonusPercent: config.bonusPercent },
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, config } };
+            }
+            if (sub === "payment-test-webhook" && req.method === "POST") {
+              const code = String(body?.payCode || body?.orderId || "").trim();
+              if (!code) return { status: 400, data: { ok: false, error: "Thiếu PayCode / OrderId để test!" } };
+              const order = vietqr.findOrderByCodeOrId(conn, { orderId: code, payCode: code.toUpperCase() });
+              if (!order) return { status: 404, data: { ok: false, error: `Không tìm thấy đơn ${code}` } };
+              const simProvider = String(body?.provider || "sepay").toLowerCase() === "payos" ? "payos" : "sepay";
+              const resObj = vietqr.fulfillChargeOrder(conn, {
+                orderId: order.OrderId,
+                paidVnd: Number(body?.paidVnd || order.AmountVnd || 0),
+                gatewayTxId: `TEST-${Date.now()}`,
+                provider: simProvider,
+                note: `Admin test webhook (${simProvider.toUpperCase()})`,
+                manualByAdmin: false,
+              });
+              admin_engine.appendAuditLog(conn, {
+                action: "payment.test_webhook",
+                category: "charges",
+                summary: `Test webhook ${simProvider.toUpperCase()} cho đơn ${order.PayCode || order.OrderId}`,
+                detail: resObj,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result: resObj, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
+            }
             return { status: 404, data: { ok: false, error: `Unknown admin route: ${sub}` } };
           } catch (adminErr) {
             return { status: 400, data: { ok: false, error: String(adminErr?.message || adminErr) } };
@@ -3470,7 +3508,19 @@ async function main() {
                 console.warn("[LeaderBoard] Cross-cluster sync warning:", lbErr?.message || lbErr);
               }
             }
-            if (isLoginRpc) {
+            if (peekRpcKey === "playercharge.createvietqrorder" && statusCode === 200 && Number(data?.Status) === 0 && data?.Value?.OrderId) {
+              try {
+                const enriched = await vietqr.attachPayOSLinkToOrder(reqDb.conn, data.Value.OrderId);
+                if (enriched) data.Value = enriched;
+              } catch (payosErr) {
+                console.warn("[VietQR] PayOS enrich warning:", payosErr?.message || payosErr);
+              }
+            }
+            const isCriticalChargeRpc =
+              peekRpcKey === "playercharge.createvietqrorder" ||
+              peekRpcKey === "playercharge.generateorderid" ||
+              peekRpcKey === "cardinfo.generateorderid";
+            if (isLoginRpc || isCriticalChargeRpc) {
               await reqDb.flushWritesFast(3000);
             } else {
               reqDb.flushWritesAsync();
@@ -3479,6 +3529,115 @@ async function main() {
           } catch (rpcErr) {
             if (typeof baseConn.rollback === "function") baseConn.rollback();
             throw rpcErr;
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
+        if (pathLower === "/api/pay/sepay-webhook") {
+          let payload = {};
+          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const out = vietqr.handleSePayWebhook(reqDb.conn, { headers: req.headers, body: payload });
+            await reqDb.flushWritesFast(4000);
+            return sendJson(res, out.data, out.status);
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
+        if (pathLower === "/api/pay/payos-webhook") {
+          let payload = {};
+          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const out = vietqr.handlePayOSWebhook(reqDb.conn, { body: payload });
+            await reqDb.flushWritesFast(4000);
+            return sendJson(res, out.data, out.status);
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
+        if (pathLower === "/api/pay/login") {
+          let payload = {};
+          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const acc = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const pwd = String(payload.password || payload.pwd || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          if (!acc || !pwd) {
+            return sendJson(res, { ok: false, error: "Vui lòng nhập đầy đủ tài khoản và mật khẩu!" }, 400);
+          }
+          if (turso && tursoHydrated) {
+            await hydrateAccountFromTursoIfMissing([acc]);
+          }
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
+            const d = loginRes?.data || {};
+            if (d?.State !== 1 || !d?.Result?.UserID) {
+              return sendJson(res, { ok: false, error: d?.Message || "Sai tài khoản hoặc mật khẩu!" }, 401);
+            }
+            const accountId = String(d.Result.UserID);
+            const players = reqDb.conn
+              .execute(
+                "SELECT player_id, player_name, server_id, lv, vip, diamond FROM players WHERE account_id = ? ORDER BY server_id ASC, lv DESC",
+                [accountId]
+              )
+              .fetchall();
+            const chars = players.map((p) => {
+              const pid = String(p.player_id);
+              const cs = mp.loadSharedState(reqDb.conn, pid, "player_charge_events", () => ({ FirstUsedProducts: [], VipEXP: 0 }));
+              const mc = mp.loadSharedState(reqDb.conn, pid, "event_card", () => ({ Cards: {} }));
+              return {
+                playerId: pid,
+                playerName: String(p.player_name || "Chiến Binh"),
+                serverId: Number(p.server_id || 1),
+                lv: Number(p.lv || 1),
+                vip: Number(p.vip || 0),
+                vipExp: Number(cs?.VipEXP || 0),
+                diamond: Number(p.diamond || 0),
+                firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
+                monthCards: mc?.Cards || {},
+              };
+            });
+            const payToken = vietqr.signPayToken({ accountId, accountKey: acc });
+            const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
+            return sendJson(res, { ok: true, accountId, account: acc, payToken, characters: chars, config: payConfig }, 200);
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
+        if (pathLower === "/api/pay/create-order") {
+          let payload = {};
+          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(payload.payToken || "").trim();
+          const tok = vietqr.verifyPayToken(tokenStr);
+          if (!tok || !tok.accountId) {
+            return sendJson(res, { ok: false, error: "Phiên đăng nhập nạp tiền đã hết hạn, vui lòng đăng nhập lại!" }, 401);
+          }
+          const pid = String(payload.playerId || "").trim();
+          if (!pid) return sendJson(res, { ok: false, error: "Vui lòng chọn nhân vật cần nạp!" }, 400);
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const ownerRow = reqDb.conn
+              .execute("SELECT player_id, account_id FROM players WHERE player_id = ? LIMIT 1", [pid])
+              .fetchone();
+            if (!ownerRow || String(ownerRow.account_id) !== String(tok.accountId)) {
+              return sendJson(res, { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" }, 403);
+            }
+            const order = await vietqr.createVietQROrder(reqDb.conn, {
+              playerId: pid,
+              productId: String(payload.productId || ""),
+              cardId: Number(payload.cardId || 0),
+              source: "web_nap",
+            });
+            await reqDb.flushWritesFast(4000);
+            return sendJson(res, { ok: true, order }, 200);
+          } catch (e) {
+            return sendJson(res, { ok: false, error: String(e?.message || e) }, 400);
           } finally {
             reqDb.cleanup();
           }
@@ -3573,6 +3732,61 @@ async function main() {
             return sendJson(res, { ok: true, formation });
           } finally {
             fmConn.close();
+          }
+        }
+
+        if (pathLower === "/api/pay/config") {
+          const pConn = db.getConnection();
+          try {
+            return sendJson(res, { ok: true, config: vietqr.getPublicPaymentConfig(pConn) }, 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower.startsWith("/api/pay/order/")) {
+          const code = decodeURIComponent(urlPath.slice("/api/pay/order/".length)).trim();
+          const pConn = db.getConnection();
+          try {
+            const order = vietqr.getPublicOrderStatus(pConn, code);
+            if (!order) return sendJson(res, { ok: false, error: "Không tìm thấy đơn nạp!" }, 404);
+            return sendJson(res, { ok: true, order }, 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower === "/api/pay/history") {
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = vietqr.verifyPayToken(tokenStr);
+          if (!tok || !tok.accountId) {
+            return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
+          }
+          const pid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          const pConn = db.getConnection();
+          try {
+            const ownerRow = pid
+              ? pConn.execute("SELECT player_id, account_id, diamond, vip FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone()
+              : null;
+            if (!ownerRow || String(ownerRow.account_id) !== String(tok.accountId)) {
+              return sendJson(res, { ok: false, error: "Không hợp lệ!" }, 403);
+            }
+            const history = vietqr.getPlayerChargeHistory(pConn, pid, 30);
+            const cs = mp.loadSharedState(pConn, pid, "player_charge_events", () => ({ FirstUsedProducts: [], VipEXP: 0 }));
+            return sendJson(res, {
+              ok: true,
+              history,
+              character: {
+                playerId: pid,
+                diamond: Number(ownerRow.diamond || 0),
+                vip: Number(ownerRow.vip || 0),
+                vipExp: Number(cs?.VipEXP || 0),
+                firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
+              },
+            }, 200);
+          } finally {
+            pConn.close();
           }
         }
 

@@ -7,6 +7,7 @@
 
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
+import * as vietqr from "./vietqr_engine.js";
 import {
   MAX_ENTITIES_PER_KIND,
   check_bag_capacity_for_rewards,
@@ -4389,13 +4390,20 @@ function normalizeChargeOrderRow(o) {
   const status = mp.safeInt(o?.Status, confirmedAt > 0 ? 1 : 0);
   return {
     OrderId: String(o?.OrderId || ""),
+    PayCode: String(o?.PayCode || ""),
     PlayerId: String(o?.PlayerId || ""),
     PlayerName: String(o?.PlayerName || ""),
     ServerId: mp.safeInt(o?.ServerId, 1),
     ProductId: String(o?.ProductId || ""),
+    ProductLabel: String(o?.ProductLabel || ""),
     IsMonthCard: Boolean(o?.IsMonthCard),
     CardId: mp.safeInt(o?.CardId, 0),
     ChargePoint: mp.safeInt(o?.ChargePoint, 0),
+    AmountVnd: mp.safeInt(o?.AmountVnd, 0),
+    PaidVnd: mp.safeInt(o?.PaidVnd, 0),
+    Provider: String(o?.Provider || ""),
+    GatewayTxId: String(o?.GatewayTxId || ""),
+    Source: String(o?.Source || ""),
     BaseDiamond: mp.safeInt(o?.BaseDiamond, 0),
     BonusDiamond: mp.safeInt(o?.BonusDiamond, 0),
     TotalDiamond: mp.safeInt(o?.TotalDiamond, mp.safeInt(o?.BaseDiamond, 0) + mp.safeInt(o?.BonusDiamond, 0)),
@@ -4480,12 +4488,14 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
     rejectedCount: 0,
     totalChargePoint: 0,
     totalDiamondGranted: 0,
+    totalRevenueVnd: 0,
   };
   for (const o of allOrders) {
     if (o.Status === 1) {
       summary.confirmedCount += 1;
       summary.totalChargePoint += o.ChargePoint;
       summary.totalDiamondGranted += o.TotalDiamond;
+      summary.totalRevenueVnd += o.PaidVnd || o.AmountVnd || 0;
       if (o.Reconciled) summary.verifiedCount += 1;
     } else if (o.Status === 0) {
       summary.pendingCount += 1;
@@ -4514,9 +4524,12 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
     filtered = filtered.filter(
       (o) =>
         o.OrderId.toLowerCase().includes(q) ||
+        o.PayCode.toLowerCase().includes(q) ||
         o.PlayerId.toLowerCase().includes(q) ||
         o.PlayerName.toLowerCase().includes(q) ||
         o.ProductId.toLowerCase().includes(q) ||
+        o.ProductLabel.toLowerCase().includes(q) ||
+        o.GatewayTxId.toLowerCase().includes(q) ||
         o.ReconcileNote.toLowerCase().includes(q)
     );
   }
@@ -4695,68 +4708,26 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     }
     if (!pRow) throw new Error(`Không tìm thấy người chơi ${pid} để cộng Kim Cương!`);
 
-    const chargePoint = Math.max(1, mp.safeInt(target.ChargePoint, 6));
-    const baseDiamond = Math.max(1, mp.safeInt(target.BaseDiamond, chargePoint * 10));
-    const firstKey = String(target.ProductId || chargePoint);
-    const isFirstDouble = !target.IsMonthCard && !chargeState.FirstUsedProducts.includes(firstKey);
-    const bonusDiamond = target.BonusDiamond > 0 ? target.BonusDiamond : (isFirstDouble ? baseDiamond : 0);
-    const totalDiamond = baseDiamond + bonusDiamond;
-    const vipExpGain = chargePoint * 10;
-
-    const curDiamond = mp.safeInt(pRow.diamond, 0);
-    const curVip = mp.safeInt(pRow.vip, 0);
-    const nextDiamond = curDiamond + totalDiamond;
-    const nextVipExp = mp.safeInt(chargeState.VipEXP, 0) + vipExpGain;
-    const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
-    conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
-
-    if (isFirstDouble && !chargeState.FirstUsedProducts.includes(firstKey)) {
-      chargeState.FirstUsedProducts.push(firstKey);
+    const fulfilled = vietqr.fulfillChargeOrder(conn, {
+      orderId,
+      paidVnd: mp.safeInt(payload?.paidVnd, target.PaidVnd || target.AmountVnd || 0),
+      provider: target.Provider || "admin",
+      note: note || "Admin xác nhận & cộng Kim Cương đơn nạp",
+      manualByAdmin: true,
+    });
+    if (!fulfilled?.ok) {
+      throw new Error(fulfilled?.message || "Không thể xác nhận đơn nạp!");
     }
-    const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
-    fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
-    mp.saveSharedState(conn, pid, "player_charge", fc);
-
-    const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
-    sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;
-    mp.saveSharedState(conn, pid, "timed_charge_score", sc);
-
-    delete chargeState.PendingOrders[orderId];
-    chargeState.VipEXP = nextVipExp;
-    chargeState.TotalChargePoint = mp.safeInt(chargeState.TotalChargePoint, 0) + chargePoint;
-    if (!chargeState.Orders.includes(orderId)) chargeState.Orders.push(orderId);
-
-    const confirmed = {
-      ...target,
-      PlayerName: String(pRow.player_name || target.PlayerName || pid),
-      BaseDiamond: baseDiamond,
-      BonusDiamond: bonusDiamond,
-      TotalDiamond: totalDiamond,
-      IsFirstDouble: isFirstDouble,
-      VipBefore: curVip,
-      VipAfter: nextVip,
-      VipEXP: nextVipExp,
-      Status: 1,
-      ConfirmedAt: now,
-      Reconciled: true,
-      ReconciledAt: now,
-      ReconcileNote: note || "Admin xác nhận & cộng Kim Cương",
-    };
-    chargeState.OrderHistory.unshift(confirmed);
-    chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
-    mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
-    upsertGlobalChargeLedger(conn, confirmed);
-
     return {
       ok: true,
       action,
       orderId,
       playerId: pid,
-      playerName: confirmed.PlayerName,
-      totalDiamond,
-      vipBefore: curVip,
-      vipAfter: nextVip,
-      order: normalizeChargeOrderRow(confirmed),
+      playerName: fulfilled.playerName || target.PlayerName || pid,
+      totalDiamond: fulfilled.totalDiamond || 0,
+      vipBefore: fulfilled.vipBefore || 0,
+      vipAfter: fulfilled.vipAfter || 0,
+      order: normalizeChargeOrderRow(fulfilled.order || target),
     };
   }
 

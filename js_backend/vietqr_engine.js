@@ -1,0 +1,1652 @@
+import crypto from "crypto";
+import * as mp from "./multiplayer_store.js";
+
+// ============================================================================
+// 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
+// ============================================================================
+
+export const VIETNAM_BANKS = [
+  { code: "MB", bin: "970422", name: "MB Bank (Quân Đội)" },
+  { code: "VCB", bin: "970436", name: "Vietcombank" },
+  { code: "TCB", bin: "970407", name: "Techcombank" },
+  { code: "BIDV", bin: "970418", name: "BIDV" },
+  { code: "ICB", bin: "970415", name: "VietinBank" },
+  { code: "ACB", bin: "970416", name: "ACB (Á Châu)" },
+  { code: "TPB", bin: "970423", name: "TPBank" },
+  { code: "VPB", bin: "970432", name: "VPBank" },
+  { code: "VIB", bin: "970441", name: "VIB" },
+  { code: "SHB", bin: "970443", name: "SHB" },
+  { code: "HDB", bin: "970437", name: "HDBank" },
+  { code: "OCB", bin: "970448", name: "OCB" },
+  { code: "MSB", bin: "970426", name: "MSB" },
+  { code: "STB", bin: "970403", name: "Sacombank" },
+  { code: "EIB", bin: "970431", name: "Eximbank" },
+  { code: "LPB", bin: "970449", name: "LPBank" },
+  { code: "NAB", bin: "970428", name: "Nam A Bank" },
+  { code: "KLB", bin: "970452", name: "KienLongBank" },
+  { code: "CAKE", bin: "546034", name: "CAKE by VPBank" },
+  { code: "TIMO", bin: "963388", name: "Timo by BVBank" },
+  { code: "VCCB", bin: "970454", name: "BVBank (Bản Việt)" },
+  { code: "SEAB", bin: "970440", name: "SeABank" },
+  { code: "ABB", bin: "970425", name: "ABBANK" },
+  { code: "BAB", bin: "970409", name: "Bac A Bank" },
+];
+
+export const CHARGE_PRODUCTS_BASE = [
+  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 60, GiveGamePoint: 0, FirstRatio: 2, Label: "Gói 60 Kim Cương", PriceVndA: 20000, PriceVndB: 10000 },
+  { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 300, GiveGamePoint: 30, FirstRatio: 2, Label: "Gói 300 Kim Cương", PriceVndA: 100000, PriceVndB: 50000 },
+  { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 980, GiveGamePoint: 120, FirstRatio: 2, Label: "Gói 980 Kim Cương", PriceVndA: 300000, PriceVndB: 100000 },
+  { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 1980, GiveGamePoint: 280, FirstRatio: 2, Label: "Gói 1.980 Kim Cương", PriceVndA: 500000, PriceVndB: 200000 },
+  { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 3280, GiveGamePoint: 520, FirstRatio: 2, Label: "Gói 3.280 Kim Cương", PriceVndA: 1000000, PriceVndB: 350000 },
+  { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 6480, GiveGamePoint: 1280, FirstRatio: 2, Label: "Gói 6.480 Kim Cương", PriceVndA: 2000000, PriceVndB: 500000 },
+];
+
+export const CARD_MODELS_BASE = {
+  1: {
+    CardId: 1,
+    ProductId: "com.inuyasha.monthcard1",
+    Price: 30,
+    ContinueDays: 30,
+    BuyDiamond: 9000,
+    DailyDiamond: 3000,
+    DailyGold: 500000,
+    DailyGoodsId: 16050001,
+    DailyGoodsNum: 200,
+    Label: "Thẻ Tháng Thường (30 ngày)",
+    PriceVndA: 100000,
+    PriceVndB: 50000,
+  },
+  2: {
+    CardId: 2,
+    ProductId: "com.inuyasha.monthcard2",
+    Price: 50,
+    ContinueDays: 30,
+    BuyDiamond: 15000,
+    DailyDiamond: 6000,
+    DailyGold: 880000,
+    DailyGoodsId: 16050065,
+    DailyGoodsNum: 200,
+    Label: "Thẻ Tháng Chí Tôn (30 ngày)",
+    PriceVndA: 150000,
+    PriceVndB: 100000,
+  },
+};
+
+export const VIP_EXP_THRESHOLDS = [
+  0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500,
+  9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000,
+];
+
+export function calcVipLevel(vipExp) {
+  let lv = 0;
+  for (let i = 1; i < VIP_EXP_THRESHOLDS.length; i += 1) {
+    if (vipExp >= VIP_EXP_THRESHOLDS[i]) lv = i;
+  }
+  return lv;
+}
+
+const DEFAULT_PRICES_VND = Object.fromEntries([
+  ...CHARGE_PRODUCTS_BASE.map((p) => [p.ProductId, p.PriceVndA]),
+  ...Object.values(CARD_MODELS_BASE).map((c) => [c.ProductId, c.PriceVndA]),
+]);
+
+const PRESET_B_PRICES_VND = Object.fromEntries([
+  ...CHARGE_PRODUCTS_BASE.map((p) => [p.ProductId, p.PriceVndB]),
+  ...Object.values(CARD_MODELS_BASE).map((c) => [c.ProductId, c.PriceVndB]),
+]);
+
+export function getPricePreset(presetName) {
+  return String(presetName || "A").toUpperCase() === "B"
+    ? { ...PRESET_B_PRICES_VND }
+    : { ...DEFAULT_PRICES_VND };
+}
+
+function nowSec() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function safeInt(v, def = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.trunc(n) : def;
+}
+
+function findBankInfo(codeOrBin) {
+  const needle = String(codeOrBin || "").trim().toUpperCase();
+  if (!needle) return VIETNAM_BANKS[0];
+  return (
+    VIETNAM_BANKS.find((b) => b.code === needle || b.bin === needle) ||
+    VIETNAM_BANKS.find((b) => b.name.toUpperCase().includes(needle)) || {
+      code: needle,
+      bin: /^\d{6}$/.test(needle) ? needle : "970422",
+      name: needle,
+    }
+  );
+}
+
+function maskSecret(str) {
+  const s = String(str || "").trim();
+  if (!s) return "";
+  if (s.length <= 6) return "******";
+  return `${s.slice(0, 3)}${"*".repeat(Math.min(10, s.length - 6))}${s.slice(-3)}`;
+}
+
+function timingSafeStrEq(a, b) {
+  const ba = Buffer.from(String(a || ""), "utf8");
+  const bb = Buffer.from(String(b || ""), "utf8");
+  if (ba.length === 0 || ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+// ============================================================================
+// 2. Payment Configuration (Persisted in Turso/SQLite + ENV Overrides)
+// ============================================================================
+
+const CONFIG_FEATURE = "admin_payment_config";
+const LEDGER_FEATURE = "admin_charge_orders";
+
+function defaultConfig() {
+  return {
+    enabled: true,
+    provider: "both", // "sepay" | "payos" | "both"
+    bankCode: "MB",
+    bankBin: "970422",
+    bankName: "MB Bank (Quân Đội)",
+    accountNo: "",
+    accountName: "",
+    sepayApiKey: "",
+    payosClientId: "",
+    payosApiKey: "",
+    payosChecksumKey: "",
+    orderPrefix: "INU",
+    expireMinutes: 15,
+    frontendBaseUrl: "https://inuyasha.onrender.com",
+    apiBaseUrl: "https://inuyasha-server.onrender.com",
+    bonusPercent: 0, // Optional server-wide promo bonus % on top of base diamond
+    pricesVnd: { ...DEFAULT_PRICES_VND },
+    updatedAt: 0,
+  };
+}
+
+export function getPaymentConfig(conn) {
+  const saved = conn ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, CONFIG_FEATURE, () => defaultConfig()) : defaultConfig();
+  const base = { ...defaultConfig(), ...(saved && typeof saved === "object" ? saved : {}) };
+
+  // ENV overrides (secrets recommended in Render ENV, but Admin config also works)
+  const envProvider = String(process.env.VIETQR_PROVIDER || "").trim().toLowerCase();
+  if (envProvider === "sepay" || envProvider === "payos" || envProvider === "both") {
+    base.provider = envProvider;
+  }
+  const envBank = String(process.env.VIETQR_BANK_CODE || "").trim();
+  if (envBank) base.bankCode = envBank.toUpperCase();
+  const envAcc = String(process.env.VIETQR_ACCOUNT_NO || "").trim();
+  if (envAcc) base.accountNo = envAcc;
+  const envName = String(process.env.VIETQR_ACCOUNT_NAME || "").trim();
+  if (envName) base.accountName = envName;
+
+  const bank = findBankInfo(base.bankCode || base.bankBin);
+  base.bankCode = bank.code;
+  base.bankBin = String(base.bankBin || bank.bin || "970422").trim();
+  base.bankName = bank.name;
+
+  base.sepayApiKey = String(process.env.SEPAY_API_KEY || base.sepayApiKey || "").trim();
+  base.payosClientId = String(process.env.PAYOS_CLIENT_ID || base.payosClientId || "").trim();
+  base.payosApiKey = String(process.env.PAYOS_API_KEY || base.payosApiKey || "").trim();
+  base.payosChecksumKey = String(process.env.PAYOS_CHECKSUM_KEY || base.payosChecksumKey || "").trim();
+
+  base.orderPrefix = String(base.orderPrefix || "INU").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) || "INU";
+  base.expireMinutes = Math.max(5, Math.min(60, safeInt(base.expireMinutes, 15)));
+  base.bonusPercent = Math.max(0, Math.min(300, safeInt(base.bonusPercent, 0)));
+
+  const mergedPrices = { ...DEFAULT_PRICES_VND };
+  if (base.pricesVnd && typeof base.pricesVnd === "object") {
+    for (const [k, v] of Object.entries(base.pricesVnd)) {
+      const iv = safeInt(v, 0);
+      if (iv >= 1000) mergedPrices[k] = iv;
+    }
+  }
+  base.pricesVnd = mergedPrices;
+  return base;
+}
+
+export function getAdminPaymentConfig(conn) {
+  const cfg = getPaymentConfig(conn);
+  return {
+    enabled: Boolean(cfg.enabled),
+    provider: cfg.provider,
+    bankCode: cfg.bankCode,
+    bankBin: cfg.bankBin,
+    bankName: cfg.bankName,
+    accountNo: cfg.accountNo,
+    accountName: cfg.accountName,
+    orderPrefix: cfg.orderPrefix,
+    expireMinutes: cfg.expireMinutes,
+    bonusPercent: cfg.bonusPercent,
+    frontendBaseUrl: cfg.frontendBaseUrl,
+    apiBaseUrl: cfg.apiBaseUrl,
+    pricesVnd: cfg.pricesVnd,
+    updatedAt: cfg.updatedAt,
+    bankConfigured: Boolean(cfg.accountNo && cfg.bankBin),
+    sepayConfigured: Boolean(cfg.sepayApiKey),
+    sepayApiKeyMasked: maskSecret(cfg.sepayApiKey),
+    sepayEnvManaged: Boolean(process.env.SEPAY_API_KEY),
+    payosConfigured: Boolean(cfg.payosClientId && cfg.payosApiKey && cfg.payosChecksumKey),
+    payosClientIdMasked: maskSecret(cfg.payosClientId),
+    payosApiKeyMasked: maskSecret(cfg.payosApiKey),
+    payosChecksumKeyMasked: maskSecret(cfg.payosChecksumKey),
+    payosEnvManaged: Boolean(process.env.PAYOS_CHECKSUM_KEY),
+    sepayWebhookUrl: `${cfg.apiBaseUrl.replace(/\/+$/, "")}/api/pay/sepay-webhook`,
+    payosWebhookUrl: `${cfg.apiBaseUrl.replace(/\/+$/, "")}/api/pay/payos-webhook`,
+    webTopupUrl: `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html`,
+    banks: VIETNAM_BANKS,
+    products: getCatalogWithVnd(cfg),
+    presets: {
+      A: DEFAULT_PRICES_VND,
+      B: PRESET_B_PRICES_VND,
+    },
+  };
+}
+
+export function getPublicPaymentConfig(conn) {
+  const cfg = getPaymentConfig(conn);
+  return {
+    enabled: Boolean(cfg.enabled),
+    provider: cfg.provider,
+    bankConfigured: Boolean(cfg.accountNo && cfg.bankBin),
+    bankCode: cfg.bankCode,
+    bankName: cfg.bankName,
+    accountNo: cfg.accountNo,
+    accountName: cfg.accountName,
+    orderPrefix: cfg.orderPrefix,
+    expireMinutes: cfg.expireMinutes,
+    bonusPercent: cfg.bonusPercent,
+    webTopupUrl: `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html`,
+    products: getCatalogWithVnd(cfg),
+  };
+}
+
+export function getCatalogWithVnd(cfg) {
+  const prices = cfg?.pricesVnd || DEFAULT_PRICES_VND;
+  const diamonds = CHARGE_PRODUCTS_BASE.map((p) => ({
+    ProductId: p.ProductId,
+    Label: p.Label,
+    ChargePoint: p.ChargePoint,
+    GamePoint: p.GamePoint,
+    GiveGamePoint: p.GiveGamePoint,
+    FirstRatio: p.FirstRatio,
+    IsMonthCard: false,
+    CardId: 0,
+    PriceVnd: safeInt(prices[p.ProductId], p.PriceVndA),
+  }));
+  const cards = Object.values(CARD_MODELS_BASE).map((c) => ({
+    ProductId: c.ProductId,
+    Label: c.Label,
+    ChargePoint: c.Price,
+    GamePoint: c.BuyDiamond,
+    GiveGamePoint: 0,
+    DailyDiamond: c.DailyDiamond,
+    ContinueDays: c.ContinueDays,
+    FirstRatio: 1,
+    IsMonthCard: true,
+    CardId: c.CardId,
+    PriceVnd: safeInt(prices[c.ProductId], c.PriceVndA),
+  }));
+  return { diamonds, cards };
+}
+
+export function savePaymentConfig(conn, patch = {}) {
+  const prev = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, CONFIG_FEATURE, () => defaultConfig());
+  const next = { ...defaultConfig(), ...(prev && typeof prev === "object" ? prev : {}) };
+
+  if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
+  if (patch.provider !== undefined) {
+    const pv = String(patch.provider || "both").trim().toLowerCase();
+    if (pv === "sepay" || pv === "payos" || pv === "both") next.provider = pv;
+  }
+  if (patch.bankCode !== undefined || patch.bankBin !== undefined) {
+    const bank = findBankInfo(patch.bankCode || patch.bankBin);
+    next.bankCode = bank.code;
+    next.bankBin = String(patch.bankBin || bank.bin).trim();
+    next.bankName = bank.name;
+  }
+  if (patch.accountNo !== undefined) {
+    next.accountNo = String(patch.accountNo || "").replace(/\s+/g, "").slice(0, 32);
+  }
+  if (patch.accountName !== undefined) {
+    next.accountName = String(patch.accountName || "").trim().toUpperCase().slice(0, 80);
+  }
+  if (patch.orderPrefix !== undefined) {
+    next.orderPrefix = String(patch.orderPrefix || "INU").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) || "INU";
+  }
+  if (patch.expireMinutes !== undefined) {
+    next.expireMinutes = Math.max(5, Math.min(60, safeInt(patch.expireMinutes, 15)));
+  }
+  if (patch.bonusPercent !== undefined) {
+    next.bonusPercent = Math.max(0, Math.min(300, safeInt(patch.bonusPercent, 0)));
+  }
+  if (patch.sepayApiKey !== undefined && String(patch.sepayApiKey).trim() !== "" && !String(patch.sepayApiKey).includes("****")) {
+    next.sepayApiKey = String(patch.sepayApiKey).trim();
+  }
+  if (patch.clearSepayApiKey) next.sepayApiKey = "";
+  if (patch.payosClientId !== undefined && String(patch.payosClientId).trim() !== "" && !String(patch.payosClientId).includes("****")) {
+    next.payosClientId = String(patch.payosClientId).trim();
+  }
+  if (patch.payosApiKey !== undefined && String(patch.payosApiKey).trim() !== "" && !String(patch.payosApiKey).includes("****")) {
+    next.payosApiKey = String(patch.payosApiKey).trim();
+  }
+  if (patch.payosChecksumKey !== undefined && String(patch.payosChecksumKey).trim() !== "" && !String(patch.payosChecksumKey).includes("****")) {
+    next.payosChecksumKey = String(patch.payosChecksumKey).trim();
+  }
+  if (patch.clearPayosKeys) {
+    next.payosClientId = "";
+    next.payosApiKey = "";
+    next.payosChecksumKey = "";
+  }
+  if (patch.pricesVnd && typeof patch.pricesVnd === "object") {
+    const merged = { ...DEFAULT_PRICES_VND, ...(next.pricesVnd || {}) };
+    for (const [k, v] of Object.entries(patch.pricesVnd)) {
+      const iv = safeInt(v, 0);
+      if (iv >= 1000) merged[k] = iv;
+    }
+    next.pricesVnd = merged;
+  }
+  next.updatedAt = nowSec();
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, CONFIG_FEATURE, next);
+  return getAdminPaymentConfig(conn);
+}
+
+// ============================================================================
+// 3. VietQR EMVCo NAPAS 247 Payload Builder (CRC-16/CCITT-FALSE)
+// ============================================================================
+
+function tlv(id, val) {
+  const s = String(val ?? "");
+  const len = Buffer.byteLength(s, "utf8");
+  return `${id}${String(len).padStart(2, "0")}${s}`;
+}
+
+export function crc16CcittFalse(str) {
+  const buf = Buffer.from(String(str), "utf8");
+  let crc = 0xffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i] << 8;
+    for (let j = 0; j < 8; j += 1) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function stripDiacriticsAscii(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, (ch) => (ch === "đ" ? "d" : "D"))
+    .replace(/[^\x20-\x7E]/g, "")
+    .trim();
+}
+
+export function buildVietQRPayload({ bankBin, accountNo, amountVnd, description }) {
+  const bin = String(bankBin || "").replace(/\D/g, "");
+  const acc = String(accountNo || "").replace(/\s+/g, "");
+  if (!bin || !acc) return "";
+  const amt = Math.max(0, safeInt(amountVnd, 0));
+  const memo = stripDiacriticsAscii(description).slice(0, 50);
+
+  // Tag 38: Merchant Account Information (NAPAS 247 IBFT to Account)
+  const beneficiary = tlv("00", bin) + tlv("01", acc);
+  const merchantInfo = tlv("00", "A000000727") + tlv("01", beneficiary) + tlv("02", "QRIBFTTA");
+
+  let body = "";
+  body += tlv("00", "01"); // Payload Format Indicator
+  body += tlv("01", amt > 0 ? "12" : "11"); // 12 = Dynamic QR
+  body += tlv("38", merchantInfo);
+  body += tlv("53", "704"); // VND currency
+  if (amt > 0) body += tlv("54", String(amt));
+  body += tlv("58", "VN");
+  if (memo) {
+    body += tlv("62", tlv("08", memo));
+  }
+  body += "6304";
+  return body + crc16CcittFalse(body);
+}
+
+export function buildQrImageUrls({ bankCode, bankBin, accountNo, accountName, amountVnd, description }) {
+  const acc = encodeURIComponent(String(accountNo || "").trim());
+  const bank = encodeURIComponent(String(bankCode || bankBin || "MB").trim());
+  const amt = Math.max(0, safeInt(amountVnd, 0));
+  const des = encodeURIComponent(stripDiacriticsAscii(description));
+  const name = encodeURIComponent(stripDiacriticsAscii(accountName));
+  return {
+    vietqrIoUrl: `https://img.vietqr.io/image/${bank}-${acc}-compact2.png?amount=${amt}&addInfo=${des}&accountName=${name}`,
+    sepayQrUrl: `https://qr.sepay.vn/img?acc=${acc}&bank=${bank}&amount=${amt}&des=${des}&template=compact`,
+  };
+}
+
+// ============================================================================
+// 4. Pure-JS ISO/IEC 18004 QR Code Matrix Encoder (Byte Mode, EC Level L, V1-10)
+//    Zero dependencies — renders identically in Lua cc.DrawNode & Web Canvas!
+// ============================================================================
+
+const QR_VERSION_SPEC_L = {
+  // version: [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data, alignCenters]
+  1: [26, 7, 1, 19, 0, 0, []],
+  2: [44, 10, 1, 34, 0, 0, [6, 18]],
+  3: [70, 15, 1, 55, 0, 0, [6, 22]],
+  4: [100, 20, 1, 80, 0, 0, [6, 26]],
+  5: [134, 26, 1, 108, 0, 0, [6, 30]],
+  6: [172, 18, 2, 68, 0, 0, [6, 34]],
+  7: [196, 20, 2, 78, 0, 0, [6, 22, 38]],
+  8: [242, 24, 2, 97, 0, 0, [6, 24, 42]],
+  9: [292, 30, 2, 116, 0, 0, [6, 26, 46]],
+  10: [346, 18, 2, 68, 2, 69, [6, 28, 50]],
+};
+
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i += 1) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i += 1) GF_EXP[i] = GF_EXP[i - 255];
+})();
+
+function gfMul(a, b) {
+  if (a === 0 || b === 0) return 0;
+  return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+function rsGeneratorPoly(degree) {
+  let poly = [1];
+  for (let i = 0; i < degree; i += 1) {
+    const next = new Array(poly.length + 1).fill(0);
+    const factor = GF_EXP[i];
+    for (let j = 0; j < poly.length; j += 1) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= gfMul(poly[j], factor);
+    }
+    poly = next;
+  }
+  return poly;
+}
+
+function rsEncode(data, ecCount) {
+  const gen = rsGeneratorPoly(ecCount);
+  const res = new Uint8Array(ecCount);
+  for (let i = 0; i < data.length; i += 1) {
+    const factor = data[i] ^ res[0];
+    for (let j = 0; j < ecCount - 1; j += 1) res[j] = res[j + 1];
+    res[ecCount - 1] = 0;
+    if (factor !== 0) {
+      for (let j = 0; j < ecCount; j += 1) {
+        res[j] ^= gfMul(gen[j + 1], factor);
+      }
+    }
+  }
+  return res;
+}
+
+function qrFormatBits(ecBits, maskPattern) {
+  const data = (ecBits << 3) | maskPattern;
+  let rem = data;
+  for (let i = 0; i < 10; i += 1) {
+    rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+  }
+  return ((data << 10) | rem) ^ 0x5412;
+}
+
+function qrVersionBits(version) {
+  let rem = version;
+  for (let i = 0; i < 12; i += 1) {
+    rem = (rem << 1) ^ ((rem >> 11) * 0x1f25);
+  }
+  return (version << 12) | rem;
+}
+
+function evalQrPenalty(grid, size) {
+  let pen = 0;
+  // Rule 1: 5+ consecutive same color in rows/cols
+  for (let y = 0; y < size; y += 1) {
+    let runColor = grid[y][0];
+    let runLen = 1;
+    for (let x = 1; x < size; x += 1) {
+      if (grid[y][x] === runColor) {
+        runLen += 1;
+      } else {
+        if (runLen >= 5) pen += 3 + (runLen - 5);
+        runColor = grid[y][x];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) pen += 3 + (runLen - 5);
+  }
+  for (let x = 0; x < size; x += 1) {
+    let runColor = grid[0][x];
+    let runLen = 1;
+    for (let y = 1; y < size; y += 1) {
+      if (grid[y][x] === runColor) {
+        runLen += 1;
+      } else {
+        if (runLen >= 5) pen += 3 + (runLen - 5);
+        runColor = grid[y][x];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) pen += 3 + (runLen - 5);
+  }
+  // Rule 2: 2x2 blocks
+  for (let y = 0; y < size - 1; y += 1) {
+    for (let x = 0; x < size - 1; x += 1) {
+      const c = grid[y][x];
+      if (c === grid[y][x + 1] && c === grid[y + 1][x] && c === grid[y + 1][x + 1]) pen += 3;
+    }
+  }
+  // Rule 4: Balance dark vs light
+  let dark = 0;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (grid[y][x]) dark += 1;
+    }
+  }
+  const pct = (dark * 100) / (size * size);
+  pen += Math.floor(Math.abs(pct - 50) / 5) * 10;
+  return pen;
+}
+
+export function encodeQrMatrix(text) {
+  const bytes = Buffer.from(String(text || ""), "utf8");
+  if (bytes.length === 0) return null;
+
+  let version = 0;
+  for (let v = 1; v <= 10; v += 1) {
+    const [, , g1b, g1d, g2b, g2d] = QR_VERSION_SPEC_L[v];
+    const dataCap = g1b * g1d + g2b * g2d;
+    const countBits = v <= 9 ? 8 : 16;
+    const neededBits = 4 + countBits + bytes.length * 8;
+    if (neededBits <= dataCap * 8) {
+      version = v;
+      break;
+    }
+  }
+  if (!version) return null;
+
+  const [, ecPerBlock, g1b, g1d, g2b, g2d, aligns] = QR_VERSION_SPEC_L[version];
+  const dataCap = g1b * g1d + g2b * g2d;
+  const countBits = version <= 9 ? 8 : 16;
+
+  // 1. Build bit stream: Byte mode (0100) + length + payload + terminator + padding
+  const bits = [];
+  const pushBits = (val, n) => {
+    for (let i = n - 1; i >= 0; i -= 1) bits.push((val >> i) & 1);
+  };
+  pushBits(0b0100, 4);
+  pushBits(bytes.length, countBits);
+  for (let i = 0; i < bytes.length; i += 1) pushBits(bytes[i], 8);
+  const maxBits = dataCap * 8;
+  const term = Math.min(4, maxBits - bits.length);
+  for (let i = 0; i < term; i += 1) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const dataCw = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0;
+    for (let j = 0; j < 8; j += 1) b = (b << 1) | bits[i + j];
+    dataCw.push(b);
+  }
+  let padToggle = 0;
+  while (dataCw.length < dataCap) {
+    dataCw.push(padToggle === 0 ? 0xec : 0x11);
+    padToggle ^= 1;
+  }
+
+  // 2. Split into RS blocks & interleave
+  const dataBlocks = [];
+  const ecBlocks = [];
+  let offset = 0;
+  for (let i = 0; i < g1b; i += 1) {
+    const blk = dataCw.slice(offset, offset + g1d);
+    offset += g1d;
+    dataBlocks.push(blk);
+    ecBlocks.push(rsEncode(blk, ecPerBlock));
+  }
+  for (let i = 0; i < g2b; i += 1) {
+    const blk = dataCw.slice(offset, offset + g2d);
+    offset += g2d;
+    dataBlocks.push(blk);
+    ecBlocks.push(rsEncode(blk, ecPerBlock));
+  }
+
+  const finalCw = [];
+  const maxDataLen = Math.max(g1d, g2d);
+  for (let i = 0; i < maxDataLen; i += 1) {
+    for (const blk of dataBlocks) {
+      if (i < blk.length) finalCw.push(blk[i]);
+    }
+  }
+  for (let i = 0; i < ecPerBlock; i += 1) {
+    for (const ec of ecBlocks) finalCw.push(ec[i]);
+  }
+
+  // 3. Allocate matrix & place function patterns
+  const size = version * 4 + 17;
+  const base = Array.from({ length: size }, () => new Uint8Array(size));
+  const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+  const setFunc = (x, y, dark) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    base[y][x] = dark ? 1 : 0;
+    isFunc[y][x] = 1;
+  };
+
+  // Finder patterns + separators
+  const drawFinder = (cx, cy) => {
+    for (let dy = -4; dy <= 4; dy += 1) {
+      for (let dx = -4; dx <= 4; dx += 1) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        const dark = d !== 2 && d !== 4;
+        setFunc(cx + dx, cy + dy, dark);
+      }
+    }
+  };
+  drawFinder(3, 3);
+  drawFinder(size - 4, 3);
+  drawFinder(3, size - 4);
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i += 1) {
+    setFunc(i, 6, i % 2 === 0);
+    setFunc(6, i, i % 2 === 0);
+  }
+
+  // Alignment patterns
+  for (let i = 0; i < aligns.length; i += 1) {
+    for (let j = 0; j < aligns.length; j += 1) {
+      const cx = aligns[i];
+      const cy = aligns[j];
+      if ((cx === 6 && cy === 6) || (cx === 6 && cy === size - 7) || (cx === size - 7 && cy === 6)) continue;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const d = Math.max(Math.abs(dx), Math.abs(dy));
+          setFunc(cx + dx, cy + dy, d !== 1);
+        }
+      }
+    }
+  }
+
+  // Reserve format info areas + dark module
+  for (let i = 0; i <= 8; i += 1) {
+    if (i !== 6) {
+      setFunc(8, i, false);
+      setFunc(i, 8, false);
+    }
+  }
+  for (let i = 0; i < 8; i += 1) {
+    setFunc(size - 1 - i, 8, false);
+    if (i < 7) setFunc(8, size - 1 - i, false);
+  }
+  setFunc(8, size - 8, true); // Dark module
+
+  // Version info (V7+)
+  if (version >= 7) {
+    const vBits = qrVersionBits(version);
+    for (let i = 0; i < 18; i += 1) {
+      const bit = ((vBits >> i) & 1) === 1;
+      const a = size - 11 + (i % 3);
+      const b = Math.floor(i / 3);
+      setFunc(a, b, bit);
+      setFunc(b, a, bit);
+    }
+  }
+
+  // 4. Place data bits zig-zag
+  const bitStream = [];
+  for (const cw of finalCw) {
+    for (let i = 7; i >= 0; i -= 1) bitStream.push((cw >> i) & 1);
+  }
+  let bitIdx = 0;
+  let upward = true;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let step = 0; step < size; step += 1) {
+      const y = upward ? size - 1 - step : step;
+      for (let j = 0; j < 2; j += 1) {
+        const x = right - j;
+        if (!isFunc[y][x]) {
+          base[y][x] = bitIdx < bitStream.length ? bitStream[bitIdx] : 0;
+          bitIdx += 1;
+        }
+      }
+    }
+    upward = !upward;
+  }
+
+  // 5. Evaluate all 8 masks & pick lowest penalty
+  const maskPred = (m, x, y) => {
+    switch (m) {
+      case 0: return (x + y) % 2 === 0;
+      case 1: return y % 2 === 0;
+      case 2: return x % 3 === 0;
+      case 3: return (x + y) % 3 === 0;
+      case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
+      case 5: return ((x * y) % 2) + ((x * y) % 3) === 0;
+      case 6: return (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+      case 7: return (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+      default: return false;
+    }
+  };
+
+  let bestGrid = null;
+  let bestPen = Infinity;
+
+  for (let mask = 0; mask < 8; mask += 1) {
+    const g = base.map((row) => new Uint8Array(row));
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (!isFunc[y][x] && maskPred(mask, x, y)) {
+          g[y][x] ^= 1;
+        }
+      }
+    }
+    // Write format info (EC level L = 01)
+    const fmt = qrFormatBits(0b01, mask);
+    for (let i = 0; i <= 5; i += 1) g[8][i] = (fmt >> (14 - i)) & 1;
+    g[8][7] = (fmt >> 8) & 1;
+    g[8][8] = (fmt >> 7) & 1;
+    g[7][8] = (fmt >> 6) & 1;
+    for (let i = 9; i < 15; i += 1) g[14 - i][8] = (fmt >> (14 - i)) & 1;
+
+    for (let i = 0; i < 8; i += 1) g[8][size - 1 - i] = (fmt >> i) & 1;
+    for (let i = 0; i < 7; i += 1) g[size - 7 + i][8] = (fmt >> (14 - i)) & 1;
+    g[size - 8][8] = 1;
+
+    const pen = evalQrPenalty(g, size);
+    if (pen < bestPen) {
+      bestPen = pen;
+      bestGrid = g;
+    }
+  }
+
+  const rows = bestGrid.map((row) => {
+    let s = "";
+    for (let x = 0; x < size; x += 1) s += row[x] ? "1" : "0";
+    return s;
+  });
+
+  return { version, size, rows };
+}
+
+// ============================================================================
+// 5. Signed Web Top-up Auth Token (HMAC-SHA256, 2-hour TTL)
+// ============================================================================
+
+function getPayTokenSecret() {
+  return String(
+    process.env.PAY_TOKEN_SECRET ||
+    process.env.ADMIN_TOKEN ||
+    process.env.TURSO_AUTH_TOKEN ||
+    "inuyasha-vietqr-default-secret-2026"
+  );
+}
+
+export function signPayToken(payloadObj) {
+  const payload = { ...payloadObj, exp: nowSec() + 7200 };
+  const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getPayTokenSecret()).update(b64).digest("base64url");
+  return `${b64}.${sig}`;
+}
+
+export function verifyPayToken(token) {
+  const raw = String(token || "").trim();
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+  const [b64, sig] = parts;
+  const expected = crypto.createHmac("sha256", getPayTokenSecret()).update(b64).digest("base64url");
+  if (!timingSafeStrEq(sig, expected)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    if (!parsed || safeInt(parsed.exp, 0) < nowSec()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// 6. PayOS Official Payment Link Helper (Optional when PayOS keys configured)
+// ============================================================================
+
+function signPayOSData(dataObj, checksumKey) {
+  const keys = Object.keys(dataObj || {}).sort();
+  const parts = keys.map((k) => {
+    let v = dataObj[k];
+    if (v === null || v === undefined || v === "null" || v === "undefined") v = "";
+    if (typeof v === "object") v = JSON.stringify(v);
+    return `${k}=${v}`;
+  });
+  return crypto.createHmac("sha256", String(checksumKey || "")).update(parts.join("&")).digest("hex");
+}
+
+async function createPayOSLinkIfConfigured(cfg, order) {
+  if (!(cfg.provider === "payos" || cfg.provider === "both")) return null;
+  if (!cfg.payosClientId || !cfg.payosApiKey || !cfg.payosChecksumKey) return null;
+  try {
+    const returnUrl = `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html?order=${encodeURIComponent(order.PayCode)}&paid=1`;
+    const cancelUrl = `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html?order=${encodeURIComponent(order.PayCode)}`;
+    const description = order.PayCode.slice(0, 25);
+    const sigPayload = {
+      amount: order.AmountVnd,
+      cancelUrl,
+      description,
+      orderCode: order.PayOSOrderCode,
+      returnUrl,
+    };
+    const signature = signPayOSData(sigPayload, cfg.payosChecksumKey);
+    const body = {
+      ...sigPayload,
+      expiredAt: order.ExpireAt,
+      items: [{ name: order.ProductLabel.slice(0, 60), quantity: 1, price: order.AmountVnd }],
+      signature,
+    };
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch("https://api-merchant.payos.vn/v2/payment-requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-client-id": cfg.payosClientId,
+        "x-api-key": cfg.payosApiKey,
+      },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json?.code === "00" && json?.data) {
+      return {
+        checkoutUrl: String(json.data.checkoutUrl || ""),
+        qrCode: String(json.data.qrCode || ""),
+        paymentLinkId: String(json.data.paymentLinkId || ""),
+        accountNumber: String(json.data.accountNumber || ""),
+        accountName: String(json.data.accountName || ""),
+        bin: String(json.data.bin || ""),
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn("[VietQR/PayOS] create link warning:", err?.message || err);
+    return null;
+  }
+}
+
+// ============================================================================
+// 7. Order Creation, Lookup & Atomic Fulfillment (Shared across Web, Game, Webhooks, Admin)
+// ============================================================================
+
+function generatePayCode(prefix = "INU") {
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = crypto.randomBytes(6);
+  let suffix = "";
+  for (let i = 0; i < 6; i += 1) suffix += alphabet[bytes[i] % alphabet.length];
+  return `${prefix}${suffix}`;
+}
+
+function generatePayOSOrderCode() {
+  // Unique positive integer <= 9007199254740991 (10-12 digits fits PayOS spec)
+  const rand = crypto.randomInt(100, 999);
+  return Number(`${Math.floor(Date.now() / 1000)}${rand}`);
+}
+
+function loadGlobalLedger(conn) {
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, LEDGER_FEATURE, () => ({ orders: [], processedTxIds: {} }));
+  if (!Array.isArray(ledger.orders)) ledger.orders = [];
+  if (!ledger.processedTxIds || typeof ledger.processedTxIds !== "object") ledger.processedTxIds = {};
+  return ledger;
+}
+
+function saveGlobalLedger(conn, ledger) {
+  const trimmed = {
+    orders: (Array.isArray(ledger.orders) ? ledger.orders : []).slice(0, 600),
+    processedTxIds: ledger.processedTxIds || {},
+  };
+  // Keep processedTxIds bounded to latest 1500 entries
+  const txKeys = Object.keys(trimmed.processedTxIds);
+  if (txKeys.length > 1500) {
+    const drop = txKeys.length - 1500;
+    for (let i = 0; i < drop; i += 1) delete trimmed.processedTxIds[txKeys[i]];
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, LEDGER_FEATURE, trimmed);
+}
+
+export function upsertGlobalOrder(conn, orderEntry) {
+  const ledger = loadGlobalLedger(conn);
+  const idx = ledger.orders.findIndex(
+    (o) =>
+      String(o?.OrderId || "") === String(orderEntry.OrderId) ||
+      (orderEntry.PayCode && String(o?.PayCode || "") === String(orderEntry.PayCode))
+  );
+  if (idx >= 0) {
+    ledger.orders[idx] = { ...ledger.orders[idx], ...orderEntry };
+  } else {
+    ledger.orders.unshift(orderEntry);
+  }
+  saveGlobalLedger(conn, ledger);
+}
+
+export function resolveProductSpec(cfg, { productId, cardId, chargePoint }) {
+  const prices = cfg?.pricesVnd || DEFAULT_PRICES_VND;
+  const pidStr = String(productId || "").trim();
+  const cid = safeInt(cardId, 0);
+
+  if (cid === 1 || cid === 2 || pidStr === "com.inuyasha.monthcard1" || pidStr === "com.inuyasha.monthcard2") {
+    const resolvedCid = cid === 2 || pidStr === "com.inuyasha.monthcard2" ? 2 : 1;
+    const c = CARD_MODELS_BASE[resolvedCid];
+    return {
+      ProductId: c.ProductId,
+      Label: c.Label,
+      IsMonthCard: true,
+      CardId: c.CardId,
+      ChargePoint: c.Price,
+      BaseDiamond: c.Price * 10,
+      BuyDiamond: c.BuyDiamond,
+      GiveGamePoint: 0,
+      PriceVnd: safeInt(prices[c.ProductId], c.PriceVndA),
+    };
+  }
+
+  let prod = CHARGE_PRODUCTS_BASE.find((p) => p.ProductId === pidStr);
+  if (!prod && safeInt(chargePoint, 0) > 0) {
+    prod = CHARGE_PRODUCTS_BASE.find((p) => p.ChargePoint === safeInt(chargePoint, 0));
+  }
+  if (!prod && /^\d+$/.test(pidStr)) {
+    prod = CHARGE_PRODUCTS_BASE.find((p) => p.ChargePoint === Number(pidStr));
+  }
+  if (!prod) prod = CHARGE_PRODUCTS_BASE[0];
+
+  return {
+    ProductId: prod.ProductId,
+    Label: prod.Label,
+    IsMonthCard: false,
+    CardId: 0,
+    ChargePoint: prod.ChargePoint,
+    BaseDiamond: prod.GamePoint,
+    GiveGamePoint: prod.GiveGamePoint,
+    PriceVnd: safeInt(prices[prod.ProductId], prod.PriceVndA),
+  };
+}
+
+export function createVietQROrderSync(conn, { playerId, productId, cardId, chargePoint, source = "ingame" }) {
+  const cfg = getPaymentConfig(conn);
+  if (!cfg.enabled) {
+    throw new Error("Hệ thống nạp VietQR đang tạm bảo trì. Vui lòng thử lại sau!");
+  }
+  const pid = String(playerId || "").trim();
+  if (!pid) throw new Error("Thiếu thông tin nhân vật!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy nhân vật!");
+
+  const spec = resolveProductSpec(cfg, { productId, cardId, chargePoint });
+  const now = nowSec();
+  const payCode = generatePayCode(cfg.orderPrefix);
+  const orderId = `VQR-${payCode}-${now}`;
+  const payosOrderCode = generatePayOSOrderCode();
+  const expireAt = now + cfg.expireMinutes * 60;
+
+  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+    Orders: [],
+    PendingOrders: {},
+    OrderHistory: [],
+    FirstUsedProducts: [],
+    VipEXP: 0,
+    TotalChargePoint: 0,
+  }));
+  if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") {
+    chargeState.PendingOrders = {};
+  }
+  const usedFirst = new Set(Array.isArray(chargeState.FirstUsedProducts) ? chargeState.FirstUsedProducts.map(String) : []);
+  const isFirstDouble = !spec.IsMonthCard && !usedFirst.has(spec.ProductId);
+  const promoBonus = cfg.bonusPercent > 0 ? Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100) : 0;
+  const previewBonus = spec.IsMonthCard
+    ? Math.max(0, spec.BuyDiamond - spec.BaseDiamond)
+    : (isFirstDouble ? spec.BaseDiamond : spec.GiveGamePoint) + promoBonus;
+  const previewTotalDiamond = spec.BaseDiamond + previewBonus;
+
+  const bankBin = cfg.bankBin;
+  const bankCode = cfg.bankCode;
+  const bankName = cfg.bankName;
+  const accountNo = cfg.accountNo;
+  const accountName = cfg.accountName;
+  const qrPayload = bankBin && accountNo
+    ? buildVietQRPayload({
+        bankBin,
+        accountNo,
+        amountVnd: spec.PriceVnd,
+        description: payCode,
+      })
+    : "";
+
+  const qrMatrix = qrPayload ? encodeQrMatrix(qrPayload) : null;
+  const imgUrls = accountNo
+    ? buildQrImageUrls({
+        bankCode,
+        bankBin,
+        accountNo,
+        accountName,
+        amountVnd: spec.PriceVnd,
+        description: payCode,
+      })
+    : { vietqrIoUrl: "", sepayQrUrl: "" };
+
+  const webPayUrl = `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html?order=${encodeURIComponent(payCode)}`;
+
+  const pendingRecord = {
+    OrderId: orderId,
+    PayCode: payCode,
+    PayOSOrderCode: payosOrderCode,
+    PlayerId: pid,
+    PlayerName: String(pRow.player_name || "Chiến Binh"),
+    ServerId: safeInt(pRow.server_id, 1),
+    ProductId: spec.ProductId,
+    ProductLabel: spec.Label,
+    IsMonthCard: spec.IsMonthCard,
+    CardId: spec.CardId,
+    ChargePoint: spec.ChargePoint,
+    AmountVnd: spec.PriceVnd,
+    PaidVnd: 0,
+    BaseDiamond: spec.BaseDiamond,
+    BonusDiamond: previewBonus,
+    TotalDiamond: previewTotalDiamond,
+    IsFirstDouble: isFirstDouble,
+    Provider: cfg.provider,
+    Source: source,
+    Status: 0,
+    CreatedAt: now,
+    ExpireAt: expireAt,
+    BankCode: bankCode,
+    BankBin: bankBin,
+    BankName: bankName,
+    AccountNo: accountNo,
+    AccountName: accountName,
+    QrPayload: qrPayload,
+    QrImageUrl: imgUrls.vietqrIoUrl,
+    SepayQrUrl: imgUrls.sepayQrUrl,
+    CheckoutUrl: "",
+    WebPayUrl: webPayUrl,
+  };
+
+  chargeState.PendingOrders[orderId] = pendingRecord;
+  const pKeys = Object.keys(chargeState.PendingOrders);
+  if (pKeys.length > 25) {
+    pKeys
+      .sort((a, b) => safeInt(chargeState.PendingOrders[a]?.CreatedAt, 0) - safeInt(chargeState.PendingOrders[b]?.CreatedAt, 0))
+      .slice(0, pKeys.length - 25)
+      .forEach((k) => delete chargeState.PendingOrders[k]);
+  }
+  mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+  upsertGlobalOrder(conn, pendingRecord);
+
+  return {
+    ...pendingRecord,
+    BankConfigured: Boolean(accountNo && bankBin),
+    QrMatrix: qrMatrix,
+  };
+}
+
+export async function attachPayOSLinkToOrder(conn, orderId) {
+  const cfg = getPaymentConfig(conn);
+  if (!(cfg.provider === "payos" || cfg.provider === "both")) return null;
+  if (!cfg.payosClientId || !cfg.payosApiKey || !cfg.payosChecksumKey) return null;
+
+  const order = findOrderByCodeOrId(conn, { orderId });
+  if (!order || safeInt(order.Status, 0) !== 0) return null;
+
+  const payosRes = await createPayOSLinkIfConfigured(cfg, order);
+  if (!payosRes) return null;
+
+  const next = { ...order };
+  if (payosRes.checkoutUrl) next.CheckoutUrl = payosRes.checkoutUrl;
+  if (payosRes.qrCode) next.QrPayload = payosRes.qrCode;
+  if (payosRes.accountNumber) next.AccountNo = payosRes.accountNumber;
+  if (payosRes.accountName) next.AccountName = payosRes.accountName;
+  if (payosRes.bin) {
+    next.BankBin = payosRes.bin;
+    const b = findBankInfo(payosRes.bin);
+    next.BankCode = b.code;
+    next.BankName = b.name;
+  }
+  if (next.AccountNo) {
+    const imgUrls = buildQrImageUrls({
+      bankCode: next.BankCode,
+      bankBin: next.BankBin,
+      accountNo: next.AccountNo,
+      accountName: next.AccountName,
+      amountVnd: next.AmountVnd,
+      description: next.PayCode,
+    });
+    next.QrImageUrl = imgUrls.vietqrIoUrl;
+    next.SepayQrUrl = imgUrls.sepayQrUrl;
+  }
+
+  const pid = String(next.PlayerId || "").trim();
+  if (pid) {
+    const cs = mp.loadSharedState(conn, pid, "player_charge_events", () => ({ PendingOrders: {} }));
+    if (cs.PendingOrders && cs.PendingOrders[next.OrderId]) {
+      cs.PendingOrders[next.OrderId] = next;
+      mp.saveSharedState(conn, pid, "player_charge_events", cs);
+    }
+  }
+  upsertGlobalOrder(conn, next);
+
+  return {
+    ...next,
+    BankConfigured: Boolean(next.AccountNo && next.BankBin),
+    QrMatrix: next.QrPayload ? encodeQrMatrix(next.QrPayload) : null,
+  };
+}
+
+export async function createVietQROrder(conn, opts) {
+  const created = createVietQROrderSync(conn, opts);
+  const enriched = await attachPayOSLinkToOrder(conn, created.OrderId);
+  return enriched || created;
+}
+
+export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode }) {
+  const oid = String(orderId || "").trim();
+  const code = String(payCode || "").trim().toUpperCase();
+  const pCode = safeInt(payosOrderCode, 0);
+  if (!oid && !code && !pCode) return null;
+
+  const ledger = loadGlobalLedger(conn);
+  const found = ledger.orders.find((o) => {
+    if (!o) return false;
+    if (oid && String(o.OrderId || "") === oid) return true;
+    if (code && String(o.PayCode || "").toUpperCase() === code) return true;
+    if (pCode > 0 && safeInt(o.PayOSOrderCode, 0) === pCode) return true;
+    return false;
+  });
+  return found || null;
+}
+
+export function getPublicOrderStatus(conn, codeOrId) {
+  const raw = String(codeOrId || "").trim();
+  if (!raw) return null;
+  const order = findOrderByCodeOrId(conn, { orderId: raw, payCode: raw.toUpperCase() });
+  if (!order) return null;
+
+  const now = nowSec();
+  let status = safeInt(order.Status, 0);
+  if (status === 0 && safeInt(order.ExpireAt, 0) > 0 && now > safeInt(order.ExpireAt, 0)) {
+    status = -2; // Expired
+  }
+
+  const qrMatrix = status === 0 && order.QrPayload ? encodeQrMatrix(order.QrPayload) : null;
+  const pRow = order.PlayerId ? mp.getPlayerRow(conn, order.PlayerId) : null;
+  return {
+    OrderId: order.OrderId,
+    PayCode: order.PayCode || "",
+    PlayerId: order.PlayerId || "",
+    PlayerName: order.PlayerName || "",
+    ServerId: safeInt(order.ServerId, 1),
+    ProductId: order.ProductId || "",
+    ProductLabel: order.ProductLabel || (order.IsMonthCard ? `Thẻ Tháng #${order.CardId || 1}` : `Gói ${order.ChargePoint} CP`),
+    IsMonthCard: Boolean(order.IsMonthCard),
+    CardId: safeInt(order.CardId, 0),
+    ChargePoint: safeInt(order.ChargePoint, 0),
+    AmountVnd: safeInt(order.AmountVnd, 0),
+    PaidVnd: safeInt(order.PaidVnd, 0),
+    BaseDiamond: safeInt(order.BaseDiamond, 0),
+    BonusDiamond: safeInt(order.BonusDiamond, 0),
+    TotalDiamond: safeInt(order.TotalDiamond, 0),
+    IsFirstDouble: Boolean(order.IsFirstDouble),
+    Status: status, // 0 = pending, 1 = confirmed, -1 = rejected, -2 = expired
+    CreatedAt: safeInt(order.CreatedAt, 0),
+    ExpireAt: safeInt(order.ExpireAt, 0),
+    ConfirmedAt: safeInt(order.ConfirmedAt, 0),
+    BankCode: order.BankCode || "",
+    BankName: order.BankName || "",
+    AccountNo: order.AccountNo || "",
+    AccountName: order.AccountName || "",
+    QrPayload: status === 0 ? (order.QrPayload || "") : "",
+    QrMatrix: qrMatrix,
+    QrImageUrl: order.QrImageUrl || "",
+    SepayQrUrl: order.SepayQrUrl || "",
+    CheckoutUrl: order.CheckoutUrl || "",
+    WebPayUrl: order.WebPayUrl || "",
+    Provider: order.Provider || "",
+    ReconcileNote: order.ReconcileNote || "",
+    CurrentDiamond: pRow ? safeInt(pRow.diamond, 0) : 0,
+    CurrentVip: pRow ? safeInt(pRow.vip, 0) : safeInt(order.VipAfter, 0),
+    VipAfter: safeInt(order.VipAfter, 0),
+    VipEXP: safeInt(order.VipEXP, 0),
+  };
+}
+
+export function fulfillChargeOrder(
+  conn,
+  { orderId, payCode, payosOrderCode, paidVnd = 0, gatewayTxId = "", provider = "vietqr", note = "", manualByAdmin = false }
+) {
+  const ledger = loadGlobalLedger(conn);
+  const txKey = gatewayTxId ? `${provider}:${gatewayTxId}` : "";
+  if (txKey && ledger.processedTxIds[txKey]) {
+    return {
+      ok: true,
+      duplicateTx: true,
+      orderId: ledger.processedTxIds[txKey],
+      message: "Giao dịch đã được xử lý trước đó",
+    };
+  }
+
+  const order = findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode });
+  if (!order) {
+    return { ok: false, notFound: true, message: "Không tìm thấy đơn nạp tương ứng" };
+  }
+
+  const resolvedOrderId = String(order.OrderId);
+  if (safeInt(order.Status, 0) === 1) {
+    if (txKey) {
+      ledger.processedTxIds[txKey] = resolvedOrderId;
+      saveGlobalLedger(conn, ledger);
+    }
+    return {
+      ok: true,
+      alreadyConfirmed: true,
+      orderId: resolvedOrderId,
+      order,
+    };
+  }
+
+  const requiredVnd = safeInt(order.AmountVnd, 0);
+  const receivedVnd = safeInt(paidVnd, 0);
+  if (!manualByAdmin && requiredVnd > 0 && receivedVnd > 0 && receivedVnd < requiredVnd) {
+    const warnNote = `Chuyển thiếu tiền: nhận ${receivedVnd.toLocaleString("vi-VN")}đ / cần ${requiredVnd.toLocaleString("vi-VN")}đ (${provider}${gatewayTxId ? ` #${gatewayTxId}` : ""})`;
+    upsertGlobalOrder(conn, {
+      ...order,
+      PaidVnd: receivedVnd,
+      GatewayTxId: gatewayTxId || order.GatewayTxId || "",
+      Provider: provider || order.Provider || "",
+      ReconcileNote: warnNote,
+    });
+    return {
+      ok: true,
+      underpaid: true,
+      orderId: resolvedOrderId,
+      requiredVnd,
+      receivedVnd,
+      message: warnNote,
+    };
+  }
+
+  const pid = String(order.PlayerId || "").trim();
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) {
+    throw new Error(`Không tìm thấy nhân vật ${pid} để cộng thưởng đơn ${resolvedOrderId}`);
+  }
+
+  const now = nowSec();
+  const cfg = getPaymentConfig(conn);
+  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+    Orders: [],
+    PendingOrders: {},
+    OrderHistory: [],
+    FirstUsedProducts: [],
+    VipEXP: 0,
+    TotalChargePoint: 0,
+  }));
+  if (!Array.isArray(chargeState.Orders)) chargeState.Orders = [];
+  if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") chargeState.PendingOrders = {};
+  if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
+  if (!Array.isArray(chargeState.FirstUsedProducts)) chargeState.FirstUsedProducts = [];
+
+  // Second idempotency check on player's own history
+  const histDone = chargeState.OrderHistory.find((h) => String(h?.OrderId || "") === resolvedOrderId && safeInt(h?.Status, 0) === 1);
+  if (histDone) {
+    if (txKey) {
+      ledger.processedTxIds[txKey] = resolvedOrderId;
+      saveGlobalLedger(conn, ledger);
+    }
+    return { ok: true, alreadyConfirmed: true, orderId: resolvedOrderId, order: histDone };
+  }
+
+  const isMonthCard = Boolean(order.IsMonthCard);
+  const cardId = safeInt(order.CardId, 0);
+  const spec = resolveProductSpec(cfg, {
+    productId: order.ProductId,
+    cardId,
+    chargePoint: order.ChargePoint,
+  });
+  const chargePoint = Math.max(1, safeInt(order.ChargePoint, spec.ChargePoint));
+
+  let baseDiamond = 0;
+  let bonusDiamond = 0;
+  let isFirstDouble = false;
+
+  if (isMonthCard) {
+    const cSpec = CARD_MODELS_BASE[cardId === 2 ? 2 : 1];
+    baseDiamond = cSpec.Price * 10;
+    bonusDiamond = Math.max(0, cSpec.BuyDiamond - baseDiamond);
+    const cardState = mp.loadSharedState(conn, pid, "event_card", () => ({
+      Cards: {
+        "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+        "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
+      },
+    }));
+    if (!cardState.Cards || typeof cardState.Cards !== "object") cardState.Cards = {};
+    const ck = String(cSpec.CardId);
+    const curCard = cardState.Cards[ck] || { CardId: cSpec.CardId, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
+    curCard.ExpireTime = Math.max(safeInt(curCard.ExpireTime, 0), now) + cSpec.ContinueDays * 86400;
+    curCard.BuyClaimed = false;
+    cardState.Cards[ck] = curCard;
+    mp.saveSharedState(conn, pid, "event_card", cardState);
+  } else {
+    baseDiamond = spec.BaseDiamond || chargePoint * 10;
+    const promoBonus = cfg.bonusPercent > 0 ? Math.floor((baseDiamond * cfg.bonusPercent) / 100) : 0;
+    if (!chargeState.FirstUsedProducts.includes(spec.ProductId)) {
+      isFirstDouble = true;
+      bonusDiamond = baseDiamond + promoBonus;
+      chargeState.FirstUsedProducts.push(spec.ProductId);
+    } else {
+      bonusDiamond = (spec.GiveGamePoint || 0) + promoBonus;
+    }
+  }
+
+  const totalDiamond = Math.max(10, baseDiamond + bonusDiamond);
+  const vipExpGain = Math.max(10, chargePoint * 10);
+
+  // 1. Update players.diamond & players.vip
+  const curDiamond = safeInt(pRow.diamond, 0);
+  const curVip = safeInt(pRow.vip, 0);
+  const nextDiamond = curDiamond + totalDiamond;
+  const nextVipExp = safeInt(chargeState.VipEXP, 0) + vipExpGain;
+  const nextVip = Math.max(curVip, calcVipLevel(nextVipExp));
+  conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
+
+  // 2. FirstRecharge (player_charge)
+  const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
+  fc.ChargeNum = safeInt(fc.ChargeNum, 0) + chargePoint;
+  mp.saveSharedState(conn, pid, "player_charge", fc);
+
+  // 3. TimedCharge (Single / Total / Days / DoubleDiamond)
+  const today = Math.floor(now / 86400);
+  const timedCharge = mp.loadSharedState(conn, pid, "timed_charge", () => ({
+    ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+    DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
+  }));
+  timedCharge.ChargeNum = safeInt(timedCharge.ChargeNum, 0) + chargePoint;
+  timedCharge.MaxSingle = Math.max(safeInt(timedCharge.MaxSingle, 0), chargePoint);
+  if (safeInt(timedCharge.LastChargeDay, -1) !== today) {
+    timedCharge.LastChargeDay = today;
+    timedCharge.ChargeDays = safeInt(timedCharge.ChargeDays, 0) + 1;
+  }
+  mp.saveSharedState(conn, pid, "timed_charge", timedCharge);
+
+  // 4. TimedChargeGift
+  const giftState = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [] }));
+  if (!giftState.QualCounts || typeof giftState.QualCounts !== "object") giftState.QualCounts = {};
+  for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
+    if (chargePoint >= tierAmt) {
+      giftState.QualCounts[String(tierAmt)] = safeInt(giftState.QualCounts[String(tierAmt)], 0) + 1;
+    }
+  }
+  mp.saveSharedState(conn, pid, "timed_charge_gift", giftState);
+
+  // 5. TimedChargeScore & Leaderboard
+  const scoreState = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
+  scoreState.Score = safeInt(scoreState.Score, 0) + vipExpGain;
+  mp.saveSharedState(conn, pid, "timed_charge_score", scoreState);
+
+  const sid = mp.getPlayerServerId(conn, pid);
+  const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
+  if (!rankShared.scores || typeof rankShared.scores !== "object") rankShared.scores = {};
+  rankShared.scores[pid] = {
+    PlayerId: pid,
+    PlayerName: String(pRow.player_name || order.PlayerName || "Chiến Binh"),
+    Score: scoreState.Score,
+    UpdatedAt: now,
+  };
+  mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", rankShared);
+
+  // 6. Save completed order record
+  chargeState.VipEXP = nextVipExp;
+  chargeState.TotalChargePoint = safeInt(chargeState.TotalChargePoint, 0) + chargePoint;
+  if (!chargeState.Orders.includes(resolvedOrderId)) chargeState.Orders.push(resolvedOrderId);
+  delete chargeState.PendingOrders[resolvedOrderId];
+
+  const finalRecord = {
+    ...order,
+    OrderId: resolvedOrderId,
+    PlayerId: pid,
+    PlayerName: String(pRow.player_name || order.PlayerName || "Chiến Binh"),
+    ServerId: sid,
+    ProductId: spec.ProductId,
+    ProductLabel: spec.Label,
+    IsMonthCard: isMonthCard,
+    CardId: cardId,
+    ChargePoint: chargePoint,
+    AmountVnd: requiredVnd || spec.PriceVnd,
+    PaidVnd: receivedVnd > 0 ? receivedVnd : requiredVnd || spec.PriceVnd,
+    BaseDiamond: baseDiamond,
+    BonusDiamond: bonusDiamond,
+    TotalDiamond: totalDiamond,
+    IsFirstDouble: isFirstDouble,
+    VipBefore: curVip,
+    VipAfter: nextVip,
+    VipEXP: nextVipExp,
+    Status: 1,
+    Reconciled: true,
+    ReconciledAt: now,
+    Provider: provider || order.Provider || "vietqr",
+    GatewayTxId: gatewayTxId || order.GatewayTxId || "",
+    ReconcileNote: note || (manualByAdmin ? "Admin xác nhận đơn VietQR" : `Tự động xác nhận qua ${String(provider || "VietQR").toUpperCase()}`),
+    ConfirmedAt: now,
+  };
+
+  chargeState.OrderHistory.unshift(finalRecord);
+  chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
+  mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+
+  const latestLedger = loadGlobalLedger(conn);
+  if (txKey) latestLedger.processedTxIds[txKey] = resolvedOrderId;
+  const idx = latestLedger.orders.findIndex((o) => String(o?.OrderId || "") === resolvedOrderId);
+  if (idx >= 0) latestLedger.orders[idx] = { ...latestLedger.orders[idx], ...finalRecord };
+  else latestLedger.orders.unshift(finalRecord);
+  saveGlobalLedger(conn, latestLedger);
+
+  return {
+    ok: true,
+    orderId: resolvedOrderId,
+    playerId: pid,
+    playerName: finalRecord.PlayerName,
+    totalDiamond,
+    nextDiamond,
+    vipBefore: curVip,
+    vipAfter: nextVip,
+    vipExp: nextVipExp,
+    isFirstDouble,
+    isMonthCard,
+    order: finalRecord,
+  };
+}
+
+// ============================================================================
+// 8. Webhook Processors: SePay & PayOS
+// ============================================================================
+
+function extractPayCodeFromText(prefix, ...texts) {
+  const esc = String(prefix || "INU").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(${esc}[A-Z0-9]{5,12})`, "i");
+  for (const t of texts) {
+    const m = String(t || "").toUpperCase().match(re);
+    if (m && m[1]) return m[1].toUpperCase();
+  }
+  return "";
+}
+
+export function handleSePayWebhook(conn, { headers = {}, body = {} }) {
+  const cfg = getPaymentConfig(conn);
+  if (cfg.sepayApiKey) {
+    const authHeader = String(headers.authorization || headers.Authorization || "").trim();
+    const xApiKey = String(headers["x-api-key"] || headers["X-Api-Key"] || "").trim();
+    let incomingKey = xApiKey;
+    if (!incomingKey && authHeader) {
+      const m = authHeader.match(/^(?:Apikey|Bearer)\s+(.+)$/i);
+      incomingKey = m ? m[1].trim() : authHeader;
+    }
+    if (!timingSafeStrEq(incomingKey, cfg.sepayApiKey)) {
+      return { status: 401, data: { success: false, message: "Invalid SePay API Key" } };
+    }
+  }
+
+  const transferType = String(body.transferType || body.transfer_type || "in").toLowerCase();
+  if (transferType !== "in") {
+    return { status: 200, data: { success: true, ignored: true, reason: "outgoing_transfer" } };
+  }
+
+  const amount = safeInt(body.transferAmount ?? body.amount ?? 0, 0);
+  const txId = String(body.id ?? body.referenceCode ?? body.reference_code ?? "").trim();
+  const content = String(body.content ?? body.description ?? "").trim();
+  const codeField = String(body.code ?? "").trim();
+  const payCode = extractPayCodeFromText(cfg.orderPrefix, codeField, content);
+
+  if (!payCode) {
+    // Log unmatched incoming transfer so Admin can manually reconcile in 1 click
+    if (amount > 0 && txId) {
+      const now = nowSec();
+      upsertGlobalOrder(conn, {
+        OrderId: `UNMATCHED-SEPAY-${txId}`,
+        PayCode: "",
+        PlayerId: "",
+        PlayerName: "(Chưa khớp mã đơn)",
+        ServerId: 0,
+        ProductId: "unmatched",
+        ProductLabel: `CK không rõ mã (${amount.toLocaleString("vi-VN")}đ)`,
+        ChargePoint: 0,
+        AmountVnd: amount,
+        PaidVnd: amount,
+        Provider: "sepay",
+        GatewayTxId: txId,
+        Status: 0,
+        Reconciled: false,
+        ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — ND: ${content.slice(0, 120)}`,
+        CreatedAt: now,
+      });
+    }
+    return { status: 200, data: { success: true, matched: false, message: "No PayCode found in transfer content" } };
+  }
+
+  const result = fulfillChargeOrder(conn, {
+    payCode,
+    paidVnd: amount,
+    gatewayTxId: txId || `${payCode}-${amount}`,
+    provider: "sepay",
+    note: `SePay #${txId || "auto"} · ${amount.toLocaleString("vi-VN")}đ`,
+  });
+
+  if (result.notFound) {
+    const now = nowSec();
+    upsertGlobalOrder(conn, {
+      OrderId: `ORPHAN-SEPAY-${txId || payCode}`,
+      PayCode: payCode,
+      PlayerId: "",
+      PlayerName: "(Mã đơn không tồn tại)",
+      ServerId: 0,
+      ProductId: "unmatched",
+      ProductLabel: `Mã ${payCode} (${amount.toLocaleString("vi-VN")}đ)`,
+      ChargePoint: 0,
+      AmountVnd: amount,
+      PaidVnd: amount,
+      Provider: "sepay",
+      GatewayTxId: txId,
+      Status: 0,
+      Reconciled: false,
+      ReconcileNote: `SePay nhận ${amount.toLocaleString("vi-VN")}đ — mã ${payCode} không khớp đơn chờ`,
+      CreatedAt: now,
+    });
+    return { status: 200, data: { success: true, matched: false, payCode } };
+  }
+
+  return { status: 200, data: { success: true, ...result } };
+}
+
+export function handlePayOSWebhook(conn, { body = {} }) {
+  const cfg = getPaymentConfig(conn);
+  const data = body?.data && typeof body.data === "object" ? body.data : null;
+
+  // PayOS sends a verification webhook ping with dummy orderCode=123 when saving webhook URL
+  if (!data || safeInt(data.orderCode, 0) === 123) {
+    return { status: 200, data: { success: true, verified: true } };
+  }
+
+  if (cfg.payosChecksumKey) {
+    const incomingSig = String(body.signature || "").trim();
+    const expectedSig = signPayOSData(data, cfg.payosChecksumKey);
+    if (!timingSafeStrEq(incomingSig, expectedSig)) {
+      return { status: 401, data: { success: false, message: "Invalid PayOS signature" } };
+    }
+  }
+
+  const code = String(body.code ?? data.code ?? "").trim();
+  if (code && code !== "00") {
+    return { status: 200, data: { success: true, ignored: true, code } };
+  }
+
+  const amount = safeInt(data.amount, 0);
+  const payosOrderCode = safeInt(data.orderCode, 0);
+  const txId = String(data.reference || data.paymentLinkId || payosOrderCode || "").trim();
+  const desc = String(data.description || "").trim();
+  const payCode = extractPayCodeFromText(cfg.orderPrefix, desc);
+
+  const result = fulfillChargeOrder(conn, {
+    payCode,
+    payosOrderCode,
+    paidVnd: amount,
+    gatewayTxId: txId,
+    provider: "payos",
+    note: `PayOS #${txId} · ${amount.toLocaleString("vi-VN")}đ`,
+  });
+
+  return { status: 200, data: { success: true, ...result } };
+}
+
+export function getPlayerChargeHistory(conn, playerId, limit = 30) {
+  const pid = String(playerId || "").trim();
+  if (!pid) return [];
+  const state = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+    PendingOrders: {},
+    OrderHistory: [],
+  }));
+  const now = nowSec();
+  const items = [];
+  for (const h of Array.isArray(state.OrderHistory) ? state.OrderHistory : []) {
+    if (h?.OrderId) items.push(h);
+  }
+  if (state.PendingOrders && typeof state.PendingOrders === "object") {
+    for (const p of Object.values(state.PendingOrders)) {
+      if (!p?.OrderId) continue;
+      const expired = safeInt(p.ExpireAt, 0) > 0 && now > safeInt(p.ExpireAt, 0);
+      items.push({ ...p, Status: expired ? -2 : 0 });
+    }
+  }
+  items.sort((a, b) => (safeInt(b.ConfirmedAt, 0) || safeInt(b.CreatedAt, 0)) - (safeInt(a.ConfirmedAt, 0) || safeInt(a.CreatedAt, 0)));
+  return items.slice(0, limit).map((o) => ({
+    OrderId: o.OrderId,
+    PayCode: o.PayCode || "",
+    ProductId: o.ProductId || "",
+    ProductLabel: o.ProductLabel || (o.IsMonthCard ? `Thẻ Tháng #${o.CardId || 1}` : `Gói ${o.ChargePoint} CP`),
+    ChargePoint: safeInt(o.ChargePoint, 0),
+    AmountVnd: safeInt(o.AmountVnd, 0),
+    TotalDiamond: safeInt(o.TotalDiamond, 0),
+    IsFirstDouble: Boolean(o.IsFirstDouble),
+    IsMonthCard: Boolean(o.IsMonthCard),
+    Status: safeInt(o.Status, 0),
+    Provider: o.Provider || "",
+    CreatedAt: safeInt(o.CreatedAt, 0),
+    ConfirmedAt: safeInt(o.ConfirmedAt, 0),
+  }));
+}

@@ -3289,6 +3289,80 @@
         <section class="tab-pane" id="tab-charges">
           <div class="stat-grid" id="charges-stats"></div>
 
+          <div class="card" id="vietqr-config-card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình VietQR Tự Động (SePay &amp; PayOS)</h2>
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+                <span id="vqr-status-badges" class="row-flex" style="gap:6px;"></span>
+                <a class="btn btn-sm" href="./nap.html" target="_blank" rel="noopener">Mở Web Nạp (nap.html) ↗</a>
+                <button class="btn btn-sm btn-gold" id="btn-vqr-save">Lưu Cấu Hình VietQR</button>
+              </div>
+            </div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="field">
+                <label>Trạng thái cổng VietQR</label>
+                <select id="vqr-enabled">
+                  <option value="1">Đang BẬT (Cho phép tạo đơn &amp; nhận Webhook)</option>
+                  <option value="0">Tạm TẮT (Bảo trì)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Cổng Webhook sử dụng</label>
+                <select id="vqr-provider">
+                  <option value="both">Cả SePay &amp; PayOS (linh hoạt)</option>
+                  <option value="sepay">Chỉ SePay (0% phí, STK cá nhân)</option>
+                  <option value="payos">Chỉ PayOS (Link thanh toán PayOS)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Ngân hàng nhận tiền (VietQR)</label>
+                <select id="vqr-bank-code"></select>
+              </div>
+              <div class="field">
+                <label>Số tài khoản nhận (STK)</label>
+                <input type="text" id="vqr-account-no" placeholder="VD: 0123456789">
+              </div>
+              <div class="field">
+                <label>Tên chủ tài khoản (Không dấu)</label>
+                <input type="text" id="vqr-account-name" placeholder="VD: NGUYEN VAN A">
+              </div>
+              <div class="field">
+                <label>Tiền tố mã CK / Hạn đơn (phút) / KM thêm (%)</label>
+                <div class="row-flex" style="gap:6px;">
+                  <input type="text" id="vqr-prefix" value="INU" style="width:76px;" title="Tiền tố mã CK">
+                  <input type="number" id="vqr-expire" value="15" min="5" max="60" style="width:74px;" title="Hạn đơn (phút)">
+                  <input type="number" id="vqr-bonus-pct" value="0" min="0" max="300" style="width:80px;" title="Khuyến mãi thêm % KC">
+                </div>
+              </div>
+            </div>
+            <div class="grid-2" style="gap:10px;margin-top:10px;">
+              <div class="field">
+                <label>SePay API Key <span id="vqr-sepay-hint" style="color:var(--muted);font-weight:400;"></span></label>
+                <input type="password" id="vqr-sepay-key" placeholder="Nhập API Key SePay (hoặc đặt biến ENV SEPAY_API_KEY trên Render)">
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Webhook SePay: <code id="vqr-sepay-url" style="user-select:all;">https://inuyasha-server.onrender.com/api/pay/sepay-webhook</code></div>
+              </div>
+              <div class="field">
+                <label>PayOS Keys (Client ID / API Key / Checksum Key) <span id="vqr-payos-hint" style="color:var(--muted);font-weight:400;"></span></label>
+                <div class="row-flex" style="gap:6px;">
+                  <input type="password" id="vqr-payos-cid" placeholder="Client ID" style="flex:1;">
+                  <input type="password" id="vqr-payos-key" placeholder="API Key" style="flex:1;">
+                  <input type="password" id="vqr-payos-chk" placeholder="Checksum Key" style="flex:1;">
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Webhook PayOS: <code id="vqr-payos-url" style="user-select:all;">https://inuyasha-server.onrender.com/api/pay/payos-webhook</code></div>
+              </div>
+            </div>
+            <div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+              <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+                <strong style="font-size:13px;color:var(--gold);">Bảng Giá VND Từng Gói (Khung A mặc định: 20k → 2.000k)</strong>
+                <div class="row-flex" style="gap:6px;">
+                  <button class="btn btn-sm" id="btn-vqr-preset-a" type="button">Đặt Khung A (20k–2M)</button>
+                  <button class="btn btn-sm" id="btn-vqr-preset-b" type="button">Đặt Khung B (10k–500k)</button>
+                </div>
+              </div>
+              <div id="vqr-prices-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;"></div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Lịch Sử & Đối Soát Đơn Nạp (PlayerCharge / MonthCard)</h2>
@@ -5439,6 +5513,7 @@
         }
         if (ADMIN_KEY && tabName === "charges") {
           loadChargeOrders(true);
+          loadPaymentConfig(true);
         }
         if (ADMIN_KEY && tabName === "audit-backup") {
           refreshAuditLogs(true);
@@ -9516,10 +9591,10 @@
         const statsEl = $("charges-stats");
         if (statsEl) {
           statsEl.innerHTML = [
-            ["Tổng đơn nạp", fmtNum(s.totalOrders || 0), `Chờ xử lý: ${s.pendingCount || 0}`],
-            ["Đã cộng Kim Cương", fmtNum(s.confirmedCount || 0), `Đã đối soát: ${s.verifiedCount || 0}`],
-            ["Tổng điểm nạp", fmtNum(s.totalChargePoint || 0), "Quy đổi gói nạp"],
-            ["Tổng Kim Cương cấp", fmtNum(s.totalDiamondGranted || 0), `Đã hủy: ${s.rejectedCount || 0}`],
+            ["Doanh thu VietQR", fmtNum(s.totalRevenueVnd || 0) + " đ", `Đơn thành công: ${s.confirmedCount || 0}`],
+            ["Tổng đơn nạp", fmtNum(s.totalOrders || 0), `Chờ CK: ${s.pendingCount || 0} · Đã hủy: ${s.rejectedCount || 0}`],
+            ["Tổng điểm nạp", fmtNum(s.totalChargePoint || 0), `Đã đối soát: ${s.verifiedCount || 0}`],
+            ["Tổng Kim Cương cấp", fmtNum(s.totalDiamondGranted || 0), "Gồm x2 nạp đầu & Thẻ Tháng"],
           ]
             .map(
               ([label, val, sub]) => `
@@ -9548,19 +9623,26 @@
               }
               const btns =
                 o.Status === 0
-                  ? `<div class="row-flex" style="gap:6px;">
+                  ? `<div class="row-flex" style="gap:6px;flex-wrap:wrap;">
                       <button class="btn btn-sm btn-green" data-charge-act="confirm" data-oid="${esc(o.OrderId)}">Xác nhận</button>
+                      ${o.PayCode ? `<button class="btn btn-sm btn-gold" data-charge-act="test_webhook" data-oid="${esc(o.PayCode)}" title="Giả lập Webhook SePay để test cộng tự động">Test QR</button>` : ""}
                       <button class="btn btn-sm btn-danger" data-charge-act="reject" data-oid="${esc(o.OrderId)}">Hủy</button>
                     </div>`
                   : o.Status === 1 && !o.Reconciled
                   ? `<button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}">Đánh dấu đối soát</button>`
                   : `<span style="font-size:11.5px;color:var(--muted);">${esc(o.ReconcileNote || "Hoàn tất")}</span>`;
-              const packLabel = o.IsMonthCard
+              const packLabel = o.ProductLabel
+                ? o.ProductLabel
+                : o.IsMonthCard
                 ? `Thẻ Tháng #${o.CardId || 1}`
                 : `Gói ${o.ChargePoint} (${o.ProductId || "pack"})`;
+              const vndLine = (o.PaidVnd || o.AmountVnd)
+                ? `<div style="font-size:11.5px;color:#7be0ff;font-weight:700;">${fmtNum(o.PaidVnd || o.AmountVnd)} đ${o.Provider ? ` · ${esc(o.Provider.toUpperCase())}` : ""}</div>`
+                : "";
               return `<tr>
                 <td>
-                  <strong style="font-family:monospace;font-size:12px;">${esc(o.OrderId)}</strong>
+                  <strong style="font-family:monospace;font-size:12px;">${esc(o.PayCode || o.OrderId)}</strong>
+                  ${o.PayCode ? `<div style="font-size:10.5px;color:var(--muted);">${esc(o.OrderId)}</div>` : ""}
                   <div style="font-size:11px;color:var(--muted);">${esc(o.ConfirmedAtStr || o.CreatedAtStr || "")}</div>
                 </td>
                 <td>
@@ -9569,6 +9651,7 @@
                 </td>
                 <td>
                   ${esc(packLabel)}
+                  ${vndLine}
                   ${o.IsFirstDouble ? '<span class="badge warn" style="margin-left:4px;">x2 Lần Đầu</span>' : ""}
                   ${o.ManualGrant ? '<span class="badge" style="margin-left:4px;">Nạp bù</span>' : ""}
                 </td>
@@ -9638,6 +9721,15 @@
         const action = btn.dataset.chargeAct;
         const orderId = btn.dataset.oid;
         if (!orderId) return;
+        if (action === "test_webhook") {
+          if (!confirm(`Giả lập Webhook SePay xác nhận tự động đơn ${orderId} và cộng Kim Cương + VIP ngay?`)) return;
+          withBusyButton(btn, "Đang test...", async () => {
+            const res = await api("payment-test-webhook", { method: "POST", body: { payCode: orderId, provider: "sepay" } });
+            renderChargeOrders(res.orders || [], res.summary || {});
+            toast(`Webhook test thành công cho đơn ${orderId}!`);
+          }, { errPrefix: "Lỗi test webhook: " });
+          return;
+        }
         const promptMsg =
           action === "confirm"
             ? `Xác nhận đơn ${orderId} và CỘNG KIM CƯƠNG + VIP cho người chơi? Ghi chú đối soát (tùy chọn):`
@@ -9672,6 +9764,116 @@
           toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
         }, { errPrefix: "Lỗi nạp bù: " });
+      });
+
+      // === Cấu hình VietQR Tự Động (SePay & PayOS) ===
+      let _vqrConfigCache = null;
+      function renderPaymentConfig(cfg) {
+        if (!cfg) return;
+        _vqrConfigCache = cfg;
+        const badges = $("vqr-status-badges");
+        if (badges) {
+          badges.innerHTML = [
+            cfg.enabled ? '<span class="badge ok">VietQR: BẬT</span>' : '<span class="badge err">VietQR: TẮT</span>',
+            cfg.bankConfigured ? `<span class="badge ok">${esc(cfg.bankCode)} · ${esc(cfg.accountNo)}</span>` : '<span class="badge warn">Chưa gắn STK</span>',
+            cfg.sepayConfigured ? '<span class="badge ok">SePay OK</span>' : '<span class="badge">SePay chưa key</span>',
+            cfg.payosConfigured ? '<span class="badge ok">PayOS OK</span>' : '<span class="badge">PayOS chưa key</span>',
+          ].join("");
+        }
+        if ($("vqr-enabled")) $("vqr-enabled").value = cfg.enabled ? "1" : "0";
+        if ($("vqr-provider")) $("vqr-provider").value = cfg.provider || "both";
+        const bankSel = $("vqr-bank-code");
+        if (bankSel && Array.isArray(cfg.banks)) {
+          bankSel.innerHTML = cfg.banks.map((b) => `<option value="${esc(b.code)}" ${b.code === cfg.bankCode ? "selected" : ""}>${esc(b.code)} — ${esc(b.name)} (${esc(b.bin)})</option>`).join("");
+        }
+        if ($("vqr-account-no")) $("vqr-account-no").value = cfg.accountNo || "";
+        if ($("vqr-account-name")) $("vqr-account-name").value = cfg.accountName || "";
+        if ($("vqr-prefix")) $("vqr-prefix").value = cfg.orderPrefix || "INU";
+        if ($("vqr-expire")) $("vqr-expire").value = String(cfg.expireMinutes || 15);
+        if ($("vqr-bonus-pct")) $("vqr-bonus-pct").value = String(cfg.bonusPercent || 0);
+        if ($("vqr-sepay-key")) {
+          $("vqr-sepay-key").value = "";
+          $("vqr-sepay-key").placeholder = cfg.sepayConfigured ? `Đã cấu hình (${cfg.sepayApiKeyMasked}) — để trống để giữ nguyên` : "Nhập SePay API Key...";
+        }
+        if ($("vqr-sepay-hint")) $("vqr-sepay-hint").textContent = cfg.sepayEnvManaged ? "(Đang dùng ENV Render)" : "";
+        if ($("vqr-payos-cid")) $("vqr-payos-cid").placeholder = cfg.payosClientIdMasked ? `Client ID (${cfg.payosClientIdMasked})` : "Client ID";
+        if ($("vqr-payos-key")) $("vqr-payos-key").placeholder = cfg.payosApiKeyMasked ? `API Key (${cfg.payosApiKeyMasked})` : "API Key";
+        if ($("vqr-payos-chk")) $("vqr-payos-chk").placeholder = cfg.payosChecksumKeyMasked ? `Checksum (${cfg.payosChecksumKeyMasked})` : "Checksum Key";
+        if ($("vqr-payos-hint")) $("vqr-payos-hint").textContent = cfg.payosEnvManaged ? "(Đang dùng ENV Render)" : "";
+        if ($("vqr-sepay-url") && cfg.sepayWebhookUrl) $("vqr-sepay-url").textContent = cfg.sepayWebhookUrl;
+        if ($("vqr-payos-url") && cfg.payosWebhookUrl) $("vqr-payos-url").textContent = cfg.payosWebhookUrl;
+
+        const grid = $("vqr-prices-grid");
+        if (grid && cfg.products) {
+          const allItems = [...(cfg.products.diamonds || []), ...(cfg.products.cards || [])];
+          grid.innerHTML = allItems.map((p) => `
+            <div class="field" style="margin:0;">
+              <label style="font-size:11.5px;">${esc(p.Label)} (${p.ChargePoint} CP)</label>
+              <input type="number" step="1000" min="1000" data-vqr-price="${esc(p.ProductId)}" value="${Number(p.PriceVnd || 0)}">
+            </div>
+          `).join("");
+        }
+      }
+
+      async function loadPaymentConfig(silent = false) {
+        if (!ADMIN_KEY) return;
+        try {
+          const res = await api("payment-config");
+          if (res?.config) renderPaymentConfig(res.config);
+        } catch (e) {
+          if (!silent) toast("Lỗi tải cấu hình VietQR: " + e.message, "err");
+        }
+      }
+
+      $("btn-vqr-preset-a")?.addEventListener("click", () => {
+        const preset = _vqrConfigCache?.presets?.A || {};
+        document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
+          const k = inp.dataset.vqrPrice;
+          if (preset[k]) inp.value = String(preset[k]);
+        });
+        toast("Đã điền giá Khung A (20k → 2.000k). Bấm Lưu Cấu Hình VietQR để áp dụng!");
+      });
+
+      $("btn-vqr-preset-b")?.addEventListener("click", () => {
+        const preset = _vqrConfigCache?.presets?.B || {};
+        document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
+          const k = inp.dataset.vqrPrice;
+          if (preset[k]) inp.value = String(preset[k]);
+        });
+        toast("Đã điền giá Khung B (10k → 500k). Bấm Lưu Cấu Hình VietQR để áp dụng!");
+      });
+
+      $("btn-vqr-save")?.addEventListener("click", () => {
+        const pricesVnd = {};
+        document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
+          const v = Math.max(1000, Number(inp.value) || 0);
+          if (inp.dataset.vqrPrice && v >= 1000) pricesVnd[inp.dataset.vqrPrice] = v;
+        });
+        const body = {
+          enabled: $("vqr-enabled")?.value === "1",
+          provider: $("vqr-provider")?.value || "both",
+          bankCode: $("vqr-bank-code")?.value || "MB",
+          accountNo: ($("vqr-account-no")?.value || "").trim(),
+          accountName: ($("vqr-account-name")?.value || "").trim(),
+          orderPrefix: ($("vqr-prefix")?.value || "INU").trim(),
+          expireMinutes: Number($("vqr-expire")?.value || 15),
+          bonusPercent: Number($("vqr-bonus-pct")?.value || 0),
+          pricesVnd,
+        };
+        const sk = ($("vqr-sepay-key")?.value || "").trim();
+        if (sk) body.sepayApiKey = sk;
+        const cid = ($("vqr-payos-cid")?.value || "").trim();
+        const pk = ($("vqr-payos-key")?.value || "").trim();
+        const chk = ($("vqr-payos-chk")?.value || "").trim();
+        if (cid) body.payosClientId = cid;
+        if (pk) body.payosApiKey = pk;
+        if (chk) body.payosChecksumKey = chk;
+
+        withBusyButton($("btn-vqr-save"), "Đang lưu...", async () => {
+          const res = await api("payment-config", { method: "POST", body });
+          if (res?.config) renderPaymentConfig(res.config);
+          toast("Đã lưu cấu hình VietQR & bảng giá VND thành công!");
+        }, { errPrefix: "Lỗi lưu VietQR: " });
       });
 
       // === Soi Database (Read-only Inspector) ===

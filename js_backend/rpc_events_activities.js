@@ -5,6 +5,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
+import * as vietqr from "./vietqr_engine.js";
 import {
   ok,
   err,
@@ -30,6 +31,7 @@ const _HANDLED = new Set([
   "oldplayernewserver.itemexchange", "oldplayernewserver.receivedoubledomain",
   "oldplayernewserver.receivelvreward",
   "playercharge.getchargelist", "playercharge.generateorderid", "playercharge.confirmorder",
+  "playercharge.createvietqrorder", "playercharge.checkorderstatus",
   "playervit.receivevit",
   "shareinvite.addinvite", "shareinvite.getinviteinfo", "shareinvite.getsharereward",
   "shareinvite.receiveevery", "shareinvite.receivereward",
@@ -1214,7 +1216,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
   }
 
-  // Real Recharge & VIP System (PlayerCharge.GetChargeList / GenerateOrderID / ConfirmOrder).
+  // Real Recharge & VIP System (VietQR Auto: GetChargeList / CreateVietQROrder / CheckOrderStatus).
   if (key === "playercharge.getchargelist") {
     const feature = "player_charge_events";
     const state = _state(conn, player_id, feature, {
@@ -1226,19 +1228,64 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       TotalChargePoint: 0,
     });
     const usedFirst = new Set(Array.isArray(state.FirstUsedProducts) ? state.FirstUsedProducts.map(String) : []);
+    const payCfg = vietqr.getPublicPaymentConfig(conn);
+    const pricesVnd = {};
+    for (const d of payCfg.products?.diamonds || []) pricesVnd[d.ProductId] = d.PriceVnd;
     const list = _CHARGE_PRODUCTS.map((p) => {
       const isFirst = !usedFirst.has(p.ProductId);
+      const promoBonus = payCfg.bonusPercent > 0 ? Math.floor((p.GamePoint * payCfg.bonusPercent) / 100) : 0;
       return {
         ProductId: p.ProductId,
         ChargePoint: p.ChargePoint,
         GamePoint: p.GamePoint,
-        GiveGamePoint: isFirst ? p.GamePoint : p.GiveGamePoint,
+        GiveGamePoint: (isFirst ? p.GamePoint : p.GiveGamePoint) + promoBonus,
         IsFirst: isFirst,
         Ratio: isFirst ? p.FirstRatio : 1,
         DoubleFlag: isFirst ? 1 : 0,
+        PriceVnd: pricesVnd[p.ProductId] || p.ChargePoint * 3000,
+        VietQREnabled: payCfg.enabled,
+        BankConfigured: payCfg.bankConfigured,
+        Provider: payCfg.provider,
+        WebTopupUrl: payCfg.webTopupUrl,
       };
     });
     return ok(list);
+  }
+
+  if (key === "playercharge.createvietqrorder") {
+    const rawArg0 = item.ProductId ?? item.CardId ?? _arg(args, 0, "");
+    const rawArg1 = item.CardId ?? _arg(args, 1, 0);
+    const isCard = Boolean(item.IsMonthCard) || _int(rawArg1, 0) > 0 || String(rawArg0 || "").includes("monthcard");
+    try {
+      const created = vietqr.createVietQROrderSync(conn, {
+        playerId: player_id,
+        productId: String(rawArg0 || "").trim(),
+        cardId: isCard ? (_int(rawArg1, 0) || (String(rawArg0).includes("2") ? 2 : 1)) : 0,
+        chargePoint: _int(item.ChargePoint, 0),
+        source: "ingame",
+      });
+      return ok(created);
+    } catch (e) {
+      return err(String(e?.message || "Không tạo được đơn VietQR!"));
+    }
+  }
+
+  if (key === "playercharge.checkorderstatus") {
+    const codeOrId = String(item.OrderId ?? item.PayCode ?? _arg(args, 0, "")).trim();
+    if (!codeOrId) return err("Thiếu mã đơn nạp!");
+    const info = vietqr.getPublicOrderStatus(conn, codeOrId);
+    if (!info) return err("Không tìm thấy đơn nạp!");
+    if (info.PlayerId && String(info.PlayerId) !== String(player_id)) {
+      return err("Đơn nạp không thuộc tài khoản hiện tại!");
+    }
+    if (info.Status === 1) {
+      return ok(info, {
+        Diamond: info.CurrentDiamond,
+        Vip: info.CurrentVip,
+        VipEXP: info.VipEXP,
+      });
+    }
+    return ok(info);
   }
 
   if (key === "playercharge.generateorderid") {
@@ -1278,6 +1325,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   }
 
   if (key === "playercharge.confirmorder") {
+    // SECURITY LOCK: Production clients MUST NEVER self-confirm orders.
+    // Only authenticated SePay/PayOS webhooks or Admin reconciliation may credit orders.
+    if (String(process.env.ALLOW_DEV_MOCK_CHARGE || "") !== "1") {
+      return err("Đơn nạp chỉ được xác nhận tự động qua chuyển khoản VietQR hoặc Admin đối soát!");
+    }
     const feature = "player_charge_events";
     let state = _state(conn, player_id, feature, {
       Orders: [],

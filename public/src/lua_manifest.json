@@ -1,6 +1,6 @@
 {
-  "total_files": 1384,
-  "total_size_bytes": 31325898,
+  "total_files": 1385,
+  "total_size_bytes": 31352161,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -6515,7 +6515,7 @@
     {
       "path": "Store/RechargeScene.lua",
       "module": "Store.RechargeScene",
-      "size": 80338
+      "size": 82496
     },
     {
       "path": "Store/RecruitPreviewLayer.lua",
@@ -6921,6 +6921,11 @@
       "path": "Warfare/WarfareSpiritSelectLayer.lua",
       "module": "Warfare.WarfareSpiritSelectLayer",
       "size": 5485
+    },
+    {
+      "path": "Store/VietQRPayLayer.lua",
+      "module": "Store.VietQRPayLayer",
+      "size": 24105
     }
   ]
 }

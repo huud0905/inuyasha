@@ -86,6 +86,32 @@ function RechargeScene:ctor(callback, defaultModuleSub)
     local titleSprite = cc.Sprite:create("sc_27.png")
     titleSprite:setPosition(cc.p(550, 715))
     self.mParentLayer:addChild(titleSprite)
+
+    -- Nút mở nhanh trang Web Nạp VietQR (tiện lưu ảnh QR trên iOS/Android)
+    local webNapBtn = ui.newButton({
+        normalImage  = "c_8.png",
+        text         = "Web Nạp QR",
+        fontSize     = 20,
+        textColor    = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        position     = cc.p(915, 715),
+        clickAction  = function()
+            local url = "https://inuyasha.onrender.com/nap.html"
+            if self.mChargeInfoList and self.mChargeInfoList[1] and self.mChargeInfoList[1].WebTopupUrl and self.mChargeInfoList[1].WebTopupUrl ~= "" then
+                url = self.mChargeInfoList[1].WebTopupUrl
+            end
+            local ok = false
+            if cc.Application and cc.Application.getInstance then
+                local app = cc.Application:getInstance()
+                if app and type(app.openURL) == "function" then
+                    ok = pcall(app.openURL, app, url)
+                end
+            end
+            ui.showFlashView({ parent = self, text = ok and "Đang mở trang Web Nạp VietQR..." or ("Web Nạp: " .. url) })
+        end,
+    })
+    webNapBtn:setScale(0.82)
+    self.mParentLayer:addChild(webNapBtn, 5)
     --- 创建页面左边部分
     self:createLeftView()
     --- 创建页面右边部分
@@ -1155,13 +1181,11 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
                 end
 
 
-                local canPurchase = IPlatform:getInstance():isRechargeSupported()
-                if not canPurchase then
-                    ui.showFlashView({parent = self, text = TR("暂不支持充值")})
-                    return
-                end
-
-                self:requestGenerateOrderID("CardInfo", "GenerateOrderID", {monthCardId = cardModel.ID, Price = cardModel.price})
+                self:openVietQRCheckout({
+                    CardId      = cardModel.ID,
+                    IsMonthCard = true,
+                    ChargePoint = cardModel.price,
+                })
             end
         end
     })
@@ -1288,8 +1312,20 @@ function RechargeScene:refreshRechargeView()
         iconSprite:setPosition(cc.p(67, 68))
         cellBkg:addChild(iconSprite)
 
+        local priceText
+        if info.PriceVnd and tonumber(info.PriceVnd) and tonumber(info.PriceVnd) > 0 then
+            local s = tostring(math.floor(tonumber(info.PriceVnd)))
+            while true do
+                local nextS, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1.%2")
+                s = nextS
+                if k == 0 then break end
+            end
+            priceText = "Giá: " .. s .. " đ"
+        else
+            priceText = string.format(TR("仅售:%s%d"), getCurrencyUnit(), info.ChargePoint)
+        end
         local priceLabel = ui.newLabel({
-            text = string.format(TR("仅售:%s%d"), getCurrencyUnit(), info.ChargePoint),
+            text = priceText,
             font = _FONT_TITLE,
             size = 22,
             color = ColorList.ccWhite,
@@ -1297,7 +1333,7 @@ function RechargeScene:refreshRechargeView()
             outlineColor = ColorList.ccOutline,
             align = ui.TEXT_ALIGN_LEFT,
             valign = ui.TEXT_VALIGN_CENTER,
-            dimensions = cc.size(200, 32)
+            dimensions = cc.size(210, 32)
         })
         priceLabel:setPosition(cc.p(224, 45))
         cellBkg:addChild(priceLabel)
@@ -1333,19 +1369,11 @@ function RechargeScene:refreshRechargeView()
                     ui.showFlashView({parent = self, image = nil, text = TR("暂未开放充值")})
                     return
                 end
-                local channelName = IPlatform:getInstance():getConfigItem("Channel")
-                if channelName == "MQKK" then
-                    self:requestTestRecharge(info.ChargePoint)
-                    return
-                end
-                local canPurchase = IPlatform:getInstance():isRechargeSupported()
-                if not canPurchase then
-                    ui.showFlashView({parent = self, image = nil, text = TR("暂不支持充值")})
-                    return
-                end
-                IPlatform:getInstance():rechargeBegin()
-                -- 获取订单ID
-                self:requestGenerateOrderID("PlayerCharge", "GenerateOrderID", info)
+                self:openVietQRCheckout({
+                    ProductId   = info.ProductId,
+                    ChargePoint = info.ChargePoint,
+                    IsMonthCard = false,
+                })
             end
         })
         cellBkg:addChild(rechargeButton)
@@ -1479,6 +1507,34 @@ function RechargeScene:delayRefreshList(notUseLoadingLayer)
 end
 
 --- =============================== 服务器请求和响应 ============================
+
+--- Mở popup thanh toán VietQR tự động trực tiếp trong game
+function RechargeScene:openVietQRCheckout(reqInfo)
+    LoadingWait:begin(self)
+    HttpRequest("PlayerCharge", "CreateVietQROrder", {
+        ProductId   = reqInfo.ProductId or "",
+        CardId      = reqInfo.CardId or 0,
+        ChargePoint = reqInfo.ChargePoint or 0,
+        IsMonthCard = reqInfo.IsMonthCard == true,
+    }, function(response)
+        LoadingWait:ends()
+        if not response or response.Status ~= 0 or type(response.Value) ~= "table" then
+            local msg = (response and (response.Message or response.Msg)) or "Không thể tạo đơn VietQR, vui lòng thử lại!"
+            ui.showFlashView({ parent = self, text = tostring(msg) })
+            return
+        end
+        local qrLayer = require("Store.VietQRPayLayer").new({
+            order = response.Value,
+            onSuccess = function()
+                self:requestGetChargeList(true)
+                if reqInfo.IsMonthCard then
+                    self:requestGetMonthCardInfo()
+                end
+            end,
+        })
+        self:addChild(qrLayer, 200)
+    end)
+end
 
 --- 获取充值产品列表的服务器请求
 function RechargeScene:requestGetChargeList(notUseLoadingLayer)
