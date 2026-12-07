@@ -65,7 +65,13 @@ export function getLiveServers(conn) {
   if (!conn) return fallback;
   try {
     const raw = loadSharedState(conn, GLOBAL_SCOPE, "admin_servers", null);
-    const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.servers) ? raw.servers : null);
+    const list = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.list)
+        ? raw.list
+        : Array.isArray(raw?.servers)
+          ? raw.servers
+          : null;
     if (list && list.length > 0) {
       const normalized = list
         .map((s) => {

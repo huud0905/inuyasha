@@ -68,10 +68,15 @@ end
 local function makeDarkPanel(size, opacity)
     local panel = ccui.Layout:create()
     panel:setContentSize(size)
-    panel:setBackGroundColorType(ccui.LayoutBackGroundColorType.solid)
-    panel:setBackGroundColor(cc.c3b(12, 16, 26))
-    panel:setBackGroundColorOpacity(opacity or 185)
     panel:setTouchEnabled(false)
+    if cc.LayerColor and cc.LayerColor.create then
+        local bg = cc.LayerColor:create(cc.c4b(10, 15, 28, opacity or 185), size.width, size.height)
+        if bg then
+            bg:setContentSize(size)
+            bg:setPosition(cc.p(0, 0))
+            panel:addChild(bg, -1)
+        end
+    end
     return panel
 end
 
@@ -346,7 +351,7 @@ function RankScene:createHeaderAndScopeControls()
     -- Nút Đội Hình (xem đội hình Top 1-3 đang chọn)
     self.mFormationBtn = ui.newButton({
         normalImage = "phb_4.png",
-        position    = cc.p(740, 526),
+        position    = cc.p(742, 536),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -354,7 +359,7 @@ function RankScene:createHeaderAndScopeControls()
             self:requestFormationByRow(row, self.mSelectIndex)
         end,
     })
-    self.mFormationBtn:setScale(0.92)
+    self.mFormationBtn:setScale(0.84)
     self.mNodeRoot:addChild(self.mFormationBtn, 10)
 end
 
@@ -461,8 +466,8 @@ end
 function RankScene:createStageArea()
     -- Khung thông tin chi tiết cho người chơi Top 1-3 đang được chọn
     local cardW, cardH = 496, 86
-    self.mInfoCard = makeDarkPanel(cc.size(cardW, cardH), 200)
-    self.mInfoCard:setPosition(cc.p(100, 62))
+    self.mInfoCard = makeDarkPanel(cc.size(cardW, cardH), 195)
+    self.mInfoCard:setPosition(cc.p(148, 62))
     self.mNodeRoot:addChild(self.mInfoCard, 8)
 
     local cardLine = ui.newScale9Sprite("c_19.png")
@@ -503,7 +508,7 @@ function RankScene:createStageArea()
     -- Nút Thích (Chúc phúc) kế bên khung thông tin
     self.mPraiseBtn = ui.newButton({
         normalImage = "phb_8.png",
-        position    = cc.p(650, 105),
+        position    = cc.p(696, 105),
         clickAction = function()
             local list = self:getCurrentList()
             local row = list[self.mSelectIndex]
@@ -524,9 +529,9 @@ function RankScene:createStageArea()
     -- 3D Carousel cho Top 1, Top 2, Top 3
     self.mSelectIndex = 1
     self.mEllipseLayer = require("Common.EllipseLayer3DX").new({
-        longAxias           = 345,
-        shortAxias          = 168,
-        fixAngle            = 100,
+        longAxias           = 270,
+        shortAxias          = 158,
+        fixAngle            = 90,
         totalItemNum        = 3,
         unlockItemNum       = 3,
         selectIndex         = 1,
@@ -562,7 +567,7 @@ function RankScene:createStageArea()
                 })
 
                 -- Bảng tên nổi ngay dưới chân MỖI bục Top 1 / Top 2 / Top 3
-                local plateBg = makeDarkPanel(cc.size(214, 52), 175)
+                local plateBg = makeDarkPanel(cc.size(192, 48), 185)
                 plateBg:setAnchorPoint(cc.p(0.5, 0.5))
                 plateBg:setPosition(cc.p(0, 96))
                 parent:addChild(plateBg, 7)
@@ -570,21 +575,21 @@ function RankScene:createStageArea()
                 local topNameLab = ui.newLabel({
                     text        = self:formatDisplayName(tempData, false),
                     font        = _FONT_PANGWA,
-                    size        = 19,
+                    size        = 18,
                     color       = RANK_TOP_COLORS[index] or ColorList.ccWhite,
                     needOutLine = true,
                 })
-                topNameLab:setPosition(cc.p(107, 36))
+                topNameLab:setPosition(cc.p(96, 34))
                 plateBg:addChild(topNameLab)
 
                 local topMetricLab = ui.newLabel({
                     text        = self:formatMetricLine(tempData, true),
                     font        = _FONT_PANGWA,
-                    size        = 16,
+                    size        = 15,
                     color       = ColorList.ccWhite,
                     needOutLine = true,
                 })
-                topMetricLab:setPosition(cc.p(107, 14))
+                topMetricLab:setPosition(cc.p(96, 13))
                 plateBg:addChild(topMetricLab)
 
                 -- Bấm trực tiếp vào Top 2 / Top 3 để xoay tới xem chi tiết
@@ -644,7 +649,7 @@ function RankScene:createStageArea()
         end,
     })
     self.mEllipseLayer:setAnchorPoint(cc.p(0, 0))
-    self.mEllipseLayer:setPosition(cc.p(385, 55))
+    self.mEllipseLayer:setPosition(cc.p(392, 58))
 
     local eventLayout = ccui.Layout:create()
     eventLayout:setContentSize(cc.size(775, 420))
@@ -901,7 +906,7 @@ function RankScene:renderCurrentBoard()
     self:updateTabAndScopeVisuals()
     local list = self:getCurrentList()
     if self.mEllipseLayer and not tolua.isnull(self.mEllipseLayer) then
-        self.mEllipseLayer:reloadLayer(1)
+        self.mEllipseLayer:reloadLayer()
     end
     self.mSelectIndex = 1
     self:refreshSpotlightCard()
