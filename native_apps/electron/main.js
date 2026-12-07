@@ -201,6 +201,14 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   return { updated: changed.length, version: remoteVersion };
 }
 
+function resolveAssetFile(bundledDir, overlayDir, rel) {
+  for (const dir of [overlayDir, bundledDir]) {
+    const file = path.join(dir, rel);
+    if (fs.existsSync(file) && fs.statSync(file).isFile()) return file;
+  }
+  return null;
+}
+
 function startLocalAssetServer(bundledDir, overlayDir) {
   return new Promise((resolve, reject) => {
     const server = http.createServer(async (req, res) => {
@@ -227,11 +235,7 @@ function startLocalAssetServer(bundledDir, overlayDir) {
         if (pathname === "/") pathname = "/index.html";
         const cleanRel = pathname.replace(/^\/+/, "").replace(/\.\.(\/|\\|$)/g, "");
 
-        const otaCandidate = path.join(overlayDir, cleanRel);
-        const bundledCandidate = path.join(bundledDir, cleanRel);
-        const targetFile = fs.existsSync(otaCandidate) && fs.statSync(otaCandidate).isFile()
-          ? otaCandidate
-          : (fs.existsSync(bundledCandidate) && fs.statSync(bundledCandidate).isFile() ? bundledCandidate : null);
+        const targetFile = resolveAssetFile(bundledDir, overlayDir, cleanRel);
 
         if (!targetFile) {
           res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
@@ -242,7 +246,7 @@ function startLocalAssetServer(bundledDir, overlayDir) {
         const ext = path.extname(targetFile).toLowerCase();
         const mime = MIME_TYPES[ext] || "application/octet-stream";
 
-        if (cleanRel.toLowerCase() === "index.html") {
+        if (cleanRel.toLowerCase() === "index.html" || cleanRel.toLowerCase() === "play.html") {
           let html = fs.readFileSync(targetFile, "utf8");
           const inject = `<script>window.__INU_NATIVE_APP__=true;window.__INU_ELECTRON__=true;window.__INU_PLATFORM__="windows";window.__INU_API_BASE__=${JSON.stringify(REMOTE_API_BASE)};</script>`;
           const headIdx = html.toLowerCase().indexOf("<head>");
@@ -285,7 +289,7 @@ function createSplashWindow() {
   splashWindow.loadFile(path.join(__dirname, "splash.html"));
 }
 
-function createMainWindow(port) {
+function createMainWindow(port, entry = "play.html") {
   Menu.setApplicationMenu(null);
   const DESIGN_ASPECT = 1136 / 640;
   let initW = 1280;
@@ -341,7 +345,7 @@ function createMainWindow(port) {
     mainWindow.show();
   });
 
-  mainWindow.loadURL(`http://127.0.0.1:${port}/index.html`);
+  mainWindow.loadURL(`http://127.0.0.1:${port}/${entry}`);
 }
 
 app.on("second-instance", () => {
@@ -374,7 +378,8 @@ app.whenReady().then(async () => {
 
   const { server, port } = await startLocalAssetServer(bundledDir, overlayDir);
   localServer = server;
-  createMainWindow(port);
+  const entry = resolveAssetFile(bundledDir, overlayDir, "play.html") ? "play.html" : "index.html";
+  createMainWindow(port, entry);
 });
 
 app.on("window-all-closed", () => {

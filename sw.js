@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v17";
-const CODE_CACHE = "inu-code-v443";
+const CODE_CACHE = "inu-code-v444";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -95,6 +95,36 @@ async function cacheFirstCode(request) {
   return networkRes;
 }
 
+const PAGE_ENTRY = new Map([
+  ["/", "portal"],
+  ["/index.html", "portal"],
+  ["/play", "game"],
+  ["/play.html", "game"],
+  ["/nap", "payment"],
+  ["/nap.html", "payment"],
+  ["/adnim", "admin"],
+  ["/adnim.html", "admin"],
+]);
+
+async function networkFirstPage(request, entry) {
+  const marker = `<meta name="inu-entry" content="${entry}">`;
+  const cache = await caches.open(CODE_CACHE);
+  try {
+    const networkRes = await fetch(request, { cache: "no-store" });
+    if (!networkRes || !networkRes.ok) return networkRes;
+    const ct = (networkRes.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("text/html") || !(await networkRes.clone().text()).includes(marker)) {
+      return new Response("Unexpected page response. Retry shortly.", { status: 503 });
+    }
+    cache.put(request, networkRes.clone()).catch(() => {});
+    return networkRes;
+  } catch {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return Response.error();
+  }
+}
+
 async function networkFirstCode(request) {
   const cache = await caches.open(CODE_CACHE);
   try {
@@ -133,6 +163,12 @@ self.addEventListener("fetch", (event) => {
   if (isApiPath(url.pathname)) return;
   if (url.pathname === "/sw.js") return;
 
+  const pageEntry = PAGE_ENTRY.get(url.pathname);
+  if (url.origin === self.location.origin && pageEntry) {
+    event.respondWith(networkFirstPage(req, pageEntry));
+    return;
+  }
+
   if (isImmutableAssetPath(url.pathname)) {
     event.respondWith(cacheFirstAsset(req));
     return;
@@ -143,12 +179,7 @@ self.addEventListener("fetch", (event) => {
     url.origin === "https://inuyasha-game.pages.dev" ||
     url.origin === "https://inuyasha.pages.dev"
   ) {
-    if (
-      url.pathname === "/" ||
-      url.pathname === "/index.html" ||
-      url.pathname === "/adnim.html" ||
-      url.pathname === "/manifest.json"
-    ) {
+    if (url.pathname === "/manifest.json") {
       event.respondWith(networkFirstCode(req));
       return;
     }

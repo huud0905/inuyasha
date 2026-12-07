@@ -124,7 +124,7 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
 
   let copied = 0;
-  for (const single of ["index.html", "manifest.json", "sw.js"]) {
+  for (const single of ["index.html", "play.html", "nap.html", "manifest.json", "sw.js"]) {
     copied += copyRecursive(path.join(ROOT, single), path.join(outDir, single));
   }
   for (const dir of ["src", "public/libs", "public/src", "public/res"]) {

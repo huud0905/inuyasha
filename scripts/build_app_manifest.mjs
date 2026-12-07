@@ -65,7 +65,7 @@ function main() {
   const version = readAppVersion();
   const candidates = [];
 
-  for (const single of ["index.html", "manifest.json", "sw.js"]) {
+  for (const single of ["index.html", "play.html", "nap.html", "manifest.json", "sw.js"]) {
     const abs = path.join(ROOT, single);
     if (fs.existsSync(abs)) candidates.push({ rel: single, abs });
   }

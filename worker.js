@@ -1835,7 +1835,18 @@ export default {
         pathLower.startsWith("/public/src/")
       ) {
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      } else if (pathLower === "/sw.js" || pathLower === "/adnim.html" || pathLower === "/manifest.json") {
+      } else if (
+        pathLower === "/" ||
+        pathLower === "/index.html" ||
+        pathLower === "/play" ||
+        pathLower === "/play.html" ||
+        pathLower === "/nap" ||
+        pathLower === "/nap.html" ||
+        pathLower === "/adnim" ||
+        pathLower === "/adnim.html" ||
+        pathLower === "/sw.js" ||
+        pathLower === "/manifest.json"
+      ) {
         headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       }
       return new Response(assetRes.body, { status: assetRes.status, headers });

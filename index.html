@@ -2,1376 +2,511 @@
 <html lang="vi">
 <head>
   <script>
-    if (location.hostname === "inuyasha.onrender.com") {
-      location.replace("https://inuyasha-game.pages.dev" + location.pathname + location.search + location.hash);
-    }
-  </script>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="InuYasha">
-  <meta name="format-detection" content="telephone=no">
-  <title>InuYasha — Khuyển Dạ Xoa</title>
-  <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
-  <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
-  <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
-  <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261207r378">
-  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
-  <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
-  <script>
-    window.__INU_BACKEND__ = true;
     (function () {
+      var url = new URL(location.href);
       var isNative = Boolean(
         window.__INU_NATIVE_APP__ ||
         window.__INU_ELECTRON__ ||
         (typeof window.Capacitor !== "undefined" && window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) ||
-        location.protocol === "capacitor:" ||
-        location.protocol === "app:"
+        /^(capacitor|app):$/.test(url.protocol) ||
+        /Electron/i.test(navigator.userAgent || "") ||
+        (url.hostname === "127.0.0.1" && url.port && !url.searchParams.has("portal"))
       );
-      if (isNative) {
-        window.__INU_NATIVE_APP__ = true;
-        if (!window.__INU_PLATFORM__) {
-          window.__INU_PLATFORM__ = window.__INU_ELECTRON__
-            ? "windows"
-            : ((window.Capacitor && typeof window.Capacitor.getPlatform === "function") ? window.Capacitor.getPlatform() : "mobile");
-        }
+      var isStandaloneNoRef = Boolean(
+        !document.referrer &&
+        (window.navigator.standalone === true ||
+          (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)))
+      );
+      var legacyLaunch =
+        url.searchParams.get("source") === "pwa" ||
+        url.searchParams.get("play") === "1";
+
+      if (url.hostname === "inuyasha.onrender.com") {
+        url.hostname = "inuyasha-game.pages.dev";
+        url.protocol = "https:";
       }
-      var h = location.hostname;
-      var apiServer = "https://inuyasha-server.onrender.com";
-      var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
-      var base = isNative
-        ? (window.__INU_API_BASE__ || apiServer)
-        : ((h === "127.0.0.1" || h === "localhost" || h === "inuyasha-server.onrender.com") ? "" : apiServer);
-      window.__INU_API_BASE__ = base;
-      var resBase = isNative
-        ? ""
-        : ((h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? "" : assetCdn);
-      var assetPrefix = isNative ? "." : (resBase || ".");
-
-      var iconLink = document.createElement("link");
-      iconLink.rel = "icon";
-      iconLink.type = "image/png";
-      iconLink.href = assetPrefix + "/public/res/ui/icon.png";
-      document.head.appendChild(iconLink);
-
-      var fontStyle = document.createElement("style");
-      fontStyle.textContent =
-        '@font-face{font-family:"UTMCAFETA";src:url("' +
-        assetPrefix +
-        '/public/res/UTMCAFETA.ttf") format("truetype");font-weight:400;font-style:normal;}';
-      document.head.appendChild(fontStyle);
-
-      if (!resBase || isNative) return;
-
-      function rewriteResUrl(u) {
-        if (typeof u !== "string") return u;
-        if (u.startsWith("public/res/")) return resBase + "/" + u;
-        if (u.startsWith("./public/res/")) return resBase + u.slice(1);
-        if (u.startsWith("/public/res/")) return resBase + u;
-        var originPrefix = location.origin + "/public/res/";
-        if (u.startsWith(originPrefix)) return resBase + "/public/res/" + u.slice(originPrefix.length);
-        return u;
+      if (url.searchParams.get("home") !== "1" && (isNative || legacyLaunch || isStandaloneNoRef)) {
+        url.pathname = new URL("./play.html", url.href).pathname;
       }
-
-      var origFetch = window.fetch;
-      window.fetch = function (input, init) {
-        if (typeof input === "string") {
-          input = rewriteResUrl(input);
-        } else if (input instanceof URL) {
-          input = rewriteResUrl(input.href);
-        } else if (input && typeof input.url === "string") {
-          var rw = rewriteResUrl(input.url);
-          if (rw !== input.url) input = new Request(rw, input);
-        }
-        return origFetch.call(this, input, init);
-      };
-
-      var origXhrOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url) {
-        var args = Array.prototype.slice.call(arguments);
-        args[1] = rewriteResUrl(url);
-        return origXhrOpen.apply(this, args);
-      };
-
-      function patchSrcDesc(proto) {
-        var desc = Object.getOwnPropertyDescriptor(proto, "src");
-        if (desc && desc.set && desc.get) {
-          Object.defineProperty(proto, "src", {
-            get: function () { return desc.get.call(this); },
-            set: function (v) { return desc.set.call(this, rewriteResUrl(v)); },
-            configurable: true,
-          });
-        }
+      if (url.href !== location.href) {
+        location.replace(url.href);
       }
-      if (typeof HTMLImageElement !== "undefined") patchSrcDesc(HTMLImageElement.prototype);
-      if (typeof HTMLAudioElement !== "undefined") patchSrcDesc(HTMLAudioElement.prototype);
-      if (typeof HTMLMediaElement !== "undefined") patchSrcDesc(HTMLMediaElement.prototype);
     })();
   </script>
-
-  <style>
-    * { box-sizing: border-box; }
-    .editbox-dark::placeholder { color: #6b7280; opacity: 1; }
-
-    html, body {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      overscroll-behavior: none;
-      color-scheme: dark;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: none;
-      background: #000;
-      color: #f8ead6;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-
-    :root {
-      --sat: env(safe-area-inset-top, 0px);
-      --sar: env(safe-area-inset-right, 0px);
-      --sab: env(safe-area-inset-bottom, 0px);
-      --sal: env(safe-area-inset-left, 0px);
-    }
-
-    body {
-      display: grid;
-      place-items: center;
-      padding: 0;
-    }
-
-    /* Layer 1: full-bleed edge-to-edge viewport (zero black bars on iPhone 5..18 & iPad);
-       Layer 2: interactive HUD & overlays read live OS env(safe-area-inset-*) dynamically. */
-    #game-container {
-      position: relative;
-      width: min(100vw, calc(100vh * 1136 / 640));
-      width: min(100vw, calc(100dvh * 1136 / 640));
-      aspect-ratio: 1136 / 640;
-      max-height: 100vh;
-      max-height: 100dvh;
-      overflow: hidden;
-      background: #000;
-      box-shadow: 0 16px 70px #000b;
-    }
-
-    @media (orientation: landscape) and (min-aspect-ratio: 14 / 9) and (max-aspect-ratio: 24 / 9) {
-      #game-container {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        max-height: 100dvh;
-        aspect-ratio: auto;
-        box-shadow: none;
-      }
-    }
-
-    #game-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    #error-message {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      padding: 24px;
-      color: #ffb8a9;
-      background: #100d17;
-      line-height: 1.5;
-    }
-
-    #error-message[hidden] { display: none; }
-
-    #app-version-badge {
-      position: absolute;
-      right: max(12px, env(safe-area-inset-right, 0px));
-      bottom: max(4px, env(safe-area-inset-bottom, 0px));
-      z-index: 18;
-      pointer-events: none;
-      user-select: none;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: 0.3px;
-      color: rgba(255, 255, 255, 0.72);
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 4px rgba(0, 0, 0, 0.75);
-    }
-
-    body.portrait-locked #app-version-badge,
-    body.portrait-locked #battle-vfx-pill,
-    body.portrait-locked #sw-webgl-banner {
-      display: none;
-    }
-
-    #battle-vfx-pill {
-      display: none !important;
-      position: absolute;
-      right: 52px;
-      bottom: 2px;
-      z-index: 20;
-      pointer-events: auto;
-      user-select: none;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 10px;
-      padding: 2px 7px;
-      background: rgba(12, 10, 20, 0.62);
-      color: rgba(255, 255, 255, 0.88);
-      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-      font-size: 10.5px;
-      font-weight: 700;
-      line-height: 1.25;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    #battle-vfx-pill:hover {
-      background: rgba(28, 22, 46, 0.86);
-      border-color: rgba(255, 215, 110, 0.6);
-    }
-    #battle-vfx-pill[data-vfx-mode="lite"] {
-      border-color: rgba(110, 215, 255, 0.55);
-      color: #b8ecff;
-    }
-    #battle-vfx-pill[data-vfx-mode="off"] {
-      border-color: rgba(140, 255, 165, 0.55);
-      color: #c2ffd1;
-    }
-
-    #sw-webgl-banner {
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 25;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 195, 90, 0.55);
-      background: rgba(24, 16, 8, 0.88);
-      color: #ffe2a8;
-      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-      font-size: 11.5px;
-      line-height: 1.3;
-      max-width: min(92vw, 560px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-    }
-    #sw-webgl-banner[hidden] { display: none; }
-    #sw-webgl-banner button {
-      border: none;
-      border-radius: 6px;
-      padding: 2px 7px;
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* Mandatory Landscape Overlay (mobile portrait only) */
-    body.portrait-locked #editbox-overlay {
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-
-    #rotate-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 999999;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      padding: 28px 24px;
-      text-align: center;
-      background: radial-gradient(circle at 50% 35%, #24142b 0%, #0d0a12 75%);
-      color: #f8ead6;
-      pointer-events: auto;
-    }
-
-    body.portrait-locked #rotate-overlay {
-      display: flex;
-    }
-
-    .rotate-phone-wrap {
-      width: 88px;
-      height: 88px;
-      display: grid;
-      place-items: center;
-      border-radius: 22px;
-      background: rgba(245, 197, 66, 0.12);
-      border: 1.5px solid rgba(245, 197, 66, 0.45);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-    }
-
-    .rotate-phone-svg {
-      width: 48px;
-      height: 48px;
-      stroke: #f5c542;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      animation: inuPhoneRotate 2.1s ease-in-out infinite;
-    }
-
-    @keyframes inuPhoneRotate {
-      0%, 18% { transform: rotate(0deg); }
-      48%, 72% { transform: rotate(-90deg); }
-      100% { transform: rotate(0deg); }
-    }
-
-    .rotate-title {
-      margin: 0;
-      font-size: 21px;
-      font-weight: 800;
-      color: #f5c542;
-      letter-spacing: 0.2px;
-    }
-
-    .rotate-desc {
-      margin: 0;
-      max-width: 310px;
-      font-size: 14px;
-      line-height: 1.5;
-      color: #e2d6e8;
-    }
-
-    .rotate-btn {
-      margin-top: 6px;
-      padding: 12px 22px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
-      color: #1a0f08;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(245, 197, 66, 0.35);
-    }
-
-    .rotate-btn:active {
-      transform: scale(0.97);
-    }
-
-    .rotate-hint {
-      margin: 0;
-      max-width: 310px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #a99ab8;
-    }
-
-    .rotate-install-btn {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 2px;
-      padding: 10px 18px;
-      border-radius: 11px;
-      border: 1px solid rgba(245, 197, 66, 0.45);
-      background: rgba(245, 197, 66, 0.10);
-      color: #f8ead6;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .rotate-install-btn.show { display: inline-flex; }
-    .rotate-install-btn:active { transform: scale(0.97); }
-
-    /* Smart PWA Install Pill (Android 1-tap + iOS visual guide) */
-    #pwa-install-pill {
-      position: fixed;
-      top: max(8px, env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 99990;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 8px 5px 6px;
-      border-radius: 999px;
-      background: rgba(18, 12, 28, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(245, 197, 66, 0.48);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      color: #f8ead6;
-      font-size: 12.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      pointer-events: auto;
-    }
-    #pwa-install-pill.show { display: inline-flex; }
-    body.portrait-locked #pwa-install-pill { display: none !important; }
-
-    #pwa-install-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      border: none;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      padding: 2px 4px;
-      cursor: pointer;
-    }
-    .pwa-pill-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      object-fit: cover;
-      border: 1px solid rgba(245, 197, 66, 0.35);
-    }
-    .pwa-pill-badge {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
-      color: #1a0f08;
-      font-size: 11.5px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    #pwa-pill-close {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.08);
-      color: #c8bdd6;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      padding: 0;
-    }
-    #pwa-pill-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
-
-    /* PWA Install Guide Modal */
-    #pwa-guide-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 1000000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(6, 4, 12, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      pointer-events: auto;
-    }
-    #pwa-guide-modal.open { display: flex; }
-
-    .pwa-modal-card {
-      width: 100%;
-      max-width: 400px;
-      max-height: calc(100dvh - 32px);
-      overflow-y: auto;
-      border-radius: 18px;
-      padding: 18px 20px;
-      background: linear-gradient(165deg, #21152c 0%, #120c1b 100%);
-      border: 1px solid rgba(245, 197, 66, 0.42);
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
-      color: #f8ead6;
-    }
-    .pwa-modal-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .pwa-modal-appicon {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(245, 197, 66, 0.45);
-      flex-shrink: 0;
-    }
-    .pwa-modal-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 800;
-      color: #f5c542;
-    }
-    .pwa-modal-sub {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: #bfb2ce;
-      line-height: 1.4;
-    }
-    .pwa-modal-x {
-      margin-left: auto;
-      align-self: flex-start;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: #d6cbe4;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-    .pwa-steps {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin: 0 0 14px;
-    }
-    .pwa-step {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 13px;
-      line-height: 1.45;
-      color: #ece2f4;
-    }
-    .pwa-step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: rgba(245, 197, 66, 0.18);
-      border: 1px solid rgba(245, 197, 66, 0.5);
-      color: #f5c542;
-      font-size: 12px;
-      font-weight: 800;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-    .pwa-inline-ico {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      vertical-align: -5px;
-      margin: 0 2px;
-      border-radius: 6px;
-      background: rgba(245, 197, 66, 0.14);
-      border: 1px solid rgba(245, 197, 66, 0.35);
-      color: #f5c542;
-    }
-    .pwa-svg {
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .pwa-modal-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .pwa-btn-ghost {
-      padding: 9px 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: transparent;
-      color: #bfb2ce;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .pwa-btn-primary {
-      padding: 9px 16px;
-      border-radius: 10px;
-      border: none;
-      background: linear-gradient(135deg, #f5c542 0%, #e08e24 100%);
-      color: #1a0f08;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pwa-copy-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .pwa-copy-row input {
-      flex: 1;
-      min-width: 0;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: rgba(0, 0, 0, 0.35);
-      color: #f8ead6;
-      font-size: 12px;
-    }
-
-    #pwa-toast {
-      position: fixed;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      z-index: 1000001;
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: rgba(18, 12, 28, 0.94);
-      border: 1px solid rgba(245, 197, 66, 0.55);
-      color: #f8ead6;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-    #pwa-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-  </style>
-
-  <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/fengari-web.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/pixi.min.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261207r378"></script></script>
+  <meta charset="utf-8">
+  <meta name="inu-entry" content="portal">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0709">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="InuYasha — Khuyển Dạ Xoa: Cổng game chính thức đa nền tảng Web, PC, Android, iOS. Quản lý tài khoản, nhập Giftcode, Nạp VietQR tự động và Bảng Xếp Hạng liên cụm S1/S2/S3.">
+  <title>InuYasha — Khuyển Dạ Xoa | Trang Chủ & Quản Lý Tài Khoản</title>
+  <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
+  <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
+  <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
+  <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
+  <link rel="manifest" href="manifest.json?v=20261207r379">
+  <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
+  <link rel="stylesheet" href="./src/portal.css?v=20261207r379">
 </head>
 <body>
-  <main id="game-container" aria-label="Trò chơi InuYasha">
-    <canvas id="game-canvas" width="1136" height="640"></canvas>
-    <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r378</div>
-    <div id="sw-webgl-banner" role="status" hidden>
-      <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
-      <button type="button" aria-label="Đóng thông báo">OK</button>
-    </div>
+  <!-- Sticky Navigation -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#trang-chu">
+        <img class="brand-icon" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="40" height="40">
+        <span class="brand-text">
+          <span class="brand-title">INUYASHA</span>
+          <span class="brand-sub">Khuyển Dạ Xoa • Cổng Chính Thức</span>
+        </span>
+      </a>
 
-    <p id="error-message" role="alert" hidden></p>
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#trang-chu">Trang Chủ</a>
+        <a href="#tai-khoan">Tài Khoản</a>
+        <a href="#su-kien">Sự Kiện & Tin Tức</a>
+        <a href="#bang-xep-hang">Bảng Xếp Hạng</a>
+        <a href="#tai-game">Tải Game</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm hide-sm" href="./nap.html">Nạp VietQR</a>
+        <a id="nav-account-btn" class="btn btn-ghost btn-sm hide-sm" href="#tai-khoan">Đăng Nhập</a>
+        <a class="btn btn-crimson btn-sm" href="./play.html">CHƠI NGAY</a>
+        <button id="btn-mobile-menu" class="nav-burger" type="button" aria-label="Mở menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
+    <a href="#trang-chu">Trang Chủ</a>
+    <a href="#tai-khoan">Quản Lý Tài Khoản & Giftcode</a>
+    <a href="#su-kien">Sự Kiện & Thông Báo</a>
+    <a href="#bang-xep-hang">Bảng Xếp Hạng Liên Cụm</a>
+    <a href="#tai-game">Tải Game (PC / Android / iOS)</a>
+    <a href="./nap.html">Nạp Kim Cương VietQR</a>
+    <a href="./play.html" style="background:linear-gradient(135deg,#d92332,#99131f);color:#fff;text-align:center;">CHƠI GAME NGAY</a>
+  </div>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="trang-chu" class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-pill">
+            <span class="pulse-dot"></span>
+            <span>Phiên Bản Chính Thức • Chơi Chung Web / PC / Android / iOS</span>
+          </div>
+          <h1 class="hero-title">INUYASHA<br>KHUYỂN DẠ XOA</h1>
+          <p class="hero-desc">
+            Bước vào thời Chiến Quốc huyền bí, chiêu mộ InuYasha, Sesshomaru, Kikyo, Naraku và thu thập mảnh vỡ Tứ Hồn Chi Ngọc. Chơi trực tiếp trên trình duyệt không cần tải, đồng bộ dữ liệu thời gian thực trên mọi thiết bị.
+          </p>
+          <div class="hero-cta-row">
+            <a class="btn btn-crimson btn-lg" href="./play.html">▶ CHƠI NGAY TRÊN WEB</a>
+            <a class="btn btn-gold btn-lg" href="./nap.html">💎 NẠP VIETQR TỰ ĐỘNG</a>
+            <a class="btn btn-ghost btn-lg" href="#tai-game">⬇ TẢI PC / MOBILE</a>
+          </div>
+          <div class="hero-stats" id="hero-stats-strip">
+            <div class="hero-stat-pill">Chiến Binh: <strong id="stat-total-players">...</strong></div>
+            <div class="hero-stat-pill">Trực Tuyến: <strong id="stat-online-now">...</strong></div>
+            <div class="hero-stat-pill">Cụm Máy Chủ: <strong id="stat-total-servers">...</strong></div>
+          </div>
+        </div>
+
+        <aside class="hero-status-card" aria-label="Trạng thái máy chủ">
+          <div class="status-card-head">
+            <h2>Trạng Thái Máy Chủ</h2>
+            <span class="badge badge-ok" id="hero-sync-badge">Đang đồng bộ...</span>
+          </div>
+          <div id="hero-servers-strip" class="server-list-stack">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px;">
+            <a class="btn btn-crimson btn-sm" style="flex:1;" href="./play.html">Vào Game Ngay</a>
+            <a class="btn btn-ghost btn-sm" style="flex:1;" href="#tai-khoan">Quản Lý Tài Khoản</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Account Management Center -->
+    <section id="tai-khoan" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Trung Tâm Tài Khoản • SSO Đa Cụm</div>
+            <h2 class="section-title">Quản Lý Tài Khoản, Nhân Vật & Giftcode</h2>
+            <p class="section-sub">Đăng nhập một lần dùng chung cho Cổng Tài Khoản & Cổng Nạp VietQR trên toàn cụm S1 / S2 / S3.</p>
+          </div>
+        </div>
+
+        <!-- Guest View (Login / Register) -->
+        <div id="acc-guest-view" class="auth-grid">
+          <div class="auth-showcase">
+            <div>
+              <span class="badge badge-shikon" style="margin-bottom:12px;">Tài Khoản Dùng Chung Đa Nền Tảng</span>
+              <h3 style="margin:0 0 10px;font-size:22px;font-family:'Noto Serif',Georgia,serif;color:#fff6e0;">
+                Một Tài Khoản — Trọn Vẹn Hành Trình
+              </h3>
+              <p style="margin:0;color:var(--text-muted);font-size:14px;">
+                Quản lý tập trung toàn bộ nhân vật ở tất cả cụm máy chủ mà không cần mở game.
+              </p>
+              <ul class="feature-list">
+                <li><span class="feature-bullet">✓</span><span>Tra cứu danh sách nhân vật, cấp độ, VIP, Lực Chiến và Kim Cương trên S1 / S2 / S3.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Nhập Giftcode trực tiếp trên web — quà cộng ngay vào túi đồ nhân vật đã chọn.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Liên kết Email, Số Điện Thoại bảo vệ tài khoản & đổi mật khẩu đồng bộ toàn cụm.</span></li>
+                <li><span class="feature-bullet">✓</span><span>Đăng nhập sẵn khi chuyển sang Cổng Nạp VietQR & theo dõi lịch sử giao dịch 24/7.</span></li>
+              </ul>
+            </div>
+            <div style="margin-top:20px;font-size:12.5px;color:var(--text-dim);">
+              Mẹo: Sau khi đăng ký tài khoản mới tại đây, bạn có thể nhấn <strong>Chơi Ngay</strong> để đăng nhập luôn vào game.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn active" data-auth-tab="login" role="tab" aria-selected="true">Đăng Nhập</button>
+              <button type="button" class="tab-btn" data-auth-tab="register" role="tab" aria-selected="false">Đăng Ký Mới</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="form-login" class="form-grid" autocomplete="on">
+              <div class="field">
+                <label for="login-account">Tên tài khoản</label>
+                <input id="login-account" class="input" type="text" name="username" placeholder="Nhập tài khoản game của bạn" required minlength="2" maxlength="32">
+              </div>
+              <div class="field">
+                <label for="login-password">Mật khẩu</label>
+                <input id="login-password" class="input" type="password" name="password" placeholder="Nhập mật khẩu" required minlength="1" maxlength="64">
+              </div>
+              <button id="btn-login-submit" class="btn btn-crimson btn-lg" type="submit">Đăng Nhập Tài Khoản</button>
+              <div class="field-hint">Hỗ trợ tự động quét nhân vật trên toàn bộ máy chủ S1, S2, S3.</div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="form-register" class="form-grid hidden" autocomplete="off">
+              <div class="field">
+                <label for="reg-account">Tên tài khoản mới *</label>
+                <input id="reg-account" class="input" type="text" placeholder="4–24 ký tự (chữ cái, số, _, ., -)" required minlength="4" maxlength="24">
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-password">Mật khẩu *</label>
+                  <input id="reg-password" class="input" type="password" placeholder="Tối thiểu 6 ký tự" required minlength="6" maxlength="32">
+                </div>
+                <div class="field">
+                  <label for="reg-password2">Nhập lại mật khẩu *</label>
+                  <input id="reg-password2" class="input" type="password" placeholder="Xác nhận mật khẩu" required minlength="6" maxlength="32">
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="reg-email">Email bảo mật (tuỳ chọn)</label>
+                  <input id="reg-email" class="input" type="email" placeholder="example@gmail.com" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="reg-phone">Số điện thoại (tuỳ chọn)</label>
+                  <input id="reg-phone" class="input" type="tel" placeholder="09xxxxxxxx" maxlength="20">
+                </div>
+              </div>
+              <button id="btn-reg-submit" class="btn btn-gold btn-lg" type="submit">Tạo Tài Khoản & Vào Cổng</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Logged-In Dashboard View -->
+        <div id="acc-dashboard-view" class="card hidden">
+          <div class="acc-banner">
+            <div class="acc-identity">
+              <div id="dash-avatar" class="acc-avatar">I</div>
+              <div>
+                <div class="acc-name" id="dash-username">---</div>
+                <div class="acc-meta">
+                  <span class="badge badge-ok">SSO Đã Kích Hoạt</span>
+                  <span id="dash-char-count">0 nhân vật</span>
+                  <span id="dash-email-phone">Chưa liên kết Email / SĐT</span>
+                </div>
+              </div>
+            </div>
+            <div class="acc-actions">
+              <a class="btn btn-crimson btn-sm" href="./play.html">▶ Vào Game Ngay</a>
+              <a class="btn btn-gold btn-sm" href="./nap.html">💎 Nạp VietQR (Đã Đăng Nhập)</a>
+              <button id="btn-refresh-me" class="btn btn-ghost btn-sm" type="button">↻ Làm Mới</button>
+              <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Đăng Xuất</button>
+            </div>
+          </div>
+
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-dash-tab="chars">Nhân Vật (S1/S2/S3)</button>
+            <button type="button" class="tab-btn" data-dash-tab="giftcode">Nhập Giftcode</button>
+            <button type="button" class="tab-btn" data-dash-tab="security">Bảo Mật & Hồ Sơ</button>
+            <button type="button" class="tab-btn" data-dash-tab="history">Lịch Sử Nạp</button>
+          </div>
+
+          <!-- Sub-tab 1: Characters -->
+          <div id="dash-panel-chars">
+            <div id="dash-chars-grid" class="char-grid"></div>
+          </div>
+
+          <!-- Sub-tab 2: Giftcode -->
+          <div id="dash-panel-giftcode" class="hidden">
+            <form id="form-giftcode" class="form-grid" style="max-width:560px;">
+              <div class="field">
+                <label for="gc-char-select">Chọn nhân vật nhận quà</label>
+                <select id="gc-char-select" class="select"></select>
+              </div>
+              <div class="field">
+                <label for="gc-code-input">Mã Giftcode</label>
+                <input id="gc-code-input" class="input" type="text" placeholder="Nhập mã Giftcode (VD: INUYASHA2026)" maxlength="48" style="text-transform:uppercase;font-weight:700;letter-spacing:0.06em;">
+              </div>
+              <button id="btn-gc-submit" class="btn btn-gold" type="submit">🎁 Đổi Giftcode Ngay</button>
+            </form>
+            <div id="gc-result-box" class="reward-result hidden"></div>
+          </div>
+
+          <!-- Sub-tab 3: Security & Profile -->
+          <div id="dash-panel-security" class="hidden">
+            <div class="security-grid">
+              <form id="form-profile" class="sub-panel form-grid">
+                <h3>Liên Kết Email & Số Điện Thoại</h3>
+                <div class="field">
+                  <label for="prof-email">Email bảo mật</label>
+                  <input id="prof-email" class="input" type="email" placeholder="Nhập email nhận hỗ trợ tài khoản" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="prof-phone">Số điện thoại</label>
+                  <input id="prof-phone" class="input" type="tel" placeholder="VD: 0912345678" maxlength="20">
+                </div>
+                <button id="btn-prof-submit" class="btn btn-gold" type="submit">Lưu Hồ Sơ Bảo Mật</button>
+              </form>
+
+              <form id="form-change-pw" class="sub-panel form-grid">
+                <h3>Đổi Mật Khẩu Tài Khoản</h3>
+                <div class="field">
+                  <label for="pw-old">Mật khẩu hiện tại</label>
+                  <input id="pw-old" class="input" type="password" placeholder="Nhập mật khẩu cũ" required maxlength="64">
+                </div>
+                <div class="field">
+                  <label for="pw-new">Mật khẩu mới</label>
+                  <input id="pw-new" class="input" type="password" placeholder="6–32 ký tự" required minlength="6" maxlength="32">
+                </div>
+                <div class="field">
+                  <label for="pw-new2">Xác nhận mật khẩu mới</label>
+                  <input id="pw-new2" class="input" type="password" placeholder="Nhập lại mật khẩu mới" required minlength="6" maxlength="32">
+                </div>
+                <button id="btn-pw-submit" class="btn btn-crimson" type="submit">Cập Nhật Mật Khẩu</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sub-tab 4: Recharge History -->
+          <div id="dash-panel-history" class="hidden">
+            <div class="filter-row">
+              <div class="field" style="min-width:260px;">
+                <label for="hist-char-select">Xem lịch sử nạp theo nhân vật</label>
+                <select id="hist-char-select" class="select"></select>
+              </div>
+              <a class="btn btn-gold btn-sm" href="./nap.html">+ Tạo Đơn Nạp Mới</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã Đơn</th>
+                    <th>Gói Nạp</th>
+                    <th>Số Tiền</th>
+                    <th>Trạng Thái</th>
+                    <th>Thời Gian</th>
+                    <th>Thao Tác</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-history-tbody">
+                  <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Chọn nhân vật để xem lịch sử nạp.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Events & Notices -->
+    <section id="su-kien" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Cập Nhật Trực Tiếp Từ Máy Chủ</div>
+            <h2 class="section-title">Sự Kiện Đang Diễn Ra & Thông Báo</h2>
+          </div>
+        </div>
+
+        <div class="news-grid">
+          <div class="card">
+            <div class="status-card-head">
+              <h2>Sự Kiện Trong Game</h2>
+              <span class="badge badge-hot">Live Sync</span>
+            </div>
+            <div id="events-list" class="list-stack">
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="status-card-head">
+              <h2>Thông Báo Chính Thức</h2>
+              <span class="badge badge-new">Tin Mới</span>
+            </div>
+            <div id="notices-list" class="list-stack">
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cross-Server Leaderboard -->
+    <section id="bang-xep-hang" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Vinh Danh Cường Giả Thời Chiến Quốc</div>
+            <h2 class="section-title">Bảng Xếp Hạng Liên Cụm</h2>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="filter-row">
+            <div id="lb-server-pills" class="pill-group" role="group" aria-label="Lọc theo máy chủ">
+              <button type="button" class="pill-btn active" data-lb-server="all">Tất Cả Cụm</button>
+            </div>
+            <div class="pill-group" role="group" aria-label="Loại bảng xếp hạng">
+              <button type="button" class="pill-btn active" data-lb-kind="fap">⚔ Top Lực Chiến</button>
+              <button type="button" class="pill-btn" data-lb-kind="lv">★ Top Cấp Độ</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:70px;">Hạng</th>
+                  <th>Chiến Binh</th>
+                  <th>Máy Chủ</th>
+                  <th>Cấp Độ</th>
+                  <th>VIP</th>
+                  <th style="text-align:right;">Lực Chiến</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-tbody">
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Đang tải bảng xếp hạng...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multi-Platform Downloads -->
+    <section id="tai-game" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Đa Nền Tảng • Một Tài Khoản Duy Nhất</div>
+            <h2 class="section-title">Tải Game & Chơi Trên Mọi Thiết Bị</h2>
+            <p class="section-sub">Hỗ trợ tự động cập nhật OTA, đồng bộ tức thì giữa Web, PC Windows, Android và iOS.</p>
+          </div>
+        </div>
+
+        <div class="dl-grid">
+          <article class="dl-card">
+            <div class="dl-icon">🌐</div>
+            <h3>Chơi Ngay Trên Web</h3>
+            <p>Không cần cài đặt, chạy mượt 60 FPS trực tiếp trên Chrome, Safari, Edge ở cả PC và điện thoại.</p>
+            <div class="dl-actions">
+              <a class="btn btn-crimson" href="./play.html">Vào Game Ngay</a>
+            </div>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-icon">💻</div>
+            <h3>Windows PC (.exe)</h3>
+            <p>Bản Desktop chuyên dụng có màn hình riêng, phím tắt, bộ đệm tài nguyên cục bộ và tự động cập nhật OTA.</p>
+            <div class="dl-actions">
+              <a class="btn btn-gold" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải Bản Windows (.exe)</a>
+            </div>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-icon">🤖</div>
+            <h3>Android (.apk)</h3>
+            <p>Ứng dụng Android tối ưu toàn màn hình ngang, cài đặt nhanh không qua cửa hàng, tự cập nhật bản mới.</p>
+            <div class="dl-actions">
+              <a class="btn btn-ghost" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải File APK Mới Nhất</a>
+            </div>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-icon">📱</div>
+            <h3>iOS (iPhone / iPad)</h3>
+            <p>Cài nhanh biểu tượng toàn màn hình qua cấu hình WebClip chính thức hoặc tải gói .ipa (AltStore / Sideloadly).</p>
+            <div class="dl-actions">
+              <a class="btn btn-shikon" href="https://inuyasha-server.onrender.com/inuyasha.mobileconfig">Cài iOS Toàn Màn Hình</a>
+              <a class="btn btn-ghost btn-sm" href="https://github.com/huud0905/inuyasha/releases/latest" target="_blank" rel="noopener">Tải Gói .ipa (Releases)</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div id="rotate-overlay" role="dialog" aria-modal="true" aria-label="Yêu cầu xoay ngang màn hình">
-    <div class="rotate-phone-wrap" aria-hidden="true">
-      <svg class="rotate-phone-svg" viewBox="0 0 24 24">
-        <rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect>
-        <line x1="10.5" y1="18.2" x2="13.5" y2="18.2"></line>
-      </svg>
-    </div>
-    <h2 class="rotate-title">Vui lòng xoay ngang điện thoại</h2>
-    <p class="rotate-desc">InuYasha chỉ hỗ trợ chơi ở chế độ màn hình ngang để hiển thị đầy đủ giao diện chiến đấu.</p>
-    <button type="button" id="btn-force-landscape" class="rotate-btn">Tự động xoay ngang</button>
-    <button type="button" id="btn-rotate-install" class="rotate-install-btn">
-      <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Cài App ra Màn hình chính</span>
-    </button>
-    <p id="rotate-hint" class="rotate-hint">Nếu máy không tự xoay, hãy tắt <b>Khóa hướng dọc</b> trên điện thoại rồi xoay ngang thiết bị.</p>
-  </div>
-
-  <!-- Smart PWA Install Pill -->
-  <div id="pwa-install-pill" role="region" aria-label="Cài đặt ứng dụng InuYasha">
-    <button type="button" id="pwa-install-trigger">
-      <img class="pwa-pill-icon" src="public/res/ui/icon.png" alt="" width="22" height="22">
-      <span>Cài App full màn hình</span>
-      <span class="pwa-pill-badge">
-        <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Cài ngay
-      </span>
-    </button>
-    <button type="button" id="pwa-pill-close" aria-label="Ẩn nút cài đặt">
-      <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-
-  <!-- Smart PWA Install Guide Modal (iOS / In-App / Fallback) -->
-  <div id="pwa-guide-modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn cài đặt InuYasha">
-    <div class="pwa-modal-card">
-      <div class="pwa-modal-head">
-        <img class="pwa-modal-appicon" src="public/res/ui/icon.png" alt="InuYasha" width="46" height="46">
-        <div>
-          <h3 class="pwa-modal-title">Cài InuYasha ra Màn hình chính</h3>
-          <p class="pwa-modal-sub">Chơi toàn màn hình, ẩn thanh địa chỉ, tạo sẵn icon ngoài màn hình chính.</p>
+  <!-- Clean Footer (No Community Group Links) -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--gold-soft);">InuYasha — Khuyển Dạ Xoa</strong>
+        <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r379</span>
+        <div style="margin-top:4px;font-size:12px;color:var(--text-dim);">
+          Cổng Game Chính Thức • Web / PC / Android / iOS • Chơi game điều độ, bảo vệ sức khỏe.
         </div>
-        <button type="button" class="pwa-modal-x" id="pwa-modal-close" aria-label="Đóng">
-          <svg class="pwa-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
       </div>
-      <div id="pwa-guide-body"></div>
-      <div class="pwa-modal-actions">
-        <button type="button" class="pwa-btn-ghost" id="pwa-modal-never">Không hiện lại</button>
-        <button type="button" class="pwa-btn-primary" id="pwa-modal-ok">Đã hiểu</button>
+      <div class="footer-links">
+        <a href="#trang-chu">Trang Chủ</a>
+        <a href="./play.html">Chơi Game</a>
+        <a href="./nap.html">Nạp VietQR</a>
+        <a href="#tai-khoan">Tài Khoản</a>
+        <a href="#tai-game">Tải Game</a>
       </div>
     </div>
+  </footer>
+
+  <!-- Notice Detail Modal -->
+  <div id="notice-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notice-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <span id="notice-modal-tag" class="badge badge-new" style="margin-bottom:8px;">Thông Báo</span>
+          <h3 id="notice-modal-title">---</h3>
+        </div>
+        <button id="notice-modal-close" class="modal-close" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div id="notice-modal-body" class="modal-body"></div>
+    </div>
   </div>
-  <div id="pwa-toast" role="status" aria-live="polite"></div>
 
-  <script>
-    (function () {
-      var isTouchMobile = function () {
-        var ua = navigator.userAgent || "";
-        var iPadDesktopUA = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
-        return (
-          /Mobi|Android|iPhone|iPad|iPod/i.test(ua) ||
-          iPadDesktopUA ||
-          Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
-        );
-      };
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
 
-      var tryLockLandscape = async function (allowFullscreen) {
-        try {
-          if (allowFullscreen && !document.fullscreenElement) {
-            var root = document.documentElement;
-            if (root.requestFullscreen) {
-              await root.requestFullscreen().catch(function () {});
-            } else if (root.webkitRequestFullscreen) {
-              try { root.webkitRequestFullscreen(); } catch (e) {}
-            }
-          }
-          if (screen && screen.orientation && typeof screen.orientation.lock === "function") {
-            await screen.orientation.lock("landscape");
-            return true;
-          }
-        } catch (e) {}
-        return false;
-      };
-
-      var _safeAreaProbe = null;
-      var syncWebSafeArea = function () {
-        try {
-          if (!_safeAreaProbe && document.body) {
-            _safeAreaProbe = document.createElement("div");
-            _safeAreaProbe.setAttribute("aria-hidden", "true");
-            _safeAreaProbe.style.cssText =
-              "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
-              "padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);";
-            document.body.appendChild(_safeAreaProbe);
-          }
-          var container = document.getElementById("game-container");
-          var rect = container ? container.getBoundingClientRect() : null;
-          var cw = (rect && rect.width > 0) ? rect.width : (window.innerWidth || 1136);
-          var ch = (rect && rect.height > 0) ? rect.height : (window.innerHeight || 640);
-          var cs = _safeAreaProbe ? window.getComputedStyle(_safeAreaProbe) : null;
-          var topPx = cs ? (parseFloat(cs.paddingTop) || 0) : 0;
-          var rightPx = cs ? (parseFloat(cs.paddingRight) || 0) : 0;
-          var bottomPx = cs ? (parseFloat(cs.paddingBottom) || 0) : 0;
-          var leftPx = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
-          // Convert physical safe-area insets into Cocos design coords (origin bottom-left, 1136x640)
-          var sx = Math.max(0, Math.min(260, (leftPx / Math.max(1, cw)) * 1136));
-          var sr = Math.max(0, Math.min(260, (rightPx / Math.max(1, cw)) * 1136));
-          var sb = Math.max(0, Math.min(120, (bottomPx / Math.max(1, ch)) * 640));
-          var st = Math.max(0, Math.min(120, (topPx / Math.max(1, ch)) * 640));
-          window.__INU_WEB_SAFE_AREA__ = {
-            x: sx,
-            y: sb,
-            width: Math.max(400, 1136 - sx - sr),
-            height: Math.max(300, 640 - sb - st)
-          };
-        } catch (e) {}
-      };
-
-      var syncOrientationGate = function () {
-        var w = window.innerWidth || document.documentElement.clientWidth || 0;
-        var h = window.innerHeight || document.documentElement.clientHeight || 0;
-        // Enforce mandatory landscape whenever viewport is portrait (covers iOS/Android,
-        // including phones/tablets with "Request Desktop Website" enabled).
-        var locked = w > 0 && h > w;
-        var prev = Boolean(window.__INU_PORTRAIT_LOCKED__);
-        window.__INU_PORTRAIT_LOCKED__ = locked;
-        document.body.classList.toggle("portrait-locked", locked);
-        syncWebSafeArea();
-        if (locked !== prev) {
-          window.dispatchEvent(new CustomEvent("inu-orientation-lock", { detail: { locked: locked } }));
-        }
-      };
-
-      // Hide native StatusBar on Capacitor/WebView & re-apply immersive fullscreen on Android after notification shade swipe
-      var enforceDarkImmersive = function (allowFs) {
-        try { window.scrollTo(0, 0); } catch (e) {}
-        try {
-          var cap = window.Capacitor;
-          var sb = cap && cap.Plugins && cap.Plugins.StatusBar;
-          if (sb) {
-            if (typeof sb.setBackgroundColor === "function") sb.setBackgroundColor({ color: "#000000" }).catch(function () {});
-            if (typeof sb.setOverlaysWebView === "function") sb.setOverlaysWebView({ overlay: true }).catch(function () {});
-            if (typeof sb.hide === "function") sb.hide().catch(function () {});
-          }
-        } catch (e) {}
-        if (allowFs && /Android/i.test(navigator.userAgent || "")) {
-          var isStandalone = Boolean(
-            (window.matchMedia && (window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches)) ||
-            window.__INU_NATIVE_APP__
-          );
-          if (isStandalone && !document.fullscreenElement) {
-            tryLockLandscape(true);
-          }
-        }
-      };
-
-      // Try automatic landscape lock on load & on first user gesture (for Android Chrome/Edge/PWA)
-      syncOrientationGate();
-      if (isTouchMobile()) {
-        enforceDarkImmersive(false);
-        tryLockLandscape(false);
-        var needsImmersiveRestore = true;
-        var markImmersiveDirty = function () {
-          needsImmersiveRestore = true;
-          enforceDarkImmersive(false);
-        };
-        window.addEventListener("focus", markImmersiveDirty, { passive: true });
-        window.addEventListener("resize", function () {
-          try { window.scrollTo(0, 0); } catch (e) {}
-        }, { passive: true });
-        document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible") markImmersiveDirty();
-        });
-        document.addEventListener("fullscreenchange", function () {
-          if (!document.fullscreenElement) needsImmersiveRestore = true;
-        });
-
-        var onMobileGesture = function (ev) {
-          var t = ev && ev.target;
-          if (t && t.closest && t.closest("#btn-force-landscape, #btn-rotate-install, #pwa-install-pill, #pwa-guide-modal")) return;
-          if (needsImmersiveRestore) {
-            needsImmersiveRestore = false;
-            enforceDarkImmersive(true);
-            tryLockLandscape(false);
-          }
-        };
-        window.addEventListener("pointerdown", onMobileGesture, { passive: true, capture: true });
-        window.addEventListener("touchstart", onMobileGesture, { passive: true, capture: true });
-      }
-
-      var btn = document.getElementById("btn-force-landscape");
-      var hint = document.getElementById("rotate-hint");
-      if (btn) {
-        btn.addEventListener("click", async function () {
-          var ok = await tryLockLandscape(true);
-          syncOrientationGate();
-          if (!ok && hint) {
-            hint.innerHTML =
-              "Trình duyệt iOS/thiết bị không cho tự xoay từ web — bạn hãy <b>tắt Khóa hướng dọc</b> (trong Trung tâm điều khiển) rồi xoay ngang điện thoại nhé!";
-          }
-        });
-      }
-
-      window.addEventListener("resize", syncOrientationGate);
-      window.addEventListener("orientationchange", function () {
-        syncOrientationGate();
-        setTimeout(syncOrientationGate, 120);
-        setTimeout(syncOrientationGate, 350);
-      });
-      if (screen && screen.orientation && screen.orientation.addEventListener) {
-        screen.orientation.addEventListener("change", syncOrientationGate);
-      }
-      if (window.visualViewport && window.visualViewport.addEventListener) {
-        window.visualViewport.addEventListener("resize", syncOrientationGate);
-      }
-    })();
-  </script>
-
-  <script>
-    (function () {
-      var ua = navigator.userAgent || "";
-      var isStandalone = function () {
-        return Boolean(
-          window.navigator.standalone === true ||
-          (window.matchMedia &&
-            (window.matchMedia("(display-mode: standalone)").matches ||
-              window.matchMedia("(display-mode: fullscreen)").matches))
-        );
-      };
-      var isIOS =
-        /iPhone|iPad|iPod/i.test(ua) ||
-        (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-      var isAndroid = /Android/i.test(ua);
-      var isMobile = isIOS || isAndroid || /Mobi/i.test(ua);
-      var isInApp = /FBAN|FBAV|Instagram|Zalo|Line\/|MicroMessenger|TikTok|BytedanceWebview|Snapchat/i.test(ua);
-      var isEdgeIOS = isIOS && /EdgiOS/i.test(ua);
-      var isChromeIOS = isIOS && /CriOS/i.test(ua);
-
-      var pill = document.getElementById("pwa-install-pill");
-      var pillTrigger = document.getElementById("pwa-install-trigger");
-      var pillClose = document.getElementById("pwa-pill-close");
-      var rotateInstallBtn = document.getElementById("btn-rotate-install");
-      var modal = document.getElementById("pwa-guide-modal");
-      var modalBody = document.getElementById("pwa-guide-body");
-      var modalClose = document.getElementById("pwa-modal-close");
-      var modalOk = document.getElementById("pwa-modal-ok");
-      var modalNever = document.getElementById("pwa-modal-never");
-      var toastEl = document.getElementById("pwa-toast");
-
-      var deferredPrompt = null;
-      var toastTimer = null;
-      var showToast = function (msg) {
-        if (!toastEl) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () {
-          toastEl.classList.remove("show");
-        }, 3200);
-      };
-
-      var isDismissed = function () {
-        try {
-          if (localStorage.getItem("inu_pwa_installed") === "1") return true;
-          var until = Number(localStorage.getItem("inu_pwa_dismissed_until") || 0);
-          return until > Date.now();
-        } catch (e) {
-          return false;
-        }
-      };
-
-      var dismissForDays = function (days) {
-        try {
-          localStorage.setItem("inu_pwa_dismissed_until", String(Date.now() + days * 86400000));
-        } catch (e) {}
-        if (pill) pill.classList.remove("show");
-        if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
-      };
-
-      var syncInstallUI = function () {
-        if (isStandalone() || isDismissed()) {
-          if (pill) pill.classList.remove("show");
-          if (rotateInstallBtn) rotateInstallBtn.classList.remove("show");
-          return;
-        }
-        // Keep top floating pill hidden (install cards are integrated directly on the Login layer);
-        // keep the secondary install button visible on the portrait rotate overlay.
-        if (pill) pill.classList.remove("show");
-        if (rotateInstallBtn) rotateInstallBtn.classList.add("show");
-      };
-
-      var svgShare =
-        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></span>';
-      var svgPlus =
-        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>';
-      var svgMenu =
-        '<span class="pwa-inline-ico" aria-hidden="true"><svg class="pwa-svg" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></span>';
-
-      var buildGuideHtml = function (platform) {
-        var gameUrl = location.origin + "/";
-        var mode = platform || (isIOS ? "ios" : isAndroid ? "android" : "auto");
-        if (isInApp) {
-          return (
-            '<div class="pwa-steps">' +
-            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Bạn đang mở trong trình duyệt của ứng dụng (Zalo/Facebook...). Hãy bấm nút menu ' +
-            svgMenu +
-            " chọn <b>Mở bằng " +
-            (mode === "ios" || isIOS ? "Safari" : "Chrome") +
-            "</b>.</div></div>" +
-            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Hoặc sao chép link bên dưới rồi dán vào <b>' +
-            (mode === "ios" || isIOS ? "Safari" : "Chrome") +
-            "</b> để cài icon ra Màn hình chính.</div></div>" +
-            "</div>" +
-            '<div class="pwa-copy-row">' +
-            '<input type="text" id="pwa-copy-url" value="' +
-            gameUrl +
-            '" readonly>' +
-            '<button type="button" class="pwa-btn-primary" id="pwa-btn-copy">Sao chép</button>' +
-            "</div>"
-          );
-        }
-        if (mode === "ios") {
-          var step1 = isEdgeIOS
-            ? "<b>Cách nhanh (Safari/Edge):</b> Chạm nút <b>Chia sẻ</b> " +
-              svgShare +
-              " → <b>Thêm vào MH chính</b> " +
-              svgPlus +
-              " → <b>Thêm</b>."
-            : "<b>Cách 1 (Khuyên dùng — Safari):</b> Chạm biểu tượng <b>Chia sẻ</b> " +
-              svgShare +
-              " → chọn <b>Thêm vào MH chính</b> " +
-              svgPlus +
-              " → bấm <b>Thêm</b>.";
-          return (
-            '<div class="pwa-steps">' +
-            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>' +
-            step1 +
-            "</div></div>" +
-            '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>Cách 2 (Cài bằng hồ sơ iOS):</b> Nếu bấm tải hồ sơ bên dưới → chọn <b>Cho phép</b> → mở <b>Cài đặt → Đã tải về hồ sơ → Cài đặt</b>.</div></div>' +
-            "</div>" +
-            '<div style="margin-bottom:12px;">' +
-            '<a href="' + (window.__INU_API_BASE__ || "") + '/inuyasha.mobileconfig" class="pwa-btn-primary" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;width:100%;justify-content:center;">Tải hồ sơ cài nhanh iOS (.mobileconfig)</a>' +
-            "</div>"
-          );
-        }
-        if (mode === "android") {
-          return (
-            '<div class="pwa-steps">' +
-            '<div class="pwa-step"><span class="pwa-step-num">1</span><div>Chạm nút <b>Menu</b> ' +
-            svgMenu +
-            " ở góc trên bên phải trình duyệt Chrome / Edge.</div></div>" +
-            '<div class="pwa-step"><span class="pwa-step-num">2</span><div>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào Màn hình chính</b> ' +
-            svgPlus +
-            " → bấm <b>Cài đặt</b>.</div></div>" +
-            "</div>"
-          );
-        }
-        return (
-          '<div class="pwa-steps">' +
-          '<div class="pwa-step"><span class="pwa-step-num">1</span><div><b>Android (Chrome / Edge):</b> Bấm nút <b>Cài Android</b> để cài 1 chạm, hoặc Menu ' +
-          svgMenu +
-          " → <b>Cài đặt ứng dụng</b>.</div></div>" +
-          '<div class="pwa-step"><span class="pwa-step-num">2</span><div><b>iOS (iPhone / iPad):</b> Mở bằng <b>Safari</b> → <b>Chia sẻ</b> ' +
-          svgShare +
-          " → <b>Thêm vào MH chính</b>.</div></div>" +
-          "</div>"
-        );
-      };
-
-      var openGuideModal = function (platform) {
-        if (!modal || !modalBody) return;
-        modalBody.innerHTML = buildGuideHtml(platform);
-        var copyBtn = document.getElementById("pwa-btn-copy");
-        if (copyBtn) {
-          copyBtn.addEventListener("click", function () {
-            var urlText = location.origin + "/";
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(urlText).then(function () {
-                showToast("Đã sao chép link game!");
-              }).catch(function () {});
-            } else {
-              var inp = document.getElementById("pwa-copy-url");
-              if (inp) {
-                inp.select();
-                try { document.execCommand("copy"); showToast("Đã sao chép link game!"); } catch (e) {}
-              }
-            }
-          });
-        }
-        modal.classList.add("open");
-      };
-
-      var closeGuideModal = function () {
-        if (modal) modal.classList.remove("open");
-      };
-
-      var DOWNLOAD_URLS = {
-        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android.apk?v=1.3.3",
-        windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-Setup.exe?v=1.3.3",
-      };
-
-      var startDirectDownload = function (url, label) {
-        try {
-          var a = document.createElement("a");
-          a.href = url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          a.download = "";
-          a.style.display = "none";
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { a.remove(); }, 1000);
-        } catch (e) {
-          window.open(url, "_blank", "noopener");
-        }
-        showToast("Đang tải " + label + "...");
-      };
-
-      var triggerInstall = async function (platform) {
-        var target = typeof platform === "string" ? platform.toLowerCase() : "auto";
-        if (target === "android_apk" || target === "apk") {
-          startDirectDownload(DOWNLOAD_URLS.android_apk, "InuYasha-Android.apk");
-          return;
-        }
-        if (target === "windows" || target === "win" || target === "exe") {
-          startDirectDownload(DOWNLOAD_URLS.windows, "InuYasha-Windows-Setup.exe");
-          return;
-        }
-        if (isStandalone()) {
-          showToast("InuYasha đã được cài đặt trên máy rồi!");
-          return;
-        }
-        if (target === "ios") {
-          if (isIOS && !isInApp) {
-            // Trigger native iOS Web Clip profile download immediately + show quick 2-step guide
-            try {
-              var a = document.createElement("a");
-              a.href = (window.__INU_API_BASE__ || "") + "/inuyasha.mobileconfig";
-              a.style.display = "none";
-              document.body.appendChild(a);
-              a.click();
-              setTimeout(function () { a.remove(); }, 500);
-            } catch (e) {}
-          }
-          openGuideModal("ios");
-          return;
-        }
-        if (deferredPrompt && (target === "android" || target === "auto")) {
-          try {
-            deferredPrompt.prompt();
-            var choice = await deferredPrompt.userChoice;
-            deferredPrompt = null;
-            if (choice && choice.outcome === "accepted") {
-              try { localStorage.setItem("inu_pwa_installed", "1"); } catch (e) {}
-              syncInstallUI();
-              showToast("Đã cài InuYasha ra Màn hình chính!");
-            }
-            return;
-          } catch (e) {
-            deferredPrompt = null;
-          }
-        }
-        openGuideModal(target === "auto" ? (isIOS ? "ios" : "android") : target);
-      };
-
-      window.addEventListener("beforeinstallprompt", function (ev) {
-        ev.preventDefault();
-        deferredPrompt = ev;
-        syncInstallUI();
-      });
-
-      window.addEventListener("appinstalled", function () {
-        deferredPrompt = null;
-        try { localStorage.setItem("inu_pwa_installed", "1"); } catch (e) {}
-        syncInstallUI();
-        closeGuideModal();
-        showToast("Đã cài InuYasha ra Màn hình chính!");
-      });
-
-      if (pillTrigger) pillTrigger.addEventListener("click", triggerInstall);
-      if (rotateInstallBtn) rotateInstallBtn.addEventListener("click", triggerInstall);
-      if (pillClose) pillClose.addEventListener("click", function () { dismissForDays(7); });
-      if (modalClose) modalClose.addEventListener("click", closeGuideModal);
-      if (modalOk) modalOk.addEventListener("click", closeGuideModal);
-      if (modalNever) modalNever.addEventListener("click", function () { closeGuideModal(); dismissForDays(30); });
-      if (modal) {
-        modal.addEventListener("click", function (ev) {
-          if (ev.target === modal) closeGuideModal();
-        });
-      }
-
-      window.__INU_PWA_INSTALL__ = {
-        trigger: triggerInstall,
-        openGuide: openGuideModal,
-        sync: syncInstallUI,
-      };
-      syncInstallUI();
-    })();
-  </script>
-
-  <script>
-    (function () {
-      var sync = (window.__INU_CACHE_SYNC__ = {
-        supported: "serviceWorker" in navigator && typeof caches !== "undefined",
-        started: false,
-        done: 0,
-        total: 0,
-        finished: localStorage.getItem("inu_offline_ready") === "1",
-      });
-      if (!sync.supported) {
-        sync.finished = true;
-        return;
-      }
-
-      var apiServer = "https://inuyasha-server.onrender.com";
-      var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
-      var h = location.hostname;
-      var assetBase = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? location.origin : assetCdn;
-      var codeBase = (h === "127.0.0.1" || h === "localhost") ? location.origin : "https://inuyasha-game.pages.dev";
-
-      if (navigator.storage && navigator.storage.persist) {
-        navigator.storage.persist().catch(function () {});
-      }
-
-      // Verify local cache really has assets; if OS evicted it, mark unfinished so StartGameScene re-downloads
-      caches
-        .open("inu-assets-v14")
-        .then(function (cache) {
-          return cache.keys();
-        })
-        .then(function (keys) {
-          if (keys.length < 500 && localStorage.getItem("inu_offline_ready") === "1") {
-            localStorage.removeItem("inu_offline_ready");
-            sync.finished = false;
-          }
-        })
-        .catch(function () {});
-
-      navigator.serviceWorker.addEventListener("message", function (ev) {
-        var d = ev.data;
-        if (!d || d.type !== "PRECACHE_PROGRESS") return;
-        sync.done = d.done || 0;
-        sync.total = d.total || 0;
-        sync.finished = Boolean(d.finished);
-        if (sync.finished) {
-          localStorage.setItem("inu_offline_ready", "1");
-        } else {
-          localStorage.removeItem("inu_offline_ready");
-        }
-      });
-
-      window.__INU_START_OFFLINE_SYNC__ = async function () {
-        if (sync.started) return;
-        sync.started = true;
-        try {
-          var reg = await navigator.serviceWorker.ready;
-          var sw = reg.active || navigator.serviceWorker.controller;
-          if (!sw) {
-            sync.finished = true;
-            return;
-          }
-
-          var buildVer = "?v=20261207r378";
-          var urls = [
-            codeBase + "/public/libs/wasmoon.js?v=20261202r172",
-            codeBase + "/public/libs/lua54.wasm?v=20261202r172",
-            codeBase + "/public/libs/fengari-web.js",
-            codeBase + "/public/libs/pixi.min.js",
-            codeBase + "/public/libs/lua_polyfills.lua",
-            assetBase + "/public/res/UTMCAFETA.ttf",
-            assetBase + "/public/res/ui/icon.png",
-            assetBase + "/public/res/res_index.json" + buildVer
-          ];
-
-          try {
-            var res = await fetch(assetBase + "/public/res/res_index.json" + buildVer);
-            if (res.ok) {
-              var idxJson = await res.json();
-              var list = Array.isArray(idxJson)
-                ? idxJson
-                : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
-                  ? Object.values(idxJson.byName)
-                  : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
-              for (var j = 0; j < list.length; j++) {
-                var rel = String(list[j] || "").replace(/^\/+/, "");
-                if (!rel) continue;
-                urls.push(rel.startsWith("public/res/") ? assetBase + "/" + rel : assetBase + "/public/res/" + rel);
-              }
-            }
-          } catch (e) {}
-
-          sync.total = urls.length;
-          sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
-        } catch (e) {
-          sync.finished = true;
-        }
-      };
-
-      var hadController = Boolean(navigator.serviceWorker.controller);
-      navigator.serviceWorker.addEventListener("controllerchange", function () {
-        if (!hadController) {
-          hadController = true;
-          return;
-        }
-        try {
-          if (sessionStorage.getItem("inu_sw_reloaded_r124") === "1") return;
-          sessionStorage.setItem("inu_sw_reloaded_r124", "1");
-        } catch (e) {}
-        location.reload();
-      });
-
-      window.addEventListener("load", function () {
-        if (window.__INU_NATIVE_APP__) {
-          sync.finished = true;
-          return;
-        }
-        navigator.serviceWorker.register("./sw.js").catch(function () {
-          sync.finished = true;
-        });
-      });
-    })();
-  </script>
-  <script>
-    (function () {
-      if (!("wakeLock" in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
-      var wakeLockSentinel = null;
-      var requesting = false;
-
-      async function keepScreenAwake() {
-        if (requesting || document.visibilityState !== "visible") return;
-        if (wakeLockSentinel && !wakeLockSentinel.released) return;
-        requesting = true;
-        try {
-          wakeLockSentinel = await navigator.wakeLock.request("screen");
-          wakeLockSentinel.addEventListener("release", function () {
-            wakeLockSentinel = null;
-          });
-        } catch (e) {
-          // Some browsers require a user gesture or battery saver is enabled
-        } finally {
-          requesting = false;
-        }
-      }
-
-      keepScreenAwake();
-      document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible") keepScreenAwake();
-      });
-      window.addEventListener("pointerdown", keepScreenAwake, { passive: true });
-      window.addEventListener("keydown", keepScreenAwake, { passive: true });
-    })();
-  </script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
-  <script type="module">
-    const defaultVer = "r378";
-    let targetVer = defaultVer;
-    let codeCdnOverride = "";
-    try {
-      const pv = sessionStorage.getItem("inu_target_ver");
-      if (pv && /^r\d+[a-z0-9_-]*$/i.test(pv)) {
-        targetVer = pv;
-      }
-      const cdnOv = sessionStorage.getItem("inu_code_cdn_override");
-      if (cdnOv === "https://inuyasha-game.pages.dev" || cdnOv === "https://inuyasha.pages.dev") {
-        codeCdnOverride = cdnOv;
-      }
-    } catch {}
-    window.__INU_APP_VERSION__ = targetVer;
-    const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
-    if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
-      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha(?:-game)?\.pages\.dev$/i.test(ota.codeBaseUrl))
-        ? ota.codeBaseUrl
-        : "https://inuyasha-game.pages.dev";
-      if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
-      await import(`${codeCdnBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
-    } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
-      const webCodeBase = codeCdnOverride || "https://inuyasha-game.pages.dev";
-      window.__INU_CODE_CDN_BASE__ = webCodeBase;
-      try {
-        await import(`${webCodeBase}/src/main.js?v=20261205${encodeURIComponent(targetVer)}`);
-      } catch (e) {
-        if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
-          window.__INU_APP_VERSION__ = defaultVer;
-          window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261207r378");
-        } else {
-          throw e;
-        }
-      }
-    } else {
-      try {
-        await import(`./src/main.js?v=20261205${encodeURIComponent(targetVer)}`);
-      } catch (e) {
-        if (targetVer !== defaultVer) {
-          window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261207r378");
-        } else {
-          throw e;
-        }
-      }
-    }
-  </script>
+  <script src="./src/portal_app.js?v=20261207r379" defer></script>
 </body>
 </html>

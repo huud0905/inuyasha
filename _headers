@@ -34,6 +34,27 @@
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache, no-store, must-revalidate
 
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/play
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/play.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/nap
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/nap.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/adnim
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /adnim.html
   Cache-Control: no-cache, no-store, must-revalidate
 

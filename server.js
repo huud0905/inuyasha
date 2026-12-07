@@ -48,10 +48,11 @@ import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
+import * as portalApi from "./js_backend/portal_api.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r378";
+const APP_VERSION = "r379";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -738,6 +739,8 @@ async function handleStatic(req, res, urlPath) {
           "Content-Disposition": 'attachment; filename="InuYasha.mobileconfig"',
           "Cache-Control": "no-cache",
         }
+      : ext === ".html" || ext === ".htm"
+      ? { "Cache-Control": "no-cache, no-store, must-revalidate" }
       : {}),
   });
   fs.createReadStream(filePath).pipe(res);
@@ -3989,6 +3992,56 @@ async function main() {
           }
         }
 
+        if (
+          pathLower === "/api/portal/register" ||
+          pathLower === "/api/portal/login" ||
+          pathLower === "/api/portal/change-password" ||
+          pathLower === "/api/portal/profile" ||
+          pathLower === "/api/portal/redeem-giftcode"
+        ) {
+          let payload = {};
+          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(payload.payToken || "").trim();
+
+          if (pathLower === "/api/portal/login" || pathLower === "/api/portal/register") {
+            const accCand = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+            if (accCand && turso && tursoHydrated) {
+              await hydrateAccountFromTursoIfMissing([accCand]);
+            }
+          }
+
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            let out;
+            if (pathLower === "/api/portal/register") {
+              out = await portalApi.portalRegister(reqDb, payload);
+            } else if (pathLower === "/api/portal/login") {
+              out = await portalApi.portalLogin(reqDb, payload);
+            } else {
+              const tok = vietqr.verifyPayToken(tokenStr);
+              if (!tok || !tok.accountId) {
+                return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!" }, 401);
+              }
+              if (pathLower === "/api/portal/change-password") {
+                out = await portalApi.portalChangePassword(reqDb.conn, tok, payload);
+              } else if (pathLower === "/api/portal/profile") {
+                out = portalApi.portalUpdateProfile(reqDb.conn, tok, payload);
+              } else {
+                out = portalApi.portalRedeemGiftcode(reqDb.conn, tok, payload);
+              }
+            }
+            if (out?.mutated) {
+              await reqDb.flushWritesFast(4000);
+            }
+            return sendJson(res, out?.data || { ok: false, error: "Lỗi xử lý yêu cầu!" }, out?.status || 200);
+          } catch (e) {
+            return sendJson(res, { ok: false, error: String(e?.message || e) }, 500);
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
@@ -4187,6 +4240,38 @@ async function main() {
                 firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
               },
             }, 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower === "/api/portal/overview") {
+          const pConn = db.getConnection();
+          try {
+            const sid = Number(parsedUrl.searchParams.get("serverId") || 0) || 0;
+            const limit = Number(parsedUrl.searchParams.get("limit") || 10) || 10;
+            const overview = portalApi.getPortalOverview(pConn, {
+              version: APP_VERSION,
+              serverId: sid,
+              limit,
+            });
+            return sendJson(res, overview, 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower === "/api/portal/me") {
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = vietqr.verifyPayToken(tokenStr);
+          if (!tok || !tok.accountId) {
+            return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
+          }
+          const pConn = db.getConnection();
+          try {
+            const out = portalApi.portalGetMe(pConn, tok);
+            return sendJson(res, out.data, out.status);
           } finally {
             pConn.close();
           }
