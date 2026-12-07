@@ -877,27 +877,42 @@ function _get_leaderboard_praise_day() {
   return _pvp_utc7_day(nowTs());
 }
 
-function _is_cross_server_scope(rank_type, rawScope) {
-  if (rank_type === 3) return true;
-  if (rawScope === true || rawScope === 1) return true;
+function _normalize_leaderboard_scope(rank_type, rawScope) {
   const s = String(rawScope ?? "").trim().toLowerCase();
-  return s === "cross" || s === "1" || s === "true" || s === "all";
+  if (s === "friends" || s === "friend" || s === "2") return "friends";
+  if (rank_type === 3) return "cross";
+  if (rawScope === true || rawScope === 1 || s === "cross" || s === "1" || s === "true" || s === "all") {
+    return "cross";
+  }
+  return "server";
 }
 
-function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false } = {}) {
+function _is_cross_server_scope(rank_type, rawScope) {
+  return _normalize_leaderboard_scope(rank_type, rawScope) === "cross";
+}
+
+function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false, friendsOnly = false, targetServerId = 0 } = {}) {
   const player = _fetch_player(conn, player_id);
   const mySid = _safe_int(player.server_id, 1);
+  const viewSid = !crossServer && !friendsOnly && targetServerId > 0 ? targetServerId : mySid;
   const liveServers = mp.getLiveServers(conn);
-  const serverIds = crossServer
+  const scanAll = crossServer || friendsOnly;
+  const serverIds = scanAll
     ? [...new Set([mySid, ...liveServers.map((s) => s.ServerID)])]
-    : [mySid];
+    : [viewSid];
+
+  let friendSet = null;
+  if (friendsOnly) {
+    const inbox = mp.loadFriendInbox(conn, player_id);
+    friendSet = new Set([String(player_id), ...((inbox && Array.isArray(inbox.friendIds)) ? inbox.friendIds.map(String) : [])]);
+  }
 
   const allPlayerRows = conn
     .execute(
-      crossServer
+      scanAll
         ? "SELECT player_id, player_name, server_id, lv, vip, fap, head_image_id, fashion_model_id FROM players WHERE is_new_player = 0"
         : "SELECT player_id, player_name, server_id, lv, vip, fap, head_image_id, fashion_model_id FROM players WHERE is_new_player = 0 AND server_id = ?",
-      crossServer ? [] : [mySid]
+      scanAll ? [] : [viewSid]
     )
     .fetchall();
   const playerById = new Map();
@@ -928,6 +943,13 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false } 
     for (const [gid, g] of Object.entries(reg.guilds || {})) {
       if (!g || typeof g !== "object") continue;
       const memberPids = membersByGuild.get(gid) || [];
+      if (friendSet) {
+        const leaderCheck = String(g.LeaderId || g.LeaderPlayerId || "");
+        const hasFriend =
+          (leaderCheck && friendSet.has(leaderCheck)) ||
+          memberPids.some((mpid) => friendSet.has(String(mpid)));
+        if (!hasFriend) continue;
+      }
       let totalFap = 0;
       let leaderRow = null;
       const leaderId = String(g.LeaderId || g.LeaderPlayerId || "");
@@ -994,19 +1016,37 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false } 
   return { rows: topRows, myRankRow, totalCount: rows.length };
 }
 
-export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer = false, withMeta = false } = {}) {
+export function _build_leaderboard_rows(
+  conn,
+  player_id,
+  rank_type,
+  ctx,
+  { crossServer = false, friendsOnly = false, targetServerId = 0, withMeta = false } = {}
+) {
   const player = _fetch_player(conn, player_id);
-  const sid = _safe_int(player.server_id, 1);
-  const isCross = Boolean(crossServer || rank_type === 3);
+  const mySid = _safe_int(player.server_id, 1);
+  const isFriends = Boolean(friendsOnly);
+  const isCross = !isFriends && Boolean(crossServer || rank_type === 3);
+  const viewSid = !isCross && !isFriends && targetServerId > 0 ? targetServerId : mySid;
 
   if (rank_type === 9) {
-    const gRes = _build_guild_leaderboard_rows(conn, player_id, { crossServer: isCross });
+    const gRes = _build_guild_leaderboard_rows(conn, player_id, {
+      crossServer: isCross,
+      friendsOnly: isFriends,
+      targetServerId: viewSid,
+    });
     if (withMeta) return gRes;
     return gRes.rows;
   }
 
+  let friendSet = null;
+  if (isFriends) {
+    const inbox = mp.loadFriendInbox(conn, player_id);
+    friendSet = new Set([String(player_id), ...((inbox && Array.isArray(inbox.friendIds)) ? inbox.friendIds.map(String) : [])]);
+  }
+
   const realRows = mp.listRealPlayers(conn, {
-    serverId: isCross ? null : sid,
+    serverId: isCross || isFriends ? null : viewSid,
     excludePlayerId: player_id,
     limit: 200,
   });
@@ -1014,17 +1054,22 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
   const my_rank = _safe_int(pvp_state.Rank, 7);
   const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
 
-  const seen = new Set([String(player_id)]);
-  const combined = [self_row];
+  const seen = new Set();
+  const combined = [];
+  if (isCross || isFriends || viewSid === mySid) {
+    seen.add(String(player_id));
+    combined.push(self_row);
+  }
   for (const r of realRows) {
     const pid = String(r.PlayerId);
     if (seen.has(pid)) continue;
+    if (friendSet && !friendSet.has(pid)) continue;
     seen.add(pid);
     combined.push(r);
   }
-  // Only append fallback NPC fixtures if server has fewer than 10 players
-  if (combined.length < 10) {
-    const mySrvMeta = mp.getLiveServerMeta(conn, sid);
+  // Only append fallback NPC fixtures on normal server/cross boards if fewer than 10 players (never on Friends board)
+  if (!isFriends && combined.length < 10) {
+    const viewSrvMeta = mp.getLiveServerMeta(conn, viewSid);
     for (const fx of _normalize_fixtures()) {
       if (combined.length >= 15) break;
       const pid = String(fx.PlayerId);
@@ -1032,14 +1077,16 @@ export function _build_leaderboard_rows(conn, player_id, rank_type, ctx, { cross
       seen.add(pid);
       combined.push({
         ...fx,
-        ServerId: sid,
-        ServerName: mySrvMeta.ServerName,
-        ServerShort: mySrvMeta.ShortName || `S${sid}`,
-        Zone: mySrvMeta.ServerName,
+        ServerId: viewSid,
+        ServerName: viewSrvMeta.ServerName,
+        ServerShort: viewSrvMeta.ShortName || `S${viewSid}`,
+        Zone: viewSrvMeta.ServerName,
         IsBot: 1,
       });
     }
   }
+
+  const sid = viewSid;
 
   const praises = _load_leaderboard_praises(conn);
   const realPids = combined
@@ -1706,8 +1753,14 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
 export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   if (key === "leaderboard.ranklist") {
     const rank_type = _safe_int(_arg(data, 0), 1);
-    const crossServer = _is_cross_server_scope(rank_type, _arg(data, 1, ""));
-    const scopeStr = crossServer ? "cross" : "server";
+    const scopeStr = _normalize_leaderboard_scope(rank_type, _arg(data, 1, ""));
+    const crossServer = scopeStr === "cross";
+    const friendsOnly = scopeStr === "friends";
+    const reqTargetSid = _safe_int(_arg(data, 2, 0), 0);
+    const pRow = _fetch_player(conn, player_id);
+    const mySid = _safe_int(pRow.server_id, 1);
+    const activeSid = !crossServer && !friendsOnly && reqTargetSid > 0 ? reqTargetSid : mySid;
+
     const today = _get_leaderboard_praise_day();
     const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
     const praisedList = _safe_int(lb_state.praise_day, 0) === today
@@ -1718,19 +1771,25 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
 
     const { rows, myRankRow, totalCount } = _build_leaderboard_rows(conn, player_id, rank_type, ctx, {
       crossServer,
+      friendsOnly,
+      targetServerId: activeSid,
       withMeta: true,
     });
-    const pRow = _fetch_player(conn, player_id);
-    const sid = _safe_int(pRow.server_id, 1);
-    const sMeta = mp.getLiveServerMeta(conn, sid);
+    const myMeta = mp.getLiveServerMeta(conn, mySid);
+    const activeMeta = mp.getLiveServerMeta(conn, activeSid);
+    const servers = mp.getLiveServers(conn);
     return ok({
       RankList: rows,
       MyRank: myRankRow || null,
       IsPraise: is_praised,
       Scope: scopeStr,
-      ServerId: sid,
-      ServerName: sMeta.ServerName,
-      ServerShort: sMeta.ShortName || `S${sid}`,
+      ServerId: mySid,
+      ServerName: myMeta.ServerName,
+      ServerShort: myMeta.ShortName || `S${mySid}`,
+      ActiveServerId: activeSid,
+      ActiveServerName: activeMeta.ServerName,
+      ActiveServerShort: activeMeta.ShortName || `S${activeSid}`,
+      Servers: servers,
       TotalCount: totalCount,
     });
   }
@@ -1739,8 +1798,9 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
     const rank_type = _safe_int(_arg(data, 0), 1);
     const rank = Math.max(1, _safe_int(_arg(data, 1), 1));
     const explicitTarget = String(_arg(data, 2, "") || "").trim();
-    const crossServer = _is_cross_server_scope(rank_type, _arg(data, 3, ""));
-    const scopeStr = crossServer ? "cross" : "server";
+    const scopeStr = _normalize_leaderboard_scope(rank_type, _arg(data, 3, ""));
+    const crossServer = scopeStr === "cross";
+    const friendsOnly = scopeStr === "friends";
     const today = _get_leaderboard_praise_day();
     const lb_state = load_feature_state(conn, player_id, "leaderboard", _default_leaderboard_state);
     const praised = _safe_int(lb_state.praise_day, 0) === today
@@ -1753,7 +1813,7 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
 
     let targetKey = explicitTarget;
     if (!targetKey) {
-      const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer });
+      const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer, friendsOnly });
       const targetRow = rows[rank - 1] || rows[0];
       targetKey = String(targetRow?.PraiseKey || targetRow?.PlayerId || "");
     }
