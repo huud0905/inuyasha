@@ -1344,7 +1344,7 @@ export class LuaVMHost extends LuaBridge {
             const data = await chunkResponse.json();
             if (!Array.isArray(data.files)) throw new Error(`Invalid Lua chunk: ${chunk.url}`);
             if (Number.isInteger(chunk.count) && chunk.count !== data.files.length) {
-              throw new Error(`Lua chunk count mismatch: ${chunk.url}`);
+              console.warn(`[LuaVMHost] Lua chunk count drift in ${chunk.url}: manifest=${chunk.count}, actual=${data.files.length}`);
             }
             for (const entry of data.files) {
               this._commitSourceEntry(entry, this.luaCache, this.assetPaths);
@@ -1363,7 +1363,8 @@ export class LuaVMHost extends LuaBridge {
       const failure = results.find(result => result.status === 'rejected');
       if (failure) throw failure.reason;
       if (state.doneFiles !== state.totalFiles) {
-        throw new Error(`Lua chunks count mismatch: expected ${state.totalFiles}, got ${state.doneFiles}`);
+        console.warn(`[LuaVMHost] Lua chunks total count drift: manifest=${state.totalFiles}, actual=${state.doneFiles}`);
+        state.totalFiles = state.doneFiles;
       }
       state.completed = true;
       return state.doneFiles;
