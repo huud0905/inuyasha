@@ -456,7 +456,7 @@ if event == "SUCCESS" then
     if response.Status == -1101 then -- "已经登陆", 登录已过期，需要重新登陆
         if _usedSilentWorker then
             _silentWorkerUrl = nil
-            HttpRequest(moduleName, methodName, dValue, callback)
+            HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
             return
         end
         -- 退出聊天功能
@@ -539,13 +539,13 @@ end
 end
 elseif _usedSilentWorker then
     _silentWorkerUrl = nil
-    HttpRequest(moduleName, methodName, dValue, callback)
+    HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
     return
 end
 else
 if _usedSilentWorker then
     _silentWorkerUrl = nil
-    HttpRequest(moduleName, methodName, dValue, callback)
+    HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
     return
 end
 if not response then

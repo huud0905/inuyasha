@@ -119,7 +119,7 @@ export async function executeStatelessComputeTask(taskName, payload = {}) {
 
   if (task === "admin_export_compress") {
     const rawStr = typeof payload.json === "string" ? payload.json : JSON.stringify(payload.data ?? {});
-    const gz = await gzipAsync(Buffer.from(rawStr, "utf8"), { level: 6 });
+    const gz = await gzipAsync(Buffer.from(rawStr, "utf8"), { level: 2 });
     return {
       ok: true,
       rawBytes: Buffer.byteLength(rawStr, "utf8"),

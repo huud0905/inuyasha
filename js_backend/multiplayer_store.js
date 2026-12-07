@@ -191,6 +191,23 @@ export function getPlayerServerId(conn, playerId) {
   return safeInt(row?.server_id, 1);
 }
 
+let _hostedGuestChecker = null;
+
+export function setHostedGuestChecker(fn) {
+  _hostedGuestChecker = typeof fn === "function" ? fn : null;
+}
+
+export function isHostedGuestPlayerId(playerId) {
+  if (!_hostedGuestChecker) return false;
+  const s = String(playerId || "").trim();
+  if (!s) return false;
+  try {
+    return Boolean(_hostedGuestChecker(s));
+  } catch {
+    return false;
+  }
+}
+
 export function isBotPlayerId(playerId) {
   const s = String(playerId || "");
   return (
@@ -522,7 +539,9 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
     return guildCache.get(sid);
   };
 
-  const pids = rows.map((r) => String(r.player_id || "")).filter((pid) => pid && (!excludePlayerId || pid !== String(excludePlayerId)));
+  const pids = rows
+    .map((r) => String(r.player_id || ""))
+    .filter((pid) => pid && !isHostedGuestPlayerId(pid) && (!excludePlayerId || pid !== String(excludePlayerId)));
   const slotsByPid = new Map();
   if (pids.length > 0) {
     try {
@@ -557,7 +576,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
   const out = [];
   for (const r of rows) {
     const pid = String(r.player_id || "");
-    if (!pid || (excludePlayerId && pid === String(excludePlayerId))) continue;
+    if (!pid || isHostedGuestPlayerId(pid) || (excludePlayerId && pid === String(excludePlayerId))) continue;
     const sid = safeInt(r.server_id, 1);
     const sMeta = getLiveServerMeta(conn, sid);
     const sName = sMeta.ServerName;

@@ -1896,7 +1896,10 @@ async function main() {
             passthroughCount: part.passthroughWrites.length,
           });
           let sqlRes = { ok: true, remaining: 0 };
-          if (part.passthroughWrites.length > 0) {
+          const isGuestCtx = Boolean(
+            clusterBalancer && ctxOpts?.playerId && clusterBalancer.isHostedGuest(ctxOpts.playerId)
+          );
+          if (part.passthroughWrites.length > 0 && !isGuestCtx) {
             tursoStats.queuedWrites += part.passthroughWrites.length;
             for (const w of part.passthroughWrites) tursoWriteQueue.push(w);
             if (tursoFlushTimer) {
@@ -1957,7 +1960,10 @@ async function main() {
             passthroughCount: part.passthroughWrites.length,
           });
           let sqlRes = { ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 };
-          if (part.passthroughWrites.length > 0) {
+          const isGuestCtx = Boolean(
+            clusterBalancer && ctxOpts?.playerId && clusterBalancer.isHostedGuest(ctxOpts.playerId)
+          );
+          if (part.passthroughWrites.length > 0 && !isGuestCtx) {
             sqlRes = await flushAdminWritesFast(part.passthroughWrites, timeoutMs);
           }
           if (part.dirtyPlayerIds.size > 0) {
@@ -2018,7 +2024,10 @@ async function main() {
               snapshotStore.markDirty(pid, { critical: false });
             }
           }
-          if (part.passthroughWrites.length > 0) {
+          const isGuestCtx = Boolean(
+            clusterBalancer && ctxOpts?.playerId && clusterBalancer.isHostedGuest(ctxOpts.playerId)
+          );
+          if (part.passthroughWrites.length > 0 && !isGuestCtx) {
             scheduleTursoFlush(part.passthroughWrites, false);
           }
           return;
@@ -2552,6 +2561,7 @@ async function main() {
     peerMaxLoad: Number(process.env.INU_LOAD_PEER_MAX || 50),
     maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || 150),
   });
+  mp.setHostedGuestChecker((pid) => Boolean(clusterBalancer && clusterBalancer.isHostedGuest(pid)));
 
   function resolveSelfPublicApiUrl(req) {
     const ext = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "");
@@ -3993,6 +4003,52 @@ async function main() {
             }
           }
           let wasRecalledHome = false;
+          if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
+            if (!peekPlayerId && prePeekSession) {
+              const rcConn = db.getConnection();
+              try {
+                const sRow = rcConn
+                  .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [prePeekSession])
+                  .fetchone();
+                if (sRow?.player_id) peekPlayerId = String(sRow.player_id).trim();
+              } finally {
+                rcConn.close();
+              }
+            } else if (!peekPlayerId && isLoginRpc && bodyStr) {
+              try {
+                const peekLogin = JSON.parse(bodyStr);
+                const { cands } = extractPlayerLoginCandidates(peekLogin?.Data);
+                if (cands.length > 0) {
+                  const rcConn = db.getConnection();
+                  try {
+                    const srvId = Number(peekLogin?.ServerId || 1) || 1;
+                    for (const cand of cands) {
+                      const acc = rcConn
+                        .execute(
+                          "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+                          [cand, cand, cand]
+                        )
+                        .fetchone();
+                      if (acc?.account_id) {
+                        const pRow = rcConn
+                          .execute(
+                            "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+                            [acc.account_id, srvId]
+                          )
+                          .fetchone();
+                        if (pRow?.player_id) {
+                          peekPlayerId = String(pRow.player_id).trim();
+                          break;
+                        }
+                      }
+                    }
+                  } finally {
+                    rcConn.close();
+                  }
+                }
+              } catch { /* ignore */ }
+            }
+          }
           if (clusterBalancer && peekPlayerId && clusterBalancer.isLoanedOut(peekPlayerId)) {
             try {
               const rRes = await clusterBalancer.recallLoanedPlayer(peekPlayerId);
@@ -4505,6 +4561,9 @@ async function main() {
           }
           const fmConn = db.getConnection();
           try {
+            if (clusterBalancer && clusterBalancer.isHostedGuest(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
             const exists = fmConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
             if (!exists) {
               return sendJson(res, { ok: false, notFound: true }, 200);
@@ -4552,6 +4611,9 @@ async function main() {
           }
           const pvpConn = db.getConnection();
           try {
+            if (clusterBalancer && clusterBalancer.isHostedGuest(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
             const exists = pvpConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
             if (!exists) {
               return sendJson(res, { ok: false, notFound: true }, 200);

@@ -100,7 +100,7 @@ export function getPortalOverview(conn, opts = {}) {
   const recentCutoff = nowSec - 1800; // active in last 30 mins
   for (const r of rows) {
     const pid = String(r.player_id || "");
-    if (!pid || mp.isBotPlayerId(pid)) continue;
+    if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
     const pname = String(r.player_name || "").trim();
     if (!pname) continue;
     const lastLogin = mp.safeInt(r.last_login_time, 0);
@@ -223,7 +223,9 @@ export function listAccountCharacters(conn, accountId) {
     )
     .fetchall();
 
-  return players.map((p) => {
+  return players
+    .filter((p) => !mp.isHostedGuestPlayerId(p.player_id))
+    .map((p) => {
     const pid = String(p.player_id);
     const sid = mp.safeInt(p.server_id, 1);
     const cs = mp.loadSharedState(conn, pid, "player_charge_events", () => ({

@@ -1512,7 +1512,7 @@ export function previewRewardImpact(conn, payload) {
     const samples = [];
     for (const row of rows) {
       const pid = String(row.player_id || "");
-      if (!pid || mp.isBotPlayerId(pid)) continue;
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
       totalPlayers++;
       const topup = computeTopupResourceListForPlayer(conn, row, rawResources);
       if (topup.effectiveList.length > 0) {
@@ -1797,7 +1797,7 @@ export function sendRewardMail(conn, payload) {
     let skippedCount = 0;
     for (const p of cntRow) {
       const pid = String(p.player_id || "");
-      if (!pid || mp.isBotPlayerId(pid)) continue;
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
       if (mode === "topup") {
         if (computeTopupResourceListForPlayer(conn, p, resources).effectiveList.length > 0) count++;
         else skippedCount++;
@@ -1809,7 +1809,7 @@ export function sendRewardMail(conn, payload) {
   }
 
   // Specific player
-  const pRow = mp.getPlayerRow(conn, target);
+  const pRow = mp.isHostedGuestPlayerId(target) ? null : mp.getPlayerRow(conn, target);
   if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
   let finalResources = resources;
   if (mode === "topup") {
@@ -1875,12 +1875,13 @@ export function sendSystemEmail(conn, payload) {
       .fetchall();
     let count = 0;
     for (const r of cntRows) {
-      if (!mp.isBotPlayerId(String(r.player_id || ""))) count++;
+      const pid = String(r.player_id || "");
+      if (!mp.isBotPlayerId(pid) && !mp.isHostedGuestPlayerId(pid)) count++;
     }
     return { mailId, deliveredCount: count, global: true, target: normalizedTarget };
   }
 
-  const pRow = mp.getPlayerRow(conn, target);
+  const pRow = mp.isHostedGuestPlayerId(target) ? null : mp.getPlayerRow(conn, target);
   if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
   const pid = String(pRow.player_id);
   const cur = mp.loadSharedState(conn, pid, "player_email", () => []);
@@ -2200,6 +2201,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const pid = String(playerId || "").trim();
   if (!pid) throw new Error("Thiếu player_id!");
   if (mp.isBotPlayerId(pid)) throw new Error("Không hỗ trợ xem tóm tắt Bot hệ thống!");
+  if (mp.isHostedGuestPlayerId(pid)) throw new Error("Không tìm thấy người chơi!");
 
   const pRow = conn
     .execute(
@@ -2487,7 +2489,7 @@ export function listRealPlayers(conn, search = "", runtimeInfo = {}, opts = {}) 
   const pids = [];
   for (const r of rows) {
     const pid = String(r.player_id || "");
-    if (mp.isBotPlayerId(pid)) continue;
+    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
     const name = String(r.player_name || "").trim();
     if (!name) continue;
     filteredRows.push(r);
@@ -4126,7 +4128,7 @@ export function getTopRankingsAdmin(conn, opts = {}) {
   const playerMap = new Map();
   for (const r of playerRows) {
     const pid = String(r.player_id || "");
-    if (mp.isBotPlayerId(pid)) continue;
+    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
     const pname = String(r.player_name || "").trim();
     if (!pname) continue;
     const item = {
