@@ -1016,15 +1016,91 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false, f
   return { rows: topRows, myRankRow, totalCount: rows.length };
 }
 
+export function sort_and_rank_leaderboard_rows(rows, rank_type, myPlayerId = "") {
+  const list = Array.isArray(rows) ? rows : [];
+  const rt = _safe_int(rank_type, 1);
+  if (rt === 2) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) ||
+        _safe_int(b.Exp, 0) - _safe_int(a.Exp, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 3) {
+    list.sort((a, b) => _safe_int(b.Rate, 0) - _safe_int(a.Rate, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+  } else if (rt === 4) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.TopHeroFAP, 0) - _safe_int(a.TopHeroFAP, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 5) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.TotalFund, 0) - _safe_int(a.TotalFund, 0) ||
+        _safe_int(b.Vip, 0) - _safe_int(a.Vip, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 6) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.CultivateScore, 0) - _safe_int(a.CultivateScore, 0) ||
+        _safe_int(b.TotalStep, 0) - _safe_int(a.TotalStep, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 7) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.TowerCount, 0) - _safe_int(a.TowerCount, 0) ||
+        _safe_int(b.UnchartedPrestige, 0) - _safe_int(a.UnchartedPrestige, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 8) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.StarCount, 0) - _safe_int(a.StarCount, 0) ||
+        _safe_int(b.Lv, 0) - _safe_int(a.Lv, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else if (rt === 9) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0) ||
+        _safe_int(b.GuildLv ?? b.Lv, 0) - _safe_int(a.GuildLv ?? a.Lv, 0) ||
+        _safe_int(b.MemberCount, 0) - _safe_int(a.MemberCount, 0)
+    );
+  } else if (rt === 10) {
+    list.sort(
+      (a, b) =>
+        _safe_int(b.PraiseNum, 0) - _safe_int(a.PraiseNum, 0) ||
+        _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
+    );
+  } else {
+    list.sort((a, b) => _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+  }
+
+  let myRankRow = null;
+  const myPidStr = String(myPlayerId || "");
+  for (let i = 0; i < list.length; i++) {
+    list[i].Rank = i + 1;
+    list[i].Id = String(list[i].Id || list[i].PlayerId || "");
+    if (myPidStr && String(list[i].PlayerId || "") === myPidStr) {
+      myRankRow = list[i];
+    }
+  }
+  return { rows: list.slice(0, 50), myRankRow, totalCount: list.length };
+}
+
 export function _build_leaderboard_rows(
   conn,
   player_id,
   rank_type,
   ctx,
-  { crossServer = false, friendsOnly = false, targetServerId = 0, withMeta = false } = {}
+  { crossServer = false, friendsOnly = false, targetServerId = 0, withMeta = false, noFallbackBots = false } = {}
 ) {
-  const player = _fetch_player(conn, player_id);
-  const mySid = _safe_int(player.server_id, 1);
+  const hasSelf = Boolean(player_id && String(player_id).trim() !== "");
+  const player = hasSelf ? _fetch_player(conn, player_id) : { server_id: targetServerId || 1 };
+  const mySid = _safe_int(player.server_id, targetServerId || 1);
   const isFriends = Boolean(friendsOnly);
   const isCross = !isFriends && Boolean(crossServer || rank_type === 3);
   const viewSid = !isCross && !isFriends && targetServerId > 0 ? targetServerId : mySid;
@@ -1040,23 +1116,23 @@ export function _build_leaderboard_rows(
   }
 
   let friendSet = null;
-  if (isFriends) {
+  if (isFriends && hasSelf) {
     const inbox = mp.loadFriendInbox(conn, player_id);
     friendSet = new Set([String(player_id), ...((inbox && Array.isArray(inbox.friendIds)) ? inbox.friendIds.map(String) : [])]);
   }
 
   const realRows = mp.listRealPlayers(conn, {
     serverId: isCross || isFriends ? null : viewSid,
-    excludePlayerId: player_id,
+    excludePlayerId: hasSelf ? player_id : null,
     limit: 200,
   });
-  const pvp_state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
-  const my_rank = _safe_int(pvp_state.Rank, 7);
-  const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
 
   const seen = new Set();
   const combined = [];
-  if (isCross || isFriends || viewSid === mySid) {
+  if (hasSelf && (isCross || isFriends || viewSid === mySid)) {
+    const pvp_state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
+    const my_rank = _safe_int(pvp_state.Rank, 7);
+    const self_row = _build_self_rank_row(conn, player_id, my_rank, ctx);
     seen.add(String(player_id));
     combined.push(self_row);
   }
@@ -1067,8 +1143,8 @@ export function _build_leaderboard_rows(
     seen.add(pid);
     combined.push(r);
   }
-  // Only append fallback NPC fixtures on normal server/cross boards if fewer than 10 players (never on Friends board)
-  if (!isFriends && combined.length < 10) {
+  // Only append fallback NPC fixtures on normal server/cross boards if fewer than 10 players (never on Friends or Peer snapshot queries)
+  if (!isFriends && !noFallbackBots && combined.length < 10) {
     const viewSrvMeta = mp.getLiveServerMeta(conn, viewSid);
     for (const fx of _normalize_fixtures()) {
       if (combined.length >= 15) break;

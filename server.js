@@ -19,12 +19,13 @@ import {
   TursoHttpClient,
   TursoWriteRecorderConn,
 } from "./js_backend/db_adapter.js";
-import { setRuntimeEnv, hashPwFastAsync, nowTs } from "./js_backend/runtime_env.js";
+import { setRuntimeEnv, hashPwFastAsync, nowTs, HERO_MODELS, EQUIP_MODELS } from "./js_backend/runtime_env.js";
 import {
   initDbSchema,
   createSchemaTables,
   createReadableViews,
   ensureFullPlayerLvRelation,
+  buildSlotInfo,
   handleSdkRequest,
   handleSdkTursoRequest,
   handleServerlistRequest,
@@ -32,6 +33,11 @@ import {
   extractServerlistCandidates,
   signPeerAccountQuery,
 } from "./js_backend/server_init_helpers.js";
+import {
+  _build_leaderboard_rows,
+  sort_and_rank_leaderboard_rows,
+  _build_remote_formation,
+} from "./js_backend/rpc_pvp_social_part1.js";
 import { migrateDbIdsToCleanNumeric, migratePlayerIdsToServer15Digit } from "./js_backend/seq_id.js";
 import {
   handleRpcRequest,
@@ -42,7 +48,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r361";
+const APP_VERSION = "r362";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1228,6 +1234,186 @@ async function main() {
         void drainTursoQueue();
       }, TURSO_FLUSH_DEBOUNCE_MS);
       if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
+    }
+  }
+
+  // Short-lived RAM caches for cross-cluster leaderboard & formation sync (0 Turso reads!)
+  const peerLeaderboardCache = new Map(); // key -> { data, expiresAt }
+  const peerFormationCache = new Map(); // key -> { data, expiresAt }
+  const PEER_LB_TTL_MS = 45_000;
+  const PEER_FM_TTL_MS = 30_000;
+  const PEER_CACHE_MAX = 240;
+
+  function prunePeerCache(map) {
+    if (map.size <= PEER_CACHE_MAX) return;
+    const now = Date.now();
+    for (const [k, v] of map.entries()) {
+      if (v.expiresAt <= now) map.delete(k);
+    }
+    if (map.size > PEER_CACHE_MAX) map.clear();
+  }
+
+  function getPeerClusterServers(conn, req) {
+    const selfHost = String(req?.headers?.host || "").toLowerCase().split(":")[0];
+    const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
+    const out = [];
+    const seen = new Set();
+    try {
+      for (const sv of admin_engine.getAdminServers(conn) || []) {
+        const sid = Number(sv?.id || 0);
+        if (sid <= 0) continue;
+        let raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
+        if (!raw && sid === 1) {
+          raw = "https://inuyasha-server.onrender.com";
+        }
+        if (!raw || !/^https?:\/\//i.test(raw)) continue;
+        const low = raw.toLowerCase();
+        if (selfExt && low === selfExt) continue;
+        if (selfHost && low.includes(`://${selfHost}`)) continue;
+        const key = `${sid}:${low}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const sName = String(sv?.name || `S${sid}`).trim();
+        const shortName = `S${sid}`;
+        out.push({ serverId: sid, serverName: sName, shortName, apiUrl: raw });
+      }
+    } catch { /* ignore */ }
+    return out;
+  }
+
+  async function fetchPeerJsonGlobal(url, headers = {}, timeoutMs = 4500) {
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(url, { headers, signal: ctl ? ctl.signal : undefined });
+      if (!resp.ok) return null;
+      return await resp.json().catch(() => null);
+    } catch {
+      return null;
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
+  }
+
+  async function fetchPeerLeaderboard(apiUrl, rankType, serverId) {
+    const cacheKey = `${apiUrl}:${rankType}:${serverId}`;
+    const cached = peerLeaderboardCache.get(cacheKey);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) return cached.data;
+    const url = `${apiUrl}/api/internal/leaderboard?rankType=${encodeURIComponent(rankType)}&serverId=${encodeURIComponent(serverId)}`;
+    const sig = signPeerAccountQuery(`lb:${rankType}:${serverId}`);
+    const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 4500);
+    if (res && res.ok && Array.isArray(res.rows)) {
+      prunePeerCache(peerLeaderboardCache);
+      peerLeaderboardCache.set(cacheKey, { data: res, expiresAt: now + PEER_LB_TTL_MS });
+      return res;
+    }
+    return null;
+  }
+
+  async function fetchPeerFormation(apiUrl, playerId) {
+    const cacheKey = `${apiUrl}:${playerId}`;
+    const cached = peerFormationCache.get(cacheKey);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) return cached.data;
+    const url = `${apiUrl}/api/internal/formation?playerId=${encodeURIComponent(playerId)}`;
+    const sig = signPeerAccountQuery(`fm:${playerId}`);
+    const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 4500);
+    if (res && res.ok && res.formation) {
+      prunePeerCache(peerFormationCache);
+      peerFormationCache.set(cacheKey, { data: res, expiresAt: now + PEER_FM_TTL_MS });
+      return res;
+    }
+    return null;
+  }
+
+  async function enrichCrossClusterLeaderboardRpc(conn, req, rpcKey, rpcArgs, data, activePid) {
+    if (!data || Number(data.Status ?? 0) !== 0 || !data.Value) return;
+    if (rpcKey === "leaderboard.ranklist") {
+      const rankType = Number(rpcArgs?.[0] || 1) || 1;
+      const scope = String(data.Value.Scope || "server").toLowerCase();
+      const activeSid = Number(data.Value.ActiveServerId || 0) || 0;
+      const peers = getPeerClusterServers(conn, req);
+      if (peers.length === 0) return;
+
+      if (scope === "server" && activeSid > 0) {
+        const targetPeer = peers.find((p) => p.serverId === activeSid);
+        if (!targetPeer) return;
+        const peerRes = await fetchPeerLeaderboard(targetPeer.apiUrl, rankType, activeSid);
+        if (peerRes && Array.isArray(peerRes.rows)) {
+          const tagged = peerRes.rows.map((r) => ({
+            ...r,
+            ServerId: activeSid,
+            ServerName: r.ServerName || targetPeer.serverName,
+            ServerShort: r.ServerShort || targetPeer.shortName,
+            Zone: r.Zone || targetPeer.serverName,
+          }));
+          const sorted = sort_and_rank_leaderboard_rows(tagged, rankType, activePid);
+          data.Value.RankList = sorted.rows;
+          data.Value.TotalCount = sorted.totalCount;
+          data.Value.MyRank = sorted.myRankRow;
+        }
+        return;
+      }
+
+      if (scope === "cross") {
+        const localReal = (Array.isArray(data.Value.RankList) ? data.Value.RankList : []).filter(
+          (r) => r && Number(r.IsBot || 0) !== 1 && !String(r.PlayerId || "").startsWith("npc_")
+        );
+        const peerSettled = await Promise.allSettled(
+          peers.map(async (p) => ({ peer: p, res: await fetchPeerLeaderboard(p.apiUrl, rankType, p.serverId) }))
+        );
+        const merged = [];
+        const seen = new Set();
+        const pushRow = (r, fallbackPeer = null) => {
+          if (!r || Number(r.IsBot || 0) === 1) return;
+          const isGuild = Number(r.IsGuildRow || 0) === 1 || rankType === 9;
+          const rSid = Number(r.ServerId || fallbackPeer?.serverId || 1);
+          const dedupeKey = isGuild
+            ? `g:${rSid}:${String(r.GuildId || r.Id || r.Name || "")}`
+            : `p:${String(r.PlayerId || r.Id || "")}`;
+          if (!dedupeKey || seen.has(dedupeKey)) return;
+          seen.add(dedupeKey);
+          merged.push({
+            ...r,
+            ServerId: rSid,
+            ServerName: r.ServerName || fallbackPeer?.serverName || `S${rSid}`,
+            ServerShort: r.ServerShort || fallbackPeer?.shortName || `S${rSid}`,
+            Zone: r.Zone || fallbackPeer?.serverName || `S${rSid}`,
+          });
+        };
+        for (const r of localReal) pushRow(r, null);
+        for (const st of peerSettled) {
+          if (st.status !== "fulfilled" || !st.value?.res?.rows) continue;
+          const { peer, res: pRes } = st.value;
+          for (const r of pRes.rows) pushRow(r, peer);
+        }
+        if (merged.length > 0) {
+          const sorted = sort_and_rank_leaderboard_rows(merged, rankType, activePid);
+          data.Value.RankList = sorted.rows;
+          data.Value.TotalCount = sorted.totalCount;
+          if (sorted.myRankRow) {
+            data.Value.MyRank = sorted.myRankRow;
+          }
+        }
+      }
+      return;
+    }
+
+    if (rpcKey === "leaderboard.formation") {
+      const targetPid = String(rpcArgs?.[2] || "").trim();
+      if (!targetPid || targetPid.startsWith("npc_")) return;
+      const localExists = conn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
+      if (localExists) return;
+      const peers = getPeerClusterServers(conn, req);
+      if (peers.length === 0) return;
+      const settled = await Promise.allSettled(peers.map((p) => fetchPeerFormation(p.apiUrl, targetPid)));
+      for (const st of settled) {
+        if (st.status === "fulfilled" && st.value?.ok && st.value.formation) {
+          data.Value = st.value.formation;
+          return;
+        }
+      }
     }
   }
 
@@ -3270,6 +3456,20 @@ async function main() {
                 markPlayerActivity(activePid);
               }
             }
+            let peekRpcArgs = [];
+            if (bodyStr) {
+              try {
+                const parsedArgs = JSON.parse(bodyStr);
+                peekRpcArgs = Array.isArray(parsedArgs?.Data) ? parsedArgs.Data : [];
+              } catch { /* ignore */ }
+            }
+            if (peekRpcKey === "leaderboard.ranklist" || peekRpcKey === "leaderboard.formation") {
+              try {
+                await enrichCrossClusterLeaderboardRpc(reqDb.conn, req, peekRpcKey, peekRpcArgs, data, activePid);
+              } catch (lbErr) {
+                console.warn("[LeaderBoard] Cross-cluster sync warning:", lbErr?.message || lbErr);
+              }
+            }
             if (isLoginRpc) {
               await reqDb.flushWritesFast(3000);
             } else {
@@ -3326,6 +3526,54 @@ async function main() {
             },
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
+        }
+
+        if (pathLower === "/api/internal/leaderboard") {
+          const rankType = Math.max(1, Math.min(10, Number(parsedUrl.searchParams.get("rankType") || 1) || 1));
+          const serverId = Math.max(0, Number(parsedUrl.searchParams.get("serverId") || 0) || 0);
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!sig || sig !== signPeerAccountQuery(`lb:${rankType}:${serverId}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const lbConn = db.getConnection();
+          try {
+            const lbCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+            const resObj = _build_leaderboard_rows(lbConn, "", rankType, lbCtx, {
+              crossServer: serverId <= 0,
+              targetServerId: serverId,
+              withMeta: true,
+              noFallbackBots: true,
+            });
+            return sendJson(res, {
+              ok: true,
+              rankType,
+              serverId,
+              rows: resObj?.rows || [],
+              totalCount: Number(resObj?.totalCount || 0),
+            });
+          } finally {
+            lbConn.close();
+          }
+        }
+
+        if (pathLower === "/api/internal/formation") {
+          const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!targetPid || !sig || sig !== signPeerAccountQuery(`fm:${targetPid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          const fmConn = db.getConnection();
+          try {
+            const exists = fmConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
+            if (!exists) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const fmCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+            const formation = _build_remote_formation(fmConn, targetPid, targetPid, fmCtx);
+            return sendJson(res, { ok: true, formation });
+          } finally {
+            fmConn.close();
+          }
         }
 
         if (pathLower === "/api/live-sync") {
