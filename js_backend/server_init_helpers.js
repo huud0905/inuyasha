@@ -1314,6 +1314,33 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   const chipState = readFeatureJson("v600_chips", { Chips: [] }) || { Chips: [] };
   const demonFashionState = readFeatureJson("v600_demon_fashions", { Items: [] }) || { Items: [] };
   const godindiaState = readFeatureJson("v600_godindia", { Big: [], Small: [] }) || { Big: [], Small: [] };
+  if (Array.isArray(godindiaState.Big) && godindiaState.Big.length > 0) {
+    const fallbackTals = ["10020350", "10030300", "10040300", "10050350", "10060250"];
+    let giTalRepaired = false;
+    for (const big of godindiaState.Big) {
+      if (!big || typeof big !== "object") continue;
+      const rawTal = String(big.TalIDStr || "").trim();
+      if (!rawTal) continue;
+      const toks = rawTal.split(",").map((s) => s.trim()).filter(Boolean);
+      if (toks.some((t) => Math.trunc(Number(t) || 0) < 10000)) {
+        const bLv = Math.max(1, Math.trunc(Number(big.Lv) || 1));
+        const unlockedCnt = bLv >= 60 ? 5 : bLv >= 50 ? 4 : bLv >= 40 ? 3 : bLv >= 30 ? 2 : bLv >= 20 ? 1 : 0;
+        big.TalIDStr = unlockedCnt > 0 ? fallbackTals.slice(0, unlockedCnt).join(",") : "";
+        giTalRepaired = true;
+      }
+    }
+    if (giTalRepaired) {
+      try {
+        cur.execute(
+          `INSERT INTO player_feature_state (player_id, feature, data_json)
+           VALUES (?, 'v600_godindia', ?)
+           ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+          [playerId, JSON.stringify(godindiaState)]
+        );
+        featMap.set("v600_godindia", JSON.stringify(godindiaState));
+      } catch (_) {}
+    }
+  }
   const fashionState = readFeatureJson("fashion", { FashionInfo: [] }) || { FashionInfo: [] };
   const validFashionModels = apk_config_engine._load_items("FashionModel.json") || {};
   const isValidFashionMid = (mid) => mid > 0 && Boolean(validFashionModels[String(mid)] || validFashionModels[mid]);

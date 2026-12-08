@@ -43,7 +43,7 @@ function GodIndiaBigInfoLayer:initData()
     self.mIsMaxLv = GodIndiaHelper.getGodIndiaBigIsMaxLv(self.mGodIndiaBigInfo)
     --已解锁天赋ID
     self.mUnlockedTalIds = {}
-    if self.mGodIndiaBigInfo.TalIDStr ~= "" then
+    if self.mGodIndiaBigInfo and self.mGodIndiaBigInfo.TalIDStr and self.mGodIndiaBigInfo.TalIDStr ~= "" then
         self.mUnlockedTalIds = string.split(self.mGodIndiaBigInfo.TalIDStr, ",")
     end
 end
@@ -66,9 +66,13 @@ function GodIndiaBigInfoLayer:createUI()
                 godIndiaBigInfo = self.mGodIndiaBigInfo,
                 slotId = self.mSlotId,
                 closeCallback = function(layer)
-                    self:resetInitData()
-                    self:refreshInfoView()
-                    layer:removeFromParent()
+                    if layer and layer.removeFromParent then
+                        layer:removeFromParent()
+                    end
+                    pcall(function()
+                        self:resetInitData()
+                        self:refreshInfoView()
+                    end)
                 end,
             })
             self:addChild(lvUpLayer)
@@ -136,7 +140,7 @@ function GodIndiaBigInfoLayer:resetInitData()
     self.mIsMaxLv = GodIndiaHelper.getGodIndiaBigIsMaxLv(self.mGodIndiaBigInfo)
     --已解锁天赋ID
     self.mUnlockedTalIds = {}
-    if self.mGodIndiaBigInfo.TalIDStr ~= "" then
+    if self.mGodIndiaBigInfo and self.mGodIndiaBigInfo.TalIDStr and self.mGodIndiaBigInfo.TalIDStr ~= "" then
         self.mUnlockedTalIds = string.split(self.mGodIndiaBigInfo.TalIDStr, ",")
     end
 end
@@ -254,8 +258,10 @@ function GodIndiaBigInfoLayer:refreshInfoView()
     local talTextInfo = {}
     for i, talItem in ipairs(GodindiaBigTalnumRelation.items) do 
         if self.mGodIndiaBigInfo.Lv >= talItem.needLv then 
-            local talInfo = self.mUnlockedTalIds[i] and TalModel.items[tonumber(self.mUnlockedTalIds[i])].intro
-            table.insert(talTextInfo, string.format(TR("天赋%d:%s%s"), i, ColorList.green, talInfo or ""))
+            local tid = tonumber(self.mUnlockedTalIds[i])
+            local talCfg = tid and TalModel and TalModel.items and TalModel.items[tid]
+            local talInfo = talCfg and talCfg.intro or ""
+            table.insert(talTextInfo, string.format(TR("天赋%d:%s%s"), i, ColorList.green, talInfo))
         else
             table.insert(talTextInfo, string.format(TR("%s%d级%s解锁天赋"), ColorList.red, talItem.needLv, ColorList.white))
         end

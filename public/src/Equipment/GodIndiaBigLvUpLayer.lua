@@ -315,7 +315,7 @@ function GodIndiaBigLvUpLayer:refreshGodIndiaBigInfoView()
         isTouch = false,
     })
     cardNode:setPosition(relativePosX, 390)
-    self.mBgSprite:addChild(cardNode)
+    parentNode:addChild(cardNode)
 
     --等级标签
     local lvLabelPosX, lvLabelPosY = nameLabel:getPosition()
