@@ -61,7 +61,7 @@ import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r390";
+const APP_VERSION = "r391";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3314,18 +3314,81 @@ async function main() {
               return { status: 200, data: { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") } };
             }
             if (sub === "mail-config" && req.method === "GET") {
-              const config = await mailOtp.getAdminMailOtpConfigAsync(conn);
+              const forceFresh = parsedUrl.searchParams.get("fresh") === "1";
+              const config = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh });
               return { status: 200, data: { ok: true, config } };
             }
             if (sub === "mail-config" && req.method === "POST") {
-              const config = mailOtp.saveMailOtpConfig(conn, body || {});
+              let config = mailOtp.saveMailOtpConfig(conn, body || {});
+              let cfSync = null;
+              const shouldPushCf =
+                !body?._skipCfSync &&
+                (body?.syncToCloudflare === true || (body?.syncToCloudflare !== false && config.autoSyncCloudflare && config.cfApiConfigured));
+              if (shouldPushCf && config.cfApiConfigured) {
+                try {
+                  cfSync = await mailOtp.syncMailConfigToCloudflarePages(conn, {
+                    triggerRedeploy: body?.triggerRedeploy !== false,
+                  });
+                  config = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: false });
+                } catch (cfErr) {
+                  cfSync = { ok: false, error: String(cfErr?.message || cfErr) };
+                }
+              }
               admin_engine.appendAuditLog(conn, {
                 action: "mail.config.save",
                 category: "system",
-                summary: `Cập nhật cấu hình Email OTP (Provider: ${config.provider}, Bắt buộc OTP ĐK: ${config.requireRegisterOtp ? "BẬT" : "TẮT"})`,
+                summary: `Cập nhật cấu hình Email OTP (Provider: ${config.provider}, Bắt buộc OTP ĐK: ${config.requireRegisterOtp ? "BẬT" : "TẮT"}${cfSync ? `, CF Sync: ${cfSync.ok ? "OK" : "LỖI"}` : ""})`,
               });
               await flushWrites();
-              return { status: 200, data: { ok: true, config } };
+              return { status: 200, data: { ok: true, config, cfSync } };
+            }
+            if (sub === "mail-sync-cf" && req.method === "POST") {
+              const mode = String(body?.mode || "push").toLowerCase();
+              if (mode === "pull") {
+                const freshCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
+                const patch = {};
+                if (freshCfg.senderEmail) patch.senderEmail = freshCfg.senderEmail;
+                if (freshCfg.senderName) patch.senderName = freshCfg.senderName;
+                if (freshCfg.cfAccountId) patch.cfAccountId = freshCfg.cfAccountId;
+                if (body?.useCloudflareOnly) {
+                  patch.clearLocalKeys = true;
+                  patch.provider = "auto";
+                }
+                if (Object.keys(patch).length > 0) {
+                  mailOtp.saveMailOtpConfig(conn, patch);
+                  await flushWrites();
+                }
+                const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
+                const cfOk = Boolean(updatedCfg.cloudflareStatus?.ok || updatedCfg.cloudflareApiStatus?.ok);
+                return {
+                  status: 200,
+                  data: {
+                    ok: true,
+                    config: updatedCfg,
+                    message: cfOk
+                      ? `Đã kéo trạng thái mới nhất từ Cloudflare Pages (${updatedCfg.readyProviders.join(" / ").toUpperCase() || "đã kết nối"})!`
+                      : `Chưa đọc được biến từ Cloudflare Pages: ${updatedCfg.cloudflareStatus?.error || updatedCfg.cloudflareApiStatus?.error || "kiểm tra Relay Secret / API Token"}`,
+                  },
+                };
+              }
+              try {
+                const syncRes = await mailOtp.syncMailConfigToCloudflarePages(conn, {
+                  triggerRedeploy: body?.triggerRedeploy !== false,
+                });
+                if (!syncRes.ok) {
+                  return { status: 400, data: { ok: false, error: syncRes.error || "Đồng bộ Cloudflare thất bại!", sync: syncRes } };
+                }
+                admin_engine.appendAuditLog(conn, {
+                  action: "mail.sync.cloudflare",
+                  category: "system",
+                  summary: `Đồng bộ Email OTP -> Cloudflare Pages [${syncRes.project}] (${(syncRes.syncedVars || []).length} biến)`,
+                });
+                await flushWrites();
+                const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: false });
+                return { status: 200, data: { ok: true, sync: syncRes, config: updatedCfg, message: syncRes.message } };
+              } catch (cfErr) {
+                return { status: 400, data: { ok: false, error: String(cfErr?.message || cfErr) } };
+              }
             }
             if (sub === "mail-test" && req.method === "POST") {
               const toEmail = String(body?.toEmail || body?.email || "").trim();

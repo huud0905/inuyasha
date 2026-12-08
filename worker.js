@@ -1155,17 +1155,59 @@ export class InuYashaGameDO {
             return jsonResponse({ ok: true, result: res, pushedOnline: pushed });
           }
           if (sub === "mail-config" && request.method === "GET") {
-            return jsonResponse({ ok: true, config: mailOtp.getAdminMailOtpConfig(conn) });
+            const forceFresh = url.searchParams.get("fresh") === "1";
+            return jsonResponse({ ok: true, config: await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh }) });
           }
           if (sub === "mail-config" && request.method === "POST") {
-            const config = mailOtp.saveMailOtpConfig(conn, body || {});
+            let config = mailOtp.saveMailOtpConfig(conn, body || {});
+            let cfSync = null;
+            const shouldPushCf =
+              !body?._skipCfSync &&
+              (body?.syncToCloudflare === true || (body?.syncToCloudflare !== false && config.autoSyncCloudflare && config.cfApiConfigured));
+            if (shouldPushCf && config.cfApiConfigured) {
+              try {
+                cfSync = await mailOtp.syncMailConfigToCloudflarePages(conn, { triggerRedeploy: body?.triggerRedeploy !== false });
+                config = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: false });
+              } catch (cfErr) {
+                cfSync = { ok: false, error: String(cfErr?.message || cfErr) };
+              }
+            }
             admin_engine.appendAuditLog(conn, {
               action: "mail.config.save",
               category: "system",
               summary: `Cập nhật cấu hình Email OTP (Provider: ${config.provider}, Bắt buộc OTP ĐK: ${config.requireRegisterOtp ? "BẬT" : "TẮT"})`,
             });
             await flushWrites();
-            return jsonResponse({ ok: true, config });
+            return jsonResponse({ ok: true, config, cfSync });
+          }
+          if (sub === "mail-sync-cf" && request.method === "POST") {
+            const mode = String(body?.mode || "push").toLowerCase();
+            if (mode === "pull") {
+              const freshCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
+              const patch = {};
+              if (freshCfg.senderEmail) patch.senderEmail = freshCfg.senderEmail;
+              if (freshCfg.senderName) patch.senderName = freshCfg.senderName;
+              if (freshCfg.cfAccountId) patch.cfAccountId = freshCfg.cfAccountId;
+              if (body?.useCloudflareOnly) {
+                patch.clearLocalKeys = true;
+                patch.provider = "auto";
+              }
+              if (Object.keys(patch).length > 0) {
+                mailOtp.saveMailOtpConfig(conn, patch);
+                await flushWrites();
+              }
+              const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
+              return jsonResponse({ ok: true, config: updatedCfg, message: "Đã đồng bộ trạng thái từ Cloudflare Pages!" });
+            }
+            try {
+              const syncRes = await mailOtp.syncMailConfigToCloudflarePages(conn, { triggerRedeploy: body?.triggerRedeploy !== false });
+              if (!syncRes.ok) return jsonResponse({ ok: false, error: syncRes.error || "Đồng bộ Cloudflare thất bại!" }, 400);
+              await flushWrites();
+              const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: false });
+              return jsonResponse({ ok: true, sync: syncRes, config: updatedCfg, message: syncRes.message });
+            } catch (cfErr) {
+              return jsonResponse({ ok: false, error: String(cfErr?.message || cfErr) }, 400);
+            }
           }
           if (sub === "mail-test" && request.method === "POST") {
             const toEmail = String(body?.toEmail || body?.email || "").trim();

@@ -3156,6 +3156,41 @@
               </div>
             </div>
 
+            <!-- 2-WAY CLOUDFLARE PAGES ENV SYNC BOX -->
+            <div class="card-sub" style="margin-top:12px;">
+              <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                  <strong style="font-size:13.5px;">Đồng Bộ 2 Chiều Admin (Turso S1/S2/S3) ↔ Cloudflare Pages Env</strong>
+                  <div id="mail-cf-sync-status" style="font-size:12px;color:var(--muted);margin-top:2px;">
+                    Chiều Cloudflare → Admin tự nhận qua Relay. Nhập Cloudflare API Token (quyền <code>Cloudflare Pages: Edit</code>) để tự đẩy ngược biến từ Admin lên Cloudflare Pages.
+                  </div>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);cursor:pointer;">
+                  <input type="checkbox" id="mail-auto-sync-cf" checked> Tự đẩy lên Cloudflare khi Lưu
+                </label>
+              </div>
+              <div class="grid-3" style="gap:10px;">
+                <div class="field">
+                  <label>Cloudflare API Token <span id="mail-cf-token-hint" style="color:var(--muted);font-weight:500;"></span></label>
+                  <input type="password" id="mail-cf-api-token" autocomplete="new-password" placeholder="Nhập CF API Token (Pages: Edit)">
+                </div>
+                <div class="field">
+                  <label>Cloudflare Pages Project</label>
+                  <input type="text" id="mail-cf-project" autocomplete="off" placeholder="inuyasha-game">
+                </div>
+                <div class="field">
+                  <label>Cloudflare Account ID (tự nhận)</label>
+                  <input type="text" id="mail-cf-account-id" autocomplete="off" placeholder="Để trống = tự nhận từ Token">
+                </div>
+              </div>
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap;margin-top:8px;">
+                <button class="btn btn-sm btn-gold" id="btn-mail-push-cf" type="button">⬆ Đẩy sang Cloudflare Pages</button>
+                <button class="btn btn-sm" id="btn-mail-pull-cf" type="button">⬇ Kéo trạng thái từ Cloudflare</button>
+                <button class="btn btn-sm" id="btn-mail-use-cf-only" type="button" title="Xoá Brevo/Resend key lưu trong DB để dùng 100% key từ biến môi trường Cloudflare Pages">Dùng key Cloudflare (Xoá key DB)</button>
+                <span style="font-size:11.5px;color:var(--muted);">Tạo Token: Cloudflare Dashboard → My Profile → API Tokens → Create Custom Token → Account / Cloudflare Pages / Edit.</span>
+              </div>
+            </div>
+
             <div class="card-sub" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <strong style="font-size:13px;">Kiểm tra gửi thử:</strong>
               <input type="email" id="mail-test-to" autocomplete="off" placeholder="Nhập email nhận thử nghiệm..." style="max-width:300px;flex:1;">
@@ -8107,11 +8142,11 @@
         loadMailOtpConfig();
       }
 
-      async function loadMailOtpConfig() {
+      async function loadMailOtpConfig(forceFresh = false) {
         const badge = $("mail-status-badge");
         if (!badge) return;
         try {
-          const res = await api("mail-config");
+          const res = await api(forceFresh ? "mail-config?fresh=1" : "mail-config");
           const cfg = res?.config || {};
           $("mail-require-reg-otp").checked = cfg.requireRegisterOtp !== false;
           $("mail-provider").value = cfg.provider || "auto";
@@ -8120,6 +8155,10 @@
           $("mail-gmail-user").value = cfg.gmailUser || "";
           if ($("mail-cf-relay-url")) $("mail-cf-relay-url").value = cfg.cloudflareRelayUrl || "https://inuyasha-game.pages.dev/api/mail-relay";
           if ($("mail-cf-relay-secret")) $("mail-cf-relay-secret").value = "";
+          if ($("mail-cf-api-token")) $("mail-cf-api-token").value = "";
+          if ($("mail-cf-project")) $("mail-cf-project").value = cfg.cfPagesProject || "inuyasha-game";
+          if ($("mail-cf-account-id")) $("mail-cf-account-id").value = cfg.cfAccountId || "";
+          if ($("mail-auto-sync-cf")) $("mail-auto-sync-cf").checked = cfg.autoSyncCloudflare !== false;
           $("mail-brevo-key").value = "";
           $("mail-resend-key").value = "";
           $("mail-gmail-pass").value = "";
@@ -8134,6 +8173,11 @@
           $("mail-gmail-hint").textContent = cfg.gmailConfigured
             ? `(${srcLabel(src.gmail) || "Đã lưu"}: ${cfg.gmailAppPasswordMasked})`
             : "";
+          if ($("mail-cf-token-hint")) {
+            $("mail-cf-token-hint").textContent = cfg.cfApiConfigured
+              ? `(${srcLabel(src.cfApi) || "Đã lưu"}: ${cfg.cfApiTokenMasked})`
+              : "(Chưa nhập)";
+          }
           if ($("mail-cf-hint")) {
             const cfSt = cfg.cloudflareStatus || {};
             if (cfSt.ok && cfSt.ready) {
@@ -8144,6 +8188,23 @@
               $("mail-cf-hint").textContent = cfg.cloudflareRelayConfigured
                 ? `(Sẵn sàng: ${cfg.cloudflareRelaySecretMasked})`
                 : "(Chưa có secret)";
+            }
+          }
+          if ($("mail-cf-sync-status")) {
+            const parts = [];
+            const cfApi = cfg.cloudflareApiStatus;
+            if (cfApi && cfApi.ok) {
+              const vList = (cfApi.envVarNames || []).filter((n) => /BREVO|RESEND|ADMIN|MAIL|SENDER/i.test(n));
+              parts.push(`Cloudflare Pages [${cfApi.project}]: ${vList.length ? vList.join(", ") : "chưa có biến mail"}`);
+            } else if (cfApi && cfApi.error) {
+              parts.push(`CF API lỗi: ${cfApi.error}`);
+            }
+            if (cfg.lastCfSyncAt) {
+              const d = new Date(cfg.lastCfSyncAt * 1000).toLocaleString("vi-VN");
+              parts.push(`Lần đẩy gần nhất: ${d} — ${cfg.lastCfSyncStatus || "OK"}`);
+            }
+            if (parts.length) {
+              $("mail-cf-sync-status").textContent = parts.join(" • ");
             }
           }
           if (cfg.ready) {
@@ -8162,7 +8223,8 @@
       }
 
       $("btn-save-mail-cfg")?.addEventListener("click", () => {
-        const body = {
+        const autoSyncCf = $("mail-auto-sync-cf")?.checked !== false;
+        const baseBody = {
           requireRegisterOtp: $("mail-require-reg-otp").checked,
           provider: $("mail-provider").value,
           senderName: $("mail-sender-name").value.trim(),
@@ -8173,23 +8235,90 @@
           gmailAppPassword: $("mail-gmail-pass").value.trim(),
           cloudflareRelayUrl: ($("mail-cf-relay-url")?.value || "").trim(),
           cloudflareRelaySecret: ($("mail-cf-relay-secret")?.value || "").trim(),
+          cfApiToken: ($("mail-cf-api-token")?.value || "").trim(),
+          cfPagesProject: ($("mail-cf-project")?.value || "").trim() || "inuyasha-game",
+          cfAccountId: ($("mail-cf-account-id")?.value || "").trim(),
+          autoSyncCloudflare: autoSyncCf,
+          syncToCloudflare: autoSyncCf,
         };
         const syncAll = $("mail-sync-all")?.checked !== false;
         withBusyButton($("btn-save-mail-cfg"), "Đang lưu...", async () => {
+          let cfSyncRes = null;
           if (syncAll) {
             const clusters = getKnownClusters();
             const settled = await Promise.allSettled(
-              clusters.map((cl) => apiAt(cl.url, "mail-config", { method: "POST", body }))
+              clusters.map((cl, idx) =>
+                apiAt(cl.url, "mail-config", {
+                  method: "POST",
+                  body: idx === 0 ? baseBody : { ...baseBody, syncToCloudflare: false, _skipCfSync: true },
+                })
+              )
             );
-            const okCount = settled.filter((s) => s.status === "fulfilled").length;
-            if (!okCount) throw new Error("Không lưu được trên cụm nào!");
-            toast(`Đã lưu & đồng bộ cấu hình Email OTP lên ${okCount}/${clusters.length} cụm máy chủ!`);
+            const okList = settled.filter((s) => s.status === "fulfilled");
+            if (!okList.length) throw new Error("Không lưu được trên cụm nào!");
+            cfSyncRes = okList[0]?.value?.cfSync || null;
+            const cfMsg = cfSyncRes
+              ? (cfSyncRes.ok ? ` + Đã đẩy sang Cloudflare Pages!` : ` (Cảnh báo CF: ${cfSyncRes.error || "lỗi"})`)
+              : "";
+            toast(`Đã lưu & đồng bộ Email OTP lên ${okList.length}/${clusters.length} cụm!${cfMsg}`, cfSyncRes && !cfSyncRes.ok ? "err" : "ok");
           } else {
-            await api("mail-config", { method: "POST", body });
-            toast("Đã lưu cấu hình Email OTP!");
+            const res = await api("mail-config", { method: "POST", body: baseBody });
+            cfSyncRes = res?.cfSync || null;
+            const cfMsg = cfSyncRes
+              ? (cfSyncRes.ok ? ` + Đã đẩy sang Cloudflare Pages!` : ` (Cảnh báo CF: ${cfSyncRes.error || "lỗi"})`)
+              : "";
+            toast(`Đã lưu cấu hình Email OTP!${cfMsg}`, cfSyncRes && !cfSyncRes.ok ? "err" : "ok");
           }
-          await loadMailOtpConfig();
+          await loadMailOtpConfig(true);
         }, { errPrefix: "Lỗi lưu Email OTP: " });
+      });
+
+      $("btn-mail-push-cf")?.addEventListener("click", () => {
+        withBusyButton($("btn-mail-push-cf"), "Đang đẩy CF...", async () => {
+          const cfTok = ($("mail-cf-api-token")?.value || "").trim();
+          const cfProj = ($("mail-cf-project")?.value || "").trim() || "inuyasha-game";
+          const cfAcc = ($("mail-cf-account-id")?.value || "").trim();
+          if (cfTok || cfProj || cfAcc) {
+            await api("mail-config", {
+              method: "POST",
+              body: {
+                cfApiToken: cfTok,
+                cfPagesProject: cfProj,
+                cfAccountId: cfAcc,
+                syncToCloudflare: false,
+                _skipCfSync: true,
+              },
+            });
+          }
+          const res = await api("mail-sync-cf", { method: "POST", body: { mode: "push", triggerRedeploy: true } });
+          toast(res?.message || "Đã đồng bộ biến Email OTP sang Cloudflare Pages!");
+          await loadMailOtpConfig(true);
+        }, { errPrefix: "Lỗi đẩy sang Cloudflare: " });
+      });
+
+      $("btn-mail-pull-cf")?.addEventListener("click", () => {
+        withBusyButton($("btn-mail-pull-cf"), "Đang kéo CF...", async () => {
+          const res = await api("mail-sync-cf", { method: "POST", body: { mode: "pull" } });
+          toast(res?.message || "Đã đồng bộ trạng thái mới nhất từ Cloudflare Pages!");
+          await loadMailOtpConfig(true);
+        }, { errPrefix: "Lỗi kéo từ Cloudflare: " });
+      });
+
+      $("btn-mail-use-cf-only")?.addEventListener("click", () => {
+        if (!confirm("Xoá Brevo/Resend/Gmail API Key lưu trong DB của cụm để ưu tiên dùng 100% biến môi trường trên Cloudflare Pages?")) return;
+        const syncAll = $("mail-sync-all")?.checked !== false;
+        withBusyButton($("btn-mail-use-cf-only"), "Đang chuyển...", async () => {
+          const clearBody = { clearLocalKeys: true, provider: "auto", syncToCloudflare: false, _skipCfSync: true };
+          if (syncAll) {
+            const clusters = getKnownClusters();
+            await Promise.allSettled(clusters.map((cl) => apiAt(cl.url, "mail-config", { method: "POST", body: clearBody })));
+          } else {
+            await api("mail-config", { method: "POST", body: clearBody });
+          }
+          await api("mail-sync-cf", { method: "POST", body: { mode: "pull" } });
+          toast("Đã chuyển sang ưu tiên dùng key từ Cloudflare Pages!");
+          await loadMailOtpConfig(true);
+        }, { errPrefix: "Lỗi chuyển nguồn key: " });
       });
 
       $("btn-test-mail-cfg")?.addEventListener("click", () => {
