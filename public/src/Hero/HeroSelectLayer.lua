@@ -183,12 +183,21 @@ function HeroSelectLayer:getHeroList()
             exceptIdSet[tostring(exceptItem)] = true
         end
     end
+    local activeGuideEv = GuideMng and GuideMng.mainGuideId and GuideMng:getGuideEventID(GuideMng.mainGuideId) or 0
+    local isTutorialDeploy = (activeGuideEv == 109 or activeGuideEv == 1092)
     local exceptModelSet = {}
-    if self.mIsHideSameName and self.mExceptModelIdList then
+    if (self.mIsHideSameName or isTutorialDeploy) and self.mExceptModelIdList then
         for _, exceptItem in pairs(self.mExceptModelIdList) do
             exceptModelSet[exceptItem] = true
+            exceptModelSet[tonumber(exceptItem) or exceptItem] = true
         end
     end
+
+    local PROTAGONIST_IDS = {
+        [12010001] = true, [12010002] = true, [12010003] = true, [12010004] = true,
+        [12010005] = true, [12010006] = true, [12010007] = true, [12010008] = true,
+        [12010009] = true, [12010010] = true, [12010018] = true, [12010019] = true,
+    }
 
     local heroList = {}
     local seenCleanModel = {}
@@ -203,9 +212,10 @@ function HeroSelectLayer:getHeroList()
     end
     local tempHeroList = NetworkResData:getHeroList(false)
     for _, item in ipairs(tempHeroList) do
-        local hModelCfg = item and HeroModel and HeroModel.items and HeroModel.items[item.HeroModelId]
-        local isProtagonist = hModelCfg and hModelCfg.specialType == 255
-        if item and not isProtagonist and not exceptIdSet[item.Id] and not exceptIdSet[tostring(item.Id)] and not exceptModelSet[item.HeroModelId] then
+        local modelNum = item and tonumber(item.HeroModelId) or nil
+        local hModelCfg = item and HeroModel and HeroModel.items and (HeroModel.items[item.HeroModelId] or (modelNum and HeroModel.items[modelNum]))
+        local isProtagonist = (hModelCfg and hModelCfg.specialType == 255) or (modelNum and PROTAGONIST_IDS[modelNum]) or false
+        if item and not isProtagonist and not exceptIdSet[item.Id] and not exceptIdSet[tostring(item.Id)] and not exceptModelSet[item.HeroModelId] and not (modelNum and exceptModelSet[modelNum]) then
             if self.mIsHideSameName then
                 -- Hide duplicate heroes with the same HeroModelId: keep only the strongest 1 copy per model
                 local prev = bestByModel[item.HeroModelId]
@@ -483,14 +493,27 @@ function HeroSelectLayer:createSlideCellView(cell, page)
             position    = (cc.p(400 + 540 * ((i-1) % pageRow), 460 - 135  * (math.ceil(i / pageRow) - 1))),
             clickAction = function()
                 if IdIsValid(currentHero.Id) then
-                    --- 新手引导逻辑
-                    local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
-                    if eventId == 109  -- 箭头指向蓝色战将对应的上阵按钮
-                        or eventId == 1092 then -- 箭头指向战将对应的上阵按钮（135）
-                        --or eventId == 135 then -- 箭头指向紫色战将对应的上阵按钮
-                        self:nextStep(eventId)
+                    -- Guard: avoid advancing tutorial step 109/1092 if hero conflicts with an already-deployed same-name model
+                    local hasSameNameConflict = false
+                    if self.mExceptModelIdList then
+                        local curMid = tonumber(currentHero.HeroModelId) or currentHero.HeroModelId
+                        for _, exMid in pairs(self.mExceptModelIdList) do
+                            if (tonumber(exMid) or exMid) == curMid then
+                                hasSameNameConflict = true
+                                break
+                            end
+                        end
                     end
-                    --- 新手引导逻辑结束
+                    if not hasSameNameConflict then
+                        --- 新手引导逻辑
+                        local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+                        if eventId == 109  -- 箭头指向蓝色战将对应的上阵按钮
+                            or eventId == 1092 then -- 箭头指向战将对应的上阵按钮（135）
+                            --or eventId == 135 then -- 箭头指向紫色战将对应的上阵按钮
+                            self:nextStep(eventId)
+                        end
+                        --- 新手引导逻辑结束
+                    end
                     if self.mReturnCallback then
                         self.mReturnCallback(currentHero.Id)
                     end
@@ -558,11 +581,29 @@ function HeroSelectLayer:executeGuide()
             createGuideLayer(eventId)
             return
         else
-            -- Không còn tướng khả dụng để ra trận -> tự bỏ qua bước hướng dẫn để tránh kẹt màn hình
-            GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
+            -- Không còn tướng khả dụng để ra trận -> bỏ qua bước 109/110 (chuyển về 111 hoặc 103) và đóng modal để tránh kẹt màn hình
+            local totalHeroes = #(NetworkResData:getHeroList(false) or {})
+            local targetEv = (totalHeroes <= 1) and 103 or 111
+            if GuideMng and type(GuideMng.setGuideOrdinalByEventId) == "function" then
+                GuideMng:setGuideOrdinalByEventId(GuideMng.mainGuideId, targetEv)
+            else
+                GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
+            end
             if ui and ui.showFlashView then
                 ui.showFlashView({ text = "Chưa có Tướng mới khả dụng để ra trận, hãy vào Triệu Hồi trước!" })
             end
+            if self.mGuideLayer then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
+            if performWithDelay then
+                performWithDelay(self, function()
+                    if not tolua.isnull(self) then
+                        self:removeFromParent()
+                    end
+                end, 0.05)
+            end
+            return
         end
     elseif otherGuideId then
         eventId = GuideMng:getGuideEventID(otherGuideId)

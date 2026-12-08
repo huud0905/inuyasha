@@ -1730,7 +1730,6 @@ export function _build_remote_formation(conn, player_id, target_id, ctx) {
         Hero: {
           Id: hid,
           HeroModelId: hmid,
-          Lv: slotLv,
           Step: slotStep,
           LiantiLv: 0,
           WarfareColorLv: 0,
