@@ -955,7 +955,150 @@ export function partitionWritesForSnapshot(writes, opts = {}) {
 }
 
 // =========================================================================
-// PLAYER SNAPSHOT COORDINATOR (Dirty Set + Idle/Periodic/Critical Flush)
+// RUNTIME CONFIG (Persisted in player_feature_state '__admin__' -> Turso)
+// =========================================================================
+
+export const SNAPSHOT_CONFIG_PID = "__admin__";
+export const SNAPSHOT_CONFIG_FEATURE = "snapshot_runtime_cfg";
+
+export const DEFAULT_SNAPSHOT_RUNTIME_CONFIG = Object.freeze({
+  flushMode: "auto",           // "auto" | "manual"
+  flushIntervalMs: 120_000,    // Manual flush interval (30s - 900s)
+  idleFlushMs: 45_000,         // Manual idle flush (15s - 300s)
+  autoMinFlushMs: 120_000,     // Auto min flush when load/quota is low
+  autoMaxFlushMs: 300_000,     // Auto max flush when load/quota is high
+  lazyMode: true,              // B.1: Boot hot subset + Lazy-Load + LRU
+  bootHotLimit: 200,           // Hot players hydrated at boot (Top FAP + recent)
+  maxRamPlayers: 400,          // Soft RAM cap before LRU eviction triggers
+  idleEvictMs: 20 * 60 * 1000, // 20 min idle before eligible for LRU eviction
+  stickyRouting: {             // B.2: Direct account-pinned Render/VPS routing
+    enabled: false,
+    sharedHubUrl: "",
+    nodes: [],
+  },
+});
+
+function clampInt(val, min, max, fallback) {
+  const n = Math.trunc(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizeHttpUrl(raw) {
+  const s = String(raw || "").trim().replace(/\/+$/, "");
+  if (!s || !/^https?:\/\/[^\s/]+/i.test(s)) return "";
+  return s;
+}
+
+export function normalizeSnapshotRuntimeConfig(raw = {}, base = DEFAULT_SNAPSHOT_RUNTIME_CONFIG) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const b = base && typeof base === "object" ? base : DEFAULT_SNAPSHOT_RUNTIME_CONFIG;
+  const flushMode = String(src.flushMode ?? b.flushMode ?? "auto").toLowerCase() === "manual" ? "manual" : "auto";
+  const flushIntervalMs = clampInt(
+    src.flushIntervalMs ?? (src.flushIntervalSec !== undefined ? Number(src.flushIntervalSec) * 1000 : undefined),
+    20_000,
+    900_000,
+    b.flushIntervalMs ?? 120_000
+  );
+  const idleFlushMs = clampInt(
+    src.idleFlushMs ?? (src.idleFlushSec !== undefined ? Number(src.idleFlushSec) * 1000 : undefined),
+    10_000,
+    300_000,
+    b.idleFlushMs ?? 45_000
+  );
+  const autoMinFlushMs = clampInt(
+    src.autoMinFlushMs ?? (src.autoMinFlushSec !== undefined ? Number(src.autoMinFlushSec) * 1000 : undefined),
+    20_000,
+    600_000,
+    b.autoMinFlushMs ?? 120_000
+  );
+  const autoMaxFlushMs = clampInt(
+    src.autoMaxFlushMs ?? (src.autoMaxFlushSec !== undefined ? Number(src.autoMaxFlushSec) * 1000 : undefined),
+    Math.max(autoMinFlushMs, 60_000),
+    900_000,
+    Math.max(autoMinFlushMs, b.autoMaxFlushMs ?? 300_000)
+  );
+  const lazyMode = src.lazyMode !== undefined ? Boolean(src.lazyMode) : Boolean(b.lazyMode ?? true);
+  const bootHotLimit = clampInt(src.bootHotLimit, 20, 2000, b.bootHotLimit ?? 200);
+  const maxRamPlayers = clampInt(src.maxRamPlayers, Math.max(50, bootHotLimit), 5000, Math.max(bootHotLimit, b.maxRamPlayers ?? 400));
+  const idleEvictMs = clampInt(
+    src.idleEvictMs ?? (src.idleEvictMin !== undefined ? Number(src.idleEvictMin) * 60_000 : undefined),
+    3 * 60_000,
+    180 * 60_000,
+    b.idleEvictMs ?? 20 * 60_000
+  );
+
+  const rawSr = src.stickyRouting && typeof src.stickyRouting === "object"
+    ? src.stickyRouting
+    : (b.stickyRouting || DEFAULT_SNAPSHOT_RUNTIME_CONFIG.stickyRouting);
+  const rawNodes = Array.isArray(rawSr.nodes) ? rawSr.nodes : [];
+  const seenIds = new Set();
+  const nodes = [];
+  for (let i = 0; i < rawNodes.length && nodes.length < 16; i++) {
+    const n = rawNodes[i];
+    if (!n || typeof n !== "object") continue;
+    const url = normalizeHttpUrl(n.url);
+    if (!url) continue;
+    const id = String(n.id || `node-${i + 1}`).trim().slice(0, 48);
+    if (!id || seenIds.has(id)) continue;
+    seenIds.add(id);
+    nodes.push({
+      id,
+      url,
+      weight: clampInt(n.weight, 1, 1000, 50),
+      maxLoad: clampInt(n.maxLoad, 20, 99, 75),
+      role: String(n.role || "worker").toLowerCase() === "hub" ? "hub" : "worker",
+    });
+  }
+  const stickyRouting = {
+    enabled: Boolean(rawSr.enabled) && nodes.length > 0,
+    sharedHubUrl: normalizeHttpUrl(rawSr.sharedHubUrl),
+    nodes,
+  };
+
+  return {
+    flushMode,
+    flushIntervalMs,
+    idleFlushMs,
+    autoMinFlushMs,
+    autoMaxFlushMs,
+    lazyMode,
+    bootHotLimit,
+    maxRamPlayers,
+    idleEvictMs,
+    stickyRouting,
+  };
+}
+
+export function loadSnapshotRuntimeConfig(conn) {
+  try {
+    const row = conn
+      .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1", [
+        SNAPSHOT_CONFIG_PID,
+        SNAPSHOT_CONFIG_FEATURE,
+      ])
+      .fetchone();
+    const raw = row?.data_json ?? row?.[0] ?? "";
+    if (!raw) return normalizeSnapshotRuntimeConfig({});
+    return normalizeSnapshotRuntimeConfig(JSON.parse(String(raw)));
+  } catch {
+    return normalizeSnapshotRuntimeConfig({});
+  }
+}
+
+export function saveSnapshotRuntimeConfig(conn, rawCfg) {
+  const normalized = normalizeSnapshotRuntimeConfig(rawCfg, loadSnapshotRuntimeConfig(conn));
+  conn.execute(
+    `INSERT INTO player_feature_state (player_id, feature, data_json)
+     VALUES (?, ?, ?)
+     ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+    [SNAPSHOT_CONFIG_PID, SNAPSHOT_CONFIG_FEATURE, JSON.stringify(normalized)]
+  );
+  return normalized;
+}
+
+// =========================================================================
+// PLAYER SNAPSHOT COORDINATOR (Dirty Set + Adaptive/Manual Flush + Lazy LRU + Sticky Route)
 // =========================================================================
 
 export class PlayerSnapshotCoordinator {
@@ -969,6 +1112,13 @@ export class PlayerSnapshotCoordinator {
     idleFlushMs = 45_000,
     leaseTtlSec = 180,
     batchSize = 25,
+    lazyMode = String(process.env.INU_LAZY_HYDRATE ?? "1") !== "0",
+    bootHotLimit = Number(process.env.INU_BOOT_HOT_PLAYERS || 200),
+    maxRamPlayers = Number(process.env.INU_MAX_RAM_PLAYERS || 400),
+    idleEvictMs = Number(process.env.INU_PLAYER_IDLE_EVICT_MS || 20 * 60 * 1000),
+    getRuntimePressure = null,
+    getActiveOnlineIds = null,
+    compactPlayerFn = null,
   }) {
     this.db = db;
     this.turso = turso;
@@ -980,26 +1130,62 @@ export class PlayerSnapshotCoordinator {
       process.env.RENDER_INSTANCE_ID ||
       process.env.HOSTNAME ||
       "node-primary";
-    this.flushIntervalMs = Math.max(10_000, Math.trunc(Number(flushIntervalMs) || 120_000));
-    this.idleFlushMs = Math.max(5_000, Math.trunc(Number(idleFlushMs) || 45_000));
     this.leaseTtlSec = Math.max(30, Math.trunc(Number(leaseTtlSec) || 180));
     this.batchSize = Math.max(1, Math.min(80, Math.trunc(Number(batchSize) || 25)));
+    this.getRuntimePressure = typeof getRuntimePressure === "function" ? getRuntimePressure : null;
+    this.getActiveOnlineIds = typeof getActiveOnlineIds === "function" ? getActiveOnlineIds : null;
+    this.compactPlayerFn = typeof compactPlayerFn === "function" ? compactPlayerFn : null;
+
+    this.runtimeConfig = normalizeSnapshotRuntimeConfig({
+      flushMode: String(process.env.INU_SNAPSHOT_FLUSH_MODE || "auto"),
+      flushIntervalMs: Math.max(20_000, Math.trunc(Number(flushIntervalMs) || 120_000)),
+      idleFlushMs: Math.max(10_000, Math.trunc(Number(idleFlushMs) || 45_000)),
+      autoMinFlushMs: Number(process.env.INU_SNAPSHOT_AUTO_MIN_MS || flushIntervalMs || 120_000),
+      autoMaxFlushMs: Number(process.env.INU_SNAPSHOT_AUTO_MAX_MS || 300_000),
+      lazyMode: Boolean(lazyMode),
+      bootHotLimit,
+      maxRamPlayers,
+      idleEvictMs,
+    });
+    this.flushIntervalMs = this.runtimeConfig.flushIntervalMs;
+    this.idleFlushMs = this.runtimeConfig.idleFlushMs;
+    this.effectiveFlushIntervalMs = this.flushIntervalMs;
+    this.effectiveIdleFlushMs = this.idleFlushMs;
+    this.adaptiveReason = this.runtimeConfig.flushMode === "manual" ? "manual" : "auto:low";
 
     // playerId -> { firstDirtyAt, lastDirtyAt, critical }
     this.dirtyPlayers = new Map();
-    // playerId -> { hash, version }
+    // playerId -> { hash, version, ownerNode, leaseUntil }
     this.flushedMeta = new Map();
+    // B.1 Lazy-Load LRU: playerId -> { lastAccessAt, pinned, hydratedAt }
+    this.loadedPlayers = new Map();
+    this.inFlightLoads = new Map();
+    this.lastEvictCheckAt = 0;
 
     this.timer = null;
     this.flushing = false;
+    this.evicting = false;
     this.shuttingDown = false;
 
     this.stats = {
       mode: this.mode,
       nodeId: this.nodeId,
+      flushMode: this.runtimeConfig.flushMode,
       flushIntervalMs: this.flushIntervalMs,
       idleFlushMs: this.idleFlushMs,
+      effectiveFlushIntervalMs: this.effectiveFlushIntervalMs,
+      effectiveIdleFlushMs: this.effectiveIdleFlushMs,
+      adaptiveReason: this.adaptiveReason,
+      lazyMode: this.runtimeConfig.lazyMode,
+      bootHotLimit: this.runtimeConfig.bootHotLimit,
+      maxRamPlayers: this.runtimeConfig.maxRamPlayers,
+      idleEvictMs: this.runtimeConfig.idleEvictMs,
+      totalSnapshotsOnTurso: 0,
       hydratedFromSnapshots: 0,
+      lazyLoads: 0,
+      lazyAccountLookups: 0,
+      lruEvictions: 0,
+      stickyRoutesServed: 0,
       sessionWritesSkipped: 0,
       playerSqlCollapsed: 0,
       passthroughSql: 0,
@@ -1023,13 +1209,451 @@ export class PlayerSnapshotCoordinator {
     return Boolean(this.turso && this.mode === "primary");
   }
 
-  recordHydratedMeta(playerId, stateHash, version, profile = null) {
+  getRuntimeConfig() {
+    return {
+      ...this.runtimeConfig,
+      stickyRouting: {
+        ...this.runtimeConfig.stickyRouting,
+        nodes: (this.runtimeConfig.stickyRouting?.nodes || []).map((n) => ({ ...n })),
+      },
+    };
+  }
+
+  applyRuntimeConfig(rawCfg) {
+    this.runtimeConfig = normalizeSnapshotRuntimeConfig(rawCfg, this.runtimeConfig);
+    this.flushIntervalMs = this.runtimeConfig.flushIntervalMs;
+    this.idleFlushMs = this.runtimeConfig.idleFlushMs;
+    this.recomputeEffectiveFlushIntervals();
+    this.stats.flushMode = this.runtimeConfig.flushMode;
+    this.stats.flushIntervalMs = this.flushIntervalMs;
+    this.stats.idleFlushMs = this.idleFlushMs;
+    this.stats.lazyMode = this.runtimeConfig.lazyMode;
+    this.stats.bootHotLimit = this.runtimeConfig.bootHotLimit;
+    this.stats.maxRamPlayers = this.runtimeConfig.maxRamPlayers;
+    this.stats.idleEvictMs = this.runtimeConfig.idleEvictMs;
+    return this.getRuntimeConfig();
+  }
+
+  recomputeEffectiveFlushIntervals() {
+    const cfg = this.runtimeConfig;
+    if (cfg.flushMode === "manual") {
+      this.effectiveFlushIntervalMs = cfg.flushIntervalMs;
+      this.effectiveIdleFlushMs = cfg.idleFlushMs;
+      this.adaptiveReason = "manual";
+      this.stats.effectiveFlushIntervalMs = this.effectiveFlushIntervalMs;
+      this.stats.effectiveIdleFlushMs = this.effectiveIdleFlushMs;
+      this.stats.adaptiveReason = this.adaptiveReason;
+      return { flushIntervalMs: this.effectiveFlushIntervalMs, idleFlushMs: this.effectiveIdleFlushMs, reason: this.adaptiveReason };
+    }
+    const p = this.getRuntimePressure ? (this.getRuntimePressure() || {}) : {};
+    const dirtyCount = this.dirtyPlayers.size;
+    const activeOnline = Math.max(0, Number(p.activeOnline) || 0);
+    const cpuPct = Math.max(0, Number(p.cpuPct) || 0);
+    const writeQuotaPct = Math.max(0, Number(p.writeQuotaPct) || 0);
+
+    // Compute normalized load pressure 0..1 across dirty queue, online CCU, CPU, and Turso write quota
+    const rDirty = Math.max(0, Math.min(1, (dirtyCount - 10) / 30));
+    const rOnline = Math.max(0, Math.min(1, (activeOnline - 20) / 60));
+    const rCpu = Math.max(0, Math.min(1, (cpuPct - 50) / 25));
+    const rQuota = Math.max(0, Math.min(1, (writeQuotaPct - 40) / 30));
+    const pressure = Math.max(rDirty, rOnline, rCpu, rQuota);
+
+    const minMs = cfg.autoMinFlushMs;
+    const maxMs = Math.max(minMs, cfg.autoMaxFlushMs);
+    const rawFlush = minMs + (maxMs - minMs) * pressure;
+    // Round to nearest 5 seconds for clean display
+    const effFlush = Math.max(minMs, Math.min(maxMs, Math.round(rawFlush / 5000) * 5000));
+    const minIdle = Math.min(cfg.idleFlushMs, Math.round(minMs * 0.4));
+    const maxIdle = Math.max(minIdle, Math.min(120_000, Math.round(maxMs * 0.35)));
+    const effIdle = Math.round((minIdle + (maxIdle - minIdle) * pressure) / 5000) * 5000;
+
+    let reason = "auto:low";
+    if (pressure >= 0.85) reason = rQuota >= 0.85 ? "auto:quota-high" : rCpu >= 0.85 ? "auto:cpu-high" : "auto:load-high";
+    else if (pressure >= 0.25) reason = "auto:medium";
+
+    this.effectiveFlushIntervalMs = effFlush;
+    this.effectiveIdleFlushMs = Math.max(15_000, effIdle);
+    this.adaptiveReason = reason;
+    this.stats.effectiveFlushIntervalMs = this.effectiveFlushIntervalMs;
+    this.stats.effectiveIdleFlushMs = this.effectiveIdleFlushMs;
+    this.stats.adaptiveReason = this.adaptiveReason;
+    return { flushIntervalMs: this.effectiveFlushIntervalMs, idleFlushMs: this.effectiveIdleFlushMs, reason };
+  }
+
+  setTotalSnapshotsOnTurso(count) {
+    this.stats.totalSnapshotsOnTurso = Math.max(0, Math.trunc(Number(count) || 0));
+  }
+
+  markLoadedInRam(playerId, { pinned = false } = {}) {
+    const pid = String(playerId || "").trim();
+    if (!pid || pid.startsWith("__")) return;
+    const now = Date.now();
+    const prev = this.loadedPlayers.get(pid);
+    if (prev) {
+      prev.lastAccessAt = now;
+      if (pinned) prev.pinned = true;
+    } else {
+      this.loadedPlayers.set(pid, { lastAccessAt: now, pinned: Boolean(pinned), hydratedAt: now });
+    }
+  }
+
+  touchPlayer(playerId) {
+    const pid = String(playerId || "").trim();
+    if (!pid || pid.startsWith("__")) return;
+    const entry = this.loadedPlayers.get(pid);
+    if (entry) {
+      entry.lastAccessAt = Date.now();
+    } else {
+      this.loadedPlayers.set(pid, { lastAccessAt: Date.now(), pinned: false, hydratedAt: Date.now() });
+    }
+  }
+
+  isLoadedInRam(playerId) {
+    const pid = String(playerId || "").trim();
+    if (!pid || pid.startsWith("__")) return true;
+    return this.loadedPlayers.has(pid);
+  }
+
+  async ensurePlayerLoaded(playerId, { pin = false } = {}) {
+    const pid = String(playerId || "").trim();
+    if (!pid || pid.startsWith("__")) return false;
+    if (this.loadedPlayers.has(pid)) {
+      this.touchPlayer(pid);
+      if (pin) this.loadedPlayers.get(pid).pinned = true;
+      return true;
+    }
+
+    // Fast check if player already exists in local SQLite (newly created / legacy row)
+    const chkConn = this.db.getConnection();
+    try {
+      const exists = chkConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+      if (exists) {
+        this.markLoadedInRam(pid, { pinned: pin });
+        return true;
+      }
+    } finally {
+      chkConn.close();
+    }
+
+    if (!this.isEnabled()) return false;
+    if (this.inFlightLoads.has(pid)) return await this.inFlightLoads.get(pid);
+
+    const loadPromise = (async () => {
+      try {
+        const [snapRes] = await this.turso.executeBatch(
+          [
+            {
+              sql: `SELECT player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
+                    FROM player_snapshots WHERE player_id = ? LIMIT 1`,
+              params: [pid],
+            },
+          ],
+          { timeoutMs: 10_000, retries: 2 }
+        );
+        const sr = snapRes?.rows?.[0];
+        if (!sr || !sr.state_blob) return false;
+        const wConn = this.db.getConnection();
+        try {
+          let decodedProfile = null;
+          const ok = hydratePlayerSnapshotSync(wConn, sr, {
+            useTransaction: true,
+            shouldProfile: (rawBytes) => rawBytes >= (this.stats.largestProfile?.rawBytes || 0),
+            onDecodedProfile: (prof) => { decodedProfile = prof; },
+          });
+          if (!ok) return false;
+          let compacted = false;
+          if (this.compactPlayerFn) {
+            try {
+              const comp = this.compactPlayerFn(wConn, pid);
+              if (comp && comp.changed) {
+                compacted = true;
+                this.recordCompaction(comp);
+                this.markDirty(pid, { critical: false });
+              }
+            } catch { /* non-fatal */ }
+          }
+          this.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
+            pinned: pin,
+            ownerNode: sr.owner_node,
+            leaseUntil: sr.lease_until,
+          });
+          this.stats.lazyLoads++;
+          return true;
+        } finally {
+          wConn.close();
+        }
+      } catch (err) {
+        console.warn(`[PlayerSnapshot] Lazy load failed for player=${pid}:`, err?.message || err);
+        return false;
+      } finally {
+        this.inFlightLoads.delete(pid);
+      }
+    })();
+
+    this.inFlightLoads.set(pid, loadPromise);
+    return await loadPromise;
+  }
+
+  async ensureAccountPlayersLoaded(accountId, { serverId = null } = {}) {
+    const accId = String(accountId || "").trim();
+    if (!accId || !this.isEnabled()) return 0;
+    const srvNum = serverId !== null && serverId !== undefined && Number(serverId) > 0 ? Math.trunc(Number(serverId)) : null;
+
+    // Fast check local RAM SQLite first
+    const chkConn = this.db.getConnection();
+    try {
+      const localRows = srvNum
+        ? chkConn.execute("SELECT player_id FROM players WHERE account_id = ? AND server_id = ?", [accId, srvNum]).fetchall()
+        : chkConn.execute("SELECT player_id FROM players WHERE account_id = ?", [accId]).fetchall();
+      if (localRows.length > 0) {
+        for (const r of localRows) this.markLoadedInRam(String(r.player_id ?? r[0]));
+        return localRows.length;
+      }
+    } finally {
+      chkConn.close();
+    }
+
+    try {
+      this.stats.lazyAccountLookups++;
+      const sql = srvNum
+        ? `SELECT player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
+           FROM player_snapshots WHERE account_id = ? AND server_id = ? LIMIT 10`
+        : `SELECT player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
+           FROM player_snapshots WHERE account_id = ? LIMIT 20`;
+      const params = srvNum ? [accId, srvNum] : [accId];
+      const [res] = await this.turso.executeBatch([{ sql, params }], { timeoutMs: 10_000, retries: 2 });
+      const rows = res?.rows || [];
+      if (rows.length === 0) return 0;
+      let loaded = 0;
+      const wConn = this.db.getConnection();
+      try {
+        for (const sr of rows) {
+          if (!sr?.player_id || !sr?.state_blob) continue;
+          const pid = String(sr.player_id);
+          if (this.loadedPlayers.has(pid)) {
+            this.touchPlayer(pid);
+            loaded++;
+            continue;
+          }
+          if (hydratePlayerSnapshotSync(wConn, sr, { useTransaction: true })) {
+            if (this.compactPlayerFn) {
+              try {
+                const comp = this.compactPlayerFn(wConn, pid);
+                if (comp && comp.changed) {
+                  this.recordCompaction(comp);
+                  this.markDirty(pid, { critical: false });
+                }
+              } catch { /* non-fatal */ }
+            }
+            this.recordHydratedMeta(pid, sr.state_hash, sr.version, null, {
+              ownerNode: sr.owner_node,
+              leaseUntil: sr.lease_until,
+            });
+            this.stats.lazyLoads++;
+            loaded++;
+          }
+        }
+      } finally {
+        wConn.close();
+      }
+      return loaded;
+    } catch (err) {
+      console.warn(`[PlayerSnapshot] Lazy account load failed for acc=${accId}:`, err?.message || err);
+      return 0;
+    }
+  }
+
+  async evictIdlePlayers({ force = false, activePlayerIds = null } = {}) {
+    if (!this.isEnabled() || !this.runtimeConfig.lazyMode || this.evicting || this.shuttingDown) {
+      return { evicted: 0, flushedBeforeEvict: 0 };
+    }
+    const maxRam = this.runtimeConfig.maxRamPlayers;
+    const minKeep = Math.min(maxRam, Math.max(20, Math.floor(this.runtimeConfig.bootHotLimit * 0.5)));
+    const idleCutoff = Date.now() - this.runtimeConfig.idleEvictMs;
+
+    if (!force && this.loadedPlayers.size <= minKeep) {
+      return { evicted: 0, flushedBeforeEvict: 0 };
+    }
+
+    const activeSet = activePlayerIds instanceof Set
+      ? activePlayerIds
+      : (this.getActiveOnlineIds ? (this.getActiveOnlineIds() || new Set()) : new Set());
+
+    // Build candidate list sorted oldest-first (LRU)
+    const candidates = [];
+    for (const [pid, meta] of this.loadedPlayers.entries()) {
+      if (meta.pinned || activeSet.has(pid)) continue;
+      const isOverCap = this.loadedPlayers.size > maxRam;
+      const isIdle = meta.lastAccessAt <= idleCutoff;
+      if (force || isOverCap || isIdle) {
+        candidates.push({ pid, lastAccessAt: meta.lastAccessAt });
+      }
+    }
+    if (candidates.length === 0) return { evicted: 0, flushedBeforeEvict: 0 };
+    candidates.sort((a, b) => a.lastAccessAt - b.lastAccessAt);
+
+    // Determine how many to evict in this sweep (at most 50 per pass to stay CPU-friendly)
+    const targetEvictCount = force
+      ? Math.min(100, candidates.length)
+      : Math.min(50, Math.max(0, this.loadedPlayers.size - minKeep));
+    if (targetEvictCount <= 0) return { evicted: 0, flushedBeforeEvict: 0 };
+    const chosen = candidates.slice(0, targetEvictCount);
+
+    this.evicting = true;
+    let evicted = 0;
+    let flushedBeforeEvict = 0;
+    try {
+      // STRICT ZERO-DATA-LOSS: flush any dirty candidates to Turso FIRST before touching local RAM!
+      const dirtyChosen = chosen.filter((c) => this.dirtyPlayers.has(c.pid)).map((c) => c.pid);
+      if (dirtyChosen.length > 0) {
+        const fRes = await this.flushPlayers(dirtyChosen, { force: true, releaseLease: true });
+        flushedBeforeEvict = fRes.flushed || 0;
+      }
+
+      // Re-verify each candidate is strictly clean and not accessed again during async flush
+      const safeToEvict = [];
+      const nowActive = this.getActiveOnlineIds ? (this.getActiveOnlineIds() || new Set()) : activeSet;
+      for (const c of chosen) {
+        if (this.dirtyPlayers.has(c.pid)) continue; // still dirty or failed flush -> ABORT eviction!
+        if (nowActive.has(c.pid)) continue;
+        const curMeta = this.loadedPlayers.get(c.pid);
+        if (!curMeta || curMeta.pinned) continue;
+        if (!force && curMeta.lastAccessAt > c.lastAccessAt) continue; // touched mid-flush -> ABORT!
+        safeToEvict.push(c.pid);
+      }
+      if (safeToEvict.length === 0) return { evicted: 0, flushedBeforeEvict };
+
+      // Delete from local RAM SQLite ONLY (raw connection, bypasses Turso write recorder -> 0 Turso deletes!)
+      const rawConn = this.db.getConnection();
+      try {
+        if (typeof rawConn.begin === "function") rawConn.begin();
+        else rawConn.exec("BEGIN");
+        for (const pid of safeToEvict) {
+          for (const tbl of PLAYER_ALL_TABLES) {
+            rawConn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+          }
+          this.loadedPlayers.delete(pid);
+          evicted++;
+        }
+        if (typeof rawConn.commit === "function") rawConn.commit();
+        else rawConn.exec("COMMIT");
+      } catch (err) {
+        try {
+          if (typeof rawConn.rollback === "function") rawConn.rollback();
+          else rawConn.exec("ROLLBACK");
+        } catch { /* ignore */ }
+        throw err;
+      } finally {
+        rawConn.close();
+      }
+      this.stats.lruEvictions += evicted;
+      return { evicted, flushedBeforeEvict };
+    } finally {
+      this.evicting = false;
+    }
+  }
+
+  /**
+   * B.2 Direct Sticky Router: returns the direct API URL for an account/player
+   * using active `owner_node` lease first, then load-aware weighted consistent hashing.
+   */
+  async resolveStickyRoute({ accountId = "", playerId = "", serverId = 1, peerLoads = {} } = {}) {
+    const sr = this.runtimeConfig.stickyRouting;
+    if (!sr || !sr.enabled || !Array.isArray(sr.nodes) || sr.nodes.length === 0) {
+      return { enabled: false, routed: false, sharedHubUrl: sr?.sharedHubUrl || "" };
+    }
+    const nodesById = new Map(sr.nodes.map((n) => [n.id, n]));
+    const isNodeHealthy = (n) => {
+      const load = Number(peerLoads?.[n.id] ?? peerLoads?.[n.url] ?? 0);
+      return !Number.isFinite(load) || load < n.maxLoad;
+    };
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    // 1. Check active unexpired lease from flushedMeta or Turso `player_snapshots`
+    let leasedOwner = "";
+    let leasedUntil = 0;
+    const pid = String(playerId || "").trim();
+    const accId = String(accountId || "").trim();
+    if (pid && this.flushedMeta.has(pid)) {
+      const m = this.flushedMeta.get(pid);
+      if (m.ownerNode && m.leaseUntil > nowSec) {
+        leasedOwner = m.ownerNode;
+        leasedUntil = m.leaseUntil;
+      }
+    }
+    if (!leasedOwner && this.isEnabled() && (pid || accId)) {
+      try {
+        const sql = pid
+          ? "SELECT owner_node, lease_until FROM player_snapshots WHERE player_id = ? LIMIT 1"
+          : "SELECT owner_node, lease_until FROM player_snapshots WHERE account_id = ? AND server_id = ? LIMIT 1";
+        const params = pid ? [pid] : [accId, Math.max(1, Math.trunc(Number(serverId) || 1))];
+        const [qRes] = await this.turso.executeBatch([{ sql, params }], { timeoutMs: 4000, retries: 0 });
+        const row = qRes?.rows?.[0];
+        if (row && row.owner_node && Number(row.lease_until || 0) > nowSec) {
+          leasedOwner = String(row.owner_node);
+          leasedUntil = Number(row.lease_until);
+        }
+      } catch { /* fallback to weighted selection */ }
+    }
+
+    if (leasedOwner && nodesById.has(leasedOwner)) {
+      const leasedNode = nodesById.get(leasedOwner);
+      if (isNodeHealthy(leasedNode)) {
+        this.stats.stickyRoutesServed++;
+        return {
+          enabled: true,
+          routed: true,
+          nodeId: leasedNode.id,
+          apiUrl: leasedNode.url,
+          sharedHubUrl: sr.sharedHubUrl || (sr.nodes.find((n) => n.role === "hub")?.url || ""),
+          role: leasedNode.role,
+          sticky: true,
+          reason: "active_lease",
+          leaseUntil: leasedUntil,
+        };
+      }
+    }
+
+    // 2. Weighted deterministic selection across healthy nodes (spills over to VPS if Render is overloaded)
+    const healthy = sr.nodes.filter(isNodeHealthy);
+    const pool = healthy.length > 0 ? healthy : sr.nodes;
+    const totalWeight = pool.reduce((sum, n) => sum + Math.max(1, n.weight), 0);
+    const seedKey = accId || pid || `${serverId}:${Date.now()}`;
+    const digest = crypto.createHash("sha1").update(seedKey).digest();
+    const bucket = digest.readUInt32BE(0) % totalWeight;
+    let cursor = 0;
+    let picked = pool[0];
+    for (const n of pool) {
+      cursor += Math.max(1, n.weight);
+      if (bucket < cursor) {
+        picked = n;
+        break;
+      }
+    }
+    this.stats.stickyRoutesServed++;
+    return {
+      enabled: true,
+      routed: true,
+      nodeId: picked.id,
+      apiUrl: picked.url,
+      sharedHubUrl: sr.sharedHubUrl || (sr.nodes.find((n) => n.role === "hub")?.url || ""),
+      role: picked.role,
+      sticky: false,
+      reason: healthy.length < sr.nodes.length ? "load_spillover" : "weighted_hash",
+      leaseUntil: nowSec + this.leaseTtlSec,
+    };
+  }
+
+  recordHydratedMeta(playerId, stateHash, version, profile = null, { pinned = false, ownerNode = "", leaseUntil = 0 } = {}) {
     const pid = String(playerId || "").trim();
     if (!pid) return;
     this.flushedMeta.set(pid, {
       hash: String(stateHash || ""),
       version: Math.max(1, Math.trunc(Number(version) || 1)),
+      ownerNode: String(ownerNode || ""),
+      leaseUntil: Math.max(0, Math.trunc(Number(leaseUntil) || 0)),
     });
+    this.markLoadedInRam(pid, { pinned });
     if (profile && (!this.stats.largestProfile || profile.rawBytes >= this.stats.largestProfile.rawBytes)) {
       this.stats.largestProfile = profile;
     }
@@ -1051,6 +1675,7 @@ export class PlayerSnapshotCoordinator {
     const pid = String(playerId || "").trim();
     if (!pid || pid.startsWith("__")) return;
     const now = Date.now();
+    this.touchPlayer(pid);
     const prev = this.dirtyPlayers.get(pid);
     if (prev) {
       prev.lastDirtyAt = now;
@@ -1070,8 +1695,15 @@ export class PlayerSnapshotCoordinator {
   ensureTimer() {
     if (this.timer || this.shuttingDown || !this.isEnabled()) return;
     this.timer = setInterval(() => {
-      if (this.dirtyPlayers.size === 0 || this.flushing || this.shuttingDown) return;
-      void this.flushDue({ force: false });
+      if (this.shuttingDown) return;
+      if (this.dirtyPlayers.size > 0 && !this.flushing) {
+        void this.flushDue({ force: false });
+      }
+      const now = Date.now();
+      if (this.runtimeConfig.lazyMode && !this.evicting && now - this.lastEvictCheckAt >= 60_000) {
+        this.lastEvictCheckAt = now;
+        void this.evictIdlePlayers({ force: false });
+      }
     }, 5000);
     if (typeof this.timer.unref === "function") this.timer.unref();
   }
@@ -1084,15 +1716,23 @@ export class PlayerSnapshotCoordinator {
   }
 
   getStats() {
+    this.recomputeEffectiveFlushIntervals();
     const ratio =
       this.stats.rawBytesTotal > 0
         ? Number((1 - this.stats.compressedBytesTotal / this.stats.rawBytesTotal).toFixed(3))
         : 0;
+    let pinnedInRam = 0;
+    for (const meta of this.loadedPlayers.values()) {
+      if (meta.pinned) pinnedInRam++;
+    }
     return {
       ...this.stats,
       dirtyPending: this.dirtyPlayers.size,
       trackedSnapshots: this.flushedMeta.size,
+      loadedInRam: this.loadedPlayers.size,
+      pinnedInRam,
       compressionSavingsRatio: ratio,
+      runtimeConfig: this.getRuntimeConfig(),
     };
   }
 
@@ -1173,7 +1813,15 @@ export class PlayerSnapshotCoordinator {
           if (item.profile && (!this.stats.largestProfile || item.rawBytes >= this.stats.largestProfile.rawBytes)) {
             this.stats.largestProfile = item.profile;
           }
-          this.flushedMeta.set(item.playerId, { hash: item.stateHash, version: item.version });
+          this.flushedMeta.set(item.playerId, {
+            hash: item.stateHash,
+            version: item.version,
+            ownerNode,
+            leaseUntil,
+          });
+          if (this.stats.totalSnapshotsOnTurso < this.flushedMeta.size) {
+            this.stats.totalSnapshotsOnTurso = this.flushedMeta.size;
+          }
           const curDirty = this.dirtyPlayers.get(item.playerId);
           // Only clear dirty flag if no newer mutation occurred while flush was in-flight!
           if (curDirty && curDirty.lastDirtyAt <= (snapshotTimestamps.get(item.playerId) || 0)) {
@@ -1194,14 +1842,15 @@ export class PlayerSnapshotCoordinator {
 
   async flushDue({ force = false, releaseLeases = false } = {}) {
     if (!this.isEnabled() || this.flushing) return { ok: true, flushed: 0, skipped: 0 };
+    const { flushIntervalMs, idleFlushMs } = this.recomputeEffectiveFlushIntervals();
     const now = Date.now();
     const dueIds = [];
     for (const [pid, info] of this.dirtyPlayers.entries()) {
       if (
         force ||
         info.critical ||
-        now - info.firstDirtyAt >= this.flushIntervalMs ||
-        now - info.lastDirtyAt >= this.idleFlushMs
+        now - info.firstDirtyAt >= flushIntervalMs ||
+        now - info.lastDirtyAt >= idleFlushMs
       ) {
         dueIds.push(pid);
       }

@@ -16,6 +16,7 @@ import {
   ensureSnapshotTableLocal,
   ensureSnapshotTableOnTurso,
   hydratePlayerSnapshotSync,
+  loadSnapshotRuntimeConfig,
 } from "./js_backend/player_snapshot_store.js";
 import { compactPlayerBags } from "./js_backend/bag_compactor.js";
 
@@ -178,20 +179,22 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
     if (typeof conn.begin === "function") conn.begin();
     else conn.exec("BEGIN");
 
-    for (const table of TURSO_TABLES) {
+    // Helper to pull a full table (or WHERE-filtered subset) from Turso into local SQLite
+    const pullTableFiltered = async (table, whereClause = "", whereParams = []) => {
       const tPageSize = tablePageSizes[table] || pageSize;
       let lastRowId = 0;
       let cols = null;
       let insertSql = null;
       let cleared = false;
       let tableCount = 0;
+      const wherePrefix = whereClause ? `WHERE (${whereClause}) AND rowid > ?` : "WHERE rowid > ?";
 
       while (true) {
         const resList = await turso.executeBatch(
           [
             {
-              sql: `SELECT rowid AS "__sync_rowid", * FROM "${table}" WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
-              params: [lastRowId, tPageSize],
+              sql: `SELECT rowid AS "__sync_rowid", * FROM "${table}" ${wherePrefix} ORDER BY rowid ASC LIMIT ?`,
+              params: [...whereParams, lastRowId, tPageSize],
             },
           ],
           { timeoutMs: 30000, retries: 4 }
@@ -219,33 +222,171 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
         }
         tableCount += rows.length;
         const nextRowId = Number(rows[rows.length - 1]?.__sync_rowid);
-        if (!Number.isFinite(nextRowId) || nextRowId <= lastRowId) {
-          break;
-        }
+        if (!Number.isFinite(nextRowId) || nextRowId <= lastRowId) break;
         lastRowId = nextRowId;
         if (rows.length < tPageSize) break;
       }
       counts[table] = tableCount;
-    }
+      return tableCount;
+    };
 
-    // Hydrate authoritative 1-Row Player Snapshots on top of legacy tables (0 data loss for
-    // players without snapshots yet, and always latest state for snapshot-backed players).
-    let snapLastRowId = 0;
-    let snapCount = 0;
-    const snapPageSize = 100;
-    while (true) {
-      const snapResList = await turso.executeBatch(
-        [
-          {
-            sql: `SELECT rowid AS "__sync_rowid", player_id, state_blob, state_hash, version, updated_at FROM player_snapshots WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
-            params: [snapLastRowId, snapPageSize],
-          },
-        ],
-        { timeoutMs: 30000, retries: 4 }
+    // Detect if Lazy-Load boot applies: snapshotStore enabled + lazyMode + snapshots exist on Turso
+    let totalSnapCount = 0;
+    try {
+      const [cntRes] = await turso.executeBatch(
+        [{ sql: "SELECT COUNT(*) AS cnt FROM player_snapshots", params: [] }],
+        { timeoutMs: 15000, retries: 2 }
       );
-      const snapRows = snapResList?.[0]?.rows || [];
-      if (snapRows.length === 0) break;
-      for (const sr of snapRows) {
+      totalSnapCount = Math.max(0, Math.trunc(Number(cntRes?.rows?.[0]?.cnt ?? 0)));
+    } catch {
+      totalSnapCount = 0;
+    }
+    opts.snapshotStore?.setTotalSnapshotsOnTurso?.(totalSnapCount);
+
+    // Always pull global/system feature_state ('__%') first so persisted runtimeConfig applies at boot!
+    const useLazyBoot = Boolean(
+      opts.snapshotStore &&
+      opts.snapshotStore.isEnabled() &&
+      opts.snapshotStore.getRuntimeConfig?.().lazyMode !== false &&
+      totalSnapCount > 0
+    );
+
+    if (useLazyBoot) {
+      // 1. Pull shared/global tables: accounts, non-expired sessions, and global '__%' rows in player_feature_state & players
+      await pullTableFiltered("accounts");
+      const nowSec = Math.floor(Date.now() / 1000);
+      await pullTableFiltered("sessions", "expires_at > ?", [nowSec]);
+      await pullTableFiltered("player_feature_state", "player_id LIKE '__%'", []);
+      await pullTableFiltered("players", "player_id LIKE '__%'", []);
+      // Clear local per-player child tables before hydrating hot snapshots
+      for (const tbl of ["player_heroes", "player_slots", "player_equips", "player_treasures", "player_goods", "player_guides", "player_battle_nodes", "player_chapters"]) {
+        conn.execute(`DELETE FROM "${tbl}"`);
+        counts[tbl] = 0;
+      }
+
+      // Apply persisted admin snapshot runtimeConfig (flushMode, auto/manual flushIntervalMs, bootHotLimit, maxRamPlayers, stickyRouting)
+      const persistedCfg = loadSnapshotRuntimeConfig(conn);
+      opts.snapshotStore?.applyRuntimeConfig?.(persistedCfg);
+
+      const effectiveLazy = opts.snapshotStore?.getRuntimeConfig?.().lazyMode !== false;
+      const bootHotLimit = Math.max(20, Math.trunc(Number(opts.snapshotStore?.getRuntimeConfig?.().bootHotLimit) || 200));
+
+      // Safety: if any legacy players exist on Turso WITHOUT a snapshot row yet (e.g. small pre-migration DB), pull them so 0 players are lost
+      if (totalSnapCount <= bootHotLimit) {
+        try {
+          const [legRes] = await turso.executeBatch(
+            [
+              {
+                sql: `SELECT p.player_id FROM players p
+                      LEFT JOIN player_snapshots s ON s.player_id = p.player_id
+                      WHERE p.player_id NOT LIKE '__%' AND s.player_id IS NULL LIMIT 50`,
+                params: [],
+              },
+            ],
+            { timeoutMs: 12000, retries: 1 }
+          );
+          const unmigratedIds = (legRes?.rows || []).map((r) => String(r.player_id || "")).filter(Boolean);
+          if (unmigratedIds.length > 0) {
+            const ph = unmigratedIds.map(() => "?").join(", ");
+            for (const tbl of ["players", "player_heroes", "player_slots", "player_equips", "player_treasures", "player_goods", "player_guides", "player_battle_nodes", "player_chapters", "player_feature_state"]) {
+              const [rList] = await turso.executeBatch(
+                [{ sql: `SELECT * FROM "${tbl}" WHERE player_id IN (${ph})`, params: unmigratedIds }],
+                { timeoutMs: 20000, retries: 2 }
+              );
+              const tRows = rList?.rows || [];
+              const tCols = rList?.cols || [];
+              if (tRows.length > 0 && tCols.length > 0) {
+                const colList = tCols.map((c) => `"${c}"`).join(", ");
+                const qMarks = tCols.map(() => "?").join(", ");
+                conn.executemany(
+                  `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${qMarks})`,
+                  tRows.map((row) => tCols.map((c) => row[c]))
+                );
+                counts[tbl] = (counts[tbl] || 0) + tRows.length;
+              }
+            }
+            for (const upid of unmigratedIds) {
+              opts.snapshotStore?.markLoadedInRam?.(upid, { pinned: false });
+              opts.snapshotStore?.markDirty?.(upid, { critical: false });
+            }
+          }
+        } catch (legErr) {
+          console.warn("[SyncTurso] Unmigrated legacy player check skipped:", legErr?.message || legErr);
+        }
+      }
+
+      // 2. Hydrate hot snapshots (Top FAP for BXH/Arena + Most Recently Active) capped at bootHotLimit
+      const hotRows = [];
+      const seenHot = new Set();
+      if (!effectiveLazy || totalSnapCount <= bootHotLimit) {
+        let snapLastRowId = 0;
+        const snapPageSize = 100;
+        while (true) {
+          const [snapRes] = await turso.executeBatch(
+            [
+              {
+                sql: `SELECT rowid AS "__sync_rowid", player_id, fap, state_blob, state_hash, version, owner_node, lease_until, updated_at
+                      FROM player_snapshots WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
+                params: [snapLastRowId, snapPageSize],
+              },
+            ],
+            { timeoutMs: 30000, retries: 4 }
+          );
+          const rows = snapRes?.rows || [];
+          if (rows.length === 0) break;
+          for (const sr of rows) {
+            const pid = String(sr.player_id || "");
+            if (pid && !seenHot.has(pid)) {
+              seenHot.add(pid);
+              hotRows.push({ sr, rankFap: Number(sr.fap || 0) });
+            }
+          }
+          const nextSnapRowId = Number(rows[rows.length - 1]?.__sync_rowid);
+          if (!Number.isFinite(nextSnapRowId) || nextSnapRowId <= snapLastRowId) break;
+          snapLastRowId = nextSnapRowId;
+          if (rows.length < snapPageSize) break;
+        }
+        // Pin Top-50 by FAP for instant BXH
+        hotRows.sort((a, b) => b.rankFap - a.rankFap);
+        for (let i = 0; i < hotRows.length; i++) hotRows[i].pinned = i < 50;
+      } else {
+        const topFapLimit = Math.max(50, Math.ceil(bootHotLimit * 0.5));
+        const recentLimit = Math.max(20, bootHotLimit - topFapLimit);
+        const [fapRes, recRes] = await turso.executeBatch(
+          [
+            {
+              sql: `SELECT player_id, fap, state_blob, state_hash, version, owner_node, lease_until, updated_at
+                    FROM player_snapshots ORDER BY fap DESC LIMIT ?`,
+              params: [topFapLimit],
+            },
+            {
+              sql: `SELECT player_id, fap, state_blob, state_hash, version, owner_node, lease_until, updated_at
+                    FROM player_snapshots ORDER BY updated_at DESC LIMIT ?`,
+              params: [recentLimit],
+            },
+          ],
+          { timeoutMs: 30000, retries: 3 }
+        );
+        let fapIdx = 0;
+        for (const sr of (fapRes?.rows || [])) {
+          const pid = String(sr.player_id || "");
+          if (pid && !seenHot.has(pid)) {
+            seenHot.add(pid);
+            hotRows.push({ sr, pinned: fapIdx < 50 });
+            fapIdx++;
+          }
+        }
+        for (const sr of (recRes?.rows || [])) {
+          const pid = String(sr.player_id || "");
+          if (pid && !seenHot.has(pid)) {
+            seenHot.add(pid);
+            hotRows.push({ sr, pinned: false });
+          }
+        }
+      }
+
+      let snapCount = 0;
+      for (const { sr, pinned } of hotRows) {
         try {
           let decodedProfile = null;
           if (hydratePlayerSnapshotSync(conn, sr, {
@@ -270,19 +411,81 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
             } catch (compErr) {
               console.warn(`[SyncTurso] Bag compaction skipped for player=${sr?.player_id}:`, compErr?.message || compErr);
             }
-            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile);
+            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
+              pinned: Boolean(pinned),
+              ownerNode: sr.owner_node,
+              leaseUntil: sr.lease_until,
+            });
             snapCount++;
           }
         } catch (snapErr) {
           console.warn(`[SyncTurso] Failed to hydrate snapshot for player=${sr?.player_id}:`, snapErr?.message || snapErr);
         }
       }
-      const nextSnapRowId = Number(snapRows[snapRows.length - 1]?.__sync_rowid);
-      if (!Number.isFinite(nextSnapRowId) || nextSnapRowId <= snapLastRowId) break;
-      snapLastRowId = nextSnapRowId;
-      if (snapRows.length < snapPageSize) break;
+      counts.player_snapshots = snapCount;
+      console.log(`[SyncTurso] Lazy boot hydrated ${snapCount}/${totalSnapCount} snapshots (bootHotLimit=${bootHotLimit})`);
+    } else {
+      // Legacy full pull (used when no snapshots exist yet or lazyMode is explicitly disabled)
+      for (const table of TURSO_TABLES) {
+        await pullTableFiltered(table);
+      }
+      if (opts.snapshotStore) {
+        const persistedCfg = loadSnapshotRuntimeConfig(conn);
+        opts.snapshotStore.applyRuntimeConfig?.(persistedCfg);
+      }
+      let snapLastRowId = 0;
+      let snapCount = 0;
+      const snapPageSize = 100;
+      while (true) {
+        const snapResList = await turso.executeBatch(
+          [
+            {
+              sql: `SELECT rowid AS "__sync_rowid", player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at FROM player_snapshots WHERE rowid > ? ORDER BY rowid ASC LIMIT ?`,
+              params: [snapLastRowId, snapPageSize],
+            },
+          ],
+          { timeoutMs: 30000, retries: 4 }
+        );
+        const snapRows = snapResList?.[0]?.rows || [];
+        if (snapRows.length === 0) break;
+        for (const sr of snapRows) {
+          try {
+            let decodedProfile = null;
+            if (hydratePlayerSnapshotSync(conn, sr, {
+              useTransaction: false,
+              shouldProfile: (rawBytes) => {
+                const cur = opts.snapshotStore?.stats?.largestProfile?.rawBytes || 0;
+                return rawBytes >= cur;
+              },
+              onDecodedProfile: (p) => { decodedProfile = p; },
+            })) {
+              let compacted = false;
+              try {
+                const comp = compactPlayerBags(conn, sr.player_id);
+                if (comp && comp.changed) {
+                  compacted = true;
+                  opts.snapshotStore?.recordCompaction(comp);
+                  opts.snapshotStore?.markDirty(sr.player_id, { critical: true });
+                }
+              } catch { /* ignore */ }
+              opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
+                pinned: false,
+                ownerNode: sr.owner_node,
+                leaseUntil: sr.lease_until,
+              });
+              snapCount++;
+            }
+          } catch (snapErr) {
+            console.warn(`[SyncTurso] Failed to hydrate snapshot for player=${sr?.player_id}:`, snapErr?.message || snapErr);
+          }
+        }
+        const nextSnapRowId = Number(snapRows[snapRows.length - 1]?.__sync_rowid);
+        if (!Number.isFinite(nextSnapRowId) || nextSnapRowId <= snapLastRowId) break;
+        snapLastRowId = nextSnapRowId;
+        if (snapRows.length < snapPageSize) break;
+      }
+      counts.player_snapshots = snapCount;
     }
-    counts.player_snapshots = snapCount;
 
     if (typeof conn.commit === "function") conn.commit();
     else conn.exec("COMMIT");

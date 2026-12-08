@@ -3338,6 +3338,134 @@
             </div>
           </div>
 
+          <div class="card" id="snapshot-optimizer-card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> ⚡ Tối Ưu Ghi Turso (Flush Tự Động/Thủ Công), Lazy-Load LRU &amp; Chia Tải Ngang Hàng</h2>
+              <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btn-snap-evict-now" title="Flush các acc đang rảnh lên Turso rồi giải phóng khỏi RAM SQLite">🧹 Dọn RAM LRU</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-snap-cfg-save">💾 Lưu &amp; Áp Dụng Ngay</button>
+              </div>
+            </div>
+            <div class="row-flex" id="snap-live-badges" style="gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <span class="badge">Đang tải thông số Snapshot...</span>
+            </div>
+
+            <div class="grid-2" style="gap:14px;margin-bottom:14px;">
+              <!-- B.3 Flush Mode Auto / Manual -->
+              <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
+                <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">⏱️ Chu Kỳ Ghi Snapshot Lên Turso (B.3)</div>
+                <div class="row-flex" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                  <label class="adv-toggle-pill" style="cursor:pointer;">
+                    <input type="radio" name="snap-flush-mode" id="snap-mode-auto" value="auto" checked style="margin:0;">
+                    Tự động (Auto theo tải &amp; quota)
+                  </label>
+                  <label class="adv-toggle-pill" style="cursor:pointer;">
+                    <input type="radio" name="snap-flush-mode" id="snap-mode-manual" value="manual" style="margin:0;">
+                    Thủ công (Cố định)
+                  </label>
+                </div>
+                <div id="snap-auto-fields" class="grid-2" style="gap:8px;margin-bottom:8px;">
+                  <div>
+                    <label for="snap-auto-min-sec" style="font-size:11.5px;color:var(--muted);">Tự động tối thiểu (giây)</label>
+                    <input type="number" id="snap-auto-min-sec" min="20" max="600" step="5" value="120">
+                  </div>
+                  <div>
+                    <label for="snap-auto-max-sec" style="font-size:11.5px;color:var(--muted);">Tự động tối đa khi đông (giây)</label>
+                    <input type="number" id="snap-auto-max-sec" min="60" max="900" step="5" value="300">
+                  </div>
+                </div>
+                <div id="snap-manual-fields" style="display:none;margin-bottom:8px;">
+                  <div class="row-flex" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                    <span style="font-size:11.5px;color:var(--muted);">Chọn nhanh:</span>
+                    <button type="button" class="btn btn-sm snap-preset-btn" data-sec="60">60s</button>
+                    <button type="button" class="btn btn-sm snap-preset-btn" data-sec="120">120s</button>
+                    <button type="button" class="btn btn-sm snap-preset-btn" data-sec="180">180s</button>
+                    <button type="button" class="btn btn-sm snap-preset-btn" data-sec="300">300s</button>
+                    <button type="button" class="btn btn-sm snap-preset-btn" data-sec="600">600s</button>
+                  </div>
+                  <div>
+                    <label for="snap-manual-sec" style="font-size:11.5px;color:var(--muted);">Chu kỳ ghi thủ công (giây, 20–900s)</label>
+                    <input type="number" id="snap-manual-sec" min="20" max="900" step="5" value="120">
+                  </div>
+                </div>
+                <div>
+                  <label for="snap-idle-sec" style="font-size:11.5px;color:var(--muted);">Idle Flush khi người chơi ngừng thao tác (giây, 10–300s)</label>
+                  <input type="number" id="snap-idle-sec" min="10" max="300" step="5" value="45">
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:6px;">Nạp VietQR, chỉnh Admin và tắt máy luôn lưu ngay lập tức bất kể chu kỳ. Áp dụng ngay không cần khởi động lại.</div>
+              </div>
+
+              <!-- B.1 Lazy-Load + LRU Cache -->
+              <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
+                <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+                  <div style="font-weight:700;font-size:13.5px;">🧠 Lazy-Load + LRU Cache RAM (B.1)</div>
+                  <label class="adv-toggle-pill" style="cursor:pointer;">
+                    <input type="checkbox" id="snap-lazy-enabled" checked style="margin:0;"> Bật
+                  </label>
+                </div>
+                <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+                  <div>
+                    <label for="snap-boot-hot" style="font-size:11.5px;color:var(--muted);">Acc nóng nạp lúc boot (20–2000)</label>
+                    <input type="number" id="snap-boot-hot" min="20" max="2000" step="10" value="200">
+                  </div>
+                  <div>
+                    <label for="snap-max-ram" style="font-size:11.5px;color:var(--muted);">Trần acc tối đa trong RAM (50–5000)</label>
+                    <input type="number" id="snap-max-ram" min="50" max="5000" step="10" value="400">
+                  </div>
+                </div>
+                <div>
+                  <label for="snap-idle-evict-min" style="font-size:11.5px;color:var(--muted);">Tự giải phóng khỏi RAM khi offline quá (phút, 3–180)</label>
+                  <input type="number" id="snap-idle-evict-min" min="3" max="180" step="1" value="20">
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:6px;">Luôn giữ Top 50 BXH &amp; người đang online; bắt buộc flush Turso thành công trước khi giải phóng RAM (0% mất dữ liệu).</div>
+              </div>
+            </div>
+
+            <!-- B.2 Direct Sticky Routing (Render + VPS ngang hàng) -->
+            <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
+              <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <div>
+                  <div style="font-weight:700;font-size:13.5px;">🔀 Chia Tải Ngang Hàng Render / VPS — Account nào ra Account đó (B.2)</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Client gọi thẳng Render hoặc VPS theo khóa <code>owner_node</code>, không đi vòng qua nhau.</div>
+                </div>
+                <div class="row-flex" style="gap:8px;">
+                  <label class="adv-toggle-pill" style="cursor:pointer;">
+                    <input type="checkbox" id="snap-sticky-enabled" style="margin:0;"> Bật Direct Sticky Routing
+                  </label>
+                  <button type="button" class="btn btn-sm" id="btn-snap-add-node">+ Thêm Node</button>
+                </div>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label for="snap-shared-hub-url" style="font-size:11.5px;color:var(--muted);">Shared Hub URL (Chat / Bang hội / BXH chung — thường trỏ về VPS mạnh nhất)</label>
+                <input type="text" id="snap-shared-hub-url" placeholder="https://api-s3.tenmiencuaban.com">
+              </div>
+              <div class="table-wrap" style="margin-bottom:10px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Node ID</th>
+                      <th>HTTPS API URL</th>
+                      <th style="width:95px;">Trọng số</th>
+                      <th style="width:95px;">Trần Load %</th>
+                      <th style="width:110px;">Vai trò</th>
+                      <th style="width:50px;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="snap-sticky-nodes-tbody">
+                    <tr><td colspan="6" style="color:var(--muted);font-size:12px;">Chưa thêm Node ngang hàng nào (bấm "+ Thêm Node" để cắm VPS ngoài).</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+                  <input type="checkbox" id="snap-sync-all-clusters" style="margin:0;">
+                  Đồng bộ cấu hình Flush &amp; Lazy-Load LRU cho <strong>tất cả máy chủ (S1/S2/S3)</strong>
+                </label>
+                <span id="snap-cfg-target-label" style="font-size:11.5px;color:var(--muted);">Đang chỉnh cho: máy chủ đang chọn ở biểu đồ trên</span>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Quản Lý Máy Chủ (Server List)</h2>
@@ -11593,11 +11721,219 @@
 
       $("metrics-cluster-select")?.addEventListener("change", (e) => {
         _metricsSelectedUrl = normalizeClusterUrl(e?.target?.value || $("metrics-cluster-select")?.value || "");
+        _snapCfgLoadedUrl = "";
         renderServerMetricsUI();
+        renderSnapshotOptimizerUI(true);
         const cached = SERVER_METRICS_CACHE.get(_metricsSelectedUrl);
         if (!cached?.data || Date.now() - (cached.fetchedAt || 0) > 4000) {
           loadServerMetrics(true);
         }
+      });
+
+      // ---- SNAPSHOT FLUSH (AUTO/MANUAL), LAZY-LOAD LRU & DIRECT STICKY ROUTING UI ----
+      let _snapCfgLoadedUrl = "";
+      let _snapStickyNodes = [];
+
+      function toggleSnapFlushModeInputs() {
+        const isManual = Boolean($("snap-mode-manual")?.checked);
+        const autoBox = $("snap-auto-fields");
+        const manBox = $("snap-manual-fields");
+        if (autoBox) autoBox.style.display = isManual ? "none" : "";
+        if (manBox) manBox.style.display = isManual ? "" : "none";
+      }
+
+      function renderSnapStickyNodesTable() {
+        const tb = $("snap-sticky-nodes-tbody");
+        if (!tb) return;
+        if (!_snapStickyNodes.length) {
+          tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);font-size:12px;">Chưa thêm Node ngang hàng nào (bấm "+ Thêm Node" để cắm VPS ngoài).</td></tr>';
+          return;
+        }
+        tb.innerHTML = _snapStickyNodes
+          .map(
+            (n, idx) => `<tr data-snode-idx="${idx}">
+              <td><input type="text" class="sn-id" value="${esc(n.id || "")}" placeholder="vps-s3" style="min-width:95px;"></td>
+              <td><input type="text" class="sn-url" value="${esc(n.url || "")}" placeholder="https://api-s3.domain.com" style="min-width:190px;"></td>
+              <td><input type="number" class="sn-weight" min="1" max="1000" value="${Number(n.weight || 50)}"></td>
+              <td><input type="number" class="sn-maxload" min="20" max="99" value="${Number(n.maxLoad || 75)}"></td>
+              <td>
+                <select class="sn-role">
+                  <option value="worker" ${n.role !== "hub" ? "selected" : ""}>Worker</option>
+                  <option value="hub" ${n.role === "hub" ? "selected" : ""}>Hub (Chính)</option>
+                </select>
+              </td>
+              <td><button type="button" class="btn btn-sm btn-danger sn-del" data-idx="${idx}" title="Xóa node">✕</button></td>
+            </tr>`
+          )
+          .join("");
+      }
+
+      function collectSnapStickyNodesFromDom() {
+        const tb = $("snap-sticky-nodes-tbody");
+        if (!tb) return _snapStickyNodes;
+        const rows = [...tb.querySelectorAll("tr[data-snode-idx]")];
+        if (!rows.length) return [];
+        const out = [];
+        for (const tr of rows) {
+          const id = String(tr.querySelector(".sn-id")?.value || "").trim();
+          const url = String(tr.querySelector(".sn-url")?.value || "").trim();
+          const weight = Math.max(1, Math.min(1000, Math.trunc(Number(tr.querySelector(".sn-weight")?.value || 50))));
+          const maxLoad = Math.max(20, Math.min(99, Math.trunc(Number(tr.querySelector(".sn-maxload")?.value || 75))));
+          const role = tr.querySelector(".sn-role")?.value === "hub" ? "hub" : "worker";
+          if (url) out.push({ id: id || `node-${out.length + 1}`, url, weight, maxLoad, role });
+        }
+        return out;
+      }
+
+      function renderSnapshotOptimizerUI(forceFillForm = false) {
+        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
+        const entry = SERVER_METRICS_CACHE.get(targetUrl);
+        const snap = entry?.data?.turso?.snapshotStats;
+        const badges = $("snap-live-badges");
+        const tgtLbl = $("snap-cfg-target-label");
+        const clObj = getKnownClusters().find((c) => c.url === targetUrl);
+        if (tgtLbl) {
+          tgtLbl.textContent = `Đang chỉnh cho: ${clObj ? clObj.label : targetUrl}`;
+        }
+        if (!snap) {
+          if (badges) badges.innerHTML = '<span class="badge warn">Máy chủ chưa có dữ liệu Snapshot v2.1</span>';
+          return;
+        }
+        const effSec = Math.round((Number(snap.effectiveFlushIntervalMs || snap.flushIntervalMs || 120000)) / 1000);
+        const effIdleSec = Math.round((Number(snap.effectiveIdleFlushMs || snap.idleFlushMs || 45000)) / 1000);
+        const modeTxt = snap.flushMode === "manual"
+          ? `Thủ công: ${effSec}s (idle ${effIdleSec}s)`
+          : `Tự động (${snap.adaptiveReason || "auto"}): ${effSec}s (idle ${effIdleSec}s)`;
+        const avgGz = snap.snapshotFlushes > 0 ? ((snap.compressedBytesTotal / snap.snapshotFlushes) / 1024).toFixed(1) : "0";
+        const srCfg = snap.runtimeConfig?.stickyRouting || {};
+        if (badges) {
+          badges.innerHTML = [
+            `<span class="badge ${snap.flushMode === "manual" ? "warn" : "ok"}">⏱️ ${esc(modeTxt)}</span>`,
+            `<span class="badge ok">🧠 RAM: ${fmtNum(snap.loadedInRam || 0)} / ${fmtNum(snap.totalSnapshotsOnTurso || snap.trackedSnapshots || 0)} acc (trần ${fmtNum(snap.maxRamPlayers || 400)})</span>`,
+            `<span class="badge">📥 LazyLoad: ${fmtNum(snap.lazyLoads || 0)} · 🧹 LRU Evict: ${fmtNum(snap.lruEvictions || 0)}</span>`,
+            `<span class="badge">📦 TB nén: ${avgGz} KB · Chờ ghi: ${fmtNum(snap.dirtyPending || 0)}</span>`,
+            `<span class="badge ${srCfg.enabled ? "ok" : ""}">🔀 Sticky: ${srCfg.enabled ? `BẬT (${(srCfg.nodes || []).length} node · ${fmtNum(snap.stickyRoutesServed || 0)} lượt)` : "TẮT"}</span>`,
+          ].join("");
+        }
+
+        const cfg = snap.runtimeConfig;
+        if (cfg && (forceFillForm || _snapCfgLoadedUrl !== targetUrl)) {
+          _snapCfgLoadedUrl = targetUrl;
+          if ($("snap-mode-manual")) $("snap-mode-manual").checked = cfg.flushMode === "manual";
+          if ($("snap-mode-auto")) $("snap-mode-auto").checked = cfg.flushMode !== "manual";
+          if ($("snap-auto-min-sec")) $("snap-auto-min-sec").value = Math.round((cfg.autoMinFlushMs || 120000) / 1000);
+          if ($("snap-auto-max-sec")) $("snap-auto-max-sec").value = Math.round((cfg.autoMaxFlushMs || 300000) / 1000);
+          if ($("snap-manual-sec")) $("snap-manual-sec").value = Math.round((cfg.flushIntervalMs || 120000) / 1000);
+          if ($("snap-idle-sec")) $("snap-idle-sec").value = Math.round((cfg.idleFlushMs || 45000) / 1000);
+          if ($("snap-lazy-enabled")) $("snap-lazy-enabled").checked = cfg.lazyMode !== false;
+          if ($("snap-boot-hot")) $("snap-boot-hot").value = Number(cfg.bootHotLimit || 200);
+          if ($("snap-max-ram")) $("snap-max-ram").value = Number(cfg.maxRamPlayers || 400);
+          if ($("snap-idle-evict-min")) $("snap-idle-evict-min").value = Math.round((cfg.idleEvictMs || 1200000) / 60000);
+          if ($("snap-sticky-enabled")) $("snap-sticky-enabled").checked = Boolean(cfg.stickyRouting?.enabled);
+          if ($("snap-shared-hub-url")) $("snap-shared-hub-url").value = String(cfg.stickyRouting?.sharedHubUrl || "");
+          _snapStickyNodes = (cfg.stickyRouting?.nodes || []).map((n) => ({ ...n }));
+          renderSnapStickyNodesTable();
+          toggleSnapFlushModeInputs();
+        }
+      }
+
+      // Hook into existing renderServerMetricsUI so live badges always refresh alongside charts
+      const _origRenderServerMetricsUI = renderServerMetricsUI;
+      renderServerMetricsUI = function () {
+        _origRenderServerMetricsUI();
+        try { renderSnapshotOptimizerUI(false); } catch { /* ignore */ }
+      };
+
+      $("snap-mode-auto")?.addEventListener("change", toggleSnapFlushModeInputs);
+      $("snap-mode-manual")?.addEventListener("change", toggleSnapFlushModeInputs);
+      document.querySelectorAll(".snap-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sec = Number(btn.getAttribute("data-sec") || 120);
+          if ($("snap-mode-manual")) $("snap-mode-manual").checked = true;
+          if ($("snap-manual-sec")) $("snap-manual-sec").value = sec;
+          toggleSnapFlushModeInputs();
+        });
+      });
+      $("btn-snap-add-node")?.addEventListener("click", () => {
+        _snapStickyNodes = collectSnapStickyNodesFromDom();
+        _snapStickyNodes.push({
+          id: `vps-${_snapStickyNodes.length + 1}`,
+          url: "",
+          weight: _snapStickyNodes.length === 0 ? 90 : 50,
+          maxLoad: 80,
+          role: _snapStickyNodes.length === 0 ? "hub" : "worker",
+        });
+        renderSnapStickyNodesTable();
+      });
+      $("snap-sticky-nodes-tbody")?.addEventListener("click", (e) => {
+        const delBtn = e.target?.closest?.(".sn-del");
+        if (!delBtn) return;
+        const idx = Number(delBtn.getAttribute("data-idx"));
+        _snapStickyNodes = collectSnapStickyNodesFromDom();
+        if (idx >= 0 && idx < _snapStickyNodes.length) {
+          _snapStickyNodes.splice(idx, 1);
+          renderSnapStickyNodesTable();
+        }
+      });
+      $("btn-snap-evict-now")?.addEventListener("click", () => {
+        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
+        if (!targetUrl) return;
+        withBusyButton($("btn-snap-evict-now"), "Đang dọn...", async () => {
+          const res = await apiAt(targetUrl, "snapshot/evict", { method: "POST", body: { force: true } });
+          if (res?.metrics) SERVER_METRICS_CACHE.set(targetUrl, { data: res.metrics, error: "", fetchedAt: Date.now() });
+          renderServerMetricsUI();
+          const r = res?.result || {};
+          toast(`Đã dọn ${r.evicted || 0} acc rảnh khỏi RAM (đã lưu ${r.flushedBeforeEvict || 0} acc lên Turso trước khi giải phóng)!`);
+        }, { errPrefix: "Lỗi dọn RAM LRU: " });
+      });
+      $("btn-snap-cfg-save")?.addEventListener("click", () => {
+        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
+        if (!targetUrl) return;
+        const syncAll = Boolean($("snap-sync-all-clusters")?.checked);
+        const nodes = collectSnapStickyNodesFromDom();
+        const basePayload = {
+          flushMode: $("snap-mode-manual")?.checked ? "manual" : "auto",
+          flushIntervalSec: Number($("snap-manual-sec")?.value || 120),
+          idleFlushSec: Number($("snap-idle-sec")?.value || 45),
+          autoMinFlushSec: Number($("snap-auto-min-sec")?.value || 120),
+          autoMaxFlushSec: Number($("snap-auto-max-sec")?.value || 300),
+          lazyMode: Boolean($("snap-lazy-enabled")?.checked),
+          bootHotLimit: Number($("snap-boot-hot")?.value || 200),
+          maxRamPlayers: Number($("snap-max-ram")?.value || 400),
+          idleEvictMin: Number($("snap-idle-evict-min")?.value || 20),
+        };
+        const fullPayload = {
+          ...basePayload,
+          stickyRouting: {
+            enabled: Boolean($("snap-sticky-enabled")?.checked),
+            sharedHubUrl: String($("snap-shared-hub-url")?.value || "").trim(),
+            nodes,
+          },
+        };
+        withBusyButton($("btn-snap-cfg-save"), "Đang lưu...", async () => {
+          const res = await apiAt(targetUrl, "snapshot/config", { method: "POST", body: fullPayload });
+          if (res?.metrics) SERVER_METRICS_CACHE.set(targetUrl, { data: res.metrics, error: "", fetchedAt: Date.now() });
+          let syncedOthers = 0;
+          if (syncAll) {
+            const others = getKnownClusters().filter((c) => c.url !== targetUrl);
+            await Promise.all(
+              others.map(async (cl) => {
+                try {
+                  const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: basePayload });
+                  if (r2?.metrics) SERVER_METRICS_CACHE.set(cl.url, { data: r2.metrics, error: "", fetchedAt: Date.now() });
+                  syncedOthers++;
+                } catch { /* ignore offline peer */ }
+              })
+            );
+          }
+          renderServerMetricsUI();
+          renderSnapshotOptimizerUI(true);
+          toast(
+            syncAll && syncedOthers > 0
+              ? `Đã lưu & áp dụng cấu hình Snapshot/LRU ngay cho ${1 + syncedOthers} máy chủ!`
+              : "Đã lưu & áp dụng cấu hình Snapshot/LRU/Sticky Routing ngay lập tức!"
+          );
+        }, { errPrefix: "Lỗi lưu cấu hình Snapshot: " });
       });
       $("btn-metrics-refresh")?.addEventListener("click", () => {
         withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false, true));

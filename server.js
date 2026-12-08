@@ -56,7 +56,10 @@ import {
   verifyStatelessSession,
   hydratePlayerSnapshotSync,
   ensureSnapshotTableLocal,
+  loadSnapshotRuntimeConfig,
+  saveSnapshotRuntimeConfig,
 } from "./js_backend/player_snapshot_store.js";
+import { compactPlayerBags } from "./js_backend/bag_compactor.js";
 import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
@@ -1030,6 +1033,7 @@ async function main() {
       tursoHydrated = true;
       tursoHydratedAtMs = Date.now();
       tursoReadsBlocked = false;
+      snapshotStore?.ensureTimer();
       tursoRehydrateAttempts = 0;
       tursoLastError = null;
       if (tursoRehydrateTimer) {
@@ -1115,6 +1119,40 @@ async function main() {
         mode: process.env.INU_SNAPSHOT_MODE || "primary",
         flushIntervalMs: Number(process.env.INU_SNAPSHOT_FLUSH_MS || 120_000),
         idleFlushMs: Number(process.env.INU_SNAPSHOT_IDLE_MS || 45_000),
+        compactPlayerFn: compactPlayerBags,
+        getRuntimePressure: () => {
+          const latest = metricsHistory[metricsHistory.length - 1] || {};
+          let activeOnline = 0;
+          try {
+            const presence = typeof buildAdminPresenceSnapshot === "function" ? buildAdminPresenceSnapshot() : null;
+            activeOnline = presence?.onlinePlayerIds?.length || 0;
+          } catch { /* ignore */ }
+          let writeQuotaPct = 0;
+          try {
+            const cloudOk = tursoCloudState?.data?.ok ? tursoCloudState.data : null;
+            if (cloudOk && cloudOk.rowsWritten > 0) {
+              writeQuotaPct = (cloudOk.rowsWritten / 9_000_000) * 100;
+            }
+          } catch { /* ignore */ }
+          return {
+            activeOnline,
+            cpuPct: Number(latest.cpuPct || 0),
+            writeQuotaPct,
+          };
+        },
+        getActiveOnlineIds: () => {
+          const out = new Set();
+          try {
+            const presence = typeof buildAdminPresenceSnapshot === "function" ? buildAdminPresenceSnapshot() : null;
+            for (const pid of presence?.onlinePlayerIds || []) out.add(String(pid));
+          } catch { /* ignore */ }
+          try {
+            for (const meta of chatClients.values()) {
+              if (meta?.playerId) out.add(String(meta.playerId));
+            }
+          } catch { /* ignore */ }
+          return out;
+        },
       });
       // Wait up to 25s for initial Turso hydration before binding HTTP port so Render
       // starts fully hydrated while never timing out healthchecks on transient Turso issues.
@@ -3374,7 +3412,41 @@ async function main() {
             }
             if (sub === "turso/flush" && req.method === "POST") {
               await drainTursoQueue();
+              if (snapshotStore && snapshotStore.isEnabled()) {
+                await snapshotStore.flushDue({ force: true });
+              }
               return { status: 200, data: buildAdminMetricsPayload(conn) };
+            }
+            if (sub === "snapshot/config" && req.method === "GET") {
+              const cfg = snapshotStore ? snapshotStore.getRuntimeConfig() : loadSnapshotRuntimeConfig(conn);
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  config: cfg,
+                  stats: snapshotStore ? snapshotStore.getStats() : null,
+                },
+              };
+            }
+            if (sub === "snapshot/config" && req.method === "POST") {
+              const saved = saveSnapshotRuntimeConfig(conn, body || {});
+              if (snapshotStore) {
+                snapshotStore.applyRuntimeConfig(saved);
+              }
+              admin_engine.appendAuditLog(conn, {
+                action: "snapshot.config",
+                category: "system",
+                summary: `Cập nhật Snapshot/LRU: Flush=${saved.flushMode === "manual" ? `Thủ công (${Math.round(saved.flushIntervalMs / 1000)}s)` : `Tự động (${Math.round(saved.autoMinFlushMs / 1000)}s-${Math.round(saved.autoMaxFlushMs / 1000)}s)`} · LazyLRU=${saved.lazyMode ? `BẬT (cap ${saved.maxRamPlayers})` : "TẮT"} · Sticky=${saved.stickyRouting?.enabled ? `BẬT (${saved.stickyRouting.nodes.length} node)` : "TẮT"}`,
+                detail: saved,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, config: saved, metrics: buildAdminMetricsPayload(conn) } };
+            }
+            if (sub === "snapshot/evict" && req.method === "POST") {
+              const evictRes = snapshotStore
+                ? await snapshotStore.evictIdlePlayers({ force: Boolean(body?.force) })
+                : { evicted: 0, flushedBeforeEvict: 0 };
+              return { status: 200, data: { ok: true, result: evictRes, metrics: buildAdminMetricsPayload(conn) } };
             }
             if (sub === "turso/meta" && req.method === "POST") {
               const tm = turso?.metrics || { rowsRead: 0, rowsWritten: 0 };
@@ -3590,11 +3662,13 @@ async function main() {
             }
             if (sub === "db-inspector" && req.method === "GET") {
               const q = parsedUrl.searchParams.get("q") || parsedUrl.searchParams.get("player_id") || "";
+              if (q && snapshotStore) await snapshotStore.ensurePlayerLoaded(q);
               return { status: 200, data: { ok: true, inspector: admin_engine.getDbOverviewAndPlayerInspector(conn, q) } };
             }
             if (sub === "player/summary" && req.method === "GET") {
               const presence = buildAdminPresenceSnapshot();
               const pid = parsedUrl.searchParams.get("player_id") || parsedUrl.searchParams.get("id") || "";
+              if (pid && snapshotStore) await snapshotStore.ensurePlayerLoaded(pid);
               const summary = admin_engine.getPlayerSummaryAdmin(conn, pid, presence);
               return { status: 200, data: { ok: true, server_now: presence.nowSec, summary } };
             }
@@ -3644,6 +3718,7 @@ async function main() {
               return { status: 403, data: { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." } };
             }
             if (sub === "player/vip" && req.method === "POST") {
+              if (body?.player_id && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.player_id);
               const result = admin_engine.setPlayerVipAdmin(conn, body);
               admin_engine.appendAuditLog(conn, {
                 action: "player.vip",
@@ -3656,6 +3731,7 @@ async function main() {
               return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/ban" && req.method === "POST") {
+              if (body?.player_id && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.player_id);
               const result = admin_engine.setPlayerBan(conn, body);
               admin_engine.appendAuditLog(conn, { action: result.banned ? "player.ban" : "player.unban", category: "players", summary: `${result.banned ? "Cấm chơi" : "Gỡ cấm"} người chơi ${result.player_id}`, detail: result });
               await flushWrites();
@@ -3663,6 +3739,7 @@ async function main() {
               return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/delete" && req.method === "POST") {
+              if (body?.player_id && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.player_id);
               const result = admin_engine.deletePlayerAdmin(conn, body);
               admin_engine.appendAuditLog(conn, {
                 action: "player.delete",
@@ -4157,6 +4234,35 @@ async function main() {
               }
             }
           }
+          if (action === "login" && data?.State === 1 && snapshotStore) {
+            try {
+              const loginAccId = String(data?.Result?.AccountId || data?.Result?.AccountID || "").trim();
+              if (loginAccId) {
+                const peerLoads = {};
+                if (clusterBalancer) {
+                  const cbStats = typeof clusterBalancer.getHealthStats === "function" ? clusterBalancer.getHealthStats() : {};
+                  peerLoads[snapshotStore.nodeId] = cbStats.selfLoadScore || 0;
+                  for (const [pUrl, pInfo] of clusterBalancer.peerStates?.entries?.() || []) {
+                    if (pInfo?.loadScore !== undefined) peerLoads[pUrl] = pInfo.loadScore;
+                  }
+                }
+                const route = await snapshotStore.resolveStickyRoute({
+                  accountId: loginAccId,
+                  serverId: Number(queryDict?.serverId || 1) || 1,
+                  peerLoads,
+                });
+                if (route?.routed) {
+                  data.Result = {
+                    ...(data.Result || {}),
+                    DirectApiUrl: route.apiUrl,
+                    SharedHubUrl: route.sharedHubUrl || "",
+                    AssignedNodeId: route.nodeId,
+                    LeaseUntil: route.leaseUntil || 0,
+                  };
+                }
+              }
+            } catch { /* non-fatal sticky route attachment */ }
+          }
           if (action === "exists") {
             reqDb.flushWritesAsync();
           } else {
@@ -4227,6 +4333,33 @@ async function main() {
                   if (cands.length > 0) {
                     await hydrateAccountFromTursoIfMissing(cands);
                   }
+                  // B.1 Lazy-Load: ensure player snapshot for this account+server is loaded into local RAM SQLite
+                  if (snapshotStore && snapshotStore.isEnabled()) {
+                    const srvId = Number(peek?.ServerId || 1) || 1;
+                    if (peekPlayerId) {
+                      await snapshotStore.ensurePlayerLoaded(peekPlayerId);
+                    } else if (cands.length > 0) {
+                      const accConn = db.getConnection();
+                      let resolvedAccId = "";
+                      try {
+                        for (const cand of cands) {
+                          const acc = accConn.execute(
+                            "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+                            [cand, cand, cand]
+                          ).fetchone();
+                          if (acc?.account_id) {
+                            resolvedAccId = String(acc.account_id);
+                            break;
+                          }
+                        }
+                      } finally {
+                        accConn.close();
+                      }
+                      if (resolvedAccId) {
+                        await snapshotStore.ensureAccountPlayersLoaded(resolvedAccId, { serverId: srvId });
+                      }
+                    }
+                  }
                   if (isWithinBootRefreshWindow()) {
                     let loginPid = peekPlayerId;
                     if (!loginPid && cands.length > 0) {
@@ -4263,6 +4396,32 @@ async function main() {
                 if (peek?.Session) {
                   // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
                   await hydrateSessionFromTursoIfMissing(peek.Session);
+                }
+                // B.1 Lazy-Load: resolve playerId from payload or stateless/DB session and ensure snapshot is loaded in RAM
+                if (snapshotStore && snapshotStore.isEnabled()) {
+                  let lazyPid = peekPlayerId;
+                  if (!lazyPid && peek?.Session) {
+                    const sessStr = String(peek.Session).trim();
+                    if (sessStr.startsWith("inu1.")) {
+                      try {
+                        const verified = verifyStatelessSession(sessStr);
+                        if (verified?.player_id) lazyPid = String(verified.player_id).trim();
+                      } catch { /* ignore */ }
+                    }
+                    if (!lazyPid) {
+                      const lzConn = db.getConnection();
+                      try {
+                        const sRow = lzConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [sessStr]).fetchone();
+                        if (sRow?.player_id) lazyPid = String(sRow.player_id);
+                      } finally {
+                        lzConn.close();
+                      }
+                    }
+                  }
+                  if (lazyPid) {
+                    peekPlayerId = lazyPid;
+                    await snapshotStore.ensurePlayerLoaded(lazyPid);
+                  }
                 }
                 if (isWithinBootRefreshWindow()) {
                   let refreshPid = peekPlayerId;
@@ -4765,6 +4924,7 @@ async function main() {
               return sendJson(res, { ok: false, error: d?.Message || "Sai tài khoản hoặc mật khẩu!" }, 401);
             }
             const accountId = String(d.Result.UserID);
+            if (snapshotStore) await snapshotStore.ensureAccountPlayersLoaded(accountId);
             const profile = portalApi.getAccountProfile(reqDb.conn, accountId);
             const resolvedKey = profile.account || acc.toLowerCase();
             const matches = portalApi.resolveAccountMatches(reqDb.conn, { accountId, accountKey: resolvedKey });
@@ -4794,6 +4954,7 @@ async function main() {
           }
           const pid = String(payload.playerId || "").trim();
           if (!pid) return sendJson(res, { ok: false, error: "Vui lòng chọn nhân vật cần nạp!" }, 400);
+          if (snapshotStore) await snapshotStore.ensurePlayerLoaded(pid);
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const ownerRow = reqDb.conn
@@ -4939,6 +5100,24 @@ async function main() {
             crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
+        }
+
+        if (pathLower === "/api/cluster/route") {
+          const accountId = String(parsedUrl.searchParams.get("accountId") || parsedUrl.searchParams.get("account_id") || "").trim();
+          const playerId = String(parsedUrl.searchParams.get("playerId") || parsedUrl.searchParams.get("player_id") || "").trim();
+          const serverId = Math.max(1, Number(parsedUrl.searchParams.get("serverId") || parsedUrl.searchParams.get("server_id") || 1) || 1);
+          const peerLoads = {};
+          if (clusterBalancer && snapshotStore) {
+            const cbStats = typeof clusterBalancer.getHealthStats === "function" ? clusterBalancer.getHealthStats() : {};
+            peerLoads[snapshotStore.nodeId] = cbStats.selfLoadScore || 0;
+            for (const [pUrl, pInfo] of clusterBalancer.peerStates?.entries?.() || []) {
+              if (pInfo?.loadScore !== undefined) peerLoads[pUrl] = pInfo.loadScore;
+            }
+          }
+          const route = snapshotStore
+            ? await snapshotStore.resolveStickyRoute({ accountId, playerId, serverId, peerLoads })
+            : { enabled: false, routed: false };
+          return sendJson(res, { ok: true, ...route }, 200);
         }
 
         if (pathLower === "/api/internal/load") {
