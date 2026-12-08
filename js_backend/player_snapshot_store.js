@@ -598,9 +598,12 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     conn.executemany(sql, bound);
   };
 
+  const spName = "sp_snap_hydrate";
   if (useTransaction) {
     if (typeof conn.begin === "function") conn.begin();
     else conn.exec("BEGIN");
+  } else {
+    conn.execute(`SAVEPOINT ${spName}`);
   }
   try {
     insertPlainRows("players", [decoded.p]);
@@ -641,6 +644,8 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     if (useTransaction) {
       if (typeof conn.commit === "function") conn.commit();
       else conn.exec("COMMIT");
+    } else {
+      conn.execute(`RELEASE SAVEPOINT ${spName}`);
     }
     return true;
   } catch (err) {
@@ -648,6 +653,11 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
       try {
         if (typeof conn.rollback === "function") conn.rollback();
         else conn.exec("ROLLBACK");
+      } catch {}
+    } else {
+      try {
+        conn.execute(`ROLLBACK TO SAVEPOINT ${spName}`);
+        conn.execute(`RELEASE SAVEPOINT ${spName}`);
       } catch {}
     }
     throw err;
@@ -740,6 +750,299 @@ export function hydratePlayerSnapshotSync(conn, snapshotRow, opts = {}) {
     } catch { /* ignore */ }
   }
   return ok;
+}
+
+/**
+ * Pure read-only Turso fetch for a single legacy player across all 10 tables.
+ * Fetches `players` + page 1 of all 9 child tables in ONE batched HTTP request,
+ * then paginates only child tables that actually exceed their page size.
+ */
+export async function fetchSingleLegacyPlayerFromTurso(turso, playerId) {
+  const pid = String(playerId || "").trim();
+  if (!turso || !pid || pid.startsWith("__")) return { ok: false, heroCount: 0, rowCount: 0, fetchedTables: null };
+
+  const perTablePage = {
+    player_feature_state: 150,
+    player_heroes: 800,
+    player_equips: 800,
+    player_treasures: 800,
+  };
+
+  // 1. Single batched HTTP round-trip: `players` + page 1 of all 9 child tables
+  const firstBatch = [
+    { sql: "SELECT * FROM players WHERE player_id = ? LIMIT 1", params: [pid] },
+    ...PLAYER_CHILD_TABLES.map((tbl) => ({
+      sql: `SELECT rowid AS "__sync_rowid", * FROM "${tbl}" WHERE player_id = ? AND rowid > 0 ORDER BY rowid ASC LIMIT ?`,
+      params: [pid, perTablePage[tbl] || 1500],
+    })),
+  ];
+  const firstResults = await turso.executeBatch(firstBatch, { timeoutMs: 25_000, retries: 3 });
+  const pRes = firstResults?.[0];
+  const pRows = pRes?.rows || [];
+  if (pRows.length === 0) return { ok: false, heroCount: 0, rowCount: 0, fetchedTables: null };
+  const pCols = pRes?.cols?.length ? pRes.cols : Object.keys(pRows[0]);
+
+  const fetchedTables = new Map();
+  fetchedTables.set("players", { cols: pCols, rows: pRows });
+  let totalRows = pRows.length;
+
+  // 2. Collect page 1 results and paginate ONLY tables that filled their first page
+  for (let i = 0; i < PLAYER_CHILD_TABLES.length; i++) {
+    const tbl = PLAYER_CHILD_TABLES[i];
+    const pageSize = perTablePage[tbl] || 1500;
+    const tRes = firstResults?.[i + 1];
+    const firstRows = tRes?.rows || [];
+    let cols = tRes?.cols?.length ? tRes.cols.filter((c) => c !== "__sync_rowid") : [];
+    const allRows = [];
+    let lastRowId = 0;
+    for (const r of firstRows) {
+      allRows.push(r);
+      const rid = Number(r.__sync_rowid);
+      if (Number.isFinite(rid) && rid > lastRowId) lastRowId = rid;
+    }
+
+    let needMore = firstRows.length >= pageSize && lastRowId > 0;
+    while (needMore) {
+      const [nextRes] = await turso.executeBatch(
+        [
+          {
+            sql: `SELECT rowid AS "__sync_rowid", * FROM "${tbl}" WHERE player_id = ? AND rowid > ? ORDER BY rowid ASC LIMIT ?`,
+            params: [pid, lastRowId, pageSize],
+          },
+        ],
+        { timeoutMs: 25_000, retries: 3 }
+      );
+      const rows = nextRes?.rows || [];
+      if (cols.length === 0 && nextRes?.cols?.length) {
+        cols = nextRes.cols.filter((c) => c !== "__sync_rowid");
+      }
+      if (rows.length === 0) break;
+      let prevRowId = lastRowId;
+      for (const r of rows) {
+        allRows.push(r);
+        const rid = Number(r.__sync_rowid);
+        if (Number.isFinite(rid) && rid > lastRowId) lastRowId = rid;
+      }
+      if (rows.length < pageSize || lastRowId <= prevRowId) break;
+    }
+
+    fetchedTables.set(tbl, { cols, rows: allRows });
+    totalRows += allRows.length;
+  }
+
+  const heroCount = fetchedTables.get("player_heroes")?.rows?.length || 0;
+  return { ok: true, heroCount, rowCount: totalRows, fetchedTables };
+}
+
+/**
+ * Synchronously applies a pre-fetched 10-table legacy player payload into local RAM SQLite
+ * inside an atomic transaction or SAVEPOINT so partial failures NEVER create zombie rows.
+ */
+export function applyLegacyPlayerToLocalSqlite(conn, playerId, fetchedTables, { useTransaction = true } = {}) {
+  const pid = String(playerId || "").trim();
+  if (!conn || !fetchedTables || !pid || pid.startsWith("__")) return false;
+  const pEntry = fetchedTables.get("players");
+  if (!pEntry || !Array.isArray(pEntry.rows) || pEntry.rows.length === 0) return false;
+
+  const spName = "sp_legacy_hydrate";
+  if (useTransaction) {
+    if (typeof conn.begin === "function") conn.begin();
+    else conn.exec("BEGIN");
+  } else {
+    conn.execute(`SAVEPOINT ${spName}`);
+  }
+  try {
+    for (const tbl of PLAYER_ALL_TABLES) {
+      const entry = fetchedTables.get(tbl);
+      if (tbl !== "players") {
+        conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+      }
+      if (!entry || entry.rows.length === 0 || entry.cols.length === 0) continue;
+      const allowedCols = getLocalTableColumns(conn, tbl);
+      if (allowedCols.length === 0) continue;
+      const allowedSet = new Set(allowedCols);
+      const validCols = entry.cols.filter((c) => allowedSet.has(c));
+      if (validCols.length === 0) continue;
+      const colList = validCols.map((c) => `"${c}"`).join(", ");
+      const ph = validCols.map(() => "?").join(", ");
+      conn.executemany(
+        `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`,
+        entry.rows.map((r) => validCols.map((c) => (r[c] === undefined ? null : r[c])))
+      );
+    }
+    if (useTransaction) {
+      if (typeof conn.commit === "function") conn.commit();
+      else conn.exec("COMMIT");
+    } else {
+      conn.execute(`RELEASE SAVEPOINT ${spName}`);
+    }
+    return true;
+  } catch (err) {
+    if (useTransaction) {
+      try {
+        if (typeof conn.rollback === "function") conn.rollback();
+        else conn.exec("ROLLBACK");
+      } catch {}
+    } else {
+      try {
+        conn.execute(`ROLLBACK TO SAVEPOINT ${spName}`);
+        conn.execute(`RELEASE SAVEPOINT ${spName}`);
+      } catch {}
+    }
+    throw err;
+  }
+}
+
+/**
+ * Safely hydrates a single legacy player (who has no row in `player_snapshots` yet) from
+ * Turso's 10 relational tables using bounded keyset pagination (`rowid > ? LIMIT pageSize`)
+ * and an atomic SAVEPOINT / transaction so a partial failure NEVER leaves a zombie `players`
+ * row with 0 heroes/slots/chapters in local RAM SQLite.
+ */
+export async function hydrateSingleLegacyPlayerFromTurso(conn, turso, playerId, { useTransaction = true } = {}) {
+  const fetched = await fetchSingleLegacyPlayerFromTurso(turso, playerId);
+  if (!fetched.ok || !fetched.fetchedTables) {
+    return { ok: false, heroCount: 0, rowCount: 0 };
+  }
+  applyLegacyPlayerToLocalSqlite(conn, playerId, fetched.fetchedTables, { useTransaction });
+  return { ok: true, heroCount: fetched.heroCount, rowCount: fetched.rowCount };
+}
+
+/**
+ * Detects a zombie/corrupted snapshot (e.g., an established player with lv >= 10 whose
+ * snapshot has <= 1 hero & empty slots 2..6, or lv >= 50 reset to Ch.1 with <= 5 heroes
+ * due to an earlier partial boot load) and safely restores missing heroes/slots/equips/
+ * treasures/goods/chapters/nodes from Turso's intact legacy relational tables while keeping
+ * the highest player lv/vip/fap/gold/diamond and merging `player_feature_state`.
+ */
+export async function repairCorruptedSnapshotFromLegacyIfNeeded(conn, turso, playerId, { useTransaction = true } = {}) {
+  const pid = String(playerId || "").trim();
+  if (!conn || !turso || !pid || pid.startsWith("__")) return { repaired: false };
+
+  const pRow = conn
+    .execute("SELECT is_new_player, lv, vip, fap, gold, diamond, hero_exp, hero_coin, pvp_coin, credit FROM players WHERE player_id = ? LIMIT 1", [pid])
+    .fetchone();
+  if (!pRow || Number(pRow.is_new_player || 0) !== 0) return { repaired: false };
+  const lv = Number(pRow.lv || 1);
+  const vip = Number(pRow.vip || 0);
+  if (lv < 10 && vip < 1) return { repaired: false };
+
+  const heroCnt = Number(conn.execute("SELECT COUNT(*) AS c FROM player_heroes WHERE player_id = ?", [pid]).fetchone()?.c || 0);
+  const filledExtraSlots = Number(
+    conn
+      .execute(
+        "SELECT COUNT(*) AS c FROM player_slots WHERE player_id = ? AND slot_id >= 2 AND TRIM(COALESCE(hero_id, '')) != ''",
+        [pid]
+      )
+      .fetchone()?.c || 0
+  );
+  const maxChapter = Number(
+    conn.execute("SELECT COALESCE(MAX(chapter_id), 0) AS m FROM player_chapters WHERE player_id = ?", [pid]).fetchone()?.m || 0
+  );
+
+  const isSevereHeroWipe = heroCnt <= 1 && filledExtraSlots === 0;
+  const isHighLvChapterWipe = lv >= 50 && maxChapter <= 1 && heroCnt <= 5 && filledExtraSlots <= 2;
+  if (!isSevereHeroWipe && !isHighLvChapterWipe) return { repaired: false };
+
+  // Cheap 1-batch check against Turso legacy tables (only runs for anomalous accounts!)
+  let legacyHeroCnt = 0;
+  let legacyMaxChapter = 0;
+  try {
+    const [chkH, chkC] = await turso.executeBatch(
+      [
+        { sql: "SELECT COUNT(*) AS c FROM player_heroes WHERE player_id = ?", params: [pid] },
+        { sql: "SELECT COALESCE(MAX(chapter_id), 0) AS m FROM player_chapters WHERE player_id = ?", params: [pid] },
+      ],
+      { timeoutMs: 10_000, retries: 1 }
+    );
+    legacyHeroCnt = Number(chkH?.rows?.[0]?.c || 0);
+    legacyMaxChapter = Number(chkC?.rows?.[0]?.m || 0);
+  } catch {
+    return { repaired: false };
+  }
+
+  const shouldRestore = isSevereHeroWipe
+    ? legacyHeroCnt > Math.max(1, heroCnt)
+    : (legacyMaxChapter >= 3 && legacyHeroCnt > heroCnt) || legacyHeroCnt >= heroCnt + 5;
+  if (!shouldRestore) return { repaired: false };
+
+  // Preserve current `players` high-water currencies/lv/vip and current `player_feature_state` entries
+  const prevFeatRows = conn.execute("SELECT feature, data_json FROM player_feature_state WHERE player_id = ?", [pid]).fetchall();
+  const prevFeatMap = new Map(prevFeatRows.map((r) => [String(r.feature), String(r.data_json || "{}")]));
+
+  const restored = await hydrateSingleLegacyPlayerFromTurso(conn, turso, pid, { useTransaction });
+  if (!restored.ok || restored.heroCount <= heroCnt) return { repaired: false };
+
+  // Keep highest lv/vip/fap/currencies & merge back any newer feature_state keys that aren't in legacy
+  const spName = "sp_legacy_merge";
+  if (useTransaction) {
+    if (typeof conn.begin === "function") conn.begin();
+    else conn.exec("BEGIN");
+  } else {
+    conn.execute(`SAVEPOINT ${spName}`);
+  }
+  try {
+    conn.execute(
+      `UPDATE players
+       SET lv = MAX(COALESCE(lv, 1), ?),
+           vip = MAX(COALESCE(vip, 0), ?),
+           fap = MAX(COALESCE(fap, 0), ?),
+           gold = MAX(COALESCE(gold, 0), ?),
+           diamond = MAX(COALESCE(diamond, 0), ?),
+           hero_exp = MAX(COALESCE(hero_exp, 0), ?),
+           hero_coin = MAX(COALESCE(hero_coin, 0), ?),
+           pvp_coin = MAX(COALESCE(pvp_coin, 0), ?),
+           credit = MAX(COALESCE(credit, 0), ?)
+       WHERE player_id = ?`,
+      [
+        Number(pRow.lv || 1),
+        Number(pRow.vip || 0),
+        Number(pRow.fap || 0),
+        Number(pRow.gold || 0),
+        Number(pRow.diamond || 0),
+        Number(pRow.hero_exp || 0),
+        Number(pRow.hero_coin || 0),
+        Number(pRow.pvp_coin || 0),
+        Number(pRow.credit || 0),
+        pid,
+      ]
+    );
+    const restoredFeats = new Set(
+      conn.execute("SELECT feature FROM player_feature_state WHERE player_id = ?", [pid]).fetchall().map((r) => String(r.feature))
+    );
+    for (const [feat, dataJson] of prevFeatMap.entries()) {
+      if (!restoredFeats.has(feat)) {
+        conn.execute(
+          "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+          [pid, feat, dataJson]
+        );
+      }
+    }
+    if (useTransaction) {
+      if (typeof conn.commit === "function") conn.commit();
+      else conn.exec("COMMIT");
+    } else {
+      conn.execute(`RELEASE SAVEPOINT ${spName}`);
+    }
+  } catch (mergeErr) {
+    if (useTransaction) {
+      try {
+        if (typeof conn.rollback === "function") conn.rollback();
+        else conn.exec("ROLLBACK");
+      } catch {}
+    } else {
+      try {
+        conn.execute(`ROLLBACK TO SAVEPOINT ${spName}`);
+        conn.execute(`RELEASE SAVEPOINT ${spName}`);
+      } catch {}
+    }
+    throw mergeErr;
+  }
+
+  console.log(
+    `[PlayerSnapshot Auto-Recovery] Restored player=${pid} from Turso legacy tables (heroes: ${heroCnt} -> ${restored.heroCount}, rows=${restored.rowCount})`
+  );
+  return { repaired: true, prevHeroes: heroCnt, restoredHeroes: restored.heroCount };
 }
 
 // =========================================================================
@@ -1335,13 +1638,19 @@ export class PlayerSnapshotCoordinator {
       return true;
     }
 
-    // Fast check if player already exists in local SQLite (newly created / legacy row)
+    // Fast check if player already exists in local SQLite (only trust if NOT a zombie row with 0 heroes)
     const chkConn = this.db.getConnection();
     try {
-      const exists = chkConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+      const exists = chkConn.execute("SELECT is_new_player FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
       if (exists) {
-        this.markLoadedInRam(pid, { pinned: pin });
-        return true;
+        const isNew = Number(exists.is_new_player ?? 0);
+        const hCnt = isNew === 0
+          ? Number(chkConn.execute("SELECT COUNT(*) AS c FROM player_heroes WHERE player_id = ?", [pid]).fetchone()?.c || 0)
+          : 1;
+        if (hCnt > 0) {
+          this.markLoadedInRam(pid, { pinned: pin });
+          return true;
+        }
       }
     } finally {
       chkConn.close();
@@ -1363,32 +1672,55 @@ export class PlayerSnapshotCoordinator {
           { timeoutMs: 10_000, retries: 2 }
         );
         const sr = snapRes?.rows?.[0];
-        if (!sr || !sr.state_blob) return false;
         const wConn = this.db.getConnection();
         try {
-          let decodedProfile = null;
-          const ok = hydratePlayerSnapshotSync(wConn, sr, {
-            useTransaction: true,
-            shouldProfile: (rawBytes) => rawBytes >= (this.stats.largestProfile?.rawBytes || 0),
-            onDecodedProfile: (prof) => { decodedProfile = prof; },
-          });
-          if (!ok) return false;
-          let compacted = false;
+          if (sr && sr.state_blob) {
+            let decodedProfile = null;
+            const ok = hydratePlayerSnapshotSync(wConn, sr, {
+              useTransaction: true,
+              shouldProfile: (rawBytes) => rawBytes >= (this.stats.largestProfile?.rawBytes || 0),
+              onDecodedProfile: (prof) => { decodedProfile = prof; },
+            });
+            if (!ok) return false;
+            let repaired = false;
+            try {
+              const rep = await repairCorruptedSnapshotFromLegacyIfNeeded(wConn, this.turso, pid, { useTransaction: true });
+              if (rep?.repaired) {
+                repaired = true;
+                this.markDirty(pid, { critical: true });
+              }
+            } catch { /* non-fatal */ }
+            let compacted = false;
+            if (this.compactPlayerFn) {
+              try {
+                const comp = this.compactPlayerFn(wConn, pid);
+                if (comp && comp.changed) {
+                  compacted = true;
+                  this.recordCompaction(comp);
+                  this.markDirty(pid, { critical: repaired });
+                }
+              } catch { /* non-fatal */ }
+            }
+            this.recordHydratedMeta(sr.player_id, repaired ? "" : sr.state_hash, sr.version, (compacted || repaired) ? null : decodedProfile, {
+              pinned: pin,
+              ownerNode: sr.owner_node,
+              leaseUntil: sr.lease_until,
+            });
+            this.stats.lazyLoads++;
+            return true;
+          }
+
+          // Fallback for legacy players who do not have a row in `player_snapshots` yet
+          const leg = await hydrateSingleLegacyPlayerFromTurso(wConn, this.turso, pid, { useTransaction: true });
+          if (!leg.ok) return false;
           if (this.compactPlayerFn) {
             try {
               const comp = this.compactPlayerFn(wConn, pid);
-              if (comp && comp.changed) {
-                compacted = true;
-                this.recordCompaction(comp);
-                this.markDirty(pid, { critical: false });
-              }
+              if (comp && comp.changed) this.recordCompaction(comp);
             } catch { /* non-fatal */ }
           }
-          this.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
-            pinned: pin,
-            ownerNode: sr.owner_node,
-            leaseUntil: sr.lease_until,
-          });
+          this.markLoadedInRam(pid, { pinned: pin });
+          this.markDirty(pid, { critical: false });
           this.stats.lazyLoads++;
           return true;
         } finally {
@@ -1411,15 +1743,24 @@ export class PlayerSnapshotCoordinator {
     if (!accId || !this.isEnabled()) return 0;
     const srvNum = serverId !== null && serverId !== undefined && Number(serverId) > 0 ? Math.trunc(Number(serverId)) : null;
 
-    // Fast check local RAM SQLite first
+    // Fast check local RAM SQLite first (ignore zombie rows with 0 heroes!)
     const chkConn = this.db.getConnection();
     try {
       const localRows = srvNum
-        ? chkConn.execute("SELECT player_id FROM players WHERE account_id = ? AND server_id = ?", [accId, srvNum]).fetchall()
-        : chkConn.execute("SELECT player_id FROM players WHERE account_id = ?", [accId]).fetchall();
-      if (localRows.length > 0) {
-        for (const r of localRows) this.markLoadedInRam(String(r.player_id ?? r[0]));
-        return localRows.length;
+        ? chkConn.execute("SELECT player_id, is_new_player FROM players WHERE account_id = ? AND server_id = ?", [accId, srvNum]).fetchall()
+        : chkConn.execute("SELECT player_id, is_new_player FROM players WHERE account_id = ?", [accId]).fetchall();
+      const healthyLocal = [];
+      for (const r of localRows) {
+        const lpid = String(r.player_id ?? r[0]);
+        const isNew = Number(r.is_new_player ?? 0);
+        const hCnt = isNew === 0
+          ? Number(chkConn.execute("SELECT COUNT(*) AS c FROM player_heroes WHERE player_id = ?", [lpid]).fetchone()?.c || 0)
+          : 1;
+        if (hCnt > 0) healthyLocal.push(lpid);
+      }
+      if (healthyLocal.length > 0 && healthyLocal.length === localRows.length) {
+        for (const lpid of healthyLocal) this.markLoadedInRam(lpid);
+        return healthyLocal.length;
       }
     } finally {
       chkConn.close();
@@ -1435,34 +1776,70 @@ export class PlayerSnapshotCoordinator {
       const params = srvNum ? [accId, srvNum] : [accId];
       const [res] = await this.turso.executeBatch([{ sql, params }], { timeoutMs: 10_000, retries: 2 });
       const rows = res?.rows || [];
-      if (rows.length === 0) return 0;
       let loaded = 0;
+      const loadedPids = new Set();
       const wConn = this.db.getConnection();
       try {
         for (const sr of rows) {
           if (!sr?.player_id || !sr?.state_blob) continue;
           const pid = String(sr.player_id);
+          loadedPids.add(pid);
           if (this.loadedPlayers.has(pid)) {
             this.touchPlayer(pid);
             loaded++;
             continue;
           }
           if (hydratePlayerSnapshotSync(wConn, sr, { useTransaction: true })) {
+            let repaired = false;
+            try {
+              const rep = await repairCorruptedSnapshotFromLegacyIfNeeded(wConn, this.turso, pid, { useTransaction: true });
+              if (rep?.repaired) {
+                repaired = true;
+                this.markDirty(pid, { critical: true });
+              }
+            } catch { /* non-fatal */ }
             if (this.compactPlayerFn) {
               try {
                 const comp = this.compactPlayerFn(wConn, pid);
                 if (comp && comp.changed) {
                   this.recordCompaction(comp);
-                  this.markDirty(pid, { critical: false });
+                  this.markDirty(pid, { critical: repaired });
                 }
               } catch { /* non-fatal */ }
             }
-            this.recordHydratedMeta(pid, sr.state_hash, sr.version, null, {
+            this.recordHydratedMeta(pid, repaired ? "" : sr.state_hash, sr.version, null, {
               ownerNode: sr.owner_node,
               leaseUntil: sr.lease_until,
             });
             this.stats.lazyLoads++;
             loaded++;
+          }
+        }
+
+        // Fallback: also hydrate any legacy players for this account who don't have a snapshot row on Turso yet!
+        const legSql = srvNum
+          ? "SELECT player_id FROM players WHERE account_id = ? AND server_id = ? LIMIT 10"
+          : "SELECT player_id FROM players WHERE account_id = ? LIMIT 20";
+        const [legRes] = await this.turso.executeBatch([{ sql: legSql, params }], { timeoutMs: 10_000, retries: 1 });
+        for (const lr of (legRes?.rows || [])) {
+          const lpid = String(lr?.player_id || "").trim();
+          if (!lpid || lpid.startsWith("__") || loadedPids.has(lpid)) continue;
+          try {
+            const hRes = await hydrateSingleLegacyPlayerFromTurso(wConn, this.turso, lpid, { useTransaction: true });
+            if (hRes.ok) {
+              if (this.compactPlayerFn) {
+                try {
+                  const comp = this.compactPlayerFn(wConn, lpid);
+                  if (comp && comp.changed) this.recordCompaction(comp);
+                } catch { /* non-fatal */ }
+              }
+              this.markLoadedInRam(lpid);
+              this.markDirty(lpid, { critical: false });
+              this.stats.lazyLoads++;
+              loaded++;
+            }
+          } catch (legErr) {
+            console.warn(`[PlayerSnapshot] Legacy fallback load failed for player=${lpid}:`, legErr?.message || legErr);
           }
         }
       } finally {

@@ -60,6 +60,7 @@ import {
   partitionWritesForSnapshot,
   verifyStatelessSession,
   hydratePlayerSnapshotSync,
+  hydrateSingleLegacyPlayerFromTurso,
   ensureSnapshotTableLocal,
   loadSnapshotRuntimeConfig,
   saveSnapshotRuntimeConfig,
@@ -70,7 +71,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r415";
+const APP_VERSION = "r416";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2510,9 +2511,35 @@ async function main() {
               } finally {
                 sConn.close();
               }
+              bootRefreshedPlayers.add(pid);
+              return false;
             }
+            // No snapshot row exists on Turso yet: safely hydrate full 10 legacy tables with pagination + transaction
+            if (!snapshotStore.flushedMeta.has(pid)) {
+              if (mutatedPlayersSinceBoot.has(pid)) {
+                bootRefreshedPlayers.add(pid);
+                return false;
+              }
+              const lConn = db.getConnection();
+              try {
+                const hRes = await hydrateSingleLegacyPlayerFromTurso(lConn, turso, pid, { useTransaction: true });
+                if (hRes.ok) {
+                  snapshotStore.markLoadedInRam(pid);
+                  snapshotStore.markDirty(pid, { critical: false });
+                  bootRefreshedPlayers.add(pid);
+                  console.log(`[Turso Boot Catchup] Safely hydrated legacy player=${pid} (heroes=${hRes.heroCount})`);
+                  return true;
+                }
+              } finally {
+                lConn.close();
+              }
+            }
+            bootRefreshedPlayers.add(pid);
+            return false;
           } catch (snapBootErr) {
-            console.warn(`[Turso Boot Catchup] Snapshot lookup fallback for player=${pid}:`, snapBootErr?.message || snapBootErr);
+            // CRITICAL: NEVER fall back to overwriting RAM with stale legacy tables when snapshot primary lookup errors!
+            console.warn(`[Turso Boot Catchup] Snapshot lookup skipped safely for player=${pid}:`, snapBootErr?.message || snapBootErr);
+            return false;
           }
         }
         const tables = [

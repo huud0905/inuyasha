@@ -16,6 +16,9 @@ import {
   ensureSnapshotTableLocal,
   ensureSnapshotTableOnTurso,
   hydratePlayerSnapshotSync,
+  fetchSingleLegacyPlayerFromTurso,
+  applyLegacyPlayerToLocalSqlite,
+  repairCorruptedSnapshotFromLegacyIfNeeded,
   loadSnapshotRuntimeConfig,
 } from "./js_backend/player_snapshot_store.js";
 import { compactPlayerBags } from "./js_backend/bag_compactor.js";
@@ -137,21 +140,21 @@ export async function ensureTursoSchema(localConn, turso) {
     return;
   }
   const missing = TURSO_TABLES.filter((t) => !existing.has(t));
-  if (missing.length === 0) return;
-
-  const ddls = [];
-  for (const t of missing) {
-    const row = localConn
-      .execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [t])
-      .fetchone();
-    const rawSql = String(row?.sql ?? row?.[0] ?? "").trim();
-    if (!rawSql) continue;
-    const idempotentSql = rawSql.replace(/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS)/i, "CREATE TABLE IF NOT EXISTS ");
-    ddls.push({ sql: idempotentSql, params: [] });
-  }
-  if (ddls.length > 0) {
-    await turso.executeBatch(ddls, { timeoutMs: 30000, retries: 2 });
-    console.log(`[sync_turso] Bootstrapped ${ddls.length} missing tables on fresh Turso DB: ${missing.join(", ")}`);
+  if (missing.length > 0) {
+    const ddls = [];
+    for (const t of missing) {
+      const row = localConn
+        .execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [t])
+        .fetchone();
+      const rawSql = String(row?.sql ?? row?.[0] ?? "").trim();
+      if (!rawSql) continue;
+      const idempotentSql = rawSql.replace(/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS)/i, "CREATE TABLE IF NOT EXISTS ");
+      ddls.push({ sql: idempotentSql, params: [] });
+    }
+    if (ddls.length > 0) {
+      await turso.executeBatch(ddls, { timeoutMs: 30000, retries: 2 });
+      console.log(`[sync_turso] Bootstrapped ${ddls.length} missing tables on fresh Turso DB: ${missing.join(", ")}`);
+    }
   }
 
   // Ensure `stack_num` column exists on existing Turso entity tables (Universal Stack r400)
@@ -296,44 +299,59 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       const effectiveLazy = opts.snapshotStore?.getRuntimeConfig?.().lazyMode !== false;
       const bootHotLimit = Math.max(20, Math.trunc(Number(opts.snapshotStore?.getRuntimeConfig?.().bootHotLimit) || 200));
 
-      // Safety: if any legacy players exist on Turso WITHOUT a snapshot row yet (e.g. small pre-migration DB), pull them so 0 players are lost
+      // Safety: safely hydrate any legacy players on Turso WITHOUT a snapshot row yet,
+      // one player at a time with keyset pagination + SAVEPOINT so a large pre-stack player
+      // NEVER times out or leaves zombie `players` rows with 0 heroes/slots/chapters!
       if (totalSnapCount <= bootHotLimit) {
         try {
+          const remainingBudget = Math.min(Math.max(20, bootHotLimit - totalSnapCount), 150);
           const [legRes] = await turso.executeBatch(
             [
               {
                 sql: `SELECT p.player_id FROM players p
                       LEFT JOIN player_snapshots s ON s.player_id = p.player_id
-                      WHERE p.player_id NOT LIKE '__%' AND s.player_id IS NULL LIMIT 50`,
-                params: [],
+                      WHERE p.player_id NOT LIKE '__%' AND s.player_id IS NULL
+                      ORDER BY p.fap DESC, p.last_login_time DESC
+                      LIMIT ?`,
+                params: [remainingBudget],
               },
             ],
             { timeoutMs: 12000, retries: 1 }
           );
           const unmigratedIds = (legRes?.rows || []).map((r) => String(r.player_id || "")).filter(Boolean);
-          if (unmigratedIds.length > 0) {
-            const ph = unmigratedIds.map(() => "?").join(", ");
-            for (const tbl of ["players", "player_heroes", "player_slots", "player_equips", "player_treasures", "player_goods", "player_guides", "player_battle_nodes", "player_chapters", "player_feature_state"]) {
-              const [rList] = await turso.executeBatch(
-                [{ sql: `SELECT * FROM "${tbl}" WHERE player_id IN (${ph})`, params: unmigratedIds }],
-                { timeoutMs: 20000, retries: 2 }
-              );
-              const tRows = rList?.rows || [];
-              const tCols = rList?.cols || [];
-              if (tRows.length > 0 && tCols.length > 0) {
-                const colList = tCols.map((c) => `"${c}"`).join(", ");
-                const qMarks = tCols.map(() => "?").join(", ");
-                conn.executemany(
-                  `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${qMarks})`,
-                  tRows.map((row) => tCols.map((c) => row[c]))
-                );
-                counts[tbl] = (counts[tbl] || 0) + tRows.length;
+          let legacyOkCount = 0;
+          const FETCH_CONCURRENCY = 4;
+          for (let i = 0; i < unmigratedIds.length; i += FETCH_CONCURRENCY) {
+            const batchIds = unmigratedIds.slice(i, i + FETCH_CONCURRENCY);
+            const settled = await Promise.allSettled(
+              batchIds.map((upid) => fetchSingleLegacyPlayerFromTurso(turso, upid))
+            );
+            for (let j = 0; j < batchIds.length; j++) {
+              const upid = batchIds[j];
+              const res = settled[j];
+              if (res.status !== "fulfilled") {
+                console.warn(`[SyncTurso] Legacy fetch failed (skipped safely) for player=${upid}:`, res.reason?.message || res.reason);
+                continue;
+              }
+              if (!res.value?.ok || !res.value.fetchedTables) continue;
+              try {
+                applyLegacyPlayerToLocalSqlite(conn, upid, res.value.fetchedTables, { useTransaction: false });
+                try {
+                  const comp = compactPlayerBags(conn, upid);
+                  if (comp && comp.changed) {
+                    opts.snapshotStore?.recordCompaction(comp);
+                  }
+                } catch { /* non-fatal */ }
+                opts.snapshotStore?.markLoadedInRam?.(upid, { pinned: false });
+                opts.snapshotStore?.markDirty?.(upid, { critical: false });
+                legacyOkCount++;
+              } catch (perErr) {
+                console.warn(`[SyncTurso] Legacy apply failed (rolled back safely) for player=${upid}:`, perErr?.message || perErr);
               }
             }
-            for (const upid of unmigratedIds) {
-              opts.snapshotStore?.markLoadedInRam?.(upid, { pinned: false });
-              opts.snapshotStore?.markDirty?.(upid, { critical: false });
-            }
+          }
+          if (legacyOkCount > 0) {
+            console.log(`[SyncTurso] Safely hydrated ${legacyOkCount}/${unmigratedIds.length} unmigrated legacy players`);
           }
         } catch (legErr) {
           console.warn("[SyncTurso] Unmigrated legacy player check skipped:", legErr?.message || legErr);
@@ -422,6 +440,16 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
             },
             onDecodedProfile: (p) => { decodedProfile = p; },
           })) {
+            let repaired = false;
+            try {
+              const rep = await repairCorruptedSnapshotFromLegacyIfNeeded(conn, turso, sr.player_id, { useTransaction: false });
+              if (rep?.repaired) {
+                repaired = true;
+                opts.snapshotStore?.markDirty?.(sr.player_id, { critical: true });
+              }
+            } catch (repErr) {
+              console.warn(`[SyncTurso] Auto-recovery check skipped for player=${sr?.player_id}:`, repErr?.message || repErr);
+            }
             let compacted = false;
             try {
               const comp = compactPlayerBags(conn, sr.player_id);
@@ -436,7 +464,7 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
             } catch (compErr) {
               console.warn(`[SyncTurso] Bag compaction skipped for player=${sr?.player_id}:`, compErr?.message || compErr);
             }
-            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
+            opts.snapshotStore?.recordHydratedMeta(sr.player_id, repaired ? "" : sr.state_hash, sr.version, (compacted || repaired) ? null : decodedProfile, {
               pinned: Boolean(pinned),
               ownerNode: sr.owner_node,
               leaseUntil: sr.lease_until,
