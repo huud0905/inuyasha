@@ -42,6 +42,7 @@ permissions:
 env:
   AXMOL_REPO: "https://github.com/axmolengine/axmol.git"
   AXMOL_REF: ${{ inputs.axmol_ref || 'release/2.x' }}
+  APP_VERSION: "1.3.5"
 
 jobs:
   # ============================================================================
@@ -71,6 +72,7 @@ jobs:
             "native_cpp/Content/src/Data/ServerInfo.lua",
             "native_cpp/Content/src/Data/NetworkResData.lua",
             "native_cpp/Content/src/Data/CalcPrefData.lua",
+            "native_cpp/Content/src/Login/BootLoadingScene.lua",
             "native_cpp/Content/src/game.lua",
             "native_cpp/Content/res/UTMCAFETA.ttf",
             "native_cpp/Content/app_manifest.json"
@@ -277,8 +279,15 @@ jobs:
           Write-Host "All Windows DLL dependencies (including ANGLE libEGL/libGLESv2) verified OK! Staged DLLs:"
           Get-ChildItem -Path $stageDir -Filter "*.dll" | Format-Table Name, Length
 
+          # Derive exact server version from server.js (e.g. r418) for InuYasha-<OS>-v<AppVer>-<ServerVer> naming
+          $serverJs = Get-Content -Raw "server.js"
+          $serverVer = if ($serverJs -match 'const\s+APP_VERSION\s*=\s*["'']([^"'']+)["'']') { $Matches[1] } else { "r418" }
+          $appVer = $env:APP_VERSION
+          $winBaseName = "InuYasha-Windows-v$appVer-$serverVer"
+          $winPortableName = "InuYasha-Windows-Portable-v$appVer-$serverVer.zip"
+
           # 1. Portable ZIP (extract and run InuYasha.exe)
-          $zipPath = Join-Path $distDir "InuYasha-Windows-Portable.zip"
+          $zipPath = Join-Path $distDir $winPortableName
           Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal -Force
 
           # 2. Real Windows Setup Wizard Installer (.exe) via Inno Setup 6
@@ -295,11 +304,11 @@ jobs:
           }
           if (-not $iscc) { throw "Inno Setup ISCC.exe not found" }
 
-          & $iscc "/DStageDir=$stageDir" "/DOutDir=$distDir" "/DAppVersion=1.3.3" "native_cpp\proj.win32\installer.iss"
+          & $iscc "/DStageDir=$stageDir" "/DOutDir=$distDir" "/DAppVersion=$appVer" "/DOutputBaseName=$winBaseName" "native_cpp\proj.win32\installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
-          $setupExe = Join-Path $distDir "InuYasha-Windows-Setup.exe"
-          if (-not (Test-Path $setupExe)) { throw "InuYasha-Windows-Setup.exe was not generated" }
+          $setupExe = Join-Path $distDir "$winBaseName.exe"
+          if (-not (Test-Path $setupExe)) { throw "$winBaseName.exe was not generated" }
           Get-ChildItem -Path $distDir | Format-Table Name, Length
 
       - name: Upload Windows artifacts
@@ -307,8 +316,8 @@ jobs:
         with:
           name: InuYasha-Windows
           path: |
-            dist_native_cpp/windows/InuYasha-Windows-Setup.exe
-            dist_native_cpp/windows/InuYasha-Windows-Portable.zip
+            dist_native_cpp/windows/InuYasha-Windows-*.exe
+            dist_native_cpp/windows/InuYasha-Windows-Portable-*.zip
           retention-days: 30
 
   # ============================================================================
@@ -371,6 +380,7 @@ jobs:
             native_cpp/Content/src/Data/ServerInfo.lua \
             native_cpp/Content/src/Data/NetworkResData.lua \
             native_cpp/Content/src/Data/CalcPrefData.lua \
+            native_cpp/Content/src/Login/BootLoadingScene.lua \
             native_cpp/Content/src/game.lua \
             native_cpp/Content/res/UTMCAFETA.ttf \
             native_cpp/Content/app_manifest.json; do
@@ -425,7 +435,8 @@ jobs:
 
           test -n "$RAW_APK" && test -f "$RAW_APK"
           mkdir -p "$GITHUB_WORKSPACE/dist_native_cpp/android"
-          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Android.apk"
+          SERVER_VER=$(node -p "(require('fs').readFileSync(process.env.GITHUB_WORKSPACE + '/server.js','utf8').match(/APP_VERSION\s*=\s*[\x22\x27]([^\x22\x27]+)/)||[])[1]||'r418'")
+          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Android-v${APP_VERSION}-${SERVER_VER}.apk"
 
           # Align & sign APK with v1+v2+v3 schemes and verify contents
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
@@ -460,6 +471,7 @@ jobs:
             "assets/src_override/cocos/init.lua" \
             "assets/src/Data/ServerInfo.lua" \
             "assets/src/Data/NetworkResData.lua" \
+            "assets/src/Login/BootLoadingScene.lua" \
             "assets/src/game.lua" \
             "assets/res/UTMCAFETA.ttf"; do
             grep -Fq "$entry" "$APK_LIST_FILE" || { echo "APK MISSING CRITICAL ENTRY: $entry" >&2; exit 1; }
@@ -492,7 +504,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: InuYasha-Android
-          path: dist_native_cpp/android/InuYasha-Android.apk
+          path: dist_native_cpp/android/InuYasha-Android-*.apk
           retention-days: 30
 
   # ============================================================================
@@ -523,6 +535,7 @@ jobs:
             native_cpp/Content/src/Data/ServerInfo.lua \
             native_cpp/Content/src/Data/NetworkResData.lua \
             native_cpp/Content/src/Data/CalcPrefData.lua \
+            native_cpp/Content/src/Login/BootLoadingScene.lua \
             native_cpp/Content/src/game.lua \
             native_cpp/Content/res/UTMCAFETA.ttf \
             native_cpp/Content/app_manifest.json; do
@@ -650,6 +663,7 @@ jobs:
             "$DST_APP/Content/src_override/cocos/init.lua" \
             "$DST_APP/Content/src/Data/ServerInfo.lua" \
             "$DST_APP/Content/src/Data/NetworkResData.lua" \
+            "$DST_APP/Content/src/Login/BootLoadingScene.lua" \
             "$DST_APP/Content/src/game.lua" \
             "$DST_APP/Content/res/UTMCAFETA.ttf"; do
             test -f "$f" || { echo "iOS .app MISSING CRITICAL FILE: $f" >&2; exit 1; }
@@ -664,7 +678,8 @@ jobs:
             "$DST_APP"
           codesign --verify --verbose=2 "$DST_APP"
 
-          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-iOS.ipa"
+          SERVER_VER=$(node -p "(require('fs').readFileSync(process.env.GITHUB_WORKSPACE + '/server.js','utf8').match(/APP_VERSION\s*=\s*[\x22\x27]([^\x22\x27]+)/)||[])[1]||'r418'")
+          OUT_IPA="$GITHUB_WORKSPACE/dist_native_cpp/ios/InuYasha-iOS-v${APP_VERSION}-${SERVER_VER}.ipa"
           (cd "$IPA_STAGE" && zip -qry --symlinks "$OUT_IPA" Payload -x "*.DS_Store" "*__MACOSX*")
           ls -lh "$OUT_IPA"
 
@@ -672,7 +687,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: InuYasha-iOS
-          path: dist_native_cpp/ios/InuYasha-iOS.ipa
+          path: dist_native_cpp/ios/InuYasha-iOS-*.ipa
           retention-days: 30
 
   # ============================================================================

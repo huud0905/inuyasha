@@ -9,7 +9,10 @@
   #define OutDir "dist"
 #endif
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.3.5"
+#endif
+#ifndef OutputBaseName
+  #define OutputBaseName "InuYasha-Windows-Setup"
 #endif
 
 [Setup]
@@ -23,7 +26,7 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir={#OutDir}
-OutputBaseFilename=InuYasha-Windows-Setup
+OutputBaseFilename={#OutputBaseName}
 SetupIconFile=inuyasha.ico
 UninstallDisplayIcon={app}\InuYasha.exe
 Compression=lzma2/fast
