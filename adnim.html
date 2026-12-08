@@ -272,7 +272,7 @@
       text-transform: uppercase;
       letter-spacing: 0.6px;
     }
-    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    input[type="text"], input[type="password"], input[type="number"], input[type="email"], input[type="url"], select, textarea {
       width: 100%;
       background: var(--bg-input);
       border: 1px solid var(--border);
@@ -1082,7 +1082,7 @@
 
     @media (max-width: 768px) {
       /* Prevent iOS Safari auto-zoom on form inputs */
-      input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      input[type="text"], input[type="password"], input[type="number"], input[type="email"], input[type="url"], select, textarea {
         font-size: 16px;
         min-height: 40px;
       }
@@ -3115,21 +3115,21 @@
                 <div class="grid-2" style="gap:10px;">
                   <div class="field">
                     <label>Tên người gửi hiển thị</label>
-                    <input type="text" id="mail-sender-name" placeholder="InuYasha — Khuyển Dạ Xoa">
+                    <input type="text" id="mail-sender-name" autocomplete="off" placeholder="InuYasha — Khuyển Dạ Xoa">
                   </div>
                   <div class="field">
                     <label>Email người gửi (Brevo / Resend)</label>
-                    <input type="email" id="mail-sender-email" placeholder="support@domain.com">
+                    <input type="email" id="mail-sender-email" autocomplete="off" placeholder="support@domain.com">
                   </div>
                 </div>
                 <div class="grid-2" style="gap:10px;margin-top:8px;">
                   <div class="field">
                     <label>Cloudflare Mail Relay URL</label>
-                    <input type="url" id="mail-cf-relay-url" placeholder="https://inuyasha-game.pages.dev/api/mail-relay">
+                    <input type="url" id="mail-cf-relay-url" autocomplete="off" placeholder="https://inuyasha-game.pages.dev/api/mail-relay">
                   </div>
                   <div class="field">
                     <label>Relay Secret <span id="mail-cf-hint" style="color:var(--muted);font-weight:500;"></span></label>
-                    <input type="password" id="mail-cf-relay-secret" placeholder="Để trống = dùng chung ADMIN_SECRET">
+                    <input type="password" id="mail-cf-relay-secret" autocomplete="new-password" placeholder="Để trống = dùng chung ADMIN_KEY">
                   </div>
                 </div>
               </div>
@@ -3137,20 +3137,20 @@
               <div class="card-sub">
                 <div class="field">
                   <label>Brevo API Key <span id="mail-brevo-hint" style="color:var(--muted);font-weight:500;"></span></label>
-                  <input type="password" id="mail-brevo-key" placeholder="Nhập xkeysib-... (để trống để giữ nguyên)">
+                  <input type="password" id="mail-brevo-key" autocomplete="new-password" placeholder="Nhập xkeysib-... (để trống để giữ nguyên)">
                 </div>
                 <div class="field">
                   <label>Resend API Key <span id="mail-resend-hint" style="color:var(--muted);font-weight:500;"></span></label>
-                  <input type="password" id="mail-resend-key" placeholder="Nhập re_... (để trống để giữ nguyên)">
+                  <input type="password" id="mail-resend-key" autocomplete="new-password" placeholder="Nhập re_... (để trống để giữ nguyên)">
                 </div>
                 <div class="grid-2" style="gap:10px;">
                   <div class="field">
                     <label>Gmail đăng nhập (SMTP)</label>
-                    <input type="email" id="mail-gmail-user" placeholder="tenban@gmail.com">
+                    <input type="email" id="mail-gmail-user" name="smtp_gmail_user_cfg" autocomplete="off" placeholder="tenban@gmail.com">
                   </div>
                   <div class="field">
                     <label>Gmail App Password (16 ký tự) <span id="mail-gmail-hint" style="color:var(--muted);font-weight:500;"></span></label>
-                    <input type="password" id="mail-gmail-pass" placeholder="xxxx xxxx xxxx xxxx">
+                    <input type="password" id="mail-gmail-pass" name="smtp_gmail_pass_cfg" autocomplete="new-password" placeholder="xxxx xxxx xxxx xxxx">
                   </div>
                 </div>
               </div>
@@ -3158,9 +3158,9 @@
 
             <div class="card-sub" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <strong style="font-size:13px;">Kiểm tra gửi thử:</strong>
-              <input type="email" id="mail-test-to" placeholder="Nhập email nhận thử nghiệm..." style="max-width:300px;flex:1;">
+              <input type="email" id="mail-test-to" autocomplete="off" placeholder="Nhập email nhận thử nghiệm..." style="max-width:300px;flex:1;">
               <button class="btn btn-sm btn-primary" id="btn-test-mail-cfg" type="button">Gửi Email OTP Thử Nghiệm</button>
-              <span style="font-size:12px;color:var(--muted);">Gợi ý: Nếu Render đã đặt sẵn <code>BREVO_API_KEY</code> + <code>BREVO_SENDER_EMAIL</code> thì hệ thống tự dùng luôn.</span>
+              <span style="font-size:12px;color:var(--muted);">Gợi ý: Có thể nhập trực tiếp API Key ở trên hoặc đặt <code>BREVO_API_KEY</code> + <code>BREVO_SENDER_EMAIL</code> trên Render / Cloudflare Pages.</span>
             </div>
           </div>
         </section>

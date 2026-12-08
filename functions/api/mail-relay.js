@@ -54,8 +54,8 @@ function safeEqual(a, b) {
 }
 
 async function verifyRequest(request, env, bodyStr) {
-  const secret = pickEnv(env, ["MAIL_RELAY_SECRET", "ADMIN_SECRET", "TURSO_AUTH_TOKEN"]);
-  if (!secret) return { ok: false, status: 503, error: "Cloudflare Pages chưa đặt biến MAIL_RELAY_SECRET hoặc ADMIN_SECRET." };
+  const secret = pickEnv(env, ["MAIL_RELAY_SECRET", "ADMIN_SECRET", "ADMIN_KEY", "TURSO_AUTH_TOKEN"]);
+  if (!secret) return { ok: false, status: 503, error: "Cloudflare Pages chưa đặt biến MAIL_RELAY_SECRET / ADMIN_SECRET / ADMIN_KEY." };
   const ts = String(request.headers.get("X-Inu-Relay-Ts") || "").trim();
   const sig = String(request.headers.get("X-Inu-Relay-Sig") || "").trim().toLowerCase();
   const tsNum = parseInt(ts, 10);

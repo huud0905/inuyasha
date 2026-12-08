@@ -152,7 +152,7 @@
           <div class="container footer-inner">
             <div>
               <strong style="color:var(--gold-soft);">InuYasha — Khuyển Dạ Xoa</strong>
-              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r388</span>
+              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r389</span>
               <div style="margin-top:4px;font-size:12px;color:var(--text-dim);">
                 Cổng Game Chính Thức • Web / PC / Android / iOS • Chơi game điều độ, bảo vệ sức khỏe.
               </div>

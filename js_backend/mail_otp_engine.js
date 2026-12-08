@@ -112,7 +112,7 @@ export function getMailOtpConfig(conn) {
   const envGmailUser = normalizeEmail(firstEnv(["GMAIL_USER", "SMTP_USER"]));
   const envGmailPass = firstEnv(["GMAIL_APP_PASSWORD", "SMTP_PASS", "SMTP_PASSWORD"]).replace(/\s+/g, "");
   const envRelayUrl = firstEnv(["CLOUDFLARE_MAIL_RELAY_URL", "MAIL_RELAY_URL"]);
-  const envRelaySecret = firstEnv(["MAIL_RELAY_SECRET", "ADMIN_SECRET"]);
+  const envRelaySecret = firstEnv(["MAIL_RELAY_SECRET", "ADMIN_SECRET", "ADMIN_KEY"]);
 
   const dbBrevo = cleanStr(saved.brevoApiKey, 200);
   const dbResend = cleanStr(saved.resendApiKey, 200);
