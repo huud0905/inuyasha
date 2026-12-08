@@ -64,6 +64,16 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
   const nameScratchPtr = m._malloc(4096);
   const lenPtr = m._malloc(4);
   const isnumPtr = m._malloc(4);
+  if (!scratchPtr || !nameScratchPtr || !lenPtr || !isnumPtr) {
+    if (scratchPtr) m._free(scratchPtr);
+    if (nameScratchPtr) m._free(nameScratchPtr);
+    if (lenPtr) m._free(lenPtr);
+    if (isnumPtr) m._free(isnumPtr);
+    throw new Error('WASM _malloc failed during FengariWasmAdapter initialization');
+  }
+
+  // Track active Lua states so closing the final state releases JS C-function closures
+  const activeStates = new Set();
 
   // Single Emscripten function table slot trampoline for unlimited JS C-functions
   const cfuncMap = new Map();
@@ -72,7 +82,24 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
   const trampolinePtr = m.addFunction((L) => {
     const id = Number(m._lua_tointegerx(L, UPVALUE_1, 0));
     const fn = cfuncMap.get(id);
-    return fn ? (fn(L) | 0) : 0;
+    if (!fn) return 0;
+    const entryTop = m._lua_gettop(L);
+    try {
+      return fn(L) | 0;
+    } catch (err) {
+      // Preserve Emscripten / Lua longjmp unwind exceptions so lua_pcall handles them cleanly
+      const isWasmUnwind =
+        typeof err === 'number' ||
+        typeof err === 'bigint' ||
+        (typeof WebAssembly !== 'undefined' && typeof WebAssembly.Exception === 'function' && err instanceof WebAssembly.Exception) ||
+        err?.name === 'ExitStatus' ||
+        err?.constructor?.name === 'ExceptionInfo';
+      if (isWasmUnwind) throw err;
+      m._lua_settop(L, entryTop);
+      const msg = err instanceof Error ? (err.message || err.name) : String(err);
+      lua.lua_pushstring(L, msg);
+      return m._lua_error(L);
+    }
   }, 'ii');
 
   // Read UTF-8 bytes from WASM linear memory (always access m.HEAPU8 dynamically for memory growth safety)
@@ -109,6 +136,7 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
         return { ptr: bufPtr, len, owned: false };
       }
       const ptr = m._malloc(len + 1);
+      if (!ptr) throw new Error(`WASM _malloc failed for ${len + 1} bytes`);
       const heap = m.HEAPU8;
       heap.set(val, ptr);
       heap[ptr + len] = 0;
@@ -121,6 +149,7 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
       return { ptr: bufPtr, len, owned: false };
     }
     const ptr = m._malloc(len + 1);
+    if (!ptr) throw new Error(`WASM _malloc failed for ${len + 1} bytes`);
     m.stringToUTF8(str, ptr, len + 1);
     return { ptr, len, owned: true };
   }
@@ -166,6 +195,10 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
     },
     lua_close(L) {
       m._lua_close(L);
+      activeStates.delete(L);
+      if (activeStates.size === 0) {
+        cfuncMap.clear();
+      }
     },
     lua_createtable(L, narr = 0, nrec = 0) {
       m._lua_createtable(L, narr | 0, nrec | 0);
@@ -371,7 +404,9 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
     LUA_REFNIL: -1,
 
     luaL_newstate() {
-      return m._luaL_newstate();
+      const L = m._luaL_newstate();
+      if (L) activeStates.add(L);
+      return L;
     },
     luaL_checkstring(L, arg) {
       const ptr = m._luaL_checklstring(L, arg, lenPtr);
@@ -439,12 +474,16 @@ export function createFengariWasmAdapter(luaWasm, registryIndex = -1001000) {
     close() {
       if (this._isClosed) return;
       this._isClosed = true;
+      cfuncMap.clear();
+      activeStates.clear();
       try {
         m._free(scratchPtr);
         m._free(nameScratchPtr);
         m._free(lenPtr);
         m._free(isnumPtr);
-        m.removeFunction(trampolinePtr);
+        if (typeof m.removeFunction === 'function') {
+          m.removeFunction(trampolinePtr);
+        }
       } catch { /* ignore */ }
     },
   };

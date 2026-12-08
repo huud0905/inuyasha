@@ -187,9 +187,12 @@ export async function loadDecodedBaseTexture(url, options = {}) {
   const btCache = PIXI.utils?.BaseTextureCache || {};
 
   let cachedBt = btCache[rawUrl] || btCache[absUrl];
-  if (cachedBt && cachedBt.destroyed) {
+  if (cachedBt && (cachedBt.destroyed || cachedBt.resource?.error)) {
     if (btCache[rawUrl] === cachedBt) delete btCache[rawUrl];
     if (btCache[absUrl] === cachedBt) delete btCache[absUrl];
+    if (typeof PIXI.BaseTexture?.removeFromCache === 'function') {
+      try { PIXI.BaseTexture.removeFromCache(cachedBt); } catch { /* ignore */ }
+    }
     cachedBt = null;
   }
   if (cachedBt) {
@@ -201,6 +204,11 @@ export async function loadDecodedBaseTexture(url, options = {}) {
         };
         const onError = () => {
           cachedBt.off('loaded', onLoaded);
+          if (btCache[rawUrl] === cachedBt) delete btCache[rawUrl];
+          if (btCache[absUrl] === cachedBt) delete btCache[absUrl];
+          if (typeof PIXI.BaseTexture?.removeFromCache === 'function') {
+            try { PIXI.BaseTexture.removeFromCache(cachedBt); } catch { /* ignore */ }
+          }
           reject(new Error(`Could not load texture ${rawUrl}`));
         };
         cachedBt.once('loaded', onLoaded);
@@ -263,7 +271,21 @@ export async function loadDecodedBaseTexture(url, options = {}) {
         alphaMode: PIXI.ALPHA_MODES?.PREMULTIPLY_ON_UPLOAD,
         ...options,
       });
+      const evictFailedFallback = () => {
+        if (btCache[rawUrl] === fallbackBt) delete btCache[rawUrl];
+        if (btCache[absUrl] === fallbackBt) delete btCache[absUrl];
+        if (typeof PIXI.BaseTexture?.removeFromCache === 'function') {
+          try { PIXI.BaseTexture.removeFromCache(fallbackBt); } catch { /* ignore */ }
+        }
+        try {
+          if (!fallbackBt.destroyed) fallbackBt.destroy();
+        } catch { /* ignore */ }
+      };
       if (!fallbackBt.valid) {
+        if (fallbackBt.resource?.error || fallbackBt.destroyed) {
+          evictFailedFallback();
+          throw new Error(`Could not load fallback texture ${rawUrl}`);
+        }
         await new Promise((resolve, reject) => {
           const onLoaded = () => {
             fallbackBt.off('error', onError);
@@ -271,6 +293,7 @@ export async function loadDecodedBaseTexture(url, options = {}) {
           };
           const onError = () => {
             fallbackBt.off('loaded', onLoaded);
+            evictFailedFallback();
             reject(new Error(`Could not load fallback texture ${rawUrl}`));
           };
           fallbackBt.once('loaded', onLoaded);
@@ -681,7 +704,9 @@ async function loadSpineData(skelPath, atlasPathRaw) {
       const skeletonData = binaryReader.readSkeletonData(arrayBuffer, resolvedSkel);
 
       const result = { skeletonData, atlas };
-      dataCache.set(dataKey, result);
+      if (dataCache.get(dataKey) === promise) {
+        dataCache.set(dataKey, result);
+      }
       return result;
     } catch (err) {
       if (!failedPaths.has(dataKey)) {
@@ -690,7 +715,9 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           skeleton: resolvedSkel, atlas: resolvedAtlas, pages: [...pageUrls.values()],
         }, err);
       }
-      dataCache.set(dataKey, null);
+      if (dataCache.get(dataKey) === promise) {
+        dataCache.set(dataKey, null);
+      }
       return null;
     }
   })();
@@ -923,6 +950,20 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, v
   }
   if (!data || !data.skeleton || !data.state) return visibleBattleVfxCount;
 
+  // Check viewport first so off-screen battle VFX never consume the visible VFX budget
+  const inView = isSpineInViewport(container);
+  if (!inView) {
+    if (data.meshContainer) data.meshContainer.visible = false;
+    // Still advance lightweight state time slowly so off-screen timers/completions don't freeze
+    container._stateAccum = (container._stateAccum || 0) + dt * (container._timeScale ?? 1);
+    if (container._stateAccum >= 0.25) {
+      data.state.update(container._stateAccum);
+      container._stateAccum = 0;
+    }
+    container._needsMeshSync = true;
+    return visibleBattleVfxCount;
+  }
+
   const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
   const kind = classifySpineVfx(container);
   const inBattle = Boolean(globalThis.__INU_IN_BATTLE__);
@@ -983,18 +1024,6 @@ function updateSpineContainer(container, dt, stage, visibleBattleVfxCount = 0, v
     return visibleBattleVfxCount;
   }
 
-  const inView = isSpineInViewport(container);
-  if (!inView) {
-    if (data.meshContainer) data.meshContainer.visible = false;
-    // Still advance lightweight state time slowly so off-screen timers/completions don't freeze
-    container._stateAccum = (container._stateAccum || 0) + dt * (container._timeScale ?? 1);
-    if (container._stateAccum >= 0.25) {
-      data.state.update(container._stateAccum);
-      container._stateAccum = 0;
-    }
-    container._needsMeshSync = true;
-    return visibleBattleVfxCount;
-  }
   if (data.meshContainer && !data.meshContainer.visible) {
     data.meshContainer.visible = true;
     container._needsMeshSync = true;
@@ -1883,22 +1912,67 @@ export function pruneSpineCaches(activeIds, aggressive = false) {
   while (spinePoolTotal > maxPool && evictOldestPooledSpine()) {
     // Evict oldest pooled Spines down to maxPool
   }
+  // Collect textures and atlases currently referenced by active or pooled containers
+  const liveOverrideTextures = new Set();
+  const liveAtlases = new Set();
+  const collectContainerRefs = (c) => {
+    if (!c || c.destroyed) return;
+    const atlas = c._spineData?.atlas;
+    if (atlas) liveAtlases.add(atlas);
+    const meshes = c._spineData?.meshContainer?.children;
+    if (Array.isArray(meshes)) {
+      for (let i = 0; i < meshes.length; i++) {
+        const m = meshes[i];
+        if (!m) continue;
+        if (m._lastTexture) liveOverrideTextures.add(m._lastTexture);
+        if (m.texture) liveOverrideTextures.add(m.texture);
+        if (m.shader?.texture) liveOverrideTextures.add(m.shader.texture);
+      }
+    }
+  };
+  for (const c of activeSpineContainers) collectContainerRefs(c);
+  for (const bucket of spinePool.values()) {
+    if (!Array.isArray(bucket)) continue;
+    for (let i = 0; i < bucket.length; i++) collectContainerRefs(bucket[i]);
+  }
+
   const maxOverride = isIOSRuntime ? (aggressive ? 6 : 12) : 24;
   if (overrideTextureCache.size > maxOverride) {
     for (const [key, tex] of overrideTextureCache) {
-      if (!tex || tex.destroyed || tex.baseTexture?.destroyed || overrideTextureCache.size > maxOverride) {
+      const dead = !tex || tex.destroyed || tex.baseTexture?.destroyed;
+      if (dead) {
         overrideTextureCache.delete(key);
-        try {
-          if (tex && !tex.destroyed) tex.destroy(Boolean(tex._isOwnedCanvasTex));
-        } catch { /* ignore */ }
+        continue;
       }
+      if (overrideTextureCache.size <= maxOverride) break;
+      if (liveOverrideTextures.has(tex)) continue;
+      overrideTextureCache.delete(key);
+      try {
+        tex.destroy(Boolean(tex._isOwnedCanvasTex));
+      } catch { /* ignore */ }
     }
   }
   const maxData = isIOSRuntime ? (aggressive ? 10 : 16) : (isMobileRuntime ? (aggressive ? 24 : 40) : 80);
-  while (dataCache.size > maxData) {
-    const oldestKey = dataCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    dataCache.delete(oldestKey);
+  if (dataCache.size > maxData) {
+    for (const [key, entry] of dataCache) {
+      if (dataCache.size <= maxData) break;
+      // Never evict in-flight load promises or atlases still bound to live/pooled Spines
+      if (entry && typeof entry.then === 'function') continue;
+      if (entry?.atlas && liveAtlases.has(entry.atlas)) continue;
+      dataCache.delete(key);
+      const pages = entry?.atlas?.pages;
+      if (Array.isArray(pages)) {
+        for (let i = 0; i < pages.length; i++) {
+          const p = pages[i];
+          if (p?._pixiTexture) {
+            try {
+              if (!p._pixiTexture.destroyed) p._pixiTexture.destroy(false);
+            } catch { /* ignore */ }
+            p._pixiTexture = null;
+          }
+        }
+      }
+    }
   }
   if (preloadedBattleKeys.size > 160) {
     preloadedBattleKeys.clear();

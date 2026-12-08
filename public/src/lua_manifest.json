@@ -1,6 +1,6 @@
 {
-  "total_files": 1397,
-  "total_size_bytes": 31394082,
+  "total_files": 1384,
+  "total_size_bytes": 31011019,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -218,16 +218,6 @@
       "size": 2478
     },
     {
-      "path": "Challenge/ArenaExchangeLayer.lua",
-      "module": "Challenge.ArenaExchangeLayer",
-      "size": 19223
-    },
-    {
-      "path": "Challenge/ArenaHomeScene.lua",
-      "module": "Challenge.ArenaHomeScene",
-      "size": 63108
-    },
-    {
       "path": "Challenge/ArenaPVP/ArenaExchangeLayer.lua",
       "module": "Challenge.ArenaPVP.ArenaExchangeLayer",
       "size": 21305
@@ -243,24 +233,9 @@
       "size": 19072
     },
     {
-      "path": "Challenge/ArenaRankLayer.lua",
-      "module": "Challenge.ArenaRankLayer",
-      "size": 18162
-    },
-    {
       "path": "Challenge/ChallengeListLayer.lua",
       "module": "Challenge.ChallengeListLayer",
       "size": 31759
-    },
-    {
-      "path": "Challenge/CrossServerBattleScene.lua",
-      "module": "Challenge.CrossServerBattleScene",
-      "size": 50456
-    },
-    {
-      "path": "Challenge/CrossServerBlanceLayer.lua",
-      "module": "Challenge.CrossServerBlanceLayer",
-      "size": 9034
     },
     {
       "path": "Challenge/CrossServerPVP/CrossServerBattleScene.lua",
@@ -286,26 +261,6 @@
       "path": "Challenge/CrossServerPVP/CSBSecondScene.lua",
       "module": "Challenge.CrossServerPVP.CSBSecondScene",
       "size": 68989
-    },
-    {
-      "path": "Challenge/CrossServerRankLayer.lua",
-      "module": "Challenge.CrossServerRankLayer",
-      "size": 11057
-    },
-    {
-      "path": "Challenge/CrossServerRewardLayer.lua",
-      "module": "Challenge.CrossServerRewardLayer",
-      "size": 5194
-    },
-    {
-      "path": "Challenge/CrossServerShopLayer.lua",
-      "module": "Challenge.CrossServerShopLayer",
-      "size": 7238
-    },
-    {
-      "path": "Challenge/CSBSecondScene.lua",
-      "module": "Challenge.CSBSecondScene",
-      "size": 59298
     },
     {
       "path": "Challenge/FairPVP/FairCacheData.lua",
@@ -348,11 +303,6 @@
       "size": 7958
     },
     {
-      "path": "Challenge/WrestleExchangeLayer.lua",
-      "module": "Challenge.WrestleExchangeLayer",
-      "size": 25199
-    },
-    {
       "path": "Challenge/WrestlePVP/WrestleExchangeLayer.lua",
       "module": "Challenge.WrestlePVP.WrestleExchangeLayer",
       "size": 28474
@@ -371,21 +321,6 @@
       "path": "Challenge/WrestlePVP/WrestleRewardLayer.lua",
       "module": "Challenge.WrestlePVP.WrestleRewardLayer",
       "size": 20298
-    },
-    {
-      "path": "Challenge/WrestleRaceScene.lua",
-      "module": "Challenge.WrestleRaceScene",
-      "size": 88562
-    },
-    {
-      "path": "Challenge/WrestleRevengeLayer.lua",
-      "module": "Challenge.WrestleRevengeLayer",
-      "size": 8260
-    },
-    {
-      "path": "Challenge/WrestleRewardLayer.lua",
-      "module": "Challenge.WrestleRewardLayer",
-      "size": 18272
     },
     {
       "path": "Chat/ChatLayer.lua",
