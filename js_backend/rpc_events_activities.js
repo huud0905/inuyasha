@@ -2742,7 +2742,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!_is_bless_active()) {
         return [0, Number(state.BlessR ?? 0.7)];
       }
-      const b_num = Math.max(320, Math.min(500, _int(state.BlessNum, 320)));
+      const b_num = Math.max(200, Math.min(500, _int(state.BlessNum, 200)));
       const b_r = Number(state.BlessR ?? 0.7);
       return [b_num, b_r];
     }
@@ -2810,7 +2810,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const count = rtype === 30 ? 10 : 1;
       let av_spend = {};
       if (rtype !== 1) {
-        const [spent, spendAv] = spend_currency(conn, player_id, "diamond", 280 * count);
+        const diamondCost = count === 10 ? 2680 : 280;
+        const [spent, spendAv] = spend_currency(conn, player_id, "diamond", diamondCost);
         av_spend = spendAv ?? {};
         if (!spent && !temp_unlimited_config.is_unlimited()) {
           return err(_UNAVAILABLE);
@@ -2826,14 +2827,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const [bless_num] = _bless_values();
       let red_triggered = false;
       if (bless_active) {
-        if (bless_num >= 500) {
+        if (bless_num >= 500 || bless_num + count * 10 >= 500) {
           red_triggered = true;
         } else {
           const per_pull_prob = bless_num * 0.00014;
           red_triggered = Array.from({ length: count }).some(() => Math.random() < per_pull_prob);
         }
       } else {
-        red_triggered = Array.from({ length: count }).some(() => Math.random() < 1.0 / 300.0);
+        // 1% per pull before Bless unlocks (~9.56% per 10x pull)
+        red_triggered = Array.from({ length: count }).some(() => Math.random() < 0.01);
       }
 
       let interval = _int(state.Interval, 9);
@@ -2842,27 +2844,29 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (red_triggered) {
         state.DrawGoldHero = 0;
         if (bless_active) {
-          state.BlessNum = 320;
+          state.BlessNum = 200;
           const ratios = [0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9];
           const ratio_weights = [1333, 1333, 1333, 1333, 667, 667, 667, 667, 667, 667, 666];
           state.BlessR = _weightedChoice(ratios, ratio_weights);
         }
-        state.Interval = interval <= 1 ? 9 : interval - 1;
-        _save(conn, player_id, feature, state);
-        return ok(
-          {
-            ActivityEnumId: activeEnumId,
-            DrawGoldHero: 0,
-            RecruitInfo: build_recruit_info(),
-            BaseGetGameResourceList: [],
-          },
-          av_spend
-        );
-      }
-
-      if (bless_active) {
+        if (count === 1) {
+          state.Interval = interval <= 1 ? 9 : interval - 1;
+          _save(conn, player_id, feature, state);
+          return ok(
+            {
+              ActivityEnumId: activeEnumId,
+              DrawGoldHero: 0,
+              RecruitInfo: build_recruit_info(),
+              BaseGetGameResourceList: [],
+            },
+            av_spend
+          );
+        }
+      } else if (bless_active) {
         state.BlessNum = Math.min(500, bless_num + count * 10);
       }
+
+      const normalPullCount = red_triggered ? Math.max(0, count - 1) : count;
 
       const recruit_rows = apk_config_engine._cfg_rows("HeroRecruitModel.json");
       const playable = apk_config_engine._playable_heroes();
@@ -2890,8 +2894,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const batch_seen = new Set();
       const recent_state = { RecentHeroIds: [...(state.RecentHeroIds ?? [])] };
       if (make_hero_row) {
-        for (let index = 0; index < count; index++) {
-          const pity_orange = interval <= 1 || (count === 10 && index === count - 1 && !hero_dicts.some((h) => apk_config_engine._hero_quality(h.HeroModelId ?? 0) >= 13));
+        for (let index = 0; index < normalPullCount; index++) {
+          const pity_orange =
+            interval <= 1 ||
+            (count === 10 &&
+              index === normalPullCount - 1 &&
+              !hero_dicts.some((h) => apk_config_engine._hero_quality(h.HeroModelId ?? 0) >= 13));
           let tier;
           if (pity_orange) {
             tier = _weightedChoice([13, 15], [65, 35]);
@@ -2918,10 +2926,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
       state.RecentHeroIds = recent_state.RecentHeroIds;
       state.Interval = interval;
-      state.DrawGoldHero = 1;
+      state.DrawGoldHero = red_triggered ? 0 : 1;
       _save(conn, player_id, feature, state);
       return ok(
         {
+          ActivityEnumId: activeEnumId,
+          DrawGoldHero: state.DrawGoldHero,
           RecruitInfo: build_recruit_info(),
           BaseGetGameResourceList: hero_dicts.length > 0 ? [{ Hero: hero_dicts }] : [],
         },
@@ -2941,7 +2951,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }
       state.CreditClaimedList.push(credit_val);
       if (_is_bless_active()) {
-        state.BlessNum = Math.max(_int(state.BlessNum, 0), 320);
+        state.BlessNum = Math.max(_int(state.BlessNum, 0), 200);
         state.BlessR = Number(state.BlessR ?? 0.7);
       }
       const [b_num, b_r] = _bless_values();

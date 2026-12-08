@@ -1,6 +1,6 @@
 {
   "total_files": 1384,
-  "total_size_bytes": 31010587,
+  "total_size_bytes": 31010637,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -4225,7 +4225,7 @@
     {
       "path": "Config/TimedRecruitModel.lua",
       "module": "Config.TimedRecruitModel",
-      "size": 5184
+      "size": 5118
     },
     {
       "path": "Config/TimedRecruitRankrewardModel.lua",
@@ -6645,7 +6645,7 @@
     {
       "path": "TimedActivity/LimittedTimedRecruitLayer.lua",
       "module": "TimedActivity.LimittedTimedRecruitLayer",
-      "size": 45668
+      "size": 45784
     },
     {
       "path": "TimedActivity/LimitthebountyLayer.lua",

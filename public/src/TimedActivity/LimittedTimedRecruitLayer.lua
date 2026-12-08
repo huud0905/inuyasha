@@ -424,7 +424,7 @@ function LimittedTimedRecruitLayer:initUI()
                 tenConsume   = {
                     resourcetypeSub = ResourcetypeSub.eDiamond,
                     modelId         = 0,
-                    count           = self.model.cost * 10,
+                    count           = (self.model.cost == 280) and 2680 or (self.model.cost * 10),
                 },
                 callback     = function(type)
                     self:requestRecruit(type)
@@ -1027,7 +1027,7 @@ self.lastRecruitType = recruitType
         if recruitType == 3 then
         needDiamond = unitPrice
         elseif recruitType == 30 then
-        needDiamond = unitPrice * 10
+        needDiamond = (unitPrice == 280) and 2680 or (unitPrice * 10)
         end
         
         if recruitType > 1 then
@@ -1069,6 +1069,9 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
         end
     end
 
+    local triggeredGold = (content["DrawGoldHero"] == 0)
+        or (content["RecruitInfo"] and content["RecruitInfo"]["DrawGoldHero"] == 0)
+
     if hasRwards then
         local recruitType = rType or self.lastRecruitType or 3
         Ctrl.showRewardList(
@@ -1080,8 +1083,9 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
             self.mBaseData,
             self.ActivityEnumId
         )
-    else
-        -- 显示神将页面
+    end
+    if triggeredGold or not hasRwards then
+        -- 显示神将页面 (if 10x pull triggered Red Hero, show choice popup on top of the 9 companion heroes)
         local activityId = self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
         local config = TimedRecruitModel.items[activityId]
         local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
@@ -1093,7 +1097,7 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
                 self:requestRecruit(recruit or self.lastRecruitType or 3)
             end,
         })
-        display.getRunningScene():addChild(layer)
+        display.getRunningScene():addChild(layer, 999)
     end
 
     self:refreshData(content["RecruitInfo"])
