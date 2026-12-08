@@ -308,10 +308,13 @@ function XzyyStoreScene:createItems()
 
         local useData = AnalysisStrResList(v.useEquip)
         local equipment = {}
+        local totalEquipCount = 0
+        local needEquipCount = (#useData > 0 and (tonumber(useData[1].count) or 1)) or 0
         if #useData > 0 then
             for _, v2 in pairs(self.mUnequipList) do
                 if v2.EquipModelId == useData[1].modelId and v2.Step == v.equipStepNum then
                     table.insert(equipment, v2)
+                    totalEquipCount = totalEquipCount + math.max(1, tonumber(v2.Num) or 1)
                 end
             end
 
@@ -321,7 +324,7 @@ function XzyyStoreScene:createItems()
                 num = useData[1].count,
                 cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum, CardShowAttr.eStep}, isTouch = true})
             local tempLabel = cardAttr[CardShowAttr.eNum] and cardAttr[CardShowAttr.eNum].label
-            tempLabel:setString(string.format("%d/%d", #equipment, useData[1].count))
+            tempLabel:setString(string.format("%.0f/%.0f", totalEquipCount, needEquipCount))
             --
             tempLabel = cardAttr[CardShowAttr.eStep] and cardAttr[CardShowAttr.eStep].label
             tempLabel:setString(v.equipStepNum)
@@ -358,7 +361,7 @@ function XzyyStoreScene:createItems()
             normalImage = "c_7.png",
             text = TR("兑换"),
             clickAction = function()
-                if  #equipment == 0 then
+                if needEquipCount > 0 and totalEquipCount < needEquipCount then
                     ui.showFlashView({text = TR("兑换条件不足！")})
                     return
                 end
@@ -368,8 +371,14 @@ function XzyyStoreScene:createItems()
                     return
                 end
                 local IdList = {}
-                for j, v2 in pairs(equipment) do
-                    table.insert(IdList,v2.Id)
+                local remaining = needEquipCount
+                for _, v2 in ipairs(equipment) do
+                    if remaining <= 0 then break end
+                    local take = math.min(remaining, math.max(1, tonumber(v2.Num) or 1))
+                    for _ = 1, take do
+                        table.insert(IdList, v2.Id)
+                    end
+                    remaining = remaining - take
                 end
 
                 HttpRequest("BddInfo","EquipShopExchange", {v.ID, IdList}, function(event)
@@ -378,8 +387,7 @@ function XzyyStoreScene:createItems()
                         self.mFeats = event.Value.Feats
                         self.mZhangong:setString(string.format("Chiến Công hiện có:{db_1124.png}%d",event.Value.Feats))
 
-                        --从装备缓存里边删掉消耗掉的装备
-                        NetworkResData:deleteEquipItems(equipment)
+                        -- Universal Stack: HttpClient already applied Avatar.EquipInfo (Num decrement / Num<=0 delete)
                         self:getInitEquipment()
 
                         self:initRoleData()

@@ -65,7 +65,7 @@ function DemonLayer:loadData( ... )
             
             local equalModelList = {}
             for _,o in ipairs(unbattleHeroList) do
-                if (o.HeroModelId == modelId) and checkHeroIsClean(o) then
+                if (o.Id ~= self.mHero.Id) and (o.HeroModelId == modelId) and checkHeroIsClean(o) then
                     table.insert(equalModelList, o)
                 end
             end
@@ -288,7 +288,9 @@ function DemonLayer:refreshView(  )
 
         local hadCount = 0
         if item.modelId == self.mHero.HeroModelId then
-            hadCount = #self.mCostEqualModel
+            for _, h in ipairs(self.mCostEqualModel or {}) do
+                hadCount = hadCount + math.max(1, tonumber(h.Num) or 1)
+            end
         else
             hadCount = GetResourceCount(item.resourcetypeSub, item.modelId)
         end
@@ -371,19 +373,12 @@ function DemonLayer:getHeroAttr(  )
     return heroAttr
 end
 
-function DemonLayer:onDemonLvUpSuccess(retVal, oldAttr, deleteIds)
+function DemonLayer:onDemonLvUpSuccess(retVal, oldAttr)
     self.mHero.Id = retVal.Value.HeroId
     self.mHero.DemonLv = retVal.Value.DemonLv
 
     NetworkResData:modifyHeroItem(self.mHero)
-
-    local deleteHeroList = {}
-    for _, v in ipairs(deleteIds or {}) do
-        table.insert(deleteHeroList, {Id = v})
-    end
-    if #deleteHeroList > 0 then
-        NetworkResData:deleteHeroItems(deleteHeroList)
-    end
+    -- Universal Stack: HttpClient already applied Avatar.HeroInfo (Num decrement / Num<=0 delete)
 
     local _ = self.mUpdateFunc and self.mUpdateFunc()
 
@@ -419,12 +414,24 @@ function DemonLayer:requestDemon(  )
     local tempIdList = {}
     for _, v in ipairs(self.mCost) do
         if v.modelId == self.mHero.HeroModelId then
-            if v.count > #self.mCostEqualModel then
+            local totalDups = 0
+            for _, h in ipairs(self.mCostEqualModel or {}) do
+                totalDups = totalDups + math.max(1, tonumber(h.Num) or 1)
+            end
+            if v.count > totalDups then
                 ui.showFlashView({text = string.format(TR("同名卡%s不足"), self.mHeroModel.name)})
                 return
             else
-                for i = 1, v.count do
-                    table.insert(tempIdList, self.mCostEqualModel[i].Id)
+                local remaining = tonumber(v.count) or 0
+                for _, h in ipairs(self.mCostEqualModel or {}) do
+                    local take = math.min(remaining, math.max(1, tonumber(h.Num) or 1))
+                    for _ = 1, take do
+                        table.insert(tempIdList, h.Id)
+                    end
+                    remaining = remaining - take
+                    if remaining <= 0 then
+                        break
+                    end
                 end
             end
         else
@@ -444,7 +451,7 @@ function DemonLayer:requestDemon(  )
         self.mRequesting = false
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self:onDemonLvUpSuccess(retVal, oldAttr, tempIdList)
+            self:onDemonLvUpSuccess(retVal, oldAttr)
         end
     end)
 end
@@ -461,7 +468,7 @@ function DemonLayer:requestDemonMax()
         self.mRequesting = false
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self:onDemonLvUpSuccess(retVal, oldAttr, retVal.Value and retVal.Value.ConsumedHeroIds or {})
+            self:onDemonLvUpSuccess(retVal, oldAttr)
         end
     end)
 end

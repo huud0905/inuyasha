@@ -99,26 +99,27 @@ function GodWeaponLayer:isCanActive()
 	return false
 end
 
---获得自动消耗数据
+--获得自动消耗数据 (Universal Stack aware: expand up to remaining stack units per slot)
 function GodWeaponLayer:getAutoComsumeDatas()
-	--临时数据
-    local tempCanConsumeEquips = {}
-    --可以消耗的装备列表
-    local consumeEquips = {}
-    local unEquipList = NetworkResData:getUnequipList(true) or {}
-    for i , equipItem in ipairs(unEquipList) do
-        if self.mEquipGetExpDataModel.items[equipItem.EquipModelId] and equipItem.Step == 0 and equipItem.Lv == 0 then  --需排除掉等级和进阶数大于0的装备
-            tempCanConsumeEquips[equipItem.Id] = equipItem
+    local usedById = {}
+    for _, comsumeData in pairs(self.mConsumeDatas or {}) do
+        if comsumeData and comsumeData.Id then
+            usedById[comsumeData.Id] = (usedById[comsumeData.Id] or 0) + 1
         end
     end
-    --排除已选择的
-    for i, comsumeData in pairs(self.mConsumeDatas) do 
-        tempCanConsumeEquips[comsumeData.Id] = nil
+
+    local candidates = {}
+    local unEquipList = NetworkResData:getUnequipList(true) or {}
+    for _, equipItem in ipairs(unEquipList) do
+        if self.mEquipGetExpDataModel.items[equipItem.EquipModelId] and equipItem.Step == 0 and equipItem.Lv == 0 then
+            local avail = math.max(1, tonumber(equipItem.Num) or 1) - (usedById[equipItem.Id] or 0)
+            if avail > 0 then
+                table.insert(candidates, { item = equipItem, avail = avail })
+            end
+        end
     end
-    for key, comsumeData in pairs(tempCanConsumeEquips) do 
-        table.insert(consumeEquips, comsumeData)
-    end
-    table.sort(consumeEquips, function(a, b)
+    table.sort(candidates, function(ea, eb)
+        local a, b = ea.item, eb.item
         local equipGroupIDA = self.mEquipDataModel.items[a.EquipModelId].equipGroupID
         local equipGroupIDB = self.mEquipDataModel.items[b.EquipModelId].equipGroupID
         if equipGroupIDA ~= 0 and equipGroupIDB ~= 0 then 
@@ -126,10 +127,19 @@ function GodWeaponLayer:getAutoComsumeDatas()
         else
             return equipGroupIDA ~= 0 and true or false
         end
-        local colorLv1 = self.mEquipDataModel.items[a.EquipModelId].colorLV
-        local colorLv2 = self.mEquipDataModel.items[b.EquipModelId].colorLV
-        return colorLv1 > colorLv2
     end)
+
+    local leftNum = math.max(0, (self.mMaxConsumeNum or 4) - table.nums(self.mConsumeDatas or {}))
+    local consumeEquips = {}
+    for _, entry in ipairs(candidates) do
+        local take = math.min(entry.avail, leftNum - #consumeEquips)
+        for _ = 1, take do
+            table.insert(consumeEquips, entry.item)
+        end
+        if #consumeEquips >= leftNum then
+            break
+        end
+    end
     return consumeEquips
 end
 
@@ -677,7 +687,7 @@ function GodWeaponLayer:createLvUpView()
         		return 
         	end
     		for i = 1, self.mMaxConsumeNum do
-    			if not self.mConsumeDatas[i] and #autoComsumeDatas >= 0 then 
+    			if not self.mConsumeDatas[i] and #autoComsumeDatas > 0 then 
       				self.mConsumeDatas[i] = autoComsumeDatas[1]
       				table.remove(autoComsumeDatas, 1)
       			end
@@ -888,19 +898,13 @@ function GodWeaponLayer:requestActive(slotId)
     end)
 end
 
-function GodWeaponLayer:onLvUpSuccess(oldLv, retVal, consumedIds)
+function GodWeaponLayer:onLvUpSuccess(oldLv, retVal)
     if oldLv ~= retVal.Value.Lv then
         self:playLvUpEffect()
     end
     local slotInfo = self:getSelectedSlotInfo()
     slotInfo.Godweapon = retVal.Value
-    local equipItems = {}
-    for _, id in ipairs(consumedIds or {}) do
-        table.insert(equipItems, {Id = id})
-    end
-    if #equipItems > 0 then
-        NetworkResData:deleteEquipItems(equipItems)
-    end
+    -- Universal Stack: HttpClient already applied Avatar.EquipInfo (Num decrement / Num<=0 delete)
     self.mConsumeDatas = {}
     self:removeChildViews()
     self:createChildViews()
@@ -918,7 +922,7 @@ function GodWeaponLayer:requestLvUp(slotId)
     HttpRequest("Godweapon", "LvUp", {slotId, consumeIds}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self:onLvUpSuccess(oldLv, retVal, consumeIds)
+            self:onLvUpSuccess(oldLv, retVal)
         end
     end)
 end
@@ -930,7 +934,7 @@ function GodWeaponLayer:requestLvUpMax(slotId)
     HttpRequest("Godweapon", "LvUpMax", {slotId}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self:onLvUpSuccess(oldLv, retVal, retVal.Value and retVal.Value.ConsumedEquipIds or {})
+            self:onLvUpSuccess(oldLv, retVal)
         end
     end)
 end
