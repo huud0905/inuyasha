@@ -103,13 +103,13 @@ function GodDomainRankLayer:thisSeasonLayer(parent)
 
     -- 初始化listView
     self:refreshList(self.mThisCurIndex, pageType.eThisSeason)
-    self.mThisCurIndex = self.mThisCurIndex + 1
 
     self.thisSeasonlistView:addScrollViewEventListener(function(sender, eventType)
         if eventType == ccui.ScrollviewEventType.bounceBottom then
+            if self.mIsRequest == true then return end
             -- 判断是否已全部加载完所有数据
             if self.mThisCurIndex > self.mThisTotalPage then
-                if self.infoItem or self.mIsRequest == true then
+                if self.infoItem then
                     return
                 else
                     self.infoItem = self:createInfoItem()
@@ -117,7 +117,6 @@ function GodDomainRankLayer:thisSeasonLayer(parent)
                 end
             else
                 self:refreshList(self.mThisCurIndex, pageType.eThisSeason)
-                self.mThisCurIndex = self.mThisCurIndex + 1
             end
         end
     end)
@@ -138,12 +137,12 @@ function GodDomainRankLayer:lastSeasonLayer(parent)
 
     -- 初始化listView
     self:refreshList(self.mLastCurIndex, pageType.eLastSeason)
-    self.mLastCurIndex = self.mLastCurIndex + 1
 
     self.lastSeasonlistView:addScrollViewEventListener(function(sender, eventType)
         if eventType == ccui.ScrollviewEventType.bounceBottom then
+            if self.mIsRequest == true then return end
             if self.mLastCurIndex > self.mLastTotalPage then
-                if self.infoItem ~= nil or self.mIsRequest == true then
+                if self.infoItem ~= nil then
                     return
                 else
                     self.infoItem = self:createInfoItem()
@@ -151,7 +150,6 @@ function GodDomainRankLayer:lastSeasonLayer(parent)
                 end
             else
                 self:refreshList(self.mLastCurIndex, pageType.eLastSeason)
-                self.mLastCurIndex = self.mLastCurIndex + 1
             end
         end
     end)
@@ -365,10 +363,14 @@ function GodDomainRankLayer:refreshList(curIndex, tag)
                         tempListView:pushBackCustomItem(tempItem)
                     end
                 end
-
-                self.mIsRequest = false
+                if tag == pageType.eThisSeason then
+                    self.mThisCurIndex = curIndex + 1
+                else
+                    self.mLastCurIndex = curIndex + 1
+                end
             end
         end
+        self.mIsRequest = false
     end)
 end
 
@@ -414,10 +416,16 @@ function GodDomainRankLayer:getSquadDaTa(PlayerId, tag)
     LoadingWait:begin(self)
     HttpRequest("GodDomain", "GetGodDomainPlayerRankData", {tag, PlayerId}, function( retVal )
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-            if retVal.Value.Formation ~= "" then
-                local formation = json.decode(retVal.Value.Formation)
-
+        if retVal and retVal.Status == 0 and retVal.Value and retVal.Value.Formation and retVal.Value.Formation ~= "" then
+            local formation = type(retVal.Value.Formation) == "string" and json.decode(retVal.Value.Formation) or retVal.Value.Formation
+            if type(formation) == "table" and not tolua.isnull(self) then
+                local tempLayer = require("Formation.PlayerFormationLayer").new({
+                    isMyself      = false,
+                    formationInfo = formation,
+                    battleSkills  = formation.SkillInfos or {},
+                    combatPet     = formation.CombatPet,
+                })
+                self:addChild(tempLayer, 50)
             end
         end
     end)

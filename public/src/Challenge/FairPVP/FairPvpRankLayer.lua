@@ -111,11 +111,15 @@ function FairPvpRankLayer:showTabLayer()
 
     local function reloadData( tag )
     	self.mListView:removeAllItems()
+    	if not tolua.isnull(self.mEmptyHintSprite) then
+    		self.mEmptyHintSprite:removeFromParent()
+    		self.mEmptyHintSprite = nil
+    	end
     	self.mListView:forceDoLayout()
     	self.mListView:jumpToBottom()
 
     	if self.mData[tag].TotalPage == 0 then
-    		local emptyHintSprite =  ui.createLabelWithBg{
+    		local emptyHintSprite = ui.createLabelWithBg{
     		    bgFilename  = "c_136.png",
     		    labelStr    = TR("暂无排行"),
     		    fontSize    = 32,
@@ -127,6 +131,7 @@ function FairPvpRankLayer:showTabLayer()
     		emptyHintSprite:setScale(0.8)
     		emptyHintSprite:setPosition(cc.p(self.mListViewSize.width / 2, self.mListViewSize.height / 2))
     		self.mListView:addChild(emptyHintSprite)
+    		self.mEmptyHintSprite = emptyHintSprite
 
     		self.mMyRankLabel:setString(TR("暂无排名"))
     	else

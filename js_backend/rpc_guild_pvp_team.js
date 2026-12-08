@@ -363,11 +363,19 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
 function _handle_pvp_top_worship(conn, player_id, method, args, ctx) {
     if (method !== "worship") return null;
 
+    const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
     const today = Math.floor((nowTs() + 7 * 3600) / 86400);
     const state = load_feature_state(
-        conn, player_id, "pvp_top_worship", () => ({ worship_count: 0, last_day: 0 }),
+        conn, player_id, "pvp_top_worship", () => ({ worship_count: 0, last_day: 0, groups_today: [] }),
     );
-    if (Number(state.last_day || 0) === today) {
+    if (Number(state.last_day || 0) !== today) {
+        state.groups_today = [];
+    }
+    if (!Array.isArray(state.groups_today)) state.groups_today = [];
+    if (Number(state.last_day || 0) === today && (state.groups_today.length === 0 || state.groups_today.includes(groupId))) {
+        return err("Hôm nay bạn đã tế bái Quán Quân rồi");
+    }
+    if (Number(state.last_day || 0) === today && state.groups_today.length >= 1) {
         return err("Hôm nay bạn đã tế bái Quán Quân rồi");
     }
     const nextDayCount = Math.min(6, Number(state.worship_count ?? 0) + 1);
@@ -378,9 +386,12 @@ function _handle_pvp_top_worship(conn, player_id, method, args, ctx) {
 
     state.worship_count = nextDayCount;
     state.last_day = today;
+    state.groups_today = [groupId];
+    state.last_group_id = groupId;
     save_feature_state(conn, player_id, "pvp_top_worship", state);
     const avatar = _safe_grant(conn, player_id, [rewardGroup], ctx) || {};
     return ok({
+        GroupId: groupId,
         BaseGetGameResourceList: [rewardGroup],
     }, avatar);
 }
@@ -486,14 +497,38 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
     }
 
     if (method === "sendredbag") {
-        const amount = Math.max(10, _int_arg(args, 0, 100));
-        const count = Math.max(1, _int_arg(args, 1, 5));
-        const msg = _str_arg(args, 2, "Chúc mừng!");
+        // ChatLayer.lua:1217 sends {curChannel, curPerRedBagFund, curRedBagCount}
+        let amount = 100;
+        let count = 5;
+        let msg = "Chúc mừng!";
+        const a0 = _int_arg(args, 0, 0);
+        const a1 = _int_arg(args, 1, 0);
+        const a2 = args?.[2];
+        if (args.length >= 3 && a0 >= 1 && a0 <= 4 && typeof a2 === "number") {
+            // {curChannel, perBagFund, count}
+            count = Math.max(1, Math.min(50, _int_arg(args, 2, 5)));
+            const perFund = Math.max(10, Math.min(10000, a1 || 20));
+            amount = Math.min(100000, perFund * count);
+        } else {
+            amount = Math.max(10, Math.min(100000, _int_arg(args, 0, 100)));
+            count = Math.max(1, Math.min(50, _int_arg(args, 1, 5)));
+            msg = _str_arg(args, 2, "Chúc mừng!").slice(0, 80);
+        }
+        if (amount < count) {
+            return err("Tổng Kim Cương lì xì phải lớn hơn hoặc bằng số lượng gói");
+        }
+        let spendAv = {};
+        if (!temp_unlimited_config.is_unlimited()) {
+            const [okSpend, av] = spend_currency(conn, player_id, "diamond", amount);
+            if (!okSpend) return err(`Không đủ ${amount} Kim Cương để phát lì xì`);
+            spendAv = av;
+        }
         const entry = {
             Id: nextNumericEntityId("88"),
             SenderId: String(player_id),
             SenderName: player.Name,
             TotalDiamond: amount,
+            RemainDiamond: amount,
             RemainCount: count,
             ClaimedBy: [],
             Msg: msg,
@@ -502,20 +537,24 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
         bags.unshift(entry);
         if (bags.length > 30) shared.RedBagList = bags.slice(0, 30);
         mp.saveSharedRedBags(conn, sid, shared);
-        return ok({ RedBag: { ...entry, Received: 0 }, RedBagList: viewBags() });
+        return ok({ RedBag: { ...entry, Received: 0 }, RedBagList: viewBags() }, spendAv);
     }
 
     if (method === "receiveredbag") {
         const bag_id = _str_arg(args, 0, bags.length > 0 ? bags[0].Id : "rb-001");
-        const bag = bags.find((entry) => String(entry.Id) === bag_id) ?? bags[0];
+        const bag = bags.find((entry) => String(entry.Id) === bag_id);
         let gain = 0;
         if (bag != null) {
             if (!Array.isArray(bag.ClaimedBy)) bag.ClaimedBy = [];
-            const remaining = Number(bag.RemainCount ?? 0);
-            if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0) {
+            const remaining = Math.max(0, Number(bag.RemainCount ?? 0));
+            const remainPool = Math.max(0, Number(bag.RemainDiamond ?? bag.TotalDiamond ?? 0));
+            if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0 && remainPool > 0) {
                 bag.RemainCount = remaining - 1;
                 bag.ClaimedBy.push(String(player_id));
-                gain = Math.max(10, Math.floor(Number(bag.TotalDiamond ?? 100) / Math.max(1, remaining + bag.ClaimedBy.length - 1)));
+                gain = remaining === 1
+                    ? remainPool
+                    : Math.max(1, Math.min(remainPool - (remaining - 1), Math.floor(remainPool / remaining)));
+                bag.RemainDiamond = Math.max(0, remainPool - gain);
             }
         }
         mp.saveSharedRedBags(conn, sid, shared);
@@ -1327,11 +1366,13 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         const totalHp = GUILD_FB_NODE_TOTAL_HP[nodeId] || 1000000;
         const curPct = Math.max(0, Math.min(100, Number(node.HpPercent ?? 100)));
         const remHp = Math.max(1, Math.round((totalHp * curPct) / 100));
+        const pSnap = _get_player_snapshot(conn, player_id);
+        const maxSaneDmg = Math.max(50000, Math.min(remHp, Math.floor(Math.max(10000, Number(pSnap.FAP || 50000)) * 5)));
         const rawClientDmg = Number(args?.[4] ?? 0);
-        let dmg = 50000;
-        let nextPct = Math.max(0, curPct - 50);
+        let dmg = Math.min(remHp, Math.max(10000, Math.floor(maxSaneDmg * 0.6)));
+        let nextPct = Math.max(0, curPct - Math.max(1, Math.round((dmg / totalHp) * 100)));
         if (Number.isFinite(rawClientDmg) && rawClientDmg > 0) {
-            dmg = Math.min(remHp, Math.max(1, Math.trunc(rawClientDmg)));
+            dmg = Math.min(remHp, maxSaneDmg, Math.max(1, Math.trunc(rawClientDmg)));
             const lostPct = Math.max(1, Math.round((dmg / totalHp) * 100));
             nextPct = dmg >= remHp ? 0 : Math.max(0, curPct - lostPct);
         }
@@ -1716,8 +1757,10 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args)
             try { teamInfo = JSON.parse(teamInfo); } catch { teamInfo = null; }
         }
         if (Array.isArray(teamInfo)) {
+            const memberSet = new Set((Array.isArray(myGuild.Members) ? myGuild.Members : []).map((m) => String(m.PlayerId)));
             shared.TeamsByGuild[targetGid] = teamInfo
-                .filter((x) => x && x.PlayerId)
+                .filter((x) => x && x.PlayerId && memberSet.has(String(x.PlayerId)))
+                .slice(0, 12)
                 .map((x) => ({
                     ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
                     LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
@@ -1956,6 +1999,12 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         const targetId = _str_arg(args, 0, "");
         const myRoom = findMyRoom();
         if (myRoom) {
+            if (String(myRoom.LeaderId) !== pidStr) {
+                return err("Chỉ đội trưởng mới có quyền trục xuất thành viên");
+            }
+            if (targetId === pidStr) {
+                return err("Đội trưởng không thể tự trục xuất bản thân");
+            }
             myRoom.Members = myRoom.Members.filter((m) => String(m.PlayerId) !== targetId);
             mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
             state.Team = [...myRoom.Members];
@@ -1968,6 +2017,9 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
 
     if (method === "changefightorder") {
         const myRoom = findMyRoom();
+        if (myRoom && String(myRoom.LeaderId) !== pidStr) {
+            return err("Chỉ đội trưởng mới có quyền đổi thứ tự xuất chiến");
+        }
         const members = myRoom ? myRoom.Members : (state.Team || []);
         const orderArg = _arg(args, 0, null);
         if (orderArg && typeof orderArg === "object") {
@@ -1986,7 +2038,14 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
     }
 
     if (method === "bugfightcount") {
-        const cnt = Math.max(1, _int_arg(args, 0, 1));
+        const todayKey = Math.floor(nowTs() / 86400);
+        if (Number(state.Base.ResetDay || -1) !== todayKey) {
+            state.Base.ResetDay = todayKey;
+            state.Base.FightCount = Math.max(3, Number(state.Base.FightCount || 3));
+            state.Base.BuyFightCount = 0;
+            state.Base.RefreshCount = 5;
+        }
+        const cnt = Math.max(1, Math.min(20, _int_arg(args, 0, 1)));
         const costDiamond = 50 * cnt;
         const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", costDiamond);
         if (!okSpend) return err(`Không đủ ${costDiamond} Kim Cương để mua lượt Săn Theo Đội`);
@@ -1997,13 +2056,27 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
     }
 
     if (method === "refreshtamhunt") {
-        state.Base.RefreshCount = Math.max(0, Number(state.Base.RefreshCount || 5) - 1);
+        const todayKey = Math.floor(nowTs() / 86400);
+        if (Number(state.Base.ResetDay || -1) !== todayKey) {
+            state.Base.ResetDay = todayKey;
+            state.Base.RefreshCount = 5;
+            state.Base.BuyFightCount = 0;
+        }
+        let spendAv = {};
+        const curRefresh = Number(state.Base.RefreshCount ?? 5);
+        if (curRefresh > 0) {
+            state.Base.RefreshCount = curRefresh - 1;
+        } else if (!temp_unlimited_config.is_unlimited()) {
+            const [okSpend, av] = spend_currency(conn, player_id, "diamond", 20);
+            if (!okSpend) return err("Đã hết lượt làm mới miễn phí và không đủ 20 Kim Cương");
+            spendAv = av;
+        }
         const curIdx = Math.max(0, _TEAMHUNT_PET_IDS.indexOf(Number(state.Base.HuntInfo.PetId || 24010601)));
         state.Base.HuntInfo.PetId = _TEAMHUNT_PET_IDS[(curIdx + 1) % _TEAMHUNT_PET_IDS.length];
         state.Base.HuntInfo.Difficulty = (Number(state.Base.HuntInfo.Difficulty || 1) % 3) + 1;
         state.Base.RewardStr = makeRewardStr(state.Base.HuntInfo.PetId);
         save_feature_state(conn, player_id, "v600_teamhunt", state);
-        return ok(state.Base);
+        return ok(state.Base, spendAv);
     }
 
     if (method === "updateallinviteflag") {
@@ -2014,12 +2087,15 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
 
     if (method === "getfriendsorguildmembers") {
         const inbox = mp.loadFriendInbox(conn, player_id);
-        const friends = (inbox.friendIds || []).map((fid) => mp.toSocialPlayerCard(conn, fid)).filter(Boolean);
+        const friendIds = (inbox.friendIds || []).map(String).filter(Boolean);
         const { guild } = mp.getPlayerGuild(conn, player_id, sid);
-        const guildMates = (Array.isArray(guild?.Members) ? guild.Members : [])
-            .filter((m) => String(m.PlayerId) !== pidStr)
-            .map((m) => mp.toSocialPlayerCard(conn, m.PlayerId))
-            .filter(Boolean);
+        const guildMemberIds = (Array.isArray(guild?.Members) ? guild.Members : [])
+            .map((m) => String(m.PlayerId))
+            .filter((id) => id && id !== pidStr);
+        const allIds = [...new Set([...friendIds, ...guildMemberIds])];
+        const cardsMap = allIds.length > 0 ? mp.getSocialPlayerCardsBatch(conn, allIds) : new Map();
+        const friends = friendIds.map((fid) => cardsMap.get(fid)).filter(Boolean);
+        const guildMates = guildMemberIds.map((gid) => cardsMap.get(gid)).filter(Boolean);
         const bots = rank_fixtures();
         const friendList = [...friends];
         for (const b of bots.slice(0, 3)) {

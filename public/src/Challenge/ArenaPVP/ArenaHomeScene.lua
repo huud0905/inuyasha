@@ -102,7 +102,7 @@ function ArenaHomeScene:onEnterTransitionFinish()
                 else
                     LastArenaData.mArenaInfo.RewardTimeStart = LastArenaData.mArenaInfo.RewardTimeStart + 24 * 60 * 60
                     LastArenaData.mArenaInfo.RewardTimeEnd = LastArenaData.mArenaInfo.RewardTimeEnd + 24 * 60 * 60
-                    local endTime = LastArenaData.mArenaInfo.RewardTimeEnd - currTime
+                    local endTime = math.max(0, LastArenaData.mArenaInfo.RewardTimeStart - currTime)
                     self.mRewardEndTimeLabel:setString(formatTimeEx(endTime))
                 end
 
@@ -872,7 +872,7 @@ function ArenaHomeScene:refreshListItem(index, isViewRankChange)
             lvItem:addChild(tempLabel)
             -- 倒计时
             self.mRewardEndTimeLabel = ui.newLabel({
-                text = "sd",
+                text = "",
                 font = _FONT_HELVETICA,
                 size = 22 * Adapter.MinScale,
                 color = ColorList.ccWhite,
@@ -1046,10 +1046,18 @@ function ArenaHomeScene:playFight()
                     LastArenaData.mCurrPvpFightData.IsWin = winInt
                     LastArenaData.mCurrPvpFightData.FightResult = winInt
                     LastArenaData.mCurrPvpFightData.Win = realWin
+                    local fightToken = LastArenaData.mCurrPvpFightData and LastArenaData.mCurrPvpFightData.FightToken or ""
                     LoadingWait:begin()
-                    HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, winInt}, function(syncRet)
+                    HttpRequest("PVP", "PVPFightSync", {LastArenaData.mCurrPvpRankItem.PlayerId, LastArenaData.mCurrPvpRankItem.Rank, winInt, fightToken}, function(syncRet)
                         LoadingWait:ends()
                         if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
+                            if syncRet.Value.FightResult ~= nil then
+                                local srvWin = (syncRet.Value.FightResult == 1)
+                                LastArenaData.mCurrPvpFightData.IsWinFight = srvWin and 1 or 0
+                                LastArenaData.mCurrPvpFightData.IsWin = srvWin and 1 or 0
+                                LastArenaData.mCurrPvpFightData.FightResult = srvWin and 1 or 0
+                                LastArenaData.mCurrPvpFightData.Win = srvWin
+                            end
                             if syncRet.Value.BaseGetGameResourceList then
                                 LastArenaData.mCurrPvpFightData.BaseGetGameResourceList = syncRet.Value.BaseGetGameResourceList
                             end
@@ -1072,6 +1080,13 @@ function ArenaHomeScene:playFight()
                                     self:dealActionRankList(preFightRankList, syncRet.Value.RankList)
                                 end
                             end
+                        else
+                            -- Revert optimistic override if sync failed so UI matches server state
+                            local fallbackWin = (not realWin) and 1 or 0
+                            LastArenaData.mCurrPvpFightData.IsWinFight = fallbackWin
+                            LastArenaData.mCurrPvpFightData.IsWin = fallbackWin
+                            LastArenaData.mCurrPvpFightData.FightResult = fallbackWin
+                            LastArenaData.mCurrPvpFightData.Win = (fallbackWin == 1)
                         end
                         dealFightEnd(true)
                     end)
@@ -1459,8 +1474,11 @@ function ArenaHomeScene:getPVPInfoRequest()
     HttpRequest("PVP", "GetPVPInfo", {},
         function(retVal)
             LoadingWait:ends()
-            if retVal and retVal.Status == 0 then
+            if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
                 LastArenaData.mArenaInfo = retVal.Value
+            end
+            if type(LastArenaData.mArenaInfo) ~= "table" then
+                return
             end
 
             self:refreshLayer()
@@ -1477,7 +1495,7 @@ function ArenaHomeScene:getPVPInfoRequest()
             end
 
             -- 判断有没有高阶决斗场开启
-            if retVal.Value and retVal.Value.BaseGetGameResourceList then
+            if retVal and retVal.Value and retVal.Value.BaseGetGameResourceList then
                 LastArenaData.mArenaInfo.highStepOpen = true
                 self:showHighStepOpenHint()
             else
@@ -1518,6 +1536,18 @@ function ArenaHomeScene:refreshRequest()
                 -- 下一次挑战列表刷新时间
                 if retVal.Value.RefreshDate then
                     LastArenaData.mArenaInfo.RefreshDate = retVal.Value.RefreshDate
+                end
+                if retVal.Value.Rank then
+                    LastArenaData.mArenaInfo.Rank = retVal.Value.Rank
+                end
+                if retVal.Value.HistoryMaxRank then
+                    LastArenaData.mArenaInfo.HistoryMaxRank = retVal.Value.HistoryMaxRank
+                end
+                if retVal.Value.CurrentReward then
+                    LastArenaData.mArenaInfo.CurrentReward = retVal.Value.CurrentReward
+                end
+                if retVal.Value.PVPCoin then
+                    LastArenaData.mArenaInfo.PVPCoin = retVal.Value.PVPCoin
                 end
                 if retVal.Value.RankList then
                     LastArenaData.mArenaInfo.RankList = retVal.Value.RankList

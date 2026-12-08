@@ -1738,16 +1738,18 @@ function _round32g_gddh_default(now) {
     IsApply: 0,
     IsInTruce: 0,
     BuyRankCount: 0,
+    BuyRankDay: _gddh_today_key(now),
     LastRecoveTime: now,
     LastRefreshTime: now,
     GDDHCoin: 500,
-    RankCount: 999,
+    RankCount: 10,
     Rank: 7,
     GroupId: 1,
     Integral: 100,
     HistortRank: 7,
-    PerRankCount: 999,
+    PerRankCount: 0,
     ReceiveIdList: [],
+    ClaimedRewardIds: [],
     DailyAttackDay: _gddh_today_key(now),
     DailyAttackCount: 0,
     DailyAttackRewarded: [],
@@ -1842,11 +1844,20 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     return ok([]);
   }
   if (key === "gddhshop.getwrestleraceshopinfo") {
-    const shop_state = load_feature_state(conn, player_id, "gddh_shop", () => ({ purchased: {} }));
+    const shop_state = load_feature_state(conn, player_id, "gddh_shop", () => ({ purchased: {}, purchased_daily: {}, purchased_season: {}, daily_day: 0 }));
+    const todayKey = _gddh_today_key(nowTs());
+    const dailyMap = (_safe_int(shop_state?.daily_day, 0) === todayKey && shop_state?.purchased_daily && typeof shop_state.purchased_daily === "object")
+      ? shop_state.purchased_daily
+      : {};
+    const seasonMap = (shop_state?.purchased_season && typeof shop_state.purchased_season === "object")
+      ? shop_state.purchased_season
+      : (shop_state?.purchased || {});
     const purchased = (shop_state && typeof shop_state === "object" && shop_state.purchased) ? shop_state.purchased : {};
     const rows = [];
     for (const [sid, tid, mid, num, cost, per_max, season_max, total_max, need_lv] of _GDDH_SHOP_CATALOG) {
-      const bought = _safe_int(purchased[String(sid)], 0);
+      const boughtTotal = _safe_int(purchased[String(sid)], 0);
+      const boughtDaily = _safe_int(dailyMap[String(sid)], 0);
+      const boughtSeason = _safe_int(seasonMap[String(sid)], boughtTotal);
       rows.push({
         Id: sid,
         ShopId: sid,
@@ -1856,11 +1867,11 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
         NeedLv: need_lv,
         NeedGDDHCoin: cost,
         PerMaxNum: per_max,
-        BuyNum: per_max > 0 ? bought : 0,
+        BuyNum: per_max > 0 ? boughtDaily : 0,
         SeasonMaxNum: season_max,
-        BuySeasonNum: season_max > 0 ? bought : 0,
+        BuySeasonNum: season_max > 0 ? boughtSeason : 0,
         TotalMaxNum: total_max,
-        BuyTotalNum: bought,
+        BuyTotalNum: boughtTotal,
       });
     }
     return ok(rows);
@@ -1882,11 +1893,39 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   }
 
   const now = nowTs();
+  const todayKeyNow = _gddh_today_key(now);
   const defaults = _round32g_gddh_default(now);
   let state = load_feature_state(conn, player_id, "gddh", () => ({}));
   state = { ...defaults, ...state };
-  state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
-  state.PerRankCount = Math.max(_safe_int(state.PerRankCount, 0), 999);
+  if (_safe_int(state.DailyAttackDay, 0) !== todayKeyNow) {
+    state.DailyAttackDay = todayKeyNow;
+    state.DailyAttackCount = 0;
+    state.DailyAttackRewarded = [];
+    state.ClaimedRewardIds = [];
+  }
+  if (_safe_int(state.BuyRankDay, 0) !== todayKeyNow) {
+    state.BuyRankDay = todayKeyNow;
+    state.BuyRankCount = 0;
+  }
+  if (!Array.isArray(state.ClaimedRewardIds)) state.ClaimedRewardIds = [];
+  if (!Array.isArray(state.DailyAttackRewarded)) state.DailyAttackRewarded = [];
+  // Recover RankCount naturally up to GddhConfig.attckNumMax (10) every 3600s
+  const maxNaturalRankCount = 10;
+  let curRankCount = _safe_int(state.RankCount, maxNaturalRankCount);
+  if (curRankCount < maxNaturalRankCount) {
+    const elapsed = Math.max(0, now - _safe_int(state.LastRecoveTime, now));
+    const recovered = Math.floor(elapsed / 3600);
+    if (recovered > 0) {
+      curRankCount = Math.min(maxNaturalRankCount, curRankCount + recovered);
+      state.LastRecoveTime = _safe_int(state.LastRecoveTime, now) + recovered * 3600;
+    }
+  }
+  state.RankCount = temp_unlimited_config.is_unlimited() ? Math.max(curRankCount, 999) : curRankCount;
+  state.PerRankCount = _safe_int(state.DailyAttackCount, 0);
+  // ReceiveIdList = milestone IDs earned today that are still UNCLAIMED
+  state.ReceiveIdList = _GDDH_ATTACK_MILESTONES
+    .map((m) => m.id)
+    .filter((id) => state.DailyAttackCount >= id && !state.ClaimedRewardIds.includes(id));
   if (temp_unlimited_config.is_unlimited()) {
     state.GDDHCoin = Math.max(_safe_int(state.GDDHCoin, 0), 999999);
   }
@@ -1920,33 +1959,74 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
 
   if (key === "gddh.buyrankcount") {
     const count = _safe_int(_arg(data, 0, 1));
-    if (count < 1) return err("Invalid rank count");
-    state.BuyRankCount += count;
-    state.RankCount += count;
+    if (count < 1 || count > 30) return err("Số lượt mua không hợp lệ (1-30)");
+    const alreadyBought = _safe_int(state.BuyRankCount, 0);
+    if (!temp_unlimited_config.is_unlimited() && alreadyBought + count > 30) {
+      return err("Đã đạt giới hạn mua lượt hôm nay (tối đa 30 lần)");
+    }
+    let totalDiamond = 0;
+    for (let i = 1; i <= count; i++) {
+      const idx = alreadyBought + i;
+      totalDiamond += idx <= 10 ? 75 : (idx <= 20 ? 150 : 225);
+    }
+    let spendAv = {};
+    if (!temp_unlimited_config.is_unlimited() && totalDiamond > 0) {
+      const [paid, av] = spend_currency(conn, player_id, "diamond", totalDiamond);
+      if (!paid) return err("Không đủ Kim Cương để mua lượt Võ Đấu");
+      spendAv = av || {};
+    }
+    state.BuyRankCount = alreadyBought + count;
+    state.RankCount = _safe_int(state.RankCount, 0) + count;
     state.LastRecoveTime = now;
     save_feature_state(conn, player_id, "gddh", state);
     return ok({
       BuyRankCount: state.BuyRankCount,
       RankCount: state.RankCount,
       LastRecoveTime: state.LastRecoveTime,
-    });
+    }, spendAv);
   }
 
   if (key === "gddh.receivereward") {
     const reward_id = _safe_int(_arg(data, 0));
-    if (reward_id < 1 || reward_id > state.Integral) return err("Unavailable reward");
-    if (state.ReceiveIdList.some(v => _safe_int(v) === reward_id)) {
-      return ok({ BaseGetGameResourceList: [] });
+    const milestone = _GDDH_ATTACK_MILESTONES.find((m) => m.id === reward_id);
+    if (!milestone) return err("Mốc phần thưởng Võ Đấu không hợp lệ");
+    if (_safe_int(state.DailyAttackCount, 0) < reward_id) {
+      return err(`Cần hoàn thành ${reward_id} lượt khiêu chiến hôm nay để nhận thưởng`);
     }
-    state.ReceiveIdList.push(reward_id);
-    const rewards = [rpc_economy_shops._round32g_reward()];
+    if (state.ClaimedRewardIds.includes(reward_id)) {
+      return err("Bạn đã nhận rương phần thưởng này hôm nay rồi");
+    }
+    state.ClaimedRewardIds.push(reward_id);
+    state.ReceiveIdList = state.ReceiveIdList.filter((v) => _safe_int(v) !== reward_id);
+    const pRow = _fetch_player(conn, player_id);
+    const pLv = Math.max(1, _safe_int(pRow?.lv, 1));
+    const normalizedRewardStr = milestone.reward
+      .split("||")
+      .map((part) => {
+        const segs = part.split(",");
+        if (segs[0] === "2112") return `1112,0,${_safe_int(segs[2], 0) * pLv}`;
+        return part;
+      })
+      .join("||");
+    const parsedReward = parse_resource_str_to_reward(normalizedRewardStr);
+    const rewards = parsedReward && Object.keys(parsedReward).length > 0 ? [parsedReward] : [rpc_economy_shops._round32g_reward()];
     const avatar = grant_reward_list(conn, player_id, rewards, ctx);
     save_feature_state(conn, player_id, "gddh", state);
-    return ok({ BaseGetGameResourceList: rewards }, avatar);
+    return ok({ BaseGetGameResourceList: rewards, ReceiveIdList: state.ReceiveIdList }, avatar);
   }
 
   if (key === "gddh.rankwrestlerace") {
-    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
+    const isFullPower = _safe_int(_arg(data, 2, 0)) === 1;
+    const costRankCount = isFullPower ? 2 : 1;
+    if (!temp_unlimited_config.is_unlimited() && _safe_int(state.RankCount, 0) < costRankCount) {
+      return err("Không đủ lượt khiêu chiến Võ Đấu");
+    }
+    let staAv = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      const [staOk, av] = spend_currency(conn, player_id, "sta", 2);
+      if (!staOk) return err("Không đủ Tinh lực để khiêu chiến Võ Đấu");
+      staAv = av || {};
+    }
     const [targets, initialRanks] = _round32g_gddh_rows(conn, player_id, state, ctx);
     const label = ["One", "Two", "Three", "Four"][Math.max(0, Math.min(3, _safe_int(state.GroupId, 1) - 1))];
     const target_id = String(_arg(data, 0));
@@ -1966,52 +2046,34 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     );
     const isWin = fight.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
-    const addIntegral = isWin ? 10 : 5;
+    const baseIntegral = isWin ? 10 : 5;
+    const addIntegral = isFullPower ? baseIntegral * 2 : baseIntegral;
     const prevIntegral = _safe_int(state.Integral, 100);
     const prevRank = state.Rank;
     const prevHistortRank = _safe_int(state.HistortRank, prevRank);
-    state.RankCount = Math.max(_safe_int(state.RankCount, 0), 999);
+    if (!temp_unlimited_config.is_unlimited()) {
+      state.RankCount = Math.max(0, _safe_int(state.RankCount, 10) - costRankCount);
+    }
     state.Integral = prevIntegral + addIntegral;
     if (isWin) {
       state.Rank = Math.min(state.Rank, target.Rank);
       state.HistortRank = Math.min(prevHistortRank, state.Rank);
+      state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + (isFullPower ? 4 : 2);
     }
 
     // Track daily challenge-count milestones (GddhAttackRewardRelation: 5, 15, 25).
-    // Only return IntegralRewardIdList when a NEW milestone is actually earned;
-    // returning [] causes WrestleRaceScene.lua to open a blank modal and crash on ID == nil.
-    const todayKey = _gddh_today_key(now);
-    if (_safe_int(state.DailyAttackDay, 0) !== todayKey) {
-      state.DailyAttackDay = todayKey;
-      state.DailyAttackCount = 0;
-      state.DailyAttackRewarded = [];
-    }
-    if (!Array.isArray(state.DailyAttackRewarded)) state.DailyAttackRewarded = [];
     state.DailyAttackCount = _safe_int(state.DailyAttackCount, 0) + 1;
+    state.PerRankCount = state.DailyAttackCount;
     const newAttackMilestoneIds = [];
-    let milestoneAvatar = null;
     for (const ms of _GDDH_ATTACK_MILESTONES) {
       if (state.DailyAttackCount >= ms.id && !state.DailyAttackRewarded.includes(ms.id)) {
         state.DailyAttackRewarded.push(ms.id);
         newAttackMilestoneIds.push(ms.id);
-        const pRow = _fetch_player(conn, player_id);
-        const pLv = Math.max(1, _safe_int(pRow?.lv, 1));
-        const normalizedRewardStr = ms.reward
-          .split("||")
-          .map((part) => {
-            const segs = part.split(",");
-            if (segs[0] === "2112") {
-              return `1112,0,${_safe_int(segs[2], 0) * pLv}`;
-            }
-            return part;
-          })
-          .join("||");
-        const parsedReward = parse_resource_str_to_reward(normalizedRewardStr);
-        if (parsedReward && Object.keys(parsedReward).length > 0) {
-          milestoneAvatar = grant_reward_list(conn, player_id, [parsedReward], ctx) || milestoneAvatar;
-        }
       }
     }
+    state.ReceiveIdList = _GDDH_ATTACK_MILESTONES
+      .map((m) => m.id)
+      .filter((id) => state.DailyAttackCount >= id && !state.ClaimedRewardIds.includes(id));
 
     state.lastFight = {
       targetId: target_id,
@@ -2019,6 +2081,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       prevRank,
       prevHistortRank,
       prevIntegral,
+      isFullPower,
       serverWin: winInt,
       synced: false,
       ts: now,
@@ -2036,8 +2099,11 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       FightResult: winInt,
       AddIntegral: addIntegral,
       RankCount: state.RankCount,
+      PerRankCount: state.PerRankCount,
+      ReceiveIdList: state.ReceiveIdList,
       Rank: state.Rank,
       Integral: state.Integral,
+      GDDHCoin: state.GDDHCoin,
       GddhRankList: ranks[label],
       GddhRankTargetList: targets,
       LastRecoveTime: now,
@@ -2045,7 +2111,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     if (newAttackMilestoneIds.length > 0) {
       resp.IntegralRewardIdList = newAttackMilestoneIds;
     }
-    return ok(resp, milestoneAvatar);
+    return ok(resp, Object.keys(staAv).length > 0 ? staAv : null);
   }
 
   if (key === "gddh.fightsync") {

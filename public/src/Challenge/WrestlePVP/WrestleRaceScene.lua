@@ -656,11 +656,16 @@ function WrestleRaceScene:createTreasureChests( ... )
         return "dj_20005.png"
     end
 
-    -- 绿色底图
+    -- 绿色底图 (避免重复创建泄漏)
+    if not tolua.isnull(self.mRewardBoxBaseNode) then
+        self.mRewardBoxBaseNode:removeFromParent()
+        self.mRewardBoxBaseNode = nil
+    end
     local baseNode = ui.newSprite("xy_11.png")
     baseNode:setPosition(cc.p(display.width * 840 / 1136,display.height * 555 / 640))
     baseNode:setScale(0.8 * Adapter.MinScale)
     self:addChild(baseNode)
+    self.mRewardBoxBaseNode = baseNode
 
     -- 宝箱点击响应
     local boxClickAction = function(btn)
@@ -681,11 +686,13 @@ function WrestleRaceScene:createTreasureChests( ... )
             return
         end
 
-        local canRecive = table.foreach(self.mReceiveRewardRecord,function ( k,v )
+        local canRecive = false
+        for _, v in pairs(self.mReceiveRewardRecord or {}) do
             if v == score then
-                return true
-            end 
-        end)
+                canRecive = true
+                break
+            end
+        end
 
         if not canRecive then
             showRewardsInfo(rewardModelIndexByScore[score].reward,TR("你今天已经领取了奖励了!"))
@@ -804,11 +811,13 @@ function WrestleRaceScene:createTreasureChests( ... )
         if WinCount < k then
             baseNode.setBoxStatus(k,0)
         else
-            local canReceive = table.foreach(self.mReceiveRewardRecord or {},function ( j,o )
+            local canReceive = false
+            for _, o in pairs(self.mReceiveRewardRecord or {}) do
                 if o == k then
-                    return true
+                    canReceive = true
+                    break
                 end
-            end)
+            end
 
             if canReceive then
                 baseNode.setBoxStatus(k,1)

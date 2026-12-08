@@ -301,14 +301,19 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
     });
   }
   if (method === "auction") {
-    const target_id = _str_arg(args, 0, String(shared.items[0]?.AuctionGoodsID ?? 1));
-    const item = shared.items.find(
-      (it) =>
-        pythonString(it.AuctionGoodsID) === target_id ||
-        pythonString(it.Id) === target_id ||
-        pythonString(it.AuctionId) === target_id,
-    ) ?? shared.items[0];
+    const target_id = _str_arg(args, 0, "");
+    const item = target_id
+      ? shared.items.find(
+          (it) =>
+            pythonString(it.AuctionGoodsID) === target_id ||
+            pythonString(it.Id) === target_id ||
+            pythonString(it.AuctionId) === target_id,
+        )
+      : null;
     if (!item) return err("Vật phẩm đấu giá không tồn tại");
+    if (item.BidderId && String(item.BidderId) === String(player_id)) {
+      return err("Bạn đang là người trả giá cao nhất cho vật phẩm này");
+    }
 
     const player = _get_player_snapshot(conn, player_id);
     const curPrice = integer(item.CurrPrice, 0);
@@ -320,12 +325,12 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
       goodsNum = Math.max(0, _int_arg(args, 1, 0));
       diamondNum = Math.max(0, _int_arg(args, 2, 0));
       newPrice = goodsNum + diamondNum;
-      if (newPrice <= curPrice) {
-        return err("Giá đấu phải cao hơn giá hiện tại");
+      if (newPrice < curPrice + stepPrice) {
+        return err(`Giá đấu mới phải cao hơn giá hiện tại tối thiểu ${stepPrice}`);
       }
     } else {
       const bid_price = _int_arg(args, 1, 0);
-      newPrice = bid_price > curPrice ? bid_price : curPrice + stepPrice;
+      newPrice = bid_price >= curPrice + stepPrice ? bid_price : curPrice + stepPrice;
       diamondNum = newPrice;
     }
 
@@ -464,18 +469,52 @@ export function _handle_friend_message(conn, player_id, method, args, ctx) {
 }
 
 export function _default_gddh_shop_state() {
-  return { purchased: {} };
+  return { purchased: {}, purchased_daily: {}, purchased_season: {}, daily_day: 0 };
 }
 
 export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   if (method !== "wrestleraceshopbuy") return null;
 
   const state = load_feature_state(conn, player_id, "gddh_shop", _default_gddh_shop_state);
-  const shop_id = _int_arg(args, 0, 7);
-  const count = Math.max(1, _int_arg(args, 1, 1));
+  if (!state.purchased || typeof state.purchased !== "object") state.purchased = {};
+  if (!state.purchased_daily || typeof state.purchased_daily !== "object") state.purchased_daily = {};
+  if (!state.purchased_season || typeof state.purchased_season !== "object") state.purchased_season = {};
+  const todayKey = Math.floor((_now() + 7 * 3600) / 86400);
+  if (integer(state.daily_day, 0) !== todayKey) {
+    state.daily_day = todayKey;
+    state.purchased_daily = {};
+  }
+
+  const shop_id = _int_arg(args, 0, 0);
+  const count = Math.max(1, Math.min(99, _int_arg(args, 1, 1)));
   const catalog = new Map(rpc_pvp_social._GDDH_SHOP_CATALOG.map((entry) => [entry[0], entry]));
-  const [, type_id, model_id, item_num, cost] = catalog.get(shop_id)
-    ?? [shop_id, 1501, shop_id > 10000 ? shop_id : 15010002, 1, 100];
+  const entry = catalog.get(shop_id);
+  if (!entry) {
+    return err("Vật phẩm cửa hàng Võ Đấu không tồn tại");
+  }
+  const [, type_id, model_id, item_num, cost, per_max, season_max, total_max, need_lv] = entry;
+
+  const snap = _get_player_snapshot(conn, player_id);
+  const playerLv = integer(snap?.lv, 1);
+  if (need_lv > 0 && playerLv < need_lv) {
+    return err(`Cần đạt cấp ${need_lv} để đổi vật phẩm này`);
+  }
+
+  const key = String(shop_id);
+  const boughtDaily = integer(get(state.purchased_daily, key, 0));
+  const boughtSeason = integer(get(state.purchased_season, key, get(state.purchased, key, 0)));
+  const boughtTotal = integer(get(state.purchased, key, 0));
+  if (!temp_unlimited_config.is_unlimited()) {
+    if (per_max > 0 && boughtDaily + count > per_max) {
+      return err("Đã đạt giới hạn đổi hôm nay");
+    }
+    if (season_max > 0 && boughtSeason + count > season_max) {
+      return err("Đã đạt giới hạn đổi mùa này");
+    }
+    if (total_max > 0 && boughtTotal + count > total_max) {
+      return err("Đã đạt giới hạn đổi tối đa");
+    }
+  }
 
   const gddh_state = load_feature_state(conn, player_id, "gddh", () => ({}));
   let cur_coin = integer(gddh_state.GDDHCoin || 0);
@@ -489,8 +528,9 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   gddh_state.GDDHCoin = cur_coin;
   save_feature_state(conn, player_id, "gddh", gddh_state);
 
-  const key = String(shop_id);
-  state.purchased[key] = integer(get(state.purchased, key, 0)) + count;
+  state.purchased_daily[key] = boughtDaily + count;
+  state.purchased_season[key] = boughtSeason + count;
+  state.purchased[key] = boughtTotal + count;
   save_feature_state(conn, player_id, "gddh_shop", state);
 
   const grant_qty = item_num * count;
@@ -507,7 +547,8 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   return ok({
     ShopId: shop_id,
     GoodsModelId: model_id,
-    BuyNum: count,
+    BuyNum: state.purchased_daily[key],
+    BuySeasonNum: state.purchased_season[key],
     TotalBuyNum: state.purchased[key],
   }, avatar);
 }
@@ -1371,7 +1412,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "guildangelstepup") {
-    const goodsModelId = _int_arg(args, 1, 16050028) || 16050028;
+    // Only allow official Thần Thú Đan (16050028); never let client substitute arbitrary junk items
+    const goodsModelId = 16050028;
     const useCount = Math.max(1, Math.min(1000, _int_arg(args, 2, 5)));
     const maxStep = GUILD_ANGEL_STEP_EXP.length - 1;
     if (guild.Angel.Step >= maxStep) {
@@ -1606,6 +1648,11 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       return err("Không đủ Kim Cương để xây dựng Công Hội");
     }
     const now = _now();
+    if (integer(guild.BuildDay, -1) !== today) {
+      guild.BuildDay = today;
+      guild.BuildNum = 0;
+      guild.GuildBuildCount = 0;
+    }
     guild.GuildFund = integer(guild.GuildFund ?? guild.Fund, 0) + costSpec.fundGain;
     guild.Fund = guild.GuildFund;
     guild.GuildFundTotal = integer(guild.GuildFundTotal, 0) + costSpec.fundGain;
@@ -1672,6 +1719,11 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     };
     const spec = rewardSpecMap[score];
     if (!spec) return err("Mốc thưởng xây dựng không hợp lệ");
+    if (integer(guild.BuildDay, -1) !== today) {
+      guild.BuildDay = today;
+      guild.BuildNum = 0;
+      guild.GuildBuildCount = 0;
+    }
     if (integer(guild.BuildNum, 0) < score) {
       return err(`Chưa đạt đủ ${score} điểm xây dựng Công Hội`);
     }
@@ -1894,12 +1946,14 @@ export function _default_guild_boss_state() {
   };
 }
 
-function rankBundle(ranks) {
+function rankBundle(ranks, fullRanks = null) {
+  const guildSource = Array.isArray(fullRanks) && fullRanks.length > 0 ? fullRanks : ranks;
   return {
-    GuildBossGuildRank: ranks.map((row, idx) => ({
+    GuildBossGuildRank: guildSource.map((row, idx) => ({
       Rank: idx + 1,
+      GuildId: get(row, "GuildId", ""),
       GuildName: get(row, "GuildName", get(row, "Name", `Bang ${idx + 1}`)),
-      Lv: get(row, "Lv", 1),
+      Lv: get(row, "GuildLv", get(row, "Lv", 1)),
       Score: get(row, "Damage", 0),
       Damage: get(row, "Damage", 0),
     })),
@@ -1949,6 +2003,12 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
       InspireNum: 0,
       DamageByPlayer: {},
     };
+  }
+  if (integer(activeGuild.Boss.Day, -1) !== today) {
+    activeGuild.Boss.Day = today;
+    activeGuild.Boss.DamageByPlayer = {};
+    activeGuild.Boss.InspireNum = 0;
+    activeGuild.Boss.InspireBuffOpenState = 0;
   }
   fi.BossLv = Math.max(1, integer(activeGuild.Boss.BossLv || 1));
   fi.BossHp = Math.max(0, integer(activeGuild.Boss.BossHp ?? 500000));
@@ -2023,7 +2083,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
         InspireBuffOpenState: get(fi, "InspireBuffOpenState", 0),
         InspireBuffOpenTime: get(fi, "InspireBuffOpenTime", 0),
       },
-      Rank: rankBundle(ranks),
+      Rank: rankBundle(ranks, fullRanks),
       GuildBossFullRank: fullRanks,
     });
   }
@@ -2032,7 +2092,18 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     if (!temp_unlimited_config.is_unlimited() && fi.FightCount >= fi.MaxFightCount) {
       return err("Hôm nay đã hết lượt khiêu chiến Boss Công Hội");
     }
-    return ok({ FightInfo: fi });
+    const fightObj = rpc_economy_shops._round32g_fight_info(
+      conn,
+      player_id,
+      ctx,
+      fi.BossModelId,
+      Math.max(1, fi.BossHp),
+      false,
+      true,
+      "guildboss",
+      fi.BossLv,
+    );
+    return ok({ FightInfo: { ...fi, ...fightObj } });
   }
 
   if (method === "fight") {
@@ -2073,8 +2144,8 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
         BossMaxHp: fi.BossMaxHp,
       },
       HurtValue: damage,
-      ExtraGetGa: [],
-      ExtraGetGameResource: extra_res,
+      ExtraGetGameResource: { PlayerAttr: extra_res },
+      BaseGetGameResourceList: [{ PlayerAttr: extra_res }],
       IsSuccess: "True",
       IsTriggerTrader: 0,
       Statu: 1,
@@ -2375,10 +2446,23 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
 
   if (method === "buyfightcount") {
     const count = _int_arg(args, 0, 1);
-    if (count <= 0 || count > 100) {
-      return err("Số lượt mua không hợp lệ (1-100)");
+    if (count <= 0 || count > 50) {
+      return err("Số lượt mua không hợp lệ (1-50)");
     }
-    const diamondCost = apk_full_parity_engine.get_pvp_inter_buy_cost(info.BuyCount, count);
+    const todayKey = Math.floor((_now() + 7 * 3600) / 86400);
+    if (integer(info.BuyCountDay, 0) !== todayKey) {
+      info.BuyCountDay = todayKey;
+      info.BuyFightCount = 0;
+      info.BuyCount = 0;
+    }
+    const snap = _get_player_snapshot(conn, player_id);
+    const vipLv = Math.max(0, integer(snap?.vip, 0));
+    const maxDailyBuy = Math.min(50, 10 + vipLv * 3);
+    const alreadyBought = integer(get(info, "BuyFightCount", 0));
+    if (!temp_unlimited_config.is_unlimited() && alreadyBought + count > maxDailyBuy) {
+      return err(`Đã đạt giới hạn mua lượt hôm nay (tối đa ${maxDailyBuy} lượt)`);
+    }
+    const diamondCost = apk_full_parity_engine.get_pvp_inter_buy_cost(alreadyBought, count);
     let av = {};
     if (diamondCost > 0) {
       const [paid, spendAv] = spend_currency(conn, player_id, "diamond", diamondCost);
@@ -2389,7 +2473,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     }
     info.FightCount = integer(info.FightCount) + count;
     info.MaxFightCount = Math.max(integer(info.MaxFightCount, 10), info.FightCount);
-    info.BuyFightCount = integer(get(info, "BuyFightCount", 0)) + count;
+    info.BuyFightCount = alreadyBought + count;
     info.BuyCount = info.BuyFightCount;
     save_feature_state(conn, player_id, "pvp_inter", state);
     return ok({ PVPinterInfo: info }, av);

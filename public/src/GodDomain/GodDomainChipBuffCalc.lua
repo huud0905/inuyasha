@@ -30,7 +30,9 @@ function GodDomainChipBuffCalc:ctor( args )
 	self.mUpdateCallback = nil
 	self.mRefreshCallback = nil
 
-	self:modifyBuffChangeVal(1)
+	if self.mBuffInfo and (self.mBuffInfo.ValidTime or 0) > 0 then
+		self:modifyBuffChangeVal(1)
+	end
 end
 
 function GodDomainChipBuffCalc:update( dt )

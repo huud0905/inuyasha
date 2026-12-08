@@ -78,7 +78,8 @@ function CrossServerBlanceLayer:createWinUi()
     successSp:setPosition(cc.p(self.mBgsize.width * 0.5 , self.mBgsize.height * 0.9))
     self:addChild(successSp)
 
-    local tipsStr = string.format(TR("恭喜晋级%s阶段"),PvpinterLvRelation.items[self.mLevel].name)
+    local lvItem = PvpinterLvRelation.items[self.mLevel] or PvpinterLvRelation.items[1]
+    local tipsStr = string.format(TR("恭喜晋级%s阶段"), lvItem and lvItem.name or "")
     if next(self.mBaseGetGameResourceList) then
         tipsStr = tipsStr .. TR("获得以下奖励")
     end
@@ -132,8 +133,9 @@ function CrossServerBlanceLayer:createLoseUi()
     self:addChild(successSp)
 
     --提示语
+    local lvItem = PvpinterLvRelation.items[self.mLevel] or PvpinterLvRelation.items[1]
     local tishi = ui.newLabel({
-        text        = string.format(TR("很遗憾，你的段位掉到了%s，请再接再厉吧"),PvpinterLvRelation.items[self.mLevel].name),
+        text        = string.format(TR("很遗憾，你的段位掉到了%s，请再接再厉吧"), lvItem and lvItem.name or ""),
         align       = ui.TEXT_ALIGN_CENTER,
         valign      = ui.TEXT_VALIGN_CENTER,
         size        = 24,

@@ -159,14 +159,17 @@ function WrestleRevengeLayer:createTableView()
                 itemData.PlayerId = itemData.RankPlayerId       
                 localScene.mTargetHero = itemData
                 localScene:requestRankWrestleRace(itemData.RankPlayerId,1,function(response)
-                    if response and response.Status == 0 then
+                    if response and response.Status == 0 and not tolua.isnull(self) then
                         --更新复仇列表
-                        --删除Listview
-                        self.listView:removeFromParent()
-                        self.mRevengeList = response.Value.GddhReviveList
+                        if not tolua.isnull(self.listView) then
+                            self.listView:removeFromParent()
+                        end
+                        self.mRevengeList = (response.Value and response.Value.GddhReviveList) or {}
                         self:createTableView()
                         --刷新一下复仇按钮的小红点
-                        localScene.revengeBubble:setValue(#self.mRevengeList == 0 and -1 or #self.mRevengeList)
+                        if localScene and not tolua.isnull(localScene.revengeBubble) then
+                            localScene.revengeBubble:setValue(#self.mRevengeList == 0 and -1 or #self.mRevengeList)
+                        end
                     end
                 end)                                           
             end

@@ -299,7 +299,7 @@ function GodDomainExchangeLayer:getRefreshType()
         local useResource = storeInfo.RefreshUseResource[1]
         
         local tokenCount = NetworkResData:getGoodsCountByModelId(useResource.ModelId)
-        if tokenCount > useResource.Count then
+        if tokenCount >= useResource.Count then
             return RefershType.Props
         else
             if NetworkResData:getPlayerInfo().Diamond >= useDiamond.Count then

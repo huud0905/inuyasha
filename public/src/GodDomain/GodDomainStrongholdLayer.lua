@@ -504,7 +504,11 @@ function GodDomainStrongholdLayer:addPlane(params)
     self.bgSprite:addChild(node)
 
     local playerInfo = self:getPlayerInfoInPlayerList(params.playerId)
-    local PlaneConfig = GoddomainMountModel.items[playerInfo.MountModelId]
+    if not playerInfo then
+        node:removeFromParent()
+        return nil
+    end
+    local PlaneConfig = GoddomainMountModel.items[playerInfo.MountModelId] or GoddomainMountModel.items[26010001]
 
     -- 飞机
     local planeEff = ui.newEffect({
@@ -638,7 +642,15 @@ function GodDomainStrongholdLayer:fightBtnClicked(playerId)
 
     -- 调用战斗
     GodDomainHelper:playerFight(playerId, GodDomainHelper.enterResInfo.ResPointId, function(info)
-        startBattle(info)
+        if not tolua.isnull(snode) then
+            snode:removeFromParent()
+        end
+        if not tolua.isnull(self.mFightBtn) then
+            self.mFightBtn:setEnabled(true)
+        end
+        if info then
+            startBattle(info)
+        end
     end)
 end
 

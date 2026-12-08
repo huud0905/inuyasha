@@ -198,7 +198,7 @@ function GodDomainTeamLayer:upTime()
             self.mSendBtn:setTag(1)
 
             if self.mSchdule then
-                self:stopAllActions()
+                self:stopAction(self.mSchdule)
                 self.mSchdule = nil
             end
         end
@@ -469,6 +469,7 @@ function GodDomainTeamLayer:cancleTeam( ... )
     self.mTeamInfo.TeamMember = {}
     self.mTeamInfo.LeaderId = EMPTY_ENTITY_ID
     self.mTeamInfo.ChatText = {}
+    self.mInit = false
 
     -- 刷新队伍信息
     self:refreshTeamInfo()
@@ -495,6 +496,9 @@ function GodDomainTeamLayer:popChat(info)
 
     -- 玩家的名字
     local senderInfo = info.From
+    if not senderInfo and info.PlayerId then
+        senderInfo = { Id = info.PlayerId, Name = info.Name or "" }
+    end
     if not senderInfo then
         nameStr     = string.format("%s%s%s: ", ColorList.gold, TR("系统消息"), ColorList.white)
     else
@@ -502,12 +506,12 @@ function GodDomainTeamLayer:popChat(info)
         if isSelf then
             nameStr = string.format(" :%s%s%s", ColorList.green, TR("我"), ColorList.white)
         else
-            nameStr = string.format("%s%s%s: ", ColorList.green, senderInfo.Name, ColorList.white)
+            nameStr = string.format("%s%s%s: ", ColorList.green, senderInfo.Name or "", ColorList.white)
         end
     end
 
     -- 聊天内容
-    talkStr = info.Message
+    talkStr = info.Message or info.Msg or ""
 
     -- 玩家姓名
     local nameLabel = ui.newLabel({
@@ -530,14 +534,16 @@ function GodDomainTeamLayer:popChat(info)
     })
     widget:addChild(talkLabel)
 
-    local actuallySize = talkLabel:getContentSize()
-    if actuallySize.width < cellSize.width / 1.5 then
-        talkLabel:setDimensions(actuallySize.width, 0)
+    local maxW = cellSize.width / 1.5
+    local rawSize = talkLabel:getContentSize()
+    if rawSize.width > maxW then
+        talkLabel:setDimensions(maxW, 0)
     else
-        talkLabel:setDimensions(cellSize.width / 1.5, 0)
-        actuallySize = talkLabel:getContentSize()
+        talkLabel:setDimensions(rawSize.width, 0)
     end
-    widget:setContentSize(actuallySize)
+    local actuallySize = talkLabel:getContentSize()
+    actuallySize.height = math.max(actuallySize.height, nameLabel:getContentSize().height, 26)
+    widget:setContentSize(cc.size(cellSize.width, actuallySize.height))
 
     if isSelf == true then
         nameLabel:setAnchorPoint(cc.p(1, 1))

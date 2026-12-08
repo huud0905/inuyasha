@@ -58,10 +58,11 @@ import {
   ensureSnapshotTableLocal,
 } from "./js_backend/player_snapshot_store.js";
 import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
+import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r400";
+const APP_VERSION = "r401";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -317,16 +318,32 @@ function pruneChatHistory(hist) {
     private: {},
   };
   if (hist?.guild && typeof hist.guild === "object") {
-    for (const [k, arr] of Object.entries(hist.guild)) {
-      if (Array.isArray(arr) && arr.length > 0) out.guild[k] = arr.slice(-30);
+    const guildEntries = Object.entries(hist.guild)
+      .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+      .slice(-200);
+    for (const [k, arr] of guildEntries) {
+      out.guild[k] = arr.slice(-30);
     }
   }
   if (hist?.private && typeof hist.private === "object") {
-    for (const [k, arr] of Object.entries(hist.private)) {
-      if (Array.isArray(arr) && arr.length > 0) out.private[k] = arr.slice(-30);
+    const privEntries = Object.entries(hist.private)
+      .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+      .slice(-300);
+    for (const [k, arr] of privEntries) {
+      out.private[k] = arr.slice(-30);
     }
   }
   return out;
+}
+
+const CHAT_ZERO_UUID = "00000000-0000-0000-0000-000000000000";
+const CHAT_MD5_SECRET = "7DE9DAA1-E87C-FF51-BCE3-15946DBE9462";
+let _lastChatHistorySaveAt = 0;
+
+function normalizeGuildChannelId(raw) {
+  const s = String(raw || "").trim();
+  if (!s || s === "0" || s === CHAT_ZERO_UUID) return "";
+  return s;
 }
 
 function normalizeChatMsgData(raw) {
@@ -899,6 +916,7 @@ async function main() {
     });
   }
   const chatClients = new Map();
+  let godDomainWs = null;
   let chatHistory = { world: [], guild: {}, private: {} };
   const playerLastSeenMap = new Map();
   const playerWsClosedMap = new Map();
@@ -1754,9 +1772,14 @@ async function main() {
       rpcKey === "pvpinter.getslotformations" ||
       rpcKey === "slot.slotformations"
     ) {
-      const targetPid = String(
-        rpcKey === "leaderboard.formation" ? (rpcArgs?.[2] || "") : (rpcArgs?.[0] || "")
+      let targetPid = String(
+        rpcKey === "leaderboard.formation"
+          ? (rpcArgs?.[2] || rpcArgs?.[1] || "")
+          : (rpcArgs?.[0] || "")
       ).trim();
+      if (rpcKey === "leaderboard.formation" && /^\d+$/.test(targetPid) && targetPid.length < 6) {
+        targetPid = String(rpcArgs?.[2] || "").trim();
+      }
       if (!targetPid || targetPid.startsWith("npc_")) return;
       const localExists = conn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [targetPid]).fetchone();
       if (localExists) return;
@@ -4483,6 +4506,11 @@ async function main() {
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
           const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay:${payload?.id || payload?.referenceCode || payload?.transferAmount || ""}`);
+          if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
+            await Promise.allSettled(
+              [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
+            );
+          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
@@ -4535,6 +4563,11 @@ async function main() {
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
           const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos:${payload?.data?.orderCode || payload?.data?.reference || ""}`);
+          if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
+            await Promise.allSettled(
+              [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
+            );
+          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
@@ -5044,6 +5077,10 @@ async function main() {
     );
 
     const nowConnectedSec = Math.floor(Date.now() / 1000);
+    if (!godDomainWs) {
+      godDomainWs = new GodDomainWsEngine({ db, wsSend });
+    }
+    const isGodDomainPath = pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws");
     const meta = {
       playerId: "",
       sessionId: "",
@@ -5055,9 +5092,13 @@ async function main() {
       extraMsg: "",
       connectedAt: nowConnectedSec,
       lastRxAt: nowConnectedSec,
-      isGodDomain: pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws"),
+      isGodDomain: isGodDomainPath,
     };
-    chatClients.set(socket, meta);
+    if (isGodDomainPath) {
+      godDomainWs.registerClient(socket, meta);
+    } else {
+      chatClients.set(socket, meta);
+    }
     let rxBuf = Buffer.alloc(0);
 
     const MAX_WS_RX_BYTES = 256 * 1024;
@@ -5068,6 +5109,7 @@ async function main() {
         meta.lastRxAt = Math.floor(Date.now() / 1000);
         if (rxBuf.length + chunk.length > MAX_WS_RX_BYTES) {
           chatClients.delete(socket);
+          godDomainWs.unregisterClient(socket);
           try { socket.destroy(); } catch {}
           return;
         }
@@ -5077,6 +5119,7 @@ async function main() {
         for (const frame of frames) {
           if (frame.opcode === 0x08) {
             chatClients.delete(socket);
+            godDomainWs.unregisterClient(socket);
             markPlayerWsDisconnect(meta.playerId);
             try { socket.end(); } catch {}
             return;
@@ -5110,6 +5153,8 @@ async function main() {
             const msgId = packet.Id ?? packet.Tag ?? packet.MessageId ?? 0;
             if (modLower === "player" && methLower === "login") {
               meta.isGodDomain = true;
+              chatClients.delete(socket);
+              godDomainWs.registerClient(socket, meta);
               const loginSess = String(packet.Session || packet.SessionId || params[1] || "").trim();
               const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
               if (loginSess) {
@@ -5128,6 +5173,7 @@ async function main() {
               }
               wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
               markPlayerActivity(meta.playerId);
+              godDomainWs.onPlayerLogin(socket, meta);
               continue;
             }
             if (modLower === "player" && methLower === "beat") {
@@ -5140,11 +5186,15 @@ async function main() {
               wsSend(socket, { Code: -1, Status: -1, Id: msgId, ModuleName: modName, MethodName: methName, Message: "Server shutting down" });
               continue;
             }
+            const wsTargetPid = String(meta.playerId || packet.PlayerId || "").trim();
+            if (clusterBalancer && wsTargetPid && clusterBalancer.isLoanedOut(wsTargetPid)) {
+              await clusterBalancer.recallLoanedPlayer(wsTargetPid).catch(() => {});
+            }
             const wsBaseConn = db.getConnection();
             const reqDb = makeRequestDb(wsBaseConn);
             try {
               if (typeof wsBaseConn.begin === "function") wsBaseConn.begin();
-              const targetPid = String(packet.PlayerId || meta.playerId || "");
+              const targetPid = String(meta.playerId || packet.PlayerId || "");
               const rpcOut = handleRpcRequest(reqDb.conn, {
                 ModuleName: modName, MethodName: methName, Data: params,
                 PlayerId: targetPid,
@@ -5159,6 +5209,9 @@ async function main() {
               }
               const rpcData = rpcOut?.data || { Status: 0, Value: {} };
               wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
+              if (modLower === "goddomain") {
+                godDomainWs.onGodDomainRpc(socket, meta, methLower, params, rpcData);
+              }
             } catch (e) {
               try { if (typeof wsBaseConn.rollback === "function") wsBaseConn.rollback(); } catch {}
               wsSend(socket, { Code: -1, Status: -1, Msg: String(e?.message || "Socket RPC Error"), Id: msgId, ModuleName: modName, MethodName: methName });
@@ -5172,13 +5225,62 @@ async function main() {
           const rawCmdPayload = packet.Data ?? packet.data ?? packet.Command ?? packet.command;
           const data = rawCmdPayload && typeof rawCmdPayload === "object" ? rawCmdPayload : {};
           if (cmd === 1) {
-            meta.playerId = String(data.PlayerId || data.Id || meta.playerId || "");
-            meta.name = String(data.Name || data.PlayerName || meta.name || "Chiến Binh");
-            meta.unionId = String(data.UnionId || "");
-            meta.serverId = mp.safeInt(data.ServerId, 1);
-            meta.lv = mp.safeInt(data.Lv, 1);
-            meta.vip = mp.safeInt(data.Vip, 0);
-            meta.extraMsg = String(data.ExtraMsg || "");
+            const reqPid = String(data.PlayerId || data.Id || "").trim();
+            const reqSess = String(data.Session || packet.Session || "").trim();
+            const reqSign = String(data.Sign || "").trim().toLowerCase();
+            const reqName = String(data.Name || data.PlayerName || "").trim();
+            let authedPid = "";
+            let pRow = null;
+            let authGuildId = "";
+            const authConn = db.getConnection();
+            try {
+              if (reqSess) {
+                const sRow = authConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [reqSess]).fetchone();
+                if (sRow && sRow.player_id) authedPid = String(sRow.player_id).trim();
+              }
+              if (!authedPid && reqPid) {
+                const row = authConn.execute(
+                  "SELECT player_id, player_name, lv, vip, server_id FROM players WHERE player_id = ? LIMIT 1",
+                  [reqPid]
+                ).fetchone();
+                if (row) {
+                  const expectedSign = crypto
+                    .createHash("md5")
+                    .update(`${reqPid}-${reqName || row.player_name || ""}-${CHAT_MD5_SECRET}`)
+                    .digest("hex");
+                  if (!reqSign || reqSign === expectedSign) {
+                    authedPid = String(row.player_id).trim();
+                    pRow = row;
+                  }
+                }
+              }
+              if (authedPid && !pRow) {
+                pRow = authConn.execute(
+                  "SELECT player_id, player_name, lv, vip, server_id FROM players WHERE player_id = ? LIMIT 1",
+                  [authedPid]
+                ).fetchone();
+              }
+              if (authedPid && pRow) {
+                const sid = mp.safeInt(pRow.server_id, mp.safeInt(data.ServerId, 1));
+                const pg = mp.getPlayerGuild(authConn, authedPid, sid);
+                authGuildId = normalizeGuildChannelId(pg?.guild?.Id || pg?.guild?.GuildId || "");
+              }
+            } finally {
+              authConn.close();
+            }
+            if (!authedPid || !pRow) {
+              meta.authenticated = false;
+              wsSend(socket, { Code: -1, CommandType: 1, Message: "Xác thực Chat thất bại" });
+              continue;
+            }
+            meta.authenticated = true;
+            meta.playerId = authedPid;
+            meta.name = String(pRow.player_name || reqName || "Chiến Binh");
+            meta.unionId = authGuildId;
+            meta.serverId = mp.safeInt(pRow.server_id, mp.safeInt(data.ServerId, 1));
+            meta.lv = mp.safeInt(pRow.lv, mp.safeInt(data.Lv, 1));
+            meta.vip = mp.safeInt(pRow.vip, mp.safeInt(data.Vip, 0));
+            meta.extraMsg = String(data.ExtraMsg || "").slice(0, 2048);
             const histMsgs = [...(chatHistory.world || [])];
             if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
             if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
@@ -5190,56 +5292,95 @@ async function main() {
             try { socket.end(); } catch {}
             return;
           } else if (cmd === 4) {
-            if (data.Name || data.PlayerName) meta.name = String(data.Name || data.PlayerName);
-            if (data.UnionId !== undefined) meta.unionId = String(data.UnionId || "");
-            if (data.Lv !== undefined) meta.lv = mp.safeInt(data.Lv, meta.lv);
-            if (data.Vip !== undefined) meta.vip = mp.safeInt(data.Vip, meta.vip);
-            if (data.ExtraMsg !== undefined) meta.extraMsg = String(data.ExtraMsg || "");
+            if (!meta.authenticated || !meta.playerId) continue;
+            const uConn = db.getConnection();
+            try {
+              const pRow = uConn.execute("SELECT player_name, lv, vip, server_id FROM players WHERE player_id = ? LIMIT 1", [meta.playerId]).fetchone();
+              if (pRow) {
+                meta.name = String(pRow.player_name || meta.name);
+                meta.lv = mp.safeInt(pRow.lv, meta.lv);
+                meta.vip = mp.safeInt(pRow.vip, meta.vip);
+                meta.serverId = mp.safeInt(pRow.server_id, meta.serverId);
+              }
+              const pg = mp.getPlayerGuild(uConn, meta.playerId, meta.serverId);
+              meta.unionId = normalizeGuildChannelId(pg?.guild?.Id || pg?.guild?.GuildId || "");
+            } finally {
+              uConn.close();
+            }
+            if (data.ExtraMsg !== undefined) meta.extraMsg = String(data.ExtraMsg || "").slice(0, 2048);
             markPlayerActivity(meta.playerId);
           } else if (cmd === 3) {
-            if (shuttingDown) continue;
-            markPlayerActivity(meta.playerId || data.FromId);
+            if (shuttingDown || !meta.authenticated || !meta.playerId) continue;
+            const nowMs = Date.now();
+            if (nowMs - (meta.lastChatSentAt || 0) < 1200) {
+              wsSend(socket, { Code: -1, CommandType: 3, Message: "ChatTooFast" });
+              continue;
+            }
+            meta.lastChatSentAt = nowMs;
+            markPlayerActivity(meta.playerId);
+            // Strip raw '{' / '}' from plain user chat text to prevent Cocos/PIXI RichText tag injection
+            const rawCh = mp.safeInt(data.ChannelType, 1);
+            const safeCh = (rawCh === 1 || rawCh === 2 || rawCh === 3) ? rawCh : 1;
+            const rawText = String(data.Message ?? "").slice(0, 400);
+            const sanitizedText = rawText.replace(/[{}]/g, "");
+            if (!sanitizedText.trim()) continue;
+            if (safeCh === 2 && !meta.unionId) {
+              wsSend(socket, { Code: -1, CommandType: 3, Message: "NotInGuild" });
+              continue;
+            }
             const msgData = normalizeChatMsgData({
               ...data,
-              FromId: data.FromId || meta.playerId,
-              FromName: data.FromName || meta.name,
-              UnionId: data.UnionId || meta.unionId,
-              Lv: data.Lv ?? meta.lv,
-              Vip: data.Vip ?? meta.vip,
-              ExtraMsg: data.ExtraMsg || meta.extraMsg,
+              ChannelType: safeCh,
+              Message: sanitizedText,
+              FromId: meta.playerId,
+              FromName: meta.name,
+              UnionId: safeCh === 2 ? meta.unionId : "",
+              Lv: meta.lv,
+              Vip: meta.vip,
+              ExtraMsg: meta.extraMsg,
+              From: {
+                Id: meta.playerId,
+                Name: meta.name,
+                Lv: meta.lv,
+                Vip: meta.vip,
+                ExtraMsg: meta.extraMsg,
+              },
             });
             const reqDb = makeRequestDb(db.getConnection());
             try {
-              const check = admin_engine.checkChatAllowed(reqDb.conn, msgData.FromId, msgData.Message);
+              const check = admin_engine.checkChatAllowed(reqDb.conn, meta.playerId, msgData.Message);
               if (!check.allowed) {
-                wsSend(socket, { Code: -1, CommandType: 3, Message: check.reason || "Tin nhắn bị chặn!" });
+                wsSend(socket, { Code: -1, CommandType: 3, Message: check.code || "PlayerIsInSilent", Reason: check.reason || "Tin nhắn bị chặn!" });
                 continue;
               }
               if (check.filtered) msgData.Message = check.filteredMessage;
-              const ch = mp.safeInt(msgData.ChannelType, 1);
-              if (ch === 1) chatHistory.world.push(msgData);
-              else if (ch === 2 && msgData.UnionId) {
-                chatHistory.guild[msgData.UnionId] = chatHistory.guild[msgData.UnionId] || [];
-                chatHistory.guild[msgData.UnionId].push(msgData);
-              } else if (ch === 3) {
-                for (const pid of [msgData.FromId, msgData.ToPlayerId].filter(Boolean)) {
+              if (safeCh === 1) chatHistory.world.push(msgData);
+              else if (safeCh === 2 && meta.unionId) {
+                chatHistory.guild[meta.unionId] = chatHistory.guild[meta.unionId] || [];
+                chatHistory.guild[meta.unionId].push(msgData);
+              } else if (safeCh === 3) {
+                for (const pid of [meta.playerId, String(msgData.ToPlayerId || "")].filter(Boolean)) {
                   chatHistory.private[pid] = chatHistory.private[pid] || [];
                   chatHistory.private[pid].push(msgData);
                 }
               }
               chatHistory = pruneChatHistory(chatHistory);
-              mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
-              reqDb.flushWritesAsync();
+              // Throttle full chat_history DB persistence to at most once every 3s to protect 0.1 vCPU
+              if (nowMs - _lastChatHistorySaveAt >= 3000) {
+                _lastChatHistorySaveAt = nowMs;
+                mp.saveSharedState(reqDb.conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+                reqDb.flushWritesAsync();
+              }
             } finally {
               reqDb.cleanup();
             }
             const envelopeBuf = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 3, Data: msgData }));
-            const ch = mp.safeInt(msgData.ChannelType, 1);
             for (const [sock, targetMeta] of chatClients.entries()) {
+              if (!targetMeta.authenticated) continue;
               const deliver =
-                ch === 1 ||
-                (ch === 2 && targetMeta.unionId && targetMeta.unionId === msgData.UnionId) ||
-                (ch === 3 && (targetMeta.playerId === msgData.FromId || targetMeta.playerId === msgData.ToPlayerId));
+                safeCh === 1 ||
+                (safeCh === 2 && targetMeta.unionId && targetMeta.unionId === meta.unionId) ||
+                (safeCh === 3 && (targetMeta.playerId === meta.playerId || targetMeta.playerId === msgData.ToPlayerId));
               if (deliver) {
                 try { sock.write(envelopeBuf); } catch { chatClients.delete(sock); try { sock.destroy(); } catch {} }
               }
@@ -5255,10 +5396,12 @@ async function main() {
 
     socket.on("close", () => {
       chatClients.delete(socket);
+      godDomainWs.unregisterClient(socket);
       markPlayerWsDisconnect(meta.playerId);
     });
     socket.on("error", () => {
       chatClients.delete(socket);
+      godDomainWs.unregisterClient(socket);
       markPlayerWsDisconnect(meta.playerId);
     });
   });
@@ -5269,6 +5412,7 @@ async function main() {
     shutdownPromise = (async () => {
       console.log(`[InuYasha Web JS] Received ${sig}, draining active requests and flushing pending Turso writes...`);
       try {
+        if (godDomainWs) godDomainWs.shutdown();
         clearInterval(_idemPruneTimer);
         clearInterval(tursoUsageCkptTimer);
         if (tursoRehydrateTimer) {

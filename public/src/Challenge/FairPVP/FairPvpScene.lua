@@ -266,6 +266,7 @@ function FairPvpScene:dealMatchBtn( ... )
     self.mMatchTimeLabel:setVisible(gameState >= 2)
 
     if gameState >= 2 then
+        self.mMatchTimeLabel:stopAllActions()
         local time = NetworkResData:getCurrentTime()
         schedule(self.mMatchTimeLabel, function ( ... )
             local diffVal = NetworkResData:getCurrentTime() - time
@@ -295,8 +296,17 @@ function FairPvpScene:onClick(  )
     end
 
     if self.mData:getGameState() < 2 then
-        self.mData:reuqestStartMatch(function (isSuccess)
+        self.mData:reuqestStartMatch(function (isSuccess, matchVal)
             self:dealMatchBtn()
+            if isSuccess and matchVal and matchVal.MatchPushData and not tolua.isnull(self) then
+                performWithDelay(self, function()
+                    if not tolua.isnull(self) then
+                        self.mData:setGameState(0)
+                        self:dealMatchBtn()
+                        Notification:postNotification(EventsName.eFairPvp, matchVal.MatchPushData)
+                    end
+                end, 0.8)
+            end
         end)
     else
         self.mData:requestCancleMathch(function (isSuccess)
@@ -393,9 +403,14 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
 
         local tempModel
         if heroInfo.type == 4 then
-            tempModel = HeroModel.items[NetworkResData:getMainSlotInfo().HeroModelId]
+            local mainSlot = NetworkResData:getMainSlotInfo()
+            tempModel = mainSlot and HeroModel.items[mainSlot.HeroModelId]
         else
             tempModel = HeroModel.items[heroInfo.heroModelId]
+        end
+        if not tempModel then
+            self:setEmpty()
+            return
         end
 
         local figureName = tempModel.largePic
@@ -986,10 +1001,13 @@ function FairPvpScene:showFightInfo(left, right, callback)
 end
 
 function FairPvpScene:startBattle( response, targetInfo )
-    local fightInfo = cjson.decode(response.FightInfo)
-    local getScore = response.ChangeScore
-    local gameResult = response.GameResult
-    local enemyInfo = targetInfo
+    if type(response) ~= "table" then return end
+    local rawFight = response.FightInfo or response
+    local fightInfo = type(rawFight) == "string" and cjson.decode(rawFight) or rawFight
+    if type(fightInfo) ~= "table" then return end
+    local getScore = response.ChangeScore or 0
+    local gameResult = response.GameResult or fightInfo.IsWinFight or 1
+    local enemyInfo = targetInfo or {}
 
     local display = getBattleDisplayInfo(BattleType.eFairPvp)  
     require("ComBattle.BattleEntry"):startBattle({

@@ -147,7 +147,7 @@ function GodDomainDlgLookLayer:refreshLayer()
     end
 
     -- 获取hero的血量
-    if self.mHpAndRp then
+    if self.mHpAndRp and type(self.mHeroAndSlot) == "table" then
         for a, b in ipairs(self.mHeroModelId) do
             for i, v in ipairs(self.mHpAndRp) do
                 if (b.slotId == self.mHeroAndSlot[1] and v.PosId == 1) 
@@ -164,9 +164,9 @@ function GodDomainDlgLookLayer:refreshLayer()
         end
     end 
 
-    local playerInfo = self.mPlayerInfo.PlayerInfo
+    local playerInfo = (self.mPlayerInfo and self.mPlayerInfo.PlayerInfo) or {}
     -- 显示6个人物头像
-    local heroCount = #self.mHeroModelId
+    local heroCount = math.min(#self.mHeroModelId, 6)
     if heroCount > 0 then
         local headerPosList = {cc.p(370, 390), cc.p(510, 390), cc.p(650, 390)}
         if heroCount > 3 then
@@ -176,6 +176,7 @@ function GodDomainDlgLookLayer:refreshLayer()
         for i = 1, heroCount do
             local heroItem = self.mHeroModelId[i]
             local headerPos = headerPosList[i]
+            if heroItem and headerPos then
             local headerNode = createCardNode({
                 resourceTypeSub = ResourcetypeSub.eHero,
                 modelId         = heroItem.HeroModelId,
@@ -218,6 +219,7 @@ function GodDomainDlgLookLayer:refreshLayer()
             })
             progressLab:setPosition(cc.p(headerPos.x, headerPos.y - 60))
             self.mBgSprite:addChild(progressLab)
+            end
         end
     end
 
@@ -244,9 +246,11 @@ function GodDomainDlgLookLayer:refreshLayer()
             local itemNode = ccui.Layout:create()
             itemNode:setContentSize(cellSize)
 
-            local aName = currItem.AttackName
-            local dName = currItem.TargetName
-            local statusStr = currItem.IsWin and string.format(TR("#00FF00%s#FF0000胜利了"), aName) or string.format(TR("#00FF00%s#FF0000胜利了"), dName)
+            local aName = currItem.AttackName or ""
+            local dName = currItem.TargetName or ""
+            local statusStr = currItem.IsWin
+                and string.format("#00FF00%s #FFFFFF%s", aName, TR("chiến thắng"))
+                or string.format("#FF0000%s #FFFFFF%s #00FF00%s", aName, TR("thất bại trước"), dName)
 
             local formatStr = TR("#00FF00%s#FFFFFF对#00FF00%s#FFFFFF发起了挑战,%s")
             local reportLabel = ui.newLabel({

@@ -80,6 +80,7 @@ end
 
 -- 转换成二进制数组,表示玩家几场战斗的结果
 local function convertToByte( arg )
+    arg = tonumber(arg) or 0
     -- 前十六中1表示有这场比赛
     local arrBit32 = bit._d2b(arg)
     local totalRonda = 0
@@ -102,6 +103,7 @@ end
 
 -- 转换成二进制,表示玩家的胜负
 local function isWin( arg )
+    arg = tonumber(arg) or 0
     -- 前十六中1表示有这场比赛
     local arrBit32 = bit._d2b(arg)
     local totalRonda = 0
@@ -1510,7 +1512,7 @@ function CSBSecondScene:createMyGuessLayer( data )
         local stageTbl = PvpinterTopGamble.items[stageTier] or PvpinterTopGamble.items[1]
         local guessConfig = stageTbl and (stageTbl[data.BetsType] or stageTbl[1])
         local timesLabel = ui.newLabel({
-            text        = string.format(TR("赔率:%s,"),guessConfig.oddsDes),
+            text        = string.format(TR("赔率:%s,"), (guessConfig and guessConfig.oddsDes) or "1:2"),
             size        = 20,
             needOutLine = true,
             font        = _FONT_PANGWA,

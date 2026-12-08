@@ -590,7 +590,7 @@ function GodDomainStartScene:refreshPlaneInfo()
                 if hadCount < v.count then
                     if v.resourcetypeSub == ResourcetypeSub.eDiamond then
                         ShowBuyDiamondHint()
-                    elseif v.resourcetypeSub == ResourcetypeSubeGold then
+                    elseif v.resourcetypeSub == ResourcetypeSub.eGold then
                         showGoldNotEnough()
                     else
                         ui.showFlashView({text = string.format(TR("%s不足哦"),GetResourceName(v.resourcetypeSub, v.modelId))})
@@ -828,7 +828,7 @@ function GodDomainStartScene:noticeUpdateClient(params)
                 BgSprite:addChild(rewardBtn)
             else
                 -- 离开按钮或确定
-                local isUrlValid = type(url) == "string" and string.len(url) > 0
+                local isUrlValid = type(downloadUrl) == "string" and string.len(downloadUrl) > 0
                 local cancelBtn = ui.newButton({
                     normalImage     = "c_76.png",
                     text            = isUrlValid and TR("认怂离开") or TR("确定"),
@@ -868,7 +868,7 @@ function GodDomainStartScene:requestTotalInfo( callBack )
             GodDomainHelper.Cache:set("GodDomainTeamModuleId", retVal.Value.GameModuleId or 0)
             GodDomainHelper.Cache:set("GodDomainState", retVal.Value.State or 0)
 
-            if next(retVal.Value.LeaderId) == nil then
+            if type(retVal.Value.LeaderId) ~= "table" or next(retVal.Value.LeaderId) == nil then
                 GodDomainHelper.Cache:set("GodDomainLeaderId", EMPTY_ENTITY_ID)
             else
                 GodDomainHelper.Cache:set("GodDomainLeaderId", retVal.Value.LeaderId[1].LeaderId)
@@ -877,7 +877,8 @@ function GodDomainStartScene:requestTotalInfo( callBack )
 
             if SocketManager.create then
                 self.mRemainTime = retVal.Value.SessionState == 1 and retVal.Value.EndTime or NetworkResData:getCurrentTime()
-                -- 添加定时更新
+                -- 添加定时更新 (避免重复创建计时器)
+                self.mRemainTimeLabel:stopAllActions()
                 schedule(self.mRemainTimeLabel, function() 
                     self.mPPbtn:setVisible(true)
 
@@ -922,7 +923,7 @@ function GodDomainStartScene:getData( callback )
 
             -- 保存队伍状态 10.12修改 wz 服务端修改了数据结构
             GodDomainHelper.Cache:set("GodDomainState", retVal.Value.State)
-            if next(retVal.Value.LeaderId) == nil then
+            if type(retVal.Value.LeaderId) ~= "table" or next(retVal.Value.LeaderId) == nil then
                 GodDomainHelper.Cache:set("GodDomainLeaderId", EMPTY_ENTITY_ID)
             else
                 GodDomainHelper.Cache:set("GodDomainLeaderId", retVal.Value.LeaderId[1].LeaderId)
@@ -979,8 +980,16 @@ function GodDomainStartScene:StartMatch()
     HttpRequest("GodDomainTeam", "StartMatch", {}, function( retVal )
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
+            GodDomainHelper.Cache:set("GodDomainState", (retVal.Value and retVal.Value.State) or 2)
+            if retVal.Value and retVal.Value.IP and self.mPageInfo then
+                self.mPageInfo.IP = retVal.Value.IP
+            end
+            self:dealWithState()
         else
             self:refreshMatchStatus(false)
+            if not tolua.isnull(self.mPPbtn) then
+                self.mPPbtn:setEnabled(true)
+            end
         end
     end)
 end

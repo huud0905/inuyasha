@@ -604,15 +604,18 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const reqTargetId = String(_arg(data, 0, "") || "");
     const reqTargetRank = _safe_int(_arg(data, 1, 0), 0);
     const actualWin = _safe_int(_arg(data, 2, 0), 0) === 1;
+    const reqFightToken = String(_arg(data, 3, "") || "");
     const lf = state.lastFight;
     let av = {};
     let settledWin = lf ? _safe_int(lf.serverWin, 0) : 0;
     let grantedRewards = [];
     const age = lf ? now - _safe_int(lf.ts, 0) : -1;
+    const tokenOk = !reqFightToken || !lf?.fightId || String(lf.fightId) === reqFightToken;
 
     if (
       lf &&
       !lf.synced &&
+      tokenOk &&
       age >= 0 &&
       age <= 600 &&
       reqTargetId &&
@@ -680,8 +683,11 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
           }
           if (targetPid && !mp.isBotPlayerId(targetPid) && revertOppRank > 0) {
             const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
-            peerState.Rank = revertOppRank;
-            save_feature_state(conn, targetPid, "pvp", peerState);
+            // Only restore peer rank if peer has not moved due to another concurrent fight
+            if (_safe_int(peerState.Rank, 0) === revertMyRank) {
+              peerState.Rank = revertOppRank;
+              save_feature_state(conn, targetPid, "pvp", peerState);
+            }
           }
           if (revertMaxRank > 0 && _safe_int(state.HistoryMaxRank, revertMaxRank) < revertMaxRank) {
             state.HistoryMaxRank = revertMaxRank;
@@ -737,6 +743,12 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvp.pvpfightforonekey") {
+    const targetId = String(_arg(data, 0, "") || "");
+    const targetRank = _safe_int(_arg(data, 1, 0), 0);
+    const myRank = Math.max(1, _safe_int(state.Rank, 7));
+    if (targetRank > 0 && targetRank < myRank) {
+      return err("Chỉ có thể càn quét đối thủ xếp hạng thấp hơn bạn");
+    }
     const staCost = apk_full_parity_engine.get_pvp_sta_cost() * 5;
     const [staOk, staAv] = spend_currency(conn, player_id, "sta", staCost);
     if (!staOk) {
@@ -755,6 +767,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     return ok(
       {
         ...arena_view,
+        TargetId: targetId || undefined,
         FightCount: 5,
         BaseGetGameResourceList: [reward_group],
       },
@@ -764,10 +777,26 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
   if (key === "pvp.getpvptopranklist") {
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
-    const topRankList = [1, 2, 3, 4, 5].map((step) => ({
-      Step: step,
-      RankList: arena_view.RankList,
-    }));
+    const myStep = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
+    const stepTitles = ["", "Tân Binh", "Tinh Anh", "Cao Thủ", "Tông Sư", "Chí Tôn"];
+    const stepFapBase = [0, 25000, 65000, 140000, 280000, 520000];
+    const topRankList = [1, 2, 3, 4, 5].map((step) => {
+      if (step === myStep) {
+        return { Step: step, RankList: arena_view.RankList };
+      }
+      const rows = (arena_view.RankList || []).slice(0, 10).map((row, idx) => ({
+        ...row,
+        PlayerId: `pvp_step${step}_npc_${idx + 1}`,
+        Name: `${stepTitles[step]} #${idx + 1}`,
+        Rank: idx + 1,
+        Step: step,
+        FAP: Math.max(10000, stepFapBase[step] - idx * Math.floor(stepFapBase[step] * 0.06)),
+        Lv: Math.min(120, 25 + step * 15 - Math.floor(idx / 2)),
+        IsSelf: 0,
+        IfAllowRank: 0,
+      }));
+      return { Step: step, RankList: rows };
+    });
     return ok({
       RankList: arena_view.RankList,
       TopRankList: topRankList,
@@ -917,6 +946,7 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false, f
     .fetchall();
   const playerById = new Map();
   for (const r of allPlayerRows) {
+    if (mp.isHostedGuestPlayerId(r.player_id)) continue;
     playerById.set(String(r.player_id), r);
   }
 

@@ -517,7 +517,7 @@ function WrestleRewardLayer:initRewardsData()
             end
 
             if tempData then
-                local count = v2[0].perRewardRawGold * NetworkResData:getPlayerInfo().Lv
+                local count = (tempData.perRewardRawGold or 0) * NetworkResData:getPlayerInfo().Lv
                 local goldItem = {}
                 goldItem[1] = {["modelId"] = 0,["resourcetypeSub"] = ResourcetypeSub.eGold,["count"] = count}
                 goldItem.minRank = min
@@ -525,7 +525,7 @@ function WrestleRewardLayer:initRewardsData()
                 table.insert(self.mEverDayRewardList, goldItem)          
         
                 --公会奖励
-                local l = AnalysisStrResList(v2[0].guildReward)     
+                local l = AnalysisStrResList(tempData.guildReward or "")     
                 l.minRank = min
                 l.maxRank = max
                 table.insert(self.mGuildRewardList, l)

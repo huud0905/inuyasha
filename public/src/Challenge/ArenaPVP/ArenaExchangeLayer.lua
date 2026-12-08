@@ -435,12 +435,18 @@ function ArenaExchangeLayer:refreshListItem(index)
                     return
                 end
 
+                local curBuyNum = tempData.BuyNum or 0
+                local curBuyTotal = tempData.BuyTotalNum or 0
                 local canBuyCnt_1 = (needCoin > 0) and math.floor(NetworkResData:getPlayerAttr(ResourcetypeSub.ePVPCoin) / needCoin) or 99
-                local canBuyCnt_2 = (configData.perMaxNum > 0) and (configData.perMaxNum - buyNum) or 99
+                local canBuyCnt_2 = (configData.perMaxNum > 0) and (configData.perMaxNum - curBuyNum) or 99
                 if configData.totalMaxNum > 0 then
-                    canBuyCnt_2 = math.min(configData.totalMaxNum - buyTotalNum, canBuyCnt_2)
+                    canBuyCnt_2 = math.min(configData.totalMaxNum - curBuyTotal, canBuyCnt_2)
                 end
-                local canBuyCnt = math.max(1, math.min(canBuyCnt_1, canBuyCnt_2))
+                local canBuyCnt = math.min(canBuyCnt_1, canBuyCnt_2)
+                if canBuyCnt < 1 then
+                    ui.showFlashView({parent = self, text = TR("已达到兑换上限或声望不足")})
+                    return
+                end
 
                 if canBuyCnt >= 5 then
                     local layer = require("Bag.GoodsCountInputLayer").new{

@@ -504,9 +504,9 @@ function ChallengeListLayer:refreshListItem(parent, index, model, nextcall)
             lvItem:addChild(tempLabel)
         else
             if tempData.muduleId == ModuleSub.eChallengeWrestle then
-                local tempStr = TR("")
+                local tempStr = ""
                 if self.mWrestleSingupInfo and self.mWrestleSingupInfo.IsJoin == 1 then
-                    tempStr = TR("")
+                    tempStr = TR("Đã báo danh")
                 end
                 local lblSignupInfo = ui.newLabel({
                     text        = tempStr,

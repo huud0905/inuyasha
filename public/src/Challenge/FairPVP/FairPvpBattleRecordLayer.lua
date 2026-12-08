@@ -40,10 +40,15 @@ function FairPvpBattleRecordLayer:ctor( ... )
     self.mBgSprite:addChild(self.mListView)
 
     require("Challenge.FairPVP.FairCacheData"):requestGetReportList(function ( response )
-        if #response.FightLog > 0 then
-            self:loadListView(response.FightLog)
+        if not tolua.isnull(self.mEmptyHintSprite) then
+            self.mEmptyHintSprite:removeFromParent()
+            self.mEmptyHintSprite = nil
+        end
+        local logs = (response and response.FightLog) or {}
+        if #logs > 0 then
+            self:loadListView(logs)
         else
-            local emptyHintSprite =  ui.createLabelWithBg{
+            local emptyHintSprite = ui.createLabelWithBg{
                 bgFilename  = "c_136.png",
                 labelStr    = TR("暂无战报!"),
                 fontSize    = 32,
@@ -55,6 +60,7 @@ function FairPvpBattleRecordLayer:ctor( ... )
             emptyHintSprite:setPosition(cc.p(self.mBgSize.width * 0.55, self.mBgSize.height / 2))
             emptyHintSprite:setScale(0.7)
             self.mBgSprite:addChild(emptyHintSprite)
+            self.mEmptyHintSprite = emptyHintSprite
         end
     end)
 end
@@ -123,7 +129,8 @@ function FairPvpBattleRecordLayer:loadListView( fightLog )
             text        = TR("查 看"),
             clickAction = function ( ... )
                 require("Challenge.FairPVP.FairCacheData"):requestGetFightInfo(battleId, function ( response )
-                    local tempLayer = require("Challenge.FairPVP.FairPvpScene"):startBattle(response, data[2].Info)
+                    local FairPvpSceneCls = require("Challenge.FairPVP.FairPvpScene")
+                    FairPvpSceneCls.startBattle(nil, response, data[2] and data[2].Info or {})
                 end)
             end
         })

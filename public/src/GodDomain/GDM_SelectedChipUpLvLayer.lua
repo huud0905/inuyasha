@@ -22,7 +22,8 @@ function GDM_SelectedChipUpLvLayer:ctor( chipInfo, callback )
 
     self.mCurrBaseExp = GoddomainChipExpModel.items[self.mChipInfo.ChipLv] and 
         GoddomainChipExpModel.items[self.mChipInfo.ChipLv].needExp * self.mChipModel.upUseR or 0
-    self.mNextBaseExp = GoddomainChipExpModel.items[self.mChipInfo.ChipLv + 1].needExp * self.mChipModel.upUseR
+    local nextExpItem = GoddomainChipExpModel.items[self.mChipInfo.ChipLv + 1]
+    self.mNextBaseExp = nextExpItem and (nextExpItem.needExp * self.mChipModel.upUseR) or self.mCurrBaseExp
 
     self.mChipList = NetworkResData:getChipInfo(true, true)
     table.sort(self.mChipList, function ( l, r )

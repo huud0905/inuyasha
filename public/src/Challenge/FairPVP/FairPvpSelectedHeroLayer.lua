@@ -41,15 +41,17 @@ function FairPvpSelectedHeroLayer:loadData( ... )
 		end
 	end
 
-	local modelIdList = require("Challenge.FairPVP.FairCacheData"):getModelList()
+	local modelIdList = require("Challenge.FairPVP.FairCacheData"):getModelList() or {}
 	-- 可以上阵的学员列表
 	self.mHeroList = {}
 	for _, v in ipairs(modelIdList) do
-		if not excludeList[v] then
+		local hModel = HeroModel.items[v]
+		local hInfo = FairpvpHeroNpc.items[v]
+		if not excludeList[v] and hModel and hInfo then
 			table.insert(self.mHeroList, {
 				HeroModelId = v,
-				HeroModel   = HeroModel.items[v],
-				HeroInfo    = FairpvpHeroNpc.items[v],
+				HeroModel   = hModel,
+				HeroInfo    = hInfo,
 			})
 		end
 	end

@@ -33,8 +33,11 @@ end
 
 -- 获取当前还有好多次数可以挑战
 function FairCacheData:getFightCount( ... )
+    if self.mInfo and self.mInfo.FightCount ~= nil then
+        return math.max(0, tonumber(self.mInfo.FightCount) or 0)
+    end
     local defaultCnt = FairpvpConfig.items[1].challengeNum
-    return self.mInfo.BuyCount + (defaultCnt - self.mInfo.ChallengeNum)
+    return math.max(0, (self.mInfo.BuyCount or 0) + (defaultCnt - (self.mInfo.ChallengeNum or 0)))
 end
 
 --  是否在休战
@@ -86,6 +89,9 @@ function FairCacheData:requestBuyCount( count, callback )
         LoadingWait:ends()
         if response and response.Status == 0 then
             self.mInfo.BuyCount = response.Value.BuyCount
+            if response.Value.FightCount ~= nil then
+                self.mInfo.FightCount = response.Value.FightCount
+            end
 
             local _ = callback and callback()
         end
@@ -99,8 +105,17 @@ function FairCacheData:reuqestStartMatch( callback )
         LoadingWait:ends()
         if response and response.Status == 0 then
             self:setGameState(2)
+            if response.Value then
+                if response.Value.ChallengeNum ~= nil then self.mInfo.ChallengeNum = response.Value.ChallengeNum end
+                if response.Value.FightCount ~= nil then self.mInfo.FightCount = response.Value.FightCount end
+                if response.Value.Point ~= nil then
+                    self.mInfo.Point = response.Value.Point
+                    self.mInfo.SeasonFightScore = response.Value.SeasonFightScore or response.Value.Point
+                end
+                if response.Value.WinNum ~= nil then self.mInfo.WinNum = response.Value.WinNum end
+            end
 
-            local _ = callback and callback(true)
+            local _ = callback and callback(true, response.Value)
         else
             local _ = callback and callback(false)
         end

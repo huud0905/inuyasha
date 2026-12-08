@@ -265,22 +265,24 @@ function WrestleExchangeLayer:updateLayer()
   
     for i = #self.mShopGoodsList,1,-1 do 
         local v = self.mShopGoodsList[i]
-        local widget = self:createItem(v)
         local configData = GddhShopModel.items[v.ShopId]
-        if configData.needRank == 0 then
-            --可以领取的放在前面
-            if v.TotalMaxNum > 0 and v.BuyNum < v.TotalMaxNum or v.TotalMaxNum == 0 then
-                self.mListView1:insertCustomItem(widget,0)
+        if configData then
+            local widget = self:createItem(v)
+            local canStillBuy = (v.TotalMaxNum or 0) == 0 or ((v.BuyTotalNum or 0) < v.TotalMaxNum)
+            if configData.needRank == 0 then
+                --可以领取的放在前面
+                if canStillBuy then
+                    self.mListView1:insertCustomItem(widget,0)
+                else
+                    self.mListView1:pushBackCustomItem(widget)
+                end
             else
-                self.mListView1:pushBackCustomItem(widget)
-            end
-        else
-            --排名兑换
-            --可以领取的放在前面
-            if v.TotalMaxNum > 0 and v.BuyNum < v.TotalMaxNum or v.TotalMaxNum == 0 then
-                self.mListView2:insertCustomItem(widget,0)
-            else
-                self.mListView2:pushBackCustomItem(widget)
+                --排名兑换
+                if canStillBuy then
+                    self.mListView2:insertCustomItem(widget,0)
+                else
+                    self.mListView2:pushBackCustomItem(widget)
+                end
             end
         end
     end
@@ -534,7 +536,7 @@ function WrestleExchangeLayer:createItem(data)
                             local dis = configData.needRank == 0 and 40 or 10
                             --修改物品的显示信息每天
                             if perDayLabel then
-                                perDayCount = perDayCount - 1
+                                perDayCount = math.max(0, perDayCount - 1)
                                 perDayLabel:removeFromParent()
                                 perDayLabel = ui.newLabel({
                                     text = TR("每日兑换:") .. string.format("{6C0101}%d/%d", perDayCount, configData.perMaxNum),
@@ -547,10 +549,11 @@ function WrestleExchangeLayer:createItem(data)
                                 })
                                 perDayLabel:setAnchorPoint(cc.p(0.5, 0.5))
                                 cellBgSprite:addChild(perDayLabel)
+                                tempStartPosY = tempStartPosY - 30
                             end
                             --总购买数量
                             if totalLabel then
-                                totalCount = totalCount - 1
+                                totalCount = math.max(0, totalCount - 1)
                                 totalLabel:removeFromParent()
                                 totalLabel = ui.newLabel({
                                     text = TR("总次数:") .. string.format("{6C0101}%d/%d", totalCount, configData.totalMaxNum),
@@ -566,8 +569,9 @@ function WrestleExchangeLayer:createItem(data)
                                 tempStartPosY = tempStartPosY - 30
                             end
                             
-                            data.BuyNum = data.BuyNum + 1
-                            data.BuyTotalNum = data.BuyTotalNum + 1
+                            data.BuyNum = (data.BuyNum or 0) + 1
+                            data.BuySeasonNum = (data.BuySeasonNum or 0) + 1
+                            data.BuyTotalNum = (data.BuyTotalNum or 0) + 1
                             
                             --修改按钮的图标
                             allow = self:isExchangeEnabledWithoutFlash(data)
@@ -611,18 +615,14 @@ function WrestleExchangeLayer:isExchangeEnabledWithoutFlash(goodsItem)
     elseif player.Lv < goodsItem.NeedLv or self.mGDDHCoin < goodsItem.NeedGDDHCoin then
         return false
     end
-    if goodsItem.PerMaxNum > 0 then
-        if goodsItem.BuyNum >= goodsItem.PerMaxNum then
-           return false
-        end
-    elseif goodsItem.SeasonMaxNum > 0 then
-        if goodsItem.BuySeasonNum >= goodsItem.SeasonMaxNum then
-            return false
-        end
-    elseif goodsItem.TotalMaxNum > 0 then
-        if goodsItem.BuyTotalNum >= goodsItem.TotalMaxNum then
-            return false
-        end
+    if (goodsItem.PerMaxNum or 0) > 0 and (goodsItem.BuyNum or 0) >= goodsItem.PerMaxNum then
+        return false
+    end
+    if (goodsItem.SeasonMaxNum or 0) > 0 and (goodsItem.BuySeasonNum or 0) >= goodsItem.SeasonMaxNum then
+        return false
+    end
+    if (goodsItem.TotalMaxNum or 0) > 0 and (goodsItem.BuyTotalNum or 0) >= goodsItem.TotalMaxNum then
+        return false
     end   
     
     return true
@@ -648,21 +648,15 @@ function WrestleExchangeLayer:isExchangeEnabled(goodsItem)
     end
 
 
-    if goodsItem.PerMaxNum > 0 then
-        if goodsItem.BuyNum >= goodsItem.PerMaxNum then
-            enabled = false
-            hintStr = TR("每日限购已经达到上限！")
-        end
-    elseif goodsItem.SeasonMaxNum > 0 then
-        if goodsItem.BuySeasonNum >= goodsItem.SeasonMaxNum then
-            enabled = false
-            hintStr = TR("该赛季限购已经达到上限！")
-        end
-    elseif goodsItem.TotalMaxNum > 0 then
-        if goodsItem.BuyTotalNum >= goodsItem.TotalMaxNum then
-            enabled = false
-            hintStr = TR("总限购已经达到上限！")
-        end
+    if (goodsItem.PerMaxNum or 0) > 0 and (goodsItem.BuyNum or 0) >= goodsItem.PerMaxNum then
+        enabled = false
+        hintStr = TR("每日限购已经达到上限！")
+    elseif (goodsItem.SeasonMaxNum or 0) > 0 and (goodsItem.BuySeasonNum or 0) >= goodsItem.SeasonMaxNum then
+        enabled = false
+        hintStr = TR("该赛季限购已经达到上限！")
+    elseif (goodsItem.TotalMaxNum or 0) > 0 and (goodsItem.BuyTotalNum or 0) >= goodsItem.TotalMaxNum then
+        enabled = false
+        hintStr = TR("总限购已经达到上限！")
     end
     if enabled == false then
         ui.showFlashView({parent = self,text = hintStr})

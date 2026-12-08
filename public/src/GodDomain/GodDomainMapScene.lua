@@ -81,14 +81,6 @@ function GodDomainMapScene:ctor(params)
         end
     end
 
-    if (isInFoothold == true) then
-        performWithDelay(self.bgSprite, function ()
-            local layer = require("GodDomain.GodDomainStrongholdLayer").new()
-            self:addPopLayer(layer)
-        end, 0)
-        return
-    end
-
     -- 读取玩家所在的阵营（为nil说明还没收到推送信息）
     if (GodDomainHelper.myTeamName ~= nil) then
         self:loadMap()
@@ -104,6 +96,13 @@ function GodDomainMapScene:ctor(params)
         elseif eventType == "exit" then
         end
     end)
+
+    if (isInFoothold == true) then
+        performWithDelay(self.bgSprite, function ()
+            local layer = require("GodDomain.GodDomainStrongholdLayer").new()
+            self:addPopLayer(layer)
+        end, 0)
+    end
 end
 
 -- 添加弹出界面

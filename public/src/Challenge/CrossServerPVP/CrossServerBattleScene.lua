@@ -72,7 +72,7 @@ end
 
 function CrossServerBattleScene:ctor(canLookCSBSecond)
     -- 在一定的时间间隔内 再次拉取数据
-    if selfData.lastUpdateTime and selfData.lastUpdateTime - NetworkResData:getCurrentTime() >= timeInterval then
+    if selfData.lastUpdateTime and NetworkResData:getCurrentTime() - selfData.lastUpdateTime >= timeInterval then
         selfData.mBattleRecordList = nil
     end
 
@@ -421,11 +421,13 @@ function CrossServerBattleScene:createBoxRewards( ... )
     local function getBoxImageByStatus(winNum, status)
         status = status or 0
 
-        local idx = table.foreach(rewardsItems,function ( k,v )
+        local idx = nil
+        for k, v in ipairs(rewardsItems) do
             if v.winNum == winNum then
-                return k
+                idx = k
+                break
             end
-        end)
+        end
         
         local img = {
             [1] = "dj_20001.png",
@@ -476,11 +478,13 @@ function CrossServerBattleScene:createBoxRewards( ... )
         -- 宝箱的领取状态
         local rewardsStatus = selfData.mCrossServerInfo.PVPinterInfo.WinBox
 
-        local canRecive = table.foreach(rewardsStatus,function ( k,v )
+        local canRecive = false
+        for k, v in pairs(rewardsStatus or {}) do
             if tonumber(k) == winNum and v == 1 then
-                return true
+                canRecive = true
+                break
             end
-        end)
+        end
 
         if not canRecive then
             showRewardsInfo(rewardModelIndexByWinCount[winNum].reward,TR("你今天已经领取了奖励了!"))
@@ -742,8 +746,10 @@ function CrossServerBattleScene:createBuyBattleTimes( ... )
     priceLabel:setPosition(w * 0.5,h * 0.36)
     layer.mBgSprite:addChild(priceLabel)
 
-    local limitTimes = VipModel.items[NetworkResData:getPlayerInfo().Vip].buyKuafuNum
-    local canBuyCount = 100--limitTimes - selfData.mCrossServerInfo.PVPinterInfo.BuyCount
+    local vipRow = VipModel.items[NetworkResData:getPlayerInfo().Vip]
+    local limitTimes = (vipRow and vipRow.buyKuafuNum) or 10
+    local alreadyBought = (selfData.mCrossServerInfo and selfData.mCrossServerInfo.PVPinterInfo and selfData.mCrossServerInfo.PVPinterInfo.BuyCount) or 0
+    local canBuyCount = math.max(0, limitTimes - alreadyBought)
 
     local count = 1
     --计算总价格
@@ -1030,9 +1036,13 @@ function CrossServerBattleScene:createBattleRecordUI( ... )
         if not tolua.isnull(self.mBattleRecordView) then
             self.mBattleRecordView:removeAllItems()
         end
+        if not tolua.isnull(self.mEmptyBattleHint) then
+            self.mEmptyBattleHint:removeFromParent()
+            self.mEmptyBattleHint = nil
+        end
 
         if #data > 0 then
-            for k,v in pairs(data) do
+            for k,v in ipairs(data) do
                 local item
                 if v.IsTimeDown then
                     item = cellForListView_IsTimeDown(k,v)
@@ -1042,7 +1052,7 @@ function CrossServerBattleScene:createBattleRecordUI( ... )
                 self.mBattleRecordView:pushBackCustomItem(item)
             end
         else
-            local emptyHintSprite =  ui.createLabelWithBg{
+            local emptyHintSprite = ui.createLabelWithBg{
                 bgFilename  = "c_136.png",
                 labelStr    = TR("暂无战报"),
                 fontSize    = 34,
@@ -1054,6 +1064,7 @@ function CrossServerBattleScene:createBattleRecordUI( ... )
             emptyHintSprite:setPosition(listViewBgSprite:getContentSize().width * 0.5, listViewBgSprite:getContentSize().height * 0.6)
             emptyHintSprite:setScale(0.7)
             listViewBgSprite:addChild(emptyHintSprite)
+            self.mEmptyBattleHint = emptyHintSprite
         end
     end
     self.mBattleRecordView._reload_data = reloadData
@@ -1067,6 +1078,7 @@ function CrossServerBattleScene:showFightInfo(left, right, callback)
         closeBtnImage   = "",
     })
     self:addChild(tempLayer)
+    ui.registerSwallowTouch({node = tempLayer})
 
     local function createPlayerInfo( parent, info, offsetX )
         local tempSize = parent:getContentSize()
@@ -1238,14 +1250,16 @@ function CrossServerBattleScene:createPromotionBattleView( ... )
         rootNode:setScale(Adapter.MinScale)
         self.mNodeRoot:addChild(rootNode,5)
 
+        local headModel = HeroModel.items[tempData.HeadImageId]
         local nameLabel = require("Formation.EmbattleLayer"):createNameLabel(tempData.Name,
-            GetColorByQuality(HeroModel.items[tempData.HeadImageId].quality,1,true) or ColorList.ccBlack)
+            (headModel and GetColorByQuality(headModel.quality,1,true)) or ColorList.ccBlack)
         nameLabel:setPosition(-90, 180)
         nameLabel:setLocalZOrder(10)
         rootNode:addChild(nameLabel)
 
+        local danItem = PvpinterLvRelation.items[normalizeDan(tempData.PVPInterLv)] or PvpinterLvRelation.items[1]
         local danLab = ui.newLabel({
-            text        = tostring(tempData.Lv)..TR(" 段位:")..PvpinterLvRelation.items[tempData.PVPInterLv].name,
+            text        = tostring(tempData.Lv)..TR(" 段位:")..(danItem and danItem.name or ""),
             size        = 20,
             font        = _FONT_PANGWA,
             needOutLine = true,
@@ -1530,7 +1544,7 @@ function CrossServerBattleScene:calcVictorNum( beforeRate,beforeLv,afterRate,aft
         -- 晋级
         beforeVit = self:rateConvertToVictor(beforeRate,beforeLv)
         afterVit = self:rateConvertToVictor(afterRate,beforeLv)
-        return 0--afterVit - beforeVit
+        return math.max(0, afterVit - beforeVit)
     elseif beforeLv > afterLv then
         -- 掉级
         beforeVit = self:rateConvertToVictor(beforeRate,beforeLv)

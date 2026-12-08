@@ -172,7 +172,7 @@ function GodDomainDlgChatLayer:createChatLayer(parent, parentSize)
     self.msgEditBox = ui.newEditBox({
         image       = "c_42.png",
         size        = cc.size(580, 60),
-        maxLength   = 50,
+        maxLength   = 150,
         fontSize    = 22,
         fontColor   = ColorList.ccBlack,
         placeHolder = TR("请输入..")
