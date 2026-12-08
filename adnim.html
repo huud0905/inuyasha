@@ -3914,12 +3914,12 @@
 
               <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px;">CHỌN NHANH GÓI MẪU 1 CLICK:</div>
               <div class="chg-preset-chips" id="chg-manual-presets">
-                <button class="btn btn-sm" type="button" data-mp-cp="6" data-mp-dia="2000">Gói 20k (2.000 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="30" data-mp-dia="6000">Gói 50k (6.000 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="98" data-mp-dia="15000">Gói 100k (15.000 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="35000">Gói 200k (35.000 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="100000">Gói 500k (100.000 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="250000">Gói 1tr (250.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="6" data-mp-dia="600">Gói 20k (600 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="30" data-mp-dia="1800">Gói 50k (1.800 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="98" data-mp-dia="4000">Gói 100k (4.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="9000">Gói 200k (9.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="25000">Gói 500k (25.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="60000">Gói 1tr (60.000 KC)</button>
                 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;margin-left:8px;cursor:pointer;font-weight:700;">
                   <input type="checkbox" id="charge-manual-x2"> Nhân đôi KC (x2 nạp đầu)
                 </label>
@@ -3937,7 +3937,7 @@
                 </div>
                 <div class="field">
                   <label>Kim Cương thực cộng</label>
-                  <input type="number" id="charge-manual-diamond" value="6000" min="1">
+                  <input type="number" id="charge-manual-diamond" value="1800" min="1">
                 </div>
                 <div class="field">
                   <label>Ghi chú đối soát (mã GD ngân hàng / lý do)</label>
@@ -10356,9 +10356,9 @@
       let _vqrClusterSnapshots = [];
       let _chgAutoTimer = null;
       const _ADMIN_VIP_TH = [0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800, 3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000];
-      const _ADMIN_CP_TO_DIA = { 6: 2000, 30: 6000, 98: 15000, 198: 35000, 328: 100000, 648: 250000 };
+      const _ADMIN_CP_TO_DIA = { 6: 600, 30: 1800, 98: 4000, 198: 9000, 328: 25000, 648: 60000 };
       function defaultDiaForCp(cp) {
-        return _ADMIN_CP_TO_DIA[cp] || Math.round(cp * 200);
+        return _ADMIN_CP_TO_DIA[cp] || Math.round(cp * 60);
       }
       function calcVipPreview(exp) {
         let lv = 0;
