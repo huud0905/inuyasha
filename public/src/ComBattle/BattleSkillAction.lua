@@ -60,6 +60,7 @@ function BattleSkillAction:excute(params)
     end
 
     local damage_handle_func = function(value, affect)
+        value = tonumber(value) or 0
         if params.firstAttackCallback then
             params.firstAttackCallback()
             params.firstAttackCallback = nil
@@ -371,8 +372,10 @@ end
 
 --技能展示中，随机出现闪光点
 local function randomFlash(layer)
-    --加载资源
-    cc.SpriteFrameCache:getInstance():addSpriteFrames("effect_ui_skill_display.plist" , "effect_ui_skill_display.png")
+    --加载资源（避免重复加载 plist）
+    if not cc.SpriteFrameCache:getInstance():getSpriteFrame("xingxing_01.png") then
+        cc.SpriteFrameCache:getInstance():addSpriteFrames("effect_ui_skill_display.plist" , "effect_ui_skill_display.png")
+    end
 
 
     local tableFile = {
@@ -461,6 +464,9 @@ local function ellipse( params )
 
     params.node.ellipseTime = params.startTime or 0
     local function onUpdate( time )
+        if not params.node or tolua.isnull(params.node) then
+            return
+        end
         params.node.ellipseTime = params.node.ellipseTime + time
         if (params.node.ellipseTime >= params.time) then
             params.node.ellipseTime = 0
@@ -1027,6 +1033,12 @@ end
         NULL
 ]]
 function BattleSkillAction:skillFeature(params)
+    if not params or not params.dataList or #params.dataList == 0 then
+        if params and params.callback then
+            params.callback()
+        end
+        return
+    end
     if #params.dataList == 1 then
         --远程单体
         skillFeature_single(params.dataList[1].fromPos , params.callback)
@@ -1038,8 +1050,10 @@ function BattleSkillAction:skillFeature(params)
     -- 播放技能音效
     for i, d in ipairs(params.dataList) do
         local node = BattleData:findNodeByPos(d.fromPos)
-        local sSound = bd.getSkillSoundByHeroId(node.config.heroId)
-        bd.audio_playEffect(sSound)
+        if node and node.config then
+            local sSound = bd.getSkillSoundByHeroId(node.config.heroId)
+            bd.audio_playEffect(sSound)
+        end
     end
 end
 
@@ -1220,10 +1234,10 @@ function BattleSkillAction:petexcute(params)
     local effectPos = bd.getPetEffectPos(params.data.action.buffID, params.data.action.affect)
     local skillName = bd.getPetSkillEffect(tonumber(params.data.action.modelID))
     if skillName then
-        if (not BattleData.game.effectConfig) or (not BattleData.game.effectConfig[name]) then
+        if (not BattleData.game.effectConfig) or (not BattleData.game.effectConfig[skillName]) then
             BattleData:loadEffectRes(skillName)
         end
-        local skill_config = BattleData.game.effectConfig[skillName]
+        local skill_config = BattleData.game.effectConfig and BattleData.game.effectConfig[skillName]
         if skill_config and skill_config.excute then
             skill_config.excute({
                 from           = params.data.action.heroSlotID,
@@ -1231,9 +1245,17 @@ function BattleSkillAction:petexcute(params)
                 effectPos      = effectPos ,
                 attackCallback = damage_handle_func,
             })
+        else
+            dump("找不到对应的战宠技能配置" , skillName)
+            if params.callback then
+                params.callback()
+            end
         end
     else
         dump("找不到对应的战宠技能id" , skillName)
+        if params.callback then
+            params.callback()
+        end
     end
 end
 
@@ -1243,6 +1265,9 @@ function BattleSkillAction:petShowOn(params)
     local heroPos = params.data.action.heroSlotID
     local heroNode = BattleData:findNodeByPos(heroPos)
     local nodeParent = BattleData.battle.layer.plant
+    if not bd.BattlePos[heroPos] or not nodeParent or tolua.isnull(nodeParent) then
+        return
+    end
     local fromXY = clone(bd.BattlePos[heroPos])
     fromXY.x = fromXY.x - 25 * bd.MinScale
     fromXY.y = fromXY.y + 150 * bd.MinScale
@@ -1266,6 +1291,7 @@ function BattleSkillAction:petShowOn(params)
         [11] = {180, 1},
         [12] = {-160, 1},
     }
+    local rotCfg = rotation[heroPos] or {0, 1}
 
     bd.addEffect({
         effectName = "effect_ui_chongwuqieping",
@@ -1279,10 +1305,11 @@ function BattleSkillAction:petShowOn(params)
         position3D = fromXY,
         displayOnScene = false,
         completeListener = function()
+            if tolua.isnull(nodeParent) then return end
             local node = cc.Node:create()
             node:setPosition3D(fromXY)
             nodeParent:addChild(node, zorder)
-            node:setRotation(rotation[heroPos][1])
+            node:setRotation(rotCfg[1])
 
             -- 光束
             local guangsu = bd.addEffect({
@@ -1291,12 +1318,14 @@ function BattleSkillAction:petShowOn(params)
                 loop       = false,
                 speed      = 0.8,
                 parent     = node,
-                scale      = bd.MinScale * rotation[heroPos][2],
+                scale      = bd.MinScale * rotCfg[2],
                 endRelease = true,
                 position   = cc.p(-15*Adapter.MinScale, 0),
                 displayOnScene = false,
             })
-            guangsu:setAnchorPoint(cc.p(0, 0))
+            if guangsu then
+                guangsu:setAnchorPoint(cc.p(0, 0))
+            end
         end,
     })
 end

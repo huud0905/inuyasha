@@ -34,9 +34,9 @@ function DrawBoxRewardLayer:ctor(params)
     self.mCallback = params.callback
     self.mIsNigthmare = params.isNightmare
     if self.mIsNigthmare then
-        BattleDataCache = require("Adventure.NightmareDataCache")
+        self.mBattleDataCache = require("Adventure.NightmareDataCache")
     else
-        BattleDataCache = require("Adventure.BattleDataCache")
+        self.mBattleDataCache = require("Adventure.BattleDataCache")
     end
     self:setUi()
 end
@@ -133,7 +133,7 @@ function DrawBoxRewardLayer:refreshBoxListView()
                 y = 7,
                 color = cc.c3b(0,0,0)
             })
-            lblNeedStar:setAnchorPoint(cc.p(0,0.5))
+            lblRewardType:setAnchorPoint(cc.p(0,0.5))
             starIcon:addChild(lblRewardType)
         else
              local lblRewardType = ui.newLabel({
@@ -226,8 +226,9 @@ function DrawBoxRewardLayer:requestDrawBoxReward()
     HttpRequest(self.mIsNigthmare and "Nightmare" or "Battle", "OneKeyDrawBoxs", {self.mChpaterId, self.mIsNigthmare and starboxList or list},
         function(response)
             LoadingWait:ends()
-            if response.Status == 0 then
-                BattleDataCache:updateChapterInfo(response.Value.Chapter)
+            if tolua.isnull(self) then return end
+            if response and response.Status == 0 and response.Value then
+                self.mBattleDataCache:updateChapterInfo(response.Value.Chapter)
                 local _ = self.mCallback and self.mCallback()
                 ShowRewardGoods(response.Value.BaseGetGameResourceList)
                 if not tolua.isnull(self) then

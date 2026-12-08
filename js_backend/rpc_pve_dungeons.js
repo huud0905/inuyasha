@@ -369,7 +369,7 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
         || _build_ggzj_target(conn, player_id, node_id, 0, ctx);
     let [ok_spend, avatar] = spend_currency(conn, player_id, "sta", 2);
     if (!ok_spend) {
-        avatar = {};
+        return err("Không đủ Tinh Lực!", avatar || {});
     }
 
     const fight_info = _build_fight_info(
@@ -664,6 +664,9 @@ function _ggzj_receiveboxrewards(conn, player_id, data, ctx) {
 function _ggzj_receiveclearancerewards(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
+    if (state.ClearanceRewardFlag || state.IsReceiveClearanceRewards) {
+        return err("Đã nhận thưởng thông quan rồi!");
+    }
     state.ClearanceRewardFlag = 1;
     state.IsReceiveClearanceRewards = true;
     const [reward_groups] = _make_reward_groups(30000, 150);
@@ -683,7 +686,10 @@ function _ggzj_receiveclearancerewards(conn, player_id, data, ctx) {
 function _ggzj_refreshggzjnpc(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
-    const [, avatar] = spend_currency(conn, player_id, "diamond", 20);
+    const [ok_spend, avatar] = spend_currency(conn, player_id, "diamond", 20);
+    if (!ok_spend) {
+        return err("Không đủ Kim Cương!", avatar || {});
+    }
     const seq = _as_int(state._refresh_seq, 0) + 1;
     state._refresh_seq = seq;
     const node_id = Math.max(1, _as_int(state.NodeId, 1));
@@ -899,7 +905,7 @@ function _petoutinfo_formation(conn, player_id, data, ctx) {
         }
     }
     const player = targetSummary || _load_player_summary(conn, player_id);
-    const oppLv = Math.max(1, _as_int(player.Lv, 30));
+    const oppLv = Math.min(120, Math.max(1, _as_int(player.Lv, 30)));
     const oppFap = Math.max(1000, _as_int(player.FAP, 30000));
     const baseHp = Math.max(5000, Math.floor(oppFap * 1.5));
 
@@ -1138,16 +1144,18 @@ function _petoutinfo_petshoprefresh(conn, player_id, data, ctx) {
 }
 
 function _petoutinfo_testaddpetcoin(conn, player_id, data, ctx) {
+    if (!temp_unlimited_config.is_unlimited()) return err("Disabled in production");
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
-    const amount = Math.max(1, _as_int(_arg(data, 0), 1000));
+    const amount = Math.max(1, Math.min(1000000, _as_int(_arg(data, 0), 1000)));
     state.WarfarespiritInfo.PetCoin += amount;
     save_feature_state(conn, player_id, "petoutinfo", state);
     return ok({ WarfarespiritInfo: state.WarfarespiritInfo });
 }
 
 function _petoutinfo_testaddpetsoul(conn, player_id, data, ctx) {
+    if (!temp_unlimited_config.is_unlimited()) return err("Disabled in production");
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
-    const amount = Math.max(1, _as_int(_arg(data, 0), 1000));
+    const amount = Math.max(1, Math.min(1000000, _as_int(_arg(data, 0), 1000)));
     state.WarfarespiritInfo.PetSoul += amount;
     save_feature_state(conn, player_id, "petoutinfo", state);
     return ok({ WarfarespiritInfo: state.WarfarespiritInfo });
@@ -1325,6 +1333,9 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
 
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
+    if (!temp_unlimited_config.is_unlimited() && _as_int(state.RemainNum, 0) <= 0) {
+        return err("Đã hết lượt khiêu chiến hôm nay!");
+    }
     const hurt = Math.max(10000, _as_int(_arg(data, 3), 50000));
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id) || state.XxbzList[0];
     box.Status = 1;
@@ -1367,6 +1378,9 @@ function _xxbz_drawreward(conn, player_id, data, ctx) {
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
     const req_hurt = _as_int(_arg(data, 1), 0);
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id) || state.XxbzList[0];
+    if (_as_int(box.IsDraw, 0) >= 1) {
+        return err("Đã nhận rương này rồi!");
+    }
     box.IsDraw = 1;
     box.Status = 2;
     if (req_hurt > 0) {

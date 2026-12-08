@@ -20,6 +20,17 @@ NULL
 ]]
 function BattleAttackAction:excute(params)
     local node = BattleData:findNodeByPos(params.data.fromPos)
+    if not node or not node.figure or tolua.isnull(node) then
+        if params.attackCallback then
+            local cb = params.attackCallback
+            params.attackCallback = nil
+            cb()
+        end
+        if params.finishCallback then
+            params.finishCallback()
+        end
+        return
+    end
 
     --造成的伤害比例
     local damageCount = 0
@@ -59,6 +70,7 @@ isView = showPerHit,
 end
 
 local damage_handle_func = function(value, affect)
+value = tonumber(value) or 0
 if params.firstAttackCallback then
     params.firstAttackCallback()
     params.firstAttackCallback = nil

@@ -229,7 +229,7 @@ function BattleStateAction:dealHPRP(data , callback)
             })
             if data.buffFlag == FightRetData_BuffFlag.eBuffFlagOtherCampAddHurt then
                 --死亡造成伤害有受击效果
-                require("ComBattle.BattleFigureNode").aida({posId = data.posIds , callback = function( ... )
+                require("ComBattle.BattleFigureNode").aida({posId = data.posId , callback = function( ... )
                 require("ComBattle.BattleFigureNode").daiji({posId = data.posId})
             end})
         end
@@ -293,7 +293,7 @@ callback = params.callback
 self:buff_label(params.state)
 elseif dType == DisplayBuffType.eDAMADD then
 --伤害加成
-self:buff_shanghai({posId = params.state.id , callback = params.callback})
+self:buff_shanghai({posId = params.state.posId , callback = params.callback})
 --同时显示文字
 self:buff_label(params.state)
 elseif dType == DisplayBuffType.eDAMCUT then
@@ -411,6 +411,12 @@ NULL
 ]]
 function BattleStateAction:addStateList(params)
     local node = BattleData:findNodeByPos(params.posId)
+    if not node then
+        if params.callback then
+            params.callback()
+        end
+        return
+    end
     if not node.stateList then
         node.stateList = {}
     end
@@ -518,7 +524,9 @@ function BattleStateAction:removeStateList(params)
 end
 
 --刷新技能状态
-node:refreshTouchEnable()
+if node then
+    node:refreshTouchEnable()
+end
 end
 
 --[[
@@ -530,21 +538,18 @@ NULL
 ]]
 function BattleStateAction:clearStateDisplay(params)
     local node = BattleData:findNodeByPos(params.posId)
+    if not node or not node.stateList then return end
 
     if node.stateList[params.dType] then
         if #node.stateList[params.dType].removeList == 0 and
             #node.stateList[params.dType].addList == 0 then
 
             local disp = node.stateList[params.dType].node
-            if disp then
-                if disp.circleType then
-                    --删除循环类型的
-                else
+            if disp and not tolua.isnull(disp) then
                 disp:removeFromParent()
             end
-        end
         local shader = node.stateList[params.dType].oldShader
-        if shader then
+        if shader and node.figure and not tolua.isnull(node.figure) then
             -- 这里设置 shader
             node.figure:setGLProgram(shader)
             -- 这里调用了才起效果
@@ -724,6 +729,9 @@ end
 
 if labelFile then
     local node = BattleData:findNodeByPos(state.posId)
+    if not node or not node.followNode or tolua.isnull(node.followNode) then
+        return
+    end
 
     local sprite = cc.Sprite:create(labelFile)
     sprite:setVisible(node.followNode.visible)
@@ -838,7 +846,7 @@ NULL
 ]]
 function BattleStateAction:buff_yunxuan(params)
     local node = BattleData:findNodeByPos(params.posId)
-    if not node then
+    if not node or not node.followNode or not node.config then
         if params.callback then
             params.callback()
         end
@@ -878,7 +886,7 @@ NULL
 ]]
 function BattleStateAction:buff_chenmo(params)
     local node = BattleData:findNodeByPos(params.posId)
-    if not node then
+    if not node or not node.followNode or not node.config then
         if params.callback then
             params.callback()
         end
@@ -933,7 +941,7 @@ function BattleStateAction:buff_zhongdu(params)
     effectName = "effect_buff_zhongdu" ,
     scale = 1,
     endRelease = false,
-    pos = cc.p(0, -20),
+    position = cc.p(0, -20),
     loop = true,
     parent = node,
     })
@@ -1155,7 +1163,7 @@ end
 --麻痹
 function BattleStateAction:buff_mabi(params)
     local node = BattleData:findNodeByPos(params.posId)
-    if not node then
+    if not node or not node.figure or tolua.isnull(node.figure) then
         if params.callback then
             params.callback()
         end

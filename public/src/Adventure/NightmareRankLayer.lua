@@ -205,10 +205,12 @@ function NightmareRankLayer:topRankListRequest()
     LoadingWait:begin(self)    --
     HttpRequest("Nightmare", "RankList", {}, function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
             self.mRankList = retVal.Value.RankList or {}
             self:refreshList()
-            for i,v in ipairs(retVal.Value.RankList) do
+            rankList = {}
+            for i,v in ipairs(self.mRankList) do
                 table.insert(rankList,v)
             end
         end
@@ -221,7 +223,8 @@ function NightmareRankLayer:otherFormationRequest(playerRank)
     HttpRequest("Nightmare", "Formation", {playerRank},
         function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value and retVal.Value.Formation and retVal.Value.Formation.PlayerInfo then
             -- 需要特殊处理,把Vip 放到PlayerInfo当中去
             if not retVal.Value.Formation.PlayerInfo.Vip then
                 retVal.Value.Formation.PlayerInfo.Vip = retVal.Value.Vip or 0

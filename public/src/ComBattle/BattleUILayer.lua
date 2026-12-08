@@ -221,7 +221,8 @@ function BattleUILayer:ctor(params)
 end
 
 function BattleUILayer:setSkipButtonEnable(value)
-    --self.btnSkip:setEnabled(value)
+    if not self.btnSkip or tolua.isnull(self.btnSkip) then return end
+    self.btnSkip:setTouchEnabled(value)
     if value then
         self.btnSkip:setColor(cc.c3b(255,255,255))
     else
@@ -237,6 +238,10 @@ function BattleUILayer:onExit( ... )
     if self.actionHandle then
         cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.actionHandle)
         self.actionHandle = nil
+    end
+    if self.streak and not tolua.isnull(self.streak) then
+        self.streak:removeFromParent()
+        self.streak = nil
     end
 end
 
@@ -391,7 +396,7 @@ function BattleUILayer:getCoinReward()
     local total = 0
     for i , v in pairs((BattleData.stage and BattleData.stage.nodeList) or {}) do
         if v and v.config and v.config.standType == bd.StandType.eEnemy then
-            total = total + (tonumber(v.config.mHP) or 0) - (tonumber(v.config.cHP) or 0)
+            total = total + math.max(0, (tonumber(v.config.mHP) or 0) - (tonumber(v.config.cHP) or 0))
         end
     end
     if BattleData.stage.treasureId and BattleData.stage.treasureId ~= 0 then
@@ -407,14 +412,14 @@ function BattleUILayer:getCoinReward()
         end
 
         --奖励系数
-        local fix = nil
-        local base = nil
+        local fix = 0
+        local base = 0
         require("Config.XxbzRewardConditionRelation")
         for i , v in pairs(XxbzRewardConditionRelation.items) do
             if v.treasureID == BattleData.stage.treasureId then
                 if v.conditionLower <= total then
-                    fix = v.rewardNumR
-                    base = v.baseNum
+                    fix = v.rewardNumR or 0
+                    base = v.baseNum or 0
                 end
             end
         end

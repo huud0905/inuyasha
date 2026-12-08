@@ -26,10 +26,11 @@ function SeniorSweepLayer:ctor(cbConFight,battleLayer,isNightmare)
     self.mInFormationPrHeroList = NetworkResData:getInFormationPrHeroModel(13)
     self.mIsNightmare = isNightmare
      if isNightmare then
-         BattleDataCache  = require("Adventure.NightmareDataCache")
+         self.mBattleDataCache = require("Adventure.NightmareDataCache")
      else
-         BattleDataCache  = require("Adventure.BattleDataCache")
+         self.mBattleDataCache = require("Adventure.BattleDataCache")
      end
+     BattleDataCache = self.mBattleDataCache
  
     --创建界面的背景图
     local bg = cc.Sprite:create("zy_42.jpg")
@@ -159,9 +160,14 @@ function SeniorSweepLayer:getFragmentList(quality)
     local function isFragmentNodePass(dropList)
         for _, v in pairs(dropList) do 
             local nodeModel = self.mIsNightmare and NightmareNodeModel.items[v.nodeModelID] or BattleNodeModel.items[v.nodeModelID]
-            local nodeData = self:findNodeData(nodeModel)
-            return (nodeData and nodeData.Flag > 0)
+            if nodeModel then
+                local nodeData = self:findNodeData(nodeModel)
+                if nodeData and nodeData.Flag > 0 then
+                    return true
+                end
+            end
         end
+        return false
     end
     local list = {}
 	for _, v in pairs(GoodsModel.items) do
@@ -196,7 +202,8 @@ function SeniorSweepLayer:getDropNodeList(fragment)
 end
 
 function SeniorSweepLayer:findNodeData(nodeModel)
- 	local ret, nodeDataList = BattleDataCache:readBattleNodes(nodeModel.chapterModelID)
+    if not nodeModel then return nil end
+ 	local ret, nodeDataList = self.mBattleDataCache:readBattleNodes(nodeModel.chapterModelID)
  	if nodeDataList then 
 		for i = 1, table.maxn(nodeDataList) do 
 			if nodeDataList[i].NodeModelId == nodeModel.ID then 
@@ -473,11 +480,11 @@ end
 function SeniorSweepLayer:requestAllNodeList( onEnd,flag )
 
     local index = {}
-    local chapterList = BattleDataCache:readChapterList()
+    local chapterList = self.mBattleDataCache:readChapterList() or {}
     for i = 1, table.maxn(chapterList) do
         local chapter = chapterList[i]
         if chapter then
-            local temp,nodelist = BattleDataCache:readBattleNodes(chapter.ChapterModelId)
+            local temp,nodelist = self.mBattleDataCache:readBattleNodes(chapter.ChapterModelId)
             --该章节没有节点信息
             if not nodelist then
                table.insert(index,chapter.ChapterModelId)
@@ -490,10 +497,11 @@ function SeniorSweepLayer:requestAllNodeList( onEnd,flag )
         LoadingWait:begin(self.parent)
         HttpRequest(self.mIsNightmare and "Nightmare" or "Battle","AllChapterInfo", {index}, function( response )
             LoadingWait:ends()
-            if response and response.Status == 0 then
+            if tolua.isnull(self) then return end
+            if response and response.Status == 0 and response.Value then
                 --写入数据
                 for k,v in pairs(response.Value) do
-                    BattleDataCache:writeBattleNodes(v.ChapterModelId, v.NodeList)
+                    self.mBattleDataCache:writeBattleNodes(v.ChapterModelId, v.NodeList)
                 end
 
                 if onEnd then
@@ -581,7 +589,7 @@ function SeniorSweepLayer:isSatisfyFight(itemData, isConFight)
     end
 
     --- 检查体力是否足够
-    if self.mPlayerInfo.VIT < self.mVITConsume then
+    if NetworkResData:getPlayerInfo().VIT < (self.mVITConsume or 5) then
         showStaOrVitNotEnough(ResourcetypeSub.eVIT, function()
             --self.mLabelSpendHp:setString(tostring(NetworkResData:getPlayerInfo().VIT))
             --if self.mRefreshVIT then
@@ -607,8 +615,9 @@ function  SeniorSweepLayer:requestResetFightCount(nodeModel)
     HttpRequest(self.mIsNightmare and "Nightmare" or "Battle", "ResetCount",
         {nodeModel.chapterModelID, nodeModel.ID, consumeType},
         function(response)
-            if response.Status and response.Status == 0 then
-                BattleDataCache:udpateNodeInfo(response.Value)
+            if tolua.isnull(self) then return end
+            if response and response.Status == 0 and response.Value then
+                self.mBattleDataCache:udpateNodeInfo(response.Value)
                 self:refreshDropView(self.mFragment)
             end
         end

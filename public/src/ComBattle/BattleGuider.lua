@@ -1587,6 +1587,9 @@ function BattleGuider:actionSkill(params)
                 end
 
                 vtable:removeFromParent()
+                if motionstreak and not tolua.isnull(motionstreak) then
+                    motionstreak:removeFromParent()
+                end
                 touchList = {}
                 if BattleData.battle.layer.uiLayer.spriteFigure then
                     BattleData.battle.layer.uiLayer.spriteFigure:removeFromParent()

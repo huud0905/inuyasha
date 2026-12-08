@@ -133,7 +133,7 @@ function BatchRewardLayer:refreshListView()
         local titleBkg = cc.Sprite:create("zy_4.png")
         titleBkg:setPosition(cc.p(330, 165))
         cellBkg:addChild(titleBkg)
-        local index = 0
+        local cards = {}
         for key, value in pairs(data) do
             if key == "PlayerAttr" then 
 --                local textReward = string.format("第%d次战斗获得:{%s}%d  {%s}%d  {%s}%d", i,
@@ -165,9 +165,7 @@ function BatchRewardLayer:refreshListView()
                         local card = require("Common.CardNode").new()
                         card:setGoods({GoodsModelId = data.GoodsModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
                 end
                 if key == "RebornGoods" then
@@ -176,9 +174,7 @@ function BatchRewardLayer:refreshListView()
                         local card = require("Common.CardNode").new()
                         card:setRebornGoods({ModelId = data.ModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
                 end
                 if key == "Hero" then
@@ -212,9 +208,7 @@ function BatchRewardLayer:refreshListView()
                         local card = require("Common.CardNode").new()
                         card:setHero({HeroModelId = data.HeroModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
 
                 end
@@ -248,9 +242,7 @@ function BatchRewardLayer:refreshListView()
                         local card = require("Common.CardNode").new()
                         card:setEquipment({EquipModelId = data.EquipModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
                 end
                 if key == "Treasure" then
@@ -284,9 +276,7 @@ function BatchRewardLayer:refreshListView()
                         local card = require("Common.CardNode").new()
                         card:setTreasure({TreasureModelId = data.TreasureModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
                 end
                 if key == "TreasureDebris" then
@@ -319,17 +309,32 @@ function BatchRewardLayer:refreshListView()
                     for k = 1, table.maxn(treasureDebrisList) do
                         local data = treasureDebrisList[k]
                         local card = require("Common.CardNode").new()
-                        setTreasureDebris({TreasureDebrisModelId = data.TreasureDebrisModelId, Num = data.Num or data.num},
+                        card:setTreasureDebris({TreasureDebrisModelId = data.TreasureDebrisModelId, Num = data.Num or data.num},
                             {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum})
-                        card:setPosition(cc.p(130 + (index) * 120, 100))
-                        cellBkg:addChild(card)
-                        index = index + 1
+                        table.insert(cards, card)
                     end
                 end
             end
         end
 
-        if index == 0 then
+        local cardCount = #cards
+        if cardCount > 0 then
+            local stepX = 120
+            local startX = 130
+            local cardScale = 1.0
+            if cardCount > 7 then
+                stepX = math.max(74, math.floor(760 / math.max(1, cardCount - 1)))
+                startX = math.max(75, math.floor(480 - (cardCount - 1) * stepX * 0.5))
+                cardScale = math.min(1.0, stepX / 115)
+            end
+            for idx, card in ipairs(cards) do
+                if cardScale < 1.0 then
+                    card:setScale(cardScale)
+                end
+                card:setPosition(cc.p(startX + (idx - 1) * stepX, 100))
+                cellBkg:addChild(card)
+            end
+        else
             local label = ui.newLabel({
                 text = TR("该次战斗没有掉落任何物品"),
                 x = 480,

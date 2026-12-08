@@ -21,6 +21,7 @@ function BattleVerify:checkupNormal( filename )
 
     filename = cc.FileUtils:getInstance():fullPathForFilename(filename)
     local file = io.open(filename, "r")
+    if not file then return end
     local tmpString = file:read("*a")
     file:close()
 
@@ -52,6 +53,7 @@ function BattleVerify:checkupPVP( filename )
 
     filename = cc.FileUtils:getInstance():fullPathForFilename(filename)
     local file = io.open(filename, "r")
+    if not file then return end
     local tmpString = file:read("*a")
     file:close()
 
@@ -98,10 +100,11 @@ if #serverData ~= #localData then
     dump("战斗场次不同 ， 服务器"..#serverData.." 本地"..#localData)
     return false
 end
-for i , v in pairs(serverData) do
-    for p , q in pairs(v) do
-        if q.PosId == localData[i][p].PosId then
-            if q.HP == localData[i][p].HP and q.RP == localData[i][p].RP then
+for i , v in ipairs(serverData) do
+    for p , q in ipairs(v) do
+        local locItem = localData[i] and localData[i][p]
+        if locItem and q.PosId == locItem.PosId then
+            if q.HP == locItem.HP and q.RP == locItem.RP then
             else
             dump("第"..i.."场第"..p.."位数据不同！！！！")
             return false
@@ -741,7 +744,7 @@ function BattleVerify:simulationData( ... )
         IsPVP = false,
         }
         math.randomseed(os.time())
-        local randi = math.random(1, #tmpSucessArray - 6)
+        local randi = math.random(1, math.max(1, #tmpSucessArray - 6))
         for i = 1 , 12 do
             local figurePic = tmpSucessArray[1]
             -- local figurePic = tmpSucessArray[i]

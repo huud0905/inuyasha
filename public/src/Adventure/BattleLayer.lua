@@ -95,14 +95,14 @@ function BattleLayer:ctor(titleBkg, parentLayer, battleInfo, chapter, nodeModelI
     else
         BattleDataCache = require("Adventure.BattleDataCache")
     end
+    self.mBattleDataCache = BattleDataCache
     local mapImage = "map01.jpg"
-    if BattleDataCache.mBattleChapter then
-        if isNightmare then
-            mapImage = NightmareChapterModel.items[BattleDataCache.mBattleChapter.ChapterModelId].bgPic..".jpg"
-        else
-            mapImage = BattleChapterModel.items[BattleDataCache.mBattleChapter.ChapterModelId].bgPic..".jpg"
+    if self.mBattleDataCache.mBattleChapter then
+        local chModels = isNightmare and NightmareChapterModel.items or BattleChapterModel.items
+        local chCfg = chModels and chModels[self.mBattleDataCache.mBattleChapter.ChapterModelId]
+        if chCfg and chCfg.bgPic then
+            mapImage = chCfg.bgPic..".jpg"
         end
-
     end
 
     self.mPopLayerList = PopLayerList.new()
@@ -179,7 +179,9 @@ function BattleLayer:onEnterTransitionFinish()
 end
 
 function BattleLayer:onExit()
-    BattleDataCache:saveBattleStatus(self.mChapter)
+    if self.mBattleDataCache then
+        self.mBattleDataCache:saveBattleStatus(self.mChapter)
+    end
 
     --add
     if self.mCreateConnectPoint then
@@ -242,7 +244,7 @@ function BattleLayer:showPopWindow()
 
             -- 跳转优先级低于星数宝箱
             if checkJump() then
-                self.mPopLayerList:push(item.keys, item.info)
+                self.mPopLayerList:push(item.key, item.info)
                 return
             end
 
@@ -481,8 +483,9 @@ function BattleLayer:createEventButton()
                     self.mParentLayer:addChild(layer,10)
                 end,
             })
-            self.mLimitthebountyBtn:setScale(Adapter.MinScale)
-            self.mLimitthebountyBtn:setPosition(Adapter.AutoPos(950,588))
+            local bountyBase = Adapter.AutoPos(950, 588)
+            self.mLimitthebountyBtn:setScale(Adapter.MinScale * uiScale)
+            self.mLimitthebountyBtn:setPosition(cc.p(display.width + (bountyBase.x - display.width) * uiScale, display.height + (bountyBase.y - display.height) * uiScale))
             self.mParentLayer:addChild(self.mLimitthebountyBtn)
 
             local btnSize = self.mLimitthebountyBtn:getContentSize()
@@ -543,7 +546,7 @@ function BattleLayer:createEventButton()
     --寻玉按钮
      self.mXunYuButton = ui.newButton{
         normalImage = "c_182.png",
-        position     = cc.p(cc.p(30, bgSize.height * 0.85)),
+        position     = cc.p(30, bgSize.height * 0.85),
         clickAction = function()
             local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePracticeExplore)
             if not isOpen then
@@ -914,7 +917,7 @@ function BattleLayer:createNodeSequence(parentNode)
             if i <= starCount then
                 starImage = "star_sm1.png"
             end
-            local pos = cc.p(cc.p((i-1) * 18 - ((allStarCount - 1) * 10), 0))
+            local pos = cc.p((i-1) * 18 - ((allStarCount - 1) * 10), 0)
             if allStarCount == 3 then
                 if nodeType == 0 and i ~= 2 then
                     pos.y = 5
@@ -1375,11 +1378,11 @@ function BattleLayer:createBattleScene()
             self.mCurrentIndex = index + 1
 
             --章节背景图采用正确的背景
-            local charpterList = BattleDataCache:readChapterList()
-            local mapImage = BattleChapterModel.items[charpterList[index + 1].ChapterModelId].bgPic..".jpg"
-            if self.mNightmare then
-                mapImage = NightmareChapterModel.items[charpterList[index + 1].ChapterModelId].bgPic..".jpg"
-            end
+            local charpterList = self.mBattleDataCache:readChapterList()
+            local chapterItems = self.mNightmare and NightmareChapterModel.items or BattleChapterModel.items
+            local chData = charpterList and charpterList[index + 1]
+            local chCfg = chData and chapterItems and chapterItems[chData.ChapterModelId]
+            local mapImage = (chCfg and chCfg.bgPic) and (chCfg.bgPic..".jpg") or "map01.jpg"
 
             local battleMap = cc.Sprite:create(mapImage)
             battleMap:setPosition(cc.p(display.cx, display.cy))
@@ -1387,7 +1390,7 @@ function BattleLayer:createBattleScene()
             battleMap:setScaleY(Adapter.FullScaleY or Adapter.AutoScaleY)
             node:addChild(battleMap)
 
-            local ret, nodeList = BattleDataCache:readBattleNodes(charpterList[index + 1].ChapterModelId)
+            local ret, nodeList = self.mBattleDataCache:readBattleNodes(charpterList[index + 1].ChapterModelId)
             --如果有节点信息则需要创建
             if nodeList then
                 --
@@ -1395,10 +1398,7 @@ function BattleLayer:createBattleScene()
                 local mBattleNodeList = self.mBattleNodeList
                 --当前章节
                 self.mChapter = charpterList[index + 1]
-                self.mChapter.ModelData = clone(BattleChapterModel.items[self.mChapter.ChapterModelId])
-                if self.mNightmare then
-                    self.mChapter.ModelData = clone(NightmareChapterModel.items[self.mChapter.ChapterModelId])
-                end
+                self.mChapter.ModelData = clone(chapterItems[self.mChapter.ChapterModelId])
                 self.mChapter.index = index + 1
                 if nodeList then
                     self.mBattleNodeList = nodeList
@@ -1492,10 +1492,9 @@ end
 
 function BattleLayer:updateStatus(index)
     if self.mLabelName then
-        local chapterName = BattleChapterModel.items[self.mChapter.ChapterModelId].name
-        if self.mNightmare then
-            chapterName = NightmareChapterModel.items[self.mChapter.ChapterModelId].name
-        end
+        local chapterItems = self.mNightmare and NightmareChapterModel.items or BattleChapterModel.items
+        local chCfg = self.mChapter and chapterItems and chapterItems[self.mChapter.ChapterModelId]
+        local chapterName = (chCfg and chCfg.name) or ""
         self.mLabelName:setString(chapterName)
 
         --隐藏当前宝箱
@@ -1729,19 +1728,24 @@ function BattleLayer:createChapterItem(chapter)
                 if self.mChapter.index == chapter.index then
                     _list = self:haveUnReceiveBox(self.mChapter)
                 end
-                local layer = require("Adventure.DrawBoxRewardLayer").new({ChapterId = chapter.ChapterModelId,
-                     boxList = _list, isNightmare = self.mNightmare, callback = function()
-                        local charpterList = BattleDataCache:readChapterList()
-                        if charpterList then
-                            self.mChapterList = charpterList
-                            local ret, nodeList = BattleDataCache:readBattleNodes(self.mChapter.ChapterModelId)
-                            self:bindChapterModelData()
-                            self:updateRoadBoxStatus(chapter.index)
-                            self:updateStarBoxStatus(chapter.index)
-                            -- 刷新列表上的宝箱状态按钮
-                            self:refreshListBoxStatus(chapter.index)
-                        end
-                    end})
+                    local layer = require("Adventure.DrawBoxRewardLayer").new({ChapterId = chapter.ChapterModelId,
+                         boxList = _list, isNightmare = self.mNightmare, callback = function()
+                            if tolua.isnull(self) then return end
+                            local charpterList = self.mBattleDataCache:readChapterList()
+                            if charpterList then
+                                self.mChapterList = charpterList
+                                local ret, nodeList = self.mBattleDataCache:readBattleNodes(self.mChapter.ChapterModelId)
+                                self:bindChapterModelData()
+                                self:updateRoadBoxStatus(chapter.index)
+                                self:updateStarBoxStatus(chapter.index)
+                                -- 刷新列表上的宝箱状态按钮
+                                local targetCh = self.mChapterList[chapter.index]
+                                local remainBoxes = targetCh and self:haveUnReceiveBox(targetCh) or {}
+                                if table.maxn(remainBoxes) <= 0 then
+                                    self:refreshListBoxStatus(chapter.index)
+                                end
+                            end
+                        end})
                 self.mParentLayer:addChild(layer)
             end
         })
@@ -1822,7 +1826,7 @@ function BattleLayer:popFightLayer(fightNode)
     else
         local hadShowChart = LocalData:getBattleNodeDlg(fightNode.NodeModelId, BattleNodeDlgType.eClickNode)
         local chatEventId = ConfigFunc:getBeforeBattleEventId(fightNode.NodeModelId)
-        if fightNode.ModelData.StarCount == 0 and chatEventId and not hadShowChart then
+        if (fightNode.StarCount or 0) == 0 and chatEventId and not hadShowChart then
             if self.mGuideLayer then
                 self.mGuideLayer:removeFromParent()
                 self.mGuideLayer = nil
@@ -1991,17 +1995,17 @@ function BattleLayer:requestGetBattleInfo()
 end
 
 function BattleLayer:responseGetBattleInfo(response)
-    if response.Status == 0 then
+    if tolua.isnull(self) then
+        LoadingWait:ends()
+        return
+    end
+    if response and response.Status == 0 and response.Value then
         --- 缓存数据
-        if  self.mNightmare then
-            BattleDataCache:writeBattleInfo(response.Value.NightmareInfo)
-        else
-            BattleDataCache:writeBattleInfo(response.Value.BattleInfo)
-        end
-
-        BattleDataCache:writeChapterList(response.Value.ChapterList)
+        local battleInfo = self.mNightmare and (response.Value.NightmareInfo or response.Value.BattleInfo) or response.Value.BattleInfo
+        self.mBattleDataCache:writeBattleInfo(battleInfo)
+        self.mBattleDataCache:writeChapterList(response.Value.ChapterList)
         ---
-        self.mBattleInfo = response.Value.BattleInfo
+        self.mBattleInfo = battleInfo
         self.mChapterList = response.Value.ChapterList
         self:bindChapterModelData()
         self.mChapter = self:getCurrentChapter()
@@ -2244,11 +2248,9 @@ function BattleLayer:updateRedDot()
 
     if self.mNewDuanZaoSprite then
         local tempCount = NetworkResData:getRedDotInfoById(ModuleSub.eEquip)
-        if tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep() then
-             self.mNewDuanZaoSprite:setVisible(true)
-        else
-            self.mNewDuanZaoSprite:setVisible(false)
-        end
+        local duanZaoVisible = (tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep())
+        self.mNewDuanZaoSprite:setVisible(duanZaoVisible)
+        panelRedDot = panelRedDot or duanZaoVisible
     end
 
     if self.mWudaoRedDot then
@@ -2397,18 +2399,29 @@ function BattleLayer:requestNodeList(isNewChapter)
         LoadingWait:begin(self.mParentLayer)
     end
     dump("request NodeList from server")
-    HttpRequest(self.mNightmare and "Nightmare" or "Battle","GetNodeList", {self.mChapter.ChapterModelId}, handler(self, self.responseNodeList))
+    local reqChapterId = self.mChapter.ChapterModelId
+    self.mPendingNodeChapterId = reqChapterId
+    HttpRequest(self.mNightmare and "Nightmare" or "Battle","GetNodeList", {reqChapterId}, function(response)
+        self:responseNodeList(response, reqChapterId)
+    end)
 end
 
-function BattleLayer:responseNodeList(response)
+function BattleLayer:responseNodeList(response, reqChapterId)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
+        local targetChapterId = reqChapterId or (self.mChapter and self.mChapter.ChapterModelId)
+        if targetChapterId then
+            self.mBattleDataCache:writeBattleNodes(targetChapterId, response.Value)
+        end
+        if self.mChapter and targetChapterId and self.mChapter.ChapterModelId ~= targetChapterId then
+            return
+        end
         if self.mBackground then
             self.mBackground:removeFromParent()
             self.mBackground = nil
         end
 --        dump(response.Value)
-        BattleDataCache:writeBattleNodes(self.mChapter.ChapterModelId, response.Value)
         self:updateLayer(response.Value)
         self:showPopWindow()
 
@@ -2441,16 +2454,17 @@ function BattleLayer:requestConFight(params)
             fightCount = math.floor(NetworkResData:getPlayerInfo().VIT / VitConfig.items[1].perUseNum)
         end
     end
+    fightCount = math.max(1, fightCount or 1)
     self.mCurFightCount = fightCount
     self.mSelectModelId = params.NodeModelId
     self.mSelectChapterId = params.ChapterModelId
     if self.mNightmare then
         HttpRequest("Nightmare","ConFight",{params.ChapterModelId,
-            params.NodeModelId,params.fightCount},
+            params.NodeModelId, fightCount},
             handler(self, self.responseConFight))
     else
         HttpRequest("Battle","ConFight",{params.ChapterModelId,
-            params.NodeModelId,params.level,params.fightCount, params.consumeType},
+            params.NodeModelId, params.level, fightCount, params.consumeType},
             handler(self, self.responseConFight))
     end
     -- 保存高级扫荡的回调
@@ -2459,28 +2473,31 @@ end
 
 function BattleLayer:responseConFight(response)
     LoadingWait:ends()
-    if response and response.Status == 0 then
-        if not self.mNightmare then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
+        if not self.mNightmare and response.Value.BattleInfo then
             local hasBoss = (response.Value.BattleInfo.HasBoss == "True")
-            BattleDataCache:updateBossInfo(hasBoss)
+            self.mBattleDataCache:updateBossInfo(hasBoss)
         end
         ---保存触发的BOSS ID信息
-        if  response.Value.BossId then
-            BattleDataCache:setTriggerBossId(response.Value.BossId)
+        if response.Value.BossId and response.Value.BossId > 0 then
+            self.mBattleDataCache:setTriggerBossId(response.Value.BossId)
         end
         -- 保存是否触发了限时商店
         if response.Value.IsTriggerTrader then
-            BattleDataCache:setIsTriggerTrader(response.Value.IsTriggerTrader)
+            self.mBattleDataCache:setIsTriggerTrader(response.Value.IsTriggerTrader)
         end
         --计算fightcount前 更新下nodelist的数据
-        local ret, nodeList = BattleDataCache:readBattleNodes(self.mSelectChapterId)
+        local ret, nodeList = self.mBattleDataCache:readBattleNodes(self.mSelectChapterId)
         self.mBattleNodeList = nodeList
 
-        for _, v in pairs(self.mBattleNodeList) do
-            if v.NodeModelId == self.mSelectModelId then
-                v.FightCount = v.FightCount + self.mCurFightCount
-                BattleDataCache:udpateNodeFightCount(v.NodeModelId, v.FightCount)
-                break
+        if self.mBattleNodeList then
+            for _, v in pairs(self.mBattleNodeList) do
+                if v.NodeModelId == self.mSelectModelId then
+                    v.FightCount = v.FightCount + self.mCurFightCount
+                    self.mBattleDataCache:udpateNodeFightCount(v.NodeModelId, v.FightCount)
+                    break
+                end
             end
         end
         local layer = require("Adventure.BatchRewardLayer").new(
@@ -2514,7 +2531,8 @@ function BattleLayer:requestGetFightInfo(starLv)
     HttpRequest(self.mNightmare and "Nightmare" or "Battle","GetFightInfo", {self.mChapter.ChapterModelId, tempFightNodeId, starLv},
         function(response)
             LoadingWait:ends()
-            if response and response.Status == 0 then
+            if tolua.isnull(self) then return end
+            if response and response.Status == 0 and response.Value then
                 local isPassed = self.mSelectFightNode.StarCount >= (isNightmare and 6 or starLv)
                 local needChat = self.mSelectFightNode.StarCount == 0 and not isNightmare
                 print("self.mSelectFightNode.StarCount", self.mSelectFightNode.StarCount)
@@ -2522,7 +2540,8 @@ function BattleLayer:requestGetFightInfo(starLv)
 
                 local _data, _guider
                 local modelFile = string.format("ComBattle.Script.BattleScript%d", tempFightNodeId)
-                local guideType = BattleNodeModel.items[tempFightNodeId].guideType
+                local nodeCfg = (not isNightmare) and BattleNodeModel.items[tempFightNodeId] or nil
+                local guideType = nodeCfg and nodeCfg.guideType or 0
 
                 if not guideType or guideType == 0 then  -- 没有剧情
                     _data = response.Value.FightInfo
@@ -2537,19 +2556,20 @@ function BattleLayer:requestGetFightInfo(starLv)
                 end
 
                 local displayInfo = getBattleDisplayInfo(BattleType.eNormal, isPassed)
+                local cacheRef = self.mBattleDataCache
                 require("ComBattle.BattleEntry"):startBattle({
                     data = _data,
                     mapId = ConfigFunc:getBattleNodeBgList(tempFightNodeId),
                     skip = displayInfo.skip,
                     tuoguan = displayInfo.tuoguan,
                     skill = displayInfo.skill,
-                    beforeBattleFunc = not self.mNightmare and function(layer, cb)
+                    beforeBattleFunc = not isNightmare and function(layer, cb)
                         local inGuide = GuideMng:showDialogGuide(layer, GuideTriggerType.eBattleNodeOrdinalStar, tempFightNodeId, cb)
                     end or nil,
                     callback = function(result, layer)
                         local scene = cc.Director:getInstance():getRunningScene()
                         if scene then
-                            local callback = BattleDataCache:getCallback()
+                            local callback = cacheRef:getCallback()
                             GuideMng:showDialogGuide(scene, GuideTriggerType.eBattleNodeOrdinalEnd, tempFightNodeId, function()
                                 -- 第一次通关这两个节点时需要播放动画
                                 if needChat and (tempFightNodeId == 1115 or tempFightNodeId == 1217) then
@@ -2557,17 +2577,14 @@ function BattleLayer:requestGetFightInfo(starLv)
                                         playPart = (tempFightNodeId == 1115) and "3" or "4",
                                         callback = function()
                                             cc.Director:getInstance():popScene()
-                                            local callback = BattleDataCache:getCallback()
                                             scene:addChild(require("Adventure.BattleSettleLayer").new(result, isNightmare and BattleType.eNightmare or BattleType.eNormal, callback), 255)
                                         end}
                                     if NetworkResData:moduleIsOpenInServer(ModuleSub.eCartoonSwitch) then   
                                         cc.Director:getInstance():pushScene(require("Login.CgScene").new(params))
                                     else
-                                        local callback = BattleDataCache:getCallback()
                                         scene:addChild(require("Adventure.BattleSettleLayer").new(result, isNightmare and BattleType.eNightmare or BattleType.eNormal, callback), 255)
                                     end
                                 else
-                                    local callback = BattleDataCache:getCallback()
                                     scene:addChild(require("Adventure.BattleSettleLayer").new(result, isNightmare and BattleType.eNightmare or BattleType.eNormal, callback), 255)
                                 end
                             end)
@@ -2594,8 +2611,9 @@ end
 
 function BattleLayer:responseDrawBox(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
     local needCheckModuleJump = true
-    if response.Status == 0 then
+    if response and response.Status == 0 then
          if response.Value then
             needCheckModuleJump = false
             self.mMessageBoxLayer = require("Common.MessageBoxLayer").new({
@@ -2604,8 +2622,9 @@ function BattleLayer:responseDrawBox(response)
                 closeBtnImage = "",
                 middleBtnTitle = TR("确定"),
                 middleBtnCallback = function(target)
+                    if tolua.isnull(self) then return end
                     -- 更新缓存信息
-                    BattleDataCache:updateChapterInfo(response.Value.Chapter)
+                    self.mBattleDataCache:updateChapterInfo(response.Value.Chapter)
                     self:updateChapterStatus(response.Value.Chapter)
                     local boxInfoList = self:haveUnReceiveBox(self.mChapter)
                     if boxInfoList and table.maxn(boxInfoList) <= 0 then
@@ -2656,10 +2675,11 @@ end
 
 function BattleLayer:responseDrawRoadBox(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self:updateChapterStatus(response.Value.Chapter)
         -- 更新缓存
-        BattleDataCache:updateChapterInfo(response.Value.Chapter)
+        self.mBattleDataCache:updateChapterInfo(response.Value.Chapter)
 
         local boxInfoList = self:haveUnReceiveBox(self.mChapter)
         if boxInfoList and table.maxn(boxInfoList) <= 0 then
@@ -2717,16 +2737,25 @@ end
 -- 刷新星数宝箱的状态
 function BattleLayer:updateStarBoxStatus(index)
     print("updateStarBoxStatus")
-    local starBoxList = self.mBoxButtonListTotal[index]
+    local starBoxList = self.mBoxButtonListTotal and self.mBoxButtonListTotal[index]
     if not starBoxList then
         return
     end
+    local chapter = self.mChapterList and self.mChapterList[index]
     for i = 1, table.maxn(starBoxList) do
         local btnBox = starBoxList[i]
-
-        --可以领取的宝箱
-        if btnBox.boxData.canDraw then
+        local isDrawn = false
+        if chapter then
+            if i == 1 then isDrawn = chapter.IfDrawBoxA
+            elseif i == 2 then isDrawn = chapter.IfDrawBoxB
+            elseif i == 3 then isDrawn = chapter.IfDrawBoxC
+            end
+        else
+            isDrawn = btnBox.boxData and btnBox.boxData.canDraw
+        end
+        if isDrawn then
             btnBox.boxData.isDrawBox = true
+            btnBox.boxData.canDraw = false
             btnBox:loadTextures(btnBox.boxData.imgOpend, btnBox.boxData.imgOpend)
             if btnBox.flash and not tolua.isnull(btnBox.flash)then
                 btnBox.flash:removeFromParent()
@@ -2737,15 +2766,24 @@ end
 
 -- 刷新关卡节点宝箱的状态
 function BattleLayer:updateRoadBoxStatus(index)
-    local roadBoxList = self.mTotalRoadBoxList[index]
+    local roadBoxList = self.mTotalRoadBoxList and self.mTotalRoadBoxList[index]
       if not roadBoxList then
         return
     end
+    local chapter = self.mChapterList and self.mChapterList[index]
     for i = 1, table.maxn(roadBoxList) do
         local btnRoadBox = roadBoxList[i]
-
-        --可以领取的
-        if btnRoadBox.canDraw then
+        local isDrawn = false
+        if chapter then
+            if i == 1 then isDrawn = (chapter.CanDrawRoadBoxA == RoadBtnStatus.eAllreadRead)
+            elseif i == 2 then isDrawn = (chapter.CanDrawRoadBoxB == RoadBtnStatus.eAllreadRead)
+            elseif i == 3 then isDrawn = (chapter.CanDrawRoadBoxC == RoadBtnStatus.eAllreadRead)
+            end
+        else
+            isDrawn = btnRoadBox.canDraw
+        end
+        if isDrawn then
+            btnRoadBox.canDraw = false
             if btnRoadBox.boxShadow and not tolua.isnull(btnRoadBox.boxShadow) then
                 btnRoadBox.boxShadow:removeFromParent()
             end

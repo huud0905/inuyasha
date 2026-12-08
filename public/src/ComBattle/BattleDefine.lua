@@ -175,6 +175,9 @@ bd.BattlePos = {
     [13] = bd.AdapterVec3D(578, 360, -50),
     [14] = bd.AdapterVec3D(573, 267, -20),
     [15] = bd.AdapterVec3D(567, 167, 0),
+
+    [16] = bd.AdapterVec3D(232, 267, -20),
+    [17] = bd.AdapterVec3D(913, 267, -20),
 }
 
 
@@ -263,7 +266,7 @@ bd.BattleEffectType = {
 
 -- 通过位置id获取坐标
 bd.getBattlePos = function(idx)
-    return clone(bd.BattlePos[idx])
+    return clone(bd.BattlePos[idx] or bd.BattlePos[14])
 end
 
 -- 人物状态
@@ -694,11 +697,12 @@ require("CSCommon.FightEnum")
 -- 返回为nil, 表示不移动
 -- isNormal 是否是普通攻击
 bd.getAttackMovePos = function(skillId , fromPos, affect, isNormal)
-    local targetEnum = AttackModel.items[skillId].targetEnum
-    local targetNum = AttackModel.items[skillId].targetNum
-    local toPos = affect[1].toPos
-    local movePos = clone(bd.BattlePos[toPos])
-    local effectPos = clone(bd.BattlePos[toPos])
+    local atkItem = AttackModel and AttackModel.items and AttackModel.items[skillId]
+    local targetEnum = atkItem and atkItem.targetEnum or FightEnum_Target.eOne
+    local targetNum = atkItem and atkItem.targetNum or 1
+    local toPos = (affect and affect[1] and affect[1].toPos) or ((fromPos and fromPos > 6) and 2 or 8)
+    local movePos = clone(bd.BattlePos[toPos] or bd.BattlePos[14])
+    local effectPos = clone(bd.BattlePos[toPos] or bd.BattlePos[14])
     local node = BattleData:findNodeByPos(fromPos)
     local moveCenter = bd.getSkillMoveToCenter(skillId)
 
@@ -719,7 +723,7 @@ bd.getAttackMovePos = function(skillId , fromPos, affect, isNormal)
         effectPos = clone(bd.BattlePos[col2])
         movePos = clone(bd.BattlePos[14])
 
-        if node.config.figure == "hero_gangya" then
+        if node and node.config and node.config.figure == "hero_gangya" then
             movePos = {x = movePos.x + diffPos.x, y = movePos.y + diffPos.y, z = movePos.z}
         end
     -- 竖排
@@ -1067,10 +1071,12 @@ bd.ajustTileRotation = function(fromBattleIdx, fromPos, toPos, atkEffect)
 
     atkEffect:setVisible(false)
     performWithDelay(BattleData.battle.layer, function ( ... )
-        atkEffect:setVisible(true)
+        if atkEffect and not tolua.isnull(atkEffect) then
+            atkEffect:setVisible(true)
+        end
     end, 0)
 
-    if node ~= nil then
+    if node ~= nil and node.figure ~= nil then
         local weaponNode = node.figure:getBindingNode("root_weapon" , 0)
 
         if weaponNode ~= nil then
@@ -1083,8 +1089,10 @@ bd.ajustTileRotation = function(fromBattleIdx, fromPos, toPos, atkEffect)
             local pointA = camera:project(tileFromPos)
             local pointB = camera:project(toPos)
 
-            local diff = cc.pSub(pointA, pointB)
-            local nRot = math.acos(diff.x / math.sqrt(diff.y * diff.y + diff.x * diff.x)) * 180 / 3.1415926 - 90
+            local diffX = (pointA.x or 0) - (pointB.x or 0)
+            local diffY = (pointA.y or 0) - (pointB.y or 0)
+            local dist = math.sqrt(diffY * diffY + diffX * diffX)
+            local nRot = (dist > 1e-6) and (math.acos(math.max(-1, math.min(1, diffX / dist))) * 180 / 3.1415926 - 90) or 0
 
             if fromBattleIdx > 6 then
                 nRot = -nRot
@@ -1456,7 +1464,8 @@ end
 
 --获取玩家阵容中对应插槽的人物数据
 bd.getFormationSlot = function(slotId)
-    local slot = NetworkResData:getFormationInfo().SlotInfos[slotId]
+    local formInfo = NetworkResData and NetworkResData:getFormationInfo()
+    local slot = formInfo and formInfo.SlotInfos and formInfo.SlotInfos[slotId]
     if slot then
         return {
             HeroModelId = slot.HeroModelId,
@@ -1544,11 +1553,12 @@ end
 
 -- targetEnum 目标枚举类型
 bd.getPetEffectPos = function(buffID, affect)
-    local targetEnum = BuffModel.items[tonumber(buffID)].targetEnum
-    local targetNum = BuffModel.items[tonumber(buffID)].targetNum
+    local buffItem = BuffModel and BuffModel.items and BuffModel.items[tonumber(buffID)]
+    local targetEnum = buffItem and buffItem.targetEnum or FightEnum_Target.eOne
+    local targetNum = buffItem and buffItem.targetNum or 1
 
-    local toPos = affect[1].toPos
-    local effectPos = clone(bd.BattlePos[toPos])
+    local toPos = (affect and affect[1] and affect[1].toPos) or 8
+    local effectPos = clone(bd.BattlePos[toPos] or bd.BattlePos[14])
 
 
     -- 原地

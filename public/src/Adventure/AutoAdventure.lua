@@ -255,8 +255,13 @@ end
 
 function AutoAdventure:runAutoFight()
     if NetworkResData:getPlayerInfo().VIT < VitConfig.items[1].perUseNum then
-        self.node:stopAllActions()
-        self.textLabel:setString("Không đủ Thể Lực")
+        autoFlag = false
+        if self.node and not tolua.isnull(self.node) then
+            self.node:stopAllActions()
+        end
+        if self.textLabel and not tolua.isnull(self.textLabel) then
+            self.textLabel:setString("Không đủ Thể Lực")
+        end
         showStaOrVitNotEnough(ResourcetypeSub.eVIT)
         return
     end
@@ -314,7 +319,7 @@ function AutoAdventure:eventCheck()
     end
     --检测妖王来袭
     local bossId = BattleDataCache:getTriggerBossId()
-    if bossId then
+    if bossId and bossId > 0 then
         --显示妖王来袭的特效
         local effect = ui.newEffect({
             parent = self.parent,
@@ -328,14 +333,16 @@ function AutoAdventure:eventCheck()
             end,
             completeListener = function()
                 --self.mBkgLayer.mCloseButton:setVisible(true)
-                self.parent:addChild(require("Adventure.BossAppearLayer").new(bossId))
+                if self.parent and not tolua.isnull(self.parent) then
+                    self.parent:addChild(require("Adventure.BossAppearLayer").new(bossId))
+                end
             end
         })
         effect:setScale(Adapter.MinScale)
 
         --用layer屏蔽点击事件
         local layer = cc.Layer:create()
-        layer:setContentSize(cc.Director:getInstance():getWinSizeInPixels())
+        layer:setContentSize(cc.Director:getInstance():getWinSize())
         layer:setTouchEnabled(true)
         layer:registerScriptTouchHandler(function( ... )
             return true
@@ -378,7 +385,7 @@ function AutoAdventure:drawBox()
     if not fightInfo.chapter.IfDrawBoxA
         and fightInfo.chapter.StarCount >= fightInfo.chapter.ModelData.boxANeedStar
         and fightInfo.chapter.ModelData.boxANeedStar ~= 0 then
-            self:requsetDrawBox(fightInfo.chapter.ModelData.roadBoxAID)
+            self:requsetDrawBox(fightInfo.chapter.ModelData.boxAID)
         return
     end
     --宝箱b
@@ -387,7 +394,7 @@ function AutoAdventure:drawBox()
         and fightInfo.chapter.ModelData.boxBNeedStar ~= 0
         then
 
-        self:requsetDrawBox(fightInfo.chapter.ModelData.roadBoxBID)
+        self:requsetDrawBox(fightInfo.chapter.ModelData.boxBID)
 
         return
     end
@@ -397,7 +404,7 @@ function AutoAdventure:drawBox()
         and fightInfo.chapter.ModelData.boxCNeedStar ~= 0
         then
 
-        self:requsetDrawBox(fightInfo.chapter.ModelData.roadBoxCID)
+        self:requsetDrawBox(fightInfo.chapter.ModelData.boxCID)
 
         return
     end
@@ -415,8 +422,9 @@ function AutoAdventure:requsetDrawBox( boxId )
     self.callA()
     HttpRequest(isNightmare and "Nightmare" or "Battle", "DrawBox", {fightInfo.chapter.ChapterModelId, boxId}, function(response)
         LoadingWait:ends()
+        if not self.parent or tolua.isnull(self.parent) then return end
         self.callB()
-        if response.Status == 0 then
+        if response and response.Status == 0 and response.Value then
             BattleDataCache:updateChapterInfo(response.Value.Chapter)
             if response.Value then
                 self.mMessageBoxLayer = require("Common.MessageBoxLayer").new({
@@ -482,7 +490,13 @@ function AutoAdventure:startFight( info ,parent, retryCount)
     end})
 
     then
-        self.textLabel:setString(TR("提示:背包已满"))
+        autoFlag = false
+        if self.node and not tolua.isnull(self.node) then
+            self.node:stopAllActions()
+        end
+        if self.textLabel and not tolua.isnull(self.textLabel) then
+            self.textLabel:setString(TR("提示:背包已满"))
+        end
         return
     end
 
@@ -512,7 +526,8 @@ function AutoAdventure:startFight( info ,parent, retryCount)
                 local tempFightNodeId = self.mSelectFightNode.NodeModelId
                 local _data, _guider
                 local modelFile = string.format("ComBattle.Script.BattleScript%d", tempFightNodeId)
-                local guideType = BattleNodeModel.items[tempFightNodeId].guideType
+                local nodeCfg = (not isNightmare) and BattleNodeModel.items[tempFightNodeId] or nil
+                local guideType = nodeCfg and nodeCfg.guideType or 0
 
                 if not guideType or guideType == 0 then  -- 没有剧情
                 _data = response.Value.FightInfo

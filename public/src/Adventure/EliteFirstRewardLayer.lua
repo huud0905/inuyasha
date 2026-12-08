@@ -58,13 +58,11 @@ function EliteFirstRewardLayer:createCardsView()
     self.mListView:setPosition(cc.p(65, 200))
     self.mParentLayer:addChild(self.mListView)
 
-    local x = 60
-    if table.maxn(self.mRewardList) == 3 then
-        x =  x + 55
-    elseif table.maxn(self.mRewardList) == 2 then
-        x  = x + 108.5
-    end
-    for i = 1, table.maxn(self.mRewardList) do
+    local itemCount = table.maxn(self.mRewardList or {})
+    local totalW = math.min(440, itemCount * 100 + math.max(0, itemCount - 1) * 6)
+    self.mListView:setContentSize(cc.size(totalW, 160))
+    self.mListView:setPosition(cc.p((self.mParentSize.width - totalW) * 0.5, 200))
+    for i = 1, itemCount do
         local data = self.mRewardList[i]
         local lvItem = ccui.Layout:create()
         lvItem:setContentSize(cc.size(100, 115))
@@ -72,7 +70,7 @@ function EliteFirstRewardLayer:createCardsView()
         local tempCard = CardNode.new({isBigCard = false, isChartlet = true, isTouchEnabled = false,nameOutlineColor = ColorList.ccOutline})
         tempCard:setCardData({modelId = data.modelId, resourceTypeSub = data.resourcetypeSub, num = data.count,
             cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder}})
-        tempCard:setPosition(cc.p(x, 57.5))
+        tempCard:setPosition(cc.p(50, 57.5))
         lvItem:addChild(tempCard)
         self.mListView:pushBackCustomItem(lvItem)
     end

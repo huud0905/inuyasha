@@ -33,14 +33,19 @@ function BattleCameraAction:deathAnimation(params)
     --中点
     local nodePos = cc.p(0,0)
     local tmpCount = 0
-    for i , v in pairs(params.deadList) do
+    for i , v in pairs(params.deadList or {}) do
         local tmp = bd.getBattlePos(v.deadSlotID)
         nodePos.x = nodePos.x + tmp.x
         nodePos.y = nodePos.y + tmp.y + 50 * bd.MinScale
         tmpCount = tmpCount + 1
     end
-    nodePos.x = nodePos.x / tmpCount
-    nodePos.y = nodePos.y / tmpCount
+    if tmpCount > 0 then
+        nodePos.x = nodePos.x / tmpCount
+        nodePos.y = nodePos.y / tmpCount
+    else
+        nodePos.x = bd.cx
+        nodePos.y = bd.cy
+    end
 
     --闪光特效
     local flashEffect1 = bd.addEffect({
@@ -91,15 +96,62 @@ end
 end
 
 local randAction = nil
+local origSpeed = BattleData.game.speed
+local speedSlowed = false
+local cleanedUp = false
+
+local function restoreCamera(immediate)
+    if cleanedUp then return end
+    cleanedUp = true
+    if BattleData.battle then
+        BattleData.battle.cameraCleanup = nil
+    end
+    if flashEffect and not tolua.isnull(flashEffect) then
+        flashEffect:removeFromParent()
+        flashEffect = nil
+    end
+    if flashEffect1 and not tolua.isnull(flashEffect1) then
+        flashEffect1:removeFromParent()
+        flashEffect1 = nil
+    end
+    if speedSlowed then
+        speedSlowed = false
+        BattleData.game.speed = origSpeed
+        if BattleData.battle and BattleData.battle.layer and BattleData.battle.layer.plant and not tolua.isnull(BattleData.battle.layer.plant) then
+            self:updateCameraSpeed(1 / speed_fix)
+        end
+    end
+    if params.parent and not tolua.isnull(params.parent) then
+        if randAction then
+            params.parent:stopAction(randAction)
+            randAction = nil
+        end
+        if immediate then
+            params.parent:stopAllActions()
+            params.parent:setScale(1)
+            params.parent:setPosition(cc.p(0, 0))
+        end
+    end
+end
+
+if BattleData.battle then
+    BattleData.battle.cameraCleanup = function()
+        restoreCamera(true)
+    end
+end
 
 params.parent:runAction(cc.Sequence:create({
 cc.CallFunc:create(function( ... )
+if cleanedUp then return end
+origSpeed = BattleData.game.speed
+speedSlowed = true
 BattleData.game.speed = BattleData.game.speed * speed_fix
 self:updateCameraSpeed(speed_fix)
 params.parent:runAction(cc.EaseSineOut:create(cc.ScaleTo:create(0.5 , scale)))
 end),
 cc.EaseSineOut:create(cc.MoveTo:create(0.5 , pos)),
 cc.CallFunc:create(function( ... )
+if cleanedUp then return end
 --随机移动
 local tmpRandAcion = {}
 for i = 1 , 10 do
@@ -111,22 +163,15 @@ params.parent:runAction(randAction)
 end),
 cc.DelayTime:create(1),
 cc.CallFunc:create(function( ... )
-if flashEffect then
-    flashEffect:removeFromParent()
+restoreCamera(false)
+if params.parent and not tolua.isnull(params.parent) then
+    params.parent:runAction(cc.EaseSineOut:create(cc.ScaleTo:create(0.8 , 1)))
 end
-if flashEffect1 then
-    flashEffect1:removeFromParent()
-end
-BattleData.game.speed = BattleData.game.speed / speed_fix
-self:updateCameraSpeed(1/speed_fix)
-params.parent:runAction(cc.EaseSineOut:create(cc.ScaleTo:create(0.8 , 1)))
-
-params.parent:stopAction(randAction)
 end),
 cc.EaseSineOut:create(cc.MoveTo:create(0.8 , cc.p(0 , 0))),
 cc.CallFunc:create(function( ... )
-if callback then
-    callback()
+if params.callback then
+    params.callback()
 end
 end),
 }))

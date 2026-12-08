@@ -164,7 +164,8 @@ function BattleDataCache:udpateCacheData(value)
         end
     end
 
-    if value.BossId then
+    if value.BossId and value.BossId > 0 then
+        if not self.mBattleInfo then self.mBattleInfo = {} end
         self.mBattleInfo.HasBoss = "True"
         self.mBattleInfo.BossId = value.BossId
     end
@@ -176,24 +177,26 @@ function BattleDataCache:udpateNodeInfo(newNode)
     local nodeOfChapterId = self:getChapterModelIdByNodeId(newNode.NodeModelId)
     if nodeOfChapterId > 0 then 
         local nodeList = self.mBattleNodeList[nodeOfChapterId]
-        for _, node in pairs(nodeList) do
-            if (node.NodeModelId == newNode.NodeModelId) then
-                node.NodeModelId = newNode.NodeModelId
-                node.Flag           = newNode.Flag
-                node.FightCount     = newNode.FightCount
-                node.FightTime      = newNode.FightTime
-                node.ResetFightCount= newNode.ResetFightCount
-                node.ResetFightTime = newNode.ResetFightTime
-                if newNode.StarCount > node.StarCount then
-                    if not self.mNewStarNum then 
-                        self.mNewStarNum = {} 
+        if nodeList then
+            for _, node in pairs(nodeList) do
+                if (node.NodeModelId == newNode.NodeModelId) then
+                    node.NodeModelId = newNode.NodeModelId
+                    node.Flag           = newNode.Flag
+                    node.FightCount     = newNode.FightCount
+                    node.FightTime      = newNode.FightTime
+                    node.ResetFightCount= newNode.ResetFightCount
+                    node.ResetFightTime = newNode.ResetFightTime
+                    if newNode.StarCount > node.StarCount then
+                        if not self.mNewStarNum then 
+                            self.mNewStarNum = {} 
+                        end
+                        self.mNewStarNum[newNode.NodeModelId] = newNode.StarCount
                     end
-                    self.mNewStarNum[newNode.NodeModelId] = newNode.StarCount
+                    node.StarCount = newNode.StarCount
+                    break
                 end
-                node.StarCount = newNode.StarCount
-                break
-            end
-        end 
+            end 
+        end
     end  
 end
 
@@ -213,10 +216,12 @@ function BattleDataCache:udpateNodeFightCount(modelId, count)
     local nodeOfChapterId = self:getChapterModelIdByNodeId(modelId)
     if nodeOfChapterId > 0 then
         local nodeList = self.mBattleNodeList[nodeOfChapterId]
-        for _, node in pairs(nodeList) do
-            if (node.NodeModelId == modelId) then
-                node.FightCount = count
-                break
+        if nodeList then
+            for _, node in pairs(nodeList) do
+                if (node.NodeModelId == modelId) then
+                    node.FightCount = count
+                    break
+                end
             end
         end
     end
@@ -336,6 +341,10 @@ function  BattleDataCache:getFightRetryCount()
         return -1
     end
     return self.mFightRetryCount
+end
+
+function BattleDataCache:resetFightRetryCount()
+    self.mFightRetryCount = 0
 end
 
 function BattleDataCache:setShowHand(needShowHand)

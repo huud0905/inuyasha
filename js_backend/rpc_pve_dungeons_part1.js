@@ -750,7 +750,10 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     const info = state.Info;
     const floor_id = _as_int(_arg(data, 0), info.CurrFloor);
     const stars = _as_int(_arg(data, 1), Math.max(3, get(info, "BeforeFloorStarCount", 3)));
-    if (!info.BoxRewardIds.includes(floor_id)) info.BoxRewardIds.push(floor_id);
+    if (info.BoxRewardIds.includes(floor_id)) {
+        return err("Đã nhận hộp thưởng tầng này rồi!");
+    }
+    info.BoxRewardIds.push(floor_id);
     info.NeedDrawReward = false;
     if (!info.NeedSelectBuff) advanceBddAfterClaim(state);
 
@@ -1041,16 +1044,26 @@ export function _crusadeinfo_fight(conn, player_id, data, ctx) {
 export function _crusadeinfo_receiveeventreward(conn, player_id, data, ctx) {
     const state = loadCrusade(conn, player_id);
     const event_id = _as_int(_arg(data, 0), 1);
+    let claimedAny = false;
     for (const event of state.CrusadeEventInfo) {
         if (_as_int(event.Id) === event_id || _as_int(event.NodeId) === event_id) {
-            event.IsReceive = 1;
+            if (_as_int(event.IsReceive, 0) === 0) {
+                event.IsReceive = 1;
+                claimedAny = true;
+            }
         }
     }
     for (const territory of state.CrusadeInfo.TerritoryList) {
         if (_as_int(territory.NodeId) === event_id) {
-            territory.HasReward = 0;
-            if (territory.Status === 2) territory.Status = 1;
+            if (_as_int(territory.HasReward, 0) > 0 || territory.Status === 2) {
+                territory.HasReward = 0;
+                if (territory.Status === 2) territory.Status = 1;
+                claimedAny = true;
+            }
         }
+    }
+    if (!claimedAny) {
+        return err("Sự kiện này đã nhận thưởng rồi!");
     }
 
     const [reward_groups] = _make_reward_groups(5000, 20);

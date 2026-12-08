@@ -1420,15 +1420,25 @@ function BattleMap:createMap(time , callback)
     end
 
     local function fadeOutNode(node)
+        if not node or tolua.isnull(node) then return end
+        node:stopAllActions()
         for i , v in pairs(node:getChildren()) do
-            v:runAction(cc.Sequence:create({
-                cc.FadeOut:create(time or 0.5),
-            }))
+            if v and not tolua.isnull(v) then
+                v:stopAllActions()
+                if v.stopSystem then
+                    pcall(function() v:stopSystem() end)
+                end
+                v:runAction(cc.Sequence:create({
+                    cc.FadeOut:create(time or 0.5),
+                }))
+            end
         end
         BattleData.battle.layer:runAction(cc.Sequence:create({
             cc.DelayTime:create(time or 0.5),
             cc.CallFunc:create(function( ... )
-                node:removeFromParent()
+                if node and not tolua.isnull(node) then
+                    node:removeFromParent()
+                end
             end)
         }))
     end

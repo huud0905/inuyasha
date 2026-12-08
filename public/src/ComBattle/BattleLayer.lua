@@ -45,6 +45,10 @@ function BattleParentLayer:ctor(params)
 end
 
 function BattleLayer:onExit( ... )
+    -- 恢复可能仍在执行的死亡慢动作镜头速度
+    if BattleData and BattleData.battle and BattleData.battle.cameraCleanup then
+        pcall(BattleData.battle.cameraCleanup)
+    end
     --释放后台加载的资源
     require("ComBattle.BattleLoadingLayer"):releaseSpineRes(self.loadRes)
     require("ComBattle.BattleLoadingLayer"):releaseAudioRes(self.loadAudio)

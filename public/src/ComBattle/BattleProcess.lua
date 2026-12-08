@@ -491,6 +491,9 @@ function BattleProcess:onSkipBattle()
         return
     end
     BattleData.stage.skipFlag = true
+    if BattleData.battle and BattleData.battle.cameraCleanup then
+        pcall(BattleData.battle.cameraCleanup)
+    end
 
     BattleData.stage.isPause = true
     BattleData.stage.logicValve = BattleData.stage.logicValve or {}

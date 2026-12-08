@@ -426,7 +426,7 @@ function EliteLayer:updateBattleInfo(info)
     self.mEliteInfo.BuyCount = info.BuyCount
     self.mEliteInfo.FightCount = info.FightCount
     self.mEliteInfo.RefreshCount = info.RefreshCount
-    self.mEliteInfo.FreeRefreshCount = info.RefreshCount
+    self.mEliteInfo.FreeRefreshCount = info.FreeRefreshCount or info.RefreshCount
     self.mEliteInfo.ConsumeBuyCount = info.ConsumeBuyCount
     self.mEliteInfo.CanFightTime = info.CanFightTime
     self.mLeftFightCount = self.mEliteInfo.FightCount + (self.mEliteInfo.BuyCount - self.mEliteInfo.ConsumeBuyCount)
@@ -516,8 +516,9 @@ function EliteLayer:requestEliteNodeList()
 end
 function EliteLayer:responseEliteNodeList(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
 
-    if response and response.Status == 0 then
+    if response and response.Status == 0 and response.Value then
         self.mEliteNodeList = clone(response.Value.NodeList)
         self.mEliteInfo =clone(response.Value.BattleInfo)
         self:updateLayer()
@@ -581,8 +582,9 @@ function EliteLayer:requestFightInfo()
 end
 function EliteLayer:responseFightInfo(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
 
-    if response.Status == 0 then
+    if response and response.Status == 0 and response.Value then
 
         local display = getBattleDisplayInfo(BattleType.eElite, self.mCurElite.Flag == 2)
 
@@ -608,7 +610,11 @@ function EliteLayer:requestFightByProps(type, eliteInfo)
 end
 
 function EliteLayer:responseFightByProps(response)
-    if response.Status == 0 then
+    if tolua.isnull(self) then
+        LoadingWait:ends()
+        return
+    end
+    if response and response.Status == 0 and response.Value then
         self:updateBattleInfo(response.Value.BattleInfo)
         BattleDataCache:setEliteNodeId(self.mCurElite.NodeModelId)
         HttpRequest("EliteBattle", "GetFightInfo", {self.mCurElite.NodeModelId}, handler(self, self.responseFightInfo))
@@ -624,7 +630,8 @@ end
 
 function EliteLayer:responseDrawFirstReward(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self.mEliteFirstPassRewardLayer = require("Common.MessageBoxLayer").new({
             bgImage = "c_43.png",
             title = TR("首通奖励"),

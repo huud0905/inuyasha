@@ -89,6 +89,12 @@ function BattleFigureNode.create(params)
 	params.node.head = params.node.figure:getBindingNode("root_head" , 0)
 	if params.node.head then
 		params.node.head:scheduleUpdateWithPriorityLua(function(time)
+			if not params.node or tolua.isnull(params.node) or not params.node.followNode or tolua.isnull(params.node.followNode) then
+				if params.node and params.node.head and not tolua.isnull(params.node.head) then
+					params.node.head:unscheduleUpdate()
+				end
+				return
+			end
 			if params.node then
 				local height = BattleFigureNode.getHeadHeight({node = params.node})
 				local fix = params.node.config.scale * bd.MinScale * 50

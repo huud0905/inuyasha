@@ -1790,7 +1790,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         // Consume 1 Adventure Reset Ticket (16050013) if available; otherwise charge Diamonds (20..100)
         const ticketRow = queryOne(
           conn,
-          "SELECT id, num FROM player_goods WHERE player_id = ? AND model_id = 16050013 AND num > 0 LIMIT 1",
+          "SELECT id, num FROM player_goods WHERE player_id = ? AND goods_model_id = 16050013 AND num > 0 LIMIT 1",
           [player_id]
         );
         if (ticketRow && Number(ticketRow.num) > 0) {

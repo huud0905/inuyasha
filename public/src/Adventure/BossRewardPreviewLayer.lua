@@ -586,7 +586,8 @@ end
 
 function BossRewardPreviewLayer:responseDrawBox(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 then
         ui.showFlashView({parent = self, image = nil, text = TR("领取奖励成功")})
         self:updateRewardStatus()
         self:refreshListView()
@@ -600,7 +601,8 @@ end
 
 function BossRewardPreviewLayer:responseBoxRewardList(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self.mRewardStatusList = clone(response.Value)
         self:refreshListView()
     end
@@ -613,7 +615,8 @@ end
 
 function BossRewardPreviewLayer:responseExchangeGoods(response)
     LoadingWait:ends(self)
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self.mAccumulateInfo = response.Value.ExchangeInfo
         self.mLabelExchangeNum:setString(tostring(NetworkResData:getGoodsCountByModelId(16050026)))
         ui.showFlashView({parent = self, image = nil, text = TR("兑换成功")})
@@ -628,7 +631,8 @@ end
 
 function BossRewardPreviewLayer:responseAccumulateInfo(response)
     LoadingWait:ends(self)
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self.mAccumulateInfo = response.Value
         self:refreshListView()
     end

@@ -44,9 +44,9 @@ function BattleDropLayer:ctor(nodeData, battleInfo, cbConFight, cbFight, cbUpdat
     self.mConFightCallback = cbConFight
     self.mNightmare = isNightmare
     if  self.mNightmare then
-        BattleDataCache = require("Adventure.NightmareDataCache")
+        self.mBattleDataCache = require("Adventure.NightmareDataCache")
     else
-        BattleDataCache = require("Adventure.BattleDataCache")
+        self.mBattleDataCache = require("Adventure.BattleDataCache")
     end
     self.mPlayerInfo = NetworkResData:getPlayerInfo()
     self.mDropPropsList = clone(self:getDropProps())
@@ -447,7 +447,7 @@ function BattleDropLayer:getDropProps()
 
     local dropExp = {
         typeID = ResourcetypeSub.eEXP,
-        num = self.mNodeInfo.ModelData.dropGold,
+        num = self.mNodeInfo.ModelData.dropExp or (10 * math.max(1, (NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().Lv) or 1)),
         nodeModelID = self.mNodeInfo.NodeModelId,
         quality = 33,
     }
@@ -494,7 +494,7 @@ function BattleDropLayer:onConFightClick(itemData)
     else
         local consume = BattleConfig.items[1].conFightUseDiamond * (itemData.conFightCount - tokenCount)
         if  self.mNightmare then
-            consume = NightmareConfig.items[1].conFightUseDiamond * itemData.conFightCount - tokenCount
+            consume = NightmareConfig.items[1].conFightUseDiamond * math.max(0, itemData.conFightCount - tokenCount)
         end
         self.mLayerHint = MessageBoxLayer.new({
             bgImage = "c_43.png",
@@ -634,7 +634,7 @@ function BattleDropLayer:isSatisfyFight(itemData, isConFight)
 			rightBtnCallback = function()
                 self:removeChild(self.mLayerHint)
                 self.mLayerHint = nil
-                if NetworkResData:getPlayerInfo().Diamond < resetUseItem.nodeUseDiamond then
+                if self.mResetUseDiamond and NetworkResData:getPlayerInfo().Diamond < resetUseItem.nodeUseDiamond then
                     self:addChild(require("Store.RechargeHintLayer").new())
                     return
                 end
@@ -658,9 +658,11 @@ function BattleDropLayer:isSatisfyFight(itemData, isConFight)
     end
 
     --- 检查体力是否足够
-    if self.mPlayerInfo.VIT < self.mVITConsume then
+    if NetworkResData:getPlayerInfo().VIT < self.mVITConsume then
         showStaOrVitNotEnough(ResourcetypeSub.eVIT, function()
-            self.mLabelSpendHp:setString(tostring(NetworkResData:getPlayerInfo().VIT))
+            if not tolua.isnull(self) and self.mLabelSpendHp and not tolua.isnull(self.mLabelSpendHp) then
+                self.mLabelSpendHp:setString(tostring(NetworkResData:getPlayerInfo().VIT))
+            end
             if self.mRefreshVIT then
                 self.mRefreshVIT()
             end
@@ -684,13 +686,15 @@ end
 ----------------------------------------------------------------
 
 function BattleDropLayer:requestUseGoods(goodsModel)
-    LoadingWait:begin(self)
     local goods = NetworkResData:getGoodsItemByModelId(goodsModel)
+    if not goods or not goods[1] then return end
+    LoadingWait:begin(self)
     local param = {goods[1].GoodsModelId, goods[1].Id, 1}
     HttpRequest("Goods", "GoodsUse", param, handler(self, self.responseUseGoods))
 end
 function BattleDropLayer:responseUseGoods(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
     if response and response.Status == 0 then
         ui.showFlashView({parent = self, image = nil, text = TR("使用成功")})
     end
@@ -708,13 +712,14 @@ function BattleDropLayer:requestResetFightCount()
 end
 function BattleDropLayer:responseResetFightCount(response)
     LoadingWait:ends()
-    if response and response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value then
         self.mNodeInfo.FightCount = response.Value.FightCount
         self.mNodeInfo.FightTime = response.Value.FightTime
         self.mNodeInfo.Flag = response.Value.Flag
         self.mNodeInfo.ResetFightCount = response.Value.ResetFightCount
         self.mNodeInfo.ResetFightTime = response.Value.ResetFightTime
-        BattleDataCache:udpateNodeInfo(response.Value)
+        self.mBattleDataCache:udpateNodeInfo(response.Value)
         local text = string.format("%d/%d", self.mNodeInfo.ModelData.fightNumMax - self.mNodeInfo.FightCount, self.mNodeInfo.ModelData.fightNumMax)
         self.mLabelChallengeCount:setString(text)
 

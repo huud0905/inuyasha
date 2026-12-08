@@ -68,6 +68,9 @@ end)
 --@ starCount :当为神秘宝藏的时候：该字段表示造成的伤害
 function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleType, isShowFirstBox, newChapter)
     self.mGoodsList         = {}
+    self.mGood              = 0
+    self.mExp               = 0
+    self.mHeroExp           = 0
     self.mParentLayer       = self
     self.mNewChapter        = newChapter
     self.mOnCloseCallback   = onCloseCallback
@@ -462,8 +465,8 @@ end
 function BattleWinHintLayer:onEnterTransitionFinish()
     if self.mNewChapter then
         dump("有新章节开放")
-        local ret, notList = BattleDataCache:readBattleNodes(self.mNewChapter.ChapterModelId)
-         if ret and nodeList then
+        local ret, nodeList = BattleDataCache:readBattleNodes(self.mNewChapter.ChapterModelId)
+        if ret and nodeList then
             dump("从缓存中能读取到对应章节下的节点列表了")
             return
         end
@@ -474,7 +477,8 @@ end
 
 function BattleWinHintLayer:responseNodeList(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if tolua.isnull(self) then return end
+    if response and response.Status == 0 and response.Value and self.mNewChapter then
         BattleDataCache:writeBattleNodes(self.mNewChapter.ChapterModelId, response.Value)
     end
 end
@@ -491,7 +495,7 @@ function BattleWinHintLayer:getCloseButton()
 end
 
 function BattleWinHintLayer:initRewardList( response )
-    if not response or not response.Value.BaseGetGameResourceList then 
+    if not response or not response.Value or not response.Value.BaseGetGameResourceList then 
         return 
     end
 
@@ -573,6 +577,7 @@ function BattleWinHintLayer:initRewardList( response )
                     v.quality = GetResourceQuality(ResourcetypeSub.eNewZhenJue, v.ModelId) or 1
                 end
 
+                v.quality = v.quality or 1
                 v.type = k
                 table.insert(self.mGoodsList, v)
             end

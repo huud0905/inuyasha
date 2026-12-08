@@ -62,6 +62,12 @@ btnClose:setScale(Adapter.MinScale * uiScale)
 self.mParentLayer:addChild(btnClose)
 self.mCloseButton = btnClose  --  保存为成员变量是为了在按钮手机上点击返回键时退出改页面
 
+self:registerScriptHandler(function(event)
+    if event == "exit" and self.mParentLayer and not tolua.isnull(self.mParentLayer) then
+        self.mParentLayer:stopAllActions()
+    end
+end)
+
 self:setAdventure(adventureType)
 end
 
@@ -148,8 +154,9 @@ end
 
 
 function AdventureScene:createPageButton()
+    local adventureList = clone(AdventureList)
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eNightmare) then
-        table.insert(AdventureList,{
+        table.insert(adventureList,{
         type = BattleType.eNightmare,
         text = TR("噩梦副本"),
         pos = Adapter.AutoPos(360, 585),
@@ -160,8 +167,8 @@ function AdventureScene:createPageButton()
 
 
     local uiScale = self.mUiScale or ((LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0)
-    for i = 1, table.maxn(AdventureList) do
-        local tmpData = AdventureList[i]
+    for i = 1, table.maxn(adventureList) do
+        local tmpData = adventureList[i]
         local tabPos = cc.p(tmpData.pos.x * uiScale, display.height + (tmpData.pos.y - display.height) * uiScale)
         local pButton = ui.newButton({
         normalImage = tmpData.normalImage,

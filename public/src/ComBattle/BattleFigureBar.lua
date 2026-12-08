@@ -9,8 +9,13 @@ local BattleFigureBar = {}
 
 --最小显示进度。（防止进度条看不见的情况）
 local function MinProgress(current , max )
-local percent = current/max * 100
-if (percent < 7 and percent > 0) then
+if not max or max <= 0 then return 0 end
+local percent = (current or 0) / max * 100
+if percent > 100 then
+    return 100
+elseif percent < 0 then
+    return 0
+elseif (percent < 7 and percent > 0) then
     return 7
 end
 return percent
@@ -18,19 +23,21 @@ end
 
 --在当前怒气指下，第一层显示多少怒气
 local function FirstRageValue( rage , max)
+if not max or max <= 0 then return 0 end
 if rage > max/2 then
     return 100
 else
-return rage/max*2*100
+    return math.max(0, math.min(100, (rage or 0)/max*2*100))
 end
 end
 
 --在当前怒气指下，第二层显示多少怒气
 local function SecondRageValue( rage , max)
+if not max or max <= 0 then return 0 end
 if rage > max/2 then
-    return rage/max*2*100 - 100
+    return math.max(0, math.min(100, (rage or 0)/max*2*100 - 100))
 else
-return 0
+    return 0
 end
 end
 
@@ -138,6 +145,8 @@ end
 local function setPercentage(sprite , percent)
 if percent < 0 then
     percent = 0
+elseif percent > 100 then
+    percent = 100
 end
 sprite:setScaleX(percent/100 * sprite.orig)
 sprite:setScaleY(sprite.orig)
@@ -146,6 +155,8 @@ end
 local function percentAction(sprite , percent , callback)
 if percent < 0 then
     percent = 0
+elseif percent > 100 then
+    percent = 100
 end
 local oPer = sprite:getScaleX()
 local cPer = percent/100 * sprite.orig
