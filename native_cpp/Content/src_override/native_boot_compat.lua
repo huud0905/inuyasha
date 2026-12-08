@@ -414,6 +414,102 @@ local function installLuaRuntimeShims()
             return 1, 1, true, nil
         end
     end
+    -- Helper: safely refresh ONLY non-core Lua modules that physically exist in ota_overlay/
+    -- WITHOUT tearing down the running scene, purging Metal textures, or re-running main.lua/cocos.init
+    -- (which caused EXC_BAD_ACCESS / SIGABRT crashes on iOS Axmol 2.x right after every OTA update).
+    _G.__INU_SAFE_APPLY_OTA_MODULES__ = function(isBootPhase)
+        if type(_G.InuOta) == "table" and type(_G.InuOta.applySearchPaths) == "function" then
+            pcall(_G.InuOta.applySearchPaths)
+        end
+        if type(_G.InuOta) ~= "table" or type(_G.InuOta.resolveLuaModule) ~= "function" then
+            return
+        end
+        local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
+            and _G.cc.FileUtils:getInstance()
+        if not fu or type(fu.isFileExist) ~= "function" then
+            return
+        end
+
+        local overlayPrefix = ""
+        if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+            local okIp, ip = pcall(_G.IPlatform.getInstance, _G.IPlatform)
+            if okIp and ip and type(ip.getOtaOverlayPath) == "function" then
+                local okOv, ov = pcall(ip.getOtaOverlayPath, ip)
+                if okOv and type(ov) == "string" and #ov > 0 then
+                    overlayPrefix = ov:gsub("\\", "/")
+                    if overlayPrefix:sub(-1) ~= "/" then overlayPrefix = overlayPrefix .. "/" end
+                end
+            end
+        end
+        if overlayPrefix == "" and type(fu.getSearchPaths) == "function" then
+            local okSp, spList = pcall(fu.getSearchPaths, fu)
+            if okSp and type(spList) == "table" then
+                for _, sp in ipairs(spList) do
+                    if type(sp) == "string" then
+                        local rootMatch = sp:gsub("\\", "/"):match("^(.-/ota_overlay/)")
+                        if rootMatch and #rootMatch > 0 then
+                            overlayPrefix = rootMatch
+                            break
+                        end
+                    end
+                end
+            end
+        end
+        if overlayPrefix == "" then
+            return
+        end
+
+        local function isProtectedCoreModule(modName)
+            local low = string.lower(tostring(modName or ""))
+            if low == "" then return true end
+            if low:find("^cocos%.") or low:find("^config%.") or low:find("^data%.") or low:find("^network%.") then
+                return true
+            end
+            if low == "main" or low == "game" or low == "config" or low == "language"
+                or low == "native_boot_compat"
+                or low == "common.display" or low == "common.adapter"
+                or low == "common.cclayerextend" or low == "common.ccnodeextend"
+                or low == "common.localdata" or low == "common.notification"
+                or low == "common.utf8" or low == "common.md5"
+                or low == "login.startgamescene"
+                or low == "chat.socketmng" or low == "guide.guidemng"
+                or low == "adventure.battledatacache" then
+                return true
+            end
+            if not isBootPhase and low == "common.ui" then
+                return true
+            end
+            return false
+        end
+
+        local toClear = {}
+        for modName, _ in pairs(package.loaded) do
+            if type(modName) == "string" and not isProtectedCoreModule(modName) then
+                local okRes, relPath = pcall(_G.InuOta.resolveLuaModule, modName)
+                if okRes and type(relPath) == "string" and relPath ~= "" then
+                    if fu:isFileExist(overlayPrefix .. relPath) then
+                        toClear[#toClear + 1] = modName
+                    end
+                end
+            end
+        end
+        for _, modName in ipairs(toClear) do
+            package.loaded[modName] = nil
+        end
+
+        -- Immediately refresh pure-Lua global helper tables if they were updated in ota_overlay
+        local immediateReloads = isBootPhase
+            and { "Common.CommonFunc", "Common.Ui" }
+            or { "Common.CommonFunc" }
+        for _, helperMod in ipairs(immediateReloads) do
+            local okRes, relPath = pcall(_G.InuOta.resolveLuaModule, helperMod)
+            if okRes and type(relPath) == "string" and relPath ~= "" and fu:isFileExist(overlayPrefix .. relPath) then
+                package.loaded[helperMod] = nil
+                pcall(require, helperMod)
+            end
+        end
+    end
+
     -- Two-phase update check bridge using native C++ InuOta/OtaUpdater when available
     if type(_G.__host_start_update_check) ~= "function" then
         local _nativeUpdStartedAt = 0
@@ -478,67 +574,23 @@ local function installLuaRuntimeShims()
                 local msg = string.format("Đang cập nhật phiên bản %s (%d/%d)...", remoteVer ~= "" and remoteVer or "mới", doneFiles, totalFiles)
                 return pct, false, false, "updating", msg
             elseif st == 5 then
-                if not _nativeUpdPathsApplied and type(_G.InuOta.applySearchPaths) == "function" then
+                -- Apply overlay search paths & clear ONLY updated non-core modules in-place, then
+                -- proceed directly into StartGameScene's resource/config preload phase.
+                -- No game configs, battle scripts, login scenes, or textures have been loaded yet,
+                -- so everything loads fresh from ota_overlay/ without any crash-prone scene reboot!
+                if not _nativeUpdPathsApplied then
                     _nativeUpdPathsApplied = true
-                    pcall(_G.InuOta.applySearchPaths)
-                end
-                local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
-                if doneFiles > 0 and remoteVer ~= "" and _G.__INU_NATIVE_OTA_REBOOTED_VER__ ~= remoteVer then
-                    _G.__INU_NATIVE_OTA_REBOOTED_VER__ = remoteVer
-                    _nativeUpdDone = true
-                    local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
-                    local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
-                    if sched and type(sched.scheduleScriptFunc) == "function" then
-                        local rebootHandle = nil
-                        rebootHandle = sched:scheduleScriptFunc(function()
-                            if rebootHandle then
-                                pcall(sched.unscheduleScriptEntry, sched, rebootHandle)
-                                rebootHandle = nil
-                            end
-                            pcall(function()
-                                if type(_G.__INU_STOP_PRELOAD__) == "function" then
-                                    pcall(_G.__INU_STOP_PRELOAD__)
-                                end
-                                -- CRITICAL (iOS Metal / Axmol 2.x): NEVER call skeletonCache_clear() or
-                                -- dir:purgeCachedData() while the old scene is still mounted on the Metal
-                                -- render pass (causes EXC_BAD_ACCESS / SIGABRT right after OTA updates).
-                                -- First unmount the old scene onto a blank transition scene, then reload
-                                -- Lua modules cleanly on the next frame.
-                                if dir and _G.cc and _G.cc.Scene and type(_G.cc.Scene.create) == "function" then
-                                    local okBlank, blankScene = pcall(_G.cc.Scene.create)
-                                    if okBlank and blankScene then
-                                        if type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil then
-                                            pcall(dir.replaceScene, dir, blankScene)
-                                        end
-                                    end
-                                end
-                                local finishHandle = nil
-                                local function finishReload()
-                                    if finishHandle then
-                                        pcall(sched.unscheduleScriptEntry, sched, finishHandle)
-                                        finishHandle = nil
-                                    end
-                                    pcall(function()
-                                        local tc = dir and type(dir.getTextureCache) == "function" and dir:getTextureCache()
-                                        if tc and type(tc.removeUnusedTextures) == "function" then
-                                            pcall(tc.removeUnusedTextures, tc)
-                                        end
-                                        _G.__INU_LUA_MANIFEST_INDEXED__ = nil
-                                        if type(_G.clearRequireList) == "function" then
-                                            pcall(_G.clearRequireList)
-                                        end
-                                        for _, coreName in ipairs({ "native_boot_compat", "main", "game", "config", "Language", "Login.StartGameScene", "Login.GameLoginScene" }) do
-                                            package.loaded[coreName] = nil
-                                        end
-                                        xpcall(function() require("main") end, _G.__G__TRACKBACK__ or print)
-                                    end)
-                                end
-                                finishHandle = sched:scheduleScriptFunc(finishReload, 0.15, false)
-                            end)
-                        end, 0.25, false)
-                        return 100, false, true, "reloading", "Cập nhật hoàn tất" .. verLabel .. ", đang tự khởi động lại..."
+                    if doneFiles > 0 and remoteVer ~= "" then
+                        _G.__INU_NATIVE_OTA_APPLIED_VER__ = remoteVer
+                        _G.__INU_NATIVE_OTA_REBOOTED_VER__ = remoteVer
+                    end
+                    if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
+                        pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
+                    elseif type(_G.InuOta.applySearchPaths) == "function" then
+                        pcall(_G.InuOta.applySearchPaths)
                     end
                 end
+                local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
                 _nativeUpdDone = true
                 return 100, true, false, "updated", "Cập nhật hoàn tất" .. verLabel .. " - Đang tải tài nguyên..."
             elseif st == 4 then
@@ -6004,58 +6056,27 @@ function M.installPostInit()
         if _G.__inuOtaToastWatchId then return end
 
         local toastTag = 987654
-        local lastAppliedVer = ""
+        local lastAppliedVer = tostring(_G.__INU_NATIVE_OTA_APPLIED_VER__ or "")
         local lastText = ""
         local pollElapsed = 0
 
-        local function isStatefulCoreModule(modName)
-            local low = string.lower(tostring(modName or ""))
-            if low == "" then return true end
-            if low:find("^cocos%.") or low:find("^config%.") or low:find("^data%.") or low:find("^network%.") then
-                return true
-            end
-            if low == "main" or low == "game" or low == "native_boot_compat"
-                or low == "common.localdata" or low == "common.notification"
-                or low == "chat.socketmng" or low == "guide.guidemng"
-                or low == "adventure.battledatacache" then
-                return true
-            end
-            return false
-        end
-
         local function hotReloadOtaModules()
-            if type(_G.InuOta.applySearchPaths) == "function" then
+            if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
+                pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, false)
+            elseif type(_G.InuOta.applySearchPaths) == "function" then
                 pcall(_G.InuOta.applySearchPaths)
-            end
-            if type(_G.InuOta.resolveLuaModule) ~= "function" then return end
-            -- Unload updated non-core UI/scene modules so next require() loads the fresh OTA file immediately
-            local toClear = {}
-            for modName, _ in pairs(package.loaded) do
-                if type(modName) == "string" and not isStatefulCoreModule(modName) then
-                    local okRes, resolved = pcall(_G.InuOta.resolveLuaModule, modName)
-                    if okRes and type(resolved) == "string" and resolved ~= "" then
-                        table.insert(toClear, modName)
-                    end
-                end
-            end
-            for _, modName in ipairs(toClear) do
-                package.loaded[modName] = nil
-            end
-            -- Reload CommonFunc helpers immediately if updated in overlay
-            local okCf, cfPath = pcall(_G.InuOta.resolveLuaModule, "Common.CommonFunc")
-            if okCf and type(cfPath) == "string" and cfPath ~= "" then
-                package.loaded["Common.CommonFunc"] = nil
-                pcall(require, "Common.CommonFunc")
             end
         end
 
         local function showOtaBanner(text, isSuccess, autoHideSec)
             if not text or text == "" then return end
             local scene = dir:getRunningScene()
-            if not scene then return end
+            if not scene or (_G.tolua and type(_G.tolua.isnull) == "function" and _G.tolua.isnull(scene)) then return end
             local old = scene:getChildByTag(toastTag)
-            if old and old._otaText == text then return end
-            if old then old:removeFromParent() end
+            if old and not (_G.tolua and type(_G.tolua.isnull) == "function" and _G.tolua.isnull(old)) then
+                if old._otaText == text then return end
+                old:removeFromParent()
+            end
 
             local ws = dir:getWinSize()
             local fontName = resolveVietnameseFont(DEFAULT_FONT_FILE)
@@ -6105,12 +6126,19 @@ function M.installPostInit()
                         lastText = msg
                         showOtaBanner(msg, false, 0)
                     end
-                elseif st == 5 and comp > 0 and ver ~= lastAppliedVer then
+                elseif st == 5 and comp > 0 and ver ~= "" and ver ~= lastAppliedVer and ver ~= tostring(_G.__INU_NATIVE_OTA_APPLIED_VER__ or "") then
                     lastAppliedVer = ver
+                    _G.__INU_NATIVE_OTA_APPLIED_VER__ = ver
                     hotReloadOtaModules()
                     local msg = string.format("Đã tự động cập nhật %s (%d tệp)!", ver, comp)
                     lastText = msg
                     showOtaBanner(msg, true, 6.0)
+                elseif st == 5 and comp > 0 and ver ~= "" and ver ~= lastAppliedVer then
+                    -- Already applied cleanly during StartGameScene boot phase; just sync marker & show toast
+                    lastAppliedVer = ver
+                    local msg = string.format("Đã cập nhật %s (%d tệp)!", ver, comp)
+                    lastText = msg
+                    showOtaBanner(msg, true, 4.0)
                 elseif st == 4 or st == 6 then
                     local scene = dir:getRunningScene()
                     if scene then
