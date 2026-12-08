@@ -1,5 +1,5 @@
-const ASSETS_CACHE = "inu-assets-v18";
-const CODE_CACHE = "inu-code-v456";
+const ASSETS_CACHE = "inu-assets-v19";
+const CODE_CACHE = "inu-code-v458";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -125,14 +125,36 @@ async function networkFirstPage(request, entry) {
   const marker = `<meta name="inu-entry" content="${entry}">`;
   const cache = await caches.open(CODE_CACHE);
   try {
-    const networkRes = await fetch(request, { cache: "no-store" });
+    const reqUrl = new URL(request.url);
+    // Cloudflare Pages Clean URLs returns HTTP 308 for /*.html -> /*.
+    // Follow redirects inside SW and materialize a fresh non-redirected Response
+    // so iOS Safari/WebKit never aborts navigation with "Response served by service worker has redirections".
+    const fetchUrl =
+      (reqUrl.origin === "https://inuyasha-game.pages.dev" || reqUrl.origin === "https://inuyasha.pages.dev") &&
+      reqUrl.pathname.endsWith(".html")
+        ? reqUrl.origin + (reqUrl.pathname === "/index.html" ? "/" : reqUrl.pathname.slice(0, -5)) + reqUrl.search
+        : request.url;
+    const networkRes = await fetch(fetchUrl, {
+      cache: "no-store",
+      redirect: "follow",
+      credentials: "same-origin",
+    });
     if (!networkRes || !networkRes.ok) return networkRes;
     const ct = (networkRes.headers.get("content-type") || "").toLowerCase();
-    if (!ct.includes("text/html") || !(await networkRes.clone().text()).includes(marker)) {
+    const htmlText = await networkRes.text();
+    if (!ct.includes("text/html") || !htmlText.includes(marker)) {
       return new Response("Unexpected page response. Retry shortly.", { status: 503 });
     }
-    cache.put(request, networkRes.clone()).catch(() => {});
-    return networkRes;
+    const cleanHeaders = new Headers(networkRes.headers);
+    cleanHeaders.delete("content-encoding");
+    cleanHeaders.delete("content-length");
+    const cleanRes = new Response(htmlText, {
+      status: 200,
+      statusText: "OK",
+      headers: cleanHeaders,
+    });
+    cache.put(request, cleanRes.clone()).catch(() => {});
+    return cleanRes;
   } catch {
     const cached = await cache.match(request);
     if (cached) return cached;

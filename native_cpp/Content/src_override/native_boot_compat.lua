@@ -499,20 +499,41 @@ local function installLuaRuntimeShims()
                                 if type(_G.__INU_STOP_PRELOAD__) == "function" then
                                     pcall(_G.__INU_STOP_PRELOAD__)
                                 end
-                                if type(_G.skeletonCache_clear) == "function" then
-                                    pcall(_G.skeletonCache_clear)
+                                -- CRITICAL (iOS Metal / Axmol 2.x): NEVER call skeletonCache_clear() or
+                                -- dir:purgeCachedData() while the old scene is still mounted on the Metal
+                                -- render pass (causes EXC_BAD_ACCESS / SIGABRT right after OTA updates).
+                                -- First unmount the old scene onto a blank transition scene, then reload
+                                -- Lua modules cleanly on the next frame.
+                                if dir and _G.cc and _G.cc.Scene and type(_G.cc.Scene.create) == "function" then
+                                    local okBlank, blankScene = pcall(_G.cc.Scene.create)
+                                    if okBlank and blankScene then
+                                        if type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil then
+                                            pcall(dir.replaceScene, dir, blankScene)
+                                        end
+                                    end
                                 end
-                                if dir and type(dir.purgeCachedData) == "function" then
-                                    pcall(dir.purgeCachedData, dir)
+                                local finishHandle = nil
+                                local function finishReload()
+                                    if finishHandle then
+                                        pcall(sched.unscheduleScriptEntry, sched, finishHandle)
+                                        finishHandle = nil
+                                    end
+                                    pcall(function()
+                                        local tc = dir and type(dir.getTextureCache) == "function" and dir:getTextureCache()
+                                        if tc and type(tc.removeUnusedTextures) == "function" then
+                                            pcall(tc.removeUnusedTextures, tc)
+                                        end
+                                        _G.__INU_LUA_MANIFEST_INDEXED__ = nil
+                                        if type(_G.clearRequireList) == "function" then
+                                            pcall(_G.clearRequireList)
+                                        end
+                                        for _, coreName in ipairs({ "native_boot_compat", "main", "game", "config", "Language", "Login.StartGameScene", "Login.GameLoginScene" }) do
+                                            package.loaded[coreName] = nil
+                                        end
+                                        xpcall(function() require("main") end, _G.__G__TRACKBACK__ or print)
+                                    end)
                                 end
-                                _G.__INU_LUA_MANIFEST_INDEXED__ = nil
-                                if type(_G.clearRequireList) == "function" then
-                                    pcall(_G.clearRequireList)
-                                end
-                                for _, coreName in ipairs({ "main", "game", "config", "Language", "Login.StartGameScene", "Login.GameLoginScene" }) do
-                                    package.loaded[coreName] = nil
-                                end
-                                xpcall(function() require("main") end, _G.__G__TRACKBACK__ or print)
+                                finishHandle = sched:scheduleScriptFunc(finishReload, 0.15, false)
                             end)
                         end, 0.25, false)
                         return 100, false, true, "reloading", "Cập nhật hoàn tất" .. verLabel .. ", đang tự khởi động lại..."
@@ -1919,12 +1940,14 @@ local function installAxmolAliases()
     do
         local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
         local noopSetFmt = function() end
-        for _, texTbl in ipairs({
-            _G.cc and _G.cc.Texture2D,
-            _G.ax and _G.ax.Texture2D,
-            reg and reg["ax.Texture2D"],
-            reg and reg["cc.Texture2D"],
-        }) do
+        local texTargets = {
+            [1] = _G.cc and _G.cc.Texture2D,
+            [2] = _G.ax and _G.ax.Texture2D,
+            [3] = reg and reg["ax.Texture2D"],
+            [4] = reg and reg["cc.Texture2D"],
+        }
+        for i = 1, 4 do
+            local texTbl = texTargets[i]
             if type(texTbl) == "table" then
                 rawset(texTbl, "setDefaultAlphaPixelFormat", noopSetFmt)
             end
@@ -1966,12 +1989,14 @@ local function installAxmolAliases()
             end
             return { frames = frames }
         end
-        for _, fuTbl in ipairs({
-            _G.cc and _G.cc.FileUtils,
-            _G.ax and _G.ax.FileUtils,
-            reg and reg["ax.FileUtils"],
-            reg and reg["cc.FileUtils"],
-        }) do
+        local fuTargets = {
+            [1] = _G.cc and _G.cc.FileUtils,
+            [2] = _G.ax and _G.ax.FileUtils,
+            [3] = reg and reg["ax.FileUtils"],
+            [4] = reg and reg["cc.FileUtils"],
+        }
+        for i = 1, 4 do
+            local fuTbl = fuTargets[i]
             if type(fuTbl) == "table" and not rawget(fuTbl, "__inuValueMapSafe") then
                 local origGetMap = rawget(fuTbl, "getValueMapFromFile")
                 rawset(fuTbl, "getValueMapFromFile", function(self, path)
@@ -2867,12 +2892,14 @@ local function installFontAndUiCompat()
                 getRtState(self).imageScale = tonumber(scale) or 1.0
             end,
         }
-        for _, tbl in ipairs({
-            _G.ccui and _G.ccui.RichText,
-            _G.axui and _G.axui.RichText,
-            reg and reg["axui.RichText"],
-            reg and reg["ccui.RichText"],
-        }) do
+        local rtTargets = {
+            [1] = _G.ccui and _G.ccui.RichText,
+            [2] = _G.axui and _G.axui.RichText,
+            [3] = reg and reg["axui.RichText"],
+            [4] = reg and reg["ccui.RichText"],
+        }
+        for i = 1, 4 do
+            local tbl = rtTargets[i]
             if type(tbl) == "table" then
                 for k, fn in pairs(rtMethods) do
                     if rawget(tbl, k) == nil then rawset(tbl, k, fn) end
@@ -2908,12 +2935,14 @@ local function installFontAndUiCompat()
             end
             return st
         end
-        for _, ebTbl in ipairs({
-            _G.ccui and _G.ccui.EditBox,
-            _G.axui and _G.axui.EditBox,
-            reg and reg["axui.EditBox"],
-            reg and reg["ccui.EditBox"],
-        }) do
+        local ebTargets = {
+            [1] = _G.ccui and _G.ccui.EditBox,
+            [2] = _G.axui and _G.axui.EditBox,
+            [3] = reg and reg["axui.EditBox"],
+            [4] = reg and reg["ccui.EditBox"],
+        }
+        for i = 1, 4 do
+            local ebTbl = ebTargets[i]
             if type(ebTbl) == "table" and not rawget(ebTbl, "__inuSafeWrapped") then
                 rawset(ebTbl, "__inuSafeWrapped", true)
                 local origSetText = rawget(ebTbl, "setText")
@@ -3896,21 +3925,22 @@ local function installMoqikakaAndAxmol2MethodShims()
             end
         end
         local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
-        for _, t in ipairs({
-            _G.cc and _G.cc.Sprite,
-            _G.ax and _G.ax.Sprite,
-            _G.cc and _G.cc.LayerColor,
-            _G.ax and _G.ax.LayerColor,
-            _G.cc and _G.cc.ParticleSystemQuad,
-            _G.ax and _G.ax.ParticleSystemQuad,
-            reg and reg["ax.Sprite"],
-            reg and reg["cc.Sprite"],
-            reg and reg["ax.LayerColor"],
-            reg and reg["cc.LayerColor"],
-            reg and reg["ax.ParticleSystemQuad"],
-            reg and reg["cc.ParticleSystemQuad"],
-        }) do
-            wrapBlendTable(t)
+        local blendTargets = {
+            [1] = _G.cc and _G.cc.Sprite,
+            [2] = _G.ax and _G.ax.Sprite,
+            [3] = _G.cc and _G.cc.LayerColor,
+            [4] = _G.ax and _G.ax.LayerColor,
+            [5] = _G.cc and _G.cc.ParticleSystemQuad,
+            [6] = _G.ax and _G.ax.ParticleSystemQuad,
+            [7] = reg and reg["ax.Sprite"],
+            [8] = reg and reg["cc.Sprite"],
+            [9] = reg and reg["ax.LayerColor"],
+            [10] = reg and reg["cc.LayerColor"],
+            [11] = reg and reg["ax.ParticleSystemQuad"],
+            [12] = reg and reg["cc.ParticleSystemQuad"],
+        }
+        for i = 1, 12 do
+            wrapBlendTable(blendTargets[i])
         end
     end
 
@@ -3942,53 +3972,54 @@ local function installMoqikakaAndAxmol2MethodShims()
             end
         end
         local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
-        for _, t in ipairs({
-            _G.cc and _G.cc.Node,
-            _G.ax and _G.ax.Node,
-            _G.cc and _G.cc.Layer,
-            _G.ax and _G.ax.Layer,
-            _G.cc and _G.cc.LayerColor,
-            _G.ax and _G.ax.LayerColor,
-            _G.cc and _G.cc.Sprite,
-            _G.ax and _G.ax.Sprite,
-            _G.ccui and _G.ccui.Widget,
-            _G.axui and _G.axui.Widget,
-            _G.ccui and _G.ccui.Layout,
-            _G.axui and _G.axui.Layout,
-            _G.ccui and _G.ccui.ListView,
-            _G.axui and _G.axui.ListView,
-            _G.ccui and _G.ccui.ScrollView,
-            _G.axui and _G.axui.ScrollView,
-            _G.ccui and _G.ccui.Scale9Sprite,
-            _G.axui and _G.axui.Scale9Sprite,
-            _G.ccui and _G.ccui.ImageView,
-            _G.axui and _G.axui.ImageView,
-            _G.ccui and _G.ccui.Button,
-            _G.axui and _G.axui.Button,
-            reg and reg["ax.Node"],
-            reg and reg["cc.Node"],
-            reg and reg["ax.Layer"],
-            reg and reg["cc.Layer"],
-            reg and reg["ax.LayerColor"],
-            reg and reg["cc.LayerColor"],
-            reg and reg["ax.Sprite"],
-            reg and reg["cc.Sprite"],
-            reg and reg["axui.Widget"],
-            reg and reg["ccui.Widget"],
-            reg and reg["axui.Layout"],
-            reg and reg["ccui.Layout"],
-            reg and reg["axui.ListView"],
-            reg and reg["ccui.ListView"],
-            reg and reg["axui.ScrollView"],
-            reg and reg["ccui.ScrollView"],
-            reg and reg["axui.Scale9Sprite"],
-            reg and reg["ccui.Scale9Sprite"],
-            reg and reg["axui.ImageView"],
-            reg and reg["ccui.ImageView"],
-            reg and reg["axui.Button"],
-            reg and reg["ccui.Button"],
-        }) do
-            wrapContentSizeTable(t)
+        local csTargets = {
+            [1] = _G.cc and _G.cc.Node,
+            [2] = _G.ax and _G.ax.Node,
+            [3] = _G.cc and _G.cc.Layer,
+            [4] = _G.ax and _G.ax.Layer,
+            [5] = _G.cc and _G.cc.LayerColor,
+            [6] = _G.ax and _G.ax.LayerColor,
+            [7] = _G.cc and _G.cc.Sprite,
+            [8] = _G.ax and _G.ax.Sprite,
+            [9] = _G.ccui and _G.ccui.Widget,
+            [10] = _G.axui and _G.axui.Widget,
+            [11] = _G.ccui and _G.ccui.Layout,
+            [12] = _G.axui and _G.axui.Layout,
+            [13] = _G.ccui and _G.ccui.ListView,
+            [14] = _G.axui and _G.axui.ListView,
+            [15] = _G.ccui and _G.ccui.ScrollView,
+            [16] = _G.axui and _G.axui.ScrollView,
+            [17] = _G.ccui and _G.ccui.Scale9Sprite,
+            [18] = _G.axui and _G.axui.Scale9Sprite,
+            [19] = _G.ccui and _G.ccui.ImageView,
+            [20] = _G.axui and _G.axui.ImageView,
+            [21] = _G.ccui and _G.ccui.Button,
+            [22] = _G.axui and _G.axui.Button,
+            [23] = reg and reg["ax.Node"],
+            [24] = reg and reg["cc.Node"],
+            [25] = reg and reg["ax.Layer"],
+            [26] = reg and reg["cc.Layer"],
+            [27] = reg and reg["ax.LayerColor"],
+            [28] = reg and reg["cc.LayerColor"],
+            [29] = reg and reg["ax.Sprite"],
+            [30] = reg and reg["cc.Sprite"],
+            [31] = reg and reg["axui.Widget"],
+            [32] = reg and reg["ccui.Widget"],
+            [33] = reg and reg["axui.Layout"],
+            [34] = reg and reg["ccui.Layout"],
+            [35] = reg and reg["axui.ListView"],
+            [36] = reg and reg["ccui.ListView"],
+            [37] = reg and reg["axui.ScrollView"],
+            [38] = reg and reg["ccui.ScrollView"],
+            [39] = reg and reg["axui.Scale9Sprite"],
+            [40] = reg and reg["ccui.Scale9Sprite"],
+            [41] = reg and reg["axui.ImageView"],
+            [42] = reg and reg["ccui.ImageView"],
+            [43] = reg and reg["axui.Button"],
+            [44] = reg and reg["ccui.Button"],
+        }
+        for i = 1, 44 do
+            wrapContentSizeTable(csTargets[i])
         end
     end
 

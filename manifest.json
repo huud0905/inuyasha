@@ -3,7 +3,7 @@
   "name": "InuYasha — Khuyển Dạ Xoa",
   "short_name": "InuYasha",
   "description": "InuYasha — Khuyển Dạ Xoa Web & Mobile RPG",
-  "start_url": "./play.html?source=pwa",
+  "start_url": "./play?source=pwa",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone", "minimal-ui"],

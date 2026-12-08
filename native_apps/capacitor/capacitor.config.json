@@ -9,6 +9,7 @@
     "allowNavigation": [
       "inuyasha-server.onrender.com",
       "inuyasha.onrender.com",
+      "inuyasha-game.pages.dev",
       "inuyasha-web.huud09052009.workers.dev"
     ]
   },

@@ -27,7 +27,7 @@
       }
 
       if (url.searchParams.get("home") !== "1" && (isNative || legacyLaunch || isStandaloneNoRef)) {
-        url.pathname = "/play.html";
+        url.pathname = isNative ? "/play.html" : "/play";
       } else {
         url.pathname = "/trang-chu";
         url.searchParams.delete("home");
