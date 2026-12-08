@@ -462,7 +462,13 @@ local function installLuaRuntimeShims()
         local function isProtectedCoreModule(modName)
             local low = string.lower(tostring(modName or ""))
             if low == "" then return true end
-            if low:find("^cocos%.") or low:find("^config%.") or low:find("^data%.") or low:find("^network%.") then
+            if low:find("^cocos%.") then
+                return true
+            end
+            if not isBootPhase and (low:find("^config%.") or low:find("^data%.") or low:find("^network%.")) then
+                return true
+            end
+            if low == "data.enumtype" or low == "data.notification" or low == "data.serverinfo" then
                 return true
             end
             if low == "main" or low == "game" or low == "config" or low == "language"
@@ -471,7 +477,8 @@ local function installLuaRuntimeShims()
                 or low == "common.cclayerextend" or low == "common.ccnodeextend"
                 or low == "common.localdata" or low == "common.notification"
                 or low == "common.utf8" or low == "common.md5"
-                or low == "login.startgamescene"
+                or low == "login.bootloadingscene"
+                or (not isBootPhase and low == "login.startgamescene")
                 or low == "chat.socketmng"
                 or (not isBootPhase and low == "guide.guidemng")
                 or low == "adventure.battledatacache" then
@@ -557,13 +564,13 @@ local function installLuaRuntimeShims()
                 if not (okRun and running) and type(otaFn) == "function" then
                     pcall(otaFn)
                 end
-                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 10 then
+                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 15 then
                     _nativeUpdDone = true
                     return 100, true, false, "offline", "Đang tải tài nguyên..."
                 end
                 return 15, false, false, "checking", "Đang kiểm tra phiên bản mới nhất..."
             elseif st == 1 then
-                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 12 then
+                if _nativeUpdStartedAt > 0 and (os.clock() - _nativeUpdStartedAt) > 15 then
                     _nativeUpdDone = true
                     return 100, true, false, "offline", "Không kiểm tra được mạng, đang tải tài nguyên..."
                 end

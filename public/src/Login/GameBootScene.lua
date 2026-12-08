@@ -37,9 +37,11 @@ function GameLoginScene:createTimer()
     self:closeTimer()
     if self.mBootImage2 and cc.FileUtils:getInstance():isFileExist(self.mBootImage2)  then
         game.replaceScene(require("Login.GameBootScene").new(self.mBootImage2), "CCtransitionCrossFade", 0.5)
+    elseif not _G.__INU_BOOT_PRELOAD_DONE__ then
+        game.replaceScene(require("Login.BootLoadingScene").new(), "CCtransitionCrossFade", 0.35)
     else
-    game.replaceScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0.5)
-end
+        game.replaceScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0.5)
+    end
 end
 self.mScheduleHandle = scheduler:scheduleScriptFunc(onScheduler, 2.0, false)
 end

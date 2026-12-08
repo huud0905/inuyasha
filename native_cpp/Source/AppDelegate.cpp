@@ -451,8 +451,8 @@ bool AppDelegate::applicationDidFinishLaunching() {
     installNativeInputHandlers(director);
     startNativePump(director);
 
-    // 5. Fallback background differential OTA check 3s after boot ONLY if StartGameScene
-    //    has not already started or finished an OTA check (avoids duplicate worker runs & race on iOS)
+    // 5. Fallback safety OTA check 8s after boot ONLY if BootLoadingScene has not already
+    //    started or finished the mandatory pre-login OTA check (avoids duplicate worker runs)
     if (director->getScheduler() && !m_otaBootScheduled) {
         m_otaBootScheduled = true;
         director->getScheduler()->schedule(
@@ -477,7 +477,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
                         }
                     });
             },
-            this, 3.0f, 0u, 0.0f, false, kOtaBootKey);
+            this, 8.0f, 0u, 0.0f, false, kOtaBootKey);
     }
 
     // 6. Boot Lua entry point (resolves `src_override/main.lua` -> `src/main.lua`)

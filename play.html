@@ -22,8 +22,8 @@
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
   <link rel="preload" href="./public/libs/lua54.wasm?v=20261202r172" as="fetch" crossorigin>
-  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261208r415" as="fetch" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261208r415">
+  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261208r418" as="fetch" crossorigin>
+  <link rel="manifest" href="manifest.json?v=20261208r418">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -1297,15 +1297,14 @@
         location.reload();
       });
 
-      window.addEventListener("load", function () {
-        if (window.__INU_NATIVE_APP__) {
-          sync.finished = true;
-          return;
-        }
+      if (window.__INU_NATIVE_APP__) {
+        sync.finished = true;
+      } else {
+        // Register Service Worker immediately so BootLoadingScene update check finds swReg right away
         navigator.serviceWorker.register("./sw.js").catch(function () {
           sync.finished = true;
         });
-      });
+      }
     })();
   </script>
   <script>
@@ -1339,7 +1338,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r415";
+    const defaultVer = "r418";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1385,7 +1384,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-          await import("https://inuyasha.pages.dev/src/main.js?v=20261208r415");
+          await import("https://inuyasha.pages.dev/src/main.js?v=20261208r418");
         } else {
           throw e;
         }
@@ -1396,7 +1395,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261208r415");
+          await import("./src/main.js?v=20261208r418");
         } else {
           throw e;
         }

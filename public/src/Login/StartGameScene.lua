@@ -162,7 +162,8 @@ function StartGameScene:preLoadResource()
     if self.mScheduleHandle then
         return
     end
-    if StartGameScene._webPreloadDone and GoodsDjqModel ~= nil then
+    if (StartGameScene._webPreloadDone or _G.__INU_BOOT_PRELOAD_DONE__) and GoodsDjqModel ~= nil then
+        StartGameScene._webPreloadDone = true
         return
     end
     StartGameScene._webPreloadDone = false
@@ -858,7 +859,7 @@ function StartGameScene:requestEnterGame()
         local doneFiles, totalFiles, completed, chunkErr = __host_get_lua_chunk_progress()
         chunksReady = completed and not chunkErr
     end
-    if not StartGameScene._webPreloadDone or GoodsDjqModel == nil or not chunksReady then
+    if not (StartGameScene._webPreloadDone or _G.__INU_BOOT_PRELOAD_DONE__) or GoodsDjqModel == nil or not chunksReady then
         self._pendingEnterGame = true
         if not self.mScheduleHandle then
             self:preLoadResource()

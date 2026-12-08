@@ -4188,7 +4188,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r415';
+  const BUILT_CLIENT_VERSION = 'r418';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
@@ -4221,7 +4221,7 @@ async function start() {
   try { sessionStorage.removeItem('inu_target_ver'); } catch { /* ignore */ }
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
-  const assetVerTag = `20261202${encodeURIComponent(clientBuildVer)}`;
+  const assetVerTag = `20261208${encodeURIComponent(clientBuildVer)}`;
   const resIndexPromise = loadResIndex();
   const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
   const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261208r395`)
@@ -4437,10 +4437,10 @@ async function start() {
             }
           };
 
-          // Check if live index.html OR Pages CDN manifest already serves the new version
+          // Check if live play.html OR manifest already serves the new version
           if (versionDiffers && !window.__INU_NATIVE_APP__) {
             try {
-              const htmlRes = await fetch(`./?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
+              const htmlRes = await fetch(`./play.html?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
                 cache: 'no-store',
               });
               if (htmlRes.ok) {

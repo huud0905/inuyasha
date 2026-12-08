@@ -1,6 +1,6 @@
 {
-  "total_files": 1384,
-  "total_size_bytes": 31010637,
+  "total_files": 1385,
+  "total_size_bytes": 31036225,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -818,6 +818,16 @@
       "size": 1360
     },
     {
+      "path": "ComBattle/Config/hero_gewei_pm_nuji.lua",
+      "module": "ComBattle.Config.hero_gewei_pm_nuji",
+      "size": 5584
+    },
+    {
+      "path": "ComBattle/Config/hero_gewei_pm_pugong.lua",
+      "module": "ComBattle.Config.hero_gewei_pm_pugong",
+      "size": 3970
+    },
+    {
       "path": "ComBattle/Config/hero_hupo_nuji.lua",
       "module": "ComBattle.Config.hero_hupo_nuji",
       "size": 1402
@@ -868,6 +878,16 @@
       "size": 1284
     },
     {
+      "path": "ComBattle/Config/hero_lingyuexianji_nt_nuji.lua",
+      "module": "ComBattle.Config.hero_lingyuexianji_nt_nuji",
+      "size": 1453
+    },
+    {
+      "path": "ComBattle/Config/hero_lingyuexianji_nt_pugong.lua",
+      "module": "ComBattle.Config.hero_lingyuexianji_nt_pugong",
+      "size": 1494
+    },
+    {
       "path": "ComBattle/Config/hero_longgujing_nuji.lua",
       "module": "ComBattle.Config.hero_longgujing_nuji",
       "size": 1300
@@ -916,6 +936,16 @@
       "path": "ComBattle/Config/hero_nailuo_nuji.lua",
       "module": "ComBattle.Config.hero_nailuo_nuji",
       "size": 1406
+    },
+    {
+      "path": "ComBattle/Config/hero_nailuo_th_nuji.lua",
+      "module": "ComBattle.Config.hero_nailuo_th_nuji",
+      "size": 2266
+    },
+    {
+      "path": "ComBattle/Config/hero_nailuo_th_pugong.lua",
+      "module": "ComBattle.Config.hero_nailuo_th_pugong",
+      "size": 2486
     },
     {
       "path": "ComBattle/Config/hero_nailuoe_nuji.lua",
@@ -1213,6 +1243,16 @@
       "size": 1312
     },
     {
+      "path": "ComBattle/Config/hero_shenjiuye_nc_nuji.lua",
+      "module": "ComBattle.Config.hero_shenjiuye_nc_nuji",
+      "size": 1783
+    },
+    {
+      "path": "ComBattle/Config/hero_shenjiuye_nc_pugong.lua",
+      "module": "ComBattle.Config.hero_shenjiuye_nc_pugong",
+      "size": 1558
+    },
+    {
       "path": "ComBattle/Config/hero_shenjiuye_nuji.lua",
       "module": "ComBattle.Config.hero_shenjiuye_nuji",
       "size": 1059
@@ -1246,6 +1286,16 @@
       "path": "ComBattle/Config/hero_sidoushen_pugong.lua",
       "module": "ComBattle.Config.hero_sidoushen_pugong",
       "size": 1533
+    },
+    {
+      "path": "ComBattle/Config/hero_sidoushen_tm_nuji.lua",
+      "module": "ComBattle.Config.hero_sidoushen_tm_nuji",
+      "size": 1801
+    },
+    {
+      "path": "ComBattle/Config/hero_sidoushen_tm_pugong.lua",
+      "module": "ComBattle.Config.hero_sidoushen_tm_pugong",
+      "size": 2257
     },
     {
       "path": "ComBattle/Config/hero_sishengui_nuji.lua",
@@ -1351,6 +1401,16 @@
       "path": "ComBattle/Config/hero_yunmu_nuji.lua",
       "module": "ComBattle.Config.hero_yunmu_nuji",
       "size": 1280
+    },
+    {
+      "path": "ComBattle/Config/hero_zouji_lt_nuji.lua",
+      "module": "ComBattle.Config.hero_zouji_lt_nuji",
+      "size": 2258
+    },
+    {
+      "path": "ComBattle/Config/hero_zouji_lt_pugong.lua",
+      "module": "ComBattle.Config.hero_zouji_lt_pugong",
+      "size": 1530
     },
     {
       "path": "ComBattle/Config/hero_zouji_nuji.lua",
@@ -5070,7 +5130,7 @@
     {
       "path": "game.lua",
       "module": "game",
-      "size": 10986
+      "size": 11486
     },
     {
       "path": "Gem/GemLevelUpLayer.lua",
@@ -6043,6 +6103,11 @@
       "size": 3661
     },
     {
+      "path": "Login/BootLoadingScene.lua",
+      "module": "Login.BootLoadingScene",
+      "size": 16363
+    },
+    {
       "path": "Login/CgScene.lua",
       "module": "Login.CgScene",
       "size": 8216
@@ -6060,7 +6125,7 @@
     {
       "path": "Login/GameBootScene.lua",
       "module": "Login.GameBootScene",
-      "size": 1650
+      "size": 1807
     },
     {
       "path": "Login/GameLoginScene.lua",
@@ -6095,7 +6160,7 @@
     {
       "path": "Login/StartGameScene.lua",
       "module": "Login.StartGameScene",
-      "size": 27879
+      "size": 36447
     },
     {
       "path": "Login/UpdateResourceLayer.lua",
@@ -6471,6 +6536,11 @@
       "path": "Store/StoreScene.lua",
       "module": "Store.StoreScene",
       "size": 34307
+    },
+    {
+      "path": "Store/VietQRPayLayer.lua",
+      "module": "Store.VietQRPayLayer",
+      "size": 24105
     },
     {
       "path": "Store/VipGiftPreviewLayer.lua",
@@ -6856,71 +6926,6 @@
       "path": "Warfare/WarfareSpiritSelectLayer.lua",
       "module": "Warfare.WarfareSpiritSelectLayer",
       "size": 5485
-    },
-    {
-      "path": "Store/VietQRPayLayer.lua",
-      "module": "Store.VietQRPayLayer",
-      "size": 24105
-    },
-    {
-      "path": "ComBattle/Config/hero_nailuo_th_pugong.lua",
-      "module": "ComBattle.Config.hero_nailuo_th_pugong",
-      "size": 2486
-    },
-    {
-      "path": "ComBattle/Config/hero_nailuo_th_nuji.lua",
-      "module": "ComBattle.Config.hero_nailuo_th_nuji",
-      "size": 2266
-    },
-    {
-      "path": "ComBattle/Config/hero_lingyuexianji_nt_pugong.lua",
-      "module": "ComBattle.Config.hero_lingyuexianji_nt_pugong",
-      "size": 1494
-    },
-    {
-      "path": "ComBattle/Config/hero_lingyuexianji_nt_nuji.lua",
-      "module": "ComBattle.Config.hero_lingyuexianji_nt_nuji",
-      "size": 1453
-    },
-    {
-      "path": "ComBattle/Config/hero_shenjiuye_nc_pugong.lua",
-      "module": "ComBattle.Config.hero_shenjiuye_nc_pugong",
-      "size": 1558
-    },
-    {
-      "path": "ComBattle/Config/hero_shenjiuye_nc_nuji.lua",
-      "module": "ComBattle.Config.hero_shenjiuye_nc_nuji",
-      "size": 1783
-    },
-    {
-      "path": "ComBattle/Config/hero_zouji_lt_pugong.lua",
-      "module": "ComBattle.Config.hero_zouji_lt_pugong",
-      "size": 1530
-    },
-    {
-      "path": "ComBattle/Config/hero_zouji_lt_nuji.lua",
-      "module": "ComBattle.Config.hero_zouji_lt_nuji",
-      "size": 2258
-    },
-    {
-      "path": "ComBattle/Config/hero_sidoushen_tm_pugong.lua",
-      "module": "ComBattle.Config.hero_sidoushen_tm_pugong",
-      "size": 2257
-    },
-    {
-      "path": "ComBattle/Config/hero_sidoushen_tm_nuji.lua",
-      "module": "ComBattle.Config.hero_sidoushen_tm_nuji",
-      "size": 1801
-    },
-    {
-      "path": "ComBattle/Config/hero_gewei_pm_pugong.lua",
-      "module": "ComBattle.Config.hero_gewei_pm_pugong",
-      "size": 3970
-    },
-    {
-      "path": "ComBattle/Config/hero_gewei_pm_nuji.lua",
-      "module": "ComBattle.Config.hero_gewei_pm_nuji",
-      "size": 5584
     }
   ]
 }

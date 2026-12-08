@@ -294,13 +294,13 @@ end
 playGameBackgroundMusic("music_login.mp3")
 launchStepInfo(3, 0, "game")
 
--- 启动LOG
+-- 启动LOG -> Luôn kiểm tra cập nhật & tải toàn bộ tài nguyên (BootLoadingScene) TRƯỚC khi mở đăng nhập
 local thirdLogo1 = IPlatform:getInstance():getConfigItem("ThirdLogo1")
 local thirdLogo2 = IPlatform:getInstance():getConfigItem("ThirdLogo2")
 if thirdLogo1 and cc.FileUtils:getInstance():isFileExist(thirdLogo1) then
     game.replaceScene(require("Login.GameBootScene").new(thirdLogo1, thirdLogo2), "CCtransitionCrossFade", 0)
 else
-game.replaceScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
+    game.replaceScene(require("Login.BootLoadingScene").new(), "CCtransitionCrossFade", 0)
 end
 end
 
