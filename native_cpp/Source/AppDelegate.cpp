@@ -263,7 +263,12 @@ void AppDelegate::configureSearchPaths() {
     otaCfg.bundledManifestPath = bundledRoot + "Content/app_manifest.json";
 #endif
     otaCfg.overlayRootDir = overlayRoot;
-    otaCfg.maxConcurrentDownloads = 2;
+#if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \
+    (AX_TARGET_PLATFORM == AX_PLATFORM_LINUX)
+    otaCfg.maxConcurrentDownloads = 6;
+#else
+    otaCfg.maxConcurrentDownloads = 4;
+#endif
     otaCfg.onlyNativeAssets = true;
 
     auto* ota = inuyasha::OtaUpdater::getInstance();

@@ -33,7 +33,7 @@ const supportsWebP = (() => {
 export function initVfxWebpManifest() {
   if (!supportsWebP || vfxWebpManifest !== null) return Promise.resolve(vfxWebpManifest);
   if (vfxWebpManifestPromise) return vfxWebpManifestPromise;
-  vfxWebpManifestPromise = fetch('public/res/vfx_webp/manifest.json?v=20261202v1')
+  vfxWebpManifestPromise = fetch('public/res/vfx_webp/manifest.json?v=20261208r396')
     .then((r) => (r.ok ? r.json() : null))
     .then((json) => {
       vfxWebpManifest = (json && typeof json === 'object') ? json : {};
@@ -624,7 +624,7 @@ async function loadSpineData(skelPath, atlasPathRaw) {
           let textureUrl = pngUrl;
           if (webpMeta && Array.isArray(webpMeta) && webpMeta.length >= 2) {
             const webpRel = resolvedPage.replace(/\.png$/i, '.webp');
-            textureUrl = `public/res/vfx_webp/${webpRel}?v=20261202v1`;
+            textureUrl = `public/res/vfx_webp/${webpRel}?v=20261208r396`;
             pageOrigDims.set(page, webpMeta);
             pageFallbackUrls.set(page, pngUrl);
             spineBatchStats.vfxWebpHits++;

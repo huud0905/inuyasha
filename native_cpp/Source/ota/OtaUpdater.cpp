@@ -859,11 +859,33 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
 
             m_impl->postProgress(onProgress);
 
-            // 1. Fetch remote app_manifest.json
+            // 1. Fetch remote app_manifest.json (with conditional ETag / 304 fast-path)
+            const std::string earlyOverlayDir = normalizeDir(cfg.overlayRootDir);
+            const std::string etagPath = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.etag");
+            const std::string earlyOvManifest = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.json");
+            std::string savedEtag;
+            {
+                std::error_code etEc;
+                if (!etagPath.empty() &&
+                    std::filesystem::exists(std::filesystem::u8path(etagPath), etEc) &&
+                    std::filesystem::exists(std::filesystem::u8path(earlyOvManifest), etEc)) {
+                    std::ifstream ef(std::filesystem::u8path(etagPath), std::ios::binary);
+                    if (ef.is_open()) {
+                        std::getline(ef, savedEtag);
+                        while (!savedEtag.empty() && (savedEtag.back() == '\r' || savedEtag.back() == '\n' || savedEtag.back() == ' ')) {
+                            savedEtag.pop_back();
+                        }
+                    }
+                }
+            }
+
             HttpRequestOptions reqOptions;
             reqOptions.method = "GET";
             reqOptions.url = cfg.manifestUrl;
             reqOptions.timeoutSec = cfg.requestTimeoutSec;
+            if (!savedEtag.empty()) {
+                reqOptions.headers["If-None-Match"] = savedEtag;
+            }
 
             HttpResponseData httpResp;
             if (!fetchHttpSyncFromWorker(reqOptions, cfg.requestTimeoutSec + 5, m_impl->cancelled, httpResp)) {
@@ -872,10 +894,29 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 return;
             }
 
+            if (httpResp.statusCode == 304) {
+                std::string curVer;
+                {
+                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                    curVer = m_impl->progress.localVersion;
+                    m_impl->progress.remoteVersion = curVer;
+                }
+                finish(false, OtaState::UpToDate, "");
+                return;
+            }
+
             if (!httpResp.succeeded || httpResp.statusCode != 200 || httpResp.body.empty()) {
                 finish(false, OtaState::Failed,
                        "Manifest fetch failed (HTTP " + std::to_string(httpResp.statusCode) + "): " + httpResp.errorMessage);
                 return;
+            }
+
+            std::string remoteEtag;
+            for (const auto& [hk, hv] : httpResp.headers) {
+                if (toLowerAsciiCopy(hk) == "etag" && !hv.empty()) {
+                    remoteEtag = hv;
+                    break;
+                }
             }
 
             std::string remoteVersion = "r0";
@@ -986,6 +1027,9 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
                     writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
                 }
+                if (!etagPath.empty() && !remoteEtag.empty() && remoteEtag != savedEtag) {
+                    atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
+                }
                 {
                     std::lock_guard<std::mutex> lock(m_impl->stateMutex);
                     m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
@@ -1091,6 +1135,9 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
             if (failedCount == 0 && !m_impl->cancelled.load()) {
                 if (!overlayDir.empty()) {
                     writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
+                    if (!etagPath.empty() && !remoteEtag.empty()) {
+                        atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
+                    }
                 }
                 {
                     std::lock_guard<std::mutex> lock(m_impl->stateMutex);

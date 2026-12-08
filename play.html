@@ -21,7 +21,9 @@
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261208r395">
+  <link rel="preload" href="./public/libs/lua54.wasm?v=20261202r172" as="fetch" crossorigin>
+  <link rel="preload" href="https://inuyasha-game.pages.dev/public/src/lua_boot_bundle.json?v=20261202r396" as="fetch" crossorigin>
+  <link rel="manifest" href="manifest.json?v=20261208r396">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -655,15 +657,14 @@
   </style>
 
   <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/fengari-web.js"></script>
   <script src="https://inuyasha-game.pages.dev/public/libs/pixi.min.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261208r395"></script>
+  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261208r396"></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r395</div>
+    <div id="app-version-badge" aria-hidden="true">r396</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1207,7 +1208,7 @@
       } else {
         // Verify local cache really has assets; if OS evicted it, mark unfinished so StartGameScene re-downloads
         caches
-          .open("inu-assets-v19")
+          .open("inu-assets-v20")
           .then(function (cache) {
             return cache.keys();
           })
@@ -1247,7 +1248,7 @@
             return;
           }
 
-          var buildVer = "?v=20261208r395";
+          var buildVer = "?v=20261208r396";
           var urls = [
             codeBase + "/public/libs/wasmoon.js?v=20261202r172",
             codeBase + "/public/libs/lua54.wasm?v=20261202r172",
@@ -1337,9 +1338,8 @@
       window.addEventListener("keydown", keepScreenAwake, { passive: true });
     })();
   </script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/native_ota.js"></script>
   <script type="module">
-    const defaultVer = "r395";
+    const defaultVer = "r396";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1353,6 +1353,22 @@
       }
     } catch {}
     window.__INU_APP_VERSION__ = targetVer;
+    // Lazy-load native_ota.js ONLY on Capacitor (.apk/.ipa); skip extra cross-origin script on Web/PWA/Electron
+    if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && !window.__INU_OTA_READY__) {
+      await new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = "./public/libs/native_ota.js";
+        s.onload = resolve;
+        s.onerror = () => {
+          const fb = document.createElement("script");
+          fb.src = "https://inuyasha-game.pages.dev/public/libs/native_ota.js";
+          fb.onload = resolve;
+          fb.onerror = resolve;
+          document.head.appendChild(fb);
+        };
+        document.head.appendChild(s);
+      });
+    }
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
       const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha(?:-game)?\.pages\.dev$/i.test(ota.codeBaseUrl))
@@ -1369,7 +1385,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261208r395");
+          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261208r396");
         } else {
           throw e;
         }
@@ -1380,7 +1396,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261208r395");
+          await import("./src/main.js?v=20261208r396");
         } else {
           throw e;
         }

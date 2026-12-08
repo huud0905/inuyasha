@@ -50,7 +50,7 @@ struct OtaConfig {
     std::string bundledContentDir;     // Bundled Content/ directory (empty -> Axmol default resource root)
     std::string bundledManifestPath;   // Bundled app_manifest.json path inside Content/
     std::string overlayRootDir;        // Writable ota_overlay/ directory (trailing '/')
-    int maxConcurrentDownloads = 2;
+    int maxConcurrentDownloads = 4;
     int connectTimeoutSec = 10;
     int requestTimeoutSec = 30;
     bool onlyNativeAssets = true;

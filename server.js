@@ -61,7 +61,7 @@ import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r395";
+const APP_VERSION = "r396";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -179,10 +179,38 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key, X-Idempotency-Key",
-    "Access-Control-Expose-Headers": "X-Inu-Cache, X-Idempotency-Replayed",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Admin-Key, X-Idempotency-Key, If-None-Match",
+    "Access-Control-Expose-Headers": "X-Inu-Cache, X-Idempotency-Replayed, ETag",
     "Access-Control-Max-Age": "86400",
   };
+}
+
+const staticHotCache = new Map();
+const MAX_STATIC_HOT_CACHE = 16;
+
+function getHotStaticEntry(filePath, stat) {
+  const key = `${filePath}|${stat.size}|${Math.trunc(stat.mtimeMs)}`;
+  const hit = staticHotCache.get(key);
+  if (hit) return Promise.resolve(hit);
+  return new Promise((resolve, reject) => {
+    fs.readFile(filePath, (readErr, raw) => {
+      if (readErr) return reject(readErr);
+      const etag = `W/"${stat.size.toString(16)}-${Math.trunc(stat.mtimeMs).toString(16)}"`;
+      zlib.gzip(raw, { level: 1 }, (gzErr, gz) => {
+        const entry = {
+          etag,
+          raw,
+          gz: !gzErr && gz && gz.length < raw.length ? gz : null,
+        };
+        if (staticHotCache.size >= MAX_STATIC_HOT_CACHE) {
+          const oldest = staticHotCache.keys().next().value;
+          staticHotCache.delete(oldest);
+        }
+        staticHotCache.set(key, entry);
+        resolve(entry);
+      });
+    });
+  });
 }
 
 function sendJson(res, data, statusCode = 200, extraHeaders = {}) {
@@ -738,11 +766,48 @@ async function handleStatic(req, res, urlPath) {
     }
   }
 
+  const etag = `W/"${stat.size.toString(16)}-${Math.trunc(stat.mtimeMs).toString(16)}"`;
+  const inm = String(req.headers["if-none-match"] || "").trim();
+  if (inm && inm === etag && !isMobileConfig && ext !== ".html" && ext !== ".htm") {
+    res.writeHead(304, {
+      ...corsHeaders(),
+      ETag: etag,
+      "Cache-Control": "no-cache",
+    });
+    res.end();
+    return;
+  }
+
+  const isHotCacheable =
+    (ext === ".json" || ext === ".lua" || ext === ".js") &&
+    stat.size > 0 &&
+    stat.size <= 4 * 1024 * 1024;
+  if (isHotCacheable) {
+    try {
+      const entry = await getHotStaticEntry(filePath, stat);
+      const useGz = Boolean(res._acceptsGzip) && Boolean(entry.gz);
+      const body = useGz ? entry.gz : entry.raw;
+      res.writeHead(200, {
+        ...corsHeaders(),
+        "Content-Type": mime,
+        "Content-Length": String(body.length),
+        ETag: entry.etag,
+        "Cache-Control": "no-cache",
+        ...(useGz ? { "Content-Encoding": "gzip", Vary: "Accept-Encoding" } : {}),
+      });
+      res.end(body);
+      return;
+    } catch {
+      // fall through to stream
+    }
+  }
+
   res.writeHead(200, {
     ...corsHeaders(),
     "Content-Type": mime,
     "Content-Length": String(stat.size),
     "Accept-Ranges": "bytes",
+    ETag: etag,
     ...(isMobileConfig
       ? {
           "Content-Disposition": 'attachment; filename="InuYasha.mobileconfig"',
@@ -3974,14 +4039,29 @@ async function main() {
 
       const handleServerlistHttpRoute = async (queryDict, bodyStr) => {
         const origin = resolveRequestOrigin(req, fallbackOrigin);
+        let result;
         if (turso && !tursoHydrated) {
           if (tursoReadsBlocked) {
             return sendJson(res, { Status: -1, Code: 503, Message: "Cơ sở dữ liệu đang bảo trì, vui lòng thử lại sau!" }, 503);
           }
-          const { statusCode, data } = await handleServerlistTursoRequest(turso, bodyStr, origin, queryDict);
-          return sendJson(res, data, statusCode);
+          result = await handleServerlistTursoRequest(turso, bodyStr, origin, queryDict);
+        } else {
+          result = handleServerlistRequest(db, bodyStr, origin, queryDict);
         }
-        const { statusCode, data } = handleServerlistRequest(db, bodyStr, origin, queryDict);
+        const { statusCode, data } = result;
+        if (req.method === "GET" && statusCode === 200) {
+          const etag = `W/"sl-${crypto.createHash("sha1").update(JSON.stringify(data)).digest("hex").slice(0, 16)}"`;
+          if (String(req.headers["if-none-match"] || "").trim() === etag) {
+            res.writeHead(304, {
+              ...corsHeaders(),
+              ETag: etag,
+              "Cache-Control": "no-cache",
+            });
+            res.end();
+            return;
+          }
+          return sendJson(res, data, statusCode, { ETag: etag, "Cache-Control": "no-cache" });
+        }
         return sendJson(res, data, statusCode);
       };
 

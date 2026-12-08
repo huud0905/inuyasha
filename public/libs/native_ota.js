@@ -26,8 +26,56 @@
 
   const otaBlobUrls = new Map();
   const otaBlobMap = new Map();
+  const otaAvailableKeys = new Set();
+  const MAX_LRU_BLOB_URLS = 48;
+  let activeOtaDb = null;
   let interceptorsInstalled = false;
   window.__INU_OTA_MAP__ = otaBlobUrls;
+
+  function touchLruBlobUrl(rel, blob) {
+    if (otaBlobUrls.has(rel)) {
+      const existing = otaBlobUrls.get(rel);
+      otaBlobUrls.delete(rel);
+      otaBlobUrls.set(rel, existing);
+      return existing;
+    }
+    const url = URL.createObjectURL(blob);
+    otaBlobUrls.set(rel, url);
+    while (otaBlobUrls.size > MAX_LRU_BLOB_URLS) {
+      const oldestKey = otaBlobUrls.keys().next().value;
+      const oldestUrl = otaBlobUrls.get(oldestKey);
+      otaBlobUrls.delete(oldestKey);
+      if (oldestUrl && typeof URL.revokeObjectURL === "function") {
+        try { URL.revokeObjectURL(oldestUrl); } catch {}
+      }
+    }
+    return url;
+  }
+
+  function idbGetAllKeys(db, store) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readonly");
+      const st = tx.objectStore(store);
+      if (typeof st.getAllKeys === "function") {
+        const req = st.getAllKeys();
+        req.onsuccess = () => resolve((req.result || []).map(String));
+        req.onerror = () => reject(req.error);
+        return;
+      }
+      const out = [];
+      const cur = st.openKeyCursor ? st.openKeyCursor() : st.openCursor();
+      cur.onsuccess = (e) => {
+        const c = e.target.result;
+        if (c) {
+          out.push(String(c.key));
+          c.continue();
+        } else {
+          resolve(out);
+        }
+      };
+      cur.onerror = () => reject(cur.error);
+    });
+  }
 
   function normPath(rawUrl) {
     if (typeof rawUrl !== "string") return "";
@@ -137,6 +185,19 @@
           })
         );
       }
+      if (rel && otaAvailableKeys.has(rel) && activeOtaDb) {
+        return idbGet(activeOtaDb, STORE_FILES, rel)
+          .then((blob) => {
+            if (blob instanceof Blob) {
+              return new Response(blob, {
+                status: 200,
+                headers: { "Content-Type": blob.type || "application/octet-stream" },
+              });
+            }
+            return origFetch(input, init);
+          })
+          .catch(() => origFetch(input, init));
+      }
       return origFetch(input, init);
     };
 
@@ -156,10 +217,29 @@
       Object.defineProperty(proto, "src", {
         get: function () { return desc.get.call(this); },
         set: function (v) {
-          const rel = normPath(String(v || ""));
+          const rawStr = String(v || "");
+          const rel = normPath(rawStr);
           if (rel && otaBlobUrls.has(rel)) {
             return desc.set.call(this, otaBlobUrls.get(rel));
           }
+          if (rel && otaAvailableKeys.has(rel) && activeOtaDb) {
+            const el = this;
+            el.__inuPendingOtaRel = rel;
+            idbGet(activeOtaDb, STORE_FILES, rel)
+              .then((blob) => {
+                if (el.__inuPendingOtaRel !== rel) return;
+                if (blob instanceof Blob) {
+                  desc.set.call(el, touchLruBlobUrl(rel, blob));
+                } else {
+                  desc.set.call(el, rawStr);
+                }
+              })
+              .catch(() => {
+                if (el.__inuPendingOtaRel === rel) desc.set.call(el, rawStr);
+              });
+            return;
+          }
+          this.__inuPendingOtaRel = "";
           return desc.set.call(this, v);
         },
         configurable: true,
@@ -324,19 +404,30 @@
         }
       }
 
-      // Hydrate in-memory OTA overlay from IndexedDB
-      const entries = await idbGetAllEntries(db, STORE_FILES);
-      for (const [rel, blob] of entries) {
-        if (blob instanceof Blob) {
-          const prevUrl = otaBlobUrls.get(rel);
-          if (prevUrl && typeof URL.revokeObjectURL === "function") {
-            try { URL.revokeObjectURL(prevUrl); } catch {}
-          }
-          otaBlobMap.set(rel, blob);
-          otaBlobUrls.set(rel, URL.createObjectURL(blob));
-        }
+      // Index OTA overlay keys WITHOUT loading every IndexedDB Blob into RAM at boot
+      // (prevents iOS WKWebView Jetsam OOM spikes after large skin/chunk updates).
+      // Only tiny core manifests stay hot in otaBlobMap; all other files load lazily from IndexedDB.
+      activeOtaDb = db;
+      const keys = await idbGetAllKeys(db, STORE_FILES);
+      otaAvailableKeys.clear();
+      for (const rel of keys) {
+        otaAvailableKeys.add(rel);
       }
-      if (otaBlobMap.size > 0) {
+      const eagerKeys = keys.filter(
+        (rel) =>
+          rel === "public/res/res_index.json" ||
+          rel === "public/src/spine_meta_index.json" ||
+          rel === "public/libs/lua_polyfills.lua"
+      );
+      for (const rel of eagerKeys) {
+        try {
+          const blob = await idbGet(db, STORE_FILES, rel);
+          if (blob instanceof Blob) {
+            otaBlobMap.set(rel, blob);
+          }
+        } catch {}
+      }
+      if (otaAvailableKeys.size > 0) {
         installInterceptors();
       }
       if (useOverlay) hideOverlay();
@@ -349,7 +440,7 @@
         luaBootChanged,
         updatedCount,
         offline: !remoteManifest,
-        overlayCount: otaBlobMap.size,
+        overlayCount: otaAvailableKeys.size,
       };
     } catch (e) {
       if (useOverlay) hideOverlay();

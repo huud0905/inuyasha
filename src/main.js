@@ -20,7 +20,7 @@ import {
   setResIndex as setSpineResIndex,
   syncActiveSpines,
   tickActiveSpines,
-} from './cocos_shim/SpineRenderer.js?v=20261204r255';
+} from './cocos_shim/SpineRenderer.js?v=20261208r396';
 
 const IS_IOS_WEBKIT =
   typeof navigator !== 'undefined' &&
@@ -4076,7 +4076,30 @@ async function start() {
   if (!window.PIXI) throw new Error('Thiếu public/libs/pixi.min.js');
 
   // Prefer Lua 5.4 WebAssembly (wasmoon) for ~5-25x faster Lua execution & zero JS-VM GC pauses.
-  // Supports ?vm=fengari or localStorage.inu_lua_vm="fengari" to opt out, with automatic fallback.
+  // Supports ?vm=fengari or localStorage.inu_lua_vm="fengari" to opt out, with lazy-loaded Fengari fallback
+  // (avoids downloading & parsing 214KB fengari-web.js on 99.9% of modern browsers + iOS Safari).
+  async function ensureFengariLoaded() {
+    if (window.fengari) return window.fengari;
+    const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
+      ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') + '/'
+      : './';
+    const urls = [`${base}public/libs/fengari-web.js`];
+    if (base !== './') urls.push('./public/libs/fengari-web.js');
+    for (const srcUrl of urls) {
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = srcUrl;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error(`Failed to load ${srcUrl}`));
+          document.head.appendChild(s);
+        });
+        if (window.fengari) return window.fengari;
+      } catch { /* try next fallback */ }
+    }
+    return window.fengari || null;
+  }
+
   let wantFengari = false;
   try {
     wantFengari = /(?:[?&])vm=fengari(?:&|$)/i.test(location.search || '') ||
@@ -4092,10 +4115,12 @@ async function start() {
       console.log('[LuaVM] Active engine: Lua 5.4 WebAssembly (wasmoon)');
     } catch (wasmErr) {
       globalThis.__INU_LUA_VM__ = 'fengari-fallback';
-      console.warn('[LuaVM] WASM init failed, falling back to Fengari JS:', wasmErr);
+      console.warn('[LuaVM] WASM init failed, falling back to lazy Fengari JS:', wasmErr);
+      await ensureFengariLoaded();
     }
   } else {
     globalThis.__INU_LUA_VM__ = 'fengari';
+    await ensureFengariLoaded();
   }
 
   if (!window.fengari) throw new Error('Thiếu Lua VM (wasmoon.js / fengari-web.js)');
