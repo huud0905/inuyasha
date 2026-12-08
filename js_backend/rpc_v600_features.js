@@ -37,6 +37,14 @@ import {
 } from "./rpc_common.js";
 import { _round32g_fight_info } from "./rpc_economy_shops.js";
 import { EMPTY_ENTITY_ID, V600_PET_MODEL_IDS, migratePlayerPetsV2 } from "./server_init_helpers.js";
+import {
+  normStackNum,
+  grantStackedEntity,
+  splitStackForSingleUse,
+  consumeStackedEntity,
+  consumeStackedEntityBatch,
+  mergeAvatarEntity,
+} from "./entity_stack_helper.js";
 
 import {
   buildBattlePetsArray,
@@ -547,7 +555,10 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, `2403,0,${expNeed}`, ctx);
     if (!okSpend) return err(spendErr || "Không đủ Kinh Nghiệm Sủng Vật");
 
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
     pet.Lv = nextLv;
+    pet.Num = 1;
     const perTalLv = Math.max(1, toInt(pm.perTalNumNeedLv, 1));
     const talMax = Math.max(0, toInt(pm.talTreeNumMax, 100));
     const prevEarned = Math.min(talMax, Math.floor(curLv / perTalLv));
@@ -558,7 +569,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    const av = mergeAvatarDiff(splitAv, spendAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
     applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ ...pet, PetInfo: pet }, av);
   }
@@ -618,7 +630,10 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, `2403,0,${expNeed}`, ctx);
     if (!okSpend) return err(spendErr || "Không đủ Kinh Nghiệm Sủng Vật");
 
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
     pet.Lv = nextLv;
+    pet.Num = 1;
     const perTalLv = Math.max(1, toInt(pm.perTalNumNeedLv, 1));
     const talMax = Math.max(0, toInt(pm.talTreeNumMax, 100));
     const prevEarned = Math.min(talMax, Math.floor(curLv / perTalLv));
@@ -629,7 +644,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       pet.CanUseTalNum = toInt(pet.CanUseTalNum, 0) + talGain;
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    const av = mergeAvatarDiff(splitAv, spendAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
     applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({
       ...pet,
@@ -662,6 +678,9 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu kích hoạt Thiên Phú");
 
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
+    pet.Num = 1;
     if (tal) {
       tal.TalentNum = toInt(tal.TalentNum, 0) + 1;
     } else if (talId > 0) {
@@ -680,7 +699,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       }
     }
     save_feature_state(conn, playerId, "pet", petState);
-    const av = mergeAvatarDiff({ ModPet: [pet] }, spendAv);
+    const av = mergeAvatarDiff(splitAv, spendAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
     applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ PetInfo: pet, ConsumePetList: [] }, av);
   }
@@ -704,11 +724,15 @@ function handlePet2(conn, playerId, method, data, ctx) {
       if (!okSpend) return err("Kim Cương không đủ để tẩy Thiên Phú Sủng Vật");
       spendAv = spent || {};
     }
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
+    pet.Num = 1;
     pet.TalentInfoList = [];
     pet.Layer = 0;
     pet.BuffId = 0;
     pet.CanUseTalNum = Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded);
     pet.TotalNum = pet.CanUseTalNum;
+    save_feature_state(conn, playerId, "pet", petState);
     const reward = {
       PlayerAttr: [
         { ResourceTypeSub: 2404, Num: Math.max(50, refunded * 50) },
@@ -718,8 +742,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    save_feature_state(conn, playerId, "pet", petState);
-    av.ModPet = [pet];
+    mergeAvatarDiff(av, splitAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
     applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
     return ok({ PetInfo: pet, BaseGetGameResourceList: [reward] }, av);
   }
@@ -732,6 +756,10 @@ function handlePet2(conn, playerId, method, data, ctx) {
       : null;
     if (isValidEntityId(petId) && !validPet) {
       return err("Không tìm thấy Sủng Vật");
+    }
+    const splitAv = {};
+    if (validPet) {
+      splitStackForSingleUse(conn, playerId, "Pet", validPet.Id, { stateObj: petState, autoSave: false, avatar: splitAv });
     }
     const affectedSlots = new Set();
     if (rawSlotId === 0) {
@@ -755,14 +783,14 @@ function handlePet2(conn, playerId, method, data, ctx) {
     save_feature_state(conn, playerId, "pet", petState);
     const slotIds = [...affectedSlots];
     if (slotIds.length === 0) {
-      return ok({ SlotInfo: [] }, {});
+      return ok({ SlotInfo: [] }, splitAv);
     }
     if (typeof ctx?.recalc_player_slots === "function") {
       const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds });
-      return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
+      return ok({ SlotInfo: slots }, { ...splitAv, SlotInfo: slots, FAP: totalFap });
     }
     const slots = typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId, slotIds) : [];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots });
+    return ok({ SlotInfo: slots }, { ...splitAv, SlotInfo: slots });
   }
 
   if (method === "petformationchange") {
@@ -786,42 +814,43 @@ function handlePet2(conn, playerId, method, data, ctx) {
   }
 
   if (method === "petrefine") {
-    const ids = new Set(parseIdList(arg(data, 0, [])));
-    const removed = petState.Pets.filter((p) => ids.has(String(p.Id)));
-    const delIds = removed.map((p) => String(p.Id));
-    petState.Pets = petState.Pets.filter((p) => !ids.has(String(p.Id)));
+    const rawIds = parseIdList(arg(data, 0, []));
+    const petAvatar = {};
+    const cBatch = consumeStackedEntityBatch(conn, playerId, "Pet", rawIds, {
+      stateObj: petState,
+      autoSave: false,
+      avatar: petAvatar,
+    });
+    const depletedSet = new Set(cBatch.depletedIds);
     const affectedSlots = [];
     for (const [k, v] of Object.entries(petState.SlotPets)) {
-      if (ids.has(String(v))) {
+      if (depletedSet.has(String(v))) {
         const sid = toInt(k, 0);
         if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
         delete petState.SlotPets[k];
       }
     }
+    if (petState.CombatPetId && depletedSet.has(String(petState.CombatPetId))) {
+      petState.CombatPetId = "";
+    }
     save_feature_state(conn, playerId, "pet", petState);
     const petModels = getLuaItems("PetModel.lua");
     const rewards = [];
-    for (const rp of removed) {
-      const pm = petModels[String(rp.ModelId)] || {};
-      rewards.push(
-        rewardOrFallback(pm.output, {
-          PlayerAttr: [
-            { ResourceTypeSub: 2404, Num: 200 },
-            { ResourceTypeSub: 2403, Num: 300 },
-          ],
-        }),
-      );
+    for (const ce of cBatch.consumedEntries) {
+      const pm = petModels[String(ce.item?.ModelId)] || {};
+      for (let u = 0; u < ce.consumed; u++) {
+        rewards.push(
+          rewardOrFallback(pm.output, {
+            PlayerAttr: [
+              { ResourceTypeSub: 2404, Num: 200 },
+              { ResourceTypeSub: 2403, Num: 300 },
+            ],
+          }),
+        );
+      }
     }
-    if (rewards.length === 0) {
-      rewards.push({
-        PlayerAttr: [
-          { ResourceTypeSub: 2404, Num: 200 },
-          { ResourceTypeSub: 2403, Num: 300 },
-        ],
-      });
-    }
-    const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
-    if (delIds.length > 0) av.DelPet = delIds;
+    const av = rewards.length > 0 ? (grant_reward_list(conn, playerId, rewards, ctx) || {}) : {};
+    mergeAvatarDiff(av, petAvatar);
     if (affectedSlots.length > 0) {
       if (typeof ctx?.recalc_player_slots === "function") {
         const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds: affectedSlots });
@@ -842,6 +871,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const petLvs = getLuaItems("PetLvRelation.lua");
     const rebirthCfg = getLuaItems("PetRebirthRelation.lua");
     let spendAv = {};
+    const petDeltaAv = {};
     let grantedRebornDebris = false;
     const affectedSlots = [];
     const rewards = [];
@@ -873,41 +903,51 @@ function handlePet2(conn, playerId, method, data, ctx) {
           grantedRebornDebris = true;
         }
       }
-      for (const [k, v] of Object.entries(petState.SlotPets)) {
-        if (String(v) === String(pet.Id)) {
-          const sid = toInt(k, 0);
-          if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
-          if (grantedRebornDebris) delete petState.SlotPets[k];
-        }
-      }
       if (grantedRebornDebris) {
-        petState.Pets = petState.Pets.filter((p) => String(p.Id) !== String(pet.Id));
+        const cRes = consumeStackedEntity(conn, playerId, "Pet", pet.Id, 1, {
+          stateObj: petState,
+          autoSave: false,
+          avatar: petDeltaAv,
+        });
+        if (cRes.depleted) {
+          for (const [k, v] of Object.entries(petState.SlotPets)) {
+            if (String(v) === String(pet.Id)) {
+              const sid = toInt(k, 0);
+              if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
+              delete petState.SlotPets[k];
+            }
+          }
+          if (String(petState.CombatPetId || "") === String(pet.Id)) petState.CombatPetId = "";
+        }
       } else {
+        splitStackForSingleUse(conn, playerId, "Pet", pet.Id, {
+          stateObj: petState,
+          autoSave: false,
+          avatar: petDeltaAv,
+          emitTarget: false,
+        });
         pet.Lv = 1;
         pet.Layer = 0;
         pet.CanUseTalNum = 0;
         pet.TotalNum = 0;
         pet.BuffId = 0;
         pet.TalentInfoList = [];
+        pet.Num = 1;
+        mergeAvatarEntity(petDeltaAv, "ModPet", pet, "Id");
+        for (const [k, v] of Object.entries(petState.SlotPets)) {
+          if (String(v) === String(pet.Id)) {
+            const sid = toInt(k, 0);
+            if (sid >= 1 && sid <= 6) affectedSlots.push(sid);
+          }
+        }
       }
       save_feature_state(conn, playerId, "pet", petState);
     } else {
-      rewards.push({
-        PlayerAttr: [
-          { ResourceTypeSub: 1112, Num: 20000 },
-          { ResourceTypeSub: 2403, Num: 500 },
-        ],
-      });
+      return err("Không tìm thấy Sủng Vật để trùng sinh");
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    if (pet) {
-      if (grantedRebornDebris) {
-        av.DelPet = [String(pet.Id)];
-      } else {
-        av.ModPet = [pet];
-      }
-    }
+    mergeAvatarDiff(av, petDeltaAv);
     if (affectedSlots.length > 0) {
       if (typeof ctx?.recalc_player_slots === "function") {
         const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId, { slotIds: affectedSlots });
@@ -1389,6 +1429,7 @@ function loadZhenjueState(conn, playerId) {
     UpAttrRecord: toInt(z?.UpAttrRecord, 0),
     UpAttrData: z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {},
     UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
+    Num: normStackNum(z?.Num, 1),
   }));
   if (!st.SlotZhenjue || typeof st.SlotZhenjue !== "object") st.SlotZhenjue = {};
   return st;
@@ -1448,80 +1489,101 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
 
     const targetIdStr = String(target.Id);
     const targetModelId = toInt(target.ModelId, 0);
-    const validConsumes = [];
-    const seenConsume = new Set();
+    const consumeQtyById = new Map();
+    let totalValidUnits = 0;
     for (const cid of consumeIds) {
-      if (validConsumes.length >= needDupes) break;
-      if (!cid || cid === targetIdStr || equippedZjIds.has(cid) || seenConsume.has(cid)) continue;
+      if (totalValidUnits >= needDupes) break;
+      if (!cid || cid === targetIdStr || equippedZjIds.has(cid)) continue;
       const mat = itemsById.get(cid);
-      if (!mat) continue;
-      if (toInt(mat.ModelId, 0) !== targetModelId) continue;
-      seenConsume.add(cid);
-      validConsumes.push(cid);
+      if (!mat || toInt(mat.ModelId, 0) !== targetModelId) continue;
+      const avail = normStackNum(mat.Num, 1) - (consumeQtyById.get(cid) || 0);
+      if (avail <= 0) continue;
+      const take = Math.min(avail, needDupes - totalValidUnits);
+      consumeQtyById.set(cid, (consumeQtyById.get(cid) || 0) + take);
+      totalValidUnits += take;
     }
 
-    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && validConsumes.length < needDupes) {
+    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && totalValidUnits < needDupes) {
       return err(`Cần ${needDupes} Yêu Hồn cùng loại để đột phá`);
     }
     const consumeStr = stepRow ? String(stepRow.consume || "") : "1112,0,50000";
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, consumeStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu đột phá Yêu Hồn");
 
+    const zjAvatar = {};
+    if (consumeQtyById.size > 0) {
+      consumeStackedEntityBatch(conn, playerId, "Zhenjue", consumeQtyById, { stateObj: st, autoSave: false, avatar: zjAvatar });
+    }
+    splitStackForSingleUse(conn, playerId, "Zhenjue", targetIdStr, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
     target.Step = nextStep;
     target.UpAttrRecord = toInt(target.UpAttrRecord, 0);
-    if (validConsumes.length > 0) {
-      const delSet = new Set(validConsumes);
-      st.Items = st.Items.filter((z) => String(z.Id) === targetIdStr || !delSet.has(String(z.Id)));
-    }
+    target.Num = 1;
+    mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-    // Only send delta [target] in Avatar.ZhenjueInfo (sending all st.Items causes O(N^2) Lua freeze)
-    const av = mergeAvatarDiff({ ZhenjueInfo: [target], SlotInfo: slots, FAP: totalFap }, spendAv);
+    const av = mergeAvatarDiff({ ...zjAvatar, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(target, av);
   }
 
   if (module === "zhenjue" && method === "zhenjuerebirth") {
     const ids = parseIdList(arg(data, 0, []));
     const target = st.Items.find((z) => String(z.Id) === ids[0]);
+    if (!target) return err("Không tìm thấy Yêu Hồn để trùng sinh");
     let spendAv = {};
-    if (target) {
-      const zjModels = getLuaItems("ZhenjueModel.lua");
-      const rbTbl = getLuaItems("ZhenjueRebirthRelation.lua");
-      const colorLv = toInt(zjModels[String(target.ModelId)]?.colorLV, 5);
-      const useDiamond = Math.max(0, toInt(rbTbl[String(colorLv)]?.useDiamond, 0));
-      if (useDiamond > 0) {
-        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", useDiamond);
-        if (!okSpend) return err("Kim Cương không đủ để trùng sinh Yêu Hồn");
-        spendAv = spent || {};
-      }
-      target.Step = 0;
-      target.UpAttrRecord = 0;
-      target.UpAttrData = {};
-      target.TempUpAttrData = {};
-      save_feature_state(conn, playerId, "v600_zhenjue", st);
+    const zjAvatar = {};
+    const zjModels = getLuaItems("ZhenjueModel.lua");
+    const rbTbl = getLuaItems("ZhenjueRebirthRelation.lua");
+    const colorLv = toInt(zjModels[String(target.ModelId)]?.colorLV, 5);
+    const useDiamond = Math.max(0, toInt(rbTbl[String(colorLv)]?.useDiamond, 0));
+    if (useDiamond > 0) {
+      const [okSpend, spent] = spend_currency(conn, playerId, "diamond", useDiamond);
+      if (!okSpend) return err("Kim Cương không đủ để trùng sinh Yêu Hồn");
+      spendAv = spent || {};
     }
+    splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
+    target.Step = 0;
+    target.UpAttrRecord = 0;
+    target.UpAttrData = {};
+    target.TempUpAttrData = {};
+    target.Num = 1;
+    mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
+    save_feature_state(conn, playerId, "v600_zhenjue", st);
     const reward = buildBasicReward(15000, 15060001, 5, RESOURCETYPE_SUB.eNewZhenJueDebris);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
-    if (target) av.ZhenjueInfo = [target];
+    mergeAvatarDiff(av, zjAvatar);
     if (typeof ctx.recalc_player_slots === "function") {
       const [slots, totalFap] = ctx.recalc_player_slots(conn, playerId);
       av.SlotInfo = slots;
       av.FAP = totalFap;
     }
-    return ok({ ZhenjueInfo: target || null, BaseGetGameResourceList: [reward] }, av);
+    return ok({ ZhenjueInfo: target, BaseGetGameResourceList: [reward] }, av);
   }
 
   if (module === "zhenjue" && method === "zhenjuerefine") {
-    const ids = new Set(parseIdList(arg(data, 0, [])));
-    const before = st.Items.length;
-    st.Items = st.Items.filter((z) => !ids.has(String(z.Id)));
+    const rawIds = parseIdList(arg(data, 0, []));
+    const equippedZjIds = new Set();
+    for (const arr of Object.values(st.SlotZhenjue || {})) {
+      if (Array.isArray(arr)) {
+        for (const zid of arr) if (isValidEntityId(zid)) equippedZjIds.add(String(zid));
+      }
+    }
+    const zjAvatar = {};
+    const cBatch = consumeStackedEntityBatch(
+      conn,
+      playerId,
+      "Zhenjue",
+      rawIds.filter((id) => !equippedZjIds.has(String(id))),
+      { stateObj: st, autoSave: false, avatar: zjAvatar },
+    );
     save_feature_state(conn, playerId, "v600_zhenjue", st);
-    const cnt = Math.max(1, before - st.Items.length);
+    const cnt = cBatch.totalConsumed;
+    if (cnt <= 0) return err("Không có Yêu Hồn hợp lệ để phân giải");
     const reward = buildBasicReward(cnt * 10000, 15060001, cnt * 3, RESOURCETYPE_SUB.eNewZhenJueDebris);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    mergeAvatarDiff(av, zjAvatar);
     return ok({ BaseGetGameResourceList: [reward] }, av);
   }
 
@@ -1529,14 +1591,12 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const entityId = toStr(arg(data, 0, ""));
     let target = st.Items.find((z) => String(z.Id) === entityId);
     if (!target) {
-      target = { Id: entityId || nextNumericEntityId("7"), ModelId: 18010101, Step: 0, UpAttrData: {}, TempUpAttrData: {} };
-      st.Items.push(target);
+      return err("Không tìm thấy Yêu Hồn");
     }
     if (!target.UpAttrData || typeof target.UpAttrData !== "object") target.UpAttrData = {};
     if (!target.TempUpAttrData || typeof target.TempUpAttrData !== "object") target.TempUpAttrData = {};
 
     if (method === "getextrainfo") {
-      save_feature_state(conn, playerId, "v600_zhenjue", st);
       return ok({ Zhenjue: target, ExtraCount: 0 });
     }
     if (method === "extra") {
@@ -1552,24 +1612,32 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx, times);
       if (!okSpend) return err(spendErr || "Không đủ nguyên liệu tẩy luyện Yêu Hồn");
 
+      const zjAvatar = {};
+      splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
+      target.Num = 1;
       target.TempUpAttrData = {
         "201": toInt(target.UpAttrData["201"], 0) + 120 * times, // HP
         "202": toInt(target.UpAttrData["202"], 0) + 30 * times,  // AP
         "203": toInt(target.UpAttrData["203"], 0) + 15 * times,  // DEF
       };
+      mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       save_feature_state(conn, playerId, "v600_zhenjue", st);
-      return ok({ Zhenjue: target }, spendAv);
+      return ok({ Zhenjue: target }, mergeAvatarDiff(zjAvatar, spendAv));
     }
     if (method === "save") {
+      const zjAvatar = {};
       if (Object.keys(target.TempUpAttrData).length > 0) {
+        splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
+        target.Num = 1;
         target.UpAttrData = { ...target.TempUpAttrData };
         target.TempUpAttrData = {};
+        mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       }
       save_feature_state(conn, playerId, "v600_zhenjue", st);
       const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
         ? ctx.recalc_player_slots(conn, playerId)
         : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-      return ok({ Zhenjue: target }, { SlotInfo: slots, FAP: totalFap });
+      return ok({ Zhenjue: target }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
     }
   }
 
@@ -1581,11 +1649,13 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const entries = Array.isArray(mapObj)
       ? mapObj.map((zjId, idx) => [idx, zjId])
       : Object.entries(mapObj || {}).map(([subIdx, zjId]) => [toInt(subIdx, 1) - 1, zjId]);
+    const zjAvatar = {};
     for (const [rawIdx, zjId] of entries) {
       const i = Math.max(0, Math.min(5, toInt(rawIdx, 0)));
       const newId = isValidEntityId(zjId) ? String(zjId) : EMPTY_ENTITY_ID;
       // Clear from any other slot/position if swapping an already-equipped Yêu Hồn
       if (newId !== EMPTY_ENTITY_ID) {
+        splitStackForSingleUse(conn, playerId, "Zhenjue", newId, { stateObj: st, autoSave: false, avatar: zjAvatar });
         for (const [, otherArr] of Object.entries(st.SlotZhenjue || {})) {
           if (!Array.isArray(otherArr)) continue;
           for (let j = 0; j < otherArr.length; j++) {
@@ -1605,7 +1675,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
+    return ok({ SlotInfo: slots }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
   }
 
   return null;
@@ -1646,24 +1716,35 @@ function handleDemon(conn, playerId, method, data, ctx) {
       return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
     }
     const needDupes = Math.max(0, toInt(dRow?.useNum, 0));
-    const existingConsumes = consumeIds.filter((cid) =>
-      Boolean(conn.execute("SELECT id FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]).fetchone()),
-    );
-    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && existingConsumes.length < needDupes) {
+    const consumeQtyById = new Map();
+    let totalAvailDupes = 0;
+    for (const cid of consumeIds) {
+      if (totalAvailDupes >= needDupes) break;
+      const hr = conn.execute("SELECT id, stack_num FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]).fetchone();
+      if (!hr) continue;
+      const avail = normStackNum(hr.stack_num, 1) - (consumeQtyById.get(cid) || 0);
+      if (avail <= 0) continue;
+      const take = Math.min(avail, needDupes - totalAvailDupes);
+      consumeQtyById.set(cid, (consumeQtyById.get(cid) || 0) + take);
+      totalAvailDupes += take;
+    }
+    if (!temp_unlimited_config.is_unlimited() && needDupes > 0 && totalAvailDupes < needDupes) {
       return err(`Cần ${needDupes} thẻ Tướng cùng loại để Yêu Hóa`);
     }
     const useLvStr = String(dRow?.useLv || "1112,0,100000||1605,16050107,100");
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useLvStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Yêu Hóa");
 
-    for (const cid of existingConsumes) {
-      conn.execute("DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]);
+    const demonAv = {};
+    if (consumeQtyById.size > 0) {
+      consumeStackedEntityBatch(conn, playerId, "Hero", consumeQtyById, { avatar: demonAv });
     }
+    splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: demonAv });
     meta.DemonLv = nextDemonLv;
     demonState.Heroes[heroId] = meta;
     save_feature_state(conn, playerId, "v600_demon", demonState);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    const av = mergeAvatarDiff({ ...demonAv, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok({ HeroId: heroId, DemonLv: meta.DemonLv }, av);
   }
 
@@ -1692,6 +1773,7 @@ function handleDemon(conn, playerId, method, data, ctx) {
     const isUnlimited = temp_unlimited_config.is_unlimited();
     const heroStep = Math.max(0, toInt(heroRow.step, 0));
     let dupePool = [];
+    let totalDupesAvail = 0;
     if (!isUnlimited) {
       const protectedHeroIds = new Set([heroId]);
       for (const sr of conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [playerId]).fetchall() || []) {
@@ -1702,19 +1784,31 @@ function handleDemon(conn, playerId, method, data, ctx) {
         for (const m of mateState) {
           if (m?.HeroId && String(m.HeroId) !== EMPTY_ENTITY_ID) protectedHeroIds.add(String(m.HeroId));
         }
+      } else if (mateState && typeof mateState === "object") {
+        for (const m of Object.values(mateState)) {
+          if (m?.HeroId && String(m.HeroId) !== EMPTY_ENTITY_ID) protectedHeroIds.add(String(m.HeroId));
+        }
       }
       const sameModelRows = conn.execute(
-        "SELECT id FROM player_heroes WHERE player_id = ? AND hero_model_id = ? ORDER BY lv ASC, step ASC, id ASC",
+        "SELECT id, stack_num FROM player_heroes WHERE player_id = ? AND hero_model_id = ? ORDER BY lv ASC, step ASC, id ASC",
         [playerId, heroRow.hero_model_id]
       ).fetchall() || [];
-      dupePool = sameModelRows.map((r) => String(r.id)).filter((id) => !protectedHeroIds.has(id));
+      for (const r of sameModelRows) {
+        const rid = String(r.id);
+        if (protectedHeroIds.has(rid)) continue;
+        const cnt = normStackNum(r.stack_num, 1);
+        dupePool.push({ id: rid, rem: cnt });
+        totalDupesAvail += cnt;
+      }
     }
 
     let levelsDone = 0;
     let stopReason = "";
     let needStepVal = 0;
     let totalSpendAv = {};
-    const consumedHeroIds = [];
+    const demonAv = {};
+    let dupeCursor = 0;
+    const consumedHeroQty = new Map();
 
     while (curDemonLv < maxDemonLv) {
       const nextLv = curDemonLv + 1;
@@ -1727,7 +1821,7 @@ function handleDemon(conn, playerId, method, data, ctx) {
         break;
       }
       const needDupes = Math.max(0, toInt(dRow.useNum, 0));
-      if (!isUnlimited && needDupes > 0 && dupePool.length < needDupes) {
+      if (!isUnlimited && needDupes > 0 && totalDupesAvail < needDupes) {
         stopReason = "no_dupes";
         break;
       }
@@ -1739,11 +1833,17 @@ function handleDemon(conn, playerId, method, data, ctx) {
       }
       totalSpendAv = mergeAvatarDiff(totalSpendAv, spendAv);
       if (!isUnlimited && needDupes > 0) {
-        const picked = dupePool.splice(0, needDupes);
-        for (const cid of picked) {
-          conn.execute("DELETE FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]);
-          consumedHeroIds.push(cid);
+        let need = needDupes;
+        while (need > 0 && dupeCursor < dupePool.length) {
+          const slot = dupePool[dupeCursor];
+          if (slot.rem <= 0) { dupeCursor += 1; continue; }
+          const take = Math.min(slot.rem, need);
+          slot.rem -= take;
+          need -= take;
+          consumedHeroQty.set(slot.id, (consumedHeroQty.get(slot.id) || 0) + take);
+          if (slot.rem <= 0) dupeCursor += 1;
         }
+        totalDupesAvail -= needDupes;
       }
       curDemonLv = nextLv;
       levelsDone += 1;
@@ -1756,12 +1856,14 @@ function handleDemon(conn, playerId, method, data, ctx) {
       return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
     }
 
+    const cBatch = consumeStackedEntityBatch(conn, playerId, "Hero", consumedHeroQty, { avatar: demonAv });
+    splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: demonAv });
     meta.DemonLv = curDemonLv;
     demonState.Heroes[heroId] = meta;
     save_feature_state(conn, playerId, "v600_demon", demonState);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, totalSpendAv);
-    return ok({ HeroId: heroId, DemonLv: meta.DemonLv, ConsumedHeroIds: consumedHeroIds, LevelsDone: levelsDone }, av);
+    const av = mergeAvatarDiff({ ...demonAv, SlotInfo: slots, FAP: totalFap }, totalSpendAv);
+    return ok({ HeroId: heroId, DemonLv: meta.DemonLv, ConsumedHeroIds: cBatch.depletedIds, LevelsDone: levelsDone }, av);
   }
 
   if (method === "selectbuff") {
@@ -1900,6 +2002,7 @@ function buildWarfareHeroDict(conn, playerId, heroRow, wfMeta) {
     HP: toInt(heroRow.hp, 1000),
     AP: toInt(heroRow.ap, 200),
     DEF: toInt(heroRow.def, 100),
+    Num: normStackNum(heroRow.stack_num, 1),
     skills,
   };
 }
@@ -1983,6 +2086,9 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
         return ok({ Hero: heroDict, StepsDone: 0, Reason: stopReason });
       }
 
+      const wfSplitAv = {};
+      splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wfSplitAv, emitTarget: false });
+      heroRow.stack_num = 1;
       const nextMeta = { WarfareColorLv: loopColorLv, WarfareLv: loopLv };
       wfState.Heroes[heroId] = nextMeta;
       save_feature_state(conn, playerId, "v600_warfare", wfState);
@@ -1995,10 +2101,11 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
       }
 
       const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, nextMeta);
+      mergeAvatarEntity(wfSplitAv, "HeroInfo", heroDict, "Id");
       const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
         ? ctx.recalc_player_slots(conn, playerId)
         : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-      const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, totalSpendAv);
+      const av = mergeAvatarDiff({ ...wfSplitAv, SlotInfo: slots, FAP: totalFap }, totalSpendAv);
       return ok({ Hero: heroDict, StepsDone: stepsDone, Reason: stopReason }, av);
     }
 
@@ -2039,6 +2146,9 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Kết Giới");
 
+    const wfSplitAv = {};
+    splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wfSplitAv, emitTarget: false });
+    heroRow.stack_num = 1;
     const nextMeta = { WarfareColorLv: nextColorLv, WarfareLv: nextLv };
     wfState.Heroes[heroId] = nextMeta;
     save_feature_state(conn, playerId, "v600_warfare", wfState);
@@ -2051,10 +2161,11 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     }
 
     const heroDict = buildWarfareHeroDict(conn, playerId, heroRow, nextMeta);
+    mergeAvatarEntity(wfSplitAv, "HeroInfo", heroDict, "Id");
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    const av = mergeAvatarDiff({ ...wfSplitAv, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok({ Hero: heroDict }, av);
   }
 
@@ -2127,13 +2238,26 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
         return err("Không có Linh Châu phù hợp trong kho!");
       }
 
+      const wsSplitAv = {};
+      let wsSplitDirty = false;
+      splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wsSplitAv });
+      for (const pidSpirit of pickedIds) {
+        const spRes = splitStackForSingleUse(conn, playerId, "WarfareSpirit", pidSpirit, {
+          stateObj: wsState,
+          autoSave: false,
+          avatar: wsSplitAv,
+        });
+        if (spRes.split) wsSplitDirty = true;
+      }
+      if (wsSplitDirty) save_feature_state(conn, playerId, "warfarespirit", wsState);
+
       const nextArr = Array.from({ length: 6 }, (_, i) => (i < pickedIds.length ? pickedIds[i] : EMPTY_ENTITY_ID));
       wfState.SlotSpirits[heroId] = nextArr;
       save_feature_state(conn, playerId, "v600_warfare", wfState);
       const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
         ? ctx.recalc_player_slots(conn, playerId)
         : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-      return ok({ SlotInfo: slots, EquippedCount: pickedIds.length }, { SlotInfo: slots, FAP: totalFap });
+      return ok({ SlotInfo: slots, EquippedCount: pickedIds.length }, { ...wsSplitAv, SlotInfo: slots, FAP: totalFap });
     }
 
     const slotIdx = Math.max(1, Math.min(6, toInt(arg(data, 1, 1), 1))) - 1;
@@ -2141,6 +2265,7 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
 
     const arr = Array.isArray(wfState.SlotSpirits[heroId]) ? [...wfState.SlotSpirits[heroId]] : [];
     while (arr.length < 6) arr.push(EMPTY_ENTITY_ID);
+    const wsSlotAv = {};
 
     if (method === "spiritslotcombat" && isValidEntityId(spiritId)) {
       const wsState = load_feature_state(conn, playerId, "warfarespirit", () => ({ Items: [] }));
@@ -2149,6 +2274,13 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
       if (!owned) {
         return err("Không tìm thấy Linh Châu trong kho — hãy tải lại game");
       }
+      splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wsSlotAv });
+      const spRes = splitStackForSingleUse(conn, playerId, "WarfareSpirit", spiritId, {
+        stateObj: wsState,
+        autoSave: false,
+        avatar: wsSlotAv,
+      });
+      if (spRes.split) save_feature_state(conn, playerId, "warfarespirit", wsState);
       for (const [, otherArr] of Object.entries(wfState.SlotSpirits || {})) {
         if (!Array.isArray(otherArr)) continue;
         for (let i = 0; i < otherArr.length; i++) {
@@ -2173,7 +2305,7 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap });
+    return ok({ SlotInfo: slots }, { ...wsSlotAv, SlotInfo: slots, FAP: totalFap });
   }
 
   return null;
@@ -2227,19 +2359,31 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
         if (s[c]) equippedEquipIds.add(String(s[c]));
       }
     }
-    const foundEquips = [];
+    const reqQtyById = new Map();
     for (const eid of consumeIds) {
-      if (equippedEquipIds.has(String(eid))) continue;
-      const row = conn.execute("SELECT id, equip_model_id FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]).fetchone();
-      if (row) foundEquips.push(row);
+      const s = String(eid || "").trim();
+      if (!s || equippedEquipIds.has(s)) continue;
+      reqQtyById.set(s, (reqQtyById.get(s) || 0) + 1);
     }
-    if (!temp_unlimited_config.is_unlimited() && foundEquips.length === 0) {
+    const foundEquips = [];
+    let totalUnits = 0;
+    for (const [eid, want] of reqQtyById.entries()) {
+      const row = conn.execute("SELECT id, equip_model_id, stack_num FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]).fetchone();
+      if (row) {
+        const take = Math.min(normStackNum(row.stack_num, 1), want);
+        if (take > 0) {
+          foundEquips.push({ id: String(row.id), equip_model_id: row.equip_model_id, qty: take });
+          totalUnits += take;
+        }
+      }
+    }
+    if (!temp_unlimited_config.is_unlimited() && totalUnits === 0) {
       return err("Vui lòng chọn Trang Bị hợp lệ để nâng cấp Thần Khí");
     }
     let expGain = 0;
     for (const row of foundEquips) {
       const em = equipExpTbl[String(row.equip_model_id)] || {};
-      expGain += Math.max(20, toInt(em.expMax ?? em.expMin, 30));
+      expGain += Math.max(20, toInt(em.expMax ?? em.expMin, 30)) * row.qty;
     }
     if (expGain <= 0) expGain = Math.max(100, consumeIds.length * 30);
 
@@ -2254,21 +2398,21 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
       nextLv += 1;
       totalGoldNeed += Math.max(0, toInt(nextRow?.lvNeedGold, 20000));
     }
-    if (totalGoldNeed <= 0) totalGoldNeed = Math.max(20000, foundEquips.length * 10000);
+    if (totalGoldNeed <= 0) totalGoldNeed = Math.max(20000, totalUnits * 10000);
     const [okSpend, spendAv] = spend_currency(conn, playerId, "gold", totalGoldNeed);
     if (!okSpend) return err("Vàng không đủ để nâng cấp Thần Khí");
 
-    for (const row of foundEquips) {
-      conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [row.id, playerId]);
-    }
+    const gwConsumeAv = {};
+    const qtyMap = new Map(foundEquips.map((f) => [f.id, f.qty]));
+    consumeStackedEntityBatch(conn, playerId, "Equip", qtyMap, { avatar: gwConsumeAv });
     gw.IsActive = 1;
     gw.TotalExp = nextTotalExp;
-    gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, foundEquips.length || consumeIds.length);
+    gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, totalUnits || consumeIds.length);
     gw.Lv = Math.max(1, nextLv);
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    const av = mergeAvatarDiff({ ...gwConsumeAv, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(gw, av);
   }
 
@@ -2285,7 +2429,8 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
     }
 
     const isUnlimited = temp_unlimited_config.is_unlimited();
-    const consumedIds = [];
+    let depletedIds = [];
+    const gwConsumeAv = {};
     let nextTotalExp = toInt(gw.TotalExp, 0);
     let nextLv = prevLv;
     let totalGoldNeed = 0;
@@ -2308,7 +2453,7 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
         }
       }
       const unequippedEquips = (conn.execute(
-        "SELECT id, equip_model_id FROM player_equips WHERE player_id = ? ORDER BY lv ASC, step ASC, id ASC",
+        "SELECT id, equip_model_id, stack_num FROM player_equips WHERE player_id = ? ORDER BY lv ASC, step ASC, id ASC",
         [playerId]
       ).fetchall() || []).filter((r) => !equippedEquipIds.has(String(r.id)));
       if (unequippedEquips.length === 0) {
@@ -2321,30 +2466,61 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
       let simExp = nextTotalExp;
       let simLv = prevLv;
       let simGold = 0;
+      let totalConsumedUnits = 0;
+      const consumeQtyById = new Map();
 
       for (const eq of unequippedEquips) {
         if (simLv >= maxGwLv || simExp >= maxNeedExp) break;
         const em = equipExpTbl[String(eq.equip_model_id)] || {};
         const addExp = Math.max(20, toInt(em.expMax ?? em.expMin, 30));
-        let tmpExp = simExp + addExp;
-        let tmpLv = simLv;
-        let stepGold = 0;
-        while (tmpLv < maxGwLv) {
-          const nextRow = gwLvTbl[String(tmpLv + 1)];
-          const needExp = toInt(nextRow?.lvUpNeedExp, (tmpLv + 1) * 30);
-          if (tmpExp < needExp) break;
-          tmpLv += 1;
-          stepGold += Math.max(0, toInt(nextRow?.lvNeedGold, 20000));
+        const stackCnt = normStackNum(eq.stack_num, 1);
+        const maxNeededUnits = Math.max(1, Math.ceil(Math.max(0, maxNeedExp - simExp) / addExp));
+        let takeLimit = Math.min(stackCnt, maxNeededUnits);
+        // Binary search or step over levels (at most 300 levels -> O(log(takeLimit)) fast!)
+        let unitsTaken = 0;
+        for (let guard = 0; guard < 310 && unitsTaken < takeLimit; guard++) {
+          if (simLv >= maxGwLv || simExp >= maxNeedExp) break;
+          const nextRow = gwLvTbl[String(simLv + 1)];
+          const needExpForNextLv = toInt(nextRow?.lvUpNeedExp, (simLv + 1) * 30);
+          const remToNextLv = Math.max(1, needExpForNextLv - simExp);
+          const unitsToLv = Math.min(takeLimit - unitsTaken, Math.max(1, Math.ceil(remToNextLv / addExp)));
+          const tmpExp = simExp + unitsToLv * addExp;
+          let tmpLv = simLv;
+          let stepGold = 0;
+          while (tmpLv < maxGwLv) {
+            const nr = gwLvTbl[String(tmpLv + 1)];
+            const ne = toInt(nr?.lvUpNeedExp, (tmpLv + 1) * 30);
+            if (tmpExp < ne) break;
+            tmpLv += 1;
+            stepGold += Math.max(0, toInt(nr?.lvNeedGold, 20000));
+          }
+          const addGold = stepGold > 0 ? stepGold : (unitsToLv * 10000);
+          if (simGold + addGold > playerGold) {
+            // Try taking fewer units if we can't afford the jump
+            if (unitsToLv > 1) {
+              const singleGold = 10000;
+              const canAfford = Math.min(unitsToLv - 1, Math.floor((playerGold - simGold) / singleGold));
+              if (canAfford > 0) {
+                simExp += canAfford * addExp;
+                simGold += canAfford * singleGold;
+                unitsTaken += canAfford;
+              }
+            }
+            break;
+          }
+          simExp = tmpExp;
+          simLv = tmpLv;
+          simGold += addGold;
+          unitsTaken += unitsToLv;
         }
-        const addGold = stepGold > 0 ? stepGold : 10000;
-        if (simGold + addGold > playerGold) break;
-        simExp = tmpExp;
-        simLv = tmpLv;
-        simGold += addGold;
-        consumedIds.push(String(eq.id));
+        if (unitsTaken > 0) {
+          consumeQtyById.set(String(eq.id), unitsTaken);
+          totalConsumedUnits += unitsTaken;
+        }
+        if (simGold + 10000 > playerGold) break;
       }
 
-      if (consumedIds.length === 0) {
+      if (totalConsumedUnits === 0) {
         return err("Vàng không đủ hoặc không có trang bị phù hợp để nâng cấp Thần Khí");
       }
       totalGoldNeed = Math.max(20000, simGold);
@@ -2352,12 +2528,11 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
       if (!okSpend) return err("Vàng không đủ để nâng cấp Thần Khí");
       spendAv = sAv;
 
-      for (const eid of consumedIds) {
-        conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [eid, playerId]);
-      }
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Equip", consumeQtyById, { avatar: gwConsumeAv });
+      depletedIds = cBatch.depletedIds;
       nextTotalExp = simExp;
       nextLv = simLv;
-      gw.UpNum = toInt(gw.UpNum, 0) + consumedIds.length;
+      gw.UpNum = toInt(gw.UpNum, 0) + totalConsumedUnits;
     }
 
     gw.IsActive = 1;
@@ -2366,8 +2541,8 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
-    return ok({ ...gw, ConsumedEquipIds: consumedIds }, av);
+    const av = mergeAvatarDiff({ ...gwConsumeAv, SlotInfo: slots, FAP: totalFap }, spendAv);
+    return ok({ ...gw, ConsumedEquipIds: depletedIds }, av);
   }
 
   return null;
@@ -2420,21 +2595,32 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
 
   if (module === "godindiabig" && method === "lvup") {
     const bigId = toStr(arg(data, 0, ""));
-    const smallIds = new Set(parseIdList(arg(data, 1, [])));
+    const rawSmallIds = parseIdList(arg(data, 1, []));
     let big = st.Big.find((b) => String(b.Id) === bigId);
     if (!big && st.Big.length > 0) big = st.Big[0];
     if (!big) return err("Không tìm thấy Đại Thần Ấn");
-    const consumedSmalls = st.Small.filter((s) => smallIds.has(String(s.Id)));
-    if (!temp_unlimited_config.is_unlimited() && consumedSmalls.length === 0) {
+    const equippedSmallIds = new Set(Object.values(st.EquipSmall || {}).map((v) => String(v || "")).filter(Boolean));
+    const reqSmallQty = new Map();
+    for (const sid of rawSmallIds) {
+      if (!sid || equippedSmallIds.has(sid)) continue;
+      reqSmallQty.set(sid, (reqSmallQty.get(sid) || 0) + 1);
+    }
+    let validSmallCount = 0;
+    for (const [sid, qty] of reqSmallQty.entries()) {
+      const sm = st.Small.find((s) => String(s.Id) === sid);
+      if (sm) validSmallCount += Math.min(normStackNum(sm.Num, 1), qty);
+    }
+    if (!temp_unlimited_config.is_unlimited() && validSmallCount === 0) {
       return err("Vui lòng chọn Tiểu Thần Ấn làm nguyên liệu");
     }
-    const goldCost = Math.max(5000, consumedSmalls.length * 5000);
+    const goldCost = Math.max(5000, validSmallCount * 5000);
     const [okSpend, spendAv] = spend_currency(conn, playerId, "gold", goldCost);
     if (!okSpend) return err("Vàng không đủ để nâng cấp Đại Thần Ấn");
 
-    const delSmallIds = new Set(consumedSmalls.map((s) => String(s.Id)));
-    st.Small = st.Small.filter((s) => !delSmallIds.has(String(s.Id)));
-    const expAdd = Math.max(300, consumedSmalls.length * 300);
+    const cBatch = consumeStackedEntityBatch(conn, playerId, "GodindiaSmall", reqSmallQty, { stateObj: st, autoSave: false });
+    splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+    big.Num = 1;
+    const expAdd = Math.max(300, cBatch.totalConsumed * 300);
     big.Exp = toInt(big.Exp, 0) + expAdd;
     const giLvTbl = getLuaItems("GodindiaBigLvRelation.lua");
     let nextLv = toInt(big.Lv, 1);
@@ -2475,10 +2661,12 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     }
 
     const isUnlimited = temp_unlimited_config.is_unlimited();
-    const consumedSmallIds = [];
+    let depletedSmallIds = [];
     let spendAv = {};
 
     if (isUnlimited) {
+      splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+      big.Num = 1;
       const capRow = giLvTbl[String(capLv)] || {};
       big.Lv = capLv;
       big.Exp = Math.max(toInt(big.Exp, 0), toInt(capRow.expTotal, toInt(big.Exp, 0)));
@@ -2493,25 +2681,35 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       const capExp = toInt(giLvTbl[String(capLv)]?.expTotal, 999999999);
       const pRow = conn.execute("SELECT gold FROM players WHERE player_id = ?", [playerId]).fetchone();
       const playerGold = Math.max(0, toInt(pRow?.gold, 0));
-      let simExp = toInt(big.Exp, 0);
+      const curExp = toInt(big.Exp, 0);
+      const needUnitsByExp = Math.max(0, Math.ceil((capExp - curExp) / 300));
+      const maxUnitsByGold = Math.floor(playerGold / 5000);
+      let quota = Math.min(needUnitsByExp, maxUnitsByGold);
+      const consumeQtyById = new Map();
+      let totalTaken = 0;
       for (const sm of unequippedSmalls) {
-        if (simExp >= capExp) break;
-        const nextGold = (consumedSmallIds.length + 1) * 5000;
-        if (nextGold > playerGold) break;
-        simExp += 300;
-        consumedSmallIds.push(String(sm.Id));
+        if (quota <= 0) break;
+        const avail = normStackNum(sm.Num, 1);
+        const take = Math.min(avail, quota);
+        if (take > 0) {
+          consumeQtyById.set(String(sm.Id), take);
+          quota -= take;
+          totalTaken += take;
+        }
       }
-      if (consumedSmallIds.length === 0) {
+      if (totalTaken === 0) {
         return err("Vàng không đủ hoặc không có Thần Văn phù hợp");
       }
-      const goldCost = Math.max(5000, consumedSmallIds.length * 5000);
+      const goldCost = Math.max(5000, totalTaken * 5000);
       const [okSpend, sAv] = spend_currency(conn, playerId, "gold", goldCost);
       if (!okSpend) return err("Vàng không đủ để nâng cấp Đại Thần Ấn");
       spendAv = sAv;
 
-      const delSet = new Set(consumedSmallIds);
-      st.Small = st.Small.filter((s) => !delSet.has(String(s.Id)));
-      big.Exp = simExp;
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "GodindiaSmall", consumeQtyById, { stateObj: st, autoSave: false });
+      depletedSmallIds = cBatch.depletedIds;
+      splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+      big.Num = 1;
+      big.Exp = curExp + totalTaken * 300;
       let nextLv = prevLv;
       while (nextLv < capLv) {
         const nextRow = giLvTbl[String(nextLv + 1)];
@@ -2530,24 +2728,38 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
     const av = mergeAvatarDiff({ GodindiaBig: st.Big, GodindiaSmall: st.Small, SlotInfo: slots, FAP: totalFap }, spendAv);
-    return ok({ GodindiaBig: big, ConsumedSmallIds: consumedSmallIds }, av);
+    return ok({ GodindiaBig: big, ConsumedSmallIds: depletedSmallIds }, av);
   }
 
   if (module === "godindiabig" && method === "reset") {
     const bigId = toStr(arg(data, 0, ""));
-    const consumeIds = new Set(parseIdList(arg(data, 1, [])));
+    const rawConsumeIds = parseIdList(arg(data, 1, []));
     const lockTals = parseIdList(arg(data, 2, []));
     let big = st.Big.find((b) => String(b.Id) === bigId);
     if (!big && st.Big.length > 0) big = st.Big[0];
     if (!big) return err("Không tìm thấy Đại Thần Ấn");
     const resetTbl = getLuaItems("GodindiaBigTalResetRelation.lua");
     const needDupes = Math.max(1, toInt(resetTbl[String(Math.min(4, lockTals.length))]?.use, 1));
-    const validConsumes = st.Big.filter((b) => String(b.Id) !== String(big.Id) && consumeIds.has(String(b.Id)));
-    if (!temp_unlimited_config.is_unlimited() && validConsumes.length < needDupes) {
+    const slotBigSet = new Set(Object.values(st.SlotBig || {}).map(String));
+    const consumeQtyById = new Map();
+    let totalAvail = 0;
+    for (const cid of rawConsumeIds) {
+      if (totalAvail >= needDupes) break;
+      if (!cid || cid === String(big.Id) || slotBigSet.has(cid)) continue;
+      const mat = st.Big.find((b) => String(b.Id) === cid);
+      if (!mat) continue;
+      const avail = normStackNum(mat.Num, 1) - (consumeQtyById.get(cid) || 0);
+      if (avail <= 0) continue;
+      const take = Math.min(avail, needDupes - totalAvail);
+      consumeQtyById.set(cid, (consumeQtyById.get(cid) || 0) + take);
+      totalAvail += take;
+    }
+    if (!temp_unlimited_config.is_unlimited() && totalAvail < needDupes) {
       return err(`Cần ${needDupes} Đại Thần Ấn cùng loại để tẩy Thiên Phú`);
     }
-    const delBigIds = new Set(validConsumes.map((b) => String(b.Id)));
-    st.Big = st.Big.filter((b) => String(b.Id) === String(big.Id) || !delBigIds.has(String(b.Id)));
+    consumeStackedEntityBatch(conn, playerId, "GodindiaBig", consumeQtyById, { stateObj: st, autoSave: false });
+    splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+    big.Num = 1;
     const curTals = String(big.TalIDStr || "1001").split(",").filter(Boolean);
     const base = 1001 + (nowTs() % 5);
     big.TalIDStr = curTals.map((_, idx) => String(base + idx)).join(",");
@@ -2561,24 +2773,25 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
   if (module === "godindiabig" && method === "rebirth") {
     const ids = parseIdList(arg(data, 0, []));
     const big = st.Big.find((b) => String(b.Id) === ids[0]);
+    if (!big) return err("Không tìm thấy Đại Thần Ấn để trùng sinh");
     let spendAv = {};
-    if (big) {
-      const giModels = getLuaItems("GodindiaBigModel.lua");
-      const rbTbl = getLuaItems("GodindiaRebirthRelation.lua");
-      const quality = toInt(giModels[String(big.ModelId)]?.quality, 10);
-      const talCnt = Math.min(5, String(big.TalIDStr || "").split(",").filter(Boolean).length);
-      const exactCost = toInt(rbTbl[String(quality)]?.[String(talCnt)]?.useDiamond, -1);
-      const diamondCost = exactCost >= 0 ? exactCost : (talCnt > 0 ? talCnt * 400 : 100);
-      if (diamondCost > 0) {
-        const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
-        if (!okSpend) return err("Kim Cương không đủ để trùng sinh Đại Thần Ấn");
-        spendAv = spent || {};
-      }
-      big.Lv = 1;
-      big.Exp = 0;
-      big.TalIDStr = "1001";
-      save_feature_state(conn, playerId, "v600_godindia", st);
+    const giModels = getLuaItems("GodindiaBigModel.lua");
+    const rbTbl = getLuaItems("GodindiaRebirthRelation.lua");
+    const quality = toInt(giModels[String(big.ModelId)]?.quality, 10);
+    const talCnt = Math.min(5, String(big.TalIDStr || "").split(",").filter(Boolean).length);
+    const exactCost = toInt(rbTbl[String(quality)]?.[String(talCnt)]?.useDiamond, -1);
+    const diamondCost = exactCost >= 0 ? exactCost : (talCnt > 0 ? talCnt * 400 : 100);
+    if (diamondCost > 0) {
+      const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
+      if (!okSpend) return err("Kim Cương không đủ để trùng sinh Đại Thần Ấn");
+      spendAv = spent || {};
     }
+    splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+    big.Lv = 1;
+    big.Exp = 0;
+    big.TalIDStr = "1001";
+    big.Num = 1;
+    save_feature_state(conn, playerId, "v600_godindia", st);
     const reward = {
       PlayerAttr: [{ ResourceTypeSub: 1112, Num: 25000 }],
       GodindiaSmall: [{ ModelId: 30011001, Num: 2 }],
@@ -2591,7 +2804,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       av.SlotInfo = slots;
       av.FAP = totalFap;
     }
-    return ok({ GodindiaBig: big || null, BaseGetGameResourceList: [reward] }, av);
+    return ok({ GodindiaBig: big, BaseGetGameResourceList: [reward] }, av);
   }
 
   if (module === "slot" && method === "godindiacombat") {
@@ -2600,6 +2813,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     if (!isValidEntityId(bigId)) {
       delete st.SlotBig[String(slotId)];
     } else {
+      splitStackForSingleUse(conn, playerId, "GodindiaBig", bigId, { stateObj: st, autoSave: false });
       for (const [k, v] of Object.entries(st.SlotBig)) {
         if (String(v) === bigId) delete st.SlotBig[k];
       }
@@ -2615,9 +2829,12 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
   if (module === "equip" && method === "godindiacombat") {
     const equipId = toStr(arg(data, 0, ""));
     const smallId = toStr(arg(data, 1, EMPTY_ENTITY_ID));
+    const eqAv = {};
     if (!isValidEntityId(smallId)) {
       delete st.EquipSmall[equipId];
     } else {
+      if (equipId) splitStackForSingleUse(conn, playerId, "Equip", equipId, { avatar: eqAv });
+      splitStackForSingleUse(conn, playerId, "GodindiaSmall", smallId, { stateObj: st, autoSave: false });
       for (const [k, v] of Object.entries(st.EquipSmall)) {
         if (String(v) === smallId) delete st.EquipSmall[k];
       }
@@ -2627,7 +2844,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
       ? ctx.recalc_player_slots(conn, playerId)
       : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-    return ok({ SlotInfo: slots }, { SlotInfo: slots, FAP: totalFap, GodindiaSmall: st.Small });
+    return ok({ SlotInfo: slots }, { ...eqAv, SlotInfo: slots, FAP: totalFap, GodindiaSmall: st.Small });
   }
 
   return null;
@@ -2774,6 +2991,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       }
     }
 
+    const moveHeroAv = {};
+    splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: moveHeroAv, emitTarget: false });
     const [newHp, newAp, newDef] = compute_hero_base_stats(targetModelId, toInt(h.lv, 1), stepNum, HERO_MODELS);
     const newSkillsJson = JSON.stringify([{ id: targetModelId * 10 + 1, level: 1 }]);
     conn.execute(
@@ -2787,7 +3006,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const wfState = loadWarfareState(conn, playerId);
     const wfMeta = wfState.Heroes[heroId] || {};
     const updated = buildWarfareHeroDict(conn, playerId, updatedHeroRow || h, wfMeta);
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    mergeAvatarEntity(moveHeroAv, "HeroInfo", updated, "Id");
+    const av = mergeAvatarDiff({ ...moveHeroAv, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(updated, av);
   }
 
@@ -2809,6 +3029,8 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Bảo Vật");
 
+    const moveTrAv = {};
+    splitStackForSingleUse(conn, playerId, "Treasure", trId, { avatar: moveTrAv, emitTarget: false });
     conn.execute("UPDATE player_treasures SET treasure_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, trId, playerId]);
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
     const updated = {
@@ -2817,8 +3039,10 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       Lv: toInt(t.lv, 1),
       Step: toInt(t.step, 0),
       EXP: toInt(t.exp, 0),
+      Num: 1,
     };
-    const av = mergeAvatarDiff({ SlotInfo: slots, FAP: totalFap }, spendAv);
+    mergeAvatarEntity(moveTrAv, "TreasureInfo", updated, "Id");
+    const av = mergeAvatarDiff({ ...moveTrAv, SlotInfo: slots, FAP: totalFap }, spendAv);
     return ok(updated, av);
   }
 
@@ -4549,6 +4773,12 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         if (oldChip) oldChip.MountModelId = 0;
       }
       if (targetChip) {
+        const chipInlayAv = {};
+        splitStackForSingleUse(conn, playerId, "Chip", targetChip.ChipId, {
+          stateObj: chipState,
+          autoSave: false,
+          avatar: chipInlayAv,
+        });
         // If targetChip was mounted on another slot, detach it from that slot first
         for (const other of st.SlotInfo) {
           if (other !== slot && String(other.ChipId) === String(targetChip.ChipId)) {
@@ -4559,6 +4789,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
           }
         }
         targetChip.MountModelId = st.PlaneModelId;
+        targetChip.Num = 1;
         slot.ChipId = targetChip.ChipId;
         slot.ChipModelId = targetChip.ChipModelId;
         slot.ChipLv = Math.min(10, Math.max(1, toInt(targetChip.ChipLv, 1)));
@@ -4590,23 +4821,35 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       if (curLv >= maxLv) {
         return err("Yêu Đan đã đạt cấp tối đa");
       }
-      const costIdSet = new Set(rawCostIds);
-      const validSacrifices = chipState.Chips.filter(
-        (c) =>
-          String(c.ChipId) !== chipId &&
-          costIdSet.has(String(c.ChipId)) &&
-          toInt(c.MountModelId, 0) === 0,
-      );
-      if (validSacrifices.length === 0) {
+      const reqSacQty = new Map();
+      for (const cid of rawCostIds) {
+        if (!cid || cid === chipId) continue;
+        const sac = chipState.Chips.find((c) => String(c.ChipId) === cid && toInt(c.MountModelId, 0) === 0);
+        if (sac) reqSacQty.set(cid, (reqSacQty.get(cid) || 0) + 1);
+      }
+      if (reqSacQty.size === 0) {
         return err("Vui lòng chọn ít nhất 1 Yêu Đan nguyên liệu hợp lệ");
       }
-      const consumeSet = new Set(validSacrifices.map((c) => String(c.ChipId)));
-      let gainExp = 0;
-      for (const sac of validSacrifices) {
-        const sacModel = chipModelTbl[String(sac.ChipModelId)] || {};
-        gainExp += Math.max(6, toInt(sacModel.baseExp, 6)) + Math.max(0, toInt(sac.ChipExp, 0));
+      const chipLvAv = {};
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Chip", reqSacQty, {
+        stateObj: chipState,
+        autoSave: false,
+        avatar: chipLvAv,
+      });
+      if (cBatch.totalConsumed === 0) {
+        return err("Vui lòng chọn ít nhất 1 Yêu Đan nguyên liệu hợp lệ");
       }
-      chipState.Chips = chipState.Chips.filter((c) => !consumeSet.has(String(c.ChipId)));
+      let gainExp = 0;
+      for (const ce of cBatch.consumedEntries) {
+        const sacModel = chipModelTbl[String(ce.item?.ChipModelId)] || {};
+        gainExp += (Math.max(6, toInt(sacModel.baseExp, 6)) + Math.max(0, toInt(ce.item?.ChipExp, 0))) * ce.consumed;
+      }
+      splitStackForSingleUse(conn, playerId, "Chip", chipId, {
+        stateObj: chipState,
+        autoSave: false,
+        avatar: chipLvAv,
+        emitTarget: false,
+      });
       const upUseR = Math.max(1, toInt(targetModel.upUseR, 1));
       let nextExp = Math.max(0, toInt(chip.ChipExp, 0)) + gainExp;
       let nextLv = curLv;
@@ -4622,6 +4865,8 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       chip.ChipExp = nextExp;
       chip.ChipLv = nextLv;
       chip.Lv = chip.ChipLv;
+      chip.Num = 1;
+      mergeAvatarEntity(chipLvAv, "ChipInfo", chip, "ChipId");
       const slot = st.SlotInfo.find((s) => String(s.ChipId) === chipId);
       if (slot) {
         slot.ChipLv = chip.ChipLv;
@@ -4629,7 +4874,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       }
       save_feature_state(conn, playerId, "v600_chips", chipState);
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ SlotInfo: st.SlotInfo, ChipInfo: chip }, { ChipInfo: chipState.Chips });
+      return ok({ SlotInfo: st.SlotInfo, ChipInfo: chip, ConsumedChipIds: cBatch.depletedIds }, chipLvAv);
     }
   }
 

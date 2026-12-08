@@ -26,6 +26,11 @@ import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import {
+  ensureStackNumColumns,
+  normStackNum,
+  isExpTreasureModelId,
+} from "./entity_stack_helper.js";
+import {
   nextSeqId,
   nextAccountIdTurso,
   nextNumericSecret,
@@ -153,6 +158,7 @@ export function migratePlayerPetsV2(conn, playerId) {
       TotalNum: totalNum,
       BuffId: Math.trunc(Number(p.BuffId ?? 0)),
       TalentInfoList: talentList,
+      Num: normStackNum(p.Num, 1),
     };
   });
 
@@ -280,7 +286,8 @@ export function createSchemaTables(conn) {
       hp INTEGER NOT NULL,
       ap INTEGER NOT NULL,
       def INTEGER NOT NULL,
-      skills_json TEXT NOT NULL
+      skills_json TEXT NOT NULL,
+      stack_num INTEGER NOT NULL DEFAULT 1
     )
   `);
 
@@ -315,7 +322,8 @@ export function createSchemaTables(conn) {
       gold INTEGER NOT NULL DEFAULT 0,
       ap_extra INTEGER NOT NULL DEFAULT 50,
       hp_extra INTEGER NOT NULL DEFAULT 100,
-      def_extra INTEGER NOT NULL DEFAULT 20
+      def_extra INTEGER NOT NULL DEFAULT 20,
+      stack_num INTEGER NOT NULL DEFAULT 1
     )
   `);
 
@@ -326,7 +334,8 @@ export function createSchemaTables(conn) {
       treasure_model_id INTEGER NOT NULL,
       lv INTEGER NOT NULL DEFAULT 1,
       step INTEGER NOT NULL DEFAULT 0,
-      exp INTEGER NOT NULL DEFAULT 0
+      exp INTEGER NOT NULL DEFAULT 0,
+      stack_num INTEGER NOT NULL DEFAULT 1
     )
   `);
 
@@ -423,6 +432,7 @@ export function createSchemaTables(conn) {
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_pfs_feature ON player_feature_state(feature)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_handoff ON accounts(handoff_token)");
   cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_key ON accounts(account_key COLLATE NOCASE)");
+  ensureStackNumColumns(cursor);
 }
 
 export function createReadableViews(conn) {
@@ -499,10 +509,10 @@ export function createReadableViews(conn) {
     ],
     [
       "v_tui_do_nguoi_choi",
-      `SELECT 'trang_bi' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, equip_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, 1 AS so_luong
+      `SELECT 'trang_bi' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, equip_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, stack_num AS so_luong
       FROM player_equips
       UNION ALL
-      SELECT 'bao_vat' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, treasure_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, 1 AS so_luong
+      SELECT 'bao_vat' AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, treasure_model_id AS ma_mau, lv AS cap_do, step AS dot_pha, stack_num AS so_luong
       FROM player_treasures
       UNION ALL
       SELECT category AS nhom_do, id AS ma_vat_pham, player_id AS ma_nguoi_choi, goods_model_id AS ma_mau, 1 AS cap_do, 0 AS dot_pha, num AS so_luong
@@ -1138,12 +1148,12 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
     let q1Cnt = 0;
     const eqList = Array.isArray(opts?.eqRows)
       ? opts.eqRows
-      : cur.execute("SELECT id, equip_model_id, step FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
+      : cur.execute("SELECT id, equip_model_id, step, stack_num FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
     for (const e of eqList) {
       if (equipped.has(e.id) || (e.step || 0) > 0) continue;
       const em = EQUIP_MODELS[Math.trunc(Number(e.equip_model_id))] || {};
       if (Math.trunc(Number(em.colorLV ?? 0)) === 1) {
-        q1Cnt += 1;
+        q1Cnt += normStackNum(e.stack_num, 1);
         if (q1Cnt >= 5) break;
       }
     }
@@ -1446,6 +1456,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       HP: h.hp,
       AP: h.ap,
       DEF: h.def,
+      Num: normStackNum(h.stack_num, 1),
       skills,
     });
   }
@@ -1462,6 +1473,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     APExtra: e.ap_extra,
     HPExtra: e.hp_extra,
     DEFExtra: e.def_extra,
+    Num: normStackNum(e.stack_num, 1),
   }));
 
   const trRows = cur
@@ -1473,6 +1485,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     Lv: t.lv,
     Step: t.step,
     EXP: t.exp,
+    Num: isExpTreasureModelId(t.treasure_model_id) ? 1 : normStackNum(t.stack_num, 1),
   }));
 
   // Auto-heal missing or orphan player_slots rows (prevents nil SlotInfos[1] / hero crashes on login)
@@ -1773,6 +1786,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         Lv: Math.trunc(Number(g?.Lv ?? gLv)),
         Limit: Math.trunc(Number(g?.Limit ?? gType)),
         GemType: Math.trunc(Number(g?.GemType ?? gType)),
+        Num: normStackNum(g?.Num, 1),
       };
     });
   }
@@ -1782,10 +1796,8 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
         const gType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
         const gLv = ((mid % 100) + 100) % 100 || 1;
-        const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mg.num ?? mg[2] ?? 1))));
-        for (let i = 0; i < cnt; i++) {
-          gemInfo.push({ Id: nextNumericEntityId("5"), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType });
-        }
+        const cnt = normStackNum(mg.num ?? mg[2], 1);
+        gemInfo.push({ Id: nextNumericEntityId("5"), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType, Num: cnt });
       }
       conn.execute(
         "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000",
@@ -1815,6 +1827,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         Lv: Math.max(0, Math.trunc(Number(sp?.Lv ?? 0))),
         Exp: expVal,
         EXP: expVal,
+        Num: normStackNum(sp?.Num, 1),
       };
     });
   }
@@ -1822,10 +1835,8 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     if (misplacedWs.length > 0) {
       for (const mw of misplacedWs) {
         const mid = Math.trunc(Number(mw.goods_model_id ?? mw[1] ?? 0));
-        const cnt = Math.min(500, Math.max(1, Math.trunc(Number(mw.num ?? mw[2] ?? 1))));
-        for (let i = 0; i < cnt; i++) {
-          warfarespiritInfo.push({ Id: nextNumericEntityId("8"), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0 });
-        }
+        const cnt = normStackNum(mw.num ?? mw[2], 1);
+        warfarespiritInfo.push({ Id: nextNumericEntityId("8"), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0, Num: cnt });
       }
       conn.execute(
         "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000",
@@ -1884,7 +1895,9 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     StarSignInfo: [],
     FashionInfo: Array.isArray(fashionState.FashionInfo) ? fashionState.FashionInfo : [],
     GemInfo: gemInfo,
-    PetInfo: Array.isArray(petStateV2.Pets) ? petStateV2.Pets : [],
+    PetInfo: Array.isArray(petStateV2.Pets)
+      ? petStateV2.Pets.map((pt) => ({ ...pt, Num: normStackNum(pt?.Num, 1) }))
+      : [],
     PetFormationInfo: petStateV2.PetFormationInfo || { FormationStr: "" },
     ZhenjueInfo: Array.isArray(zhenjueState.Items)
       ? zhenjueState.Items.map((z) => ({
@@ -1893,13 +1906,20 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
           UpAttrRecord: Math.trunc(Number(z?.UpAttrRecord ?? 0)),
           UpAttrData: z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {},
           UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
+          Num: normStackNum(z?.Num, 1),
         }))
       : [],
-    ChipInfo: Array.isArray(chipState.Chips) ? chipState.Chips : [],
+    ChipInfo: Array.isArray(chipState.Chips)
+      ? chipState.Chips.map((ch) => ({ ...ch, Num: normStackNum(ch?.Num, 1) }))
+      : [],
     DemonFashion: Array.isArray(demonFashionState.Items) ? demonFashionState.Items : [],
     DemonFashionDebris: demonFashionDebris,
-    GodindiaSmall: Array.isArray(godindiaState.Small) ? godindiaState.Small : [],
-    GodindiaBig: Array.isArray(godindiaState.Big) ? godindiaState.Big : [],
+    GodindiaSmall: Array.isArray(godindiaState.Small)
+      ? godindiaState.Small.map((sm) => ({ ...sm, Num: normStackNum(sm?.Num, 1) }))
+      : [],
+    GodindiaBig: Array.isArray(godindiaState.Big)
+      ? godindiaState.Big.map((b) => ({ ...b, Num: normStackNum(b?.Num, 1) }))
+      : [],
     OnlineTime: 0,
     ZoneInfo: { ZoneOffset: 25200, BaseUtcOffset: "07:00:00" },
     WarfarespiritInfo: warfarespiritInfo,
@@ -2313,7 +2333,7 @@ export function upsertPlayerGoods(conn, playerId, category, goodsModelId, delta)
   return [{ Id: gid, GoodsModelId: goodsModelId, Num: safeDelta }];
 }
 
-export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
+export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0, stackNum = 1) {
   const hm = HERO_MODELS[hmid] || {};
   let hp, ap, df;
   if (hmid === 12011005) {
@@ -2329,10 +2349,11 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
   const hid = nextSeqId(cur, "hero");
   const skills = [{ id: hmid * 10 + 1, level: 1 }];
   const rebornId = normalizeHeroRebornId(hm, 0);
+  const safeStack = normStackNum(stackNum, 1);
   cur.execute(
-    `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, hp, ap, def, skills_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [hid, playerId, hmid, lv, step, hp, ap, df, JSON.stringify(skills)]
+    `INSERT INTO player_heroes (id, player_id, hero_model_id, lv, step, hp, ap, def, skills_json, stack_num)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [hid, playerId, hmid, lv, step, hp, ap, df, JSON.stringify(skills), safeStack]
   );
   return {
     Id: hid,
@@ -2344,6 +2365,7 @@ export function makeHeroRowAndDict(cur, playerId, hmid, lv = 1, step = 0) {
     WarfareLv: 0,
     UpRedStep: 0,
     RebornId: rebornId,
+    Num: safeStack,
     RebornStepInfo: [
       { Num: 1, Status: 0 },
       { Num: 2, Status: 0 },

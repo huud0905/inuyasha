@@ -3055,12 +3055,13 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (!bagCheck.ok) {
     return { ok: false, errCode: -1, error: bagCheck.error };
   }
-  const maxEntities = groups.reduce((mx, g) => Math.max(mx, maxNonStackableEntitiesInReward(g)), 0);
-  if (maxEntities > MAX_ENTITIES_PER_KIND) {
+  // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId, so only distinct-model explosion is capped
+  const maxDistinctStacks = groups.reduce((mx, g) => Math.max(mx, maxNonStackableEntitiesInReward(g)), 0);
+  if (maxDistinctStacks > MAX_ENTITIES_PER_KIND) {
     return {
       ok: false,
       errCode: -1,
-      error: `Giftcode vượt quá giới hạn tối đa ${MAX_ENTITIES_PER_KIND} vật phẩm không xếp chồng mỗi loại!`,
+      error: `Giftcode vượt quá giới hạn tối đa ${MAX_ENTITIES_PER_KIND} loại vật phẩm khác nhau mỗi nhóm!`,
     };
   }
   const avatar = grant_reward_list(conn, pid, groups, ctx);

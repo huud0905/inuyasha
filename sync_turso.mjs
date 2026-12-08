@@ -153,6 +153,31 @@ export async function ensureTursoSchema(localConn, turso) {
     await turso.executeBatch(ddls, { timeoutMs: 30000, retries: 2 });
     console.log(`[sync_turso] Bootstrapped ${ddls.length} missing tables on fresh Turso DB: ${missing.join(", ")}`);
   }
+
+  // Ensure `stack_num` column exists on existing Turso entity tables (Universal Stack r400)
+  const stackTables = ["player_heroes", "player_equips", "player_treasures"].filter((t) => existing.has(t));
+  if (stackTables.length > 0) {
+    try {
+      const infoRes = await turso.executeBatch(
+        stackTables.map((t) => ({ sql: `PRAGMA table_info("${t}")`, params: [] })),
+        { timeoutMs: 15000, retries: 2 }
+      );
+      const alterDdls = [];
+      for (let i = 0; i < stackTables.length; i++) {
+        const rows = infoRes[i]?.rows || [];
+        const hasCol = rows.some((r) => String(r?.name || "").toLowerCase() === "stack_num");
+        if (!hasCol) {
+          alterDdls.push({ sql: `ALTER TABLE "${stackTables[i]}" ADD COLUMN stack_num INTEGER NOT NULL DEFAULT 1`, params: [] });
+        }
+      }
+      if (alterDdls.length > 0) {
+        await turso.executeBatch(alterDdls, { timeoutMs: 20000, retries: 2 });
+        console.log(`[sync_turso] Added stack_num column to ${alterDdls.length} Turso tables`);
+      }
+    } catch {
+      // ignore if Turso already has stack_num or is read-only
+    }
+  }
 }
 
 export async function pullTursoToSqlite(db, turso, opts = {}) {

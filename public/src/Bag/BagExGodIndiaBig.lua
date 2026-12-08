@@ -21,6 +21,7 @@ myConfig.createItemFunc = function (self, data)
     local inFormation = GodIndiaHelper.isGodIndiaBigEquipped(data.Id)
     local isNew       = NetworkResData:idInNewGodindiaBigList(data.Id)
     if inFormation then table.insert(showAttr, CardShowAttr.eBattle) end
+    if (tonumber(data.Num) or 1) > 1 then table.insert(showAttr, CardShowAttr.eNum) end
     
     return "setGodIndiaBig", showAttr, isNew, inFormation
 end

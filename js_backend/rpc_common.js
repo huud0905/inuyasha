@@ -4,6 +4,11 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
+import {
+  grantStackedEntity,
+  getProtectedEntitySets,
+  normStackNum,
+} from "./entity_stack_helper.js";
 
 export const R25_CONFIG = getR25Config();
 
@@ -632,11 +637,12 @@ export function check_bag_capacity_for_rewards(conn, player_id, reward_groups) {
     return { ok: true, error: "" };
   }
 
-  const incomingByBag = new Map();
-  const addIncoming = (bagId, count) => {
-    if (count <= 0) return;
-    const prev = incomingByBag.get(bagId) || 0;
-    incomingByBag.set(bagId, safeAddCap(prev, count, MAX_SAFE_GRANT_NUM));
+  // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId,
+  // so capacity checks count distinct incoming model stacks (<= 1 slot per model), not raw quantity.
+  const incomingModelsByBag = new Map();
+  const addIncomingModel = (bagId, modelKey) => {
+    if (!incomingModelsByBag.has(bagId)) incomingModelsByBag.set(bagId, new Set());
+    incomingModelsByBag.get(bagId).add(modelKey);
   };
 
   for (const group of reward_groups) {
@@ -655,29 +661,44 @@ export function check_bag_capacity_for_rewards(conn, player_id, reward_groups) {
       for (const entry of list) {
         if (!entry || typeof entry !== "object") continue;
         let bagId = fixedBagId;
+        let canonical = kind;
+        let mid = goodsInteger(
+          entry.HeroModelId ??
+            entry.EquipModelId ??
+            entry.TreasureModelId ??
+            entry.WarfarespiritModelId ??
+            entry.GemModelId ??
+            entry.PetModelId ??
+            entry.ZhenjueModelId ??
+            entry.GoodsModelId ??
+            entry.ModelId
+        );
         if (kind === "Goods") {
           const rts = goodsInteger(entry.ResourceTypeSub);
-          const mid = goodsInteger(entry.GoodsModelId ?? entry.ModelId);
-          if (rts === 2000 || (mid >= 20000000 && mid < 20010000)) bagId = 6;
-          else if (rts === 2502 || (mid >= 25020000 && mid < 25030000)) bagId = 12;
-          else continue;
+          mid = goodsInteger(entry.GoodsModelId ?? entry.ModelId);
+          if (rts === 2000 || (mid >= 20000000 && mid < 20010000)) {
+            bagId = 6;
+            canonical = "Gem";
+          } else if (rts === 2502 || (mid >= 25020000 && mid < 25030000)) {
+            bagId = 12;
+            canonical = "WarfareSpirit";
+          } else continue;
+        } else if (kind === "WarfarespiritInfo") {
+          canonical = "WarfareSpirit";
         }
         const rawNum = Number(entry.Num ?? entry.Count ?? 1);
         if (!Number.isFinite(rawNum) || rawNum <= 0) continue;
-        if (kind === "Treasure" && isExpTreasureModel(entry.TreasureModelId ?? entry.ModelId)) {
-          addIncoming(bagId, 1);
-        } else {
-          addIncoming(bagId, Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(rawNum)));
-        }
+        addIncomingModel(bagId, `${canonical}:${mid}`);
       }
     }
   }
 
-  if (incomingByBag.size === 0) {
+  if (incomingModelsByBag.size === 0) {
     return { ok: true, error: "" };
   }
 
-  for (const [bagId, incoming] of incomingByBag.entries()) {
+  for (const [bagId, modelKeySet] of incomingModelsByBag.entries()) {
+    const incoming = modelKeySet.size;
     const limit = get_player_bag_limit(conn, player_id, bagId);
     let used = 0;
     if (bagId === 4) {
@@ -719,7 +740,7 @@ export function check_bag_capacity_for_rewards(conn, player_id, reward_groups) {
   return { ok: true, error: "" };
 }
 
-export function hydrateGemObject(modelId, id = null) {
+export function hydrateGemObject(modelId, id = null, num = 1) {
   const mid = goodsInteger(modelId) || 20001001;
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
   const lv = ((mid % 100) + 100) % 100 || 1;
@@ -729,6 +750,7 @@ export function hydrateGemObject(modelId, id = null) {
     Lv: lv,
     Limit: gemType,
     GemType: gemType,
+    Num: normStackNum(num, 1),
   };
 }
 
@@ -743,6 +765,7 @@ export function hydrateWarfarespiritObject(modelId, entry = null, id = null) {
     Lv: lv,
     Exp: expVal,
     EXP: expVal,
+    Num: normStackNum(entry?.Num, 1),
   };
 }
 
@@ -761,10 +784,13 @@ const NON_STACKABLE_ENTITY_KINDS = new Set([
 ]);
 
 export function maxNonStackableEntitiesInReward(reward) {
+  // Universal Stack (Cách 3): all 9 entity kinds stack O(1) into 1 row per ModelId.
+  // Returns max distinct model stacks per kind (e.g. 10,000 of 1 Hero/Gem/Pet -> 1).
   if (!reward || typeof reward !== "object") return 0;
-  const totalsByKind = new Map();
-  const addKindTotal = (k, amount) => {
-    totalsByKind.set(k, safeAddCap(totalsByKind.get(k) || 0, amount, MAX_SAFE_GRANT_NUM));
+  const modelsByKind = new Map();
+  const addKindModel = (k, modelId) => {
+    if (!modelsByKind.has(k)) modelsByKind.set(k, new Set());
+    modelsByKind.get(k).add(String(modelId));
   };
   for (const [kind, entries] of Object.entries(reward)) {
     const isEntityKind = NON_STACKABLE_ENTITY_KINDS.has(kind);
@@ -773,30 +799,38 @@ export function maxNonStackableEntitiesInReward(reward) {
     for (const entry of list) {
       if (!entry || typeof entry !== "object") continue;
       let canonicalKind = kind;
+      let mid = goodsInteger(
+        entry.HeroModelId ??
+          entry.EquipModelId ??
+          entry.TreasureModelId ??
+          entry.ChipModelId ??
+          entry.WarfarespiritModelId ??
+          entry.GemModelId ??
+          entry.PetModelId ??
+          entry.ZhenjueModelId ??
+          entry.GoodsModelId ??
+          entry.ModelId
+      );
       if (kind === "Goods") {
         const rts = goodsInteger(entry.ResourceTypeSub);
-        const mid = goodsInteger(entry.GoodsModelId ?? entry.ModelId);
+        mid = goodsInteger(entry.GoodsModelId ?? entry.ModelId);
         if (rts === 2000 || (mid >= 20000000 && mid < 20010000)) canonicalKind = "Gem";
         else if (rts === 2502 || (mid >= 25020000 && mid < 25030000)) canonicalKind = "WarfareSpirit";
         else continue;
       } else if (kind === "WarfarespiritInfo") {
         canonicalKind = "WarfareSpirit";
       }
-      if (canonicalKind === "Treasure" && isExpTreasureModel(entry?.TreasureModelId ?? entry?.ModelId)) {
-        // EXP Treasures condense O(1) into 1 stacked row per modelId, so they do not hit the 500-row cap
-        continue;
-      }
       const raw = Number(entry?.Num ?? entry?.Count ?? 1);
       if (Number.isFinite(raw) && raw > 0) {
-        addKindTotal(canonicalKind, Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(raw)));
+        addKindModel(canonicalKind, mid);
       }
     }
   }
-  let maxKindCount = 0;
-  for (const v of totalsByKind.values()) {
-    if (v > maxKindCount) maxKindCount = v;
+  let maxDistinct = 0;
+  for (const set of modelsByKind.values()) {
+    if (set.size > maxDistinct) maxDistinct = set.size;
   }
-  return maxKindCount;
+  return maxDistinct;
 }
 
 export function grant_reward_list(conn, player_id, reward_groups, ctx) {
@@ -805,7 +839,16 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   const stateCache = new Map();
   const dirtyStates = new Set();
   const kindEntityBudget = new Map();
+  const protectedSetsCache = new Map();
   let fashionModelSet = null;
+
+  const getProtSet = (kindName) => {
+    if (!protectedSetsCache.has(kindName)) {
+      const sets = getProtectedEntitySets(conn, player_id, { stateCache, kinds: new Set([kindName]) });
+      protectedSetsCache.set(kindName, sets[kindName] || new Set());
+    }
+    return protectedSetsCache.get(kindName);
+  };
 
   const allocEntityCount = (kindKey, requestedNum, entriesLen, perEntryCap = MAX_ENTITIES_PER_KIND, totalKindRequested = 0) => {
     const used = kindEntityBudget.get(kindKey) || 0;
@@ -922,28 +965,24 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               resourceType === 2000 ||
               (modelIdInt >= 20000000 && modelIdInt < 20010000)
             ) {
-              const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
-              if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
-              const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-              for (let index = 0; index < safeNum; index += 1) {
-                const gemObj = hydrateGemObject(modelIdInt);
-                gemsState.GemInfo.push(gemObj);
-                (avatar.GemInfo ??= []).push(gemObj);
-              }
-              markDirty("gems");
+              grantStackedEntity(conn, player_id, "Gem", modelIdInt, num, {
+                entry,
+                stateCache,
+                dirtyStates,
+                avatar,
+                protectedSet: getProtSet("Gem"),
+              });
             } else if (
               resourceType === 2502 ||
               (modelIdInt >= 25020000 && modelIdInt < 25030000)
             ) {
-              const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
-              if (!Array.isArray(wsState.Items)) wsState.Items = [];
-              const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-              for (let index = 0; index < safeNum; index += 1) {
-                const wsObj = hydrateWarfarespiritObject(modelIdInt, entry);
-                wsState.Items.push(wsObj);
-                (avatar.WarfarespiritInfo ??= []).push(wsObj);
-              }
-              markDirty("warfarespirit");
+              grantStackedEntity(conn, player_id, "WarfareSpirit", modelIdInt, num, {
+                entry,
+                stateCache,
+                dirtyStates,
+                avatar,
+                protectedSet: getProtSet("WarfareSpirit"),
+              });
             } else if (
               resourceType === 1503 ||
               resourceType === 1504 ||
@@ -1014,30 +1053,13 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Equip": {
             const modelId = entry.EquipModelId ?? entry.ModelId ?? null;
-            const safeNum = allocEntityCount("Equip", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const itemId = nextSeqId(conn, "equip");
-              conn.execute(
-                `
-                INSERT INTO player_equips (
-                    id, player_id, equip_model_id, lv, step,
-                    gold, ap_extra, hp_extra, def_extra
-                )
-                VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)
-                `,
-                [itemId, player_id, modelId],
-              );
-              (avatar.EquipInfo ??= []).push({
-                Id: itemId,
-                EquipModelId: modelId,
-                Lv: 0,
-                Step: 0,
-                Gold: 0,
-                APExtra: 0,
-                HPExtra: 0,
-                DEFExtra: 0,
-              });
-            }
+            grantStackedEntity(conn, player_id, "Equip", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Equip"),
+            });
             break;
           }
 
@@ -1066,6 +1088,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                   Lv: 0,
                   Step: 0,
                   EXP: newExp,
+                  Num: 1,
                 };
                 const prevIdx = trList.findIndex((t) => t && String(t.Id) === existingId);
                 if (prevIdx >= 0) {
@@ -1079,9 +1102,9 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 conn.execute(
                   `
                   INSERT INTO player_treasures (
-                      id, player_id, treasure_model_id, lv, step, exp
+                      id, player_id, treasure_model_id, lv, step, exp, stack_num
                   )
-                  VALUES (?, ?, ?, 0, 0, ?)
+                  VALUES (?, ?, ?, 0, 0, ?, 1)
                   `,
                   [itemId, player_id, mid, initExp],
                 );
@@ -1091,118 +1114,79 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                   Lv: 0,
                   Step: 0,
                   EXP: initExp,
+                  Num: 1,
                 });
               }
               break;
             }
-            const safeNum = allocEntityCount("Treasure", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const itemId = nextSeqId(conn, "treasure");
-              conn.execute(
-                `
-                INSERT INTO player_treasures (
-                    id, player_id, treasure_model_id, lv, step, exp
-                )
-                VALUES (?, ?, ?, 0, 0, 0)
-                `,
-                [itemId, player_id, modelId],
-              );
-              (avatar.TreasureInfo ??= []).push({
-                Id: itemId,
-                TreasureModelId: modelId,
-                Lv: 0,
-                Step: 0,
-                EXP: 0,
-              });
-            }
+            grantStackedEntity(conn, player_id, "Treasure", mid, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Treasure"),
+            });
             break;
           }
 
           case "Hero": {
             const modelId = entry.HeroModelId ?? entry.ModelId ?? null;
-            const safeNum = allocEntityCount("Hero", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const hero = ctx.make_hero_row(conn.cursor(), player_id, modelId, 1, 0);
-              (avatar.HeroInfo ??= []).push(hero);
-            }
+            grantStackedEntity(conn, player_id, "Hero", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Hero"),
+            });
             break;
           }
 
           case "Pet": {
             const modelId = goodsInteger(entry.ModelId ?? entry.PetModelId ?? 24010101) || 24010101;
-            const petState = getCachedState("pet", () => ({
-              Pets: [],
-              PetFormationInfo: { FormationStr: "1,2,3,4,5,6" },
-              MigratedToPet2: true,
-            }));
-            if (!Array.isArray(petState.Pets)) petState.Pets = [];
-            const safeNum = allocEntityCount("Pet", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const petObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("6"),
-                ModelId: modelId,
-                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
-                Layer: goodsInteger(entry.Layer ?? 0),
-                CanUseTalNum: goodsInteger(entry.CanUseTalNum ?? 0),
-                TotalNum: goodsInteger(entry.TotalNum ?? 0),
-                BuffId: goodsInteger(entry.BuffId ?? 0),
-                TalentInfoList: Array.isArray(entry.TalentInfoList) ? entry.TalentInfoList : [],
-              };
-              petState.Pets.push(petObj);
-              (avatar.AddPet ??= []).push(petObj);
-            }
-            markDirty("pet");
+            grantStackedEntity(conn, player_id, "Pet", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Pet"),
+            });
             break;
           }
 
           case "Gem": {
             const modelId = goodsInteger(entry.ModelId ?? entry.GemModelId ?? 20001001) || 20001001;
-            const gemsState = getCachedState("gems", () => ({ GemInfo: [] }));
-            if (!Array.isArray(gemsState.GemInfo)) gemsState.GemInfo = [];
-            const safeNum = allocEntityCount("Gem", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const gemObj = hydrateGemObject(modelId);
-              gemsState.GemInfo.push(gemObj);
-              (avatar.GemInfo ??= []).push(gemObj);
-            }
-            markDirty("gems");
+            grantStackedEntity(conn, player_id, "Gem", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Gem"),
+            });
             break;
           }
 
           case "WarfarespiritInfo":
           case "WarfareSpirit": {
             const modelId = goodsInteger(entry.WarfarespiritModelId ?? entry.ModelId ?? 25020001) || 25020001;
-            const wsState = getCachedState("warfarespirit", () => ({ Items: [] }));
-            if (!Array.isArray(wsState.Items)) wsState.Items = [];
-            const safeNum = allocEntityCount("WarfareSpirit", num, rewardEntries.length, MAX_ENTITIES_PER_KIND, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const wsObj = hydrateWarfarespiritObject(modelId, entry);
-              wsState.Items.push(wsObj);
-              (avatar.WarfarespiritInfo ??= []).push(wsObj);
-            }
-            markDirty("warfarespirit");
+            grantStackedEntity(conn, player_id, "WarfareSpirit", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("WarfareSpirit"),
+            });
             break;
           }
 
           case "Zhenjue": {
             const modelId = goodsInteger(entry.ModelId ?? entry.ZhenjueModelId ?? 18010101) || 18010101;
-            const zjState = getCachedState("v600_zhenjue", () => ({ Items: [] }));
-            if (!Array.isArray(zjState.Items)) zjState.Items = [];
-            const maxPerEntry = rewardEntries.length > 5 ? 6 : 25;
-            const safeNum = allocEntityCount("Zhenjue", num, rewardEntries.length, maxPerEntry, totalKindRequested);
-            for (let index = 0; index < safeNum; index += 1) {
-              const zjObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("7"),
-                ModelId: modelId,
-                Step: goodsInteger(entry.Step ?? 0),
-                UpAttrRecord: goodsInteger(entry.UpAttrRecord ?? 0),
-                UpAttrData: entry.UpAttrData || {},
-                UpAttrDataTemp: entry.UpAttrDataTemp || {},
-              };
-              zjState.Items.push(zjObj);
-              (avatar.ZhenjueInfo ??= []).push(zjObj);
-            }
-            markDirty("v600_zhenjue");
+            grantStackedEntity(conn, player_id, "Zhenjue", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Zhenjue"),
+            });
             break;
           }
 
@@ -1232,22 +1216,13 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "Chip": {
             const modelId = goodsInteger(entry.ChipModelId ?? entry.ModelId ?? 28010001) || 28010001;
-            const chipState = getCachedState("v600_chips", () => ({ Chips: [] }));
-            if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
-            const safeNum = allocEntityCount("Chip", num, rewardEntries.length);
-            for (let index = 0; index < safeNum; index += 1) {
-              const chipObj = {
-                ChipId: (safeNum === 1 && (entry.ChipId || entry.Id)) ? (entry.ChipId || entry.Id) : nextNumericEntityId("85"),
-                ChipModelId: modelId,
-                ChipLv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
-                Lv: Math.max(1, goodsInteger(entry.ChipLv ?? entry.Lv ?? 1)),
-                ChipExp: goodsInteger(entry.ChipExp ?? 0),
-                MountModelId: goodsInteger(entry.MountModelId ?? 0),
-              };
-              chipState.Chips.push(chipObj);
-              (avatar.ChipInfo ??= []).push(chipObj);
-            }
-            markDirty("v600_chips");
+            grantStackedEntity(conn, player_id, "Chip", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("Chip"),
+            });
             break;
           }
 
@@ -1270,41 +1245,25 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
           case "GodindiaBig": {
             const modelId = goodsInteger(entry.ModelId ?? 30000004) || 30000004;
-            const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
-            if (!Array.isArray(giState.Big)) giState.Big = [];
-            const safeNum = allocEntityCount("GodindiaBig", num, rewardEntries.length);
-            for (let index = 0; index < safeNum; index += 1) {
-              const bigObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("86"),
-                ModelId: modelId,
-                Lv: Math.max(1, goodsInteger(entry.Lv ?? 1)),
-                Exp: goodsInteger(entry.Exp ?? 0),
-                TalIDStr: String(entry.TalIDStr || ""),
-                TalList: Array.isArray(entry.TalList) ? entry.TalList : [],
-                ResetTalList: Array.isArray(entry.ResetTalList) ? entry.ResetTalList : [],
-              };
-              giState.Big.push(bigObj);
-            }
-            avatar.GodindiaBig = [...giState.Big];
-            markDirty("v600_godindia");
+            grantStackedEntity(conn, player_id, "GodindiaBig", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("GodindiaBig"),
+            });
             break;
           }
 
           case "GodindiaSmall": {
             const modelId = goodsInteger(entry.ModelId ?? 30011001) || 30011001;
-            const giState = getCachedState("v600_godindia", () => ({ Big: [], Small: [] }));
-            if (!Array.isArray(giState.Small)) giState.Small = [];
-            const safeNum = allocEntityCount("GodindiaSmall", num, rewardEntries.length);
-            for (let index = 0; index < safeNum; index += 1) {
-              const smallObj = {
-                Id: (safeNum === 1 && entry.Id) ? entry.Id : nextNumericEntityId("86"),
-                ModelId: modelId,
-                UpAttrR: goodsInteger(entry.UpAttrR ?? 10000),
-              };
-              giState.Small.push(smallObj);
-            }
-            avatar.GodindiaSmall = [...giState.Small];
-            markDirty("v600_godindia");
+            grantStackedEntity(conn, player_id, "GodindiaSmall", modelId, num, {
+              entry,
+              stateCache,
+              dirtyStates,
+              avatar,
+              protectedSet: getProtSet("GodindiaSmall"),
+            });
             break;
           }
         }
@@ -1370,181 +1329,67 @@ export function hydrate_reward_groups(groups, avatar) {
         0,
     );
 
-  const summarizeDisplayEntities = (rawList, maxCards = 24) => {
-    if (!Array.isArray(rawList) || rawList.length <= 12) return rawList;
-    const byModel = new Map();
-    for (const obj of rawList) {
-      if (!obj || typeof obj !== "object") continue;
-      const mid = getEntityModelId(obj);
-      const key = String(mid);
-      const itemNum = Math.min(MAX_SAFE_GRANT_NUM, Math.max(1, goodsInteger(obj.Num ?? obj.Count ?? 1)));
-      const prev = byModel.get(key);
-      if (prev) {
-        prev.Num = safeAddCap(prev.Num || 1, itemNum, MAX_SAFE_GRANT_NUM);
-        prev.Count = prev.Num;
-      } else {
-        byModel.set(key, { ...obj, Num: itemNum, Count: itemNum });
-      }
-    }
-    return [...byModel.values()].slice(0, maxCards);
-  };
-
   const outGroups = groups.map((g) => (g && typeof g === "object" ? { ...g } : g));
-  const useAddPet = Array.isArray(avatar.AddPet) && avatar.AddPet.length > 0 && !Array.isArray(avatar.PetInfo);
-  const kindBindings = [
-    ["Hero", "HeroInfo", false],
-    ["Equip", "EquipInfo", false],
-    ["Treasure", "TreasureInfo", false],
-    ["Zhenjue", "ZhenjueInfo", false],
-    ["Chip", "ChipInfo", false],
-    ["DemonFashion", "DemonFashion", false],
-    ["Gem", "GemInfo", false],
-    ["WarfareSpirit", "WarfarespiritInfo", false],
-    ["WarfarespiritInfo", "WarfarespiritInfo", false],
-    ["Fashion", "FashionInfo", false],
-    ["Pet", useAddPet ? "AddPet" : "PetInfo", !useAddPet],
-    ["GodindiaBig", "GodindiaBig", true],
-    ["GodindiaSmall", "GodindiaSmall", true],
+
+  // Build lookup pool per kind from Avatar (combine AddPet + ModPet + PetInfo for Pet)
+  const petPool = [
+    ...(Array.isArray(avatar.AddPet) ? avatar.AddPet : []),
+    ...(Array.isArray(avatar.ModPet) ? avatar.ModPet : []),
+    ...(Array.isArray(avatar.PetInfo) ? avatar.PetInfo : []),
   ];
 
-  // Group bindings by shared avatarKey so aliases (e.g. WarfareSpirit & WarfarespiritInfo) share one pool
-  const byAvatarKey = new Map();
-  for (const [ek, ak, isTailFull] of kindBindings) {
-    if (!byAvatarKey.has(ak)) byAvatarKey.set(ak, { ak, isTailFull, eks: [] });
-    byAvatarKey.get(ak).eks.push(ek);
-  }
+  const poolForKind = {
+    Hero: Array.isArray(avatar.HeroInfo) ? avatar.HeroInfo : [],
+    Equip: Array.isArray(avatar.EquipInfo) ? avatar.EquipInfo : [],
+    Treasure: Array.isArray(avatar.TreasureInfo) ? avatar.TreasureInfo : [],
+    Zhenjue: Array.isArray(avatar.ZhenjueInfo) ? avatar.ZhenjueInfo : [],
+    Chip: Array.isArray(avatar.ChipInfo) ? avatar.ChipInfo : [],
+    DemonFashion: Array.isArray(avatar.DemonFashion) ? avatar.DemonFashion : [],
+    Gem: Array.isArray(avatar.GemInfo) ? avatar.GemInfo : [],
+    WarfareSpirit: Array.isArray(avatar.WarfarespiritInfo) ? avatar.WarfarespiritInfo : [],
+    WarfarespiritInfo: Array.isArray(avatar.WarfarespiritInfo) ? avatar.WarfarespiritInfo : [],
+    Fashion: Array.isArray(avatar.FashionInfo) ? avatar.FashionInfo : [],
+    Pet: petPool,
+    GodindiaBig: Array.isArray(avatar.GodindiaBig) ? avatar.GodindiaBig : [],
+    GodindiaSmall: Array.isArray(avatar.GodindiaSmall) ? avatar.GodindiaSmall : [],
+  };
 
-  for (const { ak, isTailFull, eks } of byAvatarKey.values()) {
-    const rawPool = avatar[ak];
-    if (!Array.isArray(rawPool) || rawPool.length === 0) continue;
+  for (let gi = 0; gi < outGroups.length; gi += 1) {
+    const grp = outGroups[gi];
+    if (!grp || typeof grp !== "object") continue;
 
-    const matches = [];
-    for (let gi = 0; gi < outGroups.length; gi += 1) {
-      const grp = outGroups[gi];
-      if (!grp || typeof grp !== "object") continue;
-      for (const ek of eks) {
-        if (!(ek in grp)) continue;
-        const reqList = Array.isArray(grp[ek]) ? grp[ek] : (grp[ek] && typeof grp[ek] === "object" ? [grp[ek]] : []);
-        matches.push({ gi, ek, reqList });
+    for (const [ek, pool] of Object.entries(poolForKind)) {
+      if (!(ek in grp) || pool.length === 0) continue;
+      const reqList = Array.isArray(grp[ek]) ? grp[ek] : (grp[ek] && typeof grp[ek] === "object" ? [grp[ek]] : []);
+      if (reqList.length === 0) continue;
+
+      const tplByMid = new Map();
+      for (const item of pool) {
+        if (!item || typeof item !== "object") continue;
+        const mid = getEntityModelId(item);
+        if (mid > 0) tplByMid.set(mid, item);
       }
-    }
-    if (matches.length === 0) continue;
 
-    let poolSlice = rawPool;
-    if (isTailFull) {
-      let totalReqAll = 0;
-      for (const m of matches) {
-        for (const r of m.reqList) {
-          const rn = Math.min(MAX_ENTITIES_PER_KIND, Math.max(1, goodsInteger(r?.Num ?? r?.Count ?? 1)));
-          totalReqAll = Math.min(MAX_ENTITIES_PER_KIND, totalReqAll + rn);
-        }
-      }
-      if (totalReqAll <= 0) continue;
-      poolSlice = rawPool.slice(-Math.min(rawPool.length, totalReqAll));
-    }
-
-    if (matches.length === 1) {
-      const { gi, ek, reqList } = matches[0];
-      if (ek === "Treasure") {
-        const expTreasureReqNum = new Map();
-        for (const req of reqList) {
-          const mid = goodsInteger(req?.TreasureModelId ?? req?.ModelId);
-          if (isExpTreasureModel(mid)) {
-            const rn = Math.max(1, goodsInteger(req?.Num ?? req?.Count ?? 1));
-            expTreasureReqNum.set(mid, safeAddCap(expTreasureReqNum.get(mid) || 0, rn, MAX_SAFE_GRANT_NUM));
-          }
-        }
-        const hydrated = summarizeDisplayEntities(poolSlice);
-        outGroups[gi][ek] = expTreasureReqNum.size > 0
-          ? hydrated.map((item) => {
-              const mid = goodsInteger(item?.TreasureModelId ?? item?.ModelId);
-              const reqNum = expTreasureReqNum.get(mid);
-              return reqNum && reqNum > 1 ? { ...item, Num: reqNum, Count: reqNum } : item;
-            })
-          : hydrated;
-      } else {
-        outGroups[gi][ek] = summarizeDisplayEntities(poolSlice);
-      }
-      continue;
-    }
-
-    // Multiple groups reference this avatar pool: partition entities accurately per group
-    const expTreasureByMid = new Map();
-    const normalEntries = [];
-    for (const item of poolSlice) {
-      if (!item || typeof item !== "object") continue;
-      const mid = getEntityModelId(item);
-      if (ak === "TreasureInfo" && isExpTreasureModel(mid)) {
-        expTreasureByMid.set(mid, item);
-      } else {
-        normalEntries.push({ item, mid, used: false });
-      }
-    }
-
-    const queuesByMid = new Map();
-    for (const entry of normalEntries) {
-      if (!queuesByMid.has(entry.mid)) queuesByMid.set(entry.mid, []);
-      queuesByMid.get(entry.mid).push(entry);
-    }
-
-    const allocations = matches.map((m) => {
-      const items = [];
-      const expSeenInGroup = new Map();
-      let deficit = 0;
-
-      for (const req of m.reqList) {
+      // Summarize display cards by ModelId with the exact GRANTED quantity (`reqNum`),
+      // while borrowing the real server `Id` & metadata from Avatar's stack entry.
+      const byMid = new Map();
+      for (const req of reqList) {
+        if (!req || typeof req !== "object") continue;
         const reqNum = Math.min(MAX_SAFE_GRANT_NUM, Math.max(1, goodsInteger(req?.Num ?? req?.Count ?? 1)));
         const reqMid = getEntityModelId(req);
-
-        if (m.ek === "Treasure" && isExpTreasureModel(reqMid)) {
-          const prevExp = expSeenInGroup.get(reqMid);
-          if (prevExp) {
-            prevExp.Num = safeAddCap(prevExp.Num, reqNum, MAX_SAFE_GRANT_NUM);
-            prevExp.Count = prevExp.Num;
-          } else {
-            const tpl = expTreasureByMid.get(reqMid);
-            if (tpl) {
-              const obj = { ...tpl, Num: reqNum, Count: reqNum };
-              expSeenInGroup.set(reqMid, obj);
-              items.push(obj);
-            }
-          }
-          continue;
-        }
-
-        const wantCount = Math.min(MAX_ENTITIES_PER_KIND, reqNum);
-        let taken = 0;
-        if (reqMid > 0 && queuesByMid.has(reqMid)) {
-          const q = queuesByMid.get(reqMid);
-          while (q.length > 0 && taken < wantCount) {
-            const cand = q.shift();
-            if (cand && !cand.used) {
-              cand.used = true;
-              items.push(cand.item);
-              taken += 1;
-            }
-          }
-        }
-        if (taken < wantCount) {
-          deficit += wantCount - taken;
+        const tpl = (reqMid > 0 ? tplByMid.get(reqMid) : null) || pool[0];
+        if (!tpl) continue;
+        const key = String(reqMid || getEntityModelId(tpl));
+        const prev = byMid.get(key);
+        if (prev) {
+          prev.Num = safeAddCap(prev.Num, reqNum, MAX_SAFE_GRANT_NUM);
+          prev.Count = prev.Num;
+        } else {
+          byMid.set(key, { ...tpl, Num: reqNum, Count: reqNum });
         }
       }
-      return { match: m, items, deficit };
-    });
-
-    // Fallback pass for unmatched/wildcard ModelId entries without stealing matched groups' items
-    let unusedCursor = 0;
-    for (const alloc of allocations) {
-      while (alloc.deficit > 0 && unusedCursor < normalEntries.length) {
-        const cand = normalEntries[unusedCursor++];
-        if (!cand.used) {
-          cand.used = true;
-          alloc.items.push(cand.item);
-          alloc.deficit -= 1;
-        }
-      }
-      if (alloc.items.length > 0) {
-        outGroups[alloc.match.gi][alloc.match.ek] = summarizeDisplayEntities(alloc.items);
+      if (byMid.size > 0) {
+        outGroups[gi][ek] = [...byMid.values()].slice(0, 24);
       }
     }
   }

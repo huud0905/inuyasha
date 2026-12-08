@@ -1141,7 +1141,8 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         const effectiveCount = Math.min(count, totalHave);
         const petsPossible = Math.floor(effectiveCount / maxNum);
         if (petsPossible < 1) return err(`Cần đủ ${maxNum} mảnh để ghép Sủng Vật`);
-        const petsCreated = Math.min(petsPossible, MAX_ENTITIES_PER_KIND);
+        // Universal Stack (Cách 3): pets stack O(1) by ModelId — no 500 per-RPC cap!
+        const petsCreated = petsPossible;
         const usedCount = safeMulCount(petsCreated, maxNum);
         const reward = {
             Pet: [{
@@ -1176,19 +1177,7 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         usedCount = units * maxNum;
     }
 
-    // Clamp non-stackable entity boxes/debris BEFORE deducting so excess boxes/shards are never silently lost
-    const unitNonStackable = apk_config_engine.get_goods_max_nonstackable_per_use(
-        modelId,
-        maxNonStackableEntitiesInReward,
-    );
-    if (unitNonStackable > 0) {
-        const maxUnitsPerRpc = Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / unitNonStackable));
-        const maxUsedCount = isDebrisCompound ? safeMulCount(maxUnitsPerRpc, maxNum) : maxUnitsPerRpc;
-        if (usedCount > maxUsedCount) {
-            usedCount = maxUsedCount;
-        }
-    }
-
+    // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId, so arbitrary batch quantities are safe!
     const reward = apk_config_engine.resolve_goods_use_rewards(modelId, usedCount);
     const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
     if (!bagCheck.ok) return err(bagCheck.error);
@@ -1264,8 +1253,9 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
         [player_id],
     ).fetchone();
     const currentHeroCount = Math.max(0, integer(heroCountRow ? (heroCountRow.cnt ?? heroCountRow[0]) : 0, 0));
-    let remainingSlots = Math.min(heroBagLimit - currentHeroCount, MAX_ENTITIES_PER_KIND);
-    if (remainingSlots <= 0) {
+    // Universal Stack (Cách 3): each distinct hero model uses at most 1 bag slot regardless of quantity
+    let remainingModelSlots = Math.max(0, heroBagLimit - currentHeroCount);
+    if (remainingModelSlots <= 0) {
         return err("Túi Tướng đã đầy, hãy giải phóng chỗ trống trước!");
     }
 
@@ -1309,19 +1299,12 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
     let stoppedByBagFull = false;
 
     for (const item of eligible) {
-        if (remainingSlots <= 0) {
+        if (remainingModelSlots <= 0) {
             stoppedByBagFull = true;
             break;
         }
-        const canMake = Math.floor(item.num / item.maxNum);
-        const toMake = Math.min(canMake, remainingSlots);
-        if (toMake <= 0) {
-            stoppedByBagFull = true;
-            break;
-        }
-        if (toMake < canMake) {
-            stoppedByBagFull = true;
-        }
+        const toMake = Math.floor(item.num / item.maxNum);
+        if (toMake <= 0) continue;
         const usedCount = toMake * item.maxNum;
         const updated = updateGoods ? updateGoods(conn, player_id, item.cat, item.modelId, -usedCount) : [];
         updatedGoodsMap[String(item.modelId)] = updated ?? [];
@@ -1334,7 +1317,7 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
         });
         totalCreated += toMake;
         typeCount += 1;
-        remainingSlots -= toMake;
+        remainingModelSlots -= 1;
     }
 
     if (totalCreated === 0) {
@@ -1577,10 +1560,8 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
                 wsByColor.get(c).push(id);
             }
         }
-        let totalDecomposed = 0;
         const maxScan = Math.min(idList.length, 200);
         for (let i = 0; i < maxScan; i += 1) {
-            if (totalDecomposed >= MAX_ENTITIES_PER_KIND) break;
             const gid = String(idList[i] ?? "").trim();
             const reqCnt = Math.max(1, integer(cntList[i], 1));
             if (!gid) continue;
@@ -1591,17 +1572,29 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             if (!row) continue;
             const gModelId = integer(row.goods_model_id ?? row[1], 0);
             const have = Math.max(0, integer(row.num ?? row[2], 0));
-            const take = Math.min(have, reqCnt, MAX_ENTITIES_PER_KIND - totalDecomposed);
+            const take = Math.min(have, reqCnt);
             if (take <= 0 || gModelId <= 0) continue;
-            totalDecomposed += take;
             goodsUpdates[gModelId] = deductPlayerGoodsAcrossCategories(conn, player_id, gModelId, take, gid, updateGoods);
             const gCfg = getGoodsLuaRow(gModelId) || {};
             const colorLv = Math.max(1, Math.min(7, integer(gCfg.colorLV ?? gCfg.quality, 1) <= 7 ? integer(gCfg.colorLV ?? gCfg.quality, 1) : Math.min(7, Math.ceil((gModelId - 16150000) / 15))));
             const pool = wsByColor.get(colorLv) || wsByColor.get(1) || [25020101];
             const counts = new Map();
-            for (let k = 0; k < take; k += 1) {
-                const picked = pool[Math.floor(Math.random() * pool.length)];
-                counts.set(picked, (counts.get(picked) || 0) + 1);
+            if (take <= 64) {
+                for (let k = 0; k < take; k += 1) {
+                    const picked = pool[Math.floor(Math.random() * pool.length)];
+                    counts.set(picked, (counts.get(picked) || 0) + 1);
+                }
+            } else {
+                // O(K) closed-form distribution for huge quantities (never loops per unit!)
+                const base = Math.floor(take / pool.length);
+                const rem = take - base * pool.length;
+                for (let p = 0; p < pool.length; p += 1) {
+                    if (base > 0) counts.set(pool[p], base);
+                }
+                for (let r = 0; r < rem; r += 1) {
+                    const picked = pool[Math.floor(Math.random() * pool.length)];
+                    counts.set(picked, (counts.get(picked) || 0) + 1);
+                }
             }
             for (const [mid, num] of counts.entries()) {
                 spiritRewards.push({ ResourceTypeSub: 2502, WarfarespiritModelId: mid, ModelId: mid, Num: num, Count: num });

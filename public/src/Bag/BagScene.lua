@@ -218,7 +218,7 @@ end
 function BagScene:loadEquipmentData()
     local rawEquips = NetworkResData:getUnequipList(true)
     local rawTreasures = NetworkResData:getUnequipTreasureList(true)
-    self.mEquipTotalCount = #rawEquips + #rawTreasures
+    local totalEqTrCount = 0
 
     local newEquipCache = {}
     for _, v in ipairs(rawEquips) do
@@ -232,6 +232,8 @@ function BagScene:loadEquipmentData()
     local equipmentData = {}
     local equipStacks = {}
     for _, v in ipairs(rawEquips) do
+        local qty = math.max(1, tonumber(v.Num) or 1)
+        totalEqTrCount = totalEqTrCount + qty
         local key = string.format("%d_%d_%d_%d_%d_%d_%d",
             tonumber(v.EquipModelId) or 0,
             tonumber(v.Lv) or 0,
@@ -243,8 +245,8 @@ function BagScene:loadEquipmentData()
         local isNew = newEquipCache[v.Id] or false
         local existing = equipStacks[key]
         if existing then
-            existing.Num = (existing.Num or 1) + 1
-            existing._stackCount = (existing._stackCount or 1) + 1
+            existing.Num = (existing.Num or 1) + qty
+            existing._stackCount = (existing._stackCount or 1) + qty
             existing._stackIds[#existing._stackIds + 1] = v.Id
             if isNew then
                 existing._hasNew = true
@@ -255,8 +257,8 @@ function BagScene:loadEquipmentData()
             for k, val in pairs(v) do
                 copy[k] = val
             end
-            copy.Num = 1
-            copy._stackCount = 1
+            copy.Num = qty
+            copy._stackCount = qty
             copy._stackIds = { v.Id }
             copy._hasNew = isNew
             equipStacks[key] = copy
@@ -271,6 +273,8 @@ function BagScene:loadEquipmentData()
         local isExpTreasure = tModel and (tonumber(tModel.maxLV) or 0) <= 0
         local isNew = newEquipCache[v.Id] or false
         if not isExpTreasure then
+            local qty = math.max(1, tonumber(v.Num) or 1)
+            totalEqTrCount = totalEqTrCount + qty
             local key = string.format("%d_%d_%d_%d",
                 tonumber(v.TreasureModelId) or 0,
                 tonumber(v.Lv) or 0,
@@ -278,8 +282,8 @@ function BagScene:loadEquipmentData()
                 tonumber(v.EXP) or 0)
             local existing = treasureStacks[key]
             if existing then
-                existing.Num = (existing.Num or 1) + 1
-                existing._stackCount = (existing._stackCount or 1) + 1
+                existing.Num = (existing.Num or 1) + qty
+                existing._stackCount = (existing._stackCount or 1) + qty
                 existing._stackIds[#existing._stackIds + 1] = v.Id
                 if isNew then
                     existing._hasNew = true
@@ -290,18 +294,20 @@ function BagScene:loadEquipmentData()
                 for k, val in pairs(v) do
                     copy[k] = val
                 end
-                copy.Num = 1
-                copy._stackCount = 1
+                copy.Num = qty
+                copy._stackCount = qty
                 copy._stackIds = { v.Id }
                 copy._hasNew = isNew
                 treasureStacks[key] = copy
                 equipmentData[#equipmentData + 1] = copy
             end
         else
+            totalEqTrCount = totalEqTrCount + 1
             v._hasNew = isNew
             equipmentData[#equipmentData + 1] = v
         end
     end
+    self.mEquipTotalCount = totalEqTrCount
 
     -- 排序装备页
     require("Config.EquipModel")

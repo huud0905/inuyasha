@@ -26,6 +26,15 @@ import {
   err,
   rank_fixtures,
 } from "./rpc_common.js";
+import {
+  normStackNum,
+  isExpTreasureModelId,
+  grantStackedEntity,
+  splitStackForSingleUse,
+  consumeStackedEntity,
+  consumeStackedEntityBatch,
+  mergeAvatarEntity,
+} from "./entity_stack_helper.js";
 
 const {
   arg,
@@ -173,13 +182,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
       const cat = String(row.category ?? row[2] ?? "props");
       const updateGoods = ctx?.upsert_player_goods;
-      let actualCount = count;
-      const unitReward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, 1);
-      const unitNonStackable = maxNonStackableEntitiesInReward(unitReward);
-      if (unitNonStackable > 0) {
-        const maxPerRpc = Math.max(1, Math.floor(MAX_ENTITIES_PER_KIND / unitNonStackable));
-        if (actualCount > maxPerRpc) actualCount = maxPerRpc;
-      }
+      // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId — no 500 per-RPC cap!
+      const actualCount = count;
       const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, actualCount);
       const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
       if (!bagCheck.ok) return err(bagCheck.error);
@@ -257,6 +261,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       Object.assign(avatar, goldAv);
     }
     const nextLv = Math.min(100, prevLv + step);
+    splitStackForSingleUse(conn, player_id, "Hero", heroId, { avatar });
 
     conn.execute(
       "UPDATE player_heroes SET lianti_lv = ? WHERE id = ? AND player_id = ?",
@@ -584,6 +589,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       if (row != null) {
         hero_id = raw_hero_id;
         hero_model_id = _int(row.hero_model_id ?? row[0], 0);
+        splitStackForSingleUse(conn, player_id, "Hero", hero_id, { avatar });
       }
     }
 
@@ -628,12 +634,19 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       slot_gems[slot_id] = current;
     }
 
+    let gemsStateDirty = false;
     if (method === "gemcombat") {
       const position = Math.max(1, Math.min(6, _int(arg(data, 1, 1), 1))) - 1;
       const gem_id = asString(arg(data, 2, "") || "").trim();
       if (gem_id.length === 0 || gem_id === EMPTY_ID) {
         current[position] = emptyGem();
       } else if (gem_by_id.has(gem_id)) {
+        const spRes = splitStackForSingleUse(conn, player_id, "Gem", gem_id, {
+          stateObj: gems_state,
+          autoSave: false,
+          avatar,
+        });
+        if (spRes.split) gemsStateDirty = true;
         for (const entries of Object.values(slot_gems)) {
           if (!Array.isArray(entries)) continue;
           for (const [index, gem] of entries.entries()) {
@@ -642,7 +655,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
             }
           }
         }
-        current[position] = hydrateGemObject(_int(gem_by_id.get(gem_id).ModelId), gem_id);
+        current[position] = hydrateGemObject(_int(gem_by_id.get(gem_id).ModelId), gem_id, 1);
       } else {
         return err("Không tìm thấy Đá trong kho — hãy tải lại game hoặc mở túi Đá mới");
       }
@@ -672,13 +685,24 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           const level = ((model % 100) + 100) % 100;
           if (level > best_level) {
             best_level = level;
-            best = hydrateGemObject(model, id);
+            best = hydrateGemObject(model, id, 1);
           }
         }
-        if (best !== null) current[type - 1] = best;
+        if (best !== null) {
+          const spRes = splitStackForSingleUse(conn, player_id, "Gem", best.Id, {
+            stateObj: gems_state,
+            autoSave: false,
+            avatar,
+          });
+          if (spRes.split) gemsStateDirty = true;
+          current[type - 1] = best;
+        }
       }
     }
 
+    if (gemsStateDirty) {
+      _save(conn, player_id, "gems", gems_state);
+    }
     _save(conn, player_id, "slot_gems", slot_gems);
     if (typeof ctx.recalc_player_slots === "function") {
       const [slots, fap] = ctx.recalc_player_slots(conn, player_id);
@@ -753,10 +777,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         material_ids.push(material);
       }
     }
-    const delete_material = (id) => conn.execute(
-      "DELETE FROM player_treasures WHERE id=? AND player_id=?",
-      [id, player_id],
-    );
+    const consume_material_one = (id) => {
+      const cRes = consumeStackedEntity(conn, player_id, "Treasure", id, 1, { avatar });
+      return cRes;
+    };
 
     let exp = _int(treasure.exp);
     let level = _int(treasure.lv);
@@ -789,9 +813,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       let gained_exp = 0;
       lvup_consumed_ids = [];
       lvup_updated_treasures = [];
+      const matQtyById = new Map();
       for (const id of material_ids) {
+        if (id && id !== treasure_id) matQtyById.set(id, (matQtyById.get(id) || 0) + 1);
+      }
+      for (const [id, reqQty] of matQtyById.entries()) {
         const material = conn.execute(
-          "SELECT treasure_model_id, exp FROM player_treasures WHERE id=? AND player_id=?",
+          "SELECT treasure_model_id, exp, stack_num FROM player_treasures WHERE id=? AND player_id=?",
           [id, player_id],
         ).fetchone();
         if (material) {
@@ -821,17 +849,21 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
                 Lv: 0,
                 Step: 0,
                 EXP: new_mat_exp,
+                Num: 1,
               };
               lvup_updated_treasures.push(updatedMat);
-              (avatar.TreasureInfo ??= []).push(updatedMat);
+              mergeAvatarEntity(avatar, "TreasureInfo", updatedMat, "Id");
             } else {
-              delete_material(id);
+              consumeStackedEntity(conn, player_id, "Treasure", id, 1, { avatar });
               lvup_consumed_ids.push(id);
             }
           } else {
-            gained_exp += mat_total;
-            delete_material(id);
-            lvup_consumed_ids.push(id);
+            const cRes = consumeStackedEntity(conn, player_id, "Treasure", id, reqQty, { avatar });
+            if (cRes.ok && cRes.consumed > 0) {
+              gained_exp += mat_total * cRes.consumed;
+              if (cRes.depleted) lvup_consumed_ids.push(id);
+              else if (cRes.updatedObj) lvup_updated_treasures.push(cRes.updatedObj);
+            }
           }
         }
       }
@@ -839,6 +871,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         gained_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
       }
 
+      if (gained_exp > 0) {
+        splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
+      }
       exp += gained_exp;
       for (const relation of relations) {
         if (isDict(relation) && Math.trunc(Number(get(relation, "baseExpTotal", 0)) * exp_ratio) <= exp) {
@@ -914,7 +949,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       // Priority 2: Clean Green/Blue treasures (colorLV < 4, lv == 0, step == 0, exp == 0), higher quality first
       const fodder = [];
       for (const tr of conn.execute(
-        "SELECT id, treasure_model_id, lv, step, exp FROM player_treasures WHERE player_id=? AND id != ?",
+        "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id=? AND id != ?",
         [player_id, treasure_id],
       ).fetchall()) {
         const tid = String(tr.id);
@@ -932,8 +967,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         const base_exp = Math.max(1, _int(get(tm, "baseExp", 1000)));
         const extra_exp = Math.max(0, _int(tr.exp));
         const gain = base_exp + extra_exp;
+        const stackNum = is_exp ? 1 : normStackNum(tr.stack_num, 1);
         if (gain > 0) {
-          fodder.push({ id: tid, model_id: tr_model_id, is_exp, quality: q, base_exp, extra_exp, gain });
+          fodder.push({ id: tid, model_id: tr_model_id, is_exp, quality: q, base_exp, extra_exp, gain, stackNum });
         }
       }
 
@@ -944,7 +980,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
       });
 
-      const consumed_ids = [];
+      const consumed_qty_by_id = new Map();
       const updated_treasures = [];
       let total_gained = 0;
       let partial_units_used = 0;
@@ -981,22 +1017,30 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
               Lv: 0,
               Step: 0,
               EXP: new_row_exp,
+              Num: 1,
             };
             updated_treasures.push(updatedObj);
-            (avatar.TreasureInfo ??= []).push(updatedObj);
+            mergeAvatarEntity(avatar, "TreasureInfo", updatedObj, "Id");
             partial_units_used += Math.max(1, Math.ceil(take / f.base_exp));
           } else {
-            consumed_ids.push(f.id);
+            consumed_qty_by_id.set(f.id, 1);
           }
         } else {
-          if (!isUnlimited && cur_gold < f.gain) {
+          // Stacked normal fodder: take exact units needed (O(1) math, never loops per unit)
+          const unitsNeed = target_max_exp > 0 ? Math.max(1, Math.ceil(need / f.gain)) : f.stackNum;
+          const unitsAfford = isUnlimited ? f.stackNum : Math.floor(cur_gold / f.gain);
+          if (!isUnlimited && unitsAfford <= 0) {
             stop_reason = "no_gold";
             break;
           }
-          consumed_ids.push(f.id);
-          total_gained += f.gain;
+          const takeUnits = Math.min(f.stackNum, unitsNeed, unitsAfford);
+          if (takeUnits <= 0) continue;
+          consumed_qty_by_id.set(f.id, (consumed_qty_by_id.get(f.id) || 0) + takeUnits);
+          const addExp = f.gain * takeUnits;
+          total_gained += addExp;
+          partial_units_used += takeUnits;
           if (!isUnlimited) {
-            cur_gold = Math.max(0, cur_gold - f.gain);
+            cur_gold = Math.max(0, cur_gold - addExp);
           }
         }
       }
@@ -1006,28 +1050,22 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         total_gained = Math.max(total_gained, target_max_exp - exp);
       }
 
-      if (total_gained <= 0 && consumed_ids.length === 0 && updated_treasures.length === 0) {
+      if (total_gained <= 0 && consumed_qty_by_id.size === 0 && updated_treasures.length === 0) {
         return ok({
-          Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp,
+          Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp, Num: normStackNum(treasure.stack_num, 1),
           LevelsGained: 0, OldLv: old_level, ConsumedTreasureIds: [], UpdatedTreasures: [], Reason: stop_reason,
         }, avatar);
       }
+
+      const cBatch = consumeStackedEntityBatch(conn, player_id, "Treasure", consumed_qty_by_id, { avatar });
+      for (const uo of cBatch.updatedObjs) updated_treasures.push(uo);
+      splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
 
       exp += total_gained;
       for (const relation of relations) {
         if (Math.trunc(Number(get(relation, "baseExpTotal", 0)) * exp_ratio) <= exp) {
           level = Math.max(level, Math.min(max_level, _int(relation.LV)));
         }
-      }
-
-      // Batch delete fully consumed fodder in chunks of 400 to stay under SQLite parameter limits
-      for (let i = 0; i < consumed_ids.length; i += 400) {
-        const chunk = consumed_ids.slice(i, i + 400);
-        const ph = chunk.map(() => "?").join(",");
-        conn.execute(
-          `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id=?`,
-          [...chunk, player_id],
-        );
       }
 
       if (hasColumns(columns, "exp", "lv", "id", "player_id")) {
@@ -1042,6 +1080,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         : cur_gold;
       conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
 
+      const targetObj = { Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp, Num: 1 };
+      mergeAvatarEntity(avatar, "TreasureInfo", targetObj, "Id");
+
       const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
         conn, player_id, hero_models, equip_models, build_slot_info,
         { onlyChanged: true, targetTreasureId: treasure_id },
@@ -1055,11 +1096,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         Lv: level,
         Step: step,
         EXP: exp,
+        Num: 1,
         LevelsGained: Math.max(0, level - old_level),
         OldLv: old_level,
-        ConsumedTreasureIds: consumed_ids,
+        ConsumedTreasureIds: cBatch.depletedIds,
         UpdatedTreasures: updated_treasures,
-        ConsumedCount: consumed_ids.length + partial_units_used,
+        ConsumedCount: partial_units_used,
         ExpGained: total_gained,
       }, avatar);
     } else if (method === "treasurestepupmax") {
@@ -1082,16 +1124,19 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         if (srow?.horse_id) equipped_ids.add(String(srow.horse_id));
       }
 
-      // Pool of clean unequipped duplicate treasures (lv == 0, step == 0, exp == 0)
+      // Pool of clean unequipped duplicate treasures (stack-aware)
       const dup_pool = [];
+      let total_dup_avail = 0;
       if (use_dup_card) {
         for (const tr of conn.execute(
-          "SELECT id, lv, step, exp FROM player_treasures WHERE player_id=? AND treasure_model_id=? AND id != ? ORDER BY lv ASC, step ASC, exp ASC, id ASC",
+          "SELECT id, lv, step, exp, stack_num FROM player_treasures WHERE player_id=? AND treasure_model_id=? AND id != ? ORDER BY lv ASC, step ASC, exp ASC, id ASC",
           [player_id, model_id, treasure_id],
         ).fetchall()) {
           const tid = String(tr.id);
           if (!equipped_ids.has(tid) && _int(tr.step) === 0 && _int(tr.lv) === 0 && _int(tr.exp) === 0) {
-            dup_pool.push(tid);
+            const cnt = normStackNum(tr.stack_num, 1);
+            dup_pool.push({ id: tid, rem: cnt });
+            total_dup_avail += cnt;
           }
         }
       }
@@ -1108,7 +1153,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       }
 
       let dup_cursor = 0;
-      const consumed_treasure_ids = [];
+      const consumed_treasure_qty = new Map();
       const spent_props = new Map();
       let steps_done = 0;
       let stop_reason = "max";
@@ -1142,13 +1187,24 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
         if (use_dup_card) {
           const req_cards = Math.max(0, _int(relation.upUseBaseCardNum || 0));
-          if (dup_pool.length - dup_cursor < req_cards) {
+          if (total_dup_avail < req_cards) {
             stop_reason = "no_material";
             break;
           }
-          for (let c = 0; c < req_cards; c++) {
-            consumed_treasure_ids.push(dup_pool[dup_cursor++]);
+          let need = req_cards;
+          while (need > 0 && dup_cursor < dup_pool.length) {
+            const slot = dup_pool[dup_cursor];
+            if (slot.rem <= 0) {
+              dup_cursor += 1;
+              continue;
+            }
+            const take = Math.min(slot.rem, need);
+            slot.rem -= take;
+            need -= take;
+            consumed_treasure_qty.set(slot.id, (consumed_treasure_qty.get(slot.id) || 0) + take);
+            if (slot.rem <= 0) dup_cursor += 1;
           }
+          total_dup_avail -= req_cards;
         } else {
           const req_props = new Map();
           for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
@@ -1194,6 +1250,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           Lv: level,
           Step: step,
           EXP: exp,
+          Num: normStackNum(treasure.stack_num, 1),
           StepsDone: 0,
           OldStep: old_step,
           Reason: stop_reason,
@@ -1202,13 +1259,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }, avatar);
       }
 
-      if (consumed_treasure_ids.length > 0) {
-        const ph = consumed_treasure_ids.map(() => "?").join(",");
-        conn.execute(
-          `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id=?`,
-          [...consumed_treasure_ids, player_id],
-        );
-      }
+      const cBatch = consumeStackedEntityBatch(conn, player_id, "Treasure", consumed_treasure_qty, { avatar });
+      splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
 
       gold = temp_unlimited_config.is_unlimited()
         ? Math.max(cur_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
@@ -1231,6 +1283,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         );
       }
 
+      const targetObj = { Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp, Num: 1 };
+      mergeAvatarEntity(avatar, "TreasureInfo", targetObj, "Id");
+
       const [slots, fap] = apk_story_fap_engine.recalc_player_slots_apk(
         conn, player_id, hero_models, equip_models, build_slot_info,
         { onlyChanged: true, targetTreasureId: treasure_id },
@@ -1244,12 +1299,16 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         Lv: level,
         Step: step,
         EXP: exp,
+        Num: 1,
         StepsDone: steps_done,
         OldStep: old_step,
-        ConsumedTreasureIds: consumed_treasure_ids,
+        ConsumedTreasureIds: cBatch.depletedIds,
       }, avatar);
     } else {
-      for (const id of material_ids) delete_material(id);
+      for (const id of material_ids) {
+        if (id && id !== treasure_id) consume_material_one(id);
+      }
+      splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
 
       const value_level = _int(model.valueLv || 1);
       const relations = _dict(apk_config_engine._load_items("TreasureStepRelation.json"));
@@ -1284,7 +1343,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     avatar.Gold = gold;
     avatar.SlotInfo = slots;
     avatar.FAP = fap;
-    const retVal = { Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp };
+    const retVal = { Id: treasure_id, TreasureModelId: model_id, Lv: level, Step: step, EXP: exp, Num: 1 };
+    mergeAvatarEntity(avatar, "TreasureInfo", retVal, "Id");
     if (lvup_consumed_ids !== null) retVal.ConsumedTreasureIds = lvup_consumed_ids;
     if (lvup_updated_treasures !== null && lvup_updated_treasures.length > 0) {
       retVal.UpdatedTreasures = lvup_updated_treasures;
@@ -1397,15 +1457,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
     if (method === "addspirittest") {
       const mid = _int(typeof value === "number" ? value : get(item, "WarfarespiritModelId", get(item, "ModelId", 25020101)), 25020101);
-      const cnt = Math.max(1, Math.min(50, _int(arg(data, 1, 1), 1)));
-      const created = [];
-      for (let i = 0; i < cnt; i += 1) {
-        const obj = hydrateWarfarespiritObject(mid);
-        spirits.push(obj);
-        created.push(obj);
-      }
-      spirit = created[created.length - 1];
-      avatar.WarfarespiritInfo = created;
+      const cnt = Math.max(1, _int(arg(data, 1, 1), 1));
+      state.Items = spirits;
+      _save(conn, player_id, "warfarespirit", state);
+      const granted = grantStackedEntity(conn, player_id, "WarfareSpirit", mid, cnt, { avatar });
+      const fresh = _state(conn, player_id, "warfarespirit", emptyState);
+      spirits = _list(fresh.Items);
+      spirit = granted.item || spirits[spirits.length - 1];
     } else if (method === "spiritlvup") {
       if (spirit == null) {
         return err("Không tìm thấy Linh Châu cần nâng cấp");
@@ -1421,24 +1479,38 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
       }
 
+      state.Items = spirits;
       const rawFodder = arg(data, 1, []);
       const fodderList = Array.isArray(rawFodder) ? rawFodder.map((x) => asString(x)).filter(Boolean) : [];
-      const consumeSet = new Set();
-      let gainedExp = 0;
+      const fodderQtyById = new Map();
       for (const fid of fodderList) {
-        if (fid === spirit_id || equippedIds.has(fid) || consumeSet.has(fid)) continue;
-        const fodderObj = spirits.find((e) => asString(e.Id) === fid);
-        if (!fodderObj) continue;
-        consumeSet.add(fid);
-        const fMid = _int(fodderObj.ModelId ?? fodderObj.WarfarespiritModelId, 0);
-        const fCfg = wsModels[String(fMid)] || wsModels[fMid] || {};
-        const baseExp = Math.max(1, _int(fCfg.EXP, 200));
-        const curFodderExp = Math.max(0, _int(fodderObj.Exp ?? fodderObj.EXP, 0));
-        gainedExp += Math.max(curFodderExp, baseExp);
+        if (!fid || fid === spirit_id || equippedIds.has(fid)) continue;
+        fodderQtyById.set(fid, (fodderQtyById.get(fid) || 0) + 1);
       }
+      let gainedExp = 0;
+      for (const [fid, qty] of fodderQtyById.entries()) {
+        const cRes = consumeStackedEntity(conn, player_id, "WarfareSpirit", fid, qty, {
+          stateObj: state,
+          autoSave: false,
+          avatar,
+        });
+        if (cRes.ok && cRes.consumed > 0 && cRes.item) {
+          const fMid = _int(cRes.item.ModelId ?? cRes.item.WarfarespiritModelId, 0);
+          const fCfg = wsModels[String(fMid)] || wsModels[fMid] || {};
+          const baseExp = Math.max(1, _int(fCfg.EXP, 200));
+          const curFodderExp = Math.max(0, _int(cRes.item.Exp ?? cRes.item.EXP, 0));
+          gainedExp += Math.max(curFodderExp, baseExp) * cRes.consumed;
+        }
+      }
+      spirits = state.Items;
 
-      if (consumeSet.size > 0) {
-        spirits = spirits.filter((e) => !consumeSet.has(asString(e.Id)));
+      if (gainedExp > 0) {
+        splitStackForSingleUse(conn, player_id, "WarfareSpirit", spirit_id, {
+          stateObj: state,
+          autoSave: false,
+          avatar,
+          emitTarget: false,
+        });
       }
 
       const sMid = _int(spirit.ModelId ?? spirit.WarfarespiritModelId, 25020101);
@@ -1477,6 +1549,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       }
       spirit.ModelId = sMid;
       spirit.WarfarespiritModelId = sMid;
+      if (gainedExp > 0) spirit.Num = 1;
+      mergeAvatarEntity(avatar, "WarfarespiritInfo", spirit, "Id");
 
       state.Items = spirits;
       _save(conn, player_id, "warfarespirit", state);
@@ -1493,6 +1567,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           Lv: spirit.Lv,
           Exp: spirit.Exp,
           EXP: spirit.EXP,
+          Num: normStackNum(spirit.Num, 1),
           WarfarespiritInfo: spirits,
         },
         avatar,
@@ -1533,7 +1608,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         return err("Linh Châu đã đạt cấp tối đa!");
       }
 
-      const consumeIds = [];
+      state.Items = spirits;
+      let depletedIds = [];
       if (temp_unlimited_config.is_unlimited()) {
         curLv = maxLv;
         curExp = Math.max(curExp, maxExp);
@@ -1550,21 +1626,31 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
               isExpType: _int(fCfg.typeID, 0) === 16 ? 1 : 0,
               colorLV: _int(fCfg.colorLV, 1),
               gain: Math.max(fExp, baseExp),
+              stackNum: normStackNum(e.Num, 1),
             };
           })
           .sort((a, b) => (b.isExpType - a.isExpType) || (a.colorLV - b.colorLV) || (a.gain - b.gain));
 
+        const consumeQtyById = new Map();
         let gainedExp = 0;
         for (const f of fodderCandidates) {
-          if (curExp + gainedExp >= maxExp) break;
-          consumeIds.push(f.id);
-          gainedExp += f.gain;
+          const needExp = maxExp - (curExp + gainedExp);
+          if (needExp <= 0) break;
+          const unitsNeed = Math.max(1, Math.ceil(needExp / f.gain));
+          const takeUnits = Math.min(f.stackNum, unitsNeed);
+          consumeQtyById.set(f.id, takeUnits);
+          gainedExp += f.gain * takeUnits;
         }
-        if (consumeIds.length === 0) {
+        if (consumeQtyById.size === 0) {
           return err("Không có Linh Châu dư để nâng cấp");
         }
-        const consumeSet = new Set(consumeIds);
-        spirits = spirits.filter((e) => !consumeSet.has(asString(e.Id)));
+        const cBatch = consumeStackedEntityBatch(conn, player_id, "WarfareSpirit", consumeQtyById, {
+          stateObj: state,
+          autoSave: false,
+          avatar,
+        });
+        depletedIds = cBatch.depletedIds;
+        spirits = state.Items;
         curExp = Math.min(maxExp, curExp + gainedExp);
         for (const r of lvRows) {
           if (curExp >= _int(r.EXPTotal, 0)) {
@@ -1573,11 +1659,19 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
       }
 
+      splitStackForSingleUse(conn, player_id, "WarfareSpirit", spirit_id, {
+        stateObj: state,
+        autoSave: false,
+        avatar,
+        emitTarget: false,
+      });
       spirit.Lv = curLv;
       spirit.Exp = curExp;
       spirit.EXP = curExp;
       spirit.ModelId = sMid;
       spirit.WarfarespiritModelId = sMid;
+      spirit.Num = 1;
+      mergeAvatarEntity(avatar, "WarfarespiritInfo", spirit, "Id");
 
       state.Items = spirits;
       _save(conn, player_id, "warfarespirit", state);
@@ -1594,23 +1688,46 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           Lv: spirit.Lv,
           Exp: spirit.Exp,
           EXP: spirit.EXP,
-          ConsumedIds: consumeIds,
+          Num: 1,
+          ConsumedIds: depletedIds,
           WarfarespiritInfo: spirits,
         },
         avatar,
       );
     } else {
-      const delIds = Array.isArray(value)
-        ? new Set(value.map((x) => asString(x)).filter(Boolean))
-        : new Set([spirit_id]);
-      let sellGold = 0;
-      for (const entry of spirits) {
-        if (!delIds.has(asString(entry.Id))) continue;
-        const mCfg = wsModels[String(entry.ModelId)] || wsModels[entry.ModelId] || {};
-        const priceParts = String(mCfg.price || "1112,0,1000").split(",");
-        sellGold += Math.max(0, _int(priceParts[2], 1000));
+      const wfState = _state(conn, player_id, "v600_warfare", emptyState);
+      const equippedIds = new Set();
+      if (wfState && isDict(wfState.SlotSpirits)) {
+        for (const arr of Object.values(wfState.SlotSpirits)) {
+          if (!Array.isArray(arr)) continue;
+          for (const sid of arr) {
+            if (sid && String(sid) !== EMPTY_ID) equippedIds.add(String(sid));
+          }
+        }
       }
-      spirits = spirits.filter((entry) => !delIds.has(asString(entry.Id)));
+      state.Items = spirits;
+      const sellIdList = Array.isArray(value)
+        ? value.map((x) => asString(x)).filter(Boolean)
+        : [spirit_id];
+      const sellQtyById = new Map();
+      for (const sid of sellIdList) {
+        if (!sid || equippedIds.has(sid)) continue;
+        sellQtyById.set(sid, (sellQtyById.get(sid) || 0) + 1);
+      }
+      let sellGold = 0;
+      for (const [sid, qty] of sellQtyById.entries()) {
+        const cRes = consumeStackedEntity(conn, player_id, "WarfareSpirit", sid, qty, {
+          stateObj: state,
+          autoSave: false,
+          avatar,
+        });
+        if (cRes.ok && cRes.consumed > 0 && cRes.item) {
+          const mCfg = wsModels[String(cRes.item.ModelId)] || wsModels[cRes.item.ModelId] || {};
+          const priceParts = String(mCfg.price || "1112,0,1000").split(",");
+          sellGold += Math.max(0, _int(priceParts[2], 1000)) * cRes.consumed;
+        }
+      }
+      spirits = state.Items;
       spirit = null;
       if (sellGold > 0) {
         const goldAv = grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: sellGold }] }], ctx);

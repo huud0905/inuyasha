@@ -365,12 +365,20 @@ function GDM_ChipInfoLayer:requestUpChipLv( chipId, costList )
                 end
             end)
 
-            local cacheChipInfo = NetworkResData:getChipInfoById(tempInfo.ChipId)
-            cacheChipInfo.Lv = tempInfo.ChipLv
-            cacheChipInfo.ChipExp = tempInfo.ChipExp
+            local cacheChipInfo = tempInfo and NetworkResData:getChipInfoById(tempInfo.ChipId)
+            if cacheChipInfo and tempInfo then
+                cacheChipInfo.Lv = tempInfo.ChipLv
+                cacheChipInfo.ChipExp = tempInfo.ChipExp
+            end
 
-            -- 再删除升级消耗掉的芯片
-            NetworkResData:deleteChipByIdList(cjson.decode(costList))
+            -- 再删除升级消耗掉的芯片 (only depleted IDs when stacked; Avatar.ChipInfo handles partial decrements)
+            if retVal.Value.ConsumedChipIds ~= nil then
+                if #retVal.Value.ConsumedChipIds > 0 then
+                    NetworkResData:deleteChipByIdList(retVal.Value.ConsumedChipIds)
+                end
+            else
+                NetworkResData:deleteChipByIdList(cjson.decode(costList))
+            end
 
             self:setChipInfo(GodDomainHelper:getChipInfoBySlot(self.mSelectedSlotIdx))
         end

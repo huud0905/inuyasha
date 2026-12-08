@@ -2629,12 +2629,12 @@ function CardNode:setCardCount(count)
     end
 
     local tempControl = self.mShowAttrControl[CardShowAttr.eNum]
-    if tempControl and tempControl.tempSprite and tempControl.tempLabel then
-        tempControl.tempSprite:setVisible(true)
-        tempControl.tempLabel:setVisible(true)
-        tempControl.tempSprite:setPosition(cc.p(self.mWidth/ 2, 0))
-        tempControl.tempLabel:setString(NumberToBigUnit(count or 0))
-        tempControl.tempLabel:setFontSize(count and (count > 1000) and 18 or 20)
+    if tempControl and tempControl.sprite and tempControl.label then
+        tempControl.sprite:setVisible(true)
+        tempControl.label:setVisible(true)
+        tempControl.sprite:setPosition(cc.p(self.mWidth/ 2, 0))
+        tempControl.label:setString(NumberToBigUnit(count or 0))
+        tempControl.label:setFontSize(count and (count > 1000) and 18 or 20)
     else
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = "c_49.png",
@@ -3210,10 +3210,20 @@ function CardNode:setGodIndiaBig(info, cardShowAttrs)
                 self:setCardStar(nil, tempModel.valueLv)
             elseif item == CardShowAttr.eQuality then
                 self:setCardQuality(tempModel.quality)
+            elseif item == CardShowAttr.eNum then
+                local nVal = tonumber(info.Num)
+                if nVal and nVal > 0 then
+                    self:setCardCount(nVal)
+                end
             elseif item == CardShowAttr.eSelected then
                 self:setSelectedImg()
             end
         end
+    end
+
+    local stackNum = tonumber(info.Num)
+    if stackNum and stackNum > 1 and (not self.mShowAttrControl[CardShowAttr.eNum] or not self.mShowAttrControl[CardShowAttr.eNum].sprite:isVisible()) then
+        self:setCardCount(stackNum)
     end
 
     -- 如果调用者之前已经设置过透明度，需要重新调用一次
@@ -3264,10 +3274,20 @@ function CardNode:setGodIndiaSmall(info, cardShowAttrs)
                 self:setCardStar(nil, tempModel.valueLv)
             elseif item == CardShowAttr.eQuality then
                 self:setCardQuality(tempModel.quality)
+            elseif item == CardShowAttr.eNum then
+                local nVal = tonumber(info.Num)
+                if nVal and nVal > 0 then
+                    self:setCardCount(nVal)
+                end
             elseif item == CardShowAttr.eSelected then
                 self:setSelectedImg()
             end
         end
+    end
+
+    local stackNum = tonumber(info.Num)
+    if stackNum and stackNum > 1 and (not self.mShowAttrControl[CardShowAttr.eNum] or not self.mShowAttrControl[CardShowAttr.eNum].sprite:isVisible()) then
+        self:setCardCount(stackNum)
     end
 
     -- 如果调用者之前已经设置过透明度，需要重新调用一次

@@ -3,11 +3,20 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import {
   err,
   grant_reward_list,
+  hydrate_reward_groups,
   load_feature_state,
   ok,
   save_feature_state,
   spend_currency,
 } from "./rpc_common.js";
+import {
+  normStackNum,
+  grantStackedEntity,
+  splitStackForSingleUse,
+  consumeStackedEntity,
+  aggregateConsumeQuantities,
+  mergeAvatarEntity,
+} from "./entity_stack_helper.js";
 
 export { grant_reward_list };
 
@@ -696,7 +705,7 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
   const count = [10, 30].includes(rtype) ? 10 : 1;
 
   const countRow = conn
-    .execute("SELECT COUNT(*) FROM player_heroes WHERE player_id = ?", [
+    .execute("SELECT COALESCE(SUM(stack_num), 0) FROM player_heroes WHERE player_id = ?", [
       player_id,
     ])
     .fetchone();
@@ -729,9 +738,12 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
     const hmid = _choose_hero(pool, batch_seen, state);
     if (hmid !== null && hmid !== undefined) {
       hero_ids.push(hmid);
-      const hero_dict = ctx.make_hero_row(conn.cursor(), player_id, hmid, 1, 0);
+      const granted = grantStackedEntity(conn, player_id, "Hero", hmid, 1, { avatar });
+      const cardObj = granted.item
+        ? { ...granted.item, Num: 1 }
+        : ctx.make_hero_row(conn.cursor(), player_id, hmid, 1, 0);
       if (!reward_entry.Hero) reward_entry.Hero = [];
-      reward_entry.Hero.push(hero_dict);
+      reward_entry.Hero.push(cardObj);
     }
     return hmid;
   }
@@ -970,9 +982,8 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
     }
   }
 
-  if (hero_ids.length > 0) {
-    if (!avatar.HeroInfo) avatar.HeroInfo = [];
-    avatar.HeroInfo.push(...(reward_entry.Hero || []));
+  if (hero_ids.length > 0 && (!avatar.HeroInfo || avatar.HeroInfo.length === 0)) {
+    avatar.HeroInfo = [...(reward_entry.Hero || [])];
   }
   if (banner === 3) {
     const extra = parse_resource_str(`1600,16060005,${count}`);
@@ -1044,15 +1055,8 @@ export function _grant_merged(conn, player_id, reward, ctx) {
       ? grant_reward_list(conn, player_id, [merged], ctx)
       : {};
   if (avatar && Object.keys(avatar).length > 0) {
-    if ("HeroInfo" in avatar && "Hero" in merged) {
-      merged.Hero = deepClone(avatar.HeroInfo);
-    }
-    if ("TreasureInfo" in avatar && "Treasure" in merged) {
-      merged.Treasure = deepClone(avatar.TreasureInfo);
-    }
-    if ("EquipInfo" in avatar && "Equip" in merged) {
-      merged.Equip = deepClone(avatar.EquipInfo);
-    }
+    const hydrated = hydrate_reward_groups([merged], avatar)[0];
+    return [hydrated || merged, avatar];
   }
   return [merged, avatar];
 }
@@ -1088,33 +1092,28 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
   }
   const equipped = _equipped_ids(conn, player_id);
   const reward = {};
-  const rows =
-    conn
-      .execute(
-        "SELECT id, hero_model_id, lv, step FROM player_heroes WHERE player_id = ?",
-        [player_id]
-      )
-      .fetchall() || [];
-  const rowById = new Map();
-  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
+  const consumeAvatar = {};
+  const qtyById = aggregateConsumeQuantities(ids);
 
-  for (const raw of ids) {
-    const item_id = String(raw);
+  for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
-    const row = rowById.get(item_id);
-    if (!row) continue;
+    const cRes = consumeStackedEntity(conn, player_id, "Hero", item_id, reqQty, { avatar: consumeAvatar });
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
 
+    const row = cRes.row;
     const hmid = parseInt(getRowVal(row, "hero_model_id", 1), 10);
     const lv = parseInt(getRowVal(row, "lv", 2), 10);
     const step = parseInt(getRowVal(row, "step", 3), 10);
     const model = _model_row("HeroModel.json", hmid);
 
-    merge_reward_dict(
-      reward,
-      _resource_value(
-        _row_value(model, ["outputResource", "OutputResource"], "")
-      )
-    );
+    for (let u = 0; u < cRes.consumed; u++) {
+      merge_reward_dict(
+        reward,
+        _resource_value(
+          _row_value(model, ["outputResource", "OutputResource"], "")
+        )
+      );
+    }
 
     if (lv > 1) {
       const value_lv = parseInt(
@@ -1165,14 +1164,17 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
         }
       }
     }
-    conn.execute(
-      "DELETE FROM player_heroes WHERE id = ? AND player_id = ?",
-      [item_id, player_id]
-    );
   }
 
-  const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
-  return ok({ BaseGetGameResourceList: [merged] }, avatar);
+  const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
+  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  if (Array.isArray(consumeAvatar.HeroInfo)) {
+    finalAvatar.HeroInfo = [...consumeAvatar.HeroInfo];
+    for (const h of Array.isArray(grantAvatar.HeroInfo) ? grantAvatar.HeroInfo : []) {
+      mergeAvatarEntity(finalAvatar, "HeroInfo", h, "Id");
+    }
+  }
+  return ok({ BaseGetGameResourceList: [merged] }, finalAvatar);
 }
 
 export function perform_treasure_refine(conn, player_id, data, ctx) {
@@ -1189,22 +1191,17 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
   }
   const equipped = _equipped_ids(conn, player_id);
   const reward = {};
-  const rows =
-    conn
-      .execute(
-        "SELECT id, treasure_model_id, lv, step FROM player_treasures WHERE player_id = ?",
-        [player_id]
-      )
-      .fetchall() || [];
-  const rowById = new Map();
-  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
+  const consumeAvatar = {};
+  const qtyById = aggregateConsumeQuantities(ids);
+  let consumedTotal = 0;
 
-  for (const raw of ids) {
-    const item_id = String(raw);
+  for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
-    const row = rowById.get(item_id);
-    if (!row) continue;
+    const cRes = consumeStackedEntity(conn, player_id, "Treasure", item_id, reqQty, { avatar: consumeAvatar });
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
+    consumedTotal += cRes.consumed;
 
+    const row = cRes.row;
     const tmid = parseInt(getRowVal(row, "treasure_model_id", 1), 10);
     const lv = parseInt(getRowVal(row, "lv", 2), 10);
     const step = parseInt(getRowVal(row, "step", 3), 10);
@@ -1213,14 +1210,16 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
     const base_out = _resource_value(
       _row_value(model, ["outputResource", "OutputResource"], "")
     );
-    if (Object.keys(base_out).length > 0) {
-      merge_reward_dict(reward, base_out);
-    } else if (lv === 0 && step === 0) {
-      const q = parseInt(_row_value(model, ["quality"], 3) || 3, 10);
-      merge_reward_dict(
-        reward,
-        parse_resource_str(`1112,0,${Math.max(1000, q * 200)}`)
-      );
+    for (let u = 0; u < cRes.consumed; u++) {
+      if (Object.keys(base_out).length > 0) {
+        merge_reward_dict(reward, base_out);
+      } else if (lv === 0 && step === 0) {
+        const q = parseInt(_row_value(model, ["quality"], 3) || 3, 10);
+        merge_reward_dict(
+          reward,
+          parse_resource_str(`1112,0,${Math.max(1000, q * 200)}`)
+        );
+      }
     }
 
     if (lv > 0) {
@@ -1272,17 +1271,20 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
         }
       }
     }
-    conn.execute(
-      "DELETE FROM player_treasures WHERE id = ? AND player_id = ?",
-      [item_id, player_id]
-    );
   }
 
-  if (Object.keys(reward).length === 0) {
-    merge_reward_dict(reward, parse_resource_str("1112,0,1000"));
+  if (consumedTotal > 0 && Object.keys(reward).length === 0) {
+    merge_reward_dict(reward, parse_resource_str(`1112,0,${consumedTotal * 1000}`));
   }
-  const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
-  return ok({ BaseGetGameResourceList: [merged] }, avatar);
+  const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
+  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  if (Array.isArray(consumeAvatar.TreasureInfo)) {
+    finalAvatar.TreasureInfo = [...consumeAvatar.TreasureInfo];
+    for (const t of Array.isArray(grantAvatar.TreasureInfo) ? grantAvatar.TreasureInfo : []) {
+      mergeAvatarEntity(finalAvatar, "TreasureInfo", t, "Id");
+    }
+  }
+  return ok({ BaseGetGameResourceList: [merged] }, finalAvatar);
 }
 
 export function perform_equip_refine(conn, player_id, data, ctx) {
@@ -1299,32 +1301,27 @@ export function perform_equip_refine(conn, player_id, data, ctx) {
   }
   const equipped = _equipped_ids(conn, player_id);
   const reward = {};
-  const rows =
-    conn
-      .execute(
-        "SELECT id, gold FROM player_equips WHERE player_id = ?",
-        [player_id]
-      )
-      .fetchall() || [];
-  const rowById = new Map();
-  for (const r of rows) rowById.set(String(getRowVal(r, "id", 0)), r);
+  const consumeAvatar = {};
+  const qtyById = aggregateConsumeQuantities(ids);
 
-  for (const raw of ids) {
-    const item_id = String(raw);
+  for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
-    const row = rowById.get(item_id);
-    if (!row) continue;
+    const cRes = consumeStackedEntity(conn, player_id, "Equip", item_id, reqQty, { avatar: consumeAvatar });
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
 
-    const gold = parseInt(getRowVal(row, "gold", 1) || 0, 10);
-    merge_reward_dict(reward, parse_resource_str(`1112,0,${gold + 1000}`));
-    conn.execute(
-      "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
-      [item_id, player_id]
-    );
+    const gold = parseInt(getRowVal(cRes.row, "gold", 1) || 0, 10);
+    merge_reward_dict(reward, parse_resource_str(`1112,0,${gold + cRes.consumed * 1000}`));
   }
 
-  const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
-  return ok({ BaseGetGameResourceList: [merged] }, avatar);
+  const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
+  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  if (Array.isArray(consumeAvatar.EquipInfo)) {
+    finalAvatar.EquipInfo = [...consumeAvatar.EquipInfo];
+    for (const e of Array.isArray(grantAvatar.EquipInfo) ? grantAvatar.EquipInfo : []) {
+      mergeAvatarEntity(finalAvatar, "EquipInfo", e, "Id");
+    }
+  }
+  return ok({ BaseGetGameResourceList: [merged] }, finalAvatar);
 }
 
 export function _rebirth_cost(filename, quality, step, kind) {
@@ -1593,6 +1590,7 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     "hero_model_id",
     "lv",
     "step",
+    "warfare_color_lv",
   ]);
   if (!row) {
     return err("Tướng không tồn tại");
@@ -1621,9 +1619,7 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     avatar = spent_avatar;
   }
 
-  const reward = _hero_refund(hmid, lv, step, model);
-  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
-  Object.assign(avatar, grant_avatar);
+  splitStackForSingleUse(conn, player_id, "Hero", item_id, { avatar, emitTarget: false });
 
   const hp =
     hmid === 12011005
@@ -1644,6 +1640,18 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     [hp, ap, defense, item_id, player_id]
   );
 
+  const reward = _hero_refund(hmid, lv, step, model);
+  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
+  const prevHeroInfo = Array.isArray(avatar.HeroInfo) ? [...avatar.HeroInfo] : [];
+  Object.assign(avatar, grant_avatar);
+  if (prevHeroInfo.length > 0) {
+    const combined = [...prevHeroInfo];
+    for (const h of Array.isArray(grant_avatar.HeroInfo) ? grant_avatar.HeroInfo : []) {
+      mergeAvatarEntity({ HeroInfo: combined }, "HeroInfo", h, "Id");
+    }
+    avatar.HeroInfo = combined;
+  }
+
   const updated = {
     Id: item_id,
     HeroModelId: hmid,
@@ -1654,8 +1662,10 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     HP: hp,
     AP: ap,
     DEF: defense,
+    Num: 1,
     skills: skills,
   };
+  mergeAvatarEntity(avatar, "HeroInfo", updated, "Id");
   return ok({ HeroInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1697,14 +1707,24 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     avatar = spent_avatar;
   }
 
-  const reward = _treasure_refund(tmid, lv, step, model);
-  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
-  Object.assign(avatar, grant_avatar);
+  splitStackForSingleUse(conn, player_id, "Treasure", item_id, { avatar, emitTarget: false });
 
   conn.execute(
     "UPDATE player_treasures SET lv = 0, step = 0, exp = 0 WHERE id = ? AND player_id = ?",
     [item_id, player_id]
   );
+
+  const reward = _treasure_refund(tmid, lv, step, model);
+  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
+  const prevTrInfo = Array.isArray(avatar.TreasureInfo) ? [...avatar.TreasureInfo] : [];
+  Object.assign(avatar, grant_avatar);
+  if (prevTrInfo.length > 0) {
+    const combined = [...prevTrInfo];
+    for (const t of Array.isArray(grant_avatar.TreasureInfo) ? grant_avatar.TreasureInfo : []) {
+      mergeAvatarEntity({ TreasureInfo: combined }, "TreasureInfo", t, "Id");
+    }
+    avatar.TreasureInfo = combined;
+  }
 
   const updated = {
     Id: item_id,
@@ -1712,7 +1732,9 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     Lv: 0,
     Step: 0,
     EXP: 0,
+    Num: 1,
   };
+  mergeAvatarEntity(avatar, "TreasureInfo", updated, "Id");
   return ok({ TreasureInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1757,14 +1779,24 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     avatar = spent_avatar;
   }
 
-  const reward = _equip_refund(emid, lv, step);
-  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
-  Object.assign(avatar, grant_avatar);
+  splitStackForSingleUse(conn, player_id, "Equip", item_id, { avatar, emitTarget: false });
 
   conn.execute(
     "UPDATE player_equips SET lv = 0, step = 0, gold = 0 WHERE id = ? AND player_id = ?",
     [item_id, player_id]
   );
+
+  const reward = _equip_refund(emid, lv, step);
+  const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
+  const prevEqInfo = Array.isArray(avatar.EquipInfo) ? [...avatar.EquipInfo] : [];
+  Object.assign(avatar, grant_avatar);
+  if (prevEqInfo.length > 0) {
+    const combined = [...prevEqInfo];
+    for (const e of Array.isArray(grant_avatar.EquipInfo) ? grant_avatar.EquipInfo : []) {
+      mergeAvatarEntity({ EquipInfo: combined }, "EquipInfo", e, "Id");
+    }
+    avatar.EquipInfo = combined;
+  }
 
   const updated = {
     Id: item_id,
@@ -1775,7 +1807,9 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     APExtra: parseInt(getRowVal(row, "ap_extra", 5, 0) || 0, 10),
     HPExtra: parseInt(getRowVal(row, "hp_extra", 6, 0) || 0, 10),
     DEFExtra: parseInt(getRowVal(row, "def_extra", 7, 0) || 0, 10),
+    Num: 1,
   };
+  mergeAvatarEntity(avatar, "EquipInfo", updated, "Id");
   return ok({ EquipInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1789,6 +1823,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
       : data
   );
   const pets = state.Pets || state.pets || [];
+  state.Pets = pets;
   const pet = pets.find(
     (item) => String(item.Id !== undefined ? item.Id : item.id || "") === pet_id
   );
@@ -1838,10 +1873,18 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
     }
   }
 
-  const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
+  const splitAvatar = {};
+  splitStackForSingleUse(conn, player_id, "Pet", pet_id, {
+    stateObj: state,
+    autoSave: false,
+    avatar: splitAvatar,
+    emitTarget: false,
+  });
+
   pet.Lv = 1;
   pet.Step = 0;
   pet.InheritNum = 0;
+  pet.Num = 1;
   if (Array.isArray(pet.TalentInfoList)) {
     pet.Layer = 0;
     pet.CanUseTalNum = 0;
@@ -1851,8 +1894,11 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   }
   delete pet.lv;
   delete pet.step;
-  state.Pets = pets;
   save_feature_state(conn, player_id, "pet", state);
+
+  const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
+  const avatar = { ...splitAvatar, ...grantAvatar };
+  mergeAvatarEntity(avatar, "ModPet", pet, "Id");
 
   return ok({ PetInfo: pet, BaseGetGameResourceList: [merged] }, avatar);
 }

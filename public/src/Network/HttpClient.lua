@@ -494,6 +494,7 @@ if event == "SUCCESS" then
                 { field = "FashionInfo", kind = "Fashion", idKey = "Id" },
                 { field = "PetInfo", kind = "Pet", idKey = "Id" },
                 { field = "AddPet", kind = "Pet", idKey = "Id" },
+                { field = "ModPet", kind = "Pet", idKey = "Id" },
                 { field = "ChipInfo", kind = "Chip", idKey = "ChipId" },
                 { field = "Chip", kind = "Chip", idKey = "ChipId" },
                 { field = "DemonFashion", kind = "DemonFashion", idKey = "FashionId" },

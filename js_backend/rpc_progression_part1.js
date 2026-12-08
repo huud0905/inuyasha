@@ -13,6 +13,15 @@ import {
   err,
   rank_fixtures,
 } from "./rpc_common.js";
+import {
+  normStackNum,
+  isExpTreasureModelId,
+  grantStackedEntity,
+  splitStackForSingleUse,
+  consumeStackedEntity,
+  consumeStackedEntityBatch,
+  mergeAvatarEntity,
+} from "./entity_stack_helper.js";
 
 export function arg(data, index, defaultValue = null) {
   try {
@@ -238,6 +247,7 @@ export function _equip_list(conn, playerId) {
       APExtra: item.ap_extra ?? 0,
       HPExtra: item.hp_extra ?? 0,
       DEFExtra: item.def_extra ?? 0,
+      Num: normStackNum(item.stack_num, 1),
     });
   }
   return result;
@@ -259,6 +269,7 @@ export function _treasure_list(conn, playerId) {
       Lv: item.lv ?? 0,
       Step: item.step ?? 0,
       EXP: item.exp ?? 0,
+      Num: isExpTreasureModelId(item.treasure_model_id) ? 1 : normStackNum(item.stack_num, 1),
     });
   }
   return result;
@@ -270,25 +281,9 @@ export function _grant(conn, playerId, ctx, kind, entry) {
 
 export function _treasure_grant(conn, playerId, modelId, count = 1) {
   const av = { TreasureInfo: [] };
-  const loopCount = Math.max(0, count);
-  for (let i = 0; i < loopCount; i++) {
-    const itemId = nextSeqId(conn, "treasure");
-    conn.execute(
-      `
-      INSERT INTO player_treasures
-        (id, player_id, treasure_model_id, lv, step, exp)
-      VALUES (?, ?, ?, 0, 0, 0)
-      `,
-      [itemId, playerId, modelId]
-    );
-    av.TreasureInfo.push({
-      Id: itemId,
-      TreasureModelId: modelId,
-      Lv: 0,
-      Step: 0,
-      EXP: 0,
-    });
-  }
+  const safeCount = Math.max(0, _int(count, 1));
+  if (safeCount <= 0) return av;
+  grantStackedEntity(conn, playerId, "Treasure", modelId, safeCount, { avatar: av });
   return av;
 }
 
@@ -434,13 +429,13 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       count,
       state.PityCount ?? 9
     );
-    const pulledEquips = pulledModels.map((modelId) =>
-      _make_equip(conn, playerId, modelId)
-    );
+    const pulledEquips = pulledModels.map((modelId) => {
+      const granted = grantStackedEntity(conn, playerId, "Equip", modelId, 1, { avatar: curAvatar });
+      return granted.item ? { ...granted.item, Num: 1 } : _make_equip(conn, playerId, modelId);
+    });
     state.PityCount = pityCount;
     state.TimeTick = Math.floor(nowTs());
     _save(conn, playerId, "callequip", state);
-    curAvatar.EquipInfo = pulledEquips;
     return ok(
       {
         BaseGetGameResourceList: [{ Equip: pulledEquips }],
@@ -471,7 +466,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     const byColor = {};
     const equipRows = conn.execute(
-      "SELECT id, equip_model_id, lv, step FROM player_equips WHERE player_id = ?",
+      "SELECT id, equip_model_id, lv, step, stack_num FROM player_equips WHERE player_id = ?",
       [playerId]
     ).fetchall();
     for (const erow of equipRows) {
@@ -485,8 +480,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       if (colorLv >= 1 && colorLv < 8) {
         const typeId = _int(em.typeID, 1301);
         const lv = _int(erow.lv, 0);
+        const rem = normStackNum(erow.stack_num, 1);
         if (!byColor[colorLv]) byColor[colorLv] = [];
-        byColor[colorLv].push([typeId, lv, eidStr, emid]);
+        byColor[colorLv].push({ typeId, lv, id: eidStr, emid, rem });
       }
     }
 
@@ -494,54 +490,33 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     let gold = goldRow ? _int(goldRow.gold, 0) : 0;
     const goldCosts = { 1: 1000, 2: 5000, 3: 10000, 4: 100000, 5: 200000, 6: 500000, 7: 1000000 };
 
-    const consumeList = [];
-    const createdEquips = [];
+    const consumeQtyById = new Map();
+    const outCountsByEmid = new Map();
+    let totalBatches = 0;
     let insufficientGold = false;
+
+    const takeUnits = (pool, needCount) => {
+      let need = needCount;
+      for (const entry of pool) {
+        if (need <= 0) break;
+        if (entry.rem <= 0) continue;
+        const take = Math.min(entry.rem, need);
+        entry.rem -= take;
+        need -= take;
+        consumeQtyById.set(entry.id, (consumeQtyById.get(entry.id) || 0) + take);
+      }
+    };
 
     const sortedColorLvs = Object.keys(byColor).map((x) => _int(x)).sort((a, b) => a - b);
     for (const colorLv of sortedColorLvs) {
       const items = byColor[colorLv];
-      if (items.length < 5) {
-        continue;
-      }
-      // Group same typeID items together first so 5-of-a-kind compose into same slot type
-      items.sort((a, b) => {
-        if (a[0] !== b[0]) return a[0] - b[0];
-        if (a[1] !== b[1]) return a[1] - b[1];
-        return a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0;
-      });
+      const totalUnits = items.reduce((s, it) => s + it.rem, 0);
+      if (totalUnits < 5) continue;
 
-      const byType = {};
-      for (const item of items) {
-        if (!byType[item[0]]) byType[item[0]] = [];
-        byType[item[0]].push(item);
-      }
-
-      const batches = [];
-      const leftovers = [];
-      const sortedTids = Object.keys(byType).map((x) => _int(x)).sort((a, b) => a - b);
-      for (const tid of sortedTids) {
-        const tItems = byType[tid];
-        let idx = 0;
-        for (; idx + 4 < tItems.length; idx += 5) {
-          batches.push(tItems.slice(idx, idx + 5));
-        }
-        for (; idx < tItems.length; idx += 1) {
-          leftovers.push(tItems[idx]);
-        }
-      }
-      leftovers.sort((a, b) => {
-        if (a[1] !== b[1]) return a[1] - b[1];
-        if (a[0] !== b[0]) return a[0] - b[0];
-        return a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0;
-      });
-      for (let idx = 0; idx + 4 < leftovers.length; idx += 5) {
-        batches.push(leftovers.slice(idx, idx + 5));
-      }
+      items.sort((a, b) => (a.typeId - b.typeId) || (a.lv - b.lv) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
       const cost = goldCosts[colorLv] ?? 1000;
       const targetColor = colorLv + 1;
-      // Pre-compute best model per targetType ONCE per targetColor (O(M) instead of O(B * M log M))
       const bestModelByType = new Map();
       for (const [eid, em] of Object.entries(equipModels)) {
         if (_int(em.colorLV, 0) !== targetColor) continue;
@@ -553,57 +528,82 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           bestModelByType.set(tid, { eidInt, prio });
         }
       }
-      const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
-      for (const batch of batches) {
-        if (!isUnlimitedCompose) {
-          if (gold < cost) {
-            insufficientGold = true;
-            break;
-          }
-          gold -= cost;
-        }
-        const typeIds = new Set(batch.map((b) => b[0]));
-        const targetType = typeIds.size === 1 ? Array.from(typeIds)[0] : 1304;
-        let outEmid;
+      const resolveOutEmid = (targetType) => {
         if (targetType === 1304 && targetColor === 2 && (13040215 in equipModels || "13040215" in equipModels)) {
-          outEmid = 13040215;
-        } else {
-          const best = bestModelByType.get(targetType);
-          outEmid = best ? best.eidInt : (targetType === 1304 ? 13040215 : 13010215);
+          return 13040215;
         }
+        const best = bestModelByType.get(targetType);
+        return best ? best.eidInt : (targetType === 1304 ? 13040215 : 13010215);
+      };
+      const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
 
-        for (const [, , matId] of batch) {
-          conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [matId, playerId]);
-          consumeList.push(matId);
+      // 1) Same-typeId 5-of-a-kind batches in O(1) math per type
+      const byType = new Map();
+      for (const it of items) {
+        if (!byType.has(it.typeId)) byType.set(it.typeId, []);
+        byType.get(it.typeId).push(it);
+      }
+      for (const tid of [...byType.keys()].sort((a, b) => a - b)) {
+        const pool = byType.get(tid);
+        const avail = pool.reduce((s, x) => s + x.rem, 0);
+        let possible = Math.floor(avail / 5);
+        if (possible <= 0) continue;
+        if (!isUnlimitedCompose && cost > 0) {
+          const affordable = Math.floor(gold / cost);
+          if (affordable < possible) {
+            possible = affordable;
+            insufficientGold = true;
+          }
+          gold -= possible * cost;
         }
+        if (possible > 0) {
+          takeUnits(pool, possible * 5);
+          const outEmid = resolveOutEmid(tid);
+          outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + possible);
+          totalBatches += possible;
+        }
+        if (insufficientGold) break;
+      }
+      if (insufficientGold) break;
 
-        const newEqId = nextSeqId(conn, "equip");
-        conn.execute(
-          "INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra) " +
-          "VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)",
-          [newEqId, playerId, outEmid]
-        );
-        createdEquips.push({
-          Id: newEqId,
-          EquipModelId: outEmid,
-          Lv: 0,
-          Step: 0,
-          Gold: 0,
-          APExtra: 0,
-          HPExtra: 0,
-          DEFExtra: 0,
-        });
+      // 2) Mixed leftover batches
+      const leftovers = items.filter((x) => x.rem > 0).sort((a, b) => (a.lv - b.lv) || (a.typeId - b.typeId));
+      const leftoverUnits = leftovers.reduce((s, x) => s + x.rem, 0);
+      let mixedPossible = Math.floor(leftoverUnits / 5);
+      if (mixedPossible > 0) {
+        if (!isUnlimitedCompose && cost > 0) {
+          const affordable = Math.floor(gold / cost);
+          if (affordable < mixedPossible) {
+            mixedPossible = affordable;
+            insufficientGold = true;
+          }
+          gold -= mixedPossible * cost;
+        }
+        if (mixedPossible > 0) {
+          takeUnits(leftovers, mixedPossible * 5);
+          const outEmid = resolveOutEmid(1304);
+          outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + mixedPossible);
+          totalBatches += mixedPossible;
+        }
       }
-      if (insufficientGold) {
-        break;
-      }
+      if (insufficientGold) break;
     }
 
-    if (consumeList.length === 0) {
+    if (totalBatches === 0) {
       if (insufficientGold) {
         return err("Không đủ Vàng để hợp nhanh!");
       }
       return err("Không đủ 5 trang bị cùng phẩm chất để hợp nhanh!");
+    }
+
+    const avatarOut = { ...curAvatar };
+    const cBatch = consumeStackedEntityBatch(conn, playerId, "Equip", consumeQtyById, { avatar: avatarOut });
+    const createdDisplay = [];
+    for (const [outEmid, qty] of outCountsByEmid.entries()) {
+      const granted = grantStackedEntity(conn, playerId, "Equip", outEmid, qty, { avatar: avatarOut });
+      if (granted.item) {
+        createdDisplay.push({ ...granted.item, Num: qty, Count: qty });
+      }
     }
 
     if (temp_unlimited_config.is_unlimited()) {
@@ -613,7 +613,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     if (typeof conn.commit === "function") {
       conn.commit();
     }
-    const avatarOut = { ...curAvatar, Gold: gold, EquipInfo: createdEquips };
+    avatarOut.Gold = gold;
     const redDotFn = context.compute_red_dot_info;
     if (typeof redDotFn === "function") {
       const redDots = redDotFn(conn, playerId);
@@ -625,9 +625,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     return ok(
       {
-        ConsumeList: consumeList,
-        BaseGetGameResourceList: [{ Equip: createdEquips }],
-        EquipInfo: createdEquips,
+        ConsumeList: cBatch.depletedIds,
+        BaseGetGameResourceList: [{ Equip: createdDisplay }],
+        EquipInfo: createdDisplay,
       },
       avatarOut
     );
@@ -816,8 +816,21 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const nextMid = curMid + 1;
 
     if (isEquippedUpgrade) {
-      const consumeIds = new Set(gemIds.slice(0, gemIds.length - 1));
-      gemList = gemList.filter((g) => !consumeIds.has(String((g ?? {}).Id)));
+      const matIds = gemIds.slice(0, gemIds.length - 1).filter((id) => id !== targetId && !equippedIds.has(id));
+      const upgradeAvatar = { ...curAvatar };
+      gemsState.GemInfo = gemList;
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", matIds, {
+        stateObj: gemsState,
+        autoSave: false,
+        avatar: upgradeAvatar,
+      });
+      splitStackForSingleUse(conn, playerId, "Gem", targetId, {
+        stateObj: gemsState,
+        autoSave: false,
+        avatar: upgradeAvatar,
+        emitTarget: false,
+      });
+      gemList = gemsState.GemInfo;
       const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
       const nextLv = ((nextMid % 100) + 100) % 100 || 1;
       let upgraded = null;
@@ -827,12 +840,13 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           g.Lv = nextLv;
           g.Limit = nextType;
           g.GemType = nextType;
+          g.Num = 1;
           upgraded = { ...g };
           break;
         }
       }
       if (upgraded === null) {
-        upgraded = { Id: targetId, ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
+        upgraded = { Id: targetId, ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType, Num: 1 };
         gemList.push(upgraded);
       }
       for (const arr of Object.values(slotGems)) {
@@ -860,31 +874,34 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       } else if (typeof buildSlotInfo === "function") {
         slots = buildSlotInfo(conn, playerId);
       }
-      const upgradeAvatar = { ...curAvatar, SlotInfo: slots, GemInfo: [upgraded] };
+      mergeAvatarEntity(upgradeAvatar, "GemInfo", upgraded, "Id");
+      upgradeAvatar.SlotInfo = slots;
       if (fap !== null) upgradeAvatar.FAP = fap;
       return ok(
         {
-          ConsumeList: Array.from(consumeIds),
+          ConsumeList: cBatch.depletedIds,
           Gem: upgraded,
           GemInfo: gemList,
         },
         upgradeAvatar
       );
     } else {
-      const consumeIds = new Set(gemIds);
-      gemList = gemList.filter((g) => !consumeIds.has(String((g ?? {}).Id)));
-      const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
-      const nextLv = ((nextMid % 100) + 100) % 100 || 1;
-      const newGem = { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: nextLv, Limit: nextType, GemType: nextType };
-      gemList.push(newGem);
       gemsState.GemInfo = gemList;
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", gemIds.filter((id) => !equippedIds.has(id)), {
+        stateObj: gemsState,
+        autoSave: false,
+        avatar: curAvatar,
+      });
       _save(conn, playerId, "gems", gemsState);
+      const granted = grantStackedEntity(conn, playerId, "Gem", nextMid, 1, { avatar: curAvatar });
+      const freshState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
+      const newGem = granted.item ? { ...granted.item, Num: 1 } : { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: ((nextMid % 100) + 100) % 100 || 1, Limit: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, GemType: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, Num: 1 };
       return ok(
         {
-          ConsumeList: Array.from(consumeIds),
+          ConsumeList: cBatch.depletedIds,
           Gem: newGem,
           BaseGetGameResourceList: [{ Gem: [newGem] }],
-          GemInfo: gemList,
+          GemInfo: _list(freshState.GemInfo),
         },
         curAvatar
       );
@@ -893,7 +910,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
   if (key === "gem.gemonekeycompose") {
     const gemsState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
-    let gemList = _list(gemsState.GemInfo);
+    const gemList = _list(gemsState.GemInfo);
+    gemsState.GemInfo = gemList;
     const slotGems = _state(conn, playerId, "slot_gems", () => ({}));
     const equippedIds = new Set();
     for (const arr of Object.values(slotGems)) {
@@ -906,52 +924,62 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
     }
 
-    const byModel = {};
+    const byModel = new Map();
     for (const g of gemList) {
-      if (!g || typeof g !== "object") {
-        continue;
-      }
+      if (!g || typeof g !== "object") continue;
       const gid = String(g.Id ?? "");
       const mid = _int(g.ModelId, 0);
       if (gid && !equippedIds.has(gid) && mid > 0 && (mid % 100) < 15) {
-        if (!byModel[mid]) byModel[mid] = [];
-        byModel[mid].push(g);
+        if (!byModel.has(mid)) byModel.set(mid, []);
+        byModel.get(mid).push({ id: gid, rem: normStackNum(g.Num, 1) });
       }
     }
 
-    const consumeIds = [];
-    const createdGems = [];
-    const sortedMids = Object.keys(byModel).map((x) => _int(x)).sort((a, b) => a - b);
-    for (const mid of sortedMids) {
-      const bucket = byModel[mid];
-      for (let idx = 0; idx + 3 < bucket.length; idx += 4) {
-        consumeIds.push(
-          String(bucket[idx].Id),
-          String(bucket[idx + 1].Id),
-          String(bucket[idx + 2].Id),
-          String(bucket[idx + 3].Id)
-        );
-        const nextM = mid + 1;
-        const nextT = ((Math.floor(nextM / 1000) % 10) + 10) % 10 || 1;
-        const nextL = ((nextM % 100) + 100) % 100 || 1;
-        createdGems.push({ Id: nextNumericEntityId("5"), ModelId: nextM, Lv: nextL, Limit: nextT, GemType: nextT });
+    const consumeQtyById = new Map();
+    const outCountByMid = new Map();
+    let totalCombined = 0;
+
+    for (const mid of [...byModel.keys()].sort((a, b) => a - b)) {
+      const bucket = byModel.get(mid);
+      const totalUnits = bucket.reduce((s, b) => s + b.rem, 0);
+      const combines = Math.floor(totalUnits / 4);
+      if (combines <= 0) continue;
+      let need = combines * 4;
+      for (const b of bucket) {
+        if (need <= 0) break;
+        const take = Math.min(b.rem, need);
+        b.rem -= take;
+        need -= take;
+        consumeQtyById.set(b.id, (consumeQtyById.get(b.id) || 0) + take);
       }
+      const nextM = mid + 1;
+      outCountByMid.set(nextM, (outCountByMid.get(nextM) || 0) + combines);
+      totalCombined += combines;
     }
 
-    if (consumeIds.length === 0) {
+    if (totalCombined === 0) {
       return err("Không đủ 4 đá cùng loại cùng cấp để hợp nhanh");
     }
 
-    const consumeSet = new Set(consumeIds);
-    gemList = gemList.filter((g) => !consumeSet.has(String((g ?? {}).Id)));
-    gemList.push(...createdGems);
-    gemsState.GemInfo = gemList;
+    const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {
+      stateObj: gemsState,
+      autoSave: false,
+      avatar: curAvatar,
+    });
     _save(conn, playerId, "gems", gemsState);
+    const createdDisplay = [];
+    for (const [nextM, qty] of outCountByMid.entries()) {
+      const granted = grantStackedEntity(conn, playerId, "Gem", nextM, qty, { avatar: curAvatar });
+      if (granted.item) {
+        createdDisplay.push({ ...granted.item, Num: qty, Count: qty });
+      }
+    }
+    const freshState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
     return ok(
       {
-        ConsumeList: consumeIds,
-        BaseGetGameResourceList: [{ Gem: createdGems }],
-        GemInfo: gemList,
+        ConsumeList: cBatch.depletedIds,
+        BaseGetGameResourceList: [{ Gem: createdDisplay }],
+        GemInfo: _list(freshState.GemInfo),
       },
       curAvatar
     );

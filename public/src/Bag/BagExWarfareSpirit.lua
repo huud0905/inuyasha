@@ -64,7 +64,7 @@ end
 
 -- 数量和出售价格
 local price = splitStrBySep(warfarcSpriteModel.price, ",")
-local priceItem = self:createPriceItem(tonumber(price[1]), tonumber(price[3]), 1)
+local priceItem = self:createPriceItem(tonumber(price[1]), tonumber(price[3]), math.max(1, tonumber(data.Num) or 1))
 table.insert(itemTable, priceItem)
 
 
@@ -75,10 +75,10 @@ end
 -- 创建cardnode
 local function createItem(self, data)
 local showAttr = {CardShowAttr.eBorder,}
-table.insert(showAttr, CardShowAttr.eNum)
--- else
+if (tonumber(data.Num) or 1) > 1 then
+    table.insert(showAttr, CardShowAttr.eNum)
+end
 table.insert(showAttr, CardShowAttr.eLevel)
--- end
 return "setWarfare", showAttr, false
 end
 

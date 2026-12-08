@@ -4374,7 +4374,8 @@ function groupCleanHeroes(heroList, options)
 
     for _, h in ipairs(heroList or {}) do
         if h then
-            totalCount = totalCount + 1
+            local qty = math.max(1, tonumber(h.Num) or 1)
+            totalCount = totalCount + qty
             local inPartner = false
             if options.checkPartner ~= false and NetworkResData and NetworkResData.heroInFormation then
                 local _, partnerFlag = NetworkResData:heroInFormation(h.Id)
@@ -4384,8 +4385,8 @@ function groupCleanHeroes(heroList, options)
             if not inPartner and checkHeroIsClean(h) then
                 local existing = cleanStacks[h.HeroModelId]
                 if existing then
-                    existing.Num = existing.Num + 1
-                    existing._stackCount = existing._stackCount + 1
+                    existing.Num = existing.Num + qty
+                    existing._stackCount = existing._stackCount + qty
                     existing._stackIds[#existing._stackIds + 1] = h.Id
                     if isNew then
                         existing._hasNew = true
@@ -4395,8 +4396,8 @@ function groupCleanHeroes(heroList, options)
                     for k, val in pairs(h) do
                         copy[k] = val
                     end
-                    copy.Num = 1
-                    copy._stackCount = 1
+                    copy.Num = qty
+                    copy._stackCount = qty
                     copy._stackIds = { h.Id }
                     copy._hasNew = isNew
                     cleanStacks[h.HeroModelId] = copy
@@ -4407,8 +4408,8 @@ function groupCleanHeroes(heroList, options)
                 for k, val in pairs(h) do
                     copy[k] = val
                 end
-                copy.Num = 1
-                copy._stackCount = 1
+                copy.Num = qty
+                copy._stackCount = qty
                 copy._hasNew = isNew
                 grouped[#grouped + 1] = copy
             end

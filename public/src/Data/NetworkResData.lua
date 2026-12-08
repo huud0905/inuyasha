@@ -709,31 +709,55 @@ function NetworkResData:updateAvatar(avatar)
     end
     if avatar.AddPet then
         local added = type(avatar.AddPet) == "table" and avatar.AddPet or {}
+        local delPetIds = {}
         if added.Id then
-            self:insertPet(added)
+            if added.Num ~= nil and tonumber(added.Num) <= 0 then
+                table.insert(delPetIds, added.Id)
+            else
+                self:insertPet(added)
+            end
         elseif next(added) ~= nil then
             local hasInserted = false
             for _, p in pairs(added) do
                 if type(p) == "table" and p.Id then
-                    self:insertPet(p, true)
-                    hasInserted = true
+                    if p.Num ~= nil and tonumber(p.Num) <= 0 then
+                        table.insert(delPetIds, p.Id)
+                    else
+                        self:insertPet(p, true)
+                        hasInserted = true
+                    end
                 end
             end
             if hasInserted then
                 self:refreshPetAssistCache()
             end
         end
+        if #delPetIds > 0 then
+            self:deletePetItems(delPetIds)
+        end
     end
     if avatar.ModPet then
         local modded = type(avatar.ModPet) == "table" and avatar.ModPet or {}
+        local delPetIds = {}
         if modded.Id then
-            self:modifyPetItem(modded)
+            if modded.Num ~= nil and tonumber(modded.Num) <= 0 then
+                table.insert(delPetIds, modded.Id)
+            else
+                self:modifyPetItem(modded)
+            end
         elseif next(modded) ~= nil then
             for _, p in pairs(modded) do
                 if type(p) == "table" and p.Id then
-                    self:modifyPetItem(p)
+                    if p.Num ~= nil and tonumber(p.Num) <= 0 then
+                        table.insert(delPetIds, p.Id)
+                    else
+                        self:modifyPetItem(p)
+                    end
                 end
             end
+        end
+        if #delPetIds > 0 then
+            self:deletePetItems(delPetIds)
         end
     end
     if avatar.DelPet then
@@ -928,28 +952,45 @@ end
         self:modifyComposeStatusList(avatar.RebornnComposeStatus)
     end
 
-    -- 更新阵决（妖魂）列表（增量 O(1) 合并，避免获得/进阶妖魂后无法立即一键上阵）
+    -- 更新阵决（妖魂）列表（增量 O(1) 合并 + Num==0 批量删除）
     if avatar.ZhenjueInfo then
         local hasZhenjue = false
+        local delZjList = {}
         for _, zjItem in pairs(avatar.ZhenjueInfo) do
             if type(zjItem) == "table" and IdIsValid(zjItem.Id) then
-                self:modifyZhenJueInfo(zjItem, true)
-                hasZhenjue = true
+                if zjItem.Num ~= nil and tonumber(zjItem.Num) <= 0 then
+                    table.insert(delZjList, { Id = zjItem.Id })
+                else
+                    self:modifyZhenJueInfo(zjItem, true)
+                    hasZhenjue = true
+                end
             end
+        end
+        if #delZjList > 0 then
+            self:deleteZhenJue(delZjList)
+            hasZhenjue = true
         end
         if hasZhenjue and CalcPrefData and CalcPrefData.setZhenJueSlotNotReady then
             CalcPrefData:setZhenJueSlotNotReady()
         end
     end
 
-    -- 增量合并宝物更新（包含堆叠经验宝物剩余EXP同步）
+    -- 增量合并宝物更新（包含堆叠数量同步 + Num==0 批量删除）
     if avatar.TreasureInfo then
         local treasureBatch = {}
+        local delTrList = {}
         for _, trItem in pairs(avatar.TreasureInfo) do
             if type(trItem) == "table" and IdIsValid(trItem.Id) then
-                self:insertTreasureItem(trItem, true)
-                table.insert(treasureBatch, trItem)
+                if trItem.Num ~= nil and tonumber(trItem.Num) <= 0 then
+                    table.insert(delTrList, { Id = trItem.Id })
+                else
+                    self:insertTreasureItem(trItem, true)
+                    table.insert(treasureBatch, trItem)
+                end
             end
+        end
+        if #delTrList > 0 then
+            self:deleteTreasureItems(delTrList)
         end
         if #treasureBatch > 0 then
             self:refreshTreasureAssistCache()
@@ -959,14 +1000,23 @@ end
         end
     end
 
-    -- 增量合并学员（Tướng）列表（O(M) 合并，开宝箱/批量合成/招募后无需重登即时入库）
+    -- 增量合并学员（Tướng）列表（O(M) 合并 + Num==0 批量删除）
     if avatar.HeroInfo then
         local hasHero = false
+        local delHeroList = {}
         for _, heroItem in pairs(avatar.HeroInfo) do
             if type(heroItem) == "table" and IdIsValid(heroItem.Id) then
-                self:insertHero(heroItem, true)
-                hasHero = true
+                if heroItem.Num ~= nil and tonumber(heroItem.Num) <= 0 then
+                    table.insert(delHeroList, { Id = heroItem.Id })
+                else
+                    self:insertHero(heroItem, true)
+                    hasHero = true
+                end
             end
+        end
+        if #delHeroList > 0 then
+            self:deleteHeroItems(delHeroList)
+            hasHero = true
         end
         if hasHero then
             self:refreshHeroAssistCache()
@@ -976,14 +1026,22 @@ end
         end
     end
 
-    -- 增量合并装备（Trang Bị）列表（O(M) 合并，开装备箱/奖励后即时入库）
+    -- 增量合并装备（Trang Bị）列表（O(M) 合并 + Num==0 批量删除）
     if avatar.EquipInfo then
         local equipBatch = {}
+        local delEqList = {}
         for _, eqItem in pairs(avatar.EquipInfo) do
             if type(eqItem) == "table" and IdIsValid(eqItem.Id) then
-                self:insertEquipItem(eqItem, true)
-                table.insert(equipBatch, eqItem)
+                if eqItem.Num ~= nil and tonumber(eqItem.Num) <= 0 then
+                    table.insert(delEqList, { Id = eqItem.Id })
+                else
+                    self:insertEquipItem(eqItem, true)
+                    table.insert(equipBatch, eqItem)
+                end
             end
+        end
+        if #delEqList > 0 then
+            self:deleteEquipItems(delEqList)
         end
         if #equipBatch > 0 then
             self:refreshEquipAssistCache()
@@ -1003,27 +1061,44 @@ end
         self:updateAllBagInfo(avatar.BagInfo)
     end
 
-    -- 更新宝石（灵石）列表（增量 O(1) 合并，避免开 túi Đá Lv15 后无法立即选择/一键上阵）
+    -- 更新宝石（灵石）列表（增量 O(1) 合并 + Num==0 批量删除）
     if avatar.GemInfo then
         local hasGem = false
+        local delGemList = {}
         for _, gemItem in pairs(avatar.GemInfo) do
             if type(gemItem) == "table" and IdIsValid(gemItem.Id) then
-                self:insertGemItem(gemItem, true)
-                hasGem = true
+                if gemItem.Num ~= nil and tonumber(gemItem.Num) <= 0 then
+                    table.insert(delGemList, { Id = gemItem.Id })
+                else
+                    self:insertGemItem(gemItem, true)
+                    hasGem = true
+                end
             end
+        end
+        if #delGemList > 0 then
+            self:deleteGemItems(delGemList)
+            hasGem = true
         end
         if hasGem and CalcPrefData and CalcPrefData.setPreferableGemNotReady then
             CalcPrefData:setPreferableGemNotReady()
         end
     end
 
-    -- 更新战灵（灵珠/Ngọc Kết Giới）列表（增量 O(1) 合并，确保邮件/礼包/分解发放的战灵全部即时入库）
+    -- 更新战灵（灵珠/Ngọc Kết Giới）列表（增量 O(1) 合并 + Num==0 批量删除）
     local warfareDelta = avatar.WarfarespiritInfo or avatar.WarfareSpirit
     if warfareDelta then
+        local delWsList = {}
         for _, wsItem in pairs(warfareDelta) do
             if type(wsItem) == "table" and IdIsValid(wsItem.Id) then
-                self:insertWarfarespirits(wsItem)
+                if wsItem.Num ~= nil and tonumber(wsItem.Num) <= 0 then
+                    table.insert(delWsList, { Id = wsItem.Id })
+                else
+                    self:insertWarfarespirits(wsItem)
+                end
             end
+        end
+        if #delWsList > 0 then
+            self:deleteWarfarespirits(delWsList)
         end
     end
 
@@ -1041,14 +1116,22 @@ end
         end
     end
 
-    -- 更新飞行精灵技能（Chip）列表（按 ChipId 增量更新，支持新增与属性变更）
+    -- 更新飞行精灵技能（Chip）列表（按 ChipId 增量更新 + Num==0 批量删除）
     local chipDelta = avatar.ChipInfo or avatar.Chip
     if type(chipDelta) == "table" then
         local chipList = (chipDelta.ChipId ~= nil or chipDelta.Id ~= nil) and { chipDelta } or chipDelta
+        local delChipIds = {}
         for _, chipItem in pairs(chipList) do
             if type(chipItem) == "table" and (chipItem.ChipId ~= nil or chipItem.Id ~= nil) then
-                self:modifyChipInfo(chipItem)
+                if chipItem.Num ~= nil and tonumber(chipItem.Num) <= 0 then
+                    table.insert(delChipIds, chipItem.ChipId or chipItem.Id)
+                else
+                    self:modifyChipInfo(chipItem)
+                end
             end
+        end
+        if #delChipIds > 0 then
+            self:deleteChipByIdList(delChipIds)
         end
     end
 
@@ -7202,7 +7285,8 @@ function NetworkResData:deleteChipByIdList( idList )
     local writeIdx = 0
     for readIdx = 1, #self.mChipInfo do
         local cur = self.mChipInfo[readIdx]
-        if cur and not delSet[cur.ChipId] then
+        local cid = cur and (cur.ChipId or cur.Id)
+        if cur and not delSet[cid] then
             writeIdx = writeIdx + 1
             if writeIdx ~= readIdx then
                 self.mChipInfo[writeIdx] = cur

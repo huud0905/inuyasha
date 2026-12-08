@@ -41,6 +41,14 @@ import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
 import { grant_reward_list, spend_currency } from "./rpc_common.js";
+import {
+  normStackNum,
+  grantStackedEntity,
+  splitStackForSingleUse,
+  consumeStackedEntity,
+  consumeStackedEntityBatch,
+  mergeAvatarEntity,
+} from "./entity_stack_helper.js";
 
 /** Collect all hero/equip/treasure IDs currently equipped in player_slots or mate_slots. */
 function getEquippedSlotEntityIds(conn, player_id) {
@@ -137,6 +145,7 @@ function buildRichHeroPayload(conn, player_id, row) {
     HP: Number(row.hp),
     AP: Number(row.ap),
     DEF: Number(row.def),
+    Num: normStackNum(row.stack_num, 1),
     skills,
   };
 }
@@ -1968,6 +1977,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
     } else if (key === "slot.herocombat") {
       const slot_id = data.length > 0 ? safeInt(data[0], 1) : 1;
       const hero_id = data.length > 1 ? String(data[1]) : "";
+      const combatAvatar = {};
 
       const h_row = queryOne(
         conn,
@@ -1975,6 +1985,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         [hero_id, player_id]
       );
       if (h_row) {
+        splitStackForSingleUse(conn, player_id, "Hero", hero_id, { avatar: combatAvatar });
         const hmid = Number(h_row.hero_model_id);
         runExec(
           conn,
@@ -1989,27 +2000,29 @@ export function handleRpcRequest(conn, rawBodyStr) {
       });
       const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info });
+      rpcResponseObj = formatRpcResponse(
+        {},
+        { ...combatAvatar, SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info }
+      );
     } else if (key === "equip.equipcompose") {
       const m_ids = data && Array.isArray(data[0]) ? data[0] : [];
       const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
       const in_models = [];
+      const composeAvatar = {};
 
+      const qtyById = new Map();
       for (const mid of m_ids) {
-        const midStr = String(mid);
+        const midStr = String(mid || "").trim();
         if (!midStr || equippedEquipIds.has(midStr)) continue;
-        const r = queryOne(
-          conn,
-          "SELECT equip_model_id FROM player_equips WHERE id = ? AND player_id = ?",
-          [midStr, player_id]
-        );
-        if (!r) continue;
-        in_models.push(Number(r.equip_model_id));
-        runExec(
-          conn,
-          "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
-          [midStr, player_id]
-        );
+        qtyById.set(midStr, (qtyById.get(midStr) || 0) + 1);
+      }
+      for (const [midStr, qty] of qtyById.entries()) {
+        const res = consumeStackedEntity(conn, player_id, "Equip", midStr, qty, { avatar: composeAvatar });
+        if (res.ok && res.consumed > 0 && res.row) {
+          for (let c = 0; c < Math.min(5, res.consumed); c++) {
+            in_models.push(Number(res.row.equip_model_id));
+          }
+        }
       }
 
       let color_lv = 1;
@@ -2052,20 +2065,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
 
-      const new_eq_id = nextSeqId(conn, "equip");
-      runExec(
-        conn,
-        `INSERT INTO player_equips (id, player_id, equip_model_id, lv, step, gold, ap_extra, hp_extra, def_extra)
-         VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)`,
-        [new_eq_id, player_id, out_emid]
-      );
-
-      const red_dots = computeRedDotInfo(conn, player_id);
-      if (!("1400" in red_dots)) red_dots["1400"] = 0;
-
-      if (typeof conn.commit === "function") conn.commit();
-      const new_eq = {
-        Id: new_eq_id,
+      const grantedEq = grantStackedEntity(conn, player_id, "Equip", out_emid, 1, { avatar: composeAvatar });
+      const new_eq = grantedEq.item ? { ...grantedEq.item, Num: 1 } : {
+        Id: nextSeqId(conn, "equip"),
         EquipModelId: out_emid,
         Lv: 0,
         Step: 0,
@@ -2073,10 +2075,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
         APExtra: 0,
         HPExtra: 0,
         DEFExtra: 0,
+        Num: 1,
       };
+
+      const red_dots = computeRedDotInfo(conn, player_id);
+      if (!("1400" in red_dots)) red_dots["1400"] = 0;
+
+      if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse(
         { BaseGetGameResourceList: [{ Equip: [new_eq] }] },
-        { Gold: new_gold, RedDotInfo: red_dots }
+        { ...composeAvatar, Gold: new_gold, RedDotInfo: red_dots }
       );
     } else if (key === "slot.onekeyequipcombat") {
       const slot_idx = data.length > 0 ? safeInt(data[0], 1) : 1;
@@ -2091,6 +2099,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       const emptyUuid = "00000000-0000-0000-0000-000000000000";
       const treasureCols = new Set(["book_id", "horse_id"]);
+      const equipCombatAvatar = {};
       for (const [col, val] of col_vals) {
         if (val === "") continue;
         if (val === emptyUuid) {
@@ -2100,14 +2109,15 @@ export function handleRpcRequest(conn, rawBodyStr) {
             [player_id, slot_idx]
           );
         } else {
-          // Verify ownership of the equip/treasure before binding to player_slots
-          const ownerTbl = treasureCols.has(col) ? "player_treasures" : "player_equips";
+          const isTreasure = treasureCols.has(col);
+          const ownerTbl = isTreasure ? "player_treasures" : "player_equips";
           const ownedRow = queryOne(
             conn,
             `SELECT 1 FROM ${ownerTbl} WHERE id = ? AND player_id = ? LIMIT 1`,
             [val, player_id]
           );
           if (!ownedRow) continue;
+          splitStackForSingleUse(conn, player_id, isTreasure ? "Treasure" : "Equip", val, { avatar: equipCombatAvatar });
           runExec(
             conn,
             `UPDATE player_slots SET ${col} = '' WHERE player_id = ? AND ${col} = ?`,
@@ -2127,7 +2137,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
       });
       const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse({}, { SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info });
+      rpcResponseObj = formatRpcResponse(
+        {},
+        { ...equipCombatAvatar, SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info }
+      );
     } else if (["equip.onekeyequiplvup", "equip.equiplvupforcount"].includes(key)) {
       const p_row = queryOne(conn, "SELECT lv, gold FROM players WHERE player_id = ?", [player_id]);
       const player_lv = p_row ? Number(p_row.lv) : 1;
@@ -2157,8 +2170,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       if (key === "equip.onekeyequiplvup") {
-        const eq_ids = data && Array.isArray(data[0]) ? data[0] : [];
+        const eq_ids = data && Array.isArray(data[0]) ? [...new Set(data[0].map(String))] : [];
         const equips_info = [];
+        const eqLvAvatar = {};
 
         for (const eid of eq_ids) {
           const er = queryOne(
@@ -2189,15 +2203,18 @@ export function handleRpcRequest(conn, rawBodyStr) {
             cur_lv += 1;
           }
 
+          let finalNum = normStackNum(er.stack_num, 1);
           if (cur_lv > old_lv) {
+            const spRes = splitStackForSingleUse(conn, player_id, "Equip", eid, { avatar: eqLvAvatar, emitTarget: false });
+            if (spRes.split) finalNum = 1;
             runExec(
               conn,
-              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ?",
-              [cur_lv, spent, eid]
+              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ? AND player_id = ?",
+              [cur_lv, spent, eid, player_id]
             );
           }
 
-          equips_info.push({
+          const eqItem = {
             Id: er.id,
             EquipModelId: Number(er.equip_model_id),
             Lv: cur_lv,
@@ -2206,7 +2223,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
             APExtra: Number(er.ap_extra),
             HPExtra: Number(er.hp_extra),
             DEFExtra: Number(er.def_extra),
-          });
+            Num: finalNum,
+          };
+          equips_info.push(eqItem);
+          if (cur_lv > old_lv) mergeAvatarEntity(eqLvAvatar, "EquipInfo", eqItem, "Id");
         }
 
         if (temp_unlimited_config.is_unlimited()) {
@@ -2220,11 +2240,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
         rpcResponseObj = formatRpcResponse(
           { EquipsInfo: equips_info },
-          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+          { ...eqLvAvatar, Gold: gold, FAP: total_fap, SlotInfo: slots }
         );
       } else {
         const eq_id = data.length > 0 ? String(data[0]) : "";
         const count = Math.max(1, data.length > 1 ? safeInt(data[1], 1) : 1);
+        const eqLvAvatar = {};
 
         const er = queryOne(
           conn,
@@ -2260,14 +2281,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
 
           const delta = cur_lv - old_lv;
+          let finalNum = normStackNum(er.stack_num, 1);
           if (delta > 0) {
+            const spRes = splitStackForSingleUse(conn, player_id, "Equip", eq_id, { avatar: eqLvAvatar, emitTarget: false });
+            if (spRes.split) finalNum = 1;
             if (unlimitedEquipLvSingle) {
               gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
             }
             runExec(
               conn,
-              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ?",
-              [cur_lv, spent, eq_id]
+              "UPDATE player_equips SET lv = ?, gold = gold + ? WHERE id = ? AND player_id = ?",
+              [cur_lv, spent, eq_id, player_id]
             );
             runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
           }
@@ -2287,7 +2311,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
             APExtra: Number(er.ap_extra),
             HPExtra: Number(er.hp_extra),
             DEFExtra: Number(er.def_extra),
+            Num: finalNum,
           };
+          if (delta > 0) mergeAvatarEntity(eqLvAvatar, "EquipInfo", eq_dict, "Id");
         }
 
         const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
@@ -2298,7 +2324,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
         rpcResponseObj = formatRpcResponse(
           { EquipInfo: eq_dict, LvUpList: lv_up_list },
-          { Gold: gold, FAP: total_fap, SlotInfo: slots }
+          { ...eqLvAvatar, Gold: gold, FAP: total_fap, SlotInfo: slots }
         );
       }
     } else if (["equip.equipstepup", "equip.equipcolorleadup"].includes(key)) {
@@ -2354,24 +2380,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         const refund_list = [];
+        const stepAvatar = {};
         let matBlocked = false;
         if (mat_id) {
           const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
-          if (equippedEquipIds.has(String(mat_id))) {
+          if (equippedEquipIds.has(String(mat_id)) || String(mat_id) === String(eq_id)) {
             matBlocked = true;
           } else {
-            const mat_row = queryOne(
-              conn,
-              "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
-              [mat_id, player_id]
-            );
-            if (mat_row) {
-              const mat_gold = Math.max(0, Number(mat_row.gold || 0));
-              runExec(
-                conn,
-                "DELETE FROM player_equips WHERE id = ? AND player_id = ?",
-                [mat_id, player_id]
-              );
+            const cRes = consumeStackedEntity(conn, player_id, "Equip", mat_id, 1, { avatar: stepAvatar });
+            if (cRes.ok && cRes.consumed > 0 && cRes.row) {
+              const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
               if (mat_gold > 0) {
                 gold += mat_gold;
                 refund_list.push({ ResourceTypeSub: 1112, ModelId: 0, Num: mat_gold });
@@ -2384,6 +2402,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
           if (typeof conn.commit === "function") conn.commit();
           rpcResponseObj = formatRpcResponse({}, {}, -1, "Trang bị đang mặc không thể dùng làm nguyên liệu");
         } else {
+          const spRes = splitStackForSingleUse(conn, player_id, "Equip", eq_id, {
+            avatar: stepAvatar,
+            emitTarget: false,
+            excludeIds: mat_id ? new Set([String(mat_id)]) : undefined,
+          });
           if (temp_unlimited_config.is_unlimited()) {
             gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
           } else {
@@ -2411,12 +2434,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
             APExtra: Number(er.ap_extra),
             HPExtra: Number(er.hp_extra),
             DEFExtra: Number(er.def_extra),
+            Num: spRes.split ? 1 : normStackNum(er.stack_num, 1),
           };
+          mergeAvatarEntity(stepAvatar, "EquipInfo", eq_dict, "Id");
 
           const equip_artifact_info = computeEquipArtifactInfo(conn, player_id);
           rpcResponseObj = formatRpcResponse(
             { EquipInfo: eq_dict, BaseGetGameResourceList: refund_list },
-            { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
+            { ...stepAvatar, Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
           );
         }
       }
@@ -2465,20 +2490,24 @@ export function handleRpcRequest(conn, rawBodyStr) {
         if (target_color > 3 && max_step > 0) {
           for (const row of queryAll(
             conn,
-            "SELECT id, equip_model_id, lv, step, gold FROM player_equips WHERE player_id = ? AND id != ? AND step = 0 ORDER BY lv ASC, gold ASC, id ASC",
+            "SELECT id, equip_model_id, lv, step, gold, stack_num FROM player_equips WHERE player_id = ? AND id != ? AND step = 0 ORDER BY lv ASC, gold ASC, id ASC",
             [player_id, eq_id]
           )) {
             const rid = String(row.id);
             if (equipped_ids.has(rid)) continue;
             const rm = EQUIP_MODELS[Number(row.equip_model_id)] || {};
             if (Number(rm.typeID || 0) === target_type && Number(rm.colorLV || 0) === target_color) {
-              eligible_mats.push({ id: rid, gold: Math.max(0, Number(row.gold || 0)) });
+              eligible_mats.push({
+                id: rid,
+                gold: Math.max(0, Number(row.gold || 0)),
+                rem: normStackNum(row.stack_num, 1),
+              });
             }
           }
         }
 
         let mat_cursor = 0;
-        const consumed_ids = [];
+        const consumed_qty_by_id = new Map();
         let total_refund_gold = 0;
         let steps_done = 0;
         let stop_reason = target_color <= 3 || max_step <= 0 ? "cannot_step" : "max";
@@ -2501,12 +2530,16 @@ export function handleRpcRequest(conn, rawBodyStr) {
             stop_reason = "no_gold";
             break;
           }
+          while (mat_cursor < eligible_mats.length && eligible_mats[mat_cursor].rem <= 0) {
+            mat_cursor += 1;
+          }
           if (mat_cursor >= eligible_mats.length) {
             stop_reason = "no_material";
             break;
           }
-          const mat = eligible_mats[mat_cursor++];
-          consumed_ids.push(mat.id);
+          const mat = eligible_mats[mat_cursor];
+          mat.rem -= 1;
+          consumed_qty_by_id.set(mat.id, (consumed_qty_by_id.get(mat.id) || 0) + 1);
           if (!temp_unlimited_config.is_unlimited()) {
             gold = Math.max(0, gold - cost_gold) + mat.gold;
           }
@@ -2524,6 +2557,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           APExtra: Number(er.ap_extra),
           HPExtra: Number(er.hp_extra),
           DEFExtra: Number(er.def_extra),
+          Num: normStackNum(er.stack_num, 1),
         };
 
         if (steps_done <= 0) {
@@ -2538,14 +2572,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
             BaseGetGameResourceList: [],
           });
         } else {
-          if (consumed_ids.length > 0) {
-            const ph = consumed_ids.map(() => "?").join(",");
-            runExec(
-              conn,
-              `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`,
-              [...consumed_ids, player_id]
-            );
-          }
+          const stepMaxAvatar = {};
+          const cBatch = consumeStackedEntityBatch(conn, player_id, "Equip", consumed_qty_by_id, { avatar: stepMaxAvatar });
+          const spRes = splitStackForSingleUse(conn, player_id, "Equip", eq_id, {
+            avatar: stepMaxAvatar,
+            emitTarget: false,
+          });
+          if (spRes.split) eq_dict.Num = 1;
           if (temp_unlimited_config.is_unlimited()) {
             gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
           }
@@ -2555,6 +2588,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "UPDATE player_equips SET step = ? WHERE id = ? AND player_id = ?",
             [cur_step, eq_id, player_id]
           );
+          mergeAvatarEntity(stepMaxAvatar, "EquipInfo", eq_dict, "Id");
 
           const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
             onlyChanged: true,
@@ -2571,10 +2605,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
               EquipInfo: eq_dict,
               StepsDone: steps_done,
               OldStep: old_step,
-              ConsumedEquipIds: consumed_ids,
+              ConsumedEquipIds: cBatch.depletedIds,
               BaseGetGameResourceList: refund_list,
             },
-            { Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
+            { ...stepMaxAvatar, Gold: gold, FAP: total_fap, SlotInfo: slots, EquipArtifactInfo: equip_artifact_info }
           );
         }
       }
@@ -2669,6 +2703,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
                 Reason: hero_exp < next_exp ? "no_exp" : "no_gold",
               };
             } else {
+              splitStackForSingleUse(conn, player_id, "Hero", hid, { avatar, emitTarget: false });
               if (!temp_unlimited_config.is_unlimited()) {
                 hero_exp = Math.max(0, hero_exp - cost_hexp);
                 gold = Math.max(0, gold - cost_gold);
@@ -2679,8 +2714,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
               runExec(
                 conn,
-                "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ?",
-                [new_lv, new_hp, new_ap, new_def, hid]
+                "UPDATE player_heroes SET lv = ?, hp = ?, ap = ?, def = ? WHERE id = ? AND player_id = ?",
+                [new_lv, new_hp, new_ap, new_def, hid, player_id]
               );
               runExec(conn, "UPDATE players SET hero_exp = ?, gold = ? WHERE player_id = ?", [hero_exp, gold, player_id]);
               avatar.HeroEXP = hero_exp;
@@ -2696,18 +2731,21 @@ export function handleRpcRequest(conn, rawBodyStr) {
             const safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
             const safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
             if (safeHeroMats.length > 0) {
-              const ph = safeHeroMats.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_heroes WHERE id IN (${ph}) AND player_id = ?`, [...safeHeroMats, player_id]);
+              consumeStackedEntityBatch(conn, player_id, "Hero", safeHeroMats, { avatar });
             }
             if (safeEquipMats.length > 0) {
-              const ph = safeEquipMats.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`, [...safeEquipMats, player_id]);
+              consumeStackedEntityBatch(conn, player_id, "Equip", safeEquipMats, { avatar });
             }
             if (safeTreasureMats.length > 0) {
-              const ph = safeTreasureMats.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, [...safeTreasureMats, player_id]);
+              consumeStackedEntityBatch(conn, player_id, "Treasure", safeTreasureMats, { avatar });
             }
           }
+
+          splitStackForSingleUse(conn, player_id, "Hero", hid, {
+            avatar,
+            emitTarget: false,
+            excludeIds: new Set(rawMats),
+          });
 
           const old_step = Number(h_row.step);
           const class_id = Number(hm.stepUpClassID || 10);
@@ -2796,8 +2834,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
           if (unlimitedStep) {
             const refilledTreasures = temp_unlimited_config.replenish_breakthrough_fodder_treasures(conn, player_id);
-            if (refilledTreasures.length > 0) {
-              avatar.TreasureInfo = refilledTreasures;
+            for (const rt of refilledTreasures) {
+              mergeAvatarEntity(avatar, "TreasureInfo", rt, "Id");
             }
           }
           avatar.Gold = gold;
@@ -2824,6 +2862,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             rpcResponseObj = formatRpcResponse({}, avatar);
           } else {
             const ret_hero = buildRichHeroPayload(conn, player_id, updated_h);
+            mergeAvatarEntity(avatar, "HeroInfo", ret_hero, "Id");
             rpcResponseObj = formatRpcResponse(ret_hero, avatar);
           }
         }
@@ -2907,6 +2946,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
                 Reason: reason,
               });
             } else {
+              splitStackForSingleUse(conn, player_id, "Hero", hid, { avatar, emitTarget: false });
               if (!temp_unlimited_config.is_unlimited()) {
                 hero_exp = Math.max(0, hero_exp - cost_hexp);
                 gold = Math.max(0, gold - cost_gold);
@@ -2931,10 +2971,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
               avatar.FAP = total_fap;
 
               const updated_h = queryOne(conn, "SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [hid, player_id]);
+              const retHero = updated_h ? buildRetHero(updated_h) : buildRetHero(h_row);
+              mergeAvatarEntity(avatar, "HeroInfo", retHero, "Id");
               if (typeof conn.commit === "function") conn.commit();
               rpcResponseObj = formatRpcResponse(
                 {
-                  ...(updated_h ? buildRetHero(updated_h) : buildRetHero(h_row)),
+                  ...retHero,
                   LevelsGained: new_lv - old_lv,
                   OldLv: old_lv,
                 },
@@ -2992,8 +3034,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
             prop_counts.set(Number(gr.goods_model_id), Math.max(0, Number(gr.total_num || 0)));
           }
 
-          // Clean duplicate hero cards (matches Lua checkHeroIsClean)
+          // Clean duplicate hero cards (stack-aware pool)
           const clean_dup_heroes = [];
+          let total_dup_heroes_avail = 0;
           for (const hr of queryAll(
             conn,
             "SELECT * FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
@@ -3005,52 +3048,74 @@ export function handleRpcRequest(conn, rawBodyStr) {
               Number(hr.lv || 1) <= 1 &&
               Number(hr.step || 0) === 0 &&
               Number(hr.lianti_lv || 0) === 0 &&
-              Number(hr.warfare_lv || 0) === 0 &&
-              Number(hr.demon_lv || 0) === 0 &&
-              Number(hr.reborn_id || 0) === 0
+              Number(hr.warfare_color_lv || 0) === 0
             ) {
-              clean_dup_heroes.push(rid);
+              const cnt = normStackNum(hr.stack_num, 1);
+              clean_dup_heroes.push({ id: rid, rem: cnt });
+              total_dup_heroes_avail += cnt;
             }
           }
 
-          // Clean unequipped equips & treasures grouped by model_id
+          // Clean unequipped equips & treasures grouped by model_id (stack-aware pools)
           const clean_equips_by_mid = new Map();
+          const equip_avail_by_mid = new Map();
           for (const erow of queryAll(
             conn,
-            "SELECT id, equip_model_id, lv, step FROM player_equips WHERE player_id = ? AND lv = 0 AND step = 0",
+            "SELECT id, equip_model_id, lv, step, stack_num FROM player_equips WHERE player_id = ? AND lv = 0 AND step = 0",
             [player_id]
           )) {
             const eid = String(erow.id);
             if (protected_equips.has(eid)) continue;
             const mid = Number(erow.equip_model_id);
+            const cnt = normStackNum(erow.stack_num, 1);
             if (!clean_equips_by_mid.has(mid)) clean_equips_by_mid.set(mid, []);
-            clean_equips_by_mid.get(mid).push(eid);
+            clean_equips_by_mid.get(mid).push({ id: eid, rem: cnt });
+            equip_avail_by_mid.set(mid, (equip_avail_by_mid.get(mid) || 0) + cnt);
           }
 
           const clean_treasures_by_mid = new Map();
+          const treasure_avail_by_mid = new Map();
           for (const trow of queryAll(
             conn,
-            "SELECT id, treasure_model_id, lv, step, exp FROM player_treasures WHERE player_id = ? AND lv = 0 AND step = 0 AND exp = 0",
+            "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id = ? AND lv = 0 AND step = 0 AND exp = 0",
             [player_id]
           )) {
             const tid = String(trow.id);
             if (protected_treasures.has(tid)) continue;
             const mid = Number(trow.treasure_model_id);
+            const cnt = normStackNum(trow.stack_num, 1);
             if (!clean_treasures_by_mid.has(mid)) clean_treasures_by_mid.set(mid, []);
-            clean_treasures_by_mid.get(mid).push(tid);
+            clean_treasures_by_mid.get(mid).push({ id: tid, rem: cnt });
+            treasure_avail_by_mid.set(mid, (treasure_avail_by_mid.get(mid) || 0) + cnt);
           }
 
           let cur_step = old_step;
           let dup_cursor = 0;
           const equip_cursors = new Map();
           const treasure_cursors = new Map();
-          const consumed_hero_ids = [];
-          const consumed_equip_ids = [];
-          const consumed_treasure_ids = [];
+          const consumed_hero_qty = new Map();
+          const consumed_equip_qty = new Map();
+          const consumed_treasure_qty = new Map();
           const spent_props = new Map();
           let steps_done = 0;
           let stop_reason = "max";
           let need_lv = 0;
+
+          const allocFromPool = (pool, cursorObj, qtyNeeded, outMap) => {
+            let need = qtyNeeded;
+            while (need > 0 && cursorObj.idx < pool.length) {
+              const slot = pool[cursorObj.idx];
+              if (slot.rem <= 0) {
+                cursorObj.idx += 1;
+                continue;
+              }
+              const take = Math.min(slot.rem, need);
+              slot.rem -= take;
+              need -= take;
+              outMap.set(slot.id, (outMap.get(slot.id) || 0) + take);
+              if (slot.rem <= 0) cursorObj.idx += 1;
+            }
+          };
 
           while (hstep_rows[String(class_id * 1000 + (cur_step + 1))]) {
             const step_cfg = hstep_rows[String(class_id * 1000 + cur_step)];
@@ -3097,7 +3162,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
               break;
             }
             let ok_mats = true;
-            if (clean_dup_heroes.length - dup_cursor < req_dups) ok_mats = false;
+            if (total_dup_heroes_avail < req_dups) ok_mats = false;
             if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_props.entries()) {
                 if ((prop_counts.get(mid) || 0) < amt) { ok_mats = false; break; }
@@ -3105,16 +3170,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
             if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_equips.entries()) {
-                const pool = clean_equips_by_mid.get(mid) || [];
-                const cur = equip_cursors.get(mid) || 0;
-                if (pool.length - cur < amt) { ok_mats = false; break; }
+                if ((equip_avail_by_mid.get(mid) || 0) < amt) { ok_mats = false; break; }
               }
             }
             if (ok_mats && !unlimitedStepMax) {
               for (const [mid, amt] of req_treasures.entries()) {
-                const pool = clean_treasures_by_mid.get(mid) || [];
-                const cur = treasure_cursors.get(mid) || 0;
-                if (pool.length - cur < amt) { ok_mats = false; break; }
+                if ((treasure_avail_by_mid.get(mid) || 0) < amt) { ok_mats = false; break; }
               }
             }
             if (!ok_mats) {
@@ -3132,21 +3193,26 @@ export function handleRpcRequest(conn, rawBodyStr) {
             for (const [mid, amt] of req_props.entries()) {
               spent_props.set(mid, (spent_props.get(mid) || 0) + amt);
             }
-            for (let c = 0; c < req_dups; c++) {
-              consumed_hero_ids.push(clean_dup_heroes[dup_cursor++]);
+            if (req_dups > 0) {
+              const dc = { idx: dup_cursor };
+              allocFromPool(clean_dup_heroes, dc, req_dups, consumed_hero_qty);
+              dup_cursor = dc.idx;
+              total_dup_heroes_avail -= req_dups;
             }
             if (!unlimitedStepMax) {
               for (const [mid, amt] of req_equips.entries()) {
-                const pool = clean_equips_by_mid.get(mid);
-                let cur = equip_cursors.get(mid) || 0;
-                for (let c = 0; c < amt; c++) consumed_equip_ids.push(pool[cur++]);
-                equip_cursors.set(mid, cur);
+                const pool = clean_equips_by_mid.get(mid) || [];
+                const ec = { idx: equip_cursors.get(mid) || 0 };
+                allocFromPool(pool, ec, amt, consumed_equip_qty);
+                equip_cursors.set(mid, ec.idx);
+                equip_avail_by_mid.set(mid, Math.max(0, (equip_avail_by_mid.get(mid) || 0) - amt));
               }
               for (const [mid, amt] of req_treasures.entries()) {
-                const pool = clean_treasures_by_mid.get(mid);
-                let cur = treasure_cursors.get(mid) || 0;
-                for (let c = 0; c < amt; c++) consumed_treasure_ids.push(pool[cur++]);
-                treasure_cursors.set(mid, cur);
+                const pool = clean_treasures_by_mid.get(mid) || [];
+                const tc = { idx: treasure_cursors.get(mid) || 0 };
+                allocFromPool(pool, tc, amt, consumed_treasure_qty);
+                treasure_cursors.set(mid, tc.idx);
+                treasure_avail_by_mid.set(mid, Math.max(0, (treasure_avail_by_mid.get(mid) || 0) - amt));
               }
             }
             cur_step += 1;
@@ -3166,18 +3232,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
               ConsumedTreasureIds: [],
             });
           } else {
-            if (consumed_hero_ids.length > 0) {
-              const ph = consumed_hero_ids.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_heroes WHERE id IN (${ph}) AND player_id = ?`, [...consumed_hero_ids, player_id]);
-            }
-            if (consumed_equip_ids.length > 0) {
-              const ph = consumed_equip_ids.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_equips WHERE id IN (${ph}) AND player_id = ?`, [...consumed_equip_ids, player_id]);
-            }
-            if (consumed_treasure_ids.length > 0) {
-              const ph = consumed_treasure_ids.map(() => "?").join(",");
-              runExec(conn, `DELETE FROM player_treasures WHERE id IN (${ph}) AND player_id = ?`, [...consumed_treasure_ids, player_id]);
-            }
+            const hBatch = consumeStackedEntityBatch(conn, player_id, "Hero", consumed_hero_qty, { avatar });
+            const eBatch = consumeStackedEntityBatch(conn, player_id, "Equip", consumed_equip_qty, { avatar });
+            const tBatch = consumeStackedEntityBatch(conn, player_id, "Treasure", consumed_treasure_qty, { avatar });
+            splitStackForSingleUse(conn, player_id, "Hero", hid, { avatar, emitTarget: false });
 
             const unlimitedCommit = temp_unlimited_config.is_unlimited();
             if (unlimitedCommit) {
@@ -3199,8 +3257,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
             if (unlimitedCommit) {
               const refilledTreasures = temp_unlimited_config.replenish_breakthrough_fodder_treasures(conn, player_id);
-              if (refilledTreasures.length > 0) {
-                avatar.TreasureInfo = refilledTreasures;
+              for (const rt of refilledTreasures) {
+                mergeAvatarEntity(avatar, "TreasureInfo", rt, "Id");
               }
             }
             if (Object.keys(goods_avatar).length > 0) {
@@ -3243,15 +3301,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
             avatar.FAP = total_fap;
 
             const updated_h = queryOne(conn, "SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [hid, player_id]);
+            const retHero = updated_h ? buildRetHero(updated_h) : buildRetHero(h_row);
+            mergeAvatarEntity(avatar, "HeroInfo", retHero, "Id");
             if (typeof conn.commit === "function") conn.commit();
             rpcResponseObj = formatRpcResponse(
               {
-                ...(updated_h ? buildRetHero(updated_h) : buildRetHero(h_row)),
+                ...retHero,
                 StepsDone: steps_done,
                 OldStep: old_step,
-                ConsumedHeroIds: consumed_hero_ids,
-                ConsumedEquipIds: consumed_equip_ids,
-                ConsumedTreasureIds: consumed_treasure_ids,
+                ConsumedHeroIds: hBatch.depletedIds,
+                ConsumedEquipIds: eBatch.depletedIds,
+                ConsumedTreasureIds: tBatch.depletedIds,
               },
               avatar
             );
