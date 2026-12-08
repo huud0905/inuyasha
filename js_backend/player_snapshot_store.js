@@ -32,6 +32,18 @@ export const PLAYER_ALL_TABLES = ["players", ...PLAYER_CHILD_TABLES];
 const PLAYER_TABLE_SET = new Set(PLAYER_ALL_TABLES);
 const ID_LOOKUP_TABLES = new Set(["player_heroes", "player_equips", "player_treasures", "player_goods"]);
 
+export function isNonPlayerStateKey(pid) {
+  const s = String(pid || "").trim();
+  if (!s) return true;
+  return (
+    s.startsWith("__") ||
+    s.startsWith("acct:") ||
+    s.startsWith("guild:") ||
+    s.startsWith("srv:") ||
+    s.startsWith("global:")
+  );
+}
+
 // Exact positional column index of `player_id` for `INSERT INTO tbl VALUES (...)`
 const POSITIONAL_PID_INDEX = {
   players: 0,
@@ -268,7 +280,7 @@ export function extractPlayerSummary(playerRow, childData) {
 
 export function readPlayerStateRaw(conn, playerId) {
   const pid = String(playerId || "").trim();
-  if (!pid || pid.startsWith("__")) return null;
+  if (isNonPlayerStateKey(pid)) return null;
   const pRowRaw = conn.execute("SELECT * FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
   if (!pRowRaw) return null;
   const pRow = rowToPlainObject(pRowRaw);
@@ -316,7 +328,7 @@ function sanitizeFeatureObjForSnapshot(feat, obj) {
 
 export async function serializePlayerSnapshotAsync(conn, playerId, opts = {}) {
   const pid = String(playerId || "").trim();
-  if (!pid || pid.startsWith("__")) return null;
+  if (isNonPlayerStateKey(pid)) return null;
   const pRowRaw = conn.execute("SELECT * FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
   if (!pRowRaw) return null;
   const pRow = rowToPlainObject(pRowRaw);
@@ -531,7 +543,7 @@ export async function decodeSnapshotBlobAsync(stateBlob) {
 
 export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { useTransaction = true } = {}) {
   const pid = String(playerId || decoded?.p?.player_id || "").trim();
-  if (!pid || pid.startsWith("__") || !decoded || !decoded.p) return false;
+  if (isNonPlayerStateKey(pid) || !decoded || !decoded.p) return false;
 
   const insertPlainRows = (tbl, rows) => {
     if (!Array.isArray(rows) || rows.length === 0) return;
@@ -923,7 +935,7 @@ export function partitionWritesForSnapshot(writes, opts = {}) {
     // Multi-row or `WHERE ... OR ...` or `WHERE ... IN (...)` queries on player tables:
     // if `player_id` cannot be uniquely pinned to a single player, pass through conservatively!
     const pid = extractPlayerIdFromSql(sql, w?.params, target.table, target.op, opts);
-    if (!pid || pid.startsWith("__")) {
+    if (isNonPlayerStateKey(pid)) {
       passthroughWrites.push(w);
       continue;
     }
@@ -1286,7 +1298,7 @@ export class PlayerSnapshotCoordinator {
 
   markLoadedInRam(playerId, { pinned = false } = {}) {
     const pid = String(playerId || "").trim();
-    if (!pid || pid.startsWith("__")) return;
+    if (isNonPlayerStateKey(pid)) return;
     const now = Date.now();
     const prev = this.loadedPlayers.get(pid);
     if (prev) {
@@ -1299,7 +1311,7 @@ export class PlayerSnapshotCoordinator {
 
   touchPlayer(playerId) {
     const pid = String(playerId || "").trim();
-    if (!pid || pid.startsWith("__")) return;
+    if (isNonPlayerStateKey(pid)) return;
     const entry = this.loadedPlayers.get(pid);
     if (entry) {
       entry.lastAccessAt = Date.now();
@@ -1310,13 +1322,13 @@ export class PlayerSnapshotCoordinator {
 
   isLoadedInRam(playerId) {
     const pid = String(playerId || "").trim();
-    if (!pid || pid.startsWith("__")) return true;
+    if (isNonPlayerStateKey(pid)) return true;
     return this.loadedPlayers.has(pid);
   }
 
   async ensurePlayerLoaded(playerId, { pin = false } = {}) {
     const pid = String(playerId || "").trim();
-    if (!pid || pid.startsWith("__")) return false;
+    if (isNonPlayerStateKey(pid)) return false;
     if (this.loadedPlayers.has(pid)) {
       this.touchPlayer(pid);
       if (pin) this.loadedPlayers.get(pid).pinned = true;
@@ -1673,7 +1685,7 @@ export class PlayerSnapshotCoordinator {
 
   markDirty(playerId, { critical = false } = {}) {
     const pid = String(playerId || "").trim();
-    if (!pid || pid.startsWith("__")) return;
+    if (isNonPlayerStateKey(pid)) return;
     const now = Date.now();
     this.touchPlayer(pid);
     const prev = this.dirtyPlayers.get(pid);
@@ -1741,7 +1753,7 @@ export class PlayerSnapshotCoordinator {
     const targets = [];
     for (const rawPid of playerIds || []) {
       const pid = String(rawPid || "").trim();
-      if (!pid || pid.startsWith("__")) continue;
+      if (isNonPlayerStateKey(pid)) continue;
       targets.push(pid);
     }
     if (targets.length === 0) return { ok: true, flushed: 0, skipped: 0 };

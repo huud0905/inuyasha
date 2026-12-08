@@ -281,7 +281,7 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       await pullTableFiltered("accounts");
       const nowSec = Math.floor(Date.now() / 1000);
       await pullTableFiltered("sessions", "expires_at > ?", [nowSec]);
-      await pullTableFiltered("player_feature_state", "player_id LIKE '__%'", []);
+      await pullTableFiltered("player_feature_state", "player_id LIKE '__%' OR player_id LIKE 'acct:%'", []);
       await pullTableFiltered("players", "player_id LIKE '__%'", []);
       // Clear local per-player child tables before hydrating hot snapshots
       for (const tbl of ["player_heroes", "player_slots", "player_equips", "player_treasures", "player_goods", "player_guides", "player_battle_nodes", "player_chapters"]) {

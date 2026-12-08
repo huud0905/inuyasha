@@ -13,7 +13,13 @@ import {
   verifyPwAsync,
   nowTs,
 } from "./runtime_env.js";
-import { handleSdkRequest } from "./server_init_helpers.js";
+import {
+  handleSdkRequest,
+  isValidEmailAddress,
+  normalizePhoneVN,
+  isValidLoginIdentifier,
+  findAccountByIdentifier,
+} from "./server_init_helpers.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as vietqr from "./vietqr_engine.js";
@@ -198,11 +204,13 @@ export function getAccountProfile(conn, accountId) {
     phone: "",
     updatedAt: 0,
   }));
+  const accKey = String(row?.account_key || "");
+  const fallbackEmail = isValidEmailAddress(accKey) ? accKey.toLowerCase() : "";
   return {
     accountId: aid,
-    account: String(row?.account_key || ""),
-    email: String(extra?.email || ""),
-    phone: String(row?.phone || extra?.phone || ""),
+    account: accKey,
+    email: String(extra?.email || fallbackEmail || ""),
+    phone: normalizePhoneVN(row?.phone || extra?.phone || "") || String(row?.phone || extra?.phone || ""),
     createdAt: mp.safeInt(row?.created_at, 0),
     lastLoginAt: mp.safeInt(row?.last_login_at, 0),
     updatedAt: mp.safeInt(extra?.updatedAt, 0),
@@ -316,37 +324,38 @@ function validateEmail(email) {
 
 function validatePhone(phone) {
   if (!phone) return { ok: true, value: "" };
-  const s = cleanStr(phone, 24).replace(/[\s.-]/g, "");
-  if (!/^(\+?84|0)\d{8,10}$/.test(s)) {
+  const norm = normalizePhoneVN(phone);
+  if (!norm) {
     return { ok: false, error: "Số điện thoại không hợp lệ (ví dụ: 09xxxxxxxx)!" };
   }
-  return { ok: true, value: s };
+  return { ok: true, value: norm };
 }
 
 function validateRegisterAccount(raw) {
-  const acc = cleanStr(raw, 64).toLowerCase();
-  if (!acc || acc.length < 4 || acc.length > 48) {
-    return { ok: false, error: "Tên tài khoản phải từ 4–48 ký tự (chữ cái, số, _, ., - hoặc Email)." };
+  const acc = cleanStr(raw, 120).toLowerCase();
+  if (!acc) {
+    return { ok: false, error: "Vui lòng nhập Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!" };
   }
-  const isUsername = /^[a-z0-9_.-]{4,32}$/.test(acc);
-  const isEmailAcc = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(acc);
-  if (!isUsername && !isEmailAcc) {
-    return { ok: false, error: "Tên tài khoản chỉ được gồm chữ cái, số, _, ., - hoặc địa chỉ Email hợp lệ!" };
+  if (isValidEmailAddress(acc)) {
+    return { ok: true, value: acc };
   }
-  return { ok: true, value: acc };
+  const normPhone = normalizePhoneVN(acc);
+  if (normPhone) {
+    return { ok: true, value: normPhone };
+  }
+  return { ok: false, error: "Chỉ hỗ trợ đăng ký bằng Email (Gmail) hoặc Số điện thoại hợp lệ (không dùng tên nhân vật)!" };
 }
 
 export async function portalRegisterSendOtp(conn, body = {}) {
-  const emailCheck = validateEmail(body.email);
+  const emailCheck = validateEmail(body.email || (isValidEmailAddress(body.account) ? body.account : ""));
   if (!emailCheck.ok || !emailCheck.value) {
-    return { status: 400, data: { ok: false, error: "Vui lòng nhập đúng địa chỉ Email để nhận mã OTP!" } };
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập đúng địa chỉ Email (Gmail) để nhận mã OTP!" } };
   }
-  const rawAcc = cleanStr(body.account || body.username || emailCheck.value, 64).toLowerCase();
-  const accCheck = validateRegisterAccount(rawAcc);
-  if (!accCheck.ok) {
-    return { status: 400, data: { ok: false, error: accCheck.error } };
+  const existingEmail = findAccountByIdentifier(conn, emailCheck.value);
+  if (existingEmail) {
+    return { status: 400, data: { ok: false, error: "Địa chỉ Email này đã được đăng ký cho tài khoản khác!" } };
   }
-  const res = await mailOtp.sendRegisterOtp(conn, { email: emailCheck.value, account: accCheck.value });
+  const res = await mailOtp.sendRegisterOtp(conn, { email: emailCheck.value, account: emailCheck.value });
   return {
     status: res.status || (res.ok ? 200 : 400),
     mutated: Boolean(res.mutated),
@@ -362,11 +371,6 @@ export async function portalRegisterSendOtp(conn, body = {}) {
 }
 
 export async function portalRegister(reqDb, body = {}) {
-  const accCheck = validateRegisterAccount(body.account || body.username);
-  if (!accCheck.ok) {
-    return { status: 400, data: { ok: false, error: accCheck.error } };
-  }
-  const acc = accCheck.value;
   const pwd = cleanStr(body.password || body.pwd, 64);
   if (!pwd || pwd.length < 6 || pwd.length > 32) {
     return {
@@ -374,19 +378,37 @@ export async function portalRegister(reqDb, body = {}) {
       data: { ok: false, error: "Mật khẩu phải từ 6–32 ký tự!" },
     };
   }
-  const emailInput = body.email || (mailOtp.isValidEmail(acc) ? acc : "");
+  const rawAccInput = cleanStr(body.account || body.username, 120).toLowerCase();
+  const emailInput = body.email || (isValidEmailAddress(rawAccInput) ? rawAccInput : "");
   const emailCheck = validateEmail(emailInput);
   if (!emailCheck.ok) return { status: 400, data: { ok: false, error: emailCheck.error } };
+  const phoneInput = body.phone || (!emailCheck.value && normalizePhoneVN(rawAccInput) ? rawAccInput : "");
+  const phoneCheck = validatePhone(phoneInput);
+  if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
+
+  // Strict 2-way policy: account_key MUST be Email (Gmail) or normalized Phone (never plain username / character name)
+  const acc = emailCheck.value || phoneCheck.value;
+  if (!acc) {
+    return {
+      status: 400,
+      data: { ok: false, error: "Chỉ hỗ trợ đăng ký bằng Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!" },
+    };
+  }
   const requireOtp = mailOtp.isRegisterOtpRequired(reqDb.conn);
   if (requireOtp && !emailCheck.value) {
-    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email để xác thực mã OTP khi đăng ký tài khoản!" } };
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email (Gmail) để xác thực mã OTP khi đăng ký tài khoản!" } };
   }
   const otp = String(body.otp || body.code || "").replace(/\D+/g, "").trim();
   if (requireOtp && otp.length !== 6) {
     return { status: 400, data: { ok: false, error: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email!" } };
   }
-  const phoneCheck = validatePhone(body.phone);
-  if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
+
+  if (emailCheck.value && findAccountByIdentifier(reqDb.conn, emailCheck.value)) {
+    return { status: 400, data: { ok: false, error: "Địa chỉ Email này đã được đăng ký!" } };
+  }
+  if (phoneCheck.value && findAccountByIdentifier(reqDb.conn, phoneCheck.value)) {
+    return { status: 400, data: { ok: false, error: "Số điện thoại này đã được đăng ký!" } };
+  }
 
   const regRes = await handleSdkRequest(
     reqDb.dbManager,
@@ -397,11 +419,12 @@ export async function portalRegister(reqDb, body = {}) {
   const d = regRes?.data || {};
   if (d?.State !== 1 || !d?.Result?.UserID) {
     let msg = d?.Message || "Đăng ký thất bại!";
-    if (d?.State === -1110006) msg = "Tên tài khoản này đã có người sử dụng!";
+    if (d?.State === -1110006) msg = "Email hoặc Số điện thoại này đã có người sử dụng!";
     return { status: 400, data: { ok: false, error: msg } };
   }
 
   const accountId = String(d.Result.UserID);
+  const finalAccKey = String(d?.Result?.AccountKey || acc).toLowerCase();
   if (emailCheck.value || phoneCheck.value) {
     mp.saveSharedState(reqDb.conn, `acct:${accountId}`, "portal_profile", {
       email: emailCheck.value,
@@ -410,7 +433,7 @@ export async function portalRegister(reqDb, body = {}) {
     });
   }
   const profile = getAccountProfile(reqDb.conn, accountId);
-  const payToken = vietqr.signPayToken({ accountId, accountKey: acc });
+  const payToken = vietqr.signPayToken({ accountId, accountKey: finalAccKey });
   const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
   return {
     status: 200,
@@ -418,7 +441,7 @@ export async function portalRegister(reqDb, body = {}) {
     data: {
       ok: true,
       accountId,
-      account: acc,
+      account: finalAccKey,
       profile,
       payToken,
       characters: [],
@@ -428,20 +451,27 @@ export async function portalRegister(reqDb, body = {}) {
 }
 
 export async function portalLogin(reqDb, body = {}) {
-  const acc = cleanStr(body.account || body.username, 64);
+  const acc = cleanStr(body.account || body.username || body.email || body.phone, 120);
   const pwd = cleanStr(body.password || body.pwd, 64);
   if (!acc || !pwd) {
     return {
       status: 400,
-      data: { ok: false, error: "Vui lòng nhập đầy đủ tài khoản và mật khẩu!" },
+      data: { ok: false, error: "Vui lòng nhập đầy đủ Email/SĐT và mật khẩu!" },
+    };
+  }
+  if (!isValidLoginIdentifier(acc)) {
+    return {
+      status: 400,
+      data: { ok: false, error: "Vui lòng đăng nhập bằng Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!" },
     };
   }
 
   const loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
   const d = loginRes?.data || {};
   if (d?.State !== 1 || !d?.Result?.UserID) {
-    let msg = "Sai tài khoản hoặc mật khẩu!";
-    if (d?.State === -1110001) msg = "Tài khoản chưa tồn tại trên máy chủ này!";
+    let msg = "Sai Email/SĐT hoặc mật khẩu!";
+    if (d?.State === -1110001) msg = "Email hoặc Số điện thoại này chưa đăng ký trên máy chủ!";
+    if (d?.State === -1110007 && d?.Message) msg = d.Message;
     return { status: 401, data: { ok: false, error: msg } };
   }
 
@@ -584,6 +614,19 @@ export function portalUpdateProfile(conn, tok, body = {}) {
   if (!emailCheck.ok) return { status: 400, data: { ok: false, error: emailCheck.error } };
   const phoneCheck = validatePhone(nextPhoneRaw);
   if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
+
+  if (emailCheck.value) {
+    const owner = findAccountByIdentifier(conn, emailCheck.value);
+    if (owner && String(owner.account_id) !== targetId) {
+      return { status: 400, data: { ok: false, error: "Địa chỉ Email này đã liên kết với tài khoản khác!" } };
+    }
+  }
+  if (phoneCheck.value) {
+    const owner = findAccountByIdentifier(conn, phoneCheck.value);
+    if (owner && String(owner.account_id) !== targetId) {
+      return { status: 400, data: { ok: false, error: "Số điện thoại này đã liên kết với tài khoản khác!" } };
+    }
+  }
 
   conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, targetId]);
   mp.saveSharedState(conn, `acct:${targetId}`, "portal_profile", {
@@ -738,11 +781,9 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
     };
   }
 
-  const row = conn
-    .execute("SELECT account_id, account_key, phone FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [acc])
-    .fetchone();
+  const row = findAccountByIdentifier(conn, acc, { allowLegacyKey: true });
   if (!row) {
-    return { status: 404, data: { ok: false, error: "Tài khoản này chưa tồn tại trên cụm máy chủ!" } };
+    return { status: 404, data: { ok: false, error: "Email hoặc Số điện thoại này chưa tồn tại trên cụm máy chủ!" } };
   }
 
   const accountId = String(row.account_id);
@@ -877,9 +918,7 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
     return { status: 400, data: { ok: false, error: "Mật khẩu mới phải từ 6–32 ký tự!" } };
   }
 
-  const row = conn
-    .execute("SELECT account_id, account_key FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [acc])
-    .fetchone();
+  const row = findAccountByIdentifier(conn, acc, { allowLegacyKey: true });
   if (!row) {
     return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
   }

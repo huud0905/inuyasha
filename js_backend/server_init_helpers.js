@@ -2594,6 +2594,110 @@ function makeSafeGuestKey(udid) {
   return `guest_${clean}`;
 }
 
+const EMAIL_STRICT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function isValidEmailAddress(raw) {
+  const s = String(raw || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim().toLowerCase();
+  return s.length >= 5 && s.length <= 120 && EMAIL_STRICT_RE.test(s);
+}
+
+export function normalizePhoneVN(raw) {
+  const s = String(raw || "").replace(/[\u0000\u00A0\u200B\uFEFF\s.\-()]/g, "").trim();
+  if (!s) return "";
+  let norm = s;
+  if (norm.startsWith("+84")) norm = "0" + norm.slice(3);
+  else if (norm.startsWith("84") && norm.length >= 10 && norm.length <= 12) norm = "0" + norm.slice(2);
+  if (!/^0\d{8,10}$/.test(norm)) return "";
+  return norm;
+}
+
+export function getPhoneVariants(raw) {
+  const norm = normalizePhoneVN(raw);
+  if (!norm) return [];
+  const bare = norm.slice(1);
+  return [norm, `84${bare}`, `+84${bare}`];
+}
+
+export function isValidLoginIdentifier(raw) {
+  return isValidEmailAddress(raw) || Boolean(normalizePhoneVN(raw));
+}
+
+export function isInternalSystemAccountKey(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  return s.startsWith("guest_") || s.startsWith("sso_");
+}
+
+export function findAccountByIdentifier(conn, rawIdentifier, { allowLegacyKey = false } = {}) {
+  const clean = String(rawIdentifier || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+  if (!clean) return null;
+  const low = clean.toLowerCase();
+  const isEmail = isValidEmailAddress(low);
+  const normPhone = normalizePhoneVN(clean);
+
+  if (isEmail) {
+    const byKey = conn
+      .execute("SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [low])
+      .fetchone();
+    if (byKey) return byKey;
+    const pRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'")
+      .fetchall();
+    for (const pr of pRows) {
+      const pid = String(pr.player_id ?? pr[0] ?? "");
+      const rawJson = String(pr.data_json ?? pr[1] ?? "");
+      if (!pid.startsWith("acct:") || !rawJson) continue;
+      try {
+        const obj = JSON.parse(rawJson);
+        if (String(obj?.email || "").trim().toLowerCase() === low) {
+          const aid = pid.slice(5);
+          const accRow = conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [aid]).fetchone();
+          if (accRow) return accRow;
+        }
+      } catch { /* ignore */ }
+    }
+    return null;
+  }
+
+  if (normPhone) {
+    const variants = getPhoneVariants(normPhone);
+    const ph = variants.map(() => "?").join(", ");
+    const byPhone = conn
+      .execute(
+        `SELECT * FROM accounts
+         WHERE LOWER(account_key) IN (${ph})
+            OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '.', ''), '(', '') IN (${ph})
+         LIMIT 1`,
+        [...variants, ...variants]
+      )
+      .fetchone();
+    if (byPhone) return byPhone;
+    const pRows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'")
+      .fetchall();
+    for (const pr of pRows) {
+      const pid = String(pr.player_id ?? pr[0] ?? "");
+      const rawJson = String(pr.data_json ?? pr[1] ?? "");
+      if (!pid.startsWith("acct:") || !rawJson) continue;
+      try {
+        const obj = JSON.parse(rawJson);
+        if (normalizePhoneVN(obj?.phone) === normPhone) {
+          const aid = pid.slice(5);
+          const accRow = conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [aid]).fetchone();
+          if (accRow) return accRow;
+        }
+      } catch { /* ignore */ }
+    }
+    return null;
+  }
+
+  if (allowLegacyKey || isInternalSystemAccountKey(low)) {
+    return conn
+      .execute("SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [low])
+      .fetchone() || null;
+  }
+  return null;
+}
+
 export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodyStr = "") {
   const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
 
@@ -2630,10 +2734,52 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
   }
 
   if (action === "login") {
-    const [res] = await turso.executeBatch([
-      { sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
-    ]);
-    const row = res?.rows?.[0];
+    if (!isValidLoginIdentifier(account) && !isInternalSystemAccountKey(account)) {
+      return {
+        statusCode: 200,
+        data: { State: -1110007, Message: "Vui lòng đăng nhập bằng Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!" },
+      };
+    }
+    const phoneVars = getPhoneVariants(account);
+    let row = null;
+    if (phoneVars.length > 0) {
+      const ph = phoneVars.map(() => "?").join(", ");
+      const [res] = await turso.executeBatch([
+        {
+          sql: `SELECT * FROM accounts WHERE account_key IN (${ph}) OR REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '.', '') IN (${ph}) LIMIT 1`,
+          params: [...phoneVars, ...phoneVars],
+        },
+      ]);
+      row = res?.rows?.[0] || null;
+    } else {
+      const [res] = await turso.executeBatch([
+        { sql: "SELECT * FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
+      ]);
+      row = res?.rows?.[0] || null;
+    }
+    if (!row && (isValidEmailAddress(account) || phoneVars.length > 0)) {
+      try {
+        const [pRes] = await turso.executeBatch([
+          { sql: "SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'", params: [] },
+        ]);
+        const low = account.toLowerCase();
+        const normP = normalizePhoneVN(account);
+        for (const pr of pRes?.rows || []) {
+          const pid = String(pr?.player_id || "");
+          if (!pid.startsWith("acct:")) continue;
+          try {
+            const obj = JSON.parse(String(pr?.data_json || "{}"));
+            const matchEmail = isValidEmailAddress(low) && String(obj?.email || "").trim().toLowerCase() === low;
+            const matchPhone = Boolean(normP && normalizePhoneVN(obj?.phone) === normP);
+            if (matchEmail || matchPhone) {
+              const [aRes] = await turso.executeBatch([{ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [pid.slice(5)] }]);
+              row = aRes?.rows?.[0] || null;
+              if (row) break;
+            }
+          } catch { /* ignore */ }
+        }
+      } catch { /* ignore */ }
+    }
     if (!row) {
       return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
     }
@@ -2670,10 +2816,27 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
   }
 
   if (action === "exists") {
-    const [res] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
-    ]);
-    if (res?.rows?.length) {
+    if (!isValidLoginIdentifier(account) && !isInternalSystemAccountKey(account)) {
+      return { statusCode: 200, data: { State: -1110007, Message: "Vui lòng nhập Email (Gmail) hoặc Số điện thoại!" } };
+    }
+    const phoneVars = getPhoneVariants(account);
+    let found = false;
+    if (phoneVars.length > 0) {
+      const ph = phoneVars.map(() => "?").join(", ");
+      const [res] = await turso.executeBatch([
+        {
+          sql: `SELECT account_id FROM accounts WHERE account_key IN (${ph}) OR REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '.', '') IN (${ph}) LIMIT 1`,
+          params: [...phoneVars, ...phoneVars],
+        },
+      ]);
+      found = Boolean(res?.rows?.length);
+    } else {
+      const [res] = await turso.executeBatch([
+        { sql: "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [account] },
+      ]);
+      found = Boolean(res?.rows?.length);
+    }
+    if (found) {
       return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
     }
     return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
@@ -2818,26 +2981,49 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "register") {
-      const normAccount = account.toLowerCase();
+      const rawAcc = String(account || "").trim().toLowerCase();
+      const rawVerifyEmail = mailOtp.normalizeEmail(params.verify_email || params.email || (isValidEmailAddress(rawAcc) ? rawAcc : ""));
+      const verifyEmail = isValidEmailAddress(rawVerifyEmail) ? rawVerifyEmail : "";
+      const normPhone = normalizePhoneVN(params.phone || (!verifyEmail ? rawAcc : ""));
+
+      // Strict policy: account_key MUST be Email (preferred for 2-way Game + Portal compat) or normalized Phone (never character name / plain username)
+      let normAccount = "";
+      if (isValidEmailAddress(rawAcc)) normAccount = rawAcc;
+      else if (verifyEmail) normAccount = verifyEmail;
+      else if (normPhone) normAccount = normPhone;
+
       if (!normAccount || !pwd) {
         return {
           statusCode: 200,
-          data: { State: -1110007, Message: "Vui lòng nhập đầy đủ tài khoản và mật khẩu!" },
+          data: { State: -1110007, Message: "Vui lòng đăng ký bằng Email (Gmail) hoặc Số điện thoại hợp lệ (không dùng tên nhân vật)!" },
         };
       }
-      if (
-        cursor
-          .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = ?", [normAccount])
-          .fetchone()
-      ) {
+      if (findAccountByIdentifier(conn, normAccount)) {
         return {
           statusCode: 200,
-          data: { State: -1110006, Message: "Tài khoản đã được đăng ký!" },
+          data: { State: -1110006, Message: "Email hoặc Số điện thoại này đã được đăng ký!" },
         };
       }
-      const verifyEmail = mailOtp.normalizeEmail(params.verify_email || params.email || normAccount);
+      if (verifyEmail && verifyEmail !== normAccount && findAccountByIdentifier(conn, verifyEmail)) {
+        return {
+          statusCode: 200,
+          data: { State: -1110006, Message: "Địa chỉ Email này đã được đăng ký cho tài khoản khác!" },
+        };
+      }
+      if (normPhone && normPhone !== normAccount && findAccountByIdentifier(conn, normPhone)) {
+        return {
+          statusCode: 200,
+          data: { State: -1110006, Message: "Số điện thoại này đã được đăng ký cho tài khoản khác!" },
+        };
+      }
       const requireOtp = mailOtp.isRegisterOtpRequired(conn);
       if (requireOtp) {
+        if (!verifyEmail) {
+          return {
+            statusCode: 200,
+            data: { State: -1110007, Message: "Vui lòng nhập Email (Gmail) hợp lệ để xác thực mã OTP khi đăng ký!" },
+          };
+        }
         const otpCode = String(params.otp || params.code || "").replace(/\D+/g, "").trim();
         const otpRes = mailOtp.verifyAndConsumeRegisterOtp(conn, { email: verifyEmail, otp: otpCode });
         if (!otpRes.ok) {
@@ -2854,12 +3040,12 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       cursor.execute(
         `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now]
+        [accId, normAccount, salt, pwhash, normPhone, token, udid, now, now]
       );
-      if (mailOtp.isValidEmail(verifyEmail) || params.phone) {
+      if (verifyEmail || normPhone) {
         mp.saveSharedState(conn, `acct:${accId}`, "portal_profile", {
-          email: mailOtp.isValidEmail(verifyEmail) ? verifyEmail : "",
-          phone: String(params.phone || "").trim(),
+          email: verifyEmail,
+          phone: normPhone,
           updatedAt: now,
         });
       }
@@ -2869,15 +3055,23 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         data: {
           State: 1,
           Message: "Đăng ký thành công!",
-          Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
+          Result: { UserID: accId, AccountKey: normAccount, Token: token, Session: token, PartnerId: "1" },
         },
       };
     }
 
     if (action === "login") {
-      const row = cursor
-        .execute("SELECT * FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [account])
-        .fetchone();
+      const isSysKey = isInternalSystemAccountKey(account);
+      if (!isSysKey && !isValidLoginIdentifier(account)) {
+        return {
+          statusCode: 200,
+          data: {
+            State: -1110007,
+            Message: "Vui lòng đăng nhập bằng Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!",
+          },
+        };
+      }
+      const row = findAccountByIdentifier(conn, account, { allowLegacyKey: isSysKey });
       if (!row) {
         return {
           statusCode: 200,
@@ -2891,7 +3085,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         };
       }
       const rawToken = String(row.handoff_token || "").trim();
-    const token = (rawToken && rawToken !== "mock_session_active") ? rawToken : nextNumericSecret(20);
+      const token = (rawToken && rawToken !== "mock_session_active") ? rawToken : nextNumericSecret(20);
       const now = nowTs();
       // Transparently upgrade legacy 100k-iter PBKDF2 hashes to fast v2m: (10k-iter) on login
       if (!String(row.pw_hash || "").startsWith("v2m:")) {
@@ -2918,14 +3112,25 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "exists") {
-      const existsRow = cursor
-        .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?)", [account])
-        .fetchone();
+      const isSysKey = isInternalSystemAccountKey(account);
+      if (!isSysKey && !isValidLoginIdentifier(account)) {
+        return {
+          statusCode: 200,
+          data: { State: -1110007, Message: "Vui lòng nhập Email (Gmail) hoặc Số điện thoại (không dùng tên nhân vật)!" },
+        };
+      }
+      const existsRow = findAccountByIdentifier(conn, account, { allowLegacyKey: isSysKey });
       if (existsRow) {
         const result = { UserID: "1" };
         const peerSig = String(queryObj?._peerSig || "").trim();
         if (peerSig && peerSig === signPeerAccountQuery(account)) {
           result.AccountId = String(existsRow.account_id || "");
+          result.AccountKey = String(existsRow.account_key || "");
+          const prof = mp.loadSharedState(conn, `acct:${existsRow.account_id}`, "portal_profile", () => ({}));
+          result.Phone = normalizePhoneVN(existsRow.phone || prof?.phone || "");
+          result.Email = isValidEmailAddress(prof?.email)
+            ? String(prof.email).trim().toLowerCase()
+            : (isValidEmailAddress(existsRow.account_key) ? String(existsRow.account_key).trim().toLowerCase() : "");
         }
         return {
           statusCode: 200,
@@ -2939,25 +3144,34 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "otp_send" || action === "pwdfindback") {
-      const normEmail = account.toLowerCase();
-      if (!normEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail)) {
+      if (!isValidLoginIdentifier(account)) {
         return {
           statusCode: 200,
-          data: { State: -1110007, Message: "Vui lòng nhập đúng địa chỉ email đã đăng ký!" },
+          data: { State: -1110007, Message: "Vui lòng nhập đúng Email (Gmail) hoặc Số điện thoại đã đăng ký!" },
         };
       }
-      const row = cursor
-        .execute("SELECT account_id, account_key FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [normEmail])
-        .fetchone();
+      const row = findAccountByIdentifier(conn, account);
       if (!row) {
         return {
           statusCode: 200,
-          data: { State: -1110001, Message: "Email này chưa đăng ký tài khoản!" },
+          data: { State: -1110001, Message: "Email hoặc Số điện thoại này chưa đăng ký tài khoản!" },
         };
       }
+      const prof = mp.loadSharedState(conn, `acct:${row.account_id}`, "portal_profile", () => ({}));
+      const targetEmail = isValidEmailAddress(prof?.email)
+        ? String(prof.email).trim().toLowerCase()
+        : (isValidEmailAddress(row.account_key) ? String(row.account_key).trim().toLowerCase() : "");
+      if (!targetEmail) {
+        return {
+          statusCode: 200,
+          data: { State: -1110007, Message: "Tài khoản này chưa liên kết Email nhận mã OTP, vui lòng liên hệ Admin!" },
+        };
+      }
+      const normEmail = targetEmail;
+      const otpStoreKey = String(row.account_id);
       const nowMs = Date.now();
       pruneExpiredResetOtps(nowMs);
-      const prev = PWD_RESET_OTP_STORE.get(normEmail);
+      const prev = PWD_RESET_OTP_STORE.get(otpStoreKey) || PWD_RESET_OTP_STORE.get(normEmail);
       if (prev) {
         const waitMs = OTP_COOLDOWN_MS - (nowMs - prev.lastSentAt);
         if (waitMs > 0) {
@@ -2987,7 +3201,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         };
       }
       const sameHour = prev && nowMs - prev.hourWindowStart < 3600_000;
-      PWD_RESET_OTP_STORE.set(normEmail, {
+      const otpRecord = {
         hash: hashOtpCode(salt, otpCode),
         salt,
         expiresAt: nowMs + OTP_TTL_MS,
@@ -2995,7 +3209,9 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
         attempts: 0,
         hourWindowStart: sameHour ? prev.hourWindowStart : nowMs,
         hourCount: sameHour ? prev.hourCount + 1 : 1,
-      });
+      };
+      PWD_RESET_OTP_STORE.set(otpStoreKey, otpRecord);
+      PWD_RESET_OTP_STORE.set(normEmail, otpRecord);
       return {
         statusCode: 200,
         data: {
@@ -3007,24 +3223,34 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
     }
 
     if (action === "otp_reset") {
-      const normEmail = account.toLowerCase();
       const otpInput = String(params.otp || params.code || "").replace(/\D+/g, "").trim();
-      if (!normEmail || !otpInput || !pwd) {
+      if (!isValidLoginIdentifier(account) || !otpInput || !pwd) {
         return {
           statusCode: 200,
-          data: { State: -1110007, Message: "Vui lòng nhập đầy đủ Email, mã OTP và mật khẩu mới!" },
+          data: { State: -1110007, Message: "Vui lòng nhập đầy đủ Email/SĐT, mã OTP và mật khẩu mới!" },
         };
       }
-      const entry = PWD_RESET_OTP_STORE.get(normEmail);
+      const row = findAccountByIdentifier(conn, account);
+      if (!row) {
+        return {
+          statusCode: 200,
+          data: { State: -1110001, Message: "Tài khoản không tồn tại!" },
+        };
+      }
+      const otpStoreKey = String(row.account_id);
+      const normEmail = account.toLowerCase();
+      const entry = PWD_RESET_OTP_STORE.get(otpStoreKey) || PWD_RESET_OTP_STORE.get(normEmail);
       const nowMs = Date.now();
       if (!entry || nowMs > entry.expiresAt) {
-        if (entry) PWD_RESET_OTP_STORE.delete(normEmail);
+        PWD_RESET_OTP_STORE.delete(otpStoreKey);
+        PWD_RESET_OTP_STORE.delete(normEmail);
         return {
           statusCode: 200,
           data: { State: -1110010, Message: "Mã OTP không tồn tại hoặc đã hết hạn. Vui lòng gửi lại mã mới!" },
         };
       }
       if (entry.attempts >= OTP_MAX_ATTEMPTS) {
+        PWD_RESET_OTP_STORE.delete(otpStoreKey);
         PWD_RESET_OTP_STORE.delete(normEmail);
         return {
           statusCode: 200,
@@ -3037,7 +3263,10 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       if (!matched) {
         entry.attempts += 1;
         const left = Math.max(0, OTP_MAX_ATTEMPTS - entry.attempts);
-        if (left <= 0) PWD_RESET_OTP_STORE.delete(normEmail);
+        if (left <= 0) {
+          PWD_RESET_OTP_STORE.delete(otpStoreKey);
+          PWD_RESET_OTP_STORE.delete(normEmail);
+        }
         return {
           statusCode: 200,
           data: {
@@ -3046,16 +3275,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           },
         };
       }
-      const row = cursor
-        .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [normEmail])
-        .fetchone();
-      if (!row) {
-        PWD_RESET_OTP_STORE.delete(normEmail);
-        return {
-          statusCode: 200,
-          data: { State: -1110001, Message: "Tài khoản không tồn tại!" },
-        };
-      }
+      PWD_RESET_OTP_STORE.delete(otpStoreKey);
       PWD_RESET_OTP_STORE.delete(normEmail);
       const [newSalt, newHash] = await hashPwFastAsync(pwd);
       cursor.execute(

@@ -32,6 +32,11 @@ import {
   handleServerlistTursoRequest,
   extractServerlistCandidates,
   signPeerAccountQuery,
+  isValidEmailAddress,
+  normalizePhoneVN,
+  getPhoneVariants,
+  isValidLoginIdentifier,
+  findAccountByIdentifier,
 } from "./js_backend/server_init_helpers.js";
 import {
   _build_leaderboard_rows,
@@ -2222,6 +2227,7 @@ async function main() {
           )
           .fetchone();
         if (hit) return false;
+        if (findAccountByIdentifier(checkConn, cand)) return false;
       }
     } finally {
       checkConn.close();
@@ -2231,11 +2237,18 @@ async function main() {
     if (queryCands.length === 0) return false;
 
     try {
-      // Route candidate lookup by format so non-numeric keys don't waste queries on handoff_token/account_id
+      // Route candidate lookup by format (handoff_token, account_id, email, or VN phone variants)
       const stmts = [];
       for (const cand of queryCands) {
+        const phoneVars = getPhoneVariants(cand);
         const isPureDigits = /^\d+$/.test(cand);
-        if (isPureDigits && cand.length >= 14) {
+        if (phoneVars.length > 0) {
+          const ph = phoneVars.map(() => "?").join(", ");
+          stmts.push({
+            sql: `SELECT * FROM accounts WHERE account_key IN (${ph}) OR REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '.', '') IN (${ph}) LIMIT 1`,
+            params: [...phoneVars, ...phoneVars],
+          });
+        } else if (isPureDigits && cand.length >= 14) {
           stmts.push({ sql: "SELECT * FROM accounts WHERE handoff_token = ? LIMIT 1", params: [cand] });
         } else if (isPureDigits) {
           stmts.push({ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [cand] });
@@ -2245,8 +2258,54 @@ async function main() {
         }
       }
       const accResList = await turso.executeBatch(stmts, { timeoutMs: 8000, retries: 1 });
-      const accFound = accResList.find((r) => r?.rows?.length > 0);
-      const accRow = accFound?.rows?.[0];
+      let accFound = accResList.find((r) => r?.rows?.length > 0);
+      let accRow = accFound?.rows?.[0];
+      // Fallback: check portal_profile email/phone on Turso if not matched directly on accounts
+      if (!accRow) {
+        const hasEmailOrPhone = queryCands.some((c) => isValidLoginIdentifier(c));
+        if (hasEmailOrPhone) {
+          try {
+            const [pRes] = await turso.executeBatch(
+              [{ sql: "SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'", params: [] }],
+              { timeoutMs: 8000, retries: 1 }
+            );
+            for (const pr of pRes?.rows || []) {
+              const pid = String(pr?.player_id || "");
+              if (!pid.startsWith("acct:")) continue;
+              let obj = null;
+              try { obj = JSON.parse(String(pr?.data_json || "{}")); } catch { obj = null; }
+              if (!obj) continue;
+              const pEmail = String(obj.email || "").trim().toLowerCase();
+              const pPhone = normalizePhoneVN(obj.phone);
+              const matched = queryCands.some((c) => {
+                const low = c.toLowerCase();
+                return (pEmail && low === pEmail) || (pPhone && normalizePhoneVN(c) === pPhone);
+              });
+              if (matched) {
+                const [aRes] = await turso.executeBatch(
+                  [{ sql: "SELECT * FROM accounts WHERE account_id = ? LIMIT 1", params: [pid.slice(5)] }],
+                  { timeoutMs: 8000, retries: 1 }
+                );
+                if (aRes?.rows?.[0]) {
+                  accFound = aRes;
+                  accRow = aRes.rows[0];
+                  // Also restore acct:<id> portal_profile locally right away
+                  const pConn = db.getConnection();
+                  try {
+                    pConn.execute(
+                      `INSERT OR REPLACE INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'portal_profile', ?)`,
+                      [pid, String(pr.data_json)]
+                    );
+                  } finally {
+                    pConn.close();
+                  }
+                  break;
+                }
+              }
+            }
+          } catch { /* ignore */ }
+        }
+      }
       if (!accRow || !accRow.account_id) {
         for (const cand of queryCands) markTursoMiss(`acc:${cand.toLowerCase()}`);
         return false;
@@ -4212,22 +4271,47 @@ async function main() {
         }
       };
 
-      const mirrorAccountIntoLocalDb = async (conn, { accountId, accountKey, rawPwd, token = "" }) => {
+      const mirrorAccountIntoLocalDb = async (conn, { accountId, accountKey, rawPwd, token = "", phone = "", email = "" }) => {
         const accId = String(accountId || "").trim();
         const normKey = String(accountKey || "").trim().toLowerCase();
+        const normPhone = normalizePhoneVN(phone);
+        const normEmail = isValidEmailAddress(email) ? String(email).trim().toLowerCase() : (isValidEmailAddress(normKey) ? normKey : "");
         if (!accId || !normKey) return false;
         const existing = conn
-          .execute("SELECT account_id FROM accounts WHERE account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", [accId, normKey])
+          .execute("SELECT account_id, phone FROM accounts WHERE account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1", [accId, normKey])
           .fetchone();
-        if (existing) return false;
+        if (existing) {
+          const targetAid = String(existing.account_id);
+          if (normPhone && !normalizePhoneVN(existing.phone)) {
+            conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [normPhone, targetAid]);
+          }
+          if (normEmail || normPhone) {
+            const curProf = mp.loadSharedState(conn, `acct:${targetAid}`, "portal_profile", () => ({}));
+            if ((!curProf.email && normEmail) || (!curProf.phone && normPhone)) {
+              mp.saveSharedState(conn, `acct:${targetAid}`, "portal_profile", {
+                email: curProf.email || normEmail,
+                phone: curProf.phone || normPhone,
+                updatedAt: nowTs(),
+              });
+            }
+          }
+          return false;
+        }
         const secretPwd = rawPwd || crypto.randomBytes(16).toString("hex");
         const [salt, pwhash] = await hashPwFastAsync(secretPwd);
         const now = nowTs();
         conn.execute(
           `INSERT OR IGNORE INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-           VALUES (?, ?, ?, ?, '', ?, '', ?, ?)`,
-          [accId, normKey, salt, pwhash, String(token || ""), now, now]
+           VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)`,
+          [accId, normKey, salt, pwhash, normPhone, String(token || ""), now, now]
         );
+        if (normEmail || normPhone) {
+          mp.saveSharedState(conn, `acct:${accId}`, "portal_profile", {
+            email: normEmail,
+            phone: normPhone,
+            updatedAt: now,
+          });
+        }
         return true;
       };
 
@@ -4278,19 +4362,31 @@ async function main() {
 
           if (targetRows.size > 0) {
             const hasKeyOwner = byKeyRows.length > 0;
+            const peerPhone = normalizePhoneVN(pData.phone || "");
+            const peerEmail = isValidEmailAddress(pData.email) ? String(pData.email).trim().toLowerCase() : (isValidEmailAddress(normKey) ? normKey : "");
             for (const [aid, row] of targetRows.entries()) {
               const curKey = String(row.account_key || "").trim();
               const shouldRepairKey = !hasKeyOwner && (!curKey || curKey.toLowerCase().startsWith("sso_"));
               if (shouldRepairKey) {
                 reqDb.conn.execute(
-                  "UPDATE accounts SET account_key = ?, pw_salt = ?, pw_hash = ?, last_login_at = ? WHERE account_id = ?",
-                  [normKey, newSalt, newHash, now, aid]
+                  "UPDATE accounts SET account_key = ?, pw_salt = ?, pw_hash = ?, phone = COALESCE(NULLIF(phone, ''), ?), last_login_at = ? WHERE account_id = ?",
+                  [normKey, newSalt, newHash, peerPhone, now, aid]
                 );
               } else {
                 reqDb.conn.execute(
-                  "UPDATE accounts SET pw_salt = ?, pw_hash = ?, last_login_at = ? WHERE account_id = ?",
-                  [newSalt, newHash, now, aid]
+                  "UPDATE accounts SET pw_salt = ?, pw_hash = ?, phone = COALESCE(NULLIF(phone, ''), ?), last_login_at = ? WHERE account_id = ?",
+                  [newSalt, newHash, peerPhone, now, aid]
                 );
+              }
+              if (peerEmail || peerPhone) {
+                const curProf = mp.loadSharedState(reqDb.conn, `acct:${aid}`, "portal_profile", () => ({}));
+                if ((!curProf.email && peerEmail) || (!curProf.phone && peerPhone)) {
+                  mp.saveSharedState(reqDb.conn, `acct:${aid}`, "portal_profile", {
+                    email: curProf.email || peerEmail,
+                    phone: curProf.phone || peerPhone,
+                    updatedAt: now,
+                  });
+                }
               }
             }
             reqDb.conn.commit();
@@ -4302,6 +4398,8 @@ async function main() {
             accountKey: normKey,
             rawPwd: cleanPwd,
             token: pData.token || "",
+            phone: pData.phone || "",
+            email: pData.email || "",
           });
           reqDb.conn.commit();
           return { ok: true, accountId: peerAccId, accountKey: normKey, token: String(pData.token || ""), mutated: true };
@@ -4354,9 +4452,11 @@ async function main() {
                 if (pData?.State === 1 && pData?.Result?.AccountId) {
                   await mirrorAccountIntoLocalDb(reqDb.conn, {
                     accountId: pData.Result.AccountId,
-                    accountKey: accCand,
+                    accountKey: pData.Result.AccountKey || accCand,
                     rawPwd: "",
                     token: "",
+                    phone: pData.Result.Phone || "",
+                    email: pData.Result.Email || "",
                   });
                   const retryRes = await handleSdkRequest(reqDb.dbManager, action, qWithPeer, bodyStr);
                   statusCode = retryRes.statusCode;
@@ -4916,12 +5016,20 @@ async function main() {
             }
             const aid = String(d.Result.UserID);
             const aRow = reqDb.conn
-              .execute("SELECT account_key FROM accounts WHERE account_id = ? LIMIT 1", [aid])
+              .execute("SELECT account_key, phone FROM accounts WHERE account_id = ? LIMIT 1", [aid])
               .fetchone();
+            const prof = mp.loadSharedState(reqDb.conn, `acct:${aid}`, "portal_profile", () => ({}));
+            const aKey = String(aRow?.account_key || acc).trim().toLowerCase();
+            const aPhone = normalizePhoneVN(aRow?.phone || prof?.phone || "");
+            const aEmail = isValidEmailAddress(prof?.email)
+              ? String(prof.email).trim().toLowerCase()
+              : (isValidEmailAddress(aKey) ? aKey : "");
             return sendJson(res, {
               ok: true,
               accountId: aid,
-              accountKey: String(aRow?.account_key || acc).trim().toLowerCase(),
+              accountKey: aKey,
+              phone: aPhone,
+              email: aEmail,
               token: String(d.Result.Token || d.Result.Session || ""),
             }, 200);
           } finally {
