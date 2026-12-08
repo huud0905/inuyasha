@@ -5,9 +5,12 @@
 创建时间：2015.02.02
 -- ]]
 
-require("Config.TeamcopyConfig")
-require("Config.TeamcopyModel")
-require("Config.TeamcopyNodeDropModel")
+pcall(require, "Config.TeamcopyConfig")
+pcall(require, "Config.TeamcopyModel")
+pcall(require, "Config.TeamcopyNodeDropModel")
+if not TeamcopyConfig then TeamcopyConfig = { items = {} } end
+if not TeamcopyModel then TeamcopyModel = { items = {} } end
+if not TeamcopyNodeDropModel then TeamcopyNodeDropModel = { items = {} } end
 
 local InstanceMainScene = class("InstanceMainScene", function()
 return ui.newScene("InstanceMainScene")

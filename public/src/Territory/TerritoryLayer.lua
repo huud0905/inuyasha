@@ -11,7 +11,7 @@ bgImage = "c_37.png",
 closeBtnImage = "c_15.png"}))
 end)
 
-require("Config.CrusadeNodeModel")
+pcall(require, "Config.CrusadeNodeModel")
 
 function TerritoryLayer:ctor(param)
 

@@ -48,9 +48,13 @@ end
 
 --
 function TerritoryDataHelper:isHeroQualityOK(heroModelID)
-    require("Config.CrusadeNodeDropHeroRelation")
+    pcall(require, "Config.CrusadeNodeDropHeroRelation")
     require("Config.HeroModel")
-    local quality = HeroModel.items[heroModelID].quality
+    local heroCfg = HeroModel and HeroModel.items and HeroModel.items[heroModelID]
+    if not heroCfg or not CrusadeNodeDropHeroRelation or not CrusadeNodeDropHeroRelation.items then
+        return false
+    end
+    local quality = heroCfg.quality
     for _, v in ipairs(CrusadeNodeDropHeroRelation.items) do
         if v.heroQuality == quality then
             return true
@@ -200,9 +204,9 @@ function TerritoryDataHelper:initDropRelationData()
 end
 
 function TerritoryDataHelper:do_initDropRelationData()
-    require("Config.CrusadeNodeDropRelation")
+    pcall(require, "Config.CrusadeNodeDropRelation")
     local nodeDropRelationData = {}
-    for _, v in ipairs(CrusadeNodeDropRelation.items) do
+    for _, v in ipairs((CrusadeNodeDropRelation and CrusadeNodeDropRelation.items) or {}) do
         local nodeID = v.nodeModelID
         if not nodeDropRelationData[nodeID] then
             nodeDropRelationData[nodeID] = {}
@@ -228,10 +232,11 @@ function TerritoryDataHelper:initCrusadeNodeModelData()
 end
 
 function TerritoryDataHelper:do_initCrusadeNodeModelData()
-    require("Config.CrusadeNodeModel")
+    pcall(require, "Config.CrusadeNodeModel")
     local crusadeNodeModelData = {}
-    for i = 1,#CrusadeNodeModel.items do
-        local mapNodeData = CrusadeNodeModel.items[i]
+    local crusadeItems = (CrusadeNodeModel and CrusadeNodeModel.items) or {}
+    for i = 1, #crusadeItems do
+        local mapNodeData = crusadeItems[i]
         for _, v in pairs(mapNodeData) do
             -- 解析资源字符串
             local rewards = AnalysisStrResList(v.firstReward)

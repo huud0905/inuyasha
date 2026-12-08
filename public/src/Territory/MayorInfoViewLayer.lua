@@ -125,7 +125,7 @@ end
 -- @刷新界面
 function MayorInfoViewLayer:refreshView(events)
     self.mEventsListView:removeAllChildren(true)
-    require("Config.CrusadeNodeDropDesRelation")
+    pcall(require, "Config.CrusadeNodeDropDesRelation")
 
     local allRewards = {}
     for _, v in ipairs(events) do
@@ -149,11 +149,11 @@ end
 local text = string.format("{8A0604}[%s]%s", happentString, ColorList.black)
 
 -- 事件
-require("Config.CrusadeNodeDropDesRelation")
+pcall(require, "Config.CrusadeNodeDropDesRelation")
 local dropDesString = ""
-local eventTypeMode = CrusadeNodeDropDesRelation.items[v.Type]
-if eventTypeMode then
-    dropDesString = eventTypeMode[v.SerialNumber].dropDes
+local eventTypeMode = CrusadeNodeDropDesRelation and CrusadeNodeDropDesRelation.items and CrusadeNodeDropDesRelation.items[v.Type]
+if eventTypeMode and eventTypeMode[v.SerialNumber] then
+    dropDesString = eventTypeMode[v.SerialNumber].dropDes or ""
 end
 if dropDesString == "" then
     dump(v, "not dropDesString")
@@ -175,8 +175,9 @@ if v.Type == 0 then
     -- 未掉落
 elseif v.Type == 1 then
 -- 起火
-require("Config.CrusadeModel")
-text = string.format("%s%s%%", text, 100 - CrusadeModel.items[1].earnDebuffSC)
+pcall(require, "Config.CrusadeModel")
+local earnDebuff = (CrusadeModel and CrusadeModel.items and CrusadeModel.items[1] and CrusadeModel.items[1].earnDebuffSC) or 0
+text = string.format("%s%s%%", text, 100 - earnDebuff)
 elseif v.Type == 2 and v.Reward and v.Reward ~= "" then
 -- 掉落
 if v.Reward and v.Reward ~= "" then

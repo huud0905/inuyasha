@@ -6,7 +6,8 @@
 -- ]]
 
 require("Config.QualityModel")
-require("Config.NewWraithModel")
+pcall(require, "Config.NewWraithModel")
+if not NewWraithModel then NewWraithModel = { items = {} } end
 
 local NewWraithSelectLayer = class("NewWraithSelectLayer", function()
 return CCLayerExtend.extend(require("Common.ModalColorLayer").new({

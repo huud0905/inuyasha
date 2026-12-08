@@ -5,7 +5,8 @@
 	创建时间：2015.08.17
 -- ]]
 require("Data.Rule")
-require("Config.EquipArtifactModel")
+pcall(require, "Config.EquipArtifactModel")
+if not EquipArtifactModel then EquipArtifactModel = { items = {} } end
 require("Config.EquipArtifactRelation")
 require("Config.EquipModel")
 require("Config.EquipStepRelation")

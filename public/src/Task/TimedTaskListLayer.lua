@@ -133,8 +133,8 @@ function TimedTaskListLayer:createTaskList()
     return list
 end
 
-require("Config.CriticalTasksTypeRelation")
-local CriticalTasksTypeRelationItems = CriticalTasksTypeRelation.items
+pcall(require, "Config.CriticalTasksTypeRelation")
+local CriticalTasksTypeRelationItems = (CriticalTasksTypeRelation and CriticalTasksTypeRelation.items) or {}
 function TimedTaskListLayer:setTasks(tasks)
     --[[
     {

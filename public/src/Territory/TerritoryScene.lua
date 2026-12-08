@@ -583,8 +583,8 @@ function TerritoryScene:createBeginMayorViewLayer(nodeID, heroModelID)
     self.mBottomViewLayer:setPosition(self.mContainnerSize.width - 350, 100)
     self.mContainner:addChild(self.mBottomViewLayer)
 
-    require("Config.CrusadeModel")
-    local costVIT = CrusadeModel.items[1].crusadeVIT
+    pcall(require, "Config.CrusadeModel")
+    local costVIT = (CrusadeModel and CrusadeModel.items and CrusadeModel.items[1] and CrusadeModel.items[1].crusadeVIT) or 10
     local staText = string.format(TR("体%s/%s"), NetworkResData:getPlayerInfo().STA, costVIT)
 
     -- 领取按钮
@@ -608,8 +608,9 @@ end,
 self.mBottomViewLayer:addChild(btnFight)
 
 -- 时长
-require("Config.CrusadeModel")
-local hour = (CrusadeModel.items[1].crusadeTime / 3600) .. TR("小时")
+pcall(require, "Config.CrusadeModel")
+local crusadeSec = (CrusadeModel and CrusadeModel.items and CrusadeModel.items[1] and CrusadeModel.items[1].crusadeTime) or 14400
+local hour = (crusadeSec / 3600) .. TR("小时")
 local dataHelper = require("Territory.TerritoryDataHelper")
 local nodeModel = dataHelper:getNodeModel(nodeID)
 local timeLabel = ui.newLabel{

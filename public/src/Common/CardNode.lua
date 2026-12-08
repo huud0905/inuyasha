@@ -845,8 +845,8 @@ function CardNode:setEquipment(equipInfo, cardShowAttrs, isBigCard)
             elseif item == CardShowAttr.eName then -- 卡牌的名称或学员属性名称
                 local tempName = tempModel.name
                 if equipInfo.EquipPrefixId then
-                    require("Config.EquipPrefixModel")
-                    local preModel = EquipPrefixModel.items[equipInfo.EquipPrefixId]
+                    pcall(require, "Config.EquipPrefixModel")
+                    local preModel = EquipPrefixModel and EquipPrefixModel.items and EquipPrefixModel.items[equipInfo.EquipPrefixId]
                     if preModel then
                        tempName = string.format("%s.%s", preModel.name, tempModel.name)
                     end
@@ -1303,12 +1303,12 @@ end
     }
  ]]
 function CardNode:setNewWraith(newWraithInfo, cardShowAttrs)
-    require("Config.NewWraithModel")
+    pcall(require, "Config.NewWraithModel")
     if not newWraithInfo or not newWraithInfo.NewWraithModelId then
         print("CardNode:setNewWraith newWraithInfo or newWraithInfo.NewWraithModelId is nil, so return")
         return self.mShowAttrControl
     end
-    local tempModel = NewWraithModel.items[newWraithInfo.NewWraithModelId]
+    local tempModel = NewWraithModel and NewWraithModel.items and NewWraithModel.items[newWraithInfo.NewWraithModelId]
     if not tempModel then
         print("CardNode:setNewWraith not found NewWraithModelId in NewWraithModel, so return", newWraithInfo.NewWraithModelId)
         return self.mShowAttrControl

@@ -763,7 +763,10 @@ function Equipment.formatEquipAttrs(object)
 end
 
 function Equipment.getLeadRelation(object)
-    require("Config.EquipColorLeadRelation")
+    pcall(require, "Config.EquipColorLeadRelation")
+    if not EquipColorLeadRelation or not EquipColorLeadRelation.items or not object then
+        return nil
+    end
     local dataset = {}
 
     for i, v in ipairs(EquipColorLeadRelation.items) do
