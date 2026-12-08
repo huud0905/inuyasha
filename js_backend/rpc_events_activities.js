@@ -2440,29 +2440,57 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Rank: 3, Ratio: 20, ReturnResource: "1111,0,800" },
     ];
     const chargeSt = _state(conn, player_id, "player_charge", { ChargeNum: 0 });
-    const buildInfo = () => ({
+    const luckSid = mp.getPlayerServerId(conn, player_id);
+    const buildSharedLuckRank = (persistScore = false) => {
+      const sharedLuck = mp.loadSharedState(conn, mp.serverScope(luckSid), "shared_timed_luckdraw_rank", () => ({ scores: {} }));
+      if (!sharedLuck.scores || typeof sharedLuck.scores !== "object") sharedLuck.scores = {};
+      const myScore = _int(state.Integral, 0);
+      if (myScore > 0 || persistScore) {
+        sharedLuck.scores[String(player_id)] = {
+          PlayerId: String(player_id),
+          Name: playerName,
+          Integral: myScore,
+        };
+        if (persistScore) {
+          mp.saveSharedState(conn, mp.serverScope(luckSid), "shared_timed_luckdraw_rank", sharedLuck);
+        }
+      }
+      const list = Object.values(sharedLuck.scores)
+        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId))
+        .map((r) => ({
+          PlayerId: String(r.PlayerId || ""),
+          Name: String(r.Name || "Chiến Binh"),
+          Integral: _int(r.Integral, 0),
+          Rank: 1,
+        }))
+        .sort((a, b) => b.Integral - a.Integral)
+        .slice(0, 20);
+      if (!list.some((r) => r.PlayerId === String(player_id))) {
+        list.push({ PlayerId: String(player_id), Name: playerName, Integral: myScore, Rank: list.length + 1 });
+      }
+      list.forEach((r, i) => { r.Rank = i + 1; });
+      const myEntry = list.find((r) => r.PlayerId === String(player_id));
+      return { list, myRank: myEntry ? myEntry.Rank : list.length };
+    };
+    const buildInfo = (myRank = 1) => ({
       Integral: _int(state.Integral, 0),
       RechargeNum: _int(chargeSt?.ChargeNum, 0),
       OrdinaryPlusRatio: 1,
       SeniorPlusRatio: 1,
-      Rank: 1,
-      Ratio: 50,
+      Rank: myRank,
+      Ratio: myRank === 1 ? 50 : (myRank === 2 ? 30 : 20),
     });
-    const buildRankList = () => [{
-      Name: playerName,
-      Integral: _int(state.Integral, 0),
-      Rank: 1,
-    }];
 
     if (key.endsWith(".getinfo")) {
       const luckEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4412, 6304, 6404] }, end_time);
+      const { list, myRank } = buildSharedLuckRank(false);
       return ok({
         EndDate: luckEnd,
         LuckdrawConfig: luckdrawConfig,
         LuckdrawRankreturnConfig: rankReturnConfig,
         LuckdrawRewardConfig: [...toRewardCfg(1, normalPool), ...toRewardCfg(2, seniorPool)],
-        TimedLuckdrawInfo: buildInfo(),
-        RankList: buildRankList(),
+        TimedLuckdrawInfo: buildInfo(myRank),
+        RankList: list,
       });
     }
 
@@ -2484,10 +2512,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     state.Draws = _int(state.Draws, 0) + count;
     state.Integral = _int(state.Integral, 0) + count * (slotType === 2 ? 20 : 10);
+    const { list: sharedRankList, myRank } = buildSharedLuckRank(true);
     const [st, val, claimAv, msg] = _claim_res(feature, state, wonEntries, {
       OrderId: orderIds,
-      TimedLuckdrawInfo: buildInfo(),
-      RankList: buildRankList(),
+      TimedLuckdrawInfo: buildInfo(myRank),
+      RankList: sharedRankList,
     });
     return [st, val, { ...(spendAvatar || {}), ...(claimAv || {}) }, msg];
   }
@@ -2677,23 +2706,50 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return [b_num, b_r];
     }
 
-    function build_recruit_info() {
+    function build_recruit_info(persistRank = false) {
       const [b_num, b_r] = _bless_values();
       const recruitEnd = admin_engine.getActiveEventEndTime(
         conn,
         { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
         now + 86400 * 30
       );
+      const recSid = mp.getPlayerServerId(conn, player_id);
+      const rankKey = `shared_timed_recruit_rank_${activeEnumId}`;
+      const sharedRec = mp.loadSharedState(conn, mp.serverScope(recSid), rankKey, () => ({ scores: {} }));
+      if (!sharedRec.scores || typeof sharedRec.scores !== "object") sharedRec.scores = {};
+      const myCredit = _int(state.Credit, 0);
+      const pName = ctx?.player_name ?? "Khuyển Dạ Xoa";
+      if (myCredit > 0 || persistRank) {
+        sharedRec.scores[String(player_id)] = {
+          PlayerId: String(player_id),
+          PlayerName: pName,
+          Credit: myCredit,
+        };
+        if (persistRank || myCredit > 0) {
+          mp.saveSharedState(conn, mp.serverScope(recSid), rankKey, sharedRec);
+        }
+      }
+      const rankList = Object.values(sharedRec.scores)
+        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId))
+        .map((r) => ({
+          Rank: 1,
+          PlayerId: String(r.PlayerId || ""),
+          PlayerName: String(r.PlayerName || "Khuyển Dạ Xoa"),
+          Credit: _int(r.Credit, 0),
+        }))
+        .sort((a, b) => b.Credit - a.Credit)
+        .slice(0, 20);
+      if (!rankList.some((r) => r.PlayerId === String(player_id))) {
+        rankList.push({ Rank: rankList.length + 1, PlayerId: String(player_id), PlayerName: pName, Credit: myCredit });
+      }
+      rankList.forEach((r, i) => { r.Rank = i + 1; });
+      const me = rankList.find((r) => r.PlayerId === String(player_id));
       return {
         ActivityEnumId: activeEnumId,
-        MyRank: 1,
-        MyCredit: _int(state.Credit, 0),
+        MyRank: me ? me.Rank : rankList.length,
+        MyCredit: myCredit,
         OutputHighHeroIntervalNum: _int(state.Interval, 9),
-        RankList: [{
-          Rank: 1,
-          PlayerName: ctx?.player_name ?? "Khuyển Dạ Xoa",
-          Credit: _int(state.Credit, 0),
-        }],
+        RankList: rankList,
         DrawStatus: 1,
         EndTime: recruitEnd,
         CooledTime: temp_unlimited_config.is_unlimited() ? 0 : _int(state.CooledTime, 0),

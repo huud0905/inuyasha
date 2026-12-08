@@ -85,7 +85,12 @@ function IntegralRankingScene:setUI()
 
     -- 倒计时
     schedule(remainTimeLabel, function (obj)
-        local remainTime = self.mEndTime - NetworkResData:getCurrentTime()
+        local remainTime = (self.mEndTime or 0) - NetworkResData:getCurrentTime()
+        if remainTime <= 0 then
+            remainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(0)))
+            remainTimeLabel:stopAllActions()
+            return
+        end
         remainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(remainTime)))
     end, 1.0)
 

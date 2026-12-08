@@ -57,8 +57,10 @@ function GuildBuildLayer:ctor(params)
 
     -- 添加一个定时刷新器
     schedule(self, function ( ... )
+        if tolua.isnull(self) then return end
         HttpRequest("Guild", "GetGuildInfo", {}, function ( response )
-            if response.Status == 0 then
+            if tolua.isnull(self) then return end
+            if response and response.Status == 0 then
                 NetworkResData:updateGuildInfo(response.Value)
                 self:refreshData()
             end

@@ -3231,12 +3231,11 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       st.Relation = buildDefaultTotalRelation();
     }
 
-    const dailyRankList = buildRankList(conn, playerId, st.Info.DailyScore);
-    const totalRankList = buildRankList(conn, playerId, st.Info.Score);
-    const myRankIdx = totalRankList.findIndex((r) => String(r.PlayerId) === String(playerId));
+    const { list: dailyRankList } = buildSharedRankList(conn, "shared_score_new_daily", playerId, st.Info.DailyScore);
+    const { list: totalRankList, myRank } = buildSharedRankList(conn, "shared_score_new_total", playerId, st.Info.Score);
     st.DailyRank = dailyRankList;
     st.Rank = totalRankList;
-    st.MyRank = myRankIdx >= 0 ? myRankIdx + 1 : 0;
+    st.MyRank = toInt(typeof myRank === "object" && myRank !== null ? myRank.Rank : myRank, 0);
 
     if (method === "getinfo") {
       save_feature_state(conn, playerId, "v600_score_new", st);

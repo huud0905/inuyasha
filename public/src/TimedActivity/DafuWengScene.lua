@@ -424,7 +424,12 @@ function DafuWengScene:setTimeLabels()
     self.mTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}活动时间:{00FF00}%s"), timeString))
 
     schedule(self.mRemainTimeLabel, function (obj)
-        local remainTime = theMillionaireInfo.EndDate - NetworkResData:getCurrentTime()  -- 剩余时间
+        local remainTime = (theMillionaireInfo.EndDate or 0) - NetworkResData:getCurrentTime()  -- 剩余时间
+        if remainTime <= 0 then
+            self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(0)))
+            self.mRemainTimeLabel:stopAllActions()
+            return
+        end
         self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(remainTime)))
     end, 1.0)
 end

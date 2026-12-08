@@ -137,9 +137,17 @@ export function evictGuestFromLocalRam(conn, playerId) {
   if (typeof conn.begin === "function") conn.begin();
   else conn.exec("BEGIN");
   try {
+    const pRow = conn.execute("SELECT account_id FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+    const accId = pRow ? String(pRow.account_id ?? pRow[0] ?? "").trim() : "";
     conn.execute("DELETE FROM sessions WHERE player_id = ?", [pid]);
     for (const tbl of PLAYER_ALL_TABLES) {
       conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+    }
+    if (accId) {
+      const rem = conn.execute("SELECT 1 FROM players WHERE account_id = ? LIMIT 1", [accId]).fetchone();
+      if (!rem) {
+        conn.execute("DELETE FROM accounts WHERE account_id = ?", [accId]);
+      }
     }
     if (typeof conn.commit === "function") conn.commit();
     else conn.exec("COMMIT");

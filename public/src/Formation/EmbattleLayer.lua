@@ -27,16 +27,7 @@ local heroZOrder = {
 
 
 
---本地保存的玩家布阵信息
-local formationInfo = {    
-}
-
---上传使用数组
-local updataInfo = {
-}
-
---布阵界面生存标记
-local alive
+-- (Per-instance state stored on self.mFormationInfo / self.mUpdataInfo / self.mAlive)
 
 
 local EmbattleLayer = class("EmbattleLayer", function()
@@ -117,21 +108,21 @@ function EmbattleLayer:ctor(param)
     --玩家的模型数组
     self.heroAniVec = {}
     
+    self.mFormationInfo = {}
+    self.mUpdataInfo = {}
+    self.mAlive = true
+
     local function createUi()
         --更新节点       
         self:init()
     end
    
     --从服务器获取布阵信息
-    EmbattleLayer:requestServer("GetFormation",createUi)
-    
-    
-    
-    alive = true
+    self:requestServer("GetFormation",createUi)
     
     self:registerScriptHandler(function(event)
-        if event == "cleanup" then
-            alive = false
+        if event == "cleanup" or event == "exit" then
+            self.mAlive = false
         end
     end)
    
@@ -146,9 +137,10 @@ function EmbattleLayer:init(parameters)
         --获取slot信息
         local tempFormationInfo = NetworkResData:getFormationInfo()            
         --获取英雄信息
-        local heroInfo = tempFormationInfo.SlotInfos[formationInfo["Formation" .. k]]
+        local slotIdx = self.mFormationInfo and self.mFormationInfo["Formation" .. k]
+        local heroInfo = tempFormationInfo and tempFormationInfo.SlotInfos and slotIdx and tempFormationInfo.SlotInfos[slotIdx]
         --跟新上传数组
-        updataInfo[k] = formationInfo["Formation" .. k]
+        self.mUpdataInfo[k] = slotIdx
         --删除阵营图标
         --local raceSprite = heroNameLabel[k]:getChildByName("raceSprite")    
         --raceSprite = raceSprite and raceSprite:removeFromParent()   
@@ -242,10 +234,10 @@ function EmbattleLayer:positionCheck(index,obj)
 	       if cc.rectContainsPoint(boundingBox,cc.p(x,y)) then
                --需要交换 
                --交换formationInfo中的信息
-               formationInfo["Formation" .. index],formationInfo["Formation" .. k] =
-                    formationInfo["Formation" .. k], formationInfo["Formation" .. index]
+               self.mFormationInfo["Formation" .. index], self.mFormationInfo["Formation" .. k] =
+                    self.mFormationInfo["Formation" .. k], self.mFormationInfo["Formation" .. index]
                --交换上传数组数据
-               updataInfo[index],updataInfo[k] = updataInfo[k], updataInfo[index]
+               self.mUpdataInfo[index], self.mUpdataInfo[k] = self.mUpdataInfo[k], self.mUpdataInfo[index]
                local function callBack(response) 
 
                     --屏蔽点击
@@ -275,9 +267,9 @@ function EmbattleLayer:positionCheck(index,obj)
                         
                     else
                        --需要还原数据
-                        formationInfo["Formation" .. index],formationInfo["Formation" .. k] =
-                            formationInfo["Formation" .. k], formationInfo["Formation" .. index]
-                        updataInfo[index],updataInfo[k] = updataInfo[k], updataInfo[index]
+                        self.mFormationInfo["Formation" .. index], self.mFormationInfo["Formation" .. k] =
+                            self.mFormationInfo["Formation" .. k], self.mFormationInfo["Formation" .. index]
+                        self.mUpdataInfo[index], self.mUpdataInfo[k] = self.mUpdataInfo[k], self.mUpdataInfo[index]
                         
                         fromTo(index,index)
                         
@@ -308,7 +300,7 @@ function EmbattleLayer:updataUi(index,k)
         end
     end
     --根据formationInfo的信息来跟新界面显示   
-    self:init(parameters)
+    self:init()
 end
 
 --获取或则上传数据到服务器
@@ -317,25 +309,23 @@ function EmbattleLayer:requestServer(method,callBack)
     local methodVec = {
         
         ["GetFormation"] = {["arg"] = {},["callBack"] = function(response)
-            formationInfo = response.Value.SlotFormationInfo            
-        NetworkResData:updateFormationInfo(nil, nil, formationInfo)
+            self.mFormationInfo = response.Value.SlotFormationInfo or {}
+            NetworkResData:updateFormationInfo(nil, nil, self.mFormationInfo)
         end},
         
-        ["Change"] = {["arg"] = updataInfo,["callBack"] = function(response)
-        if response.Value and response.Value.SlotFormationInfo then
-        formationInfo = response.Value.SlotFormationInfo
-        NetworkResData:updateFormationInfo(nil, nil, formationInfo)
-        end
+        ["Change"] = {["arg"] = self.mUpdataInfo,["callBack"] = function(response)
+            if response.Value and response.Value.SlotFormationInfo then
+                self.mFormationInfo = response.Value.SlotFormationInfo
+                NetworkResData:updateFormationInfo(nil, nil, self.mFormationInfo)
+            end
         end},
     }
-    
-    
     
     LoadingWait:begin()
     HttpRequest("SlotFormation", method, methodVec[method].arg, function(response) 
             LoadingWait:ends()
-            if alive then
-                if response.Value and response.Status == 0 then
+            if self.mAlive and not tolua.isnull(self) then
+                if response and response.Value and response.Status == 0 then
                     methodVec[method].callBack(response)            
                 end
                 local result = callBack and callBack(response) 

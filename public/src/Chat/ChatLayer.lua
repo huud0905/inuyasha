@@ -409,13 +409,18 @@ function ChatLayer:createMiniChatUI()
         end
     end)
 
-    --插入消息
-    local tempMessage = ChatMng:getTypeChatData()
+    --插入消息 (chỉ hiện kênh Thế Giới & Hệ Thống ở mini-chat ngoài sảnh, tránh lộ tin Mật/Bang)
+    local function isMiniVisibleChannel(msg)
+        if not msg then return false end
+        local ch = msg.ChannelType
+        return ch == ChatMng.CHANNEL_TYPE_WORLD or ch == ChatMng.CHANNEL_TYPE_SYSTEM
+    end
+    local tempMessage = ChatMng:getTypeChatData(ChatMng.CHANNEL_TYPE_WORLD) or ChatMng:getTypeChatData()
     self.mMiniListView:removeAllItems()
 
     --世界信息
     for i = 1, #tempMessage do
-        if tempMessage[i] and not self:isEnemy(tempMessage[i]) then
+        if tempMessage[i] and isMiniVisibleChannel(tempMessage[i]) and not self:isEnemy(tempMessage[i]) then
             local item = self:createItem(tempMessage[i], true)
             if item then
                 self.mMiniListView:pushBackCustomItem(item)
@@ -428,12 +433,14 @@ function ChatLayer:createMiniChatUI()
     local function receiveWholeLayerMsg()
         local function addRecDataToView(retData, ctype)
             local dateLayout = self:createItem(retData, true)
-            self.mMiniListView:pushBackCustomItem(dateLayout)
-            self:autoScroll(self.mMiniListView)
+            if dateLayout then
+                self.mMiniListView:pushBackCustomItem(dateLayout)
+                self:autoScroll(self.mMiniListView)
+            end
         end
 
         local retData = ChatMng:getLastRecData()
-        if retData and not self:isEnemy(retData) then
+        if retData and isMiniVisibleChannel(retData) and not self:isEnemy(retData) then
             addRecDataToView(retData)
         end
     end

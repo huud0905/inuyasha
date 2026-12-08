@@ -396,6 +396,7 @@ function PlayerFormationLayer:createMateLayer()
             return itemSize.width, itemSize.height
         end,
         sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
+            if itemNode and itemNode.removeAllChildren then itemNode:removeAllChildren() end
             if index >= #self.mHeroPrInfoList then
                 return
             end
@@ -550,6 +551,7 @@ function PlayerFormationLayer:createMateLayer()
             return itemSize.width, itemSize.height
         end,
         sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
+            if itemNode and itemNode.removeAllChildren then itemNode:removeAllChildren() end
             local tempIndex = index  + 1
 
             local tempCard = require("Common.CardNode").new({
@@ -859,6 +861,7 @@ function PlayerFormationLayer:createSmallHeroList()
         sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
             local tempIndex = index + 1
             if (itemNode) then
+                if itemNode.removeAllChildren then itemNode:removeAllChildren() end
                 -- 创建主将小卡
                 local tempCard = require("Common.CardNode").new({
                     isBigCard       = false, 
@@ -2120,6 +2123,7 @@ end
 
 --- 创建卡槽装备信息页面
 function PlayerFormationLayer:createSlotEquip(parent)
+    if parent and parent.removeAllChildren then parent:removeAllChildren() end
     -- 创建卡槽装备列表与装备详细信息的分割线
     local lineSprite = cc.Sprite:create("c_19.png")
     lineSprite:setPosition(cc.p(self.mSoltCellSize.width / 2, self.mSoltCellSize.height * 0.75))

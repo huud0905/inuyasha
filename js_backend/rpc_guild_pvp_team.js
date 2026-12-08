@@ -1583,7 +1583,7 @@ function _build_warfare_roster(conn, sid, myGuild) {
     return { reg, guilds, serverName, myGuildId, myGuildName: myGuild ? String(myGuild.Name) : "" };
 }
 
-function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args) {
+function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args, ctx) {
     const sid = mp.getPlayerServerId(conn, player_id);
     const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
     const { reg, guilds, serverName, myGuildId, myGuildName } = _build_warfare_roster(conn, sid, myGuild);
@@ -1777,24 +1777,52 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args)
     }
     if (key === "guildwarfarebet.getbetinfo") {
         const guildMap = new Map(guilds.map((g) => [g.GuildId, g]));
+        const topGuildId = guilds[0]?.GuildId || "";
+        const nowSec = nowTs();
+        let stateMutated = false;
+        let totalPayout = 0;
         const betInfoList = pState.BattleBetInfo.map((b) => {
             const g = guildMap.get(String(b.GuildId));
             const roundVal = Number(b.Round || 32);
             const betDiamonds = Number(b.Money || 200);
             const totalPool = Math.max(1, Number(shared.BetCounts[b.GuildId] || 1));
+            const odds = Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2)));
+            const betTime = Number(b.Time || 0);
+            const isSettled = Boolean(b.Settled) || (betTime > 0 && nowSec - betTime >= 300);
+            let isReward = Number(b.IsReward || 0);
+            if (isSettled && !b.Settled) {
+                const topHalf = Math.max(1, Math.ceil(guilds.length / 2));
+                const gIdx = guilds.findIndex((x) => x.GuildId === String(b.GuildId));
+                const won = String(b.GuildId) === topGuildId || (gIdx >= 0 && gIdx < topHalf);
+                b.Settled = true;
+                b.IsReward = won ? 1 : 0;
+                isReward = b.IsReward;
+                if (won && !b.Paid) {
+                    b.Paid = true;
+                    totalPayout += Math.max(betDiamonds, Math.round(betDiamonds * odds));
+                }
+                stateMutated = true;
+            }
             return {
                 Round: roundVal,
                 Rank: roundVal,
                 GuildId: String(b.GuildId || ""),
                 TargetName: g ? g.GuildName : "Công Hội",
                 TargetServerName: g ? g.Zone : serverName,
-                IsOpen: false,
-                IsReward: 0,
+                IsOpen: isSettled,
+                IsReward: isSettled ? isReward : 0,
                 PlayerBetDimonds: `1111,0,${betDiamonds}`,
-                BetCount: Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2))),
+                BetCount: odds,
             };
         });
-        return ok({ TotalMoney: Number(pState.TotalMoney || 0), BattleBetInfo: betInfoList });
+        let payoutAv = {};
+        if (stateMutated) {
+            save_feature_state(conn, player_id, "v600_guildpvp", pState);
+        }
+        if (totalPayout > 0) {
+            payoutAv = _safe_grant(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1111, Num: totalPayout }] }], ctx) || {};
+        }
+        return ok({ TotalMoney: Number(pState.TotalMoney || 0), BattleBetInfo: betInfoList }, payoutAv);
     }
     if (key === "guildwarfarebet.bet") {
         const round = _int_arg(args, 0, 32);
@@ -2395,7 +2423,7 @@ export function handle_guild_pvp_team_rpc(conn, player_id, key, data, ctx) {
         module === "guildwarfarebet" ||
         module === "guildwarfareinspireinfo"
     ) {
-        return _handle_guild_warfare_shared(conn, player_id, module, method, args);
+        return _handle_guild_warfare_shared(conn, player_id, module, method, args, ctx);
     }
     const handler = _MODULE_HANDLERS[module];
     if (!handler) return err("Unsupported RPC");
