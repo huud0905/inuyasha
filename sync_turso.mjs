@@ -284,8 +284,8 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       await pullTableFiltered("accounts");
       const nowSec = Math.floor(Date.now() / 1000);
       await pullTableFiltered("sessions", "expires_at > ?", [nowSec]);
-      await pullTableFiltered("player_feature_state", "player_id LIKE '__%' OR player_id LIKE 'acct:%'", []);
-      await pullTableFiltered("players", "player_id LIKE '__%'", []);
+      await pullTableFiltered("player_feature_state", "SUBSTR(player_id, 1, 2) = '__' OR SUBSTR(player_id, 1, 5) = 'acct:'", []);
+      await pullTableFiltered("players", "SUBSTR(player_id, 1, 2) = '__'", []);
       // Clear local per-player child tables before hydrating hot snapshots
       for (const tbl of ["player_heroes", "player_slots", "player_equips", "player_treasures", "player_goods", "player_guides", "player_battle_nodes", "player_chapters"]) {
         conn.execute(`DELETE FROM "${tbl}"`);
@@ -304,13 +304,17 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       // NEVER times out or leaves zombie `players` rows with 0 heroes/slots/chapters!
       if (totalSnapCount <= bootHotLimit) {
         try {
-          const remainingBudget = Math.min(Math.max(20, bootHotLimit - totalSnapCount), 150);
+          const remainingBudget = Math.min(Math.max(20, bootHotLimit - totalSnapCount), 180);
           const [legRes] = await turso.executeBatch(
             [
               {
                 sql: `SELECT p.player_id FROM players p
                       LEFT JOIN player_snapshots s ON s.player_id = p.player_id
-                      WHERE p.player_id NOT LIKE '__%' AND s.player_id IS NULL
+                      WHERE SUBSTR(p.player_id, 1, 2) != '__'
+                        AND SUBSTR(p.player_id, 1, 4) != 'npc_'
+                        AND SUBSTR(p.player_id, 1, 9) != 'gddh_npc_'
+                        AND SUBSTR(p.player_id, 1, 4) != 'bot_'
+                        AND s.player_id IS NULL
                       ORDER BY p.fap DESC, p.last_login_time DESC
                       LIMIT ?`,
                 params: [remainingBudget],
