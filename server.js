@@ -65,7 +65,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r411";
+const APP_VERSION = "r412";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -919,6 +919,8 @@ async function main() {
     });
   }
   const chatClients = new Map();
+  // Hoisted above PlayerSnapshotCoordinator / tryHydrateFromTurso so startup hydration never hits TDZ
+  const metricsHistory = [];
   let godDomainWs = null;
   let chatHistory = { world: [], guild: {}, private: {} };
   const playerLastSeenMap = new Map();
@@ -1121,7 +1123,10 @@ async function main() {
         idleFlushMs: Number(process.env.INU_SNAPSHOT_IDLE_MS || 45_000),
         compactPlayerFn: compactPlayerBags,
         getRuntimePressure: () => {
-          const latest = metricsHistory[metricsHistory.length - 1] || {};
+          let latest = {};
+          try {
+            latest = metricsHistory[metricsHistory.length - 1] || {};
+          } catch { /* ignore */ }
           let activeOnline = 0;
           try {
             const presence = typeof buildAdminPresenceSnapshot === "function" ? buildAdminPresenceSnapshot() : null;
@@ -2603,7 +2608,6 @@ async function main() {
 
   const METRICS_INTERVAL_MS = 10_000;
   const METRICS_MAX_HISTORY = 360; // 60 minutes @ 10s interval
-  const metricsHistory = [];
   let totalHttpRequests = 0;
   let prevSampleCpu = process.cpuUsage();
   let prevSampleHrMs = Date.now();
