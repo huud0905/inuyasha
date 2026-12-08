@@ -2181,7 +2181,11 @@ end
 --- 获取玩家拥有某种装备的数量
 function NetworkResData:getHeroCountByModelId(modelId)
     local tempList = (self.mHeroAssistCache and self.mHeroAssistCache.modelList and self.mHeroAssistCache.modelList[modelId]) or {}
-    return #tempList
+    local total = 0
+    for _, item in ipairs(tempList) do
+        total = total + math.max(1, tonumber(item.Num) or 1)
+    end
+    return total
 end
 
 --- 修改学员列表中的一条记录
@@ -2544,7 +2548,11 @@ end
 --- 获取玩家拥有某种装备的数量
 function NetworkResData:getEquipCountByModelId(modelId)
     local tempList = (self.mEquipAssistCache and self.mEquipAssistCache.modelList and self.mEquipAssistCache.modelList[modelId]) or {}
-    return #tempList
+    local total = 0
+    for _, item in ipairs(tempList) do
+        total = total + math.max(1, tonumber(item.Num) or 1)
+    end
+    return total
 end
 
 --- ================= 宝物缓存数据相关接口 =======================
@@ -2760,7 +2768,11 @@ end
  ]]
 function NetworkResData:getTreasureCountByModelId(modelId)
     local tempList = (self.mTreasureAssistCache and self.mTreasureAssistCache.modelList and self.mTreasureAssistCache.modelList[modelId]) or {}
-    return #tempList
+    local total = 0
+    for _, item in ipairs(tempList) do
+        total = total + math.max(1, tonumber(item.Num) or 1)
+    end
+    return total
 end
 
 --- ================= 物品道具、学员碎片、装备碎片 缓存数据相关接口 =======================
@@ -6795,7 +6807,7 @@ function NetworkResData:getGemCountByModelId(modelId)
     local ret = 0
     for _, item in pairs(self.mGemList or {}) do
         if item.ModelId == modelId then
-            ret = ret + 1
+            ret = ret + math.max(1, tonumber(item.Num) or 1)
         end
     end
     return ret
@@ -7090,7 +7102,7 @@ function NetworkResData:getZhenJueUseToStepUpByModelId(modelId)
 end
 
 -- Fast O(1)-early-exit check used by red-dot & formation checks (avoids allocating tables / scanning entire bag)
-function NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, needCount)
+function NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, needCount, excludeId)
     needCount = tonumber(needCount) or 1
     if needCount <= 0 then return true end
     local slotZj = self.mInFormationData and self.mInFormationData.slotZhenJue
@@ -7111,8 +7123,8 @@ function NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, needCount)
     end
     local count = 0
     for _, v in ipairs(self.mZhenJueList or {}) do
-        if v.ModelId == modelId and (v.UpAttrRecord or 0) < 1 and (v.Step or 0) < 1 and not slotZj[v.Id] then
-            count = count + 1
+        if v.ModelId == modelId and (not excludeId or v.Id ~= excludeId) and (v.UpAttrRecord or 0) < 1 and (v.Step or 0) < 1 and not slotZj[v.Id] then
+            count = count + math.max(1, tonumber(v.Num) or 1)
             if count >= needCount then
                 return true
             end

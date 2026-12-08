@@ -897,69 +897,85 @@ function HeroUpdateScene:createHeroBreakthrough(step)
             local needCount = tonumber(material[3]) or 0
             local targetModelId = tonumber(material[2])
             if tonumber(material[1]) == ResourcetypeSub.eHero then
-                -- O(K) lookup by HeroModelId via assist cache instead of scanning entire hero bag
+                -- O(K) lookup by HeroModelId via assist cache instead of scanning entire hero bag (Universal Stack aware)
                 local modelPool = (NetworkResData.mHeroAssistCache and NetworkResData.mHeroAssistCache.modelList and NetworkResData.mHeroAssistCache.modelList[targetModelId])
                     or NetworkResData:getHeroList(false)
-                local unBattleHeroList = {}
+                local heroIds = {}
 
                 for j = 1, #modelPool do
                     local hItem = modelPool[j]
-                    if hItem and hItem.HeroModelId == targetModelId
+                    if hItem and (not self.mHero or hItem.Id ~= self.mHero.Id)
+                        and hItem.HeroModelId == targetModelId
                         and not NetworkResData:heroInFormation(hItem.Id)
                         and checkHeroIsClean(hItem) then
-                        table.insert(unBattleHeroList, hItem)
+                        local stackNum = math.max(1, tonumber(hItem.Num) or 1)
+                        count = count + stackNum
+                        if self.mCanBreak == 0 then
+                            for _ = 1, math.min(needCount - #heroIds, stackNum) do
+                                heroIds[#heroIds + 1] = hItem.Id
+                            end
+                        end
                     end
                 end
-                count = #unBattleHeroList
 
                 if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
 
                 if self.mCanBreak == 0 then
-                    for j = 1, math.min(needCount, count) do
-                        table.insert(self.mMaterialHeroEntity, unBattleHeroList[j].Id)
+                    for _, id in ipairs(heroIds) do
+                        self.mMaterialHeroEntity[#self.mMaterialHeroEntity + 1] = id
                     end
                 end
 
             elseif tonumber(material[1]) == ResourcetypeSub.eWeapon or tonumber(material[1]) == ResourcetypeSub.eHelmet or tonumber(material[1]) == ResourcetypeSub.eClothes or tonumber(material[1]) == ResourcetypeSub.eNecklace then
-                --满足的装备列表 (needClone=false to avoid deep-cloning 2000+ equips)
-                local tempList1 = {}
+                --满足的装备列表 (needClone=false to avoid deep-cloning 2000+ equips; Universal Stack aware)
+                local equipIds = {}
                 local unbattleEquipmentList = NetworkResData:getUnequipList(false, false)
 
                 for _, v in pairs(unbattleEquipmentList) do
                     if v.EquipModelId == targetModelId and (v.Lv or 0) == 0 and (v.ExtraCountthen or 0) == 0 then
-                        table.insert(tempList1, v)
+                        local stackNum = math.max(1, tonumber(v.Num) or 1)
+                        count = count + stackNum
+                        if self.mCanBreak == 0 then
+                            for _ = 1, math.min(needCount - #equipIds, stackNum) do
+                                equipIds[#equipIds + 1] = v.Id
+                            end
+                        end
                     end
                 end
 
-                count = #tempList1
                 if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
                 if self.mCanBreak == 0 then
-                    for j = 1, math.min(needCount, count) do
-                        table.insert(self.mMaterialEquipmentEntity, tempList1[j].Id)
+                    for _, id in ipairs(equipIds) do
+                        self.mMaterialEquipmentEntity[#self.mMaterialEquipmentEntity + 1] = id
                     end
                 end
 
             elseif tonumber(material[1]) == ResourcetypeSub.eBook or tonumber(material[1]) == ResourcetypeSub.eHorse then
-                --未上阵的宝物列表 (needClone=false)
+                --未上阵的宝物列表 (needClone=false; Universal Stack aware)
                 local unBattleTreasureList = NetworkResData:getUnequipTreasureList(false, false)
-                local tempList = {}
+                local treasureIds = {}
                 for _, v in pairs(unBattleTreasureList) do
                     if (v.Step or 0) == 0 and (v.Lv or 0) == 0 and v.TreasureModelId == targetModelId then
-                        table.insert(tempList, v)
+                        local stackNum = math.max(1, tonumber(v.Num) or 1)
+                        count = count + stackNum
+                        if self.mCanBreak == 0 then
+                            for _ = 1, math.min(needCount - #treasureIds, stackNum) do
+                                treasureIds[#treasureIds + 1] = v.Id
+                            end
+                        end
                     end
                 end
-                count = #tempList
                 if count < needCount and self.mCanBreak == 0 then
                     self.mCanBreak = 2
                 end
 
                 if self.mCanBreak == 0 then
-                    for j = 1, math.min(needCount, count) do
-                        table.insert(self.mMaterialTreasureEntity, tempList[j].Id)
+                    for _, id in ipairs(treasureIds) do
+                        self.mMaterialTreasureEntity[#self.mMaterialTreasureEntity + 1] = id
                     end
                 end
             else
@@ -970,9 +986,9 @@ function HeroUpdateScene:createHeroBreakthrough(step)
                 end
             end
 
-            card[CardShowAttr.eNum].label:setString(string.format("%d/%d", count, tonumber(material[3]) or 0))
+            card[CardShowAttr.eNum].label:setString(string.format("%.0f/%.0f", count, needCount))
 
-            if count < tonumber(material[3]) then
+            if count < needCount then
                 card[CardShowAttr.eNum].label:setColor(cc.c3b(255, 0, 0))
             end
         else
@@ -2472,34 +2488,8 @@ end
 function HeroUpdateScene:responseHeroStepUp(event)
     LoadingWait:ends()
     if event and event.Status == 0 then
-        --移除缓存
-        if #self.mMaterialHeroEntity > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mMaterialHeroEntity) do
-                local temp = { }
-                temp.Id = v
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteHeroItems(deletList)
-        end
-        if #self.mMaterialEquipmentEntity > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mMaterialEquipmentEntity) do
-                local temp ={}
-                temp.Id = v
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteEquipItems(deletList)
-        end
-        if #self.mMaterialTreasureEntity > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mMaterialTreasureEntity) do
-                local temp ={}
-                temp.Id = v
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteTreasureItems(deletList)
-        end
+        -- Universal Stack: HttpClient already applied Avatar deltas (Num decrement / Num<=0 delete).
+        -- Never blindly delete Hero/Equip/Treasure fodder rows by Id here!
 
         -- Preserve hero metadata fields if server omitted them
         local updatedHero = event.Value

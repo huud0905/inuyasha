@@ -1790,17 +1790,7 @@ function PetTrainLayer:requestActiveTal(params)
             if response and response.Status == 0 then
                 local data = response.Value
 
-                -- 删除消耗的战宠
-                if (next(data.ConsumePetList) ~= nil) then
-                    local delList = {}
-                    for k, v in ipairs(data.ConsumePetList) do
-                        local item = {}
-                        item.Id = v.Id
-                        table.insert(delList, item)
-                    end
-
-                    NetworkResData:deletePetItems(delList)
-                end
+                -- Universal Stack: HttpClient already applied Avatar.ModPet/DelPet; never delete by ConsumePetList here
 
                 -- 修改升级的战宠
                 NetworkResData:modifyPetItem(data.PetInfo)

@@ -319,13 +319,24 @@ function TreasureExtraLayer:createActionNode(treasureObj)
                 ui.showFlashView(string.format(TR("%d级才可进阶"), stepinfo.needLV))
             else
                 local item = materials[limit]
-                local list = item.list
-                if list then
-                    while #list > item.count do
-                        table.remove(list)
+                local list = NULL
+                if item.list then
+                    list = {}
+                    local remaining = tonumber(item.count) or 0
+                    for _, row in ipairs(item.list) do
+                        local take = math.min(remaining, math.max(1, tonumber(row.Num) or 1))
+                        for _ = 1, take do
+                            table.insert(list, row)
+                        end
+                        remaining = remaining - take
+                        if remaining <= 0 then
+                            break
+                        end
                     end
-                else
-                    list = NULL
+                    if remaining > 0 then
+                        ui.showFlashView(TR("材料不足"))
+                        return
+                    end
                 end
                 self.model.tag = tag
                 self:requestStepUpTreasure(treasureObj["Id"], list, tag-1, self.slotId)
@@ -414,7 +425,11 @@ function TreasureExtraLayer:getStepUse(treasureObj)
                 return order
             end)
             v.list = list
-            v.have = #list
+            local have = 0
+            for _, row in ipairs(list) do
+                have = have + math.max(1, tonumber(row.Num) or 1)
+            end
+            v.have = have
         else
             v.have = Ctrl.getItemCount(v)
         end

@@ -1194,9 +1194,9 @@ function CalcPrefData:refreshSlotHeroStep(slotId)
                 local have, heroList = NetworkResData:findHeroByModelId(item.modelId, true, true)
                 local tempCount = 0
                 for _, heroItem in pairs(heroList or {}) do
-                    -- 过滤掉已上阵的，等级大于0的，进阶大于0的
-                    if heroItem.Lv == 0 and heroItem.Step == 0 and not NetworkResData:heroInFormation(heroItem.Id) then
-                        tempCount = tempCount + 1
+                    -- 过滤掉已上阵的，等级大于1的，进阶大于0的
+                    if (tonumber(heroItem.Lv) or 0) <= 1 and (tonumber(heroItem.Step) or 0) == 0 and not NetworkResData:heroInFormation(heroItem.Id) then
+                        tempCount = tempCount + math.max(1, tonumber(heroItem.Num) or 1)
                     end
                     if tempCount >= item.count then
                         break

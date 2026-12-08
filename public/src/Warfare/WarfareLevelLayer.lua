@@ -6,6 +6,7 @@
 
 ]]
 
+local MAX_FODDER_IDS = 256
 local WarfareLevelLayer = class("WarfareLevelLayer",function (param)
 	local layer 
 	layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
@@ -226,27 +227,46 @@ function WarfareLevelLayer:createPageView()
 	    	if next(self.mData.mGoodsList) then
 	    		local currentWarfare = self.mData.mGoodsList[index]
 		    	if currentWarfare then
-		    		local goodsCard 
+		    		local stackNum = math.max(1, tonumber(currentWarfare.Num) or 1)
+		    		local goodsCard
+		    		local function refreshSelection()
+		    			local selected = (self.mSelectStateList and self.mSelectStateList[index]) or 0
+		    			if selected > 0 then
+		    				goodsCard:setSelectedImg()
+		    			else
+		    				goodsCard:removeSelectedImg()
+		    			end
+		    			if stackNum > 1 then
+		    				local label = goodsCard:setCardCount(stackNum)
+		    				if label and selected > 0 then
+		    					label:setString(NumberToBigUnit(selected) .. "/" .. NumberToBigUnit(stackNum))
+		    				end
+		    			end
+		    		end
 		    		goodsCard = createCardNode({
 		    			resourceTypeSub = ResourcetypeSub.eWarfareSpirit, 
 		    			modelId = currentWarfare.ModelId, 
 		    			cardShowAttrs = {CardShowAttr.eBorder,CardShowAttr.eLevel}, 
 		    			isTouch = true,
 		    			callFunc = function ( ... )
-	         				if self.mSelectStateList and self.mSelectStateList[index] then
-	                    		if self.mSelectStateList[index] == 0 then
-	                    			goodsCard:setSelectedImg()
-	                    			self.mSelectStateList[index] = 1
-	                    		else
-	                    			goodsCard:removeSelectedImg()
-	                    			self.mSelectStateList[index] = 0
-	                    		end
-	                    	end
-	                    	-- dump(self.mSelectStateList)
-	                       	self:refreshInfoUI()
+		    				if self.mSelectStateList then
+		    					local oldQty = self.mSelectStateList[index] or 0
+		    					local newQty = 0
+		    					if oldQty < stackNum and (self.mSelectedFodderUnits or 0) < MAX_FODDER_IDS then
+		    						newQty = oldQty + 1
+		    					elseif oldQty == 0 then
+		    						ui.showFlashView({parent = self, text = TR("已达到单次材料选择上限")})
+		    						return
+		    					end
+		    					self.mSelectStateList[index] = newQty
+		    					self.mSelectedFodderUnits = (self.mSelectedFodderUnits or 0) + (newQty - oldQty)
+		    					refreshSelection()
+		    				end
+		    				self:refreshInfoUI()
 		    			end,
 		    		})
 		    		goodsCard:setCardLevel(currentWarfare.Lv)
+		    		refreshSelection()
 		        	goodsCard:setPosition(cc.p(48 + 115 * ((i-1) % pageColumn),275 - 105  * (math.ceil(i / pageColumn) - 1)))
 		        	cell:addChild(goodsCard)
 		        else
@@ -393,41 +413,24 @@ end
 
 --升级战灵
 function WarfareLevelLayer:updateWarfare(id,list)
-	--当未选择任何战灵时提示
-	if self.mSelectStateList and #self.mSelectStateList > 0 then
-		local cnt = 0
-		for i,v in ipairs(self.mSelectStateList) do
-			if v == 0 then
-				cnt = cnt + 1
-			end
-		end
-		if cnt == #self.mSelectStateList then
-			ui.showFlashView{parent = self, text = TR("尚未选择任何战灵,无法升级"),}
-		else
-			--请求服务器调用升级的接口，然后再刷新界面
-			self:WarfarelvUp(id,list)
-		end
+	if not list or #list == 0 then
+		ui.showFlashView{parent = self, text = TR("尚未选择任何战灵,无法升级"),}
+		return
 	end
+	self:WarfarelvUp(id,list)
 end
 
 --点击战灵获得当前的经验
 function WarfareLevelLayer:getCurrentExp()
 	local currentExp = 0
-	if self.mData then
-		if self.mData.mGoodsList then
-			for i,v in ipairs(self.mData.mGoodsList) do
-				if self.mSelectStateList and self.mSelectStateList[i] then
-					if self.mSelectStateList[i] == 1 then
-						local fMid = tonumber(v.ModelId or v.WarfarespiritModelId)
-						local fExp = tonumber(v.Exp or v.EXP) or 0
-						local baseExp = (fMid and WarfarespiritModel.items[fMid] and WarfarespiritModel.items[fMid].EXP) or 0
-						if fExp > baseExp then
-							currentExp = currentExp + fExp
-						else
-							currentExp = currentExp + baseExp
-						end
-					end
-				end
+	if self.mData and self.mData.mGoodsList then
+		for i,v in ipairs(self.mData.mGoodsList) do
+			local qty = (self.mSelectStateList and self.mSelectStateList[i]) or 0
+			if qty > 0 then
+				local fMid = tonumber(v.ModelId or v.WarfarespiritModelId)
+				local fExp = tonumber(v.Exp or v.EXP) or 0
+				local baseExp = math.max(1, tonumber(fMid and WarfarespiritModel.items[fMid] and WarfarespiritModel.items[fMid].EXP) or 200)
+				currentExp = currentExp + math.max(fExp, baseExp) * qty
 			end
 		end
 	end
@@ -472,14 +475,11 @@ end
 --获得消耗战灵的Id列表
 function WarfareLevelLayer:getIdList()
 	local idlist = {}
-	if self.mData then
-		if self.mData.mGoodsList then
-			for i,v in ipairs(self.mData.mGoodsList) do
-				if self.mSelectStateList and self.mSelectStateList[i] then
-					if self.mSelectStateList[i] == 1 then
-						table.insert(idlist,v.Id)
-					end
-				end
+	if self.mData and self.mData.mGoodsList then
+		for i,v in ipairs(self.mData.mGoodsList) do
+			local qty = (self.mSelectStateList and self.mSelectStateList[i]) or 0
+			for _ = 1, qty do
+				table.insert(idlist, v.Id)
 			end
 		end
 	end
@@ -528,6 +528,7 @@ function WarfareLevelLayer:LoadData()
 		self.mData.mGoodsList = {}
 		--状态列表
     	self.mSelectStateList = {}
+		self.mSelectedFodderUnits = 0
 		--总的战灵列表
 		self.mTotalWarfares = NetworkResData:getWarfarespiritInfo(true)
 		-- dump(self.mTotalWarfares)
@@ -579,7 +580,7 @@ function WarfareLevelLayer:addTest(modelId,num)
         end
     end)
 end
-function WarfareLevelLayer:onSpiritLvUpSuccess(id, retVal, consumedList)
+function WarfareLevelLayer:onSpiritLvUpSuccess(id, retVal)
 	local val = retVal.Value or {}
 	val.Id = id
 	local mid = tonumber(val.ModelId or val.WarfarespiritModelId)
@@ -599,14 +600,8 @@ function WarfareLevelLayer:onSpiritLvUpSuccess(id, retVal, consumedList)
 	val.Exp = expVal
 	val.EXP = expVal
 	NetworkResData:modifyWarfarespirits(val)
-	local deletList = {}
-	for _, v in pairs(consumedList or {}) do
-		table.insert(deletList, { Id = v })
-	end
+	-- Universal Stack: HttpClient already merged Avatar.WarfarespiritInfo (partial decrement / Num<=0 delete)
 	self:addLvUpEffect()
-	if #deletList > 0 then
-		NetworkResData:deleteWarfarespirits(deletList)
-	end
 	self:LoadData()
 	self:refreshInfoUI()
 end
@@ -617,7 +612,7 @@ function WarfareLevelLayer:WarfarelvUp(id,list)
     HttpRequest("Warfarespirit", "SpiritLvUp", {id,list}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            self:onSpiritLvUpSuccess(id, retVal, list)
+            self:onSpiritLvUpSuccess(id, retVal)
         end
     end)
 end
@@ -628,8 +623,7 @@ function WarfareLevelLayer:WarfarelvUpMax(id)
     HttpRequest("Warfarespirit", "SpiritLvUpMax", {id}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
-            local consumed = retVal.Value and retVal.Value.ConsumedIds or {}
-            self:onSpiritLvUpSuccess(id, retVal, consumed)
+            self:onSpiritLvUpSuccess(id, retVal)
             ui.showFlashView({parent = self, text = string.format("Đã nâng Linh Châu lên Lv.%d!", tonumber(retVal.Value and retVal.Value.Lv) or 0)})
         end
     end)

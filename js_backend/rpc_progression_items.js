@@ -1709,10 +1709,18 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const sellIdList = Array.isArray(value)
         ? value.map((x) => asString(x)).filter(Boolean)
         : [spirit_id];
+      const explicitSellCount = Math.max(1, Math.min(9000000000000000, _int(arg(data, 1, 1), 1)));
       const sellQtyById = new Map();
-      for (const sid of sellIdList) {
-        if (!sid || equippedIds.has(sid)) continue;
-        sellQtyById.set(sid, (sellQtyById.get(sid) || 0) + 1);
+      if (sellIdList.length === 1 && explicitSellCount > 1) {
+        const sid = sellIdList[0];
+        if (sid && !equippedIds.has(sid)) {
+          sellQtyById.set(sid, explicitSellCount);
+        }
+      } else {
+        for (const sid of sellIdList) {
+          if (!sid || equippedIds.has(sid)) continue;
+          sellQtyById.set(sid, (sellQtyById.get(sid) || 0) + 1);
+        }
       }
       let sellGold = 0;
       for (const [sid, qty] of sellQtyById.entries()) {

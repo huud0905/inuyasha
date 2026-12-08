@@ -100,10 +100,15 @@ function GemLevelUpLayer:createPageView()
             if (page - 1) * pageRow  * pageColumn + i <= #self.mCellList then
                 local cellInfor = self.mCellList[(page - 1) * pageRow  * pageColumn + i]
 
+                local cellNum = math.max(1, tonumber(cellInfor.Num) or 1)
+                local cardAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel}
+                if cellNum > 1 then
+                    table.insert(cardAttrs, CardShowAttr.eNum)
+                end
                 local card, cardInfor = createCardNode({
                     resourceTypeSub = ResourcetypeSub.eGem,
                     modelId =  cellInfor.ModelId,
-                    cardShowAttrs = {CardShowAttr.eBorder,CardShowAttr.eLevel},
+                    cardShowAttrs = cardAttrs,
                     instanceData = cellInfor ,
                 })
                 card:setPosition(cc.p(50 + 112 * ((i-1) % pageRow), 300 - 115 * (math.ceil(i / pageRow) - 1)))
@@ -249,17 +254,32 @@ function GemLevelUpLayer:createInfor()
 end
 
 function GemLevelUpLayer:requestLevelUp()
-    if #self.mCellList < 3 then
+    if self.mWaitRequest then
+        return
+    end
+    local targetId = self.mGemData and self.mGemData.Id
+    local tempList = {}
+    local remaining = 3
+    for _, row in ipairs(self.mCellList or {}) do
+        local available = math.max(1, tonumber(row.Num) or 1)
+        if row.Id == targetId then
+            available = available - 1
+        end
+        local take = math.min(remaining, math.max(0, available))
+        for _ = 1, take do
+            table.insert(tempList, row.Id)
+        end
+        remaining = remaining - take
+        if remaining <= 0 then
+            break
+        end
+    end
+    if remaining > 0 then
         ui.showFlashView({parent = self, text = TR("材料不足！")})
         return
     end
-    local tempList = {}
-    local materials = {}
-    for i = 1 ,3 do
-        table.insert(tempList,self.mCellList[i].Id)
-        table.insert(materials,self.mCellList[i])
-    end
-    table.insert(tempList,self.mGemData.Id)
+    table.insert(tempList, targetId)
+    self.mWaitRequest = true
 
     LoadingWait:begin(self)
     HttpRequest("Gem", "GemCompose", {tempList}, function(retVal)
@@ -268,11 +288,17 @@ function GemLevelUpLayer:requestLevelUp()
         if not retVal or retVal.Status ~= 0 then
             return
         end
-        -- 公共缓存中删除用于原材料的资源
-        NetworkResData:deleteGemItems(materials)
-        NetworkResData:modifyGemItem(retVal.Value.Gem)
-
-        self.mGemData = NetworkResData:getGem(retVal.Value.Gem.Id)
+        -- Universal Stack: HttpClient already merged Avatar.GemInfo (fodder decrement/delete + output stack)
+        local gem = retVal.Value and retVal.Value.Gem
+        local updatedGem = gem and NetworkResData:getGem(gem.Id)
+        if not updatedGem and gem then
+            NetworkResData:modifyGemItem(gem)
+            updatedGem = NetworkResData:getGem(gem.Id) or gem
+        end
+        if not updatedGem then
+            return
+        end
+        self.mGemData = updatedGem
 
         local callFunc = function()
             self:createInfor()

@@ -392,7 +392,11 @@ end
 
 function RebirthLayer:getResourceCount( resourcetypeSub, modelId )
 	if self.mHero.HeroModelId == modelId then
-		return table.maxn(self:getEqualHeroModelList())
+		local total = 0
+		for _, h in ipairs(self:getEqualHeroModelList() or {}) do
+			total = total + math.max(1, tonumber(h.Num) or 1)
+		end
+		return total
 	end
 
 	if modelId == 0 then
@@ -436,13 +440,25 @@ function RebirthLayer:checkRebirthCost( needFlash )
 	local tips = ""
 	for i,v in ipairs(self.mRebirthCost) do
 		if self.mHero.HeroModelId == v.modelId then
-			if v.count > table.maxn(equalHeroModel) then
+			local totalDups = 0
+			for _, h in ipairs(equalHeroModel or {}) do
+				totalDups = totalDups + math.max(1, tonumber(h.Num) or 1)
+			end
+			if v.count > totalDups then
 				tips = string.format(TR("你还没有可以消耗的同名卡:%s"),HeroModel.items[v.modelId].name)
 				ret = false
 				break
 			else
-				for i = 1,v.count do
-					table.insert(IdList,equalHeroModel[i].Id)
+				local remaining = tonumber(v.count) or 0
+				for _, h in ipairs(equalHeroModel or {}) do
+					local take = math.min(remaining, math.max(1, tonumber(h.Num) or 1))
+					for _ = 1, take do
+						table.insert(IdList, h.Id)
+					end
+					remaining = remaining - take
+					if remaining <= 0 then
+						break
+					end
 				end
 			end
 		else
@@ -986,11 +1002,7 @@ function RebirthLayer:requestRebirth( IdList )
 				NetworkResData:computeDashiInfo()
 			end
 
-        	local deleteHeroList = {}
-        	for i,v in ipairs(IdList) do
-        		table.insert(deleteHeroList,{Id = v})
-        	end
-        	NetworkResData:deleteHeroItems(deleteHeroList)
+			-- Universal Stack: HttpClient already applied Avatar.HeroInfo (Num decrement / Num<=0 delete)
 
         	if self.mUpdateFunc then
         		self.mUpdateFunc()
@@ -1076,13 +1088,7 @@ function RebirthLayer:requestRebornMax()
 			NetworkResData:computeDashiInfo()
 		end
 
-		if type(event.Value.ConsumedHeroIds) == "table" and #event.Value.ConsumedHeroIds > 0 then
-			local deleteHeroList = {}
-			for _, cid in ipairs(event.Value.ConsumedHeroIds) do
-				table.insert(deleteHeroList, {Id = cid})
-			end
-			NetworkResData:deleteHeroItems(deleteHeroList)
-		end
+		-- Universal Stack: HttpClient already applied Avatar.HeroInfo (Num decrement / Num<=0 delete)
 
 		if self.mUpdateFunc then
 			self.mUpdateFunc()

@@ -42,7 +42,14 @@ function ZhenJueStepUpLayer:loadData()
     self.mEnityId = self.mZhenJueInfo.Id
     self.mCurStepModel = self.mZhenJueStepDataModel.items[self.mModelId][self.mCurStep]
     self.mNextStepModel = self.mZhenJueStepDataModel.items[self.mModelId][self.mCurStep + 1]
-    self.mZhenJueUseToStepUpData = NetworkResData:getZhenJueUseToStepUpByModelId(self.mModelId)
+    self.mZhenJueUseToStepUpData = {}
+    self.mAvailableZhenJueNum = 0
+    for _, row in ipairs(NetworkResData:getZhenJueUseToStepUpByModelId(self.mModelId) or {}) do
+        if row.Id ~= self.mEnityId then
+            table.insert(self.mZhenJueUseToStepUpData, row)
+            self.mAvailableZhenJueNum = self.mAvailableZhenJueNum + math.max(1, tonumber(row.Num) or 1)
+        end
+    end
     self.mComsumeData = {}
     if self.mNextStepModel then 
         self.mComsumeZhenJueNum = self.mNextStepModel.num
@@ -192,7 +199,7 @@ function ZhenJueStepUpLayer:refreshChildView()
         self.mChildView:addChild(consumeCard)
         local ownNum = 0
         if comsumeItem.resourcetypeSub == ResourcetypeSub.eNewZhenJue then 
-            ownNum = #self.mZhenJueUseToStepUpData
+            ownNum = self.mAvailableZhenJueNum or 0
         else
             ownNum = GetResourceCount(comsumeItem.resourcetypeSub, comsumeItem.modelId)
         end
@@ -208,24 +215,33 @@ end
 
 --请求进阶
 function ZhenJueStepUpLayer:requestStepUp()
-    --组织数据
+    --组织数据 (Universal Stack aware: repeat stack Id up to row.Num)
     local comsumeZhenJueIds = {}
-    for i = 1, self.mComsumeZhenJueNum do
-        table.insert(comsumeZhenJueIds, self.mZhenJueUseToStepUpData[i].Id)
+    local remaining = tonumber(self.mComsumeZhenJueNum) or 0
+    for _, row in ipairs(self.mZhenJueUseToStepUpData or {}) do
+        local take = math.min(remaining, math.max(1, tonumber(row.Num) or 1))
+        for _ = 1, take do
+            table.insert(comsumeZhenJueIds, row.Id)
+        end
+        remaining = remaining - take
+        if remaining <= 0 then
+            break
+        end
+    end
+    if remaining > 0 then
+        ui.showFlashView{text = TR("消耗物品不足!")}
+        return
     end
     LoadingWait:begin()
     HttpRequest("Zhenjue", "StepUp", {self.mSlotId, self.mEnityId, comsumeZhenJueIds}, function(retVal)
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
             ui.showFlashView{text = TR("进阶成功")}
-            --更新数据
-            local consumeZhenJueData = {}
-            for i, id in ipairs(comsumeZhenJueIds) do
-               table.insert(consumeZhenJueData, {Id = id})
+            -- Universal Stack: HttpClient already merged Avatar.ZhenjueInfo (Num decrement / Num<=0 delete)
+            if retVal.Value then
+                NetworkResData:modifyZhenJueInfo(retVal.Value)
+                self.mZhenJueInfo = retVal.Value
             end
-            NetworkResData:deleteZhenJue(consumeZhenJueData)
-            NetworkResData:modifyZhenJueInfo(retVal.Value)
-            self.mZhenJueInfo = retVal.Value
             self:loadData()
             --刷新界面
             self:refreshChildView()

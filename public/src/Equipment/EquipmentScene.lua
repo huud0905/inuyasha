@@ -951,10 +951,10 @@ function EquipmentScene:requestEquipExtra(ifLead, entityId, materials,soltId)
             return
         end
 
-        -- 把装备最新的信息更新到公共缓存中去
-        NetworkResData:modifyEquipItem(retVal.Value.EquipInfo)
-        -- 从公共缓存中删除消耗的物品
-        self:deleteEquipmentInfoList(materials)
+        -- Universal Stack: HttpClient already merged Avatar.EquipInfo (including stack decrement / Num<=0 delete)
+        if retVal.Value and retVal.Value.EquipInfo then
+            NetworkResData:modifyEquipItem(retVal.Value.EquipInfo)
+        end
 
         -- 刷新Title栏中的玩家熟悉显示
         self:loadPlayerAttrs()
@@ -1023,14 +1023,7 @@ function EquipmentScene:requestEquipExtraMax(entityId, soltId)
         if retVal.Value.EquipInfo then
             NetworkResData:modifyEquipItem(retVal.Value.EquipInfo)
         end
-
-        if type(retVal.Value.ConsumedEquipIds) == "table" and #retVal.Value.ConsumedEquipIds > 0 then
-            local delList = {}
-            for _, cid in ipairs(retVal.Value.ConsumedEquipIds) do
-                table.insert(delList, { Id = cid })
-            end
-            self:deleteEquipmentInfoList(delList)
-        end
+        -- Universal Stack: Avatar.EquipInfo already applied partial decrements & depleted deletes.
 
         self:loadPlayerAttrs()
         ui.showFlashView(string.format("Cường hóa tối đa +%d bậc!", stepsDone))
@@ -1104,9 +1097,10 @@ function EquipmentScene:requestTreasureEnhance(entityId, materials)
             return
         end
 
-        -- 把装备最新的信息更新到公共缓存中去
-        NetworkResData:modifyTreasureItem(retVal.Value)
-        -- 同步部分消耗后剩余的经验宝物（堆叠EXP）
+        -- Universal Stack: HttpClient already merged Avatar.TreasureInfo (partial decrement / Num<=0 delete)
+        if retVal.Value and retVal.Value.Id then
+            NetworkResData:modifyTreasureItem(retVal.Value)
+        end
         if type(retVal.Value.UpdatedTreasures) == "table" then
             for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
                 if type(ut) == "table" and ut.Id then
@@ -1114,31 +1108,11 @@ function EquipmentScene:requestTreasureEnhance(entityId, materials)
                 end
             end
         end
-        -- 从公共缓存中删除真正消耗完的物品
-        if type(retVal.Value.ConsumedTreasureIds) == "table" then
-            if #retVal.Value.ConsumedTreasureIds > 0 then
-                local delList = {}
-                for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
-                    table.insert(delList, { Id = cid })
-                end
-                self:deleteEquipmentInfoList(delList)
-            end
-        else
-            self:deleteEquipmentInfoList(materials)
-        end
 
-        -- 把装备最新的等级更新到当前显示到对象上
-        self._target_object.Lv = retVal.Value.Lv
-        self._target_object.EXP = retVal.Value.EXP
-
-        -- 更新装备列表
-        if (materials and self._slotindex == self._bagindex) or not self._target_object.node then
-            local module = self._module
-            self._module = nil
-            self:loadEquipView(module, self._slotindex, self._itemid, true)
-        else
-            self._target_object.node:reloadData()
-        end
+        local module, slotIndex, itemId = self._module, self._slotindex, self._itemid
+        self._iSrefreshData = true
+        self._module = nil
+        self:loadEquipView(module, slotIndex, itemId, true)
 
         -- 刷新Title栏中的玩家熟悉显示
         self:loadPlayerAttrs()
@@ -1171,7 +1145,7 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
         local displayConsumedCount = tonumber(retVal.Value.ConsumedCount) or consumedCount
         local gainedLv = tonumber(retVal.Value.LevelsGained) or 0
         local expGained = tonumber(retVal.Value.ExpGained) or 0
-        if consumedCount <= 0 and expGained <= 0 and gainedLv <= 0 then
+        if displayConsumedCount <= 0 and expGained <= 0 and gainedLv <= 0 then
             local reason = retVal.Value.Reason
             if reason == "no_gold" then
                 showGoldNotEnough()
@@ -1185,7 +1159,10 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
             return
         end
 
-        NetworkResData:modifyTreasureItem(retVal.Value)
+        -- Universal Stack: HttpClient already merged Avatar.TreasureInfo (partial decrement / Num<=0 delete)
+        if retVal.Value and retVal.Value.Id then
+            NetworkResData:modifyTreasureItem(retVal.Value)
+        end
         if type(retVal.Value.UpdatedTreasures) == "table" then
             for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
                 if type(ut) == "table" and ut.Id then
@@ -1194,24 +1171,10 @@ function EquipmentScene:requestTreasureEnhanceMax(entityId)
             end
         end
 
-        if consumedCount > 0 then
-            local delList = {}
-            for _, cid in ipairs(consumed) do
-                table.insert(delList, { Id = cid })
-            end
-            self:deleteEquipmentInfoList(delList)
-        end
-
-        self._target_object.Lv = retVal.Value.Lv
-        self._target_object.EXP = retVal.Value.EXP
-
-        if self._slotindex == self._bagindex or not self._target_object.node then
-            local module = self._module
-            self._module = nil
-            self:loadEquipView(module, self._slotindex, self._itemid, true)
-        else
-            self._target_object.node:reloadData()
-        end
+        local module, slotIndex, itemId = self._module, self._slotindex, self._itemid
+        self._iSrefreshData = true
+        self._module = nil
+        self:loadEquipView(module, slotIndex, itemId, true)
 
         self:loadPlayerAttrs()
         self.mRefreshData = true
@@ -1267,27 +1230,16 @@ function EquipmentScene:requestTreasureExtra(entityId, materials, ifSub, soltId)
             return
         end
 
-        -- 把装备最新的信息更新到公共缓存中去
-        NetworkResData:modifyTreasureItem(retVal.Value)
-        -- 同步部分消耗后剩余的经验宝物（堆叠EXP）
+        -- Universal Stack: HttpClient already merged Avatar.TreasureInfo (partial decrement / Num<=0 delete)
+        if retVal.Value and retVal.Value.Id then
+            NetworkResData:modifyTreasureItem(retVal.Value)
+        end
         if type(retVal.Value.UpdatedTreasures) == "table" then
             for _, ut in ipairs(retVal.Value.UpdatedTreasures) do
                 if type(ut) == "table" and ut.Id then
                     NetworkResData:modifyTreasureItem(ut)
                 end
             end
-        end
-        -- 从公共缓存中删除真正消耗完的物品
-        if type(retVal.Value.ConsumedTreasureIds) == "table" then
-            if #retVal.Value.ConsumedTreasureIds > 0 then
-                local delList = {}
-                for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
-                    table.insert(delList, { Id = cid })
-                end
-                self:deleteEquipmentInfoList(delList)
-            end
-        else
-            self:deleteEquipmentInfoList(materials)
         end
 
         local callfunc = function()
@@ -1345,15 +1297,10 @@ function EquipmentScene:requestTreasureExtraMax(entityId, useDupCard, soltId)
             return
         end
 
-        NetworkResData:modifyTreasureItem(retVal.Value)
-
-        if type(retVal.Value.ConsumedTreasureIds) == "table" and #retVal.Value.ConsumedTreasureIds > 0 then
-            local delList = {}
-            for _, cid in ipairs(retVal.Value.ConsumedTreasureIds) do
-                table.insert(delList, { Id = cid })
-            end
-            self:deleteEquipmentInfoList(delList)
+        if retVal.Value and retVal.Value.Id then
+            NetworkResData:modifyTreasureItem(retVal.Value)
         end
+        -- Universal Stack: Avatar.TreasureInfo already handled decrements & depleted deletes.
 
         ui.showFlashView(string.format("Thăng cấp tối đa +%d bậc!", stepsDone))
 
@@ -1428,20 +1375,9 @@ function EquipmentScene:requestEquipCompose(type, materials, callback)
             return
         end
 
-        -- 公共缓存中删除用于原材料的资源
-        self:deleteEquipmentInfoList(materials)
-
-        -- 需要包最新掉落的装备添加到该页面显示的缓存中
+        -- Universal Stack: HttpClient already merged Avatar deltas (fodder decrement/delete + output stack)
         if self._slotlist then
-            for _, item in ipairs(retVal.Value.BaseGetGameResourceList) do
-                if item.Equip then
-                    for _, equip in ipairs(item.Equip) do
-                        local item = Equip.newEquipment(equip, self._slotlist)
-                        table.insert(self._slotlist.baglist, item)
-                    end
-                end
-            end
-            Equip.sort(self._slotlist.baglist)
+            self._slotlist = Equip.getSlotList()
         end
 
         -- 刷新Title栏中的玩家熟悉显示
@@ -1476,13 +1412,10 @@ function EquipmentScene:requestOneKeyCompose(type11, callback)
         end
 
         self.mEnhanceRefresh = true
-        local deleteList = {}
-        for _, item in pairs(retVal.Value and retVal.Value.ConsumeList or {}) do
-            table.insert(deleteList, {Id = item})
+        -- Universal Stack: HttpClient already merged Avatar deltas (fodder decrement/delete + output stacks)
+        if self._slotlist then
+            self._slotlist = Equip.getSlotList()
         end
-
-        -- 公共缓存中删除用于原材料的资源
-        self:deleteEquipmentInfoList(deleteList)
 
         if retVal.Value.BaseGetGameResourceList and #retVal.Value.BaseGetGameResourceList > 0 then
             local layer = require("Common.MessageBoxLayer").new({

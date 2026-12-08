@@ -405,10 +405,16 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
             end
             local explist = {}
             local totalExp = 0
-            for i, treasureItem in ipairs(self:getOnekeyList()) do
-                if i > 5 then break end
-                totalExp = totalExp + (treasureItem.baseExp or 0) + (treasureItem.EXP or 0)
-                table.insert(explist, treasureItem)
+            for _, treasureItem in ipairs(self:getOnekeyList()) do
+                if #explist >= 5 then break end
+                local isExpBank = (treasureItem.maxLV == 0)
+                local stackNum = isExpBank and 1 or math.max(1, tonumber(treasureItem.Num) or 1)
+                local take = math.min(5 - #explist, stackNum)
+                local expPerCopy = (treasureItem.baseExp or 0) + (treasureItem.EXP or 0)
+                for _ = 1, take do
+                    totalExp = totalExp + expPerCopy
+                    table.insert(explist, treasureItem)
+                end
             end
 
             if totalExp > 0 then

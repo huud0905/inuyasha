@@ -367,33 +367,32 @@ function DisassembleNewScene:ctor(pargrams)
             end
             --- 新手引导逻辑结束
 
-            --以下魔幻数字4均为最多选择4个
-            local count = 0
-            local indexList ={}
-            if self.mFuncTionType == funcitonTable.eRebirth then
-                count = #self.mCellList > 1 and (1 -  #self.mSelectList) or (#self.mCellList - #self.mSelectList)
-            else
-                count = #self.mCellList > 4 and (4 - #self.mSelectList) or (#self.mCellList - #self.mSelectList)
-            end
-
-            if  self.mSortType == 1 then
-                for i = 1,count do
-                    table.insert(indexList, i)
-                end
-            else
-                for i = 1,count do
-                    table.insert(indexList, #self.mCellList + 1 - i)
-                end
+            --以下魔幻数字4均为最多选择4个 (Universal Stack aware: 1 row may have Num > 1)
+            local rowCount = #self.mCellList
+            local limit = self.mFuncTionType == funcitonTable.eRebirth and 1 or 4
+            local free = limit - #self.mSelectList
+            if rowCount <= 0 or free <= 0 then
+                return
             end
 
             if self.mSelectType == typeTable.eWarfareArms then
-                if #self.mCellList <= 0 then
-                    return
-                end
-                local index = self.mSortType == 1 and 1 or #self.mCellList
-                count = self.mCellList[index].Num > 4 and (4 - #self.mSelectList) or (self.mCellList[index].Num - #self.mSelectList)
-                self:moveCardByNum(index, self.mCardInfo, count)
+                local index = self.mSortType == 1 and 1 or rowCount
+                local available = tonumber(self.mCellList[index].Num) or 1
+                self:moveCardByNum(index, self.mCardInfo, math.min(available, free))
             else
+                local indexList = {}
+                local first = self.mSortType == 1 and 1 or rowCount
+                for offset = 0, rowCount - 1 do
+                    local rowIndex = self.mSortType == 1 and (first + offset) or (first - offset)
+                    local available = math.max(1, tonumber(self.mCellList[rowIndex].Num) or 1)
+                    local take = math.min(available, free - #indexList)
+                    for _ = 1, take do
+                        table.insert(indexList, rowIndex)
+                    end
+                    if #indexList >= free then
+                        break
+                    end
+                end
                 self:MoveCard(indexList)
             end
         end
@@ -818,7 +817,6 @@ function DisassembleNewScene:createPageTableView()
                         CardShowAttr.eHeroRace, 
                         self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eLevel or CardShowAttr.eLevel, 
                         self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eStep or nil, 
-                        self.mSelectType == typeTable.eWarfareArms and CardShowAttr.eNum,
                         self.mSelectType == typeTable.ePet and CardShowAttr.eLayer,
                         CardShowAttr.eScore,
                         CardShowAttr.eZhenJueType,
@@ -855,6 +853,10 @@ function DisassembleNewScene:createPageTableView()
                     end,
                     container = self.pageView
                 })
+                local available = math.max(1, tonumber(cellInfor.Num) or 1)
+                if available > 1 or self.mSelectType == typeTable.eWarfareArms then
+                    card:setCardCount(available)
+                end
                 cell:addChild(card)
                 card:setPosition(cc.p(50 + (90 + 27) * ((i-1) % pageRow), 320 - 120 * (math.ceil(i / pageRow) - 1)))
 
@@ -1231,7 +1233,7 @@ function DisassembleNewScene:MoveCard(index)
         return
     end
 
-    if #self.mCellList == 0 then
+    if #index == 0 or #self.mCellList == 0 then
         return
     end
 
@@ -1295,17 +1297,30 @@ function DisassembleNewScene:MoveCard(index)
         self.mRebirthCharge = xiaohao
     end
 
+    local takenByIndex, touchedIndices = {}, {}
     for i = 1, #index do
-        local positionX, positionY = 50 + (90 + 27) * (((index[i] - 1) % 12) % pageRow), 320 - 120 * (math.ceil(((index[i] - 1) % 12 + 1) / pageRow) - 1)
+        local rowIndex = index[i]
+        local source = self.mCellList[rowIndex]
+        if source then
+        local selected = clone(source)
+        selected.Num = 1
+        if not takenByIndex[rowIndex] then
+            touchedIndices[#touchedIndices + 1] = rowIndex
+            takenByIndex[rowIndex] = 0
+        end
+        takenByIndex[rowIndex] = takenByIndex[rowIndex] + 1
+
+        local positionX, positionY = 50 + (90 + 27) * (((rowIndex - 1) % 12) % pageRow), 320 - 120 * (math.ceil(((rowIndex - 1) % 12 + 1) / pageRow) - 1)
         local a,b = self.pageView:getPosition()
         local currentPosition = cc.p(positionX + a, positionY + b)
+        local modelId = selected.HeroModelId or selected.EquipModelId or selected.TreasureModelId or selected.ModelId
 
         local card = createCardNode({
-            resourceTypeSub = (self.mSelectType == typeTable.eHero and ResourcetypeSub.eHero) or (self.mSelectType == typeTable.eEquipment and ResourcetypeSub.eWeapon) or (self.mSelectType == typeTable.eTreasure and ResourcetypeSub.eBook) or (self.mSelectType == typeTable.ePet and ResourcetypeSub.ePet),
-            modelId = self.mCellList[index[i]].HeroModelId or self.mCellList[index[i]].EquipModelId or self.mCellList[index[i]].TreasureModelId or self.mCellList[index[i]].ModelId,
+            resourceTypeSub = math.floor(modelId / 10000),
+            modelId = modelId,
             cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eHeroRace, self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eLevel or CardShowAttr.eLevel,self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eStep or nil},
             isTouch = true,
-            instanceData = self.mCellList[index[i]],
+            instanceData = selected,
             callFunc = function(cardNode, data)
                         cardNode:setNewTouchEnabled(false)
 
@@ -1323,12 +1338,25 @@ function DisassembleNewScene:MoveCard(index)
                                 break
                             end
                         end
-                        table.insert(self.mCellList, temp.data)
-                        table.remove(self.mSelectList, idx)
+                        local restored = false
+                        if temp.data and temp.data.Id then
+                            for _, row in ipairs(self.mCellList) do
+                                if row.Id == temp.data.Id then
+                                    row.Num = math.max(1, tonumber(row.Num) or 1) + 1
+                                    restored = true
+                                    break
+                                end
+                            end
+                        end
+                        if not restored and temp.data then
+                            table.insert(self.mCellList, temp.data)
+                            local sort = self.mSortType == 0 and 1 or 0
+                            self:sortByType(sort)
+                        end
+                        if idx > 0 then
+                            table.remove(self.mSelectList, idx)
+                        end
                         table.insert(self.mLeftPos, cardNode:getTag())
-                        local sort =  self.mSortType == 0 and 1 or 0
-
-                        self:sortByType(sort)
                         self.pageView:reloadData(nil, true)
 
                         local actionArray = {}
@@ -1364,17 +1392,28 @@ function DisassembleNewScene:MoveCard(index)
 
         local temp ={}
         temp.index = self.mLeftPos[1]
-        temp.data =  self.mCellList[index[i]]
+        temp.data = selected
         table.insert(self.mSelectList, temp)
         table.remove(self.mLeftPos, 1)
         self.mMoveIndex = self.mMoveIndex + 1
-        if i == #index then
-            for j = 1, #index do
-                table.remove(self.mCellList, index[1] < #self.mCellList and index[1] or #self.mCellList)
-            end
-            self.pageView:reloadData(nil, true)
-        end
         card:runAction(cc.Sequence:create(actionArray))
+        end
+    end
+
+    if #touchedIndices > 0 then
+        table.sort(touchedIndices, function(a, b) return a > b end)
+        for _, rowIndex in ipairs(touchedIndices) do
+            local row = self.mCellList[rowIndex]
+            if row then
+                local remaining = math.max(1, tonumber(row.Num) or 1) - (takenByIndex[rowIndex] or 1)
+                if remaining > 0 then
+                    row.Num = remaining
+                else
+                    table.remove(self.mCellList, rowIndex)
+                end
+            end
+        end
+        self.pageView:reloadData(nil, true)
     end
 
 end
@@ -1384,7 +1423,7 @@ function DisassembleNewScene:moveCardByNum(index,cardInfor,count)
         ui.showFlashView({text = TR("转化炉已满，请立刻转化吧~~")})
         return
     end
-    if #self.mCellList == 0 then
+    if #index == 0 or #self.mCellList == 0 then
         return
     end
     self.mIsAutoLianhua = nil
@@ -1734,44 +1773,18 @@ end
 function DisassembleNewScene:responseLianHua(event)
     LoadingWait:ends()
     if event and event.Status == 0 then
-        --移除缓存
+        -- Universal Stack: HttpClient already merged Avatar delta (Num decrement / Num<=0 delete).
+        -- Never blindly delete rows by Id here, or surviving stacks (e.g. Num 100 -> 99) vanish from UI!
         if #self.mTempHeroList > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mTempHeroList) do
-                local temp ={}
-                temp.Id = v.Id
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteHeroItems(deletList)
-
-            --重新获取学员炼化数据
             self:getHeroInitData(funcitonTable.eLianhua)
             self:getHeroInitData(funcitonTable.eRebirth)
         end
 
         if #self.mTempEquipmentList > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mTempEquipmentList) do
-                local temp ={}
-                temp.Id = v.Id
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteEquipItems(deletList)
-
-            --重新获取装备数据
             self:getEquipmentInitData()
         end
 
         if #self.mTempTreasreList > 0 then
-            local deletList = {}
-            for i ,v in pairs(self.mTempTreasreList) do
-                local temp ={}
-                temp.Id = v.Id
-                table.insert(deletList, temp)
-            end
-            NetworkResData:deleteTreasureItems(deletList)
-
-            --重新获取宝物炼化数据
             self:getTreasureInitdata(funcitonTable.eLianhua)
             self:getTreasureInitdata(funcitonTable.eRebirth)
         end
@@ -1781,15 +1794,11 @@ function DisassembleNewScene:responseLianHua(event)
         end
 
         if #self.mTempZhenJueList > 0 then
-            NetworkResData:deleteZhenJue(self.mTempZhenJueList)
-
             self:getZhenJueData(funcitonTable.eLianhua)
             self:getZhenJueData(funcitonTable.eRebirth)
         end
 
         if #self.mTempPetList > 0 then
-            NetworkResData:deletePetItems(self.mTempPetList)
-
             self:getPetInitData(funcitonTable.eLianhua)
             self:getPetInitData(funcitonTable.eRebirth)
         end
@@ -1853,21 +1862,10 @@ function DisassembleNewScene:responseLianHua(event)
                     self.mNode:removeChildByTag(i, true)
                 end
             end
-
-            if self.mIsAutoLianhua == true then
-                if self.mSelectList then
-                    for i , v1 in pairs(self.mSelectList) do
-                        for j ,v2 in pairs(self.mCellList) do
-                            if v1.data.Id == v2.Id then
-                                table.remove(self.mCellList, j)
-                                break
-                            end
-                        end
-                    end
-                end
-                if self.pageView then
-                    self.pageView:reloadData(nil, true)
-                end
+            self.mCellList = self:getData()
+            self:sortByType(self.mSortType == 0 and 1 or 0)
+            if self.pageView then
+                self.pageView:reloadData(nil, true)
             end
 
             --清空充值当前数据
@@ -2027,10 +2025,7 @@ function DisassembleNewScene:responseRebirth(event)
         end
 
         if event.Value.PetInfo then
-            local needDelList = {}
-            table.insert(needDelList, clone(self.mSelectList[1].data))
-            NetworkResData:deletePetItems(needDelList)
-            --重新获取装备数据
+            -- Universal Stack: HttpClient already merged Avatar.ModPet/AddPet/DelPet; never delete Pet here
             self:getPetInitData(funcitonTable.eLianhua)
             self:getPetInitData(funcitonTable.eRebirth)
         end
@@ -2088,6 +2083,11 @@ function DisassembleNewScene:responseRebirth(event)
                 if self.mNode:getChildByTag(i) then
                     self.mNode:removeChildByTag(i, true)
                 end
+            end
+            self.mCellList = self:getData()
+            self:sortByType(self.mSortType == 0 and 1 or 0)
+            if self.pageView then
+                self.pageView:reloadData(nil, true)
             end
         end
 

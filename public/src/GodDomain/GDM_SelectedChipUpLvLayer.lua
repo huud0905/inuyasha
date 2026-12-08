@@ -5,6 +5,7 @@
 	创建时间: 2017.4.12
 --]]
 
+local MAX_FODDER_IDS = 256
 local GDM_SelectedChipUpLvLayer = class("GDM_SelectedChipUpLvLayer", function ( ... )
 	return require("Common.ModalColorLayer").new({
 		color4B       = cc.c4b(0, 0, 0, 0),
@@ -24,6 +25,8 @@ function GDM_SelectedChipUpLvLayer:ctor( chipInfo, callback )
         GoddomainChipExpModel.items[self.mChipInfo.ChipLv].needExp * self.mChipModel.upUseR or 0
     local nextExpItem = GoddomainChipExpModel.items[self.mChipInfo.ChipLv + 1]
     self.mNextBaseExp = nextExpItem and (nextExpItem.needExp * self.mChipModel.upUseR) or self.mCurrBaseExp
+    self.mSelectedFodderUnits = 0
+    self.mSelectedFodderExp = 0
 
     self.mChipList = NetworkResData:getChipInfo(true, true)
     table.sort(self.mChipList, function ( l, r )
@@ -100,8 +103,8 @@ function GDM_SelectedChipUpLvLayer:ctor( chipInfo, callback )
         text        = TR("确 定"),
         clickAction = function ( ... )
             local ret = {}
-            for i, v in ipairs(self.mChipList) do
-                if v.IsSelected ~= nil and v.IsSelected == true then
+            for _, v in ipairs(self.mChipList) do
+                for _ = 1, (v.SelectedNum or 0) do
                     table.insert(ret, v.ChipId)
                 end
             end
@@ -132,8 +135,8 @@ function GDM_SelectedChipUpLvLayer:diffChipWillGetExp( diffVal )
         outlineColor = ColorList.ccOutline,
     })
 
-    local currVal = self.mProgress:getCurrValue()
-    self.mProgress:setCurrValue(currVal + diffVal)
+    local baseExp = (tonumber(self.mChipInfo.ChipExp) or 0) - self.mCurrBaseExp
+    self.mProgress:setCurrValue(baseExp + (self.mSelectedFodderExp or 0))
 end
 
 function GDM_SelectedChipUpLvLayer:createPageView( ... )
@@ -171,17 +174,22 @@ function GDM_SelectedChipUpLvLayer:createPageView( ... )
                     tempLayout:setPosition(tempPoint)
                     parent:addChild(tempLayout)
 
+                    local stackNum = math.max(1, tonumber(tempData.Num) or 1)
                     local tempCard = createCardNode({
                         resourceTypeSub = ResourcetypeSub.eChip,
                         modelId         = tempData.ChipModelId,
                         cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eChipType},
                         isTouch         = true,
                     })
+                    if stackNum > 1 then
+                        tempCard:setCardCount(stackNum)
+                    end
                     tempCard:setScale(0.8)
                     tempCard:setPosition(cc.p(50, tempSize.height / rowCnt / 2))
                     tempLayout:addChild(tempCard)
 
                     local tempModel = GoddomainChipModel.items[tempData.ChipModelId]
+                    local unitExp = math.max(0, tonumber(tempData.ChipExp) or 0) + math.max(6, tonumber(tempModel and tempModel.baseExp) or 6)
                     local tempLabel = ui.newLabel({
                         text        = string.format("%d %s", tempData.Lv, tempModel.name),
                         color       = GetColorByQuality(tempModel.quality, 1),
@@ -195,7 +203,7 @@ function GDM_SelectedChipUpLvLayer:createPageView( ... )
                     tempLayout:addChild(tempLabel)
 
                     tempLabel = ui.newLabel({
-                        text        = string.format(TR("经验:#00FF00%d"), tempData.ChipExp + tempModel.baseExp),
+                        text        = string.format(TR("经验:#00FF00%d"), unitExp),
                         font        = _FONT_PANGWA,
                         size        = 20,
                         needOutLine = true,
@@ -204,23 +212,30 @@ function GDM_SelectedChipUpLvLayer:createPageView( ... )
                     tempLabel:setPosition(cc.p(90, tempSize.height / rowCnt * 0.3))
                     tempLayout:addChild(tempLabel)
 
-                    tempData.IsSelected = tempData.IsSelected or false
                     local checkBox = ui.newCheckBox{
                         normalImage     = "c_48.png",
                         selectedImage   = "c_47.png",
                         crossNormal     = "c_47.png",
                         tapHandler      = function ( pSender, event )
-                            tempData.IsSelected = not tempData.IsSelected
-                            local diffVal = (tempData.IsSelected == true and 1 or -1) * (tempData.ChipExp + tempModel.baseExp)
-
-                            local currVal = self.mProgress:getCurrValue()
-                            if currVal >= self.mNextBaseExp - self.mCurrBaseExp and diffVal > 0 then
-                                ui.showFlashView({text = TR("你当前选中的已经足够升到下一级了哦")})
-
-                                tempData.IsSelected = not tempData.IsSelected
-                                pSender:setSelected(false)
-                                return
+                            local oldQty = tempData.SelectedNum or 0
+                            local newQty = 0
+                            if oldQty == 0 then
+                                local neededExp = self.mNextBaseExp - (tonumber(self.mChipInfo.ChipExp) or 0) - (self.mSelectedFodderExp or 0)
+                                local remainingBudget = MAX_FODDER_IDS - (self.mSelectedFodderUnits or 0)
+                                if neededExp <= 0 or remainingBudget <= 0 then
+                                    pSender:setSelected(false)
+                                    local msg = neededExp <= 0 and TR("你当前选中的已经足够升到下一级了哦") or TR("已达到单次材料选择上限")
+                                    ui.showFlashView({text = msg})
+                                    return
+                                end
+                                newQty = math.min(stackNum, math.ceil(neededExp / unitExp), remainingBudget)
                             end
+                            local diffQty = newQty - oldQty
+                            local diffVal = diffQty * unitExp
+                            tempData.SelectedNum = newQty
+                            self.mSelectedFodderUnits = (self.mSelectedFodderUnits or 0) + diffQty
+                            self.mSelectedFodderExp = (self.mSelectedFodderExp or 0) + diffVal
+                            pSender:setSelected(newQty > 0)
                             self:diffChipWillGetExp(diffVal)
                         end
                     }
@@ -228,7 +243,7 @@ function GDM_SelectedChipUpLvLayer:createPageView( ... )
                     checkBox:setPosition(cc.p(tempSize.width / colCnt - 20, tempSize.height / rowCnt * 0.32))
                     tempLayout:addChild(checkBox)
 
-                    local _ = (tempData.IsSelected == true and checkBox:setSelected(true))
+                    checkBox:setSelected((tempData.SelectedNum or 0) > 0)
                 end
             end
         end

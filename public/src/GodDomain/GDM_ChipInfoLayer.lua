@@ -371,15 +371,7 @@ function GDM_ChipInfoLayer:requestUpChipLv( chipId, costList )
                 cacheChipInfo.ChipExp = tempInfo.ChipExp
             end
 
-            -- 再删除升级消耗掉的芯片 (only depleted IDs when stacked; Avatar.ChipInfo handles partial decrements)
-            if retVal.Value.ConsumedChipIds ~= nil then
-                if #retVal.Value.ConsumedChipIds > 0 then
-                    NetworkResData:deleteChipByIdList(retVal.Value.ConsumedChipIds)
-                end
-            else
-                NetworkResData:deleteChipByIdList(cjson.decode(costList))
-            end
-
+            -- Universal Stack: HttpClient already merged Avatar.ChipInfo (partial decrement / Num<=0 delete)
             self:setChipInfo(GodDomainHelper:getChipInfoBySlot(self.mSelectedSlotIdx))
         end
     end)

@@ -16,6 +16,10 @@ import {
     save_feature_state,
     spend_currency,
 } from "./rpc_common.js";
+import {
+    aggregateConsumeQuantities,
+    consumeStackedEntityBatch,
+} from "./entity_stack_helper.js";
 
 function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -849,8 +853,10 @@ export function _bddinfo_equipshopexchange(conn, player_id, data, ctx) {
         return err("Đã đạt giới hạn đổi");
     }
 
-    for (const mid of mat_ids) {
-        conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [mid, player_id]);
+    const consumeAv = {};
+    if (mat_ids.length > 0) {
+        const qtyMap = aggregateConsumeQuantities(mat_ids);
+        consumeStackedEntityBatch(conn, player_id, "Equip", qtyMap, { avatar: consumeAv });
     }
 
     state.Feats -= price;
@@ -860,6 +866,9 @@ export function _bddinfo_equipshopexchange(conn, player_id, data, ctx) {
 
     const reward_groups = apk_full_parity_engine.build_shop_item_grant_groups(item, count);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+    if (consumeAv.EquipInfo) {
+        avatar.EquipInfo = [...(avatar.EquipInfo || []), ...consumeAv.EquipInfo];
+    }
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({
         EquipShopInfo: shop,

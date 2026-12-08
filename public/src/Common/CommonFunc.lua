@@ -4440,12 +4440,18 @@ function checkZhenJueIsCanStepUp(zhenJueInfo)
     local comsumeZhenJueNum = nextStepModel.num
     if comsumeZhenJueNum >= 1 then
         if NetworkResData.hasZhenJueUseToStepUpByModelId then
-            if not NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, comsumeZhenJueNum) then
+            if not NetworkResData:hasZhenJueUseToStepUpByModelId(modelId, comsumeZhenJueNum, zhenJueInfo.Id) then
                 return false
             end
         else
             local zhenJueUseToStepUpData = NetworkResData:getZhenJueUseToStepUpByModelId(modelId)
-            if #zhenJueUseToStepUpData < comsumeZhenJueNum then
+            local total = 0
+            for _, row in ipairs(zhenJueUseToStepUpData or {}) do
+                if row.Id ~= zhenJueInfo.Id then
+                    total = total + math.max(1, tonumber(row.Num) or 1)
+                end
+            end
+            if total < comsumeZhenJueNum then
                 return false
             end
         end

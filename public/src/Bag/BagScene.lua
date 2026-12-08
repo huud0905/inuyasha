@@ -3116,10 +3116,11 @@ function BagScene:requestSellGood(data, count, isWarfareSpirit)
     LoadingWait:begin(self)
 
     if isWarfareSpirit then
+        local sellCount = math.max(1, tonumber(count) or 1)
         HttpRequest("Warfarespirit", "SpiritSell",
-            {{data.Id}},
+            {{data.Id}, sellCount},
             function(result)
-                NetworkResData:deleteWarfarespirits({{Id = data.Id}})
+                -- Universal Stack: HttpClient already merged Avatar.WarfarespiritInfo (partial decrement / Num<=0 delete)
                 self:responseSellGood(result, data.Id)
             end)
     else

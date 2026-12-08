@@ -690,6 +690,10 @@ function EquipmentComposeLayer:createPageView()
                     end,
                     container = self.pageView
                 })
+                local available = math.max(1, tonumber(cellInfor.Num) or 1)
+                if available > 1 then
+                    card:setCardCount(available)
+                end
                 cell:addChild(card)
                 card:setPosition(cc.p(50 + (90 + 27) * ((i-1) % pageRow), 320 - 115 * (math.ceil(i / pageRow) - 1)))
 
@@ -812,9 +816,22 @@ function EquipmentComposeLayer:oneKeyInput()
         end
     end
 
+    local freeSlots = #self.mPosList - #self.mSelectEquipment
+    if freeSlots <= 0 then
+        return
+    end
+
+    local function sumColorUnits(rows)
+        local total = 0
+        for _, row in ipairs(rows or {}) do
+            total = total + math.max(1, tonumber(row.Num) or 1)
+        end
+        return total
+    end
+
     if not self.mSelectColorLv then
         for i, v in pairs(colorList) do
-            if #v >=(#self.mPosList - #self.mSelectEquipment) then
+            if sumColorUnits(v) >= freeSlots then
                 if self.mSelectColorLv then 
                     if self.mSelectColorLv > i then
                     self.mSelectColorLv = i
@@ -829,48 +846,49 @@ function EquipmentComposeLayer:oneKeyInput()
     if not self.mSelectColorLv then
         local temp = 0
         for i, v in pairs(colorList) do
-            if #v > temp and temp <= #self.mPosList then
-                temp = #v
+            local units = sumColorUnits(v)
+            if units > temp and temp <= #self.mPosList then
+                temp = units
                 self.mSelectColorLv = i
             end
         end
     end
 
     local tempList = {}
+    local function pushRowUnits(rowIdx, row)
+        local avail = math.max(1, tonumber(row.Num) or 1)
+        local take = math.min(avail, freeSlots - #tempList)
+        for _ = 1, take do
+            table.insert(tempList, rowIdx)
+        end
+    end
+
     if self.mType == selectType.eEquipment then
-        for i ,v in pairs(self.mCellList) do
+        for i ,v in ipairs(self.mCellList) do
             local colorLv = self.mTempTable[v.EquipModelId].colorLV
-            if colorLv == self.mSelectColorLv then
-                if #tempList < (#self.mPosList - #self.mSelectEquipment) then
-                    table.insert(tempList, i)
-                end
+            if colorLv == self.mSelectColorLv and #tempList < freeSlots then
+                pushRowUnits(i, v)
             end
         end
     elseif self.mType == selectType.eTreasure then
-        for i ,v in pairs(self.mCellList) do
+        for i ,v in ipairs(self.mCellList) do
             local colorLv = getColorLvByQuality(self.mTempTable[v.TreasureModelId].quality)
-            if colorLv == self.mSelectColorLv then
-                if #tempList < (#self.mPosList - #self.mSelectEquipment) then
-                    table.insert(tempList, i)
-                end
+            if colorLv == self.mSelectColorLv and #tempList < freeSlots then
+                pushRowUnits(i, v)
             end
         end
     elseif self.mType == selectType.eGemstone then
-        for i ,v in pairs(self.mCellList) do
+        for i ,v in ipairs(self.mCellList) do
             local colorLv = self.mTempTable[v.ModelId].ID
-            if colorLv == self.mSelectColorLv then
-                if #tempList < (#self.mPosList - #self.mSelectEquipment) then
-                    table.insert(tempList, i)
-                end
+            if colorLv == self.mSelectColorLv and #tempList < freeSlots then
+                pushRowUnits(i, v)
             end
         end
     else
-        for i ,v in pairs(self.mCellList) do
+        for i ,v in ipairs(self.mCellList) do
             local colorLv = v.ModelId
-            if colorLv == self.mSelectColorLv then
-                if #tempList < (#self.mPosList - #self.mSelectEquipment) then
-                    table.insert(tempList, i)
-                end
+            if colorLv == self.mSelectColorLv and #tempList < freeSlots then
+                pushRowUnits(i, v)
             end
         end
     end
@@ -929,17 +947,31 @@ function EquipmentComposeLayer:moveCard(index)
     end
 
 
+    local takenByIndex, touchedIndices = {}, {}
     for i = 1, #index do
-        local positionX, positionY = 50 + (90 + 27) * (((index[i] - 1) % 12) % pageRow), 320 - 120 * (math.ceil(((index[i] - 1) % 12 + 1) / pageRow) - 1)
+        if #self.mLeftPos <= 0 then
+            break
+        end
+        local rowIndex = index[i]
+        local source = self.mCellList[rowIndex]
+        if source then
+        local selected = clone(source)
+        selected.Num = 1
+        if not takenByIndex[rowIndex] then
+            touchedIndices[#touchedIndices + 1] = rowIndex
+            takenByIndex[rowIndex] = 0
+        end
+        takenByIndex[rowIndex] = takenByIndex[rowIndex] + 1
+
+        local positionX, positionY = 50 + (90 + 27) * (((rowIndex - 1) % 12) % pageRow), 320 - 120 * (math.ceil(((rowIndex - 1) % 12 + 1) / pageRow) - 1)
         local a,b = self.pageView:getPosition()
         local currentPosition = cc.p(positionX + a, positionY + b)
-        local cardInfor = self.mCellList[index[i] - i + 1]
         local card = createCardNode({
             resourceTypeSub = self.mResourceType,
-            modelId = cardInfor.EquipModelId or cardInfor.TreasureModelId,
+            modelId = selected.EquipModelId or selected.TreasureModelId or selected.ModelId,
             cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel, CardShowAttr.eStep},
             isTouch = true,
-            instanceData = self.mCellList[index[i] - i + 1],
+            instanceData = selected,
             callFunc = function(cardNode, data)
                 cardNode:setNewTouchEnabled(false)
                 local moveAction = cc.MoveTo:create(0.5, cc.p(270 , 245))
@@ -955,11 +987,26 @@ function EquipmentComposeLayer:moveCard(index)
                         break
                     end
                 end
-                table.insert(self.mCellList, temp.data)
-                table.remove(self.mSelectEquipment, idx)
+                local restored = false
+                if temp.data and temp.data.Id then
+                    for _, row in ipairs(self.mCellList) do
+                        if row.Id == temp.data.Id then
+                            row.Num = math.max(1, tonumber(row.Num) or 1) + 1
+                            restored = true
+                            break
+                        end
+                    end
+                end
+                if not restored and temp.data then
+                    table.insert(self.mCellList, temp.data)
+                end
+                if idx > 0 then
+                    table.remove(self.mSelectEquipment, idx)
+                end
                 table.insert(self.mLeftPos, cardNode:getTag())
 
 
+                if not restored then
                 if self.mType == selectType.eEquipment then
                     table.sort(self.mCellList, function(n1,n2)
                         local table1 = self.mTempTable[n1.EquipModelId]
@@ -1014,6 +1061,7 @@ function EquipmentComposeLayer:moveCard(index)
                         end
                     end)
                 end
+                end
 
                 if #self.mSelectEquipment == 0 then
                     self.mSelectColorLv = nil
@@ -1050,7 +1098,7 @@ function EquipmentComposeLayer:moveCard(index)
 
         local temp ={}
         temp.index = self.mLeftPos[1]
-        temp.data =  self.mCellList[index[i] - i + 1]
+        temp.data = selected
         table.insert(self.mSelectEquipment, temp)
         table.remove(self.mLeftPos, 1)
 
@@ -1059,14 +1107,6 @@ function EquipmentComposeLayer:moveCard(index)
             self:refreshComposeProp(self.mType,self.mSelectColorLv)
         end
 
-        if #index == 1 then
-            table.remove(self.mCellList, index[1])
-        else
-            table.remove(self.mCellList, index[i] - i + 1)
-        end
-        if  i == #index then
-            self.pageView:reloadData(nil, true)
-        end
         card:runAction(cc.Sequence:create(actionArray))
 
         if temp.data.Step and temp.data.Step > 0 then
@@ -1095,6 +1135,23 @@ function EquipmentComposeLayer:moveCard(index)
             }
             tempLabel:runAction(cc.RepeatForever:create(cc.Sequence:create(array)))
         end
+        end
+    end
+
+    if #touchedIndices > 0 then
+        table.sort(touchedIndices, function(a, b) return a > b end)
+        for _, rowIndex in ipairs(touchedIndices) do
+            local row = self.mCellList[rowIndex]
+            if row then
+                local remaining = math.max(1, tonumber(row.Num) or 1) - (takenByIndex[rowIndex] or 1)
+                if remaining > 0 then
+                    row.Num = remaining
+                else
+                    table.remove(self.mCellList, rowIndex)
+                end
+            end
+        end
+        self.pageView:reloadData(nil, true)
     end
 end
 

@@ -26,6 +26,11 @@ import {
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import {
+  aggregateConsumeQuantities,
+  consumeStackedEntityBatch,
+  normStackNum,
+} from "./entity_stack_helper.js";
 
 /**
  * Safe integer conversion.
@@ -481,6 +486,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       }
     } catch (_) {}
 
+    const consumeAv = {};
     if (canAdvance) {
       hero_reborn.RebornId = nextId;
       for (const step of hero_reborn.RebornStepInfo) {
@@ -496,16 +502,20 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
           const dhid = dr.hero_id !== undefined ? dr.hero_id : dr[0];
           if (dhid) protectedIds.add(String(dhid));
         }
-        for (const consumedId of idList) {
-          const cid = String(consumedId || "").trim();
-          if (cid && !protectedIds.has(cid)) {
-            conn.execute("DELETE FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, cid]);
-          }
+        const safeIds = idList
+          .map((x) => String(x || "").trim())
+          .filter((cid) => cid && !protectedIds.has(cid));
+        if (safeIds.length > 0) {
+          const qtyMap = aggregateConsumeQuantities(safeIds);
+          consumeStackedEntityBatch(conn, player_id, "Hero", qtyMap, { avatar: consumeAv });
         }
       }
     }
     save_feature_state(conn, player_id, "reborn", state);
     const av = _reborn_recalc_avatar(conn, player_id, ctx);
+    if (consumeAv.HeroInfo) {
+      av.HeroInfo = [...(av.HeroInfo || []), ...consumeAv.HeroInfo];
+    }
     return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
   }
 
@@ -570,8 +580,9 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       } catch (_) {}
     }
 
-    // Collect clean duplicate hero cards (matches Lua checkHeroIsClean)
-    const cleanDupHeroes = [];
+    // Collect clean duplicate hero cards (matches Lua checkHeroIsClean; Universal Stack aware)
+    const cleanDupStacks = [];
+    let totalCleanDups = 0;
     if (!isMainHero && heroMid > 0) {
       const wfState = load_feature_state(conn, player_id, "v600_warfare", () => ({ Heroes: {} }));
       const dmState = load_feature_state(conn, player_id, "v600_demon", () => ({ Heroes: {} }));
@@ -580,7 +591,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       const rbHeroes = (state && typeof state.heroes === "object" && state.heroes) || {};
       for (const hr of conn
         .execute(
-          "SELECT id, lv, step, lianti_lv, warfare_color_lv FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
+          "SELECT id, lv, step, lianti_lv, warfare_color_lv, stack_num FROM player_heroes WHERE player_id = ? AND hero_model_id = ? AND id != ?",
           [player_id, heroMid, hero_id]
         )
         .fetchall()) {
@@ -590,12 +601,14 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         const rStep = _safe_int(hr.step ?? hr[2], 0);
         const rLianti = _safe_int(hr.lianti_lv ?? hr[3], 0);
         const rWfColor = _safe_int(hr.warfare_color_lv ?? hr[4], 0);
+        const rStack = normStackNum(hr.stack_num ?? hr[5], 1);
         const rWfLv = _safe_int(wfHeroes[rid]?.WarfareLv, 0);
         const rDemon = _safe_int(dmHeroes[rid]?.DemonLv, 0);
         const rRebornRaw = _safe_int(rbHeroes[rid]?.RebornId, 0);
         const rRebornProg = rRebornRaw >= 1000 ? (rRebornRaw % 1000) : rRebornRaw;
         if (rLv <= 1 && rStep === 0 && rLianti === 0 && rWfColor === 0 && rWfLv === 0 && rDemon === 0 && rRebornProg === 0) {
-          cleanDupHeroes.push(rid);
+          cleanDupStacks.push({ id: rid, remaining: rStack });
+          totalCleanDups += rStack;
         }
       }
     }
@@ -610,7 +623,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     let totalSpentGold = 0;
     const spentProps = new Map();
     const spentRebornGoods = new Map();
-    const consumedHeroIds = [];
+    const consumedHeroQtyMap = new Map();
     let stepsDone = 0;
     let activatedSlots = 0;
     let stopReason = "max";
@@ -702,7 +715,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         stopReason = "no_material";
         break;
       }
-      if (cleanDupHeroes.length - dupCursor < reqDups) {
+      if (totalCleanDups < reqDups) {
         stopReason = "no_same_hero";
         break;
       }
@@ -720,8 +733,19 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
           spentProps.set(mid, (spentProps.get(mid) || 0) + amt);
         }
       }
-      for (let d = 0; d < reqDups; d++) {
-        consumedHeroIds.push(cleanDupHeroes[dupCursor++]);
+      let needDups = reqDups;
+      while (needDups > 0 && dupCursor < cleanDupStacks.length) {
+        const entry = cleanDupStacks[dupCursor];
+        if (!entry || entry.remaining <= 0) {
+          dupCursor++;
+          continue;
+        }
+        const take = Math.min(needDups, entry.remaining);
+        entry.remaining -= take;
+        totalCleanDups -= take;
+        needDups -= take;
+        consumedHeroQtyMap.set(entry.id, (consumedHeroQtyMap.get(entry.id) || 0) + take);
+        if (entry.remaining <= 0) dupCursor++;
       }
 
       curId = nextId;
@@ -783,8 +807,10 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         }
       }
     }
-    for (const cid of consumedHeroIds) {
-      conn.execute("DELETE FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, cid]);
+    let depletedHeroIds = [];
+    if (consumedHeroQtyMap.size > 0) {
+      const batchRes = consumeStackedEntityBatch(conn, player_id, "Hero", consumedHeroQtyMap, { avatar: av });
+      depletedHeroIds = batchRes.depletedIds || [];
     }
 
     const slotAv = _reborn_recalc_avatar(conn, player_id, ctx);
@@ -795,7 +821,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         ...JSON.parse(JSON.stringify(hero_reborn)),
         StepsDone: stepsDone,
         ActivatedSlots: activatedSlots,
-        ConsumedHeroIds: consumedHeroIds,
+        ConsumedHeroIds: depletedHeroIds,
         Reason: stopReason,
         NeedLv: needLv,
       },

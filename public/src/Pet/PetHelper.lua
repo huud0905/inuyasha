@@ -671,13 +671,10 @@ function PetHelper.countPetByModelId(modelId, filter)
     if not bucket then
         return 0
     end
-    if not filter then
-        return #bucket
-    end
     local count = 0
     for _, v in ipairs(bucket) do
-        if PetHelper.checkOneItem(v, filter) then
-            count = count + 1
+        if not filter or PetHelper.checkOneItem(v, filter) then
+            count = count + math.max(1, tonumber(v.Num) or 1)
         end
     end
     return count
