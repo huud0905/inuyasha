@@ -387,7 +387,7 @@ function MysticalStoreScene:refreshListView(isJumpToTop)
             local quality = GetResourceQuality(item.SellResourceTypeSub, item.SellGoodsModelId)
 
             -- 条目所在的列、行
-            local tempRow, tempCol = math.mod(index - 1, 2), math.floor((index - 1) / 2)
+            local tempRow, tempCol = (index - 1) % 2, math.floor((index - 1) / 2)
             -- 创建该条目显示控件的parent
             local itemNodeSize = cc.size(itemSize.width / 2, itemSize.height / 4)
             
@@ -810,9 +810,9 @@ function MysticalStoreScene:requestSeniorRefreshtGoodsList()
     LoadingWait:begin(self)
     HttpRequest("MysteryShop", "SeniorRefreshtGoodsList", {tempType}, function(response)
         LoadingWait:ends()
-        if response and response.Status == 0 then
+        if response and response.Status == 0 and response.Value and response.Value.MysteryShopGoodsList then
             if self.mStoreInfo.seniorStore then
-                self.mStoreInfo.seniorStore.MysteryShopGoodsList = response.Value and response.Value.MysteryShopGoodsList
+                self.mStoreInfo.seniorStore.MysteryShopGoodsList = response.Value.MysteryShopGoodsList
             else
                 self.mStoreInfo.seniorStore = response.Value
             end
@@ -842,7 +842,7 @@ function MysticalStoreScene:requestSVipGetInfo()
     LoadingWait:begin(self)
     HttpRequest("MysteryShop", "SVipGetInfo", {}, function(response)
         LoadingWait:ends()
-        if response and response.Status == 0 then
+        if response and response.Status == 0 and response.Value and response.Value.MysteryShopGoodsList then
             self.mStoreInfo.sVipStore = response.Value
             table.sort(self.mStoreInfo.sVipStore.MysteryShopGoodsList, function(a,b)
                 local aQuality = GetResourceQuality(a.SellResourceTypeSub, a.SellGoodsModelId)

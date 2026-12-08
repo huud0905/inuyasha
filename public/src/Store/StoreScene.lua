@@ -337,7 +337,7 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
             normalImage = "sc_24.png",
             position = cc.p(115, 360 - (k - 1) * 240),
             clickAction = function()
-                local vip = self:getNeedVipLv(props.GoodsModelId)
+                local vip = self:getNeedVipLv(tempProps.GoodsModelId)
                 if vip >= 0 then
                     local palyer = NetworkResData:getPlayerInfo()
                     if palyer.Vip < vip  then

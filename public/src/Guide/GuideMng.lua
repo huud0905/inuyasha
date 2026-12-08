@@ -224,9 +224,12 @@ end
 -- 纠正强制引导的引导步骤
 function GuideMng:correctMainGuideOrdinal()
     local function nodeIsPassed(nodeIndex)
+        if type(self.mNodeList) ~= "table" or #self.mNodeList == 0 then
+            return false
+        end
         local nodeID = nodeIndex
         local maxData = self.mNodeList[#self.mNodeList]
-        if maxData.NodeModelId > nodeID then
+        if maxData and (maxData.NodeModelId or 0) > nodeID then
             return true
         end
         local tempData = self.mNodeList[nodeIndex]
@@ -396,9 +399,12 @@ end
 -- 纠正非主引导的引导步骤
 function GuideMng:correctOtherGuideOrdinal()
     local function nodeIsPassed(nodeIndex)
+        if type(self.mNodeList) ~= "table" or #self.mNodeList == 0 then
+            return false
+        end
         local nodeID = nodeIndex
         local maxData = self.mNodeList[#self.mNodeList]
-        if maxData.NodeModelId > nodeID then
+        if maxData and (maxData.NodeModelId or 0) > nodeID then
             return true
         end
         local tempData = self.mNodeList[nodeIndex]

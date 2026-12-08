@@ -75,13 +75,13 @@ function GoddessKissScene:ctor(onCloseCallback)
             end,
         }
     }
-    table.foreach(buttonList,function(i, buttonInfo1)
+    for i, buttonInfo1 in ipairs(buttonList) do
         local pButton = ui.newButton(buttonInfo1)
         self.mParentSprite:addChild(pButton)
         if i==2 then
             self.mGetRewardButton = pButton
         end
-    end)
+    end
 
     --幸运物品节点
     self.mGoodNode = cc.Node:create()

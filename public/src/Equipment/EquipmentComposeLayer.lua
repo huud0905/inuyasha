@@ -165,8 +165,8 @@ function EquipmentComposeLayer:initEquipmentData()
     local unbattleEquipmentList = NetworkResData:getUnequipList(true, false)
 
     for i ,v in pairs(unbattleEquipmentList) do
-        local colorLV = self.mTempTable[v.EquipModelId].colorLV
-        if colorLV < 8 then    --排除最高等级的装备
+        local eqRow = self.mTempTable[v.EquipModelId]
+        if eqRow and (eqRow.colorLV or 0) < 8 then    --排除最高等级的装备
             table.insert(self.mEquipmentList, v)
         end
     end
@@ -195,7 +195,8 @@ function EquipmentComposeLayer:initTreasureData()
     --未上阵的宝物列表
     local unBattleTreasureList = NetworkResData:getUnequipTreasureList(true,false)
     for i , v in pairs(unBattleTreasureList) do
-         local color = getColorLvByQuality(self.mTempTable[v.TreasureModelId].quality)
+         local trRow = self.mTempTable[v.TreasureModelId]
+         local color = trRow and getColorLvByQuality(trRow.quality) or 0
          if color == 4  and v.TreasureModelId ~= 14020803 and v.TreasureModelId ~= 14010803 then --紫色
              table.insert(self.mTreasureList, v)
          end

@@ -338,10 +338,10 @@ function GrabTreasureScene:createStaticBg(target)
                                 position = cc.p(mBgSize.width * 0.3, mBgSize.height * 0.15),
                             },
                         }
-                        table.foreach(buttons, function(i, var)
+                        for i, var in ipairs(buttons) do
                             local pButton = ui.newButton(var)
                             BgSprite:addChild(pButton)
-                        end)
+                        end
 
                         --消耗
                         local useLable  = ui.newLabel({
@@ -430,10 +430,10 @@ function GrabTreasureScene:createStaticBg(target)
         },
     }
 
-    table.foreach(btInfo, function(i, var)
+    for i, var in ipairs(btInfo) do
         local pButton = ui.newButton(var)
         self.mParentSprite:addChild(pButton)
-    end)
+    end
 end
 
 function GrabTreasureScene:protectTime()

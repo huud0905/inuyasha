@@ -123,10 +123,10 @@ function GrabListScene:createStaticBg(target)
         },
     }
 
-    table.foreach(button, function(i, var)
+    for i, var in ipairs(button) do
         local pButton = ui.newButton(var)
         target:addChild(pButton)
-    end)
+    end
 
 
     --耐力STA
@@ -455,17 +455,15 @@ function GrabListScene:responseCapture(event)
             return
         end
 
-        if grabData.target then
+        if not (event.Value and event.Value.FightInfo) then
+            ui.showFlashView({parent = cc.Director:getInstance():getRunningScene(), text = TR("Không thể tải dữ liệu chiến đấu!")})
+            return
+        end
+
+        if grabData.target and not tolua.isnull(grabData.target) then
             grabData.target:removeFromParent()
             grabData.target = nil
         end
-
-        --获得的金币
-        local getGold = 0
-        --消耗的耐力
-        local useSTA = 0
-        --获得的经验
-        local getEXP = 0
 
         --- 新手引导逻辑
         local needSkipGuider = false
@@ -478,16 +476,6 @@ function GrabListScene:responseCapture(event)
             end
         end
         --- 新手引导逻辑结束
-
-        for i, v in pairs(event.Value.BaseGetGameResourceList[1].PlayerAttr) do
-            if v.ResourceTypeSub == ResourcetypeSub.eGold then
-                getGold = v.Num
-            elseif v.ResourceTypeSub == ResourcetypeSub.eEXP then
-                getEXP = v.Num
-            elseif v.ResourceTypeSub == ResourcetypeSub.eSTA then
-                useSTA = v.Num
-            end
-        end
 
         local scene = cc.Director:getInstance():getRunningScene()
 

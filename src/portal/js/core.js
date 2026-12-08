@@ -129,9 +129,19 @@
     _clustersPromise = (async () => {
       const primary = normApi(DEFAULT_PRIMARY_API);
       const map = new Map();
+      const isTrustedApiOrigin = (rawUrl) => {
+        try {
+          const u = new URL(rawUrl);
+          if (u.origin === location.origin) return true;
+          if (/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)) return true;
+          return u.protocol === "https:" && /^inuyasha-server(?:-[a-z0-9-]+)?\.onrender\.com$/i.test(u.hostname);
+        } catch {
+          return false;
+        }
+      };
       const addCluster = (apiUrl, id, name) => {
         const clean = normApi(apiUrl);
-        if (!clean || !/^https?:\/\//i.test(clean)) return;
+        if (!clean || !isTrustedApiOrigin(clean)) return;
         if (!map.has(clean)) {
           map.set(clean, { apiUrl: clean, serverIds: new Set(), name: name || "" });
         }

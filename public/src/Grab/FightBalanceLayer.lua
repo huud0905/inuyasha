@@ -47,6 +47,7 @@ function FightBalanceLayer:ctor(params)
     self:registerScriptHandler(onNodeEvent)
 
     FightData                   = params
+    self.mReplayParams          = params
     self.mType                  = params.type
     self.mEnemyName             = params.enemyName
     self.mEnemyFap              = params.enemyFap
@@ -333,8 +334,8 @@ function FightBalanceLayer:winFight()
     -- 翻牌按钮对象
     self.mCardButtonList = {}
 
-    --显示3张卡牌
-    if next(virtualCardList) then
+    --显示3张卡牌 (仅当存在实际掉落且至少有2张虚拟卡时启用三选一翻牌)
+    if cardInfor and cardInfor.ResourceTypeSub and #virtualCardList >= 2 then
         for i = 1, 3 do
             local pButton = ui.newButton({
                 normalImage = "c_45.png",
@@ -499,7 +500,7 @@ function FightBalanceLayer:winFight()
                     return
                 end
                 --获得的碎片是否为抢夺目标碎片
-                if  self.getGoodmodelID == self.mTreasureDebrisModelId then
+                if self.getGoodmodelID ~= nil and self.getGoodmodelID == self.mTreasureDebrisModelId then
                     ui.showFlashView({parent = self, text = TR("你已经通过翻牌奖励获得该碎片！")})
                     return
                 end
@@ -559,6 +560,9 @@ function FightBalanceLayer:winFight()
                     self.mButtonFunc(self)
                 elseif self.mType == BattleType.eUnchartedTerritory then
                     self.mButtonFunc(self)
+                elseif self.mType == BattleType.eGGZJ then
+                    if self.mButtonFunc then self.mButtonFunc(self)
+                    elseif self.mCallBackFunc then self.mCallBackFunc() end
                 end
             end,
             position = self.mSplitStats
@@ -567,7 +571,7 @@ function FightBalanceLayer:winFight()
         },
     }
 
-    table.foreach(buttons, function(i, var)
+    for i, var in ipairs(buttons) do
         local pButton = ui.newButton(var)
         bgLayer:addChild(pButton)
 
@@ -594,7 +598,7 @@ function FightBalanceLayer:winFight()
         if i == 2 then
             self.mOkBtn = pButton
         end
-    end)
+    end
 end
 
 function FightBalanceLayer:loseFight()
@@ -679,6 +683,7 @@ function FightBalanceLayer:loseFight()
             clickAction = function()
                 local display = getBattleDisplayInfo(self.mType)
                 local fightInfo = self.mFightValue.FightInfo
+                local replayParams = self.mReplayParams or FightData
                 cc.Director:getInstance():getRunningScene():removeAllChildren()
 
                 require("ComBattle.BattleEntry"):startBattle({
@@ -688,7 +693,7 @@ function FightBalanceLayer:loseFight()
                     skill    = display.skill,
                     mapId    = ConfigFunc:getBattleNodeBgList(),
                     callback = function(result)
-                        local blanceLayer = require("Grab.FightBalanceLayer").new(FightData)
+                        local blanceLayer = require("Grab.FightBalanceLayer").new(replayParams)
                         cc.Director:getInstance():getRunningScene():addChild(blanceLayer, 256)
                     end})
             end,
@@ -716,6 +721,9 @@ function FightBalanceLayer:loseFight()
                     self.mButtonFunc(self)
                 elseif self.mType == BattleType.eUnchartedTerritory then
                     self.mButtonFunc(self)
+                elseif self.mType == BattleType.eGGZJ then
+                    if self.mButtonFunc then self.mButtonFunc(self)
+                    elseif self.mCallBackFunc then self.mCallBackFunc() end
                 end
             end,
         },
@@ -732,11 +740,11 @@ function FightBalanceLayer:loseFight()
             bgLayer:addChild(tempBtn)
         end
     else
-        table.foreach(buttons, function(i, var)
+        for i, var in ipairs(buttons) do
             local pButton = ui.newButton(var)
             if self.mSplitStats then pButton:setScale(0.82) end
             bgLayer:addChild(pButton)
-        end)
+        end
     end
 
     --- 战斗结算后的处

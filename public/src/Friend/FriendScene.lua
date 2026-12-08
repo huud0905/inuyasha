@@ -803,10 +803,10 @@ function FriendScene:createSTABox()
                         end
                     }
                 }
-                table.foreach(buttonInfor, function(i, var)
+                for i, var in ipairs(buttonInfor) do
                     local pButton = ui.newButton(var)
                     BgSprite:addChild(pButton)
-                end)
+                end
 
             end
         })

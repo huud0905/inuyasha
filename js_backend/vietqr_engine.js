@@ -798,14 +798,19 @@ function getPayTokenSecret() {
 }
 
 function getPayTokenVerifySecrets() {
-  const list = [
-    getPayTokenSecret(),
+  const configured = [
+    process.env.PAY_TOKEN_SECRET,
+    process.env.ADMIN_TOKEN,
+    process.env.INU_SSO_SECRET,
+    process.env.ADMIN_KEY,
     process.env.TURSO_AUTH_TOKEN,
-    "inuyasha-vietqr-default-secret-2026",
   ]
     .map((s) => String(s || "").trim())
     .filter(Boolean);
-  return [...new Set(list)];
+  if (configured.length > 0) {
+    return [...new Set([getPayTokenSecret(), ...configured])];
+  }
+  return ["inuyasha-vietqr-default-secret-2026"];
 }
 
 export function signPayToken(payloadObj) {
@@ -932,8 +937,28 @@ function loadGlobalLedger(conn) {
 }
 
 function saveGlobalLedger(conn, ledger) {
+  const allOrders = Array.isArray(ledger.orders) ? ledger.orders : [];
+  let keptOrders = allOrders;
+  if (allOrders.length > 600) {
+    const now = nowSec();
+    // Never evict active unexpired pending orders with valid PlayerId
+    const activePending = [];
+    const rest = [];
+    for (const o of allOrders) {
+      const isPending =
+        o &&
+        safeInt(o.Status, 0) === 0 &&
+        String(o.PlayerId || "").trim() !== "" &&
+        String(o.ProductId || "") !== "unmatched" &&
+        (safeInt(o.ExpireAt, 0) === 0 || now <= safeInt(o.ExpireAt, 0));
+      if (isPending) activePending.push(o);
+      else rest.push(o);
+    }
+    const maxRest = Math.max(0, 600 - activePending.length);
+    keptOrders = [...activePending, ...rest.slice(0, maxRest)];
+  }
   const trimmed = {
-    orders: (Array.isArray(ledger.orders) ? ledger.orders : []).slice(0, 600),
+    orders: keptOrders,
     processedTxIds: ledger.processedTxIds || {},
   };
   // Keep processedTxIds bounded to latest 1500 entries
@@ -1130,7 +1155,19 @@ export async function attachPayOSLinkToOrder(conn, orderId) {
   const payosRes = await createPayOSLinkIfConfigured(cfg, order);
   if (!payosRes) return null;
 
-  const next = { ...order };
+  // Re-read fresh order after async PayOS call so a fast webhook confirmation is never reverted to pending
+  const freshOrder = findOrderByCodeOrId(conn, { orderId });
+  if (!freshOrder || safeInt(freshOrder.Status, 0) !== 0) {
+    return freshOrder
+      ? {
+          ...freshOrder,
+          BankConfigured: Boolean(freshOrder.AccountNo && freshOrder.BankBin),
+          QrMatrix: null,
+        }
+      : null;
+  }
+
+  const next = { ...freshOrder };
   if (payosRes.checkoutUrl) next.CheckoutUrl = payosRes.checkoutUrl;
   if (payosRes.qrCode) next.QrPayload = payosRes.qrCode;
   if (payosRes.accountNumber) next.AccountNo = payosRes.accountNumber;
@@ -1177,21 +1214,35 @@ export async function createVietQROrder(conn, opts) {
   return enriched || created;
 }
 
-export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode }) {
+export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, payableOnly = false }) {
   const oid = String(orderId || "").trim();
   const code = String(payCode || "").trim().toUpperCase();
   const pCode = safeInt(payosOrderCode, 0);
   if (!oid && !code && !pCode) return null;
 
   const ledger = loadGlobalLedger(conn);
-  const found = ledger.orders.find((o) => {
-    if (!o) return false;
-    if (oid && String(o.OrderId || "") === oid) return true;
-    if (code && String(o.PayCode || "").toUpperCase() === code) return true;
-    if (pCode > 0 && safeInt(o.PayOSOrderCode, 0) === pCode) return true;
-    return false;
-  });
-  return found || null;
+  const isPayable = (o) =>
+    !payableOnly ||
+    (String(o?.PlayerId || "").trim() !== "" && String(o?.ProductId || "") !== "unmatched");
+
+  if (oid) {
+    const byId = ledger.orders.find((o) => o && isPayable(o) && String(o.OrderId || "") === oid);
+    if (byId) return byId;
+  }
+  if (pCode > 0) {
+    const byPayos = ledger.orders.find((o) => o && isPayable(o) && safeInt(o.PayOSOrderCode, 0) === pCode);
+    if (byPayos) {
+      if (code && byPayos.PayCode && String(byPayos.PayCode).toUpperCase() !== code) {
+        return null; // Conflicting PayOS orderCode vs memo PayCode -> route to reconciliation
+      }
+      return byPayos;
+    }
+  }
+  if (code) {
+    const byCode = ledger.orders.find((o) => o && isPayable(o) && String(o.PayCode || "").toUpperCase() === code);
+    if (byCode) return byCode;
+  }
+  return null;
 }
 
 export function getPublicOrderStatus(conn, codeOrId) {
@@ -1263,7 +1314,7 @@ export function fulfillChargeOrder(
     };
   }
 
-  const order = findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode });
+  const order = findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, payableOnly: true });
   if (!order) {
     return { ok: false, notFound: true, message: "Không tìm thấy đơn nạp tương ứng" };
   }
@@ -1284,7 +1335,7 @@ export function fulfillChargeOrder(
 
   const requiredVnd = safeInt(order.AmountVnd, 0);
   const receivedVnd = safeInt(paidVnd, 0);
-  if (!manualByAdmin && requiredVnd > 0 && receivedVnd > 0 && receivedVnd < requiredVnd) {
+  if (!manualByAdmin && (requiredVnd <= 0 || receivedVnd <= 0 || receivedVnd < requiredVnd)) {
     const warnNote = `Chuyển thiếu tiền: nhận ${receivedVnd.toLocaleString("vi-VN")}đ / cần ${requiredVnd.toLocaleString("vi-VN")}đ (${provider}${gatewayTxId ? ` #${gatewayTxId}` : ""})`;
     upsertGlobalOrder(conn, {
       ...order,
@@ -1557,7 +1608,10 @@ export function logOrphanSePayTransfer(conn, { body = {}, payCode = "" }) {
 
 export function handleSePayWebhook(conn, { headers = {}, body = {}, skipAuth = false, skipOrphanLog = false }) {
   const cfg = getPaymentConfig(conn);
-  if (!skipAuth && cfg.sepayApiKey) {
+  if (!skipAuth) {
+    if (!cfg.sepayApiKey) {
+      return { status: 401, data: { success: false, message: "SePay API Key chưa được cấu hình" } };
+    }
     const authHeader = String(headers.authorization || headers.Authorization || "").trim();
     const xApiKey = String(headers["x-api-key"] || headers["X-Api-Key"] || "").trim();
     let incomingKey = xApiKey;
@@ -1611,7 +1665,10 @@ export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
     return { status: 200, data: { success: true, verified: true } };
   }
 
-  if (!skipAuth && cfg.payosChecksumKey) {
+  if (!skipAuth) {
+    if (!cfg.payosChecksumKey) {
+      return { status: 401, data: { success: false, message: "PayOS Checksum Key chưa được cấu hình" } };
+    }
     const incomingSig = String(body.signature || "").trim();
     const expectedSig = signPayOSData(data, cfg.payosChecksumKey);
     if (!timingSafeStrEq(incomingSig, expectedSig)) {
@@ -1619,9 +1676,12 @@ export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
     }
   }
 
-  const code = String(body.code ?? data.code ?? "").trim();
-  if (code && code !== "00") {
-    return { status: 200, data: { success: true, ignored: true, code } };
+  // Always trust HMAC-signed data.code first; never let unsigned outer body.code override a non-00 data.code
+  const signedCode = data.code !== undefined && data.code !== null ? String(data.code).trim() : "";
+  const outerCode = body.code !== undefined && body.code !== null ? String(body.code).trim() : "";
+  const effectiveCode = signedCode || outerCode;
+  if (effectiveCode !== "00") {
+    return { status: 200, data: { success: true, ignored: true, code: effectiveCode || "missing" } };
   }
 
   const amount = safeInt(data.amount, 0);

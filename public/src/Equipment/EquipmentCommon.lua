@@ -656,7 +656,9 @@ function Equipment.formatExtraAttrs(object, step)
     end
 
     dataset = object:getStepRelation()
+    if not dataset then return bundle, nextlist end
     stepinfo = dataset[step]
+    if not stepinfo then return bundle, nextlist end
     if preview then
         nextlist = {}
         nextinfo = dataset[step+1]
@@ -676,7 +678,7 @@ function Equipment.formatExtraAttrs(object, step)
 
     for _, v in ipairs(attrlist) do
         local key = FightattrKey[v]
-        local name, prev, curr, next = nil, nil, stepinfo[key], nil
+        local name, prev, curr, next = nil, nil, stepinfo[key] or 0, nil
 
         if preview and nextinfo then
             next = nextinfo[key]
@@ -703,8 +705,8 @@ end
 
 function Equipment.getExtraCost(object)
     local dataset = object:getStepRelation()
-    local stepinfo = dataset[object.Step]
-    return stepinfo.stepUpUseNum
+    local stepinfo = dataset and dataset[object.Step]
+    return (stepinfo and stepinfo.stepUpUseNum) or 0
 end
 
 
@@ -793,7 +795,7 @@ function Equipment.newUnlockNode(treasureObj, flag)
         for _, v in ipairs(attrlist) do
             key = FightattrKey[v]
             value = item[key]
-            if value ~= 0 then
+            if value and value ~= 0 then
                 name, value = Equipment.formatFightAttr(v, value)
                 if treasureObj.Lv >= item.needLV then
                     if flag then
@@ -1029,20 +1031,22 @@ function Equipment.newPickCard(params)
     end
 
     function item:setModel(model)
+        if self.markLabel and not tolua.isnull(self.markLabel) then
+            self.markLabel:stopAllActions()
+            self.markLabel:removeFromParent()
+            self.markLabel = nil
+        end
         if model then
             local showAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel, CardShowAttr.eStep}
             if model.TreasureModelId then
                 self:setTreasure(model, showAttrs)
             elseif model.EquipModelId then
                 self:setEquipment(model, showAttrs)
-                if model.Step > 0 then
+                if (model.Step or 0) > 0 then
                     local markLabel = Equipment.newMarkLabel(TR("需重生"))
                     markLabel:setPosition(70, 70)
                     self:addChild(markLabel)
                     self.markLabel = markLabel
-                elseif self.markLabel then
-                    self.markLabel:removeFromParent()
-                    self.markLabel = nil
                 end
             end
             self.plusSprite:setVisible(false)

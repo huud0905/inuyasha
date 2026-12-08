@@ -1131,7 +1131,7 @@ function updateSpineMeshes(container, data) {
     } else {
       uvs = attachment.uvs;
       indices = attachment.triangles;
-      numVertices = (uvs.length / 2) | 0;
+      numVertices = uvs && uvs.length ? ((uvs.length / 2) | 0) : 0;
     }
     if (!uvs || !indices || numVertices === 0) continue;
 
@@ -1297,7 +1297,7 @@ function updateSpineMeshesLegacy(container, data) {
     } else {
       uvs = attachment.uvs;
       indices = attachment.triangles;
-      numVertices = (uvs.length / 2) | 0;
+      numVertices = uvs && uvs.length ? ((uvs.length / 2) | 0) : 0;
     }
 
     if (!uvs || !indices || numVertices === 0) continue;

@@ -90,24 +90,25 @@ export class AssetManager {
     return removed;
   }
 
-  async _load(path, loader) {
-    if (this.cache.has(path)) {
-      const val = this.cache.get(path);
-      this.cache.delete(path);
-      this.cache.set(path, val);
+  async _load(path, loader, kind = "raw") {
+    const cacheKey = `${kind}:${path}`;
+    if (this.cache.has(cacheKey)) {
+      const val = this.cache.get(cacheKey);
+      this.cache.delete(cacheKey);
+      this.cache.set(cacheKey, val);
       return val;
     }
-    if (this.pending.has(path)) return this.pending.get(path);
+    if (this.pending.has(cacheKey)) return this.pending.get(cacheKey);
 
     const promise = Promise.resolve()
       .then(() => loader(this.resolveUrl(path)))
       .then((value) => {
-        this.cache.set(path, value);
+        this.cache.set(cacheKey, value);
         return value;
       })
-      .finally(() => this.pending.delete(path));
+      .finally(() => this.pending.delete(cacheKey));
 
-    this.pending.set(path, promise);
+    this.pending.set(cacheKey, promise);
     return promise;
   }
 
@@ -121,6 +122,7 @@ export class AssetManager {
           image.onerror = () => reject(new Error(`Không tải được ảnh: ${url}`));
           image.src = url;
         }),
+      "img",
     );
   }
 
@@ -131,7 +133,7 @@ export class AssetManager {
         throw new Error(`Không tải được ${url}: HTTP ${response.status}`);
       }
       return response[method]();
-    });
+    }, method);
   }
 
   loadJSON(path) {

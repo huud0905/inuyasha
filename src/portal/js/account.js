@@ -414,23 +414,25 @@
   }
 
   async function refreshSessionMe(silent = false) {
-    if (!state.sess) return;
+    const initSess = state.sess;
+    if (!initSess) return;
     const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+    if (state.sess !== initSess) return;
     state.clusters = clusters;
-    const tokMap = Object.assign({}, state.sess.clusterTokens || {});
+    const tokMap = Object.assign({}, initSess.clusterTokens || {});
     const entryMap = new Map();
     for (const [api, tok] of Object.entries(tokMap)) {
       if (api && tok) entryMap.set(normApi(api), tok);
     }
-    if (state.sess.payToken) {
+    if (initSess.payToken) {
       for (const cl of clusters) {
         const cleanApi = normApi(cl.apiUrl);
         if (cleanApi && !entryMap.has(cleanApi)) {
-          entryMap.set(cleanApi, state.sess.payToken);
+          entryMap.set(cleanApi, initSess.payToken);
         }
       }
       if (!entryMap.size) {
-        entryMap.set(normApi(clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API), state.sess.payToken);
+        entryMap.set(normApi(clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API), initSess.payToken);
       }
     }
     const entries = Array.from(entryMap.entries());
@@ -447,9 +449,13 @@
       }))
     );
 
+    // Discard stale refresh if user logged out or switched account during await
+    if (state.sess !== initSess) return;
+
     const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
     if (!okHits.length) {
-      if (hits.some((h) => h.res.status === 401)) {
+      const allAuthRejected = hits.length > 0 && hits.every((h) => h.res.status === 401);
+      if (allAuthRejected) {
         state.sess = null;
         P.clearSession();
         renderUI();
@@ -460,29 +466,29 @@
 
     const mergedChars = [];
     const seen = new Set();
-    let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, state.sess.profile);
-    if (!state.sess.clusterTokens) state.sess.clusterTokens = {};
+    let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, initSess.profile);
+    if (!initSess.clusterTokens) initSess.clusterTokens = {};
     for (const h of okHits) {
-      if (!state.sess.clusterTokens[h.api] && h.tok) {
-        state.sess.clusterTokens[h.api] = h.tok;
+      if (!initSess.clusterTokens[h.api] && h.tok) {
+        initSess.clusterTokens[h.api] = h.tok;
       }
-      if (!state.sess.accountId && h.res.data.accountId) state.sess.accountId = h.res.data.accountId;
+      if (!initSess.accountId && h.res.data.accountId) initSess.accountId = h.res.data.accountId;
       const pf = h.res.data.profile || {};
       if (pf.email) mergedProfile.email = pf.email;
       if (pf.phone) mergedProfile.phone = pf.phone;
       if (pf.lastLoginAt && pf.lastLoginAt > (mergedProfile.lastLoginAt || 0)) mergedProfile.lastLoginAt = pf.lastLoginAt;
       for (const ch of Array.isArray(h.res.data.characters) ? h.res.data.characters : []) {
-        const k = `${ch.serverId}:${ch.playerId}`;
+        const k = `${h.api}:${ch.serverId}:${ch.playerId}`;
         if (seen.has(k)) continue;
         seen.add(k);
         mergedChars.push(Object.assign({}, ch, { apiUrl: h.api }));
       }
     }
     mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
-    state.sess.profile = mergedProfile;
-    state.sess.characters = mergedChars;
-    if (!mergedChars.some((c) => c.playerId === state.sess.selectedPlayerId)) {
-      state.sess.selectedPlayerId = mergedChars[0]?.playerId || "";
+    initSess.profile = mergedProfile;
+    initSess.characters = mergedChars;
+    if (!mergedChars.some((c) => c.playerId === initSess.selectedPlayerId)) {
+      initSess.selectedPlayerId = mergedChars[0]?.playerId || "";
     }
     persistSess();
     renderUI();

@@ -201,13 +201,17 @@
 
   async function loadHistory() {
     const cur = getSelectedChar();
+    const reqPid = cur ? cur.playerId : "";
+    const reqApi = cur ? cur.apiUrl : "";
     if (!cur || !state.payToken) return;
     try {
-      const res = await apiFetch(`/api/pay/history?playerId=${encodeURIComponent(cur.playerId)}`);
+      const res = await apiFetch(`/api/pay/history?playerId=${encodeURIComponent(reqPid)}`);
+      const nowCur = getSelectedChar();
+      if (!nowCur || nowCur.playerId !== reqPid || nowCur.apiUrl !== reqApi) return;
       if (res.character) {
-        cur.diamond = res.character.diamond;
-        cur.vip = res.character.vip;
-        cur.firstUsedProducts = res.character.firstUsedProducts || cur.firstUsedProducts;
+        nowCur.diamond = res.character.diamond;
+        nowCur.vip = res.character.vip;
+        nowCur.firstUsedProducts = res.character.firstUsedProducts || nowCur.firstUsedProducts;
         syncSessionStorage();
         renderCharBar();
         renderPackages();
@@ -355,23 +359,31 @@
         if (left <= 0) {
           stopTimers();
           updateCheckoutStatusUi(Object.assign({}, state.currentOrder, { Status: -2 }));
+          return false;
         }
+        return true;
       };
-      updateClock();
-      state.tickTimer = setInterval(updateClock, 1000);
-      state.pollTimer = setInterval(() => pollOrderStatus(false), 3000);
+      if (updateClock()) {
+        state.tickTimer = setInterval(updateClock, 1000);
+        state.pollTimer = setInterval(() => pollOrderStatus(false), 3000);
+      }
     }
   }
 
+  let _pollInFlight = false;
   async function pollOrderStatus(isManual) {
     const ord = state.currentOrder;
     if (!ord) return;
+    if (_pollInFlight && !isManual) return;
     const code = ord.PayCode || ord.OrderId;
     if (!code) return;
+    const reqOrderId = ord.OrderId;
+    _pollInFlight = true;
     try {
       const res = await apiFetchAt(state.currentOrderApi || getActiveApiBase(), `/api/pay/order/${encodeURIComponent(code)}`);
+      if (!state.currentOrder || state.currentOrder.OrderId !== reqOrderId) return;
       if (res.order) {
-        state.currentOrder = Object.assign({}, ord, res.order, { QrMatrix: res.order.QrMatrix || ord.QrMatrix });
+        state.currentOrder = Object.assign({}, state.currentOrder, res.order, { QrMatrix: res.order.QrMatrix || state.currentOrder.QrMatrix });
         updateCheckoutStatusUi(state.currentOrder);
         if (res.order.Status === 1) {
           toast(`Nạp thành công +${fmtNum(res.order.TotalDiamond)} Kim Cương!`, "ok");
@@ -382,6 +394,8 @@
       }
     } catch (e) {
       if (isManual) toast("Lỗi kiểm tra: " + e.message, "err");
+    } finally {
+      _pollInFlight = false;
     }
   }
 

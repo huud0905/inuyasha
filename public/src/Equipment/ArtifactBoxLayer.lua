@@ -29,7 +29,10 @@ function ArtifactBoxLayer:ctor(pragrams)
 
     local bgSize = bgSprite:getContentSize()
 
-    local tempdata = EquipArtifactRelation.items[addInfor.Id]
+    local tempdata = addInfor and EquipArtifactRelation.items[addInfor.Id]
+    if not tempdata then
+        return
+    end
 
     local oldTempData = oldAddInfor and EquipArtifactRelation.items[oldAddInfor.Id]
     local jump = false

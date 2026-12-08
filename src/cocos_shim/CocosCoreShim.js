@@ -176,13 +176,18 @@
             this._actions.push(action);
         }
         removeAllActionsFromTarget(target) {
-            this._actions = this._actions.filter(a => a.target !== target);
+            for (const a of this._actions) {
+                if (a && a.target === target) a.isDone = true;
+            }
+            this._actions = this._actions.filter(a => a && a.target !== target);
         }
         update(dt) {
-            for (let i = this._actions.length - 1; i >= 0; i--) {
-                const action = this._actions[i];
-                if (action.isDone) {
-                    this._actions.splice(i, 1);
+            const snapshot = this._actions.slice();
+            for (let i = snapshot.length - 1; i >= 0; i--) {
+                const action = snapshot[i];
+                if (!action || action.isDone) {
+                    const idx = this._actions.indexOf(action);
+                    if (idx >= 0) this._actions.splice(idx, 1);
                     continue;
                 }
                 action.elapsed += dt;
@@ -190,10 +195,13 @@
                 if (action.update) {
                     action.update(t);
                 }
-                if (action.elapsed >= action.duration) {
+                if (!action.isDone && action.elapsed >= action.duration) {
                     if (action.stop) action.stop();
                     action.isDone = true;
-                    this._actions.splice(i, 1);
+                }
+                if (action.isDone) {
+                    const idx = this._actions.indexOf(action);
+                    if (idx >= 0) this._actions.splice(idx, 1);
                 }
             }
         }
@@ -241,7 +249,14 @@
             this.duration = duration || 0;
             this.elapsed = 0;
             this.isDone = false;
+            this.target = null;
         }
+        startWithTarget(target) {
+            this.target = target;
+            this.elapsed = 0;
+            this.isDone = false;
+        }
+        update(t) {}
     }
 
     cc.ActionInterval = class extends FiniteTimeAction {
@@ -339,12 +354,13 @@
             this._fromOpacity = 255;
         }
         startWithTarget(target) {
+            super.startWithTarget(target);
             this._fromOpacity = target.getOpacity();
         }
         update(t) {
             if (this.target) {
                 let op = this._fromOpacity + (this._toOpacity - this._fromOpacity) * t;
-                target.setOpacity(op);
+                this.target.setOpacity(op);
             }
         }
     };
@@ -986,7 +1002,14 @@
             this.pushScene(scene);
         }
 
-        replaceScene(scene) {
+        replaceScene(scene, _fromStackOp = false) {
+            if (!_fromStackOp) {
+                if (this._sceneStack.length > 0) {
+                    this._sceneStack[this._sceneStack.length - 1] = scene;
+                } else if (scene) {
+                    this._sceneStack.push(scene);
+                }
+            }
             if (this._runningScene && this._runningScene !== scene) {
                 const oldScene = this._runningScene;
                 const oldContainer = oldScene.container;
@@ -1009,14 +1032,14 @@
 
         pushScene(scene) {
             this._sceneStack.push(scene);
-            this.replaceScene(scene);
+            this.replaceScene(scene, true);
         }
 
         popScene() {
             if (this._sceneStack.length > 1) {
                 this._sceneStack.pop();
                 let prevScene = this._sceneStack[this._sceneStack.length - 1];
-                this.replaceScene(prevScene);
+                this.replaceScene(prevScene, true);
             }
         }
 

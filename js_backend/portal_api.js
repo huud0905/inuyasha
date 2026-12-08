@@ -624,7 +624,6 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
     .fetchone();
   const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
   const allowedIds = new Set(matches.accountIds);
-  if (tok.accountId) allowedIds.add(String(tok.accountId));
   if (!ownerRow || !allowedIds.has(String(ownerRow.account_id))) {
     return { status: 403, data: { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" } };
   }
@@ -674,6 +673,17 @@ const _forgotRateBuckets = new Map();
 function checkForgotRateLimit(key) {
   const k = String(key || "").toLowerCase();
   const now = Date.now();
+  if (_forgotRateBuckets.size > 500) {
+    for (const [bk, tsArr] of _forgotRateBuckets.entries()) {
+      const fresh = tsArr.filter((ts) => now - ts < FORGOT_RATE_WINDOW_MS);
+      if (fresh.length === 0) _forgotRateBuckets.delete(bk);
+      else _forgotRateBuckets.set(bk, fresh);
+    }
+    if (_forgotRateBuckets.size > 2000) {
+      const firstKey = _forgotRateBuckets.keys().next().value;
+      if (firstKey !== undefined) _forgotRateBuckets.delete(firstKey);
+    }
+  }
   const arr = (_forgotRateBuckets.get(k) || []).filter((ts) => now - ts < FORGOT_RATE_WINDOW_MS);
   if (arr.length >= FORGOT_RATE_MAX) {
     _forgotRateBuckets.set(k, arr);
@@ -711,7 +721,7 @@ async function trySendOtpEmail(conn, { toEmail, account, otpCode }) {
 }
 
 export async function portalForgotPasswordRequest(conn, body = {}) {
-  const acc = cleanStr(body.account || body.username, 32).toLowerCase();
+  const acc = cleanStr(body.account || body.username, 48).toLowerCase();
   const contactRaw = cleanStr(body.contact || body.email || body.phone, 120);
   const playerNameRaw = cleanStr(body.playerName, 64);
 
@@ -773,7 +783,7 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
   const now = nowTs();
   const otpCode = String(crypto.randomInt(100000, 1000000));
 
-  // If external email provider is configured AND user matched bound email -> send real Email OTP
+  // If user matched bound email -> ALWAYS require real Email OTP delivery (never downgrade to browser token on delivery error)
   if (emailMatched) {
     const mailRes = await trySendOtpEmail(conn, { toEmail: boundEmail, account: row.account_key, otpCode });
     if (mailRes.sent) {
@@ -798,6 +808,13 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
         },
       };
     }
+    return {
+      status: 503,
+      data: {
+        ok: false,
+        error: "Không thể gửi Email OTP lúc này. Vui lòng thử lại sau ít phút hoặc liên hệ Admin!",
+      },
+    };
   }
 
   // Instant Verified Recovery Mode (when SMTP/Resend is not configured):
@@ -848,7 +865,7 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
 }
 
 export async function portalForgotPasswordConfirm(conn, body = {}) {
-  const acc = cleanStr(body.account || body.username, 32).toLowerCase();
+  const acc = cleanStr(body.account || body.username, 48).toLowerCase();
   const code = cleanStr(body.code || body.otp, 16);
   const resetToken = cleanStr(body.resetToken, 96);
   const newPassword = cleanStr(body.newPassword || body.password, 64);
@@ -903,6 +920,19 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
   }
 
   const [newSalt, newHash] = await hashPwFastAsync(newPassword);
+  // Re-validate challenge atomically after async password hashing to block concurrent reuse
+  const freshState = mp.loadSharedState(conn, `acct:${accountId}`, "pw_reset_otp", () => null);
+  const stillSameChallenge =
+    freshState &&
+    !freshState.used &&
+    nowTs() <= Number(freshState.expireAt || 0) &&
+    freshState.mode === state.mode &&
+    (state.mode === "email_otp"
+      ? freshState.codeHash === state.codeHash
+      : freshState.tokenHash === state.tokenHash);
+  if (!stillSameChallenge) {
+    return { status: 400, data: { ok: false, error: "Phiên khôi phục đã được sử dụng hoặc đã thay đổi!" } };
+  }
   conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
     newSalt,
     newHash,

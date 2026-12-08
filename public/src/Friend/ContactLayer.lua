@@ -130,12 +130,13 @@ function ContactLayer:ctor(parent, friend, cbDeleteFriend, directMessage)
     self.mEditBox:setVisible(false)
 
 
-    if directMessage then
+    if directMessage and self.mBtnConsort and type(self.mBtnConsort.mClickAction) == "function" then
         self.mBtnConsort.mClickAction()
     end
 end
 
 function ContactLayer:requestSendInfo()
+    if not self.mFriend or not self.mFriend.PlayerId then return end
     --[[@参数顺序说明:
    --   Guid:接收留言玩家的PlayerId
         String:留言
@@ -148,26 +149,27 @@ end
 
 function ContactLayer:responseSendInfo(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if response and response.Status == 0 then
         ui.showFlashView({parent = self.mParent, image = nil, text =TR("发送留言成功！")})
         self:removeFromParent()
     end
 end
 
 function ContactLayer:requestFomationInfo()
+    if not self.mFriend or not self.mFriend.PlayerId then return end
     LoadingWait:begin(self)
     HttpRequest("Slot", "SlotFormations",{self.mFriend.PlayerId}, handler(self, self.responseFormationInfo))
 end
 
 function ContactLayer:responseFormationInfo(response)
     LoadingWait:ends()
-    if response.Status == 0 then
+    if response and response.Status == 0 and type(response.Value) == "table" then
         local tempLayer = require("Formation.PlayerFormationLayer").new({
             isMyself = false,        -- 是不是玩家自己
             formationInfo = response.Value, -- 阵容信息
             --battleSkills = response.SkillInfos,     -- 上阵的主角技能
             combatPet = response.Value.CombatPet,
-            playerLv = self.mFriend.Lv     -- 玩家等级
+            playerLv = self.mFriend and self.mFriend.Lv or 1     -- 玩家等级
 
         })
         self:addChild(tempLayer)

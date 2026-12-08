@@ -154,14 +154,14 @@ scaleY      = Adapter.MinScale,
 postion     = ccp(originX + bgSize.width * 0.72, originY + bgSize.height * 0.85),
 },
 }
-table.foreach(spriteList, function(i, var)
+for i, var in ipairs(spriteList) do
 local sprite = CCSprite:create(var.filePath)
 sprite:setScaleX(var.scaleX)
 sprite:setScaleY(var.scaleY)
 sprite:setPosition(var.postion)
 sprite:setAnchorPoint(var.anchorPoint)
 self:addChild(sprite)
-end)
+end
 
 --耐力STA
 self.STATTF  = CCLabelTTF:create(TR("耐力："..1320), _FONT_DEFAULT , Adapter.FontSize(20))

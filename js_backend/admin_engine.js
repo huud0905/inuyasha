@@ -510,7 +510,13 @@ function eventTimeRangesOverlap(a, b) {
 }
 
 export function saveAdminEvents(conn, list) {
-  const clean = (Array.isArray(list) ? list : []).map((e, idx) => ({
+  const rawList = Array.isArray(list) ? list : [];
+  for (let i = 0; i < rawList.length; i += 1) {
+    if (!rawList[i] || typeof rawList[i] !== "object" || Array.isArray(rawList[i])) {
+      throw new Error(`Mục sự kiện #${i + 1} không hợp lệ (phải là object).`);
+    }
+  }
+  const clean = rawList.map((e, idx) => ({
     id: String(e.id || `evt-${Date.now()}-${idx}`),
     moduleSub: mp.safeInt(e.moduleSub, 9300),
     activityId: mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81)),
@@ -523,11 +529,14 @@ export function saveAdminEvents(conn, list) {
   }));
   const seenEnabledByKey = new Map();
   for (const ev of clean) {
+    if (ev.moduleSub === 9300 && (ev.activityEnumId < 81 || ev.activityEnumId > 86)) {
+      throw new Error(`Mã tab Chiêu Mộ (${ev.activityEnumId}) cho sự kiện "${ev.name}" không hợp lệ (chỉ hỗ trợ 81–86).`);
+    }
     if (!ev.enabled) continue;
     const sTs = parseDateTimeToSec(ev.startDate);
     const eTs = parseDateTimeToSec(ev.endDate);
-    if (sTs > 0 && eTs > 0 && eTs < sTs) {
-      throw new Error(`Thời gian kết thúc không hợp lệ cho sự kiện "${ev.name}" (${ev.startDate} → ${ev.endDate}).`);
+    if (sTs <= 0 || eTs <= 0 || eTs < sTs) {
+      throw new Error(`Thời gian không hợp lệ cho sự kiện "${ev.name}" (${ev.startDate} → ${ev.endDate}).`);
     }
     const info = getEventConflictInfo(ev);
     const prevList = seenEnabledByKey.get(info.key) || [];
@@ -814,6 +823,7 @@ export function getLiveSyncPayload(conn, reason = "sync") {
 export function saveAdminModules(conn, modules) {
   const overrides = {};
   for (const m of Array.isArray(modules) ? modules : []) {
+    if (!m || typeof m !== "object") continue;
     const id = mp.safeInt(m.SubModuleId, 0);
     if (id > 0) overrides[String(id)] = m.IfOpen ? 1 : 0;
   }
@@ -839,7 +849,9 @@ export function getAdminNotices(conn) {
 
 export function saveAdminNotices(conn, list) {
   const now = nowTs();
-  const clean = (Array.isArray(list) ? list : []).map((n, idx) => ({
+  const clean = (Array.isArray(list) ? list : [])
+    .filter((n) => n && typeof n === "object" && !Array.isArray(n))
+    .map((n, idx) => ({
     Id: mp.safeInt(n.Id, idx + 1),
     NoticeId: mp.safeInt(n.NoticeId ?? n.Id, idx + 1),
     TagName: String(n.TagName || "Thông Báo").trim().slice(0, 30),
@@ -1123,6 +1135,7 @@ export function normalizeResourceList(items) {
   const MAX_SAFE_NUM = 9000000000000000; // 9e15 (supports 10^15 items/chests safely)
   const out = [];
   for (const r of Array.isArray(items) ? items : []) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) continue;
     const rts = mp.safeInt(r.ResourceTypeSub ?? r.type, 0);
     const mid = mp.safeInt(r.ModelId ?? r.modelId, 0);
     const targetLv =
@@ -1208,11 +1221,11 @@ export function mergeGlobalEmailsForPlayer(conn, playerId, currentRows) {
   const rows = Array.isArray(currentRows) ? [...currentRows] : [];
   let changed = false;
 
+  const newlyInsertedIds = [];
   for (const camp of campaigns) {
     if (!camp || !camp.Id) continue;
     if (camp.ServerId && mp.safeInt(camp.ServerId, 0) !== serverId) continue;
     if (delivered.has(camp.Id)) continue;
-    delivered.add(camp.Id);
     if (!existingIds.has(camp.Id)) {
       rows.unshift({
         Id: camp.Id,
@@ -1223,14 +1236,26 @@ export function mergeGlobalEmailsForPlayer(conn, playerId, currentRows) {
         IsRead: false,
       });
       existingIds.add(camp.Id);
+      newlyInsertedIds.push(String(camp.Id));
+    } else {
+      delivered.add(camp.Id);
+      changed = true;
     }
-    changed = true;
+  }
+
+  const finalRows = rows.slice(0, 80);
+  const keptIds = new Set(finalRows.map((r) => String(r.Id)));
+  for (const id of newlyInsertedIds) {
+    if (keptIds.has(id)) {
+      delivered.add(id);
+      changed = true;
+    }
   }
 
   if (changed) {
     mp.saveSharedState(conn, String(playerId), "admin_delivered_emails", { ids: Array.from(delivered) });
   }
-  return { rows: rows.slice(0, 80), changed };
+  return { rows: finalRows, changed };
 }
 
 export function hasPendingGlobalEmails(conn, playerId) {
@@ -1773,9 +1798,12 @@ export function sendRewardMail(conn, payload) {
     ResourceList: resources,
   };
 
-  const serverMatch = /^S(\d+)$/i.exec(target);
+  const serverMatch = /^S([1-9]\d*)$/i.exec(target);
   if (target === "ALL" || serverMatch) {
     const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
+    if (serverMatch && serverId <= 0) {
+      throw new Error(`Mã máy chủ mục tiêu không hợp lệ: "${target}". Dùng "ALL" để gửi toàn cụm.`);
+    }
     const normalizedTarget = serverId > 0 ? `S${serverId}` : "ALL";
     const campaigns = getGlobalRewardCampaigns(conn);
     const campObj = { ...entry, ServerId: serverId, TargetLabel: normalizedTarget };
@@ -1863,9 +1891,12 @@ export function sendSystemEmail(conn, payload) {
     IsRead: false,
   };
 
-  const serverMatch = /^S(\d+)$/i.exec(target);
+  const serverMatch = /^S([1-9]\d*)$/i.exec(target);
   if (target === "ALL" || serverMatch) {
     const serverId = serverMatch ? mp.safeInt(serverMatch[1], 0) : 0;
+    if (serverMatch && serverId <= 0) {
+      throw new Error(`Mã máy chủ mục tiêu không hợp lệ: "${target}". Dùng "ALL" để gửi toàn cụm.`);
+    }
     const normalizedTarget = serverId > 0 ? `S${serverId}` : "ALL";
     const campaigns = getGlobalEmailCampaigns(conn);
     campaigns.unshift({ ...mailObj, ServerId: serverId, TargetLabel: normalizedTarget });
