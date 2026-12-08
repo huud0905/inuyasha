@@ -1,6 +1,6 @@
 {
   "total_files": 1397,
-  "total_size_bytes": 31391449,
+  "total_size_bytes": 31394082,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -6930,12 +6930,12 @@
     {
       "path": "ComBattle/Config/hero_nailuo_th_pugong.lua",
       "module": "ComBattle.Config.hero_nailuo_th_pugong",
-      "size": 1539
+      "size": 2486
     },
     {
       "path": "ComBattle/Config/hero_nailuo_th_nuji.lua",
       "module": "ComBattle.Config.hero_nailuo_th_nuji",
-      "size": 2085
+      "size": 2266
     },
     {
       "path": "ComBattle/Config/hero_lingyuexianji_nt_pugong.lua",
@@ -6955,7 +6955,7 @@
     {
       "path": "ComBattle/Config/hero_shenjiuye_nc_nuji.lua",
       "module": "ComBattle.Config.hero_shenjiuye_nc_nuji",
-      "size": 1602
+      "size": 1783
     },
     {
       "path": "ComBattle/Config/hero_zouji_lt_pugong.lua",
@@ -6965,17 +6965,17 @@
     {
       "path": "ComBattle/Config/hero_zouji_lt_nuji.lua",
       "module": "ComBattle.Config.hero_zouji_lt_nuji",
-      "size": 2077
+      "size": 2258
     },
     {
       "path": "ComBattle/Config/hero_sidoushen_tm_pugong.lua",
       "module": "ComBattle.Config.hero_sidoushen_tm_pugong",
-      "size": 1295
+      "size": 2257
     },
     {
       "path": "ComBattle/Config/hero_sidoushen_tm_nuji.lua",
       "module": "ComBattle.Config.hero_sidoushen_tm_nuji",
-      "size": 1620
+      "size": 1801
     },
     {
       "path": "ComBattle/Config/hero_gewei_pm_pugong.lua",

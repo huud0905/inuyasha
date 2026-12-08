@@ -32,7 +32,11 @@ local function skill_func(params)
                 position3D    = targetPos,
                 rotationY     = rotY,
                 eventListener = function(p)
-                    local val = bd.checkActionType_daji(p and p.event and p.event.stringValue or "")
+                    local evStr = (p and p.event and p.event.stringValue) or ""
+                    local val = bd.checkActionType_daji(evStr)
+                    if not val and (evStr == "daji_1" or evStr == "daji_2") then
+                        val = 0.5
+                    end
                     if val and params.attackCallback then
                         params.attackCallback(val, af)
                     end
