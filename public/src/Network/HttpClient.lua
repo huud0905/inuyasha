@@ -65,6 +65,24 @@ end
 local caches = {}
 local authEpoch = 0
 local _silentWorkerUrl = nil
+local _silentWorkerServerId = nil
+local _idemSeq = 0
+local _idemPrefix = tostring(os.time()) .. "_" .. tostring(math.random(100000, 999999))
+local function _nextIdempotencyKey()
+    _idemSeq = _idemSeq + 1
+    return _idemPrefix .. "_" .. tostring(_idemSeq)
+end
+local function _isAllowedBackendRt(u)
+    if type(u) ~= "string" or u == "" then return false end
+    local lu = string.lower(u)
+    if not lu:match("^https?://[^/%s]+$") then return false end
+    if lu:find("workers%.dev", 1, false)
+        or lu:find("pages%.dev", 1, false)
+        or lu:find("://inuyasha%.onrender%.com", 1, false) then
+        return false
+    end
+    return true
+end
 local _HOME_PINNED_MODS = {
     guild = true, guildfb = true, guildpvp = true, guildbattle = true, guildwarfare = true,
     playercharge = true, cardinfo = true, giftcode = true, timedactivity = true,
@@ -86,6 +104,7 @@ end
 function ResetHttpAuthSession()
     authEpoch = authEpoch + 1
     _silentWorkerUrl = nil
+    _silentWorkerServerId = nil
     isRequesting = false
     RequestQueue = {}
     caches = {}
@@ -133,9 +152,11 @@ end
 end)
 end
 
-local function SendCacheRequest()
+local function SendCacheRequest(retry46Count)
 print("重新发生上一次Session过期的请求")
-HttpRequest(caches.ModuleName, caches.MethodName, caches.Data, caches.cbFunc)
+HttpRequest(caches.ModuleName, caches.MethodName, caches.Data, caches.cbFunc, caches.isLogin, caches.guideInfo, {
+    retry46Count = (retry46Count or 0) + 1,
+})
 end
 
 
@@ -167,10 +188,11 @@ end
 --@ methodName: 对应moduleName下的方法名,参见PS1
 --@ dValue:服务器端需要的参数表，以table方式打包传入即可
 --@ callback: 网络响应的回调处理
-function HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
+function HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo, _internalOpts)
     local data = {}
     local playerId = ""
     local session = ""
+    local internalOpts = type(_internalOpts) == "table" and _internalOpts or {}
     --release_print("HttpRequest ", moduleName, ":", methodName)
 
     -- 缓存请求数据
@@ -180,6 +202,13 @@ function HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInf
     tempItem.method = methodName
     tempItem.value = clone(dValue)
     tempItem.callback = clone(callback)
+    tempItem.isLogin = isLogin
+    tempItem.guideInfo = clone(guideInfo)
+    tempItem.internalOpts = {
+        idemKey = internalOpts.idemKey,
+        retry46Count = internalOpts.retry46Count,
+        workerRetried = internalOpts.workerRetried,
+    }
     table.insert(RequestQueue, tempItem)
 end
 
@@ -189,7 +218,7 @@ if #RequestQueue > 0 then
     local reqInfo = RequestQueue[1]
     table.remove(RequestQueue, 1)
     if reqInfo then
-        HttpRequest(reqInfo.module, reqInfo.method, reqInfo.value, reqInfo.callback)
+        HttpRequest(reqInfo.module, reqInfo.method, reqInfo.value, reqInfo.callback, reqInfo.isLogin, reqInfo.guideInfo, reqInfo.internalOpts)
     end
 end
 end
@@ -200,6 +229,10 @@ if isRequesting then
     print("RequestCount", #RequestQueue)
     return
 end
+
+local idemKey = (type(internalOpts.idemKey) == "string" and internalOpts.idemKey ~= "") and internalOpts.idemKey or _nextIdempotencyKey()
+local retry46Count = tonumber(internalOpts.retry46Count) or 0
+local workerRetried = (internalOpts.workerRetried == true)
 
 local serverInfo = LocalData:getLoginServer() or {}
 local srvId = tonumber(serverInfo.ServerID) or 1
@@ -215,8 +248,12 @@ if rawSrvUrl == "" or rawSrvUrl:find("inuyasha%.onrender%.com", 1, false) or raw
     serverInfo.ServerUrl = rawSrvUrl
 end
 local url = rawSrvUrl..__PAGE_NAME
+if _silentWorkerUrl and _silentWorkerServerId and _silentWorkerServerId ~= srvId then
+    _silentWorkerUrl = nil
+    _silentWorkerServerId = nil
+end
 local _usedSilentWorker = false
-if not isLogin and _canUseSilentWorker(moduleName, methodName) then
+if not isLogin and not workerRetried and _canUseSilentWorker(moduleName, methodName) then
     url = _silentWorkerUrl .. __PAGE_NAME
     _usedSilentWorker = true
 end
@@ -261,6 +298,8 @@ data.SendTick = NetworkResData:getCurrentTime()
 --缓存出请求数据
 caches = clone(data)
 caches.cbFunc = callback
+caches.isLogin = isLogin
+caches.guideInfo = clone(guideInfo)
 
 local encodeData = json.encode(data)
 dump(url, "Post Url")
@@ -269,23 +308,56 @@ dump(encodeData, "Post Data")
 local reqEpoch = authEpoch
 local xhr = cc.XMLHttpRequest:new()
 xhr.responseType = cc.XMLHTTPREQUEST_RESPONSE_BLOB
+xhr.timeout = 25
 xhr:open("POST", url)
+if type(xhr.setRequestHeader) == "function" then
+    pcall(xhr.setRequestHeader, xhr, "X-Idempotency-Key", idemKey)
+end
+local responseHandled = false
 local function onResponse(event)
+if responseHandled then
+    return
+end
+responseHandled = true
 -- Drop stale in-flight responses if player logged out / switched session
 if reqEpoch ~= authEpoch then
     return
 end
 --release_print("HttpRequest onResponse", moduleName, ":", methodName)
-isRequesting = false
 local response = nil
 local statusCode = xhr.status
+
+local function retryOnHome()
+    _silentWorkerUrl = nil
+    _silentWorkerServerId = nil
+    isRequesting = false
+    HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo, {
+        idemKey = idemKey,
+        retry46Count = retry46Count,
+        workerRetried = true,
+    })
+end
 
 if CCApplication:getInstance():getTargetPlatform() == cc.PLATFORM_OS_ANDROID then
     dump(string.format("%d", statusCode), "Response Status")
 end
 if event == "SUCCESS" then
     if statusCode == 200 then
-        response = cjson.decode(xhr.response)
+        local okDecode, decodedRes = pcall(cjson.decode, xhr.response)
+        if not okDecode or type(decodedRes) ~= "table" then
+            if _usedSilentWorker then
+                retryOnHome()
+                return
+            end
+            LoadingWait:ends()
+            if callback then
+                pcall(callback, { Status = -99999 })
+            end
+            isRequesting = false
+            requestNext()
+            return
+        end
+        response = decodedRes
         if type(response) == "table" then
             local nextRt = response._rt
             if nextRt == nil and type(response.Value) == "table" then
@@ -295,9 +367,15 @@ if event == "SUCCESS" then
                 local cleanRt = nextRt:gsub("/+$", "")
                 if cleanRt == "" then
                     _silentWorkerUrl = nil
-                elseif cleanRt:match("^https?://") then
+                    _silentWorkerServerId = nil
+                elseif _isAllowedBackendRt(cleanRt) then
                     _silentWorkerUrl = cleanRt
+                    _silentWorkerServerId = srvId
                 end
+            elseif (not _usedSilentWorker) and response.Status == 0 and _silentWorkerUrl ~= nil
+                and _HOME_PINNED_MODS[string.lower(tostring(moduleName or ""))] then
+                _silentWorkerUrl = nil
+                _silentWorkerServerId = nil
             end
         end
         if CCApplication:getInstance():getTargetPlatform() == cc.PLATFORM_OS_ANDROID then
@@ -455,25 +533,17 @@ if event == "SUCCESS" then
     elseif response.Status ~= 0 then
     if response.Status == -1101 then -- "已经登陆", 登录已过期，需要重新登陆
         if _usedSilentWorker then
-            _silentWorkerUrl = nil
-            HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
+            retryOnHome()
             return
         end
-        -- 退出聊天功能
-        --require("Chat.ChatMng")
-        --ChatMng:logout()
-
-        --RequestQueue = {}
-        --local tempStr = ServerMessage[response.Status]
-        --showHintLayer(string.format(TR("%s，请重新登录"), tempStr), true)
-        --LoadingWait:ends()--add
         local serverTip = (type(response.Msg) == "string" and response.Msg ~= "" and response.Msg)
             or (type(response.Message) == "string" and response.Message ~= "" and response.Message)
             or ServerMessage[response.Status]
         gameLogout(serverTip)
         return   -- 如果是该错误，就不需要回调给调用者了，需要直接跳转到登录页面
     elseif response.Status == -1103 then -- 数据错误
-    if caches.ModuleName ~= "Player" and caches.MethodName ~= "Login" and caches.PlayerId == "" then
+    if not (caches.ModuleName == "Player" and caches.MethodName == "Login") and caches.PlayerId == "" then
+        isRequesting = false
         RequestQueue = {}
         local hintStr = TR("玩家ID异常，请联系客服！")
         showHintLayer(string.format(TR("%s\n请尝试重新登录"), hintStr), true)
@@ -481,16 +551,26 @@ if event == "SUCCESS" then
         return
     end
 elseif response.Status == -1102 then
+isRequesting = false
 RequestQueue = {}
 local hintStr = TR("玩家账号被锁定，请联系客服解锁！")
 showHintLayer(hintStr, true)
 LoadingWait:ends()--add
 return
 elseif response.Status == -46 then  --SessionId 已经过期，需要重新同步数据
-NetworkResData:updateInitData(response.Value)
-SendCacheRequest()
-return
+if retry46Count < 2 then
+    if response.Value then
+        NetworkResData:updateInitData(response.Value)
+    end
+    isRequesting = false
+    SendCacheRequest(retry46Count)
+    return
+else
+    LoadingWait:ends()
+    ui.showFlashView({text = TR("提示") .. ":" .. (ServerMessage[-46] or TR("会话同步失败，请重试"))})
+end
 elseif response.Status == -8 then -- "有新的资源版本"\
+isRequesting = false
 RequestQueue = {}
 local errorMsgLayer = require("Common.MessageBoxLayer").new({
 bgImage = "c_43.png",
@@ -518,34 +598,36 @@ LoadingWait:ends()--add
 return
 
 elseif response.Status == -9 then -- "有新的资源版本"
-RequestQueue = {}
+ResetHttpAuthSession()
 game.replaceRootScene(require("Login.StartGameScene").new(), "CCtransitionCrossFade", 0)
 LoadingWait:ends()--add
 return
 else
+if _usedSilentWorker and (response.Status == nil or response.Status == -1 or response.Status == -2 or response.Status == -99999) then
+    retryOnHome()
+    return
+end
 local customMsg = (response.Status == -1 and type(response.Msg) == "string" and response.Msg ~= "") and response.Msg
     or (response.Status == -1 and type(response.Message) == "string" and response.Message ~= "" and response.Message)
     or nil
-local hintStr = customMsg or ServerMessage[response.Status]
+local hintStr = customMsg or (response.Status ~= nil and ServerMessage[response.Status]) or nil
 if hintStr then
     if not customMsg and (response.Status == -1 or response.Status == -2) then
         hintStr = string.format(TR("%s, 请尝试其他服务器或联系客服"),  hintStr)
     end
 else
-hintStr = string.format(TR("有未知错误发生,错误码(%d)"), response.Status)
+hintStr = string.format(TR("有未知错误发生,错误码(%s)"), tostring(response.Status or "nil"))
 end
 ui.showFlashView({text = TR("提示") .. ":"..hintStr})
 end
 end
 elseif _usedSilentWorker then
-    _silentWorkerUrl = nil
-    HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
+    retryOnHome()
     return
 end
 else
 if _usedSilentWorker then
-    _silentWorkerUrl = nil
-    HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo)
+    retryOnHome()
     return
 end
 if not response then
@@ -557,11 +639,13 @@ if (statusCode == -1) then
     hintStr = TR("请检查当前网络连接是否可用。")
     ui.showFlashView({text = hintStr})
 elseif statusCode == 403 then
+isRequesting = false
 RequestQueue = {}
 ui.showFlashView({text = TR("当前服务器暂未开放，敬请期待~")})
 LoadingWait:ends()--add
 return
 elseif (statusCode == 503 or statusCode == 404) or (statusCode == 302) or (statusCode == 500) then
+isRequesting = false
 RequestQueue = {}
 local errBody = nil
 if xhr and type(xhr.response) == "string" and #xhr.response > 0 then
@@ -585,13 +669,19 @@ return
 end
 end
 if callback then
-    callback(response)
+    local okCb, cbErr = pcall(callback, response)
+    if not okCb then
+        print("[HttpClient] callback error:", tostring(cbErr))
+    end
 end
 
--- 处理下一个缓存的网络请求
-requestNext()
+-- 仅当回调期间未触发登出重置(authEpoch一致)时才释放锁并继续队列
+if reqEpoch == authEpoch then
+    isRequesting = false
+    requestNext()
+end
 end
 xhr:registerScriptHandler(onResponse)
-xhr:send(encodeData)
 isRequesting = true
+xhr:send(encodeData)
 end

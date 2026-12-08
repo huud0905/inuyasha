@@ -80,7 +80,7 @@ function ShiWanDiamond:createUI( retVal )
             end  
 		elseif index % 4 == 0 then
 			itemBgSprite = ccui.Scale9Sprite:create("c_81.png")
-			itemBgSprite:setPreferredSize(cc.size(591,140))
+			itemBgSprite:setPreferredSize(cc.size(591,118))
 			itemBgSprite:setPosition(cc.p(591/2,118/2))
 			layout:addChild(itemBgSprite)
 			
@@ -149,9 +149,10 @@ function ShiWanDiamond:createUI( retVal )
             return {[1] = imgStr,[2] = textStr}
         end
 
+        local btnInfo = getBtnInfo(data.Status)
         local getBtn = ui.newButton({
-        	normalImage = "c_8.png",
-        	text        = getBtnInfo(data.Status)[2],
+        	normalImage = btnInfo[1],
+        	text        = btnInfo[2],
         	clickAction = function ( pSender )
                 if data.Status == 2 then
                     ui.showFlashView({text = TR("你已经领取了奖励哦")})

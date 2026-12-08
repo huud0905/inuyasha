@@ -632,7 +632,7 @@ async function sendViaCloudflareRelay({ relayUrl, relaySecret, senderName, sende
       signal: ctrl.signal,
     });
     const j = await resp.json().catch(() => ({}));
-    if (!resp.ok || j.ok === false) {
+    if (!resp.ok || j.ok !== true) {
       throw new Error(j.error || `Cloudflare Mail Relay lỗi HTTP ${resp.status}`);
     }
     return { ok: true, provider: `cloudflare:${j.provider || "env"}` };
@@ -894,7 +894,7 @@ function loadRegisterOtpRecord(conn, normEmail) {
   if (!conn) return null;
   try {
     const dbRec = mp.loadSharedState(conn, `reg_otp:${emailKeyHash(normEmail)}`, "otp", () => null);
-    if (dbRec && dbRec.hash) {
+    if (dbRec && (dbRec.hash || dbRec.lastSentAt || dbRec.hourWindowStart)) {
       REGISTER_OTP_STORE.set(normEmail, dbRec);
       return dbRec;
     }
@@ -902,12 +902,25 @@ function loadRegisterOtpRecord(conn, normEmail) {
   return null;
 }
 
+const REGISTER_OTP_INFLIGHT = new Set();
+
 function saveRegisterOtpRecord(conn, normEmail, record) {
   if (!record) {
-    REGISTER_OTP_STORE.delete(normEmail);
+    const prev = REGISTER_OTP_STORE.get(normEmail) || null;
+    const cleared = {
+      used: true,
+      hash: "",
+      salt: "",
+      expiresAt: 0,
+      clearedAt: nowTs(),
+      lastSentAt: Number(prev?.lastSentAt || 0),
+      hourWindowStart: Number(prev?.hourWindowStart || 0),
+      hourCount: Number(prev?.hourCount || 0),
+    };
+    REGISTER_OTP_STORE.set(normEmail, cleared);
     if (conn) {
       try {
-        mp.saveSharedState(conn, `reg_otp:${emailKeyHash(normEmail)}`, "otp", { used: true, clearedAt: nowTs() });
+        mp.saveSharedState(conn, `reg_otp:${emailKeyHash(normEmail)}`, "otp", cleared);
       } catch {}
     }
     return;
@@ -951,7 +964,7 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
 
   const nowMs = Date.now();
   const prev = loadRegisterOtpRecord(conn, normEmail);
-  if (prev && !prev.used) {
+  if (prev) {
     const waitMs = OTP_COOLDOWN_MS - (nowMs - Number(prev.lastSentAt || 0));
     if (waitMs > 0) {
       const waitSec = Math.ceil(waitMs / 1000);
@@ -973,6 +986,16 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
     }
   }
 
+  if (REGISTER_OTP_INFLIGHT.has(normEmail)) {
+    return {
+      ok: false,
+      state: -1110013,
+      status: 429,
+      error: "Mã OTP đang được gửi, vui lòng đợi vài giây!",
+    };
+  }
+  REGISTER_OTP_INFLIGHT.add(normEmail);
+
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString("hex");
 
@@ -991,6 +1014,8 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
       status: 500,
       error: String(err?.message || "Không thể gửi email OTP lúc này, vui lòng thử lại sau!"),
     };
+  } finally {
+    REGISTER_OTP_INFLIGHT.delete(normEmail);
   }
 
   const sameHour = prev && nowMs - Number(prev.hourWindowStart || 0) < 3600_000;

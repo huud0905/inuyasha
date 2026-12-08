@@ -187,6 +187,9 @@ function RetrievePasswordLayer:startOtpCooldown(seconds)
 end
 
 function RetrievePasswordLayer:onClickSendOtp()
+    if self.mSendingOtp then
+        return
+    end
     if self.mOtpCooldown > 0 then
         ui.showFlashView({parent = self, image = nil, text = string.format("Vui lòng đợi %d giây trước khi gửi lại!", self.mOtpCooldown)})
         return
@@ -196,6 +199,7 @@ function RetrievePasswordLayer:onClickSendOtp()
         ui.showFlashView({parent = self, image = nil, text = "Vui lòng nhập đúng địa chỉ email đã đăng ký!"})
         return
     end
+    self.mSendingOtp = true
     local AccountManage = require("Login.AccountManage")
     LoadingWait:begin(self)
     AccountManage:requestSendResetOtp(handler(self, self.onResponseSendOtp), emailTxt)
@@ -203,6 +207,8 @@ end
 
 function RetrievePasswordLayer:onResponseSendOtp(response)
     LoadingWait:ends()
+    self.mSendingOtp = false
+    if tolua.isnull(self) then return end
     if response and response.State == 1 then
         local cd = (type(response.Result) == "table" and tonumber(response.Result.Cooldown)) or 60
         self:startOtpCooldown(cd)
@@ -215,7 +221,7 @@ end
 
 function RetrievePasswordLayer:onClickConfirmReset()
     local emailTxt = cleanField(self.mEmailEditBox:getText())
-    local otpTxt = cleanField(self.mOtpEditBox:getText()):gsub("%D+", "")
+    local otpTxt = cleanField(self.mOtpEditBox:getText())
     local newPwd = cleanField(self.mNewPwdEditBox:getText())
     local confirmPwd = cleanField(self.mConfirmPwdEditBox:getText())
 
@@ -223,7 +229,7 @@ function RetrievePasswordLayer:onClickConfirmReset()
         ui.showFlashView({parent = self, image = nil, text = "Vui lòng nhập đúng địa chỉ email đã đăng ký!"})
         return
     end
-    if #otpTxt ~= 6 then
+    if not otpTxt:match("^%d%d%d%d%d%d$") then
         ui.showFlashView({parent = self, image = nil, text = "Vui lòng nhập đúng mã OTP gồm 6 chữ số!"})
         return
     end

@@ -191,8 +191,11 @@ function FirstRechargeLayer:baseUI()
 end
 
 function FirstRechargeLayer:setType(index)
+    if self.mChargeNums == nil or not self.mChargeStatus or not self.mBtnGet then
+        return
+    end
     -- 界面显示
-    self:setUI(ChargeConfig.items[index], self.mUiInfo[index])
+    self:setUI(ChargeConfig.items[index], self.mUiInfo[index], nil, self.mChargeStatus[index])
 
     -- tab按钮显示
     if self.mHighlightedIndex then
@@ -212,14 +215,22 @@ function FirstRechargeLayer:setType(index)
     self.mBtnGet.effect:setVisible(self.mChargeStatus[index] ~= 2)
 end
 
-function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo)
+function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo, chargeStatus)
     -- 背景图
     local shareTextureCache = cc.Director:getInstance():getTextureCache()
     self.mBgSprite:setTexture(shareTextureCache:addImage(uiInfo.bg))
 
     -- label
-    local tempCount = uiInfo.chargeNum - self.mChargeNums
-    self.mLabels[2]:setString(string.format(TR("充值 %s 元即可获得价值"), tempCount > 0 and tempCount or uiInfo.chargeNum))
+    local curCharge = tonumber(self.mChargeNums) or 0
+    local needCharge = tonumber(uiInfo.chargeNum) or 0
+    local tempCount = needCharge - curCharge
+    if chargeStatus == 2 then
+        self.mLabels[2]:setString("Đã nhận gói quà mốc này trị giá")
+    elseif chargeStatus == 1 or tempCount <= 0 then
+        self.mLabels[2]:setString("Đã đạt mốc — Nhận ngay gói quà trị giá")
+    else
+        self.mLabels[2]:setString(string.format(TR("充值 %s 元即可获得价值"), tempCount))
+    end
     self.mLabels[3]:setString(string.format("%s%s", uiInfo.diamond, GetResourceName(ResourcetypeSub.eDiamond)))
 
     -- title

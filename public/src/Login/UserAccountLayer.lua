@@ -691,7 +691,7 @@ lblUseClientService:setAnchorPoint(cc.p(0, 0.5))
 self.mForgetPswdLayer:addChild(lblUseClientService)
 
 local lblCsContent = ui.newLabel({
-text = TR("客户联系方式:XXXXXXX"),
+text = "Dùng Quên Mật Khẩu (OTP Email) hoặc Web Portal để khôi phục.",
 size = 20,
 x = 32,
 y = 45,
@@ -815,7 +815,10 @@ position = cc.p(120, 80),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
-
+    if self.mUserNameEditBox then self.mUserNameEditBox:setText("") end
+    if self.mOldPassword then self.mOldPassword:setText("") end
+    if self.mNewPasswrod then self.mNewPasswrod:setText("") end
+    if self.mUserPswdEditBox then self.mUserPswdEditBox:setText("") end
 end,
 })
 self.mAlertPswdLayer:addChild(self.mBtnClearAll)
@@ -828,7 +831,13 @@ position = cc.p(335, 80),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
-self:requestReSetPassword(self.mUserNameEditBox:getText(), self.mOldPassword:getText(), self.mNewPasswrod:getText())
+    local newPwd = self.mNewPasswrod and self.mNewPasswrod:getText() or ""
+    local confirmPwd = self.mUserPswdEditBox and self.mUserPswdEditBox:getText() or ""
+    if newPwd ~= confirmPwd then
+        ui.showFlashView({parent = self, image = nil, text = "Mật khẩu mới nhập lại không khớp!"})
+        return
+    end
+    self:requestReSetPassword(self.mUserNameEditBox:getText(), self.mOldPassword:getText(), newPwd)
 end,
 })
 self.mAlertPswdLayer:addChild(self.mBtnConfirm)

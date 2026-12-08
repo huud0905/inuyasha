@@ -1544,6 +1544,14 @@ function RankScene:loadActiveBoard(forceReload)
         self:renderCurrentBoard()
         return
     end
+    if not cached and self.mTableListView and not tolua.isnull(self.mTableListView) then
+        self.mTableListView:removeAllItems()
+        self.mRowNodes = {}
+        if self.mEmptyListLab and not tolua.isnull(self.mEmptyListLab) then
+            self.mEmptyListLab:setVisible(true)
+            self.mEmptyListLab:setString("Đang tải bảng xếp hạng...")
+        end
+    end
     self:requestRankInfo(self.mRankType, self.mScope, self.mActiveServerId, function()
         if tolua.isnull(self) then return end
         self:renderCurrentBoard()
@@ -1648,8 +1656,9 @@ function RankScene:requestMakeZan(row, rankIndex)
             if payload then
                 payload.IsPraise = true
             end
+            local curKey = self:cacheKey(self.mRankType, self.mScope, self.mActiveServerId)
             for k, _ in pairs(self.mCache) do
-                if tostring(k):sub(1, 3) == "10:" then
+                if tostring(k):sub(1, 3) == "10:" and k ~= curKey then
                     self.mCache[k] = nil
                 end
             end

@@ -134,7 +134,12 @@ size = cc.size(140, 60),
 color = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
-self:getParent():addChild(require("Login.RegisterLayer").new(self.mOnCallback))
+local cb = self.mOnCallback
+self:getParent():addChild(require("Login.RegisterLayer").new(function(_, loginInfo)
+    if cb then
+        cb(type(loginInfo) == "table" and loginInfo or LocalData:getLoginAccount())
+    end
+end))
 self:removeFromParent()
 end,
 })

@@ -131,7 +131,7 @@ function RegisterLayer:ctor(callback)
 
     local function acceptButtonTouchDownAction()
         local accountName = cleanField(self.mAccountNameEditBox and self.mAccountNameEditBox:getText() or "")
-        local otpCode = cleanField(self.mOtpEditBox and self.mOtpEditBox:getText() or ""):gsub("%D+", "")
+        local otpCode = cleanField(self.mOtpEditBox and self.mOtpEditBox:getText() or "")
         local accountPass = cleanField(self.mAccountPswEditBox and self.mAccountPswEditBox:getText() or "")
         local accountSurePasse = cleanField(accountSurePasseditBox and accountSurePasseditBox:getText() or "")
         local phoneNum = cleanField(accountPhoneNumeditBox and accountPhoneNumeditBox:getText() or "")
@@ -140,7 +140,7 @@ function RegisterLayer:ctor(callback)
             ui.showFlashView({parent = self, image = nil, text = TR("请输入合法的邮件地址")})
             return
         end
-        if #otpCode ~= 6 then
+        if not otpCode:match("^%d%d%d%d%d%d$") then
             ui.showFlashView({parent = self, image = nil, text = "Vui lòng bấm Gửi OTP và nhập đúng mã 6 chữ số!"})
             return
         end
@@ -239,6 +239,9 @@ function RegisterLayer:startOtpCooldown(seconds)
 end
 
 function RegisterLayer:onClickSendOtp()
+    if self.mSendingOtp then
+        return
+    end
     if self.mOtpCooldown > 0 then
         ui.showFlashView({parent = self, image = nil, text = string.format("Vui lòng đợi %d giây trước khi gửi lại!", self.mOtpCooldown)})
         return
@@ -248,6 +251,7 @@ function RegisterLayer:onClickSendOtp()
         ui.showFlashView({parent = self, image = nil, text = TR("请输入合法的邮件地址")})
         return
     end
+    self.mSendingOtp = true
     local AccountManage = require("Login.AccountManage")
     LoadingWait:begin(self)
     AccountManage:requestSendRegisterOtp(handler(self, self.onResponseSendOtp), emailTxt)
@@ -255,6 +259,8 @@ end
 
 function RegisterLayer:onResponseSendOtp(response)
     LoadingWait:ends()
+    self.mSendingOtp = false
+    if tolua.isnull(self) then return end
     if response and response.State == 1 then
         local cd = (type(response.Result) == "table" and tonumber(response.Result.Cooldown)) or 60
         self:startOtpCooldown(cd)
@@ -264,6 +270,7 @@ end
 
 function RegisterLayer:responseRegister(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
     if response and response.State == 1 and response.Result and response.Result.UserID then
         local loginInfo = {}
         loginInfo.account = self.account or cleanField(self.mAccountNameEditBox:getText())
@@ -277,7 +284,9 @@ function RegisterLayer:responseRegister(response)
             LoginInfo = tok,
             PartnerId = tostring(response.Result.PartnerId or "1"),
         })
-        self.mOnCallback(response.Result.UserID)
+        if self.mOnCallback then
+            self.mOnCallback(response.Result.UserID, loginInfo)
+        end
     end
 end
 

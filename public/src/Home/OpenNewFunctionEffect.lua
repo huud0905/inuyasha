@@ -76,7 +76,8 @@ end
 --目标位置
 local expBgSize = ui.getImageSize("sy_44.png")
 local btnSize = ui.getImageSize("sy_90.png", ccui.TextureResType.plistType, cacheTextureList.naviBtnImg.plistFileDay)
-position.x = btnList[3]:getPositionX()
+local refBtn3 = (type(btnList) == "table" and (btnList[3] or btnList[#btnList])) or nil
+position.x = (refBtn3 and not tolua.isnull(refBtn3)) and refBtn3:getPositionX() or (display.width * 0.5)
 position.y = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
 
 self:addChild(tempSprite)
@@ -216,7 +217,12 @@ btnParent:addChild(tempBtn)
 tempBtn:setPosition(cc.p(position.x,position.y))
 homeScene.mModuleButtonList[muduleId] =tempBtn
 end
-position.x,position.y = btnList[2]:getPosition()
+local refBtn2 = (type(btnList) == "table" and (btnList[2] or btnList[#btnList])) or nil
+if refBtn2 and not tolua.isnull(refBtn2) then
+    position.x, position.y = refBtn2:getPosition()
+else
+    position.x, position.y = display.width * 0.5, display.height * 0.5
+end
 position.x = position.x  - (tempSprite:getContentSize().width + 5) * Adapter.MinScale
 
 self:addChild(tempSprite)
@@ -288,7 +294,9 @@ end
 --目标位置
 local expBgSize = ui.getImageSize("sy_44.png")
 local btnSize = ui.getImageSize("sy_105.png", ccui.TextureResType.plistType, cacheTextureList.naviBtnImg.plistFileDay)
-position.x = btnList[3]:getPositionX() - (tempSprite:getContentSize().width + 10) * Adapter.MinScale
+local refBtn3b = (type(btnList) == "table" and (btnList[3] or btnList[#btnList])) or nil
+local baseX3b = (refBtn3b and not tolua.isnull(refBtn3b)) and refBtn3b:getPositionX() or (display.width * 0.5)
+position.x = baseX3b - (tempSprite:getContentSize().width + 10) * Adapter.MinScale
 position.y = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
 
 self:addChild(tempSprite)
@@ -463,7 +471,8 @@ end
 
 local expBgSize = ui.getImageSize("sy_44.png")
 local btnSize = ui.getImageSize("sy_26.png", ccui.TextureResType.plistType, cacheTextureList.naviBtnImg.plistFileDay)
-position.x = btnList[4]:getPositionX()
+local refBtn4 = (type(btnList) == "table" and (btnList[4] or btnList[#btnList])) or nil
+position.x = (refBtn4 and not tolua.isnull(refBtn4)) and refBtn4:getPositionX() or (display.width * 0.5)
 position.y = (expBgSize.height + btnSize.height / 2) * Adapter.MinScale
 
 self:addChild(tempSprite)

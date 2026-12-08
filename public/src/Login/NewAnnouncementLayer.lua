@@ -41,7 +41,10 @@ function NewAnnouncementLayer:ctor(content)
     -- x = x - bgSize.width * 0.12 * Adapter.MinScale
     -- y = y - bgSize.height * 0.06 * Adapter.MinScale
 
-    id = IPlatform:getInstance():openWebView(x, y, w, h, content[1].Content)
+    local firstContent = (type(content) == "table" and type(content[1]) == "table" and content[1].Content) or ""
+    if firstContent ~= "" then
+        id = IPlatform:getInstance():openWebView(x, y, w, h, firstContent)
+    end
 
 
     --点击任意位置关闭

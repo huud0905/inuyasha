@@ -136,7 +136,7 @@ self:requestServerList(function(event)
 LoadingWait:ends()
 if event == "SUCCESS" and self.mXhrReq and self.mXhrReq.status == 200 and self.mXhrReq.response and self.mXhrReq.response ~= "" then
     local okDec, value = pcall(cjson.decode, self.mXhrReq.response)
-    if okDec and type(value) == "table" and value.Data and value.Data.Notice then
+    if okDec and type(value) == "table" and value.Data and type(value.Data.Notice) == "table" and #value.Data.Notice > 0 and type(value.Data.Notice[1]) == "table" and value.Data.Notice[1].Content and value.Data.Notice[1].Content ~= "" then
         --公告
         local gonggao = require("Login.NewAnnouncementLayer").new(value.Data.Notice)
         self:addChild(gonggao, 1025)
@@ -543,7 +543,7 @@ function StartGameScene:selectDefaultServer()
         local otherDefault = nil
         local tempId = tonumber(self.mHistoryServerIdList[1])
         for _, item in ipairs(self.mServerInfoList) do
-            if item.ServerID == tempId then
+            if item.ServerID == tempId and item.ServerState == 1 then
                 return item
             end
             if not otherDefault then
@@ -670,10 +670,19 @@ ServerHeat: 服务器热度 （1: 正常, 2: 新服, 3: 推荐）
 }
 ]]
 function StartGameScene:responseServerList(event)
+    if tolua.isnull(self) then
+        LoadingWait:ends()
+        return
+    end
     self.mServerDataList = {}
-    dump(event, self.mXhrReq.status)
+    local xhrStatus = self.mXhrReq and self.mXhrReq.status or -1
+    dump(event, xhrStatus)
     LoadingWait:ends()
-    if event ~= "SUCCESS" or self.mXhrReq.status ~= 200 then
+    if event ~= "SUCCESS" or xhrStatus ~= 200 then
+        if self.errMsgBox and not tolua.isnull(self.errMsgBox) then
+            self.errMsgBox:removeFromParent()
+            self.errMsgBox = nil
+        end
         self.errMsgBox = require("Common.MessageBoxLayer").new({
         bgImage = "c_43.png",
         closeBtnImage = "",
@@ -682,8 +691,11 @@ function StartGameScene:responseServerList(event)
         leftBtnTitle = TR("退出"),
         rightBtnTitle = TR("确定"),
         rightBtnCallback = function()
-        self.errMsgBox:removeFromParent()
-        self:preLoadResource()  -- 预加载资源
+        if self.errMsgBox and not tolua.isnull(self.errMsgBox) then
+            self.errMsgBox:removeFromParent()
+        end
+        self.errMsgBox = nil
+        self:requestServerList()  -- 重试拉取服务器列表
     end,
     leftBtnCallback = function(parent)
     --parent:removeFromParent()
@@ -901,9 +913,13 @@ function StartGameScene:requestEnterGame()
 end
 
 function StartGameScene:responseEnterGame(response)
+    if tolua.isnull(self) then
+        LoadingWait:ends()
+        return
+    end
     launchStepInfo(6, 1, "response enter game")
     -- 需要登录游戏服务器成功
-    if response and response.Status == 0 then
+    if response and response.Status == 0 and type(response.Value) == "table" then
         --保存玩家的登录信息
         NetworkResData:setPlayerInfo(response.Value)
         --暂时保留PlayerId写文件
@@ -912,19 +928,20 @@ function StartGameScene:responseEnterGame(response)
         -- 初始化该玩家的最优上阵数据
         CalcPrefData:initCalcProfData(response.TimeTick, response.Value.LastLoginTime)
 
-        if response.Value.IsNewPlayer == 0 then
+        local isNewPlayer = tonumber(response.Value.IsNewPlayer)
+        if isNewPlayer == 0 then
             -- 获取玩家初始化数据
             self:requestGameInitData()
-        elseif response.Value.IsNewPlayer == 1 then
-        LoadingWait:ends()
-        game.replaceScene(require("Login.RoleCreateScene").new(), "CCtransitionCrossFade", 0.15)
-        -- game.replaceScene(require("Login.FirstVideo").new({callFunc = function()
-        --     game.replaceScene(require("Login.RoleCreateScene").new(), "CCtransitionCrossFade", 0.15)
-        -- end}), "CCtransitionCrossFade", 0.15)
+        elseif isNewPlayer == 1 then
+            LoadingWait:ends()
+            game.replaceScene(require("Login.RoleCreateScene").new(), "CCtransitionCrossFade", 0.15)
+        else
+            LoadingWait:ends()
+            ui.showFlashView({parent = self, text = TR("登录数据异常，请重试！")})
+        end
+        return
     end
-    return
-end
-LoadingWait:ends()
+    LoadingWait:ends()
 end
 
 function StartGameScene:requestGameInitData()

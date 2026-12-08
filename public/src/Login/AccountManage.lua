@@ -211,13 +211,13 @@ elseif (request.status == 500) then
 retValue.Message = ("Lỗi máy chủ nội bộ")
 end
 end
-if retValue.State and retValue.State < 0 and retValue.State ~= -9999 then
+if retValue.State and retValue.State < 0 then
     local errText = AccountStatus[retValue.State]
     if (not errText or errText == "") and type(retValue.Message) == "string" and #retValue.Message > 0 then
         errText = retValue.Message
     end
     ui.showFlashView({image = nil, text = errText or
-    string.format("Đã xảy ra lỗi không xác định (%d), vui lòng thử lại sau!", retValue.State)})
+    string.format("Đã xảy ra lỗi kết nối (%d), vui lòng thử lại sau!", retValue.State)})
 end
 return retValue
 end

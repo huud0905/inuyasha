@@ -1964,7 +1964,8 @@ function HomeScene:createBottomLayer()
                         end
 
                         -- 会长名字
-                        local leaderName = NetworkResData:getGuildInfo().GuildInfo.LeaderName
+                        local gCache = NetworkResData:getGuildInfo()
+                        local leaderName = (type(gCache) == "table" and type(gCache.GuildInfo) == "table" and gCache.GuildInfo.LeaderName) or TR("会长")
                         -- 提示公会解散 然后显示公会申请页面
                         local layer = require("Common.MessageBoxLayer").new{
                             title   = TR("提示"),
@@ -2127,14 +2128,25 @@ function HomeScene:createBottomLayer()
 
     local expBgSize = ui.getImageSize("sy_44.png")
     -- 经验进度条
+    local function calcExpTotalForLv(lv)
+        local n = tonumber(lv) or 0
+        local item = n > 0 and PlayerLvRelation.items[n] or nil
+        if item and item.EXPTotal ~= nil then
+            return item.EXPTotal
+        end
+        if n >= 120 then
+            local k = n - 120
+            return 750104864 + 26489904 * k + 235728 * k * (k + 1)
+        end
+        return nil
+    end
     local function setExpProgress(progBar)
-        local player = NetworkResData:getPlayerInfo()
-        local currLvExpTotal, nextLvExpTotal = 0, 100
-        local currItem = player.Lv > 0 and PlayerLvRelation.items[player.Lv] or nil
-        local nextItem = player.Lv > 0 and PlayerLvRelation.items[player.Lv + 1] or nil
-        if currItem and nextItem then
-            currLvExpTotal = currItem.EXPTotal
-            nextLvExpTotal = nextItem.EXPTotal
+        local player = NetworkResData:getPlayerInfo() or {}
+        local pLv = tonumber(player.Lv) or 1
+        local currLvExpTotal = calcExpTotalForLv(pLv)
+        local nextLvExpTotal = calcExpTotalForLv(pLv + 1)
+        if not currLvExpTotal or not nextLvExpTotal then
+            currLvExpTotal, nextLvExpTotal = 0, 100
         end
         local maxVal = math.max(1, nextLvExpTotal - currLvExpTotal)
         local curVal = math.max(0, math.min(maxVal, (player.EXP or 0) - currLvExpTotal))
@@ -2587,6 +2599,8 @@ function HomeScene:createRightLayer()
             local pButton
             if btnInfo.isNextFucBtn == true then
                 pButton = cc.Node:create()
+                pButton:setPosition(cc.p(posXStart, posYStart))
+                pButton._inuBasePos = { x = posXStart, y = posYStart }
                 self.mRightLayer:addChild(pButton)
 
                 if btnSize.width > 100 then
@@ -2594,6 +2608,7 @@ function HomeScene:createRightLayer()
                 else
                     btnInfo.scale = Adapter.MinScale * 0.9
                 end
+                btnInfo.position = cc.p(0, 0)
                 local button = ui.newButton(btnInfo)
                 pButton:addChild(button)
 
@@ -2601,7 +2616,7 @@ function HomeScene:createRightLayer()
                 if tempSprite then
                     tempSprite:setScale(0.9 * Adapter.MinScale)
                     tempSprite:setAnchorPoint(cc.p(0.5, 1))
-                    tempSprite:setPosition(cc.p(posXStart, posYStart - 5 - btnInfo.scale * btnSize.height * 0.5))
+                    tempSprite:setPosition(cc.p(0, -5 - btnInfo.scale * btnSize.height * 0.5))
                     pButton:addChild(tempSprite)
 
                     --提示语
@@ -2646,9 +2661,6 @@ function HomeScene:createRightLayer()
                 pButton = ui.newButton(btnInfo)
                 pButton._inuBasePos = { x = posXStart, y = posYStart }
                 self.mRightLayer:addChild(pButton)
-            end
-            if btnInfo.isNextFucBtn == true and pButton then
-                pButton._inuIsContainer = true
             end
             table.insert(self.mRightBtnList, pButton)
 
@@ -2859,11 +2871,15 @@ function HomeScene:createTopLayer()
             textureResType = ccui.TextureResType.plistType,
             texturePlist = cacheTextureList.naviBtnImg.plistFileDay,
             clickAction = function()
+                if type(onlineRewardInfo) ~= "table" or onlineRewardInfo.CooledTime == nil then
+                    return
+                end
                 local tempCount = onlineRewardInfo.CooledTime - NetworkResData:getCurrentTime()
-                if tempCount < 0 then   -- 表示该次领奖时间已到，可以领取了
+                if tempCount <= 0 then   -- 表示该次领奖时间已到，可以领取了
                     print("self:requestDrawOnlineReward()")
                     self:requestDrawOnlineReward()
                 else
+                    local rewardList = type(onlineRewardInfo.ResourceList) == "table" and onlineRewardInfo.ResourceList or {}
                     local messageBox = require("Common.MessageBoxLayer").new({
                         bgImage = "c_43.png",
                         closeBtnImage = "c_15.png",
@@ -2872,7 +2888,7 @@ function HomeScene:createTopLayer()
                         DIYUiCallback = function(target, msgBoxBgSprite, msgBoxBgSize)
                         -- 提示信息
                             local tempLabel = ui.newLabel{
-                                text = string.format(TR("在线%d分钟奖励"), onlineRewardInfo.NeedReachedNum),
+                                text = string.format(TR("在线%d分钟奖励"), tonumber(onlineRewardInfo.NeedReachedNum) or 0),
                                 size = 24,
                                 outlineColor = nil,
                                 color = ColorList.ccBlack
@@ -2894,11 +2910,11 @@ function HomeScene:createTopLayer()
                             msgBoxBgSprite:addChild(confirmButton)
 
                             -- 奖励列表, 如果小于5个则不需要使用listview
-                            local tempCount = #onlineRewardInfo.ResourceList
+                            local tempCount = #rewardList
                             if tempCount < 5 then
                                 local starPosY = msgBoxBgSize.height * 0.5
                                 local startPosX = msgBoxBgSize.width / 2 - (tempCount - 1) / 2 * 120
-                                for index, item in pairs(onlineRewardInfo.ResourceList) do
+                                for index, item in pairs(rewardList) do
                                     local tempRow = math.floor((index - 1) / 4)-- 所在行
                                     local tempCol = math.mod(index - 1, 4)-- 所在列
                                     local tempPosX = startPosX + tempCol * 120
@@ -2956,6 +2972,10 @@ function HomeScene:createTopLayer()
                 LoadingWait:begin(self)
                 HttpRequest("TeambattleInfo","GetInviteInfo", {}, function(event)
                     LoadingWait:ends()
+                    if tolua.isnull(self) then return end
+                    if not event or event.Status ~= 0 or type(event.Value) ~= "table" or not event.Value.InviteInfo then
+                        return
+                    end
                     NetworkResData:setSpecificRed(ModuleSub.eTeambattleInvite, 0)
                     self.mModalLayer = require("InstanceZones.TeamInviteLayer").new(event.Value.InviteInfo)
                     self:addChild(self.mModalLayer)
@@ -3167,6 +3187,10 @@ function HomeScene:createTopLayer()
                 LoadingWait:begin(self)
                 HttpRequest("TeamhuntInfo","GetInviteInfo", {}, function(event)
                     LoadingWait:ends()
+                    if tolua.isnull(self) then return end
+                    if not event or event.Status ~= 0 or type(event.Value) ~= "table" or not event.Value.InviteInfo then
+                        return
+                    end
                     NetworkResData:setSpecificRed(ModuleSub.eTeamhuntInvite, 0)
                     self.mModalLayer = require("Pet.PetTeamHuntJoinLayer").new(event.Value.InviteInfo)
                     self:addChild(self.mModalLayer)
@@ -3240,6 +3264,7 @@ function HomeScene:createTopLayer()
                 LoadingWait:begin(self)
                 HttpRequest("Uncharted", "GetInfo", {}, function( response )
                     LoadingWait:ends()
+                    if tolua.isnull(self) then return end
                     if response and response.Status == 0 then
                         game.replaceScene(require("Uncharted.UnchartedTerritoryMainScene").new({pageInfo = response.Value}), "CCtransitionCrossFade", 0.15)
                     end        
@@ -3987,7 +4012,7 @@ function HomeScene:refreshTimeBtnAttr()
 
         if onlineRewardInfo and onlineRewardInfo.CooledTime and not self.mNeedGuide then
             local tempCount = onlineRewardInfo.CooledTime - NetworkResData:getCurrentTime()
-            if tempCount < 0 then   -- 表示该次领奖时间已到，可以领取了
+            if tempCount <= 0 then   -- 表示该次领奖时间已到，可以领取了
                 if not self.mOnlineRewardAction then
                     local array = {
                         cc.MoveBy:create(0.2, cc.p(0, 20)),
@@ -4046,7 +4071,7 @@ function HomeScene:refreshTimeBtnAttr()
                 tempCount = yiYuanDuoBaoInfo.DrawEndTime - NetworkResData:getCurrentTime()
                 self.mYiYuanDuoBaoLabel:setString(formatTimeEx(tempCount))
             else
-                needSetTopBtnAttr = true
+                newvisible = false
             end
             self.mYiYuanDuoBaoLabel:setVisible(tempCount >= 0)
         else
@@ -4631,7 +4656,7 @@ function HomeScene:getGuideCrystalRect(eventId)
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePractice]), 0.6, 0.8)
     elseif eventId == 242 then -- 箭头指向挑战(斗武大会)
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.eChallenge]), 0.6, 0.8)
-    elseif eventId == 312 then -- 箭头指向大厅的“挑战”模块
+    elseif eventId == 312 or eventId == 313 then -- 箭头指向大厅的“挑战”模块
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.eChallenge]), 0.6, 0.8)
     elseif eventId == 262 then
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePractice]), 0.6, 0.8)
@@ -4715,7 +4740,7 @@ function HomeScene:getClickRect(eventId)
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePractice]), 0.6, 0.8)
     elseif eventId == 242 then -- 箭头指向挑战(斗武大会)
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.eChallenge]), 0.6, 0.8)
-    elseif eventId == 312 then -- 箭头指向大厅的“挑战”模块
+    elseif eventId == 312 or eventId == 313 then -- 箭头指向大厅的“挑战”模块
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.eChallenge]), 0.6, 0.8)
     elseif eventId == 262 then
         return scaleRect(getControlWorldSpaceRect(self.mModuleButtonList[ModuleSub.ePractice]), 0.6, 0.8)
@@ -4783,7 +4808,7 @@ function HomeScene:nextStep(eventId, guideId)
             or eventId == 236 -- 箭头指向大厅的“修炼”模块
             -- 斗武大会
             or eventId == 242  -- 箭头指向挑战(斗武大会)
-            or eventId == 312 -- 箭头指向大厅中的“挑战”模块(血战妖域)
+            or eventId == 312 or eventId == 313 -- 箭头指向大厅中的“挑战”模块(血战妖域)
             or eventId == 262 -- 箭头指向大厅中的“修炼”模块(领地征讨)
             or eventId == 282 -- 箭头指向大厅中的“修炼”模块(显示宝藏)
             -- 招募装备
