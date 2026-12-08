@@ -4562,16 +4562,36 @@ local function update_texture_size(self, refresh)
   end
 end
 function NodeMethods:getTextureRect()
+  local tr = rawget(self, "_textureRect")
+  if type(tr) == "table" then
+    return { x = tr.x or 0, y = tr.y or 0, width = tr.width or 0, height = tr.height or 0 }
+  end
   if (self._w or 0) == 0 and (self._h or 0) == 0 and self._texture then
     update_texture_size(self)
   end
   return { x = 0, y = 0, width = self._w or 0, height = self._h or 0 }
+end
+function NodeMethods:setTextureRect(rect, rotated, untrimmedSize)
+  if type(rect) == "table" then
+    local rx = tonumber(rect.x) or 0
+    local ry = tonumber(rect.y) or 0
+    local rw = math.max(0, tonumber(rect.width) or 0)
+    local rh = math.max(0, tonumber(rect.height) or 0)
+    self._textureRect = { x = rx, y = ry, width = rw, height = rh }
+    local cw = (type(untrimmedSize) == "table" and tonumber(untrimmedSize.width)) or rw
+    local ch = (type(untrimmedSize) == "table" and tonumber(untrimmedSize.height)) or rh
+    NodeMethods.setContentSize(self, cw, ch)
+  else
+    self._textureRect = nil
+  end
+  return mark_node_dirty(self)
 end
 function NodeMethods:setTexture(tex)
   local path = extract_tex(tex)
   if path and path ~= "" then
     local refresh = rawget(self, "_className") == "cc.Sprite" and path ~= self._texture
     self._texture = path
+    self._textureRect = nil
     update_texture_size(self, refresh)
   end
   return mark_node_dirty(self)
@@ -11041,6 +11061,15 @@ local function round22_serialize_node(node, depth, parallaxParentPos, omitted)
       y = tonumber(capInsets.y) or 0,
       width = tonumber(capInsets.width) or 0,
       height = tonumber(capInsets.height) or 0,
+    }
+  end
+  local texRect = rawget(node, "_textureRect")
+  if type(texRect) == "table" then
+    item.textureRect = {
+      x = tonumber(texRect.x) or 0,
+      y = tonumber(texRect.y) or 0,
+      width = tonumber(texRect.width) or 0,
+      height = tonumber(texRect.height) or 0,
     }
   end
   if item.skelPath or item.baseClass == "sp.SkeletonAnimation" then

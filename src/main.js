@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261205r276';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261208r398';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
 import './cocos_shim/CocosCoreShim.js?v=20261202r148';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
@@ -2880,11 +2880,48 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
         if (node.color != null && canTintSceneTexture(node)) {
           sprite.tint = parseNodeColor(node.color, 0xffffff);
         }
+        const applyTextureRectCrop = () => {
+          const tr = node.textureRect;
+          if (!tr || !texture.valid || !texture.baseTexture || texture.baseTexture.destroyed) return true;
+          const bt = texture.baseTexture;
+          const baseX = texture.frame ? texture.frame.x : 0;
+          const baseY = texture.frame ? texture.frame.y : 0;
+          const maxW = texture.frame ? texture.frame.width : (bt.realWidth || bt.width || 0);
+          const maxH = texture.frame ? texture.frame.height : (bt.realHeight || bt.height || 0);
+          const rx = Math.max(0, Math.min(maxW, Math.round(Number(tr.x) || 0)));
+          const ry = Math.max(0, Math.min(maxH, Math.round(Number(tr.y) || 0)));
+          const rw = Math.max(0, Math.min(maxW - rx, Math.round(Number(tr.width) || 0)));
+          const rh = Math.max(0, Math.min(maxH - ry, Math.round(Number(tr.height) || 0)));
+          if (rw <= 0 || rh <= 0) {
+            sprite.texture = PIXI.Texture.EMPTY;
+            sprite.visible = false;
+            return false;
+          }
+          const fx = baseX + rx;
+          const fy = baseY + ry;
+          const cacheKey = `${bt.uid}:${fx},${fy},${rw},${rh}`;
+          const cache = (globalThis.__INU_TEX_RECT_CACHE__ ||= new Map());
+          let cropped = cache.get(cacheKey);
+          if (!cropped || cropped.destroyed || cropped.baseTexture !== bt || cropped.baseTexture?.destroyed) {
+            if (cache.size >= 128) {
+              const oldestKey = cache.keys().next().value;
+              const oldestTex = cache.get(oldestKey);
+              cache.delete(oldestKey);
+              try { if (oldestTex && !oldestTex.destroyed) oldestTex.destroy(false); } catch { /* ignore */ }
+            }
+            cropped = new PIXI.Texture(bt, new PIXI.Rectangle(fx, fy, rw, rh));
+            cache.set(cacheKey, cropped);
+          }
+          sprite.texture = cropped;
+          sprite.visible = true;
+          return true;
+        };
         const applyDimensions = () => {
           if (sprite.destroyed) return;
+          if (node.textureRect && !applyTextureRectCrop()) return;
           sizeSpriteVisual(sprite, node, nodeW, nodeH);
           if (isProgress && display && !display.destroyed) {
-            applyProgressMask(display, display._progressNode || node, texture);
+            applyProgressMask(display, display._progressNode || node, sprite.texture);
           }
         };
 
@@ -3268,6 +3305,7 @@ function sameDisplayStructure(display, node) {
     sameGraphRecord(previous.titleColor, node.titleColor, colorFields) &&
     sameGraphRecord(previous.clipRect, node.clipRect, rectFields) &&
     sameGraphRecord(previous.capInsets, node.capInsets, rectFields) &&
+    sameGraphRecord(previous.textureRect, node.textureRect, rectFields) &&
     sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields);
 }
 
@@ -3761,6 +3799,7 @@ function diagnoseStructureMismatch(display, node) {
   if (!sameGraphRecord(previous.titleColor, node.titleColor, colorFields)) return 'titleColor';
   if (!sameGraphRecord(previous.clipRect, node.clipRect, rectFields)) return 'clipRect';
   if (!sameGraphRecord(previous.capInsets, node.capInsets, rectFields)) return 'capInsets';
+  if (!sameGraphRecord(previous.textureRect, node.textureRect, rectFields)) return 'textureRect';
   if (!sameGraphRecord(previous.anchorPoint, node.anchorPoint, positionFields)) return 'anchorPoint';
   if (previous.texture !== node.texture) return `texture(${previous.texture}->${node.texture})`;
   return 'unknown';
