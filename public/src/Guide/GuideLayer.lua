@@ -87,10 +87,20 @@ function GuideLayer:ctor(params)
     self:setGuideInfo(params)
 
     local function touchBegin(touch, event)
-        if self.mTargetMissing then
+        if not self.mHasGuideParams or self.mTargetMissing then
+            return false
+        end
+        if self.mParentNode and not (tolua and tolua.isnull and tolua.isnull(self.mParentNode)) and not self.mParentNode:isVisible() then
             return false
         end
         if (not self.mClickRect) or (not self.ok_) then
+            -- Safety watchdog: if the 0.1s activation action was cancelled during scene transition,
+            -- never permanently soft-lock touch input on the screen.
+            if self.mParamsSetAt and (os.clock() - self.mParamsSetAt) > 1.5 then
+                self.mTargetMissing = true
+                self:setVisible(false, false)
+                return false
+            end
             return true
         end
 
@@ -161,10 +171,16 @@ function GuideLayer:setGuideInfo(params)
     self.mHadTargetRect = false
     if not params or not params.eventID or params.eventID == 0 then
         self.mHasGuideParams = false
+        self.mTargetMissing = true
+        self.mClickRect = nil
+        self.ok_ = false
         self.mGetClickRectCb = nil
+        self:setVisible(false, false)
         return
     end
     self.mHasGuideParams = true
+    self.mParamsSetAt = os.clock()
+    self.ok_ = false
     self.mIsMute = params.mute
     self:setVisible(true, false)
     self.mClickRect = nil  -- 置为nil是避免玩家点击太快跳过某些引导步骤，因为获取该值做了延迟处理。

@@ -192,7 +192,7 @@ function GuildPvpScene:createChoiceRoundController( ... )
 	}
 
 	local roundSprite = ui.newSprite(tempRoundList[self.mSelectedRound])
-	roundSprite:setPosition(cc.p(cc.p(95, 50)))
+	roundSprite:setPosition(cc.p(95, 50))
     roundSprite:setVisible(true)
 	self.mNodeRoot:addChild(roundSprite)
 

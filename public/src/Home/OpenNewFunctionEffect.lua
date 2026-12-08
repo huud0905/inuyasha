@@ -39,7 +39,7 @@ function OpenNewFunctionEffect:ctor(homeScene, btnParent, cacheTextureList,btnLi
     local effect = ui.newEffect({
     parent = self,
     effectName = "effect_ui_tubiaokaiqi",
-    position = cc.p(cc.p(display.width * 0.5,display.height * 0.5)),
+    position = cc.p(display.width * 0.5, display.height * 0.5),
     loop = false,    -- 是否循环显示
     endRelease = true,
     startListener = func,

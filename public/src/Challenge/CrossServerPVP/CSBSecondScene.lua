@@ -279,7 +279,7 @@ function CSBSecondScene:createButton( ... )
 	}
 
 	local stageSprite = ui.newSprite(stageList[StageType.eStage_32])
-	stageSprite:setPosition(cc.p(cc.p(95 * Adapter.MinScale,70 * Adapter.MinScale)))
+	stageSprite:setPosition(cc.p(95 * Adapter.MinScale, 70 * Adapter.MinScale))
 	stageSprite:setScale(Adapter.MinScale)
 	stageSprite:setTag(self.mCurStageType)
     stageSprite:setVisible(false)

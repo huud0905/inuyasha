@@ -472,7 +472,8 @@ local function installLuaRuntimeShims()
                 or low == "common.localdata" or low == "common.notification"
                 or low == "common.utf8" or low == "common.md5"
                 or low == "login.startgamescene"
-                or low == "chat.socketmng" or low == "guide.guidemng"
+                or low == "chat.socketmng"
+                or (not isBootPhase and low == "guide.guidemng")
                 or low == "adventure.battledatacache" then
                 return true
             end
@@ -496,6 +497,7 @@ local function installLuaRuntimeShims()
         for _, modName in ipairs(toClear) do
             package.loaded[modName] = nil
         end
+        _G.__INU_FAST_SEARCHER_OVERLAY__ = overlayPrefix
 
         -- Immediately refresh pure-Lua global helper tables if they were updated in ota_overlay
         local immediateReloads = isBootPhase
@@ -5455,8 +5457,11 @@ local function installFastModuleSearcher()
     if type(searchers) ~= "table" then return end
     _G.__INU_FAST_SEARCHER_INSTALLED__ = true
 
-    local overlayPrefix = ""
-    do
+    local function resolveOverlayPrefixDynamic()
+        if type(_G.__INU_FAST_SEARCHER_OVERLAY__) == "string" and #_G.__INU_FAST_SEARCHER_OVERLAY__ > 0 then
+            return _G.__INU_FAST_SEARCHER_OVERLAY__
+        end
+        local prefix = ""
         local fuScan = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function"
             and _G.cc.FileUtils:getInstance()
         if fuScan and type(fuScan.getSearchPaths) == "function" then
@@ -5467,37 +5472,42 @@ local function installFastModuleSearcher()
                         local normSp = sp:gsub("\\", "/")
                         local rootMatch = normSp:match("^(.-/ota_overlay/)")
                         if rootMatch and #rootMatch > 0 then
-                            overlayPrefix = rootMatch
+                            prefix = rootMatch
                             break
                         end
                     end
                 end
             end
         end
-        if overlayPrefix == "" and _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+        if prefix == "" and _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
             local okIp, ip = pcall(_G.IPlatform.getInstance, _G.IPlatform)
             if okIp and ip and type(ip.getOtaOverlayPath) == "function" then
                 local okOv, ov = pcall(ip.getOtaOverlayPath, ip)
                 if okOv and type(ov) == "string" and #ov > 0 then
-                    overlayPrefix = ov:gsub("\\", "/")
-                    if overlayPrefix:sub(-1) ~= "/" then overlayPrefix = overlayPrefix .. "/" end
+                    prefix = ov:gsub("\\", "/")
+                    if prefix:sub(-1) ~= "/" then prefix = prefix .. "/" end
                 end
             end
         end
-        if overlayPrefix == "" and fuScan and type(fuScan.getWritablePath) == "function" then
+        if prefix == "" and fuScan and type(fuScan.getWritablePath) == "function" then
             local okWp, wp = pcall(fuScan.getWritablePath, fuScan)
             if okWp and type(wp) == "string" and #wp > 0 then
                 wp = wp:gsub("\\", "/")
                 if wp:sub(-1) ~= "/" then wp = wp .. "/" end
                 for _, cand in ipairs({ wp .. "InuYasha/ota_overlay/", wp .. "ota_overlay/" }) do
                     if type(fuScan.isDirectoryExist) == "function" and fuScan:isDirectoryExist(cand) then
-                        overlayPrefix = cand
+                        prefix = cand
                         break
                     end
                 end
             end
         end
+        if prefix ~= "" then
+            _G.__INU_FAST_SEARCHER_OVERLAY__ = prefix
+        end
+        return prefix
     end
+    resolveOverlayPrefixDynamic()
 
     local isAndroid = false
     if _G.cc and _G.cc.Application and type(_G.cc.Application.getInstance) == "function" then
@@ -5525,18 +5535,20 @@ local function installFastModuleSearcher()
             return nil
         end
         local src = nil
+        local overlayPrefix = resolveOverlayPrefixDynamic()
         if overlayPrefix ~= "" and type(fu.isFileExist) == "function" then
             local ovCandidate = overlayPrefix .. relPath
             if fu:isFileExist(ovCandidate) then
                 src = fu:getStringFromFile(ovCandidate)
             end
         end
-        if (type(src) ~= "string" or #src == 0) and isAndroid then
-            src = fu:getStringFromFile("assets/" .. relPath)
-        end
-        if type(src) ~= "string" or #src == 0 then
+        if (type(src) ~= "string" or #src == 0) then
+            -- Respect FileUtils search path priority (ota_overlay/src BEFORE bundled assets/src)
             local subPath = relPath:gsub("^src_override/", ""):gsub("^src/", "")
             src = fu:getStringFromFile(subPath)
+        end
+        if (type(src) ~= "string" or #src == 0) and isAndroid then
+            src = fu:getStringFromFile("assets/" .. relPath)
         end
         if type(src) ~= "string" or #src == 0 then
             src = fu:getStringFromFile(relPath)

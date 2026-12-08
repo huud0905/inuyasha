@@ -352,10 +352,28 @@ function HomeScene:onEnterTransitionFinish()
     end
 
     if not self.mModalLayer then
-        -- 纠正跟该页面相关的引导步骤
-        self:correctGuideEventId()
-        -- 执行该页面当前的新手引导
-        self:restoreGuide()
+        local okGuide, errGuide = xpcall(function()
+            -- 纠正跟该页面相关的引导步骤
+            self:correctGuideEventId()
+            -- 执行该页面当前的新手引导
+            self:restoreGuide()
+        end, function(e)
+            return debug and debug.traceback and debug.traceback(tostring(e), 2) or tostring(e)
+        end)
+        if not okGuide then
+            CCLog("[HomeScene:onEnterTransitionFinish] guide restore failed: %s", tostring(errGuide))
+            self.mNeedGuide = false
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
+        end
+    else
+        -- Modal already open: never leave an idle ctor GuideLayer blocking touches
+        if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) and not self.mGuideLayer.mHasGuideParams then
+            self.mGuideLayer:removeFromParent()
+            self.mGuideLayer = nil
+        end
     end
 
     self:showFAPChangeEffect()
@@ -4243,17 +4261,32 @@ function HomeScene:restoreGuide()
             or eventId == 1092 then -- 箭头指向战将对应的上阵按钮（135）
         -- 进入队伍页面
         self.mNeedGuide = true
+        if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+            self.mGuideLayer:removeFromParent()
+            self.mGuideLayer = nil
+        end
         self:removeModalLayer()
-        self.mModalLayer = require("Formation.MyFormationLayer").new({isMyself = true,
-            onCloseCallback = function()
-                self:removeModalLayer()
-                self:refreshPage()
-                -- 纠正跟该页面相关的引导步骤
-                self:correctGuideEventId()
-                self:executeGuide()
-            end})
-        self.mModalLayer:setPosition(cc.p(0, 0))
-        self:addChild(self.mModalLayer)
+        local okForm, formLayer = xpcall(function()
+            return require("Formation.MyFormationLayer").new({isMyself = true,
+                onCloseCallback = function()
+                    self:removeModalLayer()
+                    self:refreshPage()
+                    -- 纠正跟该页面相关的引导步骤
+                    self:correctGuideEventId()
+                    self:executeGuide()
+                end})
+        end, function(e)
+            return debug and debug.traceback and debug.traceback(tostring(e), 2) or tostring(e)
+        end)
+        if okForm and formLayer then
+            self.mModalLayer = formLayer
+            self.mModalLayer:setPosition(cc.p(0, 0))
+            self:addChild(self.mModalLayer)
+        else
+            CCLog("[HomeScene:restoreGuide] MyFormationLayer failed: %s", tostring(formLayer))
+            self:correctGuideEventId()
+            self:executeGuide()
+        end
     elseif otherGuideId then
         eventId = GuideMng:getGuideEventID(otherGuideId)
         dump(eventId, "restoreGuide - home")
@@ -4277,6 +4310,10 @@ function HomeScene:restoreGuide()
             then
             -- 进入队伍页面
             self.mNeedGuide = true
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
             self:removeModalLayer()
 
             local params = {
@@ -4305,6 +4342,10 @@ function HomeScene:restoreGuide()
                 then
             -- 进入挑战项列表
             self.mNeedGuide = true
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
             self:removeModalLayer()
             self.mModalLayer = require("Challenge.ChallengeListLayer").new(function()
                 -- 纠正跟该页面相关的引导步骤
@@ -4329,6 +4370,10 @@ function HomeScene:restoreGuide()
                 or eventId == 283 -- 箭头指向神秘宝藏
                 then
             self.mNeedGuide = true
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
             self:removeModalLayer()
             self.mModalLayer = require("Practice.PracticeListLayer").new(function()
                 -- 纠正跟该页面相关的引导步骤
@@ -4340,6 +4385,10 @@ function HomeScene:restoreGuide()
                 or eventId == 194 then -- 箭头指向每日签到界面右上角的关闭按钮
             -- 进入连续签到页面
             self.mNeedGuide = true
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:removeFromParent()
+                self.mGuideLayer = nil
+            end
             self:removeModalLayer()
             self.mModalLayer = require("Home.ContinuousSignLayer").new(function()
                 self:removeModalLayer()
