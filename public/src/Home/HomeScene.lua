@@ -384,18 +384,27 @@ function HomeScene:initUI()
     end
     self.firstEnter = true
 
+    local function safeRun(name, fn)
+        local ok, err = xpcall(fn, function(e)
+            return debug and debug.traceback and debug.traceback(tostring(e), 2) or tostring(e)
+        end)
+        if not ok then
+            CCLog("[HomeScene:initUI] %s failed: %s", tostring(name), tostring(err))
+        end
+    end
+
     -- 创建页面左侧控件
-    self:createLeftLayer()
+    safeRun("createLeftLayer", function() self:createLeftLayer() end)
     -- 创建页面底部控件
-    self:createBottomLayer()
+    safeRun("createBottomLayer", function() self:createBottomLayer() end)
     -- 创建页面右侧控件
-    self:createRightLayer()
+    safeRun("createRightLayer", function() self:createRightLayer() end)
     -- 创建页面上部控件
-    self:createTopLayer()
+    safeRun("createTopLayer", function() self:createTopLayer() end)
     -- 创建玩家信息
-    self:createPlayerInfo()
+    safeRun("createPlayerInfo", function() self:createPlayerInfo() end)
     -- 刷新在线奖励控件
-    self:refreshTimeBtnAttr()
+    safeRun("refreshTimeBtnAttr", function() self:refreshTimeBtnAttr() end)
 end
 
 -- 显示战力变化效果
@@ -2367,7 +2376,7 @@ function HomeScene:createRightLayer()
 
     }
     local currentGoods = NetworkResData:getPropsList(true, false)
-    for i,v in pairs(currentGoods) do
+    for i,v in pairs(currentGoods or {}) do
         if v.Status then
             table.insert(rightBtnInfos,{
                 normalImage = "sy_122.png",
@@ -2397,14 +2406,32 @@ function HomeScene:createRightLayer()
         end
     end
 
+    -- Helper: check if frame exists in homeNaviBtn.plist without calling unsafe FileUtils:getValueMapFromFile (Axmol 2.x compat)
+    local function isHomeNaviPlistFrame(picName)
+        if not picName or picName == "" then return false end
+        local frameKey = picName .. ".png"
+        local sfc = cc and cc.SpriteFrameCache and cc.SpriteFrameCache:getInstance()
+        if sfc then
+            local ok1, sf1 = pcall(sfc.getSpriteFrame, sfc, frameKey)
+            if ok1 and sf1 then return true end
+            pcall(sfc.addSpriteFrames, sfc, "homeNaviBtn.plist")
+            local ok2, sf2 = pcall(sfc.getSpriteFrame, sfc, frameKey)
+            if ok2 and sf2 then return true end
+        end
+        local fu = cc and cc.FileUtils and cc.FileUtils:getInstance()
+        if fu and type(fu.getValueMapFromFile) == "function" then
+            local ok, spriteFrame = pcall(fu.getValueMapFromFile, fu, "homeNaviBtn.plist")
+            if ok and type(spriteFrame) == "table" and type(spriteFrame["frames"]) == "table" and spriteFrame["frames"][frameKey] then
+                return true
+            end
+        end
+        return false
+    end
+
     --开放功能的图片是否是纹理
     local isTexture = false
-    if self.mTempValue and self.mTempValue[1] and self.mTempValue[1].pic ~="" then
-        local spriteFrame = cc.FileUtils:getInstance():getValueMapFromFile("homeNaviBtn.plist")
-
-        if spriteFrame["frames"] and spriteFrame["frames"][self.mTempValue[1].pic..".png"] then
-            isTexture = true
-        end
+    if self.mTempValue and self.mTempValue[1] and self.mTempValue[1].pic and self.mTempValue[1].pic ~= "" then
+        isTexture = isHomeNaviPlistFrame(self.mTempValue[1].pic)
     end
          --下一级需要开放的功能
      local nextButonInfor = {
@@ -2451,13 +2478,8 @@ function HomeScene:createRightLayer()
                          local cell = ccui.Layout:create()
                          cell:setContentSize(cellSize)
 
-                         if item.pic~="" then
-                             local isTexture = false
-                             local spriteFrame = cc.FileUtils:getInstance():getValueMapFromFile("homeNaviBtn.plist")
-
-                             if spriteFrame["frames"] and spriteFrame["frames"][item.pic..".png"] then
-                                 isTexture = true
-                             end
+                         if item.pic and item.pic ~= "" then
+                             local isTexture = isHomeNaviPlistFrame(item.pic)
 
                              local button =ui.newButton({
                                  normalImage =  item.pic..".png" or "yj_2.png",
@@ -2576,47 +2598,49 @@ function HomeScene:createRightLayer()
                 pButton:addChild(button)
 
                 local tempSprite = cc.Sprite:create("sy_100.png")
-                tempSprite:setScale(0.9 * Adapter.MinScale)
-                tempSprite:setAnchorPoint(cc.p(0.5, 1))
-                tempSprite:setPosition(cc.p(posXStart, posYStart - 5 - btnInfo.scale * btnSize.height * 0.5))
-                pButton:addChild(tempSprite)
+                if tempSprite then
+                    tempSprite:setScale(0.9 * Adapter.MinScale)
+                    tempSprite:setAnchorPoint(cc.p(0.5, 1))
+                    tempSprite:setPosition(cc.p(posXStart, posYStart - 5 - btnInfo.scale * btnSize.height * 0.5))
+                    pButton:addChild(tempSprite)
 
-                --提示语
-                local tishiyu = ui.newLabel{
-                    text = string.format(TR("{06ff00}%d{f5c535}级开放"),self.mTempValue[1].openLv),
-                    size = 20,
-                    needOutLine = true,
-                    font = _FONT_PANGWA,
-                }
-                tishiyu:setPosition(cc.p(110, 15))
-                tishiyu:setAnchorPoint(cc.p(1,0.5))
-                tempSprite:addChild(tishiyu)
+                    --提示语
+                    local tishiyu = ui.newLabel{
+                        text = string.format(TR("{06ff00}%d{f5c535}级开放"),self.mTempValue[1].openLv),
+                        size = 20,
+                        needOutLine = true,
+                        font = _FONT_PANGWA,
+                    }
+                    tishiyu:setPosition(cc.p(110, 15))
+                    tishiyu:setAnchorPoint(cc.p(1,0.5))
+                    tempSprite:addChild(tishiyu)
 
-                --特效
-                local func
-                func = function()
-                    local effect = ui.newEffect({
-                        parent = tempSprite,
-                        animation = "guang",
-                        effectName = "effect_ui_dengjikaifang",
-                        position = cc.p(cc.p(60,15)),
-                        loop = false,    -- 是否循环显示
-                        endRelease = true,
-                        completeListener = function()
-                            local effect = ui.newEffect({
-                                parent = tempSprite,
-                                animation = "zi",
-                                effectName = "effect_ui_dengjikaifang",
-                                position = cc.p(cc.p(75,15)),
-                                loop = false,    -- 是否循环显示
-                                endRelease = true,
-                                completeListener = func
-                            })
+                    --特效
+                    local func
+                    func = function()
+                        local effect = ui.newEffect({
+                            parent = tempSprite,
+                            animation = "guang",
+                            effectName = "effect_ui_dengjikaifang",
+                            position = cc.p(60, 15),
+                            loop = false,    -- 是否循环显示
+                            endRelease = true,
+                            completeListener = function()
+                                local effect = ui.newEffect({
+                                    parent = tempSprite,
+                                    animation = "zi",
+                                    effectName = "effect_ui_dengjikaifang",
+                                    position = cc.p(75, 15),
+                                    loop = false,    -- 是否循环显示
+                                    endRelease = true,
+                                    completeListener = func
+                                })
 
-                        end
-                    })
+                            end
+                        })
+                    end
+                    pcall(func)
                 end
-                func()
 
             else
                 pButton = ui.newButton(btnInfo)

@@ -1940,6 +1940,58 @@ local function installAxmolAliases()
         end
     end
 
+    -- Safe cc.p wrapper: legacy scripts occasionally write cc.p(cc.p(60, 15))
+    if type(_G.cc.p) == "function" and not _G.cc.__inuSafePWrapped then
+        local origCcP = _G.cc.p
+        _G.cc.p = function(x, y)
+            if y == nil and type(x) == "table" then
+                return { x = tonumber(x.x) or 0, y = tonumber(x.y) or 0 }
+            end
+            return origCcP(x, y)
+        end
+        _G.cc.__inuSafePWrapped = true
+    end
+
+    -- Safe FileUtils:getValueMapFromFile shim (Axmol 2.x may omit or return nil for plist map lookups)
+    do
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        local function parsePlistFramesQuick(xmlStr)
+            if type(xmlStr) ~= "string" or xmlStr == "" then return {} end
+            local framesBlock = xmlStr:match("<key>%s*frames%s*</key>%s*<dict>(.-)</dict>%s*<key>%s*metadata%s*</key>")
+                or xmlStr:match("<key>%s*frames%s*</key>%s*<dict>(.*)")
+            if not framesBlock then return {} end
+            local frames = {}
+            for keyName in framesBlock:gmatch("<key>%s*([^<%s]+%.png)%s*</key>") do
+                frames[keyName] = true
+            end
+            return { frames = frames }
+        end
+        for _, fuTbl in ipairs({
+            _G.cc and _G.cc.FileUtils,
+            _G.ax and _G.ax.FileUtils,
+            reg and reg["ax.FileUtils"],
+            reg and reg["cc.FileUtils"],
+        }) do
+            if type(fuTbl) == "table" and not rawget(fuTbl, "__inuValueMapSafe") then
+                local origGetMap = rawget(fuTbl, "getValueMapFromFile")
+                rawset(fuTbl, "getValueMapFromFile", function(self, path)
+                    if type(origGetMap) == "function" then
+                        local ok, res = pcall(origGetMap, self, path)
+                        if ok and type(res) == "table" then return res end
+                    end
+                    if self and type(self.getStringFromFile) == "function" and type(path) == "string" then
+                        local okS, content = pcall(self.getStringFromFile, self, path)
+                        if okS and type(content) == "string" and content ~= "" then
+                            return parsePlistFramesQuick(content)
+                        end
+                    end
+                    return {}
+                end)
+                rawset(fuTbl, "__inuValueMapSafe", true)
+            end
+        end
+    end
+
     -- tolua.type normalization + getpeer/setpeer fallback (CCNodeExtend.lua:6, CCLayerExtend.lua:6)
     local fallbackPeers = setmetatable({}, { __mode = "k" })
     if type(_G.tolua) == "table" then

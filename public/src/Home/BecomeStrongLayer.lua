@@ -18,8 +18,18 @@ end)
 
 function  BecomeStrongLayer:ctor()
 
-    local fu = cc.FileUtils:getInstance()
-    self.mSpriteFrame = fu:getValueMapFromFile("homeNaviBtn.plist")
+    self.mSpriteFrame = {}
+    local fu = cc and cc.FileUtils and cc.FileUtils:getInstance()
+    if fu and type(fu.getValueMapFromFile) == "function" then
+        local ok, map = pcall(fu.getValueMapFromFile, fu, "homeNaviBtn.plist")
+        if ok and type(map) == "table" then
+            self.mSpriteFrame = map
+        end
+    end
+    local sfc = cc and cc.SpriteFrameCache and cc.SpriteFrameCache:getInstance()
+    if sfc then
+        pcall(sfc.addSpriteFrames, sfc, "homeNaviBtn.plist")
+    end
 
     local tempData = clone(StrongModel.items)
     self.mStrongData = tempData[1]
@@ -132,17 +142,24 @@ function BecomeStrongLayer:createItems(data)
             cell:addChild(huiBgSprite)
             --图标
             local tempCard
-            if tempData.pic ~= "" then
-                if self.mSpriteFrame["frames"] and self.mSpriteFrame["frames"][tempData.pic..".png"] then
-                    cc.SpriteFrameCache:getInstance():addSpriteFrames("homeNaviBtn.plist")
-                    tempCard = cc.Sprite:createWithSpriteFrameName(tempData.pic..".png")
-                else
-                    tempCard = cc.Sprite:create(tempData.pic..".png")
+            if tempData.pic and tempData.pic ~= "" then
+                local frameKey = tempData.pic .. ".png"
+                local sfc = cc and cc.SpriteFrameCache and cc.SpriteFrameCache:getInstance()
+                local inPlist = (type(self.mSpriteFrame) == "table" and type(self.mSpriteFrame["frames"]) == "table" and self.mSpriteFrame["frames"][frameKey])
+                    or (sfc and pcall(function() return sfc:getSpriteFrame(frameKey) ~= nil end) and sfc:getSpriteFrame(frameKey) ~= nil)
+                if inPlist then
+                    if sfc then pcall(sfc.addSpriteFrames, sfc, "homeNaviBtn.plist") end
+                    tempCard = cc.Sprite:createWithSpriteFrameName(frameKey)
+                end
+                if not tempCard then
+                    tempCard = cc.Sprite:create(frameKey)
                 end
 
-                tempCard:setPosition(cc.p(cellSize.width * ( 0.12 + (j-1) * 0.5), cellSize.height * 0.5))
-                tempCard:setScale(0.8)
-                cell:addChild(tempCard)
+                if tempCard then
+                    tempCard:setPosition(cc.p(cellSize.width * ( 0.12 + (j-1) * 0.5), cellSize.height * 0.5))
+                    tempCard:setScale(0.8)
+                    cell:addChild(tempCard)
+                end
             end
 
             --推荐二字
