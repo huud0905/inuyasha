@@ -3651,12 +3651,140 @@ async function main() {
             }
             if (sub === "players" && req.method === "GET") {
               const presence = buildAdminPresenceSnapshot();
+              const qRaw = String(parsedUrl.searchParams.get("q") || "").trim();
+              const players = admin_engine.listRealPlayers(conn, qRaw, presence);
+
+              // Merge offline LRU-evicted players from Turso player_snapshots summary columns (no state_blob read!)
+              if (
+                turso &&
+                snapshotStore &&
+                snapshotStore.isEnabled() &&
+                (qRaw.length > 0 || (snapshotStore.stats.totalSnapshotsOnTurso || 0) > snapshotStore.loadedPlayers.size)
+              ) {
+                try {
+                  const seenPids = new Set(players.map((p) => String(p.player_id || "")));
+                  const qLow = qRaw.toLowerCase();
+                  let snapRows = [];
+                  if (qLow) {
+                    const escLike = `%${qLow.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+                    const accMatches = conn
+                      .execute(
+                        "SELECT account_id FROM accounts WHERE LOWER(account_key) LIKE ? ESCAPE '\\' LIMIT 30",
+                        [escLike]
+                      )
+                      .fetchall()
+                      .map((r) => String(r.account_id || ""))
+                      .filter(Boolean);
+                    const conds = [
+                      "LOWER(player_name) LIKE ? ESCAPE '\\'",
+                      "LOWER(player_id) LIKE ? ESCAPE '\\'",
+                      "LOWER(account_id) LIKE ? ESCAPE '\\'",
+                    ];
+                    const qParams = [escLike, escLike, escLike];
+                    if (accMatches.length > 0) {
+                      conds.push(`account_id IN (${accMatches.map(() => "?").join(", ")})`);
+                      qParams.push(...accMatches);
+                    }
+                    const [tRes] = await turso.executeBatch(
+                      [
+                        {
+                          sql: `SELECT player_id, account_id, server_id, player_name, lv, vip, fap, star_count, updated_at
+                                FROM player_snapshots
+                                WHERE TRIM(COALESCE(player_name, '')) != '' AND (${conds.join(" OR ")})
+                                ORDER BY fap DESC, lv DESC LIMIT 100`,
+                          params: qParams,
+                        },
+                      ],
+                      { timeoutMs: 8000, retries: 1 }
+                    );
+                    snapRows = tRes?.rows || [];
+                  } else {
+                    const [tRes] = await turso.executeBatch(
+                      [
+                        {
+                          sql: `SELECT player_id, account_id, server_id, player_name, lv, vip, fap, star_count, updated_at
+                                FROM player_snapshots
+                                WHERE TRIM(COALESCE(player_name, '')) != ''
+                                ORDER BY fap DESC, lv DESC LIMIT 200`,
+                          params: [],
+                        },
+                      ],
+                      { timeoutMs: 8000, retries: 1 }
+                    );
+                    snapRows = tRes?.rows || [];
+                  }
+
+                  const missingRows = snapRows.filter((sr) => {
+                    const pid = String(sr?.player_id || "");
+                    return pid && !seenPids.has(pid) && !mp.isBotPlayerId(pid);
+                  });
+                  if (missingRows.length > 0) {
+                    const accIds = [...new Set(missingRows.map((r) => String(r.account_id || "")).filter(Boolean))];
+                    const accMap = new Map();
+                    if (accIds.length > 0) {
+                      const ph = accIds.map(() => "?").join(", ");
+                      for (const ar of conn
+                        .execute(`SELECT account_id, account_key, created_at, last_login_at FROM accounts WHERE account_id IN (${ph})`, accIds)
+                        .fetchall()) {
+                        accMap.set(String(ar.account_id), ar);
+                      }
+                    }
+                    const banMap = admin_engine.getBannedPlayers(conn);
+                    for (const sr of missingRows) {
+                      const pid = String(sr.player_id);
+                      const accId = String(sr.account_id || "");
+                      const ar = accMap.get(accId);
+                      const ban = banMap[pid] || null;
+                      const upd = Math.max(0, Math.trunc(Number(sr.updated_at || 0)));
+                      const accLast = Math.max(0, Math.trunc(Number(ar?.last_login_at || 0)));
+                      const lastSeen = Math.max(upd, accLast);
+                      players.push({
+                        player_id: pid,
+                        account_id: accId,
+                        account_key: String(ar?.account_key || ""),
+                        player_name: String(sr.player_name || "").trim(),
+                        server_id: Math.max(1, Math.trunc(Number(sr.server_id || 1))),
+                        lv: Math.max(1, Math.trunc(Number(sr.lv || 1))),
+                        exp: 0,
+                        vip: Math.max(0, Math.trunc(Number(sr.vip || 0))),
+                        fap: Math.max(0, Math.trunc(Number(sr.fap || 0))),
+                        diamond: 0,
+                        gold: 0,
+                        credit: 0,
+                        hero_exp: 0,
+                        hero_coin: 0,
+                        pvp_coin: 0,
+                        vit: 0,
+                        sta: 0,
+                        star_count: Math.max(0, Math.trunc(Number(sr.star_count || 0))),
+                        max_chapter: 1,
+                        hero_count: 0,
+                        equip_count: 0,
+                        created_at: Math.max(0, Math.trunc(Number(ar?.created_at || 0))),
+                        last_login_at: lastSeen,
+                        is_online: false,
+                        last_seen_at: lastSeen,
+                        banned: Boolean(ban),
+                        ban_reason: ban?.reason || "",
+                        chat_muted: false,
+                        chat_mute_until: null,
+                        chat_mute_reason: "",
+                        archived_in_turso: true,
+                      });
+                    }
+                    players.sort((a, b) => (b.fap - a.fap) || (b.lv - a.lv));
+                  }
+                } catch (tursoSearchErr) {
+                  console.warn("[Admin] Offline Turso snapshot player search fallback:", tursoSearchErr?.message || tursoSearchErr);
+                }
+              }
+
               return {
                 status: 200,
                 data: {
                   ok: true,
                   server_now: presence.nowSec,
-                  players: admin_engine.listRealPlayers(conn, parsedUrl.searchParams.get("q") || "", presence),
+                  players,
                 },
               };
             }
@@ -5849,15 +5977,34 @@ async function main() {
   server.keepAliveTimeout = 65000;
   server.headersTimeout = 66000;
 
-  // Background cross-cluster PvP roster warmup (runs only after Turso hydration, non-blocking, unref'd)
+  // Background cross-cluster PvP roster + ClusterLoadBalancer peer warmup (non-blocking, unref'd)
   async function triggerCrossClusterWarmup() {
     if (turso && !tursoHydrated) return;
     try {
       const wConn = db.getConnection();
+      let discoveredPeers = [];
       try {
+        discoveredPeers = getPeerClusterServers(wConn, null);
         await ensureCrossClusterPvpRoster(wConn, null);
       } finally {
         wConn.close();
+      }
+      // Auto-probe ClusterLoadBalancer peers (server_list S1/S2/S3 + any configured external VPS sticky nodes)
+      if (clusterBalancer && clusterBalancer.enabled) {
+        const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
+        const seenUrls = new Set(discoveredPeers.map((p) => String(p.apiUrl || "").toLowerCase()));
+        const loadPeers = [...discoveredPeers];
+        const srNodes = snapshotStore?.getRuntimeConfig?.()?.stickyRouting?.nodes || [];
+        for (const n of srNodes) {
+          const u = String(n?.url || "").trim().replace(/\/+$/, "");
+          const low = u.toLowerCase();
+          if (!u || seenUrls.has(low) || (selfExt && low === selfExt)) continue;
+          seenUrls.add(low);
+          loadPeers.push({ serverId: 0, serverName: String(n.id || "VPS"), apiUrl: u });
+        }
+        if (loadPeers.length > 0) {
+          await clusterBalancer.probePeers(loadPeers, { force: false });
+        }
       }
     } catch { /* ignore transient startup network error */ }
   }
