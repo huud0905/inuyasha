@@ -110,17 +110,34 @@ function CrossServerBattleScene:createUI( ... )
     self.mBattleListUI   = nil
     self.mKingListUI    = nil
 
-    -- 创建控件背景图,设背景图为当前所有控件父节点
+    -- 创建控件背景图,设背景图为当前所有控件父节点 (Safe Area fitted)
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
+    local scale = Adapter.MinScale
+    local safeScale = Adapter.SafeMinScale or scale
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeBottom = Adapter.SafeBottom or 0
+    local safeTop = Adapter.SafeTop or display.height
+    local originX = (safeLeft + safeRight - CONFIG_SCREEN_WIDTH * safeScale) / 2
+    local originY = (safeBottom + safeTop - CONFIG_SCREEN_HEIGHT * safeScale) / 2
+
     local noodRoot = require("Common.CommonBgLayer").new({
         bgSprite     = "jd_8.jpg",
-        closeFile    = "c_22.png",
-        bgSize       = cc.size(1136,640),
+        closeBtnImage = "c_22.png",
+        useBgAsParent = false,
+        closeBtnPos  = cc.p(originX + 1080 * safeScale, originY + 580 * safeScale),
         returnAction = function()
             game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
         end
     })
     self:addChild(noodRoot)
-    self.mNodeRoot = noodRoot--.mBgSprite
+    self.mNodeRoot = cc.Node:create()
+    self.mNodeRoot:setPosition(originX, originY)
+    self.mNodeRoot:setScale(safeScale / math.max(0.01, scale))
+    noodRoot:addChild(self.mNodeRoot)
+    self.mContentHeight = CONFIG_SCREEN_HEIGHT * scale
 
     self:createBattleRecordUI()
 end
@@ -144,7 +161,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
 
     -- 段位标题背景图
     local tempSprite = ui.newSprite("kfpw_22.png")
-    tempSprite:setPosition(cc.p(245 * Adapter.MinScale, display.height - 70 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p(245 * Adapter.MinScale, self.mContentHeight - 70 * Adapter.MinScale))
     tempSprite:setScale(Adapter.MinScale)
     self.mNodeRoot:addChild(tempSprite)
 
@@ -164,7 +181,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
 
     -- 段位标示图
     tempSprite = ui.newSprite(self:getFileNameByDanType(DanImgType.eMark,dan))
-    tempSprite:setPosition(cc.p(245 * Adapter.MinScale,display.height - 295 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p(245 * Adapter.MinScale,self.mContentHeight - 295 * Adapter.MinScale))
     tempSprite:setScale(0.8 * Adapter.MinScale)
     self.mNodeRoot:addChild(tempSprite)
 
@@ -175,7 +192,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             size  = 28 * Adapter.MinScale,
             color = ColorList.ccRed,
         })
-        SeasonInfoLab:align(display.CENTER,475 * Adapter.MinScale,display.height - 30 * Adapter.MinScale)
+        SeasonInfoLab:align(display.CENTER,475 * Adapter.MinScale,self.mContentHeight - 30 * Adapter.MinScale)
         self.mNodeRoot:addChild(SeasonInfoLab)
 
         schedule(SeasonInfoLab,function ( ... )
@@ -188,7 +205,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
     -- 未开启排位赛
     if not selfData.mCrossServerInfo.IsOpen then
         tempSprite = ui.newSprite("kfpw_20.png")
-        tempSprite:setPosition(245 * Adapter.MinScale,display.height - 440 * Adapter.MinScale)
+        tempSprite:setPosition(245 * Adapter.MinScale,self.mContentHeight - 440 * Adapter.MinScale)
         tempSprite:setScale(Adapter.MinScale)
         self.mNodeRoot:addChild(tempSprite,5)
 
@@ -199,12 +216,12 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             color       = ColorList.ccGold,
             needOutLine = true,
         })
-        tempLab:setPosition(cc.p(245 * Adapter.MinScale,display.height - 540 * Adapter.MinScale))
+        tempLab:setPosition(cc.p(245 * Adapter.MinScale,self.mContentHeight - 540 * Adapter.MinScale))
         self.mNodeRoot:addChild(tempLab,5)
 
         tempSprite = ui.newSprite("kfpw_21.png")
         tempSprite:setPosition(cc.p((245 + tempLab:getContentSize().width + tempSprite:getContentSize().width / 2) * Adapter.MinScale,
-            display.height - 540 * Adapter.MinScale))
+            self.mContentHeight - 540 * Adapter.MinScale))
         tempSprite:setScale(Adapter.MinScale)
         self.mNodeRoot:addChild(tempSprite,5)
 
@@ -623,7 +640,7 @@ function CrossServerBattleScene:createTopButton( ... )
         -- 排名
         [1] = {
             normalImage = "xzyy_10.png",
-            position    = cc.p(865 * Adapter.MinScale,display.height - 60 * Adapter.MinScale),
+            position    = cc.p(865 * Adapter.MinScale,self.mContentHeight - 60 * Adapter.MinScale),
             scaleX      = 1.1 * Adapter.MinScale,
             scaleY      = 1.1 * Adapter.MinScale,
             visible     = true,
@@ -639,7 +656,7 @@ function CrossServerBattleScene:createTopButton( ... )
         -- 兑换
         [2] = {
             normalImage = "dwdh_13.png",
-            position    = cc.p(975 * Adapter.MinScale, display.height - 60 * Adapter.MinScale),
+            position    = cc.p(975 * Adapter.MinScale, self.mContentHeight - 60 * Adapter.MinScale),
             scaleX      = 1 * Adapter.MinScale,
             scaleY      = 1 * Adapter.MinScale,
             visible     = selfData.mCrossServerInfo.PVPinterInfo and true or false,
@@ -653,7 +670,7 @@ function CrossServerBattleScene:createTopButton( ... )
         -- 帮助
         [3] = {
             normalImage = "zh_4.png",
-            position    = cc.p(755 * Adapter.MinScale, display.height - 60 * Adapter.MinScale),
+            position    = cc.p(755 * Adapter.MinScale, self.mContentHeight - 60 * Adapter.MinScale),
             scaleX      = 1 * Adapter.MinScale,
             scaleY      = 1 * Adapter.MinScale,
             visible     = true,
@@ -663,7 +680,7 @@ function CrossServerBattleScene:createTopButton( ... )
         },
         [4] = {
             normalImage = "kfpw2_10.png",
-            position    = cc.p(645 * Adapter.MinScale, display.height - 60 * Adapter.MinScale),
+            position    = cc.p(645 * Adapter.MinScale, self.mContentHeight - 60 * Adapter.MinScale),
             scaleX      = 1 * Adapter.MinScale,
             scaleY      = 1 * Adapter.MinScale,
             visible     = (self.mIsCanLookCSBSecond == 1),
@@ -704,7 +721,7 @@ function CrossServerBattleScene:createBuyBattleTimes( ... )
             layer:removeFromParent()
         end
     }))
-    self.mNodeRoot:addChild(layer,10)
+    self:addChild(layer,10)
     local w,h = layer.mBgSprite:getContentSize().width,layer.mBgSprite:getContentSize().height
 
     layer.mCloseButton:setPosition(w * 0.92,h * 0.88)
@@ -878,14 +895,14 @@ end
 function CrossServerBattleScene:createBattleRecordUI( ... )
 	-- body
     local listViewBgSprite = ui.newScale9Sprite("jd_2.png")
-    local listviewBgSize = cc.size(540 * Adapter.MinScale,display.height - 215 * Adapter.MinScale)
+    local listviewBgSize = cc.size(540 * Adapter.MinScale,self.mContentHeight - 215 * Adapter.MinScale)
     listViewBgSprite:setContentSize(listviewBgSize)
     listViewBgSprite:setPosition(cc.p(555 * Adapter.MinScale,115 * Adapter.MinScale))
     listViewBgSprite:setAnchorPoint(cc.p(0,0))
     self.mNodeRoot:addChild(listViewBgSprite)
     listViewBgSprite:setVisible(false)
 
-    local listViewSize = cc.size(506 * Adapter.MinScale,display.height - 255 * Adapter.MinScale)
+    local listViewSize = cc.size(506 * Adapter.MinScale,self.mContentHeight - 255 * Adapter.MinScale)
     self.mBattleRecordView = ccui.ListView:create()
     self.mBattleRecordView:setDirection(ccui.ScrollViewDir.vertical)
     self.mBattleRecordView:setBounceEnabled(true)
@@ -1232,7 +1249,7 @@ end
 function CrossServerBattleScene:createPromotionBattleView( ... )
     -- body
     local playerData = {
-        [1] = cc.p(820 * Adapter.MinScale, display.height - 240 * Adapter.MinScale),
+        [1] = cc.p(820 * Adapter.MinScale, self.mContentHeight - 240 * Adapter.MinScale),
         [2] = cc.p(610 * Adapter.MinScale, 270 * Adapter.MinScale),
         [3] = cc.p(1030 * Adapter.MinScale, 270 * Adapter.MinScale),
     }

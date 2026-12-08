@@ -78,7 +78,7 @@ function TreasureDebrisLayer:createFragmentNode(self, target, treasureDebris)
     local count = #treasureModel.debrisModelIds  --环形残片个数
     local originX = 885 --圆中心坐标
     local originY = 320
-    local r = 150 --圆半径
+    local r = 140 --圆半径
     local rad = 360/count --平均角度
 
     --创建不固定个数的圆环残片
@@ -512,10 +512,9 @@ end
 -- ]]
 function TreasureDebrisLayer:createSliderView()
     --背景
-    local sliderCount = #self.mTreasureList
-    local sliderW = 100
-    local sliderH = 440
-    local itemSize = cc.size(100,100)
+    local itemSize = cc.size(100, 100)
+    local sliderW = itemSize.width
+    local sliderH = 5 * itemSize.height
     
     self.mSliderView = require("Common.SliderTableView").new({width = sliderW,
         height = sliderH,
@@ -530,6 +529,7 @@ function TreasureDebrisLayer:createSliderView()
         end,
         sliderItemAtIndex = function(sliderView, itemNode, index, isSelected)
             if (itemNode) then
+                if itemNode.removeAllChildren then itemNode:removeAllChildren() end
                 local cardNode = require("Common.CardNode").new({
                     isBigCard = false,
                     isTouchEnabled = true,
@@ -592,7 +592,7 @@ function TreasureDebrisLayer:createSliderView()
                     end
                 else
                     if itemNode:getChildByTag(101) then
-                        itemNode:getChildByTag(101):setVisiable(false)
+                        itemNode:getChildByTag(101):setVisible(false)
                     end
                 end
 
@@ -613,7 +613,7 @@ function TreasureDebrisLayer:createSliderView()
         sliderDidScrollEnd = function(sliderView)
         -- Todo
         end})
-    self.mSliderView:setPosition(cc.p(self.bgSize.width * 0.08, self.bgSize.height * 0.57))
+    self.mSliderView:setPosition(cc.p(self.bgSize.width * 0.08, 535 - sliderH / 2))
     self:addChild(self.mSliderView)
     if self.mSelectTreasureId then
         local temp = 0

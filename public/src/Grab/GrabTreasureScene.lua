@@ -48,11 +48,21 @@ function GrabTreasureScene:ctor(pargrams)
     end
 
     --背景图
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeBottom = Adapter.SafeBottom or 0
+    local safeTop = Adapter.SafeTop or display.height
+    local uiScale = Adapter.SafeMinScale or Adapter.MinScale
+
     self.bgLayer = require("Common.CommonBgLayer").new({
         title = "",
         closeBtnImage = "c_15.png",
-        bgSprite = "db_2.jpg",
-        useBgAsParent = true,
+        closeBtnPos = cc.p(safeRight - 58 * uiScale, safeTop - 46 * uiScale),
+        bgSprite = "",
+        needDealMargin = false,
         showPlayerAttrs = {},
         returnAction=function()
             --- 新手引导逻辑
@@ -74,7 +84,25 @@ function GrabTreasureScene:ctor(pargrams)
     		end})
     self:addChild(self.bgLayer)
 
-    self.mParentSprite = self.bgLayer:getBackgroundSprite()
+    local backdrop = cc.Sprite:create("db_2.jpg")
+    local dbSize = ui.getImageSize("db_2.jpg")
+    backdrop:setPosition(cc.p(display.cx, display.cy))
+    if dbSize and dbSize.width > 0 and dbSize.height > 0 then
+        backdrop:setScaleX(display.width / dbSize.width)
+        backdrop:setScaleY(display.height / dbSize.height)
+    end
+    self.bgLayer:addChild(backdrop, -1)
+
+    self.mParentSprite = cc.Node:create()
+    self.mParentSprite:setContentSize(dbSize)
+    self.mParentSprite:setAnchorPoint(cc.p(0.5, 0.5))
+    self.mParentSprite:ignoreAnchorPointForPosition(false)
+    self.mParentSprite:setPosition(cc.p((safeLeft + safeRight) * 0.5, (safeBottom + safeTop) * 0.5))
+    self.mParentSprite:setScale(math.min(
+        (safeRight - safeLeft) / math.max(1, dbSize.width),
+        (safeTop - safeBottom) / math.max(1, dbSize.height)
+    ))
+    self.bgLayer:addChild(self.mParentSprite)
     self.mPargrams = pargrams
 
 
@@ -91,6 +119,12 @@ function GrabTreasureScene:onEnterTransitionFinish()
 
     -- 执行该页面当前的新手引导
     self:executeGuide()
+end
+
+local function fitLabelWidth(label, maxWidth)
+    if not label or tolua.isnull(label) then return end
+    local w = label:getContentSize().width
+    label:setScaleX(math.min(1, maxWidth / math.max(1, w)))
 end
 
 function GrabTreasureScene:createUi()
@@ -110,15 +144,17 @@ function GrabTreasureScene:createUi()
         outlineSize = 0,
     })
     self.mParentSprite:addChild(self.mProtectTimeLable)
-    self.mProtectTimeLable:setPosition(cc.p(650, 600))
+    self.mProtectTimeLable:setAnchorPoint(cc.p(0, 0.5))
+    self.mProtectTimeLable:setPosition(cc.p(450, 600))
 
     --耐力STA
     self.STATTF = ui.newLabel({
         text = string.format(TR("耐力:").."{6c0101,%s}%d/%d", _FONT_DEFAULT, NetworkResData:getPlayerInfo().STA, NetworkResData:getPlayerInfo().STAMaxNum),
         size = 25,
     })
-    self.STATTF:setPosition(cc.p(860, 600))
+    self.STATTF:setPosition(cc.p(820, 600))
     self.STATTF:setAnchorPoint(cc.p(0, 0.5))
+    fitLabelWidth(self.STATTF, 205)
     self.mParentSprite:addChild(self.STATTF)
 
 
@@ -154,9 +190,10 @@ function GrabTreasureScene:createUi()
         selectedColor = cc.c3b(251,254,0),
         titlePosRateX = 0.5,
         titlePosRateY = 0.55,
+        fontSize = 20,
         tabList = {
-            { x = 50, y = 0, text = TR("御驾寻宝"), titlePosRateX = 0.5, titlePosRateY = 0.8},
-            { x = 230, y = 0, text = TR("妖笺寻宝")},
+            { x = 50, y = 0, text = TR("御驾寻宝")},
+            { x = 58 + ui.getImageSize("db_9.png").width, y = 0, text = TR("妖笺寻宝")},
         },
         cellHandler = cellOfPage,
         changedHandler = function()
@@ -164,6 +201,13 @@ function GrabTreasureScene:createUi()
     })
     self.mTabLayer:setPosition(cc.p(0, 544))
     self.mParentSprite:addChild(self.mTabLayer)
+    if self.mTabLayer.getTabs then
+        for _, tab in pairs(self.mTabLayer:getTabs() or {}) do
+            if tab and tab.mTitleLabel then
+                fitLabelWidth(tab.mTitleLabel, math.max(60, tab:getContentSize().width - 16))
+            end
+        end
+    end
 end
 
 function GrabTreasureScene:initData()
@@ -440,6 +484,7 @@ function GrabTreasureScene:protectTime()
     self.mProtectTimeLable:setVisible(true)
     self.mProtectTimeLable:scheduleUpdateWithPriorityLua(function()
         self.STATTF:setString(string.format("{000000}"..TR("耐力:").."{6c0101,%s}%d/%d", _FONT_DEFAULT, NetworkResData:getPlayerInfo().STA, NetworkResData:getPlayerInfo().STAMaxNum))
+        fitLabelWidth(self.STATTF, 205)
         local serverTime = NetworkResData:getCurrentTime()
         local time = self.mProtectTime - serverTime
         if time <= 0 then
@@ -447,6 +492,7 @@ function GrabTreasureScene:protectTime()
         else
             local h,m,s = getDateFromSeconds(time, true)
             self.mProtectTimeLable:setString(string.format(TR("免战剩余时间:").."%02d:%02d:%02d",h,m,s))
+            fitLabelWidth(self.mProtectTimeLable, 350)
         end
     end, 0)
 

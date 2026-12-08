@@ -146,6 +146,20 @@ end
 
 
 function WrestleRaceScene:ctor(onCloseCallback)
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeBottom = Adapter.SafeBottom or 0
+    local safeTop = Adapter.SafeTop or display.height
+    local minScale = math.min(
+        (safeRight - safeLeft) / CONFIG_SCREEN_WIDTH,
+        (safeTop - safeBottom) / CONFIG_SCREEN_HEIGHT
+    )
+    local originX = (safeLeft + safeRight - CONFIG_SCREEN_WIDTH * minScale) / 2
+    local originY = (safeBottom + safeTop - CONFIG_SCREEN_HEIGHT * minScale) / 2
+
     --- 玩家分组列表
     self.mAllGroupsList = {}
     self.mCurrentGroupList = {}
@@ -156,7 +170,8 @@ function WrestleRaceScene:ctor(onCloseCallback)
     local bkgLayer = require("Common.CommonBgLayer").new({
         bgSprite      = "dwdh_15.jpg",
         closeBtnImage = "c_15.png",
-        useBgAsParent = true,
+        useBgAsParent = false,
+        closeBtnPos   = cc.p(originX + 1080 * minScale, originY + 580 * minScale),
         returnAction  = function()
             if not onCloseCallback then
                 game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
@@ -167,27 +182,17 @@ function WrestleRaceScene:ctor(onCloseCallback)
     })
     self:addChild(bkgLayer)
 
-    local winLayer = cc.Layer:create()
-    winLayer:setContentSize(cc.size(CONFIG_SCREEN_WIDTH,CONFIG_SCREEN_HEIGHT))
-
-    --获得缩放
-    local scaleY = cc.Director:getInstance():getWinSizeInPixels().height /  CONFIG_SCREEN_HEIGHT
-    local scaleX = cc.Director:getInstance():getWinSizeInPixels().width /  CONFIG_SCREEN_WIDTH
-
-    winLayer:setScale(scaleX < scaleY and scaleX or scaleX)
-    local offsetX = (CONFIG_SCREEN_WIDTH - cc.Director:getInstance():getWinSizeInPixels().width) * 0.5
-    local offsetY = (CONFIG_SCREEN_HEIGHT - cc.Director:getInstance():getWinSizeInPixels().height) * 0.5
-    winLayer:setPosition(-offsetX,-offsetY)
-
+    local winLayer = cc.Node:create()
+    winLayer:setContentSize(cc.size(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT))
+    winLayer:setScale(minScale)
+    winLayer:setPosition(originX, originY)
     self:addChild(winLayer)
 
     self.mParentLayer = winLayer
- 
+
     local lableBkg = cc.Node:create()
-    lableBkg:setScale(scaleX < scaleY and scaleX or scaleX)
-    local minScale = scaleX < scaleY and scaleX or scaleX
-    lableBkg:setPosition(cc.p(440 * minScale, 590 / CONFIG_SCREEN_HEIGHT * cc.Director:getInstance():getWinSizeInPixels().height))
-    self:addChild(lableBkg)
+    lableBkg:setPosition(440, 595)
+    winLayer:addChild(lableBkg)
 
     --背景上的装饰图
     local brushwork1,brushwork2 = cc.Sprite:create("dwdh_8.png"),cc.Sprite:create("dwdh_8.png")
@@ -296,11 +301,10 @@ function WrestleRaceScene:ctor(onCloseCallback)
         text            = TR("立即刷新"),
         fontSize        = 22,
         textColor       = cc.c3b(0xf8, 0xca, 0x4c),
-        position        = cc.p(display.width * 760 / 1136, display.height * 40 / 640),
+        position        = cc.p(790, 43),
         textColor       = ColorList.ccBtnText,
         outlineColor    = ColorList.ccOutline,
         outlineSize     = 2,
-        scale           = Adapter.MinScale,
         clickAction     = function()
             if self.mRefershChallengerCD > 0 then
                 ui.showFlashView({parent = self,text = TR("刷新冷却中!")})
@@ -309,7 +313,7 @@ function WrestleRaceScene:ctor(onCloseCallback)
             self:requestRefershChallenger()
         end
     })
-    self:addChild(self.mButtonRefersh)
+    self.mParentLayer:addChild(self.mButtonRefersh)
 
     local fullPowerLabel = ui.newLabel({
         text        = TR("开启全力一击"),
@@ -318,9 +322,12 @@ function WrestleRaceScene:ctor(onCloseCallback)
         color       = ColorList.ccGreen,
     })
     fullPowerLabel:setAnchorPoint(cc.p(1, 0.5))
-    fullPowerLabel:setPosition(cc.p(display.width * 620 / 1136, display.height * 40 / 640))
-    fullPowerLabel:setScale(Adapter.MinScale)
-    self:addChild(fullPowerLabel)
+    fullPowerLabel:setPosition(630, 43)
+    local fullPowerW = fullPowerLabel:getContentSize().width
+    if fullPowerW > 205 then
+        fullPowerLabel:setScale(205 / fullPowerW)
+    end
+    self.mParentLayer:addChild(fullPowerLabel)
 
     --  是否是全力一击
     self.mFullPowerCheckBox = ui.newCheckBox{
@@ -333,16 +340,15 @@ function WrestleRaceScene:ctor(onCloseCallback)
         end
     }
     self.mFullPowerCheckBox:setSelected(isFullPower)
-    self.mFullPowerCheckBox:setPosition(cc.p(display.width * 640 / 1136, display.height * 40 / 640))
-    self.mFullPowerCheckBox:setScale(0.6 * Adapter.MinScale)
-    self:addChild(self.mFullPowerCheckBox)
+    self.mFullPowerCheckBox:setPosition(660, 43)
+    self.mFullPowerCheckBox:setScale(0.6)
+    self.mParentLayer:addChild(self.mFullPowerCheckBox)
 
     --一键挑战
     local oneKeyChallengeBtn = ui.newButton({
         normalImage     = "c_76.png",
         text            = TR("一键挑战"),
-        position        = cc.p(display.width * 960 / 1136, display.height * 40 / 640),
-        scale           = Adapter.MinScale,
+        position        = cc.p(990, 43),
         clickAction     = function()
             if self:getChallengeChance() < 1 then
                 self:createBuyChallengeCount()
@@ -359,7 +365,7 @@ function WrestleRaceScene:ctor(onCloseCallback)
             end
         end
     })
-    self:addChild(oneKeyChallengeBtn)
+    self.mParentLayer:addChild(oneKeyChallengeBtn)
 
     ---
     self.mLabelRefershCD = ui.newLabel({
@@ -369,9 +375,8 @@ function WrestleRaceScene:ctor(onCloseCallback)
         needOutLine = true,
         size        = 24,
     })
-    self.mLabelRefershCD:setPosition(cc.p(display.width * 760 / 1136, display.height * 90 / 640))
-    self.mLabelRefershCD:setScale(Adapter.MinScale)
-    self:addChild(self.mLabelRefershCD)
+    self.mLabelRefershCD:setPosition(790, 92)
+    self.mParentLayer:addChild(self.mLabelRefershCD)
 
     self.mLabelWrestleCount  = ui.newLabel({
         text        = TR("比武次数:") .. "{00FF00}".."0/0",
@@ -518,14 +523,9 @@ function WrestleRaceScene:createPlayerGroupUI()
     --- 分组按钮管理列表
     self.mGroupButtonList = {}
 
-    self.mGroupBackground = cc.Node:create()--CCSprite:create("dwdh_7.png")
-    self.mGroupBackground:setPosition(cc.p(20,0))
-    self:addChild(self.mGroupBackground)
-
-    local scaleX = cc.Director:getInstance():getWinSizeInPixels().width /  CONFIG_SCREEN_WIDTH
-    local scaleY = cc.Director:getInstance():getWinSizeInPixels().height /  CONFIG_SCREEN_HEIGHT
-
-    self.mGroupBackground:setScale(scaleX < scaleY and scaleX or scaleY)
+    self.mGroupBackground = cc.Node:create()
+    self.mGroupBackground:setPosition(20, 0)
+    self.mParentLayer:addChild(self.mGroupBackground)
 
     --- 分组按钮创建
     for i = 1, table.maxn(RankGroup) do
@@ -537,7 +537,7 @@ function WrestleRaceScene:createPlayerGroupUI()
             fontSize         = 26,
             scale            = 0.8,
             textColor        = cc.c3b(0xf8, 0xca, 0x4c),
-            position         = cc.p(35 + (i - 1) * 85 , 40),
+            position         = cc.p(35 + (i - 1) * 85, 32),
             textColor        = ColorList.ccBtnText,
             outlineColor     = ColorList.ccOutline,
             outlineSize      = 2,
@@ -560,17 +560,12 @@ end
 function WrestleRaceScene:createMainSceneInfo()
     --倒计时的背景图
     local timeBg = cc.Sprite:create("dwdh_19.png")
-    timeBg:setPosition(940,585)
+    timeBg:setPosition(880, 505)
     self.mParentLayer:addChild(timeBg)
 
     local itemBkg1 = cc.Node:create()
-    self:addChild(itemBkg1)
-
-    local scaleY = cc.Director:getInstance():getWinSizeInPixels().height /  CONFIG_SCREEN_HEIGHT
-    local scaleX = cc.Director:getInstance():getWinSizeInPixels().width /  CONFIG_SCREEN_WIDTH
-    local minScale = scaleX < scaleY and scaleX or scaleY
-    itemBkg1:setScale(minScale)
-    itemBkg1:setPosition(cc.p(665 * minScale, 590 / CONFIG_SCREEN_HEIGHT * cc.Director:getInstance():getWinSizeInPixels().height))
+    itemBkg1:setPosition(735, 601)
+    self.mParentLayer:addChild(itemBkg1)
 
     ---  每日奖励领取倒计时信息
     self.mLabelDayRewardTime = ui.newLabel({
@@ -585,7 +580,7 @@ function WrestleRaceScene:createMainSceneInfo()
     self.mLabelDayRewardTime:setPosition(0,-30)
 
     local itemBkg2 = cc.Node:create()
-    itemBkg2:setPosition(cc.p(200, -90))
+    itemBkg2:setPosition(145, -96)
     itemBkg1:addChild(itemBkg2)
 
     --- 三日大奖
@@ -608,7 +603,7 @@ function WrestleRaceScene:createMainSceneInfo()
         needOutLine = true,
     })
     self.mLabelRecoveTime:setAnchorPoint(cc.p(0,0.5))
-    self.mLabelRecoveTime:setPosition(100,10)
+    self.mLabelRecoveTime:setPosition(0, 10)
     itemBkg1:addChild(self.mLabelRecoveTime)
 end
 
@@ -662,9 +657,9 @@ function WrestleRaceScene:createTreasureChests( ... )
         self.mRewardBoxBaseNode = nil
     end
     local baseNode = ui.newSprite("xy_11.png")
-    baseNode:setPosition(cc.p(display.width * 840 / 1136,display.height * 555 / 640))
-    baseNode:setScale(0.8 * Adapter.MinScale)
-    self:addChild(baseNode)
+    baseNode:setPosition(860, 565)
+    baseNode:setScale(0.6)
+    self.mParentLayer:addChild(baseNode)
     self.mRewardBoxBaseNode = baseNode
 
     -- 宝箱点击响应
@@ -715,13 +710,13 @@ function WrestleRaceScene:createTreasureChests( ... )
         end
     end
 
-    local boxWidth = 80
     local barWidth = Ctrl.getImageSize("xy_11.png").width
-    local boxCnt = GddhAttackRewardRelation.items_count     -- 宝箱数量
+    local boxCnt = #rewardsItems                            -- 宝箱数量
     local boxBtns, boxStatus = {}, {}                       -- 保存宝箱按钮和宝箱状态
 
     if boxCnt > 0 then
-        local xPos, xOffset = 0, barWidth / (boxCnt - 1)
+        local xPos = boxCnt == 1 and barWidth / 2 or 0
+        local xOffset = boxCnt > 1 and barWidth / (boxCnt - 1) or 0
         for _, v in ipairs(rewardsItems) do
             -- 创建宝箱
             local boxBtn = ui.newButton{
@@ -1119,15 +1114,17 @@ function WrestleRaceScene:addRankTableView()
         and self.mPlayerWrestleInfo.Rank > 5
         then
         self.showPlayerInfo(true)
-        listView:setPosition(-4, 206)
+        listView:setPosition(-4, 212)
     else
         self.showPlayerInfo(false)
-        listView:setPosition(-4, 80)
+        listView:setPosition(-4, 88)
     end
 
     --需要根据分辨率来适配Listview的高度
-    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 12
-    listView:setContentSize(cc.size(410, math.max(120, listH)))
+    local listTop = CONFIG_SCREEN_HEIGHT - 12
+    listView:setAnchorPoint(cc.p(0, 0))
+    listView:setContentSize(cc.size(410, math.max(120, listTop - listView:getPositionY())))
+    listView:setDirection(ccui.ScrollViewDir.vertical)
     if listView.setClippingEnabled then
         listView:setClippingEnabled(true)
     end
@@ -1345,15 +1342,17 @@ function WrestleRaceScene:addGuildRankTableView( ... )
         and self.mPlayerWrestleInfo.Rank > 5
         then
         self.showPlayerInfo(true)
-        listView:setPosition(-4, 206)
+        listView:setPosition(-4, 212)
     else
         self.showPlayerInfo(false)
-        listView:setPosition(-4, 80)
+        listView:setPosition(-4, 88)
     end
 
     --需要根据分辨率来适配Listview的高度
-    local listH = cc.Director:getInstance():getWinSizeInPixels().height / self.mGroupBackground:getScale() - listView:getPositionY() - self.mGroupBackground:getPositionY() - 12
-    listView:setContentSize(cc.size(410, math.max(120, listH)))
+    local listTop = CONFIG_SCREEN_HEIGHT - 12
+    listView:setAnchorPoint(cc.p(0, 0))
+    listView:setContentSize(cc.size(410, math.max(120, listTop - listView:getPositionY())))
+    listView:setDirection(ccui.ScrollViewDir.vertical)
     if listView.setClippingEnabled then
         listView:setClippingEnabled(true)
     end
@@ -1556,7 +1555,7 @@ function WrestleRaceScene:updateChallenger()
             --如果跟玩家是同组需要加个标签
             if self.mPlayerWrestleInfo and playerInfo.GroupId == self.mPlayerWrestleInfo.GroupId then
                 local sameGroupTag = cc.Sprite:create("c_196.png")
-                sameGroupTag:setPosition(50, 150)
+                sameGroupTag:setPosition(50, 120)
                 tempNode:addChild(sameGroupTag)
             end
         else
@@ -1584,7 +1583,7 @@ function WrestleRaceScene:updateChallenger()
     end
 
     -- 挑战者的坐标
-    local tempPoint = {cc.p(710, 310), cc.p(550, 150), cc.p(920, 150)}
+    local tempPoint = {cc.p(710, 310), cc.p(550, 180), cc.p(920, 180)}
 
     -- 删除之前创建的
     for i,v in ipairs(self.mChallengerNodeList) do
@@ -1966,8 +1965,7 @@ function WrestleRaceScene:otherFormationRequest(playerId, playerLv)
                 combatPet     = response.Value.CombatPet,
                 playerLv      = playerLv,
             })
-            self.mParentLayer:addChild(tempLayer)
-            tempLayer:setPosition(cc.p(0, 0))
+            self:addChild(tempLayer)
         end
     end)
 end

@@ -71,11 +71,12 @@ function Adapter.refreshSafeArea()
         local ry = tonumber(r.y or (r.origin and r.origin.y))
         local rw = tonumber(r.width or (r.size and r.size.width))
         local rh = tonumber(r.height or (r.size and r.size.height))
-        if rx and ry and rw and rh and rw > 100 and rh > 100 then
-            sx = math.max(0, math.min(dw - 100, rx))
-            sy = math.max(0, math.min(dh - 100, ry))
-            sw = math.max(100, math.min(dw - sx, rw))
-            sh = math.max(100, math.min(dh - sy, rh))
+        if rx and ry and rw and rh and rw > 0 and rh > 0 then
+            local left, bottom = math.max(0, rx), math.max(0, ry)
+            local right, top = math.min(dw, rx + rw), math.min(dh, ry + rh)
+            if right - left > 100 and top - bottom > 100 then
+                sx, sy, sw, sh = left, bottom, right - left, top - bottom
+            end
         end
     end
 

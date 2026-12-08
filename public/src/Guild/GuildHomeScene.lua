@@ -14,12 +14,6 @@ local bgSize = Ctrl.getImageSize("gh_47.jpg")
 
 -- 中心坐标
 local middlePos = cc.p(bgSize.width / 2, bgSize.height / 2)
--- 视图范围大小
-local containerSize = cc.size(display.width / Adapter.MinScale, display.height / Adapter.MinScale)
--- 视图左上角坐标
-local leftTopPos = cc.p(middlePos.x - containerSize.width/2, middlePos.y + containerSize.height/2)
--- 视图右下角坐标
-local rightBottomPos = cc.p(middlePos.x + containerSize.width/2, middlePos.y - containerSize.height/2)
 
 local GuildHomeScene = class("GuildHomeScene", function()
     return ui.newScene("GuildHomeScene")
@@ -63,6 +57,9 @@ function GuildHomeScene:createUI(params)
 
     -- 背景图
     self.mBgSprite = self.mBgLayer.mBgSprite
+    self.mSafeTopLeft = self.mBgSprite:convertToNodeSpace(cc.p(Adapter.SafeLeft or 0, Adapter.SafeTop or display.height))
+    self.mSafeBottomRight = self.mBgSprite:convertToNodeSpace(cc.p(Adapter.SafeRight or display.width, Adapter.SafeBottom or 0))
+    local leftTopPos = self.mSafeTopLeft
     -- 左边按钮大小
     local leftBtnSize = Ctrl.getImageSize("gh_40.png")
     leftBtnSize.height = leftBtnSize.height + 10    -- 增加间隙
@@ -285,14 +282,17 @@ function GuildHomeScene:onEnterTransitionFinish( ... )
         local bgSize = self.mBgLayer.mBgSize
 
         -- 创建顶部信息
+        local safeTopLeft = self.mSafeTopLeft or cc.p(0, bgSize.height)
+        local safeBottomRight = self.mSafeBottomRight or cc.p(bgSize.width, 0)
+        local centerX = (safeTopLeft.x + safeBottomRight.x) * 0.5
         self.mTopInfoView = self:createTopInfoView()
-        self.mTopInfoView:setPosition(middlePos.x, leftTopPos.y - self.mTopInfoView:getContentSize().height / 2)
+        self.mTopInfoView:setPosition(centerX, safeTopLeft.y - self.mTopInfoView:getContentSize().height / 2)
         self.mBgSprite:addChild(self.mTopInfoView)
 
         -- 创建底部信息
         self.mBottomInfoView = self:createBottomInfoView()
         self.mBottomInfoView:setAnchorPoint(cc.p(0.5, 0))
-        self.mBottomInfoView:setPosition(middlePos.x, rightBottomPos.y)
+        self.mBottomInfoView:setPosition(centerX, safeBottomRight.y)
         self.mBgSprite:addChild(self.mBottomInfoView)
 
         -- 网络数据
@@ -490,9 +490,10 @@ function GuildHomeScene:createBottomInfoView()
 
             if index == tabType.eChat then
                 -- 聊天发送消息按钮
+                local sendBtnHalfW = Ctrl.getImageSize("gh_44.png").width * 0.5
                 local btnSendMsg = ui.newButton{
                     normalImage = "gh_44.png",
-                    position    = cc.p(pageViewSize.width, 30),
+                    position    = cc.p(pageViewSize.width - sendBtnHalfW - 8, 30),
                     clickAction = function()
                         self:createSendMsgInputLayer(TR("公会聊天"), "", function(text)
                         -- 判断权限
@@ -529,9 +530,10 @@ function GuildHomeScene:createBottomInfoView()
                 tempLabel:setPosition(cc.p(pageViewSize.width / 2, pageViewSize.height / 2))
                 parent:addChild(tempLabel)
                 -- 编辑公告按钮
+                local editBtnHalfW = Ctrl.getImageSize("gh_44.png").width * 0.5
                 local btnSendMsg = ui.newButton{
                     normalImage = "gh_44.png",
-                    position    = cc.p(pageViewSize.width, 30),
+                    position    = cc.p(pageViewSize.width - editBtnHalfW - 8, 30),
                     clickAction = function()
                         if not GuildCommon.isHavePowerByJob(6) then
                             return ui.showFlashView({parent = self, text = TR("权限不足")})
@@ -988,6 +990,7 @@ function GuildHomeScene:createDrawGuildReward( ... )
                 end
             end
         })
+    local leftTopPos = self.mSafeTopLeft or cc.p(0, bgSize.height)
     self.mBgSprite:addChild(drawBt)
     drawBt:setPosition(leftTopPos.x + 50,leftTopPos.y - 270)
 

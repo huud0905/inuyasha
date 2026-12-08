@@ -324,9 +324,6 @@ function PlayerFormationLayer:ctor(params)
             self.mSmallSliderView:setSelectItemIndex(self.mInitViewSlot - 1)
         end
     end
-    if self.mDefaultViewMate or self.mSelectedIndex > 4 then
-        self.mSmallSliderView:setContentOffset(cc.p(0, 1000))
-    end
 end
 
 function PlayerFormationLayer:setNodeEvent()
@@ -757,8 +754,11 @@ function PlayerFormationLayer:playSlotHeroEffect()
         if chatText and chatText ~= "" then
             if not self.mHeroEffectSprite then
                 self.mHeroEffectSprite = cc.Sprite:create("dw_15.png")
-                self.mHeroEffectSprite:setAnchorPoint(cc.p(0, 0))
-                self.mHeroEffectSprite:setPosition(cc.p(self.mBigHeroBgSize.width * 0.7, self.mBigHeroBgSize.height * 0.7))
+                self.mHeroEffectSprite:setAnchorPoint(cc.p(1, 1))
+                self.mHeroEffectSprite:setPosition(cc.p(
+                    self.mBigHeroBgSize.width - 8,
+                    math.min(self.mBigHeroBgSize.height * 0.88, self.mSoltCellSize.height - 8)
+                ))
                 self.mSlotNode:addChild(self.mHeroEffectSprite)
             end
             if not self.mHeroEffectLabel then
@@ -846,9 +846,14 @@ function PlayerFormationLayer:createSmallHeroList()
 
     -- 创建主将头像SliderTableView列表
     local itemSize = self:getSmallHeroListItemSize()
+    local listHeight = self.mSmallHeroBgSize.height - embattleHeight - 10
+    local naturalItemHeight = itemSize.height
+    local slotCount = math.max(1, tonumber(self.mFormationInfo.slotCount) or 1)
+    itemSize = cc.size(itemSize.width, math.min(naturalItemHeight, math.floor(listHeight / slotCount)))
+    local cardScale = itemSize.height / math.max(1, naturalItemHeight)
     self.mSmallSliderView = require("Common.SliderTableView").new({
         width = self.mSmallHeroBgSize.width,
-        height = self.mSmallHeroBgSize.height - embattleHeight - 10,
+        height = listHeight,
         isVertical = true,
         selectIndex = self.mSelectedIndex - 1,
         selItemOnMiddle = false,
@@ -917,6 +922,7 @@ function PlayerFormationLayer:createSmallHeroList()
                             self:choiceHero()
                         end
                     end,})
+                tempCard:setScale(cardScale)
                 tempCard:setPosition(cc.p(itemSize.width / 2, itemSize.height / 2))
                 itemNode:addChild(tempCard)
 

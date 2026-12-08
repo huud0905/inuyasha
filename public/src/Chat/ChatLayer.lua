@@ -244,6 +244,30 @@ function ChatLayer:createPrivateChatUI()
     self.mNameEditBox.imageNormal:setCapInsets(cc.rect(20,20,271,176))
 end
 
+local chatTabY = 483
+
+local function miniChatPosition()
+    return cc.p(
+        (Adapter.SafeLeft or 0) + 10 * Adapter.MinScale,
+        (Adapter.SafeBottom or 0) + 20 * Adapter.MinScale
+    )
+end
+
+local function chatDrawerLayout(size)
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeRight = Adapter.SafeRight or display.width
+    local safeBottom = Adapter.SafeBottom or 0
+    local safeTop = Adapter.SafeTop or display.height
+    local safeCx = Adapter.SafeCx or display.cx
+    local safeCy = Adapter.SafeCy or display.cy
+    local sx = (safeRight - safeLeft) / math.max(1, size.width)
+    local tabTop = chatTabY + math.max(ui.getImageSize("c_9.png").height, ui.getImageSize("c_10.png").height)
+    local sy = math.min(display.height / math.max(1, size.height), (safeTop - safeBottom) / math.max(1, tabTop))
+    local halfHeight = size.height * sy * 0.5
+    local bottom = math.max(safeBottom, math.min(safeCy * 0.9 - halfHeight, safeTop - tabTop * sy))
+    return cc.p(safeCx - size.width * sx * 0.5, bottom), sx, sy
+end
+
 function ChatLayer:createBigChatUI()
     self.mBigLayer = require("Common.ModalColorLayer").new({
         bgImage = "lt_4.png",
@@ -263,12 +287,16 @@ function ChatLayer:createBigChatUI()
         end}
     )
 
-    closeBtn:setPosition(bgSize.width * 0.99, bgSize.height * 0.98)
+    closeBtn:setPosition(bgSize.width - closeBtn:getContentSize().width * 0.5, bgSize.height * 0.98)
     closeBtn:setLocalZOrder(10)
     self.mBigLayer.mBgSprite:addChild(closeBtn)
 
-    --修改背景的位置
-    self.mBigLayer.mBgSprite:setPositionY(self.mBigLayer.mBgSprite:getPositionY() * 0.9)
+    --修改背景的位置 (Safe Area fitted so input clears Home Indicator & tabs clear top)
+    local bg = self.mBigLayer.mBgSprite
+    local origin, sx, sy = chatDrawerLayout(bgSize)
+    bg:setScaleX(sx)
+    bg:setScaleY(sy)
+    bg:setPosition(origin.x + bgSize.width * sx * 0.5, origin.y + bgSize.height * sy * 0.5)
 
     --创建大界面的listview
     self.mBigMessageview = ccui.ListView:create()
@@ -329,7 +357,7 @@ function ChatLayer:createBigChatUI()
             return true
         end
     })
-    self.mTableLayer:setPosition(cc.p(0, 483))
+    self.mTableLayer:setPosition(cc.p(0, chatTabY))
     self.mBigLayer.mBgSprite:addChild(self.mTableLayer)
 
     --创建发送功能
@@ -378,7 +406,7 @@ end
 function ChatLayer:createMiniChatUI()
     self.mMiniLayer = cc.Sprite:create("lt_8.png")
     self.mMiniLayer:setAnchorPoint(cc.p(0,0))
-    self.mMiniLayer:setPosition(10 * Adapter.MinScale, 20 * Adapter.MinScale)
+    self.mMiniLayer:setPosition(miniChatPosition())
     self.mMiniLayer:setScale(Adapter.MinScale)
 
     self:addChild(self.mMiniLayer)
@@ -501,21 +529,20 @@ end
 function ChatLayer:transformAni(isShow, endFunc)
     --用layer截获点击事件
     local layer = cc.LayerColor:create(cc.c4b(0,0,0,0))
-    layer:setContentSize(cc.Director:getInstance():getWinSizeInPixels())
+    layer:setContentSize(display.size)
     layer:setTouchEnabled(true)
     cc.Director:getInstance():getRunningScene():addChild(layer)
     layer:registerScriptTouchHandler(function( event )
         return true
     end)
 
-    local size = ui.getImageSize("lt_4.png")--cc.Director:getInstance():getTextureCache():addImage("lt_4.png"):getContentSizeInPixels()
-    local sizeMini = ui.getImageSize("lt_8.png") --cc.Director:getInstance():getTextureCache():addImage("lt_8.png"):getContentSizeInPixels()
-    local scale = (size.width / sizeMini.width)-- + size.height / sizeMini.height) * 0.5
+    local size = ui.getImageSize("lt_4.png")
+    local sizeMini = ui.getImageSize("lt_8.png")
     --动画位移
-    local positionMini = cc.p(10 * Adapter.MinScale, 20 * Adapter.MinScale)
-    local position = cc.p(cc.Director:getInstance():getWinSizeInPixels().width * 0.5, cc.Director:getInstance():getWinSizeInPixels().height * 0.45)
-    position.x = position.x - size.width * 0.5 * Adapter.MinScale
-    position.y = position.y - size.height * 0.5 * Adapter.MinScale
+    local positionMini = miniChatPosition()
+    local position, drawerScaleX, drawerScaleY = chatDrawerLayout(size)
+    local miniScaleX = sizeMini.width * Adapter.MinScale / math.max(1, size.width)
+    local miniScaleY = sizeMini.height * Adapter.MinScale / math.max(1, size.height)
 
     local aniTarget = cc.Sprite:create("lt_4.png")
     aniTarget:setAnchorPoint(cc.p(0,0))
@@ -527,10 +554,10 @@ function ChatLayer:transformAni(isShow, endFunc)
         end
 
         aniTarget:setPosition(positionMini)
-        aniTarget:setScale(Adapter.MinScale / scale)
+        aniTarget:setScale(miniScaleX, miniScaleY)
 
         local a1 = cc.MoveTo:create(0.2, position)
-        local a2 = cc.ScaleTo:create(0.2, Adapter.MinScale)
+        local a2 = cc.ScaleTo:create(0.2, drawerScaleX, drawerScaleY)
         local a3 = cc.CallFunc:create(function( ... )
             if self.mBigLayer then
                 self.mBigLayer:setVisible(true)
@@ -547,9 +574,9 @@ function ChatLayer:transformAni(isShow, endFunc)
             self.mBigLayer:setVisible(false)
         end
         aniTarget:setPosition(position)
-        aniTarget:setScale(Adapter.MinScale)
+        aniTarget:setScale(drawerScaleX, drawerScaleY)
         local a1 = cc.MoveTo:create(0.2,positionMini)
-        local a2 = cc.ScaleTo:create(0.2,Adapter.MinScale / scale)
+        local a2 = cc.ScaleTo:create(0.2, miniScaleX, miniScaleY)
         local a3 = cc.CallFunc:create(function()
             if self.mMiniLayer then
                 self.mMiniLayer:setVisible(true)

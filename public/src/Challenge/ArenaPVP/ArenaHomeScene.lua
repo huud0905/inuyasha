@@ -60,17 +60,29 @@ function ArenaHomeScene:ctor(onCloseCallback)
         end })
     self:addChild(self.mBgLayer)
 
-    -- 页面右半部分的大小
-    self.mRightBgSize = cc.size(570 * Adapter.MinScale, display.height - (85 + 80) * Adapter.MinScale)
+    -- 页面右半部分的大小 (Safe Area aware)
+    local scale = Adapter.MinScale
+    self.mSafeLeft = Adapter.SafeLeft or 0
+    self.mSafeRight = Adapter.SafeRight or display.width
+    self.mSafeBottom = Adapter.SafeBottom or 0
+    self.mSafeTop = Adapter.SafeTop or display.height
+
+    local safeWidth = self.mSafeRight - self.mSafeLeft
+    local safeHeight = self.mSafeTop - self.mSafeBottom
+    self.mRightBgSize = cc.size(570 * scale, math.max(240 * scale, safeHeight - 195 * scale))
     -- 页面右半部分列表中cell的大小
-    self.mRightCellSize = cc.size(self.mRightBgSize.width, 130 * Adapter.MinScale)
+    self.mRightCellSize = cc.size(self.mRightBgSize.width, 130 * scale)
     -- 页面左半部分的大小
-    self.mLeftBgSize = cc.size(display.width - self.mRightBgSize.width - 30 * Adapter.MinScale, display.height)
+    self.mLeftBgSize = cc.size(math.max(260 * scale, safeWidth - self.mRightBgSize.width - 30 * scale), safeHeight)
+    self.mRightPanelLeft = self.mSafeRight - 15 * scale - self.mRightBgSize.width
+    self.mRightPanelBottom = self.mSafeBottom + 110 * scale
     --
     self.mRightBgSprite = cc.Scale9Sprite:create("jd_2.png")
     self.mRightBgSprite:setContentSize(self.mRightBgSize)
-    self.mRightBgSprite:setPosition(cc.p(display.width - self.mRightBgSize.width / 2 - 15 * Adapter.MinScale,
-        display.height - 85 * Adapter.MinScale - self.mRightBgSize.height / 2))
+    self.mRightBgSprite:setPosition(cc.p(
+        self.mRightPanelLeft + self.mRightBgSize.width / 2,
+        self.mRightPanelBottom + self.mRightBgSize.height / 2
+    ))
     self.mBgLayer:addChild(self.mRightBgSprite)
 
     -- 竞技场数据, 界面展示的依据
@@ -295,7 +307,7 @@ end
 --- 创建页面左半部分
 function ArenaHomeScene:createLayerLeft()
     self.mLeftNode = cc.Node:create()
-    self.mLeftNode:setPosition(cc.p(0, 0))
+    self.mLeftNode:setPosition(cc.p(self.mSafeLeft or 0, self.mSafeBottom or 0))
     self.mBgLayer:addChild(self.mLeftNode)
 
     local player = NetworkResData:getPlayerInfo()
@@ -527,6 +539,11 @@ end
 --- 创建页面右半部分
 function ArenaHomeScene:createLayerRight()
     local player = NetworkResData:getPlayerInfo()
+    local scale = Adapter.MinScale
+    local headerX = self.mRightPanelLeft + 12 * scale
+    local footerY = self.mSafeBottom + 63 * scale
+    local refreshX = self.mSafeRight - 70 * scale
+    local quickX = refreshX - 148 * scale
 
     -- 当前决斗场的阶数
     self.mStepLabel = ui.newLabel({
@@ -537,8 +554,8 @@ function ArenaHomeScene:createLayerRight()
         needOutLine = true,                     -- 是否需要描边
         align = ui.TEXT_ALIGN_LEFT,             -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
         valign = ui.TEXT_VALIGN_CENTER,         -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-        x = display.width * 0.42,               -- x坐标， 默认为0
-        y = display.height - 40 * Adapter.MinScale,   -- y坐标，默认为0
+        x = headerX,
+        y = self.mSafeTop - 40 * scale,
     })
     self.mStepLabel:setAnchorPoint(cc.p(0, 0.5))
     self.mBgLayer:addChild(self.mStepLabel)
@@ -546,7 +563,7 @@ function ArenaHomeScene:createLayerRight()
     -- 显示玩家的最高排名
     local tempSprite = cc.Sprite:create("jd_12.png")
     tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(display.width * 0.82, display.height - 40 * Adapter.MinScale))
+    tempSprite:setPosition(cc.p(self.mSafeRight - 235 * scale, self.mSafeTop - 40 * scale))
     self.mBgLayer:addChild(tempSprite)
     --
     self.mMaxRankLabel = ui.newLabel({
@@ -572,8 +589,8 @@ function ArenaHomeScene:createLayerRight()
         needOutLine = true,                     -- 是否需要描边
         align = ui.TEXT_ALIGN_LEFT,             -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
         valign = ui.TEXT_VALIGN_CENTER,         -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-        x = display.width * 0.49,               -- x坐标， 默认为0
-        y = display.height - 70 * Adapter.MinScale,              -- y坐标，默认为0
+        x = headerX,
+        y = self.mSafeTop - 70 * scale,
     })
     self.mRewardHintLabel:setAnchorPoint(cc.p(0, 0.5))
     self.mBgLayer:addChild(self.mRewardHintLabel)
@@ -601,9 +618,9 @@ function ArenaHomeScene:createLayerRight()
         needOutLine = true,                     -- 是否需要描边
         align = ui.TEXT_ALIGN_LEFT,             -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
         valign = ui.TEXT_VALIGN_CENTER,         -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-        x = display.width * 0.47,               -- x坐标， 默认为0
-        y = 60 * Adapter.MinScale,              -- y坐标，默认为0
-        dimensions = cc.size(display.width * 0.28, 0),
+        x = headerX,
+        y = footerY,
+        dimensions = cc.size(math.max(120 * scale, quickX - headerX - 91 * scale), 0),
     })
     tempLabel:setAnchorPoint(cc.p(0, 0.5))
     self.mBgLayer:addChild(tempLabel)
@@ -612,7 +629,7 @@ function ArenaHomeScene:createLayerRight()
         normalImage     = "c_7.png" ,
         text            = TR("吊打5次"),
         fontSize        = 20,
-        position        = cc.p(display.width * 0.85, 60 * Adapter.MinScale),
+        position        = cc.p(quickX, footerY),
         clickAction     = function()
             require("Config.StaConfig")
             local staItem = StaConfig and StaConfig.items and StaConfig.items[1]
@@ -635,7 +652,7 @@ function ArenaHomeScene:createLayerRight()
         normalImage     = "c_8.png" ,
         text            = TR("换一批"),
         fontSize        = 24,
-        position        = cc.p(display.width * 0.92, 60 * Adapter.MinScale),
+        position        = cc.p(refreshX, footerY),
         clickAction     = function()
             if not LastArenaData.mArenaInfo or not LastArenaData.mArenaInfo.RefreshDate then
                 return
@@ -662,8 +679,8 @@ function ArenaHomeScene:createLayerRight()
         size = 20 * Adapter.MinScale,           -- 显示字体的大小,默认为24号字
         color = ColorList.ccWhite,              -- 显示的颜色，默认为 ColorList.ccWhite
         needOutLine = true,                     -- 是否需要描边
-        x = display.width * 0.916,               -- x坐标， 默认为0
-        y = 20 * Adapter.MinScale,               -- y坐标，默认为0
+        x = refreshX,
+        y = self.mSafeBottom + 20 * scale,
     })
     self.mBgLayer:addChild(self.mUnlockRefreshLabel)
 
@@ -677,8 +694,10 @@ function ArenaHomeScene:createListView()
     self.mListView:setDirection(ccui.ScrollViewDir.vertical)
     self.mListView:setBounceEnabled(true)
     self.mListView:setContentSize(cc.size(self.mRightBgSize.width, self.mRightBgSize.height - 75 * Adapter.MinScale))
-    self.mListView:setPosition(cc.p(display.width - self.mRightBgSize.width - 15 * Adapter.MinScale,
-        display.height - 63 * Adapter.MinScale - self.mRightBgSize.height))
+    self.mListView:setPosition(cc.p(self.mRightPanelLeft, self.mRightPanelBottom + 22 * Adapter.MinScale))
+    if self.mListView.setClippingEnabled then
+        self.mListView:setClippingEnabled(true)
+    end
     self.mBgLayer:addChild(self.mListView)
     --
     self:refreshList()

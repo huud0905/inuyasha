@@ -1137,7 +1137,7 @@ function BagScene:do_createPageContext(pageNode, size, tabTag, pageIdx)
     function pageNode:getItemPos(index)
         local idxFromZero = index - 1
         return cc.p(xPos + (xSpace + cardSize.width) * (idxFromZero % cntOfCol),
-            yPos - (xSpace + cardSize.height) * math.floor(idxFromZero/ cntOfRow))
+            yPos - (ySpace + cardSize.height) * math.floor(idxFromZero / cntOfCol))
     end
 
     -- 保存cardnode
@@ -1503,7 +1503,7 @@ function BagScene:refreshOptionButtons(tabTag, data)
         local curLeft = midPosX - totalWidth / 2
         for idx, v in ipairs(enableBtns) do
             local w = widths[idx]
-            self.mOptionButtons[v]:setPosition(curLeft + w / 2, 65)
+            self.mOptionButtons[v]:setPosition(curLeft + w / 2, 61)
             self.mOptionButtons[v]:setVisible(true)
             curLeft = curLeft + w + btnSpace
         end
@@ -1512,7 +1512,7 @@ function BagScene:refreshOptionButtons(tabTag, data)
         local midPosX, btnSpace = 795, 30
         local xPos = midPosX + btnSize.width/2 - ((#enableBtns) * (btnSize.width + btnSpace) - btnSpace)/2
         for _, v in ipairs(enableBtns) do
-            self.mOptionButtons[v]:setPosition(xPos, 65)
+            self.mOptionButtons[v]:setPosition(xPos, 61)
             self.mOptionButtons[v]:setVisible(true)
             xPos = xPos + (btnSize.width + btnSpace)
         end
@@ -1521,11 +1521,9 @@ end
 
 -- 显示背包容量
 function BagScene:setBagCapacity(used, total)
-    if total and total >= 999999 then
-        self.mBagCapacityLabel:setString(string.format("%s:%d/Vô hạn", TR("容量"), used))
-    else
-        self.mBagCapacityLabel:setString(string.format(TR("容量:%d/%d"), used, total))
-    end
+    local fmt = TR("容量:%d/%d"):gsub("%%d", "%%s")
+    local limit = (total and total >= 999999) and "Vô hạn" or string.format("%.0f", tonumber(total) or 0)
+    self.mBagCapacityLabel:setString(string.format(fmt, string.format("%.0f", tonumber(used) or 0), limit))
 end
 
 -- 重新加载数据

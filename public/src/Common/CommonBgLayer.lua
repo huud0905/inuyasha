@@ -63,6 +63,9 @@ end
      }
 --]]
 function CommonBgLayer:ctor(params)
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
     -- 处理默认值
     if not params then params = {} end
     if params.bgSprite and params.bgSprite == "" then
@@ -84,11 +87,16 @@ function CommonBgLayer:ctor(params)
     -- 创建半透明的大背景，默认需要大背景 (Layer 1: tràn viền toàn màn hình, không dải đen tai thỏ)
     if params.needDealMargin == nil or params.needDealMargin then
         local tempBgSprite = cc.Sprite:create("sy_59.jpg")
-        tempBgSprite:setScale((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
+        local marginBgSize = ui.getImageSize("sy_59.jpg")
+        local coverScale = (marginBgSize and marginBgSize.width > 0 and marginBgSize.height > 0)
+            and math.max(display.width / marginBgSize.width, display.height / marginBgSize.height)
+            or ((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
+        tempBgSprite:setScale(coverScale)
         tempBgSprite:setPosition(cc.p(display.cx, display.cy))
         self:addChild(tempBgSprite, -2)
     end
     -- 创建背景图
+    local useSafeSceneHeader = false
     local tempBgPos = params.useBgAsParent
         and cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
         or cc.p(display.cx, display.cy)
@@ -117,46 +125,30 @@ function CommonBgLayer:ctor(params)
         local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not isPopupFrame) and (not params.bgScaleX) and (not params.bgScaleY)
         local useSeparateBackdrop = false
         if isFullSceneBg and display and display.width and display.height then
-            local hasHorizSafeInset = ((Adapter.SafeInsetLeft or 0) > 4) or ((Adapter.SafeInsetRight or 0) > 4)
+            useSafeSceneHeader = ((Adapter.SafeAreaWidth or display.width) < display.width - 1)
+                or ((Adapter.SafeAreaHeight or display.height) < display.height - 1)
             if bh >= 700 then
                 -- Overscan scene backdrops (e.g. blwd_12.jpg Ngộ Đạo, jd_8.jpg Quyết Đấu, shsk_2.jpg, ... 1136x880):
                 -- Layer 1: tempSprite covers 100% full-bleed viewport (zero black bars, zero seam);
-                -- Layer 2: self.mBgSprite is a clean container at un-zoomed MinScale so top/bottom UI NEVER clips!
+                -- Layer 2: self.mBgSprite is a clean container at un-zoomed SafeMinScale so top/bottom UI NEVER clips!
                 local coverScale = math.max(display.width / bw, Adapter.FullScaleY or Adapter.AutoScaleY or 1)
                 tempSprite:setPosition(cc.p(display.cx, display.cy))
                 tempSprite:setScale(coverScale)
                 self:addChild(tempSprite, -1)
                 bgScaleX = Adapter.SafeMinScale or Adapter.MinScale
                 bgScaleY = Adapter.SafeMinScale or Adapter.MinScale
-                tempBgPos = cc.p(Adapter.SafeCx or display.cx, display.cy)
+                tempBgPos = cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
                 useSeparateBackdrop = true
-            elseif hasHorizSafeInset then
-                -- Notched / Dynamic Island phones: Layer 1 full-bleed backdrop + Layer 2 UI fitted inside Safe Area
-                local bleedSp
-                if needScale9List[params.bgSprite] then
-                    bleedSp = cc.Scale9Sprite:create(params.bgSprite)
-                    local info9 = needScale9List[params.bgSprite]
-                    if info9 and info9.capRect and bleedSp.setCapInsets then
-                        pcall(bleedSp.setCapInsets, bleedSp, info9.capRect)
-                    end
-                    bleedSp:setContentSize(cc.size(display.width, display.height))
-                else
-                    bleedSp = cc.Sprite:create(params.bgSprite)
-                    if bleedSp then
-                        local bsz = bleedSp:getContentSize()
-                        if bsz.width > 0 and bsz.height > 0 then
-                            bleedSp:setScaleX(display.width / bsz.width)
-                            bleedSp:setScaleY(display.height / bsz.height)
-                        end
-                    end
-                end
-                if bleedSp then
-                    bleedSp:setPosition(cc.p(display.cx, display.cy))
-                    self:addChild(bleedSp, -1)
-                end
-                bgScaleX = (Adapter.SafeAreaWidth or display.width) / bw
-                bgScaleY = display.height / math.max(1, bh)
-                tempBgPos = cc.p(Adapter.SafeCx or display.cx, display.cy)
+            elseif useSafeSceneHeader then
+                -- Notched / Dynamic Island / Home-bar phones: draw framed bg ONCE at uniform Safe-Area fit
+                -- over the seamless Layer-1 backdrop (zero double borders, zero horizontal stretch!)
+                local fit = math.min(
+                    (Adapter.SafeAreaWidth or display.width) / bw,
+                    (Adapter.SafeAreaHeight or display.height) / math.max(1, bh)
+                )
+                bgScaleX = fit
+                bgScaleY = fit
+                tempBgPos = cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
             else
                 -- Windows / Android / iPhone 5..8: stretch full-screen scene cleanly 100% edge-to-edge
                 bgScaleX = display.width / bw
@@ -309,9 +301,30 @@ function CommonBgLayer:ctor(params)
     local safeLeft = Adapter.SafeLeft or 0
     local safeRight = Adapter.SafeRight or display.width
     local safeTop = Adapter.SafeTop or display.height
+    local headerScale = params.useBgAsParent and 1
+        or (useSafeSceneHeader and bgScaleX or Adapter.MinScale)
+    local headerLeft, headerRight, headerTop, headerCx
+    if useSafeSceneHeader then
+        local halfW = self.mBgSize.width * bgScaleX / 2
+        local halfH = self.mBgSize.height * bgScaleY / 2
+        local left = tempBgPos.x - halfW
+        local bottom = tempBgPos.y - halfH
+        headerLeft = math.max(left, safeLeft)
+        headerRight = math.min(tempBgPos.x + halfW, safeRight)
+        headerTop = math.min(tempBgPos.y + halfH, safeTop)
+        if params.useBgAsParent then
+            headerLeft = (headerLeft - left) / bgScaleX
+            headerRight = (headerRight - left) / bgScaleX
+            headerTop = (headerTop - bottom) / bgScaleY
+        end
+        headerCx = (headerLeft + headerRight) / 2
+    end
     local function getDefTitlePosY()
         local tempInfo = getBgTitleInfo()
         local tempOffset = tempInfo.closeRate < 1 and (tempInfo.titleOffsetY + 2) or tempInfo.titleOffsetY
+        if useSafeSceneHeader then
+            return headerTop - tempOffset * headerScale
+        end
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
             local tempPosY2 = (Adapter.SafeAreaHeight or display.height) / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
@@ -331,6 +344,12 @@ function CommonBgLayer:ctor(params)
         end
 
         local tempInfo = getBgTitleInfo()
+        if useSafeSceneHeader then
+            if tempInfo and tempInfo.titleAtLeft then
+                return cc.p(headerLeft + 40 * headerScale, defTitlePosY), cc.p(0, 0.5)
+            end
+            return cc.p(headerCx, defTitlePosY), cc.p(0.5, 0.5)
+        end
         if tempInfo and tempInfo.titleAtLeft then
             local tempPosX = params.useBgAsParent and 40 or math.max(safeLeft + 40 * Adapter.MinScale, tempBgPos.x - (self.mBgSize.width / 2 - 40) * bgScaleX)
             return cc.p(tempPosX, defTitlePosY), cc.p(0, 0.5)
@@ -343,6 +362,9 @@ function CommonBgLayer:ctor(params)
     -- 获取关闭按钮Y坐标
     local function getDefCloseBtnPosY()
         local tempOffset = getBgTitleInfo().closeOffsetY
+        if useSafeSceneHeader then
+            return headerTop - tempOffset * headerScale
+        end
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
             local tempPosY2 = (Adapter.SafeAreaHeight or display.height) / 2 / bgScaleY + self.mBgSize.height / 2 - tempOffset
@@ -361,6 +383,17 @@ function CommonBgLayer:ctor(params)
         end
         local tempInfo = getBgTitleInfo()
         local offX = (tempInfo and tempInfo.closeOffsetX) or 40
+        if useSafeSceneHeader then
+            local offY = (tempInfo and tempInfo.closeOffsetY) or 30
+            if params.closeBtnImage and params.closeBtnImage ~= "" then
+                local csz = ui.getImageSize(params.closeBtnImage)
+                if csz and csz.width > 0 and csz.height > 0 then
+                    offX = math.max(offX, csz.width * (tempInfo.closeRate or 1) / 2)
+                    offY = math.max(offY, csz.height * (tempInfo.closeRate or 1) / 2)
+                end
+            end
+            return cc.p(headerRight - offX * headerScale, headerTop - offY * headerScale)
+        end
         if params.useBgAsParent then
             return cc.p(self.mBgSize.width - offX, getDefCloseBtnPosY())
         else
@@ -380,7 +413,7 @@ function CommonBgLayer:ctor(params)
             if params.useBgAsParent then
                 self.mBgSprite:addChild(self.mTitleSprite, 1)
             else
-                self.mTitleSprite:setScale(Adapter.MinScale)
+                self.mTitleSprite:setScale(headerScale)
                 self:addChild(self.mTitleSprite, 1)
             end
         else
@@ -389,7 +422,7 @@ function CommonBgLayer:ctor(params)
             self.mTitleLabel = ui.newLabel({
                 text = params.title,
                 font = _FONT_TITLE,
-                size = params.useBgAsParent and fontSize or Adapter.FontSize(fontSize),
+                size = params.useBgAsParent and fontSize or math.floor(fontSize * headerScale),
                 color = params.titleColor or tempInfo.titleColor,
                 needOutLine = true,
                 x = tempPos.x,
@@ -419,7 +452,7 @@ function CommonBgLayer:ctor(params)
         local tempInfo = getBgTitleInfo()
         self.mCloseButton = ui.newButton({
             normalImage = params.closeBtnImage,
-            scale = params.useBgAsParent and tempInfo.closeRate or Adapter.MinScale * tempInfo.closeRate,
+            scale = params.useBgAsParent and tempInfo.closeRate or headerScale * tempInfo.closeRate,
             position = getColseBtnPos(),
             clickAudio = "sound_dianji2.mp3",
             clickAction = closeButtonTouchDownAction,
@@ -435,8 +468,8 @@ function CommonBgLayer:ctor(params)
     self.mPlayerAttrNodes = {}  -- 显示玩家属性的控件列表，其中每项包含 label 和 sprite
     if params.showPlayerAttrs then
         local closeBtnPos = getColseBtnPos()
-        local startPosX = params.useBgAsParent and (closeBtnPos.x - 50) or (closeBtnPos.x - 50 * bgScaleX)
-        local posScaleX = params.useBgAsParent and 1 or bgScaleX
+        local posScaleX = params.useBgAsParent and 1 or (useSafeSceneHeader and headerScale or bgScaleX)
+        local startPosX = closeBtnPos.x - 50 * posScaleX
         for index = 1, #params.showPlayerAttrs do
             local tempPosX = startPosX - index * 160 * posScaleX
             local imgStr = GetPlayerAttrImage(params.showPlayerAttrs[index])
@@ -474,7 +507,7 @@ function CommonBgLayer:ctor(params)
                 if params.useBgAsParent then
                     self.mBgSprite:addChild(tempSprite, 1)
                 else
-                    tempSprite:setScale(Adapter.MinScale)
+                    tempSprite:setScale(headerScale)
                     self:addChild(tempSprite, 1)
                 end
                 self.mPlayerAttrNodes[params.showPlayerAttrs[index]].sprite = tempSprite
@@ -483,7 +516,7 @@ function CommonBgLayer:ctor(params)
                 local tempLabel = ui.newLabel({
                     text = string.format("%s: %s", nameStr, tempValue or ""),
                     font = _FONT_DEFAULT,
-                    size = params.canUsBgAsParent and 28 or Adapter.FontSize(28),
+                    size = math.floor(28 * headerScale),
                     color = ColorList.ccWhite,
                     needShadow = true,                  -- 是否需要阴影
                     x = tempPosX,

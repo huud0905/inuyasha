@@ -51,6 +51,10 @@ function FairPvpScene:createUI( ... )
     self.mNodeRoot = layer.mBgSprite
     self.mSize     = layer.mBgSize
 
+    local safeBottomLocal = self.mNodeRoot:convertToNodeSpace(cc.p(display.cx, Adapter.SafeBottom or 0)).y
+    local matchHalfH = ui.getImageSize("c_76.png").height * 0.9 * 0.5
+    self.mFooterY = math.max(30, safeBottomLocal + matchHalfH + 8)
+
 	local tempBtnInfo = {
         { -- 排名
             normalImage = "c_50054.png",
@@ -149,7 +153,7 @@ function FairPvpScene:createUI( ... )
         outlineColor    = ColorList.ccOranger
     })
     self.mDescLabel:setScale(0.9)
-    self.mDescLabel:setPosition(cc.p(self.mSize.width / 2, 80))
+    self.mDescLabel:setPosition(cc.p(self.mSize.width * 0.26, self.mFooterY))
     self.mNodeRoot:addChild(self.mDescLabel)
 
     self.mDescLabel:runAction(cc.RepeatForever:create(cc.Sequence:create(
@@ -164,7 +168,7 @@ function FairPvpScene:createUI( ... )
         needOutLine = true,
         size        = 20,
     })
-    self.mMatchTimeLabel:setPosition(cc.p(self.mSize.width / 2, 80))
+    self.mMatchTimeLabel:setPosition(cc.p(self.mSize.width * 0.26, self.mFooterY))
     self.mNodeRoot:addChild(self.mMatchTimeLabel)
 
     -- 匹配按钮
@@ -177,7 +181,7 @@ function FairPvpScene:createUI( ... )
             self:onClick()
         end
     })
-    self.mMatchBtn:setPosition(cc.p(self.mSize.width / 2, 30))
+    self.mMatchBtn:setPosition(cc.p(self.mSize.width / 2, self.mFooterY))
     self.mNodeRoot:addChild(self.mMatchBtn)
 
     self:registerEvent()
@@ -186,7 +190,7 @@ end
 -- 挑战次数的显示
 function FairPvpScene:createChallengeCount( ... )
     local tempSprite = ui.newSprite("c_20.png")
-    tempSprite:setPosition(cc.p(self.mSize.width * 0.65, 30))
+    tempSprite:setPosition(cc.p(self.mSize.width * 0.65, self.mFooterY))
     tempSprite:setScale(1.2)
     self.mNodeRoot:addChild(tempSprite)
 
@@ -196,7 +200,7 @@ function FairPvpScene:createChallengeCount( ... )
         needOutLine = true,
         size        = 22,
     })
-    ChallengeCntLabel:setPosition(cc.p(self.mSize.width * 0.63, 30))
+    ChallengeCntLabel:setPosition(cc.p(self.mSize.width * 0.63, self.mFooterY))
     self.mNodeRoot:addChild(ChallengeCntLabel)
 
     local function createBuyCntView( ... )
@@ -250,7 +254,7 @@ function FairPvpScene:createChallengeCount( ... )
             createBuyCntView()
         end
     })
-    tempAddCntBtn:setPosition(cc.p(self.mSize.width * 0.72, 30))
+    tempAddCntBtn:setPosition(cc.p(self.mSize.width * 0.72, self.mFooterY))
     self.mNodeRoot:addChild(tempAddCntBtn)
 end
 
@@ -786,12 +790,13 @@ function FairPvpScene:registerMoveEvent( ... )
             end
 
             pSender:setLocalZOrder(10)
-            startPos = pSender:getTouchBeganPosition()
+            startPos = self.mNodeRoot:convertToNodeSpace(pSender:getTouchBeganPosition())
             pSenderPos.x, pSenderPos.y = pSender:getPosition()
 
         elseif eventType == ccui.TouchEventType.moved then
-            local tempX = pSenderPos.x + pSender:getTouchMovePosition().x - startPos.x
-            local tempY = pSenderPos.y + pSender:getTouchMovePosition().y - startPos.y
+            local movePos = self.mNodeRoot:convertToNodeSpace(pSender:getTouchMovePosition())
+            local tempX = pSenderPos.x + movePos.x - startPos.x
+            local tempY = pSenderPos.y + movePos.y - startPos.y
             pSender:setPosition(cc.p(tempX, tempY))
 
         elseif eventType == ccui.TouchEventType.canceled or eventType == ccui.TouchEventType.ended then

@@ -9,11 +9,11 @@ local TAG_REA_DOT = 0x1000
 
 --页面类型对应的按钮数据
 local AdventureList = {
-[1] = {type = BattleType.eNormal, text = TR("普通关卡"), pos = Adapter.AutoPos(60, 585),
+[1] = {type = BattleType.eNormal, text = TR("普通关卡"), pos = cc.p(60, 585),
 normalImage = "an_ptgq.png", selectImage = "an_ptgq2.png"},
-[2] = {type = BattleType.eElite, text = TR("精英关卡"), pos = Adapter.AutoPos(160, 585),
+[2] = {type = BattleType.eElite, text = TR("精英关卡"), pos = cc.p(160, 585),
 normalImage = "an_jygq.png", selectImage = "an_jygq2.png"},
-[3] = {type = BattleType.eBoss, text = TR("妖王来袭"), pos = Adapter.AutoPos(260, 585),
+[3] = {type = BattleType.eBoss, text = TR("妖王来袭"), pos = cc.p(260, 585),
 normalImage = "an_ywlx.png", selectImage = "an_ywlx2.png"},
 }
 
@@ -34,22 +34,32 @@ function AdventureScene:ctor(adventureType, battleInfo, chapterInfo, nodeModelId
     self.mParentLayer = cc.Layer:create()
     self:addChild(self.mParentLayer, 10)
 
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
     local uiScale = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
     self.mUiScale = uiScale
+    self.mHudScale = (Adapter.SafeMinScale or Adapter.MinScale) * uiScale
 
+    local safeCenter = Adapter.SafeCx or display.cx
+    local safeTop = Adapter.SafeTop or display.height
+    local safeRight = Adapter.SafeRight or display.width
     self.mTitleBkg = cc.Sprite:create("mainbg.png")
-    local tbBase = Adapter.AutoPos(500, 590)
-    self.mTitleBkg:setPosition(display.cx + (tbBase.x - display.cx) * uiScale, display.height + (tbBase.y - display.height) * uiScale)
-    self.mTitleBkg:setScale(Adapter.MinScale * uiScale)
+    local tbBase = Adapter.SafePos(500, 590)
+    self.mTitleBkg:setPosition(safeCenter + (tbBase.x - safeCenter) * uiScale, safeTop + (tbBase.y - safeTop) * uiScale)
+    self.mTitleBkg:setScale(self.mHudScale)
     self.mParentLayer:addChild(self.mTitleBkg)
 
     -- 创建按钮列表
     self:createPageButton()
 
-    local closeBase = Adapter.AutoPos(1105, 610)
+    local closeSize = ui.getImageSize("c_15.png")
     local btnClose = ui.newButton({
     normalImage = "c_15.png",
-    position = cc.p(display.width + (closeBase.x - display.width) * uiScale, display.height + (closeBase.y - display.height) * uiScale),
+    position = cc.p(
+        safeRight - (closeSize.width * 0.5 + 8) * self.mHudScale,
+        safeTop - (closeSize.height * 0.5 + 8) * self.mHudScale
+    ),
     clickAction = function()
     if onCloseCallback then
         onCloseCallback()
@@ -58,7 +68,7 @@ function AdventureScene:ctor(adventureType, battleInfo, chapterInfo, nodeModelId
 end
 end
 })
-btnClose:setScale(Adapter.MinScale * uiScale)
+btnClose:setScale(self.mHudScale)
 self.mParentLayer:addChild(btnClose)
 self.mCloseButton = btnClose  --  保存为成员变量是为了在按钮手机上点击返回键时退出改页面
 
@@ -159,7 +169,7 @@ function AdventureScene:createPageButton()
         table.insert(adventureList,{
         type = BattleType.eNightmare,
         text = TR("噩梦副本"),
-        pos = Adapter.AutoPos(360, 585),
+        pos = cc.p(360, 585),
         normalImage = "zy_44.png",
         selectImage = "zy_45.png"
         })
@@ -167,9 +177,13 @@ function AdventureScene:createPageButton()
 
 
     local uiScale = self.mUiScale or ((LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0)
+    local hudScale = self.mHudScale or ((Adapter.SafeMinScale or Adapter.MinScale) * uiScale)
+    local safeLeft = Adapter.SafeLeft or 0
+    local safeTop = Adapter.SafeTop or display.height
     for i = 1, table.maxn(adventureList) do
         local tmpData = adventureList[i]
-        local tabPos = cc.p(tmpData.pos.x * uiScale, display.height + (tmpData.pos.y - display.height) * uiScale)
+        local base = Adapter.SafePos(tmpData.pos.x, tmpData.pos.y)
+        local tabPos = cc.p(safeLeft + (base.x - safeLeft) * uiScale, safeTop + (base.y - safeTop) * uiScale)
         local pButton = ui.newButton({
         normalImage = tmpData.normalImage,
         lightedImage = tmpData.selectImage,
@@ -189,7 +203,7 @@ function AdventureScene:createPageButton()
         self:setAdventure(tmpData.type)
     end
     })
-    pButton:setScale(Adapter.MinScale * uiScale)
+    pButton:setScale(hudScale)
     self.mParentLayer:addChild(pButton)
     pButton.type = tmpData.type
 

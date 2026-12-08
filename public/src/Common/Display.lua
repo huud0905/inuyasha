@@ -90,7 +90,6 @@ if isIOSNative then
         display.width = (frameAspect >= designAspect) and (designH * frameAspect) or designW
         display.height = (frameAspect >= designAspect) and designH or (designW / frameAspect)
     end
-    display.size = {width = display.width, height = display.height}
 elseif display.widthInPixels==2048 and display.heightInPixels==1536 then
     -- ipad高清时
     display.width = display.widthInPixels/2.0
@@ -104,6 +103,7 @@ else
 end
 
 
+display.size               = {width = display.width, height = display.height}
 display.cx                 = display.width / 2
 display.cy                 = display.height / 2
 display.c_left             = -display.width / 2

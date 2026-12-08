@@ -74,7 +74,10 @@ function BattleUILayer:ctor(params)
         local btnHosted = ui.newButton({
             --normalImage = "zd_tuoguan.png",
             normalImage = getSpeedBtnPic(),
-            position = bd.AutoPos(123 * uiScale, 640 - (640 - 581) * uiScale),
+            position = cc.p(
+                math.max(bd.AutoPos(123 * uiScale, 0).x, (Adapter.SafeLeft or 0) + 34.5 * bd.MinScale * uiScale),
+                bd.AutoPos(0, 640 - (640 - 581) * uiScale).y
+            ),
             clickAction = function (pSender)
                 --if not BattleData.battle.params.data.guider then
                     local func = BattleData.battle.params.tuoguan.func
@@ -105,6 +108,7 @@ function BattleUILayer:ctor(params)
 
     local uiScaleSkip = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
     local posSkip = bd.AutoPos(1136 - (1136 - 1047) * uiScaleSkip, 640 - (640 - 581) * uiScaleSkip)
+    posSkip.x = math.min(posSkip.x, (Adapter.SafeRight or display.width) - 34.5 * bd.MinScale * uiScaleSkip)
     if not BattleData.battle.params.skill.state then
         --posSkip = bd.AutoPos(596, 38)
     end
