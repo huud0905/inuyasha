@@ -63,6 +63,30 @@ const RED_HERO_FALLBACK = [
 
 let heroModelCache = null;
 let starterShardsCache = null;
+let unlimitedDebrisIdsCache = null;
+
+function getUnlimitedPetAndDemonDebrisIds() {
+  if (unlimitedDebrisIdsCache !== null) return unlimitedDebrisIdsCache;
+  const petDebris = [];
+  const demonFashionDebris = [];
+  try {
+    const items = loadItems("GoodsModel.json");
+    if (items && typeof items === "object") {
+      for (const key of Object.keys(items)) {
+        const id = Number(key);
+        if (!Number.isInteger(id)) continue;
+        if (id >= 15070000 && id < 15080000) petDebris.push(id);
+        else if (id >= 15080000 && id < 15090000) demonFashionDebris.push(id);
+      }
+    }
+  } catch {
+    // fallback if GoodsModel.json unavailable
+  }
+  petDebris.sort((a, b) => a - b);
+  demonFashionDebris.sort((a, b) => a - b);
+  unlimitedDebrisIdsCache = { petDebris, demonFashionDebris };
+  return unlimitedDebrisIdsCache;
+}
 
 export function is_unlimited() {
   const cfg = admin_engine.getCachedSystemConfig();
@@ -230,6 +254,47 @@ export function ensure_player_unlimited(conn, player_id) {
       "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'reborn_goods' AND goods_model_id = ?",
       rebornUpdates
     );
+  }
+
+  // Seed Pet debris (1507xxxx -> 'pet_debris') & DemonFashion debris (1508xxxx -> 'demon_fashion_debris')
+  // under their exact client-checked player_goods categories
+  const { petDebris, demonFashionDebris } = getUnlimitedPetAndDemonDebrisIds();
+  for (const [cat, idList] of [
+    ["pet_debris", petDebris],
+    ["demon_fashion_debris", demonFashionDebris],
+  ]) {
+    if (!idList.length) continue;
+    const catRows = conn.execute(
+      "SELECT goods_model_id, num FROM player_goods WHERE player_id = ? AND category = ?",
+      [player_id, cat],
+    ).fetchall();
+    const catMap = new Map(
+      catRows.map((row) => [
+        Number(row.goods_model_id ?? row[0]),
+        Math.trunc(Number(row.num ?? row[1] ?? 0)),
+      ]),
+    );
+    const catInserts = [];
+    const catUpdates = [];
+    for (const modelId of idList) {
+      if (!catMap.has(modelId)) {
+        catInserts.push([player_id, nextSeqId(conn, "goods"), cat, modelId, UNLIMITED_ITEM_FLOOR]);
+      } else if (catMap.get(modelId) < UNLIMITED_ITEM_FLOOR) {
+        catUpdates.push([UNLIMITED_ITEM_FLOOR, player_id, cat, modelId]);
+      }
+    }
+    if (catInserts.length > 0) {
+      conn.executemany(
+        "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, ?, ?, ?)",
+        catInserts
+      );
+    }
+    if (catUpdates.length > 0) {
+      conn.executemany(
+        "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+        catUpdates
+      );
+    }
   }
 
   seedUnlimitedTreasuresAndDebris(conn, player_id, integerOrNull(pRow.is_new_player ?? pRow[0]));

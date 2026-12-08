@@ -760,6 +760,7 @@ function DafuWengScene:getData()
 end
 
 function DafuWengScene:requestDice(count)
+    if self.mDiceBusy then return end
     local tempCount = math.min(count, GetResourceCount(1605, 16050103))
     if tempCount <= 0  then
         ui.showFlashView({text = TR("你的投掷次数不足哦!")})
@@ -767,6 +768,7 @@ function DafuWengScene:requestDice(count)
     end
 
     -- 屏蔽摇骰子的事件
+    self.mDiceBusy = true
     self.mTouZiBtn:setEnabled(false)
     self.mTouZiBtnTen:setEnabled(false)
 
@@ -774,6 +776,7 @@ function DafuWengScene:requestDice(count)
     HttpRequest("TimedMillionaire", "Dice", {self.mActivityId, tempCount}, function(retVal)
         LoadingWait:ends()
         if tolua.isnull(self) then return end
+        self.mDiceBusy = false
         if retVal and retVal.Status == 0 and retVal.Value then
             local currLatticeId = tonumber(self.mInfo and self.mInfo.LatticeNum) or 1
             local stepList = {}
@@ -821,10 +824,13 @@ function DafuWengScene:requestDice(count)
 end
 
 function DafuWengScene:requestCirReward(id)
+    if self.mCirRewardBusy then return end
+    self.mCirRewardBusy = true
     LoadingWait:begin(self)
     HttpRequest("TimedMillionaire", "Reward", {self.mActivityId, id}, function(retVal)
         LoadingWait:ends()
         if tolua.isnull(self) then return end
+        self.mCirRewardBusy = false
         if retVal then
             if retVal.Status == 0 and retVal.Value then
                 if retVal.Value.BaseGetGameResourceList then

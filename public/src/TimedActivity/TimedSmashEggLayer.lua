@@ -431,19 +431,22 @@ function TimedSmashEggLayer:requestSmashingEggs(count)
     end
 
     if self.mShowEffect then
-        return 
+        return
     end
 
-    self.mShowEffect = false
+    self.mShowEffect = true
     LoadingWait:begin(self)
     HttpRequest("TimedSmashingeggsInfo", "SmashingEggs", {count}, function(retVal)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
         if retVal and retVal.Status == 0 then
             --if self.mShowEffect then
             --    showRewardList(retVal.Value.BaseGetGameResourceList)
             --else
                 self.mShowEffect = true
-                self.mEggSprite:setVisible(false)
+                if self.mEggSprite and not tolua.isnull(self.mEggSprite) then
+                    self.mEggSprite:setVisible(false)
+                end
                 local effect = ui.newEffect({
                     parent = self,
                     effectName = "effect_ui_zajingdan",
@@ -451,13 +454,18 @@ function TimedSmashEggLayer:requestSmashingEggs(count)
                     position = cc.p(280, 170),
                     loop = false,
                     completeListener = function()
+                        if tolua.isnull(self) then return end
                         self.mShowEffect = false
-                        self.mEggSprite:setVisible(true)
-                        showRewardList(retVal.Value.BaseGetGameResourceList)
+                        if self.mEggSprite and not tolua.isnull(self.mEggSprite) then
+                            self.mEggSprite:setVisible(true)
+                        end
+                        showRewardList(retVal.Value and retVal.Value.BaseGetGameResourceList or {})
                     end,
                     endRelease = true,
                 })
             --end
+        else
+            self.mShowEffect = false
         end
     end)
 end

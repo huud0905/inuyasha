@@ -1890,6 +1890,37 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   if (!Array.isArray(state.drawn_bags)) state.drawn_bags = [];
 
   if (method === "rewars") {
+    // Enqueue weekly Guild Warfare ranking reward bag if player belongs to a guild and hasn't claimed this week's bag yet
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const { reg, guild } = mp.getPlayerGuild(conn, player_id, sid);
+    if (guild && guild.Id) {
+      const weekKey = Math.floor(_now() / (7 * 86400));
+      const bagId = `gw_week_${weekKey}_${String(guild.Id)}`;
+      const drawnSet = new Set(state.drawn_bags.map(String));
+      const alreadyPending = state.pending_bags.some((b) => b && String(b.Id) === bagId);
+      if (!drawnSet.has(bagId) && !alreadyPending) {
+        const rankedGuilds = Object.values(reg?.guilds || {})
+          .filter((g) => g && g.Id)
+          .sort((a, b) => Number(b.FundTotal || b.Lv || 0) - Number(a.FundTotal || a.Lv || 0));
+        const rankIdx = rankedGuilds.findIndex((g) => String(g.Id) === String(guild.Id));
+        const rank = rankIdx >= 0 ? rankIdx + 1 : rankedGuilds.length + 1;
+        const diamondAmt = rank === 1 ? 500 : rank <= 3 ? 350 : 200;
+        const goldAmt = rank === 1 ? 200000 : rank <= 3 ? 150000 : 100000;
+        const guildCoinAmt = rank === 1 ? 3000 : rank <= 3 ? 2000 : 1000;
+        state.pending_bags.push({
+          Id: bagId,
+          Rank: rank,
+          GuildId: String(guild.Id),
+          CreateTime: _now(),
+          ResourceList: [
+            { ResourceTypeSub: 1111, ModelId: 0, Count: diamondAmt },
+            { ResourceTypeSub: 1112, ModelId: 0, Count: goldAmt },
+            { ResourceTypeSub: 1126, ModelId: 0, Count: guildCoinAmt },
+          ],
+        });
+        save_feature_state(conn, player_id, "guild_reward", state);
+      }
+    }
     return ok(state.pending_bags);
   }
   if (method !== "drawgiftbags") return null;

@@ -534,10 +534,13 @@ end
 
 -- 购买摇钱树道具
 function TimedMoneyTreeLayer:requestBuyCount( count )
+	if self.mMoneyTreeBusy then return end
+	self.mMoneyTreeBusy = true
 	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "Buy", {self.params.enumId, count}, function(retVal)
         LoadingWait:ends()
         if tolua.isnull(self) then return end
+        self.mMoneyTreeBusy = false
         if retVal and retVal.Status == 0 and retVal.Value then
         	if self.mBaseInfo then
         		self.mBaseInfo.BuyCount = retVal.Value.BuyCount
@@ -551,10 +554,13 @@ function TimedMoneyTreeLayer:requestBuyCount( count )
 end
 
 function TimedMoneyTreeLayer:requestSnakeReward( snakeTimes )
+	if self.mMoneyTreeBusy then return end
+	self.mMoneyTreeBusy = true
 	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "ShakeTree", {self.params.enumId, snakeTimes}, function(retVal)
         LoadingWait:ends()
         if tolua.isnull(self) then return end
+        self.mMoneyTreeBusy = false
         if retVal and retVal.Status == 0 and retVal.Value then
         	self:updateInfo(retVal.Value)
         	--self.mHadCountLabel:setString(string.format(TR("拥有{%s}%d"), "yqs_01.png", self.mBaseInfo.BuyCount))
@@ -563,10 +569,13 @@ function TimedMoneyTreeLayer:requestSnakeReward( snakeTimes )
 end
 
 function TimedMoneyTreeLayer:requestDrawReward( times,callfunc )
+	if self.mMoneyTreeBusy then return end
+	self.mMoneyTreeBusy = true
 	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "DrawReward", {self.params.enumId, times}, function(retVal)
         LoadingWait:ends()
         if tolua.isnull(self) then return end
+        self.mMoneyTreeBusy = false
         if retVal and retVal.Status == 0 and retVal.Value then
         	self:updateInfo(retVal.Value)
         	
