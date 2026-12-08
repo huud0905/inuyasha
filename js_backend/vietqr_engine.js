@@ -32,13 +32,15 @@ export const VIETNAM_BANKS = [
   { code: "BAB", bin: "970409", name: "Bac A Bank" },
 ];
 
+export const PRICING_REVISION = 2;
+
 export const CHARGE_PRODUCTS_BASE = [
-  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 60, GiveGamePoint: 0, FirstRatio: 2, Label: "Gói 60 Kim Cương", PriceVndA: 20000, PriceVndB: 10000 },
-  { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 300, GiveGamePoint: 30, FirstRatio: 2, Label: "Gói 300 Kim Cương", PriceVndA: 100000, PriceVndB: 50000 },
-  { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 980, GiveGamePoint: 120, FirstRatio: 2, Label: "Gói 980 Kim Cương", PriceVndA: 300000, PriceVndB: 100000 },
-  { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 1980, GiveGamePoint: 280, FirstRatio: 2, Label: "Gói 1.980 Kim Cương", PriceVndA: 500000, PriceVndB: 200000 },
-  { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 3280, GiveGamePoint: 520, FirstRatio: 2, Label: "Gói 3.280 Kim Cương", PriceVndA: 1000000, PriceVndB: 350000 },
-  { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 6480, GiveGamePoint: 1280, FirstRatio: 2, Label: "Gói 6.480 Kim Cương", PriceVndA: 2000000, PriceVndB: 500000 },
+  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 2000, GiveGamePoint: 400, FirstRatio: 2, Label: "Gói 2.000 Kim Cương", PriceVndA: 20000, PriceVndB: 10000 },
+  { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 6000, GiveGamePoint: 1200, FirstRatio: 2, Label: "Gói 6.000 Kim Cương", PriceVndA: 50000, PriceVndB: 30000 },
+  { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 15000, GiveGamePoint: 3000, FirstRatio: 2, Label: "Gói 15.000 Kim Cương", PriceVndA: 100000, PriceVndB: 60000 },
+  { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 35000, GiveGamePoint: 7000, FirstRatio: 2, Label: "Gói 35.000 Kim Cương", PriceVndA: 200000, PriceVndB: 120000 },
+  { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 100000, GiveGamePoint: 20000, FirstRatio: 2, Label: "Gói 100.000 Kim Cương", PriceVndA: 500000, PriceVndB: 300000 },
+  { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 250000, GiveGamePoint: 50000, FirstRatio: 2, Label: "Gói 250.000 Kim Cương", PriceVndA: 1000000, PriceVndB: 500000 },
 ];
 
 export const CARD_MODELS_BASE = {
@@ -47,34 +49,36 @@ export const CARD_MODELS_BASE = {
     ProductId: "com.inuyasha.monthcard1",
     Price: 30,
     ContinueDays: 30,
-    BuyDiamond: 9000,
-    DailyDiamond: 3000,
-    DailyGold: 500000,
+    BuyDiamond: 10000,
+    DailyDiamond: 3500,
+    DailyGold: 800000,
     DailyGoodsId: 16050001,
-    DailyGoodsNum: 200,
+    DailyGoodsNum: 300,
     Label: "Thẻ Tháng Thường (30 ngày)",
-    PriceVndA: 100000,
-    PriceVndB: 50000,
+    PriceVndA: 50000,
+    PriceVndB: 30000,
   },
   2: {
     CardId: 2,
     ProductId: "com.inuyasha.monthcard2",
     Price: 50,
     ContinueDays: 30,
-    BuyDiamond: 15000,
-    DailyDiamond: 6000,
-    DailyGold: 880000,
+    BuyDiamond: 20000,
+    DailyDiamond: 7000,
+    DailyGold: 1500000,
     DailyGoodsId: 16050065,
-    DailyGoodsNum: 200,
+    DailyGoodsNum: 300,
     Label: "Thẻ Tháng Chí Tôn (30 ngày)",
-    PriceVndA: 150000,
-    PriceVndB: 100000,
+    PriceVndA: 100000,
+    PriceVndB: 60000,
   },
 };
 
+// Moderate friendly VIP progression:
+// 20k (60 EXP) -> VIP 2, 100k (980 EXP) -> VIP 6, 500k (3280 EXP) -> VIP 11, 2M (12960 EXP) -> VIP 15
 export const VIP_EXP_THRESHOLDS = [
-  0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500,
-  9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000,
+  0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800,
+  3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000,
 ];
 
 export function calcVipLevel(vipExp) {
@@ -162,6 +166,7 @@ function defaultConfig() {
     frontendBaseUrl: "https://inuyasha.onrender.com",
     apiBaseUrl: "https://inuyasha-server.onrender.com",
     bonusPercent: 0, // Optional server-wide promo bonus % on top of base diamond
+    pricingRevision: PRICING_REVISION,
     pricesVnd: { ...DEFAULT_PRICES_VND },
     updatedAt: 0,
   };
@@ -169,6 +174,7 @@ function defaultConfig() {
 
 export function getPaymentConfig(conn) {
   const saved = conn ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, CONFIG_FEATURE, () => defaultConfig()) : defaultConfig();
+  const savedRev = saved && typeof saved === "object" ? safeInt(saved.pricingRevision, 1) : PRICING_REVISION;
   const base = { ...defaultConfig(), ...(saved && typeof saved === "object" ? saved : {}) };
 
   // ENV overrides (secrets recommended in Render ENV, but Admin config also works)
@@ -198,12 +204,13 @@ export function getPaymentConfig(conn) {
   base.bonusPercent = Math.max(0, Math.min(300, safeInt(base.bonusPercent, 0)));
 
   const mergedPrices = { ...DEFAULT_PRICES_VND };
-  if (base.pricesVnd && typeof base.pricesVnd === "object") {
+  if (savedRev >= PRICING_REVISION && base.pricesVnd && typeof base.pricesVnd === "object") {
     for (const [k, v] of Object.entries(base.pricesVnd)) {
       const iv = safeInt(v, 0);
       if (iv >= 1000) mergedPrices[k] = iv;
     }
   }
+  base.pricingRevision = PRICING_REVISION;
   base.pricesVnd = mergedPrices;
   return base;
 }
@@ -342,13 +349,17 @@ export function savePaymentConfig(conn, patch = {}) {
     next.payosChecksumKey = "";
   }
   if (patch.pricesVnd && typeof patch.pricesVnd === "object") {
-    const merged = { ...DEFAULT_PRICES_VND, ...(next.pricesVnd || {}) };
+    const basePrices = safeInt(prev?.pricingRevision, 1) >= PRICING_REVISION ? (next.pricesVnd || {}) : {};
+    const merged = { ...DEFAULT_PRICES_VND, ...basePrices };
     for (const [k, v] of Object.entries(patch.pricesVnd)) {
       const iv = safeInt(v, 0);
       if (iv >= 1000) merged[k] = iv;
     }
     next.pricesVnd = merged;
+  } else if (safeInt(prev?.pricingRevision, 1) < PRICING_REVISION) {
+    next.pricesVnd = { ...DEFAULT_PRICES_VND };
   }
+  next.pricingRevision = PRICING_REVISION;
   next.updatedAt = nowSec();
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, CONFIG_FEATURE, next);
   return getAdminPaymentConfig(conn);

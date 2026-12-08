@@ -4422,8 +4422,8 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
 // ---------------------------------------------------------------------------
 
 const ADMIN_VIP_EXP_THRESHOLDS = [
-  0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500,
-  9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000,
+  0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800,
+  3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000,
 ];
 
 function calcVipFromExpAdmin(vipExp) {
@@ -4633,10 +4633,32 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
     conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
 
-    // Sync FirstCharge & TimedChargeScore
+    // Sync FirstCharge, TimedCharge, TimedChargeGift & TimedChargeScore
     const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
     fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
     mp.saveSharedState(conn, pid, "player_charge", fc);
+
+    const today = Math.floor(now / 86400);
+    const tc = mp.loadSharedState(conn, pid, "timed_charge", () => ({
+      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+      DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
+    }));
+    tc.ChargeNum = mp.safeInt(tc.ChargeNum, 0) + chargePoint;
+    tc.MaxSingle = Math.max(mp.safeInt(tc.MaxSingle, 0), chargePoint);
+    if (mp.safeInt(tc.LastChargeDay, -1) !== today) {
+      tc.LastChargeDay = today;
+      tc.ChargeDays = mp.safeInt(tc.ChargeDays, 0) + 1;
+    }
+    mp.saveSharedState(conn, pid, "timed_charge", tc);
+
+    const giftSt = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [] }));
+    if (!giftSt.QualCounts || typeof giftSt.QualCounts !== "object") giftSt.QualCounts = {};
+    for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
+      if (chargePoint >= tierAmt) {
+        giftSt.QualCounts[String(tierAmt)] = mp.safeInt(giftSt.QualCounts[String(tierAmt)], 0) + 1;
+      }
+    }
+    mp.saveSharedState(conn, pid, "timed_charge_gift", giftSt);
 
     const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
     sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;

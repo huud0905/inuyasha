@@ -974,6 +974,17 @@ function handleShop(conn, player_id, key, data, ctx) {
         : apk_full_parity_engine.get_shop_goods_catalog();
     const defaultStock = catalog.length > 0 ? catalog : (isGift ? SHOP_GIFTS : SHOP_GOODS);
     const state = load_feature_state(conn, player_id, feature, () => defaultStock.map((row) => ({ ...row })));
+    if (isGift && Array.isArray(state)) {
+        // Keep VIP gift prices synced with updated catalog (50% discount applies to existing players too)
+        const priceByModel = new Map(defaultStock.map((r) => [integer(r.GoodsModelId), r]));
+        for (const row of state) {
+            const cat = priceByModel.get(integer(get(row, "GoodsModelId", 0)));
+            if (cat) {
+                row.InitPrice = cat.InitPrice;
+                row.CurrPrice = cat.CurrPrice;
+            }
+        }
+    }
 
     if (key === "shopgoods.getshopgoodsinfo") {
         const requested = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;

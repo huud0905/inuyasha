@@ -16,7 +16,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010001,
             sellTypeID = 1111,
             initPrice = 540,
-            currPrice = 108
+            currPrice = 54
         },
         [1] = {
             ID = 1,
@@ -24,7 +24,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010002,
             sellTypeID = 1111,
             initPrice = 1740,
-            currPrice = 348
+            currPrice = 174
         },
         [2] = {
             ID = 2,
@@ -32,7 +32,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010003,
             sellTypeID = 1111,
             initPrice = 2940,
-            currPrice = 588
+            currPrice = 294
         },
         [3] = {
             ID = 3,
@@ -40,7 +40,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010004,
             sellTypeID = 1111,
             initPrice = 5940,
-            currPrice = 1188
+            currPrice = 594
         },
         [4] = {
             ID = 4,
@@ -48,7 +48,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010005,
             sellTypeID = 1111,
             initPrice = 8940,
-            currPrice = 1788
+            currPrice = 894
         },
         [5] = {
             ID = 5,
@@ -56,7 +56,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010006,
             sellTypeID = 1111,
             initPrice = 14940,
-            currPrice = 2988
+            currPrice = 1494
         },
         [6] = {
             ID = 6,
@@ -64,7 +64,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010007,
             sellTypeID = 1111,
             initPrice = 20640,
-            currPrice = 4128
+            currPrice = 2064
         },
         [7] = {
             ID = 7,
@@ -72,7 +72,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010008,
             sellTypeID = 1111,
             initPrice = 26640,
-            currPrice = 5328
+            currPrice = 2664
         },
         [8] = {
             ID = 8,
@@ -80,7 +80,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010009,
             sellTypeID = 1111,
             initPrice = 56640,
-            currPrice = 11328
+            currPrice = 5664
         },
         [9] = {
             ID = 9,
@@ -88,7 +88,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010010,
             sellTypeID = 1111,
             initPrice = 74640,
-            currPrice = 14928
+            currPrice = 7464
         },
         [10] = {
             ID = 10,
@@ -96,7 +96,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010011,
             sellTypeID = 1111,
             initPrice = 98640,
-            currPrice = 19728
+            currPrice = 9864
         },
         [11] = {
             ID = 11,
@@ -104,7 +104,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010012,
             sellTypeID = 1111,
             initPrice = 119640,
-            currPrice = 23928
+            currPrice = 11964
         },
         [12] = {
             ID = 12,
@@ -112,7 +112,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010013,
             sellTypeID = 1111,
             initPrice = 167640,
-            currPrice = 33528
+            currPrice = 16764
         },
         [13] = {
             ID = 13,
@@ -120,7 +120,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010014,
             sellTypeID = 1111,
             initPrice = 173640,
-            currPrice = 34728
+            currPrice = 17364
         },
         [14] = {
             ID = 14,
@@ -128,7 +128,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010015,
             sellTypeID = 1111,
             initPrice = 179640,
-            currPrice = 35928
+            currPrice = 17964
         },
         [15] = {
             ID = 15,
@@ -136,7 +136,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010016,
             sellTypeID = 1111,
             initPrice = 194640,
-            currPrice = 38928
+            currPrice = 19464
         },
         [16] = {
             ID = 16,
@@ -144,7 +144,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010017,
             sellTypeID = 1111,
             initPrice = 209640,
-            currPrice = 41928
+            currPrice = 20964
         },
         [17] = {
             ID = 17,
@@ -152,7 +152,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010018,
             sellTypeID = 1111,
             initPrice = 224640,
-            currPrice = 44928
+            currPrice = 22464
         },
         [18] = {
             ID = 18,
@@ -160,7 +160,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010019,
             sellTypeID = 1111,
             initPrice = 239640,
-            currPrice = 47928
+            currPrice = 23964
         },
         [19] = {
             ID = 19,
@@ -168,7 +168,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010020,
             sellTypeID = 1111,
             initPrice = 266640,
-            currPrice = 53328
+            currPrice = 26664
         },
         [20] = {
             ID = 20,
@@ -176,7 +176,7 @@ ShopVipGiftModel = {
             goodsModelID = 16010021,
             sellTypeID = 1111,
             initPrice = 296640,
-            currPrice = 59328
+            currPrice = 29664
         }
     }
 }

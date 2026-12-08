@@ -3878,7 +3878,7 @@
                     <div style="font-size:12px;color:var(--muted);">Sửa giá VND trực tiếp từng gói, hệ thống tự tính đơn giá quy đổi và đồng bộ lên cả 3 máy chủ khi lưu.</div>
                   </div>
                   <div class="row-flex" style="gap:6px;">
-                    <button class="btn btn-sm" id="btn-vqr-preset-a" type="button">Đặt Khung A (20k–2M)</button>
+                    <button class="btn btn-sm" id="btn-vqr-preset-a" type="button">Đặt Khung A (20k–1M)</button>
                     <button class="btn btn-sm" id="btn-vqr-preset-b" type="button">Đặt Khung B (10k–500k)</button>
                   </div>
                 </div>
@@ -3914,12 +3914,12 @@
 
               <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px;">CHỌN NHANH GÓI MẪU 1 CLICK:</div>
               <div class="chg-preset-chips" id="chg-manual-presets">
-                <button class="btn btn-sm" type="button" data-mp-cp="6" data-mp-dia="60">Gói 6 CP (60 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="30" data-mp-dia="300">Gói 30 CP (300 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="98" data-mp-dia="980">Gói 98 CP (980 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="1980">Gói 198 CP (1.980 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="3280">Gói 328 CP (3.280 KC)</button>
-                <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="6480">Gói 648 CP (6.480 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="6" data-mp-dia="2000">Gói 20k (2.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="30" data-mp-dia="6000">Gói 50k (6.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="98" data-mp-dia="15000">Gói 100k (15.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="35000">Gói 200k (35.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="100000">Gói 500k (100.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="250000">Gói 1tr (250.000 KC)</button>
                 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;margin-left:8px;cursor:pointer;font-weight:700;">
                   <input type="checkbox" id="charge-manual-x2"> Nhân đôi KC (x2 nạp đầu)
                 </label>
@@ -3937,7 +3937,7 @@
                 </div>
                 <div class="field">
                   <label>Kim Cương thực cộng</label>
-                  <input type="number" id="charge-manual-diamond" value="300" min="1">
+                  <input type="number" id="charge-manual-diamond" value="6000" min="1">
                 </div>
                 <div class="field">
                   <label>Ghi chú đối soát (mã GD ngân hàng / lý do)</label>
@@ -10355,7 +10355,11 @@
       let _vqrConfigCache = null;
       let _vqrClusterSnapshots = [];
       let _chgAutoTimer = null;
-      const _ADMIN_VIP_TH = [0, 60, 300, 600, 1000, 2000, 3500, 5000, 7000, 8000, 8500, 9000, 30000, 90000, 150000, 300000, 600000, 900000, 1200000, 1500000, 3000000];
+      const _ADMIN_VIP_TH = [0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800, 3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000];
+      const _ADMIN_CP_TO_DIA = { 6: 2000, 30: 6000, 98: 15000, 198: 35000, 328: 100000, 648: 250000 };
+      function defaultDiaForCp(cp) {
+        return _ADMIN_CP_TO_DIA[cp] || Math.round(cp * 200);
+      }
       function calcVipPreview(exp) {
         let lv = 0;
         for (let i = 1; i < _ADMIN_VIP_TH.length; i++) if (exp >= _ADMIN_VIP_TH[i]) lv = i;
@@ -10854,12 +10858,12 @@
       });
       $("charge-manual-x2")?.addEventListener("change", () => {
         const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
-        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10 * ($("charge-manual-x2").checked ? 2 : 1));
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(defaultDiaForCp(pt) * ($("charge-manual-x2").checked ? 2 : 1));
         updateManualPreview();
       });
       $("charge-manual-point")?.addEventListener("input", () => {
         const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
-        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(pt * 10 * ($("charge-manual-x2")?.checked ? 2 : 1));
+        if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(defaultDiaForCp(pt) * ($("charge-manual-x2")?.checked ? 2 : 1));
         updateManualPreview();
       });
       $("charge-manual-diamond")?.addEventListener("input", updateManualPreview);
@@ -11058,7 +11062,7 @@
         document.querySelectorAll("input[data-vqr-price]").forEach((inp) => {
           if (preset[inp.dataset.vqrPrice]) inp.value = String(preset[inp.dataset.vqrPrice]);
         });
-        toast("Đã điền giá Khung A (20k → 2.000k). Bấm Lưu & Đồng Bộ để áp dụng!");
+        toast("Đã điền giá Khung A (20k → 1.000k). Bấm Lưu & Đồng Bộ để áp dụng!");
       });
 
       $("btn-vqr-preset-b")?.addEventListener("click", () => {

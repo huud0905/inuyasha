@@ -1,6 +1,6 @@
 {
   "total_files": 1384,
-  "total_size_bytes": 31011019,
+  "total_size_bytes": 31010621,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -2985,12 +2985,12 @@
     {
       "path": "Config/CardModel.lua",
       "module": "Config.CardModel",
-      "size": 1316
+      "size": 1331
     },
     {
       "path": "Config/ChargeConfig.lua",
       "module": "Config.ChargeConfig",
-      "size": 953
+      "size": 1036
     },
     {
       "path": "Config/DailytaskConfig.lua",
@@ -4085,7 +4085,7 @@
     {
       "path": "Config/ShopVipGiftModel.lua",
       "module": "Config.ShopVipGiftModel",
-      "size": 4706
+      "size": 4700
     },
     {
       "path": "Config/StaConfig.lua",
@@ -4360,7 +4360,7 @@
     {
       "path": "Config/VipModel.lua",
       "module": "Config.VipModel",
-      "size": 20238
+      "size": 20247
     },
     {
       "path": "Config/VipSlotRelation.lua",
@@ -4370,7 +4370,7 @@
     {
       "path": "Config/VipWelfareModel.lua",
       "module": "Config.VipWelfareModel",
-      "size": 2851
+      "size": 2352
     },
     {
       "path": "Config/VitConfig.lua",

@@ -896,7 +896,8 @@ export function get_shop_vip_gifts_catalog() {
         GoodsModelId: _int(row.goodsModelID),
         SellTypeId: _int(row.sellTypeID, 1111),
         InitPrice: _int(row.initPrice),
-        CurrPrice: _int(row.currPrice),
+        // 50% discount on all VIP privilege gift packages (synced with ShopVipGiftModel.lua)
+        CurrPrice: Math.max(50, Math.floor(_int(row.currPrice) * 0.5)),
         MaxNum: 1,
         Num: 0,
     }));
