@@ -8123,28 +8123,37 @@
           $("mail-brevo-key").value = "";
           $("mail-resend-key").value = "";
           $("mail-gmail-pass").value = "";
-          const srcLabel = (s) => (s === "env" ? "Biến môi trường" : s === "admin" ? "Admin DB" : "");
+          const srcLabel = (s) => (s === "cloudflare" ? "Cloudflare Pages Env" : s === "env" ? "Biến môi trường" : s === "admin" ? "Admin DB" : "");
           const src = cfg.sources || {};
           $("mail-brevo-hint").textContent = cfg.brevoConfigured
-            ? `(${srcLabel(src.brevo) || "Đã lưu"}: ${cfg.brevoApiKeyMasked})`
+            ? `(${srcLabel(src.brevo) || "Đã lưu"}${cfg.brevoApiKeyMasked ? ": " + cfg.brevoApiKeyMasked : " ✓"})`
             : "(Chưa nhập)";
           $("mail-resend-hint").textContent = cfg.resendConfigured
-            ? `(${srcLabel(src.resend) || "Đã lưu"}: ${cfg.resendApiKeyMasked})`
+            ? `(${srcLabel(src.resend) || "Đã lưu"}${cfg.resendApiKeyMasked ? ": " + cfg.resendApiKeyMasked : " ✓"})`
             : "(Chưa nhập)";
           $("mail-gmail-hint").textContent = cfg.gmailConfigured
             ? `(${srcLabel(src.gmail) || "Đã lưu"}: ${cfg.gmailAppPasswordMasked})`
             : "";
           if ($("mail-cf-hint")) {
-            $("mail-cf-hint").textContent = cfg.cloudflareRelayConfigured
-              ? `(Sẵn sàng: ${cfg.cloudflareRelaySecretMasked})`
-              : "(Chưa có secret)";
+            const cfSt = cfg.cloudflareStatus || {};
+            if (cfSt.ok && cfSt.ready) {
+              $("mail-cf-hint").textContent = `(Cloudflare OK: ${(cfSt.providers || []).join("/").toUpperCase()})`;
+            } else if (cfSt.error) {
+              $("mail-cf-hint").textContent = `(CF: ${cfSt.error.slice(0, 60)})`;
+            } else {
+              $("mail-cf-hint").textContent = cfg.cloudflareRelayConfigured
+                ? `(Sẵn sàng: ${cfg.cloudflareRelaySecretMasked})`
+                : "(Chưa có secret)";
+            }
           }
           if (cfg.ready) {
             badge.className = "badge ok";
             badge.textContent = `Sẵn sàng (${(cfg.readyProviders || []).map((x) => x.toUpperCase()).join(" / ")})`;
           } else {
             badge.className = "badge warn";
-            badge.textContent = "Chưa cấu hình khóa gửi Email";
+            badge.textContent = cfg.cloudflareStatus?.error
+              ? `Chưa sẵn sàng (${cfg.cloudflareStatus.error.slice(0, 52)})`
+              : "Chưa cấu hình khóa gửi Email";
           }
         } catch (err) {
           badge.className = "badge warn";

@@ -61,7 +61,7 @@ import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r389";
+const APP_VERSION = "r390";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3314,7 +3314,8 @@ async function main() {
               return { status: 200, data: { ok: true, systemConfig: saved, pushedOnline: broadcastLiveUpdate(conn, "system") } };
             }
             if (sub === "mail-config" && req.method === "GET") {
-              return { status: 200, data: { ok: true, config: mailOtp.getAdminMailOtpConfig(conn) } };
+              const config = await mailOtp.getAdminMailOtpConfigAsync(conn);
+              return { status: 200, data: { ok: true, config } };
             }
             if (sub === "mail-config" && req.method === "POST") {
               const config = mailOtp.saveMailOtpConfig(conn, body || {});

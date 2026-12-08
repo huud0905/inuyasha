@@ -94,11 +94,11 @@ export async function onRequestPost(context) {
   const resendKey = pickEnv(env, ["RESEND_API_KEY", "RESEND_KEY"]);
   const senderName =
     String(payload.senderName || "").trim() ||
-    pickEnv(env, ["BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]) ||
+    pickEnv(env, ["BREVO_FROM_NAME", "BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]) ||
     "InuYasha — Khuyển Dạ Xoa";
   const senderEmail =
     extractEmail(payload.senderEmail) ||
-    extractEmail(pickEnv(env, ["BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"]));
+    extractEmail(pickEnv(env, ["BREVO_FROM_EMAIL", "BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"]));
 
   if (brevoKey && senderEmail) {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -146,8 +146,37 @@ export async function onRequestPost(context) {
   return jsonRes(
     {
       ok: false,
-      error: "Cloudflare Pages chưa có biến BREVO_API_KEY / RESEND_API_KEY và BREVO_SENDER_EMAIL.",
+      error: "Cloudflare Pages chưa có biến BREVO_API_KEY / RESEND_API_KEY và BREVO_FROM_EMAIL (hoặc BREVO_SENDER_EMAIL).",
     },
     503
+  );
+}
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const auth = await verifyRequest(request, env, "status");
+  if (!auth.ok) return jsonRes({ ok: false, error: auth.error }, auth.status);
+
+  const brevoKey = pickEnv(env, ["BREVO_API_KEY", "SENDINBLUE_API_KEY", "BREVO_KEY"]);
+  const resendKey = pickEnv(env, ["RESEND_API_KEY", "RESEND_KEY"]);
+  const senderName = pickEnv(env, ["BREVO_FROM_NAME", "BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]);
+  const senderEmail = extractEmail(
+    pickEnv(env, ["BREVO_FROM_EMAIL", "BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"])
+  );
+  const providers = [];
+  if (brevoKey && senderEmail) providers.push("brevo");
+  if (resendKey && senderEmail) providers.push("resend");
+
+  return jsonRes(
+    {
+      ok: true,
+      ready: providers.length > 0,
+      providers,
+      brevoConfigured: Boolean(brevoKey),
+      resendConfigured: Boolean(resendKey),
+      senderEmail,
+      senderName,
+    },
+    200
   );
 }

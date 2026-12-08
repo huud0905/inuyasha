@@ -106,9 +106,9 @@ export function getMailOtpConfig(conn) {
   const envBrevo = firstEnv(["BREVO_API_KEY", "SENDINBLUE_API_KEY", "BREVO_KEY"]);
   const envResend = firstEnv(["RESEND_API_KEY", "RESEND_KEY"]);
   const envSenderEmail = extractEmailAddr(
-    firstEnv(["BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"])
+    firstEnv(["BREVO_FROM_EMAIL", "BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"])
   );
-  const envSenderName = firstEnv(["BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]);
+  const envSenderName = firstEnv(["BREVO_FROM_NAME", "BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]);
   const envGmailUser = normalizeEmail(firstEnv(["GMAIL_USER", "SMTP_USER"]));
   const envGmailPass = firstEnv(["GMAIL_APP_PASSWORD", "SMTP_PASS", "SMTP_PASSWORD"]).replace(/\s+/g, "");
   const envRelayUrl = firstEnv(["CLOUDFLARE_MAIL_RELAY_URL", "MAIL_RELAY_URL"]);
@@ -148,7 +148,6 @@ export function getAdminMailOtpConfig(conn) {
   if (cfg.brevoApiKey && (cfg.senderEmail || cfg.gmailUser)) readyProviders.push("brevo");
   if (cfg.resendApiKey && (cfg.senderEmail || cfg.gmailUser)) readyProviders.push("resend");
   if (cfg.gmailUser && cfg.gmailAppPassword) readyProviders.push("gmail");
-  if (cfg.cloudflareRelayUrl && cfg.cloudflareRelaySecret) readyProviders.push("cloudflare");
   return {
     provider: cfg.provider,
     senderName: cfg.senderName,
@@ -168,6 +167,97 @@ export function getAdminMailOtpConfig(conn) {
     readyProviders,
     ready: readyProviders.length > 0,
     updatedAt: cfg.updatedAt,
+  };
+}
+
+let _cfProbeCache = { key: "", ts: 0, data: null };
+
+export async function probeCloudflareMailRelay(cfg) {
+  const relayUrl = cleanStr(cfg?.cloudflareRelayUrl, 240);
+  const relaySecret = cleanStr(cfg?.cloudflareRelaySecret, 200);
+  if (!relayUrl || !/^https?:\/\//i.test(relayUrl) || !relaySecret) {
+    return { ok: false, ready: false, error: "Chưa có URL hoặc Relay Secret." };
+  }
+  const cacheKey = `${relayUrl}|${relaySecret.slice(0, 6)}`;
+  if (_cfProbeCache.key === cacheKey && Date.now() - _cfProbeCache.ts < 25_000 && _cfProbeCache.data) {
+    return _cfProbeCache.data;
+  }
+
+  const candidates = [relayUrl];
+  if (relayUrl.includes("inuyasha-game.pages.dev")) {
+    candidates.push("https://inuyasha.pages.dev/api/mail-relay");
+  }
+  let lastErr = "";
+  for (const url of candidates) {
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sig = signRelayPayload(relaySecret, ts, "status");
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    try {
+      const r = await fetch(url, {
+        method: "GET",
+        headers: { "X-Inu-Relay-Ts": ts, "X-Inu-Relay-Sig": sig },
+        signal: ctrl.signal,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        const resObj = { ok: true, url, ...j };
+        _cfProbeCache = { key: cacheKey, ts: Date.now(), data: resObj };
+        return resObj;
+      }
+      lastErr = j.error || `HTTP ${r.status}`;
+    } catch (e) {
+      lastErr = e?.message || String(e);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const failObj = { ok: false, ready: false, error: lastErr || "Không kết nối được Cloudflare Relay" };
+  _cfProbeCache = { key: cacheKey, ts: Date.now(), data: failObj };
+  return failObj;
+}
+
+export async function getAdminMailOtpConfigAsync(conn) {
+  const base = getAdminMailOtpConfig(conn);
+  const cfg = getMailOtpConfig(conn);
+  const cfStatus = await probeCloudflareMailRelay(cfg);
+  const readyProviders = [...base.readyProviders];
+  const sources = { ...(base.sources || {}) };
+
+  let brevoConfigured = base.brevoConfigured;
+  let resendConfigured = base.resendConfigured;
+  let senderEmail = base.senderEmail;
+  let senderName = base.senderName;
+
+  if (cfStatus && cfStatus.ok) {
+    if (cfStatus.brevoConfigured && !brevoConfigured) {
+      brevoConfigured = true;
+      sources.brevo = "cloudflare";
+    }
+    if (cfStatus.resendConfigured && !resendConfigured) {
+      resendConfigured = true;
+      sources.resend = "cloudflare";
+    }
+    if (!senderEmail && cfStatus.senderEmail) senderEmail = cfStatus.senderEmail;
+    if ((!senderName || senderName === "InuYasha — Khuyển Dạ Xoa") && cfStatus.senderName) senderName = cfStatus.senderName;
+    if (cfStatus.ready) {
+      for (const p of cfStatus.providers || []) {
+        const tag = `cloudflare:${p}`;
+        if (!readyProviders.includes(tag)) readyProviders.push(tag);
+      }
+    }
+  }
+
+  return {
+    ...base,
+    senderEmail,
+    senderName,
+    brevoConfigured,
+    resendConfigured,
+    sources,
+    cloudflareStatus: cfStatus,
+    readyProviders,
+    ready: readyProviders.length > 0,
   };
 }
 
