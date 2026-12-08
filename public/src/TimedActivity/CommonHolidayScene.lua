@@ -446,11 +446,11 @@ function CommonHolidayScene:loadData()
                 local activity = copyTable(v)
 
                 if moduleID == ModuleSub.eTimedRecruit then
-                    if info.ExtraInfo.ActivityEnumId then
+                    if info.ExtraInfo and info.ExtraInfo.ActivityEnumId then
                         require("Config.GoodsModel")
-                        local config = TimedRecruitModel.items[info.ExtraInfo.ActivityEnumId]
+                        local config = TimedRecruitModel and TimedRecruitModel.items and TimedRecruitModel.items[info.ExtraInfo.ActivityEnumId]
                         if config then
-                            local model = GoodsModel.items[config.goldHeroModelID]
+                            local model = GoodsModel and GoodsModel.items and GoodsModel.items[config.goldHeroModelID]
                             if model then
                                 activity.image = string.format("dj_%s.png", model.pic)
                             end
@@ -505,6 +505,8 @@ function CommonHolidayScene:newRequest(config)
     LoadingWait:begin(self)
     HttpRequest(config.module, config.method, config.data, function(retVal)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
+        if config.context and tolua.isnull(config.context) then return end
 
         local args = {}
         if config.context then table.insert(args, config.context) end

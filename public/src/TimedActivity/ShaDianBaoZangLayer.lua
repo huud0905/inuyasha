@@ -276,10 +276,11 @@ function ShaDianBaoZangLayer:requestInfo()
     LoadingWait:begin(self)
     HttpRequest("TimesPalaceTreasures", "GetInfo", {}, function(result)
         LoadingWait:ends()
-        if result.Status == 0 then
+        if tolua.isnull(self) then return end
+        if result and result.Status == 0 and result.Value then
             self.mData = result.Value
 
-            if not self.mData or not next(self.mData.Config) then
+            if not self.mData or type(self.mData.Config) ~= "table" or not next(self.mData.Config) then
                 self:closeLayer()
                 return
             end
@@ -288,11 +289,11 @@ function ShaDianBaoZangLayer:requestInfo()
             self:sort()
 
             -- 设置下当前已充值
-            self.mChargeMoney:setString(string.format(TR("已充值:#00FF00%d"),self.mData.ChargeMoney))
+            self.mChargeMoney:setString(string.format(TR("已充值:#00FF00%d"), tonumber(self.mData.ChargeMoney) or 0))
 
             -- 所有时间都是配的时间，取第一条记录
             local _,v = next(self.mData.Config)
-            self.mEndDate = v.EndDate
+            self.mEndDate = v and v.EndDate or 0
 
             self:reloadListViewData()
         end
@@ -304,7 +305,8 @@ function ShaDianBaoZangLayer:requestBuy(curConfig)
     LoadingWait:begin(self)
     HttpRequest("TimesPalaceTreasures", "Receive", {curConfig.ActivityId,curConfig.Id}, function(result)
         LoadingWait:ends()
-        if result.Status == 0 then
+        if tolua.isnull(self) then return end
+        if result and result.Status == 0 then
             curConfig.IsReceive = 2
 
             --排个小序
@@ -312,7 +314,9 @@ function ShaDianBaoZangLayer:requestBuy(curConfig)
 
             self:reloadListViewData()
 
-            ShowRewardGoods(result.Value.BaseGetGameResourceList)
+            if result.Value and result.Value.BaseGetGameResourceList then
+                ShowRewardGoods(result.Value.BaseGetGameResourceList)
+            end
         end
     end)
 end

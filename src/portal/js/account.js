@@ -222,8 +222,10 @@
     }
 
     try {
+      const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+      state.clusters = clusters;
       const hits = await Promise.all(
-        state.clusters.map(async (cl) => ({
+        clusters.map(async (cl) => ({
           cluster: cl,
           res: await fetchJson(cl.apiUrl, "/api/portal/login", {
             method: "POST",
@@ -413,15 +415,31 @@
 
   async function refreshSessionMe(silent = false) {
     if (!state.sess) return;
-    const entries = Object.entries(state.sess.clusterTokens || {});
-    if (!entries.length && state.sess.payToken) {
-      entries.push([normApi(state.clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API), state.sess.payToken]);
+    const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
+    state.clusters = clusters;
+    const tokMap = Object.assign({}, state.sess.clusterTokens || {});
+    const entryMap = new Map();
+    for (const [api, tok] of Object.entries(tokMap)) {
+      if (api && tok) entryMap.set(normApi(api), tok);
     }
+    if (state.sess.payToken) {
+      for (const cl of clusters) {
+        const cleanApi = normApi(cl.apiUrl);
+        if (cleanApi && !entryMap.has(cleanApi)) {
+          entryMap.set(cleanApi, state.sess.payToken);
+        }
+      }
+      if (!entryMap.size) {
+        entryMap.set(normApi(clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API), state.sess.payToken);
+      }
+    }
+    const entries = Array.from(entryMap.entries());
     if (!entries.length) return;
 
     const hits = await Promise.all(
       entries.map(async ([api, tok]) => ({
         api,
+        tok,
         res: await fetchJson(api, "/api/portal/me", {
           headers: { Authorization: "Bearer " + tok },
           timeoutMs: 9000,
@@ -443,7 +461,11 @@
     const mergedChars = [];
     const seen = new Set();
     let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, state.sess.profile);
+    if (!state.sess.clusterTokens) state.sess.clusterTokens = {};
     for (const h of okHits) {
+      if (!state.sess.clusterTokens[h.api] && h.tok) {
+        state.sess.clusterTokens[h.api] = h.tok;
+      }
       if (!state.sess.accountId && h.res.data.accountId) state.sess.accountId = h.res.data.accountId;
       const pf = h.res.data.profile || {};
       if (pf.email) mergedProfile.email = pf.email;

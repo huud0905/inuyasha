@@ -300,12 +300,15 @@ function TimedAccumulatedLoginLayer:requestSync()
 end
 
 function TimedAccumulatedLoginLayer:handleSync(ok, content)
-    if not ok then return end
+    if not ok or type(content) ~= "table" then return end
     for i,v in ipairs(content) do
-        if v.ActivityId == self.params.enumId then
+        if type(v) == "table" and v.ActivityId == self.params.enumId then
             content = v
             break
         end
+    end
+    if not content["DrawInfo"] and type(content[1]) == "table" then
+        content = content[1]
     end
 
     local now = NetworkResData:getCurrentTime()
@@ -316,8 +319,8 @@ function TimedAccumulatedLoginLayer:handleSync(ok, content)
         self.handler.timeout(self.model.timeout)
     end
 
-    self.model.value = content["Days"]
-    self.model.list = content["DrawInfo"]
+    self.model.value = content["Days"] or 0
+    self.model.list = content["DrawInfo"] or {}
 
     --排序
     self:sortListData()

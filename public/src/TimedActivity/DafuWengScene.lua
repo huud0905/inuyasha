@@ -732,13 +732,14 @@ function DafuWengScene:getData()
     LoadingWait:begin(self)
     HttpRequest("TimedMillionaire", "GetInfo", {self.mActivityId}, function(retVal)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
         if retVal then
-            if retVal.Status == 0 then
-                self.mInfo            = retVal.Value.Info
-                self.mLatticeRelation = retVal.Value.LatticeRelation
-                self.mChargeMoney     = retVal.Value.ChargeMoney
-                self.mCircleInfo      = retVal.Value.CircleRelation
-                local currentId       = self.mInfo.LatticeNum
+            if retVal.Status == 0 and retVal.Value then
+                self.mInfo            = retVal.Value.Info or {}
+                self.mLatticeRelation = retVal.Value.LatticeRelation or {}
+                self.mChargeMoney     = retVal.Value.ChargeMoney or 0
+                self.mCircleInfo      = retVal.Value.CircleRelation or {}
+                local currentId       = tonumber(self.mInfo.LatticeNum) or 1
 
                 -- 创建图
                 self:createCellMap()
@@ -767,10 +768,11 @@ function DafuWengScene:requestDice(count)
     LoadingWait:begin(self)
     HttpRequest("TimedMillionaire", "Dice", {self.mActivityId, tempCount}, function(retVal)
         LoadingWait:ends()
-        if retVal and retVal.Status == 0 then
-            local currLatticeId = self.mInfo.LatticeNum
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
+            local currLatticeId = tonumber(self.mInfo and self.mInfo.LatticeNum) or 1
             local stepList = {}
-            for _, v in ipairs(retVal.Value.Step) do
+            for _, v in ipairs(retVal.Value.Step or {}) do
                 if currLatticeId > v then
                     for tempId = currLatticeId + 1, MillionaireModel.items_count do
                         table.insert(stepList, tempId)
@@ -783,7 +785,7 @@ function DafuWengScene:requestDice(count)
                 end
                 currLatticeId = v
             end
-            self.mInfo = retVal.Value.Info
+            self.mInfo = retVal.Value.Info or self.mInfo or {}
             -- 刷线下货币
             self.mBgLayer:refreshPlayerAttrs()
             if tempCount > 1 then
@@ -796,6 +798,7 @@ function DafuWengScene:requestDice(count)
             else
                 -- 骰子动画后 播放移动棋盘动画
                 self:showDiceAction(self.mInfo.LatticeNum, function ( ... )
+                    if tolua.isnull(self) then return end
                     self:refreshScene()
                     self:moveAction({
                         stepList     = stepList,
@@ -805,6 +808,8 @@ function DafuWengScene:requestDice(count)
                 end)
             end
         else
+            if self.mTouZiBtn and not tolua.isnull(self.mTouZiBtn) then self.mTouZiBtn:setEnabled(true) end
+            if self.mTouZiBtnTen and not tolua.isnull(self.mTouZiBtnTen) then self.mTouZiBtnTen:setEnabled(true) end
             print("[error] no response")
         end
     end)
@@ -814,11 +819,14 @@ function DafuWengScene:requestCirReward(id)
     LoadingWait:begin(self)
     HttpRequest("TimedMillionaire", "Reward", {self.mActivityId, id}, function(retVal)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
         if retVal then
-            if retVal.Status == 0 then
-                ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
+            if retVal.Status == 0 and retVal.Value then
+                if retVal.Value.BaseGetGameResourceList then
+                    ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
+                end
 
-                self.mInfo = retVal.Value.Info
+                self.mInfo = retVal.Value.Info or self.mInfo
                 self:reloadCirReListView()
 
                 self.mBgLayer:refreshPlayerAttrs()

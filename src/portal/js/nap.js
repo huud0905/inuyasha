@@ -613,9 +613,50 @@
 
     if (state.payToken) {
       try {
-        const cfgRes = await apiFetch("/api/pay/config");
-        state.config = cfgRes.config;
+        const meHits = await Promise.all(
+          state.clusters.map(async (cl) => {
+            const cleanApi = normApi(cl.apiUrl);
+            const tok = state.clusterTokens[cleanApi] || state.payToken;
+            if (!tok) return null;
+            const r = await P.fetchJson(cleanApi, "/api/portal/me", {
+              headers: { Authorization: "Bearer " + tok },
+              timeoutMs: 8000,
+            });
+            return r.ok && r.data?.ok ? { cleanApi, tok, cl, data: r.data } : null;
+          })
+        );
+        const okMe = meHits.filter(Boolean);
+        if (okMe.length) {
+          const mergedChars = [];
+          const seenPid = new Set();
+          for (const h of okMe) {
+            if (!state.clusterTokens[h.cleanApi]) state.clusterTokens[h.cleanApi] = h.tok;
+            if (h.data.config && (!state.config || (h.data.config.bankConfigured && !state.config.bankConfigured))) {
+              state.config = h.data.config;
+            }
+            for (const ch of Array.isArray(h.data.characters) ? h.data.characters : []) {
+              const key = `${ch.serverId}:${ch.playerId}`;
+              if (seenPid.has(key)) continue;
+              seenPid.add(key);
+              mergedChars.push(Object.assign({}, ch, { apiUrl: h.cleanApi, clusterName: h.cl.name }));
+            }
+          }
+          if (mergedChars.length) {
+            mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
+            state.characters = mergedChars;
+            if (!mergedChars.some((c) => c.playerId === state.selectedPlayerId)) {
+              state.selectedPlayerId = mergedChars[0]?.playerId || "";
+            }
+            syncSessionStorage();
+          }
+        }
       } catch {}
+      if (!state.config) {
+        try {
+          const cfgRes = await apiFetch("/api/pay/config");
+          state.config = cfgRes.config;
+        } catch {}
+      }
       renderCharBar();
       renderPackages();
       showView("shop");

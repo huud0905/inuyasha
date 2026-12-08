@@ -209,7 +209,7 @@ function TimedAccumDaysLayer:newGiftView(listSize)
         parent:addChild(bgImage)
 
         local numText = ui.newLabel({
-            text        = model["NeedValue"],
+            text        = tostring(model["NeedValue"] or model["Id"] or ""),
             font        = _FONT_PANGWA,
             color       = cc.c3b(200, 0, 0),
             needOutLine = true,
@@ -322,12 +322,15 @@ end
 
 
 function TimedAccumDaysLayer:handleSync(ok, content)
-    if not ok then return end
+    if not ok or type(content) ~= "table" then return end
     for i,v in ipairs(content) do
-        if v.ActivityId == self.params.enumId then
+        if type(v) == "table" and v.ActivityId == self.params.enumId then
             content = v
             break
         end
+    end
+    if not content["ChargeDaysDrawNums"] and type(content[1]) == "table" then
+        content = content[1]
     end
 
     local now = NetworkResData:getCurrentTime()
@@ -338,14 +341,16 @@ function TimedAccumDaysLayer:handleSync(ok, content)
         self.handler.timeout(self.model.timeout)
     end
 
-    self.model.value = content["ChargeDaysTotal"]
-    self.model.list = content["ChargeDaysDrawNums"]
+    self.model.value = content["ChargeDaysTotal"] or content["ChargeDays"] or 0
+    self.model.list = content["ChargeDaysDrawNums"] or {}
     --排序
     self:sortListData()
 
-    local str = string.format("%d",content.DailyNum or 0)
-    if content.NeedNum > 0 then
-        str = str..string.format(TR("/%d 每日充值%d元,即可领取"),content.NeedNum,content.NeedNum)
+    local dailyNum = tonumber(content.DailyNum) or 0
+    local needNum = tonumber(content.NeedNum) or 0
+    local str = string.format("%d", dailyNum)
+    if needNum > 0 then
+        str = str..string.format(TR("/%d 每日充值%d元,即可领取"), needNum, needNum)
     else
          str = str..TR("充值任意金额即可")
     end

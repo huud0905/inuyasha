@@ -790,9 +790,22 @@ function getPayTokenSecret() {
   return String(
     process.env.PAY_TOKEN_SECRET ||
     process.env.ADMIN_TOKEN ||
+    process.env.INU_SSO_SECRET ||
+    process.env.ADMIN_KEY ||
     process.env.TURSO_AUTH_TOKEN ||
     "inuyasha-vietqr-default-secret-2026"
   );
+}
+
+function getPayTokenVerifySecrets() {
+  const list = [
+    getPayTokenSecret(),
+    process.env.TURSO_AUTH_TOKEN,
+    "inuyasha-vietqr-default-secret-2026",
+  ]
+    .map((s) => String(s || "").trim())
+    .filter(Boolean);
+  return [...new Set(list)];
 }
 
 export function signPayToken(payloadObj) {
@@ -807,8 +820,15 @@ export function verifyPayToken(token) {
   const parts = raw.split(".");
   if (parts.length !== 2) return null;
   const [b64, sig] = parts;
-  const expected = crypto.createHmac("sha256", getPayTokenSecret()).update(b64).digest("base64url");
-  if (!timingSafeStrEq(sig, expected)) return null;
+  let validSig = false;
+  for (const secret of getPayTokenVerifySecrets()) {
+    const expected = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+    if (timingSafeStrEq(sig, expected)) {
+      validSig = true;
+      break;
+    }
+  }
+  if (!validSig) return null;
   try {
     const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
     if (!parsed || safeInt(parsed.exp, 0) < nowSec()) return null;

@@ -275,12 +275,14 @@ function TimedRecruitEquipLayer:getProgressBar(rewards, info)
     score   = v.Credit,
     callback = function ()
     if v.status == 1 then
-        self:requestReward(v.Credit, function()
-        layer:removeFromParent(true)
+        self:requestReward(v.Credit or v.NeedIntegral or v.Id, function()
+        if not tolua.isnull(layer) then
+            layer:removeFromParent(true)
+        end
     end)
 elseif v.status == 2 then
 return ui.showFlashView{text = TR("已领取") }
-elseif score < need then
+else
 return ui.showFlashView{text = TR("未达到需求积分")}
 end
 end
@@ -359,21 +361,23 @@ function TimedRecruitEquipLayer:refreshProgress()
         return
     end
     -- 当前积分
-    local Integral = self.mTimedXssbInfo["Integral"]
+    local Integral = tonumber(self.mTimedXssbInfo["Integral"]) or 0
 
     local function getScoreReward()
     local rewards = clone(self.mXssbCreditRelationInfo)
 
     -- 已领取的奖励
     local gotReward = {}
-    for _, v in ipairs(string.split(self.mTimedXssbInfo["RewardIdStr"], ",")) do
+    for _, v in ipairs(string.split(tostring(self.mTimedXssbInfo["RewardIdStr"] or ""), ",")) do
         gotReward[v] = true
     end
 
     for i, v in ipairs(rewards) do
-        if v["Credit"] > Integral then
+        local creditVal = tonumber(v["Credit"] or v["NeedIntegral"]) or 0
+        v["Credit"] = creditVal
+        if creditVal > Integral then
             v.status = 0 -- 不能领取
-        elseif gotReward[tostring(v["Credit"])] then
+        elseif gotReward[tostring(creditVal)] or (v["Id"] and gotReward[tostring(v["Id"])]) then
         v.status = 2 -- 已领取
     else
     v.status = 1 -- 未领取
@@ -785,11 +789,14 @@ function TimedRecruitEquipLayer:refreshAllInfo(content)
     --]]
     local XssbCreditRelationInfo = content["XssbCreditRelationInfo"]
     if XssbCreditRelationInfo then
-        cache["XssbCreditRelationInfo"] = content["XssbCreditRelationInfo"]
+        for _, item in ipairs(XssbCreditRelationInfo) do
+            item["Credit"] = tonumber(item["Credit"] or item["NeedIntegral"]) or 0
+        end
+        cache["XssbCreditRelationInfo"] = XssbCreditRelationInfo
 
         self.mXssbCreditRelationInfo = XssbCreditRelationInfo
         table.sort(self.mXssbCreditRelationInfo, function(r1, r2)
-        return r1["Credit"] < r2["Credit"]
+        return (tonumber(r1["Credit"] or r1["NeedIntegral"]) or 0) < (tonumber(r2["Credit"] or r2["NeedIntegral"]) or 0)
     end)
 end
 
@@ -839,9 +846,13 @@ if RankReward then
 
     self.mRankReward = {}
     for _, v in ipairs(RankReward) do
-        local rewards = AnalysisStrResList(v["RankReward"])
-        for i = v["RankMin"], v["RankMax"] do
-            self.mRankReward[i] = rewards
+        local rewards = AnalysisStrResList(v["RankReward"] or "")
+        local rMin = tonumber(v["RankMin"] or v["Rank"])
+        local rMax = tonumber(v["RankMax"] or v["Rank"])
+        if rMin and rMax then
+            for i = rMin, rMax do
+                self.mRankReward[i] = rewards
+            end
         end
     end
 end
@@ -888,7 +899,8 @@ function TimedRecruitEquipLayer:requestInfo()
     LoadingWait:begin(self.mParams.parent)
     HttpRequest("TimedXssbInfo", "GetInfo", nil, function(ret)
     LoadingWait:ends()
-    if ret and ret.Status == 0 then
+    if tolua.isnull(self) then return end
+    if ret and ret.Status == 0 and ret.Value then
         self:refreshAllInfo(ret.Value)
     end
 end)
@@ -922,7 +934,8 @@ function TimedRecruitEquipLayer:requestRecruite(type, count)
     LoadingWait:begin(self.mParams.parent)
     HttpRequest("TimedXssbInfo", "CallEquip", {type, count}, function(ret)
     LoadingWait:ends()
-    if ret and ret.Status == 0 then
+    if tolua.isnull(self) then return end
+    if ret and ret.Status == 0 and ret.Value then
         Ctrl.blockTouch(true)
         self.mEffectFire:setVisible(false)
         ui.newEffect({
@@ -934,6 +947,7 @@ function TimedRecruitEquipLayer:requestRecruite(type, count)
         endRelease       = true,
         completeListener = function()
         Ctrl.blockTouch(false)
+        if tolua.isnull(self) then return end
         self.mEffectFire:setVisible(true)
         self:refreshAllInfo(ret.Value)
         if count == 1 then
@@ -967,8 +981,9 @@ function TimedRecruitEquipLayer:requestReward(id, callback)
     LoadingWait:begin(self.mParams.parent)
     HttpRequest("TimedXssbInfo", "ReceiveReward", {id}, function(ret)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
 
-    if ret and ret.Status == 0 then
+    if ret and ret.Status == 0 and ret.Value then
         self:refreshAllInfo(ret.Value)
         self:tryShowRewards(ret.Value)
 

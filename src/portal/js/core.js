@@ -145,6 +145,7 @@
       try {
         const r = await fetchJson(primary, "/api/serverlist", { timeoutMs: 7000 });
         const rawList =
+          r.data?.Data?.Server ||
           r.data?.ServerList ||
           r.data?.Value?.ServerList ||
           r.data?.servers ||
@@ -152,7 +153,7 @@
         if (Array.isArray(rawList)) {
           for (const s of rawList) {
             const url = s.ApiUrl || s.apiUrl || s.ServerUrl || s.url || primary;
-            const sid = Number(s.ServerId || s.Id || s.id || 0);
+            const sid = Number(s.ServerID || s.ServerId || s.Id || s.id || 0);
             const sname = String(s.ServerName || s.Name || s.name || "");
             addCluster(url, sid, sname);
           }

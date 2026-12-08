@@ -5,10 +5,12 @@
 --    创建时间：2014-08-21
 --]]
 
-require("Config.EarlytaskRewardRelation")
-require("Config.ElitebattleNodeModel")
-require("Config.EarlytaskModel")
+pcall(require, "Config.EarlytaskRewardRelation")
+pcall(require, "Config.ElitebattleNodeModel")
+pcall(require, "Config.EarlytaskModel")
 require("Data.Equipment")
+if not EarlytaskRewardRelation then EarlytaskRewardRelation = { items = {} } end
+if not EarlytaskModel then EarlytaskModel = { items = {} } end
 
 --   Status:奖励领取状态(0不能领取,1可领取,2已领取)
 local Ctrl = require("Common.Ctrl")
@@ -80,19 +82,21 @@ local OpenActivityLayer = class("OpenActivityLayer", function(data,param)
                     self.data = data
 
                     --新的服务器数据没有RewardList 本地构造
-                    for k,v in pairs(self.data.EarlytaskList) do
-                        v.RewardList = clone(EarlytaskRewardRelation.items[v.EarlyTaskModelId])
+                    for k,v in pairs(self.data.EarlytaskList or {}) do
+                        v.RewardList = clone((EarlytaskRewardRelation and EarlytaskRewardRelation.items and EarlytaskRewardRelation.items[v.EarlyTaskModelId]) or {})
                         for x,y in pairs(v.RewardList) do
                             y.Status = 0
-                            if v.ReachedNum >= y.needReachedNum then
+                            if (v.ReachedNum or 0) >= (y.needReachedNum or 0) then
                                 --可以领取
                                 y.Status = 1
                             end
                             y.NeedReachedNum = y.needReachedNum
                         end
                         --标记已经领取的项目
-                        for m,n in pairs(v.DrawNumList) do
-                            v.RewardList[n].Status = 2
+                        for m,n in pairs(v.DrawNumList or {}) do
+                            if v.RewardList[n] then
+                                v.RewardList[n].Status = 2
+                            end
                         end
                     end
 

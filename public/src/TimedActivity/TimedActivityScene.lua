@@ -513,11 +513,11 @@ function TimedActivityScene:loadData()
                 local activity = copyTable(v)
 
                 if moduleID == ModuleSub.eTimedRecruit then
-                    if info.ExtraInfo.ActivityEnumId then
+                    if info.ExtraInfo and info.ExtraInfo.ActivityEnumId then
                         require("Config.GoodsModel")
-                        local config = TimedRecruitModel.items[info.ExtraInfo.ActivityEnumId]
+                        local config = TimedRecruitModel and TimedRecruitModel.items and TimedRecruitModel.items[info.ExtraInfo.ActivityEnumId]
                         if config then
-                            local model = GoodsModel.items[config.goldHeroModelID]
+                            local model = GoodsModel and GoodsModel.items and GoodsModel.items[config.goldHeroModelID]
                             if model then
                                 activity.image = string.format("dj_%s.png", model.pic)
                             end
@@ -530,7 +530,7 @@ function TimedActivityScene:loadData()
                 activity.name      = info.Name
                 activity.extraInfo = info.ExtraInfo
                 activity.endDate   = info.EndDate
-                activity.order     = info.Xssx
+                activity.order     = tonumber(info.Xssx) or idx
 
                 activity.size            = size
                 activity.parent          = self
@@ -547,7 +547,7 @@ function TimedActivityScene:loadData()
     end
 
     table.sort(dataset, function(a, b)
-        return a.order < b.order
+        return (tonumber(a.order) or 999) < (tonumber(b.order) or 999)
     end)
 
     self._dataset = dataset
@@ -573,6 +573,8 @@ function TimedActivityScene:newRequest(config)
     LoadingWait:begin(self)
     HttpRequest(config.module, config.method, config.data, function(retVal)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
+        if config.context and tolua.isnull(config.context) then return end
         local args = {}
         if config.context then table.insert(args, config.context) end
 

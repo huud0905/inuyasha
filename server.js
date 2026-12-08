@@ -62,7 +62,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r403";
+const APP_VERSION = "r404";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3952,7 +3952,11 @@ async function main() {
         const seen = new Set();
         try {
           for (const sv of admin_engine.getAdminServers(conn) || []) {
-            const raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
+            const sid = Number(sv?.id || 0);
+            let raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
+            if (!raw && sid === 1) {
+              raw = "https://inuyasha-server.onrender.com";
+            }
             if (!raw || !/^https?:\/\//i.test(raw)) continue;
             const low = raw.toLowerCase();
             if (selfExt && low === selfExt) continue;
@@ -3971,6 +3975,25 @@ async function main() {
         const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
         try {
           const resp = await fetch(url, { headers, signal: ctl ? ctl.signal : undefined });
+          if (!resp.ok) return null;
+          return await resp.json().catch(() => null);
+        } catch {
+          return null;
+        } finally {
+          if (tm) clearTimeout(tm);
+        }
+      };
+
+      const fetchPeerPostJson = async (url, bodyObj, headers = {}, timeoutMs = 4500) => {
+        const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+        try {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...headers },
+            body: JSON.stringify(bodyObj || {}),
+            signal: ctl ? ctl.signal : undefined,
+          });
           if (!resp.ok) return null;
           return await resp.json().catch(() => null);
         } catch {
@@ -3999,6 +4022,84 @@ async function main() {
         return true;
       };
 
+      // Cross-cluster login verification & password sync:
+      // Accounts provisioned on S2/S3 via in-game SSO (server_core.js sso_cluster) have pw_hash = '' (or stale hash
+      // after password change on S1). Verify (account, password) securely against peer clusters (S1 primary) via
+      // signed POST /api/internal/peer-verify-login, then sync the verified password hash onto matching local rows.
+      const verifyAndSyncViaPeerClusters = async (reqDb, acc, pwd) => {
+        const cleanAcc = String(acc || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+        const cleanPwd = String(pwd || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+        if (!cleanAcc || !cleanPwd) return null;
+        const peerUrls = getPeerClusterApiUrls(reqDb.conn);
+        if (!peerUrls.length) return null;
+        const sig = signPeerAccountQuery(`peer_login:${cleanAcc.toLowerCase()}`);
+        for (const peerBase of peerUrls) {
+          const pData = await fetchPeerPostJson(
+            `${peerBase}/api/internal/peer-verify-login`,
+            { account: cleanAcc, password: cleanPwd },
+            { "x-inu-peer-sig": sig },
+            5000
+          );
+          if (!pData?.ok || !pData?.accountId) continue;
+
+          const peerAccId = String(pData.accountId).trim();
+          const normKey = String(pData.accountKey || cleanAcc).trim().toLowerCase();
+          const [newSalt, newHash] = await hashPwFastAsync(cleanPwd);
+          const now = nowTs();
+
+          const byKeyRows = reqDb.conn
+            .execute("SELECT account_id, account_key FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5", [normKey])
+            .fetchall();
+          const byIdRow = reqDb.conn
+            .execute("SELECT account_id, account_key FROM accounts WHERE account_id = ? LIMIT 1", [peerAccId])
+            .fetchone();
+
+          const targetRows = new Map();
+          for (const r of byKeyRows) {
+            if (r?.account_id) targetRows.set(String(r.account_id), r);
+          }
+          if (byIdRow?.account_id) {
+            const kLow = String(byIdRow.account_key || "").trim().toLowerCase();
+            if (!kLow || kLow === normKey || kLow.startsWith("sso_")) {
+              if (!targetRows.has(String(byIdRow.account_id))) {
+                targetRows.set(String(byIdRow.account_id), byIdRow);
+              }
+            }
+          }
+
+          if (targetRows.size > 0) {
+            const hasKeyOwner = byKeyRows.length > 0;
+            for (const [aid, row] of targetRows.entries()) {
+              const curKey = String(row.account_key || "").trim();
+              const shouldRepairKey = !hasKeyOwner && (!curKey || curKey.toLowerCase().startsWith("sso_"));
+              if (shouldRepairKey) {
+                reqDb.conn.execute(
+                  "UPDATE accounts SET account_key = ?, pw_salt = ?, pw_hash = ?, last_login_at = ? WHERE account_id = ?",
+                  [normKey, newSalt, newHash, now, aid]
+                );
+              } else {
+                reqDb.conn.execute(
+                  "UPDATE accounts SET pw_salt = ?, pw_hash = ?, last_login_at = ? WHERE account_id = ?",
+                  [newSalt, newHash, now, aid]
+                );
+              }
+            }
+            reqDb.conn.commit();
+            return { ok: true, accountId: byKeyRows[0]?.account_id || peerAccId, accountKey: normKey, token: String(pData.token || ""), mutated: true };
+          }
+
+          await mirrorAccountIntoLocalDb(reqDb.conn, {
+            accountId: peerAccId,
+            accountKey: normKey,
+            rawPwd: cleanPwd,
+            token: pData.token || "",
+          });
+          reqDb.conn.commit();
+          return { ok: true, accountId: peerAccId, accountKey: normKey, token: String(pData.token || ""), mutated: true };
+        }
+        return null;
+      };
+
       const handleSdkHttpRoute = async (action, queryDict, bodyStr) => {
         if (turso && !tursoHydrated) {
           if (tursoReadsBlocked) {
@@ -4018,29 +4119,26 @@ async function main() {
         const reqDb = makeRequestDb(db.getConnection());
         try {
           let { statusCode, data } = await handleSdkRequest(reqDb.dbManager, action, qWithPeer, bodyStr);
-          // Peer-cluster account recovery: if account only exists on S2/S3 (e.g. after S2 split), mirror it back to S1 transparently.
+          // Peer-cluster account recovery: if account only exists on S1/S2/S3 (or local sso_cluster row has empty pw_hash), verify via peer and sync.
           const isPeerLookup = action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback";
-          if (data?.State === -1110001 && isPeerLookup && accCand && !qWithPeer._peerSig) {
-            const peerUrls = getPeerClusterApiUrls(reqDb.conn);
+          if (
+            isPeerLookup &&
+            accCand &&
+            !qWithPeer._peerSig &&
+            (data?.State === -1110001 || (action === "login" && data?.State === -1110005))
+          ) {
             if (action === "login") {
               const pwdCand = String(queryDict?.pwd || queryDict?.password || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
               if (pwdCand) {
-                for (const peerBase of peerUrls) {
-                  const pUrl = `${peerBase}/api/sdk/login?account=${encodeURIComponent(accCand)}&pwd=${encodeURIComponent(pwdCand)}`;
-                  const pData = await fetchPeerJson(pUrl, { "x-inu-peer-sig": signPeerAccountQuery(accCand) });
-                  if (pData?.State === 1 && pData?.Result?.UserID) {
-                    await mirrorAccountIntoLocalDb(reqDb.conn, {
-                      accountId: pData.Result.UserID,
-                      accountKey: accCand,
-                      rawPwd: pwdCand,
-                      token: pData.Result.Token || pData.Result.Session || "",
-                    });
-                    data = pData;
-                    break;
-                  }
+                const peerSynced = await verifyAndSyncViaPeerClusters(reqDb, accCand, pwdCand);
+                if (peerSynced?.ok) {
+                  const retryRes = await handleSdkRequest(reqDb.dbManager, action, qWithPeer, bodyStr);
+                  statusCode = retryRes.statusCode;
+                  data = retryRes.data;
                 }
               }
             } else {
+              const peerUrls = getPeerClusterApiUrls(reqDb.conn);
               for (const peerBase of peerUrls) {
                 const pUrl = `${peerBase}/api/sdk/exists?account=${encodeURIComponent(accCand)}`;
                 const pData = await fetchPeerJson(pUrl, { "x-inu-peer-sig": signPeerAccountQuery(accCand) });
@@ -4500,6 +4598,40 @@ async function main() {
           return sendJson(res, out, out?.ok ? 200 : 400);
         }
 
+        if (pathLower === "/api/internal/peer-verify-login") {
+          let body = {};
+          try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
+          const acc = String(body?.account || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const pwd = String(body?.password || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!acc || !pwd || !sig || sig !== signPeerAccountQuery(`peer_login:${acc.toLowerCase()}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && tursoHydrated) {
+            await hydrateAccountFromTursoIfMissing([acc]);
+          }
+          const reqDb = makeRequestDb(db.getConnection());
+          try {
+            const loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
+            const d = loginRes?.data || {};
+            if (d?.State !== 1 || !d?.Result?.UserID) {
+              return sendJson(res, { ok: false }, 401);
+            }
+            const aid = String(d.Result.UserID);
+            const aRow = reqDb.conn
+              .execute("SELECT account_key FROM accounts WHERE account_id = ? LIMIT 1", [aid])
+              .fetchone();
+            return sendJson(res, {
+              ok: true,
+              accountId: aid,
+              accountKey: String(aRow?.account_key || acc).trim().toLowerCase(),
+              token: String(d.Result.Token || d.Result.Session || ""),
+            }, 200);
+          } finally {
+            reqDb.cleanup();
+          }
+        }
+
         if (pathLower === "/api/pay/sepay-webhook") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
@@ -4618,37 +4750,34 @@ async function main() {
           }
           const reqDb = makeRequestDb(db.getConnection());
           try {
-            const loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
-            const d = loginRes?.data || {};
+            let loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
+            let d = loginRes?.data || {};
+            let peerSynced = false;
+            if (d?.State !== 1 || !d?.Result?.UserID) {
+              const synced = await verifyAndSyncViaPeerClusters(reqDb, acc, pwd);
+              if (synced?.ok) {
+                peerSynced = true;
+                loginRes = await handleSdkRequest(reqDb.dbManager, "login", { account: acc, pwd }, "");
+                d = loginRes?.data || {};
+              }
+            }
             if (d?.State !== 1 || !d?.Result?.UserID) {
               return sendJson(res, { ok: false, error: d?.Message || "Sai tài khoản hoặc mật khẩu!" }, 401);
             }
             const accountId = String(d.Result.UserID);
-            const players = reqDb.conn
-              .execute(
-                "SELECT player_id, player_name, server_id, lv, vip, diamond FROM players WHERE account_id = ? ORDER BY server_id ASC, lv DESC",
-                [accountId]
-              )
-              .fetchall();
-            const chars = players.map((p) => {
-              const pid = String(p.player_id);
-              const cs = mp.loadSharedState(reqDb.conn, pid, "player_charge_events", () => ({ FirstUsedProducts: [], VipEXP: 0 }));
-              const mc = mp.loadSharedState(reqDb.conn, pid, "event_card", () => ({ Cards: {} }));
-              return {
-                playerId: pid,
-                playerName: String(p.player_name || "Chiến Binh"),
-                serverId: Number(p.server_id || 1),
-                lv: Number(p.lv || 1),
-                vip: Number(p.vip || 0),
-                vipExp: Number(cs?.VipEXP || 0),
-                diamond: Number(p.diamond || 0),
-                firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
-                monthCards: mc?.Cards || {},
-              };
-            });
-            const payToken = vietqr.signPayToken({ accountId, accountKey: acc });
+            const profile = portalApi.getAccountProfile(reqDb.conn, accountId);
+            const resolvedKey = profile.account || acc.toLowerCase();
+            const matches = portalApi.resolveAccountMatches(reqDb.conn, { accountId, accountKey: resolvedKey });
+            const chars = portalApi.listAccountCharacters(
+              reqDb.conn,
+              matches.accountIds.length ? matches.accountIds : [accountId]
+            );
+            const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey });
             const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
-            return sendJson(res, { ok: true, accountId, account: acc, payToken, characters: chars, config: payConfig }, 200);
+            if (peerSynced) {
+              await reqDb.flushWritesFast(3000);
+            }
+            return sendJson(res, { ok: true, accountId, account: resolvedKey || acc, payToken, characters: chars, config: payConfig }, 200);
           } finally {
             reqDb.cleanup();
           }
@@ -4670,7 +4799,10 @@ async function main() {
             const ownerRow = reqDb.conn
               .execute("SELECT player_id, account_id FROM players WHERE player_id = ? LIMIT 1", [pid])
               .fetchone();
-            if (!ownerRow || String(ownerRow.account_id) !== String(tok.accountId)) {
+            const payMatches = portalApi.resolveAccountMatches(reqDb.conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+            const allowedPayIds = new Set(payMatches.accountIds);
+            if (tok.accountId) allowedPayIds.add(String(tok.accountId));
+            if (!ownerRow || !allowedPayIds.has(String(ownerRow.account_id))) {
               return sendJson(res, { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" }, 403);
             }
             const order = await vietqr.createVietQROrder(reqDb.conn, {
@@ -4725,6 +4857,15 @@ async function main() {
               out = await portalApi.portalRegister(reqDb, payload);
             } else if (pathLower === "/api/portal/login") {
               out = await portalApi.portalLogin(reqDb, payload);
+              if (out?.status === 401) {
+                const pAcc = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+                const pPwd = String(payload.password || payload.pwd || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+                const synced = await verifyAndSyncViaPeerClusters(reqDb, pAcc, pPwd);
+                if (synced?.ok) {
+                  out = await portalApi.portalLogin(reqDb, payload);
+                  if (out) out.mutated = true;
+                }
+              }
             } else if (pathLower === "/api/portal/forgot-password/request") {
               out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload);
             } else if (pathLower === "/api/portal/forgot-password/confirm") {
@@ -4951,7 +5092,10 @@ async function main() {
             const ownerRow = pid
               ? pConn.execute("SELECT player_id, account_id, diamond, vip FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone()
               : null;
-            if (!ownerRow || String(ownerRow.account_id) !== String(tok.accountId)) {
+            const histMatches = portalApi.resolveAccountMatches(pConn, { accountId: tok.accountId, accountKey: tok.accountKey });
+            const allowedHistIds = new Set(histMatches.accountIds);
+            if (tok.accountId) allowedHistIds.add(String(tok.accountId));
+            if (!ownerRow || !allowedHistIds.has(String(ownerRow.account_id))) {
               return sendJson(res, { ok: false, error: "Không hợp lệ!" }, 403);
             }
             const history = vietqr.getPlayerChargeHistory(pConn, pid, 30);

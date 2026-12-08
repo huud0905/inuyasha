@@ -249,13 +249,18 @@ end
 
 --排个小序
 function TimeSpikeKingLayer:sort( ... )
+    if not self.mData or type(self.mData.Config) ~= "table" then return end
     table.sort(self.mData.Config,function ( l,r )
-        if l.IsReceive == r.IsReceive then
-            return l.ChargeMoney < r.ChargeMoney
-        elseif l.IsReceive == 2 or r.IsReceive == 2 then
-            return l.IsReceive ~= 2
+        local lRec = tonumber(l and l.IsReceive) or 0
+        local rRec = tonumber(r and r.IsReceive) or 0
+        if lRec == rRec then
+            local lMoney = tonumber(l and (l.ChargeMoney or l.NeedCharge)) or 0
+            local rMoney = tonumber(r and (r.ChargeMoney or r.NeedCharge)) or 0
+            return lMoney < rMoney
+        elseif lRec == 2 or rRec == 2 then
+            return lRec ~= 2
         else
-            return l.IsReceive > r.IsReceive
+            return lRec > rRec
         end
     end)
 end
@@ -265,10 +270,11 @@ function TimeSpikeKingLayer:requestInfo()
     LoadingWait:begin(self)
     HttpRequest("TimesMiaosha", "GetInfo", {}, function(result)
         LoadingWait:ends()
-        if result.Status == 0 then
+        if tolua.isnull(self) then return end
+        if result and result.Status == 0 and result.Value then
             self.mData = result.Value
 
-            if not self.mData or not next(self.mData.Config) then
+            if not self.mData or type(self.mData.Config) ~= "table" or not next(self.mData.Config) then
                 self:closeLayer()
                 return
             end
@@ -278,7 +284,7 @@ function TimeSpikeKingLayer:requestInfo()
 
             -- 所有时间都是配的时间，取第一条记录
             local _,v = next(self.mData.Config)
-            self.mEndDate = v.EndDate
+            self.mEndDate = v and v.EndDate or 0
 
             self:reloadListViewData()
         end
@@ -290,7 +296,8 @@ function TimeSpikeKingLayer:requestBuy(curConfig)
     LoadingWait:begin(self)
     HttpRequest("TimesMiaosha", "Receive", {curConfig.ActivityId,curConfig.Id}, function(result)
         LoadingWait:ends()
-        if result.Status == 0 then
+        if tolua.isnull(self) then return end
+        if result and result.Status == 0 then
             curConfig.IsReceive = 2
 
             --排个小序
@@ -298,7 +305,9 @@ function TimeSpikeKingLayer:requestBuy(curConfig)
             
             self:reloadListViewData()
 
-            ShowRewardGoods(result.Value.BaseGetGameResourceList)
+            if result.Value and result.Value.BaseGetGameResourceList then
+                ShowRewardGoods(result.Value.BaseGetGameResourceList)
+            end
         end
     end)
 end

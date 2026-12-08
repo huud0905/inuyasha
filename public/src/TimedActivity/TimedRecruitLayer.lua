@@ -1240,11 +1240,13 @@ function TimedRecruitLayer:requestRecruit(type)
     if self.isShowReward == true then
         ui.showFlashView(TR("请先领取宝箱后再进行抽取"))
     else
+        local recCfg = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[self.activityEnumId] or TimedRecruitModel.items[81])
+        local unitPrice = (recCfg and recCfg.recruitPrice) or 280
         local needDiamond = nil
         if type == 3 then
-            needDiamond = TimedRecruitModel.items[self.activityEnumId].recruitPrice
+            needDiamond = unitPrice
         elseif type == 30 then
-            needDiamond = TimedRecruitModel.items[self.activityEnumId].recruitPrice * 10
+            needDiamond = unitPrice * 10
         end
         if type > 1 then
             if Ctrl.isItemEnough({type= ResourcetypeSub.eDiamond, count= needDiamond}) then

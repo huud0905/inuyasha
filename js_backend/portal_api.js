@@ -209,23 +209,75 @@ export function getAccountProfile(conn, accountId) {
   };
 }
 
-export function listAccountCharacters(conn, accountId) {
+export function resolveAccountMatches(conn, { accountId = "", accountKey = "" } = {}) {
   const aid = String(accountId || "").trim();
-  if (!aid) return [];
+  const akey = String(accountKey || "").trim();
+  const rowMap = new Map();
+  if (akey) {
+    const byKey = conn
+      .execute(
+        "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5",
+        [akey]
+      )
+      .fetchall();
+    for (const r of byKey) {
+      if (r && r.account_id) rowMap.set(String(r.account_id), r);
+    }
+  }
+  if (aid) {
+    const byId = conn
+      .execute(
+        "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE account_id = ? LIMIT 1",
+        [aid]
+      )
+      .fetchone();
+    if (byId && byId.account_id) {
+      const kLow = String(byId.account_key || "").trim().toLowerCase();
+      // Only include byId if accountKey wasn't supplied, matches, or is a legacy sso_ stub
+      if (!akey || !kLow || kLow === akey.toLowerCase() || kLow.startsWith("sso_")) {
+        if (!rowMap.has(String(byId.account_id))) {
+          rowMap.set(String(byId.account_id), byId);
+        }
+      }
+    }
+  }
+  const rows = Array.from(rowMap.values());
+  const primaryRow =
+    rows.find((r) => akey && String(r.account_key || "").toLowerCase() === akey.toLowerCase()) ||
+    rows.find((r) => aid && String(r.account_id) === aid) ||
+    rows[0] ||
+    null;
+  return {
+    primaryRow,
+    accountIds: rows.map((r) => String(r.account_id)),
+  };
+}
+
+export function listAccountCharacters(conn, accountIdOrIds) {
+  const rawList = Array.isArray(accountIdOrIds) ? accountIdOrIds : [accountIdOrIds];
+  const ids = [...new Set(rawList.map((x) => String(x || "").trim()).filter(Boolean))];
+  if (!ids.length) return [];
   const servers = admin_engine.getAdminServers(conn) || [];
   const serverNameMap = new Map(servers.map((s) => [mp.safeInt(s.id, 1), String(s.name || `S${s.id}`)]));
+  const placeholders = ids.map(() => "?").join(",");
   const players = conn
     .execute(
       `SELECT player_id, player_name, server_id, lv, vip, fap, diamond, gold, head_image_id, last_login_time
          FROM players
-        WHERE account_id = ?
+        WHERE account_id IN (${placeholders})
         ORDER BY server_id ASC, lv DESC`,
-      [aid]
+      ids
     )
     .fetchall();
 
+  const seenPid = new Set();
   return players
-    .filter((p) => !mp.isHostedGuestPlayerId(p.player_id))
+    .filter((p) => {
+      const pid = String(p.player_id || "");
+      if (!pid || seenPid.has(pid) || mp.isHostedGuestPlayerId(pid)) return false;
+      seenPid.add(pid);
+      return true;
+    })
     .map((p) => {
     const pid = String(p.player_id);
     const sid = mp.safeInt(p.server_id, 1);
@@ -376,7 +428,7 @@ export async function portalRegister(reqDb, body = {}) {
 }
 
 export async function portalLogin(reqDb, body = {}) {
-  const acc = cleanStr(body.account || body.username, 32);
+  const acc = cleanStr(body.account || body.username, 64);
   const pwd = cleanStr(body.password || body.pwd, 64);
   if (!acc || !pwd) {
     return {
@@ -395,8 +447,11 @@ export async function portalLogin(reqDb, body = {}) {
 
   const accountId = String(d.Result.UserID);
   const profile = getAccountProfile(reqDb.conn, accountId);
-  const characters = listAccountCharacters(reqDb.conn, accountId);
-  const payToken = vietqr.signPayToken({ accountId, accountKey: profile.account || acc.toLowerCase() });
+  const resolvedKey = profile.account || acc.toLowerCase();
+  const matches = resolveAccountMatches(reqDb.conn, { accountId, accountKey: resolvedKey });
+  const charIds = matches.accountIds.length ? matches.accountIds : [accountId];
+  const characters = listAccountCharacters(reqDb.conn, charIds);
+  const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey });
   const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
 
   return {
@@ -404,7 +459,7 @@ export async function portalLogin(reqDb, body = {}) {
     data: {
       ok: true,
       accountId,
-      account: profile.account || acc,
+      account: resolvedKey || acc,
       profile,
       payToken,
       characters,
@@ -414,21 +469,45 @@ export async function portalLogin(reqDb, body = {}) {
 }
 
 export function portalGetMe(conn, tok) {
-  if (!tok || !tok.accountId) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
-  const profile = getAccountProfile(conn, tok.accountId);
-  if (!profile.account) {
-    return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
-  }
-  const characters = listAccountCharacters(conn, tok.accountId);
+  const matches = resolveAccountMatches(conn, {
+    accountId: tok.accountId,
+    accountKey: tok.accountKey,
+  });
   const payConfig = vietqr.getPublicPaymentConfig(conn);
+  if (!matches.primaryRow) {
+    // Valid cross-cluster signed token, but this account has not entered this cluster yet
+    return {
+      status: 200,
+      data: {
+        ok: true,
+        accountId: String(tok.accountId || ""),
+        account: String(tok.accountKey || ""),
+        profile: {
+          accountId: String(tok.accountId || ""),
+          account: String(tok.accountKey || ""),
+          email: "",
+          phone: "",
+          createdAt: 0,
+          lastLoginAt: 0,
+          updatedAt: 0,
+        },
+        characters: [],
+        config: payConfig,
+      },
+    };
+  }
+  const resolvedId = String(matches.primaryRow.account_id);
+  const profile = getAccountProfile(conn, resolvedId);
+  const characters = listAccountCharacters(conn, matches.accountIds);
   return {
     status: 200,
     data: {
       ok: true,
       accountId: profile.accountId,
-      account: profile.account,
+      account: profile.account || String(tok.accountKey || ""),
       profile,
       characters,
       config: payConfig,
@@ -437,7 +516,7 @@ export function portalGetMe(conn, tok) {
 }
 
 export async function portalChangePassword(conn, tok, body = {}) {
-  if (!tok || !tok.accountId) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
   const oldPassword = cleanStr(body.oldPassword || body.oldPwd, 64);
@@ -452,9 +531,11 @@ export async function portalChangePassword(conn, tok, body = {}) {
     return { status: 400, data: { ok: false, error: "Mật khẩu mới không được trùng với mật khẩu cũ!" } };
   }
 
+  const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+  const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
   const row = conn
     .execute("SELECT account_id, account_key, pw_salt, pw_hash FROM accounts WHERE account_id = ? LIMIT 1", [
-      String(tok.accountId),
+      targetId,
     ])
     .fetchone();
   if (!row) {
@@ -467,11 +548,13 @@ export async function portalChangePassword(conn, tok, body = {}) {
   }
 
   const [newSalt, newHash] = await hashPwFastAsync(newPassword);
-  conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
-    newSalt,
-    newHash,
-    String(tok.accountId),
-  ]);
+  for (const aid of matches.accountIds.length ? matches.accountIds : [targetId]) {
+    conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
+      newSalt,
+      newHash,
+      aid,
+    ]);
+  }
   conn.commit();
   return {
     status: 200,
@@ -481,17 +564,19 @@ export async function portalChangePassword(conn, tok, body = {}) {
 }
 
 export function portalUpdateProfile(conn, tok, body = {}) {
-  if (!tok || !tok.accountId) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
+  const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+  const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
   const row = conn
-    .execute("SELECT account_id, phone FROM accounts WHERE account_id = ? LIMIT 1", [String(tok.accountId)])
+    .execute("SELECT account_id, phone FROM accounts WHERE account_id = ? LIMIT 1", [targetId])
     .fetchone();
   if (!row) {
     return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
   }
 
-  const current = getAccountProfile(conn, tok.accountId);
+  const current = getAccountProfile(conn, targetId);
   const nextEmailRaw = body.email !== undefined ? body.email : current.email;
   const nextPhoneRaw = body.phone !== undefined ? body.phone : current.phone;
 
@@ -500,8 +585,8 @@ export function portalUpdateProfile(conn, tok, body = {}) {
   const phoneCheck = validatePhone(nextPhoneRaw);
   if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
 
-  conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, String(tok.accountId)]);
-  mp.saveSharedState(conn, `acct:${tok.accountId}`, "portal_profile", {
+  conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, targetId]);
+  mp.saveSharedState(conn, `acct:${targetId}`, "portal_profile", {
     email: emailCheck.value,
     phone: phoneCheck.value,
     updatedAt: nowTs(),
@@ -514,13 +599,13 @@ export function portalUpdateProfile(conn, tok, body = {}) {
     data: {
       ok: true,
       message: "Cập nhật thông tin bảo mật thành công!",
-      profile: getAccountProfile(conn, tok.accountId),
+      profile: getAccountProfile(conn, targetId),
     },
   };
 }
 
 export function portalRedeemGiftcode(conn, tok, body = {}) {
-  if (!tok || !tok.accountId) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
   const playerId = cleanStr(body.playerId, 64);
@@ -537,7 +622,10 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
       playerId,
     ])
     .fetchone();
-  if (!ownerRow || String(ownerRow.account_id) !== String(tok.accountId)) {
+  const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+  const allowedIds = new Set(matches.accountIds);
+  if (tok.accountId) allowedIds.add(String(tok.accountId));
+  if (!ownerRow || !allowedIds.has(String(ownerRow.account_id))) {
     return { status: 403, data: { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" } };
   }
 

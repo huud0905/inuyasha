@@ -520,9 +520,11 @@ function TimedMoneyTreeLayer:updateInfo( data,isInit )
 end
 
 function TimedMoneyTreeLayer:requestBaseInfo( ... )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "GetInfo", {self.params.enumId}, function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
         	self:updateInfo(retVal.Value, true)
         	
         	--self.mHadCountLabel:setString(string.format(TR("拥有{%s}%d"), "yqs_01.png", self.mBaseInfo.BuyCount))
@@ -532,10 +534,14 @@ end
 
 -- 购买摇钱树道具
 function TimedMoneyTreeLayer:requestBuyCount( count )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "Buy", {self.params.enumId, count}, function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
-        	self.mBaseInfo.BuyCount = retVal.Value.BuyCount
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
+        	if self.mBaseInfo then
+        		self.mBaseInfo.BuyCount = retVal.Value.BuyCount
+        	end
 
         	--self.mHadCountLabel:setString(string.format(TR("拥有{%s}%d"), "yqs_01.png", self.mBaseInfo.BuyCount))
 
@@ -545,9 +551,11 @@ function TimedMoneyTreeLayer:requestBuyCount( count )
 end
 
 function TimedMoneyTreeLayer:requestSnakeReward( snakeTimes )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "ShakeTree", {self.params.enumId, snakeTimes}, function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
         	self:updateInfo(retVal.Value)
         	--self.mHadCountLabel:setString(string.format(TR("拥有{%s}%d"), "yqs_01.png", self.mBaseInfo.BuyCount))
         end
@@ -555,9 +563,11 @@ function TimedMoneyTreeLayer:requestSnakeReward( snakeTimes )
 end
 
 function TimedMoneyTreeLayer:requestDrawReward( times,callfunc )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMoneyTree", "DrawReward", {self.params.enumId, times}, function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if tolua.isnull(self) then return end
+        if retVal and retVal.Status == 0 and retVal.Value then
         	self:updateInfo(retVal.Value)
         	
         	if callfunc then

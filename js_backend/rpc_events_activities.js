@@ -1906,21 +1906,26 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Id: 6000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 50 }] },
     ];
     if (key.endsWith(".getchargedaysinfo")) {
-      const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405] }, end_time);
+      const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
       const chargeDays = _int(state.ChargeDays, 0);
+      const dailyNeedNum = 30;
+      const dailyNum = _int(state.DailyCharge ?? state.ChargeNum, 0);
       const dayTiers = [
-        { Id: 1, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
-        { Id: 2, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 15 }] },
-        { Id: 3, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }] },
-        { Id: 5, NeedNum: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1605, ModelId: 16050003, Count: 10 }] },
+        { Id: 1, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
+        { Id: 2, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 15 }] },
+        { Id: 3, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }] },
+        { Id: 5, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1605, ModelId: 16050003, Count: 10 }] },
       ];
       return ok({
         ChargeDaysEndTime: daysEnd,
         ChargeDaysTotal: chargeDays,
         ChargeDays: chargeDays,
+        DailyNum: dailyNum,
+        NeedNum: dailyNeedNum,
         ChargeDaysDrawNums: dayTiers.map((t) => ({
           Id: t.Id,
-          DailyNum: chargeDays,
+          NeedValue: t.Id,
+          DailyNum: dailyNum,
           NeedNum: t.NeedNum,
           Status: state.DaysClaimed.includes(t.Id) ? 2 : (chargeDays >= t.Id ? 1 : 0),
           ResourceList: t.res,
@@ -2940,15 +2945,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "timed_xssb";
     const xssbEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4410] }, end_time);
     const creditTiers = [
-      { Id: 1, NeedIntegral: 100, CreditReward: "1605,16050001,20||1112,0,200000" },
-      { Id: 2, NeedIntegral: 300, CreditReward: "1301,13010507,1" },
-      { Id: 3, NeedIntegral: 600, CreditReward: "1304,13040507,1" },
-      { Id: 4, NeedIntegral: 1000, CreditReward: "1301,13010602,1" },
+      { Id: 1, Credit: 100, NeedIntegral: 100, CreditReward: "1605,16050001,20||1112,0,200000" },
+      { Id: 2, Credit: 300, NeedIntegral: 300, CreditReward: "1301,13010507,1" },
+      { Id: 3, Credit: 600, NeedIntegral: 600, CreditReward: "1304,13040507,1" },
+      { Id: 4, Credit: 1000, NeedIntegral: 1000, CreditReward: "1301,13010602,1" },
     ];
     const rankRewards = [
-      { Rank: 1, RankReward: "1301,13010608,1||1111,0,1000" },
-      { Rank: 2, RankReward: "1302,13020608,1||1111,0,600" },
-      { Rank: 3, RankReward: "1303,13030608,1||1111,0,400" },
+      { Rank: 1, RankMin: 1, RankMax: 1, RankReward: "1301,13010608,1||1111,0,1000" },
+      { Rank: 2, RankMin: 2, RankMax: 2, RankReward: "1302,13020608,1||1111,0,600" },
+      { Rank: 3, RankMin: 3, RankMax: 3, RankReward: "1303,13030608,1||1111,0,400" },
     ];
     let state = _state(conn, player_id, feature, {
       Calls: 0, Integral: 0, RewardIdStr: "", FreeDate: 0, CallCount: 10,
@@ -3029,15 +3034,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const [st, val, claimAv, msg] = _claim_res(feature, state, drops, buildXssbPayload());
       return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
     }
-    const rewardId = _int(item.Id ?? _arg(args, 0, 1), 1);
-    const tier = creditTiers.find((t) => t.Id === rewardId);
+    const rewardId = _int(item.Id ?? item.Credit ?? _arg(args, 0, 1), 1);
+    const tier = creditTiers.find((t) => t.Id === rewardId || t.Credit === rewardId || t.NeedIntegral === rewardId);
     if (!tier) return err("Mốc thưởng tích điểm không tồn tại");
     const claimedSet = new Set(state.RewardIdStr.split(",").filter(Boolean).map(Number));
-    if (claimedSet.has(tier.Id)) return err("Bạn đã nhận mốc điểm này rồi");
+    if (claimedSet.has(tier.Credit) || claimedSet.has(tier.Id)) return err("Bạn đã nhận mốc điểm này rồi");
     if (state.Integral < tier.NeedIntegral && !temp_unlimited_config.is_unlimited()) {
       return err(`Cần ${tier.NeedIntegral} điểm để nhận`);
     }
-    claimedSet.add(tier.Id);
+    claimedSet.add(tier.Credit);
     state.RewardIdStr = [...claimedSet].sort((a, b) => a - b).join(",");
     return _claim_res(feature, state, _parse_res_triple_str(tier.CreditReward), buildXssbPayload());
   }

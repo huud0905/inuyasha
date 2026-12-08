@@ -1021,11 +1021,13 @@ self.lastRecruitType = recruitType
         ui.showFlashView(TR("请先领取宝箱后再进行购买"))
     else
         local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
+        local recCfg = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[actId] or TimedRecruitModel.items[81])
+        local unitPrice = (recCfg and recCfg.recruitPrice) or 280
         local needDiamond = nil
         if recruitType == 3 then
-        needDiamond = TimedRecruitModel.items[actId].recruitPrice
+        needDiamond = unitPrice
         elseif recruitType == 30 then
-        needDiamond = TimedRecruitModel.items[actId].recruitPrice * 10
+        needDiamond = unitPrice * 10
         end
         
         if recruitType > 1 then
