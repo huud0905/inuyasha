@@ -26,6 +26,7 @@ import {
 import { handleRpcRequest } from "./js_backend/server_core.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import * as mailOtp from "./js_backend/mail_otp_engine.js";
 
 let _sqlJsPromise = null;
 function getSqlJs() {
@@ -1153,6 +1154,29 @@ export class InuYashaGameDO {
             const pushed = this._broadcastLiveUpdate(conn, "email");
             return jsonResponse({ ok: true, result: res, pushedOnline: pushed });
           }
+          if (sub === "mail-config" && request.method === "GET") {
+            return jsonResponse({ ok: true, config: mailOtp.getAdminMailOtpConfig(conn) });
+          }
+          if (sub === "mail-config" && request.method === "POST") {
+            const config = mailOtp.saveMailOtpConfig(conn, body || {});
+            admin_engine.appendAuditLog(conn, {
+              action: "mail.config.save",
+              category: "system",
+              summary: `Cập nhật cấu hình Email OTP (Provider: ${config.provider}, Bắt buộc OTP ĐK: ${config.requireRegisterOtp ? "BẬT" : "TẮT"})`,
+            });
+            await flushWrites();
+            return jsonResponse({ ok: true, config });
+          }
+          if (sub === "mail-test" && request.method === "POST") {
+            const toEmail = String(body?.toEmail || body?.email || "").trim();
+            if (!toEmail) return jsonResponse({ ok: false, error: "Vui lòng nhập email nhận thử nghiệm!" }, 400);
+            try {
+              const testRes = await mailOtp.sendTestOtpEmail(conn, toEmail);
+              return jsonResponse({ ok: true, ...testRes, message: `Đã gửi email test thành công qua ${String(testRes.provider || "").toUpperCase()} tới ${testRes.toEmail}!` });
+            } catch (mailErr) {
+              return jsonResponse({ ok: false, error: String(mailErr?.message || mailErr) }, 400);
+            }
+          }
           if (sub === "giftcodes" && request.method === "GET") {
             return jsonResponse({ ok: true, giftcodes: admin_engine.getGiftCodes(conn) });
           }
@@ -1742,6 +1766,22 @@ export default {
     if (request.method === "OPTIONS") {
       const hdrs = pathLower.startsWith("/api/admin/") ? adminCorsHeaders(request) : corsHeaders();
       return new Response(null, { status: 200, headers: hdrs });
+    }
+    if (pathLower === "/api/mail-relay" && request.method === "POST") {
+      const bodyStr = await request.text();
+      const relaySecret = String(env?.MAIL_RELAY_SECRET || env?.ADMIN_SECRET || "").trim();
+      const ts = request.headers.get("X-Inu-Relay-Ts") || "";
+      const sig = request.headers.get("X-Inu-Relay-Sig") || "";
+      if (!mailOtp.verifyRelaySignature(relaySecret, ts, bodyStr, sig)) {
+        return jsonResponse({ ok: false, error: "Chữ ký Cloudflare Worker Mail Relay không hợp lệ!" }, 403);
+      }
+      try {
+        const payload = bodyStr ? JSON.parse(bodyStr) : {};
+        const r = await mailOtp.sendRawHtmlDirectFromEnv(payload);
+        return jsonResponse({ ok: true, provider: r.provider }, 200);
+      } catch (err) {
+        return jsonResponse({ ok: false, error: String(err?.message || err) }, 502);
+      }
     }
     const isApi =
       pathLower === "/api/health" ||

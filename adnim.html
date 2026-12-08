@@ -3103,12 +3103,13 @@
                   <label class="switch"><input type="checkbox" id="mail-require-reg-otp" checked><span class="slider"></span></label>
                 </div>
                 <div class="field">
-                  <label>Nhà cung cấp gửi Email OTP (miễn phí 100%)</label>
+                  <label>Nhà cung cấp gửi Email OTP (hỗ trợ cả Cloudflare Env &amp; Admin)</label>
                   <select id="mail-provider">
-                    <option value="auto">Tự động (Ưu tiên Brevo → Resend → Gmail)</option>
+                    <option value="auto">Tự động (Admin / Env → Brevo → Resend → Gmail → Cloudflare Relay)</option>
                     <option value="brevo">Brevo API (300 email/ngày miễn phí)</option>
                     <option value="resend">Resend API (3.000 email/tháng miễn phí)</option>
                     <option value="gmail">Gmail SMTP (App Password 16 ký tự)</option>
+                    <option value="cloudflare">Cloudflare Env Relay (dùng lại biến API Key trên Cloudflare)</option>
                   </select>
                 </div>
                 <div class="grid-2" style="gap:10px;">
@@ -3119,6 +3120,16 @@
                   <div class="field">
                     <label>Email người gửi (Brevo / Resend)</label>
                     <input type="email" id="mail-sender-email" placeholder="support@domain.com">
+                  </div>
+                </div>
+                <div class="grid-2" style="gap:10px;margin-top:8px;">
+                  <div class="field">
+                    <label>Cloudflare Mail Relay URL</label>
+                    <input type="url" id="mail-cf-relay-url" placeholder="https://inuyasha-game.pages.dev/api/mail-relay">
+                  </div>
+                  <div class="field">
+                    <label>Relay Secret <span id="mail-cf-hint" style="color:var(--muted);font-weight:500;"></span></label>
+                    <input type="password" id="mail-cf-relay-secret" placeholder="Để trống = dùng chung ADMIN_SECRET">
                   </div>
                 </div>
               </div>
@@ -8107,12 +8118,27 @@
           $("mail-sender-name").value = cfg.senderName || "";
           $("mail-sender-email").value = cfg.senderEmail || "";
           $("mail-gmail-user").value = cfg.gmailUser || "";
+          if ($("mail-cf-relay-url")) $("mail-cf-relay-url").value = cfg.cloudflareRelayUrl || "https://inuyasha-game.pages.dev/api/mail-relay";
+          if ($("mail-cf-relay-secret")) $("mail-cf-relay-secret").value = "";
           $("mail-brevo-key").value = "";
           $("mail-resend-key").value = "";
           $("mail-gmail-pass").value = "";
-          $("mail-brevo-hint").textContent = cfg.brevoConfigured ? `(Đã lưu: ${cfg.brevoApiKeyMasked})` : "(Chưa nhập)";
-          $("mail-resend-hint").textContent = cfg.resendConfigured ? `(Đã lưu: ${cfg.resendApiKeyMasked})` : "(Chưa nhập)";
-          $("mail-gmail-hint").textContent = cfg.gmailConfigured ? `(Đã lưu: ${cfg.gmailAppPasswordMasked})` : "";
+          const srcLabel = (s) => (s === "env" ? "Biến môi trường" : s === "admin" ? "Admin DB" : "");
+          const src = cfg.sources || {};
+          $("mail-brevo-hint").textContent = cfg.brevoConfigured
+            ? `(${srcLabel(src.brevo) || "Đã lưu"}: ${cfg.brevoApiKeyMasked})`
+            : "(Chưa nhập)";
+          $("mail-resend-hint").textContent = cfg.resendConfigured
+            ? `(${srcLabel(src.resend) || "Đã lưu"}: ${cfg.resendApiKeyMasked})`
+            : "(Chưa nhập)";
+          $("mail-gmail-hint").textContent = cfg.gmailConfigured
+            ? `(${srcLabel(src.gmail) || "Đã lưu"}: ${cfg.gmailAppPasswordMasked})`
+            : "";
+          if ($("mail-cf-hint")) {
+            $("mail-cf-hint").textContent = cfg.cloudflareRelayConfigured
+              ? `(Sẵn sàng: ${cfg.cloudflareRelaySecretMasked})`
+              : "(Chưa có secret)";
+          }
           if (cfg.ready) {
             badge.className = "badge ok";
             badge.textContent = `Sẵn sàng (${(cfg.readyProviders || []).map((x) => x.toUpperCase()).join(" / ")})`;
@@ -8136,6 +8162,8 @@
           resendApiKey: $("mail-resend-key").value.trim(),
           gmailUser: $("mail-gmail-user").value.trim(),
           gmailAppPassword: $("mail-gmail-pass").value.trim(),
+          cloudflareRelayUrl: ($("mail-cf-relay-url")?.value || "").trim(),
+          cloudflareRelaySecret: ($("mail-cf-relay-secret")?.value || "").trim(),
         };
         const syncAll = $("mail-sync-all")?.checked !== false;
         withBusyButton($("btn-save-mail-cfg"), "Đang lưu...", async () => {

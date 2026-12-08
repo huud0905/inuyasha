@@ -1,16 +1,18 @@
 /**
  * InuYasha Unified Email & Registration OTP Engine (Zero external npm packages)
- * Supports:
- *   1. Brevo Transactional Email API (https://api.brevo.com/v3/smtp/email)
- *   2. Resend Email API (https://api.resend.com/emails)
- *   3. Gmail SMTP via App Password using Node.js built-in `node:tls` (smtp.gmail.com:465)
+ * Compatible with BOTH Node.js (Render) AND Cloudflare Workers (`nodejs_compat`).
  *
- * Config priority: Admin DB (`mail_otp_config` in global shared state) -> Env vars
- * (BREVO_API_KEY / BREVO_SENDER_EMAIL / RESEND_API_KEY / GMAIL_USER / GMAIL_APP_PASSWORD).
+ * Supports 4 delivery paths:
+ *   1. Brevo API (`https://api.brevo.com/v3/smtp/email`)
+ *   2. Resend API (`https://api.resend.com/emails`)
+ *   3. Gmail SMTP App Password via lazy `node:tls` (Node.js / Render)
+ *   4. Cloudflare Pages / Worker Env Relay (`functions/api/mail-relay.js`) — lets Render
+ *      reuse `BREVO_API_KEY` / `RESEND_API_KEY` already stored in Cloudflare Env!
+ *
+ * Config priority: Admin DB (`mail_otp_config`) -> Local Env vars (Render / Cloudflare) -> Cloudflare Relay.
  */
 
 import crypto from "node:crypto";
-import tls from "node:tls";
 import { getEnvVar, nowTs } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 
@@ -20,13 +22,27 @@ const OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const OTP_MAX_PER_HOUR = 6;
 const OTP_MAX_ATTEMPTS = 5;
 
-const REGISTER_OTP_STORE = new Map(); // normEmail -> { hash, salt, expiresAt, lastSentAt, attempts, hourWindowStart, hourCount }
+const REGISTER_OTP_STORE = new Map();
 
 function cleanStr(v, maxLen = 200) {
   return String(v ?? "")
     .replace(/[\u0000-\u001F\u007F\u00A0\u200B\uFEFF]/g, "")
     .trim()
     .slice(0, maxLen);
+}
+
+function firstEnv(names, fallback = "") {
+  for (const n of names) {
+    const v = cleanStr(getEnvVar(n, ""), 240);
+    if (v) return v;
+  }
+  return fallback;
+}
+
+function extractEmailAddr(raw) {
+  const s = cleanStr(raw, 200);
+  const angle = /<([^>\s]+@[^>\s]+)>/.exec(s);
+  return (angle ? angle[1] : s).trim().toLowerCase();
 }
 
 export function normalizeEmail(email) {
@@ -53,15 +69,21 @@ function maskSecret(val) {
   return `${s.slice(0, 4)}****${s.slice(-4)}`;
 }
 
+function signRelayPayload(secret, ts, bodyStr) {
+  return crypto.createHmac("sha256", String(secret)).update(`${ts}.${bodyStr}`).digest("hex");
+}
+
 function defaultMailConfig() {
   return {
-    provider: "auto", // auto | brevo | resend | gmail
+    provider: "auto", // auto | brevo | resend | gmail | cloudflare
     senderName: "InuYasha — Khuyển Dạ Xoa",
     senderEmail: "",
     brevoApiKey: "",
     resendApiKey: "",
     gmailUser: "",
     gmailAppPassword: "",
+    cloudflareRelayUrl: "",
+    cloudflareRelaySecret: "",
     requireRegisterOtp: true,
     updatedAt: 0,
   };
@@ -77,22 +99,45 @@ export function getMailOtpConfig(conn) {
       saved = {};
     }
   }
+
   const providerRaw = cleanStr(saved.provider || base.provider, 20).toLowerCase();
-  const provider = ["auto", "brevo", "resend", "gmail"].includes(providerRaw) ? providerRaw : "auto";
+  const provider = ["auto", "brevo", "resend", "gmail", "cloudflare"].includes(providerRaw) ? providerRaw : "auto";
+
+  const envBrevo = firstEnv(["BREVO_API_KEY", "SENDINBLUE_API_KEY", "BREVO_KEY"]);
+  const envResend = firstEnv(["RESEND_API_KEY", "RESEND_KEY"]);
+  const envSenderEmail = extractEmailAddr(
+    firstEnv(["BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"])
+  );
+  const envSenderName = firstEnv(["BREVO_SENDER_NAME", "MAIL_FROM_NAME", "SENDER_NAME"]);
+  const envGmailUser = normalizeEmail(firstEnv(["GMAIL_USER", "SMTP_USER"]));
+  const envGmailPass = firstEnv(["GMAIL_APP_PASSWORD", "SMTP_PASS", "SMTP_PASSWORD"]).replace(/\s+/g, "");
+  const envRelayUrl = firstEnv(["CLOUDFLARE_MAIL_RELAY_URL", "MAIL_RELAY_URL"]);
+  const envRelaySecret = firstEnv(["MAIL_RELAY_SECRET", "ADMIN_SECRET"]);
+
+  const dbBrevo = cleanStr(saved.brevoApiKey, 200);
+  const dbResend = cleanStr(saved.resendApiKey, 200);
+  const dbGmailUser = normalizeEmail(saved.gmailUser);
+  const dbGmailPass = cleanStr(saved.gmailAppPassword, 64).replace(/\s+/g, "");
+  const dbRelayUrl = cleanStr(saved.cloudflareRelayUrl, 240);
+  const dbRelaySecret = cleanStr(saved.cloudflareRelaySecret, 200);
+
   return {
     provider,
-    senderName: cleanStr(saved.senderName || getEnvVar("BREVO_SENDER_NAME", "") || base.senderName, 80) || base.senderName,
-    senderEmail: normalizeEmail(saved.senderEmail || getEnvVar("BREVO_SENDER_EMAIL", "") || getEnvVar("MAIL_FROM_EMAIL", "")),
-    brevoApiKey: cleanStr(saved.brevoApiKey || getEnvVar("BREVO_API_KEY", ""), 200),
-    resendApiKey: cleanStr(saved.resendApiKey || getEnvVar("RESEND_API_KEY", ""), 200),
-    gmailUser: normalizeEmail(saved.gmailUser || getEnvVar("GMAIL_USER", "")),
-    gmailAppPassword: cleanStr(saved.gmailAppPassword || getEnvVar("GMAIL_APP_PASSWORD", ""), 64).replace(/\s+/g, ""),
+    senderName: cleanStr(saved.senderName || envSenderName || base.senderName, 80) || base.senderName,
+    senderEmail: normalizeEmail(saved.senderEmail || envSenderEmail),
+    brevoApiKey: dbBrevo || envBrevo,
+    resendApiKey: dbResend || envResend,
+    gmailUser: dbGmailUser || envGmailUser,
+    gmailAppPassword: dbGmailPass || envGmailPass,
+    cloudflareRelayUrl: dbRelayUrl || envRelayUrl || "https://inuyasha-game.pages.dev/api/mail-relay",
+    cloudflareRelaySecret: dbRelaySecret || envRelaySecret,
     requireRegisterOtp: saved.requireRegisterOtp !== undefined ? Boolean(saved.requireRegisterOtp) : true,
     updatedAt: mp.safeInt(saved.updatedAt, 0),
     _sources: {
-      brevoFromEnv: Boolean(!saved.brevoApiKey && getEnvVar("BREVO_API_KEY", "")),
-      resendFromEnv: Boolean(!saved.resendApiKey && getEnvVar("RESEND_API_KEY", "")),
-      gmailFromEnv: Boolean(!saved.gmailAppPassword && getEnvVar("GMAIL_APP_PASSWORD", "")),
+      brevo: dbBrevo ? "admin" : envBrevo ? "env" : "",
+      resend: dbResend ? "admin" : envResend ? "env" : "",
+      gmail: dbGmailPass ? "admin" : envGmailPass ? "env" : "",
+      relay: dbRelayUrl ? "admin" : envRelayUrl ? "env" : "auto",
     },
   };
 }
@@ -103,11 +148,15 @@ export function getAdminMailOtpConfig(conn) {
   if (cfg.brevoApiKey && (cfg.senderEmail || cfg.gmailUser)) readyProviders.push("brevo");
   if (cfg.resendApiKey && (cfg.senderEmail || cfg.gmailUser)) readyProviders.push("resend");
   if (cfg.gmailUser && cfg.gmailAppPassword) readyProviders.push("gmail");
+  if (cfg.cloudflareRelayUrl && cfg.cloudflareRelaySecret) readyProviders.push("cloudflare");
   return {
     provider: cfg.provider,
     senderName: cfg.senderName,
     senderEmail: cfg.senderEmail,
     gmailUser: cfg.gmailUser,
+    cloudflareRelayUrl: cfg.cloudflareRelayUrl,
+    cloudflareRelayConfigured: Boolean(cfg.cloudflareRelayUrl && cfg.cloudflareRelaySecret),
+    cloudflareRelaySecretMasked: maskSecret(cfg.cloudflareRelaySecret),
     requireRegisterOtp: cfg.requireRegisterOtp,
     brevoConfigured: Boolean(cfg.brevoApiKey),
     brevoApiKeyMasked: maskSecret(cfg.brevoApiKey),
@@ -115,6 +164,7 @@ export function getAdminMailOtpConfig(conn) {
     resendApiKeyMasked: maskSecret(cfg.resendApiKey),
     gmailConfigured: Boolean(cfg.gmailUser && cfg.gmailAppPassword),
     gmailAppPasswordMasked: maskSecret(cfg.gmailAppPassword),
+    sources: cfg._sources,
     readyProviders,
     ready: readyProviders.length > 0,
     updatedAt: cfg.updatedAt,
@@ -124,25 +174,23 @@ export function getAdminMailOtpConfig(conn) {
 export function saveMailOtpConfig(conn, body = {}) {
   const prev = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, MAIL_CONFIG_KEY, () => defaultMailConfig()) || defaultMailConfig();
   const providerRaw = cleanStr(body.provider ?? prev.provider, 20).toLowerCase();
-  const provider = ["auto", "brevo", "resend", "gmail"].includes(providerRaw) ? providerRaw : "auto";
+  const provider = ["auto", "brevo", "resend", "gmail", "cloudflare"].includes(providerRaw) ? providerRaw : "auto";
 
   const next = {
     provider,
     senderName: cleanStr(body.senderName ?? prev.senderName, 80) || "InuYasha — Khuyển Dạ Xoa",
     senderEmail: body.senderEmail !== undefined ? normalizeEmail(body.senderEmail) : normalizeEmail(prev.senderEmail),
-    brevoApiKey:
-      body.clearBrevoKey
-        ? ""
-        : (cleanStr(body.brevoApiKey, 200) || cleanStr(prev.brevoApiKey, 200)),
-    resendApiKey:
-      body.clearResendKey
-        ? ""
-        : (cleanStr(body.resendApiKey, 200) || cleanStr(prev.resendApiKey, 200)),
+    brevoApiKey: body.clearBrevoKey ? "" : (cleanStr(body.brevoApiKey, 200) || cleanStr(prev.brevoApiKey, 200)),
+    resendApiKey: body.clearResendKey ? "" : (cleanStr(body.resendApiKey, 200) || cleanStr(prev.resendApiKey, 200)),
     gmailUser: body.gmailUser !== undefined ? normalizeEmail(body.gmailUser) : normalizeEmail(prev.gmailUser),
-    gmailAppPassword:
-      body.clearGmailPass
-        ? ""
-        : (cleanStr(body.gmailAppPassword, 64).replace(/\s+/g, "") || cleanStr(prev.gmailAppPassword, 64).replace(/\s+/g, "")),
+    gmailAppPassword: body.clearGmailPass
+      ? ""
+      : (cleanStr(body.gmailAppPassword, 64).replace(/\s+/g, "") || cleanStr(prev.gmailAppPassword, 64).replace(/\s+/g, "")),
+    cloudflareRelayUrl:
+      body.cloudflareRelayUrl !== undefined ? cleanStr(body.cloudflareRelayUrl, 240) : cleanStr(prev.cloudflareRelayUrl, 240),
+    cloudflareRelaySecret: body.clearRelaySecret
+      ? ""
+      : (cleanStr(body.cloudflareRelaySecret, 200) || cleanStr(prev.cloudflareRelaySecret, 200)),
     requireRegisterOtp: body.requireRegisterOtp !== undefined ? Boolean(body.requireRegisterOtp) : prev.requireRegisterOtp !== false,
     updatedAt: nowTs(),
   };
@@ -153,7 +201,7 @@ export function saveMailOtpConfig(conn, body = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Low-level Transport Senders (Brevo / Resend / Pure-Node Gmail SMTPS)
+// Low-level Transport Senders (Brevo / Resend / Lazy Gmail SMTPS / CF Relay)
 // ---------------------------------------------------------------------------
 
 async function sendViaBrevo({ apiKey, senderName, senderEmail, toEmail, subject, html }) {
@@ -214,12 +262,57 @@ async function sendViaResend({ apiKey, senderName, senderEmail, toEmail, subject
   }
 }
 
+async function sendViaCloudflareRelay({ relayUrl, relaySecret, senderName, senderEmail, toEmail, subject, html }) {
+  if (!relayUrl || !/^https?:\/\//i.test(relayUrl)) {
+    throw new Error("Thiếu Cloudflare Relay URL hợp lệ.");
+  }
+  if (!relaySecret) {
+    throw new Error("Thiếu mã bảo mật Relay (ADMIN_SECRET hoặc MAIL_RELAY_SECRET).");
+  }
+  const ts = String(Math.floor(Date.now() / 1000));
+  const bodyStr = JSON.stringify({ toEmail, subject, html, senderName, senderEmail });
+  const sig = signRelayPayload(relaySecret, ts, bodyStr);
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 14000);
+  try {
+    const resp = await fetch(relayUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Inu-Relay-Ts": ts,
+        "X-Inu-Relay-Sig": sig,
+      },
+      body: bodyStr,
+      signal: ctrl.signal,
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (!resp.ok || j.ok === false) {
+      throw new Error(j.error || `Cloudflare Mail Relay lỗi HTTP ${resp.status}`);
+    }
+    return { ok: true, provider: `cloudflare:${j.provider || "env"}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function encodeMimeHeaderUtf8(str) {
   const b64 = Buffer.from(String(str || ""), "utf8").toString("base64");
   return `=?UTF-8?B?${b64}?=`;
 }
 
-function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEmail, subject, html }) {
+async function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEmail, subject, html }) {
+  let tlsMod;
+  try {
+    tlsMod = await import("node:tls");
+  } catch {
+    throw new Error("Môi trường hiện tại không hỗ trợ Gmail SMTP trực tiếp (hãy dùng Brevo / Resend).");
+  }
+  const tlsConnect = tlsMod.connect || tlsMod.default?.connect;
+  if (typeof tlsConnect !== "function") {
+    throw new Error("Môi trường hiện tại không hỗ trợ node:tls.connect (hãy dùng Brevo / Resend).");
+  }
+
   return new Promise((resolve, reject) => {
     let settled = false;
     const finish = (err, val) => {
@@ -230,7 +323,7 @@ function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEmail, s
       else resolve(val);
     };
 
-    const socket = tls.connect(
+    const socket = tlsConnect(
       { host: "smtp.gmail.com", port: 465, servername: "smtp.gmail.com", timeout: 12000 },
       () => {}
     );
@@ -271,7 +364,6 @@ function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEmail, s
       buf = lines.pop() || "";
       for (const line of lines) {
         if (!line) continue;
-        // Wait for final line of multi-line SMTP response (code followed by space, not hyphen)
         if (/^\d{3}-/.test(line)) continue;
         const code = parseInt(line.slice(0, 3), 10);
         if (!Number.isFinite(code)) continue;
@@ -340,7 +432,8 @@ export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register
   if (cfg.provider === "brevo") order.push("brevo");
   else if (cfg.provider === "resend") order.push("resend");
   else if (cfg.provider === "gmail") order.push("gmail");
-  else order.push("brevo", "resend", "gmail");
+  else if (cfg.provider === "cloudflare") order.push("cloudflare");
+  else order.push("brevo", "resend", "gmail", "cloudflare");
 
   const errors = [];
   for (const p of order) {
@@ -383,6 +476,27 @@ export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register
       } catch (e) {
         errors.push(e.message);
       }
+    } else if (p === "cloudflare" && cfg.cloudflareRelayUrl && cfg.cloudflareRelaySecret) {
+      // Try configured relay URL (and mirror inuyasha.pages.dev if default)
+      const candidates = [cfg.cloudflareRelayUrl];
+      if (cfg.cloudflareRelayUrl.includes("inuyasha-game.pages.dev")) {
+        candidates.push("https://inuyasha.pages.dev/api/mail-relay");
+      }
+      for (const rUrl of candidates) {
+        try {
+          return await sendViaCloudflareRelay({
+            relayUrl: rUrl,
+            relaySecret: cfg.cloudflareRelaySecret,
+            senderName: cfg.senderName,
+            senderEmail: cfg.senderEmail,
+            toEmail: cleanTo,
+            subject,
+            html,
+          });
+        } catch (e) {
+          errors.push(e.message);
+        }
+      }
     }
   }
 
@@ -390,7 +504,7 @@ export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register
     throw new Error(errors[0]);
   }
   throw new Error(
-    "Hệ thống chưa cấu hình gửi Email OTP (Brevo / Resend / Gmail App Password). Vui lòng cấu hình trong trang Admin -> Cấu Hình Hệ Thống!"
+    "Hệ thống chưa cấu hình gửi Email OTP (Brevo / Resend / Gmail / Cloudflare Relay). Vui lòng kiểm tra Admin -> Cấu Hình Hệ Thống!"
   );
 }
 
@@ -398,6 +512,31 @@ export async function sendTestOtpEmail(conn, toEmail) {
   const code = String(crypto.randomInt(100000, 1000000));
   const res = await sendOtpEmail(conn, { toEmail, otpCode: code, purpose: "test" });
   return { ok: true, provider: res.provider, testCode: code, toEmail: normalizeEmail(toEmail) };
+}
+
+export async function sendRawHtmlDirectFromEnv({ toEmail, subject, html, senderName, senderEmail }) {
+  const cfg = getMailOtpConfig(null);
+  const useSenderName = cleanStr(senderName || cfg.senderName, 80) || "InuYasha — Khuyển Dạ Xoa";
+  const useSenderEmail = normalizeEmail(senderEmail || cfg.senderEmail || cfg.gmailUser);
+  if (cfg.brevoApiKey && useSenderEmail) {
+    return sendViaBrevo({ apiKey: cfg.brevoApiKey, senderName: useSenderName, senderEmail: useSenderEmail, toEmail, subject, html });
+  }
+  if (cfg.resendApiKey && useSenderEmail) {
+    return sendViaResend({ apiKey: cfg.resendApiKey, senderName: useSenderName, senderEmail: useSenderEmail, toEmail, subject, html });
+  }
+  throw new Error("Chưa tìm thấy biến BREVO_API_KEY hoặc RESEND_API_KEY (+ Email người gửi) trong biến môi trường!");
+}
+
+export function verifyRelaySignature(secret, ts, bodyStr, sig) {
+  const sec = String(secret || "").trim();
+  if (!sec || !ts || !sig) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const tsNum = parseInt(String(ts), 10);
+  if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) return false;
+  const expected = signRelayPayload(sec, String(ts), String(bodyStr || ""));
+  const a = Buffer.from(expected, "hex");
+  const b = Buffer.from(String(sig).trim(), "hex");
+  return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
 }
 
 // ---------------------------------------------------------------------------
@@ -448,7 +587,6 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
     return { ok: false, state: -1110008, status: 400, error: "Vui lòng nhập đúng địa chỉ Email hợp lệ để nhận mã OTP!" };
   }
 
-  // Check if account or email already exists in accounts table
   if (conn) {
     const dupAcc = conn
       .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [normAccount])
@@ -586,7 +724,6 @@ export function verifyAndConsumeRegisterOtp(conn, { email, otp }) {
     };
   }
 
-  // Consume OTP so it cannot be reused
   saveRegisterOtpRecord(conn, normEmail, null);
   if (conn) conn.commit();
   return { ok: true, email: normEmail };
