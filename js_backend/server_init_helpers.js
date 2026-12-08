@@ -24,6 +24,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
+import { compactPlayerBags } from "./bag_compactor.js";
 import {
   nextSeqId,
   nextAccountIdTurso,
@@ -1230,6 +1231,11 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   if (!pRow) return {};
 
   temp_unlimited_config.ensure_player_unlimited(conn, playerId);
+  try {
+    compactPlayerBags(conn, playerId);
+  } catch {
+    // non-fatal bag compaction on login
+  }
   checkLevelUp(conn, playerId, 0);
   pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
   let pDict = { ...pRow };

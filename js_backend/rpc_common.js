@@ -3,6 +3,7 @@ import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
+import { compactPlayerBags } from "./bag_compactor.js";
 
 export const R25_CONFIG = getR25Config();
 
@@ -1313,6 +1314,37 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
 
   for (const key of dirtyStates) {
     save_feature_state(conn, player_id, key, stateCache.get(key));
+  }
+
+  // Prevent unbounded bag growth when non-stackable entities are granted repeatedly
+  if (kindEntityBudget.size > 0) {
+    try {
+      const preserveIds = new Set();
+      for (const field of ["HeroInfo", "EquipInfo", "TreasureInfo", "GemInfo", "WarfarespiritInfo", "ZhenjueInfo", "AddPet"]) {
+        if (Array.isArray(avatar[field])) {
+          for (const it of avatar[field]) {
+            if (it && it.Id) preserveIds.add(String(it.Id));
+          }
+        }
+      }
+      const comp = compactPlayerBags(conn, player_id, { preserveIds });
+      if (comp && comp.changed) {
+        if (comp.heroCoinAdded > 0 || comp.goldAdded > 0) {
+          const pRow = conn.execute("SELECT hero_coin, gold FROM players WHERE player_id = ?", [player_id]).fetchone();
+          if (pRow) {
+            if (comp.heroCoinAdded > 0) avatar.HeroCoin = pRow.hero_coin ?? pRow[0];
+            if (comp.goldAdded > 0) avatar.Gold = pRow.gold ?? pRow[1];
+          }
+        }
+        if (comp.removed.godindiaBig || comp.removed.godindiaSmall) {
+          const giFresh = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
+          if (comp.removed.godindiaBig) avatar.GodindiaBig = Array.isArray(giFresh.Big) ? giFresh.Big : [];
+          if (comp.removed.godindiaSmall) avatar.GodindiaSmall = Array.isArray(giFresh.Small) ? giFresh.Small : [];
+        }
+      }
+    } catch {
+      // Never fail reward grant on compaction error
+    }
   }
 
   return avatar;

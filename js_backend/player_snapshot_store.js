@@ -1011,6 +1011,11 @@ export class PlayerSnapshotCoordinator {
       flushErrors: 0,
       lastFlushAt: 0,
       largestProfile: null,
+      compactionStats: {
+        playersCompacted: 0,
+        totalRowsRemoved: 0,
+        removedByKind: {},
+      },
     };
   }
 
@@ -1029,6 +1034,17 @@ export class PlayerSnapshotCoordinator {
       this.stats.largestProfile = profile;
     }
     this.stats.hydratedFromSnapshots++;
+  }
+
+  recordCompaction(res) {
+    if (!res || !res.changed || !res.removed) return;
+    this.stats.compactionStats.playersCompacted++;
+    for (const [k, v] of Object.entries(res.removed)) {
+      const n = Math.max(0, Math.trunc(Number(v) || 0));
+      if (n <= 0) continue;
+      this.stats.compactionStats.totalRowsRemoved += n;
+      this.stats.compactionStats.removedByKind[k] = (this.stats.compactionStats.removedByKind[k] || 0) + n;
+    }
   }
 
   markDirty(playerId, { critical = false } = {}) {

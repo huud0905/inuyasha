@@ -17,6 +17,7 @@ import {
   ensureSnapshotTableOnTurso,
   hydratePlayerSnapshotSync,
 } from "./js_backend/player_snapshot_store.js";
+import { compactPlayerBags } from "./js_backend/bag_compactor.js";
 
 export const DEFAULT_TURSO_URL = "libsql://inuyasha-huud0905.aws-ap-northeast-1.turso.io";
 
@@ -255,7 +256,21 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
             },
             onDecodedProfile: (p) => { decodedProfile = p; },
           })) {
-            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, decodedProfile);
+            let compacted = false;
+            try {
+              const comp = compactPlayerBags(conn, sr.player_id);
+              if (comp && comp.changed) {
+                compacted = true;
+                opts.snapshotStore?.recordCompaction(comp);
+                opts.snapshotStore?.markDirty(sr.player_id, { critical: true });
+                console.log(
+                  `[SyncTurso] Auto-compacted player=${sr.player_id}: removed=${JSON.stringify(comp.removed)} heroCoin=+${comp.heroCoinAdded} gold=+${comp.goldAdded}`
+                );
+              }
+            } catch (compErr) {
+              console.warn(`[SyncTurso] Bag compaction skipped for player=${sr?.player_id}:`, compErr?.message || compErr);
+            }
+            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile);
             snapCount++;
           }
         } catch (snapErr) {
