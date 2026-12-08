@@ -51,14 +51,18 @@ function copyRecursive(src, dst) {
   return count;
 }
 
+const MANIFEST_API_BASE = "https://inuyasha-server.onrender.com";
+const CODE_HOST_BASE = "https://inuyasha.onrender.com";
+
 async function hydrateMissingFromRemote(outDir, remoteBase) {
   let manifestPath = path.join(outDir, "public", "app_manifest.json");
   let manifest = null;
   if (fs.existsSync(manifestPath)) {
     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } else {
-    console.log(`[prepare_native_assets] Fetching remote app_manifest.json from ${remoteBase}...`);
-    const res = await fetch(`${remoteBase}/public/app_manifest.json?t=${Date.now()}`);
+    const manifestOrigin = remoteBase.includes(".workers.dev") ? MANIFEST_API_BASE : remoteBase;
+    console.log(`[prepare_native_assets] Fetching remote app_manifest.json from ${manifestOrigin}...`);
+    const res = await fetch(`${manifestOrigin}/public/app_manifest.json?t=${Date.now()}`);
     if (!res.ok) throw new Error(`Failed to fetch remote app_manifest.json: HTTP ${res.status}`);
     manifest = await res.json();
     fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
@@ -90,7 +94,10 @@ async function hydrateMissingFromRemote(outDir, remoteBase) {
       let ok = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const url = `${remoteBase}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+          const fileBase = (!rel.startsWith("public/res/") && remoteBase.includes(".workers.dev"))
+            ? CODE_HOST_BASE
+            : remoteBase;
+          const url = `${fileBase}/${rel.split("/").map(encodeURIComponent).join("/")}`;
           const res = await fetch(url);
           if (res.ok) {
             const buf = Buffer.from(await res.arrayBuffer());

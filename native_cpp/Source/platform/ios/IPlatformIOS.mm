@@ -236,6 +236,7 @@ public:
             activity.completionWithItemsHandler =
                 ^(UIActivityType type, BOOL completed, NSArray *returnedItems, NSError *error) {
                     complete(callback, jsonResult(@{
+                        @"result": error ? @"fail" : (completed ? @"success" : @"cancel"),
                         @"State": error ? @(-1) : (completed ? @1 : @0),
                         @"Message": error.localizedDescription ?: (completed ? @"Shared" : @"Cancelled")
                     }));

@@ -73,8 +73,17 @@ std::shared_ptr<LuaNodeRefs> getOrCreateNodeRefs(lua_State* L, Spine21Node* node
     auto it = g_nodeRefs.find(node);
     if (it != g_nodeRefs.end()) return it->second;
 
+    lua_State* mainL = L;
+#ifdef LUA_RIDX_MAINTHREAD
+    if (L) {
+        lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
+        lua_State* resolved = lua_tothread(L, -1);
+        lua_pop(L, 1);
+        if (resolved) mainL = resolved;
+    }
+#endif
     auto refs = std::make_shared<LuaNodeRefs>();
-    refs->L = L;
+    refs->L = mainL;
     g_nodeRefs[node] = refs;
     node->setCleanupCallback([](Spine21Node* dead) {
         auto deadIt = g_nodeRefs.find(dead);

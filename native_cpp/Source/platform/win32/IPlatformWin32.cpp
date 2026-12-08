@@ -597,8 +597,13 @@ public:
 
     bool copyWords(const std::string& text) override {
         const std::wstring wide = Utf8ToWide(text);
-        if (!OpenClipboard(nullptr)) return false;
-        EmptyClipboard();
+        HWND owner = GetActiveWindow();
+        if (!owner) owner = GetForegroundWindow();
+        if (!OpenClipboard(owner)) return false;
+        if (!EmptyClipboard()) {
+            CloseClipboard();
+            return false;
+        }
 
         const size_t bytes = (wide.size() + 1) * sizeof(wchar_t);
         HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, bytes);
@@ -639,10 +644,12 @@ public:
         std::string shareUrl = ExtractJsonString(contentJson, "Url");
         if (shareUrl.empty()) shareUrl = getBackendBaseUrl();
         if (shareText.empty()) shareText = "InuYasha - Khuyen Da Xoa";
-        copyWords(shareText + " " + shareUrl);
+        const bool copied = copyWords(shareText + " " + shareUrl);
         if (callback) {
-            enqueueMainThreadCallback([callback]() {
-                callback("{\"result\":\"success\",\"message\":0}");
+            enqueueMainThreadCallback([callback, copied]() {
+                callback(copied
+                    ? "{\"result\":\"success\",\"message\":0}"
+                    : "{\"result\":\"fail\",\"message\":\"Clipboard unavailable\"}");
             });
         }
     }

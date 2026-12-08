@@ -8,9 +8,10 @@
     "iosScheme": "capacitor",
     "allowNavigation": [
       "inuyasha-server.onrender.com",
+      "inuyasha-server-2.onrender.com",
+      "inuyasha-server-s3.onrender.com",
       "inuyasha.onrender.com",
-      "inuyasha-game.pages.dev",
-      "inuyasha-web.huud09052009.workers.dev"
+      "inuyasha-game.pages.dev"
     ]
   },
   "android": {

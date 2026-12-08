@@ -213,7 +213,7 @@ jobs:
           $visited = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
           $queue = [System.Collections.Generic.Queue[string]]::new()
           $queue.Enqueue((Join-Path $stageDir "InuYasha.exe"))
-          foreach ($angleDll in @("libEGL.dll", "libGLESv2.dll")) {
+          foreach ($angleDll in @("libEGL.dll", "libGLESv2.dll", "d3dcompiler_47.dll")) {
             $p = Join-Path $stageDir $angleDll
             if (Test-Path $p) { $queue.Enqueue($p) }
           }
@@ -223,6 +223,9 @@ jobs:
             $bin = $queue.Dequeue()
             if (-not $visited.Add($bin)) { continue }
             $out = & $dumpbin.FullName /NOLOGO /DEPENDENTS $bin
+            if ($LASTEXITCODE -ne 0) {
+              throw "FATAL: dumpbin /DEPENDENTS failed (exit=$LASTEXITCODE) for $bin"
+            }
             foreach ($line in $out) {
               if ($line -match "^\s+([A-Za-z0-9._+-]+\.dll)\s*$") {
                 $dep = $Matches[1]
@@ -452,10 +455,8 @@ jobs:
           APK_LIST_FILE="${RUNNER_TEMP}/apk_contents.txt"
           unzip -l "$OUT_APK" > "$APK_LIST_FILE"
           for entry in \
-            "lib/arm64-v8a/libInuYasha.so" \
-            "lib/arm64-v8a/libc++_shared.so" \
-            "assets/axslc/" \
             "assets/src_override/main.lua" \
+            "assets/src_override/native_boot_compat.lua" \
             "assets/src_override/cocos/init.lua" \
             "assets/src/Data/ServerInfo.lua" \
             "assets/src/Data/NetworkResData.lua" \
@@ -463,16 +464,28 @@ jobs:
             "assets/res/UTMCAFETA.ttf"; do
             grep -Fq "$entry" "$APK_LIST_FILE" || { echo "APK MISSING CRITICAL ENTRY: $entry" >&2; exit 1; }
           done
-
-          # Verify libInuYasha.so defines axmol_android_app_init (weak symbol in Axmol; if missing, instant SIGSEGV!)
-          TMP_SO="${RUNNER_TEMP}/libInuYasha.so"
-          unzip -p "$OUT_APK" "lib/arm64-v8a/libInuYasha.so" > "$TMP_SO"
-          LLVM_NM="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
-          "$LLVM_NM" -D "$TMP_SO" | grep -E " T .*axmol_android_app_init" || {
-            echo "FATAL: libInuYasha.so does NOT define axmol_android_app_init!" >&2
+          # Verify non-empty compiled axslc shader files exist under assets/axslc/
+          grep -Eq "assets/axslc/[^[:space:]]+" "$APK_LIST_FILE" || {
+            echo "APK MISSING COMPILED SHADERS UNDER assets/axslc/" >&2
             exit 1
           }
-          echo "Android APK integrity (axmol_android_app_init + axslc shaders + Lua) verified OK!"
+
+          # Verify every requested ABI ships libInuYasha.so + libc++_shared.so and defines strong axmol_android_app_init
+          LLVM_NM="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          IFS=',' read -ra REQ_ABIS <<< "$ABI_LIST"
+          for abi in "${REQ_ABIS[@]}"; do
+            abi="$(echo "$abi" | xargs)"
+            [ -n "$abi" ] || continue
+            grep -Fq "lib/${abi}/libInuYasha.so" "$APK_LIST_FILE" || { echo "APK MISSING lib/${abi}/libInuYasha.so" >&2; exit 1; }
+            grep -Fq "lib/${abi}/libc++_shared.so" "$APK_LIST_FILE" || { echo "APK MISSING lib/${abi}/libc++_shared.so" >&2; exit 1; }
+            TMP_SO="${RUNNER_TEMP}/libInuYasha_${abi}.so"
+            unzip -p "$OUT_APK" "lib/${abi}/libInuYasha.so" > "$TMP_SO"
+            "$LLVM_NM" -D "$TMP_SO" | grep -E " T .*axmol_android_app_init" || {
+              echo "FATAL: lib/${abi}/libInuYasha.so does NOT define axmol_android_app_init!" >&2
+              exit 1
+            }
+          done
+          echo "Android APK integrity (ABIs=$ABI_LIST + axmol_android_app_init + axslc shaders + Lua) verified OK!"
           ls -lh "$OUT_APK"
 
       - name: Upload Android APK artifact
@@ -606,16 +619,25 @@ jobs:
           # Verify real iphoneos arm64 Mach-O executable and permissions
           chmod +x "$DST_APP/InuYasha"
           lipo -info "$DST_APP/InuYasha" | grep -q "arm64"
-          otool -l "$DST_APP/InuYasha" | grep -E "platform|LC_BUILD_VERSION" | head -n 10
+          OTOOL_OUT="$(otool -l "$DST_APP/InuYasha")"
+          echo "$OTOOL_OUT" | grep -E "platform|LC_BUILD_VERSION" || true
+          echo "$OTOOL_OUT" | grep -Eq "platform (2|IOS)" || {
+            echo "FATAL: InuYasha Mach-O is not an iOS device (platform 2 / IOS) binary!" >&2
+            exit 1
+          }
 
-          # Ensure compiled Axmol Metal shaders (axslc/) are bundled inside InuYasha.app
-          if [ ! -d "$DST_APP/axslc" ]; then
+          # Ensure compiled Axmol Metal shaders (axslc/) are bundled inside InuYasha.app and non-empty
+          if [ ! -d "$DST_APP/axslc" ] || [ -z "$(find "$DST_APP/axslc" -type f -print -quit 2>/dev/null)" ]; then
             AXSLC_SRC=$(find native_cpp/build_ios -type d -name "axslc" | head -n 1 || true)
             if [ -n "$AXSLC_SRC" ] && [ -d "$AXSLC_SRC" ]; then
+              rm -rf "$DST_APP/axslc"
               cp -R "$AXSLC_SRC" "$DST_APP/axslc"
             fi
           fi
-          test -d "$DST_APP/axslc" || { echo "iOS .app MISSING CRITICAL axslc/ shaders!" >&2; exit 1; }
+          [ -d "$DST_APP/axslc" ] && [ -n "$(find "$DST_APP/axslc" -type f -print -quit 2>/dev/null)" ] || {
+            echo "iOS .app MISSING CRITICAL non-empty axslc/ shaders!" >&2
+            exit 1
+          }
 
           # Verify critical bundled Lua/asset files exist
           for f in \
@@ -624,6 +646,7 @@ jobs:
             "$DST_APP/Icon-60@2x.png" \
             "$DST_APP/Icon-60@3x.png" \
             "$DST_APP/Content/src_override/main.lua" \
+            "$DST_APP/Content/src_override/native_boot_compat.lua" \
             "$DST_APP/Content/src_override/cocos/init.lua" \
             "$DST_APP/Content/src/Data/ServerInfo.lua" \
             "$DST_APP/Content/src/Data/NetworkResData.lua" \

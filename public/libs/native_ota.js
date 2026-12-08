@@ -16,7 +16,6 @@
   const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
   const CODE_CDN_FALLBACKS = [
     "https://inuyasha-game.pages.dev",
-    "https://inuyasha.pages.dev",
     "https://inuyasha.onrender.com",
   ];
   const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
@@ -31,6 +30,17 @@
   let activeOtaDb = null;
   let interceptorsInstalled = false;
   window.__INU_OTA_MAP__ = otaBlobUrls;
+
+  function invalidateCachedAsset(rel) {
+    otaBlobMap.delete(rel);
+    if (otaBlobUrls.has(rel)) {
+      const oldUrl = otaBlobUrls.get(rel);
+      otaBlobUrls.delete(rel);
+      if (oldUrl && typeof URL.revokeObjectURL === "function") {
+        try { URL.revokeObjectURL(oldUrl); } catch {}
+      }
+    }
+  }
 
   function touchLruBlobUrl(rel, blob) {
     if (otaBlobUrls.has(rel)) {
@@ -121,7 +131,8 @@
       const tx = db.transaction(store, "readwrite");
       tx.objectStore(store).put(val, key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error("IndexedDB write error"));
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
     });
   }
 
@@ -217,6 +228,8 @@
       Object.defineProperty(proto, "src", {
         get: function () { return desc.get.call(this); },
         set: function (v) {
+          const seq = (this.__inuOtaSrcSeq || 0) + 1;
+          this.__inuOtaSrcSeq = seq;
           const rawStr = String(v || "");
           const rel = normPath(rawStr);
           if (rel && otaBlobUrls.has(rel)) {
@@ -224,10 +237,9 @@
           }
           if (rel && otaAvailableKeys.has(rel) && activeOtaDb) {
             const el = this;
-            el.__inuPendingOtaRel = rel;
             idbGet(activeOtaDb, STORE_FILES, rel)
               .then((blob) => {
-                if (el.__inuPendingOtaRel !== rel) return;
+                if (el.__inuOtaSrcSeq !== seq) return;
                 if (blob instanceof Blob) {
                   desc.set.call(el, touchLruBlobUrl(rel, blob));
                 } else {
@@ -235,11 +247,10 @@
                 }
               })
               .catch(() => {
-                if (el.__inuPendingOtaRel === rel) desc.set.call(el, rawStr);
+                if (el.__inuOtaSrcSeq === seq) desc.set.call(el, rawStr);
               });
             return;
           }
-          this.__inuPendingOtaRel = "";
           return desc.set.call(this, v);
         },
         configurable: true,
@@ -349,29 +360,39 @@
             });
           }
           let done = 0;
+          let failedCount = 0;
           const nextHashes = Object.assign({}, cachedHashes || {});
           const concurrency = 8;
           let idx = 0;
           async function worker() {
             while (idx < changed.length) {
               const [rel, hash] = changed[idx++];
+              let fileOk = false;
+              const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+              const timer = ac ? setTimeout(() => ac.abort(), 15000) : null;
               try {
                 const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : activeCodeBase;
                 const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
                 const resp = await fetch(fileBase + "/" + encodedRel + "?v=" + encodeURIComponent(remoteVersion), {
                   cache: "no-store",
+                  ...(ac ? { signal: ac.signal } : {}),
                 });
                 if (resp.ok) {
                   const blob = await resp.blob();
                   await idbPut(db, STORE_FILES, rel, blob);
+                  invalidateCachedAsset(rel);
                   nextHashes[rel] = hash;
                   if (rel.startsWith("src/")) srcChanged = true;
                   if (rel.includes("lua_boot_bundle.json")) luaBootChanged = true;
                   updatedCount++;
+                  fileOk = true;
                 }
               } catch {
                 // Retry next launch if a single asset fails
+              } finally {
+                if (timer) clearTimeout(timer);
               }
+              if (!fileOk) failedCount++;
               done++;
               const pct = Math.max(5, Math.round((done / changed.length) * 100));
               const msg = `Đang cập nhật phiên bản ${remoteVersion} (${done}/${changed.length} tệp)...`;
@@ -391,7 +412,9 @@
           }
           await Promise.all(Array.from({ length: Math.min(concurrency, changed.length) }, worker));
           await idbPut(db, STORE_META, "hashes", nextHashes);
-          await idbPut(db, STORE_META, "version", remoteVersion);
+          if (failedCount === 0) {
+            await idbPut(db, STORE_META, "version", remoteVersion);
+          }
         }
 
         // Check if any JS module under src/ differs from the bundled app version

@@ -76,6 +76,30 @@ void pushHttpResponseTable(lua_State* L, const HttpResponseData& resp) {
     lua_setfield(L, -2, "headers");
 }
 
+lua_State* resolveMainLuaThread(lua_State* L) {
+    if (!L) return nullptr;
+#ifdef LUA_RIDX_MAINTHREAD
+    lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
+    lua_State* mainL = lua_tothread(L, -1);
+    lua_pop(L, 1);
+    if (mainL) return mainL;
+#endif
+    return L;
+}
+
+bool isApprovedBackendHost(const std::string& hostRaw) {
+    const std::string h = toLowerAscii(hostRaw);
+    if (h.empty()) return false;
+    if (h == "localhost" || h == "127.0.0.1") return true;
+    constexpr const char* kSuffix = ".onrender.com";
+    if (h.size() > std::strlen(kSuffix) &&
+        h.compare(h.size() - std::strlen(kSuffix), std::strlen(kSuffix), kSuffix) == 0 &&
+        h.rfind("inuyasha-server", 0) == 0) {
+        return true;
+    }
+    return false;
+}
+
 void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp) {
     if (!L || cbRef == LUA_NOREF) return;
     lua_rawgeti(L, LUA_REGISTRYINDEX, cbRef);
@@ -300,7 +324,7 @@ void NativeNetBridge::destroyInstance() {
     }
 }
 
-NativeNetBridge::NativeNetBridge() : m_impl(std::make_unique<Impl>()) {}
+NativeNetBridge::NativeNetBridge() : m_impl(std::make_shared<Impl>()) {}
 
 NativeNetBridge::~NativeNetBridge() {
     shutdown();
@@ -432,10 +456,12 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
     client->setTimeoutForConnect(connectTimeout);
     client->setTimeoutForRead(readTimeout);
 
-    req->setResponseCallback([this, callback = std::move(callback)](
+    std::weak_ptr<Impl> weakImpl = m_impl;
+    req->setResponseCallback([weakImpl, callback = std::move(callback)](
                                  ax::network::HttpClient* /*httpClient*/,
                                  ax::network::HttpResponse* response) {
-        if (m_impl->shuttingDown.load()) {
+        auto impl = weakImpl.lock();
+        if (!impl || impl->shuttingDown.load()) {
             return;
         }
         HttpResponseData data;
@@ -472,7 +498,7 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
             }
         }
 
-        m_impl->enqueueCallback([callback, data = std::move(data)]() {
+        impl->enqueueCallback([callback, data = std::move(data)]() {
             if (callback) callback(data);
         });
     });
@@ -518,10 +544,13 @@ int NativeNetBridge::wsConnect(const std::string& host, int port, const std::str
 
     std::string wsUrl;
     const std::string lowerChan = toLowerAscii(channel);
+    const std::string wsBaseOrigin = isApprovedBackendHost(host)
+        ? ("wss://" + host + (port > 0 && port != 443 && port != 80 ? ":" + std::to_string(port) : ""))
+        : httpToWsOrigin(getBackendBaseUrl());
     if (lowerChan == "chat") {
-        wsUrl = httpToWsOrigin(getBackendBaseUrl()) + "/api/chat";
+        wsUrl = wsBaseOrigin + "/api/chat";
     } else if (lowerChan == "goddomain") {
-        wsUrl = httpToWsOrigin(getBackendBaseUrl()) + "/api/goddomain";
+        wsUrl = wsBaseOrigin + "/api/goddomain";
     } else if (lowerChan.rfind("ws://", 0) == 0 || lowerChan.rfind("wss://", 0) == 0) {
         wsUrl = rewriteUrl(channel);
     } else if (!host.empty()) {
@@ -570,6 +599,10 @@ bool NativeNetBridge::wsReconnect(int socketId) {
 
     auto& entry = it->second;
     entry->closeSync();
+    {
+        std::lock_guard<std::mutex> qLock(entry->queueMutex);
+        entry->eventQueue.clear();
+    }
     entry->closedByClient.store(false);
     entry->isReconnecting.store(true);
     entry->ws = new ax::network::WebSocket();
@@ -708,7 +741,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
         if (lua_istable(L, -1)) {
             lua_pushnil(L);
             while (lua_next(L, -2) != 0) {
-                if (lua_isstring(L, -2) && lua_isstring(L, -1)) {
+                if (lua_type(L, -2) == LUA_TSTRING && lua_isstring(L, -1)) {
                     opts.headers[lua_tostring(L, -2)] = lua_tostring(L, -1);
                 }
                 lua_pop(L, 1);
@@ -716,14 +749,15 @@ int registerNativeNetBridgeLua(lua_State* L) {
         }
         lua_pop(L, 1);
 
+        lua_State* mainL = resolveMainLuaThread(L);
         int cbRef = LUA_NOREF;
         if (lua_isfunction(L, 2)) {
             lua_pushvalue(L, 2);
             cbRef = luaL_ref(L, LUA_REGISTRYINDEX);
         }
 
-        NativeNetBridge::getInstance()->sendHttpRequest(opts, [L, cbRef](const HttpResponseData& resp) {
-            invokeLuaHttpCallback(L, cbRef, resp);
+        NativeNetBridge::getInstance()->sendHttpRequest(opts, [mainL, cbRef](const HttpResponseData& resp) {
+            invokeLuaHttpCallback(mainL, cbRef, resp);
         });
         return 0;
     };
@@ -734,6 +768,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
     lua_CFunction l_postRpc = [](lua_State* L) -> int {
         size_t len = 0;
         const char* body = luaL_optlstring(L, 1, "", &len);
+        lua_State* mainL = resolveMainLuaThread(L);
         int cbRef = LUA_NOREF;
         if (lua_isfunction(L, 2)) {
             lua_pushvalue(L, 2);
@@ -741,7 +776,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
         }
         NativeNetBridge::getInstance()->postRpc(
             std::string(body, len),
-            [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
+            [mainL, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(mainL, cbRef, resp); });
         return 0;
     };
     lua_pushcfunction(L, l_postRpc);
@@ -752,6 +787,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
         const char* endpoint = luaL_checkstring(L, 1);
         size_t len = 0;
         const char* body = luaL_optlstring(L, 2, "", &len);
+        lua_State* mainL = resolveMainLuaThread(L);
         int cbRef = LUA_NOREF;
         if (lua_isfunction(L, 3)) {
             lua_pushvalue(L, 3);
@@ -760,7 +796,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
         NativeNetBridge::getInstance()->postSdk(
             endpoint,
             std::string(body, len),
-            [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
+            [mainL, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(mainL, cbRef, resp); });
         return 0;
     };
     lua_pushcfunction(L, l_postSdk);
@@ -770,6 +806,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
     lua_CFunction l_fetchServerList = [](lua_State* L) -> int {
         size_t len = 0;
         const char* q = luaL_optlstring(L, 1, "", &len);
+        lua_State* mainL = resolveMainLuaThread(L);
         int cbRef = LUA_NOREF;
         if (lua_isfunction(L, 2)) {
             lua_pushvalue(L, 2);
@@ -777,7 +814,7 @@ int registerNativeNetBridgeLua(lua_State* L) {
         }
         NativeNetBridge::getInstance()->fetchServerList(
             std::string(q, len),
-            [L, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(L, cbRef, resp); });
+            [mainL, cbRef](const HttpResponseData& resp) { invokeLuaHttpCallback(mainL, cbRef, resp); });
         return 0;
     };
     lua_pushcfunction(L, l_fetchServerList);

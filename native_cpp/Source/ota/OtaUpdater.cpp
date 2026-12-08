@@ -27,6 +27,16 @@ extern "C" {
 #include <unordered_map>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace inuyasha {
 
 namespace {
@@ -269,15 +279,15 @@ bool parseManifestJson(const std::string& jsonStr,
 
 bool atomicWriteFile(const std::string& targetPath, const char* data, size_t size) {
     std::error_code ec;
-    const std::filesystem::path dst(targetPath);
-    const std::filesystem::path parent = dst.parent_path();
+    const auto dst = std::filesystem::u8path(targetPath);
+    const auto parent = dst.parent_path();
     if (!parent.empty()) {
         std::filesystem::create_directories(parent, ec);
     }
 
-    const std::string tmpPath = targetPath + ".tmp";
+    const auto tmp = std::filesystem::u8path(targetPath + ".tmp");
     {
-        std::ofstream out(tmpPath, std::ios::binary | std::ios::trunc);
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out.is_open()) return false;
         if (data && size > 0) {
             out.write(data, static_cast<std::streamsize>(size));
@@ -285,23 +295,25 @@ bool atomicWriteFile(const std::string& targetPath, const char* data, size_t siz
         out.flush();
         if (!out.good()) {
             out.close();
-            std::filesystem::remove(tmpPath, ec);
+            std::filesystem::remove(tmp, ec);
             return false;
         }
     }
 
-    std::filesystem::rename(tmpPath, dst, ec);
-    if (ec) {
-        // Windows fallback when destination already exists
+#ifdef _WIN32
+    if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         std::error_code rmEc;
-        std::filesystem::remove(dst, rmEc);
-        ec.clear();
-        std::filesystem::rename(tmpPath, dst, ec);
-        if (ec) {
-            std::filesystem::remove(tmpPath, rmEc);
-            return false;
-        }
+        std::filesystem::remove(tmp, rmEc);
+        return false;
     }
+#else
+    std::filesystem::rename(tmp, dst, ec);
+    if (ec) {
+        std::error_code rmEc;
+        std::filesystem::remove(tmp, rmEc);
+        return false;
+    }
+#endif
     return true;
 }
 
@@ -673,7 +685,7 @@ std::string OtaUpdater::sha256Hex(const uint8_t* data, size_t len) {
 }
 
 std::string OtaUpdater::sha256FileHex(const std::string& filePath) {
-    std::ifstream file(filePath, std::ios::binary);
+    std::ifstream file(std::filesystem::u8path(filePath), std::ios::binary);
     if (!file.is_open()) return "";
 
     Sha256Impl sha;
@@ -821,7 +833,9 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
         std::lock_guard<std::mutex> lock(m_impl->stateMutex);
         cfg = m_impl->config;
         bundledManifestJson = m_impl->cachedBundledManifestJson;
+        const std::string preservedLocalVer = m_impl->progress.localVersion;
         m_impl->progress = OtaProgress();
+        m_impl->progress.localVersion = preservedLocalVer;
         m_impl->progress.state = OtaState::CheckingManifest;
     }
 
@@ -972,6 +986,19 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
             std::unordered_map<std::string, std::string> updatedOverlayHashes = overlayHashes;
             bool overlayChanged = false;
 
+            // Prune stale overlay entries that were removed from remote manifest
+            for (auto it = updatedOverlayHashes.begin(); it != updatedOverlayHashes.end(); ) {
+                if (remoteHashes.find(it->first) == remoteHashes.end()) {
+                    const std::string staleDst = mapKeyToOverlayPath(it->first, overlayDir);
+                    std::error_code rmEc;
+                    std::filesystem::remove(std::filesystem::u8path(staleDst), rmEc);
+                    it = updatedOverlayHashes.erase(it);
+                    overlayChanged = true;
+                } else {
+                    ++it;
+                }
+            }
+
             for (const auto& [key, remoteHash] : remoteHashes) {
                 if (isNativeAssetFiltered(key, cfg.onlyNativeAssets)) {
                     continue;
@@ -1024,8 +1051,13 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
             m_impl->postProgress(onProgress);
 
             if (downloadTasks.empty()) {
+                bool manifestSaved = true;
                 if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
-                    writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
+                    manifestSaved = writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
+                }
+                if (!manifestSaved) {
+                    finish(false, OtaState::Failed, "Failed to persist OTA manifest");
+                    return;
                 }
                 if (!etagPath.empty() && !remoteEtag.empty() && remoteEtag != savedEtag) {
                     atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
@@ -1134,7 +1166,10 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
 
             if (failedCount == 0 && !m_impl->cancelled.load()) {
                 if (!overlayDir.empty()) {
-                    writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
+                    if (!writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
+                        finish(false, OtaState::Failed, "Failed to persist OTA manifest");
+                        return;
+                    }
                     if (!etagPath.empty() && !remoteEtag.empty()) {
                         atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
                     }

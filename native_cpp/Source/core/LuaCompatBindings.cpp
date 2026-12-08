@@ -28,6 +28,16 @@
 #include <unordered_map>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 extern "C" {
 #include "lauxlib.h"
 #include "lua.h"
@@ -145,16 +155,18 @@ private:
                 return;
             }
         }
+#ifdef _WIN32
+        if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            std::error_code rmEc;
+            std::filesystem::remove(tmp, rmEc);
+        }
+#else
         std::filesystem::rename(tmp, dst, ec);
         if (ec) {
             std::error_code rmEc;
-            std::filesystem::remove(dst, rmEc);
-            ec.clear();
-            std::filesystem::rename(tmp, dst, ec);
-            if (ec) {
-                std::filesystem::remove(tmp, rmEc);
-            }
+            std::filesystem::remove(tmp, rmEc);
         }
+#endif
     }
 
     void workerLoop() {
@@ -677,7 +689,7 @@ void jsonEscapeString(std::string& out, const char* data, size_t len) {
 }
 
 void luaEncodeJsonValue(lua_State* L, int idx, std::string& out, int depth) {
-    if (depth > 64) {
+    if (depth > 64 || !lua_checkstack(L, 8)) {
         out += "null";
         return;
     }
@@ -815,15 +827,15 @@ int l_cjson_decode(lua_State* L) {
         lua_pushnil(L);
         return 1;
     }
-    std::string errCopy;
     {
         LuaJsonParser parser(L, str, len);
         if (parser.parse()) {
             return 1;
         }
-        errCopy = parser.error();
+        const std::string errCopy = parser.error();
+        lua_pushfstring(L, "cjson.decode failed: %s", errCopy.c_str());
     }
-    return luaL_error(L, "cjson.decode failed: %s", errCopy.c_str());
+    return lua_error(L);
 }
 
 // ============================================================================
@@ -1293,12 +1305,16 @@ void applyGrayStateRecursive(ax::Node* node, bool gray) {
 int l_native_set_node_gray(lua_State* L) {
     const bool gray = lua_toboolean(L, 2) != 0;
 #if INU_HAS_AXMOL && INU_HAS_TOLUA
-    if (lua_isuserdata(L, 1)) {
-        auto* node = static_cast<ax::Node*>(tolua_tousertype(L, 1, nullptr));
-        if (node) {
-            applyGrayStateRecursive(node, gray);
-            lua_pushboolean(L, 1);
-            return 1;
+    if (lua_type(L, 1) == LUA_TUSERDATA) {
+        tolua_Error toluaErr{};
+        if (tolua_isusertype(L, 1, "cc.Node", 0, &toluaErr) ||
+            tolua_isusertype(L, 1, "ax.Node", 0, &toluaErr)) {
+            auto* node = static_cast<ax::Node*>(tolua_tousertype(L, 1, nullptr));
+            if (node) {
+                applyGrayStateRecursive(node, gray);
+                lua_pushboolean(L, 1);
+                return 1;
+            }
         }
     }
 #else
@@ -1368,7 +1384,10 @@ int l_native_render_view_set_design_size(lua_State* L) {
     const float h = static_cast<float>(luaL_optnumber(L, 2, 640.0));
     int policy = static_cast<int>(luaL_optinteger(L, 3, 1));
 #if INU_HAS_AXMOL
-    if (w > 0.0f && h > 0.0f) {
+    const bool validPolicy =
+        policy >= static_cast<int>(::ResolutionPolicy::EXACT_FIT) &&
+        policy <= static_cast<int>(::ResolutionPolicy::FIXED_WIDTH);
+    if (w > 0.0f && h > 0.0f && validPolicy) {
         if (auto* dir = ax::Director::getInstance()) {
             if (auto* rv = dir->getRenderView()) {
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_WIN32) || (AX_TARGET_PLATFORM == AX_PLATFORM_MAC) || \

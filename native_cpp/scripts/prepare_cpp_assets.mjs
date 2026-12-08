@@ -32,6 +32,8 @@ const REPO_ROOT = path.resolve(NATIVE_CPP_ROOT, "..");
 const DEFAULT_OUT = path.join(NATIVE_CPP_ROOT, "Content");
 const OVERRIDE_SRC_DIR = path.join(NATIVE_CPP_ROOT, "Content", "src_override");
 const DEFAULT_REMOTE_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+const MANIFEST_API_BASE = "https://inuyasha-server.onrender.com";
+const CODE_HOST_BASE = "https://inuyasha.onrender.com";
 
 function printHelp() {
   console.log(
@@ -201,8 +203,9 @@ async function fetchManifest(outDir, remoteBase, dryRun) {
     return { manifest: parsed, source: "existing-out" };
   }
 
-  console.log(`[prepare_cpp_assets] Fetching remote app_manifest.json from ${remoteBase}...`);
-  const res = await fetch(`${remoteBase}/public/app_manifest.json?t=${Date.now()}`);
+  const manifestOrigin = remoteBase.includes(".workers.dev") ? MANIFEST_API_BASE : remoteBase;
+  console.log(`[prepare_cpp_assets] Fetching remote app_manifest.json from ${manifestOrigin}...`);
+  const res = await fetch(`${manifestOrigin}/public/app_manifest.json?t=${Date.now()}`);
   if (!res.ok) {
     throw new Error(`Failed to fetch remote app_manifest.json: HTTP ${res.status}`);
   }
@@ -256,7 +259,10 @@ async function hydrateMissingFromRemote(outDir, remoteBase, concurrency, dryRun)
   async function worker() {
     while (nextIndex < missing.length) {
       const item = missing[nextIndex++];
-      const encodedUrl = `${remoteBase}/${item.manifestKey
+      const fileOrigin = (!item.manifestKey.startsWith("public/res/") && remoteBase.includes(".workers.dev"))
+        ? CODE_HOST_BASE
+        : remoteBase;
+      const encodedUrl = `${fileOrigin}/${item.manifestKey
         .split("/")
         .map(encodeURIComponent)
         .join("/")}`;

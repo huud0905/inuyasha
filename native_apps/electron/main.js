@@ -1,4 +1,5 @@
 const { app, BrowserWindow, Menu, shell, screen } = require("electron");
+const crypto = require("node:crypto");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -7,10 +8,27 @@ const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
 const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
 const CODE_CDN_FALLBACKS = [
   "https://inuyasha-game.pages.dev",
-  "https://inuyasha.pages.dev",
   "https://inuyasha.onrender.com",
 ];
 const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+
+function isSafeRelativeManifestKey(rel) {
+  if (typeof rel !== "string" || !rel || rel.startsWith("/") || rel.startsWith("\\") || rel.includes("\0")) {
+    return false;
+  }
+  const normalized = rel.replace(/\\/g, "/");
+  if (/^[a-zA-Z]:/.test(normalized)) return false;
+  const parts = normalized.split("/");
+  return parts.every((p) => p && p !== "." && p !== "..");
+}
+
+function resolveContainedPath(rootDir, rel) {
+  if (!isSafeRelativeManifestKey(rel)) return null;
+  const absRoot = path.resolve(rootDir);
+  const absDst = path.resolve(absRoot, rel);
+  if (absDst !== absRoot && !absDst.startsWith(absRoot + path.sep)) return null;
+  return absDst;
+}
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -144,47 +162,90 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   const activeCodeBase = bestCandidate.baseUrl;
   const remoteManifest = bestCandidate.manifest;
   const remoteVersion = String(remoteManifest.version || bundledManifest.version);
+  const currentLocalVer = String(savedOtaManifest.version || bundledManifest.version);
   const changed = [];
   for (const [rel, hash] of Object.entries(remoteManifest.files)) {
     if (rel.startsWith("native_cpp/")) continue;
+    if (!isSafeRelativeManifestKey(rel)) continue;
     if (localHashes[rel] !== hash) {
       changed.push([rel, hash]);
     }
   }
 
+  const nextOtaFiles = { ...(savedOtaManifest.files || {}) };
+  let pruned = false;
+  for (const oldRel of Object.keys(nextOtaFiles)) {
+    if (!(oldRel in remoteManifest.files)) {
+      const oldDst = resolveContainedPath(overlayDir, oldRel);
+      if (oldDst) {
+        try { if (fs.existsSync(oldDst)) fs.unlinkSync(oldDst); } catch {}
+      }
+      delete nextOtaFiles[oldRel];
+      pruned = true;
+    }
+  }
+
   if (changed.length === 0) {
+    if (pruned || remoteVersion !== currentLocalVer) {
+      fs.writeFileSync(
+        getOtaManifestPath(),
+        JSON.stringify({ version: remoteVersion, updatedAt: new Date().toISOString(), files: nextOtaFiles }),
+        "utf8"
+      );
+    }
     updateSplash(`Phiên bản mới nhất (${remoteVersion}). Đang vào game...`, 100);
     return { updated: 0, version: remoteVersion };
   }
 
   updateSplash(`Đang cập nhật ${remoteVersion} (0/${changed.length} tệp)...`, 10);
-  const nextOtaFiles = { ...(savedOtaManifest.files || {}) };
   let done = 0;
+  let failed = 0;
   let idx = 0;
   const concurrency = 8;
 
   async function worker() {
     while (idx < changed.length) {
       const [rel, hash] = changed[idx++];
+      const dst = resolveContainedPath(overlayDir, rel);
+      if (!dst) {
+        failed++;
+        done++;
+        continue;
+      }
       const encodedRel = rel.split("/").map(encodeURIComponent).join("/");
       const fileBase = rel.startsWith("public/res/") ? ASSET_CDN_BASE : activeCodeBase;
       const url = `${fileBase}/${encodedRel}?v=${encodeURIComponent(remoteVersion)}`;
+      let fileOk = false;
       for (let attempt = 0; attempt < 3; attempt++) {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 20000);
         try {
-          const resp = await fetch(url, { cache: "no-store" });
+          const resp = await fetch(url, { cache: "no-store", signal: ac.signal });
           if (resp.ok) {
             const buf = Buffer.from(await resp.arrayBuffer());
-            const dst = path.join(overlayDir, rel);
+            const expectedPrefix = String(hash || "").trim().toLowerCase();
+            if (expectedPrefix && /^[a-f0-9]{8,64}$/.test(expectedPrefix)) {
+              const actualHex = crypto.createHash("sha256").update(buf).digest("hex");
+              if (!actualHex.startsWith(expectedPrefix)) {
+                throw new Error(`SHA-256 mismatch for ${rel}`);
+              }
+            }
             fs.mkdirSync(path.dirname(dst), { recursive: true });
-            fs.writeFileSync(dst, buf);
+            const tmpDst = dst + ".tmp";
+            fs.writeFileSync(tmpDst, buf);
+            fs.renameSync(tmpDst, dst);
             nextOtaFiles[rel] = hash;
+            fileOk = true;
             break;
           }
         } catch {
           // retry
+        } finally {
+          clearTimeout(timer);
         }
         await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
       }
+      if (!fileOk) failed++;
       done++;
       const pct = 10 + Math.round((done / changed.length) * 88);
       updateSplash(`Đang cập nhật ${remoteVersion} (${done}/${changed.length} tệp)...`, pct);
@@ -192,19 +253,25 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   }
 
   await Promise.all(Array.from({ length: Math.min(concurrency, changed.length) }, worker));
+  const persistedVersion = failed === 0 ? remoteVersion : currentLocalVer;
   fs.writeFileSync(
     getOtaManifestPath(),
-    JSON.stringify({ version: remoteVersion, updatedAt: new Date().toISOString(), files: nextOtaFiles }),
+    JSON.stringify({ version: persistedVersion, updatedAt: new Date().toISOString(), files: nextOtaFiles }),
     "utf8"
   );
-  updateSplash(`Cập nhật ${remoteVersion} hoàn tất! Đang vào game...`, 100);
-  return { updated: changed.length, version: remoteVersion };
+  updateSplash(
+    failed === 0
+      ? `Cập nhật ${remoteVersion} hoàn tất! Đang vào game...`
+      : `Cập nhật một phần (${changed.length - failed}/${changed.length}). Đang vào game...`,
+    100
+  );
+  return { updated: changed.length - failed, failed, version: persistedVersion };
 }
 
 function resolveAssetFile(bundledDir, overlayDir, rel) {
   for (const dir of [overlayDir, bundledDir]) {
-    const file = path.join(dir, rel);
-    if (fs.existsSync(file) && fs.statSync(file).isFile()) return file;
+    const file = resolveContainedPath(dir, rel);
+    if (file && fs.existsSync(file) && fs.statSync(file).isFile()) return file;
   }
   return null;
 }
@@ -326,7 +393,14 @@ function createMainWindow(port, entry = "play.html") {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    try {
+      const parsed = new URL(String(url || ""));
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        shell.openExternal(parsed.href).catch(() => {});
+      }
+    } catch {
+      // ignore invalid external URLs
+    }
     return { action: "deny" };
   });
 
