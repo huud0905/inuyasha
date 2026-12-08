@@ -6130,7 +6130,7 @@
     {
       "path": "Login/GameLoginScene.lua",
       "module": "Login.GameLoginScene",
-      "size": 20228
+      "size": 22271
     },
     {
       "path": "Login/NewAnnouncementLayer.lua",
