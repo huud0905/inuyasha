@@ -8,23 +8,28 @@ local CardNode = require("Common.CardNode")
 
 local function CalcUpdataLvExp()
     require("Config.PlayerLvRelation")
-    local surplusExp = 0
-    local player = NetworkResData:getPlayerInfo()
-    local item1 = PlayerLvRelation.items[player.Lv]
-    if not  item1  then return 0,100 end
-    local exp = item1.EXPTotal
-
-    local item2 =  PlayerLvRelation.items[player.Lv + 1]
-    if not  item2  then return 0,100 end
-    local nextLvExp = item2.EXPTotal
-    -- 当前等级下剩余的经验
-    ---TODO:暂时特殊处理下，表数据配置有错，1级时对应的经验应该是0
-    if player.Lv == 1 then
-        surplusExp = player.EXP
-    else
-        surplusExp = player.EXP - exp
+    local function calcExpTotalForLv(lv)
+        local n = tonumber(lv) or 0
+        local item = n > 0 and PlayerLvRelation.items[n] or nil
+        if item and item.EXPTotal ~= nil then return item.EXPTotal end
+        if n >= 120 then
+            local k = n - 120
+            return 750104864 + 26489904 * k + 235728 * k * (k + 1)
+        end
+        return nil
     end
-    return surplusExp, nextLvExp - exp
+    local surplusExp = 0
+    local player = NetworkResData:getPlayerInfo() or {}
+    local pLv = tonumber(player.Lv) or 1
+    local exp = calcExpTotalForLv(pLv)
+    local nextLvExp = calcExpTotalForLv(pLv + 1)
+    if not exp or not nextLvExp then return 0, 100 end
+    if pLv == 1 then
+        surplusExp = player.EXP or 0
+    else
+        surplusExp = (player.EXP or 0) - exp
+    end
+    return surplusExp, math.max(1, nextLvExp - exp)
 end
 
 local function getStarCountName(starCount)

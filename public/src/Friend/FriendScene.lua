@@ -44,9 +44,15 @@ function FriendScene:getFigureName(headImageId, fashionModelId)
 end
 
 function FriendScene:createUI(params)
-    --- 好友数量上限
-    local playerLv = NetworkResData:getPlayerInfo().Lv
-    self.mMaxFriendCount = PlayerLvRelation.items[playerLv].friendMax
+    --- 好友数量上限（支持无上限等级 > 120）
+    local playerInfo = NetworkResData:getPlayerInfo() or {}
+    local playerLv = tonumber(playerInfo.Lv) or 1
+    local lvCfg = PlayerLvRelation.items[playerLv]
+    if not lvCfg then
+        local maxLv = table.max and table.max(PlayerLvRelation.items) or 120
+        lvCfg = PlayerLvRelation.items[maxLv] or PlayerLvRelation.items[120]
+    end
+    self.mMaxFriendCount = (lvCfg and lvCfg.friendMax) or 100
 
     --- 背景图
     local bgLayer = require("Common.CommonBgLayer").new({

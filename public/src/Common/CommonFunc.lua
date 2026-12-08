@@ -966,24 +966,34 @@ end
 function CalcUpdataLvExp()
     require("Config.PlayerLvRelation")
 
-    local surplusExp = 0
-    local player = NetworkResData:getPlayerInfo()
-    local item1 = PlayerLvRelation.items[player.Lv]
-    if not  item1  then return 0,100 end
-    local exp = item1.EXPTotal
-
-    local item2 =  PlayerLvRelation.items[player.Lv + 1]
-    if not  item2  then return 0,100 end
-    local nextLvExp = item2.EXPTotal
-    -- 当前等级下剩余的经验
-    ---TODO:暂时特殊处理下，表数据配置有错，1级时对应的经验应该是0
-    if player.Lv == 1 then
-        surplusExp = player.EXP
-    else
-        surplusExp = player.EXP - exp
+    local function calcExpTotalForLv(lv)
+        local n = tonumber(lv) or 0
+        local item = n > 0 and PlayerLvRelation.items[n] or nil
+        if item and item.EXPTotal ~= nil then
+            return item.EXPTotal
+        end
+        if n >= 120 then
+            local k = n - 120
+            return 750104864 + 26489904 * k + 235728 * k * (k + 1)
+        end
+        return nil
     end
 
-    return surplusExp, nextLvExp - exp
+    local surplusExp = 0
+    local player = NetworkResData:getPlayerInfo() or {}
+    local pLv = tonumber(player.Lv) or 1
+    local exp = calcExpTotalForLv(pLv)
+    local nextLvExp = calcExpTotalForLv(pLv + 1)
+    if not exp or not nextLvExp then return 0, 100 end
+    -- 当前等级下剩余的经验
+    ---TODO:暂时特殊处理下，表数据配置有错，1级时对应的经验应该是0
+    if pLv == 1 then
+        surplusExp = player.EXP or 0
+    else
+        surplusExp = (player.EXP or 0) - exp
+    end
+
+    return surplusExp, math.max(1, nextLvExp - exp)
 end
 
 --- 获取上阵卡槽开放的等级
@@ -4473,26 +4483,33 @@ function getTimeZoneD()
     end
 
     local function get_severTimezone()
-        local severZoneInfo = NetworkResData:getZoneInfo()
+        local severZoneInfo = NetworkResData and NetworkResData:getZoneInfo()
+        if type(severZoneInfo) ~= "table" then
+            return 25200
+        end
         local baseUtcOffset = severZoneInfo.BaseUtcOffset
-
-        local timeZone = 0
-        -- "08:00:00"
-        for k, v in ipairs(string.split(baseUtcOffset, ":")) do
-            if k == 1 then
-                timeZone = timeZone + tonumber(v)*3600
+        if type(baseUtcOffset) == "string" and baseUtcOffset ~= "" then
+            local sign = 1
+            local cleanStr = baseUtcOffset
+            if string.sub(cleanStr, 1, 1) == "-" then
+                sign = -1
+                cleanStr = string.sub(cleanStr, 2)
+            elseif string.sub(cleanStr, 1, 1) == "+" then
+                cleanStr = string.sub(cleanStr, 2)
             end
-
-            if k == 2 then
-                timeZone = timeZone + tonumber(v)*60
-            end
-
-            if k == 3 then
-                timeZone = timeZone + tonumber(v)
+            local parts = string.split(cleanStr, ":")
+            local h = tonumber(parts[1])
+            local m = tonumber(parts[2]) or 0
+            local s = tonumber(parts[3]) or 0
+            if h ~= nil then
+                return sign * (math.abs(h) * 3600 + math.abs(m) * 60 + math.abs(s))
             end
         end
-
-        return timeZone
+        local zoneOffset = tonumber(severZoneInfo.ZoneOffset)
+        if zoneOffset ~= nil then
+            return zoneOffset
+        end
+        return 25200
     end
 
     local localTimeZone  = get_timezone()

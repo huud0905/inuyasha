@@ -144,7 +144,10 @@ if jumpLogin then
 end
 end
 })
-display.getRunningScene():addChild(errorMsgLayer, 512)
+local runningScene = display.getRunningScene()
+if runningScene then
+    runningScene:addChild(errorMsgLayer, 512)
+end
 errorMsgLayer:registerScriptHandler(function(event)
 if event == "cleanup" then
     errorMsgLayer = nil
@@ -388,37 +391,69 @@ if event == "SUCCESS" then
         needCommitErrorData = nil
 
         local seenAvatarIds = {}
+        local function markSeen(kind, id)
+            if kind and id ~= nil then
+                seenAvatarIds[kind] = seenAvatarIds[kind] or {}
+                seenAvatarIds[kind][id] = true
+            end
+        end
+        local function isSeen(kind, id)
+            return kind ~= nil and id ~= nil and seenAvatarIds[kind] ~= nil and seenAvatarIds[kind][id] == true
+        end
         local function asInstanceList(val)
             if type(val) ~= "table" then return {} end
-            if val.Id ~= nil or val.EquipModelId ~= nil or val.TreasureModelId ~= nil or val.HeroModelId ~= nil then
+            if val.Id ~= nil or val.ChipId ~= nil or val.FashionId ~= nil
+                or val.EquipModelId ~= nil or val.TreasureModelId ~= nil or val.HeroModelId ~= nil then
                 return { val }
             end
-            return val
+            local out = {}
+            for _, v in pairs(val) do
+                if type(v) == "table" then
+                    table.insert(out, v)
+                end
+            end
+            return out
         end
         local function filterDropGroup(grp)
             if type(grp) ~= "table" then return nil end
             local out, hasAny = {}, false
             local spec = {
-                Equip = { mod = "Config.EquipModel", key = "EquipModelId" },
-                Treasure = { mod = "Config.TreasureModel", key = "TreasureModelId" },
-                Hero = { mod = "Config.HeroModel", key = "HeroModelId" },
-                Gem = { mod = "Config.GemModel", key = "ModelId" },
-                Zhenjue = { mod = "Config.ZhenjueModel", key = "ModelId" },
-                WarfarespiritInfo = { mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId" },
+                Equip = { kind = "Equip", mod = "Config.EquipModel", idKeys = { "Id" }, modelKeys = { "EquipModelId", "ModelId" } },
+                Treasure = { kind = "Treasure", mod = "Config.TreasureModel", idKeys = { "Id" }, modelKeys = { "TreasureModelId", "ModelId" } },
+                Hero = { kind = "Hero", mod = "Config.HeroModel", idKeys = { "Id" }, modelKeys = { "HeroModelId", "ModelId" } },
+                Gem = { kind = "Gem", mod = "Config.GemModel", idKeys = { "Id" }, modelKeys = { "ModelId", "GemModelId" } },
+                Zhenjue = { kind = "Zhenjue", mod = "Config.ZhenjueModel", idKeys = { "Id" }, modelKeys = { "ModelId" } },
+                WarfarespiritInfo = { kind = "Warfarespirit", outKey = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", idKeys = { "Id" }, modelKeys = { "WarfarespiritModelId", "ModelId" } },
+                WarfareSpirit = { kind = "Warfarespirit", outKey = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", idKeys = { "Id" }, modelKeys = { "WarfarespiritModelId", "ModelId" } },
+                Fashion = { kind = "Fashion", mod = "Config.FashionModel", idKeys = { "Id" }, modelKeys = { "FashionModelId", "ModelId" } },
+                Pet = { kind = "Pet", idKeys = { "Id" }, modelKeys = { "ModelId", "PetModelId" } },
+                Chip = { kind = "Chip", idKeys = { "ChipId", "Id" }, modelKeys = { "ChipModelId", "ModelId" } },
+                DemonFashion = { kind = "DemonFashion", idKeys = { "FashionId", "Id" }, modelKeys = { "ModelId", "DemonFashionModelId" } },
+                GodindiaSmall = { kind = "GodindiaSmall", idKeys = { "Id" }, modelKeys = { "ModelId" } },
+                GodindiaBig = { kind = "GodindiaBig", idKeys = { "Id" }, modelKeys = { "ModelId" } },
             }
             for k, v in pairs(grp) do
                 local rule = spec[k]
                 if rule and type(v) == "table" then
-                    pcall(require, rule.mod)
-                    local list = {}
+                    if rule.mod then pcall(require, rule.mod) end
+                    local destKey = rule.outKey or k
+                    local list = out[destKey] or {}
                     for _, item in ipairs(asInstanceList(v)) do
-                        if type(item) == "table" and item.Id and item[rule.key] and not seenAvatarIds[item.Id] then
-                            seenAvatarIds[item.Id] = true
+                        local itemId = nil
+                        for _, ik in ipairs(rule.idKeys) do
+                            if item[ik] ~= nil then itemId = item[ik]; break end
+                        end
+                        local hasModel = false
+                        for _, mk in ipairs(rule.modelKeys) do
+                            if item[mk] ~= nil then hasModel = true; break end
+                        end
+                        if itemId ~= nil and hasModel and not isSeen(rule.kind, itemId) then
+                            markSeen(rule.kind, itemId)
                             table.insert(list, item)
                         end
                     end
-                    if #list > 0 then out[k] = list; hasAny = true end
-                elseif k == "StarSign" or k == "NewWraith" or k == "Fashion" or k == "Pet" then
+                    if #list > 0 then out[destKey] = list; hasAny = true end
+                elseif k == "StarSign" or k == "NewWraith" then
                     if type(v) == "table" and next(v) ~= nil then
                         out[k] = v
                         hasAny = true
@@ -428,106 +463,124 @@ if event == "SUCCESS" then
             return hasAny and out or nil
         end
 
-        --- 统一处理Avatar数据更新
-        if response.Avatar then
-            NetworkResData:updateAvatar(response.Avatar)
-            local avSpec = {
-                { field = "EquipInfo", mod = "Config.EquipModel", key = "EquipModelId", fn = NetworkResData.insertEquipItem },
-                { field = "TreasureInfo", mod = "Config.TreasureModel", key = "TreasureModelId", fn = NetworkResData.insertTreasureItem },
-                { field = "HeroInfo", mod = "Config.HeroModel", key = "HeroModelId", fn = NetworkResData.insertHero },
-                { field = "GemInfo", mod = "Config.GemModel", key = "ModelId", fn = NetworkResData.insertGemItem },
-                { field = "ZhenjueInfo", mod = "Config.ZhenjueModel", key = "ModelId", fn = NetworkResData.modifyZhenJueInfo },
-                { field = "WarfarespiritInfo", mod = "Config.WarfarespiritModel", key = "WarfarespiritModelId", fn = NetworkResData.insertWarfarespirits },
-                { field = "FashionInfo", mod = "Config.FashionModel", key = "ModelId", fn = NetworkResData.insertHeroFashion },
+        local function collectAvatarSeenIds(av)
+            if type(av) ~= "table" then return end
+            local avMap = {
+                { field = "EquipInfo", kind = "Equip", idKey = "Id" },
+                { field = "TreasureInfo", kind = "Treasure", idKey = "Id" },
+                { field = "HeroInfo", kind = "Hero", idKey = "Id" },
+                { field = "GemInfo", kind = "Gem", idKey = "Id" },
+                { field = "ZhenjueInfo", kind = "Zhenjue", idKey = "Id" },
+                { field = "WarfarespiritInfo", kind = "Warfarespirit", idKey = "Id" },
+                { field = "WarfareSpirit", kind = "Warfarespirit", idKey = "Id" },
+                { field = "FashionInfo", kind = "Fashion", idKey = "Id" },
+                { field = "PetInfo", kind = "Pet", idKey = "Id" },
+                { field = "AddPet", kind = "Pet", idKey = "Id" },
+                { field = "ChipInfo", kind = "Chip", idKey = "ChipId" },
+                { field = "Chip", kind = "Chip", idKey = "ChipId" },
+                { field = "DemonFashion", kind = "DemonFashion", idKey = "FashionId" },
+                { field = "GodindiaSmall", kind = "GodindiaSmall", idKey = "Id" },
+                { field = "GodindiaBig", kind = "GodindiaBig", idKey = "Id" },
             }
-            -- 批量同步期间暂缓 CalcPrefData:beginCheck，避免同步 N 件物品时触发 N 次重算
-            local origBeginCheck = CalcPrefData and CalcPrefData.beginCheck
-            local needBeginCheck = false
-            if type(origBeginCheck) == "function" then
-                CalcPrefData.beginCheck = function()
-                    needBeginCheck = true
-                end
-            end
-            for _, entry in ipairs(avSpec) do
-                local raw = response.Avatar[entry.field]
-                if type(raw) == "table" and type(entry.fn) == "function" then
-                    pcall(require, entry.mod)
+            for _, m in ipairs(avMap) do
+                local raw = av[m.field]
+                if type(raw) == "table" then
                     for _, item in ipairs(asInstanceList(raw)) do
-                        if type(item) == "table" and item.Id and (item[entry.key] or item.FashionModelId) then
-                            seenAvatarIds[item.Id] = true
-                            local syncOk, syncErr = pcall(entry.fn, NetworkResData, item, true)
-                            if not syncOk and __host_log then
-                                __host_log("[HttpClient Sync Error]", entry.field, tostring(syncErr))
-                            end
+                        local idVal = item[m.idKey] or item.Id
+                        if idVal ~= nil then
+                            markSeen(m.kind, idVal)
                         end
                     end
                 end
             end
-            if type(response.Avatar.ChipInfo) == "table" and type(NetworkResData.insertChip) == "function" then
-                NetworkResData.mChipInfo = NetworkResData.mChipInfo or {}
-                local existingChips = {}
-                for _, c in ipairs(NetworkResData.mChipInfo) do
-                    if type(c) == "table" and c.ChipId then existingChips[c.ChipId] = true end
-                end
-                local toAdd = {}
-                for _, item in ipairs(response.Avatar.ChipInfo) do
-                    if type(item) == "table" and item.ChipId and not existingChips[item.ChipId] then
-                        existingChips[item.ChipId] = true
-                        seenAvatarIds[item.ChipId] = true
-                        table.insert(toAdd, item)
+        end
+
+        local function filterChoiceDrops(choiceList)
+            if type(choiceList) ~= "table" then return nil end
+            local out = {}
+            for _, item in pairs(choiceList) do
+                if type(item) == "table" and item.IsDrop == 1 and type(item.DetailInfo) == "table" then
+                    local sub = item.ResourceTypeSub
+                    local kind = nil
+                    local idVal = item.DetailInfo.Id
+                    if sub == ResourcetypeSub.eHero then kind = "Hero"
+                    elseif ResourceSubIsEquip(sub) then kind = "Equip"
+                    elseif ResourceSubIsTreasure(sub) then kind = "Treasure"
+                    elseif sub == ResourcetypeSub.eGem then kind = "Gem"
+                    elseif sub == ResourcetypeSub.ePet then kind = "Pet"
+                    elseif sub == ResourcetypeSub.eWarfareSpirit then kind = "Warfarespirit"
+                    elseif sub == ResourcetypeSub.eNewZhenJue then kind = "Zhenjue"
+                    elseif sub == ResourcetypeSub.eFashion then kind = "Fashion"
+                    elseif sub == ResourcetypeSub.eChip then kind = "Chip"; idVal = item.DetailInfo.ChipId or item.DetailInfo.Id
+                    elseif sub == ResourcetypeSub.eDemonFashion then kind = "DemonFashion"; idVal = item.DetailInfo.FashionId or item.DetailInfo.Id
+                    elseif sub == ResourcetypeSub.eGodIndiaSmall then kind = "GodindiaSmall"
+                    elseif sub == ResourcetypeSub.eGodIndiaBig then kind = "GodindiaBig"
+                    end
+                    if not (kind and idVal ~= nil and isSeen(kind, idVal)) then
+                        if kind and idVal ~= nil then markSeen(kind, idVal) end
+                        table.insert(out, item)
                     end
                 end
-                if #toAdd > 0 then pcall(NetworkResData.insertChip, NetworkResData, toAdd) end
             end
-            if type(response.Avatar.DemonFashion) == "table" and type(NetworkResData.insertDemonFashion) == "function" then
-                NetworkResData.mDemonFashionList = NetworkResData.mDemonFashionList or {}
-                local existingDf = {}
-                for _, d in ipairs(NetworkResData.mDemonFashionList) do
-                    if type(d) == "table" and d.FashionId then existingDf[d.FashionId] = true end
-                end
-                local toAdd = {}
-                for _, item in ipairs(response.Avatar.DemonFashion) do
-                    if type(item) == "table" and item.FashionId and not existingDf[item.FashionId] then
-                        existingDf[item.FashionId] = true
-                        seenAvatarIds[item.FashionId] = true
-                        table.insert(toAdd, item)
+            return #out > 0 and out or nil
+        end
+
+        -- 批量同步期间暂缓 CalcPrefData:beginCheck（使用 pcall 确保异常时必定恢复原函数）
+        local origBeginCheck = CalcPrefData and CalcPrefData.beginCheck
+        local needBeginCheck = false
+        if type(origBeginCheck) == "function" then
+            CalcPrefData.beginCheck = function()
+                needBeginCheck = true
+            end
+        end
+
+        local syncOk, syncErr = pcall(function()
+            --- 统一处理Avatar数据更新（单通道合并 + 自动刷新 AssistCache，避免重复 clone 破坏引用一致性）
+            if response.Avatar then
+                NetworkResData:updateAvatar(response.Avatar)
+                collectAvatarSeenIds(response.Avatar)
+            end
+            --- 处理公会Avatar数据更新
+            if response.GuildAvatar then
+                NetworkResData:updateGuildAvatar(response.GuildAvatar)
+            end
+            --- 更新为服务器当前时间
+            if response.TimeTick then
+                NetworkResData:updateTimeTick(response.TimeTick)
+            end
+            --- 统一处理物品掉落物品添加到缓存数据（不重复写入在Avatar中已经同步的实体）
+            if response.Value and type(response.Value) == "table" then
+                local cleanBase = nil
+                if type(response.Value.BaseGetGameResourceList) == "table" then
+                    cleanBase = {}
+                    for _, grp in ipairs(response.Value.BaseGetGameResourceList) do
+                        local sg = filterDropGroup(grp)
+                        if sg then table.insert(cleanBase, sg) end
                     end
+                    if #cleanBase == 0 then cleanBase = nil end
                 end
-                if #toAdd > 0 then pcall(NetworkResData.insertDemonFashion, NetworkResData, toAdd) end
+                local cleanExtra = filterDropGroup(response.Value.ExtraGetGameResource)
+                local cleanChoice = filterChoiceDrops(response.Value.ChoiceGetGameResource)
+                if cleanBase or cleanExtra or cleanChoice then
+                    NetworkResData:addDropToResData({
+                        BaseGetResource = cleanBase,
+                        ChiceResource = cleanChoice,
+                        ExtraGetResource = cleanExtra,
+                    })
+                end
             end
-            if type(origBeginCheck) == "function" then
-                CalcPrefData.beginCheck = origBeginCheck
-                if needBeginCheck then
-                    pcall(origBeginCheck, CalcPrefData)
-                end
+        end)
+
+        if type(origBeginCheck) == "function" then
+            CalcPrefData.beginCheck = origBeginCheck
+            if needBeginCheck then
+                pcall(origBeginCheck, CalcPrefData)
             end
         end
-        --- 处理公会Avatar数据更新
-        if response.GuildAvatar then
-            NetworkResData:updateGuildAvatar(response.GuildAvatar)
-        end
-        --- 更新为服务器当前时间
-        if response.TimeTick then
-            NetworkResData:updateTimeTick(response.TimeTick)
-        end
-        --- 统一处理物品掉落物品添加到缓存数据（不处理在Avatar中已经更新缓存的数据）
-        if response.Value and type(response.Value) == "table" then
-            local cleanBase = nil
-            if type(response.Value.BaseGetGameResourceList) == "table" then
-                cleanBase = {}
-                for _, grp in ipairs(response.Value.BaseGetGameResourceList) do
-                    local sg = filterDropGroup(grp)
-                    if sg then table.insert(cleanBase, sg) end
-                end
-                if #cleanBase == 0 then cleanBase = nil end
-            end
-            local cleanExtra = filterDropGroup(response.Value.ExtraGetGameResource)
-            if cleanBase or cleanExtra or (type(response.Value.ChoiceGetGameResource) == "table" and next(response.Value.ChoiceGetGameResource) ~= nil) then
-                NetworkResData:addDropToResData({
-                BaseGetResource = cleanBase,
-                ChiceResource = response.Value.ChoiceGetGameResource,
-                ExtraGetResource = cleanExtra,
-                })
+        if not syncOk then
+            print("[HttpClient Sync Error]", tostring(moduleName), tostring(methodName), tostring(syncErr))
+            if __host_log then
+                pcall(__host_log, "[HttpClient Sync Error]", tostring(moduleName), tostring(methodName), tostring(syncErr))
             end
         end
     elseif response.Status ~= 0 then
@@ -588,7 +641,10 @@ leftBtnCallback = function(parent)
 cc.Director:getInstance():endToLua()
 end
 })
-display.getRunningScene():addChild(errorMsgLayer, 512)
+local runningScene = display.getRunningScene()
+if runningScene then
+    runningScene:addChild(errorMsgLayer, 512)
+end
 errorMsgLayer:registerScriptHandler(function(event)
 if event == "cleanup" then
     errorMsgLayer = nil

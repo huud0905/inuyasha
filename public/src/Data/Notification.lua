@@ -149,47 +149,71 @@ function Notification:registerAutoObserver(node, notifyFunc, nameList)
         table.insert(self._notifyTable[name], {node=node, func=notifyFunc})
     end
     
+    local addedNames = {}
     if type(nameList) == "table" then
         for _, name in ipairs(nameList) do
             registerOneObserver(name)
+            table.insert(addedNames, name)
         end
-    else
+    elseif nameList ~= nil then
         registerOneObserver(nameList)
+        table.insert(addedNames, nameList)
     end
 
-    -- 添加自动删除事件
-    node:registerScriptHandler(function(eventType)
-        if eventType == "cleanup" then
---        if eventType == "exit" then
-            if type(nameList) == "table" then
-                for _, name in ipairs(nameList) do
-                    self:unregisterObserver(node, name)
+    -- 累计同一 node 上所有已注册事件名，避免多次调用 registerAutoObserver 互相覆盖 cleanup 句柄导致泄漏
+    self._nodeAutoNames = self._nodeAutoNames or setmetatable({}, { __mode = "k" })
+    local tracked = self._nodeAutoNames[node]
+    local needBindCleanup = (tracked == nil)
+    if not tracked then
+        tracked = {}
+        self._nodeAutoNames[node] = tracked
+    end
+    for _, name in ipairs(addedNames) do
+        tracked[name] = true
+    end
+
+    if needBindCleanup and node and type(node.registerScriptHandler) == "function" then
+        -- 添加自动删除事件
+        node:registerScriptHandler(function(eventType)
+            if eventType == "cleanup" then
+                local namesMap = self._nodeAutoNames and self._nodeAutoNames[node]
+                if namesMap then
+                    for name, _ in pairs(namesMap) do
+                        self:unregisterObserver(node, name)
+                    end
+                    self._nodeAutoNames[node] = nil
                 end
-            else
-                self:unregisterObserver(node, nameList)
             end
-        end
-    end)
+        end)
+    end
 end
 
 function Notification:unregisterObserver(node, name)
     if self._notifyTable[name] then
         -- 移除事件对应的node
-        for i,v in ipairs(self._notifyTable[name]) do
-            if node == v.node then
+        for i = #self._notifyTable[name], 1, -1 do
+            if node == self._notifyTable[name][i].node then
                 table.remove(self._notifyTable[name], i)
-                break
             end
         end
     end
 end
 
 function Notification:postNotification(name, data)
-    if self._notifyTable[name] then
-        -- 调用注册的函数
-        for i,v in ipairs(self._notifyTable[name]) do
-            if not tolua.isnull(v.node) then
-                v.func(v.node, data)
+    local list = self._notifyTable[name]
+    if list and #list > 0 then
+        -- 快照迭代：避免回调中关闭界面触发 unregisterObserver 导致后续监听器被跳过
+        local snapshot = {}
+        for i = 1, #list do
+            snapshot[i] = list[i]
+        end
+        for i = 1, #snapshot do
+            local v = snapshot[i]
+            if v and v.node and not tolua.isnull(v.node) and type(v.func) == "function" then
+                local ok, err = pcall(v.func, v.node, data)
+                if not ok then
+                    print("[Notification] observer error:", tostring(name), tostring(err))
+                end
             end
         end
     end
@@ -198,6 +222,7 @@ end
 function Notification:clean()
     -- 清空所有通知消息
     self._notifyTable = {}
+    self._nodeAutoNames = setmetatable({}, { __mode = "k" })
 end
 
 

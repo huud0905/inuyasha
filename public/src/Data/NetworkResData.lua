@@ -69,6 +69,8 @@ NetworkResData = {
     mNewEquipIdList = {},
     --- 新宝物实例Id列表
     mNewTreasureIdList = {},
+    --- 新道具实例Id列表
+    mNewGoodsIdList = {},
     ----
     mNewGodindiaSmallList = {},
     --
@@ -139,6 +141,12 @@ NetworkResData = {
 --]]
 -- 弱引用哈希索引：将 modifyTableItem 从 O(N) 降为均摊 O(1)，deleteTableItems 从 O(N*M + N^2) 降为 O(N + M)
 local _tableIdIndexCache = setmetatable({}, { __mode = "k" })
+
+local function invalidateTableIdIndex(srcTable)
+    if srcTable then
+        _tableIdIndexCache[srcTable] = nil
+    end
+end
 
 local function _getOrBuildIdIndex(srcTable)
     local idxMap = _tableIdIndexCache[srcTable]
@@ -235,7 +243,7 @@ local function deleteTableItems(srcTable, needDelList)
     end
     -- 兼容非连续/字典键的罕见情况
     for k, srcItem in pairs(srcTable) do
-        if type(k) ~= "number" or k < 1 or k > writeIdx then
+        if type(k) ~= "number" or k < 1 or k > writeIdx or math.floor(k) ~= k then
             if type(srcItem) == "table" and delSet[srcItem.Id] then
                 srcTable[k] = nil
             elseif type(srcItem) == "table" and srcItem.Id then
@@ -286,26 +294,34 @@ function NetworkResData:clearPlayerCacheInfo()
 
     -- 卸载定时器的
     self:unInstallTimer()
+    if CalcPrefData and CalcPrefData.stopCheck then
+        CalcPrefData:stopCheck()
+    end
     if self.mPlayerInfo then
         CalcPrefData:setPlayerInit(false)
     end
 
     -- 重置角色的基本信息
     self.mPlayerInfo = nil
-    -- 清空学员列表
+    self.mUpdateLvInfo = nil
+    -- 清空学员列表及辅助索引
     self.mHeroList = nil
-    -- 清空装备列表
+    self.mHeroAssistCache = nil
+    -- 清空装备列表及辅助索引
     self.mEquipList = nil
-    -- 清空宝物列表
+    self.mEquipAssistCache = nil
+    -- 清空宝物列表及辅助索引
     self.mTreasureList = nil
+    self.mTreasureAssistCache = nil
     -- 清空物品道具、学员碎片、装备碎片 列表
     self.mGoodsList = nil
     -- 清空宝物碎片列表
     self.mTreasureDebrisInfo = nil
     -- 清空背包缓存信息　
     self.mBagInfo = nil
-    -- 清空阵容缓存信息
+    -- 清空阵容缓存信息及衍生上阵索引
     self.mFormationInfo = nil
+    self.mInFormationData = nil
     -- 清空主角技能缓存数据
     self.mSkillList = nil
     -- 清空公会信息
@@ -318,8 +334,9 @@ function NetworkResData:clearPlayerCacheInfo()
     }
     -- 清空模块信息
     self.mModuleInfo = {}
-    -- 清空星宿信息
+    -- 清空星宿信息 & 新妖灵
     self.mStarSignList = nil
+    self.mNewWraithList = nil
     -- 清空小红点模块信息
     self.mRedDotInfo = {}
     -- 清空新学员缓存列表
@@ -336,12 +353,43 @@ function NetworkResData:clearPlayerCacheInfo()
     self.mHeroFashionList = {}
     -- 清空宝石列表
     self.mGemList = {}
-    -- 清空宠物列表
+    -- 清空宠物列表及辅助索引
     self.mPetList = {}
-    -- 清空神纹
+    self.mPetAssistCache = { modelList = {}, IdList = {} }
+    self.mPetFormationInfo = {}
+    -- 清空战灵 / 阵决 / 芯片 / 神将时装 / 转生材料
+    self.mWarfarespirit = {}
+    self.mZhenJueList = {}
+    self.mZhenJueDebrisList = {}
+    self.mChipInfo = {}
+    self.mDemonFashionList = {}
+    self.mDemonFashionDebrisList = {}
+    self.mRebornGoodsList = {}
+    self.mRebornGoodsCache = { idList = {}, modelList = {} }
+    self.mComposeStatusList = {}
+    self.mRebornDashiLv = 0
+    self.mRebornAttr = nil
+    -- 清空神器 / 炼体 / 限时活动 / 走马灯 / 在线统计
+    self.mEquipArtifactInfo = nil
+    self.mLiantiInfor = nil
+    self.mTimedActivityOpenInfo = nil
+    self._mTimedActivitySig = nil
+    self.newTimeActivity = nil
+    self.mMarqueeMessage = nil
+    self.mShowMarqueeIndex = nil
+    self.mLastGetMsgTime = nil
+    self.mOnlineTime = 0
+    self.mCurLoginTime = 0
+    self.mCelebrateInfor = nil
+    self.mGodDomainInvitedId = nil
+    -- 清空神纹及辅助索引
     self.mGodindiaSmallList = {}
-    -- 清空铭刻
+    self.mGodindiaSmallAssistCache = { modelList = {}, IdList = {} }
+    self.mGodindiaSmallEquippedIds = {}
+    -- 清空铭刻及辅助索引
     self.mGodindiaBigList = {}
+    self.mGodindiaBigAssistCache = { modelList = {}, IdList = {} }
+    self.mGodindiaBigEquippedIds = {}
     --
     self:clearGodindiaSmallId()
     self:clearGodindiaBigId()
@@ -371,7 +419,7 @@ function NetworkResData:updateTimeTick(timeTick)
 
     local function checkRereshNewTimed(oldTime, newTime)
         local isSecondDay = not isAtSameDay(oldTime, newTime)
-        if isSecondDay and table.getn(self.mTimedActivityOpenInfo or {}) > 0 then
+        if isSecondDay and type(self.mTimedActivityOpenInfo) == "table" and next(self.mTimedActivityOpenInfo) ~= nil then
             self:refreshNewTimedActivity(self.mTimedActivityOpenInfo)
         end
     end
@@ -578,10 +626,11 @@ function NetworkResData:updateAvatar(avatar)
             "PetEXP", -- 兽魂
             "RebornCoin", -- 感悟灵晶
             "SvipState",--贵宾邮件
-            "GodDomainGlory" -- 神域争霸荣誉点
+            "GodDomainGlory", -- 神域争霸荣誉点
+            "StarCount" -- 副本星数
         }
         for _, name in ipairs(attrNames) do
-            if avatar[name] then
+            if avatar[name] ~= nil then
                 if name == "Lv" then
                     print("avatar.Lv", avatar.Lv)
                     self.mUpdateLvInfo = self.mUpdateLvInfo or {}
@@ -602,14 +651,20 @@ function NetworkResData:updateAvatar(avatar)
                     CalcPrefData:setSlotHeroStepNotReady()
 
                     -- 给平台设置等级变化的统计信息
+                    local userLoginInfo = NetworkResData:getUserLoginInfo()
+                    local curPlayerInfo = NetworkResData:getPlayerInfo()
                     local lvTable = {
-                        Type="LevelChanged", 
+                        Type="LevelChanged",
                         Level = avatar.Lv,
-                        PlayerLevel = avatar.Lv,                        
-                        UserID = NetworkResData:getUserLoginInfo().UserID,
-                        RoleID = NetworkResData:getPlayerInfo().PlayerId,
+                        PlayerLevel = avatar.Lv,
+                        UserID = userLoginInfo and userLoginInfo.UserID or "",
+                        RoleID = curPlayerInfo and curPlayerInfo.PlayerId or "",
                     }
-                    IPlatform:getInstance():cpInfo(json.encode(lvTable))
+                    if IPlatform and IPlatform.getInstance then
+                        pcall(function()
+                            IPlatform:getInstance():cpInfo(json.encode(lvTable))
+                        end)
+                    end
                     dump(lvTable, "Call IPlatform cpInfo LevelChanged:")
                 else
                     self.mPlayerInfo[name] = avatar[name]
@@ -624,7 +679,7 @@ function NetworkResData:updateAvatar(avatar)
                         local tempStr = tostring(ModuleSub.eChallengeGrab)
                         local STAMax = self.mPlayerInfo["STAMaxNum"] or 20
                         if avatar[name] >= STAMax then
-                            if not tempRedDot then
+                            if not tempRedDot or tempRedDot == 0 then
                                 self:setRedDotInfo({[tempStr] = 1})
                             end
                         elseif tempRedDot == 1 then
@@ -689,7 +744,7 @@ function NetworkResData:updateAvatar(avatar)
             elseif next(deleted) ~= nil then
                 self:deletePetItems(deleted)
             end
-        elseif type(avatar.DelPet) == "string" and avatar.DelPet ~= "" then
+        elseif (type(avatar.DelPet) == "string" and avatar.DelPet ~= "") or type(avatar.DelPet) == "number" then
             self:deletePetItems({ avatar.DelPet })
         end
     end
@@ -737,17 +792,17 @@ function NetworkResData:updateAvatar(avatar)
                 end
             end
 
-            if modelId == 16050003 or modelId == 16050001 or modelId == "16050061" then -- 召唤符 、突破石
-                -- 如果突破石总数小于一定数目，则不需要判断
-                if (modelId == 16050001) and self:getGoodsCountByModelId(modelId) >= 50 then
-                    -- 重置卡槽人物是否可以突破的缓存数据为未准备好状态
+            local numModelId = tonumber(modelId)
+            if numModelId == 16050003 or numModelId == 16050001 or numModelId == 16050061 then -- 召唤符 、突破石
+                if numModelId == 16050001 then
+                    -- 重置卡槽人物是否可以突破的缓存数据为未准备好状态（增加或消耗均需刷新）
                     CalcPrefData:setSlotHeroStepNotReady()
                 end
 
-                Notification:postNotification(EventsName.ePropRedDotPrefix .. tostring(modelId))
+                Notification:postNotification(EventsName.ePropRedDotPrefix .. tostring(numModelId))
             end
 
-            if math.floor(tonumber(modelId) / 10000 ) == ResourcetypeSub.eWarfareArms or tonumber(modelId) == 16050086 then   -- 战纹
+            if numModelId and (math.floor(numModelId / 10000) == ResourcetypeSub.eWarfareArms or numModelId == 16050086) then   -- 战纹
                 CalcPrefData:setSlotWarefareActivatNotReady()
                 Notification:postNotification(EventsName.eWarfareRedPrefix)
             end
@@ -769,10 +824,8 @@ function NetworkResData:updateAvatar(avatar)
         end
     end
 
-    --- 模块小红点信息
-    if avatar.RedDotInfo then
-        self:setRedDotInfo(avatar.RedDotInfo)
-    end
+    --- 模块小红点信息（延后到所有实体缓存同步完成后再派发，避免监听器读到旧缓存）
+    local pendingRedDotInfo = avatar.RedDotInfo
 
     --- 走马灯信息
     if type(avatar.MarqueeMessage) == "table" then
@@ -965,12 +1018,46 @@ end
     end
 
     -- 更新战灵（灵珠/Ngọc Kết Giới）列表（增量 O(1) 合并，确保邮件/礼包/分解发放的战灵全部即时入库）
-    if avatar.WarfarespiritInfo then
-        for _, wsItem in pairs(avatar.WarfarespiritInfo) do
+    local warfareDelta = avatar.WarfarespiritInfo or avatar.WarfareSpirit
+    if warfareDelta then
+        for _, wsItem in pairs(warfareDelta) do
             if type(wsItem) == "table" and IdIsValid(wsItem.Id) then
                 self:insertWarfarespirits(wsItem)
             end
         end
+    end
+
+    -- 更新主角时装列表（增量合并）
+    if avatar.FashionInfo then
+        local fashionList = (type(avatar.FashionInfo) == "table" and avatar.FashionInfo.Id ~= nil)
+            and { avatar.FashionInfo }
+            or avatar.FashionInfo
+        if type(fashionList) == "table" then
+            for _, fItem in pairs(fashionList) do
+                if type(fItem) == "table" and IdIsValid(fItem.Id) then
+                    self:insertHeroFashion(fItem)
+                end
+            end
+        end
+    end
+
+    -- 更新飞行精灵技能（Chip）列表（按 ChipId 增量更新，支持新增与属性变更）
+    local chipDelta = avatar.ChipInfo or avatar.Chip
+    if type(chipDelta) == "table" then
+        local chipList = (chipDelta.ChipId ~= nil or chipDelta.Id ~= nil) and { chipDelta } or chipDelta
+        for _, chipItem in pairs(chipList) do
+            if type(chipItem) == "table" and (chipItem.ChipId ~= nil or chipItem.Id ~= nil) then
+                self:modifyChipInfo(chipItem)
+            end
+        end
+    end
+
+    -- 更新神将时装列表（按 FashionId 增量更新，支持新增与属性变更）
+    if type(avatar.DemonFashion) == "table" then
+        local dfList = (avatar.DemonFashion.FashionId ~= nil or avatar.DemonFashion.Id ~= nil)
+            and { avatar.DemonFashion }
+            or avatar.DemonFashion
+        self:insertDemonFashion(dfList)
     end
 
     -- 更新阵决碎片
@@ -1008,6 +1095,11 @@ end
     if avatar.DemonFashionDebris then
         self:updateDemonFashionDebrisList(avatar.DemonFashionDebris)
     end
+
+    -- 所有缓存同步完成后再派发模块小红点通知
+    if pendingRedDotInfo then
+        self:setRedDotInfo(pendingRedDotInfo)
+    end
 end
 
 --- 设置更新小红点信息
@@ -1018,18 +1110,20 @@ function NetworkResData:setRedDotInfo(info)
         -- 服务器每次传回来的是改变的部分，所以只需修改其中改变的条目
         for key, value in pairs(info) do
             local numKey = tonumber(key)
-            local prevVal = self.mRedDotInfo[numKey]
-            self.mRedDotInfo[numKey] = value
-            if ModuleSub and numKey == ModuleSub.eRewardCenter and prevVal ~= value then
-            rewardDotChanged = true
-            end
+            if numKey then
+                local prevVal = self.mRedDotInfo[numKey]
+                self.mRedDotInfo[numKey] = value
+                if ModuleSub and numKey == ModuleSub.eRewardCenter and prevVal ~= value then
+                    rewardDotChanged = true
+                end
 
-            -- 由于小红点事件与模块Id相关，具体有哪些需要根据配置表确定，
-            -- 所以事件名称的格式为 "eRedDot"+模块Id， 如：“eRedDot1100”（武将模块的小红点）
-            Notification:postNotification(EventsName.eRedDotPrefix .. key)
+                -- 由于小红点事件与模块Id相关，具体有哪些需要根据配置表确定，
+                -- 所以事件名称的格式为 "eRedDot"+模块Id， 如：“eRedDot1100”（武将模块的小红点）
+                Notification:postNotification(EventsName.eRedDotPrefix .. tostring(numKey))
+            end
         end
         if rewardDotChanged and Notification and Notification.postNotification then
-        Notification:postNotification("EVENT_LIVE_ADMIN_SYNC")
+            Notification:postNotification("EVENT_LIVE_ADMIN_SYNC")
         end
     end
 end
@@ -1173,6 +1267,9 @@ function NetworkResData:addDropToResData(dropResData)
     end
     --
     local function dealOneDrop(oneData)
+        if type(oneData) ~= "table" then
+            return
+        end
         if oneData.Hero then    -- 掉落了学员
             local hasHero = false
             for index, item in pairs(oneData.Hero) do
@@ -1247,8 +1344,9 @@ function NetworkResData:addDropToResData(dropResData)
             end
         end
 
-        if oneData.WarfarespiritInfo then -- 战灵掉落
-            for index, item in pairs(oneData.WarfarespiritInfo) do
+        local warfareDrop = oneData.WarfarespiritInfo or oneData.WarfareSpirit
+        if warfareDrop then -- 战灵掉落
+            for index, item in pairs(warfareDrop) do
                 self:insertWarfarespirits(item)
             end
         end
@@ -1287,18 +1385,18 @@ function NetworkResData:addDropToResData(dropResData)
     end
 
     -- 有基础掉落
-    if dropResData.BaseGetResource then
+    if type(dropResData.BaseGetResource) == "table" then
         for index, item in pairs(dropResData.BaseGetResource) do
             dealOneDrop(item)
         end
     end
 
     -- 处理选择掉落
-    if dropResData.ChiceResource then
+    if type(dropResData.ChiceResource) == "table" then
         local cHasHero, cHasPet, cHasGem, cHasZhenjue = false, false, false, false
         local cEquipBatch, cTreasureBatch = {}, {}
         for index, item in pairs(dropResData.ChiceResource) do
-            if item.IsDrop == 1 and item.DetailInfo then    -- 0:不掉落资源1:掉落资源
+            if type(item) == "table" and item.IsDrop == 1 and type(item.DetailInfo) == "table" then    -- 0:不掉落资源1:掉落资源
                 local subType = item.ResourceTypeSub
                 if subType == ResourcetypeSub.eHero then    -- "学员"
                     self:insertHero(item.DetailInfo, true)
@@ -1311,19 +1409,27 @@ function NetworkResData:addDropToResData(dropResData)
                     table.insert(cTreasureBatch, item.DetailInfo)
                 elseif subType == ResourcetypeSub.eStarSign then  -- 星宿
                     self:insertStarSign(item.DetailInfo)
+                elseif subType == ResourcetypeSub.eFashion then -- 主角时装
+                    self:insertHeroFashion(item.DetailInfo)
                 elseif subType == ResourcetypeSub.ePet then  -- 宠物
                     self:insertPet(item.DetailInfo, true)
                     cHasPet = true
                 elseif subType == ResourcetypeSub.eGem then -- 宝石
                     self:insertGemItem(item.DetailInfo, true)
                     cHasGem = true
-                elseif subType == ResourcetypeSub.eWarfareSpirit then 
+                elseif subType == ResourcetypeSub.eWarfareSpirit then
                     self:insertWarfarespirits(item.DetailInfo)
                 elseif subType == ResourcetypeSub.eNewZhenJue then -- 阵决
                     self:modifyZhenJueInfo(item.DetailInfo, true)
                     cHasZhenjue = true
                 elseif subType == ResourcetypeSub.eChip then -- 技能的掉落
                     self:modifyChipInfo(item.DetailInfo)
+                elseif subType == ResourcetypeSub.eDemonFashion then -- 神将时装
+                    self:insertDemonFashion({ item.DetailInfo })
+                elseif subType == ResourcetypeSub.eGodIndiaSmall then -- 小神印
+                    self:insertGodindiaSmallList({ item.DetailInfo })
+                elseif subType == ResourcetypeSub.eGodIndiaBig then -- 大神印
+                    self:insertGodindiaBigList({ item.DetailInfo })
                 end
             end
         end
@@ -1422,10 +1528,6 @@ function NetworkResData:updateInitData(initData)
     if initData.ModulesInfo then
         self:updateModuleInfo(initData.ModulesInfo)
     end
-    -- 小红点信息
-    if initData.RedDotInfo then
-    self:setRedDotInfo(initData.RedDotInfo)
-    end
 
     -- 星宿信息
     if initData.StarSignInfo then
@@ -1453,7 +1555,7 @@ function NetworkResData:updateInitData(initData)
     end
 
     --开服比拼状态
-    if initData.OpencontestState then
+    if initData.OpencontestState and self.mPlayerInfo then
         self.mPlayerInfo.OpencontestState = initData.OpencontestState
     end
 
@@ -1525,6 +1627,16 @@ function NetworkResData:updateInitData(initData)
         self:setEquipArtifactInfoSilent(initData.EquipArtifactInfo)
     end
 
+    -- 限时活动开启信息（登录初始化一并同步）
+    if initData.TimedActivityOpenInfo then
+        self:updateTimedActivityOpenInfo(initData.TimedActivityOpenInfo)
+    end
+
+    -- 所有实体数据初始化完毕后再派发小红点信息，避免监听器读到半初始化缓存
+    if initData.RedDotInfo then
+        self:setRedDotInfo(initData.RedDotInfo)
+    end
+
     -- 获取初始化数据结束后启动最优上阵数据计算
     CalcPrefData:setPlayerInit(true)
     CalcPrefData:beginCheck(false)
@@ -1561,7 +1673,7 @@ function NetworkResData:updatePlayerInfo(player)
     end
 
     -- 如果耐力超过最大值，挑战按钮需要显示小红点
-    if self.mPlayerInfo.STA >= self.mPlayerInfo.STAMaxNum then
+    if tonumber(self.mPlayerInfo.STA) and tonumber(self.mPlayerInfo.STAMaxNum) and self.mPlayerInfo.STA >= self.mPlayerInfo.STAMaxNum then
         self:setRedDotInfo({[tostring(ModuleSub.eChallengeGrab)] = 1})
     end
 
@@ -1656,7 +1768,7 @@ function NetworkResData:getMarqueeMessage(getScene)
     -- 校正播放开始时间内的走马灯信息
     local foundOne = false
     for index = tempIndex, #self.mMarqueeMessage do
-        if self.mMarqueeMessage[index].StarTime < self.mTimeTick then
+        if (tonumber(self.mMarqueeMessage[index].StarTime) or 0) < self.mTimeTick then
             tempIndex = index
             foundOne = true
             break
@@ -1664,7 +1776,7 @@ function NetworkResData:getMarqueeMessage(getScene)
     end
     if not foundOne then
         for index = 1, tempIndex do
-            if self.mMarqueeMessage[index].StarTime < self.mTimeTick then
+            if (tonumber(self.mMarqueeMessage[index].StarTime) or 0) < self.mTimeTick then
                 tempIndex = index
                 foundOne = true
                 break
@@ -1680,11 +1792,14 @@ function NetworkResData:getMarqueeMessage(getScene)
     -- 连续获取两条消息的间隔时间不能小于某个值，否则认为是同一次获取，暂定为1秒
     if not self.mLastGetMsgTime or (self.mTimeTick - self.mLastGetMsgTime > 2) then
         self.mLastGetMsgTime = self.mTimeTick
-        self.mShowMarqueeIndex = tempIndex + 1
-
-        tempItem.AriseNum = tempItem.AriseNum - 1
-        if tempItem.AriseNum < 1 or tempItem.EndTime < self.mTimeTick then
+        local ariseNum = (tonumber(tempItem.AriseNum) or 1) - 1
+        tempItem.AriseNum = ariseNum
+        local endTime = tonumber(tempItem.EndTime)
+        if ariseNum < 1 or (endTime and endTime < self.mTimeTick) then
             table.remove(self.mMarqueeMessage, tempIndex)
+            self.mShowMarqueeIndex = (tempIndex <= #self.mMarqueeMessage) and tempIndex or 1
+        else
+            self.mShowMarqueeIndex = tempIndex + 1
         end
     end
     return ret
@@ -1758,10 +1873,10 @@ function NetworkResData:clearNewHeroId(heroId)
             self.mNewHeroIdList = kept
             return
         end
-        for index, item in pairs(self.mNewHeroIdList) do
-            if item == heroId then
+        if not self.mNewHeroIdList then return end
+        for index = #self.mNewHeroIdList, 1, -1 do
+            if self.mNewHeroIdList[index] == heroId then
                 table.remove(self.mNewHeroIdList, index)
-                break
             end
         end
     else
@@ -1796,10 +1911,10 @@ end
 --- 清除新得到装备Id列表中值，如参数 equipId 不为nil，则只把该equipId从列表中清除，否则清除所有
 function NetworkResData:clearEquipId(equipId)
     if equipId then
-        for index, item in pairs(self.mNewEquipIdList) do
-            if item == equipId then
+        if not self.mNewEquipIdList then return end
+        for index = #self.mNewEquipIdList, 1, -1 do
+            if self.mNewEquipIdList[index] == equipId then
                 table.remove(self.mNewEquipIdList, index)
-                break
             end
         end
     else
@@ -1834,10 +1949,10 @@ end
 --- 清除新得到宝物Id列表中值，如参数 treasureId 不为nil，则只把该treasureId从列表中清除，否则清除所有
 function NetworkResData:clearTreasureId(treasureId)
     if treasureId then
-        for index, item in pairs(self.mNewTreasureIdList) do
-            if item == treasureId then
+        if not self.mNewTreasureIdList then return end
+        for index = #self.mNewTreasureIdList, 1, -1 do
+            if self.mNewTreasureIdList[index] == treasureId then
                 table.remove(self.mNewTreasureIdList, index)
-                break
             end
         end
     else
@@ -1872,10 +1987,10 @@ end
 --- 清除新得到道具Id列表中值，如参数 goodsId 不为nil，则只把该goodsId从列表中清除，否则清除所有
 function NetworkResData:clearGoodsId(goodsId)
     if goodsId then
-        for index, item in pairs(self.mNewGoodsIdList) do
-            if item == goodsId then
+        if not self.mNewGoodsIdList then return end
+        for index = #self.mNewGoodsIdList, 1, -1 do
+            if self.mNewGoodsIdList[index] == goodsId then
                 table.remove(self.mNewGoodsIdList, index)
-                break
             end
         end
     else
@@ -1931,6 +2046,8 @@ end
     },
 --]]
 function NetworkResData:getHeroList(needClone, needIndex)
+    self.mHeroList = self.mHeroList or {}
+    self.mHeroAssistCache = self.mHeroAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mHeroAssistCache.IdList) or clone(self.mHeroList)
     else
@@ -1955,7 +2072,7 @@ end
     },
 --]]
 function NetworkResData:getHero(heroId)
-    local tempHero = self.mHeroAssistCache.IdList[heroId]
+    local tempHero = self.mHeroAssistCache and self.mHeroAssistCache.IdList and self.mHeroAssistCache.IdList[heroId]
     if tempHero then
         return clone(tempHero)
     end
@@ -1971,7 +2088,7 @@ end
     第二个值：如果 needRetData 参数为true，那么返回该类型的学员数据，否则返回nil
  ]]
 function NetworkResData:findHeroByModelId(modelId, needRetData, noClone)
-    local tempList = self.mHeroAssistCache.modelList[modelId]
+    local tempList = self.mHeroAssistCache and self.mHeroAssistCache.modelList and self.mHeroAssistCache.modelList[modelId]
     if not tempList then
         return false, nil
     end
@@ -1980,7 +2097,7 @@ end
 
 --- 获取玩家拥有某种装备的数量
 function NetworkResData:getHeroCountByModelId(modelId)
-    local tempList = self.mHeroAssistCache.modelList[modelId] or {}
+    local tempList = (self.mHeroAssistCache and self.mHeroAssistCache.modelList and self.mHeroAssistCache.modelList[modelId]) or {}
     return #tempList
 end
 
@@ -2027,6 +2144,14 @@ function NetworkResData:deleteHeroItems(needDelList)
     self.mHeroList = self.mHeroList or {}
     deleteTableItems(self.mHeroList, needDelList)
     self:refreshHeroAssistCache()
+    if needDelList and not self:newHeroIdListIsEmpty() then
+        local delIds = {}
+        for _, item in pairs(needDelList) do
+            local id = type(item) == "table" and item.Id or item
+            if id ~= nil then table.insert(delIds, id) end
+        end
+        if #delIds > 0 then self:clearNewHeroId(delIds) end
+    end
 end
 
 --- 插入一条学员数据(招募)
@@ -2076,9 +2201,16 @@ function NetworkResData:modifyMainHeroModelId(newModelId)
         return
     end
     local tempHeroId = slot1.HeroId
-    local mainHero = tempHeroId and self.mHeroAssistCache.IdList[tempHeroId]
-    if mainHero then
+    local mainHero = tempHeroId and self.mHeroAssistCache.IdList and self.mHeroAssistCache.IdList[tempHeroId]
+    if mainHero and mainHero.HeroModelId ~= newModelId then
         mainHero.HeroModelId = newModelId
+        for _, h in ipairs(self.mHeroList or {}) do
+            if h.Id == tempHeroId then
+                h.HeroModelId = newModelId
+                break
+            end
+        end
+        self:refreshHeroAssistCache()
     end
 end
 
@@ -2206,6 +2338,12 @@ function NetworkResData:deleteEquipItems(needDelList)
     self.mEquipList = self.mEquipList or {}
     deleteTableItems(self.mEquipList, needDelList)
     self:refreshEquipAssistCache()
+    if needDelList and not self:newEquipIdListIsEmpty() then
+        for _, item in pairs(needDelList) do
+            local id = type(item) == "table" and item.Id or item
+            if id ~= nil then self:clearEquipId(id) end
+        end
+    end
 
     -- 检测最优装备列表为未准备好状态
     CalcPrefData:checkPreferableEquip(needDelList, true)
@@ -2233,6 +2371,8 @@ end
     }
  ]]
 function NetworkResData:getEquipList(needClone, needIndex)
+    self.mEquipList = self.mEquipList or {}
+    self.mEquipAssistCache = self.mEquipAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mEquipAssistCache.IdList) or clone(self.mEquipList)
     else
@@ -2295,7 +2435,7 @@ end
     },
  ]]
 function NetworkResData:getEquipment(equipId)
-    local tempEquip = self.mEquipAssistCache.IdList[equipId]
+    local tempEquip = self.mEquipAssistCache and self.mEquipAssistCache.IdList and self.mEquipAssistCache.IdList[equipId]
     if tempEquip then
         return clone(tempEquip)
     end
@@ -2310,17 +2450,17 @@ end
     第一个值：返回是否拥有该装备，如果有返回 true，否则返回 false
     第二个值：如果 needRetData 参数为true，那么返回该类型的装备数据，否则返回nil
  ]]
-function NetworkResData:findEquipByModelId(modelId, needRetData)
-    local tempList = self.mEquipAssistCache.modelList[modelId]
+function NetworkResData:findEquipByModelId(modelId, needRetData, noClone)
+    local tempList = self.mEquipAssistCache and self.mEquipAssistCache.modelList and self.mEquipAssistCache.modelList[modelId]
     if not tempList then
         return false, nil
     end
-    return true, needRetData and tempList or nil
+    return true, needRetData and (noClone and tempList or clone(tempList)) or nil
 end
 
 --- 获取玩家拥有某种装备的数量
 function NetworkResData:getEquipCountByModelId(modelId)
-    local tempList = self.mEquipAssistCache.modelList[modelId] or {}
+    local tempList = (self.mEquipAssistCache and self.mEquipAssistCache.modelList and self.mEquipAssistCache.modelList[modelId]) or {}
     return #tempList
 end
 
@@ -2422,8 +2562,15 @@ end
     }
 --]]
 function NetworkResData:deleteTreasureItems(needDelList)
+    self.mTreasureList = self.mTreasureList or {}
     deleteTableItems(self.mTreasureList, needDelList)
     self:refreshTreasureAssistCache()
+    if needDelList and not self:newTreasureIdListIsEmpty() then
+        for _, item in pairs(needDelList) do
+            local id = type(item) == "table" and item.Id or item
+            if id ~= nil then self:clearTreasureId(id) end
+        end
+    end
 
     -- 检测最优宝物列表为未准备好状态
     CalcPrefData:checkPreferableTreasure(needDelList, true)
@@ -2444,6 +2591,8 @@ end
     }
  ]]
 function NetworkResData:getTreasureList(needClone, needIndex)
+    self.mTreasureList = self.mTreasureList or {}
+    self.mTreasureAssistCache = self.mTreasureAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mTreasureAssistCache.IdList) or clone(self.mTreasureList)
     else
@@ -2496,7 +2645,7 @@ end
     },
  ]]
 function NetworkResData:getTreasure(treasureId)
-    local tempItem = self.mTreasureAssistCache.IdList[treasureId]
+    local tempItem = self.mTreasureAssistCache and self.mTreasureAssistCache.IdList and self.mTreasureAssistCache.IdList[treasureId]
     if tempItem then
         return clone(tempItem)
     end
@@ -2511,12 +2660,12 @@ end
     第一个值：返回是否拥有该宝物，如果有返回 true，否则返回 false
     第二个值：如果 needRetData 参数为true，那么返回该类型的宝物数据，否则返回nil
  ]]
-function NetworkResData:findTreasureByModelId(modelId, needRetData)
-    local tempList = self.mTreasureAssistCache.modelList[modelId]
+function NetworkResData:findTreasureByModelId(modelId, needRetData, noClone)
+    local tempList = self.mTreasureAssistCache and self.mTreasureAssistCache.modelList and self.mTreasureAssistCache.modelList[modelId]
     if not tempList then
         return false, nil
     end
-    return true, needRetData and tempList or nil
+    return true, needRetData and (noClone and tempList or clone(tempList)) or nil
 end
 
 --- 获取某种类型宝物的数量
@@ -2527,7 +2676,7 @@ end
     对应类型宝物的数量
  ]]
 function NetworkResData:getTreasureCountByModelId(modelId)
-    local tempList = self.mTreasureAssistCache.modelList[modelId] or {}
+    local tempList = (self.mTreasureAssistCache and self.mTreasureAssistCache.modelList and self.mTreasureAssistCache.modelList[modelId]) or {}
     return #tempList
 end
 
@@ -2644,10 +2793,13 @@ function NetworkResData:getPropsList(needClone, needIndex)
 end
 
 function NetworkResData:getChargeMoneyStatus()
+    if not self.mGoodsList or not self.mGoodsList.Props then
+        return
+    end
     -- status      0 可以使用    1 到了使用开始时间但需要充值   2 :未到使用开始时间   3:过期
     local goodsModel = GoodsDjqModel.items
-    for _, item in pairs(self.mGoodsList.Props or {}) do
-        local tempType = math.floor(item.GoodsModelId / 10000)
+    for _, item in pairs(self.mGoodsList.Props) do
+        local tempType = math.floor((tonumber(item.GoodsModelId) or 0) / 10000)
         if tempType == ResourcetypeSub.eBaseVoucher or tempType == ResourcetypeSub.eAdvancedVoucher or tempType == ResourcetypeSub.eEnjoyableVoucher then
             if item.GoodsVoucherConfig  then
                 if item.GoodsVoucherConfig.ValidTime then --有有效期字段改变状态，没有默认为过期
@@ -2658,7 +2810,7 @@ function NetworkResData:getChargeMoneyStatus()
                         item.Status = 2
                     elseif curTime > endTime then
                         item.Status = 3
-                    elseif curTime < endTime and curTime > beginTime then
+                    elseif curTime <= endTime and curTime >= beginTime then
                         if item.GoodsVoucherConfig.UseVoucherLimit > NetworkResData:getTodayChargeMoney() then
                             item.Status = 1
                         else
@@ -2753,7 +2905,7 @@ end
     }
  ]]
 function NetworkResData:getEquipmentDebrisList(needClone, needIndex)
-    if not self.mGoodsList or not self.mGoodsList.HeroDebris then
+    if not self.mGoodsList or not self.mGoodsList.EquipmentDebris then
         print("NetworkResData:getEquipmentDebrisList self.mGoodsList or self.mGoodsList.EquipmentDebris is nil, so return empty")
         return {}
     end
@@ -2831,7 +2983,12 @@ function NetworkResData:getGoodsItemByModelId(modelId)
         return {}
     end
     modelId = tonumber(modelId) or modelId
-    local tempModel = GoodsModel.items[modelId]
+    local tempModel
+    if type(modelId) == "number" and ResourceSubIsCharge(math.floor(modelId / 10000)) then
+        tempModel = GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[modelId]
+    else
+        tempModel = GoodsModel.items[modelId]
+    end
     if not tempModel then
         print("NetworkResData:getGoodsItemByModelId not found modelItem, so return empty", modelId)
         return {}
@@ -2873,10 +3030,35 @@ end
 -- 返回值，返回对应物品的总数
  ]]
 function NetworkResData:getGoodsCountByModelId(modelId)
+    if not self.mGoodsList or not modelId then
+        return 0
+    end
+    require("Config.GoodsModel")
+    modelId = tonumber(modelId) or modelId
+    local tempModel
+    if type(modelId) == "number" and ResourceSubIsCharge(math.floor(modelId / 10000)) then
+        tempModel = GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[modelId]
+    else
+        tempModel = GoodsModel.items[modelId]
+    end
+    if not tempModel then
+        return 0
+    end
+    local bucket
+    if tempModel.typeID == ResourcetypeSub.eHeroDebris then
+        bucket = self.mGoodsList.HeroDebris
+    elseif tempModel.typeID == ResourcetypeSub.eEquipmentDebris then
+        bucket = self.mGoodsList.EquipmentDebris
+    elseif tempModel.typeID == ResourcetypeSub.ePetDebris then
+        bucket = self.mGoodsList.PetDebris
+    else
+        bucket = self.mGoodsList.Props
+    end
     local count = 0
-    local list = self:getGoodsItemByModelId(modelId)
-    for _, v in pairs(list) do
-        count = v.Num + count
+    for _, item in pairs(bucket or {}) do
+        if tonumber(item.GoodsModelId) == modelId then
+            count = count + (tonumber(item.Num) or 0)
+        end
     end
     return count
 end
@@ -2900,13 +3082,22 @@ function NetworkResData:insertGoodsItem(goodsItem, oldNum)
     if not goodsItem then
         return
     end
+    local numVal = tonumber(goodsItem.Num)
+    if numVal ~= nil and numVal <= 0 then
+        return
+    end
 
+    local modelIdNum = tonumber(goodsItem.GoodsModelId)
+    if not modelIdNum then
+        return
+    end
+    goodsItem.GoodsModelId = modelIdNum
     local tempModel
 
-    if ResourceSubIsCharge(math.floor(goodsItem.GoodsModelId / 10000)) then
-        tempModel = GoodsDjqModel.items[goodsItem.GoodsModelId]
+    if ResourceSubIsCharge(math.floor(modelIdNum / 10000)) then
+        tempModel = GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[modelIdNum]
     else
-        tempModel = GoodsModel.items[goodsItem.GoodsModelId]
+        tempModel = GoodsModel.items[modelIdNum]
     end
     if not tempModel then -- 物品模型表中没有找到对应的模型记录
         return
@@ -2979,7 +3170,16 @@ function NetworkResData:modifyGoodsItem(goodsItem)
     if (not self.mGoodsList or not goodsItem) then
         return false
     end
-    local tempModel = GoodsModel.items[goodsItem.GoodsModelId]
+    local modelIdNum = tonumber(goodsItem.GoodsModelId)
+    if not modelIdNum then
+        return false
+    end
+    local tempModel
+    if ResourceSubIsCharge(math.floor(modelIdNum / 10000)) then
+        tempModel = GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[modelIdNum]
+    else
+        tempModel = GoodsModel.items[modelIdNum]
+    end
     if not tempModel then -- 物品模型表中没有找到对应的模型记录
         return false
     end
@@ -3047,9 +3247,12 @@ function NetworkResData:deleteGoodsItems(needDelList)
             end
             -- 找到了对应数据列表
             if tempList then
-                for srcIndex, srcItem in pairs(tempList) do
-                    if (item.Id == srcItem.Id) then
+                for srcIndex = #tempList, 1, -1 do
+                    local srcItem = tempList[srcIndex]
+                    if srcItem and item.Id == srcItem.Id then
                         table.remove(tempList, srcIndex)
+                        invalidateTableIdIndex(tempList)
+                        if item.Id ~= nil then self:clearGoodsId(item.Id) end
                         break
                     end
                 end
@@ -3081,9 +3284,12 @@ function NetworkResData:deleteGoodsByModelId(modelId)
     if type(modelId) ~= "number" then
         modelId = tonumber(modelId)
     end
+    if not modelId then
+        return {}
+    end
     local tempModel
     if ResourceSubIsCharge(math.floor(modelId / 10000)) then
-        tempModel = GoodsDjqModel.items[modelId]
+        tempModel = GoodsDjqModel and GoodsDjqModel.items and GoodsDjqModel.items[modelId]
     else
         tempModel = GoodsModel.items[modelId]
     end
@@ -3105,19 +3311,29 @@ function NetworkResData:deleteGoodsByModelId(modelId)
     end
     --
     local ret = {}
+    local removedMain = false
     for index = #tempList, 1, -1 do
         if tonumber(tempList[index].GoodsModelId) == modelId then
             table.insert(ret, clone(tempList[index]))
             table.remove(tempList, index)
+            removedMain = true
         end
+    end
+    if removedMain then
+        invalidateTableIdIndex(tempList)
     end
     -- Also purge any stray misplaced copy in Props if this is a debris item
     if tempList ~= self.mGoodsList.Props and self.mGoodsList.Props then
+        local removedProps = false
         for index = #self.mGoodsList.Props, 1, -1 do
             if tonumber(self.mGoodsList.Props[index].GoodsModelId) == modelId then
                 table.insert(ret, clone(self.mGoodsList.Props[index]))
                 table.remove(self.mGoodsList.Props, index)
+                removedProps = true
             end
+        end
+        if removedProps then
+            invalidateTableIdIndex(self.mGoodsList.Props)
         end
     end
     return ret
@@ -3302,8 +3518,12 @@ end
 
 --- 根据模型Id获取宝物碎片的数量
 function NetworkResData:getTreasureDebrisCountByModelId(modelId)
-    local tempList = self:getTreasureDebrisByModelId(modelId)
-    return tempList and #tempList or 0
+    local tempList = self:getTreasureDebrisByModelId(modelId, false)
+    local total = 0
+    for _, item in ipairs(tempList or {}) do
+        total = total + (tonumber(item.Num) or 1)
+    end
+    return total
 end
 
 --- 宝物碎片列表中添加一条记录
@@ -3336,9 +3556,9 @@ function NetworkResData:insertTreasureDebrisItem(treasureDebris, oldNum)
 
     -- 如果获得了紫色及以上的宝物碎片，需要提示玩家小红点
     local treasureModel = TreasureModel.items[tempModel.treasureModelID]
-    if treasureModel.maxLV > 0 and getColorLvByQuality(tempModel.quality) > 3 then -- 紫色即以上需要判断，但经验宝物除外
+    if treasureModel and treasureModel.maxLV > 0 and getColorLvByQuality(tempModel.quality) > 3 then -- 紫色即以上需要判断，但经验宝物除外
         oldNum = oldNum or 0
-        if oldNum < treasureDebris.Num then
+        if oldNum < (tonumber(treasureDebris.Num) or 0) then
             self:setRedDotInfo({[tostring(ModuleSub.eChallengeGrab)] = 1})
         end
     end
@@ -3391,7 +3611,7 @@ end
 function NetworkResData:haveRedDotTreasureDebris(returnModelId)
     local ret, retModelId, retModelColor = false, nil, 0
     if self.mTreasureDebrisInfo then
-        for _, debris in ipairs({self.mTreasureDebrisInfo.BookDebris, self.mTreasureDebrisInfo.HorseDebris}) do
+        for _, debris in ipairs({self.mTreasureDebrisInfo.BookDebris or {}, self.mTreasureDebrisInfo.HorseDebris or {}}) do
             for _, item in pairs(debris) do
                 local tempModel = TreasureDebrisModel.items[item.TreasureDebrisModelId]
                 local tempColorLv = tempModel and getColorLvByQuality(tempModel.quality) or 0
@@ -3433,9 +3653,11 @@ function NetworkResData:updateAllBagInfo(bagInfo)
     if not bagInfo then
         return
     end
-    self.mBagInfo = {}
+    self.mBagInfo = self.mBagInfo or {}
     for index, item in pairs(bagInfo) do
-        self.mBagInfo[item.BagModelId] = clone(item)
+        if type(item) == "table" and item.BagModelId ~= nil then
+            self.mBagInfo[item.BagModelId] = clone(item)
+        end
     end
 end
 
@@ -3532,12 +3754,12 @@ function NetworkResData:refreshInFormationData()
     local heroModels, equipModels = self.mInFormationData.heroModels, self.mInFormationData.equipModels
     local goodEquip = self.mInFormationData.goodEquip
     local slotWarfarespirit = self.mInFormationData.slotWarfarespirit
-    for index, slotInfo in pairs(self.mFormationInfo.SlotInfos or {}) do
+    for slotIdx, slotInfo in pairs(self.mFormationInfo.SlotInfos or {}) do
         goodEquip.openSlotCount = (goodEquip.openSlotCount or 0) + 1
         if IdIsValid(slotInfo.HeroId) then
             -- 统计上阵卡槽人物信息
             slotHeros.count = (slotHeros.count or 0) + 1
-            slotHeros[slotInfo.HeroId] = {Id = slotInfo.HeroId, HeroModelId = slotInfo.HeroModelId, slotId = index}
+            slotHeros[slotInfo.HeroId] = {Id = slotInfo.HeroId, HeroModelId = slotInfo.HeroModelId, slotId = slotIdx}
             heroModels[slotInfo.HeroModelId] = true
 
             -- 统计上阵装备信息
@@ -3546,53 +3768,53 @@ function NetworkResData:refreshInFormationData()
                 if tempEquip and IdIsValid(tempEquip.Id) then
                     if tempEquip.EquipModelId then
                         slotEquips.count = (slotEquips.count or 0) + 1
-                        slotEquips[tempEquip.Id] = {Id = tempEquip.Id, EquipModelId = tempEquip.EquipModelId, slotId = index}
+                        slotEquips[tempEquip.Id] = {Id = tempEquip.Id, EquipModelId = tempEquip.EquipModelId, slotId = slotIdx}
                         equipModels[tempEquip.EquipModelId] = true
 
                         local tempModel = EquipModel.items[tempEquip.EquipModelId]
-                        if tempModel.colorLV > 3 then -- 紫色及以上
+                        if tempModel and tempModel.colorLV > 3 then -- 紫色及以上
                             goodEquip[typeName] = (goodEquip[typeName] or 0) + 1
                         end
                     else
                         slotTreasure.count = (slotTreasure.count or 0) + 1
-                        slotTreasure[tempEquip.Id] = {Id = tempEquip.Id, EquipModelId = tempEquip.TreasureModelId, slotId = index}
+                        slotTreasure[tempEquip.Id] = {Id = tempEquip.Id, EquipModelId = tempEquip.TreasureModelId, slotId = slotIdx}
                         equipModels[tempEquip.TreasureModelId] = true
                     end
                 end
             end
 
             -- 统计上阵新妖灵信息
-            for index, newWraith in pairs(slotInfo.NewWraith or {}) do
-                if IdIsValid(newWraith.Id) then
+            for _, newWraith in pairs(slotInfo.NewWraith or {}) do
+                if type(newWraith) == "table" and IdIsValid(newWraith.Id) then
                     slotNewWraith.count = (slotNewWraith.count or 0) + 1
-                    slotNewWraith[newWraith.Id] = {Id = newWraith.Id, EquipModelId = newWraith.NewWraithModelId, slotId = index}
+                    slotNewWraith[newWraith.Id] = {Id = newWraith.Id, EquipModelId = newWraith.NewWraithModelId, slotId = slotIdx}
                     newWraithModels[newWraith.NewWraithModelId] = true
                 end
             end
 
             -- 统计上阵宝石信息
-            for index, gem in pairs(slotInfo.Gem or {}) do
-                if IdIsValid(gem.Id) then
+            for _, gem in pairs(slotInfo.Gem or {}) do
+                if type(gem) == "table" and IdIsValid(gem.Id) then
                     slotGem.count = (slotGem.count or 0) + 1
-                    slotGem[gem.Id] = {Id = gem.Id, ModelId = gem.ModelId, slotId = index}
+                    slotGem[gem.Id] = {Id = gem.Id, ModelId = gem.ModelId, slotId = slotIdx}
                 end
             end
             --统计上阵宠物信息
             local petEntityId = type(slotInfo.Pet) == "table" and (slotInfo.Pet.Id or "") or (slotInfo.Pet or "")
-            slotPet[index] = {Id = petEntityId, slotId = index, HeroId = slotInfo.HeroId }
+            slotPet[slotIdx] = {Id = petEntityId, slotId = slotIdx, HeroId = slotInfo.HeroId }
 
             --统计上阵战灵信息
-            for index, warfarespirit in pairs(slotInfo.Warfarespirit or {}) do
-                if IdIsValid(warfarespirit.Id) then
+            for _, warfarespirit in pairs(slotInfo.Warfarespirit or {}) do
+                if type(warfarespirit) == "table" and IdIsValid(warfarespirit.Id) then
                     slotWarfarespirit.count = (slotWarfarespirit.count or 0) + 1
-                    slotWarfarespirit[warfarespirit.Id] = {Id = warfarespirit.Id, ModelId = warfarespirit.ModelId, slotId = index}
+                    slotWarfarespirit[warfarespirit.Id] = {Id = warfarespirit.Id, ModelId = warfarespirit.ModelId, slotId = slotIdx}
                 end
             end
 
-            for i, v in ipairs(slotInfo.Zhenjue or {}) do
-                if IdIsValid(v.Id) then
+            for _, v in pairs(slotInfo.Zhenjue or {}) do
+                if type(v) == "table" and IdIsValid(v.Id) then
                     slotZhenJue.count = (slotZhenJue.count or 0) + 1
-                    slotZhenJue[v.Id] = {Id = v.Id, ModelId = v.ModelId, slotId = i}
+                    slotZhenJue[v.Id] = {Id = v.Id, ModelId = v.ModelId, slotId = slotIdx}
                 end
             end
         end
@@ -4032,7 +4254,7 @@ end
     }
 --]]
 function NetworkResData:getFormationHeroModel()
-    return self.mInFormationData.heroModels
+    return (self.mInFormationData and self.mInFormationData.heroModels) or {}
 end
 
 --- 获取某卡槽上阵的装备模型Id
@@ -4101,11 +4323,14 @@ end
     第三个值，如果学员已上阵，表示所在的卡槽Id，如果是上阵在小伙伴中，则是小伙伴的卡槽Id
  ]]
 function NetworkResData:heroInFormation(heroId)
-    local slotHero = self.mInFormationData.slotHeros[heroId]
+    if not self.mInFormationData then
+        return false, false
+    end
+    local slotHero = self.mInFormationData.slotHeros and self.mInFormationData.slotHeros[heroId]
     if slotHero then
         return true, false, slotHero.slotId
     end
-    local mateHero = self.mInFormationData.mateHeros[heroId]
+    local mateHero = self.mInFormationData.mateHeros and self.mInFormationData.mateHeros[heroId]
     if mateHero then
         return true, true, mateHero.slotId
     end
@@ -4122,8 +4347,12 @@ end
     第二个值，如果装备已上阵为上阵的卡槽Id，否则为nil
  ]]
 function NetworkResData:equipInFormation(entity)
+    if not self.mInFormationData then
+        return false, nil
+    end
     local tempEntityId = type(entity) == "table" and entity.Id or entity
-    local ret = self.mInFormationData.slotEquips[tempEntityId] or self.mInFormationData.slotTreasures[tempEntityId]
+    local ret = (self.mInFormationData.slotEquips and self.mInFormationData.slotEquips[tempEntityId])
+        or (self.mInFormationData.slotTreasures and self.mInFormationData.slotTreasures[tempEntityId])
     if ret then
         return true, ret.slotId
     end
@@ -4950,16 +5179,18 @@ function NetworkResData:modulePlayerIsOpen(moduleId)
     retTable.advancedOpenVIPLv = moduleSubItem.advancedOpenVIPLv
     retTable.VIPNeedLv = moduleSubItem.VIPNeedLv
     retTable.openMessage = ""
-    if self.mPlayerInfo.Vip < moduleSubItem.advancedOpenVIPLv or moduleSubItem.advancedOpenVIPLv == 0 then    -- 当普通玩家处理
-        if self.mPlayerInfo.Lv < moduleSubItem.openLv then
-            -- 玩家最高等级
-            local maxPlayerLv = 100
+    local curVip = tonumber(self.mPlayerInfo.Vip) or 0
+    local curLv = tonumber(self.mPlayerInfo.Lv) or 0
+    if curVip < moduleSubItem.advancedOpenVIPLv or moduleSubItem.advancedOpenVIPLv == 0 then    -- 当普通玩家处理
+        if curLv < moduleSubItem.openLv then
+            -- 玩家最高等级（支持无上限等级 > 120）
+            local maxPlayerLv = 999
 
             -- 判断服务器是否已开启VIP模块
             local tempStr
             if self:moduleIsOpenInServer(ModuleSub.eVIP) and moduleSubItem.advancedOpenVIPLv ~= 0 then
                 if retTable.openLv >= maxPlayerLv then  -- 玩家最高等级为
-                    if self.mPlayerInfo.Lv >= moduleSubItem.VIPNeedLv then
+                    if curLv >= moduleSubItem.VIPNeedLv then
                         if moduleSubItem.advancedOpenVIPLv >= SUPER_VIP_LEVEL then
                             retTable.openMessage = string.format(TR("超级会员%d玩家开启"),
                                 moduleSubItem.advancedOpenVIPLv - SUPER_VIP_LEVEL + 1)
@@ -4977,7 +5208,7 @@ function NetworkResData:modulePlayerIsOpen(moduleId)
                         end
                     end
                 else
-                    if self.mPlayerInfo.Lv >= moduleSubItem.VIPNeedLv then
+                    if curLv >= moduleSubItem.VIPNeedLv then
                         if moduleSubItem.advancedOpenVIPLv >= SUPER_VIP_LEVEL then
                             retTable.openMessage = string.format(TR("玩家等级达到%d级或超级会员%d开启"),
                                 retTable.openLv, moduleSubItem.advancedOpenVIPLv - SUPER_VIP_LEVEL + 1)
@@ -5007,7 +5238,7 @@ function NetworkResData:modulePlayerIsOpen(moduleId)
             retTable.openMessage = TR("该模块已开启")
         end
     else -- 达到开启的Vip等级
-        if self.mPlayerInfo.Lv < moduleSubItem.VIPNeedLv then
+        if curLv < moduleSubItem.VIPNeedLv then
             retTable.openMessage = string.format(TR("%d级开启该模块"), moduleSubItem.VIPNeedLv)
         else
             ret = true
@@ -5595,9 +5826,9 @@ function NetworkResData:getTimedActivityOpenInfo(needModuleId, needClone)
         for _, item in pairs(self.mTimedActivityOpenInfo) do
             for _, itemObj in pairs(item) do
                 if needClone then
-                    table.insert(ret, itemObj)
-                else
                     table.insert(ret, clone(itemObj))
+                else
+                    table.insert(ret, itemObj)
                 end
             end
         end
@@ -5695,7 +5926,7 @@ end
 --- 刷新新开限时活动中的条目
 function NetworkResData:refreshNewTimedActivity(timedActivity)
     local tempTimeInfo = LocalData:getNewTimedActivity()  -- 新开限时活动列表
-    if isAtSameDay(self.timeTick, tempTimeInfo.timeTick) then
+    if isAtSameDay(self.mTimeTick, tempTimeInfo.timeTick) then
         tempTimeInfo.timedActivity = tempTimeInfo.timedActivity or {}
         tempTimeInfo.newTimedActivity = tempTimeInfo.newTimedActivity or {}
         -- 先删除已关闭了的活动信息
@@ -5720,7 +5951,7 @@ function NetworkResData:refreshNewTimedActivity(timedActivity)
             tempTimeInfo.newTimedActivity[key] = true
         end
     end
-    tempTimeInfo.timeTick = self.timeTick
+    tempTimeInfo.timeTick = self.mTimeTick
     self.newTimeActivity = tempTimeInfo.newTimedActivity
 
     Notification:postNotification(EventsName.eNewTimedActivity)
@@ -5842,7 +6073,7 @@ function NetworkResData:getRedBagInfo()
 end
 
 function NetworkResData:updateLiantiInfor(infor)
-    if  self.mLiantiInfor and self.mLiantiInfor ~= infor then
+    if self.mLiantiInfor and self.mLiantiInfor ~= infor and display.getRunningScene() then
         local tempLayer = require("Hero.lianHunDaShiUpdateBoxLayer").new({currentAdd = infor, lastAdd = self.mLiantiInfor})
         display.getRunningScene():addChild(tempLayer)
     end
@@ -6263,6 +6494,8 @@ end
     needIndex: 是否需要实例Id索引条目, 当needClone为false时，该参数无效
 --]]
 function NetworkResData:getPetList(needClone, needIndex)
+    self.mPetList = self.mPetList or {}
+    self.mPetAssistCache = self.mPetAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mPetAssistCache.IdList) or clone(self.mPetList)
     else
@@ -6305,7 +6538,8 @@ end
 -- ]]
 function NetworkResData:getFormationPet()
     local temp = {}
-    for i,v in pairs(self.mInFormationData.slotPet) do
+    local slotPet = self.mInFormationData and self.mInFormationData.slotPet or {}
+    for i,v in pairs(slotPet) do
         if v.Id ~= "" then
             temp[i] = clone(v)
         end
@@ -6449,7 +6683,6 @@ end
 --战灵数据
 -- ]]
 function NetworkResData:deleteWarfarespirits(needDelList)
-    dump(needDelList)
     self.mWarfarespirit = self.mWarfarespirit or {}
     deleteTableItems(self.mWarfarespirit, needDelList)
 end
@@ -6526,11 +6759,12 @@ function NetworkResData:refreshRebornGoodsCache()
 end
 
 function NetworkResData:modifyRebornGoods(modifyItems)
+    self.mRebornGoodsList = self.mRebornGoodsList or {}
     -- 根据转生材料模型删除转生材料列表中对应条目
     local function deleteItemByModelId(dataList, modelId)
         local ret = {}
         for index = #dataList, 1, -1 do
-            if dataList[index].ModelId == modelId then
+            if tonumber(dataList[index].ModelId) == modelId then
                 table.insert(ret, dataList[index])
                 table.remove(dataList, index)
             end
@@ -6551,33 +6785,30 @@ function NetworkResData:modifyRebornGoods(modifyItems)
 
     for key, itemList in pairs(modifyItems or {}) do
         local modelId = tonumber(key)
+        if modelId and type(itemList) == "table" then
+            -- 先删除缓存数据中相关模型Id的数据
+            local delItemList = deleteItemByModelId(self.mRebornGoodsList, modelId)
 
-        -- 先删除缓存数据中相关模型Id的数据
-        local delItemList = deleteItemByModelId(self.mRebornGoodsList, modelId)
-
-        if #itemList > 0 then
-            -- 把请求到的数据更新到缓存中
-            for index, item in pairs(itemList) do
-                local oldNum = getOldItemNum(item.Id, delItemList)
-                table.insert(self.mRebornGoodsList, item)
-
-                -- 新物品管理逻辑
-                if item.Num > oldNum then
-                    -- self.mNewIdObj:insertNewId(item.Id)   -- Todo
+            if #itemList > 0 then
+                -- 把请求到的数据更新到缓存中（忽略 Num <= 0 的残留条目）
+                for index, item in pairs(itemList) do
+                    if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+                        local oldNum = getOldItemNum(item.Id, delItemList)
+                        table.insert(self.mRebornGoodsList, item)
+                    end
                 end
+            elseif itemList.Id and (tonumber(itemList.Num) or 0) > 0 then
+                local item = itemList
+                table.insert(self.mRebornGoodsList, item)
             end
-        elseif itemList.Id then
-            local item = itemList
-            local oldNum = getOldItemNum(item.Id, delItemList)
-            table.insert(self.mRebornGoodsList, item)
         end
-
     end
 
     self:refreshRebornGoodsCache()
 end
 
 function NetworkResData:getRebornGoodsList(needClone)
+    self.mRebornGoodsList = self.mRebornGoodsList or {}
     if needClone then
         return clone(self.mRebornGoodsList)
     else
@@ -6587,15 +6818,15 @@ end
 
 
 function NetworkResData:findByModelId(modelId)
-    return self.mRebornGoodsCache.modelList[modelId]
+    return self.mRebornGoodsCache and self.mRebornGoodsCache.modelList and self.mRebornGoodsCache.modelList[modelId]
 end
 
 --- 获取玩家拥有某种转生材料的数量
 function NetworkResData:getRebornCountByModelId(modelId)
     local ret = 0
-    local tempList = self.mRebornGoodsCache.modelList[modelId] or {}
+    local tempList = (self.mRebornGoodsCache and self.mRebornGoodsCache.modelList and self.mRebornGoodsCache.modelList[modelId]) or {}
     for _, item in pairs(tempList) do
-        ret = item.Num + ret
+        ret = (tonumber(item.Num) or 0) + ret
     end
     return ret
 end
@@ -6603,14 +6834,16 @@ end
 -- 转生材料合成状态数据改变
 function NetworkResData:modifyComposeStatusList(composeStatusList)
     self.mComposeStatusList = self.mComposeStatusList or {}
-    for _, item in pairs(composeStatusList) do
-        self.mComposeStatusList[item.GoodsId] = item.Status
+    for _, item in pairs(composeStatusList or {}) do
+        if type(item) == "table" and item.GoodsId ~= nil then
+            self.mComposeStatusList[item.GoodsId] = item.Status
+        end
     end
 end
 
 -- 判断转生材料是否可以合成
 function NetworkResData:getComposeStatus(modelId)
-    return self.mComposeStatusList[modelId]
+    return self.mComposeStatusList and self.mComposeStatusList[modelId]
 end
 
 --计算转生大师等级
@@ -6622,7 +6855,11 @@ function NetworkResData:computeDashiInfo()
     local herobornInfo = {}
     self.mRebornDashiLv = nil
 
-    for i, v in pairs(self:getFormationInfo(true).SlotInfos) do
+    local formationInfo = self:getFormationInfo(false)
+    local slotInfos = formationInfo and formationInfo.SlotInfos or {}
+    local slotCount = 0
+    for i, v in pairs(slotInfos) do
+        slotCount = slotCount + 1
         if IdIsValid(v.HeroId) then
             local hero = self:getHero(v.HeroId)
             local step = 0
@@ -6645,7 +6882,7 @@ function NetworkResData:computeDashiInfo()
         end
     end
 
-    if #self:getFormationInfo(true).SlotInfos < 6 then
+    if slotCount < 6 then
         self.mRebornDashiLv = 0
     end
     self.mRebornDashiLv = tonumber(self.mRebornDashiLv) or 0
@@ -6803,30 +7040,51 @@ end
 
 -- 初始化阵决碎片
 function NetworkResData:setZhenJueDebrisInfo( info )
-    self.mZhenJueDebrisList = info or {}
+    local cleaned = {}
+    for _, item in ipairs(info or {}) do
+        if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+            local mid = tonumber(item.GoodsModelId)
+            if mid then item.GoodsModelId = mid end
+            table.insert(cleaned, item)
+        end
+    end
+    self.mZhenJueDebrisList = cleaned
 end
 
 -- 更新阵决碎片的信息
 function NetworkResData:updateZhenJueDebrisInfo( info )
+    self.mZhenJueDebrisList = self.mZhenJueDebrisList or {}
+    if type(info) ~= "table" then return end
     local modelIdList = {}
-    for k,v in pairs(info) do
-        modelIdList[tonumber(k)] = k
+    for k, v in pairs(info) do
+        local numK = tonumber(k)
+        if numK then
+            modelIdList[numK] = k
+        end
     end
 
     -- 删除原来的modelId 相同的数据
     for i = #self.mZhenJueDebrisList, 1, -1 do
         local tempData = self.mZhenJueDebrisList[i]
-        if modelIdList[tempData.GoodsModelId] then
+        local mid = tempData and tonumber(tempData.GoodsModelId)
+        if mid and modelIdList[mid] then
             table.remove(self.mZhenJueDebrisList, i)
         end
     end
 
-    -- 把新的数据插入进去
+    -- 把新的数据插入进去（忽略 Num <= 0）
     for _, v in pairs(info) do
-        for _, item in ipairs(v) do
-            table.insert(self.mZhenJueDebrisList, item)
+        if type(v) == "table" then
+            for _, item in ipairs(v) do
+                if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+                    local mid = tonumber(item.GoodsModelId)
+                    if mid then item.GoodsModelId = mid end
+                    table.insert(self.mZhenJueDebrisList, item)
+                end
+            end
         end
     end
+    invalidateTableIdIndex(self.mZhenJueDebrisList)
 end
 
 -- 获取阵决碎片
@@ -6839,10 +7097,11 @@ end
 
 -- 获取阵决碎片的数量
 function NetworkResData:getZhenJueDebrisCountByModelId( modelId )
+    local targetMid = tonumber(modelId) or modelId
     local count = 0
-    for i,v in ipairs(self.mZhenJueDebrisList) do
-        if v.GoodsModelId == modelId then
-            count = v.Num + count
+    for i, v in ipairs(self.mZhenJueDebrisList or {}) do
+        if (tonumber(v.GoodsModelId) or v.GoodsModelId) == targetMid then
+            count = (tonumber(v.Num) or 0) + count
         end
     end
     return count
@@ -6867,6 +7126,7 @@ function NetworkResData:setChipInfo( chipInfos )
 end
 
 function NetworkResData:getChipInfo( isClone, unComBat )
+    self.mChipInfo = self.mChipInfo or {}
     local ret = {}
     if unComBat then
         for i, v in ipairs(self.mChipInfo) do
@@ -6881,7 +7141,7 @@ function NetworkResData:getChipInfo( isClone, unComBat )
 end
 
 function NetworkResData:getChipInfoById( id )
-    for _, v in ipairs(self.mChipInfo) do
+    for _, v in ipairs(self.mChipInfo or {}) do
         if v.ChipId == id then
             return v
         end
@@ -6889,18 +7149,43 @@ function NetworkResData:getChipInfoById( id )
 end
 
 function NetworkResData:modifyChipInfo( modifyItem )
-    modifyTableItem(self.mChipInfo, modifyItem, true)
+    if type(modifyItem) ~= "table" then return false end
+    self.mChipInfo = self.mChipInfo or {}
+    local chipId = modifyItem.ChipId or modifyItem.Id
+    if not IdIsValid(chipId) then return false end
+    local copy = clone(modifyItem)
+    copy.ChipId = chipId
+    for idx, cur in ipairs(self.mChipInfo) do
+        if type(cur) == "table" and (cur.ChipId or cur.Id) == chipId then
+            self.mChipInfo[idx] = copy
+            return true
+        end
+    end
+    table.insert(self.mChipInfo, copy)
+    return false
 end
 
 function NetworkResData:insertChip( chipInfos )
     self.mChipInfo = self.mChipInfo or {}
-    for i, v in ipairs(chipInfos or {}) do
-        table.insert(self.mChipInfo, clone(v))
+    if type(chipInfos) ~= "table" then return end
+    local list = (chipInfos.ChipId ~= nil or chipInfos.Id ~= nil) and { chipInfos } or chipInfos
+    for _, v in ipairs(list) do
+        if type(v) == "table" then
+            self:modifyChipInfo(v)
+        end
     end
 end
 
 function NetworkResData:deleteChip( chipInfos )
-    deleteTableItems(self.mChipInfo, chipInfos)
+    if not self.mChipInfo or not chipInfos then return end
+    local ids = {}
+    for _, item in pairs(chipInfos) do
+        local cid = type(item) == "table" and (item.ChipId or item.Id) or item
+        if cid ~= nil then
+            table.insert(ids, cid)
+        end
+    end
+    self:deleteChipByIdList(ids)
 end
 
 function NetworkResData:deleteChipByIdList( idList )
@@ -6943,12 +7228,14 @@ end
 
 -- 获取神将时装列表
 function NetworkResData:getDemonFashionList( unBattle )
+    self.mDemonFashionList = self.mDemonFashionList or {}
     local ret = {}
     if unBattle then
         -- 先获取已经上阵了的fashionIdList
         local tempList = {}
-        for _, v in ipairs(self:getFormationInfo().SlotInfos) do
-            if v.HeroId and IdIsValid(v.HeroId) then
+        local slotInfos = self:getFormationInfo(false).SlotInfos or {}
+        for _, v in pairs(slotInfos) do
+            if type(v) == "table" and v.HeroId and IdIsValid(v.HeroId) then
                 local tempHeroInfo = self:getHero(v.HeroId)
                 if tempHeroInfo and tempHeroInfo.DemonFashion and IdIsValid(tempHeroInfo.DemonFashion) then
                     tempList[tempHeroInfo.DemonFashion] = 1
@@ -6971,8 +7258,31 @@ end
 
 function NetworkResData:insertDemonFashion( list )
     self.mDemonFashionList = self.mDemonFashionList or {}
-    for i, v in ipairs(list or {}) do
-        table.insert(self.mDemonFashionList, v)
+    if type(list) ~= "table" then return end
+    local items = (list.FashionId ~= nil or list.Id ~= nil) and { list } or list
+    local idxById = {}
+    for i, cur in ipairs(self.mDemonFashionList) do
+        local fid = type(cur) == "table" and (cur.FashionId or cur.Id)
+        if fid ~= nil then idxById[fid] = i end
+    end
+    for _, v in ipairs(items) do
+        if type(v) == "table" then
+            local fid = v.FashionId or v.Id
+            local copy = clone(v)
+            if fid ~= nil then
+                copy.FashionId = fid
+                local hit = idxById[fid]
+                if hit then
+                    self.mDemonFashionList[hit] = copy
+                else
+                    local newIdx = #self.mDemonFashionList + 1
+                    self.mDemonFashionList[newIdx] = copy
+                    idxById[fid] = newIdx
+                end
+            else
+                table.insert(self.mDemonFashionList, copy)
+            end
+        end
     end
 end
 
@@ -6984,8 +7294,9 @@ function NetworkResData:deleteDemonFashion( deleteList )
     local delSet = {}
     local hasDel = false
     for _, item in pairs(deleteList) do
-        if item ~= nil then
-            delSet[item] = true
+        local fid = type(item) == "table" and (item.FashionId or item.Id) or item
+        if fid ~= nil then
+            delSet[fid] = true
             hasDel = true
         end
     end
@@ -7007,7 +7318,7 @@ end
 
 -- 根据时装Id获取ModelId
 function NetworkResData:getDemonFashionModelId( fashionId )
-    for _, v in ipairs(self.mDemonFashionList) do
+    for _, v in ipairs(self.mDemonFashionList or {}) do
         if fashionId == v.FashionId then
             return v.ModelId
         end
@@ -7016,20 +7327,30 @@ end
 
 -- 神将时装碎片
 function NetworkResData:setDemonFashioDebris( list )
-    self.mDemonFashionDebrisList = list or {}
+    local cleaned = {}
+    for _, item in ipairs(list or {}) do
+        if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+            local mid = tonumber(item.GoodsModelId)
+            if mid then item.GoodsModelId = mid end
+            table.insert(cleaned, item)
+        end
+    end
+    self.mDemonFashionDebrisList = cleaned
 end
 
 -- 获取神将时装列表
 function NetworkResData:getDemonFashionDebrisList( ... )
+    self.mDemonFashionDebrisList = self.mDemonFashionDebrisList or {}
     return self.mDemonFashionDebrisList
 end
 
 -- 获取神将时装碎片的数量
 function NetworkResData:getDemonFashionDebrisCountByModelId( modelId )
+    local targetMid = tonumber(modelId) or modelId
     local ret = 0
-    for _, v in ipairs(self.mDemonFashionDebrisList) do
-        if v.GoodsModelId == modelId then
-            ret = ret + v.Num
+    for _, v in ipairs(self.mDemonFashionDebrisList or {}) do
+        if (tonumber(v.GoodsModelId) or v.GoodsModelId) == targetMid then
+            ret = ret + (tonumber(v.Num) or 0)
         end
     end
     return ret
@@ -7037,34 +7358,55 @@ end
 
 -- 更新阵决碎片的信息
 function NetworkResData:updateDemonFashionDebrisList( list )
+    self.mDemonFashionDebrisList = self.mDemonFashionDebrisList or {}
+    if type(list) ~= "table" then return end
     local modelIdList = {}
-    for k,v in pairs(list) do
-        modelIdList[tonumber(k)] = k
+    for k, v in pairs(list) do
+        local numK = tonumber(k)
+        if numK then
+            modelIdList[numK] = k
+        end
     end
 
     -- 删除原来的modelId 相同的数据
     for i = #self.mDemonFashionDebrisList, 1, -1 do
         local tempData = self.mDemonFashionDebrisList[i]
-        if modelIdList[tempData.GoodsModelId] then
+        local mid = tempData and tonumber(tempData.GoodsModelId)
+        if mid and modelIdList[mid] then
             table.remove(self.mDemonFashionDebrisList, i)
         end
     end
 
-    -- 把新的数据插入进去
+    -- 把新的数据插入进去（忽略 Num <= 0）
     for _, v in pairs(list) do
-        for _, item in ipairs(v) do
-            table.insert(self.mDemonFashionDebrisList, item)
+        if type(v) == "table" then
+            for _, item in ipairs(v) do
+                if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+                    local mid = tonumber(item.GoodsModelId)
+                    if mid then item.GoodsModelId = mid end
+                    table.insert(self.mDemonFashionDebrisList, item)
+                end
+            end
         end
     end
+    invalidateTableIdIndex(self.mDemonFashionDebrisList)
 end
 
 -- 修改神将时装碎片的信息
 function NetworkResData:modifyDemonFashionDebris( modifyItem )
+    self.mDemonFashionDebrisList = self.mDemonFashionDebrisList or {}
+    if type(modifyItem) == "table" and modifyItem.Num ~= nil and (tonumber(modifyItem.Num) or 0) <= 0 then
+        if modifyItem.Id ~= nil then
+            deleteTableItems(self.mDemonFashionDebrisList, { modifyItem })
+        end
+        return
+    end
     modifyTableItem(self.mDemonFashionDebrisList, modifyItem, true)
 end
 
 -- 删除神将时装碎片的信息
 function NetworkResData:deleteDemonFashionDebris( deleteList )
+    self.mDemonFashionDebrisList = self.mDemonFashionDebrisList or {}
     deleteTableItems(self.mDemonFashionDebrisList, deleteList)
 end
 
@@ -7073,24 +7415,36 @@ function NetworkResData:setGodindiaSmallList(list)
     self.mGodindiaSmallList = list or {}
     self:updateGodindiaSmallEquippedIds()
     self:refreshGodindiaSmallAssistCache()
+    -- 同步清理已不存在于仓库中的“新神纹”ID
+    if self.mNewGodindiaSmallList and #self.mNewGodindiaSmallList > 0 then
+        local validIds = self.mGodindiaSmallAssistCache and self.mGodindiaSmallAssistCache.IdList or {}
+        for i = #self.mNewGodindiaSmallList, 1, -1 do
+            if not validIds[self.mNewGodindiaSmallList[i]] then
+                table.remove(self.mNewGodindiaSmallList, i)
+            end
+        end
+    end
 end
 
 --更新已装备的神纹ID
 function NetworkResData:updateGodindiaSmallEquippedIds()
-    self.mGodindiaSmallEquippedIds = {}
-    local equipmentParts = GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall()
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
-    for i , slotItemInfo in ipairs(slotInfo) do
-        for _, equipmentPart in ipairs(equipmentParts) do
-            local equipmentPartInfo = slotItemInfo[equipmentPart]
-            if next(equipmentPartInfo) and 
-                equipmentPartInfo.GodindiaSmall and 
-                next(equipmentPartInfo.GodindiaSmall) then
-                self.mGodindiaSmallEquippedIds[equipmentPartInfo.GodindiaSmall.Id] = true
+    local equipped = {}
+    local equipmentParts = GodIndiaHelper and GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall and GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall() or {}
+    local formInfo = NetworkResData:getFormationInfo(false)
+    local slotInfo = formInfo and formInfo.SlotInfos or {}
+    for _, slotItemInfo in pairs(slotInfo) do
+        if type(slotItemInfo) == "table" then
+            for _, equipmentPart in ipairs(equipmentParts) do
+                local equipmentPartInfo = slotItemInfo[equipmentPart]
+                if type(equipmentPartInfo) == "table"
+                    and type(equipmentPartInfo.GodindiaSmall) == "table"
+                    and IdIsValid(equipmentPartInfo.GodindiaSmall.Id) then
+                    equipped[equipmentPartInfo.GodindiaSmall.Id] = true
+                end
             end
-        end 
+        end
     end
-
+    self.mGodindiaSmallEquippedIds = equipped
     return self.mGodindiaSmallEquippedIds
 end
 
@@ -7102,16 +7456,22 @@ end
 -- 刷新神纹辅助缓存，主要用于数据获取时效率优化
 function NetworkResData:refreshGodindiaSmallAssistCache()
     local modelList, IdList = {}, {}
-    for _, item in pairs(self.mGodindiaSmallList) do
-        IdList[item.Id] = item
-        modelList[item.ModelId] = modelList[item.ModelId] or {}
-        table.insert(modelList[item.ModelId], item)
+    for _, item in pairs(self.mGodindiaSmallList or {}) do
+        if type(item) == "table" and item.Id ~= nil then
+            IdList[item.Id] = item
+            if item.ModelId ~= nil then
+                modelList[item.ModelId] = modelList[item.ModelId] or {}
+                table.insert(modelList[item.ModelId], item)
+            end
+        end
     end
     self.mGodindiaSmallAssistCache = {modelList = modelList, IdList = IdList }
 end
 
 -- 获取神纹列表
 function NetworkResData:getGodindiaSmallList(needClone, needIndex)
+    self.mGodindiaSmallList = self.mGodindiaSmallList or {}
+    self.mGodindiaSmallAssistCache = self.mGodindiaSmallAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mGodindiaSmallAssistCache.IdList) or clone(self.mGodindiaSmallList)
     else
@@ -7124,8 +7484,10 @@ function NetworkResData:insertGodindiaSmallList( list )
     self.mGodindiaSmallList = self.mGodindiaSmallList or {}
     self.mNewGodindiaSmallList = self.mNewGodindiaSmallList or {}
     for i, v in ipairs(list or {}) do
-        modifyTableItem(self.mGodindiaSmallList, v, true)
-        if v.Id then table.insert(self.mNewGodindiaSmallList, v.Id) end
+        local isModify = modifyTableItem(self.mGodindiaSmallList, v, true)
+        if not isModify and v.Id and not self:idInNewGodindiaSmallList(v.Id) then
+            table.insert(self.mNewGodindiaSmallList, v.Id)
+        end
     end
     self:refreshGodindiaSmallAssistCache()
     CalcPrefData:setGodIndiaSmallSlotNotReady()
@@ -7138,6 +7500,10 @@ function NetworkResData:deleteGodindiaSmall( deleteList )
     end
     
     deleteTableItems(self.mGodindiaSmallList, deleteList)
+    for _, item in pairs(deleteList) do
+        local id = type(item) == "table" and item.Id or item
+        if id ~= nil then self:clearGodindiaSmallId(id) end
+    end
     self:refreshGodindiaSmallAssistCache()
     CalcPrefData:setGodIndiaSmallSlotNotReady()
 end
@@ -7155,19 +7521,30 @@ function NetworkResData:setGodindiaBigList(list)
     self.mGodindiaBigList = list or {}
     self:updateGodindiaBigEquippedIds()
     self:refreshGodindiaBigAssistCache()
+    if self.mNewGodindiaBigList and #self.mNewGodindiaBigList > 0 then
+        local validIds = self.mGodindiaBigAssistCache and self.mGodindiaBigAssistCache.IdList or {}
+        for i = #self.mNewGodindiaBigList, 1, -1 do
+            if not validIds[self.mNewGodindiaBigList[i]] then
+                table.remove(self.mNewGodindiaBigList, i)
+            end
+        end
+    end
 end
 
 --更新已装备的铭刻ID
 function NetworkResData:updateGodindiaBigEquippedIds()
-    self.mGodindiaBigEquippedIds = {}
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
-    for i , slotItemInfo in ipairs(slotInfo) do
-        local godIndiaBigInfo = slotItemInfo.GodindiaBig
-        if godIndiaBigInfo and next(godIndiaBigInfo) then 
-           self.mGodindiaBigEquippedIds[godIndiaBigInfo.Id] = true
+    local equipped = {}
+    local formInfo = NetworkResData:getFormationInfo(false)
+    local slotInfo = formInfo and formInfo.SlotInfos or {}
+    for _, slotItemInfo in pairs(slotInfo) do
+        if type(slotItemInfo) == "table" then
+            local godIndiaBigInfo = slotItemInfo.GodindiaBig
+            if type(godIndiaBigInfo) == "table" and IdIsValid(godIndiaBigInfo.Id) then
+                equipped[godIndiaBigInfo.Id] = true
+            end
         end
     end
-
+    self.mGodindiaBigEquippedIds = equipped
     return self.mGodindiaBigEquippedIds
 end
 
@@ -7179,16 +7556,22 @@ end
 -- 刷新神纹辅助缓存，主要用于数据获取时效率优化
 function NetworkResData:refreshGodindiaBigAssistCache()
     local modelList, IdList = {}, {}
-    for _, item in pairs(self.mGodindiaBigList) do
-        IdList[item.Id] = item
-        modelList[item.ModelId] = modelList[item.ModelId] or {}
-        table.insert(modelList[item.ModelId], item)
+    for _, item in pairs(self.mGodindiaBigList or {}) do
+        if type(item) == "table" and item.Id ~= nil then
+            IdList[item.Id] = item
+            if item.ModelId ~= nil then
+                modelList[item.ModelId] = modelList[item.ModelId] or {}
+                table.insert(modelList[item.ModelId], item)
+            end
+        end
     end
     self.mGodindiaBigAssistCache = {modelList = modelList, IdList = IdList }
 end
 
 -- 获取神纹列表
 function NetworkResData:getGodindiaBigList(needClone, needIndex)
+    self.mGodindiaBigList = self.mGodindiaBigList or {}
+    self.mGodindiaBigAssistCache = self.mGodindiaBigAssistCache or { modelList = {}, IdList = {} }
     if needClone then
         return needIndex and clone(self.mGodindiaBigAssistCache.IdList) or clone(self.mGodindiaBigList)
     else
@@ -7201,8 +7584,10 @@ function NetworkResData:insertGodindiaBigList(list)
     self.mGodindiaBigList = self.mGodindiaBigList or {}
     self.mNewGodindiaBigList = self.mNewGodindiaBigList or {}
     for i, v in ipairs(list or {}) do
-        modifyTableItem(self.mGodindiaBigList, v, true)
-        if v.Id then table.insert(self.mNewGodindiaBigList, v.Id) end
+        local isModify = modifyTableItem(self.mGodindiaBigList, v, true)
+        if not isModify and v.Id and not self:idInNewGodindiaBigList(v.Id) then
+            table.insert(self.mNewGodindiaBigList, v.Id)
+        end
     end
     NetworkResData:refreshGodindiaBigAssistCache()
     CalcPrefData:setGodIndiaBigSlotNotReady()
@@ -7215,6 +7600,10 @@ function NetworkResData:deleteGodindiaBig(deleteList)
     end
     
     deleteTableItems(self.mGodindiaBigList, deleteList)
+    for _, item in pairs(deleteList) do
+        local id = type(item) == "table" and item.Id or item
+        if id ~= nil then self:clearGodindiaBigId(id) end
+    end
     NetworkResData:refreshGodindiaBigAssistCache()
     CalcPrefData:setGodIndiaBigSlotNotReady()
 end
@@ -7230,7 +7619,11 @@ end
 
 --更新某个卡槽铭刻
 function NetworkResData:modifyGodindiaBigOfSlotItem(slotIndex, godIndiaBigInfo)
+    if not self.mFormationInfo or not self.mFormationInfo.SlotInfos or not self.mFormationInfo.SlotInfos[slotIndex] then
+        return
+    end
     self.mFormationInfo.SlotInfos[slotIndex].GodindiaBig = clone(godIndiaBigInfo)
+    self:updateGodindiaBigEquippedIds()
 end
 
 -- -------------------- 新神纹相关 -----------------------------------
@@ -7260,10 +7653,10 @@ end
 --- 清除新得到神纹Id列表中值，如参数 equipId 不为nil，则只把该equipId从列表中清除，否则清除所有
 function NetworkResData:clearGodindiaSmallId(id)
     if id then
-        for index, item in pairs(self.mNewGodindiaSmallList) do
-            if item == id then
+        if not self.mNewGodindiaSmallList then return end
+        for index = #self.mNewGodindiaSmallList, 1, -1 do
+            if self.mNewGodindiaSmallList[index] == id then
                 table.remove(self.mNewGodindiaSmallList, index)
-                break
             end
         end
     else
@@ -7298,10 +7691,10 @@ end
 --- 清除新得到铭刻Id列表中值，如参数 equipId 不为nil，则只把该equipId从列表中清除，否则清除所有
 function NetworkResData:clearGodindiaBigId(id)
     if id then
-        for index, item in pairs(self.mNewGodindiaBigList) do
-            if item == id then
+        if not self.mNewGodindiaBigList then return end
+        for index = #self.mNewGodindiaBigList, 1, -1 do
+            if self.mNewGodindiaBigList[index] == id then
                 table.remove(self.mNewGodindiaBigList, index)
-                break
             end
         end
     else

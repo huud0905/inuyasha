@@ -85,6 +85,19 @@ function CalcPrefData:beginCheck(immediateSave)
     end, 0.15, false)
 end
 
+-- 停止定时重算调度器（登出/切服清理，防止 scheduleHandle 泄漏）
+function CalcPrefData:stopCheck()
+    if self.scheduleHandle then
+        local oldHandle = self.scheduleHandle
+        self.scheduleHandle = nil
+        local dir = cc and cc.Director and cc.Director:getInstance()
+        local sched = dir and dir:getScheduler()
+        if sched and sched.unscheduleScriptEntry then
+            pcall(sched.unscheduleScriptEntry, sched, oldHandle)
+        end
+    end
+end
+
 -- 计算最优上阵缓存数据
 function CalcPrefData:calcPrefFunc()
     local tempCount = 0
@@ -751,7 +764,7 @@ function CalcPrefData:checkSlotEquipStepUse(equipList, isDelete)
                     else
                         local tempModel = EquipModel.items[item.EquipModelId]
                         local stepEquip, slotEquip = stepItem[typeName], slotItem[typeName]
-                        if tempModel.colorLV >= 4 and not stepEquip and slotEquip then  -- 紫色及以上
+                        if tempModel and (tempModel.colorLV or 0) >= 4 and not stepEquip and slotEquip then  -- 紫色及以上
                             local slotModel = EquipModel.items[slotEquip.EquipModelId]
                             if slotModel and tempModel.colorLV == slotModel.colorLV  and
                                     tempModel.typeID == slotModel.typeID then
@@ -1166,7 +1179,7 @@ function CalcPrefData:refreshSlotHeroStep(slotId)
             return false
         end
 
-        if stepInfo.needLV > playerInfo.Lv then  -- 人物最高强化等级不够
+        if not playerInfo or stepInfo.needLV > (tonumber(playerInfo.Lv) or 0) then  -- 人物最高强化等级不够
             return false
         end
 
@@ -1500,27 +1513,33 @@ function CalcPrefData:refreshWarfareCanactivat(slotId)
             return true
         end
 
-        if heroModel.warfareID ~= 0 then
+        if heroModel and heroModel.warfareID and heroModel.warfareID ~= 0 then
             local hero = NetworkResData:getHero(slotInfo.HeroId)
-            --激活
-            if hero.WarfareColorLv and hero.WarfareColorLv == 0 and hero.WarfareLv and hero.WarfareLv == 0 then
-                local warfraeModel = WarfareLvRelation.items[heroModel.warfareID][1][0]
-                local material = warfraeModel.LVUpUse
-                canActivat = tempFunc(material)
-            end
-            --升级
-            if hero.WarfareColorLv and hero.WarfareColorLv > 0 and hero.WarfareColorLv < 8 then
-                if hero.WarfareLv and hero.WarfareLv < 9 then
-                    local warfraeModel = WarfareLvRelation.items[heroModel.warfareID][hero.WarfareColorLv][hero.WarfareLv + 1]
-                    local material = warfraeModel.LVUpUse
-                    canLevel = tempFunc(material)
+            local wfCfg = WarfareLvRelation and WarfareLvRelation.items and WarfareLvRelation.items[heroModel.warfareID]
+            if hero and wfCfg then
+                --激活
+                if hero.WarfareColorLv and hero.WarfareColorLv == 0 and hero.WarfareLv and hero.WarfareLv == 0 then
+                    local warfraeModel = wfCfg[1] and wfCfg[1][0]
+                    if warfraeModel and warfraeModel.LVUpUse then
+                        canActivat = tempFunc(warfraeModel.LVUpUse)
+                    end
                 end
-            end
-            --进阶
-            if hero.WarfareLv and hero.WarfareLv == 9 and  hero.WarfareColorLv and hero.WarfareColorLv < 7 then
-                local warfraeModel = WarfareLvRelation.items[heroModel.warfareID][hero.WarfareColorLv + 1][0]
-                local material = warfraeModel.LVUpUse
-                canStep = tempFunc(material)
+                --升级
+                if hero.WarfareColorLv and hero.WarfareColorLv > 0 and hero.WarfareColorLv < 8 then
+                    if hero.WarfareLv and hero.WarfareLv < 9 then
+                        local warfraeModel = wfCfg[hero.WarfareColorLv] and wfCfg[hero.WarfareColorLv][hero.WarfareLv + 1]
+                        if warfraeModel and warfraeModel.LVUpUse then
+                            canLevel = tempFunc(warfraeModel.LVUpUse)
+                        end
+                    end
+                end
+                --进阶
+                if hero.WarfareLv and hero.WarfareLv == 9 and hero.WarfareColorLv and hero.WarfareColorLv < 7 then
+                    local warfraeModel = wfCfg[hero.WarfareColorLv + 1] and wfCfg[hero.WarfareColorLv + 1][0]
+                    if warfraeModel and warfraeModel.LVUpUse then
+                        canStep = tempFunc(warfraeModel.LVUpUse)
+                    end
+                end
             end
         end
 
@@ -1988,6 +2007,9 @@ function CalcPrefData:refreshPreferableGodIndiaBig(slotId, slotInfo)
         -- 根据品质优先来计算谁是最优的选择
         local modell = GodindiaBigModel.items[l.ModelId]
         local modelr = GodindiaBigModel.items[r.ModelId]
+        if not modell or not modelr then
+            return false
+        end
 
         -- 品质优先
         if modell.quality ~= modelr.quality then

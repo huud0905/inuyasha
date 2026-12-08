@@ -155,9 +155,9 @@ function GodIndiaBagLayer:createTabView(viewSize)
                             local data = card.data
                             local type = math.floor(data.ModelId/10000)
 
-                            if type == ResourcetypeSub.eSmallGodIndia then
+                            if type == ResourcetypeSub.eGodIndiaSmall then
                                 NetworkResData:clearGodindiaSmallId(data.Id)
-                            elseif type == ResourcetypeSub.eBigGodIndia then
+                            elseif type == ResourcetypeSub.eGodIndiaBig then
                                 NetworkResData:clearGodindiaBigId(data.Id)
                             end
                         end
@@ -349,9 +349,16 @@ function GodIndiaBagLayer:do_createPageContext(pageNode, size, tabTag, pageIdx)
         local node = self:createGoodsItem(tabTag, self.mGoodsData[tabTag][baseIdx + i], function(card)
             -- 每个格子点击回调函数
             if not tolua.isnull(card.mIsNewSprite) then
-                -- 移除new标识
+                -- 移除new标识并同步清理“新获得”缓存ID
                 card.mIsNewSprite:removeFromParent(true)
                 card.mIsNewSprite = nil
+                if card.data and card.data.Id then
+                    if tabTag == GodIndiaHomeTab.eGodIndiaSmall then
+                        NetworkResData:clearGodindiaSmallId(card.data.Id)
+                    elseif tabTag == GodIndiaHomeTab.eGodIndiaBig then
+                        NetworkResData:clearGodindiaBigId(card.data.Id)
+                    end
+                end
 
                 -- 刷新TabCtrl上的new标识
                 self:refreshNewTagOnTabCtrl()

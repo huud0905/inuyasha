@@ -1895,7 +1895,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     GodindiaSmall: Array.isArray(godindiaState.Small) ? godindiaState.Small : [],
     GodindiaBig: Array.isArray(godindiaState.Big) ? godindiaState.Big : [],
     OnlineTime: 0,
-    ZoneInfo: { ZoneOffset: 25200 },
+    ZoneInfo: { ZoneOffset: 25200, BaseUtcOffset: "07:00:00" },
     WarfarespiritInfo: warfarespiritInfo,
     EquipArtifactInfo: computeEquipArtifactInfo(conn, playerId, { eqRows }),
     RedBag: { WechatSelfEndTime: 0, WechatWorldEndTime: 0 },
