@@ -19,6 +19,12 @@ import {
   normalizePhoneVN,
   isValidLoginIdentifier,
   findAccountByIdentifier,
+  upsertPlayerGoods,
+  checkLevelUp,
+  makeHeroRowAndDict,
+  recalcPlayerSlots,
+  buildSlotInfo,
+  computeEquipArtifactInfo,
 } from "./server_init_helpers.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
@@ -671,7 +677,16 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
     return { status: 403, data: { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" } };
   }
 
-  const res = admin_engine.redeemGiftCode(conn, playerId, code, { HERO_MODELS, EQUIP_MODELS });
+  const res = admin_engine.redeemGiftCode(conn, playerId, code, {
+    HERO_MODELS,
+    EQUIP_MODELS,
+    upsert_player_goods: upsertPlayerGoods,
+    check_level_up: checkLevelUp,
+    make_hero_row: makeHeroRowAndDict,
+    recalc_player_slots: recalcPlayerSlots,
+    build_slot_info: buildSlotInfo,
+    compute_equip_artifact_info: computeEquipArtifactInfo,
+  });
   if (!res || !res.ok) {
     return { status: 400, data: { ok: false, error: res?.error || "Không thể sử dụng mã Giftcode này!" } };
   }
