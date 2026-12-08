@@ -535,6 +535,8 @@ export class NetworkHook {
     this.activeServerId = 1;
     this.serverApiMap = new Map();
     this.authEpoch = 0;
+    this._httpReqSeq = 0;
+    this._activeHttpAborts = new Map();
     this.resetMockState();
   }
 
@@ -643,25 +645,85 @@ export class NetworkHook {
     return text;
   }
 
-  async fetchWithRetry(url, init, retries = 2) {
+  resolveRpcEndpoint(rawUrl) {
+    const fallback = this.getActiveRpcBase() + "/api/rpc";
+    const s = String(rawUrl || "").trim();
+    if (!/^https?:\/\//i.test(s)) return fallback;
+    try {
+      const parsed = new URL(s);
+      const host = String(parsed.hostname || "").toLowerCase();
+      if (
+        !host ||
+        host.endsWith(".workers.dev") ||
+        host.endsWith(".pages.dev") ||
+        host === "inuyasha.onrender.com"
+      ) {
+        return fallback;
+      }
+      const isAllowedBackend =
+        /^inuyasha-server[a-z0-9-]*\.onrender\.com$/i.test(host) ||
+        host === "localhost" ||
+        host === "127.0.0.1";
+      if (isAllowedBackend) {
+        return parsed.origin.replace(/\/+$/, "") + "/api/rpc";
+      }
+    } catch {
+      /* ignore invalid URL */
+    }
+    return fallback;
+  }
+
+  async fetchWithRetry(url, init, retries = 2, opts = {}) {
     let lastErr = null;
+    const timeoutMs = Math.max(5000, Math.min(60000, Number(opts.timeoutMs) || 20000));
+    const externalSignal = opts.signal || null;
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (externalSignal?.aborted) {
+        const abortErr = new Error('Request aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      const ac = typeof AbortController === 'function' ? new AbortController() : null;
+      let timedOut = false;
+      let timer = null;
+      const onExternalAbort = () => {
+        try { ac?.abort(); } catch {}
+      };
+      if (ac) {
+        if (externalSignal) {
+          externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+        timer = setTimeout(() => {
+          timedOut = true;
+          try { ac.abort(); } catch {}
+        }, timeoutMs);
+      }
       try {
-        const res = await fetch(url, init);
+        const reqInit = ac ? { ...init, signal: ac.signal } : init;
+        const res = await fetch(url, reqInit);
         if (res.ok || ![502, 503, 504, 520, 522, 524].includes(res.status) || attempt === retries) {
           return res;
         }
       } catch (err) {
-        lastErr = err;
-        if (attempt === retries) throw err;
+        lastErr = timedOut ? new Error(`Request timeout after ${timeoutMs}ms`) : err;
+        if (externalSignal?.aborted || attempt === retries) throw lastErr;
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (ac && externalSignal) {
+          try { externalSignal.removeEventListener('abort', onExternalAbort); } catch {}
+        }
       }
       await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
     }
     throw lastErr || new Error('Network request failed');
   }
 
-  async backendEndpointForHttp(url, body) {
+  async backendEndpointForHttp(url, body, extraOpts = {}) {
     const address = String(url || '');
+    const reqTimeoutMs = Number(extraOpts.timeoutMs) > 0 ? Number(extraOpts.timeoutMs) : 20000;
+    const reqSignal = extraOpts.signal || null;
+    const extraHeaders = (extraOpts.headers && typeof extraOpts.headers === 'object') ? extraOpts.headers : {};
+
     const sdkMatch = address.match(/\/sdk\/([^?#]+)/i);
     if (sdkMatch) {
       const action = sdkMatch[1];
@@ -671,21 +733,32 @@ export class NetworkHook {
       const qIdx = address.indexOf('?');
       const query = qIdx !== -1 ? address.slice(qIdx) : '';
       const targetUrl = (globalThis.__INU_API_BASE__ || "") + `/api/sdk/${action}${query}`;
-      const res = await this.fetchWithRetry(targetUrl, { method: 'GET', cache: 'no-store' });
-      if (!res.ok) throw new Error(`Backend SDK HTTP status ${res.status}`);
-      return await res.text();
+      const res = await this.fetchWithRetry(
+        targetUrl,
+        { method: 'GET', cache: 'no-store' },
+        2,
+        { timeoutMs: reqTimeoutMs, signal: reqSignal }
+      );
+      const txt = await res.text().catch(() => '');
+      return { ok: res.ok, status: res.status, body: txt };
     }
 
     if (address.toLowerCase().includes('serverlist_client.ashx')) {
-      const res = await this.fetchWithRetry((globalThis.__INU_API_BASE__ || "") + "/api/serverlist", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-        body: String(body || ''),
-      });
-      if (!res.ok) throw new Error(`Backend serverlist status ${res.status}`);
-      const txt = await res.text();
-      this.cacheServerUrlsFromServerlist(txt);
-      return txt;
+      const res = await this.fetchWithRetry(
+        (globalThis.__INU_API_BASE__ || "") + "/api/serverlist",
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: String(body || ''),
+        },
+        2,
+        { timeoutMs: reqTimeoutMs, signal: reqSignal }
+      );
+      const txt = await res.text().catch(() => '');
+      if (res.ok) {
+        this.cacheServerUrlsFromServerlist(txt);
+      }
+      return { ok: res.ok, status: res.status, body: txt };
     }
 
     let request = {};
@@ -724,21 +797,44 @@ export class NetworkHook {
     if (request.ServerId) this.setActiveServerId(request.ServerId);
     if (!request.ServerId && this.activeServerId) request.ServerId = this.activeServerId;
 
-    const res = await this.fetchWithRetry(this.getActiveRpcBase() + "/api/rpc", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-    }, 2);
-    if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
-    const responseText = await res.text();
-    if (reqEpoch !== this.authEpoch) {
-      return JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' });
+    const rpcHeaders = { 'Content-Type': 'application/json' };
+    let idemKey = '';
+    for (const [hk, hv] of Object.entries(extraHeaders)) {
+      if (String(hk).toLowerCase() === 'x-idempotency-key' && hv) {
+        idemKey = String(hv).trim().slice(0, 120);
+        break;
+      }
     }
-    return this.cacheAuthFromRpcResponse(responseText, request.ModuleName, request.MethodName, reqEpoch);
+    if (!idemKey) {
+      this._httpReqSeq += 1;
+      idemKey = `web_${Date.now().toString(36)}_${this._httpReqSeq}`;
+    }
+    rpcHeaders['X-Idempotency-Key'] = idemKey;
+
+    const targetRpcUrl = this.resolveRpcEndpoint(address);
+    const res = await this.fetchWithRetry(
+      targetRpcUrl,
+      {
+        method: 'POST',
+        headers: rpcHeaders,
+        body: JSON.stringify(request),
+      },
+      2,
+      { timeoutMs: reqTimeoutMs, signal: reqSignal }
+    );
+    const responseText = await res.text().catch(() => '');
+    if (!res.ok) {
+      return { ok: false, status: res.status, body: responseText };
+    }
+    if (reqEpoch !== this.authEpoch) {
+      return { ok: true, status: 200, body: JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' }) };
+    }
+    const cached = this.cacheAuthFromRpcResponse(responseText, request.ModuleName, request.MethodName, reqEpoch);
+    return { ok: true, status: res.status, body: cached };
   }
 
-  async fetchBackendForHttp(url, body) {
-    return this.backendEndpointForHttp(url, body);
+  async fetchBackendForHttp(url, body, extraOpts) {
+    return this.backendEndpointForHttp(url, body, extraOpts);
   }
 
   mockChapter(chapterId) {
@@ -1792,6 +1888,66 @@ export class NetworkHook {
       }, 0);
     }
 
+    function deliverHttpAsync(ref, taskFn, waitForLua = false, onDone = null) {
+      if (ref === null) {
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+
+      const fetchPromise = (async () => {
+        try {
+          const r = await taskFn();
+          if (r && typeof r === 'object' && 'body' in r) {
+            return {
+              ok: Boolean(r.ok),
+              status: Number.isFinite(Number(r.status)) ? Number(r.status) : (r.ok ? 200 : -1),
+              body: String(r.body ?? ''),
+            };
+          }
+          return { ok: true, status: 200, body: String(r ?? '') };
+        } catch (err) {
+          console.error('[NetworkHook] HTTP task execution error:', err);
+          return { ok: false, status: -1, body: '' };
+        }
+      })();
+
+      const luaPromise = (async () => {
+        if (waitForLua && typeof globalThis.__ensureAllLuaLoaded === 'function') {
+          await globalThis.__ensureAllLuaLoaded();
+        }
+      })();
+
+      setTimeout(async () => {
+        let top;
+        try {
+          const [result] = await Promise.all([fetchPromise, luaPromise]);
+          top = lua.lua_gettop(L);
+          lua.lua_rawgeti(L, lua.LUA_REGISTRYINDEX, ref);
+          lua.lua_pushstring(L, string(result.body));
+          lua.lua_pushinteger(L, result.status);
+          lua.lua_pushboolean(L, result.ok ? 1 : 0);
+          const status = lua.lua_pcall(L, 3, 0, 0);
+          if (status !== lua.LUA_OK) {
+            const message = lua.lua_tostring(L, -1);
+            throw new Error(message ? to_jsstring(message) : 'Lua HTTP callback failed');
+          }
+          if (typeof globalThis.__INU_FORCE_GRAPH_SYNC__ === 'function') {
+            globalThis.__INU_FORCE_GRAPH_SYNC__();
+          }
+          if (typeof globalThis.__INU_PRELOAD_FORMATION_HEROES__ === 'function' &&
+              result.ok && typeof result.body === 'string' && result.body.includes('"SlotInfo"')) {
+            globalThis.__INU_PRELOAD_FORMATION_HEROES__();
+          }
+        } catch (error) {
+          self.onError(error);
+        } finally {
+          if (top !== undefined) lua.lua_settop(L, top);
+          lauxlib.luaL_unref(L, lua.LUA_REGISTRYINDEX, ref);
+          if (typeof onDone === 'function') onDone();
+        }
+      }, 0);
+    }
+
     function register(name, fn) {
       lua.lua_pushcfunction(L, fn);
       lua.lua_setglobal(L, string(name));
@@ -1837,11 +1993,21 @@ export class NetworkHook {
             if (!body.Session && reqSession) body.Session = reqSession;
             if (!body.PlayerId && reqPlayerId) body.PlayerId = reqPlayerId;
           }
-          const res = await fetch(self.getActiveRpcBase() + "/api/rpc", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          });
+          self._httpReqSeq += 1;
+          const idemKey = `webrpc_${Date.now().toString(36)}_${self._httpReqSeq}`;
+          const res = await self.fetchWithRetry(
+            self.getActiveRpcBase() + "/api/rpc",
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Idempotency-Key': idemKey,
+              },
+              body: JSON.stringify(body),
+            },
+            2,
+            { timeoutMs: 25000 }
+          );
           if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
           const text = await res.text();
           if (reqEpoch !== self.authEpoch) {
@@ -1855,24 +2021,64 @@ export class NetworkHook {
       return 0;
     });
 
+    register('__network_http_abort', (state) => {
+      const reqId = Number(lua.lua_tonumber(state, 1)) || 0;
+      if (reqId > 0) {
+        const ac = self._activeHttpAborts.get(reqId);
+        if (ac) {
+          self._activeHttpAborts.delete(reqId);
+          try { ac.abort(); } catch {}
+        }
+      }
+      return 0;
+    });
+
     register('__network_http', (state) => {
       const url = argString(state, 1);
       const body = argString(state, 2);
       const ref = retainCallback(state, 3);
-      deliverAsync(ref, async () => {
-        const useApi = await self.probeBackend();
-        if (useApi) {
-          return await self.backendEndpointForHttp(url, body);
-        } else {
-          return JSON.stringify(self.responseForHttp(url, body));
+      const headersRaw = argString(state, 4);
+      const timeoutSecRaw = Number(lua.lua_tonumber(state, 5)) || 0;
+      let parsedHeaders = {};
+      if (headersRaw) {
+        try {
+          const obj = JSON.parse(headersRaw);
+          if (obj && typeof obj === 'object') parsedHeaders = obj;
+        } catch {}
+      }
+      const timeoutMs = timeoutSecRaw > 0 ? Math.max(5000, Math.min(60000, timeoutSecRaw * 1000)) : 20000;
+      self._httpReqSeq += 1;
+      const reqId = self._httpReqSeq;
+      const ac = typeof AbortController === 'function' ? new AbortController() : null;
+      if (ac) self._activeHttpAborts.set(reqId, ac);
+
+      deliverHttpAsync(
+        ref,
+        async () => {
+          const useApi = await self.probeBackend();
+          if (useApi) {
+            return await self.backendEndpointForHttp(url, body, {
+              headers: parsedHeaders,
+              timeoutMs,
+              signal: ac ? ac.signal : null,
+            });
+          } else {
+            return { ok: true, status: 200, body: JSON.stringify(self.responseForHttp(url, body)) };
+          }
+        },
+        httpNeedsAllLua(body),
+        () => {
+          self._activeHttpAborts.delete(reqId);
         }
-      }, httpNeedsAllLua(body));
-      return 0;
+      );
+      lua.lua_pushinteger(state, reqId);
+      return 1;
     });
 
     vm.execute(`
       local request = __network_request
       local http = __network_http
+      local httpAbort = __network_http_abort
 
       local function dismiss_empty_announcement(moduleName, methodName, decoded)
         if string.lower(tostring(moduleName or "")) == "notice"
@@ -2069,6 +2275,9 @@ export class NetworkHook {
           timeout = 0,
           _aborted = false,
           _handler = nil,
+          _headers = {},
+          _sendSeq = 0,
+          _activeReqId = 0,
         }, XHR)
       end
 
@@ -2078,7 +2287,12 @@ export class NetworkHook {
         self.readyState = 1
       end
 
-      function XHR:setRequestHeader() end
+      function XHR:setRequestHeader(k, v)
+        if k ~= nil and v ~= nil then
+          self._headers = self._headers or {}
+          self._headers[tostring(k)] = tostring(v)
+        end
+      end
       function XHR:setUnzip() end
 
       function XHR:registerScriptHandler(handler)
@@ -2091,25 +2305,42 @@ export class NetworkHook {
 
       function XHR:abort()
         self._aborted = true
+        self._sendSeq = (self._sendSeq or 0) + 1
+        if self._activeReqId and self._activeReqId > 0 and type(httpAbort) == "function" then
+          pcall(httpAbort, self._activeReqId)
+          self._activeReqId = 0
+        end
       end
 
       function XHR:send(body)
         self._aborted = false
-        http(self.url or "", body or "", function(response)
-          if self._aborted then return end
-          self.status = 200
+        self._sendSeq = (self._sendSeq or 0) + 1
+        local seq = self._sendSeq
+        local hdrJson = ""
+        if type(self._headers) == "table" and next(self._headers) ~= nil then
+          local okEnc, enc = pcall(cjson.encode, self._headers)
+          if okEnc and type(enc) == "string" then hdrJson = enc end
+        end
+        local timeoutSec = tonumber(self.timeout) or 0
+        self._activeReqId = http(self.url or "", body or "", function(response, statusCode, okFlag)
+          if self._aborted or self._sendSeq ~= seq then return end
+          self._activeReqId = 0
+          local st = tonumber(statusCode)
+          if st == nil then st = 200 end
+          local isOk = (okFlag == nil) and (st >= 200 and st < 300) or (okFlag == true)
+          self.status = st
           self.readyState = 4
-          self.statusText = "OK"
-          self.response = response
-          self.responseText = response
-          if self._handler then self._handler("SUCCESS") end
-          if type(body) == "string" and string.find(string.lower(body), "getnoticelist", 1, true) then
+          self.statusText = isOk and "OK" or ("HTTP " .. tostring(st))
+          self.response = response or ""
+          self.responseText = response or ""
+          if self._handler then self._handler(isOk and "SUCCESS" or "FAIL") end
+          if isOk and type(body) == "string" and string.find(string.lower(body), "getnoticelist", 1, true) then
             local ok, decoded = pcall(cjson.decode, response)
             if ok and type(decoded) == "table" then
               dismiss_empty_announcement("Notice", "GetNoticeList", decoded)
             end
           end
-        end)
+        end, hdrJson, timeoutSec) or 0
       end
 
       cc.XMLHttpRequest = XHR

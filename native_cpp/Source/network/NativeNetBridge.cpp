@@ -427,15 +427,17 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
     }
 
     auto* client = ax::network::HttpClient::getInstance();
-    static std::once_flag s_httpTimeoutInitFlag;
-    std::call_once(s_httpTimeoutInitFlag, [client]() {
-        client->setTimeoutForConnect(15);
-        client->setTimeoutForRead(30);
-    });
+    const int readTimeout = (options.timeoutSec > 0) ? std::clamp(options.timeoutSec, 5, 60) : 30;
+    const int connectTimeout = std::min(15, readTimeout);
+    client->setTimeoutForConnect(connectTimeout);
+    client->setTimeoutForRead(readTimeout);
 
     req->setResponseCallback([this, callback = std::move(callback)](
                                  ax::network::HttpClient* /*httpClient*/,
                                  ax::network::HttpResponse* response) {
+        if (m_impl->shuttingDown.load()) {
+            return;
+        }
         HttpResponseData data;
         if (!response) {
             data.succeeded = false;

@@ -3290,7 +3290,12 @@ local function installNetworkCompat()
                     if self._aborted then return end
                     local status = (type(resp) == "table" and tonumber(resp.statusCode or resp.status)) or -1
                     local text = (type(resp) == "table" and tostring(resp.body or resp.response or "")) or ""
-                    local succeeded = (type(resp) == "table" and resp.succeeded == true) or (status >= 200 and status < 300)
+                    local succeeded
+                    if type(resp) == "table" and resp.succeeded ~= nil then
+                        succeeded = (resp.succeeded == true)
+                    else
+                        succeeded = (status >= 200 and status < 300)
+                    end
                     local isTransient = (not succeeded) and (status <= 0 or status == 502 or status == 503 or status == 504)
                     if canRetryTransient and isTransient and attempt <= #retryDelays then
                         local delaySec = retryDelays[attempt]

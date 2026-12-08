@@ -61,7 +61,7 @@ import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r399";
+const APP_VERSION = "r400";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1787,20 +1787,30 @@ async function main() {
   const ADMIN_IDEM_MAX_ENTRIES = 500;
   const ADMIN_FP_ROUTES = new Set(["reward/send", "email/send", "broadcast", "rankings/reward"]);
 
-  function pruneAdminIdempotencyCache() {
+  // Gameplay RPC idempotency cache (deduplicates client transport retries on 502/503/network timeout)
+  const rpcIdempotencyCache = new Map(); // key -> { promise, response, expires }
+  const RPC_IDEM_TTL_MS = 45_000;
+  const RPC_IDEM_MAX_ENTRIES = 2000;
+
+  function pruneIdemMap(map, maxEntries) {
     const now = Date.now();
-    for (const [k, v] of adminIdempotencyCache.entries()) {
-      if (!v.promise && v.expires <= now) adminIdempotencyCache.delete(k);
+    for (const [k, v] of map.entries()) {
+      if (!v.promise && v.expires <= now) map.delete(k);
     }
-    if (adminIdempotencyCache.size > ADMIN_IDEM_MAX_ENTRIES) {
-      const evictable = [...adminIdempotencyCache.entries()]
+    if (map.size > maxEntries) {
+      const evictable = [...map.entries()]
         .filter(([, v]) => !v.promise)
         .sort((a, b) => a[1].expires - b[1].expires);
-      const excess = adminIdempotencyCache.size - ADMIN_IDEM_MAX_ENTRIES;
+      const excess = map.size - maxEntries;
       for (let i = 0; i < Math.min(excess, evictable.length); i++) {
-        adminIdempotencyCache.delete(evictable[i][0]);
+        map.delete(evictable[i][0]);
       }
     }
+  }
+
+  function pruneAdminIdempotencyCache() {
+    pruneIdemMap(adminIdempotencyCache, ADMIN_IDEM_MAX_ENTRIES);
+    pruneIdemMap(rpcIdempotencyCache, RPC_IDEM_MAX_ENTRIES);
   }
   const _idemPruneTimer = setInterval(pruneAdminIdempotencyCache, 30_000);
   if (typeof _idemPruneTimer.unref === "function") _idemPruneTimer.unref();
@@ -4136,12 +4146,21 @@ async function main() {
                 if (isWithinBootRefreshWindow()) {
                   let refreshPid = peekPlayerId;
                   if (!refreshPid && peek?.Session) {
-                    const sConn = db.getConnection();
-                    try {
-                      const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(peek.Session)]).fetchone();
-                      if (sRow?.player_id) refreshPid = String(sRow.player_id);
-                    } finally {
-                      sConn.close();
+                    const sessStr = String(peek.Session).trim();
+                    if (sessStr.startsWith("inu1.")) {
+                      try {
+                        const verified = verifyStatelessSession(sessStr);
+                        if (verified?.player_id) refreshPid = String(verified.player_id).trim();
+                      } catch { /* ignore */ }
+                    }
+                    if (!refreshPid) {
+                      const sConn = db.getConnection();
+                      try {
+                        const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [sessStr]).fetchone();
+                        if (sRow?.player_id) refreshPid = String(sRow.player_id);
+                      } finally {
+                        sConn.close();
+                      }
                     }
                   }
                   if (refreshPid) {
@@ -4173,14 +4192,22 @@ async function main() {
           let wasRecalledHome = false;
           if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
             if (!peekPlayerId && prePeekSession) {
-              const rcConn = db.getConnection();
-              try {
-                const sRow = rcConn
-                  .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [prePeekSession])
-                  .fetchone();
-                if (sRow?.player_id) peekPlayerId = String(sRow.player_id).trim();
-              } finally {
-                rcConn.close();
+              if (prePeekSession.startsWith("inu1.")) {
+                try {
+                  const verified = verifyStatelessSession(prePeekSession);
+                  if (verified?.player_id) peekPlayerId = String(verified.player_id).trim();
+                } catch { /* ignore */ }
+              }
+              if (!peekPlayerId) {
+                const rcConn = db.getConnection();
+                try {
+                  const sRow = rcConn
+                    .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [prePeekSession])
+                    .fetchone();
+                  if (sRow?.player_id) peekPlayerId = String(sRow.player_id).trim();
+                } finally {
+                  rcConn.close();
+                }
               }
             } else if (!peekPlayerId && isLoginRpc && bodyStr) {
               try {
@@ -4225,6 +4252,36 @@ async function main() {
               console.warn("[ClusterBalancer] Pre-RPC recall warning:", recallErr?.message || recallErr);
             }
           }
+          const rpcIdemHdr = String(req.headers["x-idempotency-key"] || "").trim().slice(0, 120);
+          const rpcIdemKey = rpcIdemHdr ? `rpc:${peekPlayerId || prePeekSession.slice(0, 24) || "anon"}:${peekRpcKey}:${rpcIdemHdr}` : "";
+          if (rpcIdemKey) {
+            const existing = rpcIdempotencyCache.get(rpcIdemKey);
+            if (existing) {
+              if (existing.promise) {
+                try {
+                  const coalesced = await existing.promise;
+                  if (coalesced) return sendJson(res, coalesced.data, coalesced.statusCode);
+                } catch { /* fall through to fresh execution on upstream error */ }
+              } else if (existing.response && existing.expires > Date.now()) {
+                return sendJson(res, existing.response.data, existing.response.statusCode);
+              } else {
+                rpcIdempotencyCache.delete(rpcIdemKey);
+              }
+            }
+          }
+          let resolveRpcIdem = null;
+          let rejectRpcIdem = null;
+          let rpcIdemEntry = null;
+          if (rpcIdemKey) {
+            const p = new Promise((resolve, reject) => {
+              resolveRpcIdem = resolve;
+              rejectRpcIdem = reject;
+            });
+            // Prevent unhandledRejection if no duplicate request awaits this promise
+            p.catch(() => {});
+            rpcIdemEntry = { promise: p, response: null, expires: Date.now() + RPC_IDEM_TTL_MS };
+            rpcIdempotencyCache.set(rpcIdemKey, rpcIdemEntry);
+          }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
           try {
@@ -4232,6 +4289,10 @@ async function main() {
             const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
             if (statusCode >= 500) {
               if (typeof baseConn.rollback === "function") baseConn.rollback();
+              if (rpcIdemKey) {
+                rpcIdempotencyCache.delete(rpcIdemKey);
+                if (resolveRpcIdem) resolveRpcIdem(null);
+              }
               record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", "");
               return sendJson(res, data, statusCode);
             }
@@ -4334,9 +4395,26 @@ async function main() {
             } else if (wasRecalledHome && data && typeof data === "object") {
               data._rt = "";
             }
+            if (rpcIdemKey && rpcIdemEntry) {
+              const stNum = Number(data?.Status ?? 0);
+              const cacheable = statusCode === 200 && stNum !== -46 && stNum !== -1101;
+              if (cacheable) {
+                rpcIdemEntry.promise = null;
+                rpcIdemEntry.response = { statusCode, data };
+                rpcIdemEntry.expires = Date.now() + RPC_IDEM_TTL_MS;
+                if (resolveRpcIdem) resolveRpcIdem(rpcIdemEntry.response);
+              } else {
+                rpcIdempotencyCache.delete(rpcIdemKey);
+                if (resolveRpcIdem) resolveRpcIdem(null);
+              }
+            }
             return sendJson(res, data, statusCode);
           } catch (rpcErr) {
             if (typeof baseConn.rollback === "function") baseConn.rollback();
+            if (rpcIdemKey) {
+              rpcIdempotencyCache.delete(rpcIdemKey);
+              if (rejectRpcIdem) rejectRpcIdem(rpcErr);
+            }
             throw rpcErr;
           } finally {
             reqDb.cleanup();

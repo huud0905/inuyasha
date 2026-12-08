@@ -69,19 +69,36 @@ function LoadingWait:begin(scene)
     if not cc.Director:getInstance():getNotificationNode() then
         cc.Director:getInstance():setNotificationNode(cc.Scene:create())
     end
+    local runningScene = cc.Director:getInstance():getRunningScene()
+    if not runningScene then
+        return
+    end
     release_print("LoadingWait:begin()")
-    waitLayer = WaitingLayer.new()
-    cc.Director:getInstance():getRunningScene():addChild(waitLayer,100000)
+    local layer = WaitingLayer.new()
+    waitLayer = layer
+    runningScene:addChild(layer, 100000)
+    -- Watchdog: never allow LoadingWait to permanently deadlock the UI if a callback/network path stalls
+    layer:runAction(cc.Sequence:create(
+        cc.DelayTime:create(35),
+        cc.CallFunc:create(function()
+            if waitLayer == layer then
+                release_print("LoadingWait:watchdog auto-dismiss after 35s")
+                LoadingWait:ends()
+            end
+        end)
+    ))
 end
 
 function LoadingWait:ends()
-    if waitLayer and not tolua.isnull(waitLayer) then
-        release_print("LoadingWait:ends()")
-        waitLayer:removeFromParent()
+    if waitLayer then
+        if not tolua.isnull(waitLayer) then
+            release_print("LoadingWait:ends()")
+            waitLayer:removeFromParent()
+        end
         waitLayer = nil
     end
 end
 
 function LoadingWait:haveWaitLayer()
-    return waitLayer ~= nil
+    return waitLayer ~= nil and not tolua.isnull(waitLayer)
 end
