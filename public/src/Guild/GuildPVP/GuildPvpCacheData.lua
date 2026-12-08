@@ -38,6 +38,7 @@ end
 
 -- 清空公会的缓存数据
 function GuildPvpCacheData:clear( ... )
+    self.mCurrRound = nil
     self.mTotalInfo = {}
     self.mBetInfo = {}
 end

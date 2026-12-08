@@ -40,7 +40,7 @@ import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
-import { grant_reward_list } from "./rpc_common.js";
+import { grant_reward_list, spend_currency } from "./rpc_common.js";
 
 /** Collect all hero/equip/treasure IDs currently equipped in player_slots or mate_slots. */
 function getEquippedSlotEntityIds(conn, player_id) {
@@ -321,6 +321,11 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
       },
       IsTriggerTrader: false,
     });
+  }
+
+  // Enforce VIT >= 5 (keep Lv <= 3 tutorial safe and Unlimited Mode free)
+  if (!temp_unlimited_config.is_unlimited() && cur_lv > 3 && cur_vit < 5) {
+    return formatRpcResponse({}, null, -1119, "Không đủ Thể Lực!");
   }
 
   const earned_star = raw_star > 0 ? Math.min(node_star, raw_star, prev_star + 1) : Math.min(node_star, prev_star + 1);
@@ -1478,54 +1483,57 @@ export function handleRpcRequest(conn, rawBodyStr) {
         box_id = Object.keys(road_ids).length > 0 ? Number(Object.keys(road_ids)[0]) : 0;
       }
       const suffix = resolveBoxSuffix(ch_id, box_id, true);
-      const reward_dict = apk_story_fap_engine.resolve_road_box_reward(box_id);
-      const grant_av = grant_reward_list(
-        conn, player_id, [reward_dict], {
-          upsert_player_goods: upsertPlayerGoods,
-          check_level_up: checkLevelUp,
-          make_hero_row: makeHeroRowAndDict,
-        }
-      );
-
       runExec(
         conn,
         `INSERT INTO player_chapters (player_id, chapter_id, star_count)
          VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
         [player_id, ch_id]
       );
-      runExec(
+      const claimRes = runExec(
         conn,
         `UPDATE player_chapters SET can_draw_road_box_${suffix} = 2
-         WHERE player_id = ? AND chapter_id = ?`,
+         WHERE player_id = ? AND chapter_id = ? AND COALESCE(can_draw_road_box_${suffix}, 0) = 1`,
         [player_id, ch_id]
       );
+      if (!claimRes || !(claimRes.rowcount > 0 || claimRes.changes > 0)) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Rương đường chưa mở khóa hoặc đã nhận rồi!");
+      } else {
+        const reward_dict = apk_story_fap_engine.resolve_road_box_reward(box_id);
+        const grant_av = grant_reward_list(
+          conn, player_id, [reward_dict], {
+            upsert_player_goods: upsertPlayerGoods,
+            check_level_up: checkLevelUp,
+            make_hero_row: makeHeroRowAndDict,
+          }
+        );
 
-      const ch_obj = getChapterDict(conn, player_id, ch_id);
-      const balance = queryOne(
-        conn,
-        "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
-        [player_id]
-      );
-      const resource = { ...reward_dict };
-      const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
-      for (const kind of ["Hero", "Equip", "Treasure"]) {
-        if (kind in resource) {
-          resource[kind] = grant_av[entity_map[kind]] || [];
+        const ch_obj = getChapterDict(conn, player_id, ch_id);
+        const balance = queryOne(
+          conn,
+          "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
+          [player_id]
+        );
+        const resource = { ...reward_dict };
+        const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
+        for (const kind of ["Hero", "Equip", "Treasure"]) {
+          if (kind in resource) {
+            resource[kind] = grant_av[entity_map[kind]] || [];
+          }
         }
+
+        if (typeof conn.commit === "function") conn.commit();
+        const av = {
+          Diamond: balance?.diamond ?? 0,
+          Gold: balance?.gold ?? 0,
+          HeroEXP: balance?.hero_exp ?? 0,
+        };
+        if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
+
+        rpcResponseObj = formatRpcResponse(
+          { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+          av
+        );
       }
-
-      if (typeof conn.commit === "function") conn.commit();
-      const av = {
-        Diamond: balance?.diamond ?? 0,
-        Gold: balance?.gold ?? 0,
-        HeroEXP: balance?.hero_exp ?? 0,
-      };
-      if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
-
-      rpcResponseObj = formatRpcResponse(
-        { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
-        av
-      );
     } else if (key === "battle.drawbox") {
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       let box_id = data.length > 1 ? safeInt(data[1], 0) : 0;
@@ -1534,54 +1542,63 @@ export function handleRpcRequest(conn, rawBodyStr) {
         box_id = Object.keys(box_ids).length > 0 ? Number(Object.keys(box_ids)[0]) : 0;
       }
       const suffix = resolveBoxSuffix(ch_id, box_id, false);
-      const reward_dict = apk_story_fap_engine.resolve_chapter_box_reward(box_id);
-      const grant_av = grant_reward_list(
-        conn, player_id, [reward_dict], {
-          upsert_player_goods: upsertPlayerGoods,
-          check_level_up: checkLevelUp,
-          make_hero_row: makeHeroRowAndDict,
-        }
-      );
-
+      let needStar = 0;
+      try {
+        const chItems = loadItems("BattleChapterModel.json") || {};
+        const chCfg = chItems[String(ch_id)] || chItems[ch_id];
+        if (chCfg) needStar = safeInt(chCfg[`box${suffix.toUpperCase()}NeedStar`], 0);
+      } catch {}
       runExec(
         conn,
         `INSERT INTO player_chapters (player_id, chapter_id, star_count)
          VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
         [player_id, ch_id]
       );
-      runExec(
+      const claimRes = runExec(
         conn,
         `UPDATE player_chapters SET if_draw_box_${suffix} = 1
-         WHERE player_id = ? AND chapter_id = ?`,
-        [player_id, ch_id]
+         WHERE player_id = ? AND chapter_id = ? AND COALESCE(if_draw_box_${suffix}, 0) = 0 AND COALESCE(star_count, 0) >= ?`,
+        [player_id, ch_id, needStar]
       );
+      if (!claimRes || !(claimRes.rowcount > 0 || claimRes.changes > 0)) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Chưa đủ sao hoặc đã nhận rương này rồi!");
+      } else {
+        const reward_dict = apk_story_fap_engine.resolve_chapter_box_reward(box_id);
+        const grant_av = grant_reward_list(
+          conn, player_id, [reward_dict], {
+            upsert_player_goods: upsertPlayerGoods,
+            check_level_up: checkLevelUp,
+            make_hero_row: makeHeroRowAndDict,
+          }
+        );
 
-      const ch_obj = getChapterDict(conn, player_id, ch_id);
-      const balance = queryOne(
-        conn,
-        "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
-        [player_id]
-      );
-      const resource = { ...reward_dict };
-      const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
-      for (const kind of ["Hero", "Equip", "Treasure"]) {
-        if (kind in resource) {
-          resource[kind] = grant_av[entity_map[kind]] || [];
+        const ch_obj = getChapterDict(conn, player_id, ch_id);
+        const balance = queryOne(
+          conn,
+          "SELECT diamond, gold, hero_exp FROM players WHERE player_id = ?",
+          [player_id]
+        );
+        const resource = { ...reward_dict };
+        const entity_map = { Hero: "HeroInfo", Equip: "EquipInfo", Treasure: "TreasureInfo" };
+        for (const kind of ["Hero", "Equip", "Treasure"]) {
+          if (kind in resource) {
+            resource[kind] = grant_av[entity_map[kind]] || [];
+          }
         }
+
+        if (typeof conn.commit === "function") conn.commit();
+        const av = {
+          Diamond: balance?.diamond ?? 0,
+          Gold: balance?.gold ?? 0,
+          HeroEXP: balance?.hero_exp ?? 0,
+        };
+        if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
+
+        rpcResponseObj = formatRpcResponse(
+          { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+          av
+        );
       }
-
-      if (typeof conn.commit === "function") conn.commit();
-      const av = {
-        Diamond: balance?.diamond ?? 0,
-        Gold: balance?.gold ?? 0,
-        HeroEXP: balance?.hero_exp ?? 0,
-      };
-      if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
-
-      rpcResponseObj = formatRpcResponse(
-        { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
-        av
-      );
     } else if (key === "battle.onekeydrawboxs") {
       let ch_id = 11;
       let star_ids = [];
@@ -1623,6 +1640,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
         [player_id, ch_id]
       );
 
+      let chCfgOneKey = null;
+      try {
+        const chItems = loadItems("BattleChapterModel.json") || {};
+        chCfgOneKey = chItems[String(ch_id)] || chItems[ch_id] || null;
+      } catch {}
+
       const claimed_rewards = [];
       for (const [is_road, box_group] of [[false, star_ids], [true, road_ids]]) {
         for (const box_id of box_group) {
@@ -1631,12 +1654,23 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const column = is_road ? `can_draw_road_box_${suffix}` : `if_draw_box_${suffix}`;
           const claimed_value = is_road ? 2 : 1;
 
-          const res = runExec(
-            conn,
-            `UPDATE player_chapters SET ${column} = ?
-             WHERE player_id = ? AND chapter_id = ? AND COALESCE(${column}, 0) < ?`,
-            [claimed_value, player_id, ch_id, claimed_value]
-          );
+          let res;
+          if (is_road) {
+            res = runExec(
+              conn,
+              `UPDATE player_chapters SET ${column} = 2
+               WHERE player_id = ? AND chapter_id = ? AND COALESCE(${column}, 0) = 1`,
+              [player_id, ch_id]
+            );
+          } else {
+            const needStar = chCfgOneKey ? safeInt(chCfgOneKey[`box${suffix.toUpperCase()}NeedStar`], 0) : 0;
+            res = runExec(
+              conn,
+              `UPDATE player_chapters SET ${column} = 1
+               WHERE player_id = ? AND chapter_id = ? AND COALESCE(${column}, 0) = 0 AND COALESCE(star_count, 0) >= ?`,
+              [player_id, ch_id, needStar]
+            );
+          }
 
           if (res && (res.rowcount > 0 || res.changes > 0)) {
             claimed_rewards.push(
@@ -1719,16 +1753,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
           ResetFightCount: 0,
           ResetFightTime: 0,
         }));
-        if (ch_id === 11 && chapter.NodeList.length === 0) {
-          chapter.NodeList.push({
-            NodeModelId: 1111,
-            Flag: 1,
-            FightCount: 0,
-            StarCount: 0,
-            FightTime: 0,
-            ResetFightCount: 0,
-            ResetFightTime: 0,
-          });
+        if (chapter.NodeList.length === 0) {
+          const firstNode = getChapterFirstNodeId(ch_id);
+          if (firstNode) {
+            chapter.NodeList.push({
+              NodeModelId: firstNode,
+              Flag: 1,
+              FightCount: 0,
+              StarCount: 0,
+              FightTime: 0,
+              ResetFightCount: 0,
+              ResetFightTime: 0,
+            });
+          }
         }
         chapters.push(chapter);
       }
@@ -1745,34 +1782,61 @@ export function handleRpcRequest(conn, rawBodyStr) {
       );
       const flag = cur_nd ? safeInt(cur_nd.flag, 2) : 2;
       const star_count = cur_nd ? safeInt(cur_nd.star_count, 0) : 0;
-      const new_reset = (cur_nd ? safeInt(cur_nd.reset_fight_count, 0) : 0) + 1;
-      if (cur_nd) {
-        runExec(
+      const cur_reset = cur_nd ? safeInt(cur_nd.reset_fight_count, 0) : 0;
+      const new_reset = cur_reset + 1;
+      let resetAvatar = {};
+      let resetErr = false;
+      if (!temp_unlimited_config.is_unlimited()) {
+        // Consume 1 Adventure Reset Ticket (16050013) if available; otherwise charge Diamonds (20..100)
+        const ticketRow = queryOne(
           conn,
-          "UPDATE player_battle_nodes SET fight_count = 0, reset_fight_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
-          [new_reset, player_id, ch_id, node_id]
+          "SELECT id, num FROM player_goods WHERE player_id = ? AND model_id = 16050013 AND num > 0 LIMIT 1",
+          [player_id]
         );
-      } else {
-        runExec(
-          conn,
-          "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count, reset_fight_count) VALUES (?, 'battle', ?, ?, ?, 0, ?, ?)",
-          [player_id, ch_id, node_id, flag, star_count, new_reset]
-        );
+        if (ticketRow && Number(ticketRow.num) > 0) {
+          const leftNum = Math.max(0, Number(ticketRow.num) - 1);
+          runExec(conn, "UPDATE player_goods SET num = ? WHERE id = ?", [leftNum, ticketRow.id]);
+          resetAvatar = { GoodsInfo: { [String(ticketRow.id)]: { Id: String(ticketRow.id), GoodsModelId: 16050013, Num: leftNum } } };
+        } else {
+          const diamondCost = Math.min(100, 20 * (cur_reset + 1));
+          const [okDia, diaAv] = spend_currency(conn, player_id, "diamond", diamondCost);
+          if (!okDia) {
+            rpcResponseObj = formatRpcResponse({}, diaAv || {}, -1, "Không đủ Kim Cương hoặc Vé Reset!");
+            resetErr = true;
+          } else {
+            resetAvatar = diaAv || {};
+          }
+        }
       }
-      conn.commit();
-      rpcResponseObj = formatRpcResponse({
-        NodeModelId: node_id,
-        Flag: flag,
-        FightCount: 0,
-        StarCount: star_count,
-        FightTime: 0,
-        ResetFightCount: new_reset,
-        ResetFightTime: nowTs(),
-      });
+      if (!resetErr) {
+        if (cur_nd) {
+          runExec(
+            conn,
+            "UPDATE player_battle_nodes SET fight_count = 0, reset_fight_count = ? WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
+            [new_reset, player_id, ch_id, node_id]
+          );
+        } else {
+          runExec(
+            conn,
+            "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag, fight_count, star_count, reset_fight_count) VALUES (?, 'battle', ?, ?, ?, 0, ?, ?)",
+            [player_id, ch_id, node_id, flag, star_count, new_reset]
+          );
+        }
+        conn.commit();
+        rpcResponseObj = formatRpcResponse({
+          NodeModelId: node_id,
+          Flag: flag,
+          FightCount: 0,
+          StarCount: star_count,
+          FightTime: 0,
+          ResetFightCount: new_reset,
+          ResetFightTime: nowTs(),
+        }, Object.keys(resetAvatar).length > 0 ? resetAvatar : null);
+      }
     } else if (key === "battle.confight") {
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
-      const fight_count = Math.max(1, Math.min(10, data.length > 3 ? safeInt(data[3], 1) : 1));
+      let fight_count = Math.max(1, Math.min(10, data.length > 3 ? safeInt(data[3], 1) : 1));
 
       const ps = queryOne(
         conn,
@@ -1784,96 +1848,108 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const cur_gold = ps ? Number(ps.gold) : 0;
       const cur_hexp = ps ? Number(ps.hero_exp) : 0;
 
-      const sweep_groups = [];
-      let total_gold = 0;
-      let total_hexp = 0;
-      let total_exp = 0;
-      const goods_avatar = {};
-      const debris_avatar = {};
-      const reward_ctx = {
-        upsert_player_goods: upsertPlayerGoods,
-        check_level_up: checkLevelUp,
-        make_hero_row: makeHeroRowAndDict,
-      };
-      const entity_map = {
-        Hero: "HeroInfo",
-        Equip: "EquipInfo",
-        Treasure: "TreasureInfo",
-      };
-
-      for (let i = 0; i < fight_count; i++) {
-        const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
-        const gained_exp = 10 * cur_lv;
-        total_gold += gained_gold;
-        total_hexp += gained_hexp;
-        total_exp += gained_exp;
-
-        const group = {
-          PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: gained_gold },
-            { ResourceTypeSub: 1101, Num: gained_exp },
-            { ResourceTypeSub: 1117, Num: gained_hexp },
-          ],
-        };
-
-        if (drop_reward && Object.keys(drop_reward).length > 0) {
-          const drop_av = grant_reward_list(
-            conn, player_id, [drop_reward], reward_ctx
-          ) || {};
-          if (drop_av.GoodsInfo) Object.assign(goods_avatar, drop_av.GoodsInfo);
-          if (drop_av.TreasureDebrisInfo) Object.assign(debris_avatar, drop_av.TreasureDebrisInfo);
-
-          for (const [kind, entries] of Object.entries(drop_reward)) {
-            if (!entries || entries.length === 0) continue;
-            if (kind in entity_map) {
-              const hydrated = drop_av[entity_map[kind]] || [];
-              if (hydrated.length > 0) {
-                if (!group[kind]) group[kind] = [];
-                group[kind].push(...hydrated);
-              }
-            } else {
-              if (!group[kind]) group[kind] = [];
-              group[kind].push(...entries);
-            }
-          }
+      let vitErr = false;
+      if (!temp_unlimited_config.is_unlimited()) {
+        if (cur_vit < 5) {
+          rpcResponseObj = formatRpcResponse({}, null, -1119, "Không đủ Thể Lực!");
+          vitErr = true;
+        } else {
+          fight_count = Math.max(1, Math.min(fight_count, Math.floor(cur_vit / 5)));
         }
-        sweep_groups.push(group);
       }
 
-      const new_vit = temp_unlimited_config.is_unlimited()
-        ? temp_unlimited_config.UNLIMITED_STAMINA
-        : Math.max(0, cur_vit - 5 * fight_count);
-      const new_gold = addSafeCurrency(cur_gold, total_gold);
-      const new_hexp = addSafeCurrency(cur_hexp, total_hexp);
+      if (!vitErr) {
+        const sweep_groups = [];
+        let total_gold = 0;
+        let total_hexp = 0;
+        let total_exp = 0;
+        const goods_avatar = {};
+        const debris_avatar = {};
+        const reward_ctx = {
+          upsert_player_goods: upsertPlayerGoods,
+          check_level_up: checkLevelUp,
+          make_hero_row: makeHeroRowAndDict,
+        };
+        const entity_map = {
+          Hero: "HeroInfo",
+          Equip: "EquipInfo",
+          Treasure: "TreasureInfo",
+        };
 
-      runExec(
-        conn,
-        "UPDATE players SET vit = ?, gold = ?, hero_exp = ? WHERE player_id = ?",
-        [new_vit, new_gold, new_hexp, player_id]
-      );
-      runExec(
-        conn,
-        `UPDATE player_battle_nodes SET fight_count = fight_count + ?
-         WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?`,
-        [fight_count, player_id, ch_id, node_id]
-      );
+        for (let i = 0; i < fight_count; i++) {
+          const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
+          const gained_exp = 10 * cur_lv;
+          total_gold += gained_gold;
+          total_hexp += gained_hexp;
+          total_exp += gained_exp;
 
-      const lv_av = checkLevelUp(conn, player_id, total_exp) || {};
-      if (typeof conn.commit === "function") conn.commit();
+          const group = {
+            PlayerAttr: [
+              { ResourceTypeSub: 1112, Num: gained_gold },
+              { ResourceTypeSub: 1101, Num: gained_exp },
+              { ResourceTypeSub: 1117, Num: gained_hexp },
+            ],
+          };
 
-      const av = { VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
-      if (Object.keys(goods_avatar).length > 0) av.GoodsInfo = goods_avatar;
-      if (Object.keys(debris_avatar).length > 0) av.TreasureDebrisInfo = debris_avatar;
+          if (drop_reward && Object.keys(drop_reward).length > 0) {
+            const drop_av = grant_reward_list(
+              conn, player_id, [drop_reward], reward_ctx
+            ) || {};
+            if (drop_av.GoodsInfo) Object.assign(goods_avatar, drop_av.GoodsInfo);
+            if (drop_av.TreasureDebrisInfo) Object.assign(debris_avatar, drop_av.TreasureDebrisInfo);
 
-      rpcResponseObj = formatRpcResponse(
-        {
-          BattleInfo: { HasBoss: "False" },
-          BossId: 0,
-          IsTriggerTrader: false,
-          BaseGetGameResourceList: sweep_groups,
-        },
-        av
-      );
+            for (const [kind, entries] of Object.entries(drop_reward)) {
+              if (!entries || entries.length === 0) continue;
+              if (kind in entity_map) {
+                const hydrated = drop_av[entity_map[kind]] || [];
+                if (hydrated.length > 0) {
+                  if (!group[kind]) group[kind] = [];
+                  group[kind].push(...hydrated);
+                }
+              } else {
+                if (!group[kind]) group[kind] = [];
+                group[kind].push(...entries);
+              }
+            }
+          }
+          sweep_groups.push(group);
+        }
+
+        const new_vit = temp_unlimited_config.is_unlimited()
+          ? temp_unlimited_config.UNLIMITED_STAMINA
+          : Math.max(0, cur_vit - 5 * fight_count);
+        const new_gold = addSafeCurrency(cur_gold, total_gold);
+        const new_hexp = addSafeCurrency(cur_hexp, total_hexp);
+
+        runExec(
+          conn,
+          "UPDATE players SET vit = ?, gold = ?, hero_exp = ? WHERE player_id = ?",
+          [new_vit, new_gold, new_hexp, player_id]
+        );
+        runExec(
+          conn,
+          `UPDATE player_battle_nodes SET fight_count = fight_count + ?
+           WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?`,
+          [fight_count, player_id, ch_id, node_id]
+        );
+
+        const lv_av = checkLevelUp(conn, player_id, total_exp) || {};
+        if (typeof conn.commit === "function") conn.commit();
+
+        const av = { VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
+        if (Object.keys(goods_avatar).length > 0) av.GoodsInfo = goods_avatar;
+        if (Object.keys(debris_avatar).length > 0) av.TreasureDebrisInfo = debris_avatar;
+
+        rpcResponseObj = formatRpcResponse(
+          {
+            BattleInfo: { HasBoss: "False" },
+            BossId: 0,
+            IsTriggerTrader: false,
+            BaseGetGameResourceList: sweep_groups,
+          },
+          av
+        );
+      }
     } else if (key === "herorecruit.recruitinfo") {
       const val = apk_config_engine.get_recruit_info(conn, player_id);
       if (typeof conn.commit === "function") conn.commit();
@@ -2014,6 +2090,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       ];
 
       const emptyUuid = "00000000-0000-0000-0000-000000000000";
+      const treasureCols = new Set(["book_id", "horse_id"]);
       for (const [col, val] of col_vals) {
         if (val === "") continue;
         if (val === emptyUuid) {
@@ -2023,6 +2100,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
             [player_id, slot_idx]
           );
         } else {
+          // Verify ownership of the equip/treasure before binding to player_slots
+          const ownerTbl = treasureCols.has(col) ? "player_treasures" : "player_equips";
+          const ownedRow = queryOne(
+            conn,
+            `SELECT 1 FROM ${ownerTbl} WHERE id = ? AND player_id = ? LIMIT 1`,
+            [val, player_id]
+          );
+          if (!ownedRow) continue;
           runExec(
             conn,
             `UPDATE player_slots SET ${col} = '' WHERE player_id = ? AND ${col} = ?`,

@@ -5,7 +5,17 @@
 -- 创建时间：2015.06.1
 --]]
 
-require("Config.XssbModel")
+pcall(require, "Config.XssbModel")
+if not XssbModel or not XssbModel.items or not XssbModel.items[1] then
+    XssbModel = {
+        items = {
+            [1] = {
+                recruitPrice = 280,
+                recruitPriceTen = 2680,
+            }
+        }
+    }
+end
 local Ctrl = require("Common.Ctrl")
 local tickCache = require("Common.TimeTickCache")
 local CacheData = require("Common.PlayerCacheData")

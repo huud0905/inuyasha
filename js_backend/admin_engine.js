@@ -524,6 +524,11 @@ export function saveAdminEvents(conn, list) {
   const seenEnabledByKey = new Map();
   for (const ev of clean) {
     if (!ev.enabled) continue;
+    const sTs = parseDateTimeToSec(ev.startDate);
+    const eTs = parseDateTimeToSec(ev.endDate);
+    if (sTs > 0 && eTs > 0 && eTs < sTs) {
+      throw new Error(`Thời gian kết thúc không hợp lệ cho sự kiện "${ev.name}" (${ev.startDate} → ${ev.endDate}).`);
+    }
     const info = getEventConflictInfo(ev);
     const prevList = seenEnabledByKey.get(info.key) || [];
     const overlapping = prevList.find((prev) => eventTimeRangesOverlap(prev, ev));
@@ -4075,6 +4080,17 @@ export function disbandGuildAdmin(conn, guildIdOrObj) {
             st.guild = null;
           }
           mp.saveSharedState(conn, pid, "guild_state", st);
+        }
+      }
+      const gRow = conn
+        .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'guild'", [pid])
+        .fetchone();
+      if (gRow && gRow.data_json) {
+        const gst = JSON.parse(gRow.data_json);
+        if (gst && typeof gst === "object" && String(gst.JoinedGuildId || gst.GuildId || "") === found.guildKey) {
+          gst.JoinedGuildId = "";
+          gst.GuildId = "";
+          mp.saveSharedState(conn, pid, "guild", gst);
         }
       }
     } catch {

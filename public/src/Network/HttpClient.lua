@@ -84,11 +84,29 @@ local function _isAllowedBackendRt(u)
     return true
 end
 local _HOME_PINNED_MODS = {
-    guild = true, guildfb = true, guildpvp = true, guildbattle = true, guildwarfare = true,
-    playercharge = true, cardinfo = true, giftcode = true, timedactivity = true,
-    redbag = true, friend = true, mail = true, chat = true, goddomain = true,
-    leaderboard = true, pvp = true, pvpinter = true, pvpintertop = true, gddh = true,
-    notice = true, fairpvp = true,
+    -- Guild, Auction & Guild Warfare
+    guild = true, guildfb = true, guildfbshopbuy = true, guildbossinfo = true,
+    guildreward = true, guildpvp = true, guildbattle = true, guildwarfare = true,
+    globalguildfbfullrank = true, globalguildwarfarerank = true, globalguildwarfareteam = true,
+    guildwarfarebet = true, guildwarfareinspireinfo = true, auction = true,
+    -- Team & Social & Mail & Chat & GodDomain
+    teamhuntinfo = true, teambattleinfo = true, teambattlefightinfo = true,
+    teambattleholdinfo = true, teambattleshopinfo = true, teamcopyinfo = true,
+    redbag = true, randomredbag = true, friend = true, friendmessage = true, enemy = true,
+    mail = true, email = true, chat = true, notice = true,
+    goddomain = true, goddomainteam = true, goddomainchip = true,
+    -- PvP & Leaderboards
+    leaderboard = true, pvp = true, pvpinter = true, pvpintertop = true,
+    pvpintershopinfo = true, pvpintertopworshipinfo = true, gddh = true, gddhshop = true, fairpvp = true,
+    -- Charge, GiftCode & All TimedActivity / Server-Scoped Events
+    playercharge = true, cardinfo = true, giftcode = true,
+    timedactivity = true, timedinfo = true, timedrecruitinfo = true, timedxssbinfo = true,
+    timedsmashingeggsinfo = true, timedluckdrawinfo = true, timedhopetreeinfo = true,
+    timedmillionaire = true, timedmoneytree = true, timedmountexchange = true,
+    timedscorenew = true, timesmiaosha = true, timespalacetreasures = true, timespike = true,
+    yiyuan = true, limitthebounty = true, timedchargegift = true, timedlimitexchange = true,
+    timedchargescore = true, timedscorerank = true, timedcriticalinfo = true, timedbuf = true,
+    daydayfund = true, shareinvite = true, traderinfo = true, wechatgiftbagrecord = true,
 }
 local function _canUseSilentWorker(modName, methName)
     if not _silentWorkerUrl or _silentWorkerUrl == "" then return false end

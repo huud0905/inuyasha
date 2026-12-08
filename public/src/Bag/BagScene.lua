@@ -2962,8 +2962,8 @@ end
 function BagScene:requestUseChoiceBox( data, cnt, selectedModelId, closeCallBack)
     LoadingWait:begin(self)
     HttpRequest("Goods", "GoodsUseForBoxChoice", {data.Id, data.GoodsModelId, selectedModelId, cnt}, function(result)
-        closeCallBack()
-        self:responseUseGood(result, data.Id, title)
+        if closeCallBack then closeCallBack() end
+        self:responseUseGood(result, data.Id, nil)
     end)
 end
 
@@ -3128,6 +3128,7 @@ end
 function BagScene:responseSellGood(result, id)
     LoadingWait:ends()
     if result and result.Status == 0 then
+        result.Value = result.Value or {}
         result.Value.BaseGetGameResourceList = result.Value.BaseGetGameResourceList or {{}}
         if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
             ShowRewardGoods(result.Value.BaseGetGameResourceList)

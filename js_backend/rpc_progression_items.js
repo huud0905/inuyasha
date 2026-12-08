@@ -99,21 +99,48 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (key === "goods.goodssell") {
-    const item = _selected_item(data);
-    const model_id = _int(get(item, "GoodsModelId", arg(data, 0, 0)));
-    const count = Math.max(1, _int(get(item, "Num", arg(data, 1, 1)), 1));
-    const price = Math.max(0, _int(get(item, "SellPrice", get(item, "Price", 1)), 1));
-    if (_player_goods_count(conn, player_id, model_id) >= count) {
-      const goods = _goods_change(conn, player_id, ctx, model_id, -count);
-      conn.execute(
-        "UPDATE players SET gold = gold + ? WHERE player_id = ?",
-        [price * count, player_id],
-      );
-      avatar.Gold = get(_player_dict(conn, player_id), "gold", 0);
-      avatar.GoodsInfo = goods;
+    let entityId = "";
+    let model_id = 0;
+    let rawCount = 1;
+    // BagScene.lua:3121 sends {data.Id, data.GoodsModelId, count}
+    if (Array.isArray(data) && data.length >= 3) {
+      entityId = String(data[0] ?? "").trim();
+      model_id = _int(data[1], 0);
+      rawCount = _int(data[2], 1);
+    } else if (Array.isArray(data) && data.length === 2) {
+      model_id = _int(data[0], 0);
+      rawCount = _int(data[1], 1);
+    } else {
+      const item = _selected_item(data);
+      entityId = String(get(item, "Id", "") ?? "").trim();
+      model_id = _int(get(item, "GoodsModelId", arg(data, 0, 0)), 0);
+      rawCount = _int(get(item, "Num", arg(data, 1, 1)), 1);
     }
+    const owned = model_id > 0 ? _player_goods_count(conn, player_id, model_id) : 0;
+    const count = Math.max(1, Math.min(owned, Math.min(9000000000000000, rawCount)));
+    if (model_id <= 0 || owned <= 0 || rawCount <= 0) {
+      return err("Vật phẩm không đủ để bán");
+    }
+    // Always resolve sell price authoritatively from GoodsModel config (never trust client SellPrice)
+    let unitPrice = 100;
+    try {
+      const gRow = apk_config_engine._model_row("GoodsModel.json", model_id);
+      const cfgPrice = _int(gRow?.sellNum ?? gRow?.SellNum ?? 0, 0);
+      if (cfgPrice > 0) unitPrice = cfgPrice;
+    } catch {}
+    const totalGoldGain = Math.min(9000000000000000, Math.max(1, unitPrice * count));
+    const goods = _goods_change(conn, player_id, ctx, model_id, -count);
+    conn.execute(
+      "UPDATE players SET gold = MIN(9000000000000000, gold + ?) WHERE player_id = ?",
+      [totalGoldGain, player_id],
+    );
+    const newGold = get(_player_dict(conn, player_id), "gold", 0);
+    avatar.Gold = newGold;
+    avatar.GoodsInfo = goods;
+    const rewardGroup = { PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: totalGoldGain }] };
     return ok({
-      Gold: get(_player_dict(conn, player_id), "gold", 0),
+      Gold: newGold,
+      BaseGetGameResourceList: [rewardGroup],
       GoodsInfo: _goods_snapshot(conn, player_id, ctx),
     }, avatar);
   }
@@ -162,15 +189,16 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted), UsedCount: actualCount, RequestedCount: count }, granted);
     }
 
-    const item = _selected_item(data);
-    const reward = _dict(get(item, "Reward", item.Goods));
-    const granted = _reward_result(conn, player_id, ctx, reward);
-    return ok({ BaseGetGameResourceList: _resource_groups(reward) }, granted);
+    return err("Tham số mở rương tự chọn không hợp lệ");
   }
 
   if (key === "hero.testfor_createhero") {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") {
+      return err("Tính năng không được phép trên máy chủ chính thức");
+    }
     const value = arg(data, 0, {});
     const model_id = _int(get(_dict(value), "HeroModelId", isDict(value) ? 0 : value));
+    if (model_id <= 0) return err("Mã tướng không hợp lệ");
     const granted = _grant(conn, player_id, ctx, "Hero", { HeroModelId: model_id, Num: 1 });
     return ok({ HeroInfo: get(granted, "HeroInfo", []) }, granted);
   }
@@ -204,18 +232,36 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       }
     }
 
-    const heroId = heroRow ? asString(heroRow.id ?? heroRow[0]) : (rawTarget || "default");
-    const dbLiantiLv = heroRow ? _int(heroRow.lianti_lv ?? heroRow[1], 0) : 0;
-    const prevLv = Math.max(dbLiantiLv, _int(get(levels, heroId, 0), 0), rawTarget ? _int(get(levels, rawTarget, 0), 0) : 0);
+    if (!heroRow) {
+      return err("Không tìm thấy tướng để Luyện Thể");
+    }
+    const heroId = asString(heroRow.id ?? heroRow[0]);
+    const dbLiantiLv = _int(heroRow.lianti_lv ?? heroRow[1], 0);
+    const prevLv = Math.max(dbLiantiLv, _int(get(levels, heroId, 0), 0));
+    if (prevLv >= 100) {
+      return err("Luyện Thể đã đạt cấp tối đa");
+    }
     const step = method === "onekeyfivelvlianti" ? 5 : 1;
+    const reqGoodsMid = _int(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "GoodsModelId", 0), 0);
+    const expList = Array.isArray(data) && Array.isArray(data[2]) ? data[2] : null;
+    const pillNeed = method === "onekeylianti" && expList ? Math.max(1, Math.min(500, expList.length)) : step;
+    if (reqGoodsMid > 0) {
+      if (_player_goods_count(conn, player_id, reqGoodsMid) < pillNeed) {
+        return err("Nguyên liệu Luyện Thể không đủ");
+      }
+      avatar.GoodsInfo = _goods_change(conn, player_id, ctx, reqGoodsMid, -pillNeed);
+    } else if (method === "onekeyfivelvlianti") {
+      const goldCost = step * 50000;
+      const [okGold, goldAv] = spend_currency(conn, player_id, "gold", goldCost);
+      if (!okGold) return err("Không đủ Vàng để Luyện Thể");
+      Object.assign(avatar, goldAv);
+    }
     const nextLv = Math.min(100, prevLv + step);
 
-    if (heroRow) {
-      conn.execute(
-        "UPDATE player_heroes SET lianti_lv = ? WHERE id = ? AND player_id = ?",
-        [nextLv, heroId, player_id],
-      );
-    }
+    conn.execute(
+      "UPDATE player_heroes SET lianti_lv = ? WHERE id = ? AND player_id = ?",
+      [nextLv, heroId, player_id],
+    );
     levels[heroId] = nextLv;
     if (rawTarget && rawTarget !== heroId) levels[rawTarget] = nextLv;
     state.Levels = levels;
@@ -254,6 +300,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     "testadd", "testaddpetgameresource", "petlvup", "petcolorup", "petinherit",
     "learnpetbook", "commitlearnpetbook", "orderpetskill", "gemcompose",
   ].includes(method)) {
+    if ((method === "testadd" || method === "testaddpetgameresource") && process.env.INU_ALLOW_TEST_RPC !== "1") {
+      return err("Tính năng không được phép trên máy chủ chính thức");
+    }
     const state = _state(conn, player_id, "pet", emptyState);
     const pets = _list(state.Pets);
     const resources = _dict(state.Resources);
@@ -282,13 +331,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       });
     } else {
       if (pet == null) {
-        pet = { Id: pet_id, Lv: 1, Color: 1, SkillList: [] };
-        pets.push(pet);
+        return err("Linh thú không tồn tại");
       }
       if (method === "petlvup") {
-        pet.Lv = _int(get(pet, "Lv", 1)) + 1;
+        pet.Lv = Math.min(100, _int(get(pet, "Lv", 1)) + 1);
       } else if (method === "petcolorup") {
-        pet.Color = _int(get(pet, "Color", 1)) + 1;
+        pet.Color = Math.min(10, _int(get(pet, "Color", 1)) + 1);
       } else if (["learnpetbook", "commitlearnpetbook"].includes(method)) {
         const skill_id = _int(get(item, "SkillId", get(item, "PetSkillId", 1)), 1);
         const skills = _list(pet.SkillList);
@@ -299,7 +347,26 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       } else if (method === "orderpetskill") {
         pet.SkillList = _list(get(item, "SkillList", pet.SkillList));
       } else if (method === "petinherit") {
-        pet.InheritId = get(item, "InheritId", "");
+        // PetMainScene.lua:2174 sends {petId, devourPetId}
+        const devourId = asString(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "InheritId", "")).trim();
+        if (!devourId || devourId === pet_id) {
+          return err("Linh thú kế thừa không hợp lệ");
+        }
+        const devourIdx = pets.findIndex((entry) => asString(get(_dict(entry), "Id", null)) === devourId);
+        if (devourIdx < 0) {
+          return err("Không tìm thấy linh thú tiêu hao");
+        }
+        const devourPet = pets[devourIdx];
+        pet.Lv = Math.min(100, Math.max(_int(pet.Lv, 1), _int(devourPet.Lv, 1)));
+        pet.InheritNum = _int(pet.InheritNum, 0) + 1;
+        if (_int(devourPet.Layer, 0) > _int(pet.Layer, 0)) {
+          pet.Layer = devourPet.Layer;
+          pet.TotalNum = devourPet.TotalNum;
+          pet.CanUseTalNum = devourPet.CanUseTalNum;
+          pet.TalentInfoList = devourPet.TalentInfoList;
+        }
+        pets.splice(devourIdx, 1);
+        avatar.DeletePetIds = [devourId];
       } else if (method === "gemcompose") {
         resources.GemComposeCount = _int(resources.GemComposeCount) + 1;
       }

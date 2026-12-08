@@ -1907,7 +1907,7 @@ function MyFormationLayer:createLianti(parent)
                 msgBoxBgSprite:addChild(lvlabel)
                 local tempText = {TR("血量:"),TR("防御:"),TR("攻击:"),TR("伤害:"),TR("免伤:")}
                 local tempDec = nil
-                local info = LiantiLvRelation.items[heroInfo.LiantiLv]
+                local info = LiantiLvRelation.items[heroInfo.LiantiLv] or LiantiLvRelation.items[table.maxn(LiantiLvRelation.items)]
                 local labelPos = {
                     cc.p(msgBoxBgSize.width / 4 - 50, msgBoxBgSize.height * 0.4),
                     cc.p(msgBoxBgSize.width / 2 + 50, msgBoxBgSize.height * 0.4),

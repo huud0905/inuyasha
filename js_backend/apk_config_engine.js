@@ -1468,9 +1468,23 @@ export function _treasure_refund(tmid, lv, step, model) {
   const reward = {};
   if (lv > 0) {
     const rows = _load_items("TreasureLvRelation.json");
-    const relation = Array.isArray(rows)
-      ? rows.find((item) => item && parseInt(item.LV, 10) === lv)
-      : null;
+    let relation = null;
+    if (Array.isArray(rows) && rows.length > 0) {
+      relation = rows.find((item) => item && parseInt(item.LV, 10) === lv) || null;
+      if (!relation) {
+        // Clamp to highest available LV row when lv > max table entry
+        let maxRow = null;
+        let maxLv = -1;
+        for (const item of rows) {
+          const rLv = item ? parseInt(item.LV, 10) : -1;
+          if (rLv > maxLv) {
+            maxLv = rLv;
+            maxRow = item;
+          }
+        }
+        relation = maxRow;
+      }
+    }
     if (relation) {
       merge_reward_dict(
         reward,
@@ -1529,12 +1543,22 @@ export function _equip_refund(emid, lv, step) {
         _row_value(_model_row("EquipModel.json", emid), ["colorLV", "ColorLV"], -1) || -1,
         10
       );
-      if (parseInt(first.colorLV !== undefined ? first.colorLV : -1, 10) !== targetColor) {
+      const firstColor = parseInt(
+        first.colorLV !== undefined ? first.colorLV : (first.ColorLV !== undefined ? first.ColorLV : -1),
+        10
+      );
+      if (firstColor !== targetColor) {
         continue;
       }
+      const maxLvKey = Object.keys(item).reduce((m, k) => {
+        const n = parseInt(k, 10);
+        return Number.isFinite(n) && n > m ? n : m;
+      }, 0);
+      const maxRowFallback = item[String(maxLvKey)] || {};
+      const safeLv = Math.min(Math.max(0, lv), 10000);
       let total = 0;
-      for (let level = 0; level < lv; level++) {
-        const levelRow = item[String(level)] || {};
+      for (let level = 0; level < safeLv; level++) {
+        const levelRow = item[String(level)] || maxRowFallback;
         total += parseInt(levelRow.lvUpUseNum || 0, 10);
       }
       if (total > 0) {
@@ -1777,17 +1801,22 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   const reward = {};
 
   if (lv > 1) {
-    const lvRefund = _relation_by_level("PetLvRelation.json", lv);
+    const clampedLv = Math.min(lv, 100);
+    const lvRefund = _relation_by_level("PetLvRelation.json", clampedLv);
     merge_reward_dict(reward, lvRefund);
-    // Support v600 PetLvRelation.json schema ({ LV, baseExpTotal })
+    // Support v600 PetLvRelation.json schema ({ LV, baseExpTotal }) with Lv > max clamping
     try {
       const petLvItems = _load_items("PetLvRelation.json");
       let row = null;
-      if (Array.isArray(petLvItems)) {
+      if (Array.isArray(petLvItems) && petLvItems.length > 0) {
         row = petLvItems.find((r) => r && !Array.isArray(r) && Number(r.LV ?? r.lv ?? r.petLv) === lv)
-          || petLvItems[lv - 1];
+          || petLvItems[Math.min(lv, petLvItems.length) - 1]
+          || petLvItems[petLvItems.length - 1];
       } else if (petLvItems && typeof petLvItems === "object") {
-        row = petLvItems[String(lv)] || petLvItems[lv] || null;
+        const keys = Object.keys(petLvItems).map((k) => parseInt(k, 10)).filter(Number.isFinite);
+        const maxK = keys.length > 0 ? Math.max(...keys) : 100;
+        const effLv = Math.min(lv, maxK);
+        row = petLvItems[String(effLv)] || petLvItems[effLv] || null;
       }
       if (row && typeof row === "object" && !Array.isArray(row)) {
         const baseExp = parseInt(row.baseExpTotal ?? row.EXPTotal ?? 0, 10) || 0;
@@ -1802,11 +1831,16 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
     }
   }
   if (step > 0) {
-    merge_reward_dict(reward, _relation_by_level("PetStepRelation.json", step));
+    try {
+      merge_reward_dict(reward, _relation_by_level("PetStepRelation.json", step));
+    } catch {
+      // PetStepRelation table is optional in v600 configs
+    }
   }
 
   const [merged, avatar] = _grant_merged(conn, player_id, reward, ctx);
   pet.Lv = 1;
+  pet.Step = 0;
   pet.InheritNum = 0;
   if (Array.isArray(pet.TalentInfoList)) {
     pet.Layer = 0;
@@ -1816,6 +1850,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
     pet.TalentInfoList = [];
   }
   delete pet.lv;
+  delete pet.step;
   state.Pets = pets;
   save_feature_state(conn, player_id, "pet", state);
 

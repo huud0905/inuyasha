@@ -106,7 +106,10 @@ function GuildAngelLayer:ctor(params)
             end
 
             --如果神兽达到最高阶
-            if angelInfo.GuildAngelInfo.Step >= GuildAngelStepModel.items[GuildAngelStepModel.items_count].animalStep then
+            local maxStepCfg = (GuildAngelStepModel and GuildAngelStepModel.items and GuildAngelStepModel.items[GuildAngelStepModel.items_count])
+                or (AngelStepModel and AngelStepModel[#AngelStepModel])
+            local maxStepVal = (maxStepCfg and maxStepCfg.animalStep) or 10
+            if (angelInfo.GuildAngelInfo.Step or 0) >= maxStepVal then
                 ui.showFlashView{parent = self, text = TR("神兽等级已达到上限"),}
                 return
             end
@@ -632,22 +635,34 @@ end
 --初始化配置表数据
 function GuildAngelLayer:initData( ... )
     -- body
+    pcall(require, "Config.GuildAngelLvModel")
+    pcall(require, "Config.GuildAngelStepModel")
     if not AngelLvModel then
         AngelLvModel = {}
-        for k,v in pairs(GuildAngelLvModel.items) do
-            AngelLvModel[v.animalLV] = v
+        if GuildAngelLvModel and GuildAngelLvModel.items then
+            for k,v in pairs(GuildAngelLvModel.items) do
+                AngelLvModel[v.animalLV] = v
+            end
+        else
+            for lv = 1, 10 do
+                AngelLvModel[lv] = { animalLV = lv, animalName = TR("Thần Thú Công Hội"), animalPic = "c_105.png", addAttrID = 1, needGuildLv = lv }
+            end
         end
     end
     if not AngelStepModel then
         AngelStepModel = {}
         --从step 1开始计数
-        
-        for k,v in pairs(GuildAngelStepModel.items) do
-            if v.animalStep > 0 then
-                AngelStepModel[v.animalStep] = v
+        if GuildAngelStepModel and GuildAngelStepModel.items then
+            for k,v in pairs(GuildAngelStepModel.items) do
+                if v.animalStep > 0 then
+                    AngelStepModel[v.animalStep] = v
+                end
+            end
+        else
+            for st = 1, 10 do
+                AngelStepModel[st] = { animalStep = st, needExp = st * 1000, addAttrValue = st * 100 }
             end
         end
-        
     end
 end
 

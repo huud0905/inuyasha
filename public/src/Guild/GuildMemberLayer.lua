@@ -187,8 +187,9 @@ function GuildMemberLayer:newMemberView()
         fapLabel:align(display.LEFT_CENTER, 145, parentSize.height * 0.35)
         parent:addChild(fapLabel)
 
+        local postCfg = GuildPostModel.items[model["PostId"]]
         local postLabel = ui.newLabel({
-            text        = GuildPostModel.items[model["PostId"]].name, 
+            text        = (postCfg and postCfg.name) or TR("Thành Viên"), 
             size        = 24, 
             color       = cc.c3b(10, 165, 165),
             font        = _FONT_PANGWA,

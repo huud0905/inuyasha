@@ -1415,7 +1415,9 @@ function PetMainScene:createOperateUpLv( operateId )
     rewardListView:setPosition(cc.p(220,100))
     upLvCostLayout:addChild(rewardListView)
 
-    local upLvCost = AnalysisStrResList(PetLvRelation.items[self.mCurPetInfo.Lv + 1] and PetLvRelation.items[self.mCurPetInfo.Lv + 1][self.mCurPetConfigData.colorLV].use or {})
+    local nextPetLvRow = PetLvRelation.items[(self.mCurPetInfo.Lv or 1) + 1]
+    local nextPetColorRow = nextPetLvRow and self.mCurPetConfigData and nextPetLvRow[self.mCurPetConfigData.colorLV]
+    local upLvCost = AnalysisStrResList(nextPetColorRow and nextPetColorRow.use or {})
     for k,v in pairs(upLvCost) do
         local tempCard = require("Common.CardNode").new({
         isBigCard = false,

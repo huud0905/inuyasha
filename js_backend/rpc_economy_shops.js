@@ -856,17 +856,36 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         return ok(node, avatar);
     }
     if (method === "confight") {
-        const fightCount = Math.max(1, Math.min(10, _round32g_int(_round32g_arg(data, 2, 1), 1)));
+        let fightCount = Math.max(1, Math.min(10, _round32g_int(_round32g_arg(data, 2, 1), 1)));
+        let vitAvatar = {};
+        if (!temp_unlimited_config.is_unlimited()) {
+            const pRow = conn.execute("SELECT vit FROM players WHERE player_id = ?", [player_id]).fetchone();
+            const curVit = _round32g_int(pRow?.vit, 0);
+            if (curVit < 5) return err("Không đủ Thể Lực!");
+            fightCount = Math.min(fightCount, Math.floor(curVit / 5));
+            const [okVit, vAv] = spend_currency(conn, player_id, "vit", 5 * fightCount);
+            if (!okVit) return err("Không đủ Thể Lực!", vAv || {});
+            vitAvatar = vAv || {};
+        }
         node.FightCount += fightCount;
         const rewards = [];
         for (let fight = 0; fight < fightCount; fight += 1) {
             rewards.push(...adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)));
         }
-        return _round32g_claim(
-            conn, player_id, ctx, feature, state, { BossId: 0, IsTriggerTrader: false }, rewards,
+        // Omit BossId (never send BossId: 0) because NightmareDataCache treats any present BossId as a boss!
+        const resp = _round32g_claim(
+            conn, player_id, ctx, feature, state, { IsTriggerTrader: false }, rewards,
         );
+        if (resp?.Avatar && Object.keys(vitAvatar).length > 0) Object.assign(resp.Avatar, vitAvatar);
+        return resp;
     }
 
+    let fightVitAvatar = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+        const [okVit, vAv] = spend_currency(conn, player_id, "vit", 5);
+        if (!okVit) return err("Không đủ Thể Lực!", vAv || {});
+        fightVitAvatar = vAv || {};
+    }
     node.Flag = 2;
     node.FightCount += 1;
     const chapterMaxStars = _round32g_int(model?.starCount, chapterNodes.length * 6);
@@ -912,10 +931,12 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         }
     }
 
-    return _round32g_claim(
+    const nmResp = _round32g_claim(
         conn, player_id, ctx, feature, state, value,
         adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)),
     );
+    if (nmResp?.Avatar && Object.keys(fightVitAvatar).length > 0) Object.assign(nmResp.Avatar, fightVitAvatar);
+    return nmResp;
 }
 
 const eliteMethods = new Set(["getbattleinfo", "getfightinfo", "buyfightcount", "drawfirstreward", "fight"]);
@@ -1557,7 +1578,9 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             }
         }
         let totalDecomposed = 0;
-        for (let i = 0; i < idList.length; i += 1) {
+        const maxScan = Math.min(idList.length, 200);
+        for (let i = 0; i < maxScan; i += 1) {
+            if (totalDecomposed >= MAX_ENTITIES_PER_KIND) break;
             const gid = String(idList[i] ?? "").trim();
             const reqCnt = Math.max(1, integer(cntList[i], 1));
             if (!gid) continue;
@@ -1590,11 +1613,7 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...goodsUpdates };
             return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar) }, avatar);
         }
-        const refund = {
-            PlayerAttr: [{ ResourceTypeSub: 1112, Num: 10000 }],
-        };
-        const avatar = grant_reward_list(conn, player_id, [refund], ctx);
-        return ok({ BaseGetGameResourceList: [refund] }, avatar);
+        return err("Không có vật phẩm hợp lệ để phân giải");
     }
     const refineMethod = refineMethods.get(key);
     if (refineMethod !== undefined) return apk_config_engine[refineMethod](conn, player_id, data, ctx);

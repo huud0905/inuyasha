@@ -8,7 +8,7 @@ email:  h3rvgo@gmail.com
 -- ]]
 
 require("Config.QualityModel")
-require("Config.NewWraithModel")
+pcall(require, "Config.NewWraithModel")
 
 -- 属性显示的红色
 local colorRedWine = "{8A0604}"
@@ -17,7 +17,8 @@ local colorRedWine = "{8A0604}"
 local function createNewWraithNodes(self, data)
 local itemTable = {}
 
-local wraithModel = NewWraithModel.items[data.NewWraithModelId]
+local wraithModel = (NewWraithModel and NewWraithModel.items and data and data.NewWraithModelId)
+    and NewWraithModel.items[data.NewWraithModelId] or nil
 if not wraithModel then
     return itemTable
 end

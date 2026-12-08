@@ -341,12 +341,26 @@ function PartnerCheerLayer:createPartnerListView( ... )
 	local maxVal = 0
     local function initProgressPercent( data )
     	if (self.mTag == TagEnum.eStep ) then
-    		curVal = data.Step
+    		curVal = data.Step or 0
 --			heroItem.stepUpClassID * 1000 + heroStep
-    		maxVal = table.nums(HeroStepRelation.items[HeroModel.items[data.HeroModelId].stepUpClassID * 1000 + curVal]) - 1
+    		local heroCfg = HeroModel and HeroModel.items and HeroModel.items[data.HeroModelId]
+    		local stepTbl = heroCfg and HeroStepRelation and HeroStepRelation.items
+    			and HeroStepRelation.items[heroCfg.stepUpClassID * 1000 + curVal]
+    		maxVal = stepTbl and math.max(1, table.nums(stepTbl) - 1) or 10
     	else
-    		curVal = RebornLvModel.items[data.RebornId].rebornNum
-    		maxVal = table.nums(HeroRebornRelation.items[data.HeroModelId]) - 1 
+    		local rbRow = data.RebornId and RebornLvModel and RebornLvModel.items and RebornLvModel.items[data.RebornId]
+    		curVal = (rbRow and rbRow.rebornNum) or 0
+    		if HeroRebornRelation and HeroRebornRelation.items and HeroRebornRelation.items[data.HeroModelId] then
+    			maxVal = math.max(1, table.nums(HeroRebornRelation.items[data.HeroModelId]) - 1)
+    		else
+    			local maxRb = 0
+    			for _, item in pairs((RebornLvModel and RebornLvModel.items) or {}) do
+    				if type(item) == "table" and tonumber(item.rebornNum) and item.rebornNum > maxRb then
+    					maxRb = item.rebornNum
+    				end
+    			end
+    			maxVal = math.max(1, maxRb)
+    		end
     	end
     end
 

@@ -368,9 +368,10 @@ function TimedMountExchangeLayer:reloadListData( ... )
 end
 
 function TimedMountExchangeLayer:requestBaseInfo( ... )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMountExchange","GetInfo",{},function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if retVal and retVal.Status == 0 then
         	dump(retVal.Value)
         	self.mActivityInfo = retVal.Value.ActivityInfo
 
@@ -383,9 +384,10 @@ function TimedMountExchangeLayer:requestBaseInfo( ... )
 end
 
 function TimedMountExchangeLayer:requestExchange( id )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMountExchange","Exchange",{id},function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if retVal and retVal.Status == 0 then
         	self.mActivityInfo = retVal.Value.ActivityInfo
         	self.mExchangeInfo[TagType.eMount] = retVal.Value.MountExchangeInfo
 
@@ -397,9 +399,10 @@ function TimedMountExchangeLayer:requestExchange( id )
 end
 
 function TimedMountExchangeLayer:requestBuyChip( id )
+	LoadingWait:begin(self)
 	HttpRequest("TimedMountExchange", "BuyChip", {id}, function(retVal)
         LoadingWait:ends()
-        if retVal.Status == 0 then
+        if retVal and retVal.Status == 0 then
         	self.mActivityInfo = retVal.Value.ActivityInfo
 
         	self.mExchangeInfo[TagType.eMount] = retVal.Value.MountExchangeInfo

@@ -403,6 +403,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const state = _state(conn, playerId, "bag", () => ({ Expands: {} }));
     if (!state.Expands || typeof state.Expands !== "object") state.Expands = {};
     const expandNum = _int(state.Expands[String(bagId)] ?? 0);
+    if (expandNum >= 20) {
+      return err("Túi đồ đã đạt giới hạn mở rộng tối đa");
+    }
     const price = Math.min(20, expandNum + 1) * 10;
     const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
     if (!okSpend) {
@@ -959,6 +962,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     key === "gem.equiponekeycompose" ||
     key === "gem.treasurecompose"
   ) {
+    if (key === "gem.testadd" && process.env.INU_ALLOW_TEST_RPC !== "1") {
+      return err("Tính năng không được phép trên máy chủ chính thức");
+    }
     const state = _state(conn, playerId, "gem", () => ({}));
     const inventory = _dict(state.Inventory);
     const value = arg(dataList, 0, {});

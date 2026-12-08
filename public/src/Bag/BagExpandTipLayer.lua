@@ -39,9 +39,13 @@ function BagExpandTipLayer:createUI(bagData)
     local text
     local diamondNeed
 
-    local expandNum = bagData.ExpandNum
-    if expandNum >= table.maxn(BagExpandUseRelation.items)  then
-        expandNum = (table.maxn(BagExpandUseRelation.items) - 1)
+    if not bagData then
+        return
+    end
+    local maxExpand = table.maxn(BagExpandUseRelation.items)
+    local expandNum = tonumber(bagData.ExpandNum) or 0
+    if expandNum >= maxExpand then
+        expandNum = math.max(0, maxExpand - 1)
     end
 
     local diamondImg = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
@@ -57,8 +61,9 @@ function BagExpandTipLayer:createUI(bagData)
     label:setAnchorPoint(cc.p(0, 0.5))
     self.mBgSprite:addChild(label)
 
-    local expandCharge = BagExpandUseRelation.items[expandNum + 1].useDiamondNum
-    local model = BagModel.items[bagData.BagModelId]
+    local nextCfg = BagExpandUseRelation.items[expandNum + 1] or BagExpandUseRelation.items[maxExpand]
+    local expandCharge = nextCfg and nextCfg.useDiamondNum or 200
+    local model = BagModel.items[bagData.BagModelId] or { perExpandSize = 5, name = "" }
     diamondNeed = expandCharge
 
     local colorRedWine = "{8A0604}"

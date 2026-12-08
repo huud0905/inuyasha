@@ -3106,7 +3106,7 @@ function PlayerFormationLayer:createSlotNewWraith(parent)
             if not newWraith or not newWraith.NewWraithModelId then
                 return
             end
-            local tempModel = NewWraithModel.items[newWraith.NewWraithModelId]
+            local tempModel = NewWraithModel and NewWraithModel.items and NewWraithModel.items[newWraith.NewWraithModelId] or nil
             if not tempModel then
                 return
             end
@@ -3811,14 +3811,15 @@ function PlayerFormationLayer:createZhenjue( parent )
         end
 
         local talDescStr = ""
-        if curZhenJueModel.talModelID == 0 then
-            talDescLabel = TR("橙色和橙色以上妖魂会携带妖魂技能")
+        if not curZhenJueModel or (curZhenJueModel.talModelID or 0) == 0 then
+            talDescStr = TR("橙色和橙色以上妖魂会携带妖魂技能")
         else
-            talDescLabel = TalModel.items[curZhenJueModel.talModelID].intro
+            local talRow = TalModel and TalModel.items and TalModel.items[curZhenJueModel.talModelID]
+            talDescStr = (talRow and talRow.intro) or ""
         end
 
         local talDescLabel = ui.newLabel({
-            text        = talDescLabel,
+            text        = talDescStr,
             size        = 20,
             font        = _FONT_PANGWA,
             needOutLine = true,
@@ -4084,8 +4085,8 @@ function PlayerFormationLayer:createZhenjue( parent )
 
                         LoadingWait:begin()
                         HttpRequest("ZhenjueExtra", "Extra", {curZhenJue.Id, curCostType, curXiLianTimes}, function ( response )
-                            LoadingWait.ends()
-                            if response.Status == 0 then
+                            LoadingWait:ends()
+                            if response and response.Status == 0 then
                                 updateZhenJueInfo()
                                 createXiLianInfo(curZhenJue, response.Value)
                                 NetworkResData:modifyZhenJueInfo(response.Value.Zhenjue)
@@ -4106,8 +4107,8 @@ function PlayerFormationLayer:createZhenjue( parent )
                         LoadingWait:begin()
                         local oldAtrrs = self:getShowChangeAttr()
                         HttpRequest("ZhenjueExtra", "Save", {curZhenJue.Id}, function ( response )
-                            LoadingWait.ends()
-                            if response.Status == 0 then
+                            LoadingWait:ends()
+                            if response and response.Status == 0 then
                                 updateZhenJueInfo()
                                 createXiLianInfo(curZhenJue, response.Value)
                                 NetworkResData:modifyZhenJueInfo(response.Value.Zhenjue)
@@ -4430,7 +4431,9 @@ function PlayerFormationLayer:createAwaken(parent)
             v:setCurrValue(curV,noAction)
         end
         --属性lable
-        currentAttr:setString(LiantiModel.items[currentLayer].fightattrName..": {fbfe00}+".. LiantiLvRelation.items[currentLv][attrList[currentLayer]])
+        local curLiantiRow = LiantiLvRelation.items[currentLv] or LiantiLvRelation.items[table.maxn(LiantiLvRelation.items)]
+        local attrKey = attrList[currentLayer]
+        currentAttr:setString(LiantiModel.items[currentLayer].fightattrName..": {fbfe00}+".. tostring(curLiantiRow and curLiantiRow[attrKey] or 0))
 
         local nextString
         if not LiantiLvRelation.items[currentLv + 1] then

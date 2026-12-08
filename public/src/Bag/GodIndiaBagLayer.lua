@@ -642,7 +642,7 @@ end
 -- 创建铭刻属性信息
 function GodIndiaBagLayer:createGodIndiaBigAttrItem(info, hideLine)
     local info  = info
-    local model = GodindiaBigModel[info.Model]
+    local model = GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[info.ModelId or info.Model] or nil
     local item  = self:createInfoItem(240, hideLine)
     local textList_1, textList_2 = {}, {}
     local initattr, attr = GodIndiaHelper.getGodIndiaBigInitAttr(info), GodIndiaHelper.getGodIndiaBigAttr(info)
@@ -713,7 +713,7 @@ end
 -- 创建铭刻天赋信息
 function GodIndiaBagLayer:createGodIndiaBigTalItem(info, hideLine)
     local info  = info
-    local model = GodindiaBigModel[info.Model]
+    local model = GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[info.ModelId or info.Model] or nil
     local item  = self:createInfoItem(240, hideLine)
 
     local label = ui.newLabel{

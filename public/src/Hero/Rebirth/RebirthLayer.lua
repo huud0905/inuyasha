@@ -473,9 +473,9 @@ function RebirthLayer:checkOneKeyActive( needFlash )
 	local ret = true
 	local tips = ""
 
-	for i,v in ipairs(self.mHero.RebornStepInfo) do
+	for i,v in ipairs(self.mHero.RebornStepInfo or {}) do
 		-- 处理下未激活的,可合成的也作为可激活的。
-		if v.Status ~= 1 then
+		if v.Status ~= 1 and self.mSlotModel and self.mSlotModel[v.Num] then
 			local tempModel = self.mSlotModel[v.Num].useModelID
 			if 1 > NetworkResData:getRebornCountByModelId(tempModel) then
 				if not NetworkResData:getComposeStatus(tempModel) then

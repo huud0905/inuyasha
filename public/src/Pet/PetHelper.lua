@@ -381,7 +381,8 @@ function PetHelper.getPetAttrs(params)
         ret[Fightattr.eHP]  = petConfig.HPBase  * lvFactor -- 血
     else
         -- 当前已是最大等级 返回空表
-        if petInfo.Lv >= petConfig.lvMax then
+        local maxLv = tonumber(petConfig.lvMax) or 100
+        if (tonumber(petInfo.Lv) or 1) >= maxLv then
             return {}
         end
 

@@ -296,7 +296,7 @@ function GoodsCountInputLayer:createPriceItem(priceType)
             size    = 25,
             font    = _FONT_DEFAULT,
             align   = ui.TEXT_ALIGN_LEFT,
-            x       = priceNode:setContentSize().width,
+            x       = priceNode:getContentSize().width,
             y       = 0,
         }
         priceLabel:setAnchorPoint(cc.p(0, 0))
@@ -400,16 +400,28 @@ function GoodsCountInputLayer:createSpecialBtn(params)
         return true
     end
 
+    local function touchCancel(sender, eventType)
+        isTouchInBtn = false
+        touchInsideTime, lastClickTime = 0, 0
+        btn:setScale(1)
+        return true
+    end
+
     local tempListener = cc.EventListenerTouchOneByOne:create()
     tempListener:setSwallowTouches(false)
     tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN )
     tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED )
     tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED )
+    tempListener:registerScriptHandler(touchCancel, cc.Handler.EVENT_TOUCH_CANCELLED )
 
     local eventDispatcher = btn:getEventDispatcher()
-    eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, self)
+    eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, btn)
 
     local function onUpdate(time)
+        if tolua.isnull(btn) or tolua.isnull(self) then
+            isTouchInBtn = false
+            return
+        end
         if isTouchInBtn then
             touchInsideTime = touchInsideTime + time
             if touchInsideTime >= 0.6 and touchInsideTime - lastClickTime >= 0.05 then
@@ -422,6 +434,14 @@ function GoodsCountInputLayer:createSpecialBtn(params)
         end
     end
     btn:scheduleUpdateWithPriorityLua(onUpdate, 0)
+    btn:registerScriptHandler(function(ev)
+        if ev == "exit" or ev == "cleanup" then
+            isTouchInBtn = false
+            if btn.unscheduleUpdate then
+                pcall(btn.unscheduleUpdate, btn)
+            end
+        end
+    end)
 
     return btn
 end

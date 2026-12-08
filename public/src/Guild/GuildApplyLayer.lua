@@ -378,7 +378,7 @@ function GuildApplyLayer:createApplyItem(info, repeated)
         },
         {
             -- 成员数量
-            text    = string.format("%s/%s", info["MemberCount"] or 0, GuildLvRelation.items[info["Lv"]].memberNumMax),
+            text    = string.format("%s/%s", info["MemberCount"] or 0, (GuildLvRelation.items[info["Lv"]] or GuildLvRelation.items[#GuildLvRelation.items]).memberNumMax),
             pos     = cc.p(offsetX + 660, heightOfName),
             color   = ColorList.ccGold,
             font    = _FONT_DEFAULT,

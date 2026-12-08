@@ -692,9 +692,16 @@ export class ClusterLoadBalancer {
   acceptGuestSync(body) {
     const pid = String(body?.playerId || "").trim();
     if (!pid || pid.startsWith("__")) return { ok: false, error: "Invalid playerId" };
+    const loan = this.loanedOutGuests.get(pid);
+    if (!loan) {
+      return { ok: false, stale: true, error: "Player is no longer loaned out" };
+    }
     const stateBlob = String(body?.stateBlob || "");
     const stateHash = String(body?.stateHash || "");
     const version = Math.max(1, Math.trunc(Number(body?.version) || 1));
+    if (version < (loan.version || 0)) {
+      return { ok: false, stale: true, error: "Stale snapshot version" };
+    }
     const release = Boolean(body?.release);
 
     if (stateBlob) {
@@ -713,10 +720,9 @@ export class ClusterLoadBalancer {
       }
     }
 
-    const loan = this.loanedOutGuests.get(pid);
     if (release) {
       this.loanedOutGuests.delete(pid);
-    } else if (loan) {
+    } else {
       loan.lastSyncedAt = Date.now();
       loan.version = Math.max(loan.version || 0, version);
     }
@@ -762,9 +768,10 @@ export class ClusterLoadBalancer {
           this.snapshotStore.markDirty(pid, { critical: true });
         }
       }
+      // Remove lease so delayed guest-sync from worker is rejected instead of overwriting Home mutations
       this.loanedOutGuests.delete(pid);
       this.stats.guestRecallsOut++;
-      return { recalled: true, syncedLatest: Boolean(res && res.ok && res.stateBlob) };
+      return { recalled: true, syncedLatest: Boolean(res && res.ok && res.stateBlob), workerAck: Boolean(res && res.ok) };
     })();
 
     this.recallInFlight.set(pid, run);

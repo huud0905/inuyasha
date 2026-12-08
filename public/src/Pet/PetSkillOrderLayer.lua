@@ -355,6 +355,7 @@ function PetSkillOrderLayer:exchangeFormation(formationIndex1, formationIndex2)
     item2.formationIndex = formationIndex1
 
     dump(self.mFormation, "Formation")
+    return true
 end
 
 -- 位置重排
@@ -369,6 +370,7 @@ function PetSkillOrderLayer:refreshFormation()
     end
 
     dump(self.mFormation, "Formation")
+    return true
 end
 
 -- 排序规则
@@ -393,7 +395,7 @@ function PetSkillOrderLayer:requestPetFormationChange(callback)
     LoadingWait:begin()
     HttpRequest("Pet", "PetFormationChange", formation, function(response)
         LoadingWait:ends()
-        if response.Status == 0 then
+        if response and response.Status == 0 then
             local formationInfo = {}
             local formationStr
 

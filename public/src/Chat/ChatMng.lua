@@ -19,6 +19,7 @@ ChatMng.CMD_TYPE_LOGIN                = 1 -- "Login"
 ChatMng.CMD_TYPE_LOGOUT               = 2 -- "Logout"
 ChatMng.CMD_TYPE_SEND_MSG             = 3 -- "SendMessage"
 ChatMng.CMD_TYPE_UPDATE_PLAYER_INFO   = 4 -- "UpdatePlayerInfo"
+ChatMng.CMD_TYPE_GET_PLAYER_LIST      = 5 -- "GetPlayerList"
 
 --- socket状态码
 ChatMng.MSG_TYPE_NOT_INIT                 = 0
@@ -143,15 +144,21 @@ function ChatMng:login()
     local playerName = player.PlayerName or ""
     local sign = string.md5Content(playerId.."-"..playerName.."-".."7DE9DAA1-E87C-FF51-BCE3-15946DBE9462")
 
-    local GuildId = (type(player.GuildId) == "table" and player.GuildId.Id) or player.GuildId or "00000000-0000-0000-0000-000000000000"
+    local rawGid = (type(player.GuildId) == "table" and player.GuildId.Id) or player.GuildId or ""
+    if rawGid == "00000000-0000-0000-0000-000000000000" then rawGid = "" end
+    local GuildId = rawGid
     local partnerId = IPlatform:getInstance():getConfigItem("PartnerID")
     local serverInfo = NetworkResData:getServerInfo(true) or {}
     local serverId = serverInfo.ServerID or 1
+    local sessId = (NetworkResData and NetworkResData.mSessionId)
+        or (LocalData and LocalData.getSessionId and LocalData:getSessionId())
+        or ""
 
     local ctx = {
         Id = playerId,
         Name = playerName,
         UnionId = GuildId,
+        Session = sessId,
         PartnerId = tonumber(partnerId) or 1,
         ServerId = tonumber(serverId) or 1,
         ExtraMsg = self:autoEncodeSendExt(),--一些客户端需要使用到的玩家信息
@@ -232,11 +239,8 @@ function ChatMng:onRecvMessage(event, value)
 
     if event == ChatMng.MSG_TYPE_SOCKET_ERROR then
         print("创建连接失败")
-        -- ui.showFlashView({text = TR("连接服务器失败")})
-        --连接错误关闭界面
-        --self:removeFromParent()
         self.mConnStatus = false
-        self:destroy()
+        chatReconnect()
     elseif event == ChatMng.MSG_TYPE_SOCKET_OPEN then
         print("连接建立成功")
         self.mConnStatus = true
@@ -252,7 +256,8 @@ function ChatMng:onRecvMessage(event, value)
     elseif event == ChatMng.MSG_TYPE_SOCKET_RECONNECT_ERROR then
         chatReconnect()
     elseif event == ChatMng.MSG_TYPE_RECEIVE_NEW_MESSAGE then
-        local retValue = cjson.decode(value)
+        local okDecode, retValue = pcall(cjson.decode, value)
+        if not okDecode or type(retValue) ~= "table" then return end
         print("收到新消息", dump(retValue))
         local dealCode = self:handleDecode(retValue)
         if dealCode and retValue.CommandType == ChatMng.CMD_TYPE_SEND_MSG then

@@ -269,15 +269,21 @@ function GetHeroAttribute:getHeroBaseInfor(modelID, level, step, demonLv)
 
     -- 学员妖化属性
     local demonInfor = self:getHeroBaseDemonInfor(modelID, demonLv)
+    local totalRinfor = {}
+    for k, v in pairs(stepRinfor or {}) do
+        totalRinfor[k] = v
+    end
     for key, value in pairs(demonInfor) do
-        if totalInfor[key] then
+        if key == "APR" or key == "HPR" or key == "DEFR" then
+            totalRinfor[key] = (totalRinfor[key] or 0) + value
+        elseif totalInfor[key] then
             totalInfor[key] = totalInfor[key] + value
         else
             totalInfor[key] = value
         end
     end
 
-    return totalInfor, stepRinfor
+    return totalInfor, totalRinfor
 end
 
 --[[

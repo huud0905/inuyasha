@@ -112,8 +112,8 @@ function ChatLayer:createSendView()
             local sendFunc = function(playerId)
                 local  temp,len = self:faceStrUnpack(self.curEditBox:getText())
                 if len > 0 and len <= MaxChatLen then
-                    LastChatTime[1] = NetworkResData:getCurrentTime()
-                    local sendStr = self.curEditBox:getText()
+                    LastChatTime[curChannel] = NetworkResData:getCurrentTime()
+                    local sendStr = string.gsub(tostring(self.curEditBox:getText() or ""), "[{}]", "")
 
                     ChatMng:sendMessage(curChannel, sendStr, playerId)
                     --清空editbox
@@ -360,7 +360,8 @@ function ChatLayer:createBigChatUI()
             local ctype = retData.ChannelType
             if retData.ChannelType == ChatMng.CHANNEL_TYPE_SYSTEM then
                 ctype = ChatMng.CHANNEL_TYPE_WORLD
-                local messageInfo = cjson.decode(retData.Message)
+                local okDec, messageInfo = pcall(cjson.decode, retData.Message or "")
+                messageInfo = (okDec and type(messageInfo) == "table") and messageInfo or {}
                 if messageInfo.Type == ChatMng.System_Tag.SYS or messageInfo.Type == ChatMng.System_Tag.WSB or messageInfo.Type == ChatMng.System_Tag.WRB then
                     ctype = ChatMng.CHANNEL_TYPE_WORLD
                 elseif messageInfo.Type == ChatMng.System_Tag.URB or messageInfo.Type == ChatMng.System_Tag.USB then
@@ -583,9 +584,10 @@ function ChatLayer:createItem(data, miniLayer)
     local needHBListener  -- 是否需要红包点击事件
 
     if data.ChannelType == ChatMng.CHANNEL_TYPE_SYSTEM then
-        local messageInfo = cjson.decode(data.Message)
+        local okDec, messageInfo = pcall(cjson.decode, data.Message or "")
+        messageInfo = (okDec and type(messageInfo) == "table") and messageInfo or { Message = tostring(data.Message or "") }
         imageScale = not miniLayer and 1 or 0.3
-        messageContent = messageInfo.Message
+        messageContent = messageInfo.Message or ""
 
         if messageInfo.Type == ChatMng.System_Tag.SYS then
             messageName = TR("{ff6600}系统通知") .. ":"
@@ -622,26 +624,29 @@ function ChatLayer:createItem(data, miniLayer)
         end
 
         --从data中找到玩家资质显示为颜色
-        local info = cjson.decode(data.From.ExtraMsg)
-        messageName = nameTile..data.From.Name
-        if data.ChannelType == ChatMng.CHANNEL_TYPE_PRIVAT and info.name == NetworkResData:getPlayerInfo().PlayerName then
+        local okInfo, info = pcall(cjson.decode, (data.From and data.From.ExtraMsg) or "")
+        info = (okInfo and type(info) == "table") and info or {}
+        local safeFromName = string.gsub(tostring((data.From and data.From.Name) or ""), "[{}]", "")
+        messageName = (nameTile or "") .. safeFromName
+        if data.ChannelType == ChatMng.CHANNEL_TYPE_PRIVATE and info.name == (NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) then
             messageName = "-> "..messageName
         end
-        messageName = (channelColor or GetColorByQuality(info.quality,2)) .. messageName
+        messageName = (channelColor or GetColorByQuality(info.quality or 1, 2)) .. messageName
 
         local nameLable
         -- 玩家是不是最强王者
-        if info and info.PVPInterLv and info.PVPInterLv == 8  then
+        if info and info.PVPInterLv and (info.PVPInterLv == 8 or info.PVPInterLv == 100) then
             messageName = "{lt_14.png}".." {lt_13.png}"..messageName .."{lt_15.png}" .. " "
         end
         --玩家是否是vip
-        if info.vip > 0 and info.vip < SUPER_VIP_LEVEL then
-            messageName = messageName .. "{fbfe00}VIP" .. info.vip
-        elseif info.vip > 0 and info.vip >= SUPER_VIP_LEVEL then
-            messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (info.vip - SUPER_VIP_LEVEL + 1)
+        local infoVip = tonumber(info.vip) or 0
+        if infoVip > 0 and infoVip < SUPER_VIP_LEVEL then
+            messageName = messageName .. "{fbfe00}VIP" .. infoVip
+        elseif infoVip > 0 and infoVip >= SUPER_VIP_LEVEL then
+            messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (infoVip - SUPER_VIP_LEVEL + 1)
         end
 
-        messageContent = data.Message
+        messageContent = string.gsub(tostring(data.Message or ""), "[{}]", "")
     end
 
     --创建名字
@@ -745,7 +750,8 @@ function ChatLayer:createItem(data, miniLayer)
         redBagWidget:setContentSize(talkLabel:getContentSize())
         widget:addChild(redBagWidget)
 
-        local messageInfo = cjson.decode(data.Message)
+        local okRb, messageInfo = pcall(cjson.decode, data.Message or "")
+        local messageInfo = (okRb and type(messageInfo) == "table") and messageInfo or {}
 
         redBagWidget:setPosition(talkLabel:getPosition())
         redBagWidget:setTouchEnabled(true)
@@ -1374,7 +1380,8 @@ end
 --创建玩家信息的界面
 function ChatLayer:createPlayerInfo( data )
     -- body
-    local info = cjson.decode(data.From.ExtraMsg)
+    local okExt, info = pcall(cjson.decode, (data.From and data.From.ExtraMsg) or "")
+    info = (okExt and type(info) == "table") and info or {}
 
     local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
         --color4B = cc.c4b(0, 0, 0, 128),
