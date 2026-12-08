@@ -21,8 +21,8 @@
         url.searchParams.get("source") === "pwa" ||
         url.searchParams.get("play") === "1";
 
-      if (url.hostname === "inuyasha.onrender.com") {
-        url.hostname = "inuyasha-game.pages.dev";
+      if (url.hostname === "inuyasha.onrender.com" || url.hostname === "inuyasha-game.pages.dev") {
+        url.hostname = "inuyasha.pages.dev";
         url.protocol = "https:";
       }
 

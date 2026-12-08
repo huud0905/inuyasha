@@ -1397,7 +1397,7 @@
 			<key>Precomposed</key>
 			<true/>
 			<key>URL</key>
-			<string>https://inuyasha-game.pages.dev/play.html?source=pwa</string>
+			<string>https://inuyasha.pages.dev/play?source=pwa</string>
 		</dict>
 	</array>
 	<key>PayloadDescription</key>

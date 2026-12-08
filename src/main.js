@@ -4188,11 +4188,11 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
+  const BUILT_CLIENT_VERSION = 'r415';
   try {
-    const verMatch = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
-    const clientVer = verMatch?.[1] || window.__INU_APP_VERSION__ || 'r169';
     const verBadge = document.getElementById('app-version-badge');
-    if (verBadge && clientVer) verBadge.textContent = clientVer;
+    if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
+    window.__INU_APP_VERSION__ = BUILT_CLIENT_VERSION;
   } catch { /* ignore */ }
 
   try {
@@ -4217,10 +4217,7 @@ async function start() {
     path === 'resManual/effect_ui_skill_display.plist'
   );
   const remainingPlists = PLISTS.filter(path => !loginPlists.includes(path));
-  const clientBuildVer = (() => {
-    const m = /(?:[?&]v=[^&]*?(r\d+[^&]*))/i.exec(import.meta.url || '');
-    return String(m?.[1] || window.__INU_APP_VERSION__ || 'r204');
-  })();
+  const clientBuildVer = BUILT_CLIENT_VERSION;
   try { sessionStorage.removeItem('inu_target_ver'); } catch { /* ignore */ }
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
@@ -5081,10 +5078,10 @@ async function start() {
       return true;
     };
     globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
-      const curVer = String(window.__INU_APP_VERSION__ || '').trim();
+      const curVer = BUILT_CLIENT_VERSION;
       const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
         ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '')
-        : 'https://inuyasha-game.pages.dev';
+        : 'https://inuyasha.pages.dev';
       const checkManifest = (u) =>
         fetch(`${u}/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))

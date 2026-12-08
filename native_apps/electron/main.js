@@ -5,9 +5,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
-const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+const CODE_CDN_BASE = "https://inuyasha.pages.dev";
 const CODE_CDN_FALLBACKS = [
-  "https://inuyasha-game.pages.dev",
+  "https://inuyasha.pages.dev",
   "https://inuyasha.onrender.com",
 ];
 const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";

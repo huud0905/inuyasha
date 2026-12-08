@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
   <script>
-    if (location.hostname === "inuyasha.onrender.com") {
-      location.replace("https://inuyasha-game.pages.dev" + location.pathname + location.search + location.hash);
+    if (location.hostname === "inuyasha.onrender.com" || location.hostname === "inuyasha-game.pages.dev") {
+      location.replace("https://inuyasha.pages.dev" + location.pathname + location.search + location.hash);
     }
   </script>
   <meta charset="utf-8">
@@ -22,8 +22,8 @@
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
   <link rel="preload" href="./public/libs/lua54.wasm?v=20261202r172" as="fetch" crossorigin>
-  <link rel="preload" href="https://inuyasha-game.pages.dev/public/src/lua_boot_bundle.json?v=20261202r413" as="fetch" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261208r413">
+  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261208r415" as="fetch" crossorigin>
+  <link rel="manifest" href="manifest.json?v=20261208r415">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -657,14 +657,14 @@
   </style>
 
   <script src="./public/libs/wasmoon.js?v=20261202r172"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/pixi.min.js"></script>
-  <script src="https://inuyasha-game.pages.dev/public/libs/spine21.js?v=20261208r413"></script>
+  <script src="https://inuyasha.pages.dev/public/libs/pixi.min.js"></script>
+  <script src="https://inuyasha.pages.dev/public/libs/spine21.js?v=20261208r415"></script>
 </head>
 <body>
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r413</div>
+    <div id="app-version-badge" aria-hidden="true">r415</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1191,7 +1191,7 @@
       var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
       var h = location.hostname;
       var assetBase = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? location.origin : assetCdn;
-      var codeBase = (h === "127.0.0.1" || h === "localhost") ? location.origin : "https://inuyasha-game.pages.dev";
+      var codeBase = (h === "127.0.0.1" || h === "localhost") ? location.origin : "https://inuyasha.pages.dev";
 
       if (navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(function () {});
@@ -1339,7 +1339,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r413";
+    const defaultVer = "r415";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1348,7 +1348,7 @@
         targetVer = pv;
       }
       const cdnOv = sessionStorage.getItem("inu_code_cdn_override");
-      if (cdnOv === "https://inuyasha-game.pages.dev" || cdnOv === "https://inuyasha.pages.dev") {
+      if (cdnOv === "https://inuyasha.pages.dev") {
         codeCdnOverride = cdnOv;
       }
     } catch {}
@@ -1361,7 +1361,7 @@
         s.onload = resolve;
         s.onerror = () => {
           const fb = document.createElement("script");
-          fb.src = "https://inuyasha-game.pages.dev/public/libs/native_ota.js";
+          fb.src = "https://inuyasha.pages.dev/public/libs/native_ota.js";
           fb.onload = resolve;
           fb.onerror = resolve;
           document.head.appendChild(fb);
@@ -1371,32 +1371,32 @@
     }
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
-      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha(?:-game)?\.pages\.dev$/i.test(ota.codeBaseUrl))
+      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha\.pages\.dev$/i.test(ota.codeBaseUrl))
         ? ota.codeBaseUrl
-        : "https://inuyasha-game.pages.dev";
+        : "https://inuyasha.pages.dev";
       if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
       await import(`${codeCdnBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
-      const webCodeBase = codeCdnOverride || "https://inuyasha-game.pages.dev";
+      const webCodeBase = codeCdnOverride || "https://inuyasha.pages.dev";
       window.__INU_CODE_CDN_BASE__ = webCodeBase;
       try {
-        await import(`${webCodeBase}/src/main.js?v=20261205${encodeURIComponent(targetVer)}`);
+        await import(`${webCodeBase}/src/main.js?v=20261208${encodeURIComponent(targetVer)}`);
       } catch (e) {
-        if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha-game.pages.dev") {
+        if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
-          window.__INU_CODE_CDN_BASE__ = "https://inuyasha-game.pages.dev";
-          await import("https://inuyasha-game.pages.dev/src/main.js?v=20261208r413");
+          window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
+          await import("https://inuyasha.pages.dev/src/main.js?v=20261208r415");
         } else {
           throw e;
         }
       }
     } else {
       try {
-        await import(`./src/main.js?v=20261205${encodeURIComponent(targetVer)}`);
+        await import(`./src/main.js?v=20261208${encodeURIComponent(targetVer)}`);
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261208r413");
+          await import("./src/main.js?v=20261208r415");
         } else {
           throw e;
         }

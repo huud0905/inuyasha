@@ -13,9 +13,9 @@
   }
 
   const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
-  const CODE_CDN_BASE = "https://inuyasha-game.pages.dev";
+  const CODE_CDN_BASE = "https://inuyasha.pages.dev";
   const CODE_CDN_FALLBACKS = [
-    "https://inuyasha-game.pages.dev",
+    "https://inuyasha.pages.dev",
     "https://inuyasha.onrender.com",
   ];
   const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
