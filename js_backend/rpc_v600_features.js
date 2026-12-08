@@ -3853,6 +3853,18 @@ function handleGuildV600(conn, playerId, key, data, ctx) {
 // 9. FAIRPVP (VẠN CỔ ĐẠI HỘI)
 // ============================================================================
 
+const FAIRPVP_REPLAY_CACHE = new Map();
+const FAIRPVP_REPLAY_MAX = 100;
+function cacheFairPvpReplay(fightId, fightJson) {
+  if (!fightId || !fightJson) return;
+  if (FAIRPVP_REPLAY_CACHE.has(fightId)) FAIRPVP_REPLAY_CACHE.delete(fightId);
+  FAIRPVP_REPLAY_CACHE.set(fightId, fightJson);
+  while (FAIRPVP_REPLAY_CACHE.size > FAIRPVP_REPLAY_MAX) {
+    const oldest = FAIRPVP_REPLAY_CACHE.keys().next().value;
+    FAIRPVP_REPLAY_CACHE.delete(oldest);
+  }
+}
+
 function handleFairPvp(conn, playerId, module, method, data, ctx) {
   const now = nowTs();
   const defaultHeroPool = [
@@ -3957,10 +3969,16 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
         PointChange: scoreChange,
         ChangeScore: scoreChange,
         Time: now,
-        FightInfoJson: JSON.stringify(fightObj),
       };
+      cacheFairPvpReplay(fightId, JSON.stringify(fightObj));
       st.Reports.unshift(reportRow);
       if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
+      // Strip any legacy persisted FightInfoJson blobs to keep player_snapshots lean
+      st.Reports = st.Reports.map((r) => {
+        if (!r || typeof r !== "object" || !("FightInfoJson" in r)) return r;
+        const { FightInfoJson, ...rest } = r;
+        return rest;
+      });
       const { myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
       st.Rank = myRank.Rank;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
@@ -3996,7 +4014,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const saved = reqFightId
         ? (st.Reports || []).find((r) => String(r?.FightId || r?.BattleReportId || r?.Id || "") === reqFightId)
         : null;
-      let fightJson = saved?.FightInfoJson || "";
+      let fightJson = (reqFightId && FAIRPVP_REPLAY_CACHE.get(reqFightId)) || saved?.FightInfoJson || "";
       let gameResult = saved ? toInt(saved.GameResult ?? saved.FightResult, 1) : 1;
       let changeScore = saved ? toInt(saved.ChangeScore ?? saved.PointChange, 10) : 10;
       if (!fightJson) {

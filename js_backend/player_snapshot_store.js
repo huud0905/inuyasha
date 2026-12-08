@@ -280,40 +280,174 @@ export function readPlayerStateRaw(conn, playerId) {
   return { pRow, childData };
 }
 
+function getRowNamedKeys(row) {
+  const keys = [];
+  for (const k of Object.keys(row)) {
+    if (!/^\d+$/.test(k)) keys.push(k);
+  }
+  return keys;
+}
+
+function sanitizeFeatureObjForSnapshot(feat, obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  // v600_fairpvp previously persisted up to 20 full FightInfoJson battle replays (~50-100 KB each -> 1-2 MB/player!)
+  // Replays are now served from RAM cache with on-demand synthesis fallback -> strip FightInfoJson from DB snapshots.
+  if (feat === "v600_fairpvp" && Array.isArray(obj.Reports)) {
+    let stripped = false;
+    for (let i = 0; i < obj.Reports.length; i++) {
+      if (obj.Reports[i] && typeof obj.Reports[i] === "object" && "FightInfoJson" in obj.Reports[i]) {
+        stripped = true;
+        break;
+      }
+    }
+    if (stripped) {
+      return {
+        ...obj,
+        Reports: obj.Reports.map((r) => {
+          if (!r || typeof r !== "object" || !("FightInfoJson" in r)) return r;
+          const { FightInfoJson, ...rest } = r;
+          return rest;
+        }),
+      };
+    }
+  }
+  return obj;
+}
+
 export async function serializePlayerSnapshotAsync(conn, playerId, opts = {}) {
-  const raw = readPlayerStateRaw(conn, playerId);
-  if (!raw) return null;
-  const { pRow, childData } = raw;
-  // Columnar v2 layout: stores column names once per table instead of repeating keys per row
-  // (cuts raw JSON size & main-thread JSON.stringify time ~40-60% on Render 0.1 vCPU).
+  const pid = String(playerId || "").trim();
+  if (!pid || pid.startsWith("__")) return null;
+  const pRowRaw = conn.execute("SELECT * FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+  if (!pRowRaw) return null;
+  const pRow = rowToPlainObject(pRowRaw);
+
+  // Columnar v2.1 layout:
+  // 1) Reads SQLite rows directly into packed arrays (no intermediate plain-object clone per row).
+  // 2) Omits redundant `player_id` column in child tables (restored automatically from `p.player_id` on hydrate).
+  // 3) Stores `player_feature_state.data_json` as native JSON in `pf` (eliminates ~25-40% `\"` double-escaping bloat).
   const childColumnar = {};
+  const pfParsed = {};
+  const pfRaw = {};
+  let hasPfParsed = false;
+  let hasPfRaw = false;
+
+  // Lightweight summary inputs collected in a single pass
+  let topHeroFap = 0;
+  let topHeroModelId = 0;
+  let totalStep = 0;
+  let guildName = "";
+  let praiseNum = 0;
+  let pvpRate = 0;
+  let redBagFund = 0;
+
+  // Per-table & top-feature size profiler (zero PII)
+  const tableProfile = {};
+  const featureSizes = [];
+
   for (const tbl of PLAYER_CHILD_TABLES) {
-    const rows = childData[tbl];
+    const rows = conn.execute(`SELECT * FROM "${tbl}" WHERE player_id = ?`, [pid]).fetchall();
     if (!Array.isArray(rows) || rows.length === 0) continue;
-    const cols = Object.keys(rows[0]);
+
+    if (tbl === "player_feature_state") {
+      let featBytesTotal = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const feat = String(r.feature || "");
+        if (!feat) continue;
+        const rawJson = typeof r.data_json === "string" ? r.data_json : JSON.stringify(r.data_json ?? {});
+        let parsed;
+        let parsedOk = false;
+        try {
+          parsed = JSON.parse(rawJson);
+          parsedOk = true;
+        } catch {
+          parsedOk = false;
+        }
+        if (parsedOk) {
+          const cleanObj = sanitizeFeatureObjForSnapshot(feat, parsed);
+          pfParsed[feat] = cleanObj;
+          hasPfParsed = true;
+          const approxBytes = feat.length + (cleanObj === parsed ? rawJson.length : JSON.stringify(cleanObj).length);
+          featBytesTotal += approxBytes;
+          featureSizes.push({ feature: feat, bytes: approxBytes });
+
+          if (feat === "pvp_inter") {
+            pvpRate = Number(cleanObj?.PVPinterInfo?.Rate ?? cleanObj?.PVPinterInfo?.Score ?? 0) || 0;
+          } else if (feat === "leaderboard_praise_received") {
+            praiseNum = Number(cleanObj?.count ?? cleanObj?.PraiseNum ?? 0) || 0;
+          } else if (feat === "guild_member") {
+            if (cleanObj?.GuildName) guildName = String(cleanObj.GuildName);
+          } else if (feat === "redbag_stats") {
+            redBagFund = Number(cleanObj?.TotalFund ?? cleanObj?.totalFund ?? 0) || 0;
+          }
+        } else {
+          pfRaw[feat] = rawJson;
+          hasPfRaw = true;
+          const approxBytes = feat.length + rawJson.length;
+          featBytesTotal += approxBytes;
+          featureSizes.push({ feature: feat, bytes: approxBytes });
+        }
+      }
+      tableProfile[tbl] = { rows: rows.length, bytes: featBytesTotal };
+      continue;
+    }
+
+    const allCols = getRowNamedKeys(rows[0]);
+    if (allCols.length === 0) continue;
+    // Omit `player_id` column in v2.1 since every row is scoped to `pid`
+    const cols = allCols.filter((c) => c !== "player_id");
     if (cols.length === 0) continue;
+
     const packed = new Array(rows.length);
+    let estBytes = cols.length * 14;
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
+      if (tbl === "player_slots") {
+        const f = Number(r.fap || 0);
+        if (f > topHeroFap) {
+          topHeroFap = f;
+          topHeroModelId = Number(r.hero_model_id || 0);
+        }
+      } else if (tbl === "player_heroes") {
+        totalStep += Math.max(0, Number(r.step || 0));
+      }
       const vals = new Array(cols.length);
       for (let j = 0; j < cols.length; j++) {
         const v = r[cols[j]];
-        vals[j] = v === undefined ? null : v;
+        const norm = v === undefined ? null : v;
+        vals[j] = norm;
+        if (typeof norm === "string") estBytes += norm.length + 3;
+        else if (norm === null) estBytes += 5;
+        else estBytes += 8;
       }
       packed[i] = vals;
     }
-    childColumnar[tbl] = { c: cols, r: packed };
+    const colObj = { c: cols, r: packed };
+    childColumnar[tbl] = colObj;
+    tableProfile[tbl] = { rows: rows.length, bytes: estBytes };
   }
+
   const payloadObj = { v: 2, p: pRow, t: childColumnar };
+  if (hasPfParsed) payloadObj.pf = pfParsed;
+  if (hasPfRaw) payloadObj.pfr = pfRaw;
+
   const jsonStr = JSON.stringify(payloadObj);
   const stateHash = crypto.createHash("sha1").update(jsonStr).digest("hex").slice(0, 16);
+
+  featureSizes.sort((a, b) => b.bytes - a.bytes);
+  const profile = {
+    rawBytes: Buffer.byteLength(jsonStr, "utf8"),
+    tables: tableProfile,
+    topFeatures: featureSizes.slice(0, 8),
+  };
 
   if (opts.previousHash && opts.previousHash === stateHash && !opts.force) {
     return {
       unchanged: true,
-      playerId: String(playerId),
+      playerId: pid,
       stateHash,
-      rawBytes: Buffer.byteLength(jsonStr, "utf8"),
+      rawBytes: profile.rawBytes,
+      profile,
     };
   }
 
@@ -321,7 +455,14 @@ export async function serializePlayerSnapshotAsync(conn, playerId, opts = {}) {
   // Level 2 on libuv threadpool: ~3-4x less CPU than level 6 on Render 0.1 vCPU with ~95% compression.
   const compressedBuf = await deflateRawAsync(rawBuf, { level: 2 });
   const stateBlob = compressedBuf.toString("base64");
-  const { guildName, summaryJson } = extractPlayerSummary(pRow, childData);
+  const summaryJson = JSON.stringify({
+    topHeroFap: Math.trunc(topHeroFap),
+    topHeroModelId: Math.trunc(topHeroModelId),
+    cultivateScore: Math.trunc(totalStep * 100),
+    praiseNum: Math.trunc(praiseNum),
+    pvpRate: Math.trunc(pvpRate),
+    redBagFund: Math.trunc(redBagFund),
+  });
   const nowSec = Math.floor(Date.now() / 1000);
   const nextVersion = Math.max(1, Math.trunc(Number(opts.nextVersion) || 1));
   const ownerNode = String(opts.ownerNode || "");
@@ -329,13 +470,14 @@ export async function serializePlayerSnapshotAsync(conn, playerId, opts = {}) {
 
   return {
     unchanged: false,
-    playerId: String(pRow.player_id || playerId),
+    playerId: String(pRow.player_id || pid),
     stateHash,
     version: nextVersion,
     rawBytes: rawBuf.length,
     compressedBytes: compressedBuf.length,
+    profile: { ...profile, compressedBytes: compressedBuf.length },
     params: [
-      String(pRow.player_id || playerId),
+      String(pRow.player_id || pid),
       String(pRow.account_id || ""),
       Math.trunc(Number(pRow.server_id) || 1),
       String(pRow.player_name || ""),
@@ -415,12 +557,17 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     const allowedSet = new Set(allowedCols);
     const validCols = [];
     const validIdx = [];
+    let hasPlayerIdCol = false;
     for (let i = 0; i < cols.length; i++) {
       if (allowedSet.has(cols[i])) {
+        if (cols[i] === "player_id") hasPlayerIdCol = true;
         validCols.push(cols[i]);
         validIdx.push(i);
       }
     }
+    // v2.1 snapshots omit redundant `player_id` column in child tables -> inject `pid` automatically
+    const injectPid = !hasPlayerIdCol && allowedSet.has("player_id");
+    if (injectPid) validCols.push("player_id");
     if (validCols.length === 0) return;
     const colList = validCols.map((c) => `"${c}"`).join(", ");
     const ph = validCols.map(() => "?").join(", ");
@@ -428,11 +575,12 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     const bound = new Array(packedRows.length);
     for (let i = 0; i < packedRows.length; i++) {
       const src = packedRows[i];
-      const out = new Array(validIdx.length);
+      const out = new Array(validCols.length);
       for (let j = 0; j < validIdx.length; j++) {
         const v = src[validIdx[j]];
         out[j] = v === undefined ? null : v;
       }
+      if (injectPid) out[validIdx.length] = pid;
       bound[i] = out;
     }
     conn.executemany(sql, bound);
@@ -447,12 +595,34 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     const childMap = decoded.t && typeof decoded.t === "object" ? decoded.t : {};
     for (const tbl of PLAYER_CHILD_TABLES) {
       conn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
+      if (tbl === "player_feature_state" && (decoded.pf || decoded.pfr)) {
+        const pfRows = [];
+        if (decoded.pf && typeof decoded.pf === "object") {
+          for (const [feat, val] of Object.entries(decoded.pf)) {
+            if (!feat) continue;
+            pfRows.push([pid, feat, JSON.stringify(val ?? {})]);
+          }
+        }
+        if (decoded.pfr && typeof decoded.pfr === "object") {
+          for (const [feat, rawStr] of Object.entries(decoded.pfr)) {
+            if (!feat) continue;
+            pfRows.push([pid, feat, String(rawStr ?? "{}")]);
+          }
+        }
+        if (pfRows.length > 0) {
+          conn.executemany(
+            'INSERT OR REPLACE INTO "player_feature_state" ("player_id", "feature", "data_json") VALUES (?, ?, ?)',
+            pfRows
+          );
+        }
+        continue;
+      }
       const entry = childMap[tbl];
       if (Array.isArray(entry) && entry.length > 0) {
         // Legacy v1 array-of-objects snapshot
         insertPlainRows(tbl, entry);
       } else if (entry && Array.isArray(entry.c) && Array.isArray(entry.r) && entry.r.length > 0) {
-        // Columnar v2 snapshot
+        // Columnar v2 / v2.1 snapshot
         insertColumnarRows(tbl, entry.c, entry.r);
       }
     }
@@ -472,11 +642,92 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
   }
 }
 
+export function profileDecodedSnapshot(decoded) {
+  if (!decoded || typeof decoded !== "object") return null;
+  const tables = {};
+  const featureSizes = [];
+  let totalApprox = JSON.stringify(decoded.p || {}).length;
+  const childMap = decoded.t && typeof decoded.t === "object" ? decoded.t : {};
+  for (const tbl of PLAYER_CHILD_TABLES) {
+    if (tbl === "player_feature_state" && (decoded.pf || decoded.pfr)) {
+      let featBytes = 0;
+      let featRows = 0;
+      if (decoded.pf && typeof decoded.pf === "object") {
+        for (const [feat, val] of Object.entries(decoded.pf)) {
+          const b = feat.length + JSON.stringify(val ?? {}).length;
+          featBytes += b;
+          featRows++;
+          featureSizes.push({ feature: feat, bytes: b });
+        }
+      }
+      if (decoded.pfr && typeof decoded.pfr === "object") {
+        for (const [feat, rawStr] of Object.entries(decoded.pfr)) {
+          const b = feat.length + String(rawStr || "").length;
+          featBytes += b;
+          featRows++;
+          featureSizes.push({ feature: feat, bytes: b });
+        }
+      }
+      if (featRows > 0) {
+        tables[tbl] = { rows: featRows, bytes: featBytes };
+        totalApprox += featBytes;
+      }
+      continue;
+    }
+    const entry = childMap[tbl];
+    if (!entry) continue;
+    const rows = Array.isArray(entry) ? entry.length : Array.isArray(entry.r) ? entry.r.length : 0;
+    if (rows === 0) continue;
+    const b = JSON.stringify(entry).length;
+    tables[tbl] = { rows, bytes: b };
+    totalApprox += b;
+    if (tbl === "player_feature_state") {
+      if (Array.isArray(entry)) {
+        for (const r of entry) {
+          const feat = String(r?.feature || "");
+          if (feat) featureSizes.push({ feature: feat, bytes: feat.length + String(r?.data_json || "").length });
+        }
+      } else if (Array.isArray(entry.c) && Array.isArray(entry.r)) {
+        const fi = entry.c.indexOf("feature");
+        const di = entry.c.indexOf("data_json");
+        if (fi >= 0 && di >= 0) {
+          for (const r of entry.r) {
+            const feat = String(r?.[fi] || "");
+            if (feat) featureSizes.push({ feature: feat, bytes: feat.length + String(r?.[di] || "").length });
+          }
+        }
+      }
+    }
+  }
+  featureSizes.sort((a, b) => b.bytes - a.bytes);
+  return {
+    rawBytes: totalApprox,
+    tables,
+    topFeatures: featureSizes.slice(0, 8),
+  };
+}
+
 export function hydratePlayerSnapshotSync(conn, snapshotRow, opts = {}) {
   if (!snapshotRow || !snapshotRow.player_id || !snapshotRow.state_blob) return false;
-  const decoded = decodeSnapshotBlobSync(snapshotRow.state_blob);
+  const buf = Buffer.from(snapshotRow.state_blob, "base64");
+  const rawBuf = zlib.inflateRawSync(buf);
+  const decoded = JSON.parse(rawBuf.toString("utf8"));
   if (!decoded || !decoded.p) return false;
-  return applyDecodedSnapshotToLocalSqlite(conn, String(snapshotRow.player_id), decoded, opts);
+  const ok = applyDecodedSnapshotToLocalSqlite(conn, String(snapshotRow.player_id), decoded, opts);
+  if (ok && opts.onDecodedProfile) {
+    try {
+      const rawBytes = rawBuf.length;
+      if (!opts.shouldProfile || opts.shouldProfile(rawBytes)) {
+        const prof = profileDecodedSnapshot(decoded);
+        if (prof) {
+          prof.rawBytes = rawBytes;
+          prof.compressedBytes = buf.length;
+          opts.onDecodedProfile(prof);
+        }
+      }
+    } catch { /* ignore */ }
+  }
+  return ok;
 }
 
 // =========================================================================
@@ -759,6 +1010,7 @@ export class PlayerSnapshotCoordinator {
       compressedBytesTotal: 0,
       flushErrors: 0,
       lastFlushAt: 0,
+      largestProfile: null,
     };
   }
 
@@ -766,13 +1018,16 @@ export class PlayerSnapshotCoordinator {
     return Boolean(this.turso && this.mode === "primary");
   }
 
-  recordHydratedMeta(playerId, stateHash, version) {
+  recordHydratedMeta(playerId, stateHash, version, profile = null) {
     const pid = String(playerId || "").trim();
     if (!pid) return;
     this.flushedMeta.set(pid, {
       hash: String(stateHash || ""),
       version: Math.max(1, Math.trunc(Number(version) || 1)),
     });
+    if (profile && (!this.stats.largestProfile || profile.rawBytes >= this.stats.largestProfile.rawBytes)) {
+      this.stats.largestProfile = profile;
+    }
     this.stats.hydratedFromSnapshots++;
   }
 
@@ -899,6 +1154,9 @@ export class PlayerSnapshotCoordinator {
         for (const item of chunk) {
           this.stats.rawBytesTotal += item.rawBytes;
           this.stats.compressedBytesTotal += item.compressedBytes;
+          if (item.profile && (!this.stats.largestProfile || item.rawBytes >= this.stats.largestProfile.rawBytes)) {
+            this.stats.largestProfile = item.profile;
+          }
           this.flushedMeta.set(item.playerId, { hash: item.stateHash, version: item.version });
           const curDirty = this.dirtyPlayers.get(item.playerId);
           // Only clear dirty flag if no newer mutation occurred while flush was in-flight!

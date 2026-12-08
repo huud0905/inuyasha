@@ -246,8 +246,16 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       if (snapRows.length === 0) break;
       for (const sr of snapRows) {
         try {
-          if (hydratePlayerSnapshotSync(conn, sr, { useTransaction: false })) {
-            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version);
+          let decodedProfile = null;
+          if (hydratePlayerSnapshotSync(conn, sr, {
+            useTransaction: false,
+            shouldProfile: (rawBytes) => {
+              const cur = opts.snapshotStore?.stats?.largestProfile?.rawBytes || 0;
+              return rawBytes >= cur;
+            },
+            onDecodedProfile: (p) => { decodedProfile = p; },
+          })) {
+            opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, decodedProfile);
             snapCount++;
           }
         } catch (snapErr) {
