@@ -1,10 +1,10 @@
 # Include from native_cpp/CMakeLists.txt in its IOS branch. The module
-# configures InuYashaNative immediately if that target already exists.
-# Otherwise call inuyasha_configure_ios_target(InuYashaNative) after add_executable.
+# configures InuYasha immediately if that target already exists.
+# Otherwise call inuyasha_configure_ios_target(InuYasha) after add_executable.
 #
 # Prepare native_cpp/Content before configuring for iphoneos with Xcode.
 # Build and package with:
-#   cmake --build <build-dir> --config Release --target InuYashaNative_ipa
+#   cmake --build <build-dir> --config Release --target InuYasha_ipa
 
 if(CMAKE_SCRIPT_MODE_FILE)
     if(NOT DEFINED INUYASHA_IOS_APP OR
@@ -105,12 +105,13 @@ function(inuyasha_configure_ios_target target)
         target_link_libraries("${target}" "${INUYASHA_IOS_${_name}_FRAMEWORK}")
     endforeach()
 
-    # Copy Content/ cleanly ONCE into <App>.app/Content after build (iOS bundles are flat, not macOS Resources/)
+    # Mirror Content/ cleanly into <App>.app/Content (remove stale files before copying)
     add_custom_command(TARGET "${target}" POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_BUNDLE_DIR:${target}>/Content"
         COMMAND "${CMAKE_COMMAND}" -E copy_directory
             "${_content_dir}"
             "$<TARGET_BUNDLE_DIR:${target}>/Content"
-        COMMENT "Bundling InuYasha Content/ into iOS .app bundle"
+        COMMENT "Mirroring InuYasha Content/ into iOS .app bundle"
     )
     if(EXISTS "${_ios_dir}/icons")
         add_custom_command(TARGET "${target}" POST_BUILD
@@ -122,12 +123,22 @@ function(inuyasha_configure_ios_target target)
     endif()
 
     if(NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        # Explicit content sync before IPA packaging so incremental asset-only builds stay fresh
+        add_custom_target("${target}_sync_content"
+            COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_BUNDLE_DIR:${target}>/Content"
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                "${_content_dir}"
+                "$<TARGET_BUNDLE_DIR:${target}>/Content"
+            DEPENDS "${target}"
+            COMMENT "Syncing InuYasha Content/ before iOS IPA packaging"
+            VERBATIM
+        )
         add_custom_target("${target}_ipa"
             COMMAND "${CMAKE_COMMAND}"
                 "-DINUYASHA_IOS_APP=$<TARGET_BUNDLE_DIR:${target}>"
                 "-DINUYASHA_IOS_IPA=$<TARGET_FILE_DIR:${target}>/../InuYasha-iOS-Unsigned.ipa"
                 -P "${_ios_dir}/CMakeIOSBundle.cmake"
-            DEPENDS "${target}"
+            DEPENDS "${target}" "${target}_sync_content"
             VERBATIM
         )
     endif()

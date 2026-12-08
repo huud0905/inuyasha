@@ -30,6 +30,7 @@ public:
         std::string path = ax::JniHelper::callStaticStringMethod(kActivityClass, "getWritableRootPath");
         if (path.empty()) {
             path = ax::FileUtils::getInstance()->getWritablePath() + "InuYasha/";
+            ax::FileUtils::getInstance()->createDirectory(path);
         }
         if (!path.empty() && path.back() != '/') {
             path.push_back('/');
@@ -89,20 +90,20 @@ public:
     }
 
     bool openUrl(const std::string& url) override {
-        ax::JniHelper::callStaticVoidMethod(kActivityClass, "openUrl", url);
-        return true;
+        return ax::JniHelper::callStaticBooleanMethod(kActivityClass, "openUrl", url);
     }
 
     bool copyWords(const std::string& text) override {
-        ax::JniHelper::callStaticVoidMethod(kActivityClass, "copyWords", text);
-        return true;
+        return ax::JniHelper::callStaticBooleanMethod(kActivityClass, "copyWords", text);
     }
 
     void share(const std::string& contentJson, PlatformCallback callback) override {
-        ax::JniHelper::callStaticVoidMethod(kActivityClass, "shareText", contentJson);
+        const bool accepted = ax::JniHelper::callStaticBooleanMethod(kActivityClass, "shareText", contentJson);
         if (callback) {
-            enqueueMainThreadCallback([callback]() {
-                callback("{\"ok\":true}");
+            enqueueMainThreadCallback([callback, accepted]() {
+                callback(accepted
+                    ? "{\"result\":\"success\",\"ok\":true}"
+                    : "{\"result\":\"fail\",\"ok\":false,\"Message\":\"Share unavailable\"}");
             });
         }
     }

@@ -172,7 +172,11 @@ public:
     {
         NSString *value = toNSString(url);
         NSURL *destination = value.length ? [NSURL URLWithString:value] : nil;
-        if (!destination.scheme.length) {
+        NSString *scheme = destination.scheme.lowercaseString;
+        if (!scheme.length ||
+            (![scheme isEqualToString:@"https"] &&
+             ![scheme isEqualToString:@"http"] &&
+             ![scheme isEqualToString:@"mailto"])) {
             return false;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -220,7 +224,7 @@ public:
             UIView *source = presenter.viewIfLoaded;
             if (!source.window || presenter.isBeingDismissed || presenter.isBeingPresented ||
                 [presenter isKindOfClass:[UIActivityViewController class]] || !items.count) {
-                complete(callback, R"({"State":-1,"Message":"Share unavailable"})");
+                complete(callback, R"({"result":"fail","State":-1,"Message":"Share unavailable"})");
                 return;
             }
 

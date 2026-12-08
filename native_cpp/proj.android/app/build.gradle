@@ -47,6 +47,22 @@ android {
         }
     }
 
+    def releaseKeystorePath = System.getenv('INUYASHA_KEYSTORE_FILE')
+    def hasReleaseKeystore = releaseKeystorePath != null &&
+            !releaseKeystorePath.trim().isEmpty() &&
+            file(releaseKeystorePath).exists()
+
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile file(releaseKeystorePath)
+                storePassword System.getenv('INUYASHA_KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('INUYASHA_KEY_ALIAS') ?: ''
+                keyPassword System.getenv('INUYASHA_KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+
     buildTypes {
         debug {
             debuggable true
@@ -57,7 +73,7 @@ android {
             debuggable false
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 

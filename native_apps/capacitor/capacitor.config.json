@@ -10,12 +10,11 @@
       "inuyasha-server.onrender.com",
       "inuyasha-server-2.onrender.com",
       "inuyasha-server-s3.onrender.com",
-      "inuyasha.onrender.com",
-      "inuyasha-game.pages.dev"
+      "inuyasha.onrender.com"
     ]
   },
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "backgroundColor": "#000000"
   },
   "ios": {

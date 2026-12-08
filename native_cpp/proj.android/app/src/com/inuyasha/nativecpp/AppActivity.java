@@ -104,11 +104,13 @@ public class AppActivity extends AxmolActivity {
         return AxmolActivity.getContext();
     }
 
-    private static void postToUi(Runnable r) {
+    private static boolean postToUi(Runnable r) {
         Activity act = getActivitySafe();
-        if (act != null) {
+        if (act != null && !act.isFinishing()) {
             act.runOnUiThread(r);
+            return true;
         }
+        return false;
     }
 
     // ==================== Static JNI Helper Methods ====================
@@ -117,9 +119,13 @@ public class AppActivity extends AxmolActivity {
         Context context = getContextSafe();
         if (context == null) return "";
         File dir = new File(context.getFilesDir(), "InuYasha");
-        if (!dir.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
+        if (!dir.exists() && !dir.mkdirs()) {
+            Log.e(TAG, "Failed to create writable dir: " + dir.getAbsolutePath());
+            return "";
+        }
+        if (!dir.isDirectory()) {
+            Log.e(TAG, "Writable path is not a directory: " + dir.getAbsolutePath());
+            return "";
         }
         String abs = dir.getAbsolutePath();
         return abs.endsWith("/") ? abs : (abs + "/");
@@ -147,12 +153,22 @@ public class AppActivity extends AxmolActivity {
         return Build.VERSION.RELEASE != null ? Build.VERSION.RELEASE : "unknown";
     }
 
-    public static void openUrl(final String url) {
-        postToUi(() -> {
+    public static boolean openUrl(final String url) {
+        if (url == null || url.isEmpty()) return false;
+        final Uri parsed = Uri.parse(url);
+        final String scheme = parsed != null ? parsed.getScheme() : null;
+        if (scheme == null ||
+                (!"https".equalsIgnoreCase(scheme) &&
+                 !"http".equalsIgnoreCase(scheme) &&
+                 !"mailto".equalsIgnoreCase(scheme))) {
+            Log.w(TAG, "openUrl blocked unsupported scheme: " + url);
+            return false;
+        }
+        return postToUi(() -> {
             Context context = getContextSafe();
-            if (context == null || url == null || url.isEmpty()) return;
+            if (context == null) return;
             try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                Intent intent = new Intent(Intent.ACTION_VIEW, parsed);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 context.startActivity(intent);
             } catch (Exception e) {
@@ -161,10 +177,11 @@ public class AppActivity extends AxmolActivity {
         });
     }
 
-    public static void copyWords(final String text) {
-        postToUi(() -> {
+    public static boolean copyWords(final String text) {
+        if (text == null) return false;
+        return postToUi(() -> {
             Context context = getContextSafe();
-            if (context == null || text == null) return;
+            if (context == null) return;
             try {
                 ClipboardManager clipboard =
                         (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -197,8 +214,8 @@ public class AppActivity extends AxmolActivity {
         });
     }
 
-    public static void shareText(final String text) {
-        postToUi(() -> {
+    public static boolean shareText(final String text) {
+        return postToUi(() -> {
             Context context = getContextSafe();
             if (context == null) return;
             try {

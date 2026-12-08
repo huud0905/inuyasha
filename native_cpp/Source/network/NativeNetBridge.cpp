@@ -185,7 +185,7 @@ bool gunzipSafe(const std::string& compressed, std::string& outDecompressed, std
     outDecompressed.reserve(std::min(kMaxInflatedBytes, compressed.size() * 4u));
 
     int ret = Z_OK;
-    do {
+    for (;;) {
         zs.next_out = reinterpret_cast<Bytef*>(outBuf);
         zs.avail_out = static_cast<uInt>(kChunkSize);
 
@@ -205,7 +205,27 @@ bool gunzipSafe(const std::string& compressed, std::string& outDecompressed, std
             }
             outDecompressed.append(outBuf, produced);
         }
-    } while (ret != Z_STREAM_END);
+
+        if (ret == Z_STREAM_END) {
+            if (zs.avail_in == 0) {
+                break;
+            }
+            if (!isGzipPayload(reinterpret_cast<const char*>(zs.next_in), static_cast<size_t>(zs.avail_in))) {
+                outError = "Trailing non-gzip bytes after gzip stream";
+                outDecompressed.clear();
+                return false;
+            }
+            if (inflateReset(&zs) != Z_OK) {
+                outError = "zlib inflateReset failed";
+                outDecompressed.clear();
+                return false;
+            }
+        } else if (zs.avail_in == 0 && produced == 0) {
+            outError = "Truncated gzip stream";
+            outDecompressed.clear();
+            return false;
+        }
+    }
 
     return true;
 }
@@ -216,6 +236,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
     int socketId = 0;
     std::string url;
     ax::network::WebSocket* ws = nullptr;
+    std::atomic<ax::network::WebSocket*> activeWs{nullptr};
     std::deque<WsEvent> eventQueue;
     std::mutex queueMutex;
     std::atomic<bool> isReconnecting{false};
@@ -229,6 +250,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
 
     void closeSync() {
         closedByClient.store(true);
+        activeWs.store(nullptr);
         if (ws) {
             ws->close();
             delete ws;
@@ -236,8 +258,8 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         }
     }
 
-    void onOpen(ax::network::WebSocket* /*ws*/) override {
-        if (closedByClient.load()) return;
+    void onOpen(ax::network::WebSocket* sender) override {
+        if (closedByClient.load() || sender != activeWs.load()) return;
         std::lock_guard<std::mutex> lock(queueMutex);
         WsEvent evt;
         evt.type = isReconnecting.exchange(false) ? WsEventType::ReconnectOpen : WsEventType::Open;
@@ -245,8 +267,8 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         eventQueue.push_back(std::move(evt));
     }
 
-    void onMessage(ax::network::WebSocket* /*ws*/, const ax::network::WebSocket::Data& data) override {
-        if (closedByClient.load()) return;
+    void onMessage(ax::network::WebSocket* sender, const ax::network::WebSocket::Data& data) override {
+        if (closedByClient.load() || sender != activeWs.load()) return;
         std::lock_guard<std::mutex> lock(queueMutex);
         WsEvent evt;
         evt.type = WsEventType::Message;
@@ -257,8 +279,8 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         eventQueue.push_back(std::move(evt));
     }
 
-    void onClose(ax::network::WebSocket* /*ws*/, uint16_t /*code*/, std::string_view /*reason*/) override {
-        if (closedByClient.load()) return;
+    void onClose(ax::network::WebSocket* sender, uint16_t /*code*/, std::string_view /*reason*/) override {
+        if (closedByClient.load() || sender != activeWs.load()) return;
         std::lock_guard<std::mutex> lock(queueMutex);
         WsEvent evt;
         evt.type = WsEventType::Close;
@@ -266,8 +288,8 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         eventQueue.push_back(std::move(evt));
     }
 
-    void onError(ax::network::WebSocket* /*ws*/, const ax::network::WebSocket::ErrorCode& error) override {
-        if (closedByClient.load()) return;
+    void onError(ax::network::WebSocket* sender, const ax::network::WebSocket::ErrorCode& error) override {
+        if (closedByClient.load() || sender != activeWs.load()) return;
         std::lock_guard<std::mutex> lock(queueMutex);
         WsEvent evt;
         evt.type = isReconnecting.exchange(false) ? WsEventType::ReconnectError : WsEventType::Error;
@@ -490,6 +512,15 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
                     std::string gzErr;
                     if (gunzipSafe(data.body, inflated, gzErr)) {
                         data.body = std::move(inflated);
+                        for (auto it = data.headers.begin(); it != data.headers.end(); ) {
+                            const std::string lowKey = toLowerAscii(it->first);
+                            if (lowKey == "content-encoding" || lowKey == "content-length") {
+                                it = data.headers.erase(it);
+                            } else {
+                                ++it;
+                            }
+                        }
+                        data.headers["Content-Length"] = std::to_string(data.body.size());
                     } else if (headerSaysGzip) {
                         data.succeeded = false;
                         data.errorMessage = "Gzip decompression error: " + gzErr;
@@ -566,8 +597,10 @@ int NativeNetBridge::wsConnect(const std::string& host, int port, const std::str
     const int id = m_impl->nextSocketId.fetch_add(1);
     auto entry = std::make_unique<SocketEntry>(id, wsUrl);
     entry->ws = new ax::network::WebSocket();
+    entry->activeWs.store(entry->ws);
 
     if (!entry->ws->open(entry.get(), wsUrl)) {
+        entry->activeWs.store(nullptr);
         delete entry->ws;
         entry->ws = nullptr;
         return 0;
@@ -606,9 +639,11 @@ bool NativeNetBridge::wsReconnect(int socketId) {
     entry->closedByClient.store(false);
     entry->isReconnecting.store(true);
     entry->ws = new ax::network::WebSocket();
+    entry->activeWs.store(entry->ws);
     if (entry->ws->open(entry.get(), entry->url)) {
         return true;
     }
+    entry->activeWs.store(nullptr);
     delete entry->ws;
     entry->ws = nullptr;
     entry->isReconnecting.store(false);
