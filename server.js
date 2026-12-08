@@ -65,7 +65,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r406";
+const APP_VERSION = "r407";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4242,8 +4242,14 @@ async function main() {
                 if (clusterBalancer) {
                   const cbStats = typeof clusterBalancer.getHealthStats === "function" ? clusterBalancer.getHealthStats() : {};
                   peerLoads[snapshotStore.nodeId] = cbStats.selfLoadScore || 0;
-                  for (const [pUrl, pInfo] of clusterBalancer.peerStates?.entries?.() || []) {
-                    if (pInfo?.loadScore !== undefined) peerLoads[pUrl] = pInfo.loadScore;
+                  const selfApiUrl = resolveSelfPublicApiUrl(req);
+                  if (selfApiUrl) peerLoads[selfApiUrl] = cbStats.selfLoadScore || 0;
+                  for (const [pUrl, pInfo] of clusterBalancer.peerLoadCache?.entries?.() || []) {
+                    if (pInfo?.loadScore !== undefined) {
+                      const cleanUrl = String(pUrl || "").replace(/\/+$/, "");
+                      if (cleanUrl) peerLoads[cleanUrl] = pInfo.loadScore;
+                      if (pInfo.nodeId) peerLoads[String(pInfo.nodeId)] = pInfo.loadScore;
+                    }
                   }
                 }
                 const route = await snapshotStore.resolveStickyRoute({
@@ -5110,8 +5116,14 @@ async function main() {
           if (clusterBalancer && snapshotStore) {
             const cbStats = typeof clusterBalancer.getHealthStats === "function" ? clusterBalancer.getHealthStats() : {};
             peerLoads[snapshotStore.nodeId] = cbStats.selfLoadScore || 0;
-            for (const [pUrl, pInfo] of clusterBalancer.peerStates?.entries?.() || []) {
-              if (pInfo?.loadScore !== undefined) peerLoads[pUrl] = pInfo.loadScore;
+            const selfApiUrl = resolveSelfPublicApiUrl(req);
+            if (selfApiUrl) peerLoads[selfApiUrl] = cbStats.selfLoadScore || 0;
+            for (const [pUrl, pInfo] of clusterBalancer.peerLoadCache?.entries?.() || []) {
+              if (pInfo?.loadScore !== undefined) {
+                const cleanUrl = String(pUrl || "").replace(/\/+$/, "");
+                if (cleanUrl) peerLoads[cleanUrl] = pInfo.loadScore;
+                if (pInfo.nodeId) peerLoads[String(pInfo.nodeId)] = pInfo.loadScore;
+              }
             }
           }
           const route = snapshotStore

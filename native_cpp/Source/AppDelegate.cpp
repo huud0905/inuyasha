@@ -451,8 +451,8 @@ bool AppDelegate::applicationDidFinishLaunching() {
     installNativeInputHandlers(director);
     startNativePump(director);
 
-    // 5. Start background differential OTA update check 3s after boot
-    //    (after initial login scene renders so startup stays instant, while showing OTA banner promptly)
+    // 5. Fallback background differential OTA check 3s after boot ONLY if StartGameScene
+    //    has not already started or finished an OTA check (avoids duplicate worker runs & race on iOS)
     if (director->getScheduler() && !m_otaBootScheduled) {
         m_otaBootScheduled = true;
         director->getScheduler()->schedule(
@@ -461,13 +461,16 @@ bool AppDelegate::applicationDidFinishLaunching() {
                     dir->getScheduler()->unschedule(kOtaBootKey, this);
                 }
                 m_otaBootScheduled = false;
-                inuyasha::OtaUpdater::getInstance()->checkAndUpdateAsync(
+                auto* ota = inuyasha::OtaUpdater::getInstance();
+                if (!ota || ota->isRunning() || ota->getProgress().state != inuyasha::OtaState::Idle) {
+                    return;
+                }
+                ota->checkAndUpdateAsync(
                     nullptr,
                     [](bool updated, const inuyasha::OtaProgress& prog) {
                         if (updated) {
                             appendBootLog("OTA overlay updated to " + prog.remoteVersion +
                                           " (" + std::to_string(prog.completedFiles) + " files)");
-                            inuyasha::OtaUpdater::getInstance()->applySearchPaths();
                         } else {
                             appendBootLog("OTA check finished: version=" + prog.localVersion +
                                           " state=" + std::to_string(static_cast<int>(prog.state)));
