@@ -2628,6 +2628,19 @@ function CardNode:setCardCount(count)
         return
     end
 
+    -- On small cards with stacked count > 1, hide any bottom eLevel pill (zOrder 8) so it never covers eNum (zOrder 5)
+    if not self.mIsBigCard and count and count > 1 then
+        local lvCtrl = self.mShowAttrControl[CardShowAttr.eLevel]
+        if lvCtrl then
+            if lvCtrl.sprite and not tolua.isnull(lvCtrl.sprite) then
+                lvCtrl.sprite:setVisible(false)
+            end
+            if lvCtrl.label and not tolua.isnull(lvCtrl.label) then
+                lvCtrl.label:setVisible(false)
+            end
+        end
+    end
+
     local tempControl = self.mShowAttrControl[CardShowAttr.eNum]
     if tempControl and tempControl.sprite and tempControl.label then
         tempControl.sprite:setVisible(true)

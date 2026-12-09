@@ -808,14 +808,17 @@ function DisassembleNewScene:createPageTableView()
             if (page - 1) * pageRow  * pageColumn + i <= #self.mCellList then
                 local cellInfor = self.mCellList[(page - 1) * pageRow  * pageColumn + i]
                 local modelId = cellInfor.HeroModelId or cellInfor.EquipModelId or cellInfor.TreasureModelId or cellInfor.ModelId or cellInfor.GoodsModelId
+                local available = math.max(1, tonumber(cellInfor.Num) or 1)
+                local showCount = available > 1 or self.mSelectType == typeTable.eWarfareArms
                 local card, cardInfor
                 card, cardInfor= createCardNode({
                     resourceTypeSub = math.floor(modelId / 10000),
                     modelId = modelId,
+                    num = available,
                     cardShowAttrs = {
                         CardShowAttr.eBorder, 
                         CardShowAttr.eHeroRace, 
-                        self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eLevel or CardShowAttr.eLevel, 
+                        showCount and CardShowAttr.eNum or CardShowAttr.eLevel, 
                         self.mFuncTionType ==  funcitonTable.eRebirth and CardShowAttr.eStep or nil, 
                         self.mSelectType == typeTable.ePet and CardShowAttr.eLayer,
                         CardShowAttr.eScore,
@@ -853,9 +856,16 @@ function DisassembleNewScene:createPageTableView()
                     end,
                     container = self.pageView
                 })
-                local available = math.max(1, tonumber(cellInfor.Num) or 1)
-                if available > 1 or self.mSelectType == typeTable.eWarfareArms then
+                if showCount then
                     card:setCardCount(available)
+                    if self.mSelectType == typeTable.eZhenJue and card.mShowAttrControl then
+                        local scoreCtrl = card.mShowAttrControl[CardShowAttr.eScore]
+                        local numCtrl = card.mShowAttrControl[CardShowAttr.eNum]
+                        if scoreCtrl and scoreCtrl.label and not tolua.isnull(scoreCtrl.label)
+                            and numCtrl and numCtrl.sprite and not tolua.isnull(numCtrl.sprite) then
+                            scoreCtrl.label:setPosition(cc.p(card:getContentSize().width * 0.5, 34))
+                        end
+                    end
                 end
                 cell:addChild(card)
                 card:setPosition(cc.p(50 + (90 + 27) * ((i-1) % pageRow), 320 - 120 * (math.ceil(i / pageRow) - 1)))
@@ -1615,14 +1625,16 @@ function DisassembleNewScene:requestLianhua()
     local petIdList = {}
 
     for i ,v in pairs(self.mSelectList) do
+        local qty = self.mIsAutoLianhua and math.max(1, tonumber(v.data.Num) or 1) or 1
+        local idEntry = qty > 1 and { Id = v.data.Id, Num = qty } or v.data.Id
         if v.data.HeroModelId then
-            table.insert(heroIdList, v.data.Id)
+            table.insert(heroIdList, idEntry)
             table.insert(self.mTempHeroList, v.data)
         elseif v.data.EquipModelId then
-            table.insert(equipmentIdList, v.data.Id)
+            table.insert(equipmentIdList, idEntry)
             table.insert(self.mTempEquipmentList, v.data)
         elseif v.data.TreasureModelId then
-            table.insert(treasureIdList, v.data.Id)
+            table.insert(treasureIdList, idEntry)
             table.insert(self.mTempTreasreList, v.data)
         elseif v.data.GoodsModelId then
             if self.mIsAutoLianhua then
@@ -1641,10 +1653,10 @@ function DisassembleNewScene:requestLianhua()
             end
         elseif v.data.ModelId then
             if v.data.Layer then -- 宠物才有该字段
-                table.insert(petIdList, v.data.Id)
+                table.insert(petIdList, idEntry)
                 table.insert(self.mTempPetList, v.data)
             else
-                table.insert(zhenJueIdList, v.data.Id)
+                table.insert(zhenJueIdList, idEntry)
                 table.insert(self.mTempZhenJueList, v.data)
             end
         end

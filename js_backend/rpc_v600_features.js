@@ -277,6 +277,25 @@ function parseIdList(raw) {
   return [];
 }
 
+function parseIdQtyList(raw) {
+  if (Array.isArray(raw)) {
+    const out = [];
+    for (const x of raw) {
+      if (x && typeof x === "object") {
+        const id = String(x.Id ?? x.id ?? x.FashionId ?? x.ChipId ?? "").trim();
+        if (!isValidEntityId(id)) continue;
+        const num = Math.max(1, toInt(x.Num ?? x.Qty ?? x.Count ?? 1, 1));
+        out.push(num > 1 ? { Id: id, Num: num } : id);
+      } else {
+        const id = String(x || "").trim();
+        if (isValidEntityId(id)) out.push(id);
+      }
+    }
+    return out;
+  }
+  return parseIdList(raw);
+}
+
 function getPlayerRow(conn, playerId) {
   return conn.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone() || {
     player_id: playerId,
@@ -814,7 +833,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
   }
 
   if (method === "petrefine") {
-    const rawIds = parseIdList(arg(data, 0, []));
+    const rawIds = parseIdQtyList(arg(data, 0, []));
     const petAvatar = {};
     const cBatch = consumeStackedEntityBatch(conn, playerId, "Pet", rawIds, {
       stateObj: petState,
@@ -838,16 +857,19 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const rewards = [];
     for (const ce of cBatch.consumedEntries) {
       const pm = petModels[String(ce.item?.ModelId)] || {};
-      for (let u = 0; u < ce.consumed; u++) {
-        rewards.push(
-          rewardOrFallback(pm.output, {
+      const mult = Math.max(1, toInt(ce.consumed, 1));
+      rewards.push(
+        rewardOrFallback(
+          pm.output,
+          {
             PlayerAttr: [
-              { ResourceTypeSub: 2404, Num: 200 },
-              { ResourceTypeSub: 2403, Num: 300 },
+              { ResourceTypeSub: 2404, Num: Math.min(9e15, 200 * mult) },
+              { ResourceTypeSub: 2403, Num: Math.min(9e15, 300 * mult) },
             ],
-          }),
-        );
-      }
+          },
+          mult,
+        ),
+      );
     }
     const av = rewards.length > 0 ? (grant_reward_list(conn, playerId, rewards, ctx) || {}) : {};
     mergeAvatarDiff(av, petAvatar);
@@ -1227,7 +1249,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
   }
 
   if (module === "zhenjue" && method === "zhenjuerefine") {
-    const rawIds = parseIdList(arg(data, 0, []));
+    const rawIds = parseIdQtyList(arg(data, 0, []));
     const equippedZjIds = new Set();
     for (const arr of Object.values(st.SlotZhenjue || {})) {
       if (Array.isArray(arr)) {
@@ -1239,7 +1261,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       conn,
       playerId,
       "Zhenjue",
-      rawIds.filter((id) => !equippedZjIds.has(String(id))),
+      rawIds.filter((entry) => !equippedZjIds.has(String(typeof entry === "object" && entry ? entry.Id : entry))),
       { stateObj: st, autoSave: false, avatar: zjAvatar },
     );
     save_feature_state(conn, playerId, "v600_zhenjue", st);

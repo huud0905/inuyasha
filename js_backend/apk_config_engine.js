@@ -1078,6 +1078,26 @@ export function _equipped_ids(conn, player_id) {
   }
 }
 
+function scale_reward_dict(src, mult) {
+  const m = Math.max(0, Math.floor(Number(mult) || 0));
+  if (!src || typeof src !== "object" || m <= 0) return {};
+  if (m === 1) return src;
+  const MAX_SAFE = 9e15;
+  const out = {};
+  for (const [kind, rawEntries] of Object.entries(src)) {
+    const entries = Array.isArray(rawEntries) ? rawEntries : rawEntries ? [rawEntries] : [];
+    out[kind] = entries.map((e) => {
+      if (!e || typeof e !== "object") return e;
+      const copy = { ...e };
+      if ("Num" in copy) copy.Num = Math.min(MAX_SAFE, Math.max(0, Math.floor((Number(copy.Num) || 0) * m)));
+      else if ("Count" in copy) copy.Count = Math.min(MAX_SAFE, Math.max(0, Math.floor((Number(copy.Count) || 0) * m)));
+      else copy.Num = m;
+      return copy;
+    });
+  }
+  return out;
+}
+
 export function perform_hero_refine(conn, player_id, data, ctx) {
   let ids =
     Array.isArray(data) && data.length > 0 && Array.isArray(data[0])
@@ -1106,14 +1126,10 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
     const step = parseInt(getRowVal(row, "step", 3), 10);
     const model = _model_row("HeroModel.json", hmid);
 
-    for (let u = 0; u < cRes.consumed; u++) {
-      merge_reward_dict(
-        reward,
-        _resource_value(
-          _row_value(model, ["outputResource", "OutputResource"], "")
-        )
-      );
-    }
+    const baseOut = _resource_value(
+      _row_value(model, ["outputResource", "OutputResource"], "")
+    );
+    merge_reward_dict(reward, scale_reward_dict(baseOut, cRes.consumed));
 
     if (lv > 1) {
       const value_lv = parseInt(
@@ -1210,16 +1226,15 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
     const base_out = _resource_value(
       _row_value(model, ["outputResource", "OutputResource"], "")
     );
-    for (let u = 0; u < cRes.consumed; u++) {
-      if (Object.keys(base_out).length > 0) {
-        merge_reward_dict(reward, base_out);
-      } else if (lv === 0 && step === 0) {
-        const q = parseInt(_row_value(model, ["quality"], 3) || 3, 10);
-        merge_reward_dict(
-          reward,
-          parse_resource_str(`1112,0,${Math.max(1000, q * 200)}`)
-        );
-      }
+    if (Object.keys(base_out).length > 0) {
+      merge_reward_dict(reward, scale_reward_dict(base_out, cRes.consumed));
+    } else if (lv === 0 && step === 0) {
+      const q = parseInt(_row_value(model, ["quality"], 3) || 3, 10);
+      const goldUnit = Math.max(1000, q * 200);
+      merge_reward_dict(
+        reward,
+        parse_resource_str(`1112,0,${Math.min(9e15, goldUnit * cRes.consumed)}`)
+      );
     }
 
     if (lv > 0) {
