@@ -1714,10 +1714,10 @@ function ui.newScene(name)
     release_print("scene ", scene.name, " create")
 
     local noneMarqueeMsgScene = {
+        ["BootLoadingScene"] = true,
         ["CheckUpdateScene"] = true,
         ["StartGameScene"] = true,
         ["RoleCreateScene"] = true,
-        ["StartGameScene"] = true,
         ["GameBootScene"] = true,
         ["GameLoginScene"] = true,
     }
@@ -1742,10 +1742,10 @@ function ui.newScene(name)
         ["HomeScene"] = "music_uimain.mp3",
 
         -- 登陆页面
+        ["BootLoadingScene"] = "music_login.mp3",
         ["CheckUpdateScene"] = "music_login.mp3",
         ["StartGameScene"] = "music_login.mp3",
         ["RoleCreateScene"] = "music_login.mp3",
-        ["StartGameScene"] = "music_login.mp3",
         ["GameBootScene"] = "music_login.mp3",
         ["GameLoginScene"] = "music_login.mp3",
     }

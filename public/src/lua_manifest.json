@@ -2870,7 +2870,7 @@
     {
       "path": "Common/Ui.lua",
       "module": "Common.Ui",
-      "size": 100153
+      "size": 112753
     },
     {
       "path": "Common/UpgradeLayer.lua",
