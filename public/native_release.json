@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T14:00:00Z",
+  "updatedAt": "2026-12-09T14:16:11.441Z",
   "win32": {
     "version": "1.3.6.0",
     "displayVersion": "1.3.6",
@@ -13,13 +13,13 @@
     "notes": "Fix crash treo may, toi uu toc do mang WinHTTP va tu dong cap nhat."
   },
   "android": {
-    "version": "1.3.6.0",
+    "version": "1.3.6.29947086",
     "displayVersion": "1.3.6",
-    "versionCode": 1360000,
-    "serverVersion": "r422",
+    "versionCode": 29947086,
+    "serverVersion": "r435",
     "releaseTag": "android-latest",
-    "apkUrl": "",
-    "apkSha256": "",
-    "notes": "Fix crash treo may, toi uu mang va tu dong cap nhat APK trong game."
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r435-b29947086.apk",
+    "apkSha256": "37b8effcfb9473d9fefd9034d613995cb683611df550c76add024bef08123d4b",
+    "notes": "feat(native-cpp): add Android APK in-app self-updater and automatic CI release pipeline"
   }
 }
