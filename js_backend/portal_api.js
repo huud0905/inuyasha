@@ -528,6 +528,7 @@ export function portalGetMe(conn, tok) {
       status: 200,
       data: {
         ok: true,
+        accountExists: false,
         accountId: String(tok.accountId || ""),
         account: String(tok.accountKey || ""),
         profile: {
@@ -551,6 +552,7 @@ export function portalGetMe(conn, tok) {
     status: 200,
     data: {
       ok: true,
+      accountExists: true,
       accountId: profile.accountId,
       account: profile.account || String(tok.accountKey || ""),
       profile,
@@ -584,7 +586,10 @@ export async function portalChangePassword(conn, tok, body = {}) {
     ])
     .fetchone();
   if (!row) {
-    return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
+    return {
+      status: 404,
+      data: { ok: false, notFound: true, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" },
+    };
   }
 
   const validOld = await verifyPwAsync(oldPassword, row.pw_salt, row.pw_hash);
@@ -618,9 +623,13 @@ export function portalUpdateProfile(conn, tok, body = {}) {
     .execute("SELECT account_id, phone FROM accounts WHERE account_id = ? LIMIT 1", [targetId])
     .fetchone();
   if (!row) {
-    return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
+    return {
+      status: 404,
+      data: { ok: false, notFound: true, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" },
+    };
   }
 
+  const ownedIds = new Set(matches.accountIds.length ? matches.accountIds.map(String) : [targetId]);
   const current = getAccountProfile(conn, targetId);
   const nextEmailRaw = body.email !== undefined ? body.email : current.email;
   const nextPhoneRaw = body.phone !== undefined ? body.phone : current.phone;
@@ -632,23 +641,26 @@ export function portalUpdateProfile(conn, tok, body = {}) {
 
   if (emailCheck.value) {
     const owner = findAccountByIdentifier(conn, emailCheck.value);
-    if (owner && String(owner.account_id) !== targetId) {
+    if (owner && !ownedIds.has(String(owner.account_id))) {
       return { status: 400, data: { ok: false, error: "Địa chỉ Email này đã liên kết với tài khoản khác!" } };
     }
   }
   if (phoneCheck.value) {
     const owner = findAccountByIdentifier(conn, phoneCheck.value);
-    if (owner && String(owner.account_id) !== targetId) {
+    if (owner && !ownedIds.has(String(owner.account_id))) {
       return { status: 400, data: { ok: false, error: "Số điện thoại này đã liên kết với tài khoản khác!" } };
     }
   }
 
-  conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, targetId]);
-  mp.saveSharedState(conn, `acct:${targetId}`, "portal_profile", {
-    email: emailCheck.value,
-    phone: phoneCheck.value,
-    updatedAt: nowTs(),
-  });
+  const updatedAt = nowTs();
+  for (const aid of ownedIds) {
+    conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, aid]);
+    mp.saveSharedState(conn, `acct:${aid}`, "portal_profile", {
+      email: emailCheck.value,
+      phone: phoneCheck.value,
+      updatedAt,
+    });
+  }
   conn.commit();
 
   return {

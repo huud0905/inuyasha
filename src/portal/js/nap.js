@@ -770,7 +770,11 @@
           }
         }
         for (const h of okMe) {
-          if (!state.clusterTokens[h.cleanApi]) state.clusterTokens[h.cleanApi] = h.tok;
+          if (h.r.data.accountExists === false) {
+            if (state.clusterTokens[h.cleanApi]) delete state.clusterTokens[h.cleanApi];
+          } else if (!state.clusterTokens[h.cleanApi]) {
+            state.clusterTokens[h.cleanApi] = h.tok;
+          }
           if (h.r.data.config) {
             state.configsByApi[h.cleanApi] = h.r.data.config;
             if (!state.config || (h.r.data.config.bankConfigured && !state.config.bankConfigured)) {

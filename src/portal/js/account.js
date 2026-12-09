@@ -522,7 +522,9 @@
       }
     }
     for (const h of okHits) {
-      if (!initSess.clusterTokens[h.api] && h.tok) {
+      if (h.res.data.accountExists === false) {
+        if (initSess.clusterTokens[h.api]) delete initSess.clusterTokens[h.api];
+      } else if (!initSess.clusterTokens[h.api] && h.tok) {
         initSess.clusterTokens[h.api] = h.tok;
       }
       if (h.res.data.config) {
@@ -636,24 +638,46 @@
     }
     try {
       const hits = await Promise.all(
-        entries.map(([api, tok]) =>
-          fetchJson(api, "/api/portal/profile", {
+        entries.map(async ([api, tok]) => ({
+          api: normApi(api),
+          res: await fetchJson(api, "/api/portal/profile", {
             method: "POST",
             headers: { Authorization: "Bearer " + tok },
             body: { email, phone },
             timeoutMs: 10000,
-          })
-        )
+          }),
+        }))
       );
       if (state.sess !== submittingSess) return;
-      const okHits = hits.filter((h) => h.ok && h.data?.ok);
-      if (!okHits.length) return toast(hits[0]?.data?.error || "Lưu hồ sơ thất bại!", "err");
+      const isClusterMissing = (h) =>
+        h.res.status === 404 || h.res.data?.notFound === true || h.res.data?.code === "ACCOUNT_NOT_ON_CLUSTER";
+      const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
+      const missingHits = hits.filter((h) => !h.res.ok && isClusterMissing(h));
+      const failedHits = hits.filter((h) => !(h.res.ok && h.res.data?.ok) && !isClusterMissing(h));
+      for (const mh of missingHits) {
+        if (state.sess.clusterTokens && state.sess.clusterTokens[mh.api]) {
+          delete state.sess.clusterTokens[mh.api];
+        }
+      }
+      if (!okHits.length) {
+        return toast(
+          failedHits[0]?.res?.data?.error || hits[0]?.res?.data?.error || "Lưu hồ sơ thất bại!",
+          "err"
+        );
+      }
       const okHit = okHits[0];
-      state.sess.profile = Object.assign(state.sess.profile, okHit.data.profile || { email, phone }, { updatedAt: Math.floor(Date.now() / 1000) });
+      state.sess.profile = Object.assign(state.sess.profile, okHit.res.data.profile || { email, phone }, { updatedAt: Math.floor(Date.now() / 1000) });
       persistSess();
       renderUI();
-      if (okHits.length < hits.length) {
-        toast(`Đã lưu trên ${okHits.length}/${hits.length} cụm máy chủ (vui lòng thử lại để đồng bộ cụm còn lại).`, "err");
+      if (failedHits.length > 0) {
+        const reason = failedHits.map((f) => f.res?.data?.error).filter(Boolean)[0];
+        const totalApplicable = okHits.length + failedHits.length;
+        toast(
+          reason
+            ? `Đã lưu trên ${okHits.length}/${totalApplicable} cụm máy chủ (${reason}).`
+            : `Đã lưu trên ${okHits.length}/${totalApplicable} cụm máy chủ (vui lòng thử lại để đồng bộ cụm còn lại).`,
+          "err"
+        );
       } else {
         toast("Cập nhật Email & SĐT thành công!", "ok");
       }
@@ -682,24 +706,47 @@
     }
     try {
       const hits = await Promise.all(
-        entries.map(([api, tok]) =>
-          fetchJson(api, "/api/portal/change-password", {
+        entries.map(async ([api, tok]) => ({
+          api: normApi(api),
+          res: await fetchJson(api, "/api/portal/change-password", {
             method: "POST",
             headers: { Authorization: "Bearer " + tok },
             body: { oldPassword, newPassword },
             timeoutMs: 12000,
-          })
-        )
+          }),
+        }))
       );
       if (state.sess !== submittingSess) return;
-      const okCount = hits.filter((h) => h.ok && h.data?.ok).length;
-      if (!okCount) return toast(hits[0]?.data?.error || "Đổi mật khẩu thất bại!", "err");
-      if (okCount === hits.length) {
+      const isClusterMissing = (h) =>
+        h.res.status === 404 || h.res.data?.notFound === true || h.res.data?.code === "ACCOUNT_NOT_ON_CLUSTER";
+      const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
+      const missingHits = hits.filter((h) => !h.res.ok && isClusterMissing(h));
+      const failedHits = hits.filter((h) => !(h.res.ok && h.res.data?.ok) && !isClusterMissing(h));
+      for (const mh of missingHits) {
+        if (state.sess.clusterTokens && state.sess.clusterTokens[mh.api]) {
+          delete state.sess.clusterTokens[mh.api];
+        }
+      }
+      if (missingHits.length) persistSess();
+      if (!okHits.length) {
+        return toast(
+          failedHits[0]?.res?.data?.error || hits[0]?.res?.data?.error || "Đổi mật khẩu thất bại!",
+          "err"
+        );
+      }
+      if (!failedHits.length) {
         $("form-change-pw")?.reset();
         updatePwStrength("");
-        toast(`Đổi mật khẩu thành công trên ${okCount} cụm máy chủ!`, "ok");
+        toast(`Đổi mật khẩu thành công trên ${okHits.length} cụm máy chủ!`, "ok");
       } else {
-        toast(`Đổi mật khẩu thành công trên ${okCount}/${hits.length} cụm — cụm còn lại bị lỗi, vui lòng bấm lại hoặc kiểm tra mật khẩu cũ!`, "err");
+        const reason = failedHits.map((f) => f.res?.data?.error).filter(Boolean)[0];
+        const totalApplicable = okHits.length + failedHits.length;
+        toast(
+          reason
+            ? `Đổi mật khẩu thành công trên ${okHits.length}/${totalApplicable} cụm (${reason}).`
+            : `Đổi mật khẩu thành công trên ${okHits.length}/${totalApplicable} cụm — cụm còn lại bị lỗi, vui lòng thử lại!`,
+          "err"
+        );
       }
     } finally {
       if (btn) {
