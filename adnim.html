@@ -14056,9 +14056,10 @@
         if (!st.gitRepo) {
           html = `⚠️ ${st.error ? esc(st.error) : "Thư mục VPS không phải git repo — cần <code>git clone</code> từ GitHub để cập nhật từ xa."}`;
         } else {
-          const flags = [
-            st.supervised ? "✅ tự restart (run_vps.bat)" : "✅ tự restart (self-respawn)",
-            st.remoteUpdateEnabled ? "✅ cho phép cập nhật từ xa" : "⛔ node này không bật cập nhật từ xa",
+            const flags = [
+            st.autoUpdate?.enabled ? `🤖 Tự động cập nhật (mỗi ${st.autoUpdate.intervalSec || 90}s)` : "",
+            st.supervised ? "✅ tự restart (PC VPS UI)" : "✅ tự restart (self-respawn)",
+            st.remoteUpdateEnabled ? "✅ cập nhật từ xa" : "⛔ node này không bật cập nhật từ xa",
             st.dirty ? `⚠️ có file bị sửa cục bộ${st.dirtyFiles?.length ? ": " + esc(st.dirtyFiles.slice(0, 3).join(", ")) : ""}` : "",
           ].filter(Boolean).join(" · ");
           html = `Hiện tại <code>${esc(st.localCommit)}</code> (${esc(st.version)}) · GitHub <code>${esc(st.remoteCommit)}</code> · ` +

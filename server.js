@@ -6474,10 +6474,88 @@ async function main() {
       const dirtyRaw = await runGitCmd(["status", "--porcelain", "--untracked-files=no"], 8000);
       out.dirtyFiles = dirtyRaw ? dirtyRaw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
       out.dirty = out.dirtyFiles.length > 0;
+      out.autoUpdate = {
+        enabled: _autoUpdateState.enabled,
+        intervalSec: _autoUpdateState.intervalSec,
+        lastCheckAt: _autoUpdateState.lastCheckAt,
+        lastUpdatedAt: _autoUpdateState.lastUpdatedAt,
+        lastError: _autoUpdateState.lastError,
+      };
     } catch (e) {
       out.error = String(e?.message || e).slice(0, 300);
     }
     return out;
+  }
+
+  // Automatic background updater for Overflow VPS nodes (default ON, checks origin/main every 90s)
+  const _autoUpdateEnabled =
+    (isOverflowWorkerMode || /^(1|true|yes|on)$/i.test(String(process.env.INU_REMOTE_UPDATE || ""))) &&
+    !/^(0|false|no|off)$/i.test(String(process.env.INU_AUTO_UPDATE ?? "1"));
+  const _autoUpdateIntervalSec = Math.max(
+    30,
+    Math.min(3600, parseInt(process.env.INU_AUTO_UPDATE_SEC, 10) || 90)
+  );
+  const _autoUpdateState = {
+    enabled: _autoUpdateEnabled,
+    intervalSec: _autoUpdateIntervalSec,
+    inProgress: false,
+    lastCheckAt: 0,
+    lastUpdatedAt: 0,
+    lastError: "",
+  };
+  let _autoUpdateTimer = null;
+
+  async function runOverflowAutoUpdateCycle() {
+    if (!_autoUpdateState.enabled || _autoUpdateState.inProgress || shuttingDown) return;
+    _autoUpdateState.inProgress = true;
+    try {
+      const st = await getHostUpdateStatus(true);
+      _autoUpdateState.lastCheckAt = Date.now();
+      if (!st.gitRepo || st.error) {
+        _autoUpdateState.lastError = st.error || "";
+        return;
+      }
+      if (st.dirty) {
+        _autoUpdateState.lastError = `Bỏ qua auto-update do có file sửa cục bộ (${(st.dirtyFiles || []).slice(0, 3).join(", ")})`;
+        return;
+      }
+      _autoUpdateState.lastError = "";
+      if (st.behind <= 0) return;
+
+      console.log(`[AutoUpdate] Phát hiện ${st.behind} commit mới (${st.localCommit} -> ${st.remoteCommit}). Đang tự động cập nhật...`);
+      await runGitCmd(["merge", "--ff-only", `origin/${st.branch}`], 60000);
+      const after = await getHostUpdateStatus(false);
+      _autoUpdateState.lastUpdatedAt = Date.now();
+      console.log(`[AutoUpdate] Đã cập nhật ${st.localCommit} -> ${after.localCommit}. Đang thu hồi khách và tự khởi động lại...`);
+      try {
+        const uConn = db.getConnection();
+        admin_engine.appendAuditLog(uConn, {
+          action: "host.auto_update",
+          category: "system",
+          summary: `VPS tự động cập nhật code: ${st.localCommit} → ${after.localCommit} (${st.behind} commit)`,
+          detail: { from: st.localCommit, to: after.localCommit, behind: st.behind, supervised: st.supervised },
+        });
+      } catch {}
+      setTimeout(() => {
+        void gracefulShutdown("AUTO_UPDATE", { respawn: !st.supervised });
+      }, 1500);
+    } catch (err) {
+      _autoUpdateState.lastError = String(err?.message || err).slice(0, 220);
+      console.warn("[AutoUpdate] Check/update error:", _autoUpdateState.lastError);
+    } finally {
+      _autoUpdateState.inProgress = false;
+    }
+  }
+
+  if (_autoUpdateState.enabled) {
+    console.log(`[AutoUpdate] Enabled for VPS node (check every ${_autoUpdateIntervalSec}s)`);
+    setTimeout(() => {
+      void runOverflowAutoUpdateCycle();
+      _autoUpdateTimer = setInterval(() => {
+        void runOverflowAutoUpdateCycle();
+      }, _autoUpdateIntervalSec * 1000);
+      _autoUpdateTimer.unref?.();
+    }, 25_000).unref?.();
   }
 
   async function gracefulShutdown(sig, opts = {}) {
@@ -6489,6 +6567,10 @@ async function main() {
         if (godDomainWs) godDomainWs.shutdown();
         clearInterval(_idemPruneTimer);
         clearInterval(tursoUsageCkptTimer);
+        if (_autoUpdateTimer) {
+          clearInterval(_autoUpdateTimer);
+          _autoUpdateTimer = null;
+        }
         if (tursoRehydrateTimer) {
           clearTimeout(tursoRehydrateTimer);
           tursoRehydrateTimer = null;
