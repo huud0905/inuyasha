@@ -1474,6 +1474,34 @@ async function main() {
     return out;
   }
 
+  function getBalancerPeers(conn, req) {
+    const basePeers = getPeerClusterServers(conn, req);
+    const reqHost = String(req?.headers?.host || "").toLowerCase().split(":")[0];
+    const selfHost = reqHost || lastObservedSelfHost;
+    const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
+    const seen = new Set(basePeers.map((p) => String(p.apiUrl || "").toLowerCase()));
+    const out = [...basePeers];
+    const srNodes = snapshotStore?.getRuntimeConfig?.()?.stickyRouting?.nodes || [];
+    for (const n of srNodes) {
+      const u = String(n?.url || "").trim().replace(/\/+$/, "");
+      const low = u.toLowerCase();
+      if (!u || !/^https?:\/\//i.test(u)) continue;
+      if (seen.has(low)) continue;
+      if (selfExt && low === selfExt) continue;
+      if (selfHost && low.includes(`://${selfHost}`)) continue;
+      seen.add(low);
+      out.push({
+        serverId: 0,
+        serverName: String(n.id || "VPS"),
+        shortName: String(n.id || "VPS"),
+        apiUrl: u,
+        isOverflowWorker: String(n.role || "").toLowerCase() === "overflow",
+        maxLoad: Number(n.maxLoad || 0),
+      });
+    }
+    return out;
+  }
+
   async function ensureCrossClusterPvpRoster(conn, req, { force = false } = {}) {
     const peers = getPeerClusterServers(conn, req);
     if (peers.length === 0) return [];
@@ -1746,7 +1774,8 @@ async function main() {
         if (merged.length > 0) {
           let sorted = null;
           if (clusterBalancer && clusterBalancer.getSelfLoadReport().tier !== "normal" && rankType === 1) {
-            const off = await clusterBalancer.tryOffloadCompute(peers, "leaderboard_merge", {
+            const offloadPeers = getBalancerPeers(conn, req);
+            const off = await clusterBalancer.tryOffloadCompute(offloadPeers, "leaderboard_merge", {
               rows: merged,
               sortField: "FAP",
               secondaryField: "Lv",
@@ -2762,6 +2791,7 @@ async function main() {
   const metricsTimer = setInterval(sampleRuntimeMetrics, METRICS_INTERVAL_MS);
   if (typeof metricsTimer.unref === "function") metricsTimer.unref();
 
+  const isOverflowWorkerMode = /^(1|true|yes|on)$/i.test(String(process.env.INU_VPS_OVERFLOW_ONLY || ""));
   clusterBalancer = new ClusterLoadBalancer({
     db,
     snapshotStore,
@@ -2785,8 +2815,8 @@ async function main() {
     enabled: String(process.env.INU_LOAD_SHARE_ENABLED ?? "1") !== "0",
     tierBThreshold: Number(process.env.INU_LOAD_TIER_B || 55),
     tierAThreshold: Number(process.env.INU_LOAD_TIER_A || 75),
-    peerMaxLoad: Number(process.env.INU_LOAD_PEER_MAX || 50),
-    maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || 150),
+    peerMaxLoad: Number(process.env.INU_LOAD_PEER_MAX || (isOverflowWorkerMode ? 80 : 50)),
+    maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || (isOverflowWorkerMode ? 600 : 150)),
   });
   mp.setHostedGuestChecker((pid) => Boolean(clusterBalancer && clusterBalancer.isHostedGuest(pid)));
 
@@ -4936,7 +4966,7 @@ async function main() {
               clusterBalancer.getSelfLoadReport().tier === "tier_a"
             ) {
               try {
-                const peers = getPeerClusterServers(baseConn, req);
+                const peers = getBalancerPeers(baseConn, req);
                 const selfUrl = resolveSelfPublicApiUrl(req);
                 if (peers.length > 0 && selfUrl) {
                   const loginPid = String(data.Value.PlayerId);
@@ -5458,6 +5488,7 @@ async function main() {
             },
             ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
             ...(clusterBalancer ? { clusterBalancer: clusterBalancer.getHealthStats() } : {}),
+            ...(isOverflowWorkerMode ? { overflowWorkerMode: true } : {}),
             crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
@@ -6227,18 +6258,14 @@ async function main() {
       } finally {
         wConn.close();
       }
-      // Auto-probe ClusterLoadBalancer peers (server_list S1/S2/S3 + any configured external VPS sticky nodes)
+      // Auto-probe ClusterLoadBalancer peers (server_list S1/S2/S3 + any configured external VPS sticky/overflow nodes)
       if (clusterBalancer && clusterBalancer.enabled) {
-        const selfExt = String(process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "").toLowerCase();
-        const seenUrls = new Set(discoveredPeers.map((p) => String(p.apiUrl || "").toLowerCase()));
-        const loadPeers = [...discoveredPeers];
-        const srNodes = snapshotStore?.getRuntimeConfig?.()?.stickyRouting?.nodes || [];
-        for (const n of srNodes) {
-          const u = String(n?.url || "").trim().replace(/\/+$/, "");
-          const low = u.toLowerCase();
-          if (!u || seenUrls.has(low) || (selfExt && low === selfExt)) continue;
-          seenUrls.add(low);
-          loadPeers.push({ serverId: 0, serverName: String(n.id || "VPS"), apiUrl: u });
+        const wConn2 = db.getConnection();
+        let loadPeers = [];
+        try {
+          loadPeers = getBalancerPeers(wConn2, null);
+        } finally {
+          wConn2.close();
         }
         if (loadPeers.length > 0) {
           await clusterBalancer.probePeers(loadPeers, { force: false });

@@ -1363,7 +1363,12 @@ export function normalizeSnapshotRuntimeConfig(raw = {}, base = DEFAULT_SNAPSHOT
       url,
       weight: clampInt(n.weight, 1, 1000, 50),
       maxLoad: clampInt(n.maxLoad, 20, 99, 75),
-      role: String(n.role || "worker").toLowerCase() === "hub" ? "hub" : "worker",
+      role: (() => {
+        const r = String(n.role || "worker").toLowerCase();
+        if (r === "hub") return "hub";
+        if (r === "overflow") return "overflow";
+        return "worker";
+      })(),
     });
   }
   const stickyRouting = {
@@ -1949,10 +1954,11 @@ export class PlayerSnapshotCoordinator {
    */
   async resolveStickyRoute({ accountId = "", playerId = "", serverId = 1, peerLoads = {} } = {}) {
     const sr = this.runtimeConfig.stickyRouting;
-    if (!sr || !sr.enabled || !Array.isArray(sr.nodes) || sr.nodes.length === 0) {
+    const directNodes = Array.isArray(sr?.nodes) ? sr.nodes.filter((n) => n.role !== "overflow") : [];
+    if (!sr || !sr.enabled || directNodes.length === 0) {
       return { enabled: false, routed: false, sharedHubUrl: sr?.sharedHubUrl || "" };
     }
-    const nodesById = new Map(sr.nodes.map((n) => [n.id, n]));
+    const nodesById = new Map(directNodes.map((n) => [n.id, n]));
     const isNodeHealthy = (n) => {
       const load = Number(peerLoads?.[n.id] ?? peerLoads?.[n.url] ?? 0);
       return !Number.isFinite(load) || load < n.maxLoad;
@@ -2004,9 +2010,9 @@ export class PlayerSnapshotCoordinator {
       }
     }
 
-    // 2. Weighted deterministic selection across healthy nodes (spills over to VPS if Render is overloaded)
-    const healthy = sr.nodes.filter(isNodeHealthy);
-    const pool = healthy.length > 0 ? healthy : sr.nodes;
+    // 2. Weighted deterministic selection across healthy direct nodes (overflow-only VPS nodes are excluded here)
+    const healthy = directNodes.filter(isNodeHealthy);
+    const pool = healthy.length > 0 ? healthy : directNodes;
     const totalWeight = pool.reduce((sum, n) => sum + Math.max(1, n.weight), 0);
     const seedKey = accId || pid || `${serverId}:${Date.now()}`;
     const digest = crypto.createHash("sha1").update(seedKey).digest();
@@ -2029,7 +2035,7 @@ export class PlayerSnapshotCoordinator {
       sharedHubUrl: sr.sharedHubUrl || (sr.nodes.find((n) => n.role === "hub")?.url || ""),
       role: picked.role,
       sticky: false,
-      reason: healthy.length < sr.nodes.length ? "load_spillover" : "weighted_hash",
+      reason: healthy.length < directNodes.length ? "load_spillover" : "weighted_hash",
       leaseUntil: nowSec + this.leaseTtlSec,
     };
   }

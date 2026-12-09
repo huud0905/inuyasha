@@ -3496,8 +3496,8 @@
             <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:11px;padding:12px;">
               <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                 <div>
-                  <div style="font-weight:700;font-size:13.5px;">🔀 Chia Tải Ngang Hàng Render / VPS — Account nào ra Account đó (B.2)</div>
-                  <div style="font-size:11.5px;color:var(--muted);">Client gọi thẳng Render hoặc VPS theo khóa <code>owner_node</code>, không đi vòng qua nhau.</div>
+                  <div style="font-weight:700;font-size:13.5px;">🔀 Chia Tải Ngang Hàng &amp; Hứng Quá Tải PC VPS (B.2)</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Chọn vai trò <strong>Overflow</strong> để cắm 1 PC VPS hứng quá tải chung cho S1/S2/S3 (chỉ nhận tải khi Render quá tải, không cần bật Direct Sticky Routing).</div>
                 </div>
                 <div class="row-flex" style="gap:8px;">
                   <label class="adv-toggle-pill" style="cursor:pointer;">
@@ -3518,7 +3518,7 @@
                       <th>HTTPS API URL</th>
                       <th style="width:95px;">Trọng số</th>
                       <th style="width:95px;">Trần Load %</th>
-                      <th style="width:110px;">Vai trò</th>
+                      <th style="width:170px;">Vai trò</th>
                       <th style="width:50px;"></th>
                     </tr>
                   </thead>
@@ -3530,7 +3530,7 @@
               <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
                   <input type="checkbox" id="snap-sync-all-clusters" style="margin:0;">
-                  Đồng bộ cấu hình Flush &amp; Lazy-Load LRU cho <strong>tất cả máy chủ (S1/S2/S3)</strong>
+                  Đồng bộ cấu hình Flush, Lazy-Load LRU &amp; Node Overflow cho <strong>tất cả máy chủ (S1/S2/S3)</strong>
                 </label>
                 <span id="snap-cfg-target-label" style="font-size:11.5px;color:var(--muted);">Đang chỉnh cho: máy chủ đang chọn ở biểu đồ trên</span>
               </div>
@@ -12340,7 +12340,8 @@
               <td><input type="number" class="sn-maxload" min="20" max="99" value="${Number(n.maxLoad || 75)}"></td>
               <td>
                 <select class="sn-role">
-                  <option value="worker" ${n.role !== "hub" ? "selected" : ""}>Worker</option>
+                  <option value="overflow" ${n.role === "overflow" ? "selected" : ""}>⚡ Overflow (Hứng quá tải)</option>
+                  <option value="worker" ${n.role !== "hub" && n.role !== "overflow" ? "selected" : ""}>Worker (Song song)</option>
                   <option value="hub" ${n.role === "hub" ? "selected" : ""}>Hub (Chính)</option>
                 </select>
               </td>
@@ -12361,7 +12362,8 @@
           const url = String(tr.querySelector(".sn-url")?.value || "").trim();
           const weight = Math.max(1, Math.min(1000, Math.trunc(Number(tr.querySelector(".sn-weight")?.value || 50))));
           const maxLoad = Math.max(20, Math.min(99, Math.trunc(Number(tr.querySelector(".sn-maxload")?.value || 75))));
-          const role = tr.querySelector(".sn-role")?.value === "hub" ? "hub" : "worker";
+          const rawRole = String(tr.querySelector(".sn-role")?.value || "worker").toLowerCase();
+          const role = rawRole === "hub" ? "hub" : rawRole === "overflow" ? "overflow" : "worker";
           if (includeEmpty || url) out.push({ id: id || `node-${out.length + 1}`, url, weight, maxLoad, role });
         }
         return out;
@@ -12398,16 +12400,31 @@
           const totalGzBytes = snaps.reduce((s, x) => s + Number(x.compressedBytesTotal || 0), 0);
           const avgGz = totalFlushes > 0 ? ((totalGzBytes / totalFlushes) / 1024).toFixed(1) : "0";
           const stickyOnCount = snaps.filter((x) => Boolean(x.runtimeConfig?.stickyRouting?.enabled)).length;
+          const overflowMap = new Map();
+          for (const x of snaps) {
+            for (const n of x.runtimeConfig?.stickyRouting?.nodes || []) {
+              if (n && n.role === "overflow" && n.url) {
+                const key = String(n.url).trim().replace(/\/+$/, "").toLowerCase();
+                if (!overflowMap.has(key)) overflowMap.set(key, { ...n });
+              }
+            }
+          }
           if (badges) {
             badges.innerHTML = [
               `<span class="badge ok">⏱️ TB Flush: ${avgFlushSec}s (idle ${avgIdleSec}s · ${k} máy chủ)</span>`,
               `<span class="badge ok">🧠 RAM TB: ${fmtNum(avgRam)} / ${fmtNum(avgTotalSnap)} acc (trần TB ${fmtNum(avgMaxRam)})</span>`,
               `<span class="badge">📥 LazyLoad TB: ${fmtNum(avgLazy)} · 🧹 LRU Evict TB: ${fmtNum(avgEvict)}</span>`,
               `<span class="badge">📦 TB nén: ${avgGz} KB · Chờ ghi TB: ${fmtNum(avgDirty)}</span>`,
+              `<span class="badge ${overflowMap.size > 0 ? "ok" : ""}">⚡ Overflow VPS: ${overflowMap.size > 0 ? `${overflowMap.size} node chung` : "Chưa gắn"}</span>`,
               `<span class="badge ${stickyOnCount > 0 ? "ok" : ""}">🔀 Sticky: ${stickyOnCount}/${k} máy chủ BẬT</span>`,
             ].join("");
           }
           if ($("snap-sync-all-clusters")) $("snap-sync-all-clusters").checked = true;
+          if (forceFillForm || _snapCfgLoadedUrl !== "__all__") {
+            _snapCfgLoadedUrl = "__all__";
+            _snapStickyNodes = [...overflowMap.values()];
+            renderSnapStickyNodesTable();
+          }
           return;
         }
 
@@ -12429,12 +12446,14 @@
           : `Tự động (${snap.adaptiveReason || "auto"}): ${effSec}s (idle ${effIdleSec}s)`;
         const avgGz = snap.snapshotFlushes > 0 ? ((snap.compressedBytesTotal / snap.snapshotFlushes) / 1024).toFixed(1) : "0";
         const srCfg = snap.runtimeConfig?.stickyRouting || {};
+        const ovNodes = (srCfg.nodes || []).filter((n) => n && n.role === "overflow");
         if (badges) {
           badges.innerHTML = [
             `<span class="badge ${snap.flushMode === "manual" ? "warn" : "ok"}">⏱️ ${esc(modeTxt)}</span>`,
             `<span class="badge ok">🧠 RAM: ${fmtNum(snap.loadedInRam || 0)} / ${fmtNum(snap.totalSnapshotsOnTurso || snap.trackedSnapshots || 0)} acc (trần ${fmtNum(snap.maxRamPlayers || 400)})</span>`,
             `<span class="badge">📥 LazyLoad: ${fmtNum(snap.lazyLoads || 0)} · 🧹 LRU Evict: ${fmtNum(snap.lruEvictions || 0)}</span>`,
             `<span class="badge">📦 TB nén: ${avgGz} KB · Chờ ghi: ${fmtNum(snap.dirtyPending || 0)}</span>`,
+            `<span class="badge ${ovNodes.length > 0 ? "ok" : ""}">⚡ Overflow VPS: ${ovNodes.length > 0 ? `${ovNodes.length} node` : "Chưa gắn"}</span>`,
             `<span class="badge ${srCfg.enabled ? "ok" : ""}">🔀 Sticky: ${srCfg.enabled ? `BẬT (${(srCfg.nodes || []).length} node · ${fmtNum(snap.stickyRoutesServed || 0)} lượt)` : "TẮT"}</span>`,
           ].join("");
         }
@@ -12478,13 +12497,14 @@
         });
       });
       $("btn-snap-add-node")?.addEventListener("click", () => {
+        const isAllSel = String($("metrics-cluster-select")?.value || _metricsSelectedUrl || "").trim() === "__all__";
         _snapStickyNodes = collectSnapStickyNodesFromDom(true);
         _snapStickyNodes.push({
-          id: `vps-${_snapStickyNodes.length + 1}`,
+          id: isAllSel ? `pc-vps-overflow-${_snapStickyNodes.length + 1}` : `vps-${_snapStickyNodes.length + 1}`,
           url: "",
-          weight: _snapStickyNodes.length === 0 ? 90 : 50,
+          weight: 90,
           maxLoad: 80,
-          role: _snapStickyNodes.length === 0 ? "hub" : "worker",
+          role: isAllSel ? "overflow" : (_snapStickyNodes.length === 0 ? "overflow" : "worker"),
         });
         renderSnapStickyNodesTable();
       });
@@ -12553,20 +12573,37 @@
             nodes,
           },
         };
+        const overflowNodes = nodes.filter((n) => n.role === "overflow");
+        const buildPeerOverflowPayload = (clUrl) => {
+          const prevSr = SERVER_METRICS_CACHE.get(clUrl)?.data?.turso?.snapshotStats?.runtimeConfig?.stickyRouting || {};
+          const keptDirect = (prevSr.nodes || []).filter((n) => n && n.role !== "overflow");
+          return {
+            ...basePayload,
+            stickyRouting: {
+              enabled: Boolean(prevSr.enabled),
+              sharedHubUrl: String(prevSr.sharedHubUrl || ""),
+              nodes: [...keptDirect, ...overflowNodes],
+            },
+          };
+        };
         withBusyButton($("btn-snap-cfg-save"), "Đang lưu...", async () => {
           if (isAllSel) {
             const clusters = getKnownClusters();
             let okCount = 0;
             await Promise.allSettled(
               clusters.map(async (cl) => {
-                const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: basePayload });
+                const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: buildPeerOverflowPayload(cl.url) });
                 if (r2?.metrics) SERVER_METRICS_CACHE.set(cl.url, { data: r2.metrics, error: "", fetchedAt: Date.now() });
                 okCount++;
               })
             );
             renderServerMetricsUI();
             renderSnapshotOptimizerUI(true);
-            toast(`Đã lưu & áp dụng cấu hình Snapshot/LRU ngay cho ${okCount}/${clusters.length} máy chủ!`);
+            toast(
+              overflowNodes.length > 0
+                ? `Đã đồng bộ cấu hình & ${overflowNodes.length} Node Overflow VPS cho ${okCount}/${clusters.length} máy chủ!`
+                : `Đã lưu & áp dụng cấu hình Snapshot/LRU ngay cho ${okCount}/${clusters.length} máy chủ!`
+            );
             return;
           }
           const res = await apiAt(targetUrl, "snapshot/config", { method: "POST", body: fullPayload });
@@ -12577,7 +12614,7 @@
             await Promise.all(
               others.map(async (cl) => {
                 try {
-                  const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: basePayload });
+                  const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: buildPeerOverflowPayload(cl.url) });
                   if (r2?.metrics) SERVER_METRICS_CACHE.set(cl.url, { data: r2.metrics, error: "", fetchedAt: Date.now() });
                   syncedOthers++;
                 } catch { /* ignore offline peer */ }
@@ -12588,7 +12625,7 @@
           renderSnapshotOptimizerUI(true);
           toast(
             syncAll && syncedOthers > 0
-              ? `Đã lưu & áp dụng cấu hình Snapshot/LRU ngay cho ${1 + syncedOthers} máy chủ!`
+              ? `Đã lưu & đồng bộ cấu hình Snapshot/LRU${overflowNodes.length > 0 ? ` + ${overflowNodes.length} Overflow VPS` : ""} cho ${1 + syncedOthers} máy chủ!`
               : "Đã lưu & áp dụng cấu hình Snapshot/LRU/Sticky Routing ngay lập tức!"
           );
         }, { errPrefix: "Lỗi lưu cấu hình Snapshot: " });

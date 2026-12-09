@@ -272,6 +272,8 @@ export class ClusterLoadBalancer {
       peers.push({
         serverId: p.serverId,
         serverName: p.serverName,
+        apiUrl: p.apiUrl,
+        isOverflowWorker: Boolean(p.isOverflowWorker),
         loadScore: p.loadScore,
         cpuPct: p.cpuPct,
         acceptingOffload: p.acceptingOffload,
@@ -323,6 +325,8 @@ export class ClusterLoadBalancer {
               serverId: p.serverId,
               serverName: p.serverName || `S${p.serverId}`,
               apiUrl: p.apiUrl,
+              isOverflowWorker: Boolean(p.isOverflowWorker),
+              maxLoad: Number(p.maxLoad || 0),
               loadScore: Number(res.loadScore ?? 100),
               cpuPct: Number(res.cpuPct ?? 0),
               memPct: Number(res.memPct ?? 0),
@@ -353,18 +357,24 @@ export class ClusterLoadBalancer {
     }
     const probed = await this.probePeers(peers, { force: forceThresholdBypass });
     const now = Date.now();
-    let best = null;
+    let bestOverflow = null;
+    let bestPeer = null;
     for (const p of probed) {
       if (!p || now - p.probedAt > 30_000) continue;
       if (forGuests && !p.acceptingGuests) continue;
       if (!forGuests && !p.acceptingOffload) continue;
-      if (p.loadScore > this.peerMaxLoad) continue;
+      const peerCap = p.maxLoad > 0 ? Math.min(85, p.maxLoad) : this.peerMaxLoad;
+      if (p.loadScore > peerCap) continue;
       if (!forceThresholdBypass && p.loadScore + this.minLoadGap > selfReport.loadScore) continue;
-      if (!best || p.loadScore < best.loadScore) {
-        best = p;
+      if (p.isOverflowWorker) {
+        if (!bestOverflow || p.loadScore < bestOverflow.loadScore) {
+          bestOverflow = p;
+        }
+      } else if (!bestPeer || p.loadScore < bestPeer.loadScore) {
+        bestPeer = p;
       }
     }
-    return best;
+    return bestOverflow || bestPeer;
   }
 
   // =========================================================================
