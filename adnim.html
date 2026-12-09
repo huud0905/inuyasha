@@ -3584,55 +3584,56 @@
                 </table>
               </div>
 
-              <!-- C.1 Detailed Overflow PC VPS Activity Monitor & Policy Config -->
-              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
-                <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                  <div>
-                    <div style="font-weight:700;font-size:13px;">🖥️ Chi Tiết Hoạt Động &amp; Cấu Hình Nhiệm Vụ PC VPS (Overflow)</div>
-                    <div style="font-size:11.5px;color:var(--muted);">Theo dõi trực tiếp PC đang gánh gì cho S1/S2/S3 và tùy chỉnh ngưỡng chia tải + chu kỳ đồng bộ PC → RAM Render (0 tốn Turso).</div>
+              <!-- C.1 Compact On-Demand PC VPS Picker & Detail Drawer -->
+              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+                <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+                    <span style="font-weight:700;font-size:13px;">🖥️ Xem chi tiết VPS:</span>
+                    <select id="ov-vps-picker" style="min-width:210px;max-width:280px;height:32px;padding:0 10px;font-size:12.5px;">
+                      <option value="">— Chọn VPS cần xem —</option>
+                    </select>
                   </div>
-                  <div class="row-flex" style="gap:8px;">
-                    <label class="adv-toggle-pill" style="cursor:pointer;">
-                      <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật tự động chia tải Overflow
+                  <div class="row-flex" style="gap:6px;">
+                    <label class="adv-toggle-pill" style="cursor:pointer;height:32px;">
+                      <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật Overflow
                     </label>
-                    <button type="button" class="btn btn-sm" id="btn-probe-overflow-pc">🧪 Kiểm Tra PC Ngay</button>
+                    <button type="button" class="btn btn-sm" id="btn-probe-overflow-pc" style="display:none;">🧪 Ping</button>
+                    <button type="button" class="btn btn-sm" id="btn-ov-collapse" style="display:none;" title="Thu gọn chi tiết">✕</button>
                   </div>
                 </div>
 
-                <!-- Live Activity Readout -->
-                <div id="ov-pc-activity-box" style="margin-bottom:12px;">
-                  <div style="font-size:12px;color:var(--muted);">Đang tải trạng thái hoạt động của PC VPS...</div>
-                </div>
+                <!-- Hidden by default until user picks a VPS -->
+                <div id="ov-vps-detail-drawer" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+                  <div id="ov-pc-activity-box" style="margin-bottom:10px;"></div>
 
-                <!-- Task Toggles -->
-                <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--bg-sub);border:1px solid var(--border-subtle);">
-                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
-                    <input type="checkbox" id="ov-pol-compute" checked style="margin:0;">
-                    <span>⚙️ Tier B: Tính hộ tác vụ nặng CPU (Gộp BXH liên server, nén JSON Export)</span>
-                  </label>
-                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
-                    <input type="checkbox" id="ov-pol-guests" checked style="margin:0;">
-                    <span>👥 Tier A: Gánh phiên chơi Solo tạm trên RAM PC (tự thu hồi khi Nạp / Công Hội / BXH / Tắt PC)</span>
-                  </label>
-                </div>
+                  <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--bg-sub);border:1px solid var(--border-subtle);">
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+                      <input type="checkbox" id="ov-pol-compute" checked style="margin:0;">
+                      <span>⚙️ Tính hộ CPU (Tier B: BXH, nén JSON)</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+                      <input type="checkbox" id="ov-pol-guests" checked style="margin:0;">
+                      <span>👥 Gánh phiên Solo (Tier A: tự trả về Render khi Nạp/Bang/Tắt PC)</span>
+                    </label>
+                  </div>
 
-                <!-- Thresholds & Separated VPS Flush Interval -->
-                <div class="grid-4" style="gap:10px;">
-                  <div>
-                    <label for="ov-pol-tierb" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Render bật Tier B (% tải, 20–95)</label>
-                    <input type="number" id="ov-pol-tierb" min="20" max="95" step="1" value="55">
-                  </div>
-                  <div>
-                    <label for="ov-pol-tiera" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Render bật Tier A (% tải, 30–98)</label>
-                    <input type="number" id="ov-pol-tiera" min="30" max="98" step="1" value="75">
-                  </div>
-                  <div>
-                    <label for="ov-pol-peermax" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần tải tối đa của PC (% tải, 20–95)</label>
-                    <input type="number" id="ov-pol-peermax" min="20" max="95" step="1" value="80">
-                  </div>
-                  <div>
-                    <label for="ov-pol-syncsec" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Flush PC → RAM Render (giây, 5–180 · 0 Turso)</label>
-                    <input type="number" id="ov-pol-syncsec" min="5" max="180" step="1" value="15">
+                  <div class="grid-4" style="gap:10px;">
+                    <div>
+                      <label for="ov-pol-tierb" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Tier B (% tải, 20–95)</label>
+                      <input type="number" id="ov-pol-tierb" min="20" max="95" step="1" value="55">
+                    </div>
+                    <div>
+                      <label for="ov-pol-tiera" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Tier A (% tải, 30–98)</label>
+                      <input type="number" id="ov-pol-tiera" min="30" max="98" step="1" value="75">
+                    </div>
+                    <div>
+                      <label for="ov-pol-peermax" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần tải PC (% tải, 20–95)</label>
+                      <input type="number" id="ov-pol-peermax" min="20" max="95" step="1" value="80">
+                    </div>
+                    <div>
+                      <label for="ov-pol-syncsec" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Flush PC → Render (giây, 5–180)</label>
+                      <input type="number" id="ov-pol-syncsec" min="5" max="180" step="1" value="15">
+                    </div>
                   </div>
                 </div>
               </div>
@@ -12457,7 +12458,7 @@
       }
 
       async function probeOverflowPcNodes(nodes, force = false) {
-        const ovNodes = (nodes || []).filter((n) => n && n.role === "overflow" && /^https?:\/\//i.test(String(n.url || "")));
+        const ovNodes = (nodes || []).filter((n) => n && /^https?:\/\//i.test(String(n.url || "")));
         const now = Date.now();
         const targets = force
           ? ovNodes
@@ -12485,9 +12486,16 @@
         renderOverflowActivityPanel();
       }
 
+      let _ovSelectedVpsUrl = "";
+
       function renderOverflowActivityPanel() {
+        const picker = $("ov-vps-picker");
+        const drawer = $("ov-vps-detail-drawer");
         const box = $("ov-pc-activity-box");
-        if (!box) return;
+        const pingBtn = $("btn-probe-overflow-pc");
+        const closeBtn = $("btn-ov-collapse");
+        if (!box || !picker || !drawer) return;
+
         const clusters = getKnownClusters();
         const ovMap = new Map();
         const clusterSummary = [];
@@ -12498,10 +12506,11 @@
           const cb = d?.clusterBalancer || null;
           const srNodes = d?.turso?.snapshotStats?.runtimeConfig?.stickyRouting?.nodes || [];
           for (const n of srNodes) {
-            if (n && n.role === "overflow" && n.url) {
+            if (n && n.url) {
               const key = normalizeClusterUrl(n.url);
               if (!ovMap.has(key)) ovMap.set(key, { ...n, url: key, attachedClusters: [] });
-              ovMap.get(key).attachedClusters.push(cl.serverId ? `S${cl.serverId}` : cl.label);
+              const lbl = cl.serverId ? `S${cl.serverId}` : cl.label;
+              if (!ovMap.get(key).attachedClusters.includes(lbl)) ovMap.get(key).attachedClusters.push(lbl);
             }
           }
           if (cb) {
@@ -12520,67 +12529,72 @@
           }
         }
 
-        const ovList = [...ovMap.values()];
-        if (!ovList.length) {
-          box.innerHTML = `<div style="padding:10px 12px;border-radius:8px;background:var(--bg-sub);border:1px dashed var(--border);font-size:12px;color:var(--muted);">Chưa gắn Node PC VPS (vai trò <strong>Overflow</strong>) nào. Khi bạn mở <code>InuYasha_PC_VPS.vbs</code> trên PC, nó sẽ tự gắn vào đây và hiển thị chi tiết tải &amp; tác vụ đang xử lý.</div>`;
-          return;
+        const vpsList = [...ovMap.values()];
+        const prevSelected = _ovSelectedVpsUrl;
+        if (prevSelected && !vpsList.some((x) => x.url === prevSelected)) {
+          _ovSelectedVpsUrl = "";
         }
 
-        void probeOverflowPcNodes(ovList, false);
+        const optsHtml =
+          `<option value="">${vpsList.length ? `— Chọn VPS cần xem (${vpsList.length} node) —` : "— Chưa có VPS nào —"}</option>` +
+          vpsList
+            .map((n) => {
+              const p = OVERFLOW_PC_PROBE_CACHE.get(n.url);
+              const dot = !p ? "" : p.ok ? " · 🟢" : " · 🔴";
+              const roleTag = n.role === "overflow" ? "Overflow" : n.role === "hub" ? "Hub" : "Worker";
+              return `<option value="${esc(n.url)}" ${n.url === _ovSelectedVpsUrl ? "selected" : ""}>🖥️ ${esc(n.id)} (${roleTag}${dot})</option>`;
+            })
+            .join("");
+        if (picker.innerHTML !== optsHtml) {
+          picker.innerHTML = optsHtml;
+        }
+        picker.value = _ovSelectedVpsUrl;
+
+        const selected = vpsList.find((x) => x.url === _ovSelectedVpsUrl) || null;
+        drawer.style.display = selected ? "block" : "none";
+        if (pingBtn) pingBtn.style.display = selected ? "" : "none";
+        if (closeBtn) closeBtn.style.display = selected ? "" : "none";
+        if (!selected) return;
+
+        void probeOverflowPcNodes([selected], false);
 
         const pol = collectOverflowPolicyFromDom();
-        box.innerHTML = ovList
-          .map((n) => {
-            const probe = OVERFLOW_PC_PROBE_CACHE.get(n.url);
-            const pcHealth = probe?.data || null;
-            const pcCb = pcHealth?.clusterBalancer || {};
-            const pcOnline = Boolean(probe?.ok);
-            const guestsNow = Number(pcCb.activeGuestsHosted || 0);
-            const offloadsDone = Number(pcCb.offloadsHandled || 0);
-            const syncsSent = Number(pcCb.guestSyncsSent || 0);
-            const pcLoad = Number(pcCb.selfLoadScore || 0);
+        const probe = OVERFLOW_PC_PROBE_CACHE.get(selected.url);
+        const pcHealth = probe?.data || null;
+        const pcCb = pcHealth?.clusterBalancer || {};
+        const pcOnline = Boolean(probe?.ok);
+        const guestsNow = Number(pcCb.activeGuestsHosted || 0);
+        const offloadsDone = Number(pcCb.offloadsHandled || 0);
+        const syncsSent = Number(pcCb.guestSyncsSent || 0);
+        const pcLoad = Number(pcCb.selfLoadScore || 0);
 
-            const statusLine = !probe
-              ? `<span class="badge">⏳ Đang ping PC...</span>`
-              : pcOnline
-              ? `<span class="badge ok">🟢 ONLINE · ${probe.ms}ms · Load ${pcLoad}% · ${esc(pcHealth.version || "")} · Uptime ${fmtUptime(pcHealth.uptimeSec || 0)}</span>`
-              : `<span class="badge err">🔴 NGOẠI TUYẾN (${esc(probe.error || "Timeout")})</span>`;
+        const statusBadge = !probe
+          ? `<span class="badge">⏳ Đang ping...</span>`
+          : pcOnline
+          ? `<span class="badge ok">🟢 Online · ${probe.ms}ms · Load ${pcLoad}% · ${esc(pcHealth.version || "")} · ${fmtUptime(pcHealth.uptimeSec || 0)}</span>`
+          : `<span class="badge err">🔴 Ngoại tuyến (${esc(probe.error || "Timeout")})</span>`;
 
-            const activeJobText = !pcOnline
-              ? "PC hiện đang tắt/mất kết nối — Render S1/S2/S3 tự chạy độc lập bình thường."
-              : guestsNow > 0 || totalLoaned > 0
-              ? `⚡ PC đang CHỦ ĐỘNG GÁNH ${Math.max(guestsNow, totalLoaned)} phiên người chơi solo & đã tính hộ ${Math.max(offloadsDone, totalOffloadsSent)} tác vụ BXH/Export!`
-              : `✅ PC đang ONLINE sẵn sàng (chế độ chờ) vì S1/S2/S3 hiện đều nhẹ tải (< ${pol.tierBThreshold}%). Khi có server vượt ngưỡng, PC tự lập tức gánh tải!`;
+        const summaryLine = !pcOnline
+          ? "VPS đang tắt/mất kết nối — Render S1/S2/S3 tự chạy bình thường."
+          : guestsNow > 0 || totalLoaned > 0
+          ? `⚡ Đang gánh ${Math.max(guestsNow, totalLoaned)} khách solo · Đã tính hộ ${Math.max(offloadsDone, totalOffloadsSent)} tác vụ.`
+          : `✅ Đang đứng chờ sẵn sàng (${clusterSummary.map((c) => `${c.label}: ${c.load}%`).join(" · ")} đều dưới ${pol.tierBThreshold}%).`;
 
-            const serverChips = clusterSummary
-              .map((cs) => {
-                const seenPc = cs.peers.find((p) => normalizeClusterUrl(p.apiUrl || "") === n.url || p.serverName === n.id);
-                const tierTxt = cs.tier === "tier_a" ? "QUÁ TẢI Tier A" : cs.tier === "tier_b" ? "Bận Tier B" : "Nhẹ tải";
-                const cls = cs.tier === "tier_a" ? "err" : cs.tier === "tier_b" ? "warn" : "ok";
-                return `<span class="badge ${cls}" style="font-size:11px;" title="${seenPc ? `Render ${cs.label} nhìn thấy PC: load=${seenPc.loadScore}% · nhận offload=${seenPc.acceptingOffload} · nhận guest=${seenPc.acceptingGuests}` : `Render ${cs.label} đang chờ chu kỳ dò tiếp theo (tối đa 90s)`}">${esc(cs.label)}: ${cs.load}% (${tierTxt}) · Đẩy ${cs.loaned} khách / ${cs.offloads} tác vụ ${seenPc ? "· Đã nối PC" : ""}</span>`;
-              })
-              .join(" ");
-
-            return `<div style="padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);margin-bottom:8px;">
-              <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                <div class="row-flex" style="gap:8px;">
-                  <strong>🖥️ ${esc(n.id)}</strong>
-                  <span style="font-size:11.5px;color:var(--muted);font-family:Consolas,monospace;">${esc(n.url)}</span>
-                </div>
-                ${statusLine}
-              </div>
-              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text);">${activeJobText}</div>
-              <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                <span class="badge ${guestsNow > 0 ? "ok" : ""}">👥 Đang gánh: <strong>${guestsNow}</strong> khách</span>
-                <span class="badge">⚙️ Tính hộ (Tier B): <strong>${Math.max(offloadsDone, totalOffloadsSent)}</strong> lượt</span>
-                <span class="badge">🔄 Sync PC → RAM Render: <strong>${Math.max(syncsSent, totalSyncRecv)}</strong> lần (mỗi ${pol.vpsGuestSyncSec}s · 0 Turso)</span>
-                <span class="badge">↩️ Thu hồi an toàn về Render: <strong>${totalRecalls}</strong> lần</span>
-                <span class="badge">🔗 Gắn vào: <strong>${esc(n.attachedClusters.join(", "))}</strong></span>
-              </div>
-              ${serverChips ? `<div class="row-flex" style="gap:6px;flex-wrap:wrap;">${serverChips}</div>` : ""}
-            </div>`;
-          })
-          .join("");
+        box.innerHTML = `
+          <div style="padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+            <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <div><strong>🖥️ ${esc(selected.id)}</strong> <span style="font-size:11.5px;color:var(--muted);font-family:Consolas,monospace;">${esc(selected.url)}</span></div>
+              ${statusBadge}
+            </div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:8px;">${summaryLine}</div>
+            <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+              <span class="badge ${guestsNow > 0 ? "ok" : ""}">👥 Khách: <strong>${guestsNow}</strong></span>
+              <span class="badge">⚙️ Tính hộ: <strong>${Math.max(offloadsDone, totalOffloadsSent)}</strong></span>
+              <span class="badge">🔄 Sync PC→Render: <strong>${Math.max(syncsSent, totalSyncRecv)}</strong> (${pol.vpsGuestSyncSec}s)</span>
+              <span class="badge">↩️ Thu hồi: <strong>${totalRecalls}</strong></span>
+              <span class="badge">🔗 Cụm: <strong>${esc(selected.attachedClusters.join(", "))}</strong></span>
+            </div>
+          </div>`;
       }
 
       function toggleSnapFlushModeInputs() {
@@ -12959,21 +12973,19 @@
         }
       }, 8000);
 
+      $("ov-vps-picker")?.addEventListener("change", (e) => {
+        _ovSelectedVpsUrl = String(e?.target?.value || "").trim();
+        renderOverflowActivityPanel();
+      });
+      $("btn-ov-collapse")?.addEventListener("click", () => {
+        _ovSelectedVpsUrl = "";
+        renderOverflowActivityPanel();
+      });
       $("btn-probe-overflow-pc")?.addEventListener("click", () => {
-        withBusyButton($("btn-probe-overflow-pc"), "Đang kiểm tra...", async () => {
-          const clusters = getKnownClusters();
-          const allOv = [];
-          for (const cl of clusters) {
-            for (const n of SERVER_METRICS_CACHE.get(cl.url)?.data?.turso?.snapshotStats?.runtimeConfig?.stickyRouting?.nodes || []) {
-              if (n && n.role === "overflow" && n.url) allOv.push(n);
-            }
-          }
-          if (!allOv.length) {
-            toast("Chưa có Node PC Overflow nào để kiểm tra!", "err");
-            return;
-          }
-          await probeOverflowPcNodes(allOv, true);
-          toast("Đã kiểm tra xong trạng thái trực tiếp của PC VPS!");
+        if (!_ovSelectedVpsUrl) return;
+        withBusyButton($("btn-probe-overflow-pc"), "...", async () => {
+          await probeOverflowPcNodes([{ url: _ovSelectedVpsUrl, role: "overflow" }], true);
+          toast("Đã ping lại trạng thái VPS!");
         });
       });
 
