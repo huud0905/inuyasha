@@ -164,7 +164,7 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
             used = {
                 resourcetypeSub = ResourcetypeSub.eDiamond,
                 modelId         = 0,
-                count           = unitPrice * buyCnt,
+                count           = (unitPrice == 280 and buyCnt == 10) and 2680 or (unitPrice * buyCnt),
             }
         elseif from ~= "store" and self.mRecruitType == RecruitEnum.excellentEx and not (HeroRecruitModel.items[self.mRecruitType]) then
             used = self:getRecruitConsume(RecruitEnum.excellent)
@@ -469,8 +469,11 @@ end
 
 -- 是否显示神将页面
 function RecruitResultLayer:isShowGodLayer(callBack)
+    if self.mShownGodLayer then return end
     local activityId = self.ActivityEnumId
-    local config = TimedRecruitModel.items[activityId]
+    local config = activityId and TimedRecruitModel and TimedRecruitModel.items and TimedRecruitModel.items[activityId]
+    if not config then return end
+    self.mShownGodLayer = true
 
     local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
         outid       = config.goldHeroModelID,
@@ -525,8 +528,8 @@ function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )
             end
         end
 
-        if table.maxn(self.heroChoiceList) == 9 then
-            --self:isShowGodLayer(self.mRecruitCallback)
+        if self.ActivityEnumId and ((self.data and self.data.DrawGoldHero == 0) or table.maxn(self.heroChoiceList) == 9) then
+            self:isShowGodLayer(self.mRecruitCallback)
         end
         return
     end
@@ -570,7 +573,7 @@ function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )
     end
 
     if self.mIndex > table.maxn(self.heroChoiceList) then
-        if table.maxn(self.heroChoiceList) == 9 then
+        if self.ActivityEnumId and ((self.data and self.data.DrawGoldHero == 0) or table.maxn(self.heroChoiceList) == 9) then
             self:isShowGodLayer(self.mRecruitCallback)
         end
         return

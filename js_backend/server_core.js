@@ -986,13 +986,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       if (typeof conn.commit === "function") conn.commit();
 
+      const resolvedLoginName = (!p_row.is_new_player && String(p_row.player_name || "").replace(/[\s\u200B-\u200F\uFEFF\u2060]+/g, "") === "")
+        ? `Chiến Binh ${String(p_row.player_id || "").slice(-4) || "0001"}`
+        : p_row.player_name;
+
       const val = {
         PlayerId: p_row.player_id,
         Session: new_sess,
         LastLoginTime: p_row.last_login_time,
         IsNewPlayer: p_row.is_new_player,
         Lv: p_row.lv,
-        PlayerName: p_row.player_name,
+        PlayerName: resolvedLoginName,
         Vip: p_row.vip,
         Gold: p_row.gold,
         Diamond: p_row.diamond,
@@ -1002,7 +1006,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       };
       rpcResponseObj = formatRpcResponse(val);
     } else if (key === "player.newplayer") {
-      const role_name = data.length > 0 ? String(data[0]) : "";
+      const rawName = data.length > 0 && data[0] !== null && data[0] !== undefined ? String(data[0]) : "";
+      const role_name = rawName.replace(/[\u200B-\u200F\uFEFF\u2060]+/g, "").trim();
       const gender = data.length > 1 ? safeInt(data[1], 1) : 1;
 
       const p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [player_id]);
@@ -1010,6 +1015,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
         rpcResponseObj = formatRpcResponse({}, null, -1, "Player not found");
       } else if (p_row.is_new_player === 0) {
         rpcResponseObj = formatRpcResponse({}, null, -1114, "Role already created");
+      } else if (!role_name) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Tên nhân vật không được để trống");
       } else {
         const head_img = gender === 0 ? 12010001 : 12010004;
         const hero_model_id = head_img;
@@ -2005,87 +2012,150 @@ export function handleRpcRequest(conn, rawBodyStr) {
         { ...combatAvatar, SlotInfo: slots, FAP: total_fap, EquipArtifactInfo: equip_artifact_info }
       );
     } else if (key === "equip.equipcompose") {
-      const m_ids = data && Array.isArray(data[0]) ? data[0] : [];
-      const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
-      const in_models = [];
-      const composeAvatar = {};
-
-      const qtyById = new Map();
-      for (const mid of m_ids) {
-        const midStr = String(mid || "").trim();
-        if (!midStr || equippedEquipIds.has(midStr)) continue;
-        qtyById.set(midStr, (qtyById.get(midStr) || 0) + 1);
+      let raw_ids = [];
+      if (data && Array.isArray(data[0])) {
+        raw_ids = data[0];
+      } else if (data && data[0] && typeof data[0] === "object") {
+        raw_ids = Object.values(data[0]);
+      } else if (Array.isArray(data) && data.length >= 5) {
+        raw_ids = data;
       }
-      for (const [midStr, qty] of qtyById.entries()) {
-        const res = consumeStackedEntity(conn, player_id, "Equip", midStr, qty, { avatar: composeAvatar });
-        if (res.ok && res.consumed > 0 && res.row) {
-          for (let c = 0; c < Math.min(5, res.consumed); c++) {
-            in_models.push(Number(res.row.equip_model_id));
+      const m_ids = raw_ids.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5);
+      if (m_ids.length < 5) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Cần đủ 5 trang bị cùng phẩm chất để hợp thành!");
+      } else {
+        const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
+        const qtyById = new Map();
+        for (const midStr of m_ids) {
+          qtyById.set(midStr, (qtyById.get(midStr) || 0) + 1);
+        }
+
+        let validMaterials = true;
+        let color_lv = null;
+        const type_ids = new Set();
+        let refundGold = 0;
+
+        for (const [midStr, qty] of qtyById.entries()) {
+          if (equippedEquipIds.has(midStr)) {
+            validMaterials = false;
+            break;
+          }
+          const eqRow = queryOne(
+            conn,
+            "SELECT id, equip_model_id, lv, step, gold, stack_num FROM player_equips WHERE id = ? AND player_id = ?",
+            [midStr, player_id]
+          );
+          if (!eqRow || Number(eqRow.step || 0) > 0 || normStackNum(eqRow.stack_num, 1) < qty) {
+            validMaterials = false;
+            break;
+          }
+          const emid = Number(eqRow.equip_model_id || 0);
+          const em = EQUIP_MODELS[emid] || EQUIP_MODELS[String(emid)];
+          const rowColor = Number(em?.colorLV || 0);
+          if (!em || rowColor < 1 || rowColor >= 8) {
+            validMaterials = false;
+            break;
+          }
+          if (color_lv === null) {
+            color_lv = rowColor;
+          } else if (color_lv !== rowColor) {
+            validMaterials = false;
+            break;
+          }
+          if (em.typeID) type_ids.add(Number(em.typeID));
+          refundGold += Math.max(0, Number(eqRow.gold || 0)) * qty;
+        }
+
+        if (!validMaterials || color_lv === null) {
+          rpcResponseObj = formatRpcResponse({}, null, -1, "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!");
+        } else {
+          const target_color = color_lv + 1;
+          const typeArr = Array.from(type_ids);
+          const target_type =
+            typeArr.length === 1
+              ? typeArr[0]
+              : (typeArr.length > 1
+                  ? typeArr[Math.floor(Math.random() * typeArr.length)]
+                  : [1301, 1302, 1303, 1304][Math.floor(Math.random() * 4)]);
+
+          let cands = Object.keys(EQUIP_MODELS)
+            .map(Number)
+            .filter(
+              (eid) =>
+                Number(EQUIP_MODELS[eid]?.colorLV || 0) === target_color &&
+                Number(EQUIP_MODELS[eid]?.typeID || 0) === target_type
+            );
+          if (cands.length === 0) {
+            cands = Object.keys(EQUIP_MODELS)
+              .map(Number)
+              .filter((eid) => Number(EQUIP_MODELS[eid]?.colorLV || 0) === target_color);
+          }
+
+          if (cands.length === 0) {
+            rpcResponseObj = formatRpcResponse({}, null, -1, "Trang bị đã đạt phẩm chất tối đa, không thể hợp thành!");
+          } else {
+            const setCands = cands.filter((eid) => Number(EQUIP_MODELS[eid]?.equipGroupID || 0) > 0);
+            const pool = setCands.length > 0 ? setCands : cands;
+            const out_emid =
+              target_type === 1304 && target_color === 2 && 13040215 in EQUIP_MODELS
+                ? 13040215
+                : pool[Math.floor(Math.random() * pool.length)];
+
+            const gold_cost_map = {
+              1: 1000,
+              2: 5000,
+              3: 10000,
+              4: 100000,
+              5: 500000,
+              6: 5000000,
+              7: 10000000,
+            };
+            const gold_cost = gold_cost_map[color_lv] ?? 1000;
+            const g_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
+            const cur_gold_compose = g_row ? Number(g_row.gold) : 0;
+            if (!temp_unlimited_config.is_unlimited() && cur_gold_compose < gold_cost) {
+              rpcResponseObj = formatRpcResponse({}, null, -1, "Không đủ Vàng để hợp thành!");
+            } else {
+              const composeAvatar = {};
+              for (const [midStr, qty] of qtyById.entries()) {
+                consumeStackedEntity(conn, player_id, "Equip", midStr, qty, { avatar: composeAvatar });
+              }
+
+              const new_gold = temp_unlimited_config.is_unlimited()
+                ? Math.max(cur_gold_compose, temp_unlimited_config.UNLIMITED_CURRENCY)
+                : Math.max(0, cur_gold_compose - gold_cost + refundGold);
+
+              runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
+
+              const grantedEq = grantStackedEntity(conn, player_id, "Equip", out_emid, 1, { avatar: composeAvatar });
+              const new_eq = grantedEq.item ? { ...grantedEq.item, Num: 1 } : {
+                Id: nextSeqId(conn, "equip"),
+                EquipModelId: out_emid,
+                Lv: 0,
+                Step: 0,
+                Gold: 0,
+                APExtra: 0,
+                HPExtra: 0,
+                DEFExtra: 0,
+                Num: 1,
+              };
+
+              const red_dots = computeRedDotInfo(conn, player_id);
+              if (!("1400" in red_dots)) red_dots["1400"] = 0;
+
+              if (typeof conn.commit === "function") conn.commit();
+              const resGroup = { Equip: [new_eq] };
+              if (refundGold > 0) {
+                resGroup.PlayerAttr = [{ ResourceTypeSub: 1112, Num: refundGold }];
+              }
+              rpcResponseObj = formatRpcResponse(
+                { BaseGetGameResourceList: [resGroup] },
+                { ...composeAvatar, Gold: new_gold, RedDotInfo: red_dots }
+              );
+            }
           }
         }
       }
-
-      let color_lv = 1;
-      const type_ids = new Set();
-      for (const emid of in_models) {
-        const em = EQUIP_MODELS[emid] || {};
-        color_lv = Math.max(color_lv, Number(em.colorLV || 1));
-        if (em.typeID) type_ids.add(Number(em.typeID));
-      }
-
-      const target_type = type_ids.size === 1 ? Array.from(type_ids)[0] : 1304;
-      const target_color = color_lv + 1;
-      let out_emid = 13040215;
-
-      if (target_type === 1304 && target_color === 2 && 13040215 in EQUIP_MODELS) {
-        out_emid = 13040215;
-      } else {
-        const cands = Object.keys(EQUIP_MODELS)
-          .map(Number)
-          .filter(
-            (eid) =>
-              Number(EQUIP_MODELS[eid]?.colorLV || 0) === target_color &&
-              Number(EQUIP_MODELS[eid]?.typeID || 0) === target_type
-          );
-        cands.sort((a, b) => {
-          const grpA = Number(EQUIP_MODELS[a]?.equipGroupID || 0) > 0 ? 0 : 1;
-          const grpB = Number(EQUIP_MODELS[b]?.equipGroupID || 0) > 0 ? 0 : 1;
-          return grpA - grpB || a - b;
-        });
-        out_emid = cands.length > 0 ? cands[0] : (target_type === 1304 ? 13040215 : 13010215);
-      }
-
-      const gold_cost_map = { 1: 1000, 2: 5000, 3: 10000, 4: 100000 };
-      const gold_cost = gold_cost_map[color_lv] ?? 1000;
-      const g_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
-      const cur_gold_compose = g_row ? Number(g_row.gold) : 0;
-      const new_gold = temp_unlimited_config.is_unlimited()
-        ? Math.max(cur_gold_compose, temp_unlimited_config.UNLIMITED_CURRENCY)
-        : Math.max(0, cur_gold_compose - gold_cost);
-
-      runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
-
-      const grantedEq = grantStackedEntity(conn, player_id, "Equip", out_emid, 1, { avatar: composeAvatar });
-      const new_eq = grantedEq.item ? { ...grantedEq.item, Num: 1 } : {
-        Id: nextSeqId(conn, "equip"),
-        EquipModelId: out_emid,
-        Lv: 0,
-        Step: 0,
-        Gold: 0,
-        APExtra: 0,
-        HPExtra: 0,
-        DEFExtra: 0,
-        Num: 1,
-      };
-
-      const red_dots = computeRedDotInfo(conn, player_id);
-      if (!("1400" in red_dots)) red_dots["1400"] = 0;
-
-      if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse(
-        { BaseGetGameResourceList: [{ Equip: [new_eq] }] },
-        { ...composeAvatar, Gold: new_gold, RedDotInfo: red_dots }
-      );
     } else if (key === "slot.onekeyequipcombat") {
       const slot_idx = data.length > 0 ? safeInt(data[0], 1) : 1;
       const col_vals = [

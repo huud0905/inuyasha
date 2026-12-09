@@ -488,7 +488,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     const goldRow = _player_row(conn, playerId);
     let gold = goldRow ? _int(goldRow.gold, 0) : 0;
-    const goldCosts = { 1: 1000, 2: 5000, 3: 10000, 4: 100000, 5: 200000, 6: 500000, 7: 1000000 };
+    const goldCosts = { 1: 1000, 2: 5000, 3: 10000, 4: 100000, 5: 500000, 6: 5000000, 7: 10000000 };
 
     const consumeQtyById = new Map();
     const outCountsByEmid = new Map();
@@ -532,8 +532,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         if (targetType === 1304 && targetColor === 2 && (13040215 in equipModels || "13040215" in equipModels)) {
           return 13040215;
         }
-        const best = bestModelByType.get(targetType);
-        return best ? best.eidInt : (targetType === 1304 ? 13040215 : 13010215);
+        const best = bestModelByType.get(targetType) || bestModelByType.values().next().value;
+        return best ? best.eidInt : null;
       };
       const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
 
@@ -548,6 +548,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         const avail = pool.reduce((s, x) => s + x.rem, 0);
         let possible = Math.floor(avail / 5);
         if (possible <= 0) continue;
+        const outEmid = resolveOutEmid(tid);
+        if (!outEmid) continue;
         if (!isUnlimitedCompose && cost > 0) {
           const affordable = Math.floor(gold / cost);
           if (affordable < possible) {
@@ -558,7 +560,6 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         }
         if (possible > 0) {
           takeUnits(pool, possible * 5);
-          const outEmid = resolveOutEmid(tid);
           outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + possible);
           totalBatches += possible;
         }
@@ -570,7 +571,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       const leftovers = items.filter((x) => x.rem > 0).sort((a, b) => (a.lv - b.lv) || (a.typeId - b.typeId));
       const leftoverUnits = leftovers.reduce((s, x) => s + x.rem, 0);
       let mixedPossible = Math.floor(leftoverUnits / 5);
-      if (mixedPossible > 0) {
+      const mixedOutEmid = mixedPossible > 0 ? resolveOutEmid(1304) : null;
+      if (mixedPossible > 0 && mixedOutEmid) {
         if (!isUnlimitedCompose && cost > 0) {
           const affordable = Math.floor(gold / cost);
           if (affordable < mixedPossible) {
@@ -581,8 +583,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         }
         if (mixedPossible > 0) {
           takeUnits(leftovers, mixedPossible * 5);
-          const outEmid = resolveOutEmid(1304);
-          outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + mixedPossible);
+          outCountsByEmid.set(mixedOutEmid, (outCountsByEmid.get(mixedOutEmid) || 0) + mixedPossible);
           totalBatches += mixedPossible;
         }
       }

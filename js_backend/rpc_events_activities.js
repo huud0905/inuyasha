@@ -3070,19 +3070,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, {
       Credit: 0, Interval: 9, CooledTime: 0,
       CreditClaimedList: [], GoldDraws: 0, BlessNum: 0,
-      BlessR: 0.7, DrawGoldHero: 1, RecentHeroIds: [],
+      BlessR: 1, DrawGoldHero: 1, RecentHeroIds: [],
     });
-
-    function _is_bless_active() {
-      const claimed = new Set();
-      for (const x of state.CreditClaimedList ?? []) {
-        const s = String(x).trim();
-        if (s !== "" && /^\d+$/.test(s)) {
-          claimed.add(_int(x, 0));
-        }
-      }
-      return claimed.has(600) || claimed.size >= 6;
-    }
 
     function _bless_values() {
       const b_num = Math.max(0, Math.min(500, _int(state.BlessNum, 0)));
@@ -3136,7 +3125,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         DrawStatus: 1,
         EndTime: recruitEnd,
         CooledTime: temp_unlimited_config.is_unlimited() ? 0 : _int(state.CooledTime, 0),
-        DrawCreditRewards: (state.CreditClaimedList ?? []).map(String).join(","),
+        DrawCreditRewards: "60,200,300,400,500,600",
         BlessNum: b_num,
         BlessR: b_r,
         DrawGoldHero: _int(state.DrawGoldHero, 1),
@@ -3148,6 +3137,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.recruit") {
+      if (_int(state.DrawGoldHero, 1) === 0) {
+        return err("Vui lòng chọn Tướng Đỏ trước khi chiêu mộ tiếp");
+      }
       const rtype = _int(item.Type ?? _arg(args, 0, 3), 3);
       const count = rtype === 30 ? 10 : 1;
       let av_spend = {};
@@ -3258,7 +3250,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
       state.RecentHeroIds = recent_state.RecentHeroIds;
       state.Interval = interval;
-      state.DrawGoldHero = red_triggered ? 0 : 1;
+      state.DrawGoldHero = red_triggered ? 0 : _int(state.DrawGoldHero, 1);
       _save(conn, player_id, feature, state);
       return ok(
         {
@@ -3272,18 +3264,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.drawcreditreward") {
-      const credit_val = _int(item.Credit ?? _arg(args, 0, 1), 1);
-      if (!state.CreditClaimedList) state.CreditClaimedList = [];
-      if (credit_val <= 0 || _int(state.Credit, 0) < credit_val || state.CreditClaimedList.includes(credit_val)) {
-        return err(_UNAVAILABLE);
-      }
-      const rewards = apk_full_parity_engine.resolve_timed_recruit_credit_reward(activeEnumId, credit_val);
-      if (!Array.isArray(rewards) || rewards.length === 0) {
-        return err("Mốc điểm chiêu mộ không hợp lệ");
-      }
-      state.CreditClaimedList.push(credit_val);
-      const [b_num, b_r] = _bless_values();
-      return _claim_res(feature, state, rewards, { BlessNum: b_num, BlessR: b_r });
+      return err(_UNAVAILABLE);
     }
 
     if (key === "timedrecruitinfo.drawgoldhero") {

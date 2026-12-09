@@ -40,10 +40,6 @@ function LimittedTimedRecruitLayer:ctor(params)
         count        = 9,
 
         cost         = 280,
-
-        obtainStatus = 0,
-        needCredit   = 0,
-        creditReward = nil,
     }
 
     self:loadActivityData()
@@ -264,17 +260,17 @@ function LimittedTimedRecruitLayer:initUI()
     end
 
     ------------- 祝福值相关显示 ----------------
-    -- 显示祝福值
+    -- 显示祝福值 (Áp dụng ngay từ lượt quay đầu tiên: 1.0%/lượt + bảo hiểm cứng 100 lượt)
     self.blessIntro = ccui.Scale9Sprite:create("jchd_5.png")
     self.blessIntro:setContentSize(cc.size(210, 36))
     self.blessIntro:setAnchorPoint(cc.p(0.5, 0.5))
     self.blessIntro:setPosition(parentSize.width - 110, 85)
     self.mBgSprite:addChild(self.blessIntro)
-    self.blessIntro:setVisible(false)
+    self.blessIntro:setVisible(true)
 
     -- 显示祝福值
     self.blessNum = ui.newLabel({
-        text = string.format(TR("许愿值:500/500")),
+        text = "Bảo hiểm: 0/100 lượt",
         color = ColorList.ccGold,
         size = 18,
         font = _FONT_PANGWA,
@@ -294,32 +290,6 @@ function LimittedTimedRecruitLayer:initUI()
     })
     self.belssR:setPosition(cc.p(105, -28))
     self.blessIntro:addChild(self.belssR)
-
-    ------------- 领取积分奖励需要的积分 ------------
-    self.rewardDesc = ui.newLabel({
-        text        = string.format(TR("积分达到%d\n可领取宝箱"), self.model.needCredit),
-        font        = _FONT_PANGWA,
-        needOutLine = true,
-        size        = 20,
-    })
-    self.rewardDesc:align(display.LEFT_BOTTOM, parentSize.width - 215, 20)
-    self.mBgSprite:addChild(self.rewardDesc)
-
-    handler.needCredit = function(credit)
-        self.rewardDesc:setString(string.format(TR("积分达到%d\n可领取宝箱"), credit))
-    end
-    ---------------------------------------------
-
-    --------------- 积分宝箱 --------------------
-    self.rewardBtn = ui.newButton({
-        normalImage = self.model.obtainStatus == 2 and "c_103.png" or "c_105.png",
-        clickAction = function()
-            self:showRewardLayer()
-        end,
-    })
-    self.rewardBtn:setPosition(parentSize.width - 60, 50)
-    self.mBgSprite:addChild(self.rewardBtn)
-    -----------------------------------------
 
     -------------------------------
     local outputLabel = ui.newLabel({
@@ -720,143 +690,9 @@ function LimittedTimedRecruitLayer:showRewardsView(parent)
     self:addChild(layer) 
 end
 
--- 领取宝箱的方法
-function LimittedTimedRecruitLayer:showRewardLayer()
-    local rewardView = nil
-    local rewardList = {}
-    local drawReward = nil
-    for i, v in ipairs(self.rewardList) do
-        if v.needCredit >= self.needCredit then
-            rewardList = clone(v)
-            break
-        end
-    end
-    rewardView = rewardList.creditReward
-
-    local layer = require("Task.TaskRewardPreviewLayer").new({
-        rewards  = AnalysisStrResList(rewardView),
-        status   = self.drawStatus,
-        score    = self.needCredit,
-        callback = function(score)
-            self:requestCreditReward(score)
-        end,
-    })
-    self:addChild(layer)
-    self._rewardLayer = layer
-end
-
--- 宝箱显示效果
-function LimittedTimedRecruitLayer:setBtnStatus(content)
-    local model = self.model
-    local handler = self.handler
-    -- 积分领取
-    -- 抖动效果
-    local rotateLeft = cc.RotateTo:create(0.1, -7.5)
-    local rotateRight= cc.RotateTo:create(0.1, 7.5)
-    local act = cc.Sequence:create(
-        rotateLeft,rotateRight,rotateLeft,rotateRight,rotateLeft,
-        cc.RotateTo:create(0.05, 0),cc.DelayTime:create(1.2))
-
-    -- 判断积分是否可以领取
-    -- 判断领取宝箱的个数是否大于积分宝箱表的个数
-    local drawList = {} -- 领取的积分宝箱的个数
-    local tempList = string.split(content["DrawCreditRewards"], ",")
-    for i,v in pairs(tempList) do
-        table.insert(drawList, tonumber(v))
-    end
-    if #drawList >= TimedRecruitCreditrewardRelation.items_count / 2 then
-        self.myCredit = nil
-    else
-        self.myCredit = content["MyCredit"]
-    end
-    -- 读取积分奖励表
-    self.rewardList = {}
-    for i, v in ipairs(TimedRecruitCreditrewardRelation.items) do
-        if v.activityEnumID == self.ActivityEnumId then
-            table.insert(self.rewardList, v)
-        end
-    end
-
-    local isCanDraw = false -- 宝箱是否显示领取效果
-    self.needCredit = nil -- 领取宝箱需要达到的积分或者祝福值
-    self.drawStatus = nil -- 宝箱的状态，是否可领取
-    self.isShowReward = nil -- 是否要强制显示宝箱
-    self.isBless = false  -- 是否处于祝福值的状态
-    self.bless = content["BlessNum"]
-    self.blessChance = content["BlessR"]
-
-    -- 领取宝箱数小于积分宝箱表的个数
-    if #drawList < #self.rewardList then
-        if #drawList == 0 then -- 一个宝箱都未领取
-            self.needCredit = self.rewardList[1].needCredit
-            if content["MyCredit"] >= self.rewardList[1].needCredit then
-                isCanDraw = true
-            end
-            -- 判断积分已经达到领取的最大值
-            if content["MyCredit"] >= self.rewardList[#self.rewardList].needCredit then
-                self.isShowReward = true
-            end
-        else
-            if #drawList ~= #self.rewardList then
-                for i, v in ipairs(self.rewardList) do
-                    if drawList[#drawList] == v.needCredit then
-                        if content["MyCredit"] >= self.rewardList[i + 1].needCredit then
-                            isCanDraw = true
-                        end
-                        self.needCredit = self.rewardList[i + 1].needCredit
-                        if content["MyCredit"] >= self.rewardList[#self.rewardList].needCredit then
-                            self.isShowReward = true
-                        end
-                        break
-                    end
-                end
-            end
-        end
-        if self.needCredit ~= nil then
-            print("self.needCredit = ",self.needCredit)
-            handler.needCredit(self.needCredit)
-            if isCanDraw == true then
-                self.rewardBtn:removeAllChildren()
-                self.rewardBtn:runAction(cc.RepeatForever:create(act))
-                self.rewardEffect = ui.newEffect({
-                    parent     = self.rewardBtn,
-                    effectName = "effect_ui_meirihuodong",
-                    position   = cc.p(45, 42),
-                    loop       = true,
-                })
-                self.rewardEffect:setAnchorPoint(cc.p(0.5, 0.5))
-                self.drawStatus = 1
-            else
-                self.drawStatus = 0
-                self.rewardBtn:removeAllChildren()
-                self.rewardBtn:stopAllActions()
-            end
-        end
-    else
-        self.isShowReward = false
-        local timeModel = TimedRecruitModel.items
-        if self.rewardDesc and not tolua.isnull(self.rewardDesc) and self.rewardDesc.removeFromParent then
-            self.rewardDesc:removeFromParent(true)
-            self.rewardDesc = nil
-        end
-        if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.removeFromParent then
-            self.rewardBtn:removeFromParent()
-            self.rewardBtn = nil
-        end
-        self.blessIntro:setVisible(true)
-        local curPulls = math.min(100, math.floor((tonumber(content["BlessNum"]) or 0) / 5))
-        self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
-        self.blessNum:setString(string.format("Bảo hiểm: %d/100 lượt", curPulls))
-    end
-
-    -- 是否显示宝箱奖励
-    if self.isShowReward == true then
-        --self:showRewardLayer()
-    end
-end
-
 -- 刷新界面数据
 function LimittedTimedRecruitLayer:refreshData(content)
+    if type(content) ~= "table" then return end
     local saved = nil
     local model = self.model
     local handler = self.handler
@@ -868,18 +704,24 @@ function LimittedTimedRecruitLayer:refreshData(content)
 
     -- 排名
     saved = model.rank
-    model.rank = content["MyRank"]
-    handler.rank(model.rank, saved)
+    if content["MyRank"] ~= nil then
+        model.rank = content["MyRank"]
+    end
+    handler.rank(model.rank or 0, saved)
 
     -- 积分
     saved = model.credit
-    model.credit = content["MyCredit"]
-    handler.credit(model.credit, saved)
+    if content["MyCredit"] ~= nil then
+        model.credit = content["MyCredit"]
+    end
+    handler.credit(model.credit or 0, saved)
 
     -- 必出次数
     saved = model.count
-    model.count = content["OutputHighHeroIntervalNum"]
-    handler.set_count(model.count, saved)
+    if content["OutputHighHeroIntervalNum"] ~= nil then
+        model.count = content["OutputHighHeroIntervalNum"]
+    end
+    handler.set_count(model.count or 9, saved)
 
     -- 积分排名
     if content["RankList"] then
@@ -887,9 +729,19 @@ function LimittedTimedRecruitLayer:refreshData(content)
         model.list = content["RankList"]
     end
 
-    -- 积分领取
-    saved = model.obtainStatus
-    model.obtainStatus = content["DrawStatus"]
+    -- Bảo hiểm Tướng Đỏ (1.0%/lượt + bảo hiểm cứng 100 lượt từ lượt đầu tiên)
+    self.bless = tonumber(content["BlessNum"]) or 0
+    self.blessChance = tonumber(content["BlessR"]) or 1
+    if self.blessIntro and not tolua.isnull(self.blessIntro) then
+        self.blessIntro:setVisible(true)
+    end
+    local curPulls = math.max(0, math.min(100, math.floor(self.bless / 5)))
+    if self.blessNum and not tolua.isnull(self.blessNum) then
+        self.blessNum:setString(string.format("Bảo hiểm: %d/100 lượt", curPulls))
+    end
+    if self.belssR and not tolua.isnull(self.belssR) then
+        self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
+    end
 
     if content["EndTime"] then
         if content["EndTime"] then
@@ -936,12 +788,6 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
     -- 限时招募的model 信息
     model.config = config
 
-    -- 积分奖励需要的积分
-    model.needCredit = config.needCredit
-
-    -- 积分奖励内容
-    model.creditReward = AnalysisStrResList(config.creditReward)
-
     -- 招募花费
     saved = model.cost
     model.cost = config["recruitPrice"]
@@ -981,7 +827,7 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
         -- 规则
         local rules = {}
         table.insert(rules, string.format(TR("1.活动期间每次购买都有概率获得 [%s] ,%s"), outChoiceBoxModel.name, outChoiceBoxModel.intro))
-        table.insert(rules, string.format(TR("2.每次购买都可以获得10点积分,%s积分可领取积分宝箱"), config.needCredit))
+        table.insert(rules, "2.Mỗi lần mua nhận 10 điểm tích lũy. Tỉ lệ ra Tướng Đỏ cố định 1.0%/lượt, bảo hiểm 100 lượt chắc chắn nổ 100% và tự reset về 0.")
         table.insert(rules,TR("3.积分达到500,才能进入排行哦~~"))
         table.insert(rules, string.format(TR("4.活动结束根据积分排名前20的玩家也会获得 [%s] "), outChoiceBoxModel.name))
 
@@ -990,7 +836,6 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
 
     -- 刷新数据
     self:refreshData(content)
-    self:setBtnStatus(content)
 
     if content["DrawGoldHero"] and content["DrawGoldHero"] == 0 then
         local activityId = content["ActivityEnumId"] or self.activityEnumId or self.mSelectedEnumId or 81
@@ -1010,35 +855,22 @@ end
 
 -- 请求招募一次
 function LimittedTimedRecruitLayer:requestRecruit(recruitType)
-if type(recruitType) ~= "number" then
-recruitType = self.lastRecruitType or 3
-end
-self.lastRecruitType = recruitType
-    if self.isShowReward == true then
-        ui.showFlashView(TR("请先领取宝箱后再进行购买"))
-    else
-        local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
-        local recCfg = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[actId] or TimedRecruitModel.items[81])
-        local unitPrice = (recCfg and recCfg.recruitPrice) or 280
-        local needDiamond = nil
-        if recruitType == 3 then
+    if type(recruitType) ~= "number" then
+        recruitType = self.lastRecruitType or 3
+    end
+    self.lastRecruitType = recruitType
+    local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
+    local recCfg = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[actId] or TimedRecruitModel.items[81])
+    local unitPrice = (recCfg and recCfg.recruitPrice) or 280
+    local needDiamond = nil
+    if recruitType == 3 then
         needDiamond = unitPrice
-        elseif recruitType == 30 then
+    elseif recruitType == 30 then
         needDiamond = (unitPrice == 280) and 2680 or (unitPrice * 10)
-        end
-        
-        if recruitType > 1 then
-            if Ctrl.isItemEnough({type= ResourcetypeSub.eDiamond, count= needDiamond}) then
-                self.lastRequestTimes = times or 1
-                self:newRequest({
-                    module   = "TimedRecruitInfo",
-                    method   = "Recruit",
-                    data     = {recruitType, actId},
-                    callback = self.handleRecruit,
-                    context  = self,
-                })
-            end
-        else
+    end
+
+    if recruitType > 1 then
+        if Ctrl.isItemEnough({type= ResourcetypeSub.eDiamond, count= needDiamond}) then
             self.lastRequestTimes = times or 1
             self:newRequest({
                 module   = "TimedRecruitInfo",
@@ -1048,16 +880,25 @@ self.lastRecruitType = recruitType
                 context  = self,
             })
         end
+    else
+        self.lastRequestTimes = times or 1
+        self:newRequest({
+            module   = "TimedRecruitInfo",
+            method   = "Recruit",
+            data     = {recruitType, actId},
+            callback = self.handleRecruit,
+            context  = self,
+        })
     end
 end
 
 function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
-    if not ok then return end
+    if not ok or type(content) ~= "table" then return end
 
     self.mActivityInfo.updateHandler()
 
     -- 是否有奖励
-    self.mBaseData = content["RecruitInfo"]
+    self.mBaseData = content["RecruitInfo"] or self.mBaseData
     local hasRwards = false
     for _, v in pairs(content.BaseGetGameResourceList or {}) do
         if v.Hero then
@@ -1081,7 +922,7 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
             self.ActivityEnumId
         )
     end
-    if not hasRwards then
+    if not hasRwards and triggeredGold then
         -- Only open directly on 1x Red Hero trigger (10x pull opens via RecruitResultLayer:isShowGodLayer once)
         local activityId = self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
         local config = TimedRecruitModel.items[activityId]
@@ -1097,123 +938,7 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
         display.getRunningScene():addChild(layer, 999)
     end
 
-    self:refreshData(content["RecruitInfo"])
-    self:setBtnStatus(content["RecruitInfo"])
-end
-
--- 请求领取积分奖励
-function LimittedTimedRecruitLayer:requestCreditReward(credit)
-    LoadingWait:begin(self)
-    local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
-    HttpRequest("TimedRecruitInfo", "DrawCreditReward", {credit, actId}, function(result)
-        LoadingWait:ends()
-        if result and result.Status == 0 then
-            self:handleCreditReward(true, result.Value, credit)
-        end
-    end)
-end
-
-function LimittedTimedRecruitLayer:handleCreditReward(ok, content, credit)
-    if not ok then return end
-    local model = self.model
-    local handler = self.handler
-    self.model.obtainStatus = 2
-
-    --更新积分和宝箱状态
-    if self.mBaseData.DrawCreditRewards == "" then 
-        self.mBaseData.DrawCreditRewards = self.mBaseData.DrawCreditRewards .. tostring(credit)
-    else
-        self.mBaseData.DrawCreditRewards = self.mBaseData.DrawCreditRewards .. "," .. tostring(credit)
-    end
-    self.mActivityInfo.updateHandler()
-
-    if self._rewardLayer then
-        self._rewardLayer:removeFromParent()
-        self._rewardLayer = nil
-    end
-
-    if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.stopAllActions then
-        self.rewardBtn:stopAllActions()
-        for i, v in pairs(self.rewardBtn:getChildren()) do
-            v:removeFromParent(true)
-        end
-    end
-
-    -- 宝箱动画
-    local rotateLeft = cc.RotateTo:create(0.1, -7.5)
-    local rotateRight= cc.RotateTo:create(0.1, 7.5)
-    local act = cc.Sequence:create(
-        rotateLeft,rotateRight,rotateLeft,rotateRight,rotateLeft,
-        cc.RotateTo:create(0.05, 0),cc.DelayTime:create(1.2))
-    -- 判断积分是否达到最大值
-    local isCanDraw = false
-    if credit ~= self.rewardList[#self.rewardList].needCredit then
-        for i, v in ipairs(self.rewardList) do
-            if credit == v.needCredit then
-                if self.myCredit < self.rewardList[i + 1].needCredit then
-                    isCanDraw = false
-                else
-                    isCanDraw = true
-                end
-                self.needCredit = self.rewardList[i + 1].needCredit
-                if self.myCredit >= self.rewardList[#self.rewardList].needCredit then
-                    self.isShowReward = true
-                end
-                break
-            end
-        end
-    else
-        self.needCredit = nil
-    end
-
-    -- 显示宝箱积分或者不显示宝箱
-    if self.needCredit ~= nil then
-        handler.needCredit(self.needCredit)
-        if isCanDraw == true then
-            self.rewardBtn:removeAllChildren()
-            self.rewardBtn:runAction(cc.RepeatForever:create(act))
-            self.rewardEffect = ui.newEffect({
-                parent     = self.rewardBtn,
-                effectName = "effect_ui_meirihuodong",
-                position   = cc.p(45, 42),
-                loop       = true,
-            })
-            self.rewardEffect:setAnchorPoint(cc.p(0.5, 0.5))
-            self.drawStatus = 1
-        else
-            self.rewardBtn:removeAllChildren()
-            self.rewardBtn:stopAllActions()
-            self.drawStatus = 0
-        end
-    else
-        self.isShowReward = false
-        local timeModel = TimedRecruitModel.items
-        if self.rewardDesc and not tolua.isnull(self.rewardDesc) and self.rewardDesc.removeFromParent then
-            self.rewardDesc:removeFromParent(true)
-            self.rewardDesc = nil
-        end
-        if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.removeFromParent then
-            self.rewardBtn:removeFromParent()
-            self.rewardBtn = nil
-        end
-        self.blessIntro:setVisible(true)
-        -- 设置进度球
-        self.bless = content["BlessNum"]
-        self.blessChance = content["BlessR"]
-        --更新数据
-        self.mBaseData.BlessNum  = self.bless
-        self.mBaseData.BlessR = self.blessChance
-        local curPulls = math.min(100, math.floor((tonumber(self.bless) or 0) / 5))
-        self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
-        self.blessNum:setString(string.format("Bảo hiểm: %d/100 lượt", curPulls))
-    end
-
-    -- 是否显示宝箱奖励
-    if self.isShowReward == true then
-        --self:showRewardLayer()
-    end
-
-    ShowRewardGoods(content.BaseGetGameResourceList)
+    self:refreshData(self.mBaseData)
 end
 
 --- 请求领取抽到的神将选择包

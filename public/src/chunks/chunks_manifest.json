@@ -22,9 +22,10 @@
       "bytes": 1761572
     },
     {
-      "url": "public/src/chunks/lua_chunk_04.json?v=20261210r444",
+      "url": "public/src/chunks/lua_chunk_04.json?v=20261210r448",
       "count": 82,
-      "bytes": 1828040
+      "bytes": 1805994,
+      "version": "20261210r448"
     },
     {
       "url": "public/src/chunks/lua_chunk_05.json?v=20261207r342",
@@ -47,9 +48,10 @@
       "bytes": 1889031
     },
     {
-      "url": "public/src/chunks/lua_chunk_09.json?v=20261209r442",
+      "url": "public/src/chunks/lua_chunk_09.json?v=20261210r448",
       "count": 84,
-      "bytes": 1908795
+      "bytes": 1910846,
+      "version": "20261210r448"
     },
     {
       "url": "public/src/chunks/lua_chunk_10.json?v=20261210r445",
@@ -82,5 +84,5 @@
       "bytes": 1794291
     }
   ],
-  "version": "20261209r431"
+  "version": "20261210r448"
 }

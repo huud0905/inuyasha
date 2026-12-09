@@ -1612,11 +1612,10 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       }
       red["11201"] = hasIntegralBox ? 1 : 0;
 
-      // 10. KM Tướng (9300 — TimedRecruit): free draw ready (CooledTime <= now) or unclaimed credit chest
+      // 10. KM Tướng (9300 — TimedRecruit): free draw ready (CooledTime <= now) or unclaimed Red Hero (DrawGoldHero === 0)
       const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn) || {};
       const activeRecruits = Array.isArray(activeOpen[9300]) ? activeOpen[9300] : [];
       let hasRecruitRed = false;
-      const creditMilestones = [100, 200, 300, 400, 500, 600];
       for (const recEv of activeRecruits) {
         const enumId = Number(recEv?.ExtraInfo?.ActivityEnumId ?? 81);
         const fKey = enumId === 81 ? "timed_recruit" : `timed_recruit_${enumId}`;
@@ -1626,13 +1625,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
           hasRecruitRed = true;
           break;
         }
-        if (Number(rSt.CooledTime ?? 0) <= nowSec) {
-          hasRecruitRed = true;
-          break;
-        }
-        const rCredit = Number(rSt.Credit ?? 0);
-        const rClaimed = new Set(Array.isArray(rSt.CreditClaimedList) ? rSt.CreditClaimedList.map(Number) : []);
-        if (creditMilestones.some((m) => rCredit >= m && !rClaimed.has(m))) {
+        if (Number(rSt.CooledTime ?? 0) <= nowSec || Number(rSt.DrawGoldHero ?? 1) === 0) {
           hasRecruitRed = true;
           break;
         }
@@ -1831,9 +1824,13 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   const rebornState = readFeatureJson("reborn", { heroes: {} }) || { heroes: {} };
   const rebornHeroes = rebornState.heroes && typeof rebornState.heroes === "object" ? rebornState.heroes : {};
 
+  const resolvedPlayerName = (!pDict.is_new_player && String(pDict.player_name || "").replace(/[\s\u200B-\u200F\uFEFF\u2060]+/g, "") === "")
+    ? `Chiến Binh ${String(pDict.player_id || "").slice(-4) || "0001"}`
+    : pDict.player_name;
+
   const playerInfo = {
     PlayerId: pDict.player_id,
-    PlayerName: pDict.player_name,
+    PlayerName: resolvedPlayerName,
     Lv: pDict.lv,
     Exp: pDict.exp,
     EXP: pDict.exp,
