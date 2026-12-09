@@ -56,13 +56,19 @@ function RechargeHintLayer:ctor(params)
     else
         if self.mCurrentVip < VipModel.items_count - 1 then
             local vipExp = calcReachVIPExp(self.mCurrentVip + 1)
+            local expStr = string.format("%.0f", math.max(0, math.floor(tonumber(vipExp) or 0)))
+            while true do
+                local nextS, k = string.gsub(expStr, "^(-?%d+)(%d%d%d)", "%1.%2")
+                expStr = nextS
+                if k == 0 then break end
+            end
 
             -- Vip11~20以及以上显示为SVIP1~10
             if self.mCurrentVip + 1 >= SUPER_VIP_LEVEL then
-                textInfo = string.format(TR("再充值%d钻石将成为:超级会员%d"),
-                    vipExp, self.mCurrentVip + 1 - SUPER_VIP_LEVEL + 1)
+                textInfo = string.format("Cần thêm %s VIP EXP để lên SVIP %d",
+                    expStr, self.mCurrentVip + 1 - SUPER_VIP_LEVEL + 1)
             else
-                textInfo = string.format(TR("再充值%d钻石将成为:会员%d"), vipExp, self.mCurrentVip + 1)
+                textInfo = string.format("Cần thêm %s VIP EXP để lên VIP %d", expStr, self.mCurrentVip + 1)
             end
         end
     end

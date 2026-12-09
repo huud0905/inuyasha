@@ -19,6 +19,46 @@ end)
 
 local MODELID_VIP0 = 16010001
 
+local function formatVipExpDot(num)
+    local n = tonumber(num)
+    if not n or n ~= n then
+        return "0"
+    end
+    local s = string.format("%.0f", math.max(0, math.floor(n)))
+    while true do
+        local nextS, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1.%2")
+        s = nextS
+        if k == 0 then break end
+    end
+    return s
+end
+
+local function addVipExpTag(parent, points, x, y, anchorX)
+    local kind = type(points)
+    if kind ~= "number" and kind ~= "string" then
+        return
+    end
+    local value = tonumber(points)
+    if not value or value ~= value or value <= 0 or value == math.huge then
+        return
+    end
+    local exp = math.max(10, math.floor(value) * 10)
+    local label = ui.newLabel({
+        text = "+" .. formatVipExpDot(exp) .. " VIP EXP",
+        font = _FONT_TITLE,
+        size = 16,
+        color = ColorList.ccGold,
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
+        noAutoFormat = true,
+    })
+    local bounds = label:getContentSize()
+    label:setScale(math.min(1, 180 / math.max(1, bounds.width), 18 / math.max(1, bounds.height)))
+    label:setAnchorPoint(cc.p(anchorX, 0.5))
+    label:setPosition(cc.p(x, y))
+    parent:addChild(label)
+end
+
 function RechargeScene:initRechargeList()
     self.mRechargeList = {
         {type = 1, icon = "sc_7.png", value = "cz_32.png"},
@@ -339,9 +379,8 @@ function RechargeScene:createLeftVip(parent, parentSize)
     })
     parent:addChild(self.mCurVipLvLabel)
 
-    local diamondImage = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
     self.mTargetVipLvLabel = ui.newLabel({
-        text = string.format(TR("再购买{06ff00}0{ffffff} 成为: {fbfe00}会员0")),
+        text = "",
         x = parentSize.width * 0.5,
         y = parentSize.height - 80,
         font = _FONT_TITLE,
@@ -996,7 +1035,10 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     --月卡信息
     local monthCardInfo = self.mMonthCardInfo[index]
     --月卡模型
-    local cardModel = CardModel.items[index]
+    local cardModel = CardModel and CardModel.items and CardModel.items[index]
+    if not cardModel then
+        return
+    end
     --当前时间
     local currTime = NetworkResData:getCurrentTime()
     --是否已购买
@@ -1190,6 +1232,9 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
         end
     })
     parent:addChild(buyBtn)
+    if not isBuyed then
+        addVipExpTag(parent, cardModel.price, parentSize.width / 2 - 30, 20, 0.5)
+    end
 
     -- 月卡剩余天数
     if isBuyed then 
@@ -1337,6 +1382,7 @@ function RechargeScene:refreshRechargeView()
         })
         priceLabel:setPosition(cc.p(224, 45))
         cellBkg:addChild(priceLabel)
+        addVipExpTag(cellBkg, info.ChargePoint, 119, 17, 0)
 
         local lableValue = ui.newLabel({
             text = string.format(TR("%d送%d"), info.GamePoint, info.GiveGamePoint),
@@ -1404,15 +1450,15 @@ function RechargeScene:updateLayer()
     else
         local selVipLv = self.mCurSelVipLv ~= 0 and self.mCurSelVipLv or 1
         local needVipExp = calcReachVIPExp(selVipLv)
-        local diamondImage = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
         if needVipExp > 0 then
+            local formattedExp = formatVipExpDot(needVipExp)
             -- Vip11~20以及以上显示为SVIP1~10
             if selVipLv >= SUPER_VIP_LEVEL then
-                text = string.format(TR("再购买{06ff00}%d {e8ff2c}钻石{ffffff}成为: {fbfe00}超级会员%d"),
-                    needVipExp, selVipLv - SUPER_VIP_LEVEL + 1)
+                text = string.format("Cần thêm {06ff00}%s {e8ff2c}VIP EXP{ffffff} để lên {fbfe00}SVIP %d",
+                    formattedExp, selVipLv - SUPER_VIP_LEVEL + 1)
             else
-                text = string.format(TR("再购买{06ff00}%d {e8ff2c}钻石{ffffff}成为: {fbfe00}会员%d"),
-                    needVipExp, selVipLv)
+                text = string.format("Cần thêm {06ff00}%s {e8ff2c}VIP EXP{ffffff} để lên {fbfe00}VIP %d",
+                    formattedExp, selVipLv)
             end
         end
     end
@@ -1528,7 +1574,7 @@ function RechargeScene:openVietQRCheckout(reqInfo)
             onSuccess = function()
                 self:requestGetChargeList(true)
                 if reqInfo.IsMonthCard then
-                    self:requestGetMonthCardInfo()
+                    self:requestMonthCardInfo()
                 end
             end,
         })
