@@ -1640,21 +1640,42 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       red["9300"] = hasRecruitRed ? 1 : 0;
 
       // 11. Ngày Lễ (6300) / Sự Kiện Chung (6400) / Sự Kiện Giờ Vàng (4400)
-      const dayLoginState = getFeatState("timed_daylogin");
-      const dayLoginClaimed = new Set(Array.isArray(dayLoginState?.ClaimedDays) ? dayLoginState.ClaimedDays.map(Number) : []);
-      const loginDaysTotal = Math.max(1, Number(loginTr?.TotalDays ?? 1));
-      const hasTimedLoginClaim = !dayLoginClaimed.has(Math.min(7, loginDaysTotal));
+      const tcState = getFeatState("timed_charge") || {};
+      const accumClaimed = new Set(Array.isArray(tcState.AccumClaimed) ? tcState.AccumClaimed.map(Number) : []);
+      const loginDaysTotal = Math.max(1, Number(tcState.AccumDays ?? 0), Number(loginTr?.TotalDays ?? 1));
+      const hasTimedLoginClaim = [1, 2, 3, 4, 5, 6, 7].some((d) => d <= loginDaysTotal && !accumClaimed.has(d));
 
       const tcgState = getFeatState("timed_charge_gift");
-      const hasTcgClaim = Boolean(
-        tcgState &&
-          Array.isArray(tcgState.Configs) &&
-          tcgState.Configs.some((c) => Number(c?.CanDrawNum ?? 0) > 0)
-      );
+      let hasTcgClaim = false;
+      if (tcgState && tcgState.QualCounts && typeof tcgState.QualCounts === "object") {
+        const tcgTodayVn = Math.floor((nowSec + 25200) / 86400);
+        if (Number(tcgState.LastResetDay ?? -1) === tcgTodayVn) {
+          const claimedIds = new Set(Array.isArray(tcgState.ClaimedIds) ? tcgState.ClaimedIds.map(Number) : []);
+          const tierOptIds = {
+            6: [601, 602, 603],
+            30: [3001, 3002, 3003],
+            98: [9801, 9802, 9803],
+            198: [19801, 19802, 19803],
+            328: [32801, 32802, 32803],
+            648: [64801, 64802, 64803],
+          };
+          for (const [tierStr, optIds] of Object.entries(tierOptIds)) {
+            const qual = Math.max(0, Number(tcgState.QualCounts[tierStr] ?? 0));
+            const claimedCnt = optIds.filter((oid) => claimedIds.has(oid)).length;
+            if (qual > claimedCnt && claimedCnt < optIds.length) {
+              hasTcgClaim = true;
+              break;
+            }
+          }
+        }
+      }
       const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim;
-      const hasOpen6300 = Array.isArray(activeOpen[6300]) && activeOpen[6300].length > 0;
-      const hasOpen6400 = Array.isArray(activeOpen[6400]) && activeOpen[6400].length > 0;
-      const hasOpen4400 = Array.isArray(activeOpen[4400]) && activeOpen[4400].length > 0;
+      const activeOpenKeys = activeOpen && typeof activeOpen === "object"
+        ? Object.keys(activeOpen).filter((k) => Array.isArray(activeOpen[k]) && activeOpen[k].length > 0).map(Number)
+        : [];
+      const hasOpen6300 = activeOpenKeys.some((n) => n === 6300 || (n >= 6301 && n <= 6399));
+      const hasOpen6400 = activeOpenKeys.some((n) => n === 6400 || (n >= 6401 && n <= 6499));
+      const hasOpen4400 = activeOpenKeys.some((n) => n === 4400 || (n >= 4401 && n <= 4499));
       red["6300"] = hasOpen6300 && hasAnyHolidayClaim ? 1 : 0;
       red["6400"] = hasOpen6400 && hasAnyHolidayClaim ? 1 : 0;
       red["4400"] = hasOpen4400 && hasAnyHolidayClaim ? 1 : 0;

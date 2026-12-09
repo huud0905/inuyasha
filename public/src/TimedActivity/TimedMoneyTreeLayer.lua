@@ -479,6 +479,14 @@ function TimedMoneyTreeLayer:isReceviceTimesReward( times )
 end
 
 function TimedMoneyTreeLayer:updateInfo( data,isInit )
+	if data.EndTime and tonumber(data.EndTime) and tonumber(data.EndTime) > 0 then
+		self.params = self.params or {}
+		self.params.endDate = tonumber(data.EndTime)
+		if self.mCountDownLab and not tolua.isnull(self.mCountDownLab) then
+			local tv = math.max(0, self.params.endDate - NetworkResData:getCurrentTime())
+			self.mCountDownLab:setString(formatTime(tv))
+		end
+	end
 	if data.DrawnNums then
 		local draws = string.split(data.DrawnNums,",")
 		local _,v = next(draws)

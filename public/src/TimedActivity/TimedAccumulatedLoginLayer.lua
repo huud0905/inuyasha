@@ -113,7 +113,11 @@ function TimedAccumulatedLoginLayer:initUI()
         normalImage = "c_77.png",
         text        = TR("立即充值"),
         clickAction = function()
-            self.params.rechargeHandler()
+            if self.params and self.params.rechargeHandler then
+                self.params.rechargeHandler()
+            else
+                game.replaceScene(require("Store.RechargeScene").new(), "CCTransitionShrinkGrow", 0.2)
+            end
         end
     })
     rechargeBtn:setPosition(parentSize.width - 120, parentSize.height - offsetY - 25)
@@ -217,9 +221,9 @@ function TimedAccumulatedLoginLayer:newGiftView(listSize)
 
         -- 领取
         local obtainButton = ui.newButton({
-            normalImage = model["Status"] == 2 and "c_183.png" or "c_8.png",
+            normalImage = model["Status"] == 1 and "c_8.png" or "c_183.png",
             --normalImage = "c_8.png",
-            text        = model["Status"] == 2 and TR("已领取") or TR("领取"),
+            text        = model["Status"] == 2 and TR("已领取") or (model["Status"] == 1 and TR("领取") or TR("未达成")),
             clickAction= function(sender, event)
                 if self.model.timeout > 0 then
                     local status = model["Status"]

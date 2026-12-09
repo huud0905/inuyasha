@@ -173,10 +173,12 @@ function ChargeTotalLayer:newGiftView(listSize)
         parent:addChild(title1Label)
 
 
+        local cpToVnd = { [6] = "20k", [30] = "50k", [98] = "100k", [198] = "200k", [328] = "500k", [648] = "1Tr", [1296] = "2Tr" }
+        local tierVnd = cpToVnd[tonumber(model["Id"])]
         local progressLabel = ui.newLabel({
-            text         = string.format("%d/%d", tabData.value, model["Id"]),
+            text         = tierVnd and string.format("%s (%d/%d)", tierVnd, tabData.value, model["Id"]) or string.format("%d/%d", tabData.value, model["Id"]),
             font         = _FONT_PANGWA,
-            size         = 24,
+            size         = 20,
             color        = model["Status"] == 0 and cc.c3b(250, 0, 0) or cc.c3b(0, 200, 60),
             needOutLine  = true,
         })

@@ -525,11 +525,20 @@ function TimedSlotLayer:createSlotMachine(rewards)
     --
     function slotView:setRewards(rewards)
         rewards = rewards or {}
+        if slotView._rewardCards then
+            for _, oldCard in ipairs(slotView._rewardCards) do
+                if oldCard and not tolua.isnull(oldCard) then
+                    oldCard:removeFromParent()
+                end
+            end
+        end
+        slotView._rewardCards = {}
         for i = 1, total do -- 创建奖励节点
             local v = rewards[i]
+            local isDoubleSlot = (v ~= nil) and (v.IsDouble == 1 or v.IsDouble == true)
             local card = require("Common.CardNode").new({
                 isBigCard       = false,
-                isTouchEnabled  = (v ~= nil) and (v.IsDouble ~= true),
+                isTouchEnabled  = (v ~= nil) and (not isDoubleSlot),
                 onClickCallback = function()
                     if not v then
                         return
@@ -545,14 +554,14 @@ function TimedSlotLayer:createSlotMachine(rewards)
             -- 绑定数据
             card.__data = v
 
-            if v and (v.IsDouble == 0) then
+            if v and (v.IsDouble == 0 or v.IsDouble == false or v.IsDouble == nil) then
                 local resource = AnalysisStrResList(v.OutResource)[1]
                 if resource then
                     resource.num = resource.count
                     resource.cardShowAttrs = { CardShowAttr.eBorder, CardShowAttr.eNum,}
                     card:setCardData(resource)
                 end
-            elseif v and v.IsDouble == 1 then
+            elseif v and (v.IsDouble == 1 or v.IsDouble == true) then
                 -- xshd_32.png  x2
                 -- xshd_31.png  x3
                 card:setEmpty({}, "c_1.png")
@@ -595,6 +604,7 @@ function TimedSlotLayer:createSlotMachine(rewards)
 
             card:setPosition(slot:get_cur_pos(i))
             slotView:addChild(card)
+            table.insert(slotView._rewardCards, card)
         end
     end
     slotView:setRewards(rewards)
