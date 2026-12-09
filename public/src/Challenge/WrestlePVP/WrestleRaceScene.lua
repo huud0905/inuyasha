@@ -837,7 +837,7 @@ function WrestleRaceScene:addPlayerInfo()
     --- 分隔线
     local separateBkg2 = ui.newScale9Sprite("c_34.png")
     separateBkg2:setContentSize(cc.size(390, 130))
-    separateBkg2:setPosition(cc.p(180, 135))
+    separateBkg2:setPosition(cc.p(191, 135))
     self.mGroupBackground:addChild(separateBkg2)
     table.insert(uiVec,separateBkg2)
 

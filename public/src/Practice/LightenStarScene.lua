@@ -759,7 +759,8 @@ function LightenStarScene:updataUi()
         end
     end
     
-    local w,h = cc.Director:getInstance():getWinSize().width,cc.Director:getInstance():getWinSize().height
+    local safeRight = Adapter.SafeRight or display.width
+    local costRight = safeRight - Adapter.SafeWidth(16)
     --显示玩家的金币数量和战役星
     if not self.goldIcon then
         --找到金币的图标
@@ -775,7 +776,7 @@ function LightenStarScene:updataUi()
         })
         self.goldIcon:setAnchorPoint(cc.p(0,0.5))
         self.winLayer:addChild(self.goldIcon)
-        self.goldIcon:setPosition(w * 0.2,h - 40)
+        self.goldIcon:setPosition(Adapter.SafePos(CONFIG_SCREEN_WIDTH * 0.20, CONFIG_SCREEN_HEIGHT - 40))
     else
         --找到金币的图标
         local imageStr = GetPlayerAttrImage(ResourcetypeSub.eGold)
@@ -797,7 +798,7 @@ function LightenStarScene:updataUi()
         })
         self.winLayer:addChild(self.battleStarIcon)
         self.battleStarIcon:setAnchorPoint(cc.p(0,0.5))
-        self.battleStarIcon:setPosition(w * 0.05,h - 40)
+        self.battleStarIcon:setPosition(Adapter.SafePos(CONFIG_SCREEN_WIDTH * 0.05, CONFIG_SCREEN_HEIGHT - 40))
     else
         local imageStr = "c_30.png"
         self.battleStarIcon:setString("{" .. imageStr .. "} x" .. NumberToBigUnit(battleStarCount))
@@ -819,8 +820,8 @@ function LightenStarScene:updataUi()
             needShadow  = true,
         })
         self.winLayer:addChild(self.costGoldIcon)
-        self.costGoldIcon:setAnchorPoint(cc.p(0,0.5))
-        self.costGoldIcon:setPosition(w * 0.82,40)
+        self.costGoldIcon:setAnchorPoint(cc.p(1, 0.5))
+        self.costGoldIcon:setPosition(costRight, Adapter.SafePosY(40))
     else
         --找到金币的图标
         local imageStr = GetPlayerAttrImage(ResourcetypeSub.eGold)
@@ -845,8 +846,8 @@ function LightenStarScene:updataUi()
             needShadow  = true,
         })
         self.winLayer:addChild(self.costStarIcon)
-        self.costStarIcon:setAnchorPoint(cc.p(0,0.5))
-        self.costStarIcon:setPosition(w * 0.82,80)
+        self.costStarIcon:setAnchorPoint(cc.p(1, 0.5))
+        self.costStarIcon:setPosition(costRight, Adapter.SafePosY(80))
 
         --字消耗
         local xiaohao = ui.newLabel({
@@ -858,7 +859,7 @@ function LightenStarScene:updataUi()
             outlineSize = 2,
             needOutLine = true,
         })
-        xiaohao:setPosition(w * 0.78,80)
+        xiaohao:setPosition(Adapter.SafePos(CONFIG_SCREEN_WIDTH * 0.78, 80))
         self.winLayer:addChild(xiaohao)
     else
         local imageStr = "c_30.png"

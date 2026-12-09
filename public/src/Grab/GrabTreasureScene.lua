@@ -60,7 +60,7 @@ function GrabTreasureScene:ctor(pargrams)
     self.bgLayer = require("Common.CommonBgLayer").new({
         title = "",
         closeBtnImage = "c_15.png",
-        closeBtnPos = cc.p(safeRight - 58 * uiScale, safeTop - 46 * uiScale),
+        closeBtnPos = cc.p(safeRight - 58 * uiScale, safeTop - 58 * uiScale),
         bgSprite = "",
         needDealMargin = false,
         showPlayerAttrs = {},
@@ -82,6 +82,9 @@ function GrabTreasureScene:ctor(pargrams)
     			game.replaceRootScene(require("Home.HomeScene").new(), "CCtransitionCrossFade", 0.3)
             end
     		end})
+    if self.bgLayer.mCloseButton and not tolua.isnull(self.bgLayer.mCloseButton) then
+        self.bgLayer.mCloseButton:setScale(uiScale)
+    end
     self:addChild(self.bgLayer)
 
     local backdrop = cc.Sprite:create("db_2.jpg")
@@ -98,10 +101,8 @@ function GrabTreasureScene:ctor(pargrams)
     self.mParentSprite:setAnchorPoint(cc.p(0.5, 0.5))
     self.mParentSprite:ignoreAnchorPointForPosition(false)
     self.mParentSprite:setPosition(cc.p((safeLeft + safeRight) * 0.5, (safeBottom + safeTop) * 0.5))
-    self.mParentSprite:setScale(math.min(
-        (safeRight - safeLeft) / math.max(1, dbSize.width),
-        (safeTop - safeBottom) / math.max(1, dbSize.height)
-    ))
+    self.mParentSprite:setScaleX((safeRight - safeLeft) / math.max(1, dbSize.width))
+    self.mParentSprite:setScaleY((safeTop - safeBottom) / math.max(1, dbSize.height))
     self.bgLayer:addChild(self.mParentSprite)
     self.mPargrams = pargrams
 
@@ -154,7 +155,7 @@ function GrabTreasureScene:createUi()
     })
     self.STATTF:setPosition(cc.p(820, 600))
     self.STATTF:setAnchorPoint(cc.p(0, 0.5))
-    fitLabelWidth(self.STATTF, 205)
+    fitLabelWidth(self.STATTF, 190)
     self.mParentSprite:addChild(self.STATTF)
 
 
@@ -484,7 +485,7 @@ function GrabTreasureScene:protectTime()
     self.mProtectTimeLable:setVisible(true)
     self.mProtectTimeLable:scheduleUpdateWithPriorityLua(function()
         self.STATTF:setString(string.format("{000000}"..TR("耐力:").."{6c0101,%s}%d/%d", _FONT_DEFAULT, NetworkResData:getPlayerInfo().STA, NetworkResData:getPlayerInfo().STAMaxNum))
-        fitLabelWidth(self.STATTF, 205)
+        fitLabelWidth(self.STATTF, 190)
         local serverTime = NetworkResData:getCurrentTime()
         local time = self.mProtectTime - serverTime
         if time <= 0 then

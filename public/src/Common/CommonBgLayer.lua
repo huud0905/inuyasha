@@ -62,6 +62,65 @@ end
         ....
      }
 --]]
+local function fitBackdrop(sprite)
+    if not sprite or tolua.isnull(sprite) then return end
+    local size = sprite:getContentSize()
+    if not size or size.width <= 0 or size.height <= 0 then return end
+    local sx = display.width / size.width
+    local sy = display.height / size.height
+    if size.height >= 700 then
+        sx = math.max(sx, sy)
+        sy = sx
+    end
+    sprite:setPosition(cc.p(display.width * 0.5, display.height * 0.5))
+    sprite:setScaleX(sx)
+    sprite:setScaleY(sy)
+end
+
+local function bindBackdrop(container, sprite)
+    function container:setTexture(...)
+        sprite:setTexture(...)
+        fitBackdrop(sprite)
+    end
+    function container:setTextureRect(...)
+        sprite:setTextureRect(...)
+        fitBackdrop(sprite)
+    end
+    for _, name in ipairs({
+        "setColor", "setOpacity", "setFlippedX", "setFlippedY", "getTexture", "setGray",
+    }) do
+        local method = sprite[name]
+        if type(method) == "function" then
+            container[name] = function(_, ...)
+                return method(sprite, ...)
+            end
+        end
+    end
+end
+
+local function getSceneLayout(bw, bh)
+    local dw, dh = display.width, display.height
+    local sw = Adapter.SafeAreaWidth or dw
+    local sh = Adapter.SafeAreaHeight or dh
+    local cx = Adapter.SafeCx or (dw * 0.5)
+    local cy = Adapter.SafeCy or (dh * 0.5)
+    local isOverscan = (bh >= 700)
+    local effH = isOverscan and (CONFIG_SCREEN_HEIGHT or 640) or bh
+
+    if dw * effH >= dh * bw then
+        local top = Adapter.SafeTop or dh
+        local bottom = math.min(Adapter.SafeInsetBottom or 0, 18)
+        local sy = (top - bottom) / math.max(1, effH)
+        if isOverscan then
+            return sy, sy, cc.p(cx, (top + bottom) * 0.5)
+        end
+        return math.min(sw / bw, sy * 1.14), sy, cc.p(cx, (top + bottom) * 0.5)
+    end
+
+    local scale = math.min(sw / bw, sh / math.max(1, effH))
+    return scale, scale, cc.p(cx, cy)
+end
+
 function CommonBgLayer:ctor(params)
     if Adapter and type(Adapter.refreshSafeArea) == "function" then
         Adapter.refreshSafeArea()
@@ -84,19 +143,9 @@ function CommonBgLayer:ctor(params)
     end
     self.mShowPlayerAttrs = params.showPlayerAttrs and clone(params.showPlayerAttrs) or nil
 
-    -- 创建半透明的大背景，默认需要大背景 (Layer 1: tràn viền toàn màn hình, không dải đen tai thỏ)
-    if params.needDealMargin == nil or params.needDealMargin then
-        local tempBgSprite = cc.Sprite:create("sy_59.jpg")
-        local marginBgSize = ui.getImageSize("sy_59.jpg")
-        local coverScale = (marginBgSize and marginBgSize.width > 0 and marginBgSize.height > 0)
-            and math.max(display.width / marginBgSize.width, display.height / marginBgSize.height)
-            or ((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
-        tempBgSprite:setScale(coverScale)
-        tempBgSprite:setPosition(cc.p(display.cx, display.cy))
-        self:addChild(tempBgSprite, -2)
-    end
     -- 创建背景图
     local useSafeSceneHeader = false
+    local useSeparateBackdrop = false
     local tempBgPos = params.useBgAsParent
         and cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
         or cc.p(display.cx, display.cy)
@@ -109,8 +158,9 @@ function CommonBgLayer:ctor(params)
             self.mBgSize = params.bgSize
         end
 
-        -- Full-screen scenes (Đội c_25.jpg, Quyết đấu / Đấu liên server jd_8.jpg, Bùa zhh_46.jpg, KM Tướng xshd_104.jpg, ...)
-        -- MUST fill 100% width on Windows/Android/iOS instead of shrinking to MinScale with side strips!
+        -- Full-screen scenes (Đội c_25.jpg, Túi, Quyết đấu jd_8.jpg, Công Hội gh_47.jpg, Bùa, Sự kiện, ...)
+        -- Layer 1: full-bleed backdrop fills 100% edge-to-edge on EVERY device (zero HomeScene leak, zero double borders);
+        -- Layer 2: self.mBgSprite dynamically expands to fill the device's OS Safe Area (anti-notch / Dynamic Island / Home bar).
         local bw = (self.mBgSize and self.mBgSize.width) or 0
         local bh = (self.mBgSize and self.mBgSize.height) or 0
         local isBattleOverlay = (params.bgSprite == "zdjs_5.png" or params.bgSprite == "zdjs_6.png")
@@ -122,42 +172,16 @@ function CommonBgLayer:ctor(params)
             or params.bgSprite == "c_43.png"
             or params.bgSprite == "c_64.png"
             or params.bgSprite == "c_139.png"
-        local isFullSceneBg = (bw >= 1000) and (not isBattleOverlay) and (not isPopupFrame) and (not params.bgScaleX) and (not params.bgScaleY)
-        local useSeparateBackdrop = false
-        if isFullSceneBg and display and display.width and display.height then
-            useSafeSceneHeader = ((Adapter.SafeAreaWidth or display.width) < display.width - 1)
-                or ((Adapter.SafeAreaHeight or display.height) < display.height - 1)
-            if bh >= 700 then
-                -- Overscan scene backdrops (e.g. blwd_12.jpg Ngộ Đạo, jd_8.jpg Quyết Đấu, shsk_2.jpg, ... 1136x880):
-                -- Layer 1: tempSprite covers 100% full-bleed viewport (zero black bars, zero seam);
-                -- Layer 2: self.mBgSprite is a clean container at un-zoomed SafeMinScale so top/bottom UI NEVER clips!
-                local coverScale = math.max(display.width / bw, Adapter.FullScaleY or Adapter.AutoScaleY or 1)
-                tempSprite:setPosition(cc.p(display.cx, display.cy))
-                tempSprite:setScale(coverScale)
-                self:addChild(tempSprite, -1)
-                bgScaleX = Adapter.SafeMinScale or Adapter.MinScale
-                bgScaleY = Adapter.SafeMinScale or Adapter.MinScale
-                tempBgPos = cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
-                useSeparateBackdrop = true
-            elseif useSafeSceneHeader then
-                -- Notched / Dynamic Island / Home-bar phones: draw framed bg ONCE at uniform Safe-Area fit
-                -- over the seamless Layer-1 backdrop (zero double borders, zero horizontal stretch!)
-                local fit = math.min(
-                    (Adapter.SafeAreaWidth or display.width) / bw,
-                    (Adapter.SafeAreaHeight or display.height) / math.max(1, bh)
-                )
-                bgScaleX = fit
-                bgScaleY = fit
-                tempBgPos = cc.p(Adapter.SafeCx or display.cx, Adapter.SafeCy or display.cy)
-            else
-                -- Windows / Android / iPhone 5..8: stretch full-screen scene cleanly 100% edge-to-edge
-                bgScaleX = display.width / bw
-                bgScaleY = display.height / math.max(1, bh)
-                tempBgPos = cc.p(display.cx, display.cy)
-            end
-        end
-
+        local isFullSceneBg = (bw >= 1000) and (bh > 0) and (not isBattleOverlay) and (not isPopupFrame) and (not params.bgScaleX) and (not params.bgScaleY)
+        useSeparateBackdrop = isFullSceneBg and (display ~= nil) and (display.width ~= nil) and (display.height ~= nil)
         if useSeparateBackdrop then
+            useSafeSceneHeader = true
+            bgScaleX, bgScaleY, tempBgPos = getSceneLayout(bw, bh)
+            fitBackdrop(tempSprite)
+            -- Draw above LayerColor mask (0) and below the UI container (0, added after) so ModalColorLayer/Ctrl.newFrame never leak HomeScene
+            self:addChild(tempSprite, 0)
+            self._inuBackdropSprite = tempSprite
+
             self.mBgSprite = cc.Node:create()
             self.mBgSprite:setContentSize(self.mBgSize)
             self.mBgSprite:setAnchorPoint(cc.p(0.5, 0.5))
@@ -165,7 +189,8 @@ function CommonBgLayer:ctor(params)
             self.mBgSprite:setPosition(tempBgPos)
             self.mBgSprite:setScaleX(bgScaleX)
             self.mBgSprite:setScaleY(bgScaleY)
-            self:addChild(self.mBgSprite)
+            bindBackdrop(self.mBgSprite, tempSprite)
+            self:addChild(self.mBgSprite, 0)
         elseif needScale9List[params.bgSprite] and needScale9List[params.bgSprite].originalSize then
             local tempSize = needScale9List[params.bgSprite].originalSize
 
@@ -194,6 +219,48 @@ function CommonBgLayer:ctor(params)
         end
     else
         self.mBgSize =  cc.size(CONFIG_SCREEN_WIDTH, CONFIG_SCREEN_HEIGHT)
+    end
+
+    if not useSeparateBackdrop and (params.needDealMargin == nil or params.needDealMargin) then
+        local tempBgSprite = cc.Sprite:create("sy_59.jpg")
+        local marginBgSize = ui.getImageSize("sy_59.jpg")
+        local coverScale = (marginBgSize and marginBgSize.width > 0 and marginBgSize.height > 0)
+            and math.max(display.width / marginBgSize.width, display.height / marginBgSize.height)
+            or ((Adapter.CoverScale or Adapter.AutoScaleY) * 4)
+        tempBgSprite:setScale(coverScale)
+        tempBgSprite:setPosition(cc.p(display.cx, display.cy))
+        self:addChild(tempBgSprite, -2)
+    end
+
+    self._inuSeparateBackdrop = useSeparateBackdrop
+    if useSeparateBackdrop and self.mBgSprite and self.mBgSize then
+        -- Live 180-degree landscape flip protection (Dynamic Island Left <-> Right while scene is open)
+        local lastSL = Adapter.SafeLeft or 0
+        local lastSR = Adapter.SafeRight or display.width
+        local lastSB = Adapter.SafeBottom or 0
+        local lastST = Adapter.SafeTop or display.height
+        local bwWatch, bhWatch = self.mBgSize.width, self.mBgSize.height
+        schedule(self, function()
+            if tolua.isnull(self) or tolua.isnull(self.mBgSprite) then return end
+            if Adapter and type(Adapter.refreshSafeArea) == "function" then
+                Adapter.refreshSafeArea()
+            end
+            local sl = Adapter.SafeLeft or 0
+            local sr = Adapter.SafeRight or display.width
+            local sb = Adapter.SafeBottom or 0
+            local st = Adapter.SafeTop or display.height
+            if math.abs(sl - lastSL) > 1 or math.abs(sr - lastSR) > 1
+                or math.abs(sb - lastSB) > 1 or math.abs(st - lastST) > 1 then
+                lastSL, lastSR, lastSB, lastST = sl, sr, sb, st
+                local sx, sy, pos = getSceneLayout(bwWatch, bhWatch)
+                self.mBgSprite:setScaleX(sx)
+                self.mBgSprite:setScaleY(sy)
+                self.mBgSprite:setPosition(pos)
+                if self._inuBackdropSprite and not tolua.isnull(self._inuBackdropSprite) then
+                    fitBackdrop(self._inuBackdropSprite)
+                end
+            end
+        end, 0.5)
     end
 
     if self.mBgSprite and params.useBgAsParent then
@@ -303,6 +370,7 @@ function CommonBgLayer:ctor(params)
     local safeTop = Adapter.SafeTop or display.height
     local headerScale = params.useBgAsParent and 1
         or (useSafeSceneHeader and bgScaleX or Adapter.MinScale)
+    local headerScaleY = (not params.useBgAsParent) and useSeparateBackdrop and bgScaleY or headerScale
     local headerLeft, headerRight, headerTop, headerCx
     if useSafeSceneHeader then
         local halfW = self.mBgSize.width * bgScaleX / 2
@@ -323,7 +391,7 @@ function CommonBgLayer:ctor(params)
         local tempInfo = getBgTitleInfo()
         local tempOffset = tempInfo.closeRate < 1 and (tempInfo.titleOffsetY + 2) or tempInfo.titleOffsetY
         if useSafeSceneHeader then
-            return headerTop - tempOffset * headerScale
+            return headerTop - tempOffset * headerScaleY
         end
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
@@ -363,7 +431,7 @@ function CommonBgLayer:ctor(params)
     local function getDefCloseBtnPosY()
         local tempOffset = getBgTitleInfo().closeOffsetY
         if useSafeSceneHeader then
-            return headerTop - tempOffset * headerScale
+            return headerTop - tempOffset * headerScaleY
         end
         if params.useBgAsParent then
             local tempPosY1 = self.mBgSize.height - tempOffset
@@ -392,7 +460,7 @@ function CommonBgLayer:ctor(params)
                     offY = math.max(offY, csz.height * (tempInfo.closeRate or 1) / 2)
                 end
             end
-            return cc.p(headerRight - offX * headerScale, headerTop - offY * headerScale)
+            return cc.p(headerRight - offX * headerScale, headerTop - offY * headerScaleY)
         end
         if params.useBgAsParent then
             return cc.p(self.mBgSize.width - offX, getDefCloseBtnPosY())
@@ -536,6 +604,9 @@ end
 
 --- Áp dụng Cỡ Giao Diện toàn app (85% / 100% / 112%) cho mọi màn hình & popup dùng CommonBgLayer
 function CommonBgLayer:applyGlobalUiScale()
+    if self._inuSeparateBackdrop then
+        return
+    end
     if not self._inuUseBgAsParent or not self.mBgSprite or tolua.isnull(self.mBgSprite) then
         return
     end
@@ -602,9 +673,10 @@ end
 -- ]]
 function CommonBgLayer:animation(onAnimationEnd)
     --获取物品需要添加动画效果
-    local scale = self.mBgSprite:getScale()
-    self.mBgSprite:setScale(0 * scale)
-    local a1 = cc.ScaleTo:create(0.2,1 * scale)
+    local scaleX = self.mBgSprite:getScaleX()
+    local scaleY = self.mBgSprite:getScaleY()
+    self.mBgSprite:setScale(0)
+    local a1 = cc.ScaleTo:create(0.2, scaleX, scaleY)
 --    a1 = cc.EaseElasticOut:create(a1)
     local a2 = cc.CallFunc:create(function( ... )
     -- body

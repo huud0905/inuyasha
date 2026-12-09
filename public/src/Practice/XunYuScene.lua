@@ -22,34 +22,20 @@ local CacheData = require("Common.PlayerCacheData")
 local Ctrl = require("Common.Ctrl")
 local XunYuRecoverTime = 0
 
-
-local bgSize = Ctrl.getImageSize("gh_47.jpg")
-
--- 中心坐标
-local middlePos = cc.p(bgSize.width / 2, bgSize.height / 2)
--- 视图范围大小
-local containerSize = cc.size(display.width / Adapter.MinScale, display.height / Adapter.MinScale)
--- 视图左上角坐标
-local leftTopPos = cc.p(middlePos.x - containerSize.width/2, middlePos.y + containerSize.height/2)
--- 视图右下角坐标
-local rightBottomPos = cc.p(middlePos.x + containerSize.width/2, middlePos.y - containerSize.height/2)
-
-local function ConvertPosition(x, y)
-    x = x or 0
-    y = y or 0
-
-   x = leftTopPos.x + (x * containerSize.width / CONFIG_SCREEN_WIDTH)
-   y = rightBottomPos.y + (y * containerSize.height / CONFIG_SCREEN_HEIGHT)
-
-    return cc.p(x, y)
-end
-
 local XunYuScene = class("XunYuScene", function(params)
     return Ctrl.newFrame({
         name= "XunYuScene",
         background= "gh_47.jpg",
     })
 end)
+
+function XunYuScene:convertPosition(x, y)
+    local lo, hi = self._safeMin, self._safeMax
+    return cc.p(
+        lo.x + (x or 0) * (hi.x - lo.x) / CONFIG_SCREEN_WIDTH,
+        lo.y + (y or 0) * (hi.y - lo.y) / CONFIG_SCREEN_HEIGHT
+    )
+end
 
 --[[
 params:
@@ -63,14 +49,12 @@ function XunYuScene:ctor(params)
     gExited = false
 
     local parent = self:getInnerContainer()
-    local nodeSize = parent:getContentSize()
-    baseNode = cc.Node:create()
-    baseNode:setContentSize(nodeSize)
-    baseNode:setAnchorPoint(cc.p(0.5, 0.5))
-    baseNode:setPosition(middlePos.x, middlePos.y)
-    parent:addChild(baseNode)
-
-    self.__container = baseNode
+    self._safeMin = parent:convertToNodeSpace(cc.p(
+        Adapter.SafeLeft or 0, Adapter.SafeBottom or 0
+    ))
+    self._safeMax = parent:convertToNodeSpace(cc.p(
+        Adapter.SafeRight or display.width, Adapter.SafeTop or display.height
+    ))
 
     local moduleSub = ModuleSubModel.items[ModuleSub.ePracticeOneKeyExplore]
     local player = NetworkResData:getPlayerInfo()
@@ -112,13 +96,7 @@ function XunYuScene:ctor(params)
 
 
     local function autoPos(x, y)
-        x = x or 0
-        y = y or 0
-
-        x = x / CONFIG_SCREEN_WIDTH * containerSize.width + leftTopPos.x
-        y = y / CONFIG_SCREEN_HEIGHT * containerSize.height + rightBottomPos.y
-
-        return cc.p(x, y)
+        return self:convertPosition(x, y)
     end
 
     -- hd
@@ -504,10 +482,28 @@ function XunYuScene:initUI()
     local parent = self:getInnerContainer()
     local nodeSize = parent:getContentSize()
 
+    local safeMin, safeMax = self._safeMin, self._safeMax
+    local safeWidth = safeMax.x - safeMin.x
+    local safeHeight = safeMax.y - safeMin.y
+
+    local absSX, absSY = Adapter.getNodeAbsScale(parent)
+    absSX = math.max(0.01, tonumber(absSX) or 1)
+    absSY = math.max(0.01, tonumber(absSY) or 1)
+    local cover = math.max(display.width / 568, display.height / 440)
     local backSprite1 = ui.newSprite("xy_bg.jpg")
-    backSprite1:setScale(2 * Adapter.WidthScale / Adapter.MinScale)
-    backSprite1:setPosition(nodeSize.width/2, nodeSize.height/2)
-    parent:addChild(backSprite1)
+    backSprite1:setScaleX(cover / absSX)
+    backSprite1:setScaleY(cover / absSY)
+    backSprite1:setPosition(parent:convertToNodeSpace(cc.p(display.width * 0.5, display.height * 0.5)))
+    parent:addChild(backSprite1, -2)
+
+    local close = self.mCloseButton
+    if close and not tolua.isnull(close) then
+        local closeSize = close:getContentSize()
+        close:setPosition(
+            safeMax.x - closeSize.width * close:getScaleX() * 0.5 - 8,
+            safeMax.y - closeSize.height * close:getScaleY() * 0.5 - 8
+        )
+    end
 
     backSprite1:runAction(cc.RepeatForever:create(cc.Sequence:create({
         cc.CallFunc:create(function()
@@ -559,7 +555,8 @@ function XunYuScene:initUI()
 
     --------------- 顶部横条 ------------
     local bannerSprite = ui.newSprite("xy_2.png")
-    bannerSprite:align(display.LEFT_TOP, leftTopPos.x, leftTopPos.y)
+    bannerSprite:setContentSize(cc.size(safeWidth, 50))
+    bannerSprite:align(display.LEFT_TOP, safeMin.x, safeMax.y)
     parent:addChild(bannerSprite)
 
     local offsetY = 25
@@ -644,6 +641,7 @@ function XunYuScene:initUI()
     self.mProssTime = require("Common.ProgressBar").new({
         barImage = "xy_4.png",
         bgImage = "xy_5.png",
+        contentSize = cc.size(safeWidth, 32),
         currValue = 1,
         maxValue = 10000,
         barType = ProgressBarType.eHorizontal,
@@ -651,23 +649,30 @@ function XunYuScene:initUI()
         needLabel = true
     })
     self.mProssTime:setAnchorPoint(display.ANCHOR_POINTS[display.LEFT_BOTTOM])
-    self.mProssTime:setPosition(cc.p(leftTopPos.x, rightBottomPos.y))
+    self.mProssTime:setPosition(safeMin)
     parent:addChild(self.mProssTime, 1)
 
     self.handler.player_exp = function(noAction)
         require("Config.PlayerLvRelation")
-        local level = self.model.player.Lv
-        local currLvExpTotal, nextLvExpTotal = 0, 0
-        local curItem = level > 0 and PlayerLvRelation.items[level] or nil
-        if curItem then
-            currLvExpTotal = curItem.EXPTotal
-            local nextItem = PlayerLvRelation.items[level + 1]
-            if nextItem then
-                nextLvExpTotal = nextItem.EXPTotal
+        local function expTotal(lv)
+            local item = lv > 0 and PlayerLvRelation.items[lv] or nil
+            if item and item.EXPTotal ~= nil then
+                return item.EXPTotal
             end
+            if lv >= 120 then
+                local k = lv - 120
+                return 750104864 + 26489904 * k + 235728 * k * (k + 1)
+            end
+            return nil
         end
-
-        local currValue, currMax = math.max(self.model.player.EXP-currLvExpTotal, 0), math.max(0, nextLvExpTotal - currLvExpTotal)
+        local level = tonumber(self.model.player.Lv) or 1
+        local currLvExpTotal = expTotal(level)
+        local nextLvExpTotal = expTotal(level + 1)
+        if currLvExpTotal == nil or nextLvExpTotal == nil then
+            currLvExpTotal, nextLvExpTotal = 0, 100
+        end
+        local currMax = math.max(1, nextLvExpTotal - currLvExpTotal)
+        local currValue = math.max(0, math.min(currMax, (tonumber(self.model.player.EXP) or 0) - currLvExpTotal))
 
         self.mProssTime:setMaxValue(currMax)
         self.mProssTime:setCurrValue(currValue, noAction)
@@ -677,7 +682,7 @@ function XunYuScene:initUI()
     -- 创建宝箱
     local progressBar = self:createScoreProcess()
     progressBar:setAnchorPoint(cc.p(0.5, 0.5))
-    progressBar:setPosition(middlePos.x, leftTopPos.y - 95)
+    progressBar:setPosition((safeMin.x + safeMax.x) * 0.5, safeMax.y - 95)
     parent:addChild(progressBar, 2)
     self.mProgressBar = progressBar
 
@@ -690,7 +695,7 @@ function XunYuScene:initUI()
             end
         end,
     })
-    battleBtn:setPosition(ConvertPosition(1050, 460))
+    battleBtn:setPosition(self:convertPosition(1050, 460))
     parent:addChild(battleBtn, 1)
 
     local function clickHandler(sender, event)
@@ -717,11 +722,13 @@ function XunYuScene:initUI()
     self.handler.xun_yu = clickHandler
 
     -- 创建透明按钮(支持大范围点击进行寻玉)
+    local tapBottom = safeMin.y + 32
+    local tapTop = safeMax.y - 50
     local xunyuBtn1 = ui.newButton({
         normalImage = "null.png",
-        size        = cc.size(nodeSize.width, containerSize.height - 32 - 50),
+        size        = cc.size(safeWidth, math.max(1, safeHeight - 82)),
         clickAction = clickHandler,
-        position    = middlePos,
+        position    = cc.p((safeMin.x + safeMax.x) * 0.5, (tapBottom + tapTop) * 0.5),
     })
     parent:addChild(xunyuBtn1)
 
@@ -730,8 +737,8 @@ function XunYuScene:initUI()
         normalImage= "xy_1.png",
         clickAction= clickHandler,
     })
-    xunyuBtn2:setPosition(ConvertPosition(940, 120))
-    parent:addChild(xunyuBtn2)
+    xunyuBtn2:setPosition(self:convertPosition(940, 120))
+    parent:addChild(xunyuBtn2, 1)
     self.mXunYunBtn = xunyuBtn2
 
     local btnSize = xunyuBtn2:getContentSize()
@@ -834,7 +841,7 @@ function XunYuScene:showRView(rewardConfig, baselist, dropConfig, droplist)
         parent     = parent,
         effectName = "effect_ui_xunyu",
         animation  = "guangtiao",
-        position   = ConvertPosition(x, y),
+        position   = self:convertPosition(x, y),
     }
     for i, v in ipairs(baselist) do
         local rotation = i % 2 > 0 and 0 or 180
@@ -863,7 +870,7 @@ function XunYuScene:showRView(rewardConfig, baselist, dropConfig, droplist)
     if image then
         local node = Ctrl.newNode()
         node:setCascadeOpacityEnabled(true)
-        node:setPosition(ConvertPosition(868, 300 + #baselist * 20))
+        node:setPosition(self:convertPosition(868, 300 + #baselist * 20))
         parent:addChild(node)
 
         local spin = ui.newSprite("rw_6.png")

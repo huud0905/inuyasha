@@ -48,6 +48,9 @@ function ArenaHomeScene:ctor(onCloseCallback)
     self.mSelfIndexInList = 1
 
     --新建个Layer容器，存放所有元素
+    if Adapter and type(Adapter.refreshSafeArea) == "function" then
+        Adapter.refreshSafeArea()
+    end
     self.mBgLayer = require("Common.CommonBgLayer").new({
         bgSprite = "jd_8.jpg",
         closeBtnImage = "c_15.png",
@@ -214,7 +217,7 @@ function ArenaHomeScene:refreshPlayerReward()
     end
     self.mLeftRewardNode:removeAllChildren()
 
-    local tempPosY = display.height * 0.28
+    local tempPosY = self.mLeftBgSize.height * 0.28
     -- 当前排名奖励 标题
     local titleLabel = ui.newLabel({
         text = TR("当前排名奖励(每日22:00结算)"),
@@ -563,7 +566,7 @@ function ArenaHomeScene:createLayerRight()
     -- 显示玩家的最高排名
     local tempSprite = cc.Sprite:create("jd_12.png")
     tempSprite:setScale(Adapter.MinScale)
-    tempSprite:setPosition(cc.p(self.mSafeRight - 235 * scale, self.mSafeTop - 40 * scale))
+    tempSprite:setPosition(cc.p(self.mSafeRight - 259 * scale, self.mSafeTop - 40 * scale))
     self.mBgLayer:addChild(tempSprite)
     --
     self.mMaxRankLabel = ui.newLabel({
