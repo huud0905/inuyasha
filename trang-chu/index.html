@@ -9,165 +9,160 @@
   <meta charset="utf-8">
   <meta name="inu-entry" content="portal">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0709">
+  <meta name="theme-color" content="#121214">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="InuYasha — Khuyển Dạ Xoa: Trang Chủ chính thức đa nền tảng Web, PC, Android, iOS. Chơi trực tiếp không cần tải, đồng bộ dữ liệu thời gian thực.">
-  <title>InuYasha — Khuyển Dạ Xoa | Trang Chủ Chính Thức</title>
+  <title>InuYasha — Khuyển Dạ Xoa | Trang Chủ</title>
   <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="/manifest.json?v=20261209r432">
+  <link rel="manifest" href="/manifest.json?v=20261209r433">
   <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261209r432">
-  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r432">
-  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261209r432">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261209r433">
 </head>
 <body data-page="trang-chu">
   <div id="portal-header"></div>
 
-  <main>
-    <!-- Focused First-Screen Hero + 1-Tap Hub -->
-    <section class="home-hero">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container home-hero-grid">
-        <div class="home-hero-copy">
-          <div class="home-live-pill" id="home-live-pill">
-            <span class="pulse-dot"></span>
+  <main class="fb-shell">
+    <!-- LEFT SIDEBAR (Navigation & Shortcuts — just like Facebook left rail) -->
+    <aside class="fb-rail fb-rail-left" aria-label="Danh mục nhanh">
+      <nav class="fb-rail-nav">
+        <a class="fb-rail-item is-primary" href="/play.html">
+          <span class="fb-rail-ico is-crimson"><svg class="ico"><use href="#i-play"/></svg></span>
+          <span>Chơi Ngay Trên Web</span>
+        </a>
+        <a class="fb-rail-item" href="/nap.html">
+          <span class="fb-rail-ico is-gold"><svg class="ico"><use href="#i-gem"/></svg></span>
+          <span>Nạp VietQR 24/7</span>
+        </a>
+        <a class="fb-rail-item" href="/su-kien">
+          <span class="fb-rail-ico is-sky"><svg class="ico"><use href="#i-calendar"/></svg></span>
+          <span>Sự Kiện &amp; Tin Tức</span>
+        </a>
+        <a class="fb-rail-item" href="/bang-xep-hang">
+          <span class="fb-rail-ico is-amber"><svg class="ico"><use href="#i-trophy"/></svg></span>
+          <span>Bảng Xếp Hạng</span>
+        </a>
+        <a class="fb-rail-item" href="/tai-game">
+          <span class="fb-rail-ico is-emerald"><svg class="ico"><use href="#i-download"/></svg></span>
+          <span id="rail-dl-label">Tải Game (PC / Mobile)</span>
+        </a>
+      </nav>
+
+      <div class="fb-rail-sep"></div>
+
+      <div class="fb-rail-title">Lối tắt cụm máy chủ</div>
+      <div id="left-server-shortcuts" class="fb-rail-nav">
+        <div class="skeleton fb-sk-line"></div>
+        <div class="skeleton fb-sk-line"></div>
+        <div class="skeleton fb-sk-line"></div>
+      </div>
+
+      <div class="fb-rail-footer">
+        InuYasha Official • <span id="rail-version">v.r433</span><br>
+        Web / PC / Android / iOS
+      </div>
+    </aside>
+
+    <!-- CENTER FEED COLUMN -->
+    <section class="fb-feed" aria-label="Bảng tin trang chủ">
+      <!-- Quick Launch Bar (Composer-style card) -->
+      <div class="fb-card fb-launch-card">
+        <div class="fb-launch-top">
+          <img class="fb-launch-avatar" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="42" height="42">
+          <div class="fb-launch-copy">
+            <strong>InuYasha — Khuyển Dạ Xoa</strong>
             <span id="hero-sync-badge">Đang kết nối máy chủ...</span>
           </div>
-
-          <h1 class="home-title">
-            InuYasha
-            <span>Khuyển Dạ Xoa</span>
-          </h1>
-
-          <p class="home-lead">
-            Chơi trực tiếp ngay trên trình duyệt không cần cài đặt — đồng bộ tài khoản thời gian thực trên Web, Windows, Android &amp; iOS.
-          </p>
-
-          <div class="home-cta-row">
-            <a class="btn btn-crimson btn-lg home-cta-primary" href="/play.html">
-              <svg class="ico"><use href="#i-play"/></svg>Chơi Ngay Trên Web
-            </a>
-            <a class="btn btn-ghost btn-lg home-cta-secondary" id="home-dl-cta" href="/tai-game">
-              <svg class="ico"><use href="#i-download"/></svg><span id="home-dl-cta-label">Tải App (PC / Mobile)</span>
-            </a>
-          </div>
+          <a class="btn btn-crimson btn-sm fb-launch-go" href="/play.html">
+            <svg class="ico"><use href="#i-play"/></svg>Chơi Ngay
+          </a>
         </div>
+        <div class="fb-launch-actions">
+          <a class="fb-launch-act" href="/play.html">
+            <svg class="ico" style="color:#f87171;"><use href="#i-play"/></svg>
+            <span>Chơi Web</span>
+          </a>
+          <a class="fb-launch-act" href="/nap.html">
+            <svg class="ico" style="color:var(--gold);"><use href="#i-gem"/></svg>
+            <span>Nạp VietQR</span>
+          </a>
+          <a class="fb-launch-act" href="/tai-game">
+            <svg class="ico" style="color:#4ade80;"><use href="#i-download"/></svg>
+            <span id="home-dl-cta-label">Tải App</span>
+          </a>
+        </div>
+      </div>
 
-        <aside class="home-hub-card" aria-label="Truy cập nhanh và máy chủ">
-          <div class="home-hub-head">
-            <span>Truy cập nhanh</span>
-            <span class="home-hub-stats" id="home-compact-stats">Đang tải...</span>
-          </div>
+      <!-- Horizontal Highlight Reel (Stories-style strip) -->
+      <div id="home-story-reel" class="fb-story-strip" aria-label="Điểm nổi bật">
+        <div class="skeleton fb-story-sk"></div>
+        <div class="skeleton fb-story-sk"></div>
+        <div class="skeleton fb-story-sk"></div>
+        <div class="skeleton fb-story-sk"></div>
+      </div>
 
-          <div class="home-quick-grid">
-            <a class="home-quick-tile is-gold" href="/nap.html">
-              <span class="home-quick-ico"><svg class="ico"><use href="#i-gem"/></svg></span>
-              <span class="home-quick-text">
-                <strong>Nạp VietQR</strong>
-                <small>Tự động 24/7</small>
-              </span>
-            </a>
+      <!-- Feed Filter Bar (includes Mobile Leaderboard/Servers tabs when right rail collapses) -->
+      <div class="fb-filter-bar" role="tablist" aria-label="Bộ lọc bảng tin">
+        <button type="button" class="fb-filter-pill active" data-feed-tab="all" role="tab" aria-selected="true">Tất cả</button>
+        <button type="button" class="fb-filter-pill" data-feed-tab="events" role="tab" aria-selected="false">Sự kiện</button>
+        <button type="button" class="fb-filter-pill" data-feed-tab="notices" role="tab" aria-selected="false">Thông báo</button>
+        <button type="button" class="fb-filter-pill fb-only-compact" data-feed-tab="servers" role="tab" aria-selected="false">Máy chủ</button>
+        <button type="button" class="fb-filter-pill fb-only-compact" data-feed-tab="leaderboard" role="tab" aria-selected="false">Xếp hạng</button>
+      </div>
 
-            <a class="home-quick-tile" href="/tai-khoan" id="home-tile-account">
-              <span class="home-quick-ico"><svg class="ico"><use href="#i-user"/></svg></span>
-              <span class="home-quick-text">
-                <strong id="home-tile-acc-title">Tài Khoản</strong>
-                <small id="home-tile-acc-sub">Giftcode • Bảo mật</small>
-              </span>
-            </a>
-
-            <a class="home-quick-tile" href="/su-kien">
-              <span class="home-quick-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>
-              <span class="home-quick-text">
-                <strong>Sự Kiện</strong>
-                <small id="home-tile-events-sub">Lịch &amp; Tin mới</small>
-              </span>
-            </a>
-
-            <a class="home-quick-tile" href="/bang-xep-hang">
-              <span class="home-quick-ico"><svg class="ico"><use href="#i-trophy"/></svg></span>
-              <span class="home-quick-text">
-                <strong>Xếp Hạng</strong>
-                <small>Top Lực Chiến</small>
-              </span>
-            </a>
-          </div>
-
-          <div class="home-server-block">
-            <div class="home-server-label">
-              <span>Cụm máy chủ</span>
-              <span class="home-server-hint">Chạm để vào game</span>
-            </div>
-            <div id="hero-servers-strip" class="home-server-pills">
-              <div class="skeleton home-sk-pill"></div>
-              <div class="skeleton home-sk-pill"></div>
-              <div class="skeleton home-sk-pill"></div>
-            </div>
-          </div>
-        </aside>
+      <!-- Main Vertical Feed -->
+      <div id="home-feed-list" class="fb-feed-stack">
+        <div class="skeleton fb-post-sk"></div>
+        <div class="skeleton fb-post-sk"></div>
       </div>
     </section>
 
-    <!-- Single Clean Live Feed (Tabs on Mobile, 2-Column on Desktop) -->
-    <section class="section home-feed-section">
-      <div class="container">
-        <div class="home-mobile-tabs" role="tablist" aria-label="Chọn bảng thông tin">
-          <button type="button" class="home-seg-btn active" role="tab" aria-selected="true" data-mobile-pane="events">
-            Sự Kiện &amp; Tin
-          </button>
-          <button type="button" class="home-seg-btn" role="tab" aria-selected="false" data-mobile-pane="leaderboard">
-            Bảng Xếp Hạng
-          </button>
+    <!-- RIGHT SIDEBAR (Live Servers & Top 5 — just like Facebook right rail) -->
+    <aside class="fb-rail fb-rail-right" aria-label="Máy chủ và bảng xếp hạng">
+      <div class="fb-side-block">
+        <div class="fb-side-head">
+          <span>Trạng thái máy chủ</span>
+          <span class="fb-side-meta" id="home-compact-stats">Đang tải...</span>
         </div>
-
-        <div class="home-feed-grid">
-          <!-- Panel 1: Events & Notices -->
-          <div class="card home-panel active" data-pane="events">
-            <div class="home-panel-head">
-              <div class="home-mini-tabs" role="tablist" aria-label="Loại tin tức">
-                <button type="button" class="home-mini-tab active" data-news-tab="events">Sự Kiện</button>
-                <button type="button" class="home-mini-tab" data-news-tab="notices">Thông Báo</button>
-              </div>
-              <a class="home-more-link" href="/su-kien">Xem tất cả →</a>
-            </div>
-            <div id="home-events-preview" class="home-feed-list">
-              <div class="skeleton"></div>
-              <div class="skeleton"></div>
-              <div class="skeleton"></div>
-            </div>
-          </div>
-
-          <!-- Panel 2: Leaderboard -->
-          <div class="card home-panel" data-pane="leaderboard">
-            <div class="home-panel-head">
-              <div class="home-mini-tabs" role="tablist" aria-label="Loại xếp hạng">
-                <button type="button" class="home-mini-tab active" data-lb-tab="fap">Lực Chiến</button>
-                <button type="button" class="home-mini-tab" data-lb-tab="lv">Cấp Độ</button>
-              </div>
-              <a class="home-more-link" href="/bang-xep-hang">Xem đầy đủ →</a>
-            </div>
-            <div id="home-lb-preview" class="home-feed-list">
-              <div class="skeleton"></div>
-              <div class="skeleton"></div>
-              <div class="skeleton"></div>
-            </div>
-          </div>
+        <div id="hero-servers-strip" class="fb-side-list">
+          <div class="skeleton fb-sk-line"></div>
+          <div class="skeleton fb-sk-line"></div>
+          <div class="skeleton fb-sk-line"></div>
         </div>
       </div>
-    </section>
+
+      <div class="fb-rail-sep"></div>
+
+      <div class="fb-side-block">
+        <div class="fb-side-head">
+          <span>Top 5 Liên Cụm</span>
+          <div class="fb-side-tabs">
+            <button type="button" class="fb-side-tab active" data-lb-tab="fap">LC</button>
+            <button type="button" class="fb-side-tab" data-lb-tab="lv">Lv</button>
+          </div>
+        </div>
+        <div id="home-lb-preview" class="fb-side-list">
+          <div class="skeleton fb-sk-line"></div>
+          <div class="skeleton fb-sk-line"></div>
+          <div class="skeleton fb-sk-line"></div>
+        </div>
+        <a class="fb-side-more" href="/bang-xep-hang">Xem bảng xếp hạng đầy đủ →</a>
+      </div>
+    </aside>
   </main>
 
   <div id="portal-footer"></div>
 
-  <script src="/src/portal/js/core.js?v=20261209r432" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261209r432" defer></script>
-  <script src="/src/portal/js/home.js?v=20261209r432" defer></script>
+  <script src="/src/portal/js/core.js?v=20261209r433" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261209r433" defer></script>
+  <script src="/src/portal/js/home.js?v=20261209r433" defer></script>
 </body>
 </html>

@@ -1,164 +1,272 @@
 /* ==========================================================================
-   InuYasha Portal — Homepage Controller (src/portal/js/home.js)
-   Powers /trang-chu: Smart OS Download CTA, 1-Tap Quick Hub, Clickable
-   Server Pills, Events/Notices Switcher (with Notice Modal), & Top 5 FAP/Lv
+   InuYasha Portal — Facebook-Style Homepage Controller (src/portal/js/home.js)
+   3-Column Feed Shell: Left Shortcuts, Center Launch + Stories + Post Feed,
+   Right Live Server Status & Top 5 Leaderboard (Account stays separate).
    ========================================================================== */
 (function () {
   "use strict";
 
-  const { $, escHtml, fmtNum, loadMergedOverview, readSession } = window.InuPortal;
+  const { $, escHtml, fmtNum, loadMergedOverview } = window.InuPortal;
 
   let _overview = null;
-  let _newsTab = "events";
+  let _feedTab = "all";
   let _lbTab = "fap";
 
-  function applySmartOsCta() {
-    const lbl = $("home-dl-cta-label");
-    if (!lbl) return;
+  function applySmartOsLabel() {
     const ua = navigator.userAgent || "";
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isAndroid = /Android/i.test(ua);
     const isWin = /Windows/i.test(ua);
-    if (isIOS) lbl.textContent = "Cài Bản iOS";
-    else if (isAndroid) lbl.textContent = "Tải APK Android";
-    else if (isWin) lbl.textContent = "Tải Bản Windows PC";
-    else lbl.textContent = "Tải App (PC / Mobile)";
+    const shortLbl = isIOS ? "Cài iOS" : isAndroid ? "Tải APK" : isWin ? "Tải PC" : "Tải App";
+    const railLbl = isIOS ? "Cài Bản iOS" : isAndroid ? "Tải APK Android" : isWin ? "Tải Bản Windows" : "Tải Game (PC / Mobile)";
+    if ($("home-dl-cta-label")) $("home-dl-cta-label").textContent = shortLbl;
+    if ($("rail-dl-label")) $("rail-dl-label").textContent = railLbl;
   }
 
-  function syncAccountTile() {
-    const titleEl = $("home-tile-acc-title");
-    const subEl = $("home-tile-acc-sub");
-    if (!titleEl || !subEl) return;
-    const sess = readSession?.();
-    if (sess && sess.payToken && sess.account) {
-      titleEl.textContent = sess.account;
-      subEl.textContent = "Đã đăng nhập";
-    } else {
-      titleEl.textContent = "Tài Khoản";
-      subEl.textContent = "Giftcode • Bảo mật";
-    }
-  }
-
-  function renderNewsList() {
-    const host = $("home-events-preview");
+  function renderStoryReel() {
+    const host = $("home-story-reel");
     if (!host || !_overview || !_overview.ok) return;
 
-    if (_newsTab === "notices") {
-      const notices = (_overview.notices || []).slice(0, 5);
-      if (!notices.length) {
-        host.innerHTML = '<div class="empty-state">Chưa có thông báo mới.</div>';
-        return;
-      }
-      host.innerHTML = notices
-        .map((nt, idx) => {
-          const preview = String(nt.content || "").replace(/\s+/g, " ").trim();
-          return `
-            <button type="button" class="home-row-item is-clickable" data-notice-idx="${idx}">
-              <div class="home-row-main">
-                <div class="home-row-title">${escHtml(nt.title || "Thông báo hệ thống")}</div>
-                <div class="home-row-sub">${escHtml(preview || "Nhấn để xem chi tiết thông báo")}</div>
-              </div>
-              <span class="badge badge-new">${escHtml(nt.tag || "Tin mới")}</span>
-            </button>`;
-        })
-        .join("");
+    const cards = [];
+    // Card 1: Play Web Highlight
+    cards.push(`
+      <a class="fb-story-card is-crimson" href="/play.html">
+        <span class="fb-story-badge">Trực tiếp</span>
+        <div class="fb-story-bottom">
+          <strong>Vào Game Ngay</strong>
+          <small>${fmtNum(_overview.stats.totalOnline)} đang trực tuyến</small>
+        </div>
+      </a>`);
 
-      host.querySelectorAll("[data-notice-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const nt = notices[Number(btn.dataset.noticeIdx)];
-          if (nt && window.InuLayout?.openNoticeModal) {
-            window.InuLayout.openNoticeModal(nt);
-          }
-        });
+    // Active events (up to 3)
+    const activeEvs = (_overview.events || []).slice(0, 3);
+    const themes = ["is-gold", "is-shikon", "is-emerald"];
+    activeEvs.forEach((ev, idx) => {
+      const label = ev.status === "upcoming" ? "Sắp mở" : "Đang diễn ra";
+      const timeText = ev.permanent ? "Mở thường trực" : `${ev.startDate || ""} → ${ev.endDate || ""}`;
+      cards.push(`
+        <a class="fb-story-card ${themes[idx % themes.length]}" href="/su-kien">
+          <span class="fb-story-badge">${escHtml(label)}</span>
+          <div class="fb-story-bottom">
+            <strong>${escHtml(ev.name || ev.title || "Sự kiện")}</strong>
+            <small>${escHtml(timeText)}</small>
+          </div>
+        </a>`);
+    });
+
+    // Latest notice highlight if space
+    if (cards.length < 5 && (_overview.notices || []).length) {
+      const nt = _overview.notices[0];
+      cards.push(`
+        <button type="button" class="fb-story-card is-sky" data-story-notice="0">
+          <span class="fb-story-badge">${escHtml(nt.tag || "Thông báo")}</span>
+          <div class="fb-story-bottom">
+            <strong>${escHtml(nt.title || "Thông báo mới")}</strong>
+            <small>Nhấn để đọc ngay</small>
+          </div>
+        </button>`);
+    }
+
+    host.innerHTML = cards.join("");
+    host.querySelectorAll("[data-story-notice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nt = _overview.notices?.[Number(btn.dataset.storyNotice)];
+        if (nt && window.InuLayout?.openNoticeModal) window.InuLayout.openNoticeModal(nt);
       });
-      return;
-    }
+    });
+  }
 
-    const topEv = (_overview.events || []).slice(0, 5);
-    if (!topEv.length) {
-      host.innerHTML = '<div class="empty-state">Hiện chưa có sự kiện nào đang mở.</div>';
-      return;
-    }
-    host.innerHTML = topEv
-      .map((ev) => {
-        const badge =
-          ev.status === "upcoming"
-            ? '<span class="badge badge-warn">Sắp mở</span>'
-            : '<span class="badge badge-ok">Đang mở</span>';
-        const timeStr = ev.permanent
-          ? "Mở thường trực"
-          : `${escHtml(ev.startDate || "")} → ${escHtml(ev.endDate || "")}`;
+  function renderServersHtml(list) {
+    if (!list.length) return '<div class="empty-state">Chưa có dữ liệu máy chủ.</div>';
+    return list
+      .map((s) => {
+        const isMaint = Boolean(s.maintenance || s.status === 0);
+        const dotCls = isMaint ? "is-warn" : s.isNew ? "is-new" : "is-ok";
+        const tag = isMaint ? "Bảo trì" : s.isNew ? "Mới" : s.isHot ? "Đông" : "Mượt";
         return `
-          <a class="home-row-item is-clickable" href="/su-kien">
-            <div class="home-row-main">
-              <div class="home-row-title">${escHtml(ev.name || ev.title || "Sự kiện")}</div>
-              <div class="home-row-sub">${timeStr}</div>
-            </div>
-            ${badge}
+          <a class="fb-srv-row" href="/play.html" title="${escHtml(s.name)}">
+            <span class="fb-srv-left">
+              <span class="home-srv-dot ${dotCls}"></span>
+              <span class="fb-srv-name">${escHtml(s.name)}</span>
+            </span>
+            <span class="fb-srv-btn">${escHtml(tag)}</span>
           </a>`;
       })
       .join("");
   }
 
-  function renderLeaderboardList() {
-    const host = $("home-lb-preview");
-    if (!host || !_overview || !_overview.ok) return;
-
-    const list = (_lbTab === "lv" ? _overview.leaderboard?.lv : _overview.leaderboard?.fap) || [];
-    const top5 = list.slice(0, 5);
-    if (!top5.length) {
-      host.innerHTML = '<div class="empty-state">Chưa có dữ liệu bảng xếp hạng.</div>';
-      return;
-    }
-    host.innerHTML = top5
+  function renderLeaderboardHtml(list, mode) {
+    if (!list.length) return '<div class="empty-state">Chưa có dữ liệu bảng xếp hạng.</div>';
+    return list
       .map((p, idx) => {
         const r = idx + 1;
         const cls = r === 1 ? "rank-1" : r === 2 ? "rank-2" : r === 3 ? "rank-3" : "";
-        const metric = _lbTab === "lv" ? `Lv.${fmtNum(p.lv)}` : fmtNum(p.fap);
-        const subMetric = _lbTab === "lv" ? `LC ${fmtNum(p.fap)}` : `Lv.${fmtNum(p.lv)}`;
+        const val = mode === "lv" ? `Lv.${fmtNum(p.lv)}` : fmtNum(p.fap);
+        const sub = mode === "lv" ? `LC ${fmtNum(p.fap)}` : `Lv.${fmtNum(p.lv)}`;
         return `
-          <div class="home-row-item">
-            <div class="home-rank-left">
+          <div class="fb-lb-row">
+            <div class="fb-lb-left">
               <span class="rank-medal ${cls}">${r}</span>
-              <div class="home-row-main">
-                <div class="home-row-title">${escHtml(p.playerName)}</div>
-                <div class="home-row-sub">${escHtml(p.serverName || "S" + p.serverId)} • ${subMetric} • VIP ${fmtNum(p.vip)}</div>
+              <div style="min-width:0;">
+                <div class="fb-lb-name">${escHtml(p.playerName)}</div>
+                <div class="fb-lb-sub">${escHtml(p.serverName || "S" + p.serverId)} • ${sub}</div>
               </div>
             </div>
-            <strong class="home-rank-val">${metric}</strong>
+            <strong class="fb-lb-val">${val}</strong>
           </div>`;
       })
       .join("");
   }
 
-  function wireTabs() {
-    document.querySelectorAll("[data-news-tab]").forEach((btn) => {
+  function renderFeed() {
+    const host = $("home-feed-list");
+    if (!host || !_overview || !_overview.ok) return;
+
+    // Compact-screen mobile tabs for Servers & Leaderboard
+    if (_feedTab === "servers") {
+      host.innerHTML = `
+        <div class="fb-card">
+          <div class="fb-side-head" style="margin-bottom:10px;">
+            <span>Danh sách cụm máy chủ</span>
+            <span class="fb-side-meta">${fmtNum(_overview.stats.totalPlayers)} chiến binh</span>
+          </div>
+          <div class="fb-side-list">${renderServersHtml(_overview.servers || [])}</div>
+        </div>`;
+      return;
+    }
+
+    if (_feedTab === "leaderboard") {
+      const list = ((_lbTab === "lv" ? _overview.leaderboard?.lv : _overview.leaderboard?.fap) || []).slice(0, 10);
+      host.innerHTML = `
+        <div class="fb-card">
+          <div class="fb-side-head" style="margin-bottom:10px;">
+            <span>Bảng Xếp Hạng Liên Cụm</span>
+            <div class="fb-side-tabs">
+              <button type="button" class="fb-side-tab ${_lbTab === "fap" ? "active" : ""}" data-feed-lb="fap">Lực Chiến</button>
+              <button type="button" class="fb-side-tab ${_lbTab === "lv" ? "active" : ""}" data-feed-lb="lv">Cấp Độ</button>
+            </div>
+          </div>
+          <div class="fb-side-list">${renderLeaderboardHtml(list, _lbTab)}</div>
+          <a class="fb-side-more" href="/bang-xep-hang">Xem bảng xếp hạng đầy đủ →</a>
+        </div>`;
+      host.querySelectorAll("[data-feed-lb]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          _lbTab = btn.dataset.feedLb || "fap";
+          syncLbTabs();
+          renderFeed();
+          renderRightLeaderboard();
+        });
+      });
+      return;
+    }
+
+    const items = [];
+    if (_feedTab === "all" || _feedTab === "notices") {
+      (_overview.notices || []).slice(0, _feedTab === "notices" ? 10 : 4).forEach((nt, idx) => {
+        items.push({ kind: "notice", idx, data: nt });
+      });
+    }
+    if (_feedTab === "all" || _feedTab === "events") {
+      (_overview.events || []).slice(0, _feedTab === "events" ? 10 : 5).forEach((ev) => {
+        items.push({ kind: "event", data: ev });
+      });
+    }
+
+    if (!items.length) {
+      host.innerHTML = '<div class="fb-card"><div class="empty-state">Hiện chưa có bài viết nào trong mục này.</div></div>';
+      return;
+    }
+
+    host.innerHTML = items
+      .map((item) => {
+        if (item.kind === "notice") {
+          const nt = item.data;
+          const body = String(nt.content || "").trim();
+          const snippet = body.length > 210 ? body.slice(0, 210) + "..." : body;
+          return `
+            <article class="fb-card fb-post">
+              <div class="fb-post-head">
+                <img class="fb-post-avatar" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="38" height="38">
+                <div class="fb-post-meta">
+                  <strong>InuYasha Official</strong>
+                  <span>Thông báo hệ thống</span>
+                </div>
+                <span class="badge badge-new">${escHtml(nt.tag || "Thông báo")}</span>
+              </div>
+              <h3 class="fb-post-title">${escHtml(nt.title || "Thông báo mới")}</h3>
+              ${snippet ? `<p class="fb-post-body">${escHtml(snippet)}</p>` : ""}
+              <div class="fb-post-foot">
+                <button type="button" class="fb-post-btn" data-open-notice="${item.idx}">Đọc toàn bộ thông báo</button>
+                <a class="fb-post-btn" href="/su-kien">Trang Tin Tức →</a>
+              </div>
+            </article>`;
+        }
+        const ev = item.data;
+        const badge =
+          ev.status === "upcoming"
+            ? '<span class="badge badge-warn">Sắp mở</span>'
+            : '<span class="badge badge-ok">Đang diễn ra</span>';
+        const timeStr = ev.permanent
+          ? "Mở thường trực trên toàn cụm"
+          : `Thời gian: ${escHtml(ev.startDate || "")} → ${escHtml(ev.endDate || "")}`;
+        return `
+          <article class="fb-card fb-post">
+            <div class="fb-post-head">
+              <img class="fb-post-avatar" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="38" height="38">
+              <div class="fb-post-meta">
+                <strong>Sự Kiện Trong Game</strong>
+                <span>${timeStr}</span>
+              </div>
+              ${badge}
+            </div>
+            <h3 class="fb-post-title">${escHtml(ev.name || ev.title || "Sự kiện đặc biệt")}</h3>
+            <div class="fb-post-foot">
+              <a class="fb-post-btn is-accent" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>Tham gia ngay</a>
+              <a class="fb-post-btn" href="/su-kien">Chi tiết sự kiện →</a>
+            </div>
+          </article>`;
+      })
+      .join("");
+
+    host.querySelectorAll("[data-open-notice]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        _newsTab = btn.dataset.newsTab || "events";
-        document.querySelectorAll("[data-news-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-        renderNewsList();
+        const nt = _overview.notices?.[Number(btn.dataset.openNotice)];
+        if (nt && window.InuLayout?.openNoticeModal) window.InuLayout.openNoticeModal(nt);
+      });
+    });
+  }
+
+  function renderRightLeaderboard() {
+    const host = $("home-lb-preview");
+    if (!host || !_overview || !_overview.ok) return;
+    const list = ((_lbTab === "lv" ? _overview.leaderboard?.lv : _overview.leaderboard?.fap) || []).slice(0, 5);
+    host.innerHTML = renderLeaderboardHtml(list, _lbTab);
+  }
+
+  function syncLbTabs() {
+    document.querySelectorAll("[data-lb-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lbTab === _lbTab);
+    });
+  }
+
+  function wireControls() {
+    document.querySelectorAll("[data-feed-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        _feedTab = btn.dataset.feedTab || "all";
+        document.querySelectorAll("[data-feed-tab]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        renderFeed();
       });
     });
 
     document.querySelectorAll("[data-lb-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         _lbTab = btn.dataset.lbTab || "fap";
-        document.querySelectorAll("[data-lb-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-        renderLeaderboardList();
-      });
-    });
-
-    document.querySelectorAll("[data-mobile-pane]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.mobilePane;
-        document.querySelectorAll("[data-mobile-pane]").forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("active", on);
-          b.setAttribute("aria-selected", String(on));
-        });
-        document.querySelectorAll(".home-panel[data-pane]").forEach((panel) => {
-          panel.classList.toggle("active", panel.dataset.pane === target);
-        });
+        syncLbTabs();
+        renderRightLeaderboard();
       });
     });
   }
@@ -171,66 +279,56 @@
     const compactStats = $("home-compact-stats");
 
     if (!ov.ok) {
-      if (syncBadge) syncBadge.textContent = "Đang đánh thức máy chủ...";
-      if (compactStats) compactStats.textContent = "Đang kết nối lại";
-      const errBox =
-        '<div class="empty-state">Máy chủ đang khởi động lại, vui lòng thử lại sau vài giây.<br><button type="button" class="btn btn-ghost btn-sm" data-retry-overview style="margin-top:10px;">Thử Lại</button></div>';
-      if ($("hero-servers-strip")) $("hero-servers-strip").innerHTML = errBox;
-      if ($("home-events-preview")) $("home-events-preview").innerHTML = errBox;
-      if ($("home-lb-preview")) $("home-lb-preview").innerHTML = errBox;
-      document.querySelectorAll("[data-retry-overview]").forEach((btn) => {
-        btn.addEventListener("click", () => initHome(true));
-      });
+      if (syncBadge) syncBadge.textContent = "Máy chủ đang khởi động lại...";
+      if (compactStats) compactStats.textContent = "Đang kết nối";
+      const errCard =
+        '<div class="fb-card"><div class="empty-state">Máy chủ đang đánh thức, vui lòng thử lại sau vài giây.<br><button type="button" class="btn btn-ghost btn-sm" data-retry-overview style="margin-top:10px;">Thử Lại</button></div></div>';
+      if ($("home-feed-list")) $("home-feed-list").innerHTML = errCard;
+      if ($("home-story-reel")) $("home-story-reel").innerHTML = "";
+      if ($("hero-servers-strip")) $("hero-servers-strip").innerHTML = '<div class="empty-state">Đang chờ máy chủ...</div>';
+      if ($("left-server-shortcuts")) $("left-server-shortcuts").innerHTML = "";
+      if ($("home-lb-preview")) $("home-lb-preview").innerHTML = '<div class="empty-state">Đang tải...</div>';
+      document.querySelectorAll("[data-retry-overview]").forEach((b) => b.addEventListener("click", () => initHome(true)));
       return;
     }
 
     if (syncBadge) {
-      syncBadge.textContent = `Trực tuyến • ${fmtNum(ov.stats.totalOnline)} đang chơi`;
+      syncBadge.textContent = `Trực tuyến • ${fmtNum(ov.stats.totalOnline)} đang chơi • ${ov.stats.totalServers} cụm máy chủ`;
     }
     if (compactStats) {
-      compactStats.textContent = `${fmtNum(ov.stats.totalPlayers)} chiến binh • ${ov.stats.totalServers} cụm`;
+      compactStats.textContent = `${fmtNum(ov.stats.totalPlayers)} chiến binh`;
     }
-    if (ov.version && $("footer-version")) {
-      $("footer-version").textContent = "v." + ov.version;
-    }
-
-    const evCount = (ov.events || []).filter((e) => e.status !== "upcoming").length;
-    const evSub = $("home-tile-events-sub");
-    if (evSub && evCount > 0) {
-      evSub.textContent = `${evCount} đang mở`;
+    if (ov.version) {
+      if ($("footer-version")) $("footer-version").textContent = "v." + ov.version;
+      if ($("rail-version")) $("rail-version").textContent = "v." + ov.version;
     }
 
-    // Compact clickable server pills
-    const strip = $("hero-servers-strip");
-    if (strip) {
-      strip.innerHTML = ov.servers.length
-        ? ov.servers
-            .map((s) => {
-              const isMaint = Boolean(s.maintenance || s.status === 0);
-              const dotCls = isMaint ? "is-warn" : s.isNew ? "is-new" : "is-ok";
-              const tag = isMaint ? "Bảo trì" : s.isNew ? "Mới" : s.isHot ? "Đông" : "Mượt";
-              return `
-                <a class="home-server-pill" href="/play.html" title="${escHtml(s.name)}">
-                  <span class="home-srv-left">
-                    <span class="home-srv-dot ${dotCls}"></span>
-                    <span class="home-srv-name">${escHtml(s.name)}</span>
-                  </span>
-                  <span class="home-srv-tag ${dotCls}">${escHtml(tag)}</span>
-                </a>`;
-            })
-            .join("")
-        : '<div class="empty-state">Chưa có dữ liệu máy chủ.</div>';
+    const leftSrv = $("left-server-shortcuts");
+    if (leftSrv) {
+      leftSrv.innerHTML = (ov.servers || [])
+        .map((s) => {
+          const dotCls = s.maintenance || s.status === 0 ? "is-warn" : s.isNew ? "is-new" : "is-ok";
+          return `
+            <a class="fb-rail-item" href="/play.html">
+              <span class="fb-rail-srv-badge"><span class="home-srv-dot ${dotCls}"></span></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(s.name)}</span>
+            </a>`;
+        })
+        .join("");
     }
 
-    renderNewsList();
-    renderLeaderboardList();
+    if ($("hero-servers-strip")) {
+      $("hero-servers-strip").innerHTML = renderServersHtml(ov.servers || []);
+    }
+
+    renderStoryReel();
+    renderFeed();
+    renderRightLeaderboard();
   }
 
   function boot() {
-    applySmartOsCta();
-    syncAccountTile();
-    wireTabs();
-    window.addEventListener("inu:session-change", syncAccountTile);
+    applySmartOsLabel();
+    wireControls();
     initHome();
   }
 
