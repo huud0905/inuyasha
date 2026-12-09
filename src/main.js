@@ -4033,7 +4033,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex(verTag = '20261210r450') {
+async function loadResIndex(verTag = '20261210r451') {
   try {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
@@ -4213,7 +4213,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r450';
+  const BUILT_CLIENT_VERSION = 'r451';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;

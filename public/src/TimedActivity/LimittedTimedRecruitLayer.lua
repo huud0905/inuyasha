@@ -349,6 +349,21 @@ function LimittedTimedRecruitLayer:initUI()
     })
     recruitBtn:setPosition(parentSize.width * 0.41, 45)
     self.mBgSprite:addChild(recruitBtn)
+
+    -- Nút chọn Tướng Đỏ nổi bật khi đang có lượt Tướng Đỏ chưa nhận (DrawGoldHero == 0)
+    self.mClaimGoldBtn = ui.newButton({
+        normalImage = "c_77.png",
+        text        = "Chọn Tướng Đỏ",
+        fontSize    = 22,
+        textColor   = ColorList.ccGold,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:openGoldHeroChoiceBox()
+        end,
+    })
+    self.mClaimGoldBtn:setPosition(parentSize.width * 0.41, 185)
+    self.mClaimGoldBtn:setVisible(false)
+    self.mBgSprite:addChild(self.mClaimGoldBtn, 20)
     -----------------------------------
 
     ------------- 钻石招募 -------------
@@ -742,6 +757,9 @@ function LimittedTimedRecruitLayer:refreshData(content)
     if self.belssR and not tolua.isnull(self.belssR) then
         self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
     end
+    if self.mClaimGoldBtn and not tolua.isnull(self.mClaimGoldBtn) then
+        self.mClaimGoldBtn:setVisible(tonumber(content["DrawGoldHero"]) == 0)
+    end
 
     if content["EndTime"] then
         if content["EndTime"] then
@@ -760,6 +778,41 @@ function LimittedTimedRecruitLayer:refreshData(content)
     end
 end
 
+
+function LimittedTimedRecruitLayer:openGoldHeroChoiceBox(recruitType)
+    if self.mChoiceBoxLayer and not tolua.isnull(self.mChoiceBoxLayer) then
+        return
+    end
+    local activityId = (self.mBaseData and self.mBaseData["ActivityEnumId"]) or self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
+    local config = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[activityId] or TimedRecruitModel.items[81])
+    if not config then return end
+
+    local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
+        outid          = config.goldHeroModelID,
+        activityEnumId = activityId,
+        recruit        = recruitType or self.lastRecruitType or 3,
+        data           = self.mBaseData,
+        onClaimed      = function()
+            self.mChoiceBoxLayer = nil
+            if self.mBaseData then
+                self.mBaseData["DrawGoldHero"] = 1
+            end
+            if self.mClaimGoldBtn and not tolua.isnull(self.mClaimGoldBtn) then
+                self.mClaimGoldBtn:setVisible(false)
+            end
+        end,
+        callBack       = function(recruit)
+            self:requestRecruit(recruit or self.lastRecruitType or 3)
+        end,
+    })
+    self.mChoiceBoxLayer = layer
+    local runningScene = display.getRunningScene()
+    if runningScene and not tolua.isnull(runningScene) then
+        runningScene:addChild(layer, 999)
+    else
+        self:addChild(layer, 999)
+    end
+end
 
 -- 请求基本信息
 function LimittedTimedRecruitLayer:requestSync()
@@ -837,19 +890,8 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
     -- 刷新数据
     self:refreshData(content)
 
-    if content["DrawGoldHero"] and content["DrawGoldHero"] == 0 then
-        local activityId = content["ActivityEnumId"] or self.activityEnumId or self.mSelectedEnumId or 81
-        local config = TimedRecruitModel.items[activityId]
-        local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
-            outid          = config.goldHeroModelID,
-            activityEnumId = activityId,
-            recruit        = type,
-            data           = self.mBaseData,
-            callBack       = function(recruit)
-                self:requestRecruit(recruit)
-            end,
-        })
-        self:addChild(layer)
+    if tonumber(content["DrawGoldHero"]) == 0 then
+        self:openGoldHeroChoiceBox()
     end
 end
 
@@ -859,6 +901,10 @@ function LimittedTimedRecruitLayer:requestRecruit(recruitType)
         recruitType = self.lastRecruitType or 3
     end
     self.lastRecruitType = recruitType
+    if self.mBaseData and tonumber(self.mBaseData["DrawGoldHero"]) == 0 then
+        self:openGoldHeroChoiceBox(recruitType)
+        return
+    end
     local actId = self.activityEnumId or self.ActivityEnumId or self.mSelectedEnumId or 81
     local recCfg = TimedRecruitModel and TimedRecruitModel.items and (TimedRecruitModel.items[actId] or TimedRecruitModel.items[81])
     local unitPrice = (recCfg and recCfg.recruitPrice) or 280
@@ -893,7 +939,10 @@ function LimittedTimedRecruitLayer:requestRecruit(recruitType)
 end
 
 function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
-    if not ok or type(content) ~= "table" then return end
+    if not ok or type(content) ~= "table" then
+        self:requestSync()
+        return
+    end
 
     self.mActivityInfo.updateHandler()
 
@@ -924,18 +973,7 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
     end
     if not hasRwards and triggeredGold then
         -- Only open directly on 1x Red Hero trigger (10x pull opens via RecruitResultLayer:isShowGodLayer once)
-        local activityId = self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
-        local config = TimedRecruitModel.items[activityId]
-        local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
-            outid = config.goldHeroModelID,
-            activityEnumId = activityId,
-            recruit = rType or self.lastRecruitType or 3,
-            data = self.mBaseData,
-            callBack = function(recruit)
-                self:requestRecruit(recruit or self.lastRecruitType or 3)
-            end,
-        })
-        display.getRunningScene():addChild(layer, 999)
+        self:openGoldHeroChoiceBox(rType or self.lastRecruitType or 3)
     end
 
     self:refreshData(self.mBaseData)

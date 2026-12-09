@@ -76,6 +76,10 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
                 self.mCloseCallback()
             end
 
+            if self.ActivityEnumId and not self.mShownGodLayer and ((self.data and tonumber(self.data.DrawGoldHero) == 0) or table.maxn(self.heroChoiceList) == 9) then
+                self:isShowGodLayer(self.mRecruitCallback)
+            end
+
             self:removeFromParent()
         end
     })
@@ -229,6 +233,11 @@ function RecruitResultLayer:ctor(heroList, recruitType, callback, closeCallback,
                             tempLayer:removeFromParent()
                         end,
                         rightBtnCallback = function()
+                            if self.ActivityEnumId and not self.mShownGodLayer and ((self.data and tonumber(self.data.DrawGoldHero) == 0) or table.maxn(self.heroChoiceList) == 9) then
+                                self:isShowGodLayer(self.mRecruitCallback)
+                                self:removeFromParent()
+                                return
+                            end
                             local _ = self.mRecruitCallback and self.mRecruitCallback(self.mRecruitType)
                             self:removeFromParent()
                         end,
@@ -482,7 +491,12 @@ function RecruitResultLayer:isShowGodLayer(callBack)
         data        = self.data,
         callBack    = callBack,
     })
-    self:addChild(layer, 10)
+    local runningScene = display.getRunningScene()
+    if runningScene and not tolua.isnull(runningScene) then
+        runningScene:addChild(layer, 999)
+    else
+        self:addChild(layer, 10)
+    end
 end
 
 function RecruitResultLayer:createTenRecruitUi( nextPlayEffect )

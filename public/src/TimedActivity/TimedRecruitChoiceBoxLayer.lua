@@ -31,26 +31,27 @@ function TimedRecruitChoiceBoxLayer:ctor(params)
     self.recruit            = params.recruit
     self.mCallBack          = params.callBack
     self.mOkCallback        = params.okCallBack
+    self.mOnClaimed         = params.onClaimed
 
     self.mActivityEnumId = params.activityEnumId or (params.data and params.data.ActivityEnumId) or 81
-    local texiao = ui.newEffect({
-        parent        = self,
-        effectName    = "effect_ui_zhaohuanduiwu_zijiang",
-        animation     = "texiao",
-        position      = cc.p(display.cx, display.cy),
-        loop          = false,    -- 是否循环显示
-        endRelease    = true,
-        --speed         = 1.5,
-        scale         = Adapter.MinScale,
-        startListener = function()
-            playEffect("sound_chouka2.mp3")
-        end,
-        --completeListener = function()
-        --    
-        --end,
-    })
-    texiao:runAction(cc.Sequence:create(cc.DelayTime:create(1.3),cc.CallFunc:create(function ( ... )
-        self:createUI(params)
+    pcall(function()
+        ui.newEffect({
+            parent        = self,
+            effectName    = "effect_ui_zhaohuanduiwu_zijiang",
+            animation     = "texiao",
+            position      = cc.p(display.cx, display.cy),
+            loop          = false,    -- 是否循环显示
+            endRelease    = true,
+            scale         = Adapter.MinScale,
+            startListener = function()
+                playEffect("sound_chouka2.mp3")
+            end,
+        })
+    end)
+    self:runAction(cc.Sequence:create(cc.DelayTime:create(0.45), cc.CallFunc:create(function()
+        if not tolua.isnull(self) then
+            self:createUI(params)
+        end
     end)))
 end
 
@@ -308,6 +309,7 @@ function TimedRecruitChoiceBoxLayer:requestDrawGoldHero(heroID)
             self:handleDrawGoldHero(true, result.Value, self.mCallBack)
         else
             if self.data then self.data["DrawGoldHero"] = 1 end
+            if self.mOnClaimed then pcall(self.mOnClaimed) end
             self:removeFromParent()
         end
     end)
@@ -316,7 +318,12 @@ end
 function TimedRecruitChoiceBoxLayer:handleDrawGoldHero(ok, content, callBack)
     if not ok then return end
     
-    self.data["DrawGoldHero"] = 1
+    if self.data then
+        self.data["DrawGoldHero"] = 1
+    end
+    if self.mOnClaimed then
+        pcall(self.mOnClaimed)
+    end
 
     local tempData = self.recruit
     self:removeFromParent()
