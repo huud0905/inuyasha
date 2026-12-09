@@ -41,7 +41,7 @@ namespace {
 
 constexpr const wchar_t* kReleaseManifestHost = L"inuyasha.onrender.com";
 constexpr const wchar_t* kReleaseManifestPathPrefix = L"/public/native_release.json";
-constexpr const wchar_t* kPromptTitle = L"InuYasha - C\x1EADp nh\x1EADt phi\x00EAn b\x1EA3n m\x1EDBi";
+constexpr const wchar_t* kPromptTitle = L"InuYasha - C\u1EADp nh\u1EADt phi\u00EAn b\u1EA3n m\u1EDBi";
 constexpr uint64_t kMaxManifestBytes = 256ULL * 1024ULL;           // 256 KiB
 constexpr uint64_t kMaxDownloadBytes = 640ULL * 1024ULL * 1024ULL; // 640 MiB safety cap
 constexpr int kInitialDelayMs = 5000;
@@ -1043,13 +1043,13 @@ void UpdateWorkerMain() {
         // 5. Prompt the user once the verified package is ready on disk.
         const std::string shownVer = rel.displayVersion.empty() ? rel.version : rel.displayVersion;
         std::wstring msg =
-            L"\x0110\x00E3 t\x1EA3i s\x1EB5n phi\x00EAn b\x1EA3n m\x1EDBi InuYasha v" +
+            L"\u0110\u00E3 t\u1EA3i s\u1EB5n phi\u00EAn b\u1EA3n m\u1EDBi InuYasha v" +
             Utf8ToWide(shownVer) + L" (build " + Utf8ToWide(rel.version) + L").\n";
         if (!rel.notes.empty()) {
-            msg += L"\nN\x1ED9i dung c\x1EADp nh\x1EADt:\n" + Utf8ToWide(rel.notes) + L"\n";
+            msg += L"\nN\u1ED9i dung c\u1EADp nh\u1EADt:\n" + Utf8ToWide(rel.notes) + L"\n";
         }
-        msg += L"\nB\x1EA1n c\x00F3 mu\x1ED1n c\x00E0i \x0111\x1EB7t v\x00E0 kh\x1EDFi \x0111\x1ED9ng l\x1EA1i game ngay b\x00E2y gi\x1EDD kh\x00F4ng?\n"
-               L"(Ch\x1ECDn \"No\" \x0111\x1EC3 ti\x1EBFp t\x1EE5c ch\x01A1i, game s\x1EBD h\x1ECFi l\x1EA1i \x1EDF l\x1EA7n m\x1EDF sau.)";
+        msg += L"\nB\u1EA1n c\u00F3 mu\u1ED1n c\u00E0i \u0111\u1EB7t v\u00E0 kh\u1EDFi \u0111\u1ED9ng l\u1EA1i game ngay b\u00E2y gi\u1EDD kh\u00F4ng?\n"
+               L"(Ch\u1ECDn \"No\" \u0111\u1EC3 ti\u1EBFp t\u1EE5c ch\u01A1i, game s\u1EBD h\u1ECFi l\u1EA1i \u1EDF l\u1EA7n m\u1EDF sau.)";
 
         // Pass nullptr owner HWND to avoid cross-thread input queue deadlocks.
         g_promptOpen.store(true);
