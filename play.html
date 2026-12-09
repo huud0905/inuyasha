@@ -1077,7 +1077,7 @@
       };
 
       var DOWNLOAD_URLS = {
-        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android-v1.3.5-r418.apk",
+        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android-v1.3.6-r435-b29947086.apk",
         windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-v1.3.5-r418.exe",
         ios_ipa: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-iOS-v1.3.5-r418.ipa",
       };
@@ -1102,7 +1102,7 @@
       var triggerInstall = async function (platform) {
         var target = typeof platform === "string" ? platform.toLowerCase() : "auto";
         if (target === "android_apk" || target === "apk") {
-          startDirectDownload(DOWNLOAD_URLS.android_apk, "InuYasha-Android-v1.3.5-r418.apk");
+          startDirectDownload(DOWNLOAD_URLS.android_apk, "InuYasha-Android-v1.3.6-r435-b29947086.apk");
           return;
         }
         if (target === "windows" || target === "win" || target === "exe") {
