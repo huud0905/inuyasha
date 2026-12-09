@@ -4008,9 +4008,9 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex() {
+async function loadResIndex(verTag = '20261208r422') {
   try {
-    const res = await fetch('public/res/res_index.json?v=20261208r395');
+    const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
       resIndex = await res.json();
       console.log(
@@ -4188,7 +4188,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r418';
+  const BUILT_CLIENT_VERSION = 'r422';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
@@ -4222,7 +4222,7 @@ async function start() {
   const codeCdnBase = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__) ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') : '';
   const codePrefix = codeCdnBase ? `${codeCdnBase}/` : '';
   const assetVerTag = `20261208${encodeURIComponent(clientBuildVer)}`;
-  const resIndexPromise = loadResIndex();
+  const resIndexPromise = loadResIndex(assetVerTag);
   const bundlePromise = vm.loadLuaBundle(`${codePrefix}public/src/lua_boot_bundle.json?v=${assetVerTag}`);
   const spineMetaPromise = fetch(`${codePrefix}public/src/spine_meta_index.json?v=20261208r395`)
     .then((r) => (r.ok ? r.json() : null))
