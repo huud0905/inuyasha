@@ -2647,7 +2647,20 @@ function CardNode:setCardCount(count)
         tempControl.label:setVisible(true)
         tempControl.sprite:setPosition(cc.p(self.mWidth/ 2, 0))
         tempControl.label:setString(NumberToBigUnit(count or 0))
-        tempControl.label:setFontSize(count and (count > 1000) and 18 or 20)
+        local targetFontSize = count and (count > 1000) and 18 or 20
+        if type(tempControl.label.setFontSize) == "function" then
+            tempControl.label:setFontSize(targetFontSize)
+        elseif type(tempControl.label.getTTFConfig) == "function" and type(tempControl.label.setTTFConfig) == "function" then
+            local okCfg, ttfCfg = pcall(tempControl.label.getTTFConfig, tempControl.label)
+            if okCfg and type(ttfCfg) == "table" and type(ttfCfg.fontFilePath) == "string" and #ttfCfg.fontFilePath > 0 then
+                ttfCfg.fontSize = targetFontSize
+                pcall(tempControl.label.setTTFConfig, tempControl.label, ttfCfg)
+            elseif type(tempControl.label.setSystemFontSize) == "function" then
+                pcall(tempControl.label.setSystemFontSize, tempControl.label, targetFontSize)
+            end
+        elseif type(tempControl.label.setSystemFontSize) == "function" then
+            pcall(tempControl.label.setSystemFontSize, tempControl.label, targetFontSize)
+        end
     else
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = "c_49.png",

@@ -3917,6 +3917,40 @@ local function installMoqikakaAndAxmol2MethodShims()
         }
     )
 
+    -- 1b. Label: Cocos2d-x / Web-shim setFontSize / getFontSize compatibility for Axmol 2.x ax.Label
+    --     (Prevents nil-method crashes when Lua calls label:setFontSize() on TTF/system cc.Label, e.g. CardNode:setCardCount)
+    patchClassAndMt(_G.cc and _G.cc.Label, _G.ax and _G.ax.Label, { "ax.Label", "cc.Label" }, {
+        setFontSize = function(self, size)
+            local sz = tonumber(size)
+            if not sz or sz <= 0 then return end
+            if type(self.getTTFConfig) == "function" and type(self.setTTFConfig) == "function" then
+                local okCfg, cfg = pcall(self.getTTFConfig, self)
+                if okCfg and type(cfg) == "table" and type(cfg.fontFilePath) == "string" and #cfg.fontFilePath > 0 then
+                    cfg.fontSize = sz
+                    if pcall(self.setTTFConfig, self, cfg) then
+                        return
+                    end
+                end
+            end
+            if type(self.setSystemFontSize) == "function" then
+                pcall(self.setSystemFontSize, self, sz)
+            end
+        end,
+        getFontSize = function(self)
+            if type(self.getTTFConfig) == "function" then
+                local okCfg, cfg = pcall(self.getTTFConfig, self)
+                if okCfg and type(cfg) == "table" and tonumber(cfg.fontSize) and cfg.fontSize > 0 then
+                    return cfg.fontSize
+                end
+            end
+            if type(self.getSystemFontSize) == "function" then
+                local okSys, sz = pcall(self.getSystemFontSize, self)
+                if okSys and tonumber(sz) then return sz end
+            end
+            return 24
+        end,
+    })
+
     -- 2. Sprite: setFlipX / setFlipY / isFlipX / isFlipY
     patchClassAndMt(_G.cc and _G.cc.Sprite, _G.ax and _G.ax.Sprite, { "ax.Sprite", "cc.Sprite" }, {
         setFlipX = function(self, flag)

@@ -586,10 +586,12 @@ function DisassembleNewScene:getEquipmentInitData()
     table.sort(unbattleEquipmentList,function(n1, n2)
         local table1 = equipmentTable[n1.EquipModelId]
         local table2 = equipmentTable[n2.EquipModelId]
-        if table1.quality == table2.quality then
-            return n1.EquipModelId < n2.EquipModelId
+        local q1 = (table1 and table1.quality) or 0
+        local q2 = (table2 and table2.quality) or 0
+        if q1 == q2 then
+            return (n1.EquipModelId or 0) < (n2.EquipModelId or 0)
         else
-            return table1.quality < table2.quality
+            return q1 < q2
         end
     end)
 
@@ -679,10 +681,12 @@ function DisassembleNewScene:getTreasureInitdata(type)
     table.sort(unBattleTreasureList,function(n1, n2)
         local table1 = treasureTable[n1.TreasureModelId]
         local table2 = treasureTable[n2.TreasureModelId]
-        if table1.quality == table2.quality then
-            return n1.TreasureModelId < n2.TreasureModelId
+        local q1 = (table1 and table1.quality) or 0
+        local q2 = (table2 and table2.quality) or 0
+        if q1 == q2 then
+            return (n1.TreasureModelId or 0) < (n2.TreasureModelId or 0)
         else
-            return table1.quality < table2.quality
+            return q1 < q2
         end
     end)
 
@@ -724,10 +728,12 @@ function DisassembleNewScene:getWarfareArmsData()
     table.sort(self.mWarfareArmsList, function(n1,n2)
         local table1 = GoodsModel.items[n1.GoodsModelId]
         local table2 = GoodsModel.items[n2.GoodsModelId]
-        if table1.quality == table2.quality then
-            return  n1.GoodsModelId <  n2.GoodsModelId
+        local q1 = (table1 and table1.quality) or 0
+        local q2 = (table2 and table2.quality) or 0
+        if q1 == q2 then
+            return (n1.GoodsModelId or 0) < (n2.GoodsModelId or 0)
         else
-            return table1.quality < table2.quality
+            return q1 < q2
         end
     end)
 
@@ -753,11 +759,13 @@ function DisassembleNewScene:getZhenJueData( type )
     table.sort(tempList, function ( l, r )
         local lModel = ZhenjueModel.items[l.ModelId]
         local rModel = ZhenjueModel.items[r.ModelId]
+        local q1 = (lModel and lModel.quality) or 0
+        local q2 = (rModel and rModel.quality) or 0
 
-        if lModel.quality == rModel.quality then
-            return  l.ModelId <  r.ModelId
+        if q1 == q2 then
+            return (l.ModelId or 0) < (r.ModelId or 0)
         else
-            return lModel.quality < rModel.quality
+            return q1 < q2
         end
     end)
 
@@ -1251,7 +1259,7 @@ function DisassembleNewScene:MoveCard(index)
         return
     end
 
-    if #index == 0 or #self.mCellList == 0 then
+    if not index or (type(index) == "table" and #index == 0) or #self.mCellList == 0 then
         return
     end
 
@@ -1441,7 +1449,7 @@ function DisassembleNewScene:moveCardByNum(index,cardInfor,count)
         ui.showFlashView({text = TR("转化炉已满，请立刻转化吧~~")})
         return
     end
-    if #index == 0 or #self.mCellList == 0 then
+    if not index or (type(index) == "table" and #index == 0) or #self.mCellList == 0 then
         return
     end
     self.mIsAutoLianhua = nil
@@ -1586,17 +1594,19 @@ function DisassembleNewScene:sortByType(type)
             table2 = GodindiaBigModel.items[modelId2]
         end
 
-        if table1.quality == table2.quality then
+        local q1 = (table1 and table1.quality) or 0
+        local q2 = (table2 and table2.quality) or 0
+        if q1 == q2 then
             if type == 1 then
-                return  modelId1 >  modelId2
+                return (modelId1 or 0) > (modelId2 or 0)
             else
-                return  modelId1 <  modelId2
+                return (modelId1 or 0) < (modelId2 or 0)
             end
         else
             if type == 1 then
-                return table1.quality > table2.quality
+                return q1 > q2
             else
-                return table1.quality < table2.quality
+                return q1 < q2
             end
         end
     end)
@@ -1978,14 +1988,14 @@ function DisassembleNewScene:responseLianHua(event)
                end
             end
             -- Safety fallback so mLockLayer / mTransformBtn can NEVER deadlock if Spine effect fails to complete
-            self:runAction(cc.Sequence:create(
+            self:runAction(cc.Sequence:create({
                 cc.DelayTime:create(1.8),
                 cc.CallFunc:create(function()
                     if not tolua.isnull(self) then
                         safeCallFunc()
                     end
                 end)
-            ))
+            }))
         else
             safeCallFunc()
         end
@@ -2146,27 +2156,45 @@ function DisassembleNewScene:responseRebirth(event)
             end
         end
 
+        local callFuncRan = false
+        local function safeRebirthCallFunc()
+            if callFuncRan then return end
+            callFuncRan = true
+            callFunc()
+        end
+
+        if self.mBtnRebirth and not tolua.isnull(self.mBtnRebirth) then
+            self.mBtnRebirth:setTouchEnabled(false)
+        end
+        if self.mLockLayer and not tolua.isnull(self.mLockLayer) then
+            self.mLockLayer:removeFromParent()
+        end
+        self.mLockLayer = require("Common.ModalColorLayer").new({
+            bgImage = "",
+            color4B = cc.c4b(0, 0, 0, 0),
+            closeBtnImage = ""
+        })
+        self:addChild(self.mLockLayer)
+
         local effect = ui.newEffect({
             parent = self.mNode,
             effectName = "effect_ui_zhuanhua",
             position = cc.p(860, 320),
             loop = false,
-            completeListener = callFunc,
-            startListener = function()
-                if self.mBtnRebirth then
-                    self.mBtnRebirth:setTouchEnabled(false)
-                end
-
-                self.mLockLayer = require("Common.ModalColorLayer").new({
-                    bgImage = "",
-                    color4B = cc.c4b(0, 0, 0, 0),
-                    closeBtnImage = ""
-                })
-                self:addChild(self.mLockLayer)
-            end,
+            completeListener = safeRebirthCallFunc,
             endRelease = true,
         })
-        effect:setLocalZOrder(1)
+        if effect and not tolua.isnull(effect) then
+            effect:setLocalZOrder(1)
+        end
+        self:runAction(cc.Sequence:create({
+            cc.DelayTime:create(1.8),
+            cc.CallFunc:create(function()
+                if not tolua.isnull(self) then
+                    safeRebirthCallFunc()
+                end
+            end)
+        }))
     end
 end
 
