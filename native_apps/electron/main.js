@@ -5,12 +5,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const REMOTE_API_BASE = "https://inuyasha-server.onrender.com";
-const CODE_CDN_BASE = "https://inuyasha.pages.dev";
+const CODE_CDN_BASE = "https://inuyasha.onrender.com";
 const CODE_CDN_FALLBACKS = [
-  "https://inuyasha.pages.dev",
   "https://inuyasha.onrender.com",
 ];
 const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+let activeDesktopSyncPromise = null;
 
 function isSafeRelativeManifestKey(rel) {
   if (typeof rel !== "string" || !rel || rel.startsWith("/") || rel.startsWith("\\") || rel.includes("\0")) {
@@ -138,14 +138,14 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
   updateSplash("Đang kiểm tra bản cập nhật mới từ máy chủ...", 5);
 
   const expectedRev = parseVersionRev(expectedVersion);
-  let bestCandidate = await fetchManifestWithTimeout(CODE_CDN_BASE, 5000);
+  let bestCandidate = await fetchManifestWithTimeout(REMOTE_API_BASE, 5000);
   const needFallback =
     !bestCandidate ||
     (expectedVersion && String(bestCandidate.manifest.version || "") !== expectedVersion && bestCandidate.rev < expectedRev);
 
   if (needFallback) {
     for (const fallbackBase of CODE_CDN_FALLBACKS) {
-      if (fallbackBase === CODE_CDN_BASE) continue;
+      if (fallbackBase === REMOTE_API_BASE) continue;
       const cand = await fetchManifestWithTimeout(fallbackBase, 5000);
       if (cand && (!bestCandidate || cand.rev > bestCandidate.rev)) {
         bestCandidate = cand;
@@ -156,13 +156,19 @@ async function runDesktopOtaSync(bundledDir, expectedVersion = "") {
 
   if (!bestCandidate || !bestCandidate.manifest || !bestCandidate.manifest.files) {
     updateSplash("Khởi động từ tài nguyên đã đóng gói...", 100);
-    return { updated: 0, version: savedOtaManifest.version || bundledManifest.version };
+    return { updated: 0, failed: 0, version: savedOtaManifest.version || bundledManifest.version };
   }
 
-  const activeCodeBase = bestCandidate.baseUrl;
+  const activeCodeBase = CODE_CDN_BASE;
   const remoteManifest = bestCandidate.manifest;
   const remoteVersion = String(remoteManifest.version || bundledManifest.version);
   const currentLocalVer = String(savedOtaManifest.version || bundledManifest.version);
+  const remoteRev = parseVersionRev(remoteVersion);
+  const localRev = parseVersionRev(currentLocalVer);
+  if (remoteRev > 0 && localRev > 0 && remoteRev < localRev) {
+    updateSplash(`Phiên bản mới nhất (${currentLocalVer}). Đang vào game...`, 100);
+    return { updated: 0, failed: 0, version: currentLocalVer };
+  }
   const changed = [];
   for (const [rel, hash] of Object.entries(remoteManifest.files)) {
     if (rel.startsWith("native_cpp/")) continue;
@@ -285,14 +291,24 @@ function startLocalAssetServer(bundledDir, overlayDir) {
         if (pathname === "/__electron_ota_sync" && req.method === "POST") {
           try {
             const targetVer = String(urlObj.searchParams.get("target") || "").trim();
-            const syncRes = await runDesktopOtaSync(bundledDir, targetVer);
+            if (!activeDesktopSyncPromise) {
+              activeDesktopSyncPromise = runDesktopOtaSync(bundledDir, targetVer).finally(() => {
+                activeDesktopSyncPromise = null;
+              });
+            }
+            const syncRes = await activeDesktopSyncPromise;
             if (mainWindow && !mainWindow.isDestroyed()) {
               try {
                 await mainWindow.webContents.session.clearCache();
               } catch { /* ignore */ }
             }
             res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-            res.end(JSON.stringify({ ok: true, updated: Number(syncRes?.updated || 0), version: String(syncRes?.version || "") }));
+            res.end(JSON.stringify({
+              ok: true,
+              updated: Number(syncRes?.updated || 0),
+              failed: Number(syncRes?.failed || 0),
+              version: String(syncRes?.version || ""),
+            }));
           } catch (syncErr) {
             res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
             res.end(JSON.stringify({ ok: false, error: String(syncErr?.message || syncErr) }));

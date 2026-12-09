@@ -25,13 +25,24 @@ require("Helper.GodIndiaHelper")
 game = class("game")
 
 function game:ctor()
-    -- Todo
-    -- 修改游戏帧数
-    cc.Director:getInstance():setAnimationInterval(1/30)
+    -- Preserve 60/45 FPS tier if already configured (e.g. after OTA in-app soft-reboot)
+    local dir = cc.Director:getInstance()
+    local curInterval = dir and dir.getAnimationInterval and dir:getAnimationInterval()
+    if not curInterval or curInterval > (1 / 40) then
+        dir:setAnimationInterval(1 / 30)
+    end
 end
 
 function game:run()
     IPlatform:getInstance():onEnter()
+    -- Clear any prior C++ lifecycle listeners before re-registering (safe across soft-reboot)
+    local mq = MQHandlerHelper and MQHandlerHelper.getInstance and MQHandlerHelper:getInstance()
+    if mq and type(mq.removeEventHandler) == "function" then
+        pcall(mq.removeEventHandler, mq, "LUASCRIPT")
+        pcall(mq.removeEventHandler, mq, "LOGIN")
+        pcall(mq.removeEventHandler, mq, "LOGOUT")
+        pcall(mq.removeEventHandler, mq, "BINDING")
+    end
     -- Preserve LoginData.txt across restarts so Android APK & Web retain the player's
     -- saved account/server selection instead of wiping credentials on every launch.
     -- 比较游戏版本号

@@ -482,7 +482,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
                         }
                     });
             },
-            this, 8.0f, 0u, 0.0f, false, kOtaBootKey);
+            this, 0.0f, 0u, 8.0f, false, kOtaBootKey);
     }
 
     // 6. Boot Lua entry point (resolves `src_override/main.lua` -> `src/main.lua`)

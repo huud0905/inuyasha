@@ -564,8 +564,13 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 _G.__INU_FAST_SEARCHER_OVERLAY__ = overlayPrefix
             end
 
-            -- 2. Safely evict stale Spine skeletons, sprite frames & unused textures
+            -- 2. Force two full Lua GC passes BEFORE evicting GPU caches so lingering Lua userdata
+            --    references release cleanly, then evict Spine skeletons, sprite frames & unused textures.
             --    (NEVER call Director:purgeCachedData() — it destroys outlined TTF FontAtlasCache!)
+            if type(collectgarbage) == "function" then
+                pcall(collectgarbage, "collect")
+                pcall(collectgarbage, "collect")
+            end
             if type(_G.skeletonCache_clear) == "function" then
                 pcall(_G.skeletonCache_clear)
             end
@@ -630,6 +635,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 _G.__INU_NATIVE_OTA_REBOOTED_VER__ = ver
             end
             _G.__INU_MANUAL_OTA_REQUESTED__ = false
+            _G.__INU_MANUAL_OTA_REQ_TIME__ = 0
 
             -- 4. Reload updated `native_boot_compat.lua` from ota_overlay/ and re-apply hot-patchable hooks
             --    WITHOUT re-wrapping C++ metatables or Lua stdlib functions.
@@ -686,6 +692,13 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 if type(_G.__INU_STOP_PRELOAD__) == "function" then
                     pcall(_G.__INU_STOP_PRELOAD__)
                 end
+                if _G.SocketMng then
+                    if type(_G.SocketMng.disconnect) == "function" then
+                        pcall(_G.SocketMng.disconnect, _G.SocketMng)
+                    elseif type(_G.SocketMng.closeSocket) == "function" then
+                        pcall(_G.SocketMng.closeSocket, _G.SocketMng)
+                    end
+                end
                 if _G.ChatMng and type(_G.ChatMng.logout) == "function" then
                     pcall(_G.ChatMng.logout, _G.ChatMng)
                 end
@@ -701,9 +714,15 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 end
                 local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
                 local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
-                if sched and _G.__inuOtaToastWatchId then
-                    pcall(sched.unscheduleScriptEntry, sched, _G.__inuOtaToastWatchId)
-                    _G.__inuOtaToastWatchId = nil
+                if sched then
+                    if _G.__inuOtaToastWatchId then
+                        pcall(sched.unscheduleScriptEntry, sched, _G.__inuOtaToastWatchId)
+                        _G.__inuOtaToastWatchId = nil
+                    end
+                    if _G.__inuWinResizeWatchId then
+                        pcall(sched.unscheduleScriptEntry, sched, _G.__inuWinResizeWatchId)
+                        _G.__inuWinResizeWatchId = nil
+                    end
                 end
             end)
 
@@ -724,14 +743,23 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 return false
             end
 
-            local swapDone = false
+            local stage = 0 -- 0 = popToRootScene on its own frame, 1 = replaceScene on next frame, 2 = drain 8 Metal frames
             local drainedFrames = 0
             local elapsedSec = 0
             local hReboot = nil
             hReboot = sched:scheduleScriptFunc(function(dt)
                 elapsedSec = elapsedSec + (tonumber(dt) or 0.016)
-                if not swapDone then
-                    swapDone = true
+                if stage == 0 then
+                    stage = 1
+                    -- NEVER call popToRootScene() and replaceScene() in the same frame on Axmol 2.x!
+                    local hasRunning = (type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil)
+                    if hasRunning and type(dir.popToRootScene) == "function" then
+                        pcall(dir.popToRootScene, dir)
+                        return
+                    end
+                end
+                if stage == 1 then
+                    stage = 2
                     pcall(function()
                         -- CRITICAL: pass `_G.cc.Scene` as self (`cc.Scene:create()`), never bare `cc.Scene.create()`!
                         local transScene = (_G.cc and _G.cc.Scene and type(_G.cc.Scene.create) == "function")
@@ -758,9 +786,6 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                                 end
                             end
                             if type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil then
-                                if type(dir.popToRootScene) == "function" then
-                                    pcall(dir.popToRootScene, dir)
-                                end
                                 pcall(dir.replaceScene, dir, transScene)
                             elseif type(dir.runWithScene) == "function" then
                                 pcall(dir.runWithScene, dir, transScene)
@@ -858,10 +883,16 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 elseif st == 5 then
                     local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
                     local alreadyRebootedThisVer = (remoteVer ~= "" and tostring(_G.__INU_NATIVE_OTA_REBOOTED_VER__ or "") == remoteVer)
-                    if doneFiles > 0 and not alreadyRebootedThisVer then
-                        -- New OTA files were just downloaded: perform a crash-free in-app soft-reboot so
-                        -- ALL updated scripts, configs, compat shims, and assets take effect immediately
-                        -- without requiring the player to close & reopen the app!
+                    local manualReqAt = tonumber(_G.__INU_MANUAL_OTA_REQ_TIME__ or 0) or 0
+                    if manualReqAt > 0 and (os.clock() - manualReqAt) < 0.6 and alreadyRebootedThisVer then
+                        return 15, false, false, "checking", "Đang kiểm tra bản cập nhật mới..."
+                    end
+                    local shouldReboot = (doneFiles > 0 or (remoteVer ~= "" and not alreadyRebootedThisVer))
+                        and (not alreadyRebootedThisVer or _G.__INU_MANUAL_OTA_REQUESTED__)
+                    if shouldReboot then
+                        -- New OTA files were just downloaded (or overlay pruned/updated): perform a crash-free
+                        -- in-app soft-reboot so ALL updated scripts, configs, compat shims, and assets take
+                        -- effect immediately without requiring the player to close & reopen the app!
                         _nativeUpdReloadTriggered = true
                         _nativeUpdPathsApplied = true
                         local msg = "Cập nhật hoàn tất" .. verLabel .. ", đang nạp lại game..."
@@ -891,6 +922,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
         if forceReinstall or type(_G.__host_check_update_now) ~= "function" then
             _G.__host_check_update_now = function()
                 _G.__INU_MANUAL_OTA_REQUESTED__ = true
+                _G.__INU_MANUAL_OTA_REQ_TIME__ = os.clock()
                 if type(_G.InuOta) == "table" then
                     local otaFn = _G.InuOta.checkAndUpdate or _G.InuOta.checkAndUpdateAsync
                     if type(otaFn) == "function" then
@@ -6801,6 +6833,7 @@ function M.reapplyOnSoftReboot()
     _G.__INU_API_BASE__ = DEFAULT_BACKEND_ORIGIN
     _G.__inuResolveVietnameseFont = resolveVietnameseFont
     pcall(installLuaRuntimeShims, true)
+    pcall(installResSubdirSearchPaths)
     pcall(installFastModuleSearcher, true)
     pcall(M.installPostInit, true)
     if type(syncVietnameseFontGlobals) == "function" then

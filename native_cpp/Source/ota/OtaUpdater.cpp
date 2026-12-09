@@ -904,21 +904,38 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                 auto finish = [this, &onComplete, &finished](bool updated, OtaState finalState, const std::string& errMsg) {
                     if (finished) return;
                     finished = true;
-                    OtaProgress finalProg;
-                    {
-                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                        m_impl->progress.state = finalState;
-                        if (!errMsg.empty()) {
-                            m_impl->progress.errorMessage = errMsg;
+                    // Transition state & apply FileUtils search paths ATOMICALLY on the main thread
+                    // BEFORE signaling Completed/UpToDate and clearing `running`, so Lua never sees
+                    // `state == Completed` while FileUtils still serves stale cached bundled paths.
+                    if (m_impl->cancelled.load()) {
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->progress.state = finalState;
+                            if (!errMsg.empty()) {
+                                m_impl->progress.errorMessage = errMsg;
+                            }
                         }
-                        finalProg = m_impl->progress;
+                        m_impl->running.store(false);
+                        return;
                     }
-                    if (onComplete) {
-                        m_impl->enqueueCallback([onComplete, updated, finalProg = std::move(finalProg)]() {
+                    m_impl->enqueueCallback([this, onComplete, updated, finalState, errMsg]() {
+                        if (finalState == OtaState::Completed || (finalState == OtaState::UpToDate && updated)) {
+                            applySearchPaths();
+                        }
+                        OtaProgress finalProg;
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->progress.state = finalState;
+                            if (!errMsg.empty()) {
+                                m_impl->progress.errorMessage = errMsg;
+                            }
+                            finalProg = m_impl->progress;
+                        }
+                        m_impl->running.store(false);
+                        if (onComplete) {
                             onComplete(updated, finalProg);
-                        });
-                    }
-                    m_impl->running.store(false);
+                        }
+                    });
                 };
 
                 try {
@@ -963,14 +980,48 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     }
 
                     if (httpResp.statusCode == 304) {
-                        std::string curVer;
+                        bool overlayIntact = true;
+                        std::unordered_map<std::string, std::string> ovHashesSnap;
                         {
                             std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                            curVer = m_impl->progress.localVersion;
-                            m_impl->progress.remoteVersion = curVer;
+                            ovHashesSnap = m_impl->activeOverlayHashes;
                         }
-                        finish(false, OtaState::UpToDate, "");
-                        return;
+                        if (!earlyOverlayDir.empty() && !ovHashesSnap.empty()) {
+                            std::error_code chkEc;
+                            for (const auto& [okKey, _] : ovHashesSnap) {
+                                std::filesystem::path chkFs;
+                                if (!safeU8Path(mapKeyToOverlayPath(okKey, earlyOverlayDir), chkFs) ||
+                                    !std::filesystem::exists(chkFs, chkEc)) {
+                                    overlayIntact = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (overlayIntact) {
+                            std::string curVer;
+                            {
+                                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                curVer = m_impl->progress.localVersion;
+                                m_impl->progress.remoteVersion = curVer;
+                            }
+                            finish(false, OtaState::UpToDate, "");
+                            return;
+                        }
+                        // Physical overlay file was missing/wiped despite cached ETag: clear stale ETag & re-fetch full manifest
+                        if (!etagPath.empty()) {
+                            std::filesystem::path rmEtFs;
+                            if (safeU8Path(etagPath, rmEtFs)) {
+                                std::error_code rmEtEc;
+                                std::filesystem::remove(rmEtFs, rmEtEc);
+                            }
+                        }
+                        reqOptions.headers.erase("If-None-Match");
+                        httpResp = HttpResponseData();
+                        if (!fetchHttpSyncFromWorker(reqOptions, cfg.requestTimeoutSec + 5, m_impl->cancelled, httpResp)) {
+                            finish(false, OtaState::Failed,
+                                   m_impl->cancelled.load() ? "OTA update cancelled" : "Manifest re-fetch timed out");
+                            return;
+                        }
                     }
 
                     if (!httpResp.succeeded || httpResp.statusCode != 200 || httpResp.body.empty()) {
@@ -1132,10 +1183,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                 m_impl->rebuildFastIndicesLocked();
                             }
                         }
-                        if (overlayChanged) {
-                            m_impl->enqueueCallback([this]() { applySearchPaths(); });
-                        }
-                        finish(overlayChanged, OtaState::UpToDate, "");
+                        finish(overlayChanged, overlayChanged ? OtaState::Completed : OtaState::UpToDate, "");
                         return;
                     }
 
@@ -1278,7 +1326,6 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                             m_impl->progress.localVersion = remoteVersion;
                             m_impl->rebuildFastIndicesLocked();
                         }
-                        m_impl->enqueueCallback([this]() { applySearchPaths(); });
                         finish(completedCount > 0 || overlayChanged, OtaState::Completed, "");
                     } else {
                         // Persist partial progress hashes WITH valid non-r0 version only if already valid
@@ -1596,8 +1643,8 @@ int registerOtaUpdaterLua(lua_State* L) {
         //            (NEVER Director::purgeCachedData() so outlined TTF FontAtlasCache stays 100% intact!),
         //            then invoke Lua `_G.__INU_EXECUTE_CLEAN_SOFT_REBOOT__(targetVer)`.
         struct SoftRestartState {
+            int stage = 0; // 0 = popToRootScene if needed, 1 = replaceScene with pure C++ transition scene, 2 = drain 6 Metal frames & reload
             int frameCount = 0;
-            bool sceneSwapped = false;
             std::string targetVer;
             lua_State* mainL = nullptr;
         };
@@ -1617,12 +1664,22 @@ int registerOtaUpdaterLua(lua_State* L) {
                     return;
                 }
 
-                if (!st->sceneSwapped) {
-                    st->sceneSwapped = true;
+                // Frame 0: if scene stack has nested pushed scenes, popToRootScene() on its OWN frame
+                // (NEVER call popToRootScene() and replaceScene() in the same frame on Axmol 2.x!).
+                if (st->stage == 0) {
+                    st->stage = 1;
                     inuyasha::flushAsyncFileWrites();
 #if INU_OTA_HAS_AUDIO_ENGINE
                     ax::AudioEngine::stopAll();
 #endif
+                    if (director->getRunningScene()) {
+                        director->popToRootScene();
+                        return;
+                    }
+                }
+
+                if (st->stage == 1) {
+                    st->stage = 2;
                     auto* transitionScene = ax::Scene::create();
                     if (transitionScene) {
                         const auto ws = director->getWinSize();
@@ -1649,7 +1706,6 @@ int registerOtaUpdaterLua(lua_State* L) {
                             transitionScene->addChild(lbl, 1);
                         }
                         if (director->getRunningScene()) {
-                            director->popToRootScene();
                             director->replaceScene(transitionScene);
                         } else {
                             director->runWithScene(transitionScene);
@@ -1665,6 +1721,14 @@ int registerOtaUpdaterLua(lua_State* L) {
 
                 if (director->getScheduler()) {
                     director->getScheduler()->unschedule("__inuyasha_ota_soft_restart", &g_softRestartTargetTag);
+                }
+
+                // Force two full Lua GC cycles BEFORE evicting GPU caches so lingering Lua userdata
+                // references drop C++ refcounts to 1 and stale textures/sprites actually free cleanly.
+                lua_State* Lmain = st->mainL;
+                if (Lmain && g_otaLuaAlive.load()) {
+                    lua_gc(Lmain, LUA_GCCOLLECT, 0);
+                    lua_gc(Lmain, LUA_GCCOLLECT, 0);
                 }
 
                 // Refresh OTA search paths & purge FileUtils path cache BEFORE clearing/reloading caches
@@ -1685,7 +1749,6 @@ int registerOtaUpdaterLua(lua_State* L) {
 
                 g_softRestartInFlight.store(false);
 
-                lua_State* Lmain = st->mainL;
                 if (Lmain && g_otaLuaAlive.load()) {
                     lua_getglobal(Lmain, "__INU_EXECUTE_CLEAN_SOFT_REBOOT__");
                     if (lua_isfunction(Lmain, -1)) {

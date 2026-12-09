@@ -4213,7 +4213,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r454';
+  const BUILT_CLIENT_VERSION = 'r455';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
@@ -4308,6 +4308,17 @@ async function start() {
     updateCheckState.percent = 12;
     updateCheckState.message = 'Đang kiểm tra phiên bản mới nhất...';
 
+    const tryClaimReloadGuard = (key) => {
+      try {
+        if (sessionStorage.getItem(key) === '1') return false;
+        sessionStorage.setItem(key, '1');
+        return sessionStorage.getItem(key) === '1';
+      } catch {
+        // Storage unavailable (e.g. strict privacy mode): refuse auto-reload to prevent infinite reload loop
+        return false;
+      }
+    };
+
     const runCheck = async () => {
       try {
         const isCapacitorOta =
@@ -4339,12 +4350,10 @@ async function start() {
           }, healthVer);
           const rVer = String(res?.remoteVersion || updateCheckState.remoteVersion || clientBuildVer);
           updateCheckState.remoteVersion = rVer;
-          if (res && res.updatedCount > 0) {
+          if (res && res.updatedCount > 0 && Number(res.failedCount || 0) === 0) {
             const guardKey = `inu_upd_reloaded_${rVer}`;
-            let alreadyReloaded = false;
-            try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
-            if (!alreadyReloaded) {
-              try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+            if (tryClaimReloadGuard(guardKey)) {
+              window.__INU_UPDATE_RELOAD_OWNED__ = true;
               updateCheckState.phase = 'reloading';
               updateCheckState.reloading = true;
               updateCheckState.percent = 100;
@@ -4435,10 +4444,9 @@ async function start() {
               if (syncRes.ok) {
                 const syncJson = await syncRes.json().catch(() => null);
                 const guardKey = `inu_upd_reloaded_${targetVer}`;
-                let alreadyReloaded = false;
-                try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
-                if (syncJson?.ok && !alreadyReloaded && (Number(syncJson.updated) > 0 || (syncJson.version && syncJson.version !== clientBuildVer))) {
-                  try { sessionStorage.setItem(guardKey, '1'); } catch { /* ignore */ }
+                const syncClean = Boolean(syncJson?.ok && Number(syncJson.failed || 0) === 0);
+                if (syncClean && (Number(syncJson.updated) > 0 || (syncJson.version && syncJson.version !== clientBuildVer)) && tryClaimReloadGuard(guardKey)) {
+                  window.__INU_UPDATE_RELOAD_OWNED__ = true;
                   updateCheckState.phase = 'reloading';
                   updateCheckState.reloading = true;
                   updateCheckState.percent = 100;
@@ -4531,6 +4539,7 @@ async function start() {
             }
             if (swReg.waiting) {
               canReloadToNewVersion = true;
+              window.__INU_UPDATE_RELOAD_OWNED__ = true;
               const ctrlPromise = ('serviceWorker' in navigator)
                 ? new Promise((resolve) => {
                     navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
@@ -4544,12 +4553,6 @@ async function start() {
           const reloadVer = resolvedTargetVer || remoteVersion || 'sw';
           const guardKey = `inu_upd_reloaded_${reloadVer}`;
           const hardGuardKey = `inu_upd_hard_${reloadVer}`;
-          let alreadyReloaded = false;
-          let alreadyHardReloaded = false;
-          try {
-            alreadyReloaded = sessionStorage.getItem(guardKey) === '1';
-            alreadyHardReloaded = sessionStorage.getItem(hardGuardKey) === '1';
-          } catch { /* ignore */ }
 
           const navigateFresh = () => {
             try {
@@ -4562,9 +4565,9 @@ async function start() {
             }
           };
 
-          if (canReloadToNewVersion && !alreadyReloaded && !window.__INU_NATIVE_APP__) {
+          if (canReloadToNewVersion && !window.__INU_NATIVE_APP__ && tryClaimReloadGuard(guardKey)) {
+            window.__INU_UPDATE_RELOAD_OWNED__ = true;
             try {
-              sessionStorage.setItem(guardKey, '1');
               if (reloadVer && /^r\d+/i.test(reloadVer)) {
                 sessionStorage.setItem('inu_target_ver', reloadVer);
               }
@@ -4579,9 +4582,9 @@ async function start() {
 
           // Fallback: if 1st soft reload still landed on stale version (stuck SW or HTTP cache),
           // unregister stuck Service Workers once and do one final cache-busted navigation.
-          if (canReloadToNewVersion && alreadyReloaded && !alreadyHardReloaded && !window.__INU_NATIVE_APP__) {
+          if (canReloadToNewVersion && !window.__INU_NATIVE_APP__ && tryClaimReloadGuard(hardGuardKey)) {
+            window.__INU_UPDATE_RELOAD_OWNED__ = true;
             try {
-              sessionStorage.setItem(hardGuardKey, '1');
               if (reloadVer && /^r\d+/i.test(reloadVer)) {
                 sessionStorage.setItem('inu_target_ver', reloadVer);
               }
@@ -4628,23 +4631,53 @@ async function start() {
     return updateCheckState.promise;
   };
 
-  // Manual "Cập Nhật" button in SettingLayer (Web / PWA / Capacitor / Electron):
-  // Forces a fresh remote check and reloads cleanly in-app when new files/version are found.
+  // Single unified Manual "Cập Nhật" handler for SettingLayer (Web / PWA / Capacitor / Electron):
+  // Forces a fresh remote check, updates `updateCheckState` for SettingLayer live polling,
+  // and reloads cleanly in-app when a verified newer release is committed.
   globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
     try {
       if (typeof window.__INU_FORCE_OTA_RECHECK__ === 'function' && window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== 'windows') {
-        void window.__INU_FORCE_OTA_RECHECK__(null, '').then((res) => {
-          if (res && res.updatedCount > 0) {
-            const rVer = String(res.remoteVersion || '');
+        updateCheckState.started = true;
+        updateCheckState.completed = false;
+        updateCheckState.reloading = false;
+        updateCheckState.phase = 'checking';
+        updateCheckState.percent = 15;
+        updateCheckState.message = 'Đang kiểm tra bản cập nhật mới nhất...';
+        void window.__INU_FORCE_OTA_RECHECK__((p) => {
+          if (!p) return;
+          updateCheckState.phase = p.phase || 'checking';
+          updateCheckState.percent = Math.max(5, Math.min(99, Number(p.percent) || 15));
+          if (p.message) updateCheckState.message = p.message;
+          if (p.remoteVersion) updateCheckState.remoteVersion = String(p.remoteVersion);
+        }, '').then((res) => {
+          const rVer = String(res?.remoteVersion || updateCheckState.remoteVersion || clientBuildVer);
+          if (res && res.updatedCount > 0 && Number(res.failedCount || 0) === 0) {
             try { if (rVer) sessionStorage.removeItem(`inu_upd_reloaded_${rVer}`); } catch { /* ignore */ }
+            updateCheckState.phase = 'reloading';
+            updateCheckState.reloading = true;
+            updateCheckState.percent = 100;
+            updateCheckState.message = `Đã tải xong ${rVer}, đang nạp lại game...`;
             setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+          } else {
+            updateCheckState.percent = 100;
+            updateCheckState.completed = true;
+            updateCheckState.phase = res?.offline ? 'offline' : 'up_to_date';
+            updateCheckState.message = res?.offline
+              ? 'Chưa kiểm tra được bản mới, vui lòng thử lại sau.'
+              : `Đã là phiên bản mới nhất (${rVer})`;
           }
-        }).catch(() => {});
+        }).catch(() => {
+          updateCheckState.percent = 100;
+          updateCheckState.completed = true;
+          updateCheckState.phase = 'offline';
+          updateCheckState.message = 'Chưa kiểm tra được bản mới, vui lòng thử lại sau.';
+        });
       } else {
         updateCheckState.promise = null;
         try {
           if (updateCheckState.remoteVersion) {
             sessionStorage.removeItem(`inu_upd_reloaded_${updateCheckState.remoteVersion}`);
+            sessionStorage.removeItem(`inu_upd_hard_${updateCheckState.remoteVersion}`);
           }
         } catch { /* ignore */ }
         void globalThis.__INU_START_UPDATE_CHECK__?.();
@@ -5191,30 +5224,8 @@ async function start() {
       })();
       return true;
     };
-    globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
-      const curVer = BUILT_CLIENT_VERSION;
-      const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
-        ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '')
-        : 'https://inuyasha.pages.dev';
-      const checkManifest = (u) =>
-        fetch(`${u}/public/app_manifest.json?t=${Date.now()}`, { cache: 'no-store' })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null);
-      checkManifest(base)
-        .then(async (data) => {
-          let remoteVer = String(data?.version || '').trim();
-          if (!remoteVer || (curVer && remoteVer === curVer && base !== 'https://inuyasha.pages.dev')) {
-            const fb = await checkManifest('https://inuyasha.pages.dev');
-            const fbVer = String(fb?.version || '').trim();
-            if (fbVer && curVer && fbVer !== curVer) remoteVer = fbVer;
-          }
-          if (remoteVer && curVer && remoteVer !== curVer) {
-            globalThis.__INU_CLEAR_CACHE_NOW__();
-          }
-        })
-        .catch(() => {});
-      return curVer || 'latest';
-    };
+    // NOTE: globalThis.__INU_CHECK_UPDATE_NOW__ is registered once above (unified Web/PWA/Capacitor/Electron updater);
+    // do NOT overwrite it here!
     applyGraphicsQuality(currentGraphicsQuality, false);
     applyScreenScale(currentScreenScaleMode, false);
 

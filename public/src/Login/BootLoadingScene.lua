@@ -200,6 +200,7 @@ function BootLoadingScene:ctor()
         return true
     end, cc.Handler.EVENT_TOUCH_BEGAN)
     self:getEventDispatcher():addEventListenerWithSceneGraphPriority(touchListener, overlay)
+    self._touchListener = touchListener
 end
 
 function BootLoadingScene:onEnterTransitionFinish()
@@ -212,6 +213,17 @@ end
 
 function BootLoadingScene:onExit()
     self:stopBootScheduler()
+    if self.mRebootWatchdog then
+        local w = self.mRebootWatchdog
+        self.mRebootWatchdog = nil
+        pcall(scheduler.unscheduleScriptEntry, scheduler, w)
+    end
+    if self._touchListener and not tolua.isnull(self._touchListener) then
+        pcall(function()
+            self:getEventDispatcher():removeEventListener(self._touchListener)
+        end)
+        self._touchListener = nil
+    end
 end
 
 function BootLoadingScene:stopBootScheduler()
@@ -394,6 +406,21 @@ function BootLoadingScene:startBootPipeline()
                 if reloading then
                     -- App/Web is reloading into the newly installed update; halt boot loop cleanly
                     self:stopBootScheduler()
+                    -- Watchdog: if reload/soft-reboot ever fails silently, recover after 6s instead of hanging
+                    if not self.mRebootWatchdog then
+                        self.mRebootWatchdog = scheduler:scheduleScriptFunc(function()
+                            if self.mRebootWatchdog then
+                                local w = self.mRebootWatchdog
+                                self.mRebootWatchdog = nil
+                                pcall(scheduler.unscheduleScriptEntry, scheduler, w)
+                            end
+                            if not self.mFinished and not tolua.isnull(self) then
+                                print("[BootLoadingScene] Reload watchdog fired - showing retry")
+                                _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = false
+                                self:showRetryButton("Không thể tự nạp lại bản cập nhật, vui lòng bấm Thử lại.")
+                            end
+                        end, 6.0, false)
+                    end
                     return
                 end
                 if done then

@@ -407,22 +407,53 @@ function SettingLayer:ctor()
         position = cc.p(w * 0.23, 224),
         clickAction = function()
             local curVer = getAppVersionText()
+            local platLabel = getPlatformLabel()
+            self._rebootTriggered = false
+            local hadPendingRebootVer = (_G.__INU_PENDING_SOFT_REBOOT_VER__ and _G.__INU_PENDING_SOFT_REBOOT_VER__ ~= "")
+                and tostring(_G.__INU_PENDING_SOFT_REBOOT_VER__) or nil
+
             if type(__host_check_update_now) == "function" then
                 pcall(__host_check_update_now)
             end
             ui.showFlashView({ parent = self, text = "Đang kiểm tra cập nhật (hiện tại: " .. curVer .. ")..." })
 
-            -- On Native C++, poll async InuOta progress so player gets real completion feedback & live version refresh
+            if self._otaPollNode and not tolua.isnull(self._otaPollNode) then
+                self._otaPollNode:stopAllActions()
+            else
+                self._otaPollNode = cc.Node:create()
+                self:addChild(self._otaPollNode)
+            end
+
+            -- Branch A: Native C++ (Windows EXE / Android APK / iOS IPA)
             if _G.__INU_NATIVE_CPP__ and type(_G.InuOta) == "table" and type(_G.InuOta.getProgress) == "function" then
-                if self._otaPollNode and not tolua.isnull(self._otaPollNode) then
-                    self._otaPollNode:stopAllActions()
-                else
-                    self._otaPollNode = cc.Node:create()
-                    self:addChild(self._otaPollNode)
-                end
                 local ticks = 0
+                local checkStartedAt = os.clock()
+                local function triggerSoftRebootSafe(targetVer, flashMsg)
+                    if self._rebootTriggered then return end
+                    self._rebootTriggered = true
+                    self._otaPollNode:stopAllActions()
+                    if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                        self.mFooterRight:setString("Đang nạp lại bản " .. targetVer .. "...")
+                    end
+                    if type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
+                        ui.showFlashView({ parent = self, text = flashMsg })
+                        self._otaPollNode:runAction(cc.Sequence:create(
+                            cc.DelayTime:create(0.55),
+                            cc.CallFunc:create(function()
+                                pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, targetVer, "Đang nạp bản cập nhật " .. targetVer .. "...")
+                            end)
+                        ))
+                    else
+                        if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
+                            pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
+                        elseif type(_G.InuOta.applySearchPaths) == "function" then
+                            pcall(_G.InuOta.applySearchPaths)
+                        end
+                        ui.showFlashView({ parent = self, text = "Đã cập nhật " .. targetVer .. "!" })
+                    end
+                end
                 local function pollOnce()
-                    if tolua.isnull(self) then return end
+                    if tolua.isnull(self) or not self._otaPollNode or tolua.isnull(self._otaPollNode) then return end
                     ticks = ticks + 1
                     local okP, p = pcall(_G.InuOta.getProgress)
                     if not okP or type(p) ~= "table" then
@@ -433,62 +464,43 @@ function SettingLayer:ctor()
                     local rv = tostring(p.remoteVersion or "")
                     local lv = tostring(p.localVersion or "")
                     local verShow = (rv ~= "" and rv ~= "r0") and rv or ((lv ~= "" and lv ~= "r0") and lv or curVer)
+                    -- Guard against reading a stale state==5 left over from an earlier boot check during the first 0.6s
+                    if st == 5 and (os.clock() - checkStartedAt) < 0.6 and tostring(_G.__INU_NATIVE_OTA_REBOOTED_VER__ or "") == verShow then
+                        return
+                    end
                     if st == 2 or st == 3 then
                         local doneF = tonumber(p.completedFiles) or 0
                         local totalF = tonumber(p.totalFiles) or 0
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
                             self.mFooterRight:setString(string.format("Đang tải %s (%d/%d)...", verShow, doneF, totalF))
                         end
+                        if ticks >= 240 then
+                            self._otaPollNode:stopAllActions()
+                            ui.showFlashView({ parent = self, text = "Tải cập nhật mất quá lâu, vui lòng thử lại sau." })
+                        end
                     elseif st == 5 then
-                        self._otaPollNode:stopAllActions()
                         if verShow ~= "" then
                             _G.__INU_NATIVE_OTA_APPLIED_VER__ = verShow
                         end
-                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString("Đang nạp lại bản " .. verShow .. "...")
-                        end
-                        if type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
-                            ui.showFlashView({ parent = self, text = "Đã tải xong " .. verShow .. "! Đang tự nạp lại game..." })
-                            local targetVer = verShow
-                            self._otaPollNode:runAction(cc.Sequence:create(
-                                cc.DelayTime:create(0.6),
-                                cc.CallFunc:create(function()
-                                    pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, targetVer, "Đang nạp bản cập nhật " .. targetVer .. "...")
-                                end)
-                            ))
-                        else
-                            if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
-                                pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
-                            elseif type(_G.InuOta.applySearchPaths) == "function" then
-                                pcall(_G.InuOta.applySearchPaths)
-                            end
-                            ui.showFlashView({ parent = self, text = "Đã cập nhật " .. verShow .. "!" })
-                        end
+                        _G.__INU_PENDING_SOFT_REBOOT_VER__ = nil
+                        triggerSoftRebootSafe(verShow, "Đã tải xong " .. verShow .. "! Đang tự nạp lại game...")
                         return
                     elseif st == 4 then
                         self._otaPollNode:stopAllActions()
-                        if _G.__INU_PENDING_SOFT_REBOOT_VER__ and _G.__INU_PENDING_SOFT_REBOOT_VER__ ~= ""
-                            and type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
-                            local targetVer = tostring(_G.__INU_PENDING_SOFT_REBOOT_VER__)
+                        if hadPendingRebootVer and type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
                             _G.__INU_PENDING_SOFT_REBOOT_VER__ = nil
-                            ui.showFlashView({ parent = self, text = "Đang nạp bản cập nhật " .. targetVer .. "..." })
-                            self._otaPollNode:runAction(cc.Sequence:create(
-                                cc.DelayTime:create(0.5),
-                                cc.CallFunc:create(function()
-                                    pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, targetVer, "Đang nạp bản cập nhật " .. targetVer .. "...")
-                                end)
-                            ))
+                            triggerSoftRebootSafe(hadPendingRebootVer, "Đang nạp bản cập nhật " .. hadPendingRebootVer .. "...")
                             return
                         end
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
                         end
                         ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. verShow .. ")!" })
                         return
                     elseif st == 6 or ticks >= 60 then
                         self._otaPollNode:stopAllActions()
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
                         end
                         ui.showFlashView({ parent = self, text = "Chưa kiểm tra được bản mới, vui lòng thử lại sau." })
                         return
@@ -497,6 +509,55 @@ function SettingLayer:ctor()
                 self._otaPollNode:runAction(cc.RepeatForever:create(cc.Sequence:create(
                     cc.DelayTime:create(0.5),
                     cc.CallFunc:create(pollOnce)
+                )))
+                return
+            end
+
+            -- Branch B: Web / iOS PWA / Capacitor / Electron — poll __host_get_update_check_progress
+            if type(__host_get_update_check_progress) == "function" then
+                local ticks = 0
+                local function pollWebOnce()
+                    if tolua.isnull(self) or not self._otaPollNode or tolua.isnull(self._otaPollNode) then return end
+                    ticks = ticks + 1
+                    local okW, _pct, done, reloading, stage, msg = pcall(__host_get_update_check_progress)
+                    if not okW then
+                        self._otaPollNode:stopAllActions()
+                        return
+                    end
+                    if type(msg) == "string" and msg ~= "" and self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                        self.mFooterRight:setString(msg)
+                    end
+                    if reloading then
+                        self._otaPollNode:stopAllActions()
+                        ui.showFlashView({ parent = self, text = (msg and msg ~= "") and msg or "Đang nạp bản cập nhật mới..." })
+                        return
+                    end
+                    if done then
+                        self._otaPollNode:stopAllActions()
+                        local verNow = getAppVersionText()
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", verNow, platLabel))
+                        end
+                        if stage == "up_to_date" then
+                            ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. verNow .. ")!" })
+                        elseif stage == "offline" then
+                            ui.showFlashView({ parent = self, text = "Chưa kiểm tra được bản mới, vui lòng thử lại sau." })
+                        else
+                            ui.showFlashView({ parent = self, text = (msg and msg ~= "") and msg or ("Phiên bản hiện tại: " .. verNow) })
+                        end
+                        return
+                    end
+                    if ticks >= 120 then
+                        self._otaPollNode:stopAllActions()
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
+                        end
+                        ui.showFlashView({ parent = self, text = "Kiểm tra cập nhật hết thời gian, vui lòng thử lại sau." })
+                    end
+                end
+                self._otaPollNode:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                    cc.DelayTime:create(0.4),
+                    cc.CallFunc:create(pollWebOnce)
                 )))
             end
         end,

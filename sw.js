@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v20";
-const CODE_CACHE = "inu-code-v548";
+const CODE_CACHE = "inu-code-v549";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -89,7 +89,13 @@ async function cacheFirstCode(request) {
   const cache = await caches.open(CODE_CACHE);
   const cached = await cache.match(request);
   if (cached) return cached;
-  const networkRes = await fetch(request);
+  // Bypass browser HTTP disk cache on new CODE_CACHE miss so bumped releases never ingest stale bytes
+  let networkRes;
+  try {
+    networkRes = await fetch(new Request(request, { cache: "no-store" }));
+  } catch {
+    networkRes = await fetch(request);
+  }
   if (networkRes && networkRes.ok) {
     cache.put(request, networkRes.clone()).catch(() => {});
   }
@@ -308,7 +314,7 @@ self.addEventListener("message", (event) => {
   const msg = event.data;
   if (!msg || typeof msg !== "object") return;
   if (msg.type === "SKIP_WAITING") {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
     return;
   }
   if (msg.type === "PRECACHE_URLS" && Array.isArray(msg.urls)) {

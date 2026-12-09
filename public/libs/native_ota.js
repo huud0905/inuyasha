@@ -301,6 +301,7 @@
     let srcChanged = false;
     let luaBootChanged = false;
     let updatedCount = 0;
+    let totalFailedCount = 0;
     let activeCodeBase = CODE_CDN_BASE;
     try {
       db = await openDb();
@@ -392,14 +393,31 @@
                   ...(ac ? { signal: ac.signal } : {}),
                 });
                 if (resp.ok) {
-                  const blob = await resp.blob();
-                  await idbPut(db, STORE_FILES, rel, blob);
-                  invalidateCachedAsset(rel);
-                  nextHashes[rel] = hash;
-                  if (rel.startsWith("src/")) srcChanged = true;
-                  if (rel.includes("lua_boot_bundle.json")) luaBootChanged = true;
-                  updatedCount++;
-                  fileOk = true;
+                  const buf = await resp.arrayBuffer();
+                  const expectedPrefix = String(hash || "").trim().toLowerCase();
+                  let hashVerified = true;
+                  if (expectedPrefix && /^[a-f0-9]{8,64}$/.test(expectedPrefix) && globalThis.crypto && crypto.subtle && typeof crypto.subtle.digest === "function") {
+                    try {
+                      const digest = await crypto.subtle.digest("SHA-256", buf);
+                      const actualHex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+                      if (!actualHex.startsWith(expectedPrefix)) {
+                        hashVerified = false;
+                      }
+                    } catch {
+                      // Allow fallback on environments where subtle.digest is unavailable
+                    }
+                  }
+                  if (hashVerified) {
+                    const mime = resp.headers.get("content-type") || "application/octet-stream";
+                    const blob = new Blob([buf], { type: mime });
+                    await idbPut(db, STORE_FILES, rel, blob);
+                    invalidateCachedAsset(rel);
+                    nextHashes[rel] = hash;
+                    if (rel.startsWith("src/")) srcChanged = true;
+                    if (rel.includes("lua_boot_bundle.json")) luaBootChanged = true;
+                    updatedCount++;
+                    fileOk = true;
+                  }
                 }
               } catch {
                 // Retry next launch if a single asset fails
@@ -425,6 +443,7 @@
             }
           }
           await Promise.all(Array.from({ length: Math.min(concurrency, changed.length) }, worker));
+          totalFailedCount = failedCount;
           await idbPut(db, STORE_META, "hashes", nextHashes);
           if (failedCount === 0) {
             await idbPut(db, STORE_META, "version", remoteVersion);
@@ -493,6 +512,7 @@
         srcChanged,
         luaBootChanged,
         updatedCount,
+        failedCount: totalFailedCount,
         offline: !remoteManifest,
         overlayCount: otaAvailableKeys.size,
       };
@@ -517,13 +537,20 @@
     });
     return lastOtaPromise;
   };
+  let inFlightOtaPromise = null;
   window.__INU_FORCE_OTA_RECHECK__ = (onProgress, expectedVersion) => {
+    if (inFlightOtaPromise) return inFlightOtaPromise;
     lastOtaResult = null;
-    lastOtaPromise = checkAndApplyOta(onProgress, false, String(expectedVersion || "")).then((r) => {
-      lastOtaResult = r;
-      return r;
-    });
-    return lastOtaPromise;
+    inFlightOtaPromise = checkAndApplyOta(onProgress, false, String(expectedVersion || ""))
+      .then((r) => {
+        lastOtaResult = r;
+        return r;
+      })
+      .finally(() => {
+        inFlightOtaPromise = null;
+      });
+    lastOtaPromise = inFlightOtaPromise;
+    return inFlightOtaPromise;
   };
   lastOtaPromise = checkAndApplyOta(null, true).then((r) => {
     lastOtaResult = r;

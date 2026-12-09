@@ -1302,12 +1302,16 @@
           hadController = true;
           return;
         }
-        // Never force-reload a running gameplay / AFK session on background SW updates
-        if (window.__INU_GAME_ENTERED__) return;
+        // Never force-reload a running gameplay / AFK session, and defer to src/main.js when it owns reload
+        if (window.__INU_GAME_ENTERED__ || window.__INU_UPDATE_RELOAD_OWNED__) return;
         try {
-          if (sessionStorage.getItem("inu_sw_reloaded_r124") === "1") return;
-          sessionStorage.setItem("inu_sw_reloaded_r124", "1");
-        } catch (e) {}
+          var swGuardKey = "inu_sw_reloaded_" + String(window.__INU_APP_VERSION__ || "v");
+          if (sessionStorage.getItem(swGuardKey) === "1") return;
+          sessionStorage.setItem(swGuardKey, "1");
+          if (sessionStorage.getItem(swGuardKey) !== "1") return;
+        } catch (e) {
+          return;
+        }
         location.reload();
       });
 
@@ -1352,7 +1356,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r454";
+    const defaultVer = "r455";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1399,12 +1403,12 @@
     }
     const ota = window.__INU_OTA_READY__ ? await window.__INU_OTA_READY__ : null;
     if (window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== "windows" && ota && ota.srcChanged) {
-      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/inuyasha\.pages\.dev$/i.test(ota.codeBaseUrl))
+      const codeCdnBase = (ota.codeBaseUrl && /^https:\/\/(?:inuyasha\.onrender\.com|inuyasha\.pages\.dev)$/i.test(ota.codeBaseUrl))
         ? ota.codeBaseUrl
-        : "https://inuyasha.pages.dev";
+        : "https://inuyasha.onrender.com";
       if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
       await import(`${codeCdnBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
-    } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+    } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1|inuyasha\.onrender\.com)$/i.test(location.hostname)) {
       const webCodeBase = codeCdnOverride || "https://inuyasha.pages.dev";
       window.__INU_CODE_CDN_BASE__ = webCodeBase;
       try {
@@ -1413,18 +1417,19 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r454");
+          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r455");
         } else {
           throw e;
         }
       }
     } else {
+      window.__INU_CODE_CDN_BASE__ = location.origin;
       try {
         await import(`./src/main.js?v=20261210${encodeURIComponent(targetVer)}`);
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261210r454");
+          await import("./src/main.js?v=20261210r455");
         } else {
           throw e;
         }
