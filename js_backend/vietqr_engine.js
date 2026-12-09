@@ -1510,22 +1510,33 @@ export function fulfillChargeOrder(
   fc.ChargeNum = safeInt(fc.ChargeNum, 0) + chargePoint;
   mp.saveSharedState(conn, pid, "player_charge", fc);
 
-  // 3. TimedCharge (Single / Total / Days / DoubleDiamond)
-  const today = Math.floor(now / 86400);
+  // 3. TimedCharge (Single / Total / Days / DoubleDiamond) — Vietnam timezone (UTC+7)
+  const todayVn = Math.floor((now + 7 * 3600) / 86400);
   const timedCharge = mp.loadSharedState(conn, pid, "timed_charge", () => ({
-    ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+    ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1, DailyCharge: 0, DailyCountedDay: -1,
     DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
   }));
   timedCharge.ChargeNum = safeInt(timedCharge.ChargeNum, 0) + chargePoint;
   timedCharge.MaxSingle = Math.max(safeInt(timedCharge.MaxSingle, 0), chargePoint);
-  if (safeInt(timedCharge.LastChargeDay, -1) !== today) {
-    timedCharge.LastChargeDay = today;
+  if (safeInt(timedCharge.LastChargeDay, -1) !== todayVn) {
+    timedCharge.LastChargeDay = todayVn;
+    timedCharge.DailyCharge = chargePoint;
+  } else {
+    timedCharge.DailyCharge = safeInt(timedCharge.DailyCharge, 0) + chargePoint;
+  }
+  if (timedCharge.DailyCharge >= 6 && safeInt(timedCharge.DailyCountedDay, -1) !== todayVn) {
+    timedCharge.DailyCountedDay = todayVn;
     timedCharge.ChargeDays = safeInt(timedCharge.ChargeDays, 0) + 1;
   }
   mp.saveSharedState(conn, pid, "timed_charge", timedCharge);
 
-  // 4. TimedChargeGift
-  const giftState = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [] }));
+  // 4. TimedChargeGift (daily reset in VN timezone)
+  const giftState = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [], LastResetDay: todayVn }));
+  if (safeInt(giftState.LastResetDay, -1) !== todayVn) {
+    giftState.QualCounts = {};
+    giftState.ClaimedIds = [];
+    giftState.LastResetDay = todayVn;
+  }
   if (!giftState.QualCounts || typeof giftState.QualCounts !== "object") giftState.QualCounts = {};
   for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
     if (chargePoint >= tierAmt) {
@@ -1534,9 +1545,40 @@ export function fulfillChargeOrder(
   }
   mp.saveSharedState(conn, pid, "timed_charge_gift", giftState);
 
-  // 5. TimedChargeScore & Leaderboard
-  const scoreState = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
+  // 4b. Millionaire (Đại Phú Ông): credit ChargeMoney & grant 1 Dice (16050103) per 6 CP (= 20k VND)
+  const milState = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({
+    Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
+    ChargeMoney: 0,
+    DiceCarryCp: 0,
+  }));
+  milState.ChargeMoney = safeInt(milState.ChargeMoney, 0) + chargePoint;
+  const totalMilCp = safeInt(milState.DiceCarryCp, 0) + chargePoint;
+  const diceToGrant = Math.floor(totalMilCp / 6);
+  milState.DiceCarryCp = totalMilCp % 6;
+  mp.saveSharedState(conn, pid, "v600_millionaire", milState);
+  if (diceToGrant > 0) {
+    const existingDice = conn.execute(
+      "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103 LIMIT 1",
+      [pid]
+    ).fetchone();
+    if (existingDice) {
+      conn.execute(
+        "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103",
+        [safeInt(existingDice.num, 0) + diceToGrant, pid]
+      );
+    } else {
+      conn.execute(
+        "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', 16050103, ?)",
+        [pid, `dice_${now}_${Math.floor(Math.random() * 1e6)}`, diceToGrant]
+      );
+    }
+  }
+
+  // 5. TimedChargeScore & Leaderboard (track cumulative EarnedScore so spending in shop never drops rank!)
+  const scoreState = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false }));
   scoreState.Score = safeInt(scoreState.Score, 0) + vipExpGain;
+  scoreState.EarnedScore = Math.max(safeInt(scoreState.EarnedScore, 0), safeInt(scoreState.RankScore, 0)) + vipExpGain;
+  scoreState.RankScore = scoreState.EarnedScore;
   mp.saveSharedState(conn, pid, "timed_charge_score", scoreState);
 
   const sid = mp.getPlayerServerId(conn, pid);
@@ -1545,7 +1587,7 @@ export function fulfillChargeOrder(
   rankShared.scores[pid] = {
     PlayerId: pid,
     PlayerName: String(pRow.player_name || order.PlayerName || "Chiến Binh"),
-    Score: scoreState.Score,
+    Score: scoreState.EarnedScore,
     UpdatedAt: now,
   };
   mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", rankShared);

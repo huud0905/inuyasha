@@ -999,13 +999,28 @@ function handleShop(conn, player_id, key, data, ctx) {
         return ok(ids.map((id) => {
             const entry = entries.get(id);
             if (entry === undefined) {
-                return { GoodsModelId: id, SellTypeId: 1111, CurrPrice: 20, MaxNum: 99, Num: 0 };
+                const defaultPrice = id === 16050104 ? 20 : (id === 16050103 ? 50 : 20);
+                return {
+                    GoodsModelId: id,
+                    SellTypeId: 1111,
+                    InitPrice: defaultPrice,
+                    CurrPrice: defaultPrice,
+                    MaxNum: 99,
+                    Num: counts.get(id) ?? 0,
+                    DynamicPrice: [{ Num: 1, NewPrice: defaultPrice, OldPrice: defaultPrice }],
+                };
             }
             const count = counts.get(id) ?? entry.Num ?? 0;
             const fallback = _round32g_int(entry.CurrPrice, 20);
+            const currPrice = apk_full_parity_engine.get_shop_goods_dynamic_price(id, count + 1, fallback);
+            const dynList = Array.isArray(entry.DynamicPrice) && entry.DynamicPrice.length > 0
+                ? entry.DynamicPrice
+                : [{ Num: 1, NewPrice: currPrice, OldPrice: _round32g_int(entry.InitPrice, currPrice) }];
             return {
-                ...entry, Num: count,
-                CurrPrice: apk_full_parity_engine.get_shop_goods_dynamic_price(id, count + 1, fallback),
+                ...entry,
+                Num: count,
+                CurrPrice: currPrice,
+                DynamicPrice: dynList,
             };
         }));
     }
@@ -1018,7 +1033,19 @@ function handleShop(conn, player_id, key, data, ctx) {
     const count = integer(data[1], 0);
     if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
 
-    const row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
+    let row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
+    if (row === undefined && !isGift && (modelId === 16050104 || modelId === 16050103)) {
+        const defaultPrice = modelId === 16050104 ? 20 : 50;
+        row = {
+            GoodsModelId: modelId,
+            SellTypeId: 1111,
+            InitPrice: defaultPrice,
+            CurrPrice: defaultPrice,
+            MaxNum: 99,
+            Num: 0,
+        };
+        state.push(row);
+    }
     if (row === undefined) return err("Không tìm thấy vật phẩm trong cửa hàng");
     const maxNum = integer(get(row, "MaxNum", -1));
     const currentNum = integer(get(row, "Num", 0));

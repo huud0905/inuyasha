@@ -204,8 +204,10 @@ function LuckyCatLayer:refreshLable()
     --拥有的钻石和金币
     self.mParams.updateHandler()
 
-    --剩余招募次数
-    local leftCount = VipModel.items[NetworkResData:getPlayerInfo().Vip].ZCSFMaxNum - self.currentZcNum
+    --剩余招募次数 (an toàn với VIP cao hơn max trong VipModel)
+    local curVip = tonumber(NetworkResData:getPlayerInfo().Vip) or 0
+    local vipCfg = VipModel.items[curVip] or VipModel.items[table.maxn(VipModel.items)] or { ZCSFMaxNum = 30 }
+    local leftCount = math.max(0, (tonumber(vipCfg.ZCSFMaxNum) or 30) - (tonumber(self.currentZcNum) or 0))
     self.mLeftCount:setString(string.format(TR("剩余次数：").."{ffffff}%d", leftCount))
 
     local tempCostInfo = self:getZcCost()
@@ -284,7 +286,9 @@ end
 
 --招财按钮的网络请求
 function LuckyCatLayer:requestLucky()
-    if VipModel.items[NetworkResData:getPlayerInfo().Vip].ZCSFMaxNum - self.currentZcNum <= 0 then
+    local curVip = tonumber(NetworkResData:getPlayerInfo().Vip) or 0
+    local vipCfg = VipModel.items[curVip] or VipModel.items[table.maxn(VipModel.items)] or { ZCSFMaxNum = 30 }
+    if (tonumber(vipCfg.ZCSFMaxNum) or 30) - (tonumber(self.currentZcNum) or 0) <= 0 then
         ui.showFlashView({parent = self.mParams.parent, text = TR("剩余次数不足！")})
         return
     end
@@ -324,10 +328,18 @@ function LuckyCatLayer:requestBuyProp( propId )
     HttpRequest("ShopGoods", "GetShopGoodsInfo", { propId }, function( response )
         LoadingWait:ends()
         if response and response.Status == 0 then
-            local propInfo = response.Value[1]
+            local propInfo = response.Value and response.Value[1]
+            if not propInfo then
+                ui.showFlashView{text = TR("Không thể tải thông tin vật phẩm")}
+                return
+            end
             local dynamicPrice = propInfo.DynamicPrice
+            if type(dynamicPrice) ~= "table" or #dynamicPrice == 0 then
+                local unitPrice = tonumber(propInfo.CurrPrice) or tonumber(propInfo.InitPrice) or 20
+                dynamicPrice = { { Num = 1, NewPrice = unitPrice, OldPrice = unitPrice } }
+            end
             local maxIdx = #dynamicPrice
-            local buyCnt = propInfo.MaxNum - propInfo.Num
+            local buyCnt = (tonumber(propInfo.MaxNum) or 99) - (tonumber(propInfo.Num) or 0)
 
             local totalPrice = 0
             local count = 0

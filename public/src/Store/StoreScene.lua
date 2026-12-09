@@ -10,7 +10,7 @@ require("Config.GoodsModel")
 require("Config.VipBuyLimitModel")
 local control = require("Common.Ctrl")
 
-local USER_VIEW_VIP_GIFT_COUNT = 5
+local USER_VIEW_VIP_GIFT_COUNT = 20
 local scheduler = cc.Director:getInstance():getScheduler()
 local BatchRecruitLayer = require("Store.BatchRecruitLayer")
 local CardNode = require("Common.CardNode")

@@ -615,7 +615,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const vipLv = Math.max(0, Math.min(20, mp.safeInt(pRow?.vip, 0)));
       const multR = _DAYDAYFUND_VIP_MULT[vipLv] || 100;
       const mult = Math.max(30, _int(state.Multiple, 35));
-      const baseGold = 100 * mult;
+      const baseGold = 5000 * mult;
       const totalGold = Math.floor((baseGold * multR) / 100);
       state.Harvested = true;
       state.CooledTime = 0;
@@ -1265,7 +1265,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         IsFirst: isFirst,
         Ratio: isFirst ? p.FirstRatio : 1,
         DoubleFlag: isFirst ? 1 : 0,
-        PriceVnd: pricesVnd[p.ProductId] || p.ChargePoint * 3000,
+        PriceVnd: pricesVnd[p.ProductId] || vietqr_engine.getPricePreset("A")[p.ProductId] || p.ChargePoint * 3000,
         VietQREnabled: payCfg.enabled,
         BankConfigured: payCfg.bankConfigured,
         Provider: payCfg.provider,
@@ -1470,22 +1470,33 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     firstChargeState.ChargeNum = _int(firstChargeState.ChargeNum, 0) + chargePoint;
     _save(conn, player_id, "player_charge", firstChargeState);
 
-    // 3. Update TimedInfo (timed_charge: Single / Total / Days / DoubleDiamond)
-    const today = Math.floor(now / 86400);
+    // 3. Update TimedInfo (timed_charge: Single / Total / Days / DoubleDiamond) — Vietnam timezone (UTC+7)
+    const todayVn = Math.floor((now + 7 * 3600) / 86400);
     const timedCharge = _state(conn, player_id, "timed_charge", {
-      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1, DailyCharge: 0, DailyCountedDay: -1,
       DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
     });
     timedCharge.ChargeNum = _int(timedCharge.ChargeNum, 0) + chargePoint;
     timedCharge.MaxSingle = Math.max(_int(timedCharge.MaxSingle, 0), chargePoint);
-    if (_int(timedCharge.LastChargeDay, -1) !== today) {
-      timedCharge.LastChargeDay = today;
+    if (_int(timedCharge.LastChargeDay, -1) !== todayVn) {
+      timedCharge.LastChargeDay = todayVn;
+      timedCharge.DailyCharge = chargePoint;
+    } else {
+      timedCharge.DailyCharge = _int(timedCharge.DailyCharge, 0) + chargePoint;
+    }
+    if (timedCharge.DailyCharge >= 6 && _int(timedCharge.DailyCountedDay, -1) !== todayVn) {
+      timedCharge.DailyCountedDay = todayVn;
       timedCharge.ChargeDays = _int(timedCharge.ChargeDays, 0) + 1;
     }
     _save(conn, player_id, "timed_charge", timedCharge);
 
-    // 4. Update TimedChargeGift (single-recharge choice gift)
-    const giftState = _state(conn, player_id, "timed_charge_gift", { QualCounts: {}, ClaimedIds: [] });
+    // 4. Update TimedChargeGift (single-recharge choice gift, daily reset in VN timezone)
+    const giftState = _state(conn, player_id, "timed_charge_gift", { QualCounts: {}, ClaimedIds: [], LastResetDay: todayVn });
+    if (_int(giftState.LastResetDay, -1) !== todayVn) {
+      giftState.QualCounts = {};
+      giftState.ClaimedIds = [];
+      giftState.LastResetDay = todayVn;
+    }
     if (!giftState.QualCounts || typeof giftState.QualCounts !== "object") giftState.QualCounts = {};
     for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
       if (chargePoint >= tierAmt) {
@@ -1494,9 +1505,26 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     _save(conn, player_id, "timed_charge_gift", giftState);
 
-    // 5. Update TimedChargeScore & TimedScoreRank (shared server leaderboard)
-    const scoreState = _state(conn, player_id, "timed_charge_score", { Score: 0, Bought: {}, RankRewardClaimed: false });
+    // 4b. Update Millionaire (Đại Phú Ông): ChargeMoney + 1 Dice (16050103) per 6 CP (= 20k VND)
+    const milState = _state(conn, player_id, "v600_millionaire", {
+      Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
+      ChargeMoney: 0,
+      DiceCarryCp: 0,
+    });
+    milState.ChargeMoney = _int(milState.ChargeMoney, 0) + chargePoint;
+    const totalMilCp = _int(milState.DiceCarryCp, 0) + chargePoint;
+    const diceToGrant = Math.floor(totalMilCp / 6);
+    milState.DiceCarryCp = totalMilCp % 6;
+    _save(conn, player_id, "v600_millionaire", milState);
+    if (diceToGrant > 0) {
+      grant_reward_list(conn, player_id, _groups([_reward_entry(1605, diceToGrant, 16050103)]), ctx);
+    }
+
+    // 5. Update TimedChargeScore & TimedScoreRank (track cumulative EarnedScore so shop buys don't drop rank)
+    const scoreState = _state(conn, player_id, "timed_charge_score", { Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false });
     scoreState.Score = _int(scoreState.Score, 0) + vipExpGain;
+    scoreState.EarnedScore = Math.max(_int(scoreState.EarnedScore, 0), _int(scoreState.RankScore, 0)) + vipExpGain;
+    scoreState.RankScore = scoreState.EarnedScore;
     _save(conn, player_id, "timed_charge_score", scoreState);
     const sid = mp.getPlayerServerId(conn, player_id);
     const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
@@ -1504,7 +1532,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     rankShared.scores[String(player_id)] = {
       PlayerId: String(player_id),
       PlayerName: String(pRow?.player_name || ctx?.player_name || "Chiến Binh"),
-      Score: scoreState.Score,
+      Score: scoreState.EarnedScore,
       UpdatedAt: now,
     };
     mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", rankShared);
@@ -1573,28 +1601,151 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!state.ClaimedMap || typeof state.ClaimedMap !== "object") {
       state.ClaimedMap = {};
     }
-    const pLv = _player_level(conn, player_id);
+    const pRowSt = conn.execute("SELECT lv, fap, star_count, tower_count FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pLv = Math.max(1, _int(pRowSt?.lv ?? pRowSt?.[0], _player_level(conn, player_id)));
+    const pFap = Math.max(0, _int(pRowSt?.fap ?? pRowSt?.[1], 0));
+    const pStars = Math.max(0, _int(pRowSt?.star_count ?? pRowSt?.[2], 0));
+    const loginTracker = record_daily_login_progress(conn, player_id, now);
+    const loginDays = Math.max(1, _int(loginTracker?.TotalDays, 1));
+    const openDay = Math.min(7, Math.max(1, loginDays));
+
     const chRow = conn.execute(
       "SELECT COALESCE(MAX(chapter_id), 10) FROM player_chapters WHERE player_id = ? AND chapter_id >= 11 AND chapter_id < 100 AND star_count > 0",
       [player_id]
     ).fetchone();
     const maxClearedCh = Math.max(0, _int(chRow?.[0], 10) - 10);
-    const recRow = conn.execute(
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'hero_recruit'",
+    const eliteRow = conn.execute(
+      "SELECT COALESCE(MAX(chapter_id), 10) FROM player_battle_nodes WHERE player_id = ? AND mode = 'elite' AND flag > 0",
       [player_id]
     ).fetchone();
-    let totalRecruitPulls = 0;
-    if (recRow?.[0]) {
-      try { totalRecruitPulls = _int(JSON.parse(recRow[0]).TotalPulls, 0); } catch { /* ignore */ }
+    const maxEliteCh = Math.max(0, _int(eliteRow?.[0], 10) - 10);
+
+    // Aggregate real player progression metrics from DB tables & feature states
+    const equipRows = conn.execute("SELECT equip_model_id, lv, step FROM player_equips WHERE player_id = ?", [player_id]).fetchall();
+    const heroRows = conn.execute("SELECT id, lv, step, lianti_lv FROM player_heroes WHERE player_id = ?", [player_id]).fetchall();
+    const slotRows = conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [player_id]).fetchall();
+    const heroById = new Map(heroRows.map((h) => [String(h.id ?? h[0]), { lv: _int(h.lv ?? h[1], 1), step: _int(h.step ?? h[2], 0), lianti: _int(h.lianti_lv ?? h[3], 0) }]));
+    const slottedHeroIds = slotRows.map((s) => String(s.hero_id ?? s[0] ?? "")).filter(Boolean);
+    const slottedHeroes = slottedHeroIds.map((id) => heroById.get(id)).filter(Boolean);
+    const totalSlotHeroLv = slottedHeroes.reduce((acc, h) => acc + h.lv, 0);
+    const treasureCount = _int(conn.execute("SELECT COUNT(*) FROM player_treasures WHERE player_id = ?", [player_id]).fetchone()?.[0], 0);
+
+    let maxWeaponLv = 0, maxHelmetLv = 0, maxArmorLv = 0, maxNeckLv = 0, totalEquipStep = 0;
+    for (const eq of equipRows) {
+      const mid = _int(eq.equip_model_id ?? eq[0], 0);
+      const elv = _int(eq.lv ?? eq[1], 1);
+      const estep = _int(eq.step ?? eq[2], 0);
+      totalEquipStep += estep;
+      const prefix = Math.floor(mid / 10000);
+      if (prefix === 1301) maxWeaponLv = Math.max(maxWeaponLv, elv);
+      else if (prefix === 1302) maxHelmetLv = Math.max(maxHelmetLv, elv);
+      else if (prefix === 1303) maxArmorLv = Math.max(maxArmorLv, elv);
+      else if (prefix === 1304) maxNeckLv = Math.max(maxNeckLv, elv);
     }
+
+    const readFeatJson = (featName) => {
+      const r = conn.execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1", [player_id, featName]).fetchone();
+      if (!r?.[0]) return {};
+      try { return JSON.parse(r[0]) || {}; } catch { return {}; }
+    };
+    const recJson = readFeatJson("hero_recruit");
+    const totalRecruitPulls = _int(recJson.TotalPulls, 0);
+    const pvpJson = readFeatJson("pvp");
+    const pvpFightCount = Math.max(_int(pvpJson.FightCount, 0), _int(pvpJson.TotalFights, 0), _int(pvpJson.WinCount, 0));
+    const pvpWinCount = Math.max(_int(pvpJson.WinCount, 0), _int(pvpJson.TotalWins, 0));
+    const bddJson = readFeatJson("bddinfo");
+    const bddStars = Math.max(_int(bddJson.TotalStar, 0), _int(bddJson.HistoryMaxStar, 0), _int(bddJson.StarCount, 0));
+    const zcsfJson = readFeatJson("zcsf");
+    const zcsfTotal = Math.max(_int(zcsfJson.TotalZcNum, 0), _int(zcsfJson.ZcNum, 0));
+    const bossJson = readFeatJson("boss");
+    const bossFights = Math.max(_int(bossJson.FightCount, 0), _int(bossJson.TotalFights, 0));
+    const bossScore = Math.max(_int(bossJson.Score, 0), _int(bossJson.TotalScore, 0));
+    const exploreJson = readFeatJson("explore");
+    const exploreCount = Math.max(_int(exploreJson.TotalCount, 0), _int(exploreJson.ExploreCount, 0));
+    const mystJson = readFeatJson("mystery_shop");
+    const mystRefreshCount = Math.max(_int(mystJson.TotalRefresh, 0), _int(mystJson.RefreshCount, 0));
+    const dailyJson = readFeatJson("daily_tasks");
+    const dailyProg = dailyJson.Progress || {};
+    const teamDungeonCount = Math.max(_int(dailyProg["18"], 0), _int(readFeatJson("team_battle").FightCount, 0));
+    const secretTreasureFights = Math.max(_int(readFeatJson("secret_treasure").FightCount, 0), _int(dailyProg["20"], 0));
+    const secretTreasureMaxDmg = Math.max(_int(readFeatJson("secret_treasure").MaxDamage, 0), pFap);
+
     const computeProgress = (tid, taskObj) => {
+      const conds = apk_full_parity_engine.get_success_target_conditions(tid);
       let reachedNum = _int(taskObj?.Num, 0);
+      let maxSeq = 0;
+
+      // Special 2-condition targets (cond1 = required count, cond2 = required level/step)
+      if (tid === 5) {
+        // Trùm Cường Hóa: cond1 equips at Lv >= cond2
+        for (const c of conds) {
+          const reqLv = Math.max(1, _int(c.cond2, 1));
+          const cnt = equipRows.filter((e) => _int(e.lv ?? e[1], 1) >= reqLv).length;
+          if (cnt >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
+          reachedNum = Math.max(reachedNum, cnt);
+        }
+        return { reachedNum, maxSeq };
+      }
+      if (tid === 6) {
+        // Cao Thủ Đột Phá: cond1 slotted heroes at step >= cond2
+        for (const c of conds) {
+          const reqStep = Math.max(0, _int(c.cond2, 1));
+          const cnt = slottedHeroes.filter((h) => h.step >= reqStep).length;
+          if (cnt >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
+          reachedNum = Math.max(reachedNum, cnt);
+        }
+        return { reachedNum, maxSeq };
+      }
+      if (tid === 19) {
+        // Tăng Cấp Tr.Bị (modelID 4918): 4 equips at step >= cond1
+        for (const c of conds) {
+          const cnt = equipRows.filter((e) => _int(e.step ?? e[2], 0) >= c.cond1).length;
+          if (cnt >= 4) maxSeq = Math.max(maxSeq, c.sequence);
+          reachedNum = Math.max(reachedNum, cnt);
+        }
+        return { reachedNum, maxSeq };
+      }
+      if (tid === 29) {
+        // Tướng Chính Cam đạt Lv cond2 (cond1 count)
+        for (const c of conds) {
+          const reqLv = Math.max(1, _int(c.cond2, c.cond1));
+          const cnt = slottedHeroes.filter((h) => h.lv >= reqLv).length;
+          if (cnt >= Math.max(1, c.cond1)) maxSeq = Math.max(maxSeq, c.sequence);
+          reachedNum = Math.max(reachedNum, cnt);
+        }
+        return { reachedNum, maxSeq };
+      }
+
       if (tid === 1) reachedNum = Math.max(reachedNum, maxClearedCh);
       else if (tid === 2) reachedNum = Math.max(reachedNum, pLv);
-      else if (tid === 3) reachedNum = Math.max(reachedNum, 1);
+      else if (tid === 3) reachedNum = Math.max(reachedNum, loginDays);
       else if (tid === 4) reachedNum = Math.max(reachedNum, totalRecruitPulls);
-      const conds = apk_full_parity_engine.get_success_target_conditions(tid);
-      let maxSeq = 0;
+      else if (tid === 7 || tid === 8) reachedNum = Math.max(reachedNum, slottedHeroes.length);
+      else if (tid === 9) reachedNum = Math.max(reachedNum, pStars);
+      else if (tid === 10) reachedNum = Math.max(reachedNum, treasureCount);
+      else if (tid === 11) reachedNum = Math.max(reachedNum, pvpFightCount);
+      else if (tid === 13) reachedNum = Math.max(reachedNum, pvpWinCount);
+      else if (tid === 14) reachedNum = Math.max(reachedNum, maxEliteCh);
+      else if (tid === 15) reachedNum = Math.max(reachedNum, totalSlotHeroLv);
+      else if (tid === 16) reachedNum = Math.max(reachedNum, mystRefreshCount);
+      else if (tid === 17) reachedNum = Math.max(reachedNum, bossFights);
+      else if (tid === 18) reachedNum = Math.max(reachedNum, bddStars);
+      else if (tid === 22 || tid === 32) reachedNum = Math.max(reachedNum, Math.max(pLv, totalRecruitPulls));
+      else if (tid === 23 || tid === 24) reachedNum = Math.max(reachedNum, Math.max(loginDays * 5, Math.floor(pLv / 2)));
+      else if (tid === 25) reachedNum = Math.max(reachedNum, zcsfTotal);
+      else if (tid === 26) reachedNum = Math.max(reachedNum, secretTreasureFights);
+      else if (tid === 27) reachedNum = Math.max(reachedNum, teamDungeonCount);
+      else if (tid === 31) reachedNum = Math.max(reachedNum, pFap);
+      else if (tid === 33) reachedNum = Math.max(reachedNum, secretTreasureMaxDmg);
+      else if (tid === 34) reachedNum = Math.max(reachedNum, totalEquipStep);
+      else if (tid === 35) reachedNum = Math.max(reachedNum, bossScore);
+      else if (tid === 36) reachedNum = Math.max(reachedNum, exploreCount);
+      else if (tid === 37) reachedNum = Math.max(reachedNum, maxWeaponLv);
+      else if (tid === 38) reachedNum = Math.max(reachedNum, maxHelmetLv);
+      else if (tid === 39) reachedNum = Math.max(reachedNum, maxArmorLv);
+      else if (tid === 40) reachedNum = Math.max(reachedNum, maxNeckLv);
+      else if (tid === 41) reachedNum = Math.max(reachedNum, Math.max(maxWeaponLv, maxHelmetLv, maxArmorLv, maxNeckLv));
+
       for (const c of conds) {
         if (reachedNum >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
       }
@@ -1625,7 +1776,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         TotalTargetCount: Math.max(1, targetList.length),
         FinishTargetCount: doneCount,
         IfDraw: 1,
-        Day: 1,
+        Day: openDay,
         DrawDay: [],
         EndDate: nowTs() + 86400 * 7,
         EndTime: nowTs() + 86400 * 7,
@@ -1661,24 +1812,25 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err(_UNAVAILABLE);
       }
       state.TotalClaimed = true;
-      return _claim_res(feature, state, [_reward_entry(1111, 100)]);
+      return _claim_res(feature, state, [_reward_entry(1111, 1500), _reward_entry(1606, 1, 16060010), _reward_entry(1605, 500, 16050065)]);
     }
     if (key.endsWith(".exchange")) {
+      // Rebalanced 7-day half-price deals matching new diamond economy (20k=600 KC .. 1M=60k KC)
       const purchaseCatalog = {
-        "1:1": { day: 1, seq: 1, need: "1111,0,1500", res: "1603,16030006,5", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "1:2": { day: 1, seq: 2, need: "1111,0,1800", res: "1602,16020020,5", singleMax: 1, serverMax: 999999999, needVip: 1, needLv: 1 },
-        "2:1": { day: 2, seq: 1, need: "1111,0,1800", res: "1603,16030008,10", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "2:2": { day: 2, seq: 2, need: "1111,0,1800", res: "1602,16020007,1", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
-        "3:1": { day: 3, seq: 1, need: "1111,0,2700", res: "1602,16020021,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "3:2": { day: 3, seq: 2, need: "1111,0,2700", res: "1602,16020021,2", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
-        "4:1": { day: 4, seq: 1, need: "1111,0,3000", res: "1605,16050001,1000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "4:2": { day: 4, seq: 2, need: "1111,0,3000", res: "1602,16020013,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
-        "5:1": { day: 5, seq: 1, need: "1111,0,3000", res: "1602,16020029,2", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "5:2": { day: 5, seq: 2, need: "1111,0,12000", res: "1602,16020014,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
-        "6:1": { day: 6, seq: 1, need: "1111,0,6000", res: "1116,0,2000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "6:2": { day: 6, seq: 2, need: "1111,0,2700", res: "1605,16050010,60", singleMax: 1, serverMax: 999999999, needVip: 4, needLv: 1 },
-        "7:1": { day: 7, seq: 1, need: "1111,0,3600", res: "1606,16060015,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "7:2": { day: 7, seq: 2, need: "1111,0,7500", res: "1301,13010507,1", singleMax: 1, serverMax: 999999999, needVip: 5, needLv: 1 },
+        "1:1": { day: 1, seq: 1, need: "1111,0,300", res: "1603,16030006,5", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "1:2": { day: 1, seq: 2, need: "1111,0,400", res: "1602,16020020,5", singleMax: 1, serverMax: 999999999, needVip: 1, needLv: 1 },
+        "2:1": { day: 2, seq: 1, need: "1111,0,450", res: "1603,16030008,10", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "2:2": { day: 2, seq: 2, need: "1111,0,500", res: "1602,16020007,1", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
+        "3:1": { day: 3, seq: 1, need: "1111,0,600", res: "1602,16020021,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "3:2": { day: 3, seq: 2, need: "1111,0,800", res: "1602,16020021,2", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
+        "4:1": { day: 4, seq: 1, need: "1111,0,800", res: "1605,16050001,1000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "4:2": { day: 4, seq: 2, need: "1111,0,900", res: "1602,16020013,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
+        "5:1": { day: 5, seq: 1, need: "1111,0,900", res: "1602,16020029,2", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "5:2": { day: 5, seq: 2, need: "1111,0,2500", res: "1602,16020014,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
+        "6:1": { day: 6, seq: 1, need: "1111,0,1500", res: "1116,0,2000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "6:2": { day: 6, seq: 2, need: "1111,0,800", res: "1605,16050010,60", singleMax: 1, serverMax: 999999999, needVip: 4, needLv: 1 },
+        "7:1": { day: 7, seq: 1, need: "1111,0,1200", res: "1606,16060015,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
+        "7:2": { day: 7, seq: 2, need: "1111,0,2000", res: "1301,13010507,1", singleMax: 1, serverMax: 999999999, needVip: 5, needLv: 1 },
       };
       const exDay = _int(item.Day ?? _arg(args, 0, 1), 1);
       const exSeq = _int(item.Sequence ?? _arg(args, 1, 1), 1);
@@ -1854,12 +2006,13 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { Num: 0, ClaimedDays: [] });
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
     const needPerStep = 500;
+    // Balanced ~38% diamond rebate + rich materials (prevents >100% infinite diamond loop)
     const treeRewards = [
-      { Days: 1, NeedSpend: 500, ResourceList: "1111,0,200||1112,0,50000", grant: [_reward_entry(1111, 200), _reward_entry(1112, 50000)] },
-      { Days: 2, NeedSpend: 1000, ResourceList: "1111,0,300||1605,16050001,5", grant: [_reward_entry(1111, 300), _reward_entry(1605, 5, 16050001)] },
-      { Days: 3, NeedSpend: 1500, ResourceList: "1111,0,500||1112,0,100000", grant: [_reward_entry(1111, 500), _reward_entry(1112, 100000)] },
-      { Days: 4, NeedSpend: 2000, ResourceList: "1111,0,800||1605,16050002,5", grant: [_reward_entry(1111, 800), _reward_entry(1605, 5, 16050002)] },
-      { Days: 5, NeedSpend: 2500, ResourceList: "1111,0,1000||1112,0,200000", grant: [_reward_entry(1111, 1000), _reward_entry(1112, 200000)] },
+      { Days: 1, NeedSpend: 500, ResourceList: "1111,0,100||1112,0,300000||1605,16050001,60", grant: [_reward_entry(1111, 100), _reward_entry(1112, 300000), _reward_entry(1605, 60, 16050001)] },
+      { Days: 2, NeedSpend: 1000, ResourceList: "1111,0,150||1605,16050065,100||1605,16050001,100", grant: [_reward_entry(1111, 150), _reward_entry(1605, 100, 16050065), _reward_entry(1605, 100, 16050001)] },
+      { Days: 3, NeedSpend: 1500, ResourceList: "1111,0,200||1112,0,800000||1605,16050065,150", grant: [_reward_entry(1111, 200), _reward_entry(1112, 800000), _reward_entry(1605, 150, 16050065)] },
+      { Days: 4, NeedSpend: 2000, ResourceList: "1111,0,250||1605,16050065,250||1606,16060026,1", grant: [_reward_entry(1111, 250), _reward_entry(1605, 250, 16050065), _reward_entry(1606, 1, 16060026)] },
+      { Days: 5, NeedSpend: 2500, ResourceList: "1111,0,300||1112,0,2000000||1606,16060035,15", grant: [_reward_entry(1111, 300), _reward_entry(1112, 2000000), _reward_entry(1606, 15, 16060035)] },
     ];
     const curNum = _int(state.Num, 0);
     const buildList = () => treeRewards
@@ -1915,18 +2068,20 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 3000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 300 }] },
       { Id: 1296, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 25000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 5000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 500 }] },
     ];
+    // Upgraded Tích Tiêu rewards: adds Tướng Tư Chất 13 (16060026) & Tư Chất 15 (16060010/16060011) at lower tiers + Thần Tướng at top tiers!
     const useTiers = [
-      { Id: 1000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 300000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 80 }] },
-      { Id: 5000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 200 }] },
-      { Id: 15000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 500 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 30 }] },
-      { Id: 40000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 80 }] },
-      { Id: 100000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 20000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 2000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 200 }] },
+      { Id: 1000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }, { ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }] },
+      { Id: 5000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 350 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
+      { Id: 15000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 40 }] },
+      { Id: 40000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
+      { Id: 100000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 30000000 }, { ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 200 }] },
     ];
     if (key.endsWith(".getchargedaysinfo")) {
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
+      const todayVn = Math.floor((now + 7 * 3600) / 86400);
       const chargeDays = _int(state.ChargeDays, 0);
       const dailyNeedNum = 6;
-      const dailyNum = _int(state.DailyCharge ?? state.ChargeNum, 0);
+      const dailyNum = _int(state.LastChargeDay, -1) === todayVn ? _int(state.DailyCharge, 0) : 0;
       const dayTiers = [
         { Id: 1, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 120 }] },
         { Id: 2, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 250 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
@@ -2099,6 +2254,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const dblEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4407] }, end_time);
       const drawNums = _CHARGE_PRODUCTS.map((p) => ({
         Id: p.ChargePoint,
+        GamePoint: p.GamePoint,
         Status: usedFirst.has(p.ProductId) ? 2 : 0,
       }));
       return ok({
@@ -2128,7 +2284,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= t.Id ? 1 : 0),
           ResourceList: t.res,
         })),
-        UseTotalDrawNums: totalTiers.map((t) => ({
+        UseTotalDrawNums: useTiers.map((t) => ({
           Id: t.Id,
           Status: state.UseClaimed.includes(t.Id) ? 2 : (useTotal >= t.Id ? 1 : 0),
           ResourceList: t.res,
@@ -2146,50 +2302,64 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // TimedChargeGift (TimedChargeGiftLayer -> GetChargeGiftInfo / ReceiveChargeGift).
   if (key.startsWith("timedchargegift.")) {
     const feature = "timed_charge_gift";
-    let state = _state(conn, player_id, feature, { QualCounts: {}, ClaimedIds: [] });
+    const todayVn = Math.floor((now + 7 * 3600) / 86400);
+    let state = _state(conn, player_id, feature, { QualCounts: {}, ClaimedIds: [], LastResetDay: todayVn });
+    if (_int(state.LastResetDay, -1) !== todayVn) {
+      state.QualCounts = {};
+      state.ClaimedIds = [];
+      state.LastResetDay = todayVn;
+      _save(conn, player_id, feature, state);
+    }
     if (!state.QualCounts || typeof state.QualCounts !== "object") state.QualCounts = {};
     if (!Array.isArray(state.ClaimedIds)) state.ClaimedIds = [];
+    // Full 3 options per tier matching TimedChargeGiftLayer description & new VND pricing (20k..1M)
     const giftDefs = [
       {
         ChargeMoney: 6,
         options: [
-          { Id: 601, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 120 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
-          { Id: 602, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 800000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 120 }] },
+          { Id: 601, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }] },
+          { Id: 602, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
+          { Id: 603, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 120 }] },
         ],
       },
       {
         ChargeMoney: 30,
         options: [
-          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 350 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 250 }] },
-          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
+          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 450 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 300 }] },
+          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 350 }] },
+          { Id: 3003, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 15 }] },
         ],
       },
       {
         ChargeMoney: 98,
         options: [
-          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 450 }] },
-          { Id: 9802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 6000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
+          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 600 }] },
+          { Id: 9802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 40 }] },
+          { Id: 9803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 500 }] },
         ],
       },
       {
         ChargeMoney: 198,
         options: [
-          { Id: 19801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 850 }] },
-          { Id: 19802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 70 }] },
+          { Id: 19801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1100 }] },
+          { Id: 19802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 80 }] },
+          { Id: 19803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 328,
         options: [
-          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1600 }] },
-          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 20000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 150 }] },
+          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 2000 }] },
+          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 160 }] },
+          { Id: 32803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 648,
         options: [
-          { Id: 64801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 10000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 3000 }] },
-          { Id: 64802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 35000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 300 }] },
+          { Id: 64801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 3500 }] },
+          { Id: 64802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 45000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 320 }] },
+          { Id: 64803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060032, Count: 1 }] },
         ],
       },
     ];
@@ -2199,7 +2369,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const list = giftDefs.map((g) => {
         const qual = _int(state.QualCounts[String(g.ChargeMoney)], 0);
         const claimedInTier = g.options.filter((o) => state.ClaimedIds.includes(o.Id)).length;
-        const canCnt = Math.max(0, qual - claimedInTier);
+        const remainingOpts = Math.max(0, g.options.length - claimedInTier);
+        const canCnt = Math.min(remainingOpts, Math.max(0, qual - claimedInTier));
         return {
           ChargeMoney: g.ChargeMoney,
           CanReceiveCount: canCnt,
@@ -2323,11 +2494,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "timed_charge_score";
     let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
     if (!state.Bought || typeof state.Bought !== "object") state.Bought = {};
+    // Expanded 8-item Points Mall (starts at 60 pts for 20k pack, up to 2500 pts for Red God Hero; decimal Discount for Lua badge)
     const mallDefs = [
-      { Reward: "1605,16050001,20", Discount: 8, NeedScore: 100, MaxNum: 20 },
-      { Reward: "1605,16050002,5", Discount: 8, NeedScore: 200, MaxNum: 10 },
-      { Reward: "1112,0,500000", Discount: 7, NeedScore: 150, MaxNum: 15 },
-      { Reward: "1507,15070601,5", Discount: 9, NeedScore: 500, MaxNum: 5 },
+      { Reward: "1605,16050001,60", Discount: 0.7, NeedScore: 60, MaxNum: 30 },
+      { Reward: "1112,0,1500000", Discount: 0.7, NeedScore: 100, MaxNum: 25 },
+      { Reward: "1605,16050065,120", Discount: 0.8, NeedScore: 150, MaxNum: 25 },
+      { Reward: "1606,16060026,1", Discount: 0.8, NeedScore: 250, MaxNum: 10 },
+      { Reward: "1606,16060035,25", Discount: 0.8, NeedScore: 400, MaxNum: 20 },
+      { Reward: "1606,16060010,1", Discount: 0.8, NeedScore: 600, MaxNum: 10 },
+      { Reward: "1606,16060031,1", Discount: 0.8, NeedScore: 900, MaxNum: 8 },
+      { Reward: "1606,16060008,1", Discount: 0.9, NeedScore: 2500, MaxNum: 5 },
     ];
     const reqActId = _int(_arg(args, 0, 0), 0);
     const mallEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4428, 6311, 6411] }, end_time);
@@ -2370,12 +2546,13 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { Score: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false });
     const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
     const rawScores = rankShared.scores && typeof rankShared.scores === "object" ? Object.values(rankShared.scores) : [];
+    // Upgraded Top 1-5 leaderboard rewards matching new VND pricing (1M = 60k KC)
     const rewardStrings = [
-      "1111,0,2000||1605,16050002,20",
-      "1111,0,1200||1605,16050002,12",
-      "1111,0,800||1605,16050002,8",
-      "1111,0,500||1605,16050001,20",
-      "1111,0,300||1605,16050001,10",
+      "1111,0,15000||1606,16060008,1||1606,16060035,100",
+      "1111,0,10000||1606,16060031,1||1606,16060035,70",
+      "1111,0,6000||1606,16060010,1||1606,16060035,50",
+      "1111,0,3500||1605,16050065,800||1606,16060035,30",
+      "1111,0,2000||1605,16050065,500||1606,16060035,20",
     ];
     const entries = rawScores.map((r) => ({
       PlayerId: String(r.PlayerId || ""),
@@ -2392,7 +2569,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!entries.some((e) => e.PlayerId === b.PlayerId)) entries.push(b);
     }
     entries.sort((a, b) => b.Score - a.Score);
-    const myScore = Math.max(_int(state.RankScore, 0), _int(state.Score, 0));
+    const myScore = Math.max(_int(state.EarnedScore, 0), _int(state.RankScore, 0), _int(state.Score, 0));
     let myRank = 0;
     entries.forEach((e, idx) => {
       if (e.PlayerId === String(player_id)) myRank = idx + 1;
@@ -3161,7 +3338,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const spikeCatalog = [
       { Id: 1, ActivityId: 1, ChargeMoney: 6, BuyNum: 299, GetResource: "1602,16020013,1||1112,0,880000" },
       { Id: 2, ActivityId: 1, ChargeMoney: 6, BuyNum: 399, GetResource: "1402,14021304,3||1401,14011304,3||1606,16060014,1" },
-      { Id: 3, ActivityId: 1, ChargeMoney: 48, BuyNum: 599, GetResource: "1606,16060019,1||1605,16050001,200" },
+      { Id: 3, ActivityId: 1, ChargeMoney: 30, BuyNum: 599, GetResource: "1606,16060019,1||1605,16050001,200" },
       { Id: 4, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1301,13010510,1||1304,13040510,1" },
       { Id: 5, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060008,1||1605,16050001,300" },
       { Id: 6, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1602,16020023,1||1116,0,100||1605,16050010,5" },
@@ -3368,7 +3545,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { JoinNum: 0, Drawn: false, RoundEnd: 0 });
     const tc = _state(conn, player_id, "timed_charge", { ChargeNum: 0 });
     const gamePoint = _int(tc?.ChargeNum, _int(state.GamePoint, 0));
-    const needGamePoint = 1;
+    const needGamePoint = 6;
     const hasJoined = _int(state.JoinNum, 0) > 0;
     const buildYiYuanPayload = () => {
       const joined = _int(state.JoinNum, 0) > 0;
@@ -3388,8 +3565,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         YiYuanDrawNums: {
           Id: 1,
           Status: drawStatus,
-          ResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 5 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 200 }],
-          CResourceList: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }],
+          ResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050002, Count: 10 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 250 }],
+          CResourceList: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }],
         },
       };
     };
@@ -3401,7 +3578,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err("Bạn đã tham gia vòng này rồi");
       }
       if (gamePoint < needGamePoint && !temp_unlimited_config.is_unlimited()) {
-        return err("Cần nạp tối thiểu 1 tệ để tham gia Nhất Nguyên Đoạt Bảo");
+        return err("Cần nạp tối thiểu gói 20.000đ (6 điểm nạp) để tham gia Đoạt Bảo");
       }
       state.JoinNum = 10001;
       state.RoundEnd = now - 1; // Immediately transition to draw reward phase for clean UX
@@ -3412,17 +3589,27 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err(_UNAVAILABLE);
     }
     state.Drawn = true;
-    return _claim_res(feature, state, [_reward_entry(1605, 5, 16050002), _reward_entry(1111, 200)], {
+    return _claim_res(feature, state, [_reward_entry(1605, 10, 16050002), _reward_entry(1111, 250), _reward_entry(1112, 500000)], {
       YiYuanDrawNums: buildYiYuanPayload().YiYuanDrawNums,
     });
   }
 
-  // Lucky cat gold investment (Chiêu Tài Mèo — Zcsf).
+  // Lucky cat gold investment (Chiêu Tài Mèo — Zcsf) with VN daily reset & ZcsfTypeModel upOdds roll.
   if (key === "zcsf.zcsfinfo") {
     const feature = "zcsf";
-    let state = _state(conn, player_id, feature, { ZcNum: 0, ActiveSF: 1, LoseEffTime: 0 });
+    const todayVn = Math.floor((now + 7 * 3600) / 86400);
+    let state = _state(conn, player_id, feature, { ZcNum: 0, TotalZcNum: 0, ActiveSF: 1, LoseEffTime: 0, LastDay: todayVn });
+    if (_int(state.LastDay, -1) !== todayVn) {
+      state.ZcNum = 0;
+      state.LastDay = todayVn;
+      if (_int(state.LoseEffTime, 0) < now) state.ActiveSF = 1;
+      _save(conn, player_id, feature, state);
+    } else if (_int(state.LoseEffTime, 0) > 0 && _int(state.LoseEffTime, 0) <= now && _int(state.ActiveSF, 1) > 1) {
+      state.ActiveSF = 1;
+      _save(conn, player_id, feature, state);
+    }
     const lv = _player_level(conn, player_id);
-    const resources = [_reward_entry(1112, Math.max(1300, lv * 1300))];
+    const resources = [_reward_entry(1112, Math.max(1300, Math.min(50000000, lv * 1300)))];
     return ok({
       ActiveSF: state.ActiveSF,
       GoldInfo: { Gold: 0, Reward: resources },
@@ -3433,24 +3620,38 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   }
   if (key === "zcsf.zc") {
     const feature = "zcsf";
-    let state = _state(conn, player_id, feature, { ZcNum: 0, ActiveSF: 1, LoseEffTime: 0 });
-    const choice = Math.max(1, Math.min(6, _int(_arg(args, 0, 1), 1)));
-    const rawGoldByChoice = { 1: 1300, 2: 1600, 3: 1850, 4: 2100, 5: 2650, 6: 3950 };
+    const todayVn = Math.floor((now + 7 * 3600) / 86400);
+    let state = _state(conn, player_id, feature, { ZcNum: 0, TotalZcNum: 0, ActiveSF: 1, LoseEffTime: 0, LastDay: todayVn });
+    if (_int(state.LastDay, -1) !== todayVn) {
+      state.ZcNum = 0;
+      state.LastDay = todayVn;
+    }
+    const rawGoldByTier = { 1: 1300, 2: 1600, 3: 1850, 4: 2100, 5: 2650, 6: 3950 };
+    const upOddsByTier = { 1: 0.90, 2: 0.70, 3: 0.50, 4: 0.30, 5: 0.10, 6: 0 };
     const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050104,1", ctx);
     if (!okSpend) {
       return err(spendMsg || "Không đủ Mèo Thần Tài");
     }
+    const curActive = (_int(state.LoseEffTime, 0) > now) ? Math.max(1, Math.min(6, _int(state.ActiveSF, 1))) : 1;
     const lv = _player_level(conn, player_id);
-    const baseGold = rawGoldByChoice[choice] || 1300;
-    const amount = Math.max(1300, lv * baseGold);
+    const baseGold = rawGoldByTier[curActive] || 1300;
+    const amount = Math.max(1300, Math.min(200000000, lv * baseGold));
+    let nextActive = curActive;
+    if (curActive < 6 && Math.random() < (upOddsByTier[curActive] || 0)) {
+      nextActive = curActive + 1;
+    } else if (curActive >= 6) {
+      nextActive = 1;
+    }
     state.ZcNum = _int(state.ZcNum, 0) + 1;
-    state.ActiveSF = choice;
-    state.LoseEffTime = now + 60;
-    const reward_avatar = grant_reward_list(conn, player_id, _groups([_reward_entry(1112, amount)]), ctx);
+    state.TotalZcNum = _int(state.TotalZcNum, 0) + 1;
+    state.ActiveSF = nextActive;
+    state.LoseEffTime = nextActive > 1 ? now + 300 : 0;
+    const rewardEntries = [_reward_entry(1112, amount)];
+    const reward_avatar = grant_reward_list(conn, player_id, _groups(rewardEntries), ctx);
     const finalAv = { ...(spendAv || {}), ...(reward_avatar || {}) };
     _save(conn, player_id, feature, state);
     return ok({
-      GoldInfo: { Gold: amount },
+      GoldInfo: { Gold: amount, Reward: rewardEntries },
       ZcsfInfo: state,
     }, finalAv);
   }

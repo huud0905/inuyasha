@@ -154,9 +154,12 @@ function TimedChargeDoubleLayer:newGiftView()
     desLable2:align(display.LEFT_CENTER, 440, offsetY)
 
 
+    local cpToKc = { [6] = 600, [30] = 1800, [98] = 4000, [198] = 9000, [328] = 25000, [648] = 60000 }
+    local kcVal = tonumber(model["GamePoint"]) or cpToKc[tonumber(model["Id"])] or tonumber(model["Id"]) or 0
+
     local d1 = Ctrl.newCountNode({
     type= ResourcetypeSub.eDiamond,
-    value= model["Id"],
+    value= kcVal,
     font= _FONT_PANGWA,
     color= cc.c3b(90, 200, 210),
     outline= true,
@@ -167,7 +170,7 @@ function TimedChargeDoubleLayer:newGiftView()
 
     local d2 = Ctrl.newCountNode({
     type= ResourcetypeSub.eDiamond,
-    value= model["Id"],
+    value= kcVal,
     font= _FONT_PANGWA,
     color= cc.c3b(90, 200, 210),
     outline= true,

@@ -132,9 +132,11 @@ function TimedChargeGiftLayer:refreshListView(model)
         tabSprite:setLocalZOrder(1)
         tabSprite:setAnchorPoint(cc.p(0, 1))
         tabSprite:setPosition(0, size.height)
-        --充值数
+        --充值数 (hiển thị mệnh giá VND khớp bảng giá mới thay vì "Quà %d KC")
+        local cpToVndLabel = { [6] = "20k", [30] = "50k", [98] = "100k", [198] = "200k", [328] = "500k", [648] = "1Tr" }
+        local tierVnd = cpToVndLabel[tonumber(model.ChargeMoney)]
         local chargeMoneyLable = ui.newLabel{
-            text = string.format(TR("%d元好礼"), model.ChargeMoney),
+            text = tierVnd and ("Quà " .. tierVnd) or string.format(TR("%d元好礼"), model.ChargeMoney),
             size = 17,
             color = ColorList.ccWhite,
             font = _FONT_DEFAULT,
@@ -335,8 +337,18 @@ function TimedChargeGiftLayer:handleGet(ok, content, id)
     if not ok then return end
     self.params.updateHandler()
     Ctrl.showRewardList(content)
-    self.model.idMapList[id].ChargeGiftRelInfo.CanReceive = 1 --改变状态
-    self.model.idMapList[id].ChargeGiftInfo.CanReceiveCount = self.model.idMapList[id].ChargeGiftInfo.CanReceiveCount - 1 --减少一个可领取数量
+    local entry = self.model.idMapList[id]
+    if entry and entry.ChargeGiftRelInfo and entry.ChargeGiftInfo then
+        entry.ChargeGiftRelInfo.CanReceive = 1 --改变状态
+        entry.ChargeGiftInfo.CanReceiveCount = math.max(0, (entry.ChargeGiftInfo.CanReceiveCount or 1) - 1)
+        if entry.ChargeGiftInfo.CanReceiveCount <= 0 and type(entry.ChargeGiftInfo.ChargeGiftRelInfo) == "table" then
+            for _, rel in ipairs(entry.ChargeGiftInfo.ChargeGiftRelInfo) do
+                if rel.CanReceive == 2 then
+                    rel.CanReceive = 3
+                end
+            end
+        end
+    end
     self.handler.list()
 end
 

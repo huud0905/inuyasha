@@ -224,12 +224,15 @@ function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo, chargeStatus)
     local curCharge = tonumber(self.mChargeNums) or 0
     local needCharge = tonumber(uiInfo.chargeNum) or 0
     local tempCount = needCharge - curCharge
+    local cpVndLabel = { [6] = "20.000đ", [30] = "50.000đ", [98] = "100.000đ" }
     if chargeStatus == 2 then
         self.mLabels[2]:setString("Đã nhận gói quà mốc này trị giá")
     elseif chargeStatus == 1 or tempCount <= 0 then
         self.mLabels[2]:setString("Đã đạt mốc — Nhận ngay gói quà trị giá")
+    elseif curCharge <= 0 and cpVndLabel[needCharge] then
+        self.mLabels[2]:setString(string.format("Nạp %s nhận quà giá trị", cpVndLabel[needCharge]))
     else
-        self.mLabels[2]:setString(string.format(TR("充值 %s 元即可获得价值"), tempCount))
+        self.mLabels[2]:setString(string.format("Nạp thêm %d điểm (mốc %s) nhận quà", tempCount, cpVndLabel[needCharge] or (tostring(needCharge) .. "đ")))
     end
     self.mLabels[3]:setString(string.format("%s%s", uiInfo.diamond, GetResourceName(ResourcetypeSub.eDiamond)))
 
@@ -243,7 +246,7 @@ function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo, chargeStatus)
     end
     self.mListView = self:createRewardsList(model)
     self.mListView:setAnchorPoint(cc.p(0.5, 0.5))
-    self.mListView:setPosition(middlePos.x + 200, middlePos.y - 95)
+    self.mListView:setPosition(middlePos.x + 200, middlePos.y - 82)
     self.mBgSprite:addChild(self.mListView)
 
     self:doActions()
@@ -377,19 +380,25 @@ function FirstRechargeLayer:createRewardsList(model)
         end
     end
 
+    local colCount = (#cardNodes > 8) and 5 or 4
+    if colCount == 5 then
+        for _, cn in ipairs(cardNodes) do
+            cn:setScale(0.84)
+        end
+    end
     Ctrl.tableLayout({
         parent  = list,
         nodes   = cardNodes,
-        col     = 4,
+        col     = colCount,
         row     = 0,
-        padding = {top= 0, right= 0, bottom= 35, left= 35},
+        padding = colCount == 5 and {top= 0, right= 0, bottom= 28, left= 20} or {top= 0, right= 0, bottom= 35, left= 35},
     })
 
     --奖励列表
     for i, v in pairs(cardNodes) do
         local x, y = v:getPosition()
         v:setOpacity(0)
-        if i <= 4 then
+        if i <= colCount then
             v:setPosition(cc.p(-150, y))
         else
             v:setPosition(cc.p(1100, y))

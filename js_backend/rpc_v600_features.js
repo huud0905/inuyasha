@@ -2937,27 +2937,65 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timedmillionaire.")) {
     const method = key.split(".")[1];
     const actId = toInt(arg(data, 0, 1), 1);
+    const defaultLatticeRelation = () => [
+      // DafuWengScene.lua:273 matches uppercase `item.ID == v.latticeRewardID` (1..5 = gray/green/blue/purple/orange)
+      { ID: 1, Id: 1, LatticeNum: 1, Reward: "1112,0,300000||1605,16050001,25" },
+      { ID: 2, Id: 2, LatticeNum: 2, Reward: "1112,0,600000||1605,16050065,40||1605,16050001,50" },
+      { ID: 3, Id: 3, LatticeNum: 3, Reward: "1111,0,120||1112,0,1000000||1605,16050065,80" },
+      { ID: 4, Id: 4, LatticeNum: 4, Reward: "1111,0,250||1605,16050065,150||1606,16060035,8" },
+      { ID: 5, Id: 5, LatticeNum: 5, Reward: "1111,0,500||1606,16060035,20||1606,16060026,1" },
+    ];
+    const defaultCircleRelation = () => [
+      { Id: 1, ID: 1, CircleNum: 1, Reward: "1111,0,300||1112,0,1500000||1605,16050001,150||1606,16060026,1" },
+      { Id: 2, ID: 2, CircleNum: 3, Reward: "1111,0,800||1112,0,3500000||1605,16050065,300||1606,16060010,1" },
+      { Id: 3, ID: 3, CircleNum: 5, Reward: "1111,0,1500||1112,0,6000000||1605,16050065,600||1606,16060035,30" },
+      { Id: 4, ID: 4, CircleNum: 10, Reward: "1111,0,3000||1112,0,12000000||1606,16060031,1||1606,16060035,60" },
+      { Id: 5, ID: 5, CircleNum: 20, Reward: "1111,0,5500||1112,0,20000000||1606,16060008,1||1606,16060035,100" },
+      { Id: 6, ID: 6, CircleNum: 30, Reward: "1111,0,8000||1112,0,30000000||1606,16060009,1||1606,16060035,150" },
+    ];
     const st = load_feature_state(conn, playerId, "v600_millionaire", () => ({
       Info: {
         ActivityId: actId,
         LatticeNum: 1,
         CircleNum: 0,
-        DiceNum: 10,
+        DiceNum: 0,
+        Reward: "",
         RewardIdStr: "",
         EndDate: now + 7 * 86400,
       },
       ChargeMoney: 0,
-      LatticeRelation: Array.from({ length: 24 }, (_, i) => ({
-        Id: i + 1,
-        LatticeNum: i + 1,
-        Reward: "1112,0,10000",
-      })),
-      CircleRelation: [
-        { Id: 1, CircleNum: 1, Reward: "1111,0,100" },
-        { Id: 2, CircleNum: 3, Reward: "1111,0,300" },
-        { Id: 3, CircleNum: 5, Reward: "1605,16050001,50" },
-      ],
+      DiceCarryCp: 0,
+      LatticeRelation: defaultLatticeRelation(),
+      CircleRelation: defaultCircleRelation(),
     }));
+    if (!st.Info || typeof st.Info !== "object") {
+      st.Info = { ActivityId: actId, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 };
+    }
+    // Auto-heal legacy broken lowercase `Id` / placeholder 10000 gold rewards so all '?' tiles show real rewards!
+    const hasValidLattice = Array.isArray(st.LatticeRelation) && st.LatticeRelation.length === 5 && st.LatticeRelation.every((r) => toInt(r?.ID, 0) >= 1 && toInt(r?.ID, 0) <= 5);
+    if (!hasValidLattice) {
+      st.LatticeRelation = defaultLatticeRelation();
+    }
+    const hasValidCircles = Array.isArray(st.CircleRelation) && st.CircleRelation.length >= 6;
+    if (!hasValidCircles) {
+      st.CircleRelation = defaultCircleRelation();
+    }
+    // Sync Info.Reward (read by DafuWengScene.lua:459) with Info.RewardIdStr
+    const mergedClaimedCircles = new Set(
+      [...String(st.Info.Reward || "").split(","), ...String(st.Info.RewardIdStr || "").split(",")]
+        .map((x) => toInt(x, 0))
+        .filter((x) => x > 0)
+        .map(String)
+    );
+    const syncedRewardStr = [...mergedClaimedCircles].join(",");
+    st.Info.Reward = syncedRewardStr;
+    st.Info.RewardIdStr = syncedRewardStr;
+    if (!toInt(st.Info.EndDate, 0) || toInt(st.Info.EndDate, 0) < now) {
+      st.Info.EndDate = now + 7 * 86400;
+    }
+    // Sync ChargeMoney with timed_charge.ChargeNum if player recharged before Millionaire hook existed
+    const tcForMil = load_feature_state(conn, playerId, "timed_charge", () => ({ ChargeNum: 0 }));
+    st.ChargeMoney = Math.max(toInt(st.ChargeMoney, 0), toInt(tcForMil?.ChargeNum, 0));
 
     if (method === "getinfo") {
       save_feature_state(conn, playerId, "v600_millionaire", st);
@@ -2968,21 +3006,22 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       const milCfg = getLuaSingleCfg("MillionaireConfig.lua");
       const diceUseStr = String(milCfg.goodID || "1605,16050103,1");
       const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diceUseStr, ctx, count);
-      if (!okSpend) return err(spendErr || "Không đủ Xúc Xắc Phú Ông");
+      if (!okSpend) return err(spendErr || "Không đủ Vé Gieo Xúc Xắc (nạp mỗi 20k nhận 1 vé)");
 
       const milModel = getLuaItems("MillionaireModel.lua");
-      const boardLen = Math.max(24, Object.keys(milModel).length || 28);
+      const modelList = Array.isArray(milModel) ? milModel : Object.values(milModel || {});
+      const boardLen = Math.max(24, modelList.length || 28);
       const diceWeights = getLuaItems("MillionaireDiceRelation.lua");
       const weightRows = Array.isArray(diceWeights) ? diceWeights : Object.values(diceWeights || {});
       const steps = [];
-      let cur = toInt(st.Info.LatticeNum, 1);
+      let cur = Math.max(1, toInt(st.Info.LatticeNum, 1));
       const rewards = [];
       const totalW = weightRows.length >= 6
         ? weightRows.reduce((s, r) => s + Math.max(1, toInt(r?.weight, 1)), 0)
         : 0;
       const latticeMap = new Map();
       for (const l of st.LatticeRelation || []) {
-        latticeMap.set(toInt(l?.LatticeNum ?? l?.Id, 0), l);
+        latticeMap.set(toInt(l?.ID ?? l?.Id ?? l?.LatticeNum, 0), l);
       }
       for (let i = 0; i < count; i++) {
         let roll = Math.floor(Math.random() * 6) + 1;
@@ -3003,12 +3042,15 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
           st.Info.CircleNum = toInt(st.Info.CircleNum, 0) + laps;
           cur = ((cur - 1) % boardLen) + 1;
         }
-        const lat = latticeMap.get(((cur - 1) % 24) + 1);
+        const tileCfg = milModel?.[cur] || milModel?.[String(cur)] || modelList[cur - 1];
+        const rewardTierId = Math.max(1, Math.min(5, toInt(tileCfg?.latticeRewardID, ((cur - 1) % 5) + 1)));
+        const lat = latticeMap.get(rewardTierId) || latticeMap.get(1);
         rewards.push(
-          rewardOrFallback(lat?.Reward, buildBasicReward(15000, 16050001, 3, 1605)),
+          rewardOrFallback(lat?.Reward, buildBasicReward(300000, 16050001, 25, 1605)),
         );
       }
       st.Info.LatticeNum = cur;
+      st.Info.DiceNum = toInt(st.Info.DiceNum, 0) + count;
       const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
       mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_millionaire", st);
@@ -3016,18 +3058,20 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     }
     if (method === "reward") {
       const rid = toInt(arg(data, 1, 1), 1);
-      const cRel = (st.CircleRelation || []).find((c) => toInt(c.Id, 0) === rid || toInt(c.CircleNum, 0) === rid);
+      const cRel = (st.CircleRelation || []).find((c) => toInt(c.CircleNum, 0) === rid || toInt(c.Id, 0) === rid);
       if (!cRel) return err("Mốc thưởng vòng Đại Phú Ông không hợp lệ");
       const reqCircles = Math.max(1, toInt(cRel.CircleNum, 1));
       if (!temp_unlimited_config.is_unlimited() && toInt(st.Info.CircleNum, 0) < reqCircles) {
         return err(`Cần hoàn thành ${reqCircles} vòng để nhận thưởng này`);
       }
-      const claimKey = String(toInt(cRel.Id, rid));
-      const claimed = new Set(String(st.Info.RewardIdStr || "").split(",").filter(Boolean));
-      if (claimed.has(claimKey) || claimed.has(String(rid))) return err("Phần thưởng vòng này đã nhận");
-      claimed.add(claimKey);
-      st.Info.RewardIdStr = [...claimed].join(",");
-      const reward = rewardOrFallback(cRel.Reward, { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 100 }] });
+      const circleKey = String(reqCircles);
+      const claimed = new Set(String(st.Info.Reward || st.Info.RewardIdStr || "").split(",").filter(Boolean));
+      if (claimed.has(circleKey)) return err("Phần thưởng vòng này đã nhận");
+      claimed.add(circleKey);
+      const nextStr = [...claimed].join(",");
+      st.Info.Reward = nextStr;
+      st.Info.RewardIdStr = nextStr;
+      const reward = rewardOrFallback(cRel.Reward, { PlayerAttr: [{ ResourceTypeSub: 1111, Num: 300 }] });
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_millionaire", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
@@ -3284,9 +3328,11 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
   if (key.startsWith("timespalacetreasures.")) {
     const method = key.split(".")[1];
+    // Aligned to exact SKU CP tiers: 6 (20k), 30 (50k), 98 (100k)
     const defaultPalaceCfg = () => [
-      { ActivityId: 1, Id: 1, NeedCharge: 10, ChargeMoney: 10, BuyNum: 100, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1111,0,200", GetResource: "1111,0,200" },
-      { ActivityId: 1, Id: 2, NeedCharge: 50, ChargeMoney: 50, BuyNum: 200, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1605,16050001,30", GetResource: "1605,16050001,30" },
+      { ActivityId: 1, Id: 1, NeedCharge: 6, ChargeMoney: 6, BuyNum: 150, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060026,1||1112,0,1000000||1605,16050001,150", GetResource: "1606,16060026,1||1112,0,1000000||1605,16050001,150" },
+      { ActivityId: 1, Id: 2, NeedCharge: 30, ChargeMoney: 30, BuyNum: 300, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060010,1||1112,0,2500000||1605,16050065,300", GetResource: "1606,16060010,1||1112,0,2500000||1605,16050065,300" },
+      { ActivityId: 1, Id: 3, NeedCharge: 98, ChargeMoney: 98, BuyNum: 600, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060008,1||1606,16060035,35||1605,16050065,600", GetResource: "1606,16060008,1||1606,16060035,35||1605,16050065,600" },
     ];
     const st = load_feature_state(conn, playerId, "v600_palace_treasures", () => ({
       ChargeMoney: 0,
@@ -3297,8 +3343,10 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       ? Math.max(100, toInt(chargeState?.ChargeNum, 0))
       : toInt(chargeState?.ChargeNum, 0);
     st.ChargeMoney = realCharge;
-    if (!Array.isArray(st.Config) || st.Config.length === 0) {
-      st.Config = defaultPalaceCfg();
+    const needsPalaceUpgrade = !Array.isArray(st.Config) || st.Config.length < 3 || toInt(st.Config[0]?.ChargeMoney, 0) === 10;
+    if (needsPalaceUpgrade) {
+      const prevClaimed = new Set((st.Config || []).filter((c) => toInt(c?.IsReceive, 0) === 2).map((c) => toInt(c?.Id, 0)));
+      st.Config = defaultPalaceCfg().map((c) => ({ ...c, IsReceive: prevClaimed.has(c.Id) ? 2 : 0 }));
     }
     for (const cfg of st.Config) {
       const needVal = toInt(cfg.ChargeMoney ?? cfg.NeedCharge, 10);

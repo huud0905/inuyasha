@@ -4797,20 +4797,31 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
     mp.saveSharedState(conn, pid, "player_charge", fc);
 
-    const today = Math.floor(now / 86400);
+    const todayVn = Math.floor((now + 7 * 3600) / 86400);
     const tc = mp.loadSharedState(conn, pid, "timed_charge", () => ({
-      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
+      ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1, DailyCharge: 0, DailyCountedDay: -1,
       DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
     }));
     tc.ChargeNum = mp.safeInt(tc.ChargeNum, 0) + chargePoint;
     tc.MaxSingle = Math.max(mp.safeInt(tc.MaxSingle, 0), chargePoint);
-    if (mp.safeInt(tc.LastChargeDay, -1) !== today) {
-      tc.LastChargeDay = today;
+    if (mp.safeInt(tc.LastChargeDay, -1) !== todayVn) {
+      tc.LastChargeDay = todayVn;
+      tc.DailyCharge = chargePoint;
+    } else {
+      tc.DailyCharge = mp.safeInt(tc.DailyCharge, 0) + chargePoint;
+    }
+    if (tc.DailyCharge >= 6 && mp.safeInt(tc.DailyCountedDay, -1) !== todayVn) {
+      tc.DailyCountedDay = todayVn;
       tc.ChargeDays = mp.safeInt(tc.ChargeDays, 0) + 1;
     }
     mp.saveSharedState(conn, pid, "timed_charge", tc);
 
-    const giftSt = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [] }));
+    const giftSt = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({ QualCounts: {}, ClaimedIds: [], LastResetDay: todayVn }));
+    if (mp.safeInt(giftSt.LastResetDay, -1) !== todayVn) {
+      giftSt.QualCounts = {};
+      giftSt.ClaimedIds = [];
+      giftSt.LastResetDay = todayVn;
+    }
     if (!giftSt.QualCounts || typeof giftSt.QualCounts !== "object") giftSt.QualCounts = {};
     for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
       if (chargePoint >= tierAmt) {
@@ -4819,9 +4830,51 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     }
     mp.saveSharedState(conn, pid, "timed_charge_gift", giftSt);
 
-    const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, Bought: {}, RankRewardClaimed: false }));
+    // Sync Millionaire (Đại Phú Ông) ChargeMoney + 1 Dice (16050103) per 6 CP
+    const milSt = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({
+      Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
+      ChargeMoney: 0,
+      DiceCarryCp: 0,
+    }));
+    milSt.ChargeMoney = mp.safeInt(milSt.ChargeMoney, 0) + chargePoint;
+    const totalMilCp = mp.safeInt(milSt.DiceCarryCp, 0) + chargePoint;
+    const diceToGrant = Math.floor(totalMilCp / 6);
+    milSt.DiceCarryCp = totalMilCp % 6;
+    mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
+    if (diceToGrant > 0) {
+      const exDice = conn.execute(
+        "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103 LIMIT 1",
+        [pid]
+      ).fetchone();
+      if (exDice) {
+        conn.execute(
+          "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103",
+          [mp.safeInt(exDice.num, 0) + diceToGrant, pid]
+        );
+      } else {
+        conn.execute(
+          "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', 16050103, ?)",
+          [pid, `dice_${now}_${Math.floor(Math.random() * 1e6)}`, diceToGrant]
+        );
+      }
+    }
+
+    const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false }));
     sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;
+    sc.EarnedScore = Math.max(mp.safeInt(sc.EarnedScore, 0), mp.safeInt(sc.RankScore, 0)) + vipExpGain;
+    sc.RankScore = sc.EarnedScore;
     mp.saveSharedState(conn, pid, "timed_charge_score", sc);
+
+    const sidRank = mp.getPlayerServerId(conn, pid);
+    const rankShared = mp.loadSharedState(conn, mp.serverScope(sidRank), "shared_timed_score_rank", () => ({ scores: {} }));
+    if (!rankShared.scores || typeof rankShared.scores !== "object") rankShared.scores = {};
+    rankShared.scores[pid] = {
+      PlayerId: pid,
+      PlayerName: String(pRow.player_name || pid),
+      Score: sc.EarnedScore,
+      UpdatedAt: now,
+    };
+    mp.saveSharedState(conn, mp.serverScope(sidRank), "shared_timed_score_rank", rankShared);
 
     const sid = mp.getPlayerServerId(conn, pid);
     const orderId = `ADM-${now}-${uuid4().slice(0, 6).toUpperCase()}`;

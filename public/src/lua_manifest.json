@@ -1,6 +1,6 @@
 {
   "total_files": 1385,
-  "total_size_bytes": 31036225,
+  "total_size_bytes": 31054019,
   "files": [
     {
       "path": "Adventure/AdventureScene.lua",
@@ -4985,7 +4985,7 @@
     {
       "path": "ExtraActivity/LuckyCatLayer.lua",
       "module": "ExtraActivity.LuckyCatLayer",
-      "size": 15170
+      "size": 16085
     },
     {
       "path": "ExtraActivity/MonthCardLayer.lua",
@@ -5975,7 +5975,7 @@
     {
       "path": "Home/FirstRechargeLayer.lua",
       "module": "Home.FirstRechargeLayer",
-      "size": 15417
+      "size": 16462
     },
     {
       "path": "Home/GetCelebrateLayer.lua",
@@ -6080,7 +6080,7 @@
     {
       "path": "Language.lua",
       "module": "Language",
-      "size": 443743
+      "size": 443762
     },
     {
       "path": "Login/AccountManage.lua",
@@ -6535,7 +6535,7 @@
     {
       "path": "Store/StoreScene.lua",
       "module": "Store.StoreScene",
-      "size": 34307
+      "size": 34312
     },
     {
       "path": "Store/VietQRPayLayer.lua",
@@ -6760,12 +6760,12 @@
     {
       "path": "TimedActivity/TimedChargeGiftLayer.lua",
       "module": "TimedActivity.TimedChargeGiftLayer",
-      "size": 12659
+      "size": 13348
     },
     {
       "path": "TimedActivity/TimedChargeSingle.lua",
       "module": "TimedActivity.TimedChargeSingle",
-      "size": 10893
+      "size": 11166
     },
     {
       "path": "TimedActivity/TimedChargeTotal.lua",
@@ -6775,7 +6775,7 @@
     {
       "path": "TimedActivity/TimedDoubleDiamond.lua",
       "module": "TimedActivity.TimedDoubleDiamond",
-      "size": 8016
+      "size": 8221
     },
     {
       "path": "TimedActivity/TimedEquipRankLayer.lua",
