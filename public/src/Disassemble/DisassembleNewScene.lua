@@ -143,6 +143,14 @@ function DisassembleNewScene:ctor(pargrams)
 
         --需要炼化的列表
         self.mSelectList = {}
+        self.mIsAutoLianhua = nil
+        if self.mLockLayer and not tolua.isnull(self.mLockLayer) then
+            self.mLockLayer:removeFromParent()
+        end
+        self.mLockLayer = nil
+        if self.mTransformBtn and not tolua.isnull(self.mTransformBtn) then
+            self.mTransformBtn:setTouchEnabled(true)
+        end
 
         --记录剩余位置
         self.mLeftPos = {1,2,3,4 }
@@ -1672,36 +1680,80 @@ function DisassembleNewScene:requestLianhua()
     --名字
     local nameList = {}
     for i,v in pairs(self.mTempHeroList) do
-        if QualityModel.items[HeroModel.items[v.HeroModelId].quality].colorLV > 4 then
+        local hm = HeroModel and HeroModel.items and HeroModel.items[v.HeroModelId]
+        local qm = hm and QualityModel and QualityModel.items and QualityModel.items[hm.quality]
+        if qm and (tonumber(qm.colorLV) or 0) > 4 then
             havewaring = true
-            table.insert(nameList, HeroModel.items[v.HeroModelId].name)
+            table.insert(nameList, hm.name or "")
         end
     end
     for i,v in pairs(self.mTempEquipmentList) do
-        if QualityModel.items[EquipModel.items[v.EquipModelId].quality].colorLV > 4 then
+        local em = EquipModel and EquipModel.items and EquipModel.items[v.EquipModelId]
+        local qm = em and QualityModel and QualityModel.items and QualityModel.items[em.quality]
+        if qm and (tonumber(qm.colorLV) or 0) > 4 then
             havewaring = true
-            table.insert(nameList, EquipModel.items[v.EquipModelId].name)
+            table.insert(nameList, em.name or "")
         end
     end
     for i,v in pairs(self.mTempTreasreList) do
-        if QualityModel.items[TreasureModel.items[v.TreasureModelId].quality].colorLV > 4 then
+        local tm = TreasureModel and TreasureModel.items and TreasureModel.items[v.TreasureModelId]
+        local qm = tm and QualityModel and QualityModel.items and QualityModel.items[tm.quality]
+        if qm and (tonumber(qm.colorLV) or 0) > 4 then
             havewaring = true
-            table.insert(nameList, TreasureModel.items[v.TreasureModelId].name)
+            table.insert(nameList, tm.name or "")
         end
     end
     for i,v in pairs(self.mTempZhenJueList) do
-        if ZhenjueModel.items[v.ModelId].colorLV > 4 then
+        local zm = ZhenjueModel and ZhenjueModel.items and ZhenjueModel.items[v.ModelId]
+        if zm and (tonumber(zm.colorLV) or 0) > 4 then
             havewaring = true
-            table.insert(nameList, ZhenjueModel.items[v.ModelId].name)
+            table.insert(nameList, zm.name or "")
         end
     end
     for i,v in pairs(self.mTempPetList) do
-        if PetModel.items[v.ModelId].valueLv > 4 then
+        local pm = PetModel and PetModel.items and PetModel.items[v.ModelId]
+        if pm and (tonumber(pm.valueLv) or 0) > 4 then
             havewaring = true
-            table.insert(nameList, PetModel.items[v.ModelId].name)
+            table.insert(nameList, pm.name or "")
         end
     end
 
+
+    local function dispatchRefineRequests()
+        local sent = false
+        if #self.mTempHeroList > 0 then
+            sent = true
+            HttpRequest("Hero", "HeroRefine", {heroIdList}, handler(self, self.responseLianHua))
+        end
+        if #self.mTempEquipmentList > 0 then
+            sent = true
+            HttpRequest("Equip", "EquipRefine", {equipmentIdList}, handler(self, self.responseLianHua))
+        end
+        if #self.mTempTreasreList > 0 then
+            sent = true
+            HttpRequest("Treasure", "TreasureRefine", {treasureIdList}, handler(self, self.responseLianHua))
+        end
+        if #self.mTempZhenJueList > 0 then
+            sent = true
+            HttpRequest("Zhenjue", "ZhenjueRefine", {zhenJueIdList}, handler(self, self.responseLianHua))
+        end
+        if self.mWarfareSpiritIdList[1] and #self.mWarfareSpiritIdList[1] > 0 then
+            sent = true
+            HttpRequest("Warfarespirit", "DecomposeWarfarcerest", {self.mWarfareSpiritIdList, warfareCount}, handler(self, self.responseLianHua))
+        end
+        if #self.mTempPetList > 0 then
+            sent = true
+            HttpRequest("Pet", "PetRefine", {petIdList}, handler(self, self.responseLianHua))
+        end
+        if sent then
+            LoadingWait:begin(self)
+        else
+            if self.mIsAutoLianhua then
+                self.mSelectList = {}
+            end
+            self.mIsAutoLianhua = nil
+        end
+    end
 
     if havewaring == true then
         --你要转化的是紫色装备（宝物）"xxxx"，紫色装备（宝物）属性强大，确定要转化吗
@@ -1736,50 +1788,27 @@ function DisassembleNewScene:requestLianhua()
             leftBtnTitle = TR("取消"),
             rightBtnTitle = TR("确定"),
             content = string,
-            rightBtnCallback =function(target)
-                LoadingWait:begin(self)
-                if #self.mTempHeroList > 0 then
-                    HttpRequest("Hero", "HeroRefine", {heroIdList}, handler(self, self.responseLianHua))
+            leftBtnCallback = function(target)
+                if self.mIsAutoLianhua then
+                    self.mSelectList = {}
+                    self.mIsAutoLianhua = nil
                 end
-                if #self.mTempEquipmentList > 0 then
-                    HttpRequest("Equip", "EquipRefine", {equipmentIdList}, handler(self, self.responseLianHua))
+                if target and not tolua.isnull(target) then
+                    target:removeFromParent(true)
                 end
-                if #self.mTempTreasreList > 0 then
-                    HttpRequest("Treasure", "TreasureRefine", {treasureIdList}, handler(self, self.responseLianHua))
+            end,
+            rightBtnCallback = function(target)
+                dispatchRefineRequests()
+                if target and not tolua.isnull(target) then
+                    target:removeFromParent(true)
                 end
-                if #self.mTempZhenJueList > 0 then
-                    HttpRequest("Zhenjue", "ZhenjueRefine", {zhenJueIdList}, handler(self, self.responseLianHua))
-                end
-                if #self.mTempPetList > 0 then
-                    HttpRequest("Pet", "PetRefine", {petIdList}, handler(self, self.responseLianHua))
-                end
-
-                target:removeFromParent(true)
             end
         })
         cc.Director:getInstance():getRunningScene():addChild(messageBox)
         return
     end
 
-    LoadingWait:begin(self)
-    if #self.mTempHeroList > 0 then
-        HttpRequest("Hero", "HeroRefine", {heroIdList}, handler(self, self.responseLianHua))
-    end
-    if #self.mTempEquipmentList > 0 then
-        HttpRequest("Equip", "EquipRefine", {equipmentIdList}, handler(self, self.responseLianHua))
-    end
-    if #self.mTempTreasreList > 0 then
-        HttpRequest("Treasure", "TreasureRefine", {treasureIdList}, handler(self, self.responseLianHua))
-    end
-    if #self.mTempZhenJueList > 0 then
-        HttpRequest("Zhenjue", "ZhenjueRefine", {zhenJueIdList}, handler(self, self.responseLianHua))
-    end
-    if self.mWarfareSpiritIdList[1] and #self.mWarfareSpiritIdList[1] > 0 then
-        HttpRequest("Warfarespirit", "DecomposeWarfarcerest", {self.mWarfareSpiritIdList, warfareCount}, handler(self, self.responseLianHua))
-    end
-    if #self.mTempPetList > 0 then
-        HttpRequest("Pet", "PetRefine", {petIdList}, handler(self, self.responseLianHua))
-    end
+    dispatchRefineRequests()
 end
 
 function DisassembleNewScene:responseLianHua(event)
@@ -1904,47 +1933,61 @@ function DisassembleNewScene:responseLianHua(event)
             end
         end
 
-        if not self.mIsAutoLianhua then
+        local callFuncRan = false
+        local function safeCallFunc()
+            if callFuncRan then return end
+            callFuncRan = true
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:setVisible(true)
+            end
+            callFunc()
+        end
+
+        if not self.mIsAutoLianhua and #positionList > 0 then
+            if self.mTransformBtn and not tolua.isnull(self.mTransformBtn) then
+                self.mTransformBtn:setTouchEnabled(false)
+            end
+            if self.mLockLayer and not tolua.isnull(self.mLockLayer) then
+                self.mLockLayer:removeFromParent()
+            end
+            self.mLockLayer = require("Common.ModalColorLayer").new({
+                bgImage = "",
+                color4B = cc.c4b(0, 0, 0, 0),
+                closeBtnImage = ""
+            })
+            self:addChild(self.mLockLayer)
+            if self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+                self.mGuideLayer:setVisible(false)
+            end
+
             for i, v in ipairs(positionList) do
                local effect = ui.newEffect({
                    parent = self.mNode,
                    effectName = "effect_ui_zhuanhua",
                    position = cc.p(self.mPosList[v].x , self.mPosList[v].y),
                    loop = false,
-                   startListener = function()
-                       if self.mTransformBtn then
-                           self.mTransformBtn:setTouchEnabled(false)
-                       end
-
-                       if i == 1 then
-                           self.mLockLayer = require("Common.ModalColorLayer").new({
-                               bgImage = "",
-                               color4B = cc.c4b(0, 0, 0, 0),
-                               closeBtnImage = ""
-                           })
-                           self:addChild(self.mLockLayer)
-
-                           -- 新手引导逻辑, 特效开始时不显示新手引导遮罩
-                           if self.mGuideLayer then
-                               self.mGuideLayer:setVisible(false)
-                           end
-                       end
-                   end,
                    completeListener = function()
-                       if i== #positionList then
-                           -- 新手引导逻辑, 特效结束时重新显示新手引导遮罩
-                           if self.mGuideLayer then
-                               self.mGuideLayer:setVisible(true)
-                           end
-                           callFunc()
+                       if i == #positionList then
+                           safeCallFunc()
                        end
                    end,
                    endRelease = true,
                 })
-               effect:setLocalZOrder(1)
+               if effect and not tolua.isnull(effect) then
+                   effect:setLocalZOrder(1)
+               end
             end
+            -- Safety fallback so mLockLayer / mTransformBtn can NEVER deadlock if Spine effect fails to complete
+            self:runAction(cc.Sequence:create(
+                cc.DelayTime:create(1.8),
+                cc.CallFunc:create(function()
+                    if not tolua.isnull(self) then
+                        safeCallFunc()
+                    end
+                end)
+            ))
         else
-            callFunc()
+            safeCallFunc()
         end
     else
         if self.mIsAutoLianhua then 
