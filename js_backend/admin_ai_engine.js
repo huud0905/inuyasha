@@ -49,6 +49,35 @@ export const AI_MODEL_PRESETS = {
 // In-memory staging map for unconfirmed write proposals (short TTL, single-use)
 const pendingActions = new Map();
 
+// Central AI Key Hub cache (allows S2/S3/S4/VPS nodes to pull keys from S1 automatically)
+const DEFAULT_AI_HUB_URL = "https://inuyasha-server.onrender.com";
+const HUB_CACHE_TTL_MS = 5 * 60 * 1000;
+let _hubBundleCache = { fetchedAt: 0, data: null };
+
+function normalizeUrlBase(u) {
+  return String(u || "").trim().replace(/\/+$/, "").toLowerCase();
+}
+
+function getAiHubUrl() {
+  return String(process.env.AI_HUB_URL || DEFAULT_AI_HUB_URL).trim().replace(/\/+$/, "");
+}
+
+function isSelfHub(selfOrigin = "") {
+  const hubNorm = normalizeUrlBase(getAiHubUrl());
+  if (!hubNorm) return true;
+  const candidates = [
+    process.env.RENDER_EXTERNAL_URL,
+    process.env.PUBLIC_API_URL,
+    process.env.SELF_API_URL,
+    selfOrigin,
+  ].map(normalizeUrlBase).filter(Boolean);
+  return candidates.some((c) => c === hubNorm);
+}
+
+export function clearAiHubCache() {
+  _hubBundleCache = { fetchedAt: 0, data: null };
+}
+
 function nowTs() {
   return Math.floor(Date.now() / 1000);
 }
@@ -97,22 +126,88 @@ function loadRawAiConfig(conn) {
   };
 }
 
-function resolveEffectiveKeys(rawCfg) {
+function resolveEffectiveKeys(rawCfg, hubData = null) {
   const envGemini = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
   const envOpenRouter = String(process.env.OPENROUTER_API_KEY || "").trim();
-  const geminiKey = rawCfg.geminiApiKey || envGemini;
-  const openrouterKey = rawCfg.openrouterApiKey || envOpenRouter;
+  const hubGemini = String(hubData?.geminiApiKey || "").trim();
+  const hubOpenRouter = String(hubData?.openrouterApiKey || "").trim();
+
+  const geminiKey = rawCfg.geminiApiKey || envGemini || hubGemini;
+  const openrouterKey = rawCfg.openrouterApiKey || envOpenRouter || hubOpenRouter;
   return {
     geminiKey,
-    geminiSource: rawCfg.geminiApiKey ? "admin" : envGemini ? "env" : "none",
+    geminiSource: rawCfg.geminiApiKey ? "admin" : envGemini ? "env" : hubGemini ? "hub" : "none",
     openrouterKey,
-    openrouterSource: rawCfg.openrouterApiKey ? "admin" : envOpenRouter ? "env" : "none",
+    openrouterSource: rawCfg.openrouterApiKey ? "admin" : envOpenRouter ? "env" : hubOpenRouter ? "hub" : "none",
   };
 }
 
-export function getPublicAiConfig(conn) {
+export function getInternalHubBundle(conn) {
   const raw = loadRawAiConfig(conn);
-  const keys = resolveEffectiveKeys(raw);
+  const localKeys = resolveEffectiveKeys(raw, null);
+  return {
+    providerMode: raw.providerMode,
+    geminiModel: raw.geminiModel,
+    openrouterModel: raw.openrouterModel,
+    temperature: raw.temperature,
+    updatedAt: raw.updatedAt,
+    geminiApiKey: localKeys.geminiKey,
+    openrouterApiKey: localKeys.openrouterKey,
+  };
+}
+
+async function fetchHubBundleIfNeeded(rawCfg, opts = {}) {
+  const localKeys = resolveEffectiveKeys(rawCfg, null);
+  if (localKeys.geminiKey && localKeys.openrouterKey) return null;
+  if (isSelfHub(opts.selfOrigin || "")) return null;
+
+  const adminSecret = String(process.env.ADMIN_SECRET || process.env.ADMIN_KEY || "").trim();
+  if (!adminSecret) return null;
+
+  const now = Date.now();
+  if (!opts.forceRefresh && _hubBundleCache.data && now - _hubBundleCache.fetchedAt < HUB_CACHE_TTL_MS) {
+    return _hubBundleCache.data;
+  }
+
+  const hubUrl = getAiHubUrl();
+  try {
+    const res = await fetchJsonWithTimeout(
+      `${hubUrl}/api/admin/ai/internal-keys`,
+      {
+        method: "GET",
+        headers: {
+          "X-Admin-Key": adminSecret,
+          "X-AI-Hub-Client": "1",
+          "X-AI-Hub-Hop": "1",
+        },
+      },
+      6000
+    );
+    if (res?.ok && res.bundle && typeof res.bundle === "object") {
+      _hubBundleCache = { fetchedAt: Date.now(), data: res.bundle };
+      return res.bundle;
+    }
+  } catch {
+    // Hub unreachable; keep stale cache if available
+    if (_hubBundleCache.data) return _hubBundleCache.data;
+  }
+  return null;
+}
+
+function mergeWithHubDefaults(rawCfg, hubData) {
+  if (!hubData || rawCfg.updatedAt > 0) return rawCfg;
+  return {
+    ...rawCfg,
+    providerMode: hubData.providerMode || rawCfg.providerMode,
+    geminiModel: hubData.geminiModel || rawCfg.geminiModel,
+    openrouterModel: hubData.openrouterModel || rawCfg.openrouterModel,
+    temperature: hubData.temperature !== undefined ? hubData.temperature : rawCfg.temperature,
+  };
+}
+
+export function getPublicAiConfig(conn, hubData = null) {
+  const raw = mergeWithHubDefaults(loadRawAiConfig(conn), hubData);
+  const keys = resolveEffectiveKeys(raw, hubData);
   return {
     providerMode: raw.providerMode,
     geminiModel: raw.geminiModel,
@@ -125,8 +220,18 @@ export function getPublicAiConfig(conn) {
     openrouterConfigured: Boolean(keys.openrouterKey),
     openrouterSource: keys.openrouterSource,
     openrouterKeyMasked: keys.openrouterKey ? admin_engine.maskSecretToken(keys.openrouterKey) : "",
+    hubUrl: getAiHubUrl(),
+    isHubNode: isSelfHub(""),
     presets: AI_MODEL_PRESETS,
   };
+}
+
+export async function getPublicAiConfigAsync(conn, opts = {}) {
+  const raw = loadRawAiConfig(conn);
+  const hubData = await fetchHubBundleIfNeeded(raw, opts);
+  const pub = getPublicAiConfig(conn, hubData);
+  pub.isHubNode = isSelfHub(opts.selfOrigin || "");
+  return pub;
 }
 
 export function saveAiConfig(conn, patch = {}) {
@@ -159,6 +264,7 @@ export function saveAiConfig(conn, patch = {}) {
   }
 
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, AI_CONFIG_KEY, next);
+  clearAiHubCache();
   return getPublicAiConfig(conn);
 }
 
@@ -1569,14 +1675,16 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
   const message = String(payload.message || "").trim();
   if (!message) throw new Error("Vui lòng nhập câu hỏi hoặc yêu cầu cho Trợ Lý AI!");
 
-  const rawCfg = loadRawAiConfig(conn);
-  const keys = resolveEffectiveKeys(rawCfg);
+  const baseCfg = loadRawAiConfig(conn);
+  const hubData = await fetchHubBundleIfNeeded(baseCfg, { selfOrigin: runtimeCtx.selfOrigin || "" });
+  const rawCfg = mergeWithHubDefaults(baseCfg, hubData);
+  const keys = resolveEffectiveKeys(rawCfg, hubData);
   const modeOverride = String(payload.providerMode || rawCfg.providerMode).trim().toLowerCase();
   const order = buildProviderOrder(modeOverride, keys);
 
   if (order.length === 0) {
     throw new Error(
-      "Chưa cấu hình API Key cho Gemini hoặc OpenRouter! Hãy bấm biểu tượng ⚙️ Cài đặt ở góc trên khung AI (hoặc thêm GEMINI_API_KEY / OPENROUTER_API_KEY trên Render)."
+      "Chưa cấu hình API Key cho Gemini hoặc OpenRouter! Hãy gắn GEMINI_API_KEY / OPENROUTER_API_KEY trên Web Service S1 (inuyasha-server) hoặc nhập tại ⚙️ Cài đặt AI."
     );
   }
 
@@ -1626,12 +1734,14 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
   throw new Error(`Không thể kết nối AI — ${errSummary}`);
 }
 
-export async function testAiConnections(conn) {
-  const rawCfg = loadRawAiConfig(conn);
-  const keys = resolveEffectiveKeys(rawCfg);
+export async function testAiConnections(conn, opts = {}) {
+  const baseCfg = loadRawAiConfig(conn);
+  const hubData = await fetchHubBundleIfNeeded(baseCfg, { selfOrigin: opts.selfOrigin || "", forceRefresh: true });
+  const rawCfg = mergeWithHubDefaults(baseCfg, hubData);
+  const keys = resolveEffectiveKeys(rawCfg, hubData);
   const out = {
-    gemini: { configured: Boolean(keys.geminiKey), model: rawCfg.geminiModel, ok: false, latencyMs: 0, error: "" },
-    openrouter: { configured: Boolean(keys.openrouterKey), model: rawCfg.openrouterModel, ok: false, latencyMs: 0, error: "" },
+    gemini: { configured: Boolean(keys.geminiKey), source: keys.geminiSource, model: rawCfg.geminiModel, ok: false, latencyMs: 0, error: "" },
+    openrouter: { configured: Boolean(keys.openrouterKey), source: keys.openrouterSource, model: rawCfg.openrouterModel, ok: false, latencyMs: 0, error: "" },
   };
 
   if (keys.geminiKey) {

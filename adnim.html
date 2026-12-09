@@ -4990,7 +4990,7 @@
             <button type="button" class="btn btn-sm" id="ai-cfg-test">🔌 Test kết nối</button>
           </div>
           <div style="font-size:11px;color:var(--muted);line-height:1.45;">
-            Lưu ý: Cấu hình được đồng bộ vào Turso trên máy chủ đang chọn. API Key không bao giờ bị lộ về trình duyệt.
+            <strong>Kho Key Trung Tâm S1:</strong> Chỉ cần gắn <code>GEMINI_API_KEY</code> / <code>OPENROUTER_API_KEY</code> 1 lần duy nhất trên Web Service <strong>S1 (inuyasha-server)</strong> (hoặc lưu tại đây khi chọn S1) — mọi server S2, S3, S4... và VPS ngoài có chung <code>ADMIN_SECRET</code> sẽ <strong>tự động nhận key từ S1</strong>!
           </div>
         </div>
 
@@ -14387,18 +14387,19 @@
           if ($("ai-cfg-gemini-clear")) $("ai-cfg-gemini-clear").checked = false;
           if ($("ai-cfg-or-clear")) $("ai-cfg-or-clear").checked = false;
 
+          const srcLabel = (src) => (src === "env" ? "Render Env" : src === "hub" ? "S1 Hub" : "Admin DB");
           const gSt = $("ai-gemini-status");
           if (gSt) {
             gSt.className = "badge " + (cfg.geminiConfigured ? "ok" : "warn");
             gSt.textContent = cfg.geminiConfigured
-              ? `${cfg.geminiSource === "env" ? "Render Env" : "Admin DB"} (${cfg.geminiKeyMasked})`
+              ? `${srcLabel(cfg.geminiSource)} (${cfg.geminiKeyMasked})`
               : "Chưa có Key";
           }
           const oSt = $("ai-or-status");
           if (oSt) {
             oSt.className = "badge " + (cfg.openrouterConfigured ? "ok" : "warn");
             oSt.textContent = cfg.openrouterConfigured
-              ? `${cfg.openrouterSource === "env" ? "Render Env" : "Admin DB"} (${cfg.openrouterKeyMasked})`
+              ? `${srcLabel(cfg.openrouterSource)} (${cfg.openrouterKeyMasked})`
               : "Chưa có Key";
           }
         }

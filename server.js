@@ -4318,12 +4318,31 @@ async function main() {
               return { status: 200, data: { ok: true, result: resObj, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
             }
             // ---- ADMIN AI ASSISTANT (/api/admin/ai/*) ----
-            if (sub === "ai/config" && req.method === "GET") {
+            if (sub === "ai/internal-keys" && req.method === "GET") {
+              if (String(req.headers["x-ai-hub-client"] || "").trim() !== "1") {
+                return { status: 403, data: { ok: false, error: "Internal hub header required" } };
+              }
               return {
                 status: 200,
                 data: {
                   ok: true,
-                  config: admin_ai.getPublicAiConfig(conn),
+                  bundle: admin_ai.getInternalHubBundle(conn),
+                },
+              };
+            }
+            if (sub === "ai/config" && req.method === "GET") {
+              const reqHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").trim();
+              const reqProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+              const selfOrigin = reqHost ? `${reqProto}://${reqHost}` : "";
+              const cfg = await admin_ai.getPublicAiConfigAsync(conn, {
+                selfOrigin,
+                forceRefresh: parsedUrl.searchParams.get("refresh") === "1",
+              });
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  config: cfg,
                   backupsCount: admin_ai.listAiBackups(conn, 30).length,
                 },
               };
@@ -4346,7 +4365,10 @@ async function main() {
               return { status: 200, data: { ok: true, config: saved } };
             }
             if (sub === "ai/test" && req.method === "POST") {
-              const results = await admin_ai.testAiConnections(conn);
+              const reqHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").trim();
+              const reqProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+              const selfOrigin = reqHost ? `${reqProto}://${reqHost}` : "";
+              const results = await admin_ai.testAiConnections(conn, { selfOrigin });
               return { status: 200, data: { ok: true, results } };
             }
             if (sub === "ai/backups" && req.method === "GET") {
@@ -4355,7 +4377,11 @@ async function main() {
             }
             if (sub === "ai/chat" && req.method === "POST") {
               const presence = buildAdminPresenceSnapshot();
+              const reqHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").trim();
+              const reqProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+              const selfOrigin = reqHost ? `${reqProto}://${reqHost}` : "";
               const aiRuntimeCtx = {
+                selfOrigin,
                 chatOnline: chatClients.size,
                 onlinePlayerIds: presence.onlinePlayerIds,
                 lastSeenMap: presence.lastSeenMap,
