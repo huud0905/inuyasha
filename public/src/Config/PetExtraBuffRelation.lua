@@ -7,7 +7,7 @@ PetExtraBuffRelation = {
         [""] = ""
     },
     key = {"petModelID", "talTreeID"},
-    items_count = 18,
+    items_count = 19,
     items = {
         [24010401] = {
             [4051] = {
@@ -295,6 +295,32 @@ PetExtraBuffRelation = {
                 talTreeID = 6151,
                 buffIDs = "21190400",
                 intro = "25% cơ hội gây [Tê Liệt] toàn phe địch trong 1 lượt"
+            }
+        },
+        [24010607] = {
+            [0] = {
+                petModelID = 24010607,
+                talTreeID = 0,
+                buffIDs = "21200100",
+                intro = "15% cơ hội giảm 75% hiệu quả hồi máu nhận vào của hàng sau địch trong 2 lượt"
+            },
+            [6051] = {
+                petModelID = 24010607,
+                talTreeID = 6051,
+                buffIDs = "21200200",
+                intro = "30% cơ hội giảm 75% hiệu quả hồi máu nhận vào của hàng sau địch trong 2 lượt"
+            },
+            [6101] = {
+                petModelID = 24010607,
+                talTreeID = 6101,
+                buffIDs = "21200300",
+                intro = "45% cơ hội giảm 75% hiệu quả hồi máu nhận vào của hàng sau địch trong 2 lượt"
+            },
+            [6151] = {
+                petModelID = 24010607,
+                talTreeID = 6151,
+                buffIDs = "21200400",
+                intro = "60% cơ hội giảm 75% hiệu quả hồi máu nhận vào của hàng sau địch trong 2 lượt"
             }
         }
     }

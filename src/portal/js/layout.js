@@ -31,10 +31,19 @@
 
   const NAV_ITEMS = [
     { key: "trang-chu", href: "/trang-chu", icon: "i-home", label: "Trang Chủ" },
-    { key: "tai-khoan", href: "/tai-khoan", icon: "i-user", label: "Quản Lý Tài Khoản" },
     { key: "su-kien", href: "/su-kien", icon: "i-calendar", label: "Sự Kiện" },
     { key: "bang-xep-hang", href: "/bang-xep-hang", icon: "i-trophy", label: "Xếp Hạng" },
+    { key: "nap", href: "/nap.html", icon: "i-gem", label: "Nạp VietQR" },
     { key: "tai-game", href: "/tai-game", icon: "i-download", label: "Tải Game" },
+  ];
+
+  const DRAWER_ITEMS = [
+    { key: "trang-chu", href: "/trang-chu", icon: "i-home", label: "Trang Chủ" },
+    { key: "tai-khoan", href: "/tai-khoan", icon: "i-user", label: "Tài Khoản & Giftcode" },
+    { key: "nap", href: "/nap.html", icon: "i-gem", label: "Nạp Kim Cương VietQR" },
+    { key: "su-kien", href: "/su-kien", icon: "i-calendar", label: "Sự Kiện & Thông Báo" },
+    { key: "bang-xep-hang", href: "/bang-xep-hang", icon: "i-trophy", label: "Bảng Xếp Hạng" },
+    { key: "tai-game", href: "/tai-game", icon: "i-download", label: "Tải Game (PC / Android / iOS)" },
   ];
 
   function updateAccountPill() {
@@ -98,7 +107,7 @@
           `<a href="${it.href}" class="${it.key === activePage ? "active" : ""}"><svg class="ico"><use href="#${it.icon}"/></svg>${it.label}</a>`
       ).join("");
 
-      const drawerLinks = NAV_ITEMS.map(
+      const drawerLinks = DRAWER_ITEMS.map(
         (it) =>
           `<a href="${it.href}" class="${it.key === activePage ? "active" : ""}"><svg class="ico"><use href="#${it.icon}"/></svg>${it.label}</a>`
       ).join("");
@@ -107,20 +116,19 @@
         <header class="site-header">
           <div class="container nav-inner">
             <a class="brand" href="/trang-chu">
-              <img class="brand-icon" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="42" height="42">
+              <img class="brand-icon" src="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png" alt="InuYasha" width="36" height="36">
               <span class="brand-text">
                 <span class="brand-title">INUYASHA</span>
-                <span class="brand-sub">Khuyển Dạ Xoa • Cổng Chính Thức</span>
+                <span class="brand-sub">Khuyển Dạ Xoa</span>
               </span>
             </a>
             <nav class="nav-links" aria-label="Điều hướng chính">${linksHtml}</nav>
             <div class="nav-actions">
-              <a class="btn ${activePage === "nap" ? "btn-gold" : "btn-ghost"} btn-sm hide-sm" href="/nap.html"><svg class="ico"><use href="#i-gem"/></svg>Nạp VietQR</a>
-              <a id="nav-account-btn" class="nav-account-pill" href="/tai-khoan">
+              <a id="nav-account-btn" class="nav-account-pill ${activePage === "tai-khoan" ? "active" : ""}" href="/tai-khoan">
                 <span class="nav-account-dot"></span>
                 <span id="nav-account-label">Đăng Nhập</span>
               </a>
-              <a class="btn btn-crimson btn-sm hide-sm" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>CHƠI NGAY</a>
+              <a class="btn btn-crimson btn-sm hide-sm" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>Chơi Ngay</a>
               <button id="btn-mobile-menu" class="nav-burger" type="button" aria-label="Mở menu" aria-expanded="false">
                 <svg class="ico ico-lg"><use href="#i-menu"/></svg>
               </button>
@@ -128,18 +136,26 @@
           </div>
         </header>
         <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
+          <div class="mobile-drawer-label">Chuyên mục</div>
           ${drawerLinks}
-          <a href="/nap.html" style="border-color:rgba(245,200,91,0.45);color:var(--gold-soft);"><svg class="ico"><use href="#i-gem"/></svg>Nạp Kim Cương VietQR</a>
-          <a href="/play.html" style="background:linear-gradient(135deg,#e12636,#99131f);color:#fff;justify-content:center;"><svg class="ico"><use href="#i-play"/></svg>CHƠI GAME NGAY</a>
+          <a href="/play.html" style="margin-top:6px;background:linear-gradient(135deg,#e12636,#99131f);border-color:rgba(255,205,145,0.35);color:#fff;justify-content:center;font-weight:700;"><svg class="ico"><use href="#i-play"/></svg>Vào Chơi Game Ngay</a>
         </div>`;
 
       const burger = document.getElementById("btn-mobile-menu");
       const drawer = document.getElementById("mobile-drawer");
       if (burger && drawer) {
-        burger.addEventListener("click", () => {
-          const open = drawer.classList.toggle("open");
+        const setOpen = (open) => {
+          drawer.classList.toggle("open", open);
           burger.setAttribute("aria-expanded", String(open));
           drawer.setAttribute("aria-hidden", String(!open));
+          document.body.style.overflow = open ? "hidden" : "";
+        };
+        burger.addEventListener("click", () => setOpen(!drawer.classList.contains("open")));
+        drawer.addEventListener("click", (e) => {
+          if (e.target === drawer || e.target.closest("a")) setOpen(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && drawer.classList.contains("open")) setOpen(false);
         });
       }
     }
@@ -152,16 +168,16 @@
           <div class="container footer-inner">
             <div>
               <strong style="color:var(--gold-soft);">InuYasha — Khuyển Dạ Xoa</strong>
-              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r392</span>
+              <span id="footer-version" style="margin-left:8px;opacity:0.75;">v.r432</span>
               <div style="margin-top:4px;font-size:12px;color:var(--text-dim);">
                 Cổng Game Chính Thức • Web / PC / Android / iOS • Chơi game điều độ, bảo vệ sức khỏe.
               </div>
             </div>
             <div class="footer-links">
               <a href="/trang-chu">Trang Chủ</a>
-              <a href="/tai-khoan">Quản Lý Tài Khoản</a>
+              <a href="/tai-khoan">Tài Khoản</a>
               <a href="/su-kien">Sự Kiện</a>
-              <a href="/bang-xep-hang">Bảng Xếp Hạng</a>
+              <a href="/bang-xep-hang">Xếp Hạng</a>
               <a href="/tai-game">Tải Game</a>
               <a href="/nap.html">Nạp VietQR</a>
               <a href="/play.html">Chơi Game</a>
@@ -172,14 +188,14 @@
           <a class="mbn-item ${activePage === "trang-chu" ? "active" : ""}" href="/trang-chu">
             <svg class="ico"><use href="#i-home"/></svg><span>Trang Chủ</span>
           </a>
-          <a class="mbn-item ${activePage === "tai-khoan" ? "active" : ""}" href="/tai-khoan">
-            <svg class="ico"><use href="#i-user"/></svg><span>Tài Khoản</span>
-          </a>
-          <a class="mbn-item mbn-play" href="/play.html">
-            <svg class="ico"><use href="#i-play"/></svg><span>CHƠI</span>
-          </a>
           <a class="mbn-item ${activePage === "nap" ? "active" : ""}" href="/nap.html">
             <svg class="ico"><use href="#i-gem"/></svg><span>Nạp QR</span>
+          </a>
+          <a class="mbn-item mbn-play" href="/play.html">
+            <svg class="ico"><use href="#i-play"/></svg><span>Chơi</span>
+          </a>
+          <a class="mbn-item ${activePage === "tai-khoan" ? "active" : ""}" href="/tai-khoan">
+            <svg class="ico"><use href="#i-user"/></svg><span>Tài Khoản</span>
           </a>
           <a class="mbn-item ${activePage === "tai-game" ? "active" : ""}" href="/tai-game">
             <svg class="ico"><use href="#i-download"/></svg><span>Tải Game</span>

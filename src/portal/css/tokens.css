@@ -4,34 +4,34 @@
    ========================================================================== */
 
 :root {
-  --bg-ink: #090507;
-  --bg-deep: #12090d;
-  --bg-card: rgba(24, 13, 18, 0.88);
-  --bg-card-solid: #190e13;
-  --bg-elev: rgba(40, 20, 29, 0.82);
-  --border-gold: rgba(245, 200, 91, 0.24);
-  --border-gold-strong: rgba(245, 200, 91, 0.54);
-  --border-subtle: rgba(255, 255, 255, 0.09);
+  --bg-ink: #0b0709;
+  --bg-deep: #130b0f;
+  --bg-card: rgba(23, 15, 19, 0.9);
+  --bg-card-solid: #181014;
+  --bg-elev: rgba(38, 24, 31, 0.86);
+  --border-gold: rgba(245, 200, 91, 0.2);
+  --border-gold-strong: rgba(245, 200, 91, 0.48);
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --crimson: #c81e2b;
   --crimson-bright: #ef4444;
-  --crimson-glow: rgba(220, 38, 38, 0.45);
+  --crimson-glow: rgba(220, 38, 38, 0.36);
   --gold: #f5c85b;
   --gold-deep: #d4941f;
   --gold-soft: #fde68a;
   --shikon: #a855f7;
-  --shikon-glow: rgba(168, 85, 247, 0.36);
+  --shikon-glow: rgba(168, 85, 247, 0.28);
   --emerald: #22c55e;
   --amber: #f59e0b;
   --sky: #38bdf8;
-  --text-main: #fbf4ee;
-  --text-muted: #c2adb1;
-  --text-dim: #8f7a7f;
+  --text-main: #f8f2ed;
+  --text-muted: #b8a5aa;
+  --text-dim: #847076;
   --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --shadow-card: 0 20px 52px rgba(0, 0, 0, 0.52);
-  --nav-h: 66px;
-  --bottom-nav-h: 68px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.42);
+  --nav-h: 60px;
+  --bottom-nav-h: 62px;
 }
 
 *,
@@ -55,9 +55,9 @@ body {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(1200px 640px at 88% -8%, rgba(168, 85, 247, 0.16), transparent 62%),
-    radial-gradient(1200px 680px at 8% 2%, rgba(200, 30, 43, 0.24), transparent 60%),
-    linear-gradient(180deg, #0b0608 0%, #13090e 45%, #090507 100%);
+    radial-gradient(960px 460px at 85% -12%, rgba(245, 200, 91, 0.06), transparent 62%),
+    radial-gradient(920px 520px at 10% -6%, rgba(200, 30, 43, 0.14), transparent 58%),
+    linear-gradient(180deg, #0b0709 0%, #120b0e 52%, #0a0608 100%);
   color: var(--text-main);
   line-height: 1.55;
   overflow-x: clip;
@@ -85,12 +85,20 @@ img {
   display: block;
 }
 
-/* Full-bleed responsive fluid container — zero wasted side gutters */
+/* Balanced responsive container — easy to scan without over-stretching */
 .container {
   width: 100%;
-  max-width: 1760px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 0 clamp(14px, 2.4vw, 40px);
+  padding: 0 clamp(14px, 2.4vw, 28px);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .hidden {

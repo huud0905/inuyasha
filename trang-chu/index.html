@@ -9,7 +9,7 @@
   <meta charset="utf-8">
   <meta name="inu-entry" content="portal">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090507">
+  <meta name="theme-color" content="#0b0709">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="InuYasha — Khuyển Dạ Xoa: Trang Chủ chính thức đa nền tảng Web, PC, Android, iOS. Chơi trực tiếp không cần tải, đồng bộ dữ liệu thời gian thực.">
   <title>InuYasha — Khuyển Dạ Xoa | Trang Chủ Chính Thức</title>
@@ -17,136 +17,143 @@
   <link rel="preconnect" href="https://inuyasha-server.onrender.com" crossorigin>
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
-  <link rel="manifest" href="/manifest.json?v=20261207r383">
+  <link rel="manifest" href="/manifest.json?v=20261209r432">
   <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261207r383">
-  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r421">
-  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261207r383">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261209r432">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r432">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261209r432">
 </head>
 <body data-page="trang-chu">
   <div id="portal-header"></div>
 
   <main>
-    <!-- Cinematic Full-Width Hero -->
-    <section class="hero">
+    <!-- Focused First-Screen Hero + 1-Tap Hub -->
+    <section class="home-hero">
       <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container hero-grid">
-        <div>
-          <div class="hero-pill">
+      <div class="container home-hero-grid">
+        <div class="home-hero-copy">
+          <div class="home-live-pill" id="home-live-pill">
             <span class="pulse-dot"></span>
-            <span>Phiên Bản Chính Thức • Web / PC / Android / iOS</span>
+            <span id="hero-sync-badge">Đang kết nối máy chủ...</span>
           </div>
-          <h1 class="hero-title">INUYASHA<br>KHUYỂN DẠ XOA</h1>
-          <p class="hero-desc">
-            Bước vào thời Chiến Quốc huyền bí, chiêu mộ InuYasha, Sesshomaru, Kikyo, Naraku và thu thập mảnh vỡ Tứ Hồn Chi Ngọc. Chơi trực tiếp trên trình duyệt không cần cài đặt, đồng bộ tài khoản thời gian thực trên mọi thiết bị.
+
+          <h1 class="home-title">
+            InuYasha
+            <span>Khuyển Dạ Xoa</span>
+          </h1>
+
+          <p class="home-lead">
+            Chơi trực tiếp ngay trên trình duyệt không cần cài đặt — đồng bộ tài khoản thời gian thực trên Web, Windows, Android &amp; iOS.
           </p>
-          <div class="hero-cta-row">
-            <a class="btn btn-crimson btn-lg" href="/play.html">
-              <svg class="ico"><use href="#i-play"/></svg>CHƠI NGAY TRÊN WEB
+
+          <div class="home-cta-row">
+            <a class="btn btn-crimson btn-lg home-cta-primary" href="/play.html">
+              <svg class="ico"><use href="#i-play"/></svg>Chơi Ngay Trên Web
             </a>
-            <a class="btn btn-gold btn-lg" href="/nap.html">
-              <svg class="ico"><use href="#i-gem"/></svg>NẠP VIETQR TỰ ĐỘNG
+            <a class="btn btn-ghost btn-lg home-cta-secondary" id="home-dl-cta" href="/tai-game">
+              <svg class="ico"><use href="#i-download"/></svg><span id="home-dl-cta-label">Tải App (PC / Mobile)</span>
             </a>
-            <a class="btn btn-shikon btn-lg" href="/tai-khoan">
-              <svg class="ico"><use href="#i-user"/></svg>QUẢN LÝ TÀI KHOẢN
-            </a>
-            <a class="btn btn-ghost btn-lg" href="/tai-game">
-              <svg class="ico"><use href="#i-download"/></svg>TẢI PC / MOBILE
-            </a>
-          </div>
-          <div class="hero-stats">
-            <div class="hero-stat-pill"><span>Chiến Binh</span><strong id="stat-total-players">...</strong></div>
-            <div class="hero-stat-pill"><span>Trực Tuyến</span><strong id="stat-online-now">...</strong></div>
-            <div class="hero-stat-pill"><span>Cụm Máy Chủ</span><strong id="stat-total-servers">...</strong></div>
           </div>
         </div>
 
-        <aside class="hero-status-card" aria-label="Trạng thái máy chủ">
-          <div class="card-head">
-            <h2><svg class="ico"><use href="#i-server"/></svg>Trạng Thái Máy Chủ</h2>
-            <span class="badge badge-ok" id="hero-sync-badge">Đang đồng bộ...</span>
+        <aside class="home-hub-card" aria-label="Truy cập nhanh và máy chủ">
+          <div class="home-hub-head">
+            <span>Truy cập nhanh</span>
+            <span class="home-hub-stats" id="home-compact-stats">Đang tải...</span>
           </div>
-          <div id="hero-servers-strip" class="server-list-stack">
-            <div class="skeleton"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton"></div>
+
+          <div class="home-quick-grid">
+            <a class="home-quick-tile is-gold" href="/nap.html">
+              <span class="home-quick-ico"><svg class="ico"><use href="#i-gem"/></svg></span>
+              <span class="home-quick-text">
+                <strong>Nạp VietQR</strong>
+                <small>Tự động 24/7</small>
+              </span>
+            </a>
+
+            <a class="home-quick-tile" href="/tai-khoan" id="home-tile-account">
+              <span class="home-quick-ico"><svg class="ico"><use href="#i-user"/></svg></span>
+              <span class="home-quick-text">
+                <strong id="home-tile-acc-title">Tài Khoản</strong>
+                <small id="home-tile-acc-sub">Giftcode • Bảo mật</small>
+              </span>
+            </a>
+
+            <a class="home-quick-tile" href="/su-kien">
+              <span class="home-quick-ico"><svg class="ico"><use href="#i-calendar"/></svg></span>
+              <span class="home-quick-text">
+                <strong>Sự Kiện</strong>
+                <small id="home-tile-events-sub">Lịch &amp; Tin mới</small>
+              </span>
+            </a>
+
+            <a class="home-quick-tile" href="/bang-xep-hang">
+              <span class="home-quick-ico"><svg class="ico"><use href="#i-trophy"/></svg></span>
+              <span class="home-quick-text">
+                <strong>Xếp Hạng</strong>
+                <small>Top Lực Chiến</small>
+              </span>
+            </a>
           </div>
-          <div class="hero-card-actions">
-            <a class="btn btn-crimson btn-sm" href="/play.html"><svg class="ico"><use href="#i-play"/></svg>Vào Game</a>
-            <a class="btn btn-ghost btn-sm" href="/tai-khoan"><svg class="ico"><use href="#i-user"/></svg>Tài Khoản</a>
+
+          <div class="home-server-block">
+            <div class="home-server-label">
+              <span>Cụm máy chủ</span>
+              <span class="home-server-hint">Chạm để vào game</span>
+            </div>
+            <div id="hero-servers-strip" class="home-server-pills">
+              <div class="skeleton home-sk-pill"></div>
+              <div class="skeleton home-sk-pill"></div>
+              <div class="skeleton home-sk-pill"></div>
+            </div>
           </div>
         </aside>
       </div>
     </section>
 
-    <!-- Portal Quick Hub Bento Cards -->
-    <section class="section">
+    <!-- Single Clean Live Feed (Tabs on Mobile, 2-Column on Desktop) -->
+    <section class="section home-feed-section">
       <div class="container">
-        <div class="section-head">
-          <div>
-            <div class="section-kicker">Khám Phá Cổng Dịch Vụ Chính Thức</div>
-            <h2 class="section-title">Truy Cập Nhanh Các Chuyên Mục</h2>
-          </div>
+        <div class="home-mobile-tabs" role="tablist" aria-label="Chọn bảng thông tin">
+          <button type="button" class="home-seg-btn active" role="tab" aria-selected="true" data-mobile-pane="events">
+            Sự Kiện &amp; Tin
+          </button>
+          <button type="button" class="home-seg-btn" role="tab" aria-selected="false" data-mobile-pane="leaderboard">
+            Bảng Xếp Hạng
+          </button>
         </div>
 
-        <div class="bento-grid">
-          <a class="bento-card" href="/tai-khoan">
-            <div class="bento-icon"><svg class="ico ico-lg"><use href="#i-user"/></svg></div>
-            <h3>Quản Lý Tài Khoản</h3>
-            <p>Xem tổng quan nhân vật S1/S2/S3, bảo vệ Email/SĐT, đổi mật khẩu, nhập Giftcode web và tra cứu lịch sử nạp.</p>
-            <span class="bento-link">Mở Trung Tâm Tài Khoản →</span>
-          </a>
-
-          <a class="bento-card" href="/su-kien">
-            <div class="bento-icon"><svg class="ico ico-lg"><use href="#i-calendar"/></svg></div>
-            <h3>Sự Kiện &amp; Tin Tức</h3>
-            <p>Cập nhật lịch sự kiện trong game đồng bộ trực tiếp từ máy chủ cùng các thông báo bảo trì &amp; cập nhật mới.</p>
-            <span class="bento-link">Xem Tất Cả Sự Kiện →</span>
-          </a>
-
-          <a class="bento-card" href="/bang-xep-hang">
-            <div class="bento-icon"><svg class="ico ico-lg"><use href="#i-trophy"/></svg></div>
-            <h3>Bảng Xếp Hạng</h3>
-            <p>Vinh danh Top Lực Chiến &amp; Top Cấp Độ liên cụm S1, S2, S3 với bảng vinh danh Top 3 trực tiếp.</p>
-            <span class="bento-link">Xem Bảng Vinh Danh →</span>
-          </a>
-
-          <a class="bento-card" href="/tai-game">
-            <div class="bento-icon"><svg class="ico ico-lg"><use href="#i-download"/></svg></div>
-            <h3>Tải Game Đa Nền Tảng</h3>
-            <p>Tải bản Windows PC (.exe), Android (.apk), cài iOS toàn màn hình không cần Jailbreak hoặc chơi thẳng trên Web.</p>
-            <span class="bento-link">Chọn Phiên Bản Tải →</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Compact Live Preview: Events & Top 5 -->
-    <section class="section section-alt">
-      <div class="container">
-        <div class="news-grid">
-          <div class="card">
-            <div class="card-head">
-              <h2><svg class="ico"><use href="#i-calendar"/></svg>Sự Kiện Nổi Bật</h2>
-              <a class="btn btn-ghost btn-sm" href="/su-kien">Xem tất cả →</a>
+        <div class="home-feed-grid">
+          <!-- Panel 1: Events & Notices -->
+          <div class="card home-panel active" data-pane="events">
+            <div class="home-panel-head">
+              <div class="home-mini-tabs" role="tablist" aria-label="Loại tin tức">
+                <button type="button" class="home-mini-tab active" data-news-tab="events">Sự Kiện</button>
+                <button type="button" class="home-mini-tab" data-news-tab="notices">Thông Báo</button>
+              </div>
+              <a class="home-more-link" href="/su-kien">Xem tất cả →</a>
             </div>
-            <div id="home-events-preview" class="list-stack">
+            <div id="home-events-preview" class="home-feed-list">
               <div class="skeleton"></div>
               <div class="skeleton"></div>
               <div class="skeleton"></div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h2><svg class="ico"><use href="#i-trophy"/></svg>Top 5 Lực Chiến Liên Cụm</h2>
-              <a class="btn btn-ghost btn-sm" href="/bang-xep-hang">Bảng đầy đủ →</a>
+          <!-- Panel 2: Leaderboard -->
+          <div class="card home-panel" data-pane="leaderboard">
+            <div class="home-panel-head">
+              <div class="home-mini-tabs" role="tablist" aria-label="Loại xếp hạng">
+                <button type="button" class="home-mini-tab active" data-lb-tab="fap">Lực Chiến</button>
+                <button type="button" class="home-mini-tab" data-lb-tab="lv">Cấp Độ</button>
+              </div>
+              <a class="home-more-link" href="/bang-xep-hang">Xem đầy đủ →</a>
             </div>
-            <div id="home-lb-preview" class="server-list-stack">
+            <div id="home-lb-preview" class="home-feed-list">
               <div class="skeleton"></div>
               <div class="skeleton"></div>
               <div class="skeleton"></div>
@@ -159,8 +166,8 @@
 
   <div id="portal-footer"></div>
 
-  <script src="/src/portal/js/core.js?v=20261209r421" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261209r421" defer></script>
-  <script src="/src/portal/js/home.js?v=20261209r421" defer></script>
+  <script src="/src/portal/js/core.js?v=20261209r432" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261209r432" defer></script>
+  <script src="/src/portal/js/home.js?v=20261209r432" defer></script>
 </body>
 </html>

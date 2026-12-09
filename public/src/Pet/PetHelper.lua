@@ -135,16 +135,20 @@ function PetHelper.getPetTalentIntroduce(params)
     local isNextLevelDesc = params.isNextLevelDesc
     local petModelId      = params.petModelId
 
-	local talItem = PetTalTreeModel.items[talentId]
+	local talItem = PetTalTreeModel and PetTalTreeModel.items and PetTalTreeModel.items[talentId]
+	if not talItem then
+		return ""
+	end
 	local descStr = nil
 
 	-- 只传了天赋ID没有传战宠信息，默认返回原始描述
 	if not petInfo and petModelId then
-		descStr = talItem.intro
+		descStr = talItem.intro or ""
 		if descStr == "" then
 			-- 特技只有1级，不可升级
-			local buffItem = PetExtraBuffRelation.items[petModelId]
-			descStr = buffItem[talentId].intro
+			local buffItem = PetExtraBuffRelation and PetExtraBuffRelation.items and PetExtraBuffRelation.items[petModelId]
+			local buffEntry = buffItem and (buffItem[talentId] or buffItem[0])
+			descStr = (buffEntry and buffEntry.intro) or talItem.name or ""
 		end
 
 		return descStr
@@ -199,8 +203,9 @@ function PetHelper.getPetTalentIntroduce(params)
 		end	
 	else
 		-- 特技只有1级，不可升级
-		local buffItem = PetExtraBuffRelation.items[petInfo.ModelId]
-		descStr = buffItem[talentId].intro
+		local buffItem = PetExtraBuffRelation and PetExtraBuffRelation.items and PetExtraBuffRelation.items[petInfo.ModelId]
+		local buffEntry = buffItem and (buffItem[talentId] or buffItem[0])
+		descStr = (buffEntry and buffEntry.intro) or talItem.name or ""
 	end
 
 	return descStr
@@ -496,11 +501,12 @@ function PetHelper.getPetSkillDes(petInfo, calcTalent)
 
     -- 额外BUFF
     if calcTalent and petInfo.BuffId and petInfo.BuffId ~= "" and petInfo.BuffId ~= 0 then
-        local buffModel = PetExtraBuffRelation.items[petInfo.ModelId]
+        local buffModel = PetExtraBuffRelation and PetExtraBuffRelation.items and PetExtraBuffRelation.items[petInfo.ModelId]
         if buffModel then
+            local targetBuffId = tostring(petInfo.BuffId)
             for i, info in pairs(buffModel) do
-                if info.buffIDs == petInfo.BuffId then
-                    des = des .. "; " .. info.intro
+                if info and tostring(info.buffIDs) == targetBuffId then
+                    des = des .. "; " .. (info.intro or "")
                     break
                 end
             end
