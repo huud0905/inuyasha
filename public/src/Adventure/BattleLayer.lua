@@ -20,6 +20,10 @@ local NODE_LOCKED = 0
 local NODE_UNLOCK = 1
 local NODE_PASSED = 2
 
+-- Weak-key metadata tables avoid raw field writes on Axmol C++ ccui.Layout userdata
+local s_sliderNodeFlags = setmetatable({}, { __mode = "k" })
+local s_chapterItemBoxes = setmetatable({}, { __mode = "k" })
+
 local RoadBtnStatus = {
     eCannotRead  = 1,   -- 不可领取
     eCanRead     = 2,   -- 可领取
@@ -1393,9 +1397,16 @@ function BattleLayer:createBattleScene()
             local ret, nodeList = self.mBattleDataCache:readBattleNodes(charpterList[index + 1].ChapterModelId)
             --如果有节点信息则需要创建
             if nodeList then
-                --
-                local mChapter = self.mChapter
-                local mBattleNodeList = self.mBattleNodeList
+                -- Save active chapter state so background preloading of neighboring chapters
+                -- (e.g. Chapter 2 preloaded 0.5s after entering Chapter 1) NEVER overwrites
+                -- self.mNodeBtnList / self.mBtnFirstRoadBox / self.chapterRoadBoxList with off-screen nodes!
+                local savedChapter = self.mChapter
+                local savedBattleNodeList = self.mBattleNodeList
+                local savedNodeBtnList = self.mNodeBtnList
+                local savedRoadBoxList = self.chapterRoadBoxList
+                local savedFirstRoadBox = self.mBtnFirstRoadBox
+                local isCurrentChapter = (savedChapter ~= nil and savedChapter.ChapterModelId == charpterList[index + 1].ChapterModelId)
+
                 --当前章节
                 self.mChapter = charpterList[index + 1]
                 self.mChapter.ModelData = clone(chapterItems[self.mChapter.ChapterModelId])
@@ -1415,16 +1426,23 @@ function BattleLayer:createBattleScene()
                 self:createStarBox(node)
                 --
                 self:createNodeSequence(battleMap)
+                self.mNodeBtnListByChapter = self.mNodeBtnListByChapter or {}
+                self.mNodeBtnListByChapter[self.mChapter.ChapterModelId] = self.mNodeBtnList
                 -- 创建路上节点通关宝箱
                 self:createRoadBox(battleMap)
                 --避免多余的refresh
                 local tempNode = self.mBattleSceneView:getItemNode(index)
                 if tempNode then
-                    tempNode.flag = true
+                    s_sliderNodeFlags[tempNode] = true
                 end
                 --还原现场
-                self.mChapter = mChapter
-                self.mBattleNodeList = mBattleNodeList
+                self.mChapter = savedChapter
+                self.mBattleNodeList = savedBattleNodeList
+                if not isCurrentChapter then
+                    self.mNodeBtnList = savedNodeBtnList
+                    self.chapterRoadBoxList = savedRoadBoxList
+                    self.mBtnFirstRoadBox = savedFirstRoadBox
+                end
             end
         end,
         selectItemChanged = function(sliderView, index)
@@ -1753,7 +1771,7 @@ function BattleLayer:createChapterItem(chapter)
         roadBoxTip:setPosition(5,10)
         lvItem:addChild(roadBoxTip)
         roadBoxTip:setLocalZOrder(1)
-        lvItem.box = roadBoxTip
+        s_chapterItemBoxes[lvItem] = roadBoxTip
 
         -- 添加可领取的特效
         local boxFlashLight = cc.Sprite:create("zy_30.png")
@@ -2180,12 +2198,14 @@ function BattleLayer:updateLayer(nodeList)
         self:createBattleScene()
     else
         local tempNode = self.mBattleSceneView:getItemNode(self.mChapter.index - 1)
-        if not tempNode or not tempNode.flag then
+        if not tempNode or not s_sliderNodeFlags[tempNode] then
             self.mBattleSceneView:refreshItem(self.mChapter.index - 1)
             tempNode = self.mBattleSceneView:getItemNode(self.mChapter.index - 1)
             if tempNode then
-                tempNode.flag = true
+                s_sliderNodeFlags[tempNode] = true
             end
+        elseif self.mNodeBtnListByChapter and self.mChapter and self.mNodeBtnListByChapter[self.mChapter.ChapterModelId] then
+            self.mNodeBtnList = self.mNodeBtnListByChapter[self.mChapter.ChapterModelId]
         end
     end
 
@@ -2303,6 +2323,12 @@ function BattleLayer:showBossComeEffect(bossId)
         return true
     end)
     effect:addChild(layer)
+    -- Watchdog so a missing/stalled boss Spine effect can never permanently block touches
+    performWithDelay(layer, function()
+        if not tolua.isnull(layer) then
+            layer:removeFromParent()
+        end
+    end, 3.5)
 
 end
 
@@ -2369,8 +2395,10 @@ end
 
 function BattleLayer:refreshListBoxStatus(index)
     local lvItem = self.mListView:getItem(index - 1)
-    if lvItem and lvItem.box and not tolua.isnull(lvItem.box) then
-        lvItem.box:removeFromParent()
+    local boxBtn = lvItem and s_chapterItemBoxes[lvItem] or nil
+    if boxBtn and not tolua.isnull(boxBtn) then
+        boxBtn:removeFromParent()
+        s_chapterItemBoxes[lvItem] = nil
     end
 end
 
@@ -2807,11 +2835,15 @@ function BattleLayer:correctGuideEventId()
         end, 0)
     end
     local function nodeIsPassed(nodeIndex)
+        if type(self.mBattleNodeList) ~= "table" or #self.mBattleNodeList == 0 then
+            return false
+        end
         local nodeID = nodeIndex
         local maxData = self.mBattleNodeList[#self.mBattleNodeList]
-        if maxData.NodeModelId > nodeID then
+        if maxData and (maxData.NodeModelId or 0) > nodeID then
             return true
         end
+        return false
     end
 
     local otherGuideId
@@ -3126,9 +3158,11 @@ function BattleLayer:getGuideCrystalRect(eventId)
         or eventId == 16262
         or eventId == 16264
       then
-        local maxData = self.mBattleNodeList[#self.mBattleNodeList]
-        local index = maxData.NodeModelId % 10
-        return getControlWorldSpaceRect(self.mNodeBtnList[index])
+        local maxData = self.mBattleNodeList and self.mBattleNodeList[#self.mBattleNodeList]
+        if not maxData or not self.mNodeBtnList then return nil end
+        local index = (maxData.NodeModelId or 0) % 10
+        local targetBtn = self.mNodeBtnList[index] or self.mNodeBtnList[#self.mNodeBtnList]
+        return getControlWorldSpaceRect(targetBtn)
     elseif eventId == 16266 then
         return {
             y = display.cy - 104 * Adapter.MinScale,
@@ -3183,9 +3217,11 @@ function BattleLayer:getClickRect(eventId)
         or eventId == 16262
         or eventId == 16264
       then
-        local maxData = self.mBattleNodeList[#self.mBattleNodeList]
-        local index = maxData.NodeModelId % 10
-        return getControlWorldSpaceRect(self.mNodeBtnList[index])
+        local maxData = self.mBattleNodeList and self.mBattleNodeList[#self.mBattleNodeList]
+        if not maxData or not self.mNodeBtnList then return nil end
+        local index = (maxData.NodeModelId or 0) % 10
+        local targetBtn = self.mNodeBtnList[index] or self.mNodeBtnList[#self.mNodeBtnList]
+        return getControlWorldSpaceRect(targetBtn)
     elseif eventId == 1181 then -- 箭头指向节点宝箱ICON（新增）
         -- mBoxButtonList
         if self.mBtnFirstRoadBox then
@@ -3204,9 +3240,11 @@ function BattleLayer:getClickRect(eventId)
         self:setEventControlExpand(true)
         return getControlWorldSpaceRect(self.mFormationBtn)
     elseif eventId == 119 or eventId == 11865 then  -- 箭头指向第3关战斗按钮
-        local maxData = self.mBattleNodeList[#self.mBattleNodeList]
-        local index = maxData.NodeModelId % 10
-        return getControlWorldSpaceRect(self.mNodeBtnList[index])
+        local maxData = self.mBattleNodeList and self.mBattleNodeList[#self.mBattleNodeList]
+        if not maxData or not self.mNodeBtnList then return nil end
+        local index = (maxData.NodeModelId or 0) % 10
+        local targetBtn = self.mNodeBtnList[index] or self.mNodeBtnList[#self.mNodeBtnList]
+        return getControlWorldSpaceRect(targetBtn)
     elseif eventId == 7601 then -- 箭头指向“锻造”快捷按钮，进入“合成”页面。
         self:setEventControlExpand(true)
         return getControlWorldSpaceRect(self.mbtnDuanZao)
@@ -3253,27 +3291,36 @@ end
 function BattleLayer:nextStep(eventId)
     local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导
     if otherGuideId then
-        local eventId = GuideMng:getGuideEventID(otherGuideId)
-        if eventId == 11861  -- 箭头指向“队伍”快捷按钮，默认锁定在蓝将页面
-            or eventId == 1621  -- 箭头指向“队伍”快捷按钮
-            or eventId == 223 -- 箭头指向战斗节点界面的“白灵悟道”
-            or eventId == 1642  -- 挂机：指向挂机按钮
-            or eventId == 272
-            or eventId == 273
-            or eventId == 274 -- 挂机前从体力丹
-            or eventId == 11865
-            or eventId == 11867
-            or eventId == 1626
-            or eventId == 16262
-            or eventId == 16264
-            or eventId == 16266
+        local otherEventId = GuideMng:getGuideEventID(otherGuideId)
+        if otherEventId == 11861  -- 箭头指向“队伍”快捷按钮，默认锁定在蓝将页面
+            or otherEventId == 1621  -- 箭头指向“队伍”快捷按钮
+            or otherEventId == 223 -- 箭头指向战斗节点界面的“白灵悟道”
+            or otherEventId == 1642  -- 挂机：指向挂机按钮
+            or otherEventId == 272
+            or otherEventId == 273
+            or otherEventId == 274 -- 挂机前从体力丹
+            or otherEventId == 11865
+            or otherEventId == 11867
+            or otherEventId == 1626
+            or otherEventId == 16262
+            or otherEventId == 16264
+            or otherEventId == 16266
           then
             GuideMng:addGuideOrdinal(otherGuideId)
             self:executeGuide()
+            return
         end
-    else
+    end
+    local mainEventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
+    if mainEventId and mainEventId ~= 0 and (not eventId or eventId == mainEventId) then
         GuideMng:addGuideOrdinal(GuideMng.mainGuideId)
         self:executeGuide()
+    elseif self.mGuideLayer and not tolua.isnull(self.mGuideLayer) then
+        self.mGuideLayer:removeFromParent()
+        self.mGuideLayer = nil
+        if self.mBattleSceneView and not tolua.isnull(self.mBattleSceneView) then
+            self.mBattleSceneView:setTouchEnabled(true)
+        end
     end
 end
 

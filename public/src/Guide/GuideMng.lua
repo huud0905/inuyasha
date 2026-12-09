@@ -1415,7 +1415,7 @@ function GuideMng:doShowDialogGuide(parent, guideID, ordinal, eventID, __callbac
                 guideInfo  = self:makeExtentionData(guideID, ordinal + 1),
                 callback   = function()
                     needSave = false
-                    local _ = _next and _next()
+                    local _ = cb and cb()
                 end,
             }
         end,

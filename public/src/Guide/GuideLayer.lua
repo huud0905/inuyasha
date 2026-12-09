@@ -36,6 +36,19 @@ local function isNodeAndAncestorsVisible(aNode)
     return true
 end
 
+local function isRectOnScreen(rect)
+    if not rect or (rect.width or 0) <= 0 or (rect.height or 0) <= 0 then
+        return false
+    end
+    local winW = (display and display.width) or 1136
+    local winH = (display and display.height) or 640
+    local minX = math.max(0, rect.x or 0)
+    local minY = math.max(0, rect.y or 0)
+    local maxX = math.min(winW, (rect.x or 0) + rect.width)
+    local maxY = math.min(winH, (rect.y or 0) + rect.height)
+    return (maxX - minX) >= 4 and (maxY - minY) >= 4
+end
+
 function getControlWorldSpaceRect(aNode)
     local ret = cc.rect(0, 0, 0, 0)
     if not aNode or (tolua and tolua.isnull and tolua.isnull(aNode)) or not aNode:getParent() then
@@ -46,10 +59,23 @@ function getControlWorldSpaceRect(aNode)
         return nil
     end
 
-    local nodePos = aNode:getParent():convertToWorldSpace(cc.p(aNode:getPosition()))
-    local nodeScaleX, nodeScaleY = aNode:getScaleX(), aNode:getScaleY()
-    local nodeAnchorPoint = cc.p(aNode:getAnchorPoint())
     local nodeSize = aNode:getContentSize()
+    if nodeSize and nodeSize.width > 0 and nodeSize.height > 0 and aNode.convertToWorldSpace then
+        local okBl, bl = pcall(aNode.convertToWorldSpace, aNode, cc.p(0, 0))
+        local okTr, tr = pcall(aNode.convertToWorldSpace, aNode, cc.p(nodeSize.width, nodeSize.height))
+        if okBl and okTr and bl and tr then
+            local x1 = math.min(bl.x, tr.x)
+            local y1 = math.min(bl.y, tr.y)
+            local w = math.abs(tr.x - bl.x)
+            local h = math.abs(tr.y - bl.y)
+            if w > 0 and h > 0 then
+                return cc.rect(x1, y1, w, h)
+            end
+        end
+    end
+
+    local nodePos = aNode:getParent():convertToWorldSpace(cc.p(aNode:getPosition()))
+    local nodeAnchorPoint = cc.p(aNode:getAnchorPoint())
 
     ret.width = nodeSize.width * Adapter.MinScale
     ret.height = nodeSize.height * Adapter.MinScale
@@ -124,7 +150,16 @@ function GuideLayer:ctor(params)
 
         -- 没有穿透区域的情况下，点击屏幕任何位置都需要通知调用者跳到下一步
         if self.mClickRect.width == 0 and self.mClickRect.height == 0 then
+            local prevEventId = self.mEventID
             self:gotoNextGuideView()
+            -- Watchdog: if nextStepCb failed to advance or remove GuideLayer, never soft-lock touches
+            if not (tolua and tolua.isnull and tolua.isnull(self))
+                and self.mEventID == prevEventId
+                and self.mClickRect and self.mClickRect.width == 0 and self.mClickRect.height == 0 then
+                self.mTargetMissing = true
+                self.mClickRect = nil
+                self:setVisible(false, false)
+            end
         end
     end
 
@@ -241,11 +276,29 @@ function GuideLayer:setClickRect(getClickRectCb)
             self.mClickRect, self.mDragToRect = nil, nil
         end
     end
-    if self.mClickRect and (self.mClickRect.width or 0) > 0 and (self.mClickRect.height or 0) > 0 then
+    if isRectOnScreen(self.mClickRect) then
         self.mHadTargetRect = true
         self.mTargetMissing = false
+    elseif self.mClickRect and (self.mClickRect.width or 0) > 0 and (self.mClickRect.height or 0) > 0 then
+        -- Target rect exists in world space but is completely off-screen (e.g. preloaded chapter/scrolled out);
+        -- NEVER swallow full-screen touches with an invisible off-screen target!
+        self.mTargetMissing = true
+        self.mClickRect = nil
+        self:setVisible(false, false)
     elseif not self.mClickRect then
         self.mTargetMissing = true
+        self:setVisible(false, false)
+    else
+        -- Zero-size rect: only valid for tap-anywhere dialog/hint steps; if an ePoint/eGoto step has no text and no target, dismiss safely.
+        require("Config.GuideEventModel")
+        local evModel = GuideEventModel and GuideEventModel.items and GuideEventModel.items[self.mEventID]
+        local evType = evModel and evModel.eventTypeEnum
+        local hasText = evModel and type(evModel.dialogList) == "string" and evModel.dialogList ~= ""
+        if (evType == GuideEventType.ePoint or evType == GuideEventType.eGoto) and not hasText then
+            self.mTargetMissing = true
+            self.mClickRect = nil
+            self:setVisible(false, false)
+        end
     end
 end
 
@@ -373,7 +426,7 @@ function GuideLayer:syncTargetRect()
     end
 
     local ok, newRect, newDrag = pcall(self.mGetClickRectCb, self.mEventID)
-    local valid = ok and newRect and (newRect.width or 0) > 0 and (newRect.height or 0) > 0
+    local valid = ok and isRectOnScreen(newRect)
     if valid then
         self.mMissingTicks = 0
         self.mTargetMissing = false
