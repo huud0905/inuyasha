@@ -475,10 +475,19 @@ jobs:
       - name: Build Android C++ APK via Gradle + NDK CMake
         working-directory: native_cpp/proj.android
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           ABI_LIST="${{ inputs.android_abi || 'arm64-v8a,armeabi-v7a' }}"
           VARIANT="${{ inputs.android_build_type || 'release' }}"
+          ANDROID_VER_CODE=$(( $(date -u +%s) / 60 ))
+          ANDROID_FULL_VER="${APP_VERSION}.${ANDROID_VER_CODE}"
+          echo "Android Native Build Version: ${ANDROID_FULL_VER} (versionCode=${ANDROID_VER_CODE})"
+
           GRADLE_CMD="gradle"
           if [ -x "./gradlew" ]; then
             GRADLE_CMD="./gradlew"
@@ -487,29 +496,58 @@ jobs:
           if [ "$VARIANT" = "debug" ]; then
             "$GRADLE_CMD" assembleDebug \
               -PPROP_APP_ABI="$ABI_LIST" \
+              -PPROP_VERSION_CODE="$ANDROID_VER_CODE" \
+              -PPROP_VERSION_NAME="$ANDROID_FULL_VER" \
               --no-daemon --stacktrace
             RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
           else
             "$GRADLE_CMD" assembleRelease \
               -PPROP_APP_ABI="$ABI_LIST" \
+              -PPROP_VERSION_CODE="$ANDROID_VER_CODE" \
+              -PPROP_VERSION_NAME="$ANDROID_FULL_VER" \
               --no-daemon --stacktrace
             RAW_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           fi
 
           test -n "$RAW_APK" && test -f "$RAW_APK"
           mkdir -p "$GITHUB_WORKSPACE/dist_native_cpp/android"
-          SERVER_VER=$(node -p "(require('fs').readFileSync(process.env.GITHUB_WORKSPACE + '/server.js','utf8').match(/APP_VERSION\s*=\s*[\x22\x27]([^\x22\x27]+)/)||[])[1]||'r418'")
-          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/InuYasha-Android-v${APP_VERSION}-${SERVER_VER}.apk"
+          SERVER_VER=$(node -p "(require('fs').readFileSync(process.env.GITHUB_WORKSPACE + '/server.js','utf8').match(/APP_VERSION\s*=\s*[\x22\x27]([^\x22\x27]+)/)||[])[1]||'r422'")
+          APK_FILENAME="InuYasha-Android-v${APP_VERSION}-${SERVER_VER}-b${ANDROID_VER_CODE}.apk"
+          OUT_APK="$GITHUB_WORKSPACE/dist_native_cpp/android/${APK_FILENAME}"
 
-          # Align & sign APK with v1+v2+v3 schemes and verify contents
+          # Persistent signing key so Android in-place self-updates always keep the same signature:
+          #   1. GitHub Secret ANDROID_KEYSTORE_BASE64 (highest priority)
+          #   2. Committed repo sideload keystore native_cpp/proj.android/app/inuyasha-sideload.jks
+          #   3. Generate once on first run and commit via publish-android-auto-release
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
-          if [ ! -f "$KEYSTORE" ]; then
-            keytool -genkey -v -keystore "$KEYSTORE" \
+          REPO_KEYSTORE="$GITHUB_WORKSPACE/native_cpp/proj.android/app/inuyasha-sideload.jks"
+          CREATED_KEYSTORE="0"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            KEYSTORE="${RUNNER_TEMP}/inuyasha-secret.jks"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            KS_PASS="${ANDROID_KEYSTORE_PASSWORD:-android}"
+            KS_ALIAS="${ANDROID_KEY_ALIAS:-inuyasha}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$KS_PASS}"
+            echo "Signing APK with GitHub Secret keystore"
+          elif [ -f "$REPO_KEYSTORE" ]; then
+            KEYSTORE="$REPO_KEYSTORE"
+            KS_PASS="android"
+            KS_ALIAS="inuyasha"
+            KEY_PASS="android"
+            echo "Signing APK with persistent repo sideload keystore"
+          else
+            KEYSTORE="${RUNNER_TEMP}/inuyasha-sideload.jks"
+            keytool -genkeypair -v -storetype PKCS12 -keystore "$KEYSTORE" \
               -storepass android -alias inuyasha -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=InuYasha,O=InuYasha,C=VN"
+            KS_PASS="android"
+            KS_ALIAS="inuyasha"
+            KEY_PASS="android"
+            CREATED_KEYSTORE="1"
+            echo "Generated initial persistent sideload keystore"
           fi
+
           ALIGNED_APK="${RUNNER_TEMP}/inuyasha-aligned.apk"
           "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" sign \
@@ -517,9 +555,9 @@ jobs:
             --v2-signing-enabled true \
             --v3-signing-enabled true \
             --ks "$KEYSTORE" \
-            --ks-key-alias inuyasha \
-            --ks-pass pass:android \
-            --key-pass pass:android \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "pass:${KS_PASS}" \
+            --key-pass "pass:${KEY_PASS}" \
             --out "$OUT_APK" \
             "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
@@ -563,11 +601,50 @@ jobs:
           echo "Android APK integrity (ABIs=$ABI_LIST + axmol_android_app_init + axslc shaders + Lua) verified OK!"
           ls -lh "$OUT_APK"
 
+          APK_SHA256="$(sha256sum "$OUT_APK" | awk '{print tolower($1)}')"
+          COMMIT_MSG="$(git -C "$GITHUB_WORKSPACE" log -1 --pretty=%s 2>/dev/null || true)"
+          if [ -z "$COMMIT_MSG" ]; then COMMIT_MSG="Cap nhat ban native Android moi."; fi
+          COMMIT_MSG="$(printf '%s' "$COMMIT_MSG" | sed 's/\[skip ci\]//g' | xargs | cut -c1-160)"
+
+          META_DIR="$GITHUB_WORKSPACE/dist_native_cpp/android_meta"
+          mkdir -p "$META_DIR"
+          if [ "$CREATED_KEYSTORE" = "1" ]; then
+            cp "$KEYSTORE" "$META_DIR/inuyasha-sideload.jks"
+          fi
+          ANDROID_FULL_VER="$ANDROID_FULL_VER" \
+          ANDROID_VER_CODE="$ANDROID_VER_CODE" \
+          SERVER_VER="$SERVER_VER" \
+          APK_FILENAME="$APK_FILENAME" \
+          APK_SHA256="$APK_SHA256" \
+          COMMIT_MSG="$COMMIT_MSG" \
+          node -e '
+            const fs = require("fs");
+            const meta = {
+              version: process.env.ANDROID_FULL_VER,
+              displayVersion: process.env.APP_VERSION,
+              versionCode: Number(process.env.ANDROID_VER_CODE),
+              serverVersion: process.env.SERVER_VER,
+              apkFile: process.env.APK_FILENAME,
+              apkSha256: process.env.APK_SHA256,
+              notes: process.env.COMMIT_MSG,
+              updatedAt: new Date().toISOString()
+            };
+            fs.writeFileSync(process.argv[1], JSON.stringify(meta, null, 2) + "\n", "utf8");
+          ' "$META_DIR/android_release_meta.json"
+          cat "$META_DIR/android_release_meta.json"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: InuYasha-Android
           path: dist_native_cpp/android/InuYasha-Android-*.apk
+          retention-days: 30
+
+      - name: Upload Android release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: InuYasha-Android-Meta
+          path: dist_native_cpp/android_meta/
           retention-days: 30
 
   # ============================================================================
@@ -889,43 +966,150 @@ jobs:
             done <<< "$OLD_ASSETS"
           fi
 
-          # Write public/native_release.json served by Render Static (https://inuyasha.onrender.com/public/native_release.json)
-          node -e '
-            const fs = require("fs");
-            const meta = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/^\uFEFF/, ""));
-            const repo = process.env.GITHUB_REPOSITORY;
-            const tag = process.env.RELEASE_TAG;
-            const base = `https://github.com/${repo}/releases/download/${tag}`;
-            let current = { schemaVersion: 1 };
-            try { current = JSON.parse(fs.readFileSync("public/native_release.json", "utf8")); } catch {}
-            current.schemaVersion = 1;
-            current.updatedAt = meta.updatedAt || new Date().toISOString();
-            current.win32 = {
-              version: meta.version,
-              displayVersion: meta.displayVersion,
-              serverVersion: meta.serverVersion,
-              releaseTag: tag,
-              setupUrl: `${base}/${encodeURIComponent(meta.setupFile)}`,
-              setupSha256: meta.setupSha256,
-              portableUrl: `${base}/${encodeURIComponent(meta.portableFile)}`,
-              portableSha256: meta.portableSha256,
-              notes: meta.notes || ""
-            };
-            fs.writeFileSync("public/native_release.json", JSON.stringify(current, null, 2) + "\n", "utf8");
-          ' "$META_FILE"
-
-          cat public/native_release.json
-
+          # Conflict-free update of public/native_release.json on main
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/native_release.json
-          if ! git diff --cached --quiet; then
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            node -e '
+              const fs = require("fs");
+              const meta = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/^\uFEFF/, ""));
+              const repo = process.env.GITHUB_REPOSITORY;
+              const tag = process.env.RELEASE_TAG;
+              const base = `https://github.com/${repo}/releases/download/${tag}`;
+              let current = { schemaVersion: 1 };
+              try { current = JSON.parse(fs.readFileSync("public/native_release.json", "utf8")); } catch {}
+              current.schemaVersion = 1;
+              current.updatedAt = meta.updatedAt || new Date().toISOString();
+              current.win32 = {
+                version: meta.version,
+                displayVersion: meta.displayVersion,
+                serverVersion: meta.serverVersion,
+                releaseTag: tag,
+                setupUrl: `${base}/${encodeURIComponent(meta.setupFile)}`,
+                setupSha256: meta.setupSha256,
+                portableUrl: `${base}/${encodeURIComponent(meta.portableFile)}`,
+                portableSha256: meta.portableSha256,
+                notes: meta.notes || ""
+              };
+              fs.writeFileSync("public/native_release.json", JSON.stringify(current, null, 2) + "\n", "utf8");
+            ' "$META_FILE"
+            cat public/native_release.json
+            git add public/native_release.json
+            if git diff --cached --quiet; then
+              break
+            fi
             git commit -m "chore(release): publish Windows native v$FULL_VER [skip ci]"
-            for attempt in 1 2 3 4 5; do
-              git pull --rebase origin main
-              if git push origin main; then
-                break
-              fi
-              sleep 3
-            done
+            if git push origin main; then
+              break
+            fi
+            sleep 3
+          done
+
+  # ============================================================================
+  # 7. Publish rolling Android auto-update release & public/native_release.json
+  # ============================================================================
+  publish-android-auto-release:
+    if: ${{ needs.build-cpp-android.result == 'success' }}
+    needs: [build-cpp-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: InuYasha-Android
+          path: android_release_assets
+
+      - name: Download Android release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: InuYasha-Android-Meta
+          path: android_release_meta
+
+      - name: Publish to rolling android-latest release & update public/native_release.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: android-latest
+        run: |
+          set -euo pipefail
+          ls -lh android_release_assets
+          cat android_release_meta/android_release_meta.json
+
+          META_FILE="android_release_meta/android_release_meta.json"
+          FULL_VER="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.version);" "$META_FILE")"
+          DISP_VER="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.displayVersion);" "$META_FILE")"
+          APK_FILE="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.apkFile);" "$META_FILE")"
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "android_release_assets/$APK_FILE" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "InuYasha Android Auto-Update (v$DISP_VER)" \
+              --notes "Latest Android Pure C++ auto-update APK: v$FULL_VER"
+          else
+            gh release create "$RELEASE_TAG" "android_release_assets/$APK_FILE" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "InuYasha Android Auto-Update (v$DISP_VER)" \
+              --notes "Latest Android Pure C++ auto-update APK: v$FULL_VER"
           fi
+
+          # Prune older assets on android-latest (keep newest 2 APKs)
+          OLD_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[2:] | .[].name')"
+          if [ -n "$OLD_ASSETS" ]; then
+            while IFS= read -r asset_name; do
+              [ -z "$asset_name" ] && continue
+              echo "Pruning old android-latest asset: $asset_name"
+              gh release delete-asset "$RELEASE_TAG" "$asset_name" --yes --repo "$GITHUB_REPOSITORY" || true
+            done <<< "$OLD_ASSETS"
+          fi
+
+          # Conflict-free update of public/native_release.json (and initial sideload keystore once if generated)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ -f "android_release_meta/inuyasha-sideload.jks" ] && [ ! -f "native_cpp/proj.android/app/inuyasha-sideload.jks" ]; then
+              cp "android_release_meta/inuyasha-sideload.jks" "native_cpp/proj.android/app/inuyasha-sideload.jks"
+              git add "native_cpp/proj.android/app/inuyasha-sideload.jks"
+            fi
+            node -e '
+              const fs = require("fs");
+              const meta = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/^\uFEFF/, ""));
+              const repo = process.env.GITHUB_REPOSITORY;
+              const tag = process.env.RELEASE_TAG;
+              const base = `https://github.com/${repo}/releases/download/${tag}`;
+              let current = { schemaVersion: 1 };
+              try { current = JSON.parse(fs.readFileSync("public/native_release.json", "utf8")); } catch {}
+              current.schemaVersion = 1;
+              current.updatedAt = meta.updatedAt || new Date().toISOString();
+              current.android = {
+                version: meta.version,
+                displayVersion: meta.displayVersion,
+                versionCode: meta.versionCode,
+                serverVersion: meta.serverVersion,
+                releaseTag: tag,
+                apkUrl: `${base}/${encodeURIComponent(meta.apkFile)}`,
+                apkSha256: meta.apkSha256,
+                notes: meta.notes || ""
+              };
+              fs.writeFileSync("public/native_release.json", JSON.stringify(current, null, 2) + "\n", "utf8");
+            ' "$META_FILE"
+            cat public/native_release.json
+            git add public/native_release.json
+            if git diff --cached --quiet; then
+              break
+            fi
+            git commit -m "chore(release): publish Android native v$FULL_VER [skip ci]"
+            if git push origin main; then
+              break
+            fi
+            sleep 3
+          done

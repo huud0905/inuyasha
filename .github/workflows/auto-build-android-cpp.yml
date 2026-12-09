@@ -1,0 +1,25 @@
+name: Auto-Build Android Pure C++ Native Client
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "native_cpp/Source/**"
+      - "native_cpp/proj.android/**"
+      - "native_cpp/CMakeLists.txt"
+      - "!native_cpp/proj.android/app/inuyasha-sideload.jks"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-build-android-cpp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish-android:
+    uses: ./.github/workflows/build-native-cpp.yml
+    with:
+      platforms: android
+    secrets: inherit

@@ -51,10 +51,18 @@ public class AppActivity extends AxmolActivity {
         sInstance = new WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setupImmersiveMode();
+        ApkSelfUpdater.startBackgroundCheck(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ApkSelfUpdater.onResumeActivity(this);
     }
 
     @Override
     protected void onDestroy() {
+        ApkSelfUpdater.stop();
         AppActivity current = sInstance.get();
         if (current == this) {
             sInstance.clear();
