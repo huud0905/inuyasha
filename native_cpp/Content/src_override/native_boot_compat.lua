@@ -766,12 +766,27 @@ local function installLuaRuntimeShims()
     end
     if type(_G.__host_clear_cache_now) ~= "function" then
         _G.__host_clear_cache_now = function()
+            -- IMPORTANT: Never call ax::Director::purgeCachedData() mid-session on Axmol 2.x!
+            -- It invokes FontAtlasCache::purgeCachedData(), destroying active outlined TTF
+            -- FontAtlas GPU textures (making all enableOutline labels invisible!).
             pcall(function()
+                if _G.cc and _G.cc.SpriteFrameCache and type(_G.cc.SpriteFrameCache.getInstance) == "function" then
+                    local sfc = _G.cc.SpriteFrameCache:getInstance()
+                    if sfc and type(sfc.removeUnusedSpriteFrames) == "function" then
+                        pcall(sfc.removeUnusedSpriteFrames, sfc)
+                    end
+                end
                 local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
-                if dir and dir.purgeCachedData then
-                    dir:purgeCachedData()
+                if dir and type(dir.getTextureCache) == "function" then
+                    local tc = dir:getTextureCache()
+                    if tc and type(tc.removeUnusedTextures) == "function" then
+                        pcall(tc.removeUnusedTextures, tc)
+                    end
                 end
             end)
+            if type(collectgarbage) == "function" then
+                pcall(collectgarbage, "collect")
+            end
             return true
         end
     end
@@ -1804,6 +1819,34 @@ local function installAxmolAliases()
             end
         end
         setMethod("getSafeAreaRect", nativeGetSafeArea)
+
+        local function forceSetMethod(name, fn)
+            if type(fn) ~= "function" then return end
+            if type(idxTbl) == "table" then
+                rawset(idxTbl, name, fn)
+            end
+            rawset(dirTbl, name, fn)
+        end
+
+        -- CRITICAL Axmol 2.x fix: C++ Director::purgeCachedData() invokes FontAtlasCache::purgeCachedData(),
+        -- which destroys GPU textures of in-use outlined TTF FontAtlases (turning all enableOutline labels
+        -- invisible and blanking map textures mid-session!). Replace with safe unused-only cleanup.
+        forceSetMethod("purgeCachedData", function(self)
+            pcall(function()
+                if _G.cc and _G.cc.SpriteFrameCache and type(_G.cc.SpriteFrameCache.getInstance) == "function" then
+                    local sfc = _G.cc.SpriteFrameCache:getInstance()
+                    if sfc and type(sfc.removeUnusedSpriteFrames) == "function" then
+                        pcall(sfc.removeUnusedSpriteFrames, sfc)
+                    end
+                end
+                if self and type(self.getTextureCache) == "function" then
+                    local tc = self:getTextureCache()
+                    if tc and type(tc.removeUnusedTextures) == "function" then
+                        pcall(tc.removeUnusedTextures, tc)
+                    end
+                end
+            end)
+        end)
 
         if type(dirTbl.getSceneStackCount) ~= "function" then
             setMethod("getSceneStackCount", function(self)

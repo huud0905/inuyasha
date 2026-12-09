@@ -474,7 +474,16 @@ function NetworkResData:updateTimeTick(timeTick)
                 if scene and scene.__cname ~= self.mLastSceneName then
                     self.mLastSceneName = scene.__cname
                     if scene.__cname ~= "BattleScene" and scene.__cname ~= "WrestleRaceScene" then
-                        cc.Director:getInstance():purgeCachedData()
+                        if _G.__INU_NATIVE_CPP__ then
+                            pcall(function()
+                                local sfc = cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance and cc.SpriteFrameCache:getInstance()
+                                if sfc and sfc.removeUnusedSpriteFrames then sfc:removeUnusedSpriteFrames() end
+                                local tc = cc.Director:getInstance():getTextureCache()
+                                if tc and tc.removeUnusedTextures then tc:removeUnusedTextures() end
+                            end)
+                        else
+                            cc.Director:getInstance():purgeCachedData()
+                        end
                     end
                 end
             end

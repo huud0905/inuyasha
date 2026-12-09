@@ -4188,7 +4188,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r433';
+  const BUILT_CLIENT_VERSION = 'r434';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;

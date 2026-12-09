@@ -84,7 +84,7 @@ function BattleLayer:onExit( ... )
                     tc:removeUnusedTextures()
                 end
             end
-            if dir.purgeCachedData then
+            if not _G.__INU_NATIVE_CPP__ and dir.purgeCachedData then
                 dir:purgeCachedData()
             end
         end

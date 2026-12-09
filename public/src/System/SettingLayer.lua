@@ -411,6 +411,70 @@ function SettingLayer:ctor()
                 pcall(__host_check_update_now)
             end
             ui.showFlashView({ parent = self, text = "Đang kiểm tra cập nhật (hiện tại: " .. curVer .. ")..." })
+
+            -- On Native C++, poll async InuOta progress so player gets real completion feedback & live version refresh
+            if _G.__INU_NATIVE_CPP__ and type(_G.InuOta) == "table" and type(_G.InuOta.getProgress) == "function" then
+                if self._otaPollNode and not tolua.isnull(self._otaPollNode) then
+                    self._otaPollNode:stopAllActions()
+                else
+                    self._otaPollNode = cc.Node:create()
+                    self:addChild(self._otaPollNode)
+                end
+                local ticks = 0
+                local function pollOnce()
+                    if tolua.isnull(self) then return end
+                    ticks = ticks + 1
+                    local okP, p = pcall(_G.InuOta.getProgress)
+                    if not okP or type(p) ~= "table" then
+                        self._otaPollNode:stopAllActions()
+                        return
+                    end
+                    local st = tonumber(p.state) or 0
+                    local rv = tostring(p.remoteVersion or "")
+                    local lv = tostring(p.localVersion or "")
+                    local verShow = (rv ~= "" and rv ~= "r0") and rv or ((lv ~= "" and lv ~= "r0") and lv or curVer)
+                    if st == 2 or st == 3 then
+                        local doneF = tonumber(p.completedFiles) or 0
+                        local totalF = tonumber(p.totalFiles) or 0
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Đang tải %s (%d/%d)...", verShow, doneF, totalF))
+                        end
+                    elseif st == 5 then
+                        self._otaPollNode:stopAllActions()
+                        if verShow ~= "" then
+                            _G.__INU_NATIVE_OTA_APPLIED_VER__ = verShow
+                        end
+                        if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
+                            pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
+                        elseif type(_G.InuOta.applySearchPaths) == "function" then
+                            pcall(_G.InuOta.applySearchPaths)
+                        end
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                        end
+                        ui.showFlashView({ parent = self, text = "Đã cập nhật " .. verShow .. "! Hãy thoát và mở lại game để áp dụng." })
+                        return
+                    elseif st == 4 then
+                        self._otaPollNode:stopAllActions()
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                        end
+                        ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. verShow .. ")!" })
+                        return
+                    elseif st == 6 or ticks >= 60 then
+                        self._otaPollNode:stopAllActions()
+                        if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                        end
+                        ui.showFlashView({ parent = self, text = "Chưa kiểm tra được bản mới, vui lòng thử lại sau." })
+                        return
+                    end
+                end
+                self._otaPollNode:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                    cc.DelayTime:create(0.5),
+                    cc.CallFunc:create(pollOnce)
+                )))
+            end
         end,
     })
     t1:addChild(checkUpdateBtn)
@@ -826,6 +890,7 @@ function SettingLayer:ctor()
     footerRight:setAnchorPoint(cc.p(1, 0.5))
     footerRight:setPosition(w - 72, 46)
     self.mBgSprite:addChild(footerRight)
+    self.mFooterRight = footerRight
 
     self:updateUserInteface()
 end

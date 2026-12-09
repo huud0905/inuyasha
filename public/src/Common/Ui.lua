@@ -1763,7 +1763,16 @@ function ui.newScene(name)
                 scene:onEnterTransitionFinish()
             end
             if scene.__cname == "BattleScene" then -- 因为战斗页面会预加载资源，所以需要在预加载资源之前清空引用计数为0的资源，其他页面是定时释放。
-                cc.Director:getInstance():purgeCachedData()
+                if _G.__INU_NATIVE_CPP__ then
+                    pcall(function()
+                        local sfc = cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance and cc.SpriteFrameCache:getInstance()
+                        if sfc and sfc.removeUnusedSpriteFrames then sfc:removeUnusedSpriteFrames() end
+                        local tc = cc.Director:getInstance():getTextureCache()
+                        if tc and tc.removeUnusedTextures then tc:removeUnusedTextures() end
+                    end)
+                else
+                    cc.Director:getInstance():purgeCachedData()
+                end
             end
             local tempStr = specialSceneMusic[scene.__cname]
             if tempStr then
