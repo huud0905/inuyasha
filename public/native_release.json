@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T17:15:42.553Z",
+  "updatedAt": "2026-12-09T17:16:22Z",
   "win32": {
-    "version": "1.3.6.1796826435",
+    "version": "1.3.6.1796835747",
     "displayVersion": "1.3.6",
-    "serverVersion": "r436",
+    "serverVersion": "r443",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r436-b1796826435.exe",
-    "setupSha256": "259ec9e3afc30c96f2df9fb14e3ea467245f93a61dd9ef6fa77de5b31ae2405e",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r436-b1796826435.zip",
-    "portableSha256": "01d1b728ac64e107fc977c12e2413ab0ea982d55216a6fc0456c2ee90a7ee342",
-    "notes": "fix(win32): replace greedy \\x hex escapes with \\uXXXX in WinSelfUpdater"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r443-b1796835747.exe",
+    "setupSha256": "d0789e8e63acef40005d5a243a0326c0f7b6045c923a978d4aa21efa618ce393",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r443-b1796835747.zip",
+    "portableSha256": "1046486de1189d894007042b466f609b00e5cd20112e8f4ddef98a1af4edb38d",
+    "notes": "fix(ota,native,web,r443): crash-free in-app soft-reboot after OTA update across IPA/APK/EXE/Web"
   },
   "android": {
     "version": "1.3.6.29947263",
