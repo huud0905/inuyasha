@@ -109,13 +109,15 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  flex-shrink: 0;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .nav-account-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
   max-width: 190px;
   padding: 7px 12px;
   border-radius: 999px;
@@ -128,6 +130,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+#nav-account-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-account-pill:hover {
@@ -150,6 +159,7 @@
 
 .nav-burger {
   display: none;
+  flex: 0 0 42px;
   width: 42px;
   height: 42px;
   border-radius: 11px;

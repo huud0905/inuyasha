@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
   <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261208r387">
-  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261208r387">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r421">
   <link rel="stylesheet" href="/src/portal/css/components.css?v=20261208r387">
 </head>
 <body data-page="tai-khoan">
@@ -77,8 +77,8 @@
 
             <form id="form-login" class="form-grid" autocomplete="on">
               <div class="field">
-                <label for="login-account">Tên tài khoản</label>
-                <input id="login-account" class="input" type="text" name="username" placeholder="Nhập tài khoản game của bạn" required minlength="2" maxlength="32">
+                <label for="login-account">Email hoặc Tên tài khoản</label>
+                <input id="login-account" class="input" type="text" name="username" placeholder="Nhập Email hoặc tài khoản game của bạn" required minlength="2" maxlength="120">
               </div>
               <div class="field">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -96,16 +96,12 @@
 
             <form id="form-register" class="form-grid hidden" autocomplete="off">
               <div class="field">
-                <label for="reg-account">Tên tài khoản mới *</label>
-                <input id="reg-account" class="input" type="text" placeholder="4–32 ký tự hoặc nhập địa chỉ Email" required minlength="4" maxlength="48">
-              </div>
-              <div class="field">
-                <label for="reg-email">Email xác thực OTP *</label>
+                <label for="reg-email">Email đăng nhập &amp; xác thực OTP *</label>
                 <div style="display:flex;gap:8px;align-items:stretch;">
-                  <input id="reg-email" class="input" type="email" placeholder="example@gmail.com" required maxlength="120" style="flex:1;">
+                  <input id="reg-email" class="input" type="email" placeholder="example@gmail.com (dùng làm tên đăng nhập)" required maxlength="120" style="flex:1;">
                   <button id="btn-reg-send-otp" class="btn btn-crimson" type="button" style="flex-shrink:0;">Gửi Mã OTP</button>
                 </div>
-                <div id="reg-otp-hint" class="field-hint">Bấm <strong>Gửi Mã OTP</strong> để nhận mã 6 số về Email (kiểm tra cả thư mục Spam).</div>
+                <div id="reg-otp-hint" class="field-hint">Email này sẽ là tên đăng nhập game của bạn. Bấm <strong>Gửi Mã OTP</strong> để nhận mã 6 số (kiểm tra cả thư mục Spam).</div>
               </div>
               <div class="form-row-2">
                 <div class="field">
@@ -137,20 +133,15 @@
             <div id="panel-forgot" class="hidden">
               <form id="form-forgot-req" class="form-grid" autocomplete="off">
                 <div style="padding:12px 14px;border-radius:12px;background:rgba(245,200,91,0.08);border:1px solid var(--border-gold);font-size:13px;color:var(--text-muted);">
-                  <strong style="color:var(--gold-soft);">Bước 1/2 — Xác minh chủ tài khoản:</strong> Nhập tên đăng nhập, Email hoặc SĐT đã liên kết và tên nhân vật để cấp quyền đặt lại mật khẩu mới.
+                  <strong style="color:var(--gold-soft);">Bước 1/2 — Xác minh qua Email OTP:</strong> Nhập tên đăng nhập và Email đã liên kết để nhận mã OTP 6 số đặt lại mật khẩu mới.
                 </div>
                 <div class="field">
-                  <label for="fg-account">Tên tài khoản cần khôi phục *</label>
-                  <input id="fg-account" class="input" type="text" placeholder="Nhập chính xác tên đăng nhập" required maxlength="32">
+                  <label for="fg-account">Email hoặc Tên tài khoản cần khôi phục *</label>
+                  <input id="fg-account" class="input" type="text" placeholder="Nhập chính xác Email hoặc tên đăng nhập" required maxlength="120">
                 </div>
                 <div class="field">
-                  <label for="fg-contact">Email hoặc Số Điện Thoại đã liên kết *</label>
-                  <input id="fg-contact" class="input" type="text" placeholder="VD: example@gmail.com hoặc 0912345678" required maxlength="120">
-                </div>
-                <div class="field">
-                  <label for="fg-player">Tên 1 nhân vật thuộc tài khoản (nếu đã tạo nhân vật)</label>
-                  <input id="fg-player" class="input" type="text" placeholder="Nhập đúng tên nhân vật trong game" maxlength="64">
-                  <div class="field-hint">Bắt buộc nhập nếu tài khoản đã có nhân vật để chống người lạ đặt lại mật khẩu.</div>
+                  <label for="fg-contact">Email đã liên kết *</label>
+                  <input id="fg-contact" class="input" type="email" placeholder="VD: example@gmail.com" required maxlength="120">
                 </div>
                 <button id="btn-fg-req-submit" class="btn btn-gold btn-lg" type="submit">Xác Minh &amp; Khôi Phục Mật Khẩu</button>
               </form>
@@ -391,8 +382,8 @@
 
   <div id="portal-footer"></div>
 
-  <script src="/src/portal/js/core.js?v=20261208r404" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261208r404" defer></script>
-  <script src="/src/portal/js/account.js?v=20261208r404" defer></script>
+  <script src="/src/portal/js/core.js?v=20261209r421" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261209r421" defer></script>
+  <script src="/src/portal/js/account.js?v=20261209r421" defer></script>
 </body>
 </html>

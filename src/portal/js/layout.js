@@ -181,7 +181,7 @@
           <a class="mbn-item ${activePage === "nap" ? "active" : ""}" href="/nap.html">
             <svg class="ico"><use href="#i-gem"/></svg><span>Nạp QR</span>
           </a>
-          <a class="mbn-item ${activePage === "tai-game" || activePage === "bang-xep-hang" || activePage === "su-kien" ? "active" : ""}" href="/tai-game">
+          <a class="mbn-item ${activePage === "tai-game" ? "active" : ""}" href="/tai-game">
             <svg class="ico"><use href="#i-download"/></svg><span>Tải Game</span>
           </a>
         </nav>`;

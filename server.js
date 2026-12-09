@@ -71,7 +71,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r420";
+const APP_VERSION = "r421";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4187,6 +4187,9 @@ async function main() {
               if (!code) return { status: 400, data: { ok: false, error: "Thiếu PayCode / OrderId để test!" } };
               const order = vietqr.findOrderByCodeOrId(conn, { orderId: code, payCode: code.toUpperCase() });
               if (!order) return { status: 404, data: { ok: false, error: `Không tìm thấy đơn ${code}` } };
+              if (order.PlayerId && snapshotStore) {
+                await snapshotStore.ensurePlayerLoaded(String(order.PlayerId));
+              }
               const simProvider = String(body?.provider || "sepay").toLowerCase() === "payos" ? "payos" : "sepay";
               const resObj = vietqr.fulfillChargeOrder(conn, {
                 orderId: order.OrderId,
@@ -5067,9 +5070,11 @@ async function main() {
         if (pathLower === "/api/pay/sepay-webhook") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) payload = {};
+          const bodyDigest = crypto.createHash("sha256").update(bodyStr || "").digest("hex");
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay:${payload?.id || payload?.referenceCode || payload?.transferAmount || ""}`);
+          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay-v2:${bodyDigest}`);
           if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
             await Promise.allSettled(
               [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
@@ -5077,44 +5082,61 @@ async function main() {
           }
           const reqDb = makeRequestDb(db.getConnection());
           try {
-            const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
+            const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "sepay", body: payload });
+            if (targetPid && snapshotStore) {
+              await snapshotStore.ensurePlayerLoaded(targetPid);
+            }
+            const peers = trustedPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
             const out = vietqr.handleSePayWebhook(reqDb.conn, {
               headers: req.headers,
               body: payload,
               skipAuth: trustedPeerFwd,
-              skipOrphanLog: isPeerFwd || peers.length > 0,
+              skipOrphanLog: trustedPeerFwd || peers.length > 0,
             });
-            if (out.status === 200 && out.data?.matched === false && !isPeerFwd && peers.length > 0 && out.data?.payCode) {
-              const fwdSig = signPeerAccountQuery(`sepay:${payload?.id || payload?.referenceCode || payload?.transferAmount || ""}`);
+            if (out.status === 200 && out.data?.matched === false && !trustedPeerFwd && peers.length > 0 && out.data?.payCode) {
+              const fwdBody = JSON.stringify(payload);
+              const fwdSig = signPeerAccountQuery(`sepay-v2:${crypto.createHash("sha256").update(fwdBody).digest("hex")}`);
+              let anyPeerFailed = false;
               for (const peerBase of peers) {
                 try {
                   const ctrl = new AbortController();
                   const timer = setTimeout(() => ctrl.abort(), 5000);
-                  const fwdRes = await fetch(`${peerBase}/api/pay/sepay-webhook`, {
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/json",
-                      "x-inu-pay-fwd": "1",
-                      "x-inu-peer-sig": fwdSig,
-                      ...(req.headers.authorization ? { Authorization: String(req.headers.authorization) } : {}),
-                    },
-                    body: JSON.stringify(payload),
-                    signal: ctrl.signal,
-                  });
-                  clearTimeout(timer);
-                  const fwdData = await fwdRes.json().catch(() => null);
-                  if (fwdRes.ok && fwdData?.matched) {
-                    return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                  try {
+                    const fwdRes = await fetch(`${peerBase}/api/pay/sepay-webhook`, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        "x-inu-pay-fwd": "1",
+                        "x-inu-peer-sig": fwdSig,
+                        ...(req.headers.authorization ? { Authorization: String(req.headers.authorization) } : {}),
+                      },
+                      body: fwdBody,
+                      signal: ctrl.signal,
+                    });
+                    const fwdData = await fwdRes.json().catch(() => null);
+                    if (fwdRes.ok && fwdData?.matched) {
+                      return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                    }
+                    if (!fwdRes.ok || !fwdData) anyPeerFailed = true;
+                  } finally {
+                    clearTimeout(timer);
                   }
                 } catch (fwdErr) {
+                  anyPeerFailed = true;
                   console.warn("[SePay] Forward peer warning:", peerBase, fwdErr?.message || fwdErr);
                 }
               }
+              if (anyPeerFailed) {
+                return sendJson(res, { success: false, retryable: true, message: "Peer cluster temporarily unavailable" }, 503);
+              }
               vietqr.logOrphanSePayTransfer(reqDb.conn, { body: payload, payCode: out.data.payCode });
-            } else if (out.status === 200 && out.data?.matched === false && !isPeerFwd && peers.length > 0 && !out.data?.payCode) {
+            } else if (out.status === 200 && out.data?.matched === false && !trustedPeerFwd && peers.length > 0 && !out.data?.payCode) {
               vietqr.logOrphanSePayTransfer(reqDb.conn, { body: payload, payCode: "" });
             }
-            await reqDb.flushWritesFast(4000);
+            const flushRes = await reqDb.flushWritesFast(4000);
+            if (flushRes && flushRes.ok === false && out.status === 200 && out.data?.matched) {
+              return sendJson(res, { success: false, retryable: true, message: "Database flush retry required" }, 503);
+            }
             return sendJson(res, out.data, out.status);
           } finally {
             reqDb.cleanup();
@@ -5124,9 +5146,11 @@ async function main() {
         if (pathLower === "/api/pay/payos-webhook") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) payload = {};
+          const bodyDigest = crypto.createHash("sha256").update(bodyStr || "").digest("hex");
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos:${payload?.data?.orderCode || payload?.data?.reference || ""}`);
+          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos-v2:${bodyDigest}`);
           if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
             await Promise.allSettled(
               [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
@@ -5134,35 +5158,52 @@ async function main() {
           }
           const reqDb = makeRequestDb(db.getConnection());
           try {
-            const peers = isPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
+            const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "payos", body: payload });
+            if (targetPid && snapshotStore) {
+              await snapshotStore.ensurePlayerLoaded(targetPid);
+            }
+            const peers = trustedPeerFwd ? [] : getPeerClusterApiUrls(reqDb.conn);
             const out = vietqr.handlePayOSWebhook(reqDb.conn, { body: payload, skipAuth: trustedPeerFwd });
-            if (out.status === 200 && out.data?.matched === false && !out.data?.verified && !out.data?.ignored && !isPeerFwd && peers.length > 0) {
-              const fwdSig = signPeerAccountQuery(`payos:${payload?.data?.orderCode || payload?.data?.reference || ""}`);
+            if (out.status === 200 && out.data?.matched === false && !out.data?.verified && !out.data?.ignored && !trustedPeerFwd && peers.length > 0) {
+              const fwdBody = JSON.stringify(payload);
+              const fwdSig = signPeerAccountQuery(`payos-v2:${crypto.createHash("sha256").update(fwdBody).digest("hex")}`);
+              let anyPeerFailed = false;
               for (const peerBase of peers) {
                 try {
                   const ctrl = new AbortController();
                   const timer = setTimeout(() => ctrl.abort(), 5000);
-                  const fwdRes = await fetch(`${peerBase}/api/pay/payos-webhook`, {
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/json",
-                      "x-inu-pay-fwd": "1",
-                      "x-inu-peer-sig": fwdSig,
-                    },
-                    body: JSON.stringify(payload),
-                    signal: ctrl.signal,
-                  });
-                  clearTimeout(timer);
-                  const fwdData = await fwdRes.json().catch(() => null);
-                  if (fwdRes.ok && fwdData?.matched) {
-                    return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                  try {
+                    const fwdRes = await fetch(`${peerBase}/api/pay/payos-webhook`, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        "x-inu-pay-fwd": "1",
+                        "x-inu-peer-sig": fwdSig,
+                      },
+                      body: fwdBody,
+                      signal: ctrl.signal,
+                    });
+                    const fwdData = await fwdRes.json().catch(() => null);
+                    if (fwdRes.ok && fwdData?.matched) {
+                      return sendJson(res, { ...fwdData, forwardedTo: peerBase }, 200);
+                    }
+                    if (!fwdRes.ok || !fwdData) anyPeerFailed = true;
+                  } finally {
+                    clearTimeout(timer);
                   }
                 } catch (fwdErr) {
+                  anyPeerFailed = true;
                   console.warn("[PayOS] Forward peer warning:", peerBase, fwdErr?.message || fwdErr);
                 }
               }
+              if (anyPeerFailed) {
+                return sendJson(res, { success: false, retryable: true, message: "Peer cluster temporarily unavailable" }, 503);
+              }
             }
-            await reqDb.flushWritesFast(4000);
+            const flushRes = await reqDb.flushWritesFast(4000);
+            if (flushRes && flushRes.ok === false && out.status === 200 && out.data?.matched) {
+              return sendJson(res, { success: false, retryable: true, message: "Database flush retry required" }, 503);
+            }
             return sendJson(res, out.data, out.status);
           } finally {
             reqDb.cleanup();
@@ -5265,7 +5306,16 @@ async function main() {
           pathLower === "/api/portal/redeem-giftcode"
         ) {
           let payload = {};
-          try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          if (bodyStr) {
+            try {
+              payload = JSON.parse(bodyStr);
+            } catch {
+              return sendJson(res, { ok: false, error: "Dữ liệu JSON không hợp lệ!" }, 400);
+            }
+          }
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            return sendJson(res, { ok: false, error: "Payload yêu cầu phải là JSON object!" }, 400);
+          }
           const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
           const tokenStr = authHdr || String(payload.payToken || "").trim();
 
@@ -5276,9 +5326,11 @@ async function main() {
             pathLower === "/api/portal/forgot-password/request" ||
             pathLower === "/api/portal/forgot-password/confirm"
           ) {
-            const accCand = String(payload.account || payload.username || payload.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
-            if (accCand && turso && tursoHydrated) {
-              await hydrateAccountFromTursoIfMissing([accCand]);
+            const cands = [payload.account, payload.username, payload.email, payload.phone]
+              .map((v) => String(v || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim())
+              .filter(Boolean);
+            if (cands.length > 0 && turso && tursoHydrated) {
+              await hydrateAccountFromTursoIfMissing([...new Set(cands)]);
             }
           }
 
@@ -5292,7 +5344,7 @@ async function main() {
             } else if (pathLower === "/api/portal/login") {
               out = await portalApi.portalLogin(reqDb, payload);
               if (out?.status === 401) {
-                const pAcc = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+                const pAcc = String(payload.account || payload.username || payload.email || payload.phone || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
                 const pPwd = String(payload.password || payload.pwd || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
                 const synced = await verifyAndSyncViaPeerClusters(reqDb, pAcc, pPwd);
                 if (synced?.ok) {
@@ -5309,6 +5361,10 @@ async function main() {
               if (!tok || !tok.accountId) {
                 return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!" }, 401);
               }
+              if (turso && tursoHydrated) {
+                const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
+                if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
+              }
               if (pathLower === "/api/portal/change-password") {
                 out = await portalApi.portalChangePassword(reqDb.conn, tok, payload);
               } else if (pathLower === "/api/portal/profile") {
@@ -5321,12 +5377,13 @@ async function main() {
                 out = portalApi.portalRedeemGiftcode(reqDb.conn, tok, payload);
               }
             }
-            if (out?.mutated) {
+            if (out?.mutated || pathLower === "/api/portal/register" || pathLower === "/api/portal/login") {
               await reqDb.flushWritesFast(4000);
             }
             return sendJson(res, out?.data || { ok: false, error: "Lỗi xử lý yêu cầu!" }, out?.status || 200);
           } catch (e) {
-            return sendJson(res, { ok: false, error: String(e?.message || e) }, 500);
+            console.error(`[Portal] ${pathLower} unhandled error:`, e?.stack || e);
+            return sendJson(res, { ok: false, error: "Lỗi máy chủ nội bộ, vui lòng thử lại sau!" }, 500);
           } finally {
             reqDb.cleanup();
           }
@@ -5549,6 +5606,13 @@ async function main() {
             return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
           }
           const pid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          if (pid && snapshotStore) {
+            await snapshotStore.ensurePlayerLoaded(pid);
+          }
+          if (turso && tursoHydrated) {
+            const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
+            if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
+          }
           const pConn = db.getConnection();
           try {
             const ownerRow = pid
@@ -5600,6 +5664,10 @@ async function main() {
           const tok = vietqr.verifyPayToken(tokenStr);
           if (!tok || !tok.accountId) {
             return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
+          }
+          if (turso && tursoHydrated) {
+            const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
+            if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
           }
           const pConn = db.getConnection();
           try {

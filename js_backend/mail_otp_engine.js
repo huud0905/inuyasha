@@ -939,7 +939,7 @@ export function isRegisterOtpRequired(conn) {
 
 export async function sendRegisterOtp(conn, { email, account = "" }) {
   const normEmail = normalizeEmail(email);
-  const normAccount = cleanStr(account || normEmail, 48).toLowerCase();
+  const normAccount = cleanStr(account || normEmail, 120).toLowerCase();
 
   if (!isValidEmail(normEmail)) {
     return { ok: false, state: -1110008, status: 400, error: "Vui lòng nhập đúng địa chỉ Email hợp lệ để nhận mã OTP!" };
@@ -1018,16 +1018,17 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
     REGISTER_OTP_INFLIGHT.delete(normEmail);
   }
 
-  const sameHour = prev && nowMs - Number(prev.hourWindowStart || 0) < 3600_000;
+  const sentNowMs = Date.now();
+  const sameHour = prev && sentNowMs - Number(prev.hourWindowStart || 0) < 3600_000;
   const rec = {
     hash: hashOtpCode(salt, otpCode),
     salt,
     email: normEmail,
-    expiresAt: nowMs + OTP_TTL_MS,
-    lastSentAt: nowMs,
+    expiresAt: sentNowMs + OTP_TTL_MS,
+    lastSentAt: sentNowMs,
     attempts: 0,
     used: false,
-    hourWindowStart: sameHour ? prev.hourWindowStart : nowMs,
+    hourWindowStart: sameHour ? prev.hourWindowStart : sentNowMs,
     hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
   };
   saveRegisterOtpRecord(conn, normEmail, rec);

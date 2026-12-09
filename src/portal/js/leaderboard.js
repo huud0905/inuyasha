@@ -96,6 +96,24 @@
     });
   }
 
+  async function loadAndRenderLb(force = false) {
+    const ov = await loadMergedOverview({ force });
+    if (!ov.ok) {
+      if ($("lb-podium")) $("lb-podium").innerHTML = "";
+      if ($("leaderboard-tbody")) {
+        $("leaderboard-tbody").innerHTML =
+          '<tr><td colspan="6" style="text-align:center;color:#fca5a5;padding:24px;">Không thể kết nối máy chủ để tải bảng xếp hạng. <button type="button" class="btn btn-ghost btn-sm" id="btn-retry-lb" style="margin-left:8px;">Thử Lại</button></td></tr>';
+        $("btn-retry-lb")?.addEventListener("click", () => loadAndRenderLb(true));
+      }
+      return;
+    }
+    servers = ov.servers || [];
+    lbData = ov.leaderboard || { fap: [], lv: [] };
+    if (ov.version && $("footer-version")) $("footer-version").textContent = "v." + ov.version;
+    renderFilters();
+    renderTable();
+  }
+
   async function initLeaderboard() {
     document.querySelectorAll("[data-lb-kind]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -105,12 +123,7 @@
       });
     });
 
-    const ov = await loadMergedOverview();
-    servers = ov.servers || [];
-    lbData = ov.leaderboard || { fap: [], lv: [] };
-    if (ov.version && $("footer-version")) $("footer-version").textContent = "v." + ov.version;
-    renderFilters();
-    renderTable();
+    await loadAndRenderLb(false);
   }
 
   if (document.readyState === "loading") {

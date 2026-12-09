@@ -4588,7 +4588,7 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
 }
 
 function upsertGlobalChargeLedger(conn, orderEntry) {
-  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [], processedTxIds: {} }));
   const arr = Array.isArray(ledger?.orders) ? [...ledger.orders] : [];
   const idx = arr.findIndex((o) => String(o?.OrderId || "") === String(orderEntry.OrderId));
   if (idx >= 0) {
@@ -4596,7 +4596,11 @@ function upsertGlobalChargeLedger(conn, orderEntry) {
   } else {
     arr.unshift(orderEntry);
   }
-  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", { orders: arr.slice(0, 500) });
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", {
+    ...(ledger && typeof ledger === "object" ? ledger : {}),
+    processedTxIds: ledger?.processedTxIds && typeof ledger.processedTxIds === "object" ? ledger.processedTxIds : {},
+    orders: arr.slice(0, 500),
+  });
 }
 
 export function reconcileChargeOrderAdmin(conn, payload = {}) {

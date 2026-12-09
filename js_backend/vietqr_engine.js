@@ -183,7 +183,12 @@ export function getPaymentConfig(conn) {
     base.provider = envProvider;
   }
   const envBank = String(process.env.VIETQR_BANK_CODE || "").trim();
-  if (envBank) base.bankCode = envBank.toUpperCase();
+  if (envBank) {
+    const envBankInfo = findBankInfo(envBank.toUpperCase());
+    base.bankCode = envBankInfo.code;
+    base.bankBin = envBankInfo.bin;
+    base.bankName = envBankInfo.name;
+  }
   const envAcc = String(process.env.VIETQR_ACCOUNT_NO || "").trim();
   if (envAcc) base.accountNo = envAcc;
   const envName = String(process.env.VIETQR_ACCOUNT_NAME || "").trim();
@@ -191,7 +196,7 @@ export function getPaymentConfig(conn) {
 
   const bank = findBankInfo(base.bankCode || base.bankBin);
   base.bankCode = bank.code;
-  base.bankBin = String(base.bankBin || bank.bin || "970422").trim();
+  base.bankBin = String(envBank ? bank.bin : (base.bankBin || bank.bin || "970422")).trim();
   base.bankName = bank.name;
 
   base.sepayApiKey = String(process.env.SEPAY_API_KEY || base.sepayApiKey || "").trim();
@@ -847,7 +852,7 @@ export function verifyPayToken(token) {
   if (!validSig) return null;
   try {
     const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
-    if (!parsed || safeInt(parsed.exp, 0) < nowSec()) return null;
+    if (!parsed || !Number.isSafeInteger(parsed.exp) || parsed.exp <= nowSec()) return null;
     return parsed;
   } catch {
     return null;
@@ -935,9 +940,9 @@ function generatePayCode(prefix = "INU") {
 }
 
 function generatePayOSOrderCode() {
-  // Unique positive integer <= 9007199254740991 (10-12 digits fits PayOS spec)
-  const rand = crypto.randomInt(100, 999);
-  return Number(`${Math.floor(Date.now() / 1000)}${rand}`);
+  // Unique positive integer <= 9007199254740991 (15 digits: ms timestamp * 100 + 2 random digits)
+  const rand = crypto.randomInt(10, 99);
+  return Date.now() * 100 + rand;
 }
 
 function loadGlobalLedger(conn) {
@@ -1242,12 +1247,13 @@ export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, pa
   }
   if (pCode > 0) {
     const byPayos = ledger.orders.find((o) => o && isPayable(o) && safeInt(o.PayOSOrderCode, 0) === pCode);
-    if (byPayos) {
-      if (code && byPayos.PayCode && String(byPayos.PayCode).toUpperCase() !== code) {
-        return null; // Conflicting PayOS orderCode vs memo PayCode -> route to reconciliation
-      }
-      return byPayos;
+    if (!byPayos) {
+      return null; // Unknown PayOS orderCode must not fall back to another order by memo
     }
+    if (code && byPayos.PayCode && String(byPayos.PayCode).toUpperCase() !== code) {
+      return null; // Conflicting PayOS orderCode vs memo PayCode -> route to reconciliation
+    }
+    return byPayos;
   }
   if (code) {
     const byCode = ledger.orders.find((o) => o && isPayable(o) && String(o.PayCode || "").toUpperCase() === code);
@@ -1331,7 +1337,8 @@ export function fulfillChargeOrder(
   }
 
   const resolvedOrderId = String(order.OrderId);
-  if (safeInt(order.Status, 0) === 1) {
+  const curOrderStatus = safeInt(order.Status, 0);
+  if (curOrderStatus === 1) {
     if (txKey) {
       ledger.processedTxIds[txKey] = resolvedOrderId;
       saveGlobalLedger(conn, ledger);
@@ -1341,6 +1348,22 @@ export function fulfillChargeOrder(
       alreadyConfirmed: true,
       orderId: resolvedOrderId,
       order,
+    };
+  }
+  if (!manualByAdmin && curOrderStatus !== 0) {
+    const rejNote = `Webhook nhận tiền cho đơn đã bị từ chối/đóng (status=${curOrderStatus}) — cần Admin kiểm tra thủ công`;
+    upsertGlobalOrder(conn, {
+      ...order,
+      PaidVnd: safeInt(paidVnd, 0) || safeInt(order.PaidVnd, 0),
+      GatewayTxId: gatewayTxId || order.GatewayTxId || "",
+      Provider: provider || order.Provider || "",
+      ReconcileNote: rejNote,
+    });
+    return {
+      ok: true,
+      rejectedOrder: true,
+      orderId: resolvedOrderId,
+      message: rejNote,
     };
   }
 
@@ -1423,7 +1446,8 @@ export function fulfillChargeOrder(
     const ck = String(cSpec.CardId);
     const curCard = cardState.Cards[ck] || { CardId: cSpec.CardId, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
     curCard.ExpireTime = Math.max(safeInt(curCard.ExpireTime, 0), now) + cSpec.ContinueDays * 86400;
-    curCard.BuyClaimed = false;
+    // Purchase diamonds (3,000 / 6,000) are already credited immediately below — mark BuyClaimed=true to prevent double-claim
+    curCard.BuyClaimed = true;
     cardState.Cards[ck] = curCard;
     mp.saveSharedState(conn, pid, "event_card", cardState);
   } else {
@@ -1562,12 +1586,57 @@ export function fulfillChargeOrder(
 
 function extractPayCodeFromText(prefix, ...texts) {
   const esc = String(prefix || "INU").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`(${esc}[A-Z0-9]{5,12})`, "i");
-  for (const t of texts) {
-    const m = String(t || "").toUpperCase().match(re);
-    if (m && m[1]) return m[1].toUpperCase();
+  // Match exact 6-char order code suffix first (avoids absorbing trailing transfer memo chars), then fallback 5-8
+  const exactRe = new RegExp(`(?<![A-Z0-9])(${esc}[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6})(?![A-Z0-9])`, "i");
+  const looseRe = new RegExp(`(${esc}[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6})`, "i");
+  const fallbackRe = new RegExp(`(${esc}[A-Z0-9]{5,8})`, "i");
+  for (const re of [exactRe, looseRe, fallbackRe]) {
+    for (const t of texts) {
+      const m = String(t || "").toUpperCase().match(re);
+      if (m && m[1]) return m[1].toUpperCase();
+    }
   }
   return "";
+}
+
+function matchPersistedPayCode(conn, prefix, ...texts) {
+  const haystacks = texts.map((t) => String(t || "").toUpperCase()).filter(Boolean);
+  if (conn && haystacks.length > 0) {
+    const ledger = loadGlobalLedger(conn);
+    // Exact match against persisted pending/recent orders first (survives orderPrefix changes)
+    let bestCode = "";
+    for (const o of ledger.orders) {
+      const pc = String(o?.PayCode || "").trim().toUpperCase();
+      if (pc.length < 6) continue;
+      if (haystacks.some((h) => h.includes(pc)) && pc.length > bestCode.length) {
+        bestCode = pc;
+      }
+    }
+    if (bestCode) return bestCode;
+  }
+  return extractPayCodeFromText(prefix, ...texts);
+}
+
+export function peekWebhookPlayerId(conn, { provider = "sepay", body = {} } = {}) {
+  try {
+    const cfg = getPaymentConfig(conn);
+    if (provider === "payos") {
+      const d = body?.data && typeof body.data === "object" ? body.data : {};
+      const payosOrderCode = safeInt(d.orderCode, 0);
+      const desc = String(d.description || "").trim();
+      const payCode = matchPersistedPayCode(conn, cfg.orderPrefix, desc);
+      const order = findOrderByCodeOrId(conn, { payosOrderCode, payCode, payableOnly: true });
+      return String(order?.PlayerId || "").trim();
+    }
+    const content = String(body.content ?? body.description ?? "").trim();
+    const codeField = String(body.code ?? "").trim();
+    const payCode = matchPersistedPayCode(conn, cfg.orderPrefix, codeField, content);
+    if (!payCode) return "";
+    const order = findOrderByCodeOrId(conn, { payCode, payableOnly: true });
+    return String(order?.PlayerId || "").trim();
+  } catch {
+    return "";
+  }
 }
 
 export function logOrphanSePayTransfer(conn, { body = {}, payCode = "" }) {
@@ -1644,7 +1713,7 @@ export function handleSePayWebhook(conn, { headers = {}, body = {}, skipAuth = f
   const txId = String(body.id ?? body.referenceCode ?? body.reference_code ?? "").trim();
   const content = String(body.content ?? body.description ?? "").trim();
   const codeField = String(body.code ?? "").trim();
-  const payCode = extractPayCodeFromText(cfg.orderPrefix, codeField, content);
+  const payCode = matchPersistedPayCode(conn, cfg.orderPrefix, codeField, content);
 
   if (!payCode) {
     if (!skipOrphanLog) logOrphanSePayTransfer(conn, { body, payCode: "" });

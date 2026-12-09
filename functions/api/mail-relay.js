@@ -82,6 +82,9 @@ export async function onRequestPost(context) {
   } catch {
     return jsonRes({ ok: false, error: "JSON không hợp lệ" }, 400);
   }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return jsonRes({ ok: false, error: "JSON payload phải là object" }, 400);
+  }
 
   const toEmail = String(payload.toEmail || "").trim().toLowerCase();
   const subject = String(payload.subject || "").trim();
@@ -100,47 +103,70 @@ export async function onRequestPost(context) {
     extractEmail(payload.senderEmail) ||
     extractEmail(pickEnv(env, ["BREVO_FROM_EMAIL", "BREVO_SENDER_EMAIL", "MAIL_FROM_EMAIL", "SENDER_EMAIL", "EMAIL_FROM", "MAIL_FROM"]));
 
-  if (brevoKey && senderEmail) {
-    const r = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-        "api-key": brevoKey,
-      },
-      body: JSON.stringify({
-        sender: { name: senderName, email: senderEmail },
-        to: [{ email: toEmail }],
-        subject,
-        htmlContent: html,
-      }),
-    });
-    if (!r.ok) {
-      const errText = await r.text().catch(() => "");
-      return jsonRes({ ok: false, error: `Cloudflare→Brevo HTTP ${r.status}: ${errText.slice(0, 160)}` }, 502);
+  const errors = [];
+  const fetchWithTimeout = async (url, init, timeoutMs = 10000) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
     }
-    return jsonRes({ ok: true, provider: "brevo" }, 200);
+  };
+
+  if (brevoKey && senderEmail) {
+    try {
+      const r = await fetchWithTimeout("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "api-key": brevoKey,
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: toEmail }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+      if (r.ok) {
+        return jsonRes({ ok: true, provider: "brevo" }, 200);
+      }
+      const errText = await r.text().catch(() => "");
+      errors.push(`Brevo HTTP ${r.status}: ${errText.slice(0, 140)}`);
+    } catch (e) {
+      errors.push(`Brevo network: ${String(e?.message || e).slice(0, 140)}`);
+    }
   }
 
   if (resendKey && senderEmail) {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: `${senderName} <${senderEmail}>`,
-        to: [toEmail],
-        subject,
-        html,
-      }),
-    });
-    if (!r.ok) {
+    try {
+      const r = await fetchWithTimeout("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: `${senderName} <${senderEmail}>`,
+          to: [toEmail],
+          subject,
+          html,
+        }),
+      });
+      if (r.ok) {
+        return jsonRes({ ok: true, provider: "resend" }, 200);
+      }
       const errText = await r.text().catch(() => "");
-      return jsonRes({ ok: false, error: `Cloudflare→Resend HTTP ${r.status}: ${errText.slice(0, 160)}` }, 502);
+      errors.push(`Resend HTTP ${r.status}: ${errText.slice(0, 140)}`);
+    } catch (e) {
+      errors.push(`Resend network: ${String(e?.message || e).slice(0, 140)}`);
     }
-    return jsonRes({ ok: true, provider: "resend" }, 200);
+  }
+
+  if (errors.length > 0) {
+    return jsonRes({ ok: false, error: `Cloudflare Mail Relay lỗi: ${errors.join(" | ")}` }, 502);
   }
 
   return jsonRes(

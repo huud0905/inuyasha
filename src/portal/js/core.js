@@ -216,6 +216,10 @@
 
     let totalPlayers = 0;
     let totalOnline = 0;
+    const events = [];
+    const notices = [];
+    const seenEvent = new Set();
+    const seenNotice = new Set();
     const fapRows = [];
     const lvRows = [];
     const seenPid = new Set();
@@ -229,6 +233,18 @@
         if (!serverMap.has(Number(s.id))) {
           serverMap.set(Number(s.id), Object.assign({ online: true }, s));
         }
+      }
+      for (const ev of Array.isArray(d.events) ? d.events : []) {
+        const ek = `${ev.id || ev.eventId || ""}|${ev.name || ev.title || ""}|${ev.startTime || ""}|${ev.endTime || ""}`;
+        if (seenEvent.has(ek)) continue;
+        seenEvent.add(ek);
+        events.push(Object.assign({ clusterApi: normApi(hit.cluster.apiUrl) }, ev));
+      }
+      for (const nt of Array.isArray(d.notices) ? d.notices : []) {
+        const nk = `${nt.id || ""}|${nt.title || ""}|${String(nt.content || "").slice(0, 80)}`;
+        if (seenNotice.has(nk)) continue;
+        seenNotice.add(nk);
+        notices.push(Object.assign({ clusterApi: normApi(hit.cluster.apiUrl) }, nt));
       }
       const mergeLb = (arr, target, prefix) => {
         for (const row of Array.isArray(arr) ? arr : []) {
@@ -252,8 +268,8 @@
         totalServers: servers.length || 3,
       },
       servers,
-      events: Array.isArray(primaryHit.res.data.events) ? primaryHit.res.data.events : [],
-      notices: Array.isArray(primaryHit.res.data.notices) ? primaryHit.res.data.notices : [],
+      events,
+      notices,
       leaderboard: {
         fap: fapRows.sort((a, b) => (b.fap - a.fap) || (b.lv - a.lv)),
         lv: lvRows.sort((a, b) => (b.lv - a.lv) || (b.fap - a.fap)),
@@ -267,36 +283,69 @@
   }
 
   /* ---------- Unified SSO Session (shared with /nap.html) ---------- */
+  let _memSession = null;
+
+  function normalizeSessionObj(saved) {
+    if (!saved || !saved.payToken) return null;
+    return {
+      payToken: saved.payToken,
+      clusterTokens: saved.clusterTokens || {},
+      account: saved.account || "",
+      accountId: saved.accountId || "",
+      profile: Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, saved.profile || {}),
+      characters: Array.isArray(saved.characters) ? saved.characters : [],
+      selectedPlayerId: saved.selectedPlayerId || saved.characters?.[0]?.playerId || "",
+      selectedCharKey: saved.selectedCharKey || "",
+      config: saved.config || null,
+      configsByApi: saved.configsByApi || {},
+    };
+  }
+
   function readSession() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-      if (saved && saved.payToken) {
-        return {
-          payToken: saved.payToken,
-          clusterTokens: saved.clusterTokens || {},
-          account: saved.account || "",
-          accountId: saved.accountId || "",
-          profile: Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, saved.profile || {}),
-          characters: Array.isArray(saved.characters) ? saved.characters : [],
-          selectedPlayerId: saved.selectedPlayerId || saved.characters?.[0]?.playerId || "",
-          config: saved.config || null,
-        };
+      const norm = normalizeSessionObj(saved);
+      if (norm) {
+        _memSession = norm;
+        return norm;
       }
     } catch {}
-    return null;
+    return _memSession;
   }
 
   function writeSession(sess) {
-    if (!sess || !sess.payToken) {
-      sessionStorage.removeItem(SESSION_KEY);
-    } else {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(sess));
-    }
-    global.dispatchEvent(new CustomEvent("inu:session-change", { detail: sess || null }));
+    _memSession = normalizeSessionObj(sess);
+    try {
+      if (!_memSession) {
+        sessionStorage.removeItem(SESSION_KEY);
+      } else {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(_memSession));
+      }
+    } catch {}
+    global.dispatchEvent(new CustomEvent("inu:session-change", { detail: _memSession }));
   }
 
   function clearSession() {
     writeSession(null);
+  }
+
+  const TRUSTED_API_ORIGINS = new Set([
+    "https://inuyasha-server.onrender.com",
+    "https://inuyasha-server-2.onrender.com",
+    "https://inuyasha-server-s3.onrender.com",
+  ]);
+
+  function isTrustedApiOrigin(url, extraClusters = []) {
+    try {
+      const origin = new URL(String(url || "").trim()).origin;
+      if (TRUSTED_API_ORIGINS.has(origin)) return true;
+      for (const cl of Array.isArray(extraClusters) ? extraClusters : []) {
+        try {
+          if (cl?.apiUrl && new URL(String(cl.apiUrl)).origin === origin) return true;
+        } catch {}
+      }
+    } catch {}
+    return false;
   }
 
   global.InuPortal = {
@@ -314,5 +363,6 @@
     readSession,
     writeSession,
     clearSession,
+    isTrustedApiOrigin,
   };
 })(window);

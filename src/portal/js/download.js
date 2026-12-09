@@ -7,8 +7,9 @@
 
   function initDownload() {
     const ua = navigator.userAgent || "";
+    const isIpadDesktop = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
     let rec = "web";
-    if (/iPhone|iPad|iPod/i.test(ua)) rec = "ios";
+    if (/iPhone|iPad|iPod/i.test(ua) || isIpadDesktop) rec = "ios";
     else if (/Android/i.test(ua)) rec = "android";
     else if (/Windows/i.test(ua)) rec = "windows";
 

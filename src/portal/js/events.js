@@ -75,6 +75,26 @@
     });
   }
 
+  async function loadAndRender(force = false) {
+    const ov = await loadMergedOverview({ force });
+    if (!ov.ok) {
+      const errHtml =
+        '<div class="empty-state">Không thể kết nối máy chủ để tải dữ liệu.<br><button type="button" class="btn btn-ghost btn-sm" data-retry-events style="margin-top:10px;">Thử Lại</button></div>';
+      if ($("events-list")) $("events-list").innerHTML = errHtml;
+      if ($("notices-list")) $("notices-list").innerHTML = errHtml;
+      document.querySelectorAll("[data-retry-events]").forEach((btn) => {
+        btn.addEventListener("click", () => loadAndRender(true));
+      });
+      return;
+    }
+    allEvents = ov.events || [];
+    allNotices = ov.notices || [];
+    if ($("ev-count-badge")) $("ev-count-badge").textContent = `${allEvents.length} sự kiện`;
+    if (ov.version && $("footer-version")) $("footer-version").textContent = "v." + ov.version;
+    renderEvents();
+    renderNotices();
+  }
+
   async function initEvents() {
     document.querySelectorAll("[data-ev-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -84,13 +104,7 @@
       });
     });
 
-    const ov = await loadMergedOverview();
-    allEvents = ov.events || [];
-    allNotices = ov.notices || [];
-    if ($("ev-count-badge")) $("ev-count-badge").textContent = `${allEvents.length} sự kiện`;
-    if (ov.version && $("footer-version")) $("footer-version").textContent = "v." + ov.version;
-    renderEvents();
-    renderNotices();
+    await loadAndRender(false);
   }
 
   if (document.readyState === "loading") {

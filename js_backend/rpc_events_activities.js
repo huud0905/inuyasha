@@ -1438,7 +1438,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const ck = String(cSpec.CardId);
       const curCard = cardState.Cards[ck] || { CardId: cSpec.CardId, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
       curCard.ExpireTime = Math.max(_int(curCard.ExpireTime, 0), now) + cSpec.ContinueDays * 86400;
-      curCard.BuyClaimed = false;
+      curCard.BuyClaimed = true;
       cardState.Cards[ck] = curCard;
       _save(conn, player_id, "event_card", cardState);
     } else {

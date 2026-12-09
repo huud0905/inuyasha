@@ -7,8 +7,8 @@
 
   const { $, escHtml, fmtNum, loadMergedOverview } = window.InuPortal;
 
-  async function initHome() {
-    const ov = await loadMergedOverview();
+  async function initHome(force = false) {
+    const ov = await loadMergedOverview({ force });
     const syncBadge = $("hero-sync-badge");
 
     if (!ov.ok) {
@@ -16,10 +16,14 @@
         syncBadge.textContent = "Đang đánh thức máy chủ...";
         syncBadge.className = "badge badge-warn";
       }
-      if ($("hero-servers-strip")) {
-        $("hero-servers-strip").innerHTML =
-          '<div class="empty-state">Máy chủ đang khởi động lại, vui lòng tải lại sau vài giây.</div>';
-      }
+      const errBox =
+        '<div class="empty-state">Máy chủ đang khởi động lại, vui lòng thử lại sau vài giây.<br><button type="button" class="btn btn-ghost btn-sm" data-retry-overview style="margin-top:10px;">Thử Lại</button></div>';
+      if ($("hero-servers-strip")) $("hero-servers-strip").innerHTML = errBox;
+      if ($("home-events-preview")) $("home-events-preview").innerHTML = errBox;
+      if ($("home-lb-preview")) $("home-lb-preview").innerHTML = errBox;
+      document.querySelectorAll("[data-retry-overview]").forEach((btn) => {
+        btn.addEventListener("click", () => initHome(true));
+      });
       return;
     }
 

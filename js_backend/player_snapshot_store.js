@@ -38,6 +38,7 @@ export function isNonPlayerStateKey(pid) {
   return (
     s.startsWith("__") ||
     s.startsWith("acct:") ||
+    s.startsWith("reg_otp:") ||
     s.startsWith("guild:") ||
     s.startsWith("srv:") ||
     s.startsWith("global:")

@@ -79,7 +79,16 @@ export function getPortalOverview(conn, opts = {}) {
   const rawServers = admin_engine.getAdminServers(conn) || [];
   const servers = rawServers.map((s) => {
     const maint = admin_engine.getServerMaintenanceInfo(conn, s.id);
-    const statusNum = Number(s.status ?? 1);
+    const rawStatus = String(s.status ?? "normal").trim().toLowerCase();
+    let statusNum = 1;
+    if (maint?.maintenance || rawStatus === "maintenance" || rawStatus === "0") statusNum = 0;
+    else if (rawStatus === "new" || rawStatus === "2") statusNum = 2;
+    else if (rawStatus === "hot" || rawStatus === "3") statusNum = 3;
+    else if (rawStatus === "normal" || rawStatus === "1") statusNum = 1;
+    else {
+      const parsed = Number(s.status);
+      statusNum = Number.isFinite(parsed) ? Math.trunc(parsed) : 1;
+    }
     let statusLabel = "Đông Đúc";
     if (maint?.maintenance || statusNum === 0) statusLabel = "Bảo Trì";
     else if (statusNum === 2) statusLabel = "Mới Mở";
@@ -90,7 +99,7 @@ export function getPortalOverview(conn, opts = {}) {
       status: maint?.maintenance ? 0 : statusNum,
       statusLabel,
       isNew: Boolean(s.isNew || statusNum === 2),
-      isHot: Boolean(s.isHot || statusNum === 3 || statusNum === 1),
+      isHot: Boolean(s.isHot || statusNum === 3),
       maintenance: Boolean(maint?.maintenance),
       maintenanceMsg: maint?.maintenance ? String(maint.message || "Máy chủ đang bảo trì") : "",
       apiUrl: String(s.apiUrl || s.url || ""),
@@ -711,7 +720,7 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
     data: {
       ok: true,
       code,
-      title: String(res.giftcode?.title || code),
+      title: String(res.giftcode?.name || res.giftcode?.title || code),
       playerName: String(ownerRow.player_name || "Chiến Binh"),
       serverId: mp.safeInt(ownerRow.server_id, 1),
       rewards,
@@ -779,15 +788,14 @@ async function trySendOtpEmail(conn, { toEmail, account, otpCode }) {
 }
 
 export async function portalForgotPasswordRequest(conn, body = {}) {
-  const acc = cleanStr(body.account || body.username, 48).toLowerCase();
+  const acc = cleanStr(body.account || body.username, 120).toLowerCase();
   const contactRaw = cleanStr(body.contact || body.email || body.phone, 120);
-  const playerNameRaw = cleanStr(body.playerName, 64);
 
   if (!acc) {
-    return { status: 400, data: { ok: false, error: "Vui lòng nhập tên tài khoản cần khôi phục!" } };
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập tên tài khoản hoặc Email cần khôi phục!" } };
   }
   if (!contactRaw) {
-    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email hoặc Số Điện Thoại đã liên kết!" } };
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập Email đã liên kết để nhận mã OTP!" } };
   }
   if (!checkForgotRateLimit(acc)) {
     return {
@@ -798,7 +806,7 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
 
   const row = findAccountByIdentifier(conn, acc, { allowLegacyKey: true });
   if (!row) {
-    return { status: 404, data: { ok: false, error: "Email hoặc Số điện thoại này chưa tồn tại trên cụm máy chủ!" } };
+    return { status: 404, data: { ok: false, error: "Tài khoản này chưa tồn tại trên cụm máy chủ!" } };
   }
 
   const accountId = String(row.account_id);
@@ -812,7 +820,7 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
       data: {
         ok: false,
         code: "NO_RECOVERY_CONTACT",
-        error: "Tài khoản này chưa liên kết Email hoặc SĐT bảo mật. Vui lòng liên hệ Admin để được cấp lại mật khẩu!",
+        error: "Tài khoản này chưa liên kết Email bảo mật. Vui lòng liên hệ Admin để được cấp lại mật khẩu!",
       },
     };
   }
@@ -829,101 +837,55 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
     };
   }
 
-  // Check if account has characters — require character name match when not using external Email OTP
-  const charRows = conn
-    .execute("SELECT player_name FROM players WHERE account_id = ?", [accountId])
-    .fetchall()
-    .map((r) => cleanStr(r.player_name, 64))
-    .filter(Boolean);
-
-  const now = nowTs();
-  const otpCode = String(crypto.randomInt(100000, 1000000));
-
-  // If user matched bound email -> ALWAYS require real Email OTP delivery (never downgrade to browser token on delivery error)
-  if (emailMatched) {
-    const mailRes = await trySendOtpEmail(conn, { toEmail: boundEmail, account: row.account_key, otpCode });
-    if (mailRes.sent) {
-      mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
-        mode: "email_otp",
-        codeHash: sha256Hex(`${accountId}:${otpCode}`),
-        expireAt: now + 600,
-        attempts: 0,
-        used: false,
-      });
-      conn.commit();
-      return {
-        status: 200,
-        mutated: true,
-        data: {
-          ok: true,
-          mode: "email_otp",
-          account: String(row.account_key),
-          maskedContact: maskEmail(boundEmail),
-          expiresInSec: 600,
-          message: `Đã gửi mã xác nhận 6 số tới ${maskEmail(boundEmail)}. Vui lòng kiểm tra hộp thư (kể cả Spam)!`,
-        },
-      };
-    }
+  // Security: ALWAYS require verified Email OTP (never issue unverified browser reset tokens using public character names)
+  if (!boundEmail) {
     return {
-      status: 503,
+      status: 400,
       data: {
         ok: false,
-        error: "Không thể gửi Email OTP lúc này. Vui lòng thử lại sau ít phút hoặc liên hệ Admin!",
+        code: "EMAIL_REQUIRED_FOR_SELF_RESET",
+        error: "Tài khoản chưa gắn Email nhận mã OTP (không hỗ trợ tự đặt lại mật khẩu chỉ bằng SĐT). Vui lòng liên hệ Admin để xác minh!",
       },
     };
   }
 
-  // Instant Verified Recovery Mode (when SMTP/Resend is not configured):
-  // Require exact character name match if account already created at least 1 character
-  if (charRows.length > 0) {
-    if (!playerNameRaw) {
-      return {
-        status: 400,
-        data: {
-          ok: false,
-          requirePlayerName: true,
-          error: "Vui lòng nhập chính xác tên 1 nhân vật thuộc tài khoản này để xác minh chủ sở hữu!",
-        },
-      };
-    }
-    const normInputChar = playerNameRaw.toLowerCase();
-    const charMatched = charRows.some((n) => n.toLowerCase() === normInputChar);
-    if (!charMatched) {
-      return {
-        status: 400,
-        data: { ok: false, error: "Tên nhân vật không khớp với tài khoản này!" },
-      };
-    }
+  const now = nowTs();
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+  const mailRes = await trySendOtpEmail(conn, { toEmail: boundEmail, account: row.account_key, otpCode });
+  if (mailRes.sent) {
+    mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
+      mode: "email_otp",
+      codeHash: sha256Hex(`${accountId}:${otpCode}`),
+      expireAt: now + 600,
+      attempts: 0,
+      used: false,
+    });
+    conn.commit();
+    return {
+      status: 200,
+      mutated: true,
+      data: {
+        ok: true,
+        mode: "email_otp",
+        account: String(row.account_key),
+        maskedContact: maskEmail(boundEmail),
+        expiresInSec: 600,
+        message: `Đã gửi mã xác nhận 6 số tới ${maskEmail(boundEmail)}. Vui lòng kiểm tra hộp thư (kể cả Spam)!`,
+      },
+    };
   }
-
-  const resetToken = crypto.randomBytes(24).toString("hex");
-  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
-    mode: "verified_token",
-    tokenHash: sha256Hex(`${accountId}:${resetToken}`),
-    expireAt: now + 300,
-    attempts: 0,
-    used: false,
-  });
-  conn.commit();
-
   return {
-    status: 200,
-    mutated: true,
+    status: 503,
     data: {
-      ok: true,
-      mode: "verified_token",
-      account: String(row.account_key),
-      resetToken,
-      expiresInSec: 300,
-      message: "Xác minh chủ tài khoản thành công! Vui lòng đặt mật khẩu mới trong vòng 5 phút.",
+      ok: false,
+      error: "Không thể gửi Email OTP lúc này. Vui lòng thử lại sau ít phút hoặc liên hệ Admin!",
     },
   };
 }
 
 export async function portalForgotPasswordConfirm(conn, body = {}) {
-  const acc = cleanStr(body.account || body.username, 48).toLowerCase();
+  const acc = cleanStr(body.account || body.username, 120).toLowerCase();
   const code = cleanStr(body.code || body.otp, 16);
-  const resetToken = cleanStr(body.resetToken, 96);
   const newPassword = cleanStr(body.newPassword || body.password, 64);
 
   if (!acc) {
@@ -943,6 +905,9 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
   if (!state || state.used) {
     return { status: 400, data: { ok: false, error: "Phiên khôi phục không tồn tại hoặc đã được sử dụng!" } };
   }
+  if (state.mode !== "email_otp") {
+    return { status: 400, data: { ok: false, error: "Phiên khôi phục cũ không còn hợp lệ, vui lòng yêu cầu mã OTP Email mới!" } };
+  }
   if (nowTs() > Number(state.expireAt || 0)) {
     return { status: 400, data: { ok: false, error: "Mã khôi phục đã hết hạn, vui lòng yêu cầu lại!" } };
   }
@@ -950,12 +915,7 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
     return { status: 400, data: { ok: false, error: "Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới!" } };
   }
 
-  let verified = false;
-  if (state.mode === "email_otp") {
-    verified = Boolean(code && sha256Hex(`${accountId}:${code}`) === state.codeHash);
-  } else if (state.mode === "verified_token") {
-    verified = Boolean(resetToken && sha256Hex(`${accountId}:${resetToken}`) === state.tokenHash);
-  }
+  const verified = Boolean(code && sha256Hex(`${accountId}:${code}`) === state.codeHash);
 
   if (!verified) {
     state.attempts = Number(state.attempts || 0) + 1;
@@ -966,9 +926,7 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
       mutated: true,
       data: {
         ok: false,
-        error: state.mode === "email_otp"
-          ? `Mã OTP không đúng (còn ${Math.max(0, 5 - state.attempts)} lần thử)!`
-          : "Mã xác minh khôi phục không hợp lệ!",
+        error: `Mã OTP không đúng (còn ${Math.max(0, 5 - state.attempts)} lần thử)!`,
       },
     };
   }
@@ -979,11 +937,10 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
   const stillSameChallenge =
     freshState &&
     !freshState.used &&
+    Number(freshState.attempts || 0) < 5 &&
     nowTs() <= Number(freshState.expireAt || 0) &&
-    freshState.mode === state.mode &&
-    (state.mode === "email_otp"
-      ? freshState.codeHash === state.codeHash
-      : freshState.tokenHash === state.tokenHash);
+    freshState.mode === "email_otp" &&
+    freshState.codeHash === state.codeHash;
   if (!stillSameChallenge) {
     return { status: 400, data: { ok: false, error: "Phiên khôi phục đã được sử dụng hoặc đã thay đổi!" } };
   }

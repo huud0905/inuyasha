@@ -15,15 +15,40 @@
     forgotHits: [], // [{ apiUrl, account, mode, resetToken }]
     regOtpTimer: null,
     regOtpLeft: 0,
+    historyReqSeq: 0,
   };
+
+  function charKey(c) {
+    if (!c) return "";
+    return `${normApi(c.apiUrl || "")}|${Number(c.serverId || 0)}|${String(c.playerId || "")}`;
+  }
+
+  function resolveApiForChar(ch) {
+    if (!ch) return "";
+    if (ch.apiUrl && P.isTrustedApiOrigin(ch.apiUrl, state.clusters)) {
+      return normApi(ch.apiUrl);
+    }
+    const sid = Number(ch.serverId || 0);
+    if (sid > 0) {
+      const matched = (state.clusters || []).filter((cl) => Number(cl.serverId || cl.id || 0) === sid);
+      if (matched.length === 1 && matched[0].apiUrl) return normApi(matched[0].apiUrl);
+    }
+    return "";
+  }
 
   function getTokenForApi(apiUrl) {
     const clean = normApi(apiUrl);
     return state.sess?.clusterTokens?.[clean] || state.sess?.payToken || "";
   }
 
-  function findCharById(pid) {
-    return (state.sess?.characters || []).find((c) => String(c.playerId) === String(pid)) || null;
+  function findCharByKeyOrId(keyOrPid) {
+    const chars = state.sess?.characters || [];
+    const val = String(keyOrPid || "");
+    if (!val) return null;
+    const byKey = chars.find((c) => charKey(c) === val);
+    if (byKey) return byKey;
+    const matches = chars.filter((c) => String(c.playerId) === val);
+    return matches.length ? matches[0] : null;
   }
 
   function persistSess() {
@@ -114,8 +139,8 @@
               <div class="char-stat">Bạc (Gold)<strong>${fmtNum(c.gold)}</strong></div>
             </div>
             <div class="char-actions">
-              <button type="button" class="btn btn-gold btn-sm" data-char-topup="${escHtml(c.playerId)}">Nạp VietQR</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-char-gc="${escHtml(c.playerId)}">Nhập Code</button>
+              <button type="button" class="btn btn-gold btn-sm" data-char-topup="${escHtml(charKey(c))}" data-char-pid="${escHtml(c.playerId)}">Nạp VietQR</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-char-gc="${escHtml(charKey(c))}" data-char-pid="${escHtml(c.playerId)}">Nhập Code</button>
             </div>
           </article>`;
       })
@@ -123,7 +148,8 @@
 
     grid.querySelectorAll("[data-char-topup]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.sess.selectedPlayerId = btn.dataset.charTopup || "";
+        state.sess.selectedCharKey = btn.dataset.charTopup || "";
+        state.sess.selectedPlayerId = btn.dataset.charPid || "";
         persistSess();
         location.href = "/nap.html";
       });
@@ -131,9 +157,10 @@
 
     grid.querySelectorAll("[data-char-gc]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const pid = btn.dataset.charGc || "";
-        state.sess.selectedPlayerId = pid;
-        if ($("gc-char-select")) $("gc-char-select").value = pid;
+        const key = btn.dataset.charGc || "";
+        state.sess.selectedCharKey = key;
+        state.sess.selectedPlayerId = btn.dataset.charPid || "";
+        if ($("gc-char-select")) $("gc-char-select").value = key;
         switchDashTab("giftcode");
         $("gc-code-input")?.focus();
       });
@@ -146,19 +173,21 @@
       ? chars
           .map(
             (c) =>
-              `<option value="${escHtml(c.playerId)}">[${escHtml(c.serverName || "S" + c.serverId)}] ${escHtml(
+              `<option value="${escHtml(charKey(c))}">[${escHtml(c.serverName || "S" + c.serverId)}] ${escHtml(
                 c.playerName
               )} — Lv.${fmtNum(c.lv)} (VIP ${fmtNum(c.vip)})</option>`
           )
           .join("")
       : '<option value="">(Chưa có nhân vật)</option>';
 
+    const selChar = findCharByKeyOrId(state.sess?.selectedCharKey || state.sess?.selectedPlayerId);
+    const selVal = selChar ? charKey(selChar) : "";
     for (const id of ["gc-char-select", "hist-char-select"]) {
       const sel = $(id);
       if (!sel) continue;
       sel.innerHTML = opts;
-      if (state.sess?.selectedPlayerId && chars.some((c) => c.playerId === state.sess.selectedPlayerId)) {
-        sel.value = state.sess.selectedPlayerId;
+      if (selVal) {
+        sel.value = selVal;
       }
     }
   }
@@ -317,7 +346,6 @@
 
   async function handleRegSendOtp() {
     if (state.regOtpLeft > 0) return;
-    const acc = ($("reg-account")?.value || "").trim().toLowerCase();
     const email = ($("reg-email")?.value || "").trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       return toast("Vui lòng nhập đúng địa chỉ Email để nhận mã OTP!", "err");
@@ -333,7 +361,7 @@
       const primary = clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
       const res = await fetchJson(primary, "/api/portal/register/send-otp", {
         method: "POST",
-        body: { account: acc || email, email },
+        body: { account: email, email },
         timeoutMs: 15000,
       });
       if (!res.ok || !res.data?.ok) {
@@ -359,10 +387,10 @@
 
   async function handleRegisterSubmit(ev) {
     ev.preventDefault();
-    const acc = ($("reg-account")?.value || "").trim().toLowerCase();
     const pwd = ($("reg-password")?.value || "").trim();
     const pwd2 = ($("reg-password2")?.value || "").trim();
     const email = ($("reg-email")?.value || "").trim().toLowerCase();
+    const acc = email;
     const otp = ($("reg-otp")?.value || "").replace(/\D+/g, "").trim();
     const phone = ($("reg-phone")?.value || "").trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
@@ -453,55 +481,107 @@
     if (state.sess !== initSess) return;
 
     const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
+    const issuedApis = new Set(Object.keys(initSess.clusterTokens || {}).map((a) => normApi(a)).filter(Boolean));
+    for (const h of hits) {
+      if (h.res.status === 401 && initSess.clusterTokens && initSess.clusterTokens[h.api]) {
+        delete initSess.clusterTokens[h.api];
+      }
+    }
     if (!okHits.length) {
-      const allAuthRejected = hits.length > 0 && hits.every((h) => h.res.status === 401);
-      if (allAuthRejected) {
+      const issuedHits = hits.filter((h) => issuedApis.has(h.api));
+      const allIssuedRejected =
+        (issuedHits.length > 0 && issuedHits.every((h) => h.res.status === 401)) ||
+        (issuedHits.length === 0 && hits.length > 0 && hits.every((h) => h.res.status === 401));
+      if (allIssuedRejected) {
         state.sess = null;
         P.clearSession();
         renderUI();
         if (!silent) toast("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.", "err");
+      } else if (!silent) {
+        toast("Không thể kết nối máy chủ để làm mới, giữ nguyên dữ liệu cũ.", "err");
       }
       return;
     }
 
+    const okApiSet = new Set(okHits.map((h) => h.api));
+    const failedApis = hits.filter((h) => !okApiSet.has(h.api) && h.res.status !== 401).map((h) => h.api);
     const mergedChars = [];
     const seen = new Set();
-    let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0 }, initSess.profile);
+    let mergedProfile = Object.assign({ email: "", phone: "", createdAt: 0, lastLoginAt: 0, updatedAt: 0 }, initSess.profile);
     if (!initSess.clusterTokens) initSess.clusterTokens = {};
+    if (!initSess.configsByApi) initSess.configsByApi = {};
+    // Preserve last-known characters for clusters that transiently timed out
+    for (const oldCh of Array.isArray(initSess.characters) ? initSess.characters : []) {
+      const oldApi = normApi(oldCh.apiUrl || "");
+      if (oldApi && failedApis.includes(oldApi)) {
+        const k = charKey(oldCh);
+        if (!seen.has(k)) {
+          seen.add(k);
+          mergedChars.push(oldCh);
+        }
+      }
+    }
     for (const h of okHits) {
       if (!initSess.clusterTokens[h.api] && h.tok) {
         initSess.clusterTokens[h.api] = h.tok;
       }
+      if (h.res.data.config) {
+        initSess.configsByApi[h.api] = h.res.data.config;
+      }
       if (!initSess.accountId && h.res.data.accountId) initSess.accountId = h.res.data.accountId;
       const pf = h.res.data.profile || {};
-      if (pf.email) mergedProfile.email = pf.email;
-      if (pf.phone) mergedProfile.phone = pf.phone;
+      const pfUpdated = Number(pf.updatedAt || 0);
+      if (pfUpdated > Number(mergedProfile.updatedAt || 0)) {
+        mergedProfile.updatedAt = pfUpdated;
+        if (pf.email !== undefined) mergedProfile.email = pf.email || "";
+        if (pf.phone !== undefined) mergedProfile.phone = pf.phone || "";
+      } else {
+        if (!mergedProfile.email && pf.email) mergedProfile.email = pf.email;
+        if (!mergedProfile.phone && pf.phone) mergedProfile.phone = pf.phone;
+      }
       if (pf.lastLoginAt && pf.lastLoginAt > (mergedProfile.lastLoginAt || 0)) mergedProfile.lastLoginAt = pf.lastLoginAt;
       for (const ch of Array.isArray(h.res.data.characters) ? h.res.data.characters : []) {
-        const k = `${h.api}:${ch.serverId}:${ch.playerId}`;
+        const item = Object.assign({}, ch, { apiUrl: h.api });
+        const k = charKey(item);
         if (seen.has(k)) continue;
         seen.add(k);
-        mergedChars.push(Object.assign({}, ch, { apiUrl: h.api }));
+        mergedChars.push(item);
       }
     }
     mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
     initSess.profile = mergedProfile;
     initSess.characters = mergedChars;
-    if (!mergedChars.some((c) => c.playerId === initSess.selectedPlayerId)) {
+    const stillValid = findCharByKeyOrId(initSess.selectedCharKey || initSess.selectedPlayerId);
+    if (!stillValid) {
       initSess.selectedPlayerId = mergedChars[0]?.playerId || "";
+      initSess.selectedCharKey = mergedChars[0] ? charKey(mergedChars[0]) : "";
     }
     persistSess();
     renderUI();
-    if (!silent) toast("Đã cập nhật dữ liệu tài khoản mới nhất!", "ok");
+    if (!silent) {
+      toast(
+        failedApis.length
+          ? `Đã cập nhật (${okHits.length}/${hits.length} cụm phản hồi, giữ nguyên NV cụm tạm chậm).`
+          : "Đã cập nhật dữ liệu tài khoản mới nhất!",
+        "ok"
+      );
+    }
   }
 
   async function handleGiftcodeSubmit(ev) {
     ev.preventDefault();
-    const pid = $("gc-char-select")?.value || "";
+    const submittingSess = state.sess;
+    const selVal = $("gc-char-select")?.value || "";
     const code = ($("gc-code-input")?.value || "").trim().toUpperCase();
-    const ch = findCharById(pid);
+    const ch = findCharByKeyOrId(selVal);
     if (!ch) return toast("Vui lòng chọn nhân vật hợp lệ (hãy vào game tạo nhân vật trước)!", "err");
     if (!code) return toast("Vui lòng nhập mã Giftcode!", "err");
+    const api = resolveApiForChar(ch);
+    if (!api) {
+      toast("Không xác định được máy chủ của nhân vật, đang làm mới danh sách...", "err");
+      refreshSessionMe(true);
+      return;
+    }
 
     const btn = $("btn-gc-submit");
     const box = $("gc-result-box");
@@ -512,13 +592,13 @@
     box?.classList.add("hidden");
 
     try {
-      const api = ch.apiUrl || state.clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
       const res = await fetchJson(api, "/api/portal/redeem-giftcode", {
         method: "POST",
         headers: { Authorization: "Bearer " + getTokenForApi(api) },
-        body: { playerId: pid, code },
+        body: { playerId: ch.playerId, code },
         timeoutMs: 12000,
       });
+      if (state.sess !== submittingSess) return;
       if (!res.ok || !res.data?.ok) return toast(res.data?.error || "Không thể đổi mã Giftcode này!", "err");
 
       toast(res.data.message || "Đổi Giftcode thành công!", "ok");
@@ -543,9 +623,10 @@
 
   async function handleProfileSubmit(ev) {
     ev.preventDefault();
+    const submittingSess = state.sess;
     const email = ($("prof-email")?.value || "").trim();
     const phone = ($("prof-phone")?.value || "").trim();
-    const entries = Object.entries(state.sess?.clusterTokens || {});
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
     if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
 
     const btn = $("btn-prof-submit");
@@ -564,12 +645,18 @@
           })
         )
       );
-      const okHit = hits.find((h) => h.ok && h.data?.ok);
-      if (!okHit) return toast(hits[0]?.data?.error || "Lưu hồ sơ thất bại!", "err");
-      state.sess.profile = Object.assign(state.sess.profile, okHit.data.profile || { email, phone });
+      if (state.sess !== submittingSess) return;
+      const okHits = hits.filter((h) => h.ok && h.data?.ok);
+      if (!okHits.length) return toast(hits[0]?.data?.error || "Lưu hồ sơ thất bại!", "err");
+      const okHit = okHits[0];
+      state.sess.profile = Object.assign(state.sess.profile, okHit.data.profile || { email, phone }, { updatedAt: Math.floor(Date.now() / 1000) });
       persistSess();
       renderUI();
-      toast("Cập nhật Email & SĐT thành công!", "ok");
+      if (okHits.length < hits.length) {
+        toast(`Đã lưu trên ${okHits.length}/${hits.length} cụm máy chủ (vui lòng thử lại để đồng bộ cụm còn lại).`, "err");
+      } else {
+        toast("Cập nhật Email & SĐT thành công!", "ok");
+      }
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -580,11 +667,12 @@
 
   async function handleChangePwSubmit(ev) {
     ev.preventDefault();
+    const submittingSess = state.sess;
     const oldPassword = ($("pw-old")?.value || "").trim();
     const newPassword = ($("pw-new")?.value || "").trim();
     const newPassword2 = ($("pw-new2")?.value || "").trim();
     if (newPassword !== newPassword2) return toast("Mật khẩu mới xác nhận không khớp!", "err");
-    const entries = Object.entries(state.sess?.clusterTokens || {});
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
     if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
 
     const btn = $("btn-pw-submit");
@@ -603,11 +691,16 @@
           })
         )
       );
+      if (state.sess !== submittingSess) return;
       const okCount = hits.filter((h) => h.ok && h.data?.ok).length;
       if (!okCount) return toast(hits[0]?.data?.error || "Đổi mật khẩu thất bại!", "err");
-      $("form-change-pw")?.reset();
-      updatePwStrength("");
-      toast(`Đổi mật khẩu thành công trên ${okCount} cụm máy chủ!`, "ok");
+      if (okCount === hits.length) {
+        $("form-change-pw")?.reset();
+        updatePwStrength("");
+        toast(`Đổi mật khẩu thành công trên ${okCount} cụm máy chủ!`, "ok");
+      } else {
+        toast(`Đổi mật khẩu thành công trên ${okCount}/${hits.length} cụm — cụm còn lại bị lỗi, vui lòng bấm lại hoặc kiểm tra mật khẩu cũ!`, "err");
+      }
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -619,8 +712,10 @@
   async function loadRechargeHistory() {
     const tbody = $("dash-history-tbody");
     const badge = $("hist-summary-badge");
-    const pid = $("hist-char-select")?.value || "";
-    const ch = findCharById(pid);
+    const submittingSess = state.sess;
+    const reqId = ++state.historyReqSeq;
+    const selVal = $("hist-char-select")?.value || "";
+    const ch = findCharByKeyOrId(selVal);
     if (!tbody) return;
     if (!ch) {
       tbody.innerHTML =
@@ -629,15 +724,24 @@
       return;
     }
 
+    const api = resolveApiForChar(ch);
+    if (!api) {
+      if (badge) badge.textContent = "Chưa rõ cụm máy chủ";
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#fca5a5;padding:20px;">Không xác định được cụm máy chủ của nhân vật. Hãy bấm Làm Mới.</td></tr>';
+      return;
+    }
+
+    if (badge) badge.textContent = "Đang tải...";
     tbody.innerHTML =
       '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Đang tải lịch sử nạp...</td></tr>';
 
-    const api = ch.apiUrl || state.clusters[0]?.apiUrl || P.DEFAULT_PRIMARY_API;
-    const res = await fetchJson(api, `/api/pay/history?playerId=${encodeURIComponent(pid)}`, {
+    const res = await fetchJson(api, `/api/pay/history?playerId=${encodeURIComponent(ch.playerId)}`, {
       headers: { Authorization: "Bearer " + getTokenForApi(api) },
       timeoutMs: 10000,
     });
+    if (reqId !== state.historyReqSeq || state.sess !== submittingSess) return;
     if (!res.ok || !res.data?.ok) {
+      if (badge) badge.textContent = "Lỗi tải dữ liệu";
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#fca5a5;padding:20px;">${escHtml(
         res.data?.error || "Không thể tải lịch sử nạp."
       )}</td></tr>`;
@@ -726,56 +830,58 @@
     ev.preventDefault();
     const account = ($("fg-account")?.value || "").trim().toLowerCase();
     const contact = ($("fg-contact")?.value || "").trim();
-    const playerName = ($("fg-player")?.value || "").trim();
-    if (!account || !contact) return toast("Vui lòng nhập đầy đủ Tên tài khoản và Email/SĐT!", "err");
+    if (!account || !contact) return toast("Vui lòng nhập đầy đủ Tên tài khoản và Email đã liên kết!", "err");
 
     const btn = $("btn-fg-req-submit");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "Đang xác minh trên S1 / S2 / S3...";
+      btn.textContent = "Đang gửi mã OTP xác minh...";
     }
     try {
       const clusters = state.clusters.length ? state.clusters : await P.discoverClusters();
       state.clusters = clusters;
-      const hits = await Promise.all(
-        clusters.map(async (cl) => ({
-          apiUrl: normApi(cl.apiUrl),
-          res: await fetchJson(cl.apiUrl, "/api/portal/forgot-password/request", {
-            method: "POST",
-            body: { account, contact, playerName },
-            timeoutMs: 12000,
-          }),
-        }))
-      );
+      // Query sequentially and stop after the first cluster issues an Email OTP (prevents 3 conflicting OTP emails for 1 input box)
+      const hits = [];
+      let matchedHit = null;
+      for (const cl of clusters) {
+        const apiUrl = normApi(cl.apiUrl);
+        const res = await fetchJson(apiUrl, "/api/portal/forgot-password/request", {
+          method: "POST",
+          body: { account, contact },
+          timeoutMs: 12000,
+        });
+        const entry = { apiUrl, res };
+        hits.push(entry);
+        if (res.ok && res.data?.ok) {
+          matchedHit = entry;
+          break;
+        }
+      }
 
-      const okHits = hits.filter((h) => h.res.ok && h.res.data?.ok);
-      if (!okHits.length) {
+      if (!matchedHit) {
         const bestErr =
           hits.find((h) => h.res.status === 429)?.res.data?.error ||
-          hits.find((h) => h.res.status === 400 && h.res.data?.requirePlayerName)?.res.data?.error ||
           hits.find((h) => h.res.status === 400)?.res.data?.error ||
           hits.find((h) => h.res.data?.error)?.res.data?.error ||
           "Không thể xác minh thông tin tài khoản!";
         return toast(bestErr, "err");
       }
 
-      state.forgotHits = okHits.map((h) => ({
-        apiUrl: h.apiUrl,
-        account: h.res.data.account || account,
-        mode: h.res.data.mode || "verified_token",
-        resetToken: h.res.data.resetToken || "",
-      }));
+      state.forgotHits = [{
+        apiUrl: matchedHit.apiUrl,
+        account: matchedHit.res.data.account || account,
+        mode: matchedHit.res.data.mode || "email_otp",
+      }];
 
-      const needsOtp = state.forgotHits.some((h) => h.mode === "email_otp");
-      $("fg-otp-field")?.classList.toggle("hidden", !needsOtp);
-      if ($("fg-otp")) $("fg-otp").required = needsOtp;
+      $("fg-otp-field")?.classList.remove("hidden");
+      if ($("fg-otp")) $("fg-otp").required = true;
       if ($("fg-verified-banner")) {
         $("fg-verified-banner").textContent =
-          okHits[0].res.data.message || "✓ Xác minh thành công! Hãy đặt mật khẩu mới bên dưới.";
+          matchedHit.res.data.message || "✓ Đã gửi mã OTP 6 số về Email! Hãy nhập mã OTP và mật khẩu mới bên dưới.";
       }
       $("form-forgot-req")?.classList.add("hidden");
       $("form-forgot-confirm")?.classList.remove("hidden");
-      toast(okHits[0].res.data.message || "Xác minh thành công!", "ok");
+      toast(matchedHit.res.data.message || "Đã gửi mã OTP qua Email!", "ok");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -786,26 +892,28 @@
 
   async function handleForgotConfirmSubmit(ev) {
     ev.preventDefault();
-    if (!state.forgotHits.length) return toast("Vui lòng xác minh lại từ Bước 1!", "err");
+    const challengeSnapshot = state.forgotHits.slice();
+    if (!challengeSnapshot.length) return toast("Vui lòng xác minh lại từ Bước 1!", "err");
     const code = ($("fg-otp")?.value || "").trim();
     const newPassword = ($("fg-new-pw")?.value || "").trim();
     const newPassword2 = ($("fg-new-pw2")?.value || "").trim();
     if (newPassword !== newPassword2) return toast("Mật khẩu mới xác nhận không khớp!", "err");
 
     const btn = $("btn-fg-confirm-submit");
+    const backBtn = $("btn-fg-back");
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Đang đặt lại mật khẩu...";
     }
+    if (backBtn) backBtn.disabled = true;
     try {
       const hits = await Promise.all(
-        state.forgotHits.map((h) =>
+        challengeSnapshot.map((h) =>
           fetchJson(h.apiUrl, "/api/portal/forgot-password/confirm", {
             method: "POST",
             body: {
               account: h.account,
-              code: h.mode === "email_otp" ? code : "",
-              resetToken: h.resetToken || "",
+              code,
               newPassword,
             },
             timeoutMs: 12000,
@@ -817,7 +925,7 @@
         return toast(hits[0]?.data?.error || "Đặt lại mật khẩu thất bại!", "err");
       }
 
-      const accRecovered = state.forgotHits[0].account;
+      const accRecovered = challengeSnapshot[0].account;
       state.forgotHits = [];
       $("form-forgot-req")?.reset();
       $("form-forgot-confirm")?.reset();
@@ -827,12 +935,13 @@
       if ($("login-account")) $("login-account").value = accRecovered;
       switchAuthTab("login");
       $("login-password")?.focus();
-      toast(`Đặt lại mật khẩu thành công trên ${okCount} cụm máy chủ! Hãy đăng nhập ngay.`, "ok");
+      toast("Đặt lại mật khẩu thành công! Hãy đăng nhập ngay.", "ok");
     } finally {
       if (btn) {
         btn.disabled = false;
         btn.textContent = "Đặt Lại Mật Khẩu Ngay";
       }
+      if (backBtn) backBtn.disabled = false;
     }
   }
 
@@ -895,6 +1004,9 @@
     $("btn-refresh-me")?.addEventListener("click", () => refreshSessionMe(false));
     $("btn-logout")?.addEventListener("click", () => {
       state.sess = null;
+      state.historyReqSeq += 1;
+      $("gc-result-box")?.classList.add("hidden");
+      if ($("dash-history-tbody")) $("dash-history-tbody").innerHTML = "";
       P.clearSession();
       renderUI();
       toast("Đã đăng xuất khỏi tài khoản.");
