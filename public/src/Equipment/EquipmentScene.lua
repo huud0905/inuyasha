@@ -259,6 +259,9 @@ function EquipmentScene:loadEquipView(module, slotindex, itemindex, jumpToItem)
     if module == EquipPageFlag.eEnhancePage then
         local odlIndex = slotindex
         if self._module ~= module then
+            self._godIndiaLayer = nil
+            self._godWeaponLayer = nil
+            self._jinjieLayer = nil
             self._layerNode:removeAllChildren()
 
             local heroNode = self:newHeroList()
@@ -415,6 +418,9 @@ function EquipmentScene:loadEquipView(module, slotindex, itemindex, jumpToItem)
                 self:initEquipData()
             end
         end
+        self._godIndiaLayer = nil
+        self._godWeaponLayer = nil
+        self._jinjieLayer = nil
         self._layerNode:removeAllChildren()
     end
     
@@ -592,9 +598,13 @@ end
 function EquipmentScene:getChildLayerSelectedSlotId()
     if self.mOldModule then
         if self.mOldModule == EquipPageFlag.eGodIndiaPage then
-            self._slotindex = self._godIndiaLayer:getSelectedSlotId()
-        elseif  self.mOldModule == EquipPageFlag.eGodWeaponPage then
-            self._slotindex = self._godWeaponLayer:getSelectedSlodId()
+            if self._godIndiaLayer and not tolua.isnull(self._godIndiaLayer) then
+                self._slotindex = self._godIndiaLayer:getSelectedSlotId()
+            end
+        elseif self.mOldModule == EquipPageFlag.eGodWeaponPage then
+            if self._godWeaponLayer and not tolua.isnull(self._godWeaponLayer) then
+                self._slotindex = self._godWeaponLayer:getSelectedSlodId()
+            end
         end
     end
 end

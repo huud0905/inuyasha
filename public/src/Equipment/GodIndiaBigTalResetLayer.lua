@@ -40,7 +40,7 @@ end
 function GodIndiaBigTalResetLayer:initData()
     --已解锁天赋ID
     self.mUnlockedTalIds = {}
-    if self.mGodIndiaBigInfo.TalIDStr ~= "" then
+    if self.mGodIndiaBigInfo and self.mGodIndiaBigInfo.TalIDStr and self.mGodIndiaBigInfo.TalIDStr ~= "" then
         self.mUnlockedTalIds = string.split(self.mGodIndiaBigInfo.TalIDStr, ",")
     end
     self.mSeletedGodIndiaBigInfo = nil

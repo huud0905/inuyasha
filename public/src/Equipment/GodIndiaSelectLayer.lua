@@ -60,8 +60,10 @@ function GodIndiaSelectLayer:initData()
         self.mGetGodIndiaGetAttrFunc = GodIndiaHelper.getGodIndiaSmallAttr
         self.mCardShowAttrs = {CardShowAttr.eBorder}
         self.mUnEquippedDataSortFunc = function(dataItemA, dataItemB)
-            local itemAQuality = self.mGodIndiaDataModel.items[dataItemA.ModelId].quality
-            local itemBQuality = self.mGodIndiaDataModel.items[dataItemB.ModelId].quality
+            local cfgA = self.mGodIndiaDataModel.items[dataItemA.ModelId]
+            local cfgB = self.mGodIndiaDataModel.items[dataItemB.ModelId]
+            local itemAQuality = (cfgA and cfgA.quality) or 0
+            local itemBQuality = (cfgB and cfgB.quality) or 0
             return itemAQuality > itemBQuality
         end
     else
@@ -70,12 +72,14 @@ function GodIndiaSelectLayer:initData()
         self.mGetGodIndiaGetAttrFunc = GodIndiaHelper.getGodIndiaBigAttr
         self.mCardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel}
         self.mUnEquippedDataSortFunc = function(dataItemA, dataItemB)
-            local itemAQuality = self.mGodIndiaDataModel.items[dataItemA.ModelId].quality
-            local itemBQuality = self.mGodIndiaDataModel.items[dataItemB.ModelId].quality
+            local cfgA = self.mGodIndiaDataModel.items[dataItemA.ModelId]
+            local cfgB = self.mGodIndiaDataModel.items[dataItemB.ModelId]
+            local itemAQuality = (cfgA and cfgA.quality) or 0
+            local itemBQuality = (cfgB and cfgB.quality) or 0
             if itemAQuality ~= itemBQuality then
                 return itemAQuality > itemBQuality
             else
-                return dataItemA.Lv > dataItemB.Lv
+                return (dataItemA.Lv or 0) > (dataItemB.Lv or 0)
             end
         end
     end
@@ -169,11 +173,12 @@ function GodIndiaSelectLayer:createSelectPageItem(pageItemInfo)
     local relativePosY = 120
     local relativeSpaceY = 30
     -- 名字标签
+    local itemCfg = self.mGodIndiaDataModel and self.mGodIndiaDataModel.items and self.mGodIndiaDataModel.items[pageItemInfo.ModelId]
     local nameLabel = ui.newLabel({
-        text = self.mGodIndiaDataModel.items[pageItemInfo.ModelId].name,
+        text = (itemCfg and itemCfg.name) or "",
         font = _FONT_PANGWA,
         needOutLine = true,
-        color = GetColorByQuality(self.mGodIndiaDataModel.items[pageItemInfo.ModelId].quality, 1)
+        color = GetColorByQuality((itemCfg and itemCfg.quality) or 10, 1)
     })
     nameLabel:align(display.LEFT_CENTER, relativePosX, relativePosY)
     itemNode:addChild(nameLabel)

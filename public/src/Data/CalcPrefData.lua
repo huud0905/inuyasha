@@ -1808,7 +1808,7 @@ function CalcPrefData:refreshPreferableGodIndiaSmall(slotId, slotInfo)
         local equip = slotInfo[part]
         
         -- 没有装备
-        if not equip or next(equip)==nil then
+        if not equip or not IdIsValid(equip.Id) or (tonumber(equip.EquipModelId) or 0) <= 0 then
             return false
         end
 

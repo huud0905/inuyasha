@@ -9,12 +9,20 @@ local GodIndiaLayer = class("GodIndiaLayer", function()
 	return cc.Node:create()
 end)
 
+local function hasValidEquip(eq)
+    return type(eq) == "table" and IdIsValid(eq.Id) and (tonumber(eq.EquipModelId) or 0) > 0
+end
+
+local function hasValidGodIndia(gi)
+    return type(gi) == "table" and IdIsValid(gi.Id) and (tonumber(gi.ModelId) or 0) > 0
+end
+
 function GodIndiaLayer:ctor(params)
     self:loadParams(params)
 	self:initData()
 	self:createUI()
     --主动点击
-    if self.mSelectedSlotIndex then 
+    if self.mSelectedSlotIndex and self.mSlotInfo and #self.mSlotInfo > 0 then 
         self:slotListViewOnTap(self.mSlotListListView, nil, self.mSelectedSlotIndex)
         self.mSlotListListView:jumpToIndex(self.mSelectedSlotIndex)
     end
@@ -169,16 +177,21 @@ end
 
 --卡槽列表点击事件
 function GodIndiaLayer:slotListViewOnTap(listview, event, index)
+    if not self.mSlotInfo or not self.mSlotInfo[index] then
+        return
+    end
     self.mSelectedSlotIndex = index
     --选中图
     if self.mSlotSelectedSprite then 
         self.mSlotSelectedSprite:removeFromParent()
         self.mSlotSelectedSprite = nil  
     end
-    self.mSlotSelectedSprite = ui.newSprite("c_34.png")
-    local item = listview:getItem(index - 1)
-    self.mSlotSelectedSprite:setPosition(cc.p(item:getContentSize().width / 2, item:getContentSize().height / 2))
-    item:addChild(self.mSlotSelectedSprite)
+    local item = listview and listview:getItem(index - 1)
+    if item then
+        self.mSlotSelectedSprite = ui.newSprite("c_34.png")
+        self.mSlotSelectedSprite:setPosition(cc.p(item:getContentSize().width / 2, item:getContentSize().height / 2))
+        item:addChild(self.mSlotSelectedSprite)
+    end
 
     self:refreshSelectedSlotItemInfoView()
 end
@@ -198,7 +211,10 @@ end
 
 --创建卡槽条目装备信息界面
 function GodIndiaLayer:createSelectedSlotItemEquipmenInfoView()
-    local selectedSlotItemInfo = self.mSlotInfo[self.mSelectedSlotIndex]
+    local selectedSlotItemInfo = self.mSlotInfo and self.mSlotInfo[self.mSelectedSlotIndex]
+    if not selectedSlotItemInfo then
+        return
+    end
     local parentSize = self.mEquipmetInfoParentSize
     local parentNode = self.mEquipmetInfoParentNode
 
@@ -208,7 +224,7 @@ function GodIndiaLayer:createSelectedSlotItemEquipmenInfoView()
     local equipmentParts = GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall()
     for i, equipmentPart in ipairs(equipmentParts) do
         local equipmentItemInfo = selectedSlotItemInfo[equipmentPart]
-        if next(equipmentItemInfo) then 
+        if hasValidEquip(equipmentItemInfo) then 
             local equipmentItem = self:createEquipmentItem(equipmentItemInfo, cc.size(parentSize.width, spaceY))
             equipmentItem:setPosition(parentSize.width / 2, beginPosY)
             parentNode:addChild(equipmentItem)
@@ -276,7 +292,8 @@ function GodIndiaLayer:createEquipmentItem(equipmentItemInfo, itemSize)
     itemNode:addChild(equipmentNameLabel)
 
     --装备积分标签
-    local equipmentScore = GodindiaEquipRelation.items[equipmentItemInfo.EquipModelId].score
+    local eqRel = GodindiaEquipRelation and GodindiaEquipRelation.items and GodindiaEquipRelation.items[equipmentItemInfo.EquipModelId]
+    local equipmentScore = (eqRel and eqRel.score) or 0
     local equipmentScoreLabel = ui.newLabel({
         text = string.format(TR("装备积分: %s%d"), ColorList.gold, equipmentScore) ,
         needOutLine = true,
@@ -293,7 +310,10 @@ function GodIndiaLayer:createSelectedSlotItemGodIndiaInfoView()
     local parentSize = self.mGodIndiaInfoParentSize
     local parentNode = self.mGodIndiaInfoParentNode
 
-    local selectedSlotItemInfo = self.mSlotInfo[self.mSelectedSlotIndex]
+    local selectedSlotItemInfo = self.mSlotInfo and self.mSlotInfo[self.mSelectedSlotIndex]
+    if not selectedSlotItemInfo then
+        return
+    end
     local selectedSlotId = selectedSlotItemInfo.SlotId
 
     --分割线
@@ -319,10 +339,11 @@ function GodIndiaLayer:createSelectedSlotItemGodIndiaInfoView()
     local equipmentParts = GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall()
     for i, godIndiaItemPos in ipairs(godIndiaItemsPosInfo) do
         local part = equipmentParts[i]
-        local godIndiaSmallInfo = selectedSlotItemInfo[part].GodindiaSmall
+        local partEquip = selectedSlotItemInfo[part]
+        local godIndiaSmallInfo = hasValidEquip(partEquip) and partEquip.GodindiaSmall or nil
+        local hasSmall = hasValidGodIndia(godIndiaSmallInfo)
         local godIndiaSamllItem
-        if godIndiaSmallInfo and next(godIndiaSmallInfo) then 
-            local equipmentId = selectedSlotItemInfo[part].Id
+        if hasSmall then 
             godIndiaSamllItem = self:createGodIndiaSmallItem(godIndiaSmallInfo, selectedSlotItemInfo, part)
         else
             godIndiaSamllItem = self:createAddGodIndiaSmallItem(selectedSlotItemInfo, part)
@@ -339,7 +360,7 @@ function GodIndiaLayer:createSelectedSlotItemGodIndiaInfoView()
 
             redDotSprite:setVisible(redDotData == 1)
         end
-        local redDotPos = (godIndiaSmallInfo and next(godIndiaSmallInfo)) and cc.p(115, 100) or cc.p(115, 90)
+        local redDotPos = hasSmall and cc.p(115, 100) or cc.p(115, 90)
         local reddotSprite = ui.createBubble({position = redDotPos})
         godIndiaSamllItem:addChild(reddotSprite)
         local eventNames = {EventsName.eSlotRedDotPrefix .. tostring(selectedSlotId)}
@@ -351,7 +372,8 @@ function GodIndiaLayer:createSelectedSlotItemGodIndiaInfoView()
     local godIndiaBigItem
     local godIndiaBigItemPos = cc.p(0, 180)
     local godIndiaBigInfo = selectedSlotItemInfo.GodindiaBig
-    if godIndiaBigInfo and next(godIndiaBigInfo) then 
+    local hasBig = hasValidGodIndia(godIndiaBigInfo)
+    if hasBig then 
         godIndiaBigItem = self:createGodIndiaBigItem(selectedSlotItemInfo)
         godIndiaBigItem:setPosition(godIndiaBigItemPos)
         parentNode:addChild(godIndiaBigItem)
@@ -370,7 +392,7 @@ function GodIndiaLayer:createSelectedSlotItemGodIndiaInfoView()
 
         redDotSprite:setVisible(redDotData == 1)
     end
-    local redDotPos = (godIndiaBigInfo and next(godIndiaBigInfo)) and cc.p(215, 110) or cc.p(315, 105)
+    local redDotPos = hasBig and cc.p(215, 110) or cc.p(315, 105)
     local reddotSprite = ui.createBubble({position = redDotPos})
     godIndiaBigItem:addChild(reddotSprite)
     local eventNames = {EventsName.eSlotRedDotPrefix .. tostring(selectedSlotId)}
@@ -425,7 +447,8 @@ function GodIndiaLayer:createGodIndiaSmallItem(godIndiaSmallInfo, slotItemInfo, 
     end
 
     --积分标签
-    local score = GodindiaSmallModel.items[godIndiaSmallInfo.ModelId].score
+    local smCfg = GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[godIndiaSmallInfo.ModelId]
+    local score = (smCfg and smCfg.score) or 0
     local scoreLabel = ui.newLabel({
         text = string.format(TR("神纹积分:%s%d"), ColorList.gold, score),
         needOutLine = true,
@@ -439,9 +462,13 @@ end
 
 --添加神纹选择界面
 function GodIndiaLayer:addGodIndiaSmallSelectLayer(slotItemInfo, part, godIndiaSmallInfo)
+    if not hasValidEquip(slotItemInfo and slotItemInfo[part]) then
+        return
+    end
     local equipmentId = slotItemInfo[part].Id
     local slotId = slotItemInfo.SlotId
-    local equipmentQuality = EquipModel.items[slotItemInfo[part].EquipModelId].quality
+    local eqCfg = EquipModel and EquipModel.items and EquipModel.items[slotItemInfo[part].EquipModelId]
+    local equipmentQuality = (eqCfg and eqCfg.quality) or 0
     local unEquippedData = GodIndiaHelper.getGodIndiaSmallUnEquippedListOfPartCanEquip(part, equipmentQuality)
     local equippedData = {}
     if godIndiaSmallInfo then 
@@ -486,7 +513,7 @@ function GodIndiaLayer:createAddGodIndiaSmallItem(slotItemInfo, part)
         isBigCard = false,
         isTouchEnabled = true,
         onClickCallback = function(cardNode)
-                if not next(slotItemInfo[part]) then 
+                if not hasValidEquip(slotItemInfo and slotItemInfo[part]) then 
                     ui.showFlashView{text = string.format(TR("请先装备%s"), partName)}
                     return
                 end
@@ -530,10 +557,11 @@ function GodIndiaLayer:createGodIndiaBigItem(slotItemInfo)
     local godIndiaBigInfo = slotItemInfo.GodindiaBig
 
     --名称标签
+    local bigCfg = GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[godIndiaBigInfo.ModelId]
     local nameLabel = ui.newLabel({
-        text = GodindiaBigModel.items[godIndiaBigInfo.ModelId].name,
+        text = (bigCfg and bigCfg.name) or TR("古代铭刻"),
         needOutLine = true,
-        color = GetColorByQuality(GodindiaBigModel.items[godIndiaBigInfo.ModelId].quality, 1),
+        color = GetColorByQuality((bigCfg and bigCfg.quality) or 15, 1),
         align = ui.TEXT_ALIGN_CENTER,
     })
     nameLabel:setPosition(relativePosX, 140)
@@ -657,7 +685,8 @@ end
 
 --获得已选择的卡槽ID
 function GodIndiaLayer:getSelectedSlotId()
-    return self.mSlotInfo[self.mSelectedSlotIndex].SlotId
+    local slot = self.mSlotInfo and self.mSlotInfo[self.mSelectedSlotIndex]
+    return (slot and slot.SlotId) or self.mSelectedSlotId or 1
 end
 
 return GodIndiaLayer

@@ -65,8 +65,10 @@ function GodIndiaBigLvUpLayer:initGodIndiaSmallList()
     self.mGodIndiaSmallList = GodIndiaHelper.getGodIndiaSmallUnEquippedList()
     --根据品质排序可选择的数据
     table.sort(self.mGodIndiaSmallList, function(dataItemA, dataItemB)
-        local itemAQuality = GodindiaSmallModel.items[dataItemA.ModelId].quality
-        local itemBQuality = GodindiaSmallModel.items[dataItemB.ModelId].quality
+        local cfgA = GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[dataItemA.ModelId]
+        local cfgB = GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[dataItemB.ModelId]
+        local itemAQuality = (cfgA and cfgA.quality) or 0
+        local itemBQuality = (cfgB and cfgB.quality) or 0
         return itemAQuality > itemBQuality
     end)
 end
@@ -274,12 +276,14 @@ function GodIndiaBigLvUpLayer:createGodIndiaSmallPageItem(pageItemInfo, itemSize
         callFunc = function ()
             isSelected = not isSelected
             selectedSprite:setVisible(isSelected)
+            local smCfg = GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[pageItemInfo.ModelId]
+            local smExp = (smCfg and smCfg.exp) or 0
             if isSelected then 
                 self.mSelectedGodIndiaSmallList[pageItemInfo.Id] = pageItemInfo 
-                self.mSelectedExp = self.mSelectedExp + GodindiaSmallModel.items[pageItemInfo.ModelId].exp
+                self.mSelectedExp = self.mSelectedExp + smExp
             else
                 self.mSelectedGodIndiaSmallList[pageItemInfo.Id] = nil
-                self.mSelectedExp = self.mSelectedExp - GodindiaSmallModel.items[pageItemInfo.ModelId].exp
+                self.mSelectedExp = self.mSelectedExp - smExp
             end
             self.mGodIndiaBigInfoViewParentNode.refresh()
         end
@@ -298,10 +302,11 @@ function GodIndiaBigLvUpLayer:refreshGodIndiaBigInfoView()
 
     local relativePosX = 760
     --铭刻名称标签
+    local bigCfg = self.mGodIndiaBigInfo and GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId]
     local nameLabel = ui.newLabel({
-        text = GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId].name,
+        text = (bigCfg and bigCfg.name) or TR("古代铭刻"),
         needOutLine = true,
-        color = GetColorByQuality(GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId].quality, 1),
+        color = GetColorByQuality((bigCfg and bigCfg.quality) or 15, 1),
         align = ui.TEXT_ALIGN_CENTER,
     })
     nameLabel:setPosition(relativePosX, 460)

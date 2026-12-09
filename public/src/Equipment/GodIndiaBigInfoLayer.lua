@@ -150,10 +150,11 @@ function GodIndiaBigInfoLayer:refreshInfoView()
     self.mInfoViewParatNode:removeAllChildren()
 
     --名称标签
+    local bigCfg = self.mGodIndiaBigInfo and GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId]
     local nameLabel = ui.newLabel({
-        text = GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId].name,
+        text = (bigCfg and bigCfg.name) or TR("古代铭刻"),
         needOutLine = true,
-        color = GetColorByQuality(GodindiaBigModel.items[self.mGodIndiaBigInfo.ModelId].quality, 1),
+        color = GetColorByQuality((bigCfg and bigCfg.quality) or 15, 1),
         align = ui.TEXT_ALIGN_CENTER,
     })
     nameLabel:setPosition(self.mBgSize.width / 2, 525)

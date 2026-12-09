@@ -14,7 +14,8 @@ GodIndiaHelper = {
 
 --获得卡槽条目信息
 function GodIndiaHelper.getSlotItemInfo(slotId)
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
+    local formInfo = NetworkResData:getFormationInfo(true)
+    local slotInfo = formInfo and formInfo.SlotInfos or {}
     local slotItemInfo = slotInfo[slotId]
 
     return slotItemInfo
@@ -61,11 +62,12 @@ end
 
 --获得有角色的卡槽信息
 function GodIndiaHelper.getSlotInfoOfHaveHero()
-    local slotInfo = NetworkResData:getFormationInfo(true).SlotInfos
+    local formInfo = NetworkResData:getFormationInfo(true)
+    local slotInfo = formInfo and formInfo.SlotInfos or {}
     local slotInfoOfHaveHero = {}
     --卡槽ID列表
     for i, slotItemInfo in ipairs(slotInfo) do
-        if IdIsValid(slotItemInfo.HeroId) then 
+        if type(slotItemInfo) == "table" and IdIsValid(slotItemInfo.HeroId) then 
             table.insert(slotInfoOfHaveHero, slotItemInfo)
         end
     end
@@ -92,14 +94,19 @@ function GodIndiaHelper.getEquipmentAndGodIndiaSmallScoreOfSlotItem(slotId)
     local godIndiaSmallScore = 0
     local equipmentScore = 0
     local slotItemInfo = GodIndiaHelper.getSlotItemInfo(slotId)
+    if type(slotItemInfo) ~= "table" then
+        return 0, 0
+    end
     local equipmentParts = GodIndiaHelper.getEquipmentPartsOfCanEquipGodIndiaSmall()
     for _, equipmentPart in ipairs(equipmentParts) do
         local equipmentItemInfo = slotItemInfo[equipmentPart]
-        if equipmentItemInfo and next(equipmentItemInfo) then 
-            equipmentScore = equipmentScore + GodindiaEquipRelation.items[equipmentItemInfo.EquipModelId].score
+        if type(equipmentItemInfo) == "table" and IdIsValid(equipmentItemInfo.Id) and (tonumber(equipmentItemInfo.EquipModelId) or 0) > 0 then 
+            local eqRel = GodindiaEquipRelation and GodindiaEquipRelation.items and GodindiaEquipRelation.items[equipmentItemInfo.EquipModelId]
+            equipmentScore = equipmentScore + ((eqRel and eqRel.score) or 0)
             local godIndiaSmallInfo = equipmentItemInfo.GodindiaSmall
-            if godIndiaSmallInfo and next(godIndiaSmallInfo) then
-               godIndiaSmallScore  = godIndiaSmallScore + GodindiaSmallModel.items[godIndiaSmallInfo.ModelId].score
+            if type(godIndiaSmallInfo) == "table" and IdIsValid(godIndiaSmallInfo.Id) and (tonumber(godIndiaSmallInfo.ModelId) or 0) > 0 then
+               local smCfg = GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[godIndiaSmallInfo.ModelId]
+               godIndiaSmallScore = godIndiaSmallScore + ((smCfg and smCfg.score) or 0)
             end
         end
     end
@@ -158,9 +165,12 @@ end
 
 --获得神纹属性列表
 function GodIndiaHelper.getGodIndiaSmallAttr(info)
-    local model   = GodindiaSmallModel.items[info.ModelId]
+    local model   = info and GodindiaSmallModel and GodindiaSmallModel.items and GodindiaSmallModel.items[info.ModelId]
+    if not model or not model.maxAttr then
+        return {}
+    end
     local maxattr = AnalysisStrAttrList(model.maxAttr)
-    local upAttrR = info.UpAttrR
+    local upAttrR = tonumber(info.UpAttrR) or 10000
     local attr    = {}
 
     for k, v in ipairs(maxattr) do
@@ -241,8 +251,12 @@ end
 
 --获得铭刻等级总经验
 function GodIndiaHelper.getGodIndiaBigLvTotalExp(modelId, lv)
-    local expRatio = GodindiaBigModel.items[modelId].expR
-    local originalNeedExp = GodindiaBigLvRelation.items[lv].expTotal
+    local bigCfg = GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[modelId]
+    local expRatio = (bigCfg and bigCfg.expR) or 1
+    local maxLv = (GodindiaBigLvRelation and GodindiaBigLvRelation.items_count) or 1
+    local clampedLv = math.max(1, math.min(maxLv, tonumber(lv) or 1))
+    local lvCfg = GodindiaBigLvRelation and GodindiaBigLvRelation.items and GodindiaBigLvRelation.items[clampedLv]
+    local originalNeedExp = (lvCfg and lvCfg.expTotal) or 0
     local realNeedExp = originalNeedExp * expRatio
 
     return realNeedExp
@@ -264,7 +278,10 @@ end
 
 --获得铭刻初始属性列表
 function GodIndiaHelper.getGodIndiaBigInitAttr(info)
-    local model = GodindiaBigModel.items[info.ModelId]
+    local model = info and GodindiaBigModel and GodindiaBigModel.items and GodindiaBigModel.items[info.ModelId]
+    if not model or not model.lvAtrrr then
+        return {}
+    end
     local lvattr = AnalysisStrAttrList(model.lvAtrrr)
     
     return lvattr
@@ -272,12 +289,14 @@ end
 
 --获得铭刻当前属性列表
 function GodIndiaHelper.getGodIndiaBigAttr(info)
+    if not info then return {} end
     local initAttr = GodIndiaHelper.getGodIndiaBigInitAttr(info)
+    local lv = tonumber(info.Lv) or 1
     local attr = {} 
     for k, v in ipairs(initAttr) do
         local item = {}
         item.fightattr = v.fightattr
-        item.value     = v.value * info.Lv
+        item.value     = v.value * lv
 
         table.insert(attr, item)
     end
@@ -287,17 +306,26 @@ end
 
 --获得铭刻经验条当前值和最大值
 function GodIndiaHelper.getGodIndiaBigExpProgressBarCurAndMaxValue(godIndiaBigInfo)
+    local curValue, maxValue = 0, 1
+    if not godIndiaBigInfo then
+        return curValue, maxValue
+    end
     local maxLv = GodindiaBigLvRelation.items_count
-    local isMaxLv = godIndiaBigInfo.Lv >= maxLv
+    local isMaxLv = (tonumber(godIndiaBigInfo.Lv) or 1) >= maxLv
     if isMaxLv then 
         curValue = GodIndiaHelper.getGodIndiaBigBigSmallLvExpOffest(godIndiaBigInfo.ModelId, maxLv, maxLv - 1)
         maxValue = curValue
     else
-        local lv = GodIndiaHelper.getGodIndiaBigLvByExp(godIndiaBigInfo.ModelId, godIndiaBigInfo.Exp)
-        local tempGodIndiaBigInfo = clone(godIndiaBigInfo)
-        tempGodIndiaBigInfo.Lv = lv
-        curValue = GodIndiaHelper.getGodIndiaBigExceedCurLvExp(tempGodIndiaBigInfo)
-        maxValue = GodIndiaHelper.getGodIndiaBigLvUpNeedExp(tempGodIndiaBigInfo)
+        local lv = GodIndiaHelper.getGodIndiaBigLvByExp(godIndiaBigInfo.ModelId, tonumber(godIndiaBigInfo.Exp) or 0)
+        if lv >= maxLv then
+            curValue = GodIndiaHelper.getGodIndiaBigBigSmallLvExpOffest(godIndiaBigInfo.ModelId, maxLv, maxLv - 1)
+            maxValue = curValue
+        else
+            local tempGodIndiaBigInfo = clone(godIndiaBigInfo)
+            tempGodIndiaBigInfo.Lv = math.max(1, lv)
+            curValue = GodIndiaHelper.getGodIndiaBigExceedCurLvExp(tempGodIndiaBigInfo)
+            maxValue = GodIndiaHelper.getGodIndiaBigLvUpNeedExp(tempGodIndiaBigInfo)
+        end
     end
 
     return curValue, maxValue
