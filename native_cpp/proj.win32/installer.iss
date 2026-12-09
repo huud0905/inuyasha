@@ -9,7 +9,7 @@
   #define OutDir "dist"
 #endif
 #ifndef AppVersion
-  #define AppVersion "1.3.5"
+  #define AppVersion "1.3.6"
 #endif
 #ifndef OutputBaseName
   #define OutputBaseName "InuYasha-Windows-Setup"
@@ -35,6 +35,9 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
+CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll
+RestartApplications=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -52,3 +55,4 @@ Name: "{autodesktop}\InuYasha"; Filename: "{app}\InuYasha.exe"; WorkingDir: "{ap
 
 [Run]
 Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Description: "Launch InuYasha now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent

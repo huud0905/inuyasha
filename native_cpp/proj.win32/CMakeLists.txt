@@ -6,6 +6,8 @@ set(INUYASHA_WIN32_DIR "${CMAKE_CURRENT_LIST_DIR}")
 set(INUYASHA_WIN32_SOURCES
     "${INUYASHA_WIN32_DIR}/main.cpp"
     "${INUYASHA_WIN32_DIR}/main.h"
+    "${INUYASHA_WIN32_DIR}/WinSelfUpdater.cpp"
+    "${INUYASHA_WIN32_DIR}/WinSelfUpdater.h"
     "${INUYASHA_WIN32_DIR}/resource.h"
     "${INUYASHA_WIN32_DIR}/game.rc"
 )
@@ -30,6 +32,7 @@ function(inuyasha_configure_win32_target TARGET_NAME)
 
     target_link_libraries("${TARGET_NAME}"
         winhttp
+        bcrypt
         advapi32
         shell32
         ole32

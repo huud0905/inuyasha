@@ -83,10 +83,12 @@ if(WIN32)
     else()
         list(APPEND GAME_HEADER
             proj.win32/main.h
+            proj.win32/WinSelfUpdater.h
             proj.win32/resource.h
         )
         list(APPEND GAME_SOURCE
             proj.win32/main.cpp
+            proj.win32/WinSelfUpdater.cpp
             proj.win32/game.rc
         )
     endif()
@@ -163,6 +165,11 @@ target_include_directories(${APP_NAME} PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source/spine21"
 )
 
+set(INU_NATIVE_VERSION "1.3.6.0" CACHE STRING "Compiled native client version (major.minor.patch.build)")
+target_compile_definitions(${APP_NAME} PRIVATE
+    INU_NATIVE_VERSION_RAW=${INU_NATIVE_VERSION}
+)
+
 # ----------------------------------------------------------------------------
 # Link Axmol Core, Lua Bindings, and OS System Libraries
 # (Use plain target_link_libraries signature to match Axmol's AXBuildHelpers.cmake)
@@ -190,6 +197,7 @@ if(WIN32)
         )
         target_link_libraries(${APP_NAME}
             winhttp
+            bcrypt
             crypt32
             shell32
             advapi32

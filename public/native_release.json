@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-09T14:00:00Z",
+  "win32": {
+    "version": "1.3.6.0",
+    "displayVersion": "1.3.6",
+    "serverVersion": "r422",
+    "releaseTag": "win-latest",
+    "setupUrl": "",
+    "setupSha256": "",
+    "portableUrl": "",
+    "portableSha256": "",
+    "notes": "Fix crash treo may, toi uu toc do mang WinHTTP va tu dong cap nhat."
+  }
+}

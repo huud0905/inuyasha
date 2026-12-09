@@ -31,6 +31,28 @@ on:
         options:
           - release
           - debug
+  workflow_call:
+    inputs:
+      platforms:
+        description: "Target OS platforms to build (all, windows, android, ios)"
+        required: false
+        default: "windows"
+        type: string
+      axmol_ref:
+        description: "Axmol 2.x branch or release tag"
+        required: false
+        default: "release/2.x"
+        type: string
+      android_abi:
+        description: "Android ABIs (comma-separated, e.g. arm64-v8a,armeabi-v7a)"
+        required: false
+        default: "arm64-v8a,armeabi-v7a"
+        type: string
+      android_build_type:
+        description: "Android Gradle build variant (release or debug)"
+        required: false
+        default: "release"
+        type: string
   push:
     tags:
       - "cpp-v*"
@@ -42,7 +64,7 @@ permissions:
 env:
   AXMOL_REPO: "https://github.com/axmolengine/axmol.git"
   AXMOL_REF: ${{ inputs.axmol_ref || 'release/2.x' }}
-  APP_VERSION: "1.3.5"
+  APP_VERSION: "1.3.6"
 
 jobs:
   # ============================================================================
@@ -103,12 +125,22 @@ jobs:
           Pop-Location
           "AX_ROOT=$axRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
+      - name: Compute monotonic Windows native build version
+        shell: pwsh
+        run: |
+          $buildStamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+          $fullVer = "$($env:APP_VERSION).$buildStamp"
+          "WIN_BUILD_STAMP=$buildStamp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "WIN_FULL_VERSION=$fullVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Windows Native Build Version: $fullVer"
+
       - name: Configure & build InuYasha (Win32 Release x64)
         shell: pwsh
         run: |
           cmake -S native_cpp -B native_cpp/build_win32 `
             -G "Visual Studio 17 2022" -A x64 `
             -DAX_ROOT="$env:AX_ROOT" `
+            -DINU_NATIVE_VERSION="$env:WIN_FULL_VERSION" `
             -DAX_ENABLE_EXT_LUA=ON `
             -DAX_ENABLE_EXT_SPINE=OFF `
             -DAX_ENABLE_EXT_FAIRYGUI=OFF `
@@ -279,12 +311,14 @@ jobs:
           Write-Host "All Windows DLL dependencies (including ANGLE libEGL/libGLESv2) verified OK! Staged DLLs:"
           Get-ChildItem -Path $stageDir -Filter "*.dll" | Format-Table Name, Length
 
-          # Derive exact server version from server.js (e.g. r418) for InuYasha-<OS>-v<AppVer>-<ServerVer> naming
+          # Derive exact server version from server.js (e.g. r422) for InuYasha-<OS>-v<AppVer>-<ServerVer>-b<BuildStamp> naming
           $serverJs = Get-Content -Raw "server.js"
-          $serverVer = if ($serverJs -match 'const\s+APP_VERSION\s*=\s*["'']([^"'']+)["'']') { $Matches[1] } else { "r418" }
+          $serverVer = if ($serverJs -match 'const\s+APP_VERSION\s*=\s*["'']([^"'']+)["'']') { $Matches[1] } else { "r422" }
           $appVer = $env:APP_VERSION
-          $winBaseName = "InuYasha-Windows-v$appVer-$serverVer"
-          $winPortableName = "InuYasha-Windows-Portable-v$appVer-$serverVer.zip"
+          $buildStamp = $env:WIN_BUILD_STAMP
+          $fullVer = $env:WIN_FULL_VERSION
+          $winBaseName = "InuYasha-Windows-v$appVer-$serverVer-b$buildStamp"
+          $winPortableName = "InuYasha-Windows-Portable-v$appVer-$serverVer-b$buildStamp.zip"
 
           # 1. Portable ZIP (extract and run InuYasha.exe)
           $zipPath = Join-Path $distDir $winPortableName
@@ -309,6 +343,28 @@ jobs:
 
           $setupExe = Join-Path $distDir "$winBaseName.exe"
           if (-not (Test-Path $setupExe)) { throw "$winBaseName.exe was not generated" }
+
+          $setupSha = (Get-FileHash -Path $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $portableSha = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $commitMsg = (git log -1 --pretty=%s 2>$null)
+          if (-not $commitMsg) { $commitMsg = "Cap nhat ban native Windows moi." }
+          $commitMsg = ($commitMsg -replace '\[skip ci\]', '').Trim()
+          if ($commitMsg.Length -gt 160) { $commitMsg = $commitMsg.Substring(0, 160) }
+
+          $metaDir = Join-Path $env:GITHUB_WORKSPACE "dist_native_cpp/windows_meta"
+          New-Item -ItemType Directory -Path $metaDir -Force | Out-Null
+          $metaObj = [ordered]@{
+            version = $fullVer
+            displayVersion = $appVer
+            serverVersion = $serverVer
+            setupFile = "$winBaseName.exe"
+            setupSha256 = $setupSha
+            portableFile = $winPortableName
+            portableSha256 = $portableSha
+            notes = $commitMsg
+            updatedAt = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
+          }
+          $metaObj | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $metaDir "win32_release_meta.json") -Encoding utf8
           Get-ChildItem -Path $distDir | Format-Table Name, Length
 
       - name: Upload Windows artifacts
@@ -318,6 +374,13 @@ jobs:
           path: |
             dist_native_cpp/windows/InuYasha-Windows-*.exe
             dist_native_cpp/windows/InuYasha-Windows-Portable-*.zip
+          retention-days: 30
+
+      - name: Upload Windows release metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: InuYasha-Windows-Meta
+          path: dist_native_cpp/windows_meta/win32_release_meta.json
           retention-days: 30
 
   # ============================================================================
@@ -511,7 +574,7 @@ jobs:
   # 3. iOS Pure C++ Native Client (macOS 15 + Xcode -> InuYasha-Cpp-iOS-Unsigned.ipa)
   # ============================================================================
   build-cpp-ios:
-    if: ${{ github.event_name == 'push' || inputs.platforms == 'all' || inputs.platforms == 'ios' }}
+    if: ${{ (github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/cpp-v') || startsWith(github.ref, 'refs/tags/ios-v'))) || inputs.platforms == 'all' || inputs.platforms == 'ios' }}
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -760,4 +823,109 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --title "InuYasha iOS $TAG_NAME" \
               --notes "Pure C++ iOS Native Client ($TAG_NAME): fixed iOS 13+ UIScene/UIWindow black screen and verified Metal axslc shaders."
+          fi
+
+  # ============================================================================
+  # 6. Publish rolling Windows auto-update release & public/native_release.json
+  # ============================================================================
+  publish-windows-auto-release:
+    if: ${{ needs.build-cpp-windows.result == 'success' }}
+    needs: [build-cpp-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: InuYasha-Windows
+          path: win_release_assets
+
+      - name: Download Windows release metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: InuYasha-Windows-Meta
+          path: win_release_meta
+
+      - name: Publish to rolling win-latest release & update public/native_release.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: win-latest
+        run: |
+          set -euo pipefail
+          ls -lh win_release_assets
+          cat win_release_meta/win32_release_meta.json
+
+          META_FILE="win_release_meta/win32_release_meta.json"
+          FULL_VER="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.version);" "$META_FILE")"
+          DISP_VER="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.displayVersion);" "$META_FILE")"
+          SETUP_FILE="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.setupFile);" "$META_FILE")"
+          PORTABLE_FILE="$(node -e "const m=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,'')); console.log(m.portableFile);" "$META_FILE")"
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "win_release_assets/$SETUP_FILE" "win_release_assets/$PORTABLE_FILE" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "InuYasha Windows Auto-Update (v$DISP_VER)" \
+              --notes "Latest Windows Pure C++ auto-update build: v$FULL_VER"
+          else
+            gh release create "$RELEASE_TAG" "win_release_assets/$SETUP_FILE" "win_release_assets/$PORTABLE_FILE" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "InuYasha Windows Auto-Update (v$DISP_VER)" \
+              --notes "Latest Windows Pure C++ auto-update build: v$FULL_VER"
+          fi
+
+          # Prune older assets on win-latest (keep current + 1 previous pair = newest 4 assets)
+          OLD_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[4:] | .[].name')"
+          if [ -n "$OLD_ASSETS" ]; then
+            while IFS= read -r asset_name; do
+              [ -z "$asset_name" ] && continue
+              echo "Pruning old win-latest asset: $asset_name"
+              gh release delete-asset "$RELEASE_TAG" "$asset_name" --yes --repo "$GITHUB_REPOSITORY" || true
+            done <<< "$OLD_ASSETS"
+          fi
+
+          # Write public/native_release.json served by Render Static (https://inuyasha.onrender.com/public/native_release.json)
+          node -e '
+            const fs = require("fs");
+            const meta = JSON.parse(fs.readFileSync(process.argv[1], "utf8").replace(/^\uFEFF/, ""));
+            const repo = process.env.GITHUB_REPOSITORY;
+            const tag = process.env.RELEASE_TAG;
+            const base = `https://github.com/${repo}/releases/download/${tag}`;
+            let current = { schemaVersion: 1 };
+            try { current = JSON.parse(fs.readFileSync("public/native_release.json", "utf8")); } catch {}
+            current.schemaVersion = 1;
+            current.updatedAt = meta.updatedAt || new Date().toISOString();
+            current.win32 = {
+              version: meta.version,
+              displayVersion: meta.displayVersion,
+              serverVersion: meta.serverVersion,
+              releaseTag: tag,
+              setupUrl: `${base}/${encodeURIComponent(meta.setupFile)}`,
+              setupSha256: meta.setupSha256,
+              portableUrl: `${base}/${encodeURIComponent(meta.portableFile)}`,
+              portableSha256: meta.portableSha256,
+              notes: meta.notes || ""
+            };
+            fs.writeFileSync("public/native_release.json", JSON.stringify(current, null, 2) + "\n", "utf8");
+          ' "$META_FILE"
+
+          cat public/native_release.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/native_release.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): publish Windows native v$FULL_VER [skip ci]"
+            for attempt in 1 2 3 4 5; do
+              git pull --rebase origin main
+              if git push origin main; then
+                break
+              fi
+              sleep 3
+            done
           fi

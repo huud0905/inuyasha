@@ -1,0 +1,24 @@
+name: Auto-Build Windows Pure C++ Native Client
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "native_cpp/Source/**"
+      - "native_cpp/proj.win32/**"
+      - "native_cpp/CMakeLists.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-build-windows-cpp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish-windows:
+    uses: ./.github/workflows/build-native-cpp.yml
+    with:
+      platforms: windows
+    secrets: inherit

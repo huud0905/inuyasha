@@ -1,4 +1,5 @@
 #include "main.h"
+#include "WinSelfUpdater.h"
 #include "AppDelegate.h"
 
 #include <algorithm>
@@ -609,8 +610,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpC
         nullptr,
         GetCurrentThreadId());
 
+    inuyasha::win32::StartBackgroundUpdateCheck(lpCmdLine);
+
     AppDelegate app;
     const int exitCode = ax::Application::getInstance()->run();
+
+    inuyasha::win32::StopBackgroundUpdateCheck();
 
     if (inuyasha::win32::g_cbtHook) {
         UnhookWindowsHookEx(inuyasha::win32::g_cbtHook);
