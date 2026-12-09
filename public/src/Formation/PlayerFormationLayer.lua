@@ -324,6 +324,9 @@ function PlayerFormationLayer:ctor(params)
             self.mSmallSliderView:setSelectItemIndex(self.mInitViewSlot - 1)
         end
     end
+    if self.mDefaultViewMate or self.mSelectedIndex > 4 then
+        self.mSmallSliderView:setContentOffset(cc.p(0, 1000))
+    end
 end
 
 function PlayerFormationLayer:setNodeEvent()
@@ -847,10 +850,6 @@ function PlayerFormationLayer:createSmallHeroList()
     -- 创建主将头像SliderTableView列表
     local itemSize = self:getSmallHeroListItemSize()
     local listHeight = self.mSmallHeroBgSize.height - embattleHeight - 10
-    local naturalItemHeight = itemSize.height
-    local slotCount = math.max(1, tonumber(self.mFormationInfo.slotCount) or 1)
-    itemSize = cc.size(itemSize.width, math.min(naturalItemHeight, math.floor(listHeight / slotCount)))
-    local cardScale = itemSize.height / math.max(1, naturalItemHeight)
     self.mSmallSliderView = require("Common.SliderTableView").new({
         width = self.mSmallHeroBgSize.width,
         height = listHeight,
@@ -922,7 +921,6 @@ function PlayerFormationLayer:createSmallHeroList()
                             self:choiceHero()
                         end
                     end,})
-                tempCard:setScale(cardScale)
                 tempCard:setPosition(cc.p(itemSize.width / 2, itemSize.height / 2))
                 itemNode:addChild(tempCard)
 

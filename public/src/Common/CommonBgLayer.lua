@@ -139,14 +139,19 @@ local function getSceneLayout(bw, bh)
     local isOverscan = (bh >= 700)
     local effH = isOverscan and (CONFIG_SCREEN_HEIGHT or 640) or bh
 
-    -- Uniform 1:1 scale across X and Y so buttons, portraits, and circular icons match Web & APK
-    -- with zero horizontal stretching, while staying inside Safe Area (anti-notch / Home bar).
     local top = Adapter.SafeTop or dh
-    local bottom = math.min(Adapter.SafeInsetBottom or 0, 14)
+    local bottom = math.min(Adapter.SafeInsetBottom or 0, 8)
     local availH = math.max(1, top - bottom)
     local baseScale = Adapter.MinScale or 1
-    local scale = math.min(baseScale, sw / math.max(1, bw), availH / math.max(1, effH))
-    return scale, scale, cc.p(cx, (top + bottom) * 0.5)
+    local sy = math.min(baseScale, availH / math.max(1, effH))
+    local sx = math.min(baseScale, sw / math.max(1, bw), sy)
+    if (not isOverscan) and (dw * effH > dh * bw) then
+        -- Wide phones (iPhone 19.5:9, Android 20:9): fill Safe Area width cleanly (anti-notch preserved,
+        -- no squeezed narrow box in the middle) while capping aspect ratio gently at 1.15x.
+        sx = math.min(sw / math.max(1, bw), sy * 1.15)
+        return sx, sy, cc.p(cx, (top + bottom) * 0.5)
+    end
+    return sx, sx, cc.p(cx, (top + bottom) * 0.5)
 end
 
 function CommonBgLayer:ctor(params)

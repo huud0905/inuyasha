@@ -74,17 +74,17 @@ function Adapter.refreshSafeArea()
         if rx and ry and rw and rh and rw > 0 and rh > 0 then
             local left, bottom = math.max(0, rx), math.max(0, ry)
             local right, top = math.min(dw, rx + rw), math.min(dh, ry + rh)
-            -- iOS UIKit pads ~11pt of extra air beyond the physical Dynamic Island / notch pill;
-            -- trim only that excess padding (>60 game units) so HUD stays 100% clear of the island
-            -- while avoiding excessive inward squeeze compared to Web & Android APK.
+            -- iOS UIKit pads extra air beyond the physical Dynamic Island / notch pill (~78 units vs 96);
+            -- trim excess padding (>60 game units) so HUD & scenes stay 100% clear of the island
+            -- without leaving oversized empty side margins compared to Web & Android APK.
             if display and display.isIOSNative then
                 local insetL = left
                 local insetR = math.max(0, dw - right)
                 if insetL > 60 then
-                    left = insetL - 10
+                    left = math.max(52, insetL - 20)
                 end
                 if insetR > 60 then
-                    right = dw - (insetR - 10)
+                    right = dw - math.max(52, insetR - 20)
                 end
             end
             if right - left > 100 and top - bottom > 100 then
