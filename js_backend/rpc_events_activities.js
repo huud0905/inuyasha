@@ -3198,7 +3198,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         state.BlessR = 1;
       }
 
-      const normalPullCount = red_triggered ? Math.max(0, count - 1) : count;
+      const normalPullCount = count;
 
       const recruit_rows = apk_config_engine._cfg_rows("HeroRecruitModel.json");
       const playable = apk_config_engine._playable_heroes();

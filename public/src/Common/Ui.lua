@@ -3045,7 +3045,15 @@ function ui.createVertScrollView( title,callback )
             end
         end)
     end)))
-    cc.Director:getInstance():getRunningScene():addChild(layer, 50)
+    local runScene = cc.Director:getInstance():getRunningScene()
+    if runScene then
+        local oldScroll = runScene._inuVertScrollLayer
+        if oldScroll and not tolua.isnull(oldScroll) then
+            pcall(oldScroll.removeFromParent, oldScroll)
+        end
+        runScene._inuVertScrollLayer = layer
+        runScene:addChild(layer, 50)
+    end
 end
 
 function ui.createVertListView( desInfo,parent )

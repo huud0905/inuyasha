@@ -2337,6 +2337,18 @@ function viewportRectangle(node, w, h) {
   return new PIXI.Rectangle(x - w * ax, h * ay - y - height, width, height);
 }
 
+function syncLiveRectClip(display, node, w, h) {
+  const rect = viewportRectangle(node, w, h);
+  if (!sameGraphRecord(display._round25Clip, rect, rectFields)) {
+    display._round25Clip = rect;
+    display._liveRectClip.clear()
+      .beginFill(0xffffff)
+      .drawRect(rect.x, rect.y, rect.width, rect.height)
+      .endFill();
+  }
+  if (rect.width <= 0 || rect.height <= 0) display.visible = false;
+}
+
 function localViewport(display) {
   const node = display._sceneNode;
   return display._round25Clip ||
@@ -3084,7 +3096,7 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
     display.x = rawX;
     display.y = HEIGHT - rawY;
   } else {
-    if (parentMeta && !parentMeta.ignoreAnchor && parentMeta.w > 0 && parentMeta.h > 0) {
+    if (parentMeta && !parentMeta.ignoreAnchor) {
       const dx = rawX - parentMeta.ax * parentMeta.w;
       const dy = rawY - parentMeta.ay * parentMeta.h;
       display.x = dx;
@@ -3202,7 +3214,16 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
     }
   }
 
-  if (node.clipping && !node.stencil) {
+  if (depth > 0 && node.clipping && !node.stencil && !node.clipRect &&
+      (className === 'ccui.Layout' || baseClass === 'ccui.Layout') &&
+      !isInteractive && display.constructor === PIXI.Container &&
+      display._ownVisuals.length === 0) {
+    const clipMask = new PIXI.Graphics();
+    display._liveRectClip = clipMask;
+    display.addChild(clipMask);
+    display.mask = clipMask;
+    syncLiveRectClip(display, node, nodeW, nodeH);
+  } else if (node.clipping && !node.stencil) {
     const rect = viewportRectangle(node, nodeW, nodeH);
     if (rect.width > 0 && rect.height > 0) {
       display._round25Clip = rect;
@@ -3296,8 +3317,9 @@ function sameDisplayStructure(display, node) {
       Boolean(previous.stencil) !== Boolean(node.stencil) ||
       Boolean(Array.isArray(previous.drawOps)) !== Boolean(Array.isArray(node.drawOps))) return false;
   if (!display._liveTextSize && !display._isCharMapLabel &&
-      (previous.w !== node.w || previous.h !== node.h ||
-       previous.width !== node.width || previous.height !== node.height)) return false;
+      (previous.w !== node.w || previous.width !== node.width ||
+       (!display._liveRectClip &&
+        (previous.h !== node.h || previous.height !== node.height)))) return false;
   return (display._isCharMapLabel ||
     (display._tintTarget && canTintSceneTexture(node)) ||
     sameGraphRecord(previous.color, node.color, colorFields)) &&
@@ -3872,7 +3894,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   const rawY = Number(node.y) || 0;
   if (depth === 0) {
     display.position.set(rawX, HEIGHT - rawY);
-  } else if (parentMeta && !parentMeta.ignoreAnchor && parentMeta.w > 0 && parentMeta.h > 0) {
+  } else if (parentMeta && !parentMeta.ignoreAnchor) {
     display.position.set(
       rawX - parentMeta.ax * parentMeta.w,
       -(rawY - parentMeta.ay * parentMeta.h)
@@ -3922,6 +3944,9 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
     if (display._opacityFill) display._opacityFill.alpha = 1;
   }
   display.visible = node.visible !== false;
+  if (display._liveRectClip) {
+    syncLiveRectClip(display, node, nodeW, nodeH);
+  }
   applyNodeShaderFilter(display, node);
   applyNodeBlendMode(display, node);
   if (display._tintTarget) {
@@ -4008,7 +4033,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex(verTag = '20261210r446') {
+async function loadResIndex(verTag = '20261210r447') {
   try {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
@@ -4188,7 +4213,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r446';
+  const BUILT_CLIENT_VERSION = 'r447';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
