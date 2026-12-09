@@ -66,6 +66,7 @@ if _G.__INU_NATIVE_CPP__ then
         end
     end)
 end
+display.isIOSNative = isIOSNative
 
 if isIOSNative then
     -- iOS (iPhone 5..18 & iPad): Layer 1 full-bleed viewport with ZERO black pillarbox bars.

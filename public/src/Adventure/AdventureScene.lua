@@ -39,14 +39,15 @@ function AdventureScene:ctor(adventureType, battleInfo, chapterInfo, nodeModelId
     end
     local uiScale = (LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0
     self.mUiScale = uiScale
-    self.mHudScale = (Adapter.SafeMinScale or Adapter.MinScale) * uiScale
+    self.mHudScale = Adapter.MinScale * uiScale
 
     local safeCenter = Adapter.SafeCx or display.cx
     local safeTop = Adapter.SafeTop or display.height
     local safeRight = Adapter.SafeRight or display.width
     self.mTitleBkg = cc.Sprite:create("mainbg.png")
-    local tbBase = Adapter.SafePos(500, 590)
-    self.mTitleBkg:setPosition(safeCenter + (tbBase.x - safeCenter) * uiScale, safeTop + (tbBase.y - safeTop) * uiScale)
+    local tbBaseX = safeCenter + (500 - (CONFIG_SCREEN_WIDTH or 1136) * 0.5) * Adapter.MinScale
+    local tbBaseY = safeTop - ((CONFIG_SCREEN_HEIGHT or 640) - 590) * Adapter.MinScale
+    self.mTitleBkg:setPosition(safeCenter + (tbBaseX - safeCenter) * uiScale, safeTop + (tbBaseY - safeTop) * uiScale)
     self.mTitleBkg:setScale(self.mHudScale)
     self.mParentLayer:addChild(self.mTitleBkg)
 
@@ -177,13 +178,15 @@ function AdventureScene:createPageButton()
 
 
     local uiScale = self.mUiScale or ((LocalData and type(LocalData.getUiIconScale) == "function") and (tonumber(LocalData:getUiIconScale()) or 1.0) or 1.0)
-    local hudScale = self.mHudScale or ((Adapter.SafeMinScale or Adapter.MinScale) * uiScale)
+    local hudScale = self.mHudScale or (Adapter.MinScale * uiScale)
     local safeLeft = Adapter.SafeLeft or 0
     local safeTop = Adapter.SafeTop or display.height
+    local designH = CONFIG_SCREEN_HEIGHT or 640
     for i = 1, table.maxn(adventureList) do
         local tmpData = adventureList[i]
-        local base = Adapter.SafePos(tmpData.pos.x, tmpData.pos.y)
-        local tabPos = cc.p(safeLeft + (base.x - safeLeft) * uiScale, safeTop + (base.y - safeTop) * uiScale)
+        local baseX = safeLeft + tmpData.pos.x * Adapter.MinScale
+        local baseY = safeTop - (designH - tmpData.pos.y) * Adapter.MinScale
+        local tabPos = cc.p(safeLeft + (baseX - safeLeft) * uiScale, safeTop + (baseY - safeTop) * uiScale)
         local pButton = ui.newButton({
         normalImage = tmpData.normalImage,
         lightedImage = tmpData.selectImage,

@@ -527,11 +527,20 @@ end
 --大界面和小界面的切换
 -- ]]
 function ChatLayer:transformAni(isShow, endFunc)
+    local runningScene = cc.Director:getInstance():getRunningScene()
+    if not runningScene or tolua.isnull(runningScene) then
+        if isShow then
+            if self.mBigLayer then self.mBigLayer:setVisible(true) else self:createBigChatUI() end
+        else
+            if self.mMiniLayer then self.mMiniLayer:setVisible(true) else self:createMiniChatUI() end
+        end
+        return
+    end
     --用layer截获点击事件
     local layer = cc.LayerColor:create(cc.c4b(0,0,0,0))
     layer:setContentSize(display.size)
     layer:setTouchEnabled(true)
-    cc.Director:getInstance():getRunningScene():addChild(layer)
+    runningScene:addChild(layer)
     layer:registerScriptTouchHandler(function( event )
         return true
     end)
@@ -546,7 +555,7 @@ function ChatLayer:transformAni(isShow, endFunc)
 
     local aniTarget = cc.Sprite:create("lt_4.png")
     aniTarget:setAnchorPoint(cc.p(0,0))
-    cc.Director:getInstance():getRunningScene():addChild(aniTarget)
+    runningScene:addChild(aniTarget)
 
     if isShow then
         if self.mMiniLayer then
@@ -554,7 +563,8 @@ function ChatLayer:transformAni(isShow, endFunc)
         end
 
         aniTarget:setPosition(positionMini)
-        aniTarget:setScale(miniScaleX, miniScaleY)
+        aniTarget:setScaleX(miniScaleX)
+        aniTarget:setScaleY(miniScaleY)
 
         local a1 = cc.MoveTo:create(0.2, position)
         local a2 = cc.ScaleTo:create(0.2, drawerScaleX, drawerScaleY)
@@ -574,7 +584,8 @@ function ChatLayer:transformAni(isShow, endFunc)
             self.mBigLayer:setVisible(false)
         end
         aniTarget:setPosition(position)
-        aniTarget:setScale(drawerScaleX, drawerScaleY)
+        aniTarget:setScaleX(drawerScaleX)
+        aniTarget:setScaleY(drawerScaleY)
         local a1 = cc.MoveTo:create(0.2,positionMini)
         local a2 = cc.ScaleTo:create(0.2, miniScaleX, miniScaleY)
         local a3 = cc.CallFunc:create(function()

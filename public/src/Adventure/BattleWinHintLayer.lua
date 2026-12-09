@@ -246,7 +246,7 @@ function BattleWinHintLayer:ctor(response, starCount, onCloseCallback, battleTyp
                 height    = 544,
             })
             inlineStats:setPosition(Adapter.SafePos(816, 326))
-            inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+            inlineStats:setScale((Adapter.fitSafeScale and Adapter.fitSafeScale(626, 544)) or Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
         else

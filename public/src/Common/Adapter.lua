@@ -74,6 +74,19 @@ function Adapter.refreshSafeArea()
         if rx and ry and rw and rh and rw > 0 and rh > 0 then
             local left, bottom = math.max(0, rx), math.max(0, ry)
             local right, top = math.min(dw, rx + rw), math.min(dh, ry + rh)
+            -- iOS UIKit pads ~11pt of extra air beyond the physical Dynamic Island / notch pill;
+            -- trim only that excess padding (>60 game units) so HUD stays 100% clear of the island
+            -- while avoiding excessive inward squeeze compared to Web & Android APK.
+            if display and display.isIOSNative then
+                local insetL = left
+                local insetR = math.max(0, dw - right)
+                if insetL > 60 then
+                    left = insetL - 10
+                end
+                if insetR > 60 then
+                    right = dw - (insetR - 10)
+                end
+            end
             if right - left > 100 and top - bottom > 100 then
                 sx, sy, sw, sh = left, bottom, right - left, top - bottom
             end
@@ -96,6 +109,18 @@ function Adapter.refreshSafeArea()
     Adapter.SafeScaleY = sh / (CONFIG_SCREEN_HEIGHT or 640)
     Adapter.SafeMinScale = math.min(Adapter.SafeScaleX, Adapter.SafeScaleY)
     Adapter.SafeRect = cc.rect(sx, sy, sw, sh)
+end
+
+-- Uniform 1:1 scale for panels/popups/containers of design size (w x h):
+-- Keeps full Adapter.MinScale (100% Web/APK parity) whenever it fits inside Safe Area,
+-- and only shrinks uniformly if the panel exceeds Safe Area bounds.
+function Adapter.fitSafeScale(w, h)
+    local base = Adapter.MinScale or 1
+    local sw = Adapter.SafeAreaWidth or (display and display.width) or CONFIG_SCREEN_WIDTH or 1136
+    local sh = Adapter.SafeAreaHeight or (display and display.height) or CONFIG_SCREEN_HEIGHT or 640
+    local sx = (w and w > 0) and (sw / w) or base
+    local sy = (h and h > 0) and (sh / h) or base
+    return math.min(base, sx, sy)
 end
 
 -- Layer 2: Safe Area positioning & sizing helpers (for interactive HUD & edge content)

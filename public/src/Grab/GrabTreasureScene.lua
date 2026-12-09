@@ -55,7 +55,7 @@ function GrabTreasureScene:ctor(pargrams)
     local safeRight = Adapter.SafeRight or display.width
     local safeBottom = Adapter.SafeBottom or 0
     local safeTop = Adapter.SafeTop or display.height
-    local uiScale = Adapter.SafeMinScale or Adapter.MinScale
+    local uiScale = Adapter.MinScale
 
     self.bgLayer = require("Common.CommonBgLayer").new({
         title = "",
@@ -100,9 +100,14 @@ function GrabTreasureScene:ctor(pargrams)
     self.mParentSprite:setContentSize(dbSize)
     self.mParentSprite:setAnchorPoint(cc.p(0.5, 0.5))
     self.mParentSprite:ignoreAnchorPointForPosition(false)
-    self.mParentSprite:setPosition(cc.p((safeLeft + safeRight) * 0.5, (safeBottom + safeTop) * 0.5))
-    self.mParentSprite:setScaleX((safeRight - safeLeft) / math.max(1, dbSize.width))
-    self.mParentSprite:setScaleY((safeTop - safeBottom) / math.max(1, dbSize.height))
+    local parentBottom = math.min(safeBottom, 14)
+    local parentScale = math.min(
+        Adapter.MinScale,
+        (safeRight - safeLeft) / math.max(1, dbSize.width),
+        (safeTop - parentBottom) / math.max(1, dbSize.height)
+    )
+    self.mParentSprite:setPosition(cc.p((safeLeft + safeRight) * 0.5, (parentBottom + safeTop) * 0.5))
+    self.mParentSprite:setScale(parentScale)
     self.bgLayer:addChild(self.mParentSprite)
     self.mPargrams = pargrams
 

@@ -430,8 +430,8 @@ local function renderSideTotalBanner(side, dmgVal, healVal)
     banner:setTag(BANNER_TAG)
     banner:setCascadeOpacityEnabled(true)
     banner:setPosition(cc.p(posX, baseY - 8 * uiScale))
-    banner._inuDmg = dmgVal
-    banner._inuHeal = healVal
+    BattleFigureLabel._bannerTotals = BattleFigureLabel._bannerTotals or setmetatable({}, { __mode = "k" })
+    BattleFigureLabel._bannerTotals[banner] = { dmg = dmgVal, heal = healVal }
 
     local function buildRow(titleStr, valStr, titleColor, valColor, valOutline, yPos, fontTitle, fontVal)
         local lblTitle = ui.newLabel({
@@ -616,8 +616,9 @@ function BattleFigureLabel.recordStandaloneBuffChange(stateData)
 
     local tag = (side == "left") and 987651 or 987652
     local prev = layer:getChildByTag(tag)
-    local curDmg = (prev and not (tolua and tolua.isnull and tolua.isnull(prev)) and tonumber(prev._inuDmg)) or 0
-    local curHeal = (prev and not (tolua and tolua.isnull and tolua.isnull(prev)) and tonumber(prev._inuHeal)) or 0
+    local prevTotals = (prev and not (tolua and tolua.isnull and tolua.isnull(prev)) and BattleFigureLabel._bannerTotals) and BattleFigureLabel._bannerTotals[prev] or nil
+    local curDmg = (prevTotals and tonumber(prevTotals.dmg)) or 0
+    local curHeal = (prevTotals and tonumber(prevTotals.heal)) or 0
     renderSideTotalBanner(side, curDmg + addDmg, curHeal + addHeal)
 end
 

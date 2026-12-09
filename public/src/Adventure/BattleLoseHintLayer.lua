@@ -162,7 +162,7 @@ function BattleLoseHintLayer:ctor(rewards, callback, xzyyData, battleType)
                 height    = 536,
             })
             inlineStats:setPosition(Adapter.SafePos(816, 342))
-            inlineStats:setScale(Adapter.SafeMinScale or Adapter.MinScale)
+            inlineStats:setScale((Adapter.fitSafeScale and Adapter.fitSafeScale(616, 536)) or Adapter.MinScale)
             self.mParentLayer:addChild(inlineStats, 15)
             self.mInlineStatsPanel = inlineStats
         else

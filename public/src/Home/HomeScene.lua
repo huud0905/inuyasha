@@ -2180,6 +2180,10 @@ function HomeScene:createBottomLayer()
     local safeBottom = Adapter.SafeBottom or 0
     local expScale = Adapter.MinScale
     local expHeight = 19
+    if display and display.isIOSNative and safeBottom > 0 then
+        -- Fill cleanly down to y=0 while lifting bottom buttons flush above iOS auto-hidden Home bar (zero gap)
+        expHeight = math.max(19, math.min(safeBottom / math.max(0.01, expScale), 26))
+    end
     local expProgressBar = require("Common.ProgressBar").new({
         bgImage     = "sy_44.png",
         barImage    = "sy_29.png",
@@ -2189,7 +2193,7 @@ function HomeScene:createBottomLayer()
         barType     = ProgressBarType.eHorizontal,
         needLabel   = true
     })
-    -- Thanh EXP sát đáy toàn màn hình (không phóng to chiều cao theo FullScaleX); nút menu nằm phía trên SafeBottom nên tự thoát thanh vuốt Home iOS
+    -- Thanh EXP sát đáy toàn màn hình (không phóng to chiều cao theo FullScaleX); nút menu ngồi sát ngay trên mép thanh EXP
     local expBarY = expHeight * 0.5 * expScale
     expProgressBar:setPosition(cc.p(0, expBarY))
     expProgressBar:setAnchorPoint(cc.p(0, 0.5))
@@ -2201,10 +2205,10 @@ function HomeScene:createBottomLayer()
     -- 经验标识
     local tempSprite = cc.Sprite:create("sy_40.png")
     tempSprite:setScale(expScale)
-    tempSprite:setPosition(cc.p(safeLeft, 2 * expScale))
+    tempSprite:setPosition(cc.p(safeLeft, math.max(2, (expHeight - 15) * 0.5) * expScale))
     tempSprite:setAnchorPoint(cc.p(0, 0))
     self.mBottomLayer:addChild(tempSprite)
-    self._inuExpBarTop = math.max(expHeight * expScale, safeBottom)
+    self._inuExpBarTop = expHeight * expScale
 
 --    -- 出战按钮的大小
 --    local battleBtnSize = ui.getImageSize("sy_26.png")
@@ -2239,7 +2243,7 @@ function HomeScene:createBottomLayer()
             btnInfo.anchorPoint = cc.p(0.5, 0.5)
             btnInfo.position = cc.p(posXStart, btnY)
             local pButton = ui.newButton(btnInfo)
-            pButton._inuBasePos = { x = posXStart, y = btnY }
+            self:setHudNodeBasePos(pButton, posXStart, btnY)
             self.mBottomLayer:addChild(pButton)
 
             table.insert(self.mBottomBtnList, pButton)
@@ -2267,6 +2271,27 @@ function HomeScene:createBottomLayer()
     self:applyUiIconScale()
 end
 
+-- Lưu metadata HUD trong bảng yếu của HomeScene (không ghi trường lạ trực tiếp lên raw C++ userdata trên Axmol iOS/Android)
+function HomeScene:getHudNodeMeta(node)
+    if not node then return nil end
+    if not self._inuNodeMeta then
+        self._inuNodeMeta = setmetatable({}, { __mode = "k" })
+    end
+    local meta = self._inuNodeMeta[node]
+    if not meta then
+        meta = {}
+        self._inuNodeMeta[node] = meta
+    end
+    return meta
+end
+
+function HomeScene:setHudNodeBasePos(node, x, y)
+    local meta = self:getHudNodeMeta(node)
+    if meta then
+        meta.basePos = { x = x, y = y }
+    end
+end
+
 -- Áp dụng tức thì tỷ lệ kích thước + khoảng cách icon HUD sát nhau theo góc màn hình (Nhỏ 85% / Chuẩn 100% / Lớn 112%)
 function HomeScene:applyUiIconScale()
     local uiScale = 1.0
@@ -2285,21 +2310,24 @@ function HomeScene:applyUiIconScale()
         local list = grp.list
         if type(list) == "table" then
             for _, btn in ipairs(list) do
-                if btn and not tolua.isnull(btn) and not btn._inuIsContainer and type(btn.getScale) == "function" and type(btn.setScale) == "function" then
-                    if not btn._inuBaseUiScale then
-                        btn._inuBaseUiScale = btn:getScale()
-                    end
-                    btn:setScale(btn._inuBaseUiScale * uiScale)
-                    if not btn._inuBasePos and type(btn.getPosition) == "function" then
-                        local px, py = btn:getPosition()
-                        if px and py then
-                            btn._inuBasePos = { x = px, y = py }
+                if btn and not tolua.isnull(btn) and type(btn.getScale) == "function" and type(btn.setScale) == "function" then
+                    local meta = self:getHudNodeMeta(btn)
+                    if meta and not meta.isContainer then
+                        if not meta.baseUiScale then
+                            meta.baseUiScale = btn:getScale()
                         end
-                    end
-                    if btn._inuBasePos and type(btn.setPosition) == "function" then
-                        local nx = grp.ax + (btn._inuBasePos.x - grp.ax) * uiScale
-                        local ny = grp.ay + (btn._inuBasePos.y - grp.ay) * uiScale
-                        btn:setPosition(nx, ny)
+                        btn:setScale(meta.baseUiScale * uiScale)
+                        if not meta.basePos and type(btn.getPosition) == "function" then
+                            local px, py = btn:getPosition()
+                            if px and py then
+                                meta.basePos = { x = px, y = py }
+                            end
+                        end
+                        if meta.basePos and type(btn.setPosition) == "function" then
+                            local nx = grp.ax + (meta.basePos.x - grp.ax) * uiScale
+                            local ny = grp.ay + (meta.basePos.y - grp.ay) * uiScale
+                            btn:setPosition(nx, ny)
+                        end
                     end
                 end
             end
@@ -2307,16 +2335,19 @@ function HomeScene:applyUiIconScale()
     end
     if self._inuPlayerInfoCard and not tolua.isnull(self._inuPlayerInfoCard) then
         local card = self._inuPlayerInfoCard
-        if not card._inuBaseUiScale then
-            card._inuBaseUiScale = card:getScale()
-        end
-        card:setScale(card._inuBaseUiScale * uiScale)
-        if card._inuBasePos then
-            local safeLeft = Adapter.SafeLeft or 0
-            local safeTop = Adapter.SafeTop or display.height
-            local nx = safeLeft + (card._inuBasePos.x - safeLeft) * uiScale
-            local ny = safeTop + (card._inuBasePos.y - safeTop) * uiScale
-            card:setPosition(nx, ny)
+        local meta = self:getHudNodeMeta(card)
+        if meta then
+            if not meta.baseUiScale then
+                meta.baseUiScale = card:getScale()
+            end
+            card:setScale(meta.baseUiScale * uiScale)
+            if meta.basePos then
+                local safeLeft = Adapter.SafeLeft or 0
+                local safeTop = Adapter.SafeTop or display.height
+                local nx = safeLeft + (meta.basePos.x - safeLeft) * uiScale
+                local ny = safeTop + (meta.basePos.y - safeTop) * uiScale
+                card:setPosition(nx, ny)
+            end
         end
     end
 end
@@ -2584,8 +2615,8 @@ function HomeScene:createRightLayer()
         tempWidth = ui.getImageSize("sy_43.png", ccui.TextureResType.plistType, "homeNaviBtn.plist").width * 0.9
     end
 
-    local posYStart = (Adapter.SafeTop or display.height) - 5 * (Adapter.SafeScaleY or Adapter.AutoScaleY)
-    local posXStart = (Adapter.SafeRight or display.width) - (tempWidth / 2 + 5) * (Adapter.SafeScaleX or Adapter.AutoScaleX)
+    local posYStart = (Adapter.SafeTop or display.height) - 5 * Adapter.MinScale
+    local posXStart = (Adapter.SafeRight or display.width) - (tempWidth / 2 + 5) * Adapter.MinScale
     for index, btnInfo in pairs(rightBtnInfos) do
 
         local isInGuide = false
@@ -2635,7 +2666,7 @@ function HomeScene:createRightLayer()
             if btnInfo.isNextFucBtn == true then
                 pButton = cc.Node:create()
                 pButton:setPosition(cc.p(posXStart, posYStart))
-                pButton._inuBasePos = { x = posXStart, y = posYStart }
+                self:setHudNodeBasePos(pButton, posXStart, posYStart)
                 self.mRightLayer:addChild(pButton)
 
                 if btnSize.width > 100 then
@@ -2694,7 +2725,7 @@ function HomeScene:createRightLayer()
 
             else
                 pButton = ui.newButton(btnInfo)
-                pButton._inuBasePos = { x = posXStart, y = posYStart }
+                self:setHudNodeBasePos(pButton, posXStart, posYStart)
                 self.mRightLayer:addChild(pButton)
             end
             table.insert(self.mRightBtnList, pButton)
@@ -3817,7 +3848,7 @@ function HomeScene:setTopBtnAttr()
                 local xDir = (math.ceil(needVisibleCount / 7) % 2 ~= 0) and -1 or 1
 
                 tempPosX = tempPosX + xDir * (btnSize.width / 2) * Adapter.MinScale
-                tempBtn._inuBasePos = { x = tempPosX, y = tempPosY }
+                self:setHudNodeBasePos(tempBtn, tempPosX, tempPosY)
                 tempBtn:setPosition(cc.p(tempPosX, tempPosY))
             
                 tempPosX = tempPosX + xDir * (btnSize.width / 2) * Adapter.MinScale
@@ -3841,7 +3872,7 @@ function HomeScene:createPlayerInfo()
     local pCardY = (Adapter.SafeTop or display.height) - 5 * Adapter.MinScale
     tempBgSprite:setPosition(cc.p(pCardX, pCardY))
     tempBgSprite:setAnchorPoint(cc.p(0, 1))
-    tempBgSprite._inuBasePos = { x = pCardX, y = pCardY }
+    self:setHudNodeBasePos(tempBgSprite, pCardX, pCardY)
     self._inuPlayerInfoCard = tempBgSprite
     self.mPlayerInfoLayer:addChild(tempBgSprite)
     self:applyUiIconScale()
