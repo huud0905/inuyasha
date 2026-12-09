@@ -814,6 +814,63 @@
       border-color: var(--gold);
       color: var(--gold);
     }
+    .players-pager-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .players-pager-left,
+    .players-pager-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .players-pager-size-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .players-pager-btn {
+      min-width: 32px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .players-pager-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .players-pager-btn.active {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.16), rgba(245, 158, 11, 0.24));
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .players-pager-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .players-pager-ellipsis {
+      padding: 0 4px;
+      color: var(--muted);
+      user-select: none;
+    }
     .player-name-link {
       background: none;
       border: none;
@@ -2921,7 +2978,7 @@
         <section class="tab-pane" id="tab-players">
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (S1 & S2)</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (S1 / S2 / S3)</h2>
               <div class="row-flex">
                 <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật hoặc tài khoản..." style="width:270px;">
                 <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
@@ -2936,7 +2993,7 @@
               <div class="ps-card">
                 <div class="ps-card-label">Tổng Người Chơi</div>
                 <div class="ps-card-val" id="ps-total-count">0</div>
-                <div class="ps-card-sub" id="ps-server-split">S1: 0 • S2: 0</div>
+                <div class="ps-card-sub" id="ps-server-split">S1: 0 • S2: 0 • S3: 0</div>
               </div>
               <div class="ps-card">
                 <div class="ps-card-label">VIP Cao (VIP 10+)</div>
@@ -2962,6 +3019,7 @@
               <button type="button" class="player-filter-pill" data-pfilter="online" id="pill-filter-online">🟢 Đang online (0)</button>
               <button type="button" class="player-filter-pill" data-pfilter="s1">Server S1</button>
               <button type="button" class="player-filter-pill" data-pfilter="s2">Server S2</button>
+              <button type="button" class="player-filter-pill" data-pfilter="s3">Server S3</button>
               <button type="button" class="player-filter-pill" data-pfilter="vip10">VIP 10+</button>
               <button type="button" class="player-filter-pill" data-pfilter="active24h">Hoạt động 24h</button>
               <button type="button" class="player-filter-pill" data-pfilter="penalized">Đang bị cấm</button>
@@ -3004,7 +3062,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th style="width:34px;text-align:center;"><input type="checkbox" id="players-select-all" title="Chọn tất cả người chơi đang hiển thị" style="width:auto;margin:0;cursor:pointer;"></th>
+                    <th style="width:34px;text-align:center;"><input type="checkbox" id="players-select-all" title="Chọn tất cả người chơi trên trang này" style="width:auto;margin:0;cursor:pointer;"></th>
                     <th>Nhân Vật</th>
                     <th>SV</th>
                     <th>Lv / VIP</th>
@@ -3018,6 +3076,19 @@
                 </thead>
                 <tbody id="players-tbody"></tbody>
               </table>
+            </div>
+            <div class="players-pager-bar" id="players-pager-bar">
+              <div class="players-pager-left">
+                <span id="players-pager-info">Hiển thị 0 / 0 nhân vật</span>
+                <div class="players-pager-size-group" aria-label="Số nhân vật mỗi trang">
+                  <span style="margin-left:4px;">Mỗi trang:</span>
+                  <button type="button" class="players-pager-btn players-size-btn" data-psize="10">10</button>
+                  <button type="button" class="players-pager-btn players-size-btn active" data-psize="20">20</button>
+                  <button type="button" class="players-pager-btn players-size-btn" data-psize="50">50</button>
+                  <button type="button" class="players-pager-btn players-size-btn" data-psize="100">100</button>
+                </div>
+              </div>
+              <div class="players-pager-right" id="players-pager-controls"></div>
             </div>
           </div>
         </section>
@@ -7527,6 +7598,17 @@
       // ---- PLAYERS (SUMMARY, RESET PASSWORD, VIP, MUTE / BAN / DELETE) ----
       let activePlayerFilter = "all";
       let lastPlayersDataset = [];
+      const PLAYERS_PAGE_SIZE_KEY = "inu_admin_players_page_size";
+      const ALLOWED_PLAYERS_PAGE_SIZES = [10, 20, 50, 100];
+      let playersPageSize = (() => {
+        try {
+          const saved = Number(localStorage.getItem(PLAYERS_PAGE_SIZE_KEY));
+          if (ALLOWED_PLAYERS_PAGE_SIZES.includes(saved)) return saved;
+        } catch { /* ignore */ }
+        return 20;
+      })();
+      let playersCurrentPage = 1;
+      let lastVisiblePagePlayers = [];
       const selectedPlayerIds = new Set();
       let deleteModalTargets = [];
       let playersServerClockSec = Math.floor(Date.now() / 1000);
@@ -7646,10 +7728,12 @@
       function renderPlayersSummaryStrip(allPlayers) {
         const list = Array.isArray(allPlayers) ? allPlayers : [];
         const mutedMap = getActiveMutedMap();
-        let s1 = 0, s2 = 0, vip10 = 0, vip20 = 0, onlineCnt = 0, active24 = 0, bannedCnt = 0, mutedCnt = 0;
+        let s1 = 0, s2 = 0, s3 = 0, vip10 = 0, vip20 = 0, onlineCnt = 0, active24 = 0, bannedCnt = 0, mutedCnt = 0;
         let topPlayer = null;
         for (const p of list) {
-          if (Number(p.server_id) === 2) s2++;
+          const sid = Number(p.server_id);
+          if (sid === 2) s2++;
+          else if (sid === 3) s3++;
           else s1++;
           if (Number(p.vip) >= 10) vip10++;
           if (Number(p.vip) >= 20) vip20++;
@@ -7661,7 +7745,7 @@
         }
         const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
         setTxt("ps-total-count", fmtNum(list.length));
-        setTxt("ps-server-split", `S1: ${fmtNum(s1)} • S2: ${fmtNum(s2)}`);
+        setTxt("ps-server-split", s3 > 0 ? `S1: ${fmtNum(s1)} • S2: ${fmtNum(s2)} • S3: ${fmtNum(s3)}` : `S1: ${fmtNum(s1)} • S2: ${fmtNum(s2)}`);
         setTxt("ps-vip-high", fmtNum(vip10));
         setTxt("ps-vip-max", `VIP 20 / SVIP 10: ${fmtNum(vip20)}`);
         setTxt("ps-online-now", fmtNum(onlineCnt));
@@ -7678,6 +7762,7 @@
         if (activePlayerFilter === "online") filtered = list.filter((p) => Boolean(p.is_online));
         else if (activePlayerFilter === "s1") filtered = list.filter((p) => Number(p.server_id) === 1);
         else if (activePlayerFilter === "s2") filtered = list.filter((p) => Number(p.server_id) === 2);
+        else if (activePlayerFilter === "s3") filtered = list.filter((p) => Number(p.server_id) === 3);
         else if (activePlayerFilter === "vip10") filtered = list.filter((p) => Number(p.vip) >= 10);
         else if (activePlayerFilter === "active24h") filtered = list.filter((p) => isPlayerActive24h(p));
         else if (activePlayerFilter === "penalized") filtered = list.filter((p) => p.banned || Boolean(isPlayerMutedNow(p, mutedMap)));
@@ -7721,13 +7806,83 @@
         } catch { /* ignore */ }
       }
 
-      function renderPlayers(players) {
+      function buildPaginationPages(current, total) {
+        if (total <= 7) {
+          return Array.from({ length: total }, (_, i) => i + 1);
+        }
+        const pages = [1];
+        const left = Math.max(2, current - 1);
+        const right = Math.min(total - 1, current + 1);
+        if (left > 2) pages.push("...");
+        for (let i = left; i <= right; i++) pages.push(i);
+        if (right < total - 1) pages.push("...");
+        pages.push(total);
+        return pages;
+      }
+
+      function renderPlayersPager(totalCount, totalPages, startIdx, endIdx) {
+        const infoEl = $("players-pager-info");
+        if (infoEl) {
+          if (totalCount === 0) {
+            infoEl.textContent = "Hiển thị 0 / 0 nhân vật";
+          } else {
+            infoEl.textContent = `Hiển thị ${fmtNum(startIdx + 1)}–${fmtNum(endIdx)} / ${fmtNum(totalCount)} nhân vật (Trang ${playersCurrentPage}/${totalPages})`;
+          }
+        }
+        document.querySelectorAll(".players-size-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.psize) === playersPageSize);
+        });
+        const ctrlEl = $("players-pager-controls");
+        if (!ctrlEl) return;
+        if (totalPages <= 1) {
+          ctrlEl.innerHTML = "";
+          return;
+        }
+        const pages = buildPaginationPages(playersCurrentPage, totalPages);
+        const parts = [
+          `<button type="button" class="players-pager-btn" data-ppage="1" ${playersCurrentPage <= 1 ? "disabled" : ""} title="Trang đầu">«</button>`,
+          `<button type="button" class="players-pager-btn" data-ppage="${Math.max(1, playersCurrentPage - 1)}" ${playersCurrentPage <= 1 ? "disabled" : ""}>‹ Trước</button>`,
+        ];
+        for (const item of pages) {
+          if (item === "...") {
+            parts.push(`<span class="players-pager-ellipsis">…</span>`);
+          } else {
+            parts.push(`<button type="button" class="players-pager-btn${item === playersCurrentPage ? " active" : ""}" data-ppage="${item}">${item}</button>`);
+          }
+        }
+        parts.push(
+          `<button type="button" class="players-pager-btn" data-ppage="${Math.min(totalPages, playersCurrentPage + 1)}" ${playersCurrentPage >= totalPages ? "disabled" : ""}>Sau ›</button>`,
+          `<button type="button" class="players-pager-btn" data-ppage="${totalPages}" ${playersCurrentPage >= totalPages ? "disabled" : ""} title="Trang cuối">»</button>`
+        );
+        ctrlEl.innerHTML = parts.join("");
+        ctrlEl.querySelectorAll("[data-ppage]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextPage = Number(btn.dataset.ppage);
+            if (!Number.isFinite(nextPage) || nextPage === playersCurrentPage) return;
+            playersCurrentPage = Math.max(1, Math.min(totalPages, nextPage));
+            renderPlayers(lastPlayersDataset);
+            $("tab-players")?.querySelector(".table-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+        });
+      }
+
+      function renderPlayers(players, opts = {}) {
+        if (opts && opts.resetPage) playersCurrentPage = 1;
         lastPlayersDataset = Array.isArray(players) ? players : [];
         autoSyncSsoAccountKeys(lastPlayersDataset);
         renderPlayersSummaryStrip(lastPlayersDataset);
         const filtered = applyPlayerFilterList(lastPlayersDataset);
+        const totalCount = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(totalCount / playersPageSize));
+        if (playersCurrentPage > totalPages) playersCurrentPage = totalPages;
+        if (playersCurrentPage < 1) playersCurrentPage = 1;
+        const startIdx = (playersCurrentPage - 1) * playersPageSize;
+        const endIdx = Math.min(totalCount, startIdx + playersPageSize);
+        const pageItems = filtered.slice(startIdx, endIdx);
+        lastVisiblePagePlayers = pageItems;
         const mutedMap = getActiveMutedMap();
-        $("players-tbody").innerHTML = filtered
+        const tbody = $("players-tbody");
+        tbody.innerHTML = pageItems
           .map((p) => {
             const displayName = p.player_name || "Chưa đặt tên";
             const presence = renderPresenceHtml(p);
@@ -7781,23 +7936,24 @@
           .join("") || '<tr><td colspan="10" style="color:var(--muted);">Không có người chơi nào khớp.</td></tr>';
 
         syncQuickVipSelectors(DASH?.players || players || []);
-        updatePlayersBulkBar(filtered);
+        updatePlayersBulkBar(pageItems);
+        renderPlayersPager(totalCount, totalPages, startIdx, endIdx);
 
-        document.querySelectorAll(".player-row-check").forEach((cb) => {
+        tbody.querySelectorAll(".player-row-check").forEach((cb) => {
           cb.addEventListener("change", () => {
             const pid = String(cb.dataset.pid || "");
             if (!pid) return;
             if (cb.checked) selectedPlayerIds.add(pid);
             else selectedPlayerIds.delete(pid);
-            updatePlayersBulkBar(filtered);
+            updatePlayersBulkBar(pageItems);
           });
         });
 
-        document.querySelectorAll(".btn-summary-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-summary-player").forEach((b) => {
           b.addEventListener("click", () => openPlayerSummaryModal(b.dataset.pid));
         });
 
-        document.querySelectorAll(".btn-changeemail-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-changeemail-player").forEach((b) => {
           b.addEventListener("click", () => openChangeEmailModal({
             playerId: b.dataset.pid,
             playerName: b.dataset.name,
@@ -7807,7 +7963,7 @@
           }));
         });
 
-        document.querySelectorAll(".btn-resetpw-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-resetpw-player").forEach((b) => {
           b.addEventListener("click", () => openResetPwModal({
             playerId: b.dataset.pid,
             playerName: b.dataset.name,
@@ -7816,19 +7972,19 @@
           }));
         });
 
-        document.querySelectorAll(".btn-vip-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-vip-player").forEach((b) => {
           b.addEventListener("click", () => openVipModal(b.dataset.pid, b.dataset.name, Number(b.dataset.vip) || 0));
         });
 
-        document.querySelectorAll(".btn-mute-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-mute-player").forEach((b) => {
           b.addEventListener("click", () => openMuteModal(b.dataset.pid, b.dataset.name));
         });
 
-        document.querySelectorAll(".btn-unmute-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-unmute-player").forEach((b) => {
           b.addEventListener("click", () => doUnmutePlayer(b.dataset.pid, b.dataset.name, b));
         });
 
-        document.querySelectorAll(".btn-ban-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-ban-player").forEach((b) => {
           b.addEventListener("click", () => {
             const reason = prompt(`Nhập lý do cấm người chơi "${b.dataset.name}":`, "Vi phạm quy định máy chủ");
             if (reason === null) return;
@@ -7846,7 +8002,7 @@
           });
         });
 
-        document.querySelectorAll(".btn-unban-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-unban-player").forEach((b) => {
           b.addEventListener("click", () => {
             if (!confirm(`Mở cấm cho người chơi "${b.dataset.name}"?`)) return;
             withBusyButton(b, "Đang mở...", async () => {
@@ -7863,7 +8019,7 @@
           });
         });
 
-        document.querySelectorAll(".btn-del-player").forEach((b) => {
+        tbody.querySelectorAll(".btn-del-player").forEach((b) => {
           b.addEventListener("click", () => {
             openDeletePlayerModal([{
               player_id: b.dataset.pid,
@@ -7997,11 +8153,11 @@
       });
 
       function handlePlayersSelectAllChange(checked) {
-        const filtered = applyPlayerFilterList(lastPlayersDataset);
+        const pageRows = lastVisiblePagePlayers.length ? lastVisiblePagePlayers : applyPlayerFilterList(lastPlayersDataset).slice(0, playersPageSize);
         if (checked) {
-          filtered.forEach((p) => selectedPlayerIds.add(String(p.player_id)));
+          pageRows.forEach((p) => selectedPlayerIds.add(String(p.player_id)));
         } else {
-          filtered.forEach((p) => selectedPlayerIds.delete(String(p.player_id)));
+          pageRows.forEach((p) => selectedPlayerIds.delete(String(p.player_id)));
         }
         renderPlayers(lastPlayersDataset);
       }
@@ -8031,7 +8187,17 @@
           document.querySelectorAll(".player-filter-pill").forEach((b) => {
             b.classList.toggle("active", b === btn);
           });
-          renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []));
+          renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []), { resetPage: true });
+        });
+      });
+
+      document.querySelectorAll(".players-size-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextSize = Number(btn.dataset.psize);
+          if (!ALLOWED_PLAYERS_PAGE_SIZES.includes(nextSize) || nextSize === playersPageSize) return;
+          playersPageSize = nextSize;
+          try { localStorage.setItem(PLAYERS_PAGE_SIZE_KEY, String(nextSize)); } catch { /* ignore */ }
+          renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []), { resetPage: true });
         });
       });
 
@@ -8415,7 +8581,7 @@
             DASH.players = res.players;
             renderOverviewSummary();
           }
-          renderPlayers(res.players);
+          renderPlayers(res.players, { resetPage: true });
         });
       }
       $("btn-search-players").addEventListener("click", searchPlayers);
@@ -8432,7 +8598,7 @@
         });
       });
       $("players-sort-online")?.addEventListener("change", () => {
-        renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []));
+        renderPlayers(lastPlayersDataset.length ? lastPlayersDataset : (DASH?.players || []), { resetPage: true });
       });
       $("player-search").addEventListener("keydown", (e) => {
         if (e.key === "Enter") searchPlayers();
