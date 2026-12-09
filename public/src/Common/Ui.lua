@@ -1080,7 +1080,7 @@ end
 function ui.newLabel(params)
     if not params then params = NULL end
 
-    local text       = SanitizeUtmText(tostring(params.text) or "")
+    local text       = SanitizeUtmText(tostring(params.text or ""))
     if not params.noAutoFormat and type(FormatLargeNumbersWithDots) == "function" then
         text = FormatLargeNumbersWithDots(text)
     end

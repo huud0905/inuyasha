@@ -406,7 +406,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (key === "player.alterplayername") {
     const value = arg(data, 0, "");
-    const name = asString(isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value);
+    const rawName = asString(isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value);
+    const name = rawName.replace(/[\u200B-\u200F\uFEFF\u2060]+/g, "").trim();
+    if (!name) {
+      return err("Tên nhân vật không được để trống");
+    }
     _set_player_field(conn, player_id, "player_name", name);
     return ok({}, { PlayerName: name });
   }

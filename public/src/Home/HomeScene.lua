@@ -3949,23 +3949,39 @@ function HomeScene:createPlayerInfo()
     end, {EventsName.eHeadImageId, EventsName.eFashionModelId})
 
     local namePosX = tempBgSize.width * 0.32 -- 名字的x坐标
+    local function getDisplayPlayerName()
+        local raw = tostring((player and player.PlayerName) or "")
+        local clean = raw
+        if type(SanitizeUtmText) == "function" then
+            clean = SanitizeUtmText(clean)
+        end
+        clean = string.gsub(clean, "{[%w_/%.%,%-%s]*}", "")
+        clean = string.gsub(clean, "#%x%x%x%x%x%x", "")
+        if string.gsub(clean, "[%s%c]+", "") == "" then
+            local pidStr = tostring((player and player.PlayerId) or "")
+            local suffix = #pidStr >= 4 and string.sub(pidStr, -4) or (pidStr ~= "" and pidStr or "0001")
+            return "Chiến Binh " .. suffix
+        end
+        return clean
+    end
     -- 角色名
     local playerNameLabel = ui.newLabel({
-         text        = player.PlayerName,
-         size        = 26,
-         font        = _FONT_PANGWA,
-         color       = ColorList.ccWhite,
-         needOutLine = true,                  -- 是否需要阴影
-         align       = ui.TEXT_ALIGN_LEFT,
-         valign      = ui.TEXT_VALIGN_TOP,
-         x           = namePosX,
-         y           = tempBgSize.height,
-         dimensions  = cc.size(200, 35),
+         text         = getDisplayPlayerName(),
+         size         = 26,
+         font         = _FONT_PANGWA,
+         color        = ColorList.ccWhite,
+         needOutLine  = true,                  -- 是否需要阴影
+         noAutoFormat = true,
+         align        = ui.TEXT_ALIGN_LEFT,
+         valign       = ui.TEXT_VALIGN_TOP,
+         x            = namePosX,
+         y            = tempBgSize.height,
+         dimensions   = cc.size(200, 35),
     })
     playerNameLabel:setAnchorPoint(cc.p(0, 1))
     tempBgSprite:addChild(playerNameLabel)
     Notification:registerAutoObserver(playerNameLabel, function()
-        playerNameLabel:setString(player.PlayerName)
+        playerNameLabel:setString(getDisplayPlayerName())
     end, {EventsName.ePlayerName})
 
     -- VIP 等级
