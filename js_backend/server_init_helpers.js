@@ -1128,8 +1128,58 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
   const includeEquip = opts?.includeEquip !== false;
   const needReward = opts?.needReward !== false;
   const needDaily = opts?.needDaily !== false;
-  const featMap = opts?.featMap instanceof Map ? opts.featMap : null;
+  const needActivities = opts?.needActivities !== false;
+  let featMap = opts?.featMap instanceof Map ? opts.featMap : null;
   const red = {};
+
+  // Single indexed batch load of feature states when featMap wasn't pre-supplied (O(1) PK range scan)
+  if (!featMap && (needReward || needDaily || needActivities)) {
+    featMap = new Map();
+    const wanted = [];
+    if (needReward) wanted.push("reward_center");
+    if (needDaily) wanted.push("daily_tasks", "player_vit_dinner");
+    if (needActivities) {
+      wanted.push(
+        "player_vit_dinner",
+        "month_sign",
+        "vip_welfare",
+        "lv_plan",
+        "trial_diamonds",
+        "login_tracker",
+        "player_charge",
+        "success_target",
+        "v600_timed_buf",
+        "v600_score_new",
+        "timed_recruit",
+        "timed_recruit_82",
+        "timed_recruit_83",
+        "timed_recruit_84",
+        "timed_recruit_85",
+        "timed_recruit_86",
+        "timed_charge_gift",
+        "timed_charge",
+        "timed_daylogin"
+      );
+    }
+    const uniq = [...new Set(wanted)];
+    if (uniq.length > 0) {
+      const ph = uniq.map(() => "?").join(",");
+      for (const r of conn
+        .execute(
+          `SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN (${ph})`,
+          [playerId, ...uniq]
+        )
+        .fetchall()) {
+        const fKey = String(r.feature ?? r[0] ?? "");
+        const fJson = r.data_json ?? r[1] ?? "";
+        if (fKey) featMap.set(fKey, fJson);
+      }
+    }
+  }
+  const getFeatState = (name) => {
+    if (!featMap || !featMap.has(name)) return null;
+    return safeParseJson(featMap.get(name), null);
+  };
 
   if (includeEquip) {
     const cur = conn.cursor();
@@ -1238,19 +1288,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         : vnSec >= 21 * 3600 && vnSec < 23 * 3600 ? 3
         : 0;
       if (dinnerSlot > 0) {
-        let dinnerRaw = null;
-        if (featMap) {
-          dinnerRaw = featMap.has("player_vit_dinner") ? featMap.get("player_vit_dinner") : null;
-        } else {
-          const dRow = conn
-            .execute(
-              "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'player_vit_dinner'",
-              [playerId]
-            )
-            .fetchone();
-          if (dRow) dinnerRaw = dRow.data_json ?? dRow[0] ?? null;
-        }
-        const dState = dinnerRaw ? safeParseJson(dinnerRaw, null) : null;
+        const dState = getFeatState("player_vit_dinner");
         const claimedSameDay =
           dState &&
           Number(dState.Day) === vnDay &&
@@ -1262,6 +1300,186 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       }
     } catch {
       // ignore daily_tasks / dinner red dot error
+    }
+  }
+
+  if (needActivities) {
+    try {
+      const nowSec = Math.floor(nowTs());
+      const vnDate = new Date((nowSec + 25200) * 1000);
+      const vnY = vnDate.getUTCFullYear();
+      const vnM = vnDate.getUTCMonth() + 1;
+      const vnDayOfMonth = vnDate.getUTCDate();
+      const monthKey = `${vnY}-${String(vnM).padStart(2, "0")}`;
+      const todayUtc = Math.floor(nowSec / 86400);
+
+      const pRow = conn.execute("SELECT lv, vip FROM players WHERE player_id = ?", [playerId]).fetchone();
+      const pLv = Math.max(1, Number(pRow?.lv ?? pRow?.[0] ?? 1));
+      const pVip = Math.max(0, Number(pRow?.vip ?? pRow?.[1] ?? 0));
+
+      // 1. Điểm Danh Tháng (2712): hôm nay (VN) chưa điểm danh
+      const msState = getFeatState("month_sign");
+      const msClaimedToday =
+        msState &&
+        String(msState.MonthKey || "") === monthKey &&
+        Array.isArray(msState.ClaimedDays) &&
+        msState.ClaimedDays.includes(vnDayOfMonth);
+      red["2712"] = msClaimedToday ? 0 : 1;
+
+      // 2. Phúc Lợi Hội Viên (2704): quà VIP hàng ngày chưa nhận
+      const vipState = getFeatState("vip_welfare");
+      red["2704"] = vipState && Number(vipState.LastDay ?? -1) === todayUtc ? 0 : 1;
+
+      // 3. Quỹ Đầu Tư (2703): VIP >= 11 (hoặc đã mở) & có mốc cấp chưa nhận
+      const lvPlanState = getFeatState("lv_plan");
+      const lvPlanOpened = Boolean(lvPlanState?.Opened) || pVip >= 11;
+      const lvPlanClaimed = new Set(Array.isArray(lvPlanState?.Claimed) ? lvPlanState.Claimed.map(Number) : []);
+      const lvPlanTiers = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+      const hasLvPlan = lvPlanOpened && lvPlanTiers.some((reqLv) => pLv >= reqLv && !lvPlanClaimed.has(reqLv));
+      red["2703"] = hasLvPlan ? 1 : 0;
+
+      // 4. HĐ Đặc Sắc (2700 — icon cha): sáng nếu bất kỳ tab con nào có quà
+      red["2700"] = (red["2706"] === 1 || red["2712"] === 1 || red["2704"] === 1 || red["2703"] === 1) ? 1 : 0;
+
+      // 5. Nạp Lần Đầu (3100 — FirstRecharge)
+      const fcState = getFeatState("player_charge");
+      const fcCharge = Math.max(0, Number(fcState?.ChargeNum ?? 0));
+      const fcDrawn = new Set(Array.isArray(fcState?.DrawNums) ? fcState.DrawNums.map(Number) : []);
+      const hasFirstRecharge = [6, 30, 98].some((tier) => fcCharge >= tier && !fcDrawn.has(tier));
+      red["3100"] = hasFirstRecharge ? 1 : 0;
+
+      // 6. Vạn Kim Cương (8200 — ShiWanYuanBao)
+      const swState = getFeatState("trial_diamonds");
+      const loginTr = getFeatState("login_tracker");
+      const swLoginDays = Math.max(1, Number(swState?.LoginDays ?? 0), Number(loginTr?.TotalDays ?? 1));
+      const swClaimed = new Set(Array.isArray(swState?.ClaimedDays) ? swState.ClaimedDays.map(Number) : []);
+      const swDays = [
+        1, 2, 3, 4, 5, 6, 7, 9, 12, 16, 20, 25, 30, 40, 50, 60, 75, 90,
+        105, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400,
+      ];
+      red["8200"] = swDays.some((d) => d <= swLoginDays && !swClaimed.has(d)) ? 1 : 0;
+
+      // 7. Quà Thành Tích (4900 — SuccessTarget)
+      const stState = getFeatState("success_target");
+      let hasSuccessTarget = false;
+      if (!stState) {
+        // Starter player always has Day 1 login / Lv milestone claimable
+        hasSuccessTarget = true;
+      } else {
+        const claimedMap = (stState.ClaimedMap && typeof stState.ClaimedMap === "object") ? stState.ClaimedMap : {};
+        const tasks = Array.isArray(stState.Tasks) ? stState.Tasks : [];
+        if (tasks.some((t) => Number(t?.Status ?? 0) === 1)) {
+          hasSuccessTarget = true;
+        } else {
+          // Check basic level/login milestones not yet in ClaimedMap (IDs 1..30)
+          const claimedCnt = Object.keys(claimedMap).filter((k) => Boolean(claimedMap[k])).length;
+          if (!stState.TotalClaimed && claimedCnt < Math.min(3, Math.floor(pLv / 10) + 1)) {
+            hasSuccessTarget = true;
+          }
+        }
+      }
+      red["4900"] = hasSuccessTarget ? 1 : 0;
+
+      // 8. Thưởng Năng Động (10701 & 10702 — ActiveFeedback)
+      const afState = getFeatState("v600_timed_buf");
+      let hasActiveFeedback = false;
+      if (!afState) {
+        // Default state gives 30/60/120 online milestones ready to claim
+        hasActiveFeedback = true;
+      } else if (Array.isArray(afState.Info)) {
+        const relList = Array.isArray(afState.Relation) && afState.Relation.length > 0
+          ? afState.Relation
+          : [{ BufId: 1, Online: 30 }, { BufId: 2, Online: 60 }, { BufId: 3, Online: 120 }];
+        for (const entry of afState.Info) {
+          const onlineMin = Number(entry?.Online ?? 0);
+          const claimedSet = new Set(
+            String(entry?.RewardId || "")
+              .split(",")
+              .map((s) => Number(s.trim()))
+              .filter((n) => n > 0)
+          );
+          if (relList.some((r) => onlineMin >= Number(r?.Online ?? 30) && !claimedSet.has(Number(r?.BufId ?? 0)))) {
+            hasActiveFeedback = true;
+            break;
+          }
+        }
+      }
+      red["10701"] = hasActiveFeedback ? 1 : 0;
+      red["10702"] = hasActiveFeedback ? 1 : 0;
+
+      // 9. BXH Điểm (11201 — IntegralRanking)
+      const irState = getFeatState("v600_score_new");
+      let hasIntegralBox = false;
+      if (!irState) {
+        // Default initial Score=500 qualifies for starter score boxes
+        hasIntegralBox = true;
+      } else {
+        const curScore = Math.max(0, Number(irState?.Info?.Score ?? 0));
+        const claimedBoxes = new Set(
+          String(irState?.Info?.Reward || "")
+            .split(",")
+            .map((s) => Number(s.trim()))
+            .filter((n) => n > 0)
+        );
+        const boxes = Array.isArray(irState.Reward) && irState.Reward.length > 0
+          ? irState.Reward
+          : [{ Id: 1, NeedScore: 100 }, { Id: 2, NeedScore: 300 }, { Id: 3, NeedScore: 500 }];
+        hasIntegralBox = boxes.some((b) => {
+          const bid = Number(b?.Id ?? b?.ID ?? 0);
+          const need = Number(b?.NeedScore ?? b?.Score ?? 999999);
+          return bid > 0 && curScore >= need && !claimedBoxes.has(bid);
+        });
+      }
+      red["11201"] = hasIntegralBox ? 1 : 0;
+
+      // 10. KM Tướng (9300 — TimedRecruit): free draw ready (CooledTime <= now) or unclaimed credit chest
+      const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn) || {};
+      const activeRecruits = Array.isArray(activeOpen[9300]) ? activeOpen[9300] : [];
+      let hasRecruitRed = false;
+      const creditMilestones = [100, 200, 300, 400, 500, 600];
+      for (const recEv of activeRecruits) {
+        const enumId = Number(recEv?.ExtraInfo?.ActivityEnumId ?? 81);
+        const fKey = enumId === 81 ? "timed_recruit" : `timed_recruit_${enumId}`;
+        const rSt = getFeatState(fKey);
+        if (!rSt) {
+          // Brand new banner has initial free draw (CooledTime = 0 <= now)
+          hasRecruitRed = true;
+          break;
+        }
+        if (Number(rSt.CooledTime ?? 0) <= nowSec) {
+          hasRecruitRed = true;
+          break;
+        }
+        const rCredit = Number(rSt.Credit ?? 0);
+        const rClaimed = new Set(Array.isArray(rSt.CreditClaimedList) ? rSt.CreditClaimedList.map(Number) : []);
+        if (creditMilestones.some((m) => rCredit >= m && !rClaimed.has(m))) {
+          hasRecruitRed = true;
+          break;
+        }
+      }
+      red["9300"] = hasRecruitRed ? 1 : 0;
+
+      // 11. Ngày Lễ (6300) / Sự Kiện Chung (6400) / Sự Kiện Giờ Vàng (4400)
+      const dayLoginState = getFeatState("timed_daylogin");
+      const dayLoginClaimed = new Set(Array.isArray(dayLoginState?.ClaimedDays) ? dayLoginState.ClaimedDays.map(Number) : []);
+      const loginDaysTotal = Math.max(1, Number(loginTr?.TotalDays ?? 1));
+      const hasTimedLoginClaim = !dayLoginClaimed.has(Math.min(7, loginDaysTotal));
+
+      const tcgState = getFeatState("timed_charge_gift");
+      const hasTcgClaim = Boolean(
+        tcgState &&
+          Array.isArray(tcgState.Configs) &&
+          tcgState.Configs.some((c) => Number(c?.CanDrawNum ?? 0) > 0)
+      );
+      const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim;
+      const hasOpen6300 = Array.isArray(activeOpen[6300]) && activeOpen[6300].length > 0;
+      const hasOpen6400 = Array.isArray(activeOpen[6400]) && activeOpen[6400].length > 0;
+      const hasOpen4400 = Array.isArray(activeOpen[4400]) && activeOpen[4400].length > 0;
+      red["6300"] = hasOpen6300 && hasAnyHolidayClaim ? 1 : 0;
+      red["6400"] = hasOpen6400 && hasAnyHolidayClaim ? 1 : 0;
+      red["4400"] = hasOpen4400 && hasAnyHolidayClaim ? 1 : 0;
+    } catch {
+      // ignore activity red dot error
     }
   }
   return red;

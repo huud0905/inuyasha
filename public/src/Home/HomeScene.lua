@@ -1252,6 +1252,13 @@ function HomeScene:createRedDot(muduleId, parent, pos)
                 if NetworkResData:getRedDotInfoById(ModuleSub.eGuildFBPoints) + NetworkResData:getRedDotInfoById(ModuleSub.eGuildFB) >= 1 then
                     redDotData = 1
                 end
+            elseif muduleId == ModuleSub.eExtraActivity then
+                if NetworkResData:getRedDotInfoById(ModuleSub.eExtraActivityDinner) == 1
+                    or NetworkResData:getRedDotInfoById(ModuleSub.eMonthSign) == 1
+                    or NetworkResData:getRedDotInfoById(ModuleSub.eExtraActivityVIPWelfare) == 1
+                    or NetworkResData:getRedDotInfoById(ModuleSub.eExtraActivityGrowPlan) == 1 then
+                    redDotData = 1
+                end
             end
         end
         
@@ -1283,6 +1290,13 @@ function HomeScene:createRedDot(muduleId, parent, pos)
         table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eSuccessReward))
     elseif muduleId == ModuleSub.eTimedActivity then
         table.insert(eventNames, EventsName.eNewTimedActivity)
+    elseif muduleId == ModuleSub.eActiveFeedback then
+        table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eActiveFeedbackHongDian))
+    elseif muduleId == ModuleSub.eExtraActivity then
+        table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eExtraActivityDinner))
+        table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthSign))
+        table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eExtraActivityVIPWelfare))
+        table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eExtraActivityGrowPlan))
     elseif muduleId == ModuleSub.eEquip then  -- 需要判断装备是否可以进阶
         table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eFormation))
     elseif muduleId == ModuleSub.eRandomRedBag then
@@ -1319,8 +1333,8 @@ function HomeScene:createRedDot(muduleId, parent, pos)
         local newEventName
         if muduleId == ModuleSub.eHero then
             newEventName = EventsName.eHeroNewPrefix
-        elseif muduleId == ModuleSub.eTimedActivity then
-            newEventName = EventsName.eNewTimedActivity
+        elseif muduleId == ModuleSub.eTimedActivity or muduleId == ModuleSub.eCommonHoliday or muduleId == ModuleSub.eFestivalActivity then
+            newEventName = {EventsName.eNewTimedActivity, EventsName.eRedDotPrefix .. tostring(muduleId)}
         else
             newEventName = {EventsName.ePropNewPrefix, EventsName.eEquipNewPrefix, EventsName.eTreasureNewPrefix}
         end
@@ -3582,6 +3596,7 @@ end
                     pButton:getExtendNode():addChild(cirSprite)
                     local actionBy = cc.RotateBy:create(2, 360)
                     cirSprite:runAction(cc.RepeatForever:create(actionBy))
+                    self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10))
                 elseif btnInfo.muduleId == ModuleSub.eYiYuanDuoBao then -- 一元夺宝需要倒计时
                     self.mYiYuanDuoBaoBtn = pButton
                     -- 创建倒计时
@@ -3597,8 +3612,11 @@ end
                     })
                     pButton:getExtendNode2():addChild(self.mYiYuanDuoBaoLabel)
                 elseif btnInfo.muduleId ~= nextFunctionmodule then
-                    -- 创建弹泡泡控件
-                    self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10))
+                    -- 创建弹泡泡控件 (KM Tướng có chữ D/B/A/S/I/N ở góc trên phải nên đặt chấm đỏ ở góc trên trái cho rõ)
+                    local dotPos = (btnInfo.muduleId == ModuleSub.eTimedRecruit and btnInfo.recruitBadge)
+                        and cc.p(-btnSize.width/2 + 14, btnSize.height/2 - 10)
+                        or cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10)
+                    self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), dotPos)
                 end
             end
         end

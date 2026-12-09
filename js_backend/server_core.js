@@ -3665,19 +3665,42 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const existingRd = rpcResponseObj.Avatar.RedDotInfo;
       const need2400 = !existingRd || existingRd["2400"] === undefined;
       const need3000 = !existingRd || existingRd["3000"] === undefined;
-      if (need2400 || need3000) {
+      const isActivityRedDotKey =
+        key === "player.syncavatarinfo" ||
+        key.startsWith("monthsigninfo.") ||
+        key.startsWith("vipwelfare.") ||
+        key.startsWith("lvplan.") ||
+        key.startsWith("playervit.") ||
+        key.startsWith("swdiamonds.") ||
+        key.startsWith("successtargetinfo.") ||
+        key.startsWith("playercharge.") ||
+        key.startsWith("timed") ||
+        key.startsWith("festival") ||
+        key.startsWith("activefeedback.") ||
+        key.startsWith("integralranking.") ||
+        key.startsWith("scorenew.") ||
+        key.startsWith("timedbuf.");
+      if (need2400 || need3000 || isActivityRedDotKey) {
         try {
           const rd = computeRedDotInfo(conn, player_id, {
             includeEquip: false,
-            needReward: need2400,
-            needDaily: need3000,
+            needReward: need2400 || isActivityRedDotKey,
+            needDaily: need3000 || isActivityRedDotKey,
+            needActivities: isActivityRedDotKey,
           });
-          if (rd && (rd["2400"] || rd["3000"])) {
-            rpcResponseObj.Avatar.RedDotInfo = {
-              ...(existingRd || {}),
-              ...(rd["2400"] && need2400 ? { "2400": 1 } : {}),
-              ...(rd["3000"] && need3000 ? { "3000": 1 } : {}),
-            };
+          if (rd && Object.keys(rd).length > 0) {
+            if (isActivityRedDotKey) {
+              rpcResponseObj.Avatar.RedDotInfo = {
+                ...rd,
+                ...(existingRd || {}),
+              };
+            } else if (rd["2400"] || rd["3000"]) {
+              rpcResponseObj.Avatar.RedDotInfo = {
+                ...(existingRd || {}),
+                ...(rd["2400"] && need2400 ? { "2400": 1 } : {}),
+                ...(rd["3000"] && need3000 ? { "3000": 1 } : {}),
+              };
+            }
           }
         } catch {
           // ignore red dot computation error
