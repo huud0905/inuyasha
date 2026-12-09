@@ -2378,6 +2378,10 @@ end
 
 -- 创建右侧layer
 function HomeScene:createRightLayer()
+    if self.mRightLayer and not tolua.isnull(self.mRightLayer) then
+        self.mRightLayer:removeAllChildren()
+    end
+    self.mRightBtnList = {}
     -- 待展开的功能按钮
     local rightBtnInfos = {
         {   -- 每日任务
@@ -2649,6 +2653,9 @@ function HomeScene:createRightLayer()
             isOpen = true
         else
             isOpen, retInfo = NetworkResData:modulePlayerIsOpen(btnInfo.muduleId)
+            if isOpen and btnInfo.muduleId and not NetworkResData:moduleIsOpenInServer(btnInfo.muduleId) then
+                isOpen = false
+            end
         end
         if not isOpen or isInGuide  then
 
@@ -3639,6 +3646,9 @@ local function doRefresh()
 self._pendingLiveTopRefresh = false
 if not tolua.isnull(self) and not tolua.isnull(self.mTopLayer) then
 self:createTopLayer()
+if self.createRightLayer then
+self:createRightLayer()
+end
 end
 end
 if performWithDelay then

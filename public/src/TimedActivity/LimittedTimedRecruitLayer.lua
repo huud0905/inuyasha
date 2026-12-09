@@ -835,13 +835,13 @@ function LimittedTimedRecruitLayer:setBtnStatus(content)
     else
         self.isShowReward = false
         local timeModel = TimedRecruitModel.items
-        if type(self.rewardDesc) == "table" and self.rewardDesc.removeFromParent then
+        if self.rewardDesc and not tolua.isnull(self.rewardDesc) and self.rewardDesc.removeFromParent then
             self.rewardDesc:removeFromParent(true)
             self.rewardDesc = nil
-            end
-            if type(self.rewardBtn) == "table" and self.rewardBtn.removeFromParent then
+        end
+        if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.removeFromParent then
             self.rewardBtn:removeFromParent()
-        self.rewardBtn = nil
+            self.rewardBtn = nil
         end
         self.blessIntro:setVisible(true)
         local blessShow = content["BlessNum"] * 100 * timeModel[content["ActivityEnumId"]].blessOddsR
@@ -1135,7 +1135,7 @@ function LimittedTimedRecruitLayer:handleCreditReward(ok, content, credit)
         self._rewardLayer = nil
     end
 
-    if type(self.rewardBtn) == "table" and self.rewardBtn.stopAllActions then
+    if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.stopAllActions then
         self.rewardBtn:stopAllActions()
         for i, v in pairs(self.rewardBtn:getChildren()) do
             v:removeFromParent(true)
@@ -1191,13 +1191,13 @@ function LimittedTimedRecruitLayer:handleCreditReward(ok, content, credit)
     else
         self.isShowReward = false
         local timeModel = TimedRecruitModel.items
-        if type(self.rewardDesc) == "table" and self.rewardDesc.removeFromParent then
+        if self.rewardDesc and not tolua.isnull(self.rewardDesc) and self.rewardDesc.removeFromParent then
             self.rewardDesc:removeFromParent(true)
             self.rewardDesc = nil
-            end
-            if type(self.rewardBtn) == "table" and self.rewardBtn.removeFromParent then
+        end
+        if self.rewardBtn and not tolua.isnull(self.rewardBtn) and self.rewardBtn.removeFromParent then
             self.rewardBtn:removeFromParent()
-        self.rewardBtn = nil
+            self.rewardBtn = nil
         end
         self.blessIntro:setVisible(true)
         -- 设置进度球

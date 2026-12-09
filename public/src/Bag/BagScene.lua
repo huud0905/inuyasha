@@ -2182,10 +2182,10 @@ function BagScene:_onChoiceBoxClicked(data)
                             cardData.callFunc = function (cardNode)
                                 if selectedCard and selectedCard == cardNode then
                                     Ctrl.showItemInfo(cardNode.data)
-                                elseif selectedCard and type(selectedCard.selectedCurl) == "table" then
+                                elseif selectedCard and selectedCard.selectedCurl and not tolua.isnull(selectedCard.selectedCurl) then
                                     selectedCard.selectedCurl:setVisible(false)
                                 end
-                                if type(cardNode.selectedCurl) ~= "table" then
+                                if not cardNode.selectedCurl or tolua.isnull(cardNode.selectedCurl) then
                                     cardNode.selectedCurl = cc.Sprite:create("c_34.png")
                                     cardNode.selectedCurl:setPosition(cc.p(cardNode:getContentSize().width / 2 , cardNode:getContentSize().height / 2))
                                     cardNode:addChild(cardNode.selectedCurl)

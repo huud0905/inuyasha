@@ -216,7 +216,7 @@ end
 
  --创建右边奖励列表的背景图
 function SuccessTargetLayer:changeBgImage(imageStr)
-    if type(self.awardListBg) == "table" then
+    if self.awardListBg and not tolua.isnull(self.awardListBg) then
         local texture = cc.Director:getInstance():getTextureCache():addImage(imageStr)
         self.awardListBg:setTexture(texture)
     else
@@ -968,7 +968,7 @@ end
 function SuccessTargetLayer:createItemBt( btInfo,day,idVec )
     -- body
 
-    if type(self.showNodeView) ~= "table" then
+    if not self.showNodeView or tolua.isnull(self.showNodeView) then
        self.showNodeView = cc.Node:create()
        self.mBgSprite:addChild(self.showNodeView)
     else
@@ -1293,9 +1293,9 @@ end
 --创建详细的奖励列表 ,, 建立新列表  或 合并 lastListView
 function SuccessTargetLayer:createAwardList(awardInfo,lastListView)
     --创建奖励的显示节点
-    if type(self.awardShowNode) == "table" and not lastListView then
+    if self.awardShowNode and not tolua.isnull(self.awardShowNode) and not lastListView then
         self.awardShowNode:removeAllChildren()
-    elseif type(self.awardShowNode) ~= "table" then
+    elseif not self.awardShowNode or tolua.isnull(self.awardShowNode) then
         self.awardShowNode = cc.Node:create()
         self.showNodeView:addChild(self.awardShowNode)
     end
@@ -1325,6 +1325,9 @@ function SuccessTargetLayer:createAwardList(awardInfo,lastListView)
 
     --找到该targetId 奖励的状态 服务器数据 awardInfo
     local targetInfo = serverInfo.TargetList[awardInfo[1].targetID]
+    if not targetInfo then
+        targetInfo = { Sequence = 0, ReachedNum = 0, DrawNums = {}, SequenceInfo = {}, totalDrawNum = 0 }
+    end
 
 
     --排序
@@ -1701,8 +1704,9 @@ function SuccessTargetLayer:createAwardList(awardInfo,lastListView)
         noneTip(listView)
     else
         --删除提示 可能活合并进新的项目
-        if listView.noneTipSprite then
+        if listView.noneTipSprite and not tolua.isnull(listView.noneTipSprite) then
             listView.noneTipSprite:removeFromParent()
+            listView.noneTipSprite = nil
         end
     end
 

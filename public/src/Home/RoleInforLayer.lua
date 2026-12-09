@@ -476,8 +476,8 @@ function RoleInforLayer:createHeadList()
                     self.mHead:setHero({HeroModelId = NetworkResData:getPlayerInfo().HeadImageId or 0}, 
                         {CardShowAttr.eBorder,CardShowAttr.eRank}, false, nil, playerInfo.FashionModelId, playerInfo.PVPInterLv)
                     local sprite = heroCard and heroCard.getChildByTag and heroCard:getChildByTag(1)
-                    if type(sprite) == "table" and sprite.setTexture then
-                    if type(self.mkuangSprite) == "table" and self.mkuangSprite.setTexture then
+                    if sprite and not tolua.isnull(sprite) and sprite.setTexture then
+                        if self.mkuangSprite and not tolua.isnull(self.mkuangSprite) and self.mkuangSprite.setTexture then
                             self.mkuangSprite:setTexture(cc.Director:getInstance():getTextureCache():addImage("sy_53.png"))
                         end
 
