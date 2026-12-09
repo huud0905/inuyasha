@@ -1720,7 +1720,7 @@ function CSBSecondScene:createRewardView( ... )
 end
 
 -- 查看战斗,玩家开始战斗入口
-function CSBSecondScene:startBattle( data,playerData )
+function CSBSecondScene:startBattle( data,playerData,battleMeta )
     local isLookBack = self.mIsLookBack
     local curData = {
         curStage = self.mCurBattleStage,
@@ -1737,18 +1737,48 @@ function CSBSecondScene:startBattle( data,playerData )
             end
         end
     end
+    local leftName = (type(playerData) == "table" and playerData[1]) or "Bên Trái"
+    local rightName = (type(playerData) == "table" and playerData[2]) or "Bên Phải"
     local display = getBattleDisplayInfo(BattleType.eCheckBattle)
     require("ComBattle.BattleEntry"):startBattle({
         data = data,
         --display = getBattleDisplayInfo(BattleType.eCheckBattle),
-        --nameLeft = playerData[1],
-        --nameRight = playerData[2],
+        --nameLeft = leftName,
+        --nameRight = rightName,
         skip = display.skip,
         tuoguan = display.tuoguan,
         skill = display.skill,
         mapId = ConfigFunc:getBattleNodeBgList(),
         callback = function(result)
-            game.replaceRootScene(require("Challenge.CrossServerPVP.CSBSecondScene").new(isLookBack,curData))
+            local hasRealResult = (type(result) == "table" and result.result ~= nil)
+            local leftWin = hasRealResult and (result.result == true or result.result == 1)
+            local function returnToBracket()
+                local nextScene = require("Challenge.CrossServerPVP.CSBSecondScene").new(isLookBack, curData)
+                game.replaceRootScene(nextScene)
+                if hasRealResult and ui and ui.showFlashView then
+                    local winnerName = leftWin and leftName or rightName
+                    ui.showFlashView({
+                        text = string.format("Kết quả trận đấu: %s giành chiến thắng!", tostring(winnerName)),
+                    })
+                end
+            end
+
+            if hasRealResult and type(battleMeta) == "table" and battleMeta.guid then
+                -- Clear cached bracket/report so refreshed Chiến Báo reflects verified real outcome
+                selfData.stageRecord = {}
+                selfData.selfBattleRecord = nil
+                selfData.selfBattleReport = nil
+                HttpRequest("PVPinterTop", "SyncBattleResult", {
+                    battleMeta.groupId or curData.group or 1,
+                    battleMeta.stage or curData.stage or 32,
+                    tostring(battleMeta.guid),
+                    leftWin and 1 or 0,
+                }, function()
+                    returnToBracket()
+                end)
+            else
+                returnToBracket()
+            end
         end})
 end
 
@@ -1840,7 +1870,11 @@ function CSBSecondScene:requestCheckBattleRecord( groupId,stage,guid,data )
         LoadingWait:ends()
         if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then
             if retVal.Value.FightInfo and retVal.Value.FightInfo.ClientRes then
-                self:startBattle(retVal.Value.FightInfo.ClientRes,data)
+                self:startBattle(retVal.Value.FightInfo.ClientRes, data, {
+                    groupId = groupId,
+                    stage = stage,
+                    guid = guid,
+                })
             end
         end
     end)

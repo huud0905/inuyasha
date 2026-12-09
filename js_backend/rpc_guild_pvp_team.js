@@ -45,7 +45,31 @@ function _pack_top_is_win(rounds) {
     return ((wins << 16) | played) >>> 0;
 }
 
-function _build_top_bracket(conn) {
+function _deterministic_top_seed(keyStr) {
+    let h = 2166136261 >>> 0;
+    const s = String(keyStr || "top");
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+    }
+    return (h % 2147483646) + 1;
+}
+
+function _load_top_verified_results(conn) {
+    const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "pvp_inter_top_results", () => ({ byPair: {} }));
+    if (!raw || typeof raw !== "object") return { byPair: {} };
+    if (!raw.byPair || typeof raw.byPair !== "object") raw.byPair = {};
+    return raw;
+}
+
+function _fap_close_enough(savedFap, curFap) {
+    const a = Number(savedFap) || 0;
+    const b = Number(curFap) || 0;
+    if (a <= 0 || b <= 0) return false;
+    return Math.abs(a - b) / Math.max(a, b) <= 0.12;
+}
+
+function _build_top_bracket(conn, ctx = null) {
     const realPeers = mp.listRealPlayers(conn, { serverId: null, limit: 32 });
     const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
     const pool = [...realPeers];
@@ -84,6 +108,64 @@ function _build_top_bracket(conn) {
     };
 
     const now = nowTs();
+    const verifiedStore = _load_top_verified_results(conn);
+    const verifiedMap = verifiedStore.byPair || {};
+    const teamCache = new Map();
+    const simCache = new Map();
+
+    const getCombatTeam = (side) => {
+        const key = String(side.Id || "");
+        if (teamCache.has(key)) return teamCache.get(key);
+        const resolved = mp.resolvePlayerCombatSide(conn, key, ctx, side);
+        teamCache.set(key, resolved);
+        return resolved;
+    };
+
+    const resolvePairWin = (a, b, reportId = "") => {
+        // 1. Prefer verified real ComBattle outcome for this exact report or matchup (valid 24h & while FAP within 12%)
+        const checkKeys = [];
+        if (reportId) checkKeys.push(`${a.Id}__${b.Id}__${reportId}`);
+        checkKeys.push(`${a.Id}__${b.Id}`);
+        for (const k of checkKeys) {
+            const rec = verifiedMap[k];
+            if (
+                rec &&
+                (now - Number(rec.ts || 0)) <= 86400 &&
+                _fap_close_enough(rec.fapA, a.FAP) &&
+                _fap_close_enough(rec.fapB, b.FAP)
+            ) {
+                return Number(rec.win) === 1;
+            }
+        }
+        // Check reverse pair entry (if B vs A was verified)
+        const revRec = verifiedMap[`${b.Id}__${a.Id}`];
+        if (
+            revRec &&
+            (now - Number(revRec.ts || 0)) <= 86400 &&
+            _fap_close_enough(revRec.fapA, b.FAP) &&
+            _fap_close_enough(revRec.fapB, a.FAP)
+        ) {
+            return Number(revRec.win) !== 1;
+        }
+
+        // 2. Fallback: simulate real combat stats (HP/AP/DEF/FSP/CRI/DAMADDR/DAMCUTR) instead of raw FAP
+        const simKey = `${a.Id}__${b.Id}`;
+        if (simCache.has(simKey)) return simCache.get(simKey);
+        const teamA = getCombatTeam(a);
+        const teamB = getCombatTeam(b);
+        const winA = mp.simulateQuickPvpTeams(
+            teamA.slots6,
+            teamB.slots6,
+            teamA.fsp,
+            teamB.fsp,
+            teamA.fap,
+            teamB.fap,
+            { unlimitedRounds: true }
+        );
+        simCache.set(simKey, winA);
+        return winA;
+    };
+
     const groups = new Map();
     const matchIndex = new Map(); // reportId -> match
 
@@ -98,12 +180,20 @@ function _build_top_bracket(conn) {
             for (let m = 0; m < count; m++) {
                 const a = seeded[m * 2];
                 const b = seeded[m * 2 + 1];
-                const aWinsMatch = a.FAP >= b.FAP;
-                const roundArr = aWinsMatch ? [1, 1] : [0, 0];
                 const rIds = [
                     `g${g}_s${st}_m${m + 1}_r1`,
                     `g${g}_s${st}_m${m + 1}_r2`,
                 ];
+                const r1Win = resolvePairWin(a, b, rIds[0]) ? 1 : 0;
+                const r2Win = resolvePairWin(a, b, rIds[1]) ? 1 : 0;
+                const roundArr = [r1Win, r2Win];
+                if (r1Win !== r2Win) {
+                    const r3Id = `g${g}_s${st}_m${m + 1}_r3`;
+                    rIds.push(r3Id);
+                    roundArr.push(resolvePairWin(a, b, r3Id) ? 1 : 0);
+                }
+                const totalWins = roundArr.reduce((acc, v) => acc + v, 0);
+                const aWinsMatch = totalWins >= Math.ceil(roundArr.length / 2);
                 const row = {
                     GroupId: g,
                     Strong: st,
@@ -195,7 +285,59 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         });
     }
 
-    const bracket = _build_top_bracket(conn);
+    if (method === "syncbattleresult") {
+        const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
+        const stage = _int_arg(args, 1, 16);
+        const reportId = _str_arg(args, 2, "");
+        const actualWin = _int_arg(args, 3, 0) === 1 ? 1 : 0;
+        const lw = state.lastWatched;
+        const now = nowTs();
+        if (
+            !lw ||
+            (now - Number(lw.ts || 0)) > 600 ||
+            (reportId && lw.reportId && String(lw.reportId) !== reportId) ||
+            !lw.attackerId ||
+            !lw.defenderId
+        ) {
+            return ok({ Synced: 0 });
+        }
+
+        // Anti-tamper guard: reject clearly impossible reverse claims (>3.5x FAP gap)
+        const fapA = Math.max(1, Number(lw.attackerFap || 1));
+        const fapB = Math.max(1, Number(lw.defenderFap || 1));
+        const ratio = Math.max(fapA, fapB) / Math.min(fapA, fapB);
+        if (ratio > 3.5) {
+            const expectedWin = fapA >= fapB ? 1 : 0;
+            if (actualWin !== expectedWin) {
+                return ok({ Synced: 0 });
+            }
+        }
+
+        const store = _load_top_verified_results(conn);
+        const entry = {
+            win: actualWin,
+            fapA,
+            fapB,
+            ts: now,
+        };
+        if (lw.reportId) {
+            store.byPair[`${lw.attackerId}__${lw.defenderId}__${lw.reportId}`] = entry;
+        }
+        store.byPair[`${lw.attackerId}__${lw.defenderId}`] = entry;
+
+        // Prune stale entries > 48h to keep shared state compact
+        for (const [k, v] of Object.entries(store.byPair)) {
+            if (!v || (now - Number(v.ts || 0)) > 172800) {
+                delete store.byPair[k];
+            }
+        }
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "pvp_inter_top_results", store);
+        state.lastWatched = null;
+        save_feature_state(conn, player_id, "pvp_inter_top", state);
+        return ok({ Synced: 1, IsWin: actualWin, GroupId: groupId, Stage: stage });
+    }
+
+    const bracket = _build_top_bracket(conn, ctx);
     const betsChanged = _normalize_top_bets(state, bracket);
     if (betsChanged) save_feature_state(conn, player_id, "pvp_inter_top", state);
 
@@ -303,6 +445,8 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             if (!match) {
                 return err("Không tìm thấy dữ liệu chiến báo");
             }
+            const seedKey = `${match.AttackerId}_${match.DefenderId}_${reportId || `g${groupId}_s${stage}`}`;
+            const randSeed = _deterministic_top_seed(seedKey);
             const fightPayload = mp.buildRealOpponentFightInfo(
                 conn,
                 match.AttackerId,
@@ -317,8 +461,20 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
                     HeadImageId: match.DefenderHeadImageId,
                     FAP: match.DefenderFAP,
                     Lv: 60,
-                }
+                },
+                { randNum: randSeed }
             );
+            state.lastWatched = {
+                reportId: reportId || (String(match.BattleReportId || "").split(",")[0] || ""),
+                groupId,
+                stage: Number(match.Strong || stage),
+                attackerId: String(match.AttackerId),
+                defenderId: String(match.DefenderId),
+                attackerFap: Number(match.AttackerFAP || 0),
+                defenderFap: Number(match.DefenderFAP || 0),
+                ts: nowTs(),
+            };
+            save_feature_state(conn, player_id, "pvp_inter_top", state);
             return ok({
                 FightInfo: {
                     ClientRes: fightPayload,
@@ -2326,6 +2482,7 @@ const _HANDLED_KEYS = new Set([
     "pvpintertop.bet",
     "pvpintertop.betreward",
     "pvpintertop.getbattlecontent",
+    "pvpintertop.syncbattleresult",
     "pvpintertop.getbattlereport",
     "pvpintertop.getownbattlereport",
     "pvpintertopworshipinfo.worship",

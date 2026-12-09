@@ -638,6 +638,126 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
   return out;
 }
 
+export function simulateQuickPvpTeams(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds = false } = {}) {
+  const mkUnit = (h, side, idx) => {
+    if (!h || Object.keys(h).length === 0) return null;
+    const hp = Math.max(1, safeInt(h.HP, 1000));
+    const ap = Math.max(1, safeInt(h.AP, 100));
+    const def = Math.max(0, safeInt(h.DEF, 0));
+    const rp = Math.max(0, safeInt(h.RP, 50));
+    const cri = Math.max(0, Math.min(8000, safeInt(h.CRI, 500)));
+    const damAddR = Math.max(0, Math.min(20000, safeInt(h.DAMADDR, 0)));
+    const damCutR = Math.max(0, Math.min(7500, safeInt(h.DAMCUTR, 0)));
+    return { side, idx, hp, maxHp: hp, ap, def, rp, cri, damAddR, damCutR };
+  };
+  const teamA = (mySlots6 || []).map((h, i) => mkUnit(h, 0, i)).filter(Boolean);
+  const teamB = (enemySlots6 || []).map((h, i) => mkUnit(h, 1, i)).filter(Boolean);
+  if (teamA.length === 0) return false;
+  if (teamB.length === 0) return true;
+
+  const firstSide = myFsp >= enemyFsp ? 0 : 1;
+  const pickTarget = (defenders) => defenders.find((u) => u.hp > 0) || null;
+  const doAttack = (atk, defenders) => {
+    const alive = defenders.filter((u) => u.hp > 0);
+    if (alive.length === 0) return;
+    const isSkill = atk.rp >= 100;
+    const targets = isSkill ? alive.slice(0, Math.min(3, alive.length)) : [pickTarget(alive)];
+    const mult = isSkill ? 1.55 : 1.0;
+    atk.rp = isSkill ? 0 : atk.rp + 50;
+    for (const tgt of targets) {
+      if (!tgt || tgt.hp <= 0) continue;
+      const baseDmg = Math.max(atk.ap * 0.12, atk.ap - tgt.def * 0.65);
+      const criMult = 1 + (atk.cri / 10000) * 0.5;
+      const addMult = 1 + atk.damAddR / 10000;
+      const cutMult = Math.max(0.25, 1 - tgt.damCutR / 10000);
+      const dmg = Math.max(1, Math.trunc(baseDmg * mult * criMult * addMult * cutMult));
+      tgt.hp = Math.max(0, tgt.hp - dmg);
+      tgt.rp += 25;
+    }
+  };
+
+  const maxRounds = unlimitedRounds ? 500 : 15;
+  let staleRounds = 0;
+  let lastTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
+  for (let round = 0; round < maxRounds; round++) {
+    for (let slot = 0; slot < 6; slot++) {
+      for (const side of firstSide === 0 ? [0, 1] : [1, 0]) {
+        const atk = (side === 0 ? teamA : teamB).find((u) => u.idx === slot && u.hp > 0);
+        if (!atk) continue;
+        doAttack(atk, side === 0 ? teamB : teamA);
+        if (!teamB.some((u) => u.hp > 0)) return true;
+        if (!teamA.some((u) => u.hp > 0)) return false;
+      }
+    }
+    if (unlimitedRounds) {
+      const curTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
+      if (curTotalHp === lastTotalHp) {
+        staleRounds += 1;
+        if (staleRounds >= 15) break;
+      } else {
+        staleRounds = 0;
+        lastTotalHp = curTotalHp;
+      }
+    }
+  }
+  const hpRatioA = teamA.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamA.reduce((s, u) => s + u.maxHp, 0));
+  const hpRatioB = teamB.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamB.reduce((s, u) => s + u.maxHp, 0));
+  if (Math.abs(hpRatioA - hpRatioB) > 0.001) return hpRatioA > hpRatioB;
+  return myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
+}
+
+export function resolvePlayerCombatSide(conn, playerId, ctx, fallbackMeta = null) {
+  const pid = String(playerId || "");
+  let team = conn && pid
+    ? rpc_economy_shops.buildTeamSideFighters(conn, pid, ctx, false)
+    : { slots6: Array.from({ length: 6 }, () => ({})), fighters: [], fsp: 0, fap: 0, hasRealTeam: false };
+  if (!team.hasRealTeam && pid) {
+    const remote = getCrossClusterFighter(pid);
+    if (remote?.team?.hasRealTeam && Array.isArray(remote.team.slots6)) {
+      const remapped = remote.team.slots6.slice(0, 6).map((s, idx) =>
+        s && typeof s === "object" && Object.keys(s).length > 0
+          ? { ...s, SlotId: idx + 1, IsBoss: false }
+          : {}
+      );
+      while (remapped.length < 6) remapped.push({});
+      team = {
+        slots6: remapped,
+        fighters: remapped.filter((s) => Object.keys(s).length > 0),
+        fsp: safeInt(remote.team.fsp, 0),
+        fap: safeInt(remote.team.fap, 0),
+        hasRealTeam: true,
+      };
+    }
+  }
+  if (!team.hasRealTeam) {
+    const models = ctx?.HERO_MODELS || {};
+    const totalFap = Math.max(3000, safeInt(fallbackMeta?.FAP, 30000));
+    const headModel = safeInt(fallbackMeta?.HeadImageId, 12011005) || 12011005;
+    const f = rpc_economy_shops._build_fighter_object(
+      models,
+      headModel,
+      Math.max(1500, Math.trunc(totalFap * 0.45)),
+      Math.max(150, Math.trunc(totalFap * 0.04)),
+      Math.max(60, Math.trunc(totalFap * 0.015)),
+      600,
+      1,
+      60,
+      { isEnemy: false }
+    );
+    return {
+      slots6: [f, {}, {}, {}, {}, {}],
+      fighters: [f],
+      fsp: safeInt(f.FSP, 600),
+      fap: totalFap,
+      hasRealTeam: false,
+    };
+  }
+  const slots6 = team.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
+  const fsp = team.fsp > 0 ? team.fsp : slots6.reduce((sum, h) => sum + safeInt(h?.FSP, 0), 0);
+  const fap = team.fap > 0 ? team.fap : Math.max(1000, safeInt(fallbackMeta?.FAP, 30000));
+  return { slots6, fighters: team.fighters, fsp, fap, hasRealTeam: true };
+}
+
 export function buildRealOpponentFightInfo(
   conn,
   playerId,
@@ -646,7 +766,8 @@ export function buildRealOpponentFightInfo(
   fallbackModel = 12011005,
   fallbackFap = 30000,
   mode = "pvp",
-  targetMeta = null
+  targetMeta = null,
+  extraOpts = null
 ) {
   const models = ctx?.HERO_MODELS || {};
   let myTeam = rpc_economy_shops.buildTeamSideFighters(conn, playerId, ctx, false);
@@ -785,78 +906,13 @@ export function buildRealOpponentFightInfo(
     enemyFap = totalFap;
   }
 
-function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds = false } = {}) {
-  const mkUnit = (h, side, idx) => {
-    if (!h || Object.keys(h).length === 0) return null;
-    const hp = Math.max(1, safeInt(h.HP, 1000));
-    const ap = Math.max(1, safeInt(h.AP, 100));
-    const def = Math.max(0, safeInt(h.DEF, 0));
-    const rp = Math.max(0, safeInt(h.RP, 50));
-    const cri = Math.max(0, Math.min(8000, safeInt(h.CRI, 500)));
-    const damAddR = Math.max(0, Math.min(20000, safeInt(h.DAMADDR, 0)));
-    const damCutR = Math.max(0, Math.min(7500, safeInt(h.DAMCUTR, 0)));
-    return { side, idx, hp, maxHp: hp, ap, def, rp, cri, damAddR, damCutR };
-  };
-  const teamA = mySlots6.map((h, i) => mkUnit(h, 0, i)).filter(Boolean);
-  const teamB = enemySlots6.map((h, i) => mkUnit(h, 1, i)).filter(Boolean);
-  if (teamA.length === 0) return false;
-  if (teamB.length === 0) return true;
-
-  const firstSide = myFsp >= enemyFsp ? 0 : 1;
-  const pickTarget = (defenders) => defenders.find((u) => u.hp > 0) || null;
-  const doAttack = (atk, defenders) => {
-    const alive = defenders.filter((u) => u.hp > 0);
-    if (alive.length === 0) return;
-    const isSkill = atk.rp >= 100;
-    const targets = isSkill ? alive.slice(0, Math.min(3, alive.length)) : [pickTarget(alive)];
-    const mult = isSkill ? 1.55 : 1.0;
-    atk.rp = isSkill ? 0 : atk.rp + 50;
-    for (const tgt of targets) {
-      if (!tgt || tgt.hp <= 0) continue;
-      const baseDmg = Math.max(atk.ap * 0.12, atk.ap - tgt.def * 0.65);
-      const criMult = 1 + (atk.cri / 10000) * 0.5;
-      const addMult = 1 + atk.damAddR / 10000;
-      const cutMult = Math.max(0.25, 1 - tgt.damCutR / 10000);
-      const dmg = Math.max(1, Math.trunc(baseDmg * mult * criMult * addMult * cutMult));
-      tgt.hp = Math.max(0, tgt.hp - dmg);
-      tgt.rp += 25;
-    }
-  };
-
-  const maxRounds = unlimitedRounds ? 500 : 15;
-  let staleRounds = 0;
-  let lastTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
-  for (let round = 0; round < maxRounds; round++) {
-    for (let slot = 0; slot < 6; slot++) {
-      for (const side of firstSide === 0 ? [0, 1] : [1, 0]) {
-        const atk = (side === 0 ? teamA : teamB).find((u) => u.idx === slot && u.hp > 0);
-        if (!atk) continue;
-        doAttack(atk, side === 0 ? teamB : teamA);
-        if (!teamB.some((u) => u.hp > 0)) return true;
-        if (!teamA.some((u) => u.hp > 0)) return false;
-      }
-    }
-    if (unlimitedRounds) {
-      const curTotalHp = teamA.reduce((s, u) => s + u.hp, 0) + teamB.reduce((s, u) => s + u.hp, 0);
-      if (curTotalHp === lastTotalHp) {
-        staleRounds += 1;
-        if (staleRounds >= 15) break;
-      } else {
-        staleRounds = 0;
-        lastTotalHp = curTotalHp;
-      }
-    }
-  }
-  const hpRatioA = teamA.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamA.reduce((s, u) => s + u.maxHp, 0));
-  const hpRatioB = teamB.reduce((s, u) => s + u.hp, 0) / Math.max(1, teamB.reduce((s, u) => s + u.maxHp, 0));
-  if (Math.abs(hpRatioA - hpRatioB) > 0.001) return hpRatioA > hpRatioB;
-  return myFap > enemyFap || (myFap === enemyFap && myFsp >= enemyFsp);
-}
-
   const unlimitedRounds = mode === "pvp" || mode === "pvp_inter" || mode === "pvp_inter_top" || mode === "gddh";
   const heroes12 = [...mySlots6, ...enemySlots6];
-  const isWin = simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
+  const isWin = simulateQuickPvpTeams(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
   const winInt = isWin ? 1 : 0;
+  const fixedRandNum = extraOpts && Number.isFinite(Number(extraOpts.randNum)) && Number(extraOpts.randNum) > 0
+    ? Math.trunc(Number(extraOpts.randNum))
+    : Math.floor(Math.random() * 2147483647) + 1;
 
   return {
     FightResult: winInt,
@@ -874,7 +930,7 @@ function simulateQuickPvpWin(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enem
           { Fsp: enemyFsp, Fap: enemyFap },
         ],
         CombatRounds: unlimitedRounds ? -1 : 30,
-        RandNum: Math.floor(Math.random() * 2147483647) + 1,
+        RandNum: fixedRandNum,
         IsPVP: true,
         Pets: (conn || remotePlayerPets6 || remoteEnemyPets6)
           ? bot_players_engine.buildBattlePetsArray(conn, playerId, targetId, heroes12, {
