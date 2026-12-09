@@ -12314,6 +12314,7 @@
 
       // ---- SNAPSHOT FLUSH (AUTO/MANUAL), LAZY-LOAD LRU & DIRECT STICKY ROUTING UI ----
       let _snapCfgLoadedUrl = "";
+      let _snapLastServerNodesSig = "";
       let _snapStickyNodes = [];
 
       function toggleSnapFlushModeInputs() {
@@ -12420,9 +12421,14 @@
             ].join("");
           }
           if ($("snap-sync-all-clusters")) $("snap-sync-all-clusters").checked = true;
-          if (forceFillForm || _snapCfgLoadedUrl !== "__all__") {
+          const nextAllNodes = [...overflowMap.values()];
+          const nextAllSig = JSON.stringify(nextAllNodes);
+          const tbEl = $("snap-sticky-nodes-tbody");
+          const userEditingNodes = Boolean(tbEl && document.activeElement && tbEl.contains(document.activeElement)) || _snapStickyNodes.some((n) => !String(n?.url || "").trim());
+          if (forceFillForm || _snapCfgLoadedUrl !== "__all__" || (!userEditingNodes && nextAllSig !== _snapLastServerNodesSig)) {
             _snapCfgLoadedUrl = "__all__";
-            _snapStickyNodes = [...overflowMap.values()];
+            _snapLastServerNodesSig = nextAllSig;
+            _snapStickyNodes = nextAllNodes;
             renderSnapStickyNodesTable();
           }
           return;
@@ -12459,8 +12465,13 @@
         }
 
         const cfg = snap.runtimeConfig;
+        const singleNodes = (cfg?.stickyRouting?.nodes || []).map((n) => ({ ...n }));
+        const singleSig = JSON.stringify(singleNodes);
+        const tbElSingle = $("snap-sticky-nodes-tbody");
+        const userEditingSingle = Boolean(tbElSingle && document.activeElement && tbElSingle.contains(document.activeElement)) || _snapStickyNodes.some((n) => !String(n?.url || "").trim());
         if (cfg && (forceFillForm || _snapCfgLoadedUrl !== targetUrl)) {
           _snapCfgLoadedUrl = targetUrl;
+          _snapLastServerNodesSig = singleSig;
           if ($("snap-mode-manual")) $("snap-mode-manual").checked = cfg.flushMode === "manual";
           if ($("snap-mode-auto")) $("snap-mode-auto").checked = cfg.flushMode !== "manual";
           if ($("snap-auto-min-sec")) $("snap-auto-min-sec").value = Math.round((cfg.autoMinFlushMs || 120000) / 1000);
@@ -12473,9 +12484,13 @@
           if ($("snap-idle-evict-min")) $("snap-idle-evict-min").value = Math.round((cfg.idleEvictMs || 1200000) / 60000);
           if ($("snap-sticky-enabled")) $("snap-sticky-enabled").checked = Boolean(cfg.stickyRouting?.enabled);
           if ($("snap-shared-hub-url")) $("snap-shared-hub-url").value = String(cfg.stickyRouting?.sharedHubUrl || "");
-          _snapStickyNodes = (cfg.stickyRouting?.nodes || []).map((n) => ({ ...n }));
+          _snapStickyNodes = singleNodes;
           renderSnapStickyNodesTable();
           toggleSnapFlushModeInputs();
+        } else if (cfg && !userEditingSingle && singleSig !== _snapLastServerNodesSig) {
+          _snapLastServerNodesSig = singleSig;
+          _snapStickyNodes = singleNodes;
+          renderSnapStickyNodesTable();
         }
       }
 
