@@ -1228,8 +1228,40 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
           }
         }
       }
+      // Tiệc Thể Lực (eExtraActivityDinner = 2706): active during VN UTC+7 windows 12-14h, 18-20h, 21-23h
+      const nowSec = Math.floor(nowTs());
+      const vnDay = Math.floor((nowSec + 25200) / 86400);
+      const vnSec = ((nowSec + 25200) % 86400 + 86400) % 86400;
+      const dinnerSlot =
+        vnSec >= 12 * 3600 && vnSec < 14 * 3600 ? 1
+        : vnSec >= 18 * 3600 && vnSec < 20 * 3600 ? 2
+        : vnSec >= 21 * 3600 && vnSec < 23 * 3600 ? 3
+        : 0;
+      if (dinnerSlot > 0) {
+        let dinnerRaw = null;
+        if (featMap) {
+          dinnerRaw = featMap.has("player_vit_dinner") ? featMap.get("player_vit_dinner") : null;
+        } else {
+          const dRow = conn
+            .execute(
+              "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'player_vit_dinner'",
+              [playerId]
+            )
+            .fetchone();
+          if (dRow) dinnerRaw = dRow.data_json ?? dRow[0] ?? null;
+        }
+        const dState = dinnerRaw ? safeParseJson(dinnerRaw, null) : null;
+        const claimedSameDay =
+          dState &&
+          Number(dState.Day) === vnDay &&
+          Array.isArray(dState.ClaimedSlots) &&
+          dState.ClaimedSlots.includes(dinnerSlot);
+        red["2706"] = claimedSameDay ? 0 : 1;
+      } else {
+        red["2706"] = 0;
+      }
     } catch {
-      // ignore daily_tasks red dot error
+      // ignore daily_tasks / dinner red dot error
     }
   }
   return red;

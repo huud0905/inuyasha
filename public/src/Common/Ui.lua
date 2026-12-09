@@ -30,19 +30,19 @@ if _G.__INU_NATIVE_CPP__ then
         end
         local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
         local dirTargets = {
-            cc and cc.Director,
-            ax and ax.Director,
-            reg and reg["ax.Director"],
-            reg and reg["cc.Director"],
-            reg and reg["ax::Director"],
-            reg and reg["cc::Director"],
+            [1] = cc and cc.Director,
+            [2] = ax and ax.Director,
+            [3] = reg and reg["ax.Director"],
+            [4] = reg and reg["cc.Director"],
+            [5] = reg and reg["ax::Director"],
+            [6] = reg and reg["cc::Director"],
         }
         local okDir, dirInst = pcall(function()
             return cc and cc.Director and cc.Director:getInstance()
         end)
         if okDir and dirInst then
             local mt = (debug and debug.getmetatable and debug.getmetatable(dirInst)) or getmetatable(dirInst)
-            dirTargets[#dirTargets + 1] = mt
+            dirTargets[7] = mt
             if tolua and type(tolua.getpeer) == "function" and type(tolua.setpeer) == "function" then
                 local peer = tolua.getpeer(dirInst)
                 if type(peer) ~= "table" then
@@ -52,7 +52,7 @@ if _G.__INU_NATIVE_CPP__ then
                 peer.purgeCachedData = safeUnusedCleanup
             end
         end
-        for i = 1, #dirTargets do
+        for i = 1, 7 do
             local tbl = dirTargets[i]
             if type(tbl) == "table" then
                 rawset(tbl, "purgeCachedData", safeUnusedCleanup)
@@ -60,6 +60,54 @@ if _G.__INU_NATIVE_CPP__ then
                 if type(idx) == "table" then
                     rawset(idx, "purgeCachedData", safeUnusedCleanup)
                 end
+            end
+        end
+
+        -- Globally hide ScrollBar pills on all Axmol 2.x ScrollView / ListView / PageView instances
+        local origSetBarMap = {}
+        local function disableScrollBarOnInstance(inst)
+            if not inst then return end
+            local fn = origSetBarMap.fn or inst.setScrollBarEnabled
+            if type(fn) == "function" then
+                pcall(fn, inst, false)
+            end
+            if type(inst.setScrollBarOpacity) == "function" then
+                pcall(inst.setScrollBarOpacity, inst, 0)
+            end
+        end
+        local scrollTargets = {
+            [1] = ccui and ccui.ScrollView,
+            [2] = axui and axui.ScrollView,
+            [3] = ccui and ccui.ListView,
+            [4] = axui and axui.ListView,
+            [5] = ccui and ccui.PageView,
+            [6] = axui and axui.PageView,
+            [7] = reg and reg["axui.ScrollView"],
+            [8] = reg and reg["ccui.ScrollView"],
+            [9] = reg and reg["axui.ListView"],
+            [10] = reg and reg["ccui.ListView"],
+            [11] = reg and reg["axui.PageView"],
+            [12] = reg and reg["ccui.PageView"],
+        }
+        for i = 1, 12 do
+            local tbl = scrollTargets[i]
+            if type(tbl) == "table" then
+                local existingSet = rawget(tbl, "setScrollBarEnabled")
+                if type(existingSet) == "function" and not rawget(tbl, "__inuScrollBarHidden") then
+                    if not origSetBarMap.fn then origSetBarMap.fn = existingSet end
+                    rawset(tbl, "setScrollBarEnabled", function(self, _flag)
+                        return existingSet(self, false)
+                    end)
+                end
+                local origCreate = rawget(tbl, "create")
+                if type(origCreate) == "function" and not rawget(tbl, "__inuScrollBarHidden") then
+                    rawset(tbl, "create", function(self, ...)
+                        local inst = origCreate(self, ...)
+                        disableScrollBarOnInstance(inst)
+                        return inst
+                    end)
+                end
+                rawset(tbl, "__inuScrollBarHidden", true)
             end
         end
     end)

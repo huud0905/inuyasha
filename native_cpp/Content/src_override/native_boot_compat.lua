@@ -4397,6 +4397,53 @@ local function installMoqikakaAndAxmol2MethodShims()
         setUsingCustomScrollThreshold = function(self, flag) return self end,
         isUsingCustomScrollThreshold = function(self) return false end,
     })
+    -- Globally disable Axmol 2.x default ScrollBar indicator across all ScrollView / ListView / PageView
+    do
+        local sbTargets = {
+            [1] = _G.ccui and _G.ccui.ScrollView,
+            [2] = _G.axui and _G.axui.ScrollView,
+            [3] = _G.ccui and _G.ccui.ListView,
+            [4] = _G.axui and _G.axui.ListView,
+            [5] = _G.ccui and _G.ccui.PageView,
+            [6] = _G.axui and _G.axui.PageView,
+            [7] = reg and reg["axui.ScrollView"],
+            [8] = reg and reg["ccui.ScrollView"],
+            [9] = reg and reg["axui.ListView"],
+            [10] = reg and reg["ccui.ListView"],
+            [11] = reg and reg["axui.PageView"],
+            [12] = reg and reg["ccui.PageView"],
+        }
+        local rawSetBar = nil
+        for i = 1, 12 do
+            local tbl = sbTargets[i]
+            if type(tbl) == "table" and not rawget(tbl, "__inuScrollBarHidden") then
+                local origSet = rawget(tbl, "setScrollBarEnabled")
+                if type(origSet) == "function" then
+                    if not rawSetBar then rawSetBar = origSet end
+                    rawset(tbl, "setScrollBarEnabled", function(self, _enabled)
+                        return origSet(self, false)
+                    end)
+                end
+                local origCreate = rawget(tbl, "create")
+                if type(origCreate) == "function" then
+                    rawset(tbl, "create", function(self, ...)
+                        local inst = origCreate(self, ...)
+                        if inst then
+                            local fn = rawSetBar or inst.setScrollBarEnabled
+                            if type(fn) == "function" then
+                                pcall(fn, inst, false)
+                            end
+                            if type(inst.setScrollBarOpacity) == "function" then
+                                pcall(inst.setScrollBarOpacity, inst, 0)
+                            end
+                        end
+                        return inst
+                    end)
+                end
+                rawset(tbl, "__inuScrollBarHidden", true)
+            end
+        end
+    end
     patchClassAndMt(_G.ccui and _G.ccui.PageView, _G.axui and _G.axui.PageView, { "axui.PageView", "ccui.PageView" }, {
         setChildrenActionType = function(self, actionType) return self end,
         setCustomScrollThreshold = function(self, threshold) return self end,

@@ -139,9 +139,9 @@ function LuckyCatLayer:createUi()
         self.Bgsprite:addChild(blackKuang)
         blackKuang:setPosition(cc.p(position[i].x + 15, position[i].y - 50))
 
-        local value = ZcsfTypeModel.items[i + 1].rawGold * NetworkResData:getPlayerInfo(false).Lv
+        local value = (tonumber(ZcsfTypeModel.items[i + 1].rawGold) or 1300) * (tonumber(NetworkResData:getPlayerInfo(false).Lv) or 1)
         local lable = ui.newLabel({
-            text        = string.format("{db_1112.png}{fbfe00}%d",value),
+            text        = string.format("{db_1112.png}{fbfe00}%.0f", value),
             size        = 26,
             font        = _FONT_PANGWA,
             needOutLine = true,
@@ -214,7 +214,12 @@ function LuckyCatLayer:refreshLable()
     self.mTakeDiamond:setString(string.format(TR("消耗{%s}%d/%d"), getDaibiImage(tempCostInfo.resourcetypeSub, tempCostInfo.modelId),
             tempCostInfo.count, GetResourceCount(tempCostInfo.resourcetypeSub, tempCostInfo.modelId)))
 
-    self.mGetGold:setString(string.format("%d",ZcsfTypeModel.items[1].rawGold * NetworkResData:getPlayerInfo(false).Lv))
+    local minGold = (tonumber(ZcsfTypeModel.items[1].rawGold) or 1300) * (tonumber(NetworkResData:getPlayerInfo(false).Lv) or 1)
+    local minGoldStr = string.format("%.0f", minGold)
+    if type(FormatLargeNumbersWithDots) == "function" then
+        minGoldStr = FormatLargeNumbersWithDots(minGoldStr)
+    end
+    self.mGetGold:setString(minGoldStr)
     self.mLostLable:setVisible(true)
     self.mLostText:setVisible(true)
 
@@ -319,7 +324,8 @@ function LuckyCatLayer:responseLucky(event)
         self.symbolCount = event.Value.ZcsfInfo.ActiveSF - 1
         self:refreshLable()
 
-        ui.showFlashView({parent = self.mParams.parent, text = string.format(TR("恭喜你获得%d金币"), event.Value.GoldInfo.Gold)})
+        local gainedGold = tonumber(event.Value and event.Value.GoldInfo and event.Value.GoldInfo.Gold) or 0
+        ui.showFlashView({parent = self.mParams.parent, text = string.format(TR("恭喜你获得%s金币"), string.format("%.0f", gainedGold))})
     end
 end
 

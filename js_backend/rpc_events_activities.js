@@ -32,7 +32,7 @@ const _HANDLED = new Set([
   "oldplayernewserver.receivelvreward",
   "playercharge.getchargelist", "playercharge.generateorderid", "playercharge.confirmorder",
   "playercharge.createvietqrorder", "playercharge.checkorderstatus",
-  "playervit.receivevit",
+  "playervit.getinfo", "playervit.receivevit",
   "shareinvite.addinvite", "shareinvite.getinviteinfo", "shareinvite.getsharereward",
   "shareinvite.receiveevery", "shareinvite.receivereward",
   "shareinvite.facebookreceivereward", "shareinvite.getwechatactivityconfig",
@@ -946,18 +946,18 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return _claim_res(feature, state, [_reward_entry(1111, 50)]);
   }
 
-  // Monthly sign-in.
+  // Monthly sign-in (strict VN calendar day + 50 KC makeup for missed past days).
   if (key.startsWith("monthsigninfo.")) {
     const feature = "month_sign";
-    const tracker = record_daily_login_progress(conn, player_id, now);
-    const { monthKey, daysInMonth } = _vnMonthMeta(now);
+    record_daily_login_progress(conn, player_id, now);
+    const { monthKey, dayOfMonth, daysInMonth } = _vnMonthMeta(now);
+    const MAKEUP_COST_DIAMOND = 50;
     let state = _state(conn, player_id, feature, { MonthKey: monthKey, ClaimedDays: [] });
     if (state.MonthKey !== monthKey) {
       state.MonthKey = monthKey;
       state.ClaimedDays = [];
     }
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
-    const unlockedDays = Math.min(daysInMonth, Math.max(1, _int(tracker?.MonthDays, 1)));
     const rewardForDay = (id) => {
       if (id % 5 === 0) return { str: `1111,0,${100 + id * 10}`, entry: _reward_entry(1111, 100 + id * 10) };
       if (id % 3 === 0) return { str: "1605,16050001,5", entry: _reward_entry(1605, 5, 16050001) };
@@ -967,28 +967,48 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getinfo")) {
       return ok([...Array(daysInMonth)].map((_, i) => {
         const id = i + 1;
-        const canDraw = state.ClaimedDays.includes(id) ? 2 : (id <= unlockedDays ? 1 : 0);
+        const claimed = state.ClaimedDays.includes(id);
+        // 2 = đã nhận, 1 = đúng ngày hôm nay (miễn phí), 3 = ngày đã lỡ (bù 50 KC), 0 = chưa tới ngày
+        const canDraw = claimed ? 2 : (id === dayOfMonth ? 1 : (id < dayOfMonth ? 3 : 0));
         return {
           Id: id,
+          TodayDay: dayOfMonth,
           CanDraw: canDraw,
+          MakeupCost: (!claimed && id < dayOfMonth) ? MAKEUP_COST_DIAMOND : 0,
           ResourceList: rewardForDay(id).str,
           NeedVip: 0,
           Multiple: 1,
         };
       }));
     }
-    let day_id = _int(item.Id ?? _arg(args, 0, 0), 0);
+    const day_id = _int(item.Id ?? _arg(args, 0, 0), 0);
     if (day_id < 1 || day_id > daysInMonth) {
-      day_id = [...Array(daysInMonth)].map((_, i) => i + 1).find((d) => d <= unlockedDays && !state.ClaimedDays.includes(d)) || 0;
+      return err("Ngày điểm danh không hợp lệ");
     }
-    if (day_id < 1 || day_id > daysInMonth || state.ClaimedDays.includes(day_id)) {
-      return err(_UNAVAILABLE);
+    if (state.ClaimedDays.includes(day_id)) {
+      return err("Ngày này đã điểm danh rồi");
     }
-    if (day_id > unlockedDays && !temp_unlimited_config.is_unlimited()) {
-      return err("Chưa tới ngày điểm danh này");
+    // Strict calendar day check: never allow claiming future days!
+    if (day_id > dayOfMonth) {
+      return err(`Chưa tới ngày ${day_id} (hôm nay là ngày ${dayOfMonth}), không thể điểm danh`);
+    }
+    let spendAv = {};
+    if (day_id < dayOfMonth) {
+      // Missed past day -> requires 50 Diamonds makeup fee
+      const pRow = conn.execute("SELECT diamond FROM players WHERE player_id = ?", [player_id]).fetchone();
+      const curDia = Math.max(0, _int(pRow?.diamond ?? pRow?.[0], 0));
+      if (curDia < MAKEUP_COST_DIAMOND) {
+        return err(`Cần ${MAKEUP_COST_DIAMOND} Kim Cương để điểm danh bù ngày ${day_id}`);
+      }
+      const newDia = curDia - MAKEUP_COST_DIAMOND;
+      conn.execute("UPDATE players SET diamond = ? WHERE player_id = ?", [newDia, player_id]);
+      spendAv = { Diamond: newDia };
     }
     state.ClaimedDays.push(day_id);
-    return _claim_res(feature, state, [rewardForDay(day_id).entry]);
+    const rewardGroups = _groups([rewardForDay(day_id).entry]);
+    const rewardAv = grant_reward_list(conn, player_id, rewardGroups, ctx);
+    _save(conn, player_id, feature, state);
+    return ok(rewardGroups, { ...spendAv, ...(rewardAv || {}) });
   }
 
   // VIP Daily Welfare (VipWelfareLayer).
@@ -2605,20 +2625,53 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
   }
 
-  // Daily dinner / free stamina & vitality (DinnerLayer -> PlayerVIT.ReceiveVIT).
-  if (key === "playervit.receivevit") {
+  // Daily dinner / free stamina & vitality (DinnerLayer -> PlayerVIT.GetInfo / PlayerVIT.ReceiveVIT).
+  // Active VN (UTC+7) meal slots: Slot 1 (12:00-14:00), Slot 2 (18:00-20:00), Slot 3 (21:00-23:00).
+  if (key === "playervit.getinfo" || key === "playervit.receivevit") {
     const feature = "player_vit_dinner";
-    const today = Math.floor(now / 86400);
-    let state = _state(conn, player_id, feature, { Day: today, Claims: 0 });
-    if (state.Day !== today) {
-      state.Day = today;
-      state.Claims = 0;
+    const vnDay = _vnDayIndex(now);
+    const vnSec = ((Math.floor(now) + 25200) % 86400 + 86400) % 86400;
+    const activeSlot =
+      vnSec >= 12 * 3600 && vnSec < 14 * 3600 ? 1
+      : vnSec >= 18 * 3600 && vnSec < 20 * 3600 ? 2
+      : vnSec >= 21 * 3600 && vnSec < 23 * 3600 ? 3
+      : 0;
+    let state = _state(conn, player_id, feature, { Day: vnDay, ClaimedSlots: [] });
+    if (_int(state.Day, -1) !== vnDay) {
+      state = { Day: vnDay, ClaimedSlots: [] };
     }
-    if (_int(state.Claims, 0) >= 3) {
-      return err(_UNAVAILABLE);
+    if (!Array.isArray(state.ClaimedSlots)) {
+      state.ClaimedSlots = [];
     }
-    state.Claims = _int(state.Claims, 0) + 1;
-    return _claim_res(feature, state, [_reward_entry(1102, 60), _reward_entry(1103, 20)]);
+    const alreadyClaimedSlot = activeSlot > 0 && state.ClaimedSlots.includes(activeSlot);
+    const canDraw = activeSlot > 0 && !alreadyClaimedSlot;
+
+    if (key === "playervit.getinfo") {
+      return ok(
+        {
+          ActiveSlot: activeSlot,
+          CanDraw: canDraw,
+          ClaimedSlots: state.ClaimedSlots,
+          Reward: "1102,0,50||1103,0,20",
+        },
+        { RedDotInfo: { "2706": canDraw ? 1 : 0 } }
+      );
+    }
+
+    if (activeSlot === 0) {
+      return err("Chưa đến giờ Tiệc Thể Lực (12:00-14:00, 18:00-20:00, 21:00-23:00)");
+    }
+    if (alreadyClaimedSlot) {
+      return err("Bạn đã nhận Tiệc Thể Lực khung giờ này rồi");
+    }
+    state.ClaimedSlots.push(activeSlot);
+    const rewardGroups = _groups([_reward_entry(1102, 50), _reward_entry(1103, 20)]);
+    const rewardAv = grant_reward_list(conn, player_id, rewardGroups, ctx);
+    _save(conn, player_id, feature, state);
+    return ok(rewardGroups, {
+      ...(rewardAv || {}),
+      RedDotInfo: { ...((rewardAv && rewardAv.RedDotInfo) || {}), "2706": 0 },
+    });
   }
 
   if (key.startsWith("timedluckdrawinfo.")) {
@@ -3609,7 +3662,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       _save(conn, player_id, feature, state);
     }
     const lv = _player_level(conn, player_id);
-    const resources = [_reward_entry(1112, Math.max(1300, Math.min(50000000, lv * 1300)))];
+    const resources = [_reward_entry(1112, Math.max(1300, Math.min(900000000000000, Math.floor(lv * 1300))))];
     return ok({
       ActiveSF: state.ActiveSF,
       GoldInfo: { Gold: 0, Reward: resources },
@@ -3635,7 +3688,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const curActive = (_int(state.LoseEffTime, 0) > now) ? Math.max(1, Math.min(6, _int(state.ActiveSF, 1))) : 1;
     const lv = _player_level(conn, player_id);
     const baseGold = rawGoldByTier[curActive] || 1300;
-    const amount = Math.max(1300, Math.min(200000000, lv * baseGold));
+    const amount = Math.max(1300, Math.min(900000000000000, Math.floor(lv * baseGold)));
     let nextActive = curActive;
     if (curActive < 6 && Math.random() < (upOddsByTier[curActive] || 0)) {
       nextActive = curActive + 1;

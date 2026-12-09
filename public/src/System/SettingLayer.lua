@@ -174,7 +174,7 @@ function SettingLayer:ctor()
         sv:setInnerContainerSize(cc.size(SCROLL_W, innerH))
         sv:setPosition(cc.p(SCROLL_X, SCROLL_Y))
         if sv.setBounceEnabled then sv:setBounceEnabled(true) end
-        if sv.setScrollBarEnabled then sv:setScrollBarEnabled(true) end
+        if sv.setScrollBarEnabled then sv:setScrollBarEnabled(false) end
         if sv.setTouchEnabled then sv:setTouchEnabled(true) end
         tabNode:addChild(sv)
         if tabId then

@@ -15,9 +15,10 @@ local MonthlySignLayer = class("MonthlySignLayer", function(params)
 end)
 
 local REWADSTATUS = {
-    unactive = 0, -- 不可领取
-    active   = 1, -- 可领取
-    done     = 2, -- 已领取
+    unactive = 0, -- 不可领取 (chưa đến ngày)
+    active   = 1, -- 可领取 (đúng ngày hôm nay - miễn phí)
+    done     = 2, -- 已领取 (đã điểm danh)
+    makeup   = 3, -- 补签 (ngày đã lỡ - tốn 50 KC)
 }
 
 function MonthlySignLayer:ctor(params)
@@ -92,11 +93,11 @@ function MonthlySignLayer:createUI(params)
     self.mHandler.set_sign_count(0)
 
     local drawTips = ui.newLabel{
-        text       = TR("点击物品即可领取"),
+        text       = "Hôm nay: miễn phí | Ngày lỡ: Bù 50 KC",
         needShadow = true,
-        size       = 28,
-        x          = 40,
-        y          = containerSize.height - 130,
+        size       = 22,
+        x          = 30,
+        y          = containerSize.height - 128,
     }
     drawTips:setAnchorPoint(cc.p(0, 0))
     container:addChild(drawTips)
@@ -104,7 +105,7 @@ function MonthlySignLayer:createUI(params)
     -- 设置可领奖数量
     self.mHandler.set_can_draw_count = function(cnt)
         self.mData.can_draw_cnt = cnt
-        drawTips:setVisible(cnt > 0)
+        drawTips:setVisible(true)
     end
 
     local listSize = cc.size(950, 393)
@@ -143,47 +144,87 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
         if status ~= REWADSTATUS.unactive
             and status ~= REWADSTATUS.active
             and status ~= REWADSTATUS.done
+            and status ~= REWADSTATUS.makeup
             then
             return
         end
 
         v.CanDraw = status
         v.card:stopAllActions()
+        v.card:setScale(1)
         v.bgFrame:removeAllChildren(true)
 
         -- 已领取则至灰
         v.card:setGray(status == REWADSTATUS.done)
 
-        local shareTextureCache = cc.Director:getInstance():getTextureCache()
-        if status == REWADSTATUS.unactive then  -- 不可领取
-            if v.doneTag then  -- 可领取标识
+        if v.statusBadge and not tolua.isnull(v.statusBadge) then
+            v.statusBadge:removeFromParent()
+            v.statusBadge = nil
+        end
+
+        local bgFrameSize = v.bgFrame:getContentSize()
+        if status == REWADSTATUS.unactive then  -- 不可领取 (chưa tới ngày)
+            if v.doneTag and not tolua.isnull(v.doneTag) then
                 v.doneTag:removeFromParent()
                 v.doneTag = nil
             end
-        elseif status == REWADSTATUS.active then  -- 可领取
+        elseif status == REWADSTATUS.active then  -- Đúng ngày hôm nay (miễn phí)
             local selecteCurl = ui.newSprite("jchd_54.png")
-            local bgFrameSize = v.bgFrame:getContentSize()
             selecteCurl:setAnchorPoint(cc.p(0.5, 0.5))
             selecteCurl:setPosition(bgFrameSize.width / 2, bgFrameSize.height / 2)
             v.bgFrame:addChild(selecteCurl)
             v.card:runAction(cc.RepeatForever:create(
                 cc.Sequence:create(
-                    cc.ScaleTo:create(0.5, 1.1),
+                    cc.ScaleTo:create(0.5, 1.08),
                     cc.ScaleTo:create(0.5, 1)
                 )
             ))
-            if v.doneTag then  -- 可领取标识
+            local todayLbl = ui.newLabel({
+                text = "Hôm nay",
+                font = _FONT_PANGWA,
+                size = 15,
+                color = cc.c3b(0x70, 0xFF, 0x70),
+                needOutLine = true,
+                outlineSize = 2,
+            })
+            todayLbl:setAnchorPoint(cc.p(0.5, 0.5))
+            todayLbl:setPosition(bgFrameSize.width / 2, bgFrameSize.height - 12)
+            v.bgFrame:addChild(todayLbl, 5)
+            v.statusBadge = todayLbl
+            if v.doneTag and not tolua.isnull(v.doneTag) then
+                v.doneTag:removeFromParent()
+                v.doneTag = nil
+            end
+        elseif status == REWADSTATUS.makeup then  -- Ngày đã lỡ (Bù 50 KC)
+            local makeupLbl = ui.newLabel({
+                text = "Bù 50 KC",
+                font = _FONT_PANGWA,
+                size = 15,
+                color = cc.c3b(0xFF, 0xD2, 0x3F),
+                needOutLine = true,
+                outlineSize = 2,
+            })
+            makeupLbl:setAnchorPoint(cc.p(0.5, 0.5))
+            makeupLbl:setPosition(bgFrameSize.width / 2, bgFrameSize.height - 12)
+            v.bgFrame:addChild(makeupLbl, 5)
+            v.statusBadge = makeupLbl
+            if v.doneTag and not tolua.isnull(v.doneTag) then
                 v.doneTag:removeFromParent()
                 v.doneTag = nil
             end
         elseif status == REWADSTATUS.done then  -- 已领取
-            if not v.doneTag then  -- 已领取标识
+            if not v.doneTag or tolua.isnull(v.doneTag) then
                 v.doneTag = ui.newSprite("jchd_52.png")
                 v.doneTag:setPosition(75, 10)
                 v.card:addChild(v.doneTag, 10)
             end
         end
     end
+
+    -- Ngày hiện tại theo server (VN UTC+7)
+    local serverTodayDay = tonumber(rewards[1] and rewards[1].TodayDay)
+        or (NetworkResData:getServerData() and tonumber(NetworkResData:getServerData().day))
+        or 1
 
     -- 已签到次数
     local sign_count = 0
@@ -229,42 +270,52 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
             isTouchEnabled      = true,
             --nameNeedShadow =  true,
             onClickCallback     = function()
-                for chk = 1, i - 1 do
-                    if rewards[chk] and rewards[chk].CanDraw == REWADSTATUS.active then
-                        return ui.showFlashView{parent = self, text = TR("请先领取最前面的奖励")}
+                local function onClaimSuccess()
+                    v.CanDraw = REWADSTATUS.done
+                    setRewardStatus(i, v.CanDraw)
+                    sign_count = sign_count + 1
+                    self.mHandler.set_sign_count(sign_count)
+                    can_draw_count = math.max(0, can_draw_count - 1)
+                    self.mHandler.set_can_draw_count(can_draw_count)
+                    if self.params and self.params.bubbleHandler then
+                        self.params.bubbleHandler()
                     end
                 end
+
                 if v.CanDraw == REWADSTATUS.active then
-                    -- 可领取
-                    self:requestSign(v.Id, function()
-                        v.CanDraw = REWADSTATUS.done
-                        setRewardStatus(i, v.CanDraw)
-
-                        -- 签到次数+1
-                        sign_count = sign_count + 1
-                        -- 设置显示的签到次数
-                        self.mHandler.set_sign_count(sign_count)
-
-                        -- 可领奖次数-1
-                        can_draw_count = can_draw_count - 1
-                        -- 设置可领奖数量
-                        self.mHandler.set_can_draw_count(can_draw_count)
-
-                        -- 刷新外面小红点
-                        self.params.bubbleHandler()
-                    end)
-                elseif v.CanDraw == REWADSTATUS.done then
-                    -- 已领取
-                else
-                    if cardData then
-                        -- 不可领取
-                        Ctrl.showItemInfo{
-                            type = cardData.resourcetypeSub,
-                            id   = cardData.modelId,
-                        }
-                    else
-                        ui.showFlashView{parent = self, text = TR("当天的奖励迷路了~") }
+                    -- Đúng ngày hôm nay -> điểm danh miễn phí
+                    self:requestSign(v.Id, onClaimSuccess)
+                elseif v.CanDraw == REWADSTATUS.makeup then
+                    -- Ngày đã lỡ -> xác nhận tốn 50 Kim Cương để điểm danh bù
+                    local costDia = tonumber(v.MakeupCost) or 50
+                    if GetResourceCount(ResourcetypeSub.eDiamond) < costDia then
+                        ui.showFlashView{parent = self, text = string.format("Cần %d Kim Cương để điểm danh bù ngày %d!", costDia, tonumber(v.Id) or i)}
+                        return
                     end
+                    local msgBox = require("Common.MessageBoxLayer").new({
+                        bgImage = "c_43.png",
+                        closeBtnImage = "c_15.png",
+                        title = "Điểm Danh Bù",
+                        content = string.format("Ngày %d đã quá hạn điểm danh.\nBạn có muốn dùng %d Kim Cương để điểm danh bù không?", tonumber(v.Id) or i, costDia),
+                        leftBtnTitle = "Hủy",
+                        rightBtnTitle = string.format("Bù (%d KC)", costDia),
+                        rightBtnCallback = function(box)
+                            if box and not tolua.isnull(box) then
+                                box:removeFromParent()
+                            end
+                            self:requestSign(v.Id, onClaimSuccess)
+                        end,
+                    })
+                    local hostParent = (self.params and self.params.parent) or display.getRunningScene() or self
+                    hostParent:addChild(msgBox, 200)
+                elseif v.CanDraw == REWADSTATUS.done then
+                    ui.showFlashView{parent = self, text = string.format("Ngày %d đã điểm danh rồi!", tonumber(v.Id) or i)}
+                else
+                    -- Sai ngày / chưa tới ngày -> tuyệt đối không cho nhận
+                    ui.showFlashView{
+                        parent = self,
+                        text = string.format("Chưa tới ngày %d (hôm nay là ngày %d), chưa thể điểm danh!", tonumber(v.Id) or i, serverTodayDay),
+                    }
                 end
             end,
         })
@@ -321,6 +372,19 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
             end
         end
 
+        -- Nhãn hiển thị số ngày dương lịch (Ngày 1..31)
+        local dayTag = ui.newLabel({
+            text = string.format("N.%d", tonumber(v.Id) or i),
+            font = _FONT_PANGWA,
+            size = 14,
+            color = cc.c3b(0xFF, 0xF2, 0xB0),
+            needOutLine = true,
+            outlineSize = 2,
+        })
+        dayTag:setAnchorPoint(cc.p(0, 1))
+        dayTag:setPosition(xPos - cardWidth * 0.44, 134)
+        currentListItem:addChild(dayTag, 8)
+
         -- 保存卡牌
         v.card = cardNode
         -- 保存底图
@@ -329,7 +393,7 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
         -- 设置状态
         setRewardStatus(i, v.CanDraw)
 
-        if v.CanDraw == REWADSTATUS.active then
+        if v.CanDraw == REWADSTATUS.active or v.CanDraw == REWADSTATUS.makeup then
             can_draw_count = can_draw_count + 1
         end
 
@@ -349,7 +413,7 @@ function MonthlySignLayer:requestSignInfo()
     LoadingWait:begin(self)
     HttpRequest("MonthSignInfo", "GetInfo", nil, function(ret)
         LoadingWait:ends()
-        if ret and ret.Status then
+        if ret and ret.Status == 0 and type(ret.Value) == "table" then
             table.sort(ret.Value, function(a, b)
                 return a.Id < b.Id
             end)
@@ -367,9 +431,11 @@ function MonthlySignLayer:requestSign(dayId, callback)
             Ctrl.showRewardList(ret.Value)
             local running = display.getRunningScene()
             if running and type(running.refreshPlayerAttrs) == "function" then
-            pcall(function() running:refreshPlayerAttrs() end)
+                pcall(function() running:refreshPlayerAttrs() end)
             end
-            local _ = callback and callback()
+            if callback then callback() end
+        elseif ret and ret.Message and ret.Message ~= "" then
+            ui.showFlashView{parent = self, text = tostring(ret.Message)}
         end
     end)
 end

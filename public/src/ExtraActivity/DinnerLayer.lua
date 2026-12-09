@@ -24,6 +24,7 @@ function DinnerLayer:ctor(params)
     self.model = {state= (bubble ~= 0)}
 
     self:initUI()
+    self:requestDinnerInfo()
 end
 
 
@@ -52,14 +53,14 @@ function DinnerLayer:initUI()
                 if self.model.state then
                     self:requestObtain()
                 else
-                    ui.showFlashView(TR("已经领取"))
+                    ui.showFlashView("Đã nhận tiệc khung giờ này rồi!")
                 end
             else
                 if self.model.state then
                     self.model.state = false
                     self.handler.state(false)
                 end
-                ui.showFlashView(TR("活动已结束"))
+                ui.showFlashView("Chưa đến giờ nhận (12:00-14:00, 18:00-20:00, 21:00-23:00)")
             end
         end,
     })
@@ -68,6 +69,8 @@ function DinnerLayer:initUI()
 
     self.handler.state = function(to, from)
         local image
+        obtainButton:stopAllActions()
+        obtainButton:setPosition(350, 240)
 
         if to then
             image = "jchd_20.png"
@@ -76,7 +79,6 @@ function DinnerLayer:initUI()
             })))
         else
             image = "jchd_19.png"
-            obtainButton:stopAllActions()
         end
 
         obtainButton:loadTextureNormal(image)
@@ -89,35 +91,40 @@ end
 
 function DinnerLayer:isLocalActive()
     local config = VitConfig.items[1]
-    local now = math.round(NetworkResData:getCurrentTime())
-
+    local now = math.floor(tonumber(NetworkResData:getCurrentTime()) or os.time())
     local base = 24 * 60 * 60
-    local offset = now % base
-    local x = now - math.floor(now / base) * base
+    -- Tính đúng múi giờ Việt Nam (UTC+7 = +25200s), không dùng UTC+8 cũ
+    local vnOffset = (now + 7 * 3600) % base
 
-    -- 第一次领取体力区间
-    local from1 = math.round(config.firstReceiveBeginTime * base) - base / 3
-    local to1 = math.round(config.firstReceiveEndTime * base) - base / 3
-    -- 第二次领取体力区间
-    local from2 = math.round(config.secondReceiveBeginTime * base) - base / 3
-    local to2 = math.round(config.secondReceiveEndTime * base) - base / 3
-    -- 第三次领取体力区间
-    local from3 = math.round(config.dinnerBeginTime * base) - base / 3
-    local to3 = math.round(config.dinnerEndTime * base) - base / 3
+    local from1 = math.round((config and config.firstReceiveBeginTime or 0.5) * base)
+    local to1   = math.round((config and config.firstReceiveEndTime or (14 / 24)) * base)
+    local from2 = math.round((config and config.secondReceiveBeginTime or 0.75) * base)
+    local to2   = math.round((config and config.secondReceiveEndTime or (20 / 24)) * base)
+    local from3 = math.round((config and config.dinnerBeginTime or 0.875) * base)
+    local to3   = math.round((config and config.dinnerEndTime or (23 / 24)) * base)
 
-    local state = false
-
-    if offset >= from1 and offset < to1 then
-        state = true
-    elseif offset >= from2 and offset < to2 then
-        state = true
-    elseif offset >= from3 and offset < to3 then
-        state = true
-    else
-        state = false
+    if vnOffset >= from1 and vnOffset < to1 then
+        return true
+    elseif vnOffset >= from2 and vnOffset < to2 then
+        return true
+    elseif vnOffset >= from3 and vnOffset < to3 then
+        return true
     end
+    return false
+end
 
-    return state
+function DinnerLayer:requestDinnerInfo()
+    HttpRequest("PlayerVIT", "GetInfo", nil, function(ret)
+        if tolua.isnull(self) then return end
+        if ret and ret.Status == 0 and type(ret.Value) == "table" then
+            local canDraw = ret.Value.CanDraw == true
+            self.model.state = canDraw
+            self.handler.state(canDraw)
+            if self.params and self.params.bubbleHandler then
+                self.params.bubbleHandler()
+            end
+        end
+    end)
 end
 
 
@@ -152,7 +159,13 @@ function DinnerLayer:handleObtain(ok, content)
     model.state = false
     handler.state(false)
 
-    self.params.bubbleHandler()
+    local running = display.getRunningScene()
+    if running and type(running.refreshPlayerAttrs) == "function" then
+        pcall(function() running:refreshPlayerAttrs() end)
+    end
+    if self.params and self.params.bubbleHandler then
+        self.params.bubbleHandler()
+    end
 
     local dinnerList = AnalysisStrResList(VitConfig.items[1] and VitConfig.items[1].dinnerSubstance or "")
     local tempStrList = {}
