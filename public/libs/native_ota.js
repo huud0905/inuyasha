@@ -486,6 +486,14 @@
     });
     return lastOtaPromise;
   };
+  window.__INU_FORCE_OTA_RECHECK__ = (onProgress, expectedVersion) => {
+    lastOtaResult = null;
+    lastOtaPromise = checkAndApplyOta(onProgress, false, String(expectedVersion || "")).then((r) => {
+      lastOtaResult = r;
+      return r;
+    });
+    return lastOtaPromise;
+  };
   lastOtaPromise = checkAndApplyOta(null, true).then((r) => {
     lastOtaResult = r;
     return r;

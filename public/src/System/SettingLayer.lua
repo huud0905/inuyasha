@@ -444,18 +444,42 @@ function SettingLayer:ctor()
                         if verShow ~= "" then
                             _G.__INU_NATIVE_OTA_APPLIED_VER__ = verShow
                         end
-                        if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
-                            pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
-                        elseif type(_G.InuOta.applySearchPaths) == "function" then
-                            pcall(_G.InuOta.applySearchPaths)
-                        end
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
+                            self.mFooterRight:setString("Đang nạp lại bản " .. verShow .. "...")
                         end
-                        ui.showFlashView({ parent = self, text = "Đã cập nhật " .. verShow .. "! Hãy thoát và mở lại game để áp dụng." })
+                        if type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
+                            ui.showFlashView({ parent = self, text = "Đã tải xong " .. verShow .. "! Đang tự nạp lại game..." })
+                            local targetVer = verShow
+                            self._otaPollNode:runAction(cc.Sequence:create(
+                                cc.DelayTime:create(0.6),
+                                cc.CallFunc:create(function()
+                                    pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, targetVer, "Đang nạp bản cập nhật " .. targetVer .. "...")
+                                end)
+                            ))
+                        else
+                            if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
+                                pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
+                            elseif type(_G.InuOta.applySearchPaths) == "function" then
+                                pcall(_G.InuOta.applySearchPaths)
+                            end
+                            ui.showFlashView({ parent = self, text = "Đã cập nhật " .. verShow .. "!" })
+                        end
                         return
                     elseif st == 4 then
                         self._otaPollNode:stopAllActions()
+                        if _G.__INU_PENDING_SOFT_REBOOT_VER__ and _G.__INU_PENDING_SOFT_REBOOT_VER__ ~= ""
+                            and type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
+                            local targetVer = tostring(_G.__INU_PENDING_SOFT_REBOOT_VER__)
+                            _G.__INU_PENDING_SOFT_REBOOT_VER__ = nil
+                            ui.showFlashView({ parent = self, text = "Đang nạp bản cập nhật " .. targetVer .. "..." })
+                            self._otaPollNode:runAction(cc.Sequence:create(
+                                cc.DelayTime:create(0.5),
+                                cc.CallFunc:create(function()
+                                    pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, targetVer, "Đang nạp bản cập nhật " .. targetVer .. "...")
+                                end)
+                            ))
+                            return
+                        end
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
                             self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()))
                         end

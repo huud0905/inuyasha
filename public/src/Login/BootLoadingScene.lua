@@ -381,7 +381,8 @@ function BootLoadingScene:startBootPipeline()
                 end
                 self:setProgress(tonumber(pct) or 0)
                 if reloading then
-                    -- App/Web is reloading into the newly installed update; never enter Login on stale code
+                    -- App/Web is reloading into the newly installed update; halt boot loop cleanly
+                    self:stopBootScheduler()
                     return
                 end
                 if done then

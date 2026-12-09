@@ -4314,7 +4314,7 @@ async function start() {
           }, healthVer);
           const rVer = String(res?.remoteVersion || updateCheckState.remoteVersion || clientBuildVer);
           updateCheckState.remoteVersion = rVer;
-          if (res && res.updatedCount > 0 && (res.srcChanged || res.luaBootChanged)) {
+          if (res && res.updatedCount > 0) {
             const guardKey = `inu_upd_reloaded_${rVer}`;
             let alreadyReloaded = false;
             try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
@@ -4323,7 +4323,7 @@ async function start() {
               updateCheckState.phase = 'reloading';
               updateCheckState.reloading = true;
               updateCheckState.percent = 100;
-              updateCheckState.message = `Cập nhật hoàn tất (${rVer}), đang tự khởi động lại...`;
+              updateCheckState.message = `Cập nhật hoàn tất (${rVer}), đang nạp lại game...`;
               setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 250);
               return updateCheckState;
             }
@@ -4537,6 +4537,31 @@ async function start() {
 
     updateCheckState.promise = runCheck();
     return updateCheckState.promise;
+  };
+
+  // Manual "Cập Nhật" button in SettingLayer (Web / PWA / Capacitor / Electron):
+  // Forces a fresh remote check and reloads cleanly in-app when new files/version are found.
+  globalThis.__INU_CHECK_UPDATE_NOW__ = () => {
+    try {
+      if (typeof window.__INU_FORCE_OTA_RECHECK__ === 'function' && window.__INU_NATIVE_APP__ && window.__INU_PLATFORM__ !== 'windows') {
+        void window.__INU_FORCE_OTA_RECHECK__(null, '').then((res) => {
+          if (res && res.updatedCount > 0) {
+            const rVer = String(res.remoteVersion || '');
+            try { if (rVer) sessionStorage.removeItem(`inu_upd_reloaded_${rVer}`); } catch { /* ignore */ }
+            setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 350);
+          }
+        }).catch(() => {});
+      } else {
+        updateCheckState.promise = null;
+        try {
+          if (updateCheckState.remoteVersion) {
+            sessionStorage.removeItem(`inu_upd_reloaded_${updateCheckState.remoteVersion}`);
+          }
+        } catch { /* ignore */ }
+        void globalThis.__INU_START_UPDATE_CHECK__?.();
+      }
+    } catch { /* ignore */ }
+    return String(globalThis.__INU_APP_VERSION__ || clientBuildVer || '');
   };
 
   const network = new NetworkHook({ onError: (err) => console.error('[NetworkHook]', err) });

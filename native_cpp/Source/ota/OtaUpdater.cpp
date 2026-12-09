@@ -1,8 +1,16 @@
 #include "core/OtaUpdater.h"
 #include "core/IPlatform.h"
+#include "core/LuaCompatBindings.h"
 #include "core/NativeNetBridge.h"
+#include "core/Spine21Binding.h"
 
 #include "axmol.h"
+#if __has_include("audio/AudioEngine.h")
+#include "audio/AudioEngine.h"
+#define INU_OTA_HAS_AUDIO_ENGINE 1
+#else
+#define INU_OTA_HAS_AUDIO_ENGINE 0
+#endif
 #include "rapidjson/document.h"
 #include "rapidjson/stringbuffer.h"
 #include "rapidjson/writer.h"
@@ -847,6 +855,7 @@ void OtaUpdater::applySearchPaths() {
     }
 
     fileUtils->setSearchPaths(finalPaths);
+    fileUtils->purgeCachedEntries();
 }
 
 void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompletionCallback onComplete) {
@@ -1382,6 +1391,8 @@ std::string OtaUpdater::resolveAssetPath(const std::string& assetName) const {
 }
 
 static std::atomic<bool> g_otaLuaAlive{false};
+static std::atomic<bool> g_softRestartInFlight{false};
+static int g_softRestartTargetTag = 0;
 
 static lua_State* resolveOtaMainLuaThread(lua_State* L) {
     if (!L) return nullptr;
@@ -1396,6 +1407,10 @@ static lua_State* resolveOtaMainLuaThread(lua_State* L) {
 
 void shutdownOtaUpdaterLua() {
     g_otaLuaAlive.store(false);
+    g_softRestartInFlight.store(false);
+    if (auto* dir = ax::Director::getInstance(); dir && dir->getScheduler()) {
+        dir->getScheduler()->unschedule("__inuyasha_ota_soft_restart", &g_softRestartTargetTag);
+    }
 }
 
 int registerOtaUpdaterLua(lua_State* L) {
@@ -1505,6 +1520,8 @@ int registerOtaUpdaterLua(lua_State* L) {
     };
     lua_pushcfunction(L, l_checkAndUpdate);
     lua_setfield(L, -2, "checkAndUpdate");
+    lua_pushcfunction(L, l_checkAndUpdate);
+    lua_setfield(L, -2, "checkAndUpdateAsync");
 
     lua_CFunction l_getProgress = [](lua_State* L) -> int {
         pushOtaProgressTable(L, OtaUpdater::getInstance()->getProgress());
@@ -1541,6 +1558,155 @@ int registerOtaUpdaterLua(lua_State* L) {
     };
     lua_pushcfunction(L, l_applySearchPaths);
     lua_setfield(L, -2, "applySearchPaths");
+
+    lua_CFunction l_purgeFileCache = [](lua_State* /*L*/) -> int {
+        OtaUpdater::getInstance()->applySearchPaths();
+        if (auto* fu = ax::FileUtils::getInstance()) {
+            fu->purgeCachedEntries();
+        }
+        return 0;
+    };
+    lua_pushcfunction(L, l_purgeFileCache);
+    lua_setfield(L, -2, "purgeFileCache");
+
+    lua_CFunction l_softRestartGame = [](lua_State* L) -> int {
+        size_t verLen = 0;
+        const char* verStr = luaL_optlstring(L, 1, "", &verLen);
+        std::string targetVer = (verStr && verLen > 0) ? std::string(verStr, verLen) : OtaUpdater::getInstance()->getCurrentVersion();
+        lua_State* mainL = resolveOtaMainLuaThread(L);
+
+        bool expected = false;
+        if (!g_softRestartInFlight.compare_exchange_strong(expected, true)) {
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+
+        auto* dir = ax::Director::getInstance();
+        auto* sched = dir ? dir->getScheduler() : nullptr;
+        if (!dir || !sched || !mainL) {
+            g_softRestartInFlight.store(false);
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+
+        // Frame-boundary Metal/GL-safe in-app soft reboot:
+        //   Frame 1: unmount ALL active Lua scenes onto a pure C++ transition scene (zero Lua/Spine nodes).
+        //   Frames 2..7: let Metal triple-buffered command queues & Axmol AutoreleasePool drain completely.
+        //   Frame 8: purge FileUtils cache, refresh OTA search paths, evict unused Spine/SpriteFrame/Textures
+        //            (NEVER Director::purgeCachedData() so outlined TTF FontAtlasCache stays 100% intact!),
+        //            then invoke Lua `_G.__INU_EXECUTE_CLEAN_SOFT_REBOOT__(targetVer)`.
+        struct SoftRestartState {
+            int frameCount = 0;
+            bool sceneSwapped = false;
+            std::string targetVer;
+            lua_State* mainL = nullptr;
+        };
+        auto st = std::make_shared<SoftRestartState>();
+        st->targetVer = std::move(targetVer);
+        st->mainL = mainL;
+
+        sched->unschedule("__inuyasha_ota_soft_restart", &g_softRestartTargetTag);
+        sched->schedule(
+            [st](float /*dt*/) {
+                auto* director = ax::Director::getInstance();
+                if (!director || !g_otaLuaAlive.load()) {
+                    if (director && director->getScheduler()) {
+                        director->getScheduler()->unschedule("__inuyasha_ota_soft_restart", &g_softRestartTargetTag);
+                    }
+                    g_softRestartInFlight.store(false);
+                    return;
+                }
+
+                if (!st->sceneSwapped) {
+                    st->sceneSwapped = true;
+                    inuyasha::flushAsyncFileWrites();
+#if INU_OTA_HAS_AUDIO_ENGINE
+                    ax::AudioEngine::stopAll();
+#endif
+                    auto* transitionScene = ax::Scene::create();
+                    if (transitionScene) {
+                        const auto ws = director->getWinSize();
+                        auto* bg = ax::LayerColor::create(ax::Color4B(10, 12, 20, 255), ws.width, ws.height);
+                        if (bg) {
+                            transitionScene->addChild(bg, 0);
+                        }
+                        const std::string statusText = st->targetVer.empty()
+                            ? "Dang ap dung ban cap nhat moi..."
+                            : ("Dang nap ban cap nhat " + st->targetVer + "...");
+                        ax::Label* lbl = nullptr;
+                        if (auto* fu = ax::FileUtils::getInstance(); fu && fu->isFileExist("UTMCAFETA.ttf")) {
+                            const std::string vnText = st->targetVer.empty()
+                                ? "Đang áp dụng bản cập nhật mới..."
+                                : ("Đang nạp bản cập nhật " + st->targetVer + "...");
+                            lbl = ax::Label::createWithTTF(vnText, "UTMCAFETA.ttf", 26.0f);
+                        }
+                        if (!lbl) {
+                            lbl = ax::Label::createWithSystemFont(statusText, "Arial", 24.0f);
+                        }
+                        if (lbl) {
+                            lbl->setTextColor(ax::Color4B(255, 232, 168, 255));
+                            lbl->setPosition(ax::Vec2(ws.width * 0.5f, ws.height * 0.5f));
+                            transitionScene->addChild(lbl, 1);
+                        }
+                        if (director->getRunningScene()) {
+                            director->popToRootScene();
+                            director->replaceScene(transitionScene);
+                        } else {
+                            director->runWithScene(transitionScene);
+                        }
+                    }
+                    return;
+                }
+
+                st->frameCount++;
+                if (st->frameCount < 6) {
+                    return;
+                }
+
+                if (director->getScheduler()) {
+                    director->getScheduler()->unschedule("__inuyasha_ota_soft_restart", &g_softRestartTargetTag);
+                }
+
+                // Refresh OTA search paths & purge FileUtils path cache BEFORE clearing/reloading caches
+                OtaUpdater::getInstance()->applySearchPaths();
+                if (auto* fu = ax::FileUtils::getInstance()) {
+                    fu->purgeCachedEntries();
+                }
+
+                // Safe cache eviction now that zero old Lua/Spine/Sprite nodes remain mounted.
+                // CRITICAL: NEVER call director->purgeCachedData() (it wipes FontAtlasCache!).
+                inuyasha::spine21::skeletonCacheClear();
+                if (auto* sfc = ax::SpriteFrameCache::getInstance()) {
+                    sfc->removeUnusedSpriteFrames();
+                }
+                if (auto* tc = director->getTextureCache()) {
+                    tc->removeUnusedTextures();
+                }
+
+                g_softRestartInFlight.store(false);
+
+                lua_State* Lmain = st->mainL;
+                if (Lmain && g_otaLuaAlive.load()) {
+                    lua_getglobal(Lmain, "__INU_EXECUTE_CLEAN_SOFT_REBOOT__");
+                    if (lua_isfunction(Lmain, -1)) {
+                        lua_pushlstring(Lmain, st->targetVer.data(), st->targetVer.size());
+                        if (lua_pcall(Lmain, 1, 0, 0) != 0) {
+                            const char* err = lua_tostring(Lmain, -1);
+                            AXLOGE("[OtaUpdater] softRestartGame Lua callback error: {}", err ? err : "unknown");
+                            lua_pop(Lmain, 1);
+                        }
+                    } else {
+                        lua_pop(Lmain, 1);
+                    }
+                }
+            },
+            &g_softRestartTargetTag, 0.0f, false, "__inuyasha_ota_soft_restart");
+
+        lua_pushboolean(L, 1);
+        return 1;
+    };
+    lua_pushcfunction(L, l_softRestartGame);
+    lua_setfield(L, -2, "softRestartGame");
 
     lua_pushcfunction(L, l_resolveLuaModule);
     lua_setfield(L, -2, "resolveLuaModule");
