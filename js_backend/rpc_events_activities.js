@@ -2070,32 +2070,55 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
-    // Aligned to ChargePoint (CP: 6/30/98/198/328/648) — material/gold/soul focused + ~15-20% bonus KC
+    // Aligned to ChargePoint (CP: 6/30/98/148/198/260/328/488/648/976/1296) with Equip, Gems/Runes, Pets & God Shards
     const singleTiers = [
-      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 300000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 100 }] },
-      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 250 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 200 }] },
-      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 700 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 400 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 20 }] },
-      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 700 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 45 }] },
-      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 10000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1200 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 90 }] },
-      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 10000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 20000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 2000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 180 }] },
+      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 120 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
+      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 350 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
+      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 25 }] },
+      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 6000000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 50 }] },
+      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
+      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 10000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 180 }] },
     ];
+    // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
     const totalTiers = [
-      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 120 }] },
-      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 300 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
-      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 500 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
-      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 7000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 900 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 70 }] },
-      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1600 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 150 }] },
-      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 3000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 300 }] },
-      { Id: 1296, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 25000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 5000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 500 }] },
+      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 600000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
+      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }] },
+      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
+      { Id: 148, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }] },
+      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 70 }] },
+      { Id: 260, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1200 }] },
+      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 18000000 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 150 }] },
+      { Id: 488, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 8000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 22000000 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
+      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 30000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 300 }] },
+      { Id: 976, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 18000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 40000000 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
+      { Id: 1296, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 25000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 60000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 2 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 500 }] },
     ];
-    // Upgraded Tích Tiêu rewards: adds Tướng Tư Chất 13 (16060026) & Tư Chất 15 (16060010/16060011) at lower tiers + Thần Tướng at top tiers!
+    // Upgraded 8-tier Tích Tiêu with Equip, Gems, Barriers, Pets, Heroes + auto-reset cycle every 100k KC!
+    const USE_CYCLE_CAP = 100000;
     const useTiers = [
-      { Id: 1000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }, { ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }] },
-      { Id: 5000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 350 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
-      { Id: 15000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 40 }] },
-      { Id: 40000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
-      { Id: 100000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 30000000 }, { ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 200 }] },
+      { Id: 1000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }] },
+      { Id: 3000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
+      { Id: 8000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
+      { Id: 15000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
+      { Id: 30000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 60 }] },
+      { Id: 50000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 18000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
+      { Id: 75000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 9000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
+      { Id: 100000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 35000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 200 }] },
     ];
+    const normalizeUseCycle = () => {
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      let changed = false;
+      while (
+        _int(state.UseNum, 0) >= USE_CYCLE_CAP &&
+        useTiers.every((t) => state.UseClaimed.includes(t.Id))
+      ) {
+        state.UseNum = Math.max(0, _int(state.UseNum, 0) - USE_CYCLE_CAP);
+        state.UseClaimed = [];
+        state.UseCycle = _int(state.UseCycle, 0) + 1;
+        changed = true;
+      }
+      if (changed) _save(conn, player_id, feature, state);
+    };
     if (key.endsWith(".getchargedaysinfo")) {
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
       const todayVn = Math.floor((now + 7 * 3600) / 86400);
@@ -2198,7 +2221,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getusetotalinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4403, 6309, 6409] }, end_time);
-      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      normalizeUseCycle();
       const useTotal = _int(state.UseNum, 0);
       const list = useTiers.map((t) => ({
         Id: t.Id,
@@ -2210,16 +2233,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         HLHKUse: useEnd,
         UseTotalReward: useTotal,
         UseTotalDrawNums: list,
+        UseCycle: _int(state.UseCycle, 0),
       });
     }
     if (key.endsWith(".drawusetotalreward")) {
-      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+      normalizeUseCycle();
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = useTiers.find((t) => t.Id === tierId);
       if (!tier || state.UseClaimed.includes(tier.Id) || _int(state.UseNum, 0) < tier.Id) {
         return err(_UNAVAILABLE);
       }
       state.UseClaimed.push(tier.Id);
+      if (_int(state.UseNum, 0) >= USE_CYCLE_CAP && useTiers.every((t) => state.UseClaimed.includes(t.Id))) {
+        state.UseNum = Math.max(0, _int(state.UseNum, 0) - USE_CYCLE_CAP);
+        state.UseClaimed = [];
+        state.UseCycle = _int(state.UseCycle, 0) + 1;
+      }
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
@@ -2336,53 +2365,53 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (!state.QualCounts || typeof state.QualCounts !== "object") state.QualCounts = {};
     if (!Array.isArray(state.ClaimedIds)) state.ClaimedIds = [];
-    // Full 3 options per tier matching TimedChargeGiftLayer description & new VND pricing (20k..1M)
+    // Full 3 options per tier matching TimedChargeGiftLayer & new VND pricing (20k..1M) — includes Equip, Gems, Barriers & Pets!
     const giftDefs = [
       {
         ChargeMoney: 6,
         options: [
-          { Id: 601, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }] },
-          { Id: 602, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
-          { Id: 603, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 120 }] },
+          { Id: 601, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
+          { Id: 602, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }] },
+          { Id: 603, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
         ],
       },
       {
         ChargeMoney: 30,
         options: [
-          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 450 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 300 }] },
-          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 350 }] },
-          { Id: 3003, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 15 }] },
+          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 450 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }] },
+          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }] },
+          { Id: 3003, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 98,
         options: [
-          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 600 }] },
+          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }] },
           { Id: 9802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 40 }] },
-          { Id: 9803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 500 }] },
+          { Id: 9803, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 198,
         options: [
-          { Id: 19801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1100 }] },
+          { Id: 19801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }] },
           { Id: 19802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 80 }] },
-          { Id: 19803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
+          { Id: 19803, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 328,
         options: [
-          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 2000 }] },
-          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 160 }] },
+          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
+          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }] },
           { Id: 32803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
         ],
       },
       {
         ChargeMoney: 648,
         options: [
-          { Id: 64801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 3500 }] },
-          { Id: 64802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 45000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 320 }] },
+          { Id: 64801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }] },
+          { Id: 64802, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020024, Count: 2 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
           { Id: 64803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060032, Count: 1 }] },
         ],
       },
@@ -2545,7 +2574,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "timed_charge_score";
     let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
     if (!state.Bought || typeof state.Bought !== "object") state.Bought = {};
-    // Expanded 8-item Points Mall (starts at 60 pts for 20k pack, up to 2500 pts for Red God Hero; decimal Discount for Lua badge)
+    // Expanded 11-item Points Mall (includes Red Equip, Red Gem/Rune, 6-Star Pet & Red God Hero)
     const mallDefs = [
       { Reward: "1605,16050001,60", Discount: 0.7, NeedScore: 60, MaxNum: 30 },
       { Reward: "1112,0,1500000", Discount: 0.7, NeedScore: 100, MaxNum: 25 },
@@ -2553,6 +2582,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Reward: "1606,16060026,1", Discount: 0.8, NeedScore: 250, MaxNum: 10 },
       { Reward: "1606,16060035,25", Discount: 0.8, NeedScore: 400, MaxNum: 20 },
       { Reward: "1606,16060010,1", Discount: 0.8, NeedScore: 600, MaxNum: 10 },
+      { Reward: "1602,16021111,1", Discount: 0.8, NeedScore: 700, MaxNum: 10 },
+      { Reward: "1602,16020024,1", Discount: 0.8, NeedScore: 800, MaxNum: 10 },
+      { Reward: "1602,16020107,1", Discount: 0.8, NeedScore: 900, MaxNum: 10 },
       { Reward: "1606,16060031,1", Discount: 0.8, NeedScore: 900, MaxNum: 8 },
       { Reward: "1606,16060008,1", Discount: 0.9, NeedScore: 2500, MaxNum: 5 },
     ];
@@ -2849,12 +2881,35 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }] },
       { Reward: [{ ResourceTypeSub: 1606, ModelId: 16060035, Count: 15 }] },
     ];
-    const MILESTONES = [
-      { Num: 5, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
-      { Num: 15, Reward: [{ ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }] },
-      { Num: 30, Reward: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 25 }] },
-      { Num: 50, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
+    // 3 progressive milestone pages (5..50 -> 80..200 -> 250..500) so players shaking > 50 times keep unlocking Equip/Gems/Pets/Red Hero!
+    const MILESTONE_PAGES = [
+      [
+        { Num: 5, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
+        { Num: 15, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }] },
+        { Num: 30, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }] },
+        { Num: 50, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }] },
+      ],
+      [
+        { Num: 80, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021110, Count: 2 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }] },
+        { Num: 120, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 600 }] },
+        { Num: 160, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 3000 }] },
+        { Num: 200, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
+      ],
+      [
+        { Num: 250, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }] },
+        { Num: 320, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1200 }] },
+        { Num: 400, Reward: [{ ResourceTypeSub: 1606, ModelId: 16060035, Count: 60 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }] },
+        { Num: 500, Reward: [{ ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
+      ],
     ];
+    const ALL_MILESTONES = MILESTONE_PAGES.flat();
+    const getActiveMilestones = (drawnNums) => {
+      const dSet = new Set((drawnNums || []).map(Number));
+      for (const page of MILESTONE_PAGES) {
+        if (page.some((m) => !dSet.has(m.Num))) return page;
+      }
+      return MILESTONE_PAGES[MILESTONE_PAGES.length - 1];
+    };
     const SHAKE_POOL = [
       { type: 1112, modelId: 0, count: 600000, weight: 30 },
       { type: 1112, modelId: 0, count: 1500000, weight: 20 },
@@ -2902,7 +2957,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         DrawnNums: state.DrawnNums.join(","),
         Relation: RELATION,
         ShowRewards: SHOW_REWARDS,
-        Rewards: MILESTONES,
+        Rewards: getActiveMilestones(state.DrawnNums),
         EndTime: treeEnd,
       });
     }
@@ -2949,7 +3004,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     if (key.endsWith(".drawreward")) {
       const targetNum = _int(_arg(args, 1, 0), 0);
-      const milestone = MILESTONES.find((m) => m.Num === targetNum);
+      const milestone = ALL_MILESTONES.find((m) => m.Num === targetNum);
       if (!milestone || state.Num < milestone.Num) {
         return err(_UNAVAILABLE);
       }
@@ -2964,6 +3019,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         Num: state.Num,
         BuyCount: state.BuyCount,
         DrawnNums: state.DrawnNums.join(","),
+        Rewards: getActiveMilestones(state.DrawnNums),
       });
     }
 
@@ -3099,17 +3155,20 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
       const bless_active = _is_bless_active();
       const [bless_num] = _bless_values();
+      // Balanced Red Hero rate: +3 bless/pull (+30 per 10x -> 10 x10 pulls = 100 pulls hard pity),
+      // per-pull chance matches displayed 10x rate (~2.8%..6.8% per 10x after bless, ~2.0% per 10x before bless).
+      const blessGain = count * 3;
       let red_triggered = false;
       if (bless_active) {
-        if (bless_num >= 500 || bless_num + count * 10 >= 500) {
+        if (bless_num >= 500 || bless_num + blessGain >= 500) {
           red_triggered = true;
         } else {
-          const per_pull_prob = bless_num * 0.00014;
+          const per_pull_prob = bless_num * 0.000014;
           red_triggered = Array.from({ length: count }).some(() => Math.random() < per_pull_prob);
         }
       } else {
-        // 1% per pull before Bless unlocks (~9.56% per 10x pull)
-        red_triggered = Array.from({ length: count }).some(() => Math.random() < 0.01);
+        // 0.2% per pull before Bless unlocks (~1.98% per 10x pull)
+        red_triggered = Array.from({ length: count }).some(() => Math.random() < 0.002);
       }
 
       let interval = _int(state.Interval, 9);
@@ -3137,7 +3196,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           );
         }
       } else if (bless_active) {
-        state.BlessNum = Math.min(500, bless_num + count * 10);
+        state.BlessNum = Math.min(500, bless_num + blessGain);
       }
 
       const normalPullCount = red_triggered ? Math.max(0, count - 1) : count;
@@ -3233,7 +3292,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.drawgoldhero") {
-      if (!temp_unlimited_config.is_unlimited() && _int(state.DrawGoldHero, 1) !== 0) {
+      if (_int(state.DrawGoldHero, 1) !== 0) {
         return err("Chưa mở khóa chọn Tướng Đỏ/Vàng");
       }
       const hero_id = Math.max(1, _int(item.HeroModelId ?? _arg(args, 0, 12011004), 12011004));

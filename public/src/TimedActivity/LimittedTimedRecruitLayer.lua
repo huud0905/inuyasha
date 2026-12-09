@@ -1084,8 +1084,8 @@ function LimittedTimedRecruitLayer:handleRecruit(ok, content, rType)
             self.ActivityEnumId
         )
     end
-    if triggeredGold or not hasRwards then
-        -- 显示神将页面 (if 10x pull triggered Red Hero, show choice popup on top of the 9 companion heroes)
+    if not hasRwards then
+        -- Only open directly on 1x Red Hero trigger (10x pull opens via RecruitResultLayer:isShowGodLayer once)
         local activityId = self.ActivityEnumId or self.activityEnumId or self.mSelectedEnumId or 81
         local config = TimedRecruitModel.items[activityId]
         local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({

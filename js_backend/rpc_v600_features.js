@@ -2770,7 +2770,12 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const qTbl = hcTbl[String(quality)] || hcTbl["18"] || hcTbl["13"] || {};
     const sTbl = pickClampedEntry(qTbl, stepNum, 20) || {};
     const hcRow = pickClampedEntry(sTbl, rebornNum, 9) || hcTbl["13"]?.["0"]?.["0"] || null;
-    const useStr = String(hcRow?.use || "1111,0,6000");
+    let useStr = String(hcRow?.use || "1111,0,600");
+    // Ensure rebalanced ÷10 MoveSoul cost even if config_bundle served legacy unscaled value
+    useStr = useStr.replace(/1111,0,(\d+)/g, (_, nStr) => {
+      const n = Number(nStr) || 600;
+      return `1111,0,${n >= 5000 ? Math.max(200, Math.round(n / 10)) : n}`;
+    });
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ tài nguyên Di Hồn Tướng");
 

@@ -689,7 +689,7 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
   const rawIsFree = typeof data === "object" && !Array.isArray(data)
     ? (data.is_free !== undefined ? data.is_free : (data.IsFree !== undefined ? data.IsFree : 0))
     : _arg(data, 1, 0);
-  const is_free = Boolean(parseInt(rawIsFree, 10));
+  const is_free = rawIsFree === true || rawIsFree === "true" || parseInt(rawIsFree, 10) === 1;
 
   const now = nowTs();
   const banner = [1, 10].includes(rtype) ? 1 : rtype === 2 ? 2 : 3;

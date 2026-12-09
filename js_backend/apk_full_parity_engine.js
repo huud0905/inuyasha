@@ -1255,7 +1255,9 @@ export function resolve_timed_recruit_credit_reward(activity_id = 81, reward_id 
     const actInt = _int(activity_id);
     const rewInt = _int(reward_id);
     const selected =
+        rows.find((row) => _int(row.needCredit, -1) === rewInt && _int(row.activityEnumID, -1) === actInt) ||
         rows.find((row) => _int(row.ID, -1) === rewInt && _int(row.activityEnumID, -1) === actInt) ||
+        rows.find((row) => _int(row.needCredit, -1) === rewInt) ||
         rows.find((row) => _int(row.ID, -1) === rewInt) ||
         {};
     return _flat_list_from_parsed(_parse_res_full(selected.creditReward ?? ""));

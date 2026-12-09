@@ -474,6 +474,7 @@ function RecruitResultLayer:isShowGodLayer(callBack)
 
     local layer = require("TimedActivity.TimedRecruitChoiceBoxLayer").new({
         outid       = config.goldHeroModelID,
+        activityEnumId = activityId,
         recruit     = self.mRecruitType,
         data        = self.data,
         callBack    = callBack,

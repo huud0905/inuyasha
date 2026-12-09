@@ -723,7 +723,7 @@ function MoveSoulLayer:setMoveSoulCost( ... )
             if sTbl then
                 local maxRebornKey = maxNumericKey(sTbl, 9)
                 local rRow = sTbl[rebornCount] or sTbl[math.min(rebornCount, maxRebornKey)] or sTbl[maxRebornKey] or sTbl[0]
-                tempStr = (rRow and rRow.use) or "1111,0,6000"
+                tempStr = (rRow and rRow.use) or "1111,0,600"
             end
         end
         if tempStr == "" then

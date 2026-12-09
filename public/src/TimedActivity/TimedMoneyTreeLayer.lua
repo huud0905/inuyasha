@@ -319,6 +319,21 @@ function TimedMoneyTreeLayer:createTreeRewards( )
 end
 
 function TimedMoneyTreeLayer:createTimesReward(  )
+	if self.mProgress and not tolua.isnull(self.mProgress) then
+		self.mProgress:removeFromParent()
+		self.mProgress = nil
+	end
+	if self.mProgressLab and not tolua.isnull(self.mProgressLab) then
+		self.mProgressLab:removeFromParent()
+		self.mProgressLab = nil
+	end
+	if self.mRewardsLabel then
+		for _, oldCard in pairs(self.mRewardsLabel) do
+			if oldCard and not tolua.isnull(oldCard) then
+				oldCard:removeFromParent()
+			end
+		end
+	end
 	local rewardPoint = {
 		cc.p(self.mSize.width - 130, self.mSize.height * 0.2),
 		cc.p(self.mSize.width - 130, self.mSize.height * 0.38),
@@ -507,11 +522,19 @@ function TimedMoneyTreeLayer:updateInfo( data,isInit )
 		data.Relation = ret
 	end
 
+	local prevRewardsSig = ""
+	if self.mBaseInfo and type(self.mBaseInfo.Rewards) == "table" then
+		for _, rv in ipairs(self.mBaseInfo.Rewards) do prevRewardsSig = prevRewardsSig .. tostring(rv.Num) .. "," end
+	end
 	self.mBaseInfo = self.mBaseInfo or {}
 	for k, v in pairs(data) do
 		if self.mBaseInfo[k] or isInit then
 			self.mBaseInfo[k] = v
 		end
+	end
+	local nextRewardsSig = ""
+	if type(self.mBaseInfo.Rewards) == "table" then
+		for _, rv in ipairs(self.mBaseInfo.Rewards) do nextRewardsSig = nextRewardsSig .. tostring(rv.Num) .. "," end
 	end
 
 	if data.BaseGetGameResourceList then
@@ -520,6 +543,8 @@ function TimedMoneyTreeLayer:updateInfo( data,isInit )
 
 	if isInit then
 		self:createTreeRewards()
+        self:createTimesReward()
+	elseif prevRewardsSig ~= "" and nextRewardsSig ~= "" and prevRewardsSig ~= nextRewardsSig then
         self:createTimesReward()
 	end
 
