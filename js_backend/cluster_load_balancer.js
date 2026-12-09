@@ -195,9 +195,11 @@ export class ClusterLoadBalancer {
     this.peerMaxLoad = Math.max(10, Math.min(85, Number(peerMaxLoad) || 50));
     this.minLoadGap = Math.max(5, Number(minLoadGap) || 15);
     this.maxHostedGuests = Math.max(1, Number(maxHostedGuests) || 150);
-    this.guestSyncIntervalMs = Math.max(10_000, Number(guestSyncIntervalMs) || 60_000);
-    this.guestIdleSyncMs = Math.max(5_000, Number(guestIdleSyncMs) || 30_000);
+    this.guestSyncIntervalMs = Math.max(5_000, Number(guestSyncIntervalMs) || 15_000);
+    this.guestIdleSyncMs = Math.max(5_000, Number(guestIdleSyncMs) || 15_000);
     this.guestIdleEvictMs = Math.max(60_000, Number(guestIdleEvictMs) || 300_000);
+    this.allowComputeOffload = true;
+    this.allowGuestHandoff = true;
     this.fetchFn = fetchFn;
 
     // apiUrl -> { serverId, serverName, apiUrl, loadScore, cpuPct, memPct, eventLoopLagMs, acceptingOffload, acceptingGuests, probedAt }
@@ -264,6 +266,27 @@ export class ClusterLoadBalancer {
     };
   }
 
+  applyPolicy(policy = {}) {
+    if (!policy || typeof policy !== "object") return;
+    if (policy.enabled !== undefined) this.enabled = Boolean(policy.enabled);
+    if (policy.tierBThreshold !== undefined) {
+      this.tierBThreshold = Math.max(20, Math.min(95, Number(policy.tierBThreshold) || 55));
+    }
+    if (policy.tierAThreshold !== undefined) {
+      this.tierAThreshold = Math.max(this.tierBThreshold, Math.min(98, Number(policy.tierAThreshold) || 75));
+    }
+    if (policy.peerMaxLoad !== undefined) {
+      this.peerMaxLoad = Math.max(20, Math.min(95, Number(policy.peerMaxLoad) || 80));
+    }
+    if (policy.vpsGuestSyncSec !== undefined) {
+      const ms = Math.max(5_000, Math.min(180_000, Math.round(Number(policy.vpsGuestSyncSec) * 1000) || 15_000));
+      this.guestSyncIntervalMs = ms;
+      this.guestIdleSyncMs = Math.min(ms, 15_000);
+    }
+    if (policy.allowComputeOffload !== undefined) this.allowComputeOffload = Boolean(policy.allowComputeOffload);
+    if (policy.allowGuestHandoff !== undefined) this.allowGuestHandoff = Boolean(policy.allowGuestHandoff);
+  }
+
   getHealthStats(serverId = 1) {
     const self = this.getSelfLoadReport(serverId);
     const peers = [];
@@ -290,7 +313,10 @@ export class ClusterLoadBalancer {
         tierB: this.tierBThreshold,
         tierA: this.tierAThreshold,
         peerMax: this.peerMaxLoad,
+        guestSyncSec: Math.round(this.guestSyncIntervalMs / 1000),
       },
+      allowComputeOffload: this.allowComputeOffload,
+      allowGuestHandoff: this.allowGuestHandoff,
       activeGuestsHosted: this.hostedGuests.size,
       loanedOutCount: this.loanedOutGuests.size,
       ...this.stats,
@@ -382,6 +408,7 @@ export class ClusterLoadBalancer {
   // =========================================================================
 
   async tryOffloadCompute(peers, taskName, payload, { forcePeer = false, timeoutMs = 2500 } = {}) {
+    if (!this.allowComputeOffload) return null;
     const peer = await this.pickBestIdlePeer(peers, { forGuests: false, forceThresholdBypass: forcePeer });
     if (!peer) return null;
     const sig = this.signPeer(`offload:${taskName}`);
@@ -431,7 +458,7 @@ export class ClusterLoadBalancer {
     forceHandoff = false,
   }) {
     const pid = String(playerId || "").trim();
-    if (!this.enabled || !pid || pid.startsWith("__") || !selfApiUrl) return null;
+    if (!this.enabled || !this.allowGuestHandoff || !pid || pid.startsWith("__") || !selfApiUrl) return null;
     // Never hand off a guest recursively!
     if (this.hostedGuests.has(pid)) return null;
 

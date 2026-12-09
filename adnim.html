@@ -652,6 +652,62 @@
     }
     tr:hover td { background: var(--bg-row-hover); }
     .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-subtle); }
+    @media (min-width: 901px) {
+      .table-wrap {
+        resize: vertical;
+        overflow: auto;
+        min-height: 76px;
+      }
+      .table-wrap th {
+        position: relative;
+      }
+      .table-wrap table.tbl-col-resized {
+        table-layout: fixed;
+      }
+      .table-wrap table.tbl-col-resized th,
+      .table-wrap table.tbl-col-resized td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .table-wrap table.tbl-col-resized td input[type="text"],
+      .table-wrap table.tbl-col-resized td input[type="number"],
+      .table-wrap table.tbl-col-resized td select {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+      .col-resizer {
+        position: absolute;
+        top: 0;
+        right: -3px;
+        width: 8px;
+        height: 100%;
+        cursor: col-resize;
+        user-select: none;
+        touch-action: none;
+        z-index: 4;
+      }
+      .col-resizer::after {
+        content: "";
+        position: absolute;
+        top: 22%;
+        bottom: 22%;
+        left: 3px;
+        width: 2px;
+        border-radius: 2px;
+        background: transparent;
+        transition: background 0.14s ease;
+      }
+      .table-wrap th:hover .col-resizer::after,
+      .col-resizer.dragging::after {
+        background: var(--gold, #d97706);
+      }
+      body.tbl-resizing,
+      body.tbl-resizing * {
+        cursor: col-resize !important;
+        user-select: none !important;
+      }
+    }
 
     .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .switch {
@@ -3514,12 +3570,12 @@
                 <table>
                   <thead>
                     <tr>
-                      <th>Node ID</th>
-                      <th>HTTPS API URL</th>
-                      <th style="width:95px;">Trọng số</th>
+                      <th style="width:140px;">Node ID</th>
+                      <th style="width:360px;">HTTPS API URL</th>
+                      <th style="width:90px;">Trọng số</th>
                       <th style="width:95px;">Trần Load %</th>
-                      <th style="width:170px;">Vai trò</th>
-                      <th style="width:50px;"></th>
+                      <th style="width:190px;">Vai trò</th>
+                      <th style="width:52px;"></th>
                     </tr>
                   </thead>
                   <tbody id="snap-sticky-nodes-tbody">
@@ -3527,6 +3583,60 @@
                   </tbody>
                 </table>
               </div>
+
+              <!-- C.1 Detailed Overflow PC VPS Activity Monitor & Policy Config -->
+              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
+                <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                  <div>
+                    <div style="font-weight:700;font-size:13px;">🖥️ Chi Tiết Hoạt Động &amp; Cấu Hình Nhiệm Vụ PC VPS (Overflow)</div>
+                    <div style="font-size:11.5px;color:var(--muted);">Theo dõi trực tiếp PC đang gánh gì cho S1/S2/S3 và tùy chỉnh ngưỡng chia tải + chu kỳ đồng bộ PC → RAM Render (0 tốn Turso).</div>
+                  </div>
+                  <div class="row-flex" style="gap:8px;">
+                    <label class="adv-toggle-pill" style="cursor:pointer;">
+                      <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật tự động chia tải Overflow
+                    </label>
+                    <button type="button" class="btn btn-sm" id="btn-probe-overflow-pc">🧪 Kiểm Tra PC Ngay</button>
+                  </div>
+                </div>
+
+                <!-- Live Activity Readout -->
+                <div id="ov-pc-activity-box" style="margin-bottom:12px;">
+                  <div style="font-size:12px;color:var(--muted);">Đang tải trạng thái hoạt động của PC VPS...</div>
+                </div>
+
+                <!-- Task Toggles -->
+                <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--bg-sub);border:1px solid var(--border-subtle);">
+                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" id="ov-pol-compute" checked style="margin:0;">
+                    <span>⚙️ Tier B: Tính hộ tác vụ nặng CPU (Gộp BXH liên server, nén JSON Export)</span>
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" id="ov-pol-guests" checked style="margin:0;">
+                    <span>👥 Tier A: Gánh phiên chơi Solo tạm trên RAM PC (tự thu hồi khi Nạp / Công Hội / BXH / Tắt PC)</span>
+                  </label>
+                </div>
+
+                <!-- Thresholds & Separated VPS Flush Interval -->
+                <div class="grid-4" style="gap:10px;">
+                  <div>
+                    <label for="ov-pol-tierb" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Render bật Tier B (% tải, 20–95)</label>
+                    <input type="number" id="ov-pol-tierb" min="20" max="95" step="1" value="55">
+                  </div>
+                  <div>
+                    <label for="ov-pol-tiera" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Render bật Tier A (% tải, 30–98)</label>
+                    <input type="number" id="ov-pol-tiera" min="30" max="98" step="1" value="75">
+                  </div>
+                  <div>
+                    <label for="ov-pol-peermax" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần tải tối đa của PC (% tải, 20–95)</label>
+                    <input type="number" id="ov-pol-peermax" min="20" max="95" step="1" value="80">
+                  </div>
+                  <div>
+                    <label for="ov-pol-syncsec" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Flush PC → RAM Render (giây, 5–180 · 0 Turso)</label>
+                    <input type="number" id="ov-pol-syncsec" min="5" max="180" step="1" value="15">
+                  </div>
+                </div>
+              </div>
+
               <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
                   <input type="checkbox" id="snap-sync-all-clusters" style="margin:0;">
@@ -12316,6 +12426,159 @@
       let _snapCfgLoadedUrl = "";
       let _snapLastServerNodesSig = "";
       let _snapStickyNodes = [];
+      const OVERFLOW_PC_PROBE_CACHE = new Map(); // url -> { ok, ms, data, error, probedAt }
+
+      function fillOverflowPolicyInputs(pol = {}) {
+        const p = pol && typeof pol === "object" ? pol : {};
+        if ($("ov-pol-enabled")) $("ov-pol-enabled").checked = p.enabled !== false;
+        if ($("ov-pol-compute")) $("ov-pol-compute").checked = p.allowComputeOffload !== false;
+        if ($("ov-pol-guests")) $("ov-pol-guests").checked = p.allowGuestHandoff !== false;
+        if ($("ov-pol-tierb")) $("ov-pol-tierb").value = Number(p.tierBThreshold ?? 55);
+        if ($("ov-pol-tiera")) $("ov-pol-tiera").value = Number(p.tierAThreshold ?? 75);
+        if ($("ov-pol-peermax")) $("ov-pol-peermax").value = Number(p.peerMaxLoad ?? 80);
+        if ($("ov-pol-syncsec")) $("ov-pol-syncsec").value = Number(p.vpsGuestSyncSec ?? 15);
+      }
+
+      function collectOverflowPolicyFromDom() {
+        const tierB = Math.max(20, Math.min(95, Math.trunc(Number($("ov-pol-tierb")?.value || 55))));
+        const tierA = Math.max(tierB, Math.min(98, Math.trunc(Number($("ov-pol-tiera")?.value || 75))));
+        return {
+          enabled: Boolean($("ov-pol-enabled")?.checked),
+          allowComputeOffload: Boolean($("ov-pol-compute")?.checked),
+          allowGuestHandoff: Boolean($("ov-pol-guests")?.checked),
+          tierBThreshold: tierB,
+          tierAThreshold: tierA,
+          peerMaxLoad: Math.max(20, Math.min(95, Math.trunc(Number($("ov-pol-peermax")?.value || 80)))),
+          vpsGuestSyncSec: Math.max(5, Math.min(180, Math.trunc(Number($("ov-pol-syncsec")?.value || 15)))),
+        };
+      }
+
+      async function probeOverflowPcNodes(nodes, force = false) {
+        const ovNodes = (nodes || []).filter((n) => n && n.role === "overflow" && /^https?:\/\//i.test(String(n.url || "")));
+        const now = Date.now();
+        const targets = force
+          ? ovNodes
+          : ovNodes.filter((n) => {
+              const c = OVERFLOW_PC_PROBE_CACHE.get(normalizeClusterUrl(n.url));
+              return !c || now - c.probedAt > 12_000;
+            });
+        if (!targets.length) return;
+        await Promise.allSettled(
+          targets.map(async (n) => {
+            const cleanUrl = normalizeClusterUrl(n.url);
+            const t0 = Date.now();
+            try {
+              const ac = new AbortController();
+              const timer = setTimeout(() => ac.abort(), 5000);
+              const r = await fetch(`${cleanUrl}/api/health`, { cache: "no-store", signal: ac.signal });
+              clearTimeout(timer);
+              const d = await r.json();
+              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, { ok: Boolean(r.ok && d?.ok), status: r.status, ms: Date.now() - t0, data: d, error: "", probedAt: Date.now() });
+            } catch (err) {
+              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, { ok: false, status: 0, ms: Date.now() - t0, data: null, error: err?.message || "Không kết nối được", probedAt: Date.now() });
+            }
+          })
+        );
+        renderOverflowActivityPanel();
+      }
+
+      function renderOverflowActivityPanel() {
+        const box = $("ov-pc-activity-box");
+        if (!box) return;
+        const clusters = getKnownClusters();
+        const ovMap = new Map();
+        const clusterSummary = [];
+        let totalLoaned = 0, totalOffloadsSent = 0, totalSyncRecv = 0, totalRecalls = 0;
+
+        for (const cl of clusters) {
+          const d = SERVER_METRICS_CACHE.get(cl.url)?.data;
+          const cb = d?.clusterBalancer || null;
+          const srNodes = d?.turso?.snapshotStats?.runtimeConfig?.stickyRouting?.nodes || [];
+          for (const n of srNodes) {
+            if (n && n.role === "overflow" && n.url) {
+              const key = normalizeClusterUrl(n.url);
+              if (!ovMap.has(key)) ovMap.set(key, { ...n, url: key, attachedClusters: [] });
+              ovMap.get(key).attachedClusters.push(cl.serverId ? `S${cl.serverId}` : cl.label);
+            }
+          }
+          if (cb) {
+            totalLoaned += Number(cb.loanedOutCount || 0);
+            totalOffloadsSent += Number(cb.offloadsSent || 0);
+            totalSyncRecv += Number(cb.guestSyncsReceived || 0);
+            totalRecalls += Number(cb.guestRecallsOut || 0);
+            clusterSummary.push({
+              label: cl.serverId ? `S${cl.serverId}` : cl.label,
+              load: Number(cb.selfLoadScore || 0),
+              tier: String(cb.tier || "normal"),
+              loaned: Number(cb.loanedOutCount || 0),
+              offloads: Number(cb.offloadsSent || 0),
+              peers: Array.isArray(cb.peers) ? cb.peers : [],
+            });
+          }
+        }
+
+        const ovList = [...ovMap.values()];
+        if (!ovList.length) {
+          box.innerHTML = `<div style="padding:10px 12px;border-radius:8px;background:var(--bg-sub);border:1px dashed var(--border);font-size:12px;color:var(--muted);">Chưa gắn Node PC VPS (vai trò <strong>Overflow</strong>) nào. Khi bạn mở <code>InuYasha_PC_VPS.vbs</code> trên PC, nó sẽ tự gắn vào đây và hiển thị chi tiết tải &amp; tác vụ đang xử lý.</div>`;
+          return;
+        }
+
+        void probeOverflowPcNodes(ovList, false);
+
+        const pol = collectOverflowPolicyFromDom();
+        box.innerHTML = ovList
+          .map((n) => {
+            const probe = OVERFLOW_PC_PROBE_CACHE.get(n.url);
+            const pcHealth = probe?.data || null;
+            const pcCb = pcHealth?.clusterBalancer || {};
+            const pcOnline = Boolean(probe?.ok);
+            const guestsNow = Number(pcCb.activeGuestsHosted || 0);
+            const offloadsDone = Number(pcCb.offloadsHandled || 0);
+            const syncsSent = Number(pcCb.guestSyncsSent || 0);
+            const pcLoad = Number(pcCb.selfLoadScore || 0);
+
+            const statusLine = !probe
+              ? `<span class="badge">⏳ Đang ping PC...</span>`
+              : pcOnline
+              ? `<span class="badge ok">🟢 ONLINE · ${probe.ms}ms · Load ${pcLoad}% · ${esc(pcHealth.version || "")} · Uptime ${fmtUptime(pcHealth.uptimeSec || 0)}</span>`
+              : `<span class="badge err">🔴 NGOẠI TUYẾN (${esc(probe.error || "Timeout")})</span>`;
+
+            const activeJobText = !pcOnline
+              ? "PC hiện đang tắt/mất kết nối — Render S1/S2/S3 tự chạy độc lập bình thường."
+              : guestsNow > 0 || totalLoaned > 0
+              ? `⚡ PC đang CHỦ ĐỘNG GÁNH ${Math.max(guestsNow, totalLoaned)} phiên người chơi solo & đã tính hộ ${Math.max(offloadsDone, totalOffloadsSent)} tác vụ BXH/Export!`
+              : `✅ PC đang ONLINE sẵn sàng (chế độ chờ) vì S1/S2/S3 hiện đều nhẹ tải (< ${pol.tierBThreshold}%). Khi có server vượt ngưỡng, PC tự lập tức gánh tải!`;
+
+            const serverChips = clusterSummary
+              .map((cs) => {
+                const seenPc = cs.peers.find((p) => normalizeClusterUrl(p.apiUrl || "") === n.url || p.serverName === n.id);
+                const tierTxt = cs.tier === "tier_a" ? "QUÁ TẢI Tier A" : cs.tier === "tier_b" ? "Bận Tier B" : "Nhẹ tải";
+                const cls = cs.tier === "tier_a" ? "err" : cs.tier === "tier_b" ? "warn" : "ok";
+                return `<span class="badge ${cls}" style="font-size:11px;" title="${seenPc ? `Render ${cs.label} nhìn thấy PC: load=${seenPc.loadScore}% · nhận offload=${seenPc.acceptingOffload} · nhận guest=${seenPc.acceptingGuests}` : `Render ${cs.label} đang chờ chu kỳ dò tiếp theo (tối đa 90s)`}">${esc(cs.label)}: ${cs.load}% (${tierTxt}) · Đẩy ${cs.loaned} khách / ${cs.offloads} tác vụ ${seenPc ? "· Đã nối PC" : ""}</span>`;
+              })
+              .join(" ");
+
+            return `<div style="padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);margin-bottom:8px;">
+              <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <div class="row-flex" style="gap:8px;">
+                  <strong>🖥️ ${esc(n.id)}</strong>
+                  <span style="font-size:11.5px;color:var(--muted);font-family:Consolas,monospace;">${esc(n.url)}</span>
+                </div>
+                ${statusLine}
+              </div>
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text);">${activeJobText}</div>
+              <div class="row-flex" style="gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <span class="badge ${guestsNow > 0 ? "ok" : ""}">👥 Đang gánh: <strong>${guestsNow}</strong> khách</span>
+                <span class="badge">⚙️ Tính hộ (Tier B): <strong>${Math.max(offloadsDone, totalOffloadsSent)}</strong> lượt</span>
+                <span class="badge">🔄 Sync PC → RAM Render: <strong>${Math.max(syncsSent, totalSyncRecv)}</strong> lần (mỗi ${pol.vpsGuestSyncSec}s · 0 Turso)</span>
+                <span class="badge">↩️ Thu hồi an toàn về Render: <strong>${totalRecalls}</strong> lần</span>
+                <span class="badge">🔗 Gắn vào: <strong>${esc(n.attachedClusters.join(", "))}</strong></span>
+              </div>
+              ${serverChips ? `<div class="row-flex" style="gap:6px;flex-wrap:wrap;">${serverChips}</div>` : ""}
+            </div>`;
+          })
+          .join("");
+      }
 
       function toggleSnapFlushModeInputs() {
         const isManual = Boolean($("snap-mode-manual")?.checked);
@@ -12426,11 +12689,17 @@
           const tbEl = $("snap-sticky-nodes-tbody");
           const userEditingNodes = Boolean(tbEl && document.activeElement && tbEl.contains(document.activeElement)) || _snapStickyNodes.some((n) => !String(n?.url || "").trim());
           if (forceFillForm || _snapCfgLoadedUrl !== "__all__" || (!userEditingNodes && nextAllSig !== _snapLastServerNodesSig)) {
+            const wasScopeChanged = forceFillForm || _snapCfgLoadedUrl !== "__all__";
             _snapCfgLoadedUrl = "__all__";
             _snapLastServerNodesSig = nextAllSig;
             _snapStickyNodes = nextAllNodes;
             renderSnapStickyNodesTable();
+            if (wasScopeChanged) {
+              const firstPol = snaps.find((x) => x.runtimeConfig?.overflowPolicy)?.runtimeConfig?.overflowPolicy;
+              if (firstPol) fillOverflowPolicyInputs(firstPol);
+            }
           }
+          renderOverflowActivityPanel();
           return;
         }
 
@@ -12486,12 +12755,14 @@
           if ($("snap-shared-hub-url")) $("snap-shared-hub-url").value = String(cfg.stickyRouting?.sharedHubUrl || "");
           _snapStickyNodes = singleNodes;
           renderSnapStickyNodesTable();
+          fillOverflowPolicyInputs(cfg.overflowPolicy || {});
           toggleSnapFlushModeInputs();
         } else if (cfg && !userEditingSingle && singleSig !== _snapLastServerNodesSig) {
           _snapLastServerNodesSig = singleSig;
           _snapStickyNodes = singleNodes;
           renderSnapStickyNodesTable();
         }
+        renderOverflowActivityPanel();
       }
 
       // Hook into existing renderServerMetricsUI so live badges always refresh alongside charts
@@ -12579,6 +12850,7 @@
           bootHotLimit: Number($("snap-boot-hot")?.value || 200),
           maxRamPlayers: Number($("snap-max-ram")?.value || 400),
           idleEvictMin: Number($("snap-idle-evict-min")?.value || 20),
+          overflowPolicy: collectOverflowPolicyFromDom(),
         };
         const fullPayload = {
           ...basePayload,
@@ -12683,6 +12955,147 @@
           loadServerMetrics(true);
         }
       }, 8000);
+
+      $("btn-probe-overflow-pc")?.addEventListener("click", () => {
+        withBusyButton($("btn-probe-overflow-pc"), "Đang kiểm tra...", async () => {
+          const clusters = getKnownClusters();
+          const allOv = [];
+          for (const cl of clusters) {
+            for (const n of SERVER_METRICS_CACHE.get(cl.url)?.data?.turso?.snapshotStats?.runtimeConfig?.stickyRouting?.nodes || []) {
+              if (n && n.role === "overflow" && n.url) allOv.push(n);
+            }
+          }
+          if (!allOv.length) {
+            toast("Chưa có Node PC Overflow nào để kiểm tra!", "err");
+            return;
+          }
+          await probeOverflowPcNodes(allOv, true);
+          toast("Đã kiểm tra xong trạng thái trực tiếp của PC VPS!");
+        });
+      });
+
+      // ---- UNIVERSAL DRAG-TO-RESIZE COLUMNS FOR ALL TABLES ----
+      const TBL_WIDTHS_KEY = "inu_admin_tbl_widths_v1";
+      let _tblWidthsStore = {};
+      try {
+        _tblWidthsStore = JSON.parse(localStorage.getItem(TBL_WIDTHS_KEY) || "{}") || {};
+      } catch {
+        _tblWidthsStore = {};
+      }
+      function saveTblWidthsStore() {
+        try { localStorage.setItem(TBL_WIDTHS_KEY, JSON.stringify(_tblWidthsStore)); } catch { /* ignore */ }
+      }
+      function getTableSig(table) {
+        const ths = [...table.querySelectorAll(":scope > thead tr:first-child > th")];
+        if (!ths.length) return "";
+        const paneId = table.closest(".tab-pane")?.id || "global";
+        const cols = ths.map((th) => th.textContent.trim().slice(0, 18)).join("|");
+        return `${paneId}::${ths.length}::${cols}`;
+      }
+      function applySavedWidths(table, ths, sig) {
+        const saved = sig ? _tblWidthsStore[sig] : null;
+        if (!Array.isArray(saved) || saved.length !== ths.length) return;
+        let total = 0;
+        ths.forEach((th, idx) => {
+          const w = Number(saved[idx]);
+          if (w >= 44) {
+            th.style.width = `${w}px`;
+            th.style.minWidth = `${w}px`;
+            total += w;
+          }
+        });
+        if (total > 0) {
+          table.classList.add("tbl-col-resized");
+          table.style.width = `${total}px`;
+        }
+      }
+      function enhanceResizableTable(table) {
+        if (!table || table.dataset.colResizableInit === "1") return;
+        const ths = [...table.querySelectorAll(":scope > thead tr:first-child > th")];
+        if (ths.length < 2) return;
+        table.dataset.colResizableInit = "1";
+        const sig = getTableSig(table);
+        if (window.innerWidth > 900) applySavedWidths(table, ths, sig);
+
+        ths.forEach((th, idx) => {
+          if (th.querySelector(":scope > .col-resizer")) return;
+          const handle = document.createElement("div");
+          handle.className = "col-resizer";
+          handle.title = "Kéo để đổi độ rộng cột · Nhấp đúp để đặt lại mặc định";
+          th.appendChild(handle);
+
+          handle.addEventListener("dblclick", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (sig) {
+              delete _tblWidthsStore[sig];
+              saveTblWidthsStore();
+            }
+            table.classList.remove("tbl-col-resized");
+            table.style.width = "";
+            ths.forEach((h) => {
+              h.style.width = "";
+              h.style.minWidth = "";
+            });
+            toast("Đã đặt lại độ rộng cột mặc định của bảng!");
+          });
+
+          handle.addEventListener("pointerdown", (e) => {
+            if (window.innerWidth <= 900) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const startX = e.clientX;
+            const initialWidths = ths.map((h) => Math.max(44, Math.round(h.getBoundingClientRect().width)));
+            const startColW = initialWidths[idx];
+            const startTableW = initialWidths.reduce((a, b) => a + b, 0);
+
+            // Lock all column widths cleanly before dragging so only column[idx] changes
+            ths.forEach((h, i) => {
+              h.style.width = `${initialWidths[i]}px`;
+              h.style.minWidth = `${initialWidths[i]}px`;
+            });
+            table.classList.add("tbl-col-resized");
+            table.style.width = `${startTableW}px`;
+            handle.classList.add("dragging");
+            document.body.classList.add("tbl-resizing");
+
+            const onMove = (ev) => {
+              const delta = ev.clientX - startX;
+              const nextW = Math.max(44, Math.round(startColW + delta));
+              th.style.width = `${nextW}px`;
+              th.style.minWidth = `${nextW}px`;
+              table.style.width = `${Math.max(200, startTableW - startColW + nextW)}px`;
+            };
+            const onUp = () => {
+              handle.classList.remove("dragging");
+              document.body.classList.remove("tbl-resizing");
+              window.removeEventListener("pointermove", onMove);
+              window.removeEventListener("pointerup", onUp);
+              window.removeEventListener("pointercancel", onUp);
+              if (sig) {
+                _tblWidthsStore[sig] = ths.map((h) => Math.max(44, Math.round(h.getBoundingClientRect().width)));
+                saveTblWidthsStore();
+              }
+            };
+            window.addEventListener("pointermove", onMove);
+            window.addEventListener("pointerup", onUp);
+            window.addEventListener("pointercancel", onUp);
+          });
+        });
+      }
+      function initAllResizableTables() {
+        document.querySelectorAll(".table-wrap > table").forEach(enhanceResizableTable);
+      }
+      initAllResizableTables();
+      let _tblObsTimer = null;
+      const _tblObserver = new MutationObserver(() => {
+        if (_tblObsTimer) return;
+        _tblObsTimer = setTimeout(() => {
+          _tblObsTimer = null;
+          initAllResizableTables();
+        }, 200);
+      });
+      _tblObserver.observe(document.body, { childList: true, subtree: true });
 
       // Auto-login if key already in sessionStorage
       if (ADMIN_KEY) {

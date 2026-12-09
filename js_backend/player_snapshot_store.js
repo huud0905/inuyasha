@@ -1292,6 +1292,15 @@ export const DEFAULT_SNAPSHOT_RUNTIME_CONFIG = Object.freeze({
     sharedHubUrl: "",
     nodes: [],
   },
+  overflowPolicy: {            // C.1: Overflow PC VPS auto-load-sharing policy
+    enabled: true,
+    tierBThreshold: 55,
+    tierAThreshold: 75,
+    peerMaxLoad: 80,
+    vpsGuestSyncSec: 15,
+    allowComputeOffload: true,
+    allowGuestHandoff: true,
+  },
 });
 
 function clampInt(val, min, max, fallback) {
@@ -1377,6 +1386,21 @@ export function normalizeSnapshotRuntimeConfig(raw = {}, base = DEFAULT_SNAPSHOT
     nodes,
   };
 
+  const rawOv = src.overflowPolicy && typeof src.overflowPolicy === "object"
+    ? src.overflowPolicy
+    : (b.overflowPolicy || DEFAULT_SNAPSHOT_RUNTIME_CONFIG.overflowPolicy);
+  const ovTierB = clampInt(rawOv.tierBThreshold, 20, 95, b.overflowPolicy?.tierBThreshold ?? 55);
+  const ovTierA = clampInt(rawOv.tierAThreshold, Math.max(ovTierB, 30), 98, Math.max(ovTierB, b.overflowPolicy?.tierAThreshold ?? 75));
+  const overflowPolicy = {
+    enabled: rawOv.enabled !== undefined ? Boolean(rawOv.enabled) : Boolean(b.overflowPolicy?.enabled ?? true),
+    tierBThreshold: ovTierB,
+    tierAThreshold: ovTierA,
+    peerMaxLoad: clampInt(rawOv.peerMaxLoad, 20, 95, b.overflowPolicy?.peerMaxLoad ?? 80),
+    vpsGuestSyncSec: clampInt(rawOv.vpsGuestSyncSec, 5, 180, b.overflowPolicy?.vpsGuestSyncSec ?? 15),
+    allowComputeOffload: rawOv.allowComputeOffload !== undefined ? Boolean(rawOv.allowComputeOffload) : Boolean(b.overflowPolicy?.allowComputeOffload ?? true),
+    allowGuestHandoff: rawOv.allowGuestHandoff !== undefined ? Boolean(rawOv.allowGuestHandoff) : Boolean(b.overflowPolicy?.allowGuestHandoff ?? true),
+  };
+
   return {
     flushMode,
     flushIntervalMs,
@@ -1388,6 +1412,7 @@ export function normalizeSnapshotRuntimeConfig(raw = {}, base = DEFAULT_SNAPSHOT
     maxRamPlayers,
     idleEvictMs,
     stickyRouting,
+    overflowPolicy,
   };
 }
 
@@ -1536,6 +1561,10 @@ export class PlayerSnapshotCoordinator {
       stickyRouting: {
         ...this.runtimeConfig.stickyRouting,
         nodes: (this.runtimeConfig.stickyRouting?.nodes || []).map((n) => ({ ...n })),
+      },
+      overflowPolicy: {
+        ...(DEFAULT_SNAPSHOT_RUNTIME_CONFIG.overflowPolicy),
+        ...(this.runtimeConfig.overflowPolicy || {}),
       },
     };
   }

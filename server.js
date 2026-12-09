@@ -2817,7 +2817,12 @@ async function main() {
     tierAThreshold: Number(process.env.INU_LOAD_TIER_A || 75),
     peerMaxLoad: Number(process.env.INU_LOAD_PEER_MAX || (isOverflowWorkerMode ? 80 : 50)),
     maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || (isOverflowWorkerMode ? 600 : 150)),
+    guestSyncIntervalMs: Number(process.env.INU_GUEST_SYNC_SEC || 15) * 1000,
+    guestIdleSyncMs: Math.min(15, Number(process.env.INU_GUEST_SYNC_SEC || 15)) * 1000,
   });
+  if (snapshotStore?.getRuntimeConfig?.()?.overflowPolicy) {
+    clusterBalancer.applyPolicy(snapshotStore.getRuntimeConfig().overflowPolicy);
+  }
   mp.setHostedGuestChecker((pid) => Boolean(clusterBalancer && clusterBalancer.isHostedGuest(pid)));
 
   function resolveSelfPublicApiUrl(req) {
@@ -3398,6 +3403,7 @@ async function main() {
         updatedAt: meta.updatedAt || 0,
       },
       tursoCloud: tursoCloudState.data || null,
+      clusterBalancer: clusterBalancer ? clusterBalancer.getHealthStats() : null,
       history: metricsHistory,
     };
   }
@@ -3552,6 +3558,9 @@ async function main() {
               const saved = saveSnapshotRuntimeConfig(conn, body || {});
               if (snapshotStore) {
                 snapshotStore.applyRuntimeConfig(saved);
+              }
+              if (clusterBalancer && saved?.overflowPolicy) {
+                clusterBalancer.applyPolicy(saved.overflowPolicy);
               }
               admin_engine.appendAuditLog(conn, {
                 action: "snapshot.config",
