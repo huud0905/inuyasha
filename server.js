@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import zlib from "node:zlib";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execFile, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -4317,6 +4317,80 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, result: resObj, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
             }
+            // ---- REMOTE CODE UPDATE FOR VPS / OVERFLOW NODES (/api/admin/host/*) ----
+            if (sub === "host/update-status" && req.method === "GET") {
+              const st = await getHostUpdateStatus(parsedUrl.searchParams.get("fetch") !== "0");
+              return { status: 200, data: { ok: true, ...st } };
+            }
+            if (sub === "host/update" && req.method === "POST") {
+              const allowed = isOverflowWorkerMode || /^(1|true|yes|on)$/i.test(String(process.env.INU_REMOTE_UPDATE || ""));
+              if (!allowed) {
+                return { status: 403, data: { ok: false, error: "Node này không bật cập nhật từ xa (chỉ VPS Overflow hoặc node có INU_REMOTE_UPDATE=1). Render tự deploy qua git push." } };
+              }
+              const st = await getHostUpdateStatus(true);
+              const restartOnly = Boolean(body?.restartOnly);
+              if (restartOnly) {
+                const useSelfRespawn = !st.supervised;
+                admin_engine.appendAuditLog(conn, {
+                  action: "host.restart",
+                  category: "system",
+                  summary: `Khởi động lại VPS từ xa (${st.localCommit || APP_VERSION}, mode=${st.supervised ? "supervised" : "self-respawn"})`,
+                  detail: { commit: st.localCommit, supervised: st.supervised },
+                });
+                await flushWrites();
+                setTimeout(() => { void gracefulShutdown("REMOTE_RESTART", { respawn: useSelfRespawn }); }, 1200);
+                return {
+                  status: 200,
+                  data: {
+                    ok: true,
+                    updated: false,
+                    restarting: true,
+                    from: st.localCommit,
+                    to: st.localCommit,
+                    message: st.supervised
+                      ? "Đã gửi lệnh khởi động lại VPS (run_vps.bat tự bật lại sau ~3 giây)."
+                      : "Đã gửi lệnh khởi động lại VPS (tự khởi chạy lại tiến trình Node sau ~2 giây).",
+                  },
+                };
+              }
+              if (!st.gitRepo) return { status: 400, data: { ok: false, error: "Thư mục VPS không phải git repo (cần git clone từ GitHub) nên không thể tự cập nhật.", status: st } };
+              if (st.dirty) return { status: 409, data: { ok: false, error: `VPS có file code bị sửa cục bộ (${(st.dirtyFiles || []).slice(0, 5).join(", ")}), hủy cập nhật để an toàn. Hãy git stash/checkout trên VPS.`, status: st } };
+              if (st.behind <= 0) return { status: 200, data: { ok: true, updated: false, message: "VPS đã là bản mới nhất.", status: st } };
+              try {
+                await runGitCmd(["merge", "--ff-only", `origin/${st.branch}`], 60000);
+              } catch (mergeErr) {
+                return { status: 500, data: { ok: false, error: `git merge thất bại: ${String(mergeErr?.message || mergeErr).slice(0, 300)}`, status: st } };
+              }
+              const after = await getHostUpdateStatus(false);
+              const willRestart = body?.restart !== false;
+              const useSelfRespawn = !st.supervised;
+              admin_engine.appendAuditLog(conn, {
+                action: "host.update",
+                category: "system",
+                summary: `Cập nhật code từ xa: ${st.localCommit} → ${after.localCommit} (${st.behind} commit)${willRestart ? " + tự khởi động lại" : ""}`,
+                detail: { from: st.localCommit, to: after.localCommit, behind: st.behind, supervised: st.supervised, selfRespawn: useSelfRespawn },
+              });
+              await flushWrites();
+              if (willRestart) {
+                setTimeout(() => { void gracefulShutdown("REMOTE_UPDATE", { respawn: useSelfRespawn }); }, 1500);
+              }
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  updated: true,
+                  restarting: willRestart,
+                  needsManualRestart: false,
+                  from: st.localCommit,
+                  to: after.localCommit,
+                  message: willRestart
+                    ? (st.supervised
+                        ? "Đã tải code mới, VPS sẽ tự khởi động lại qua run_vps.bat sau ~3 giây."
+                        : "Đã tải code mới, VPS đang tự khởi động lại tiến trình Node sau ~2 giây.")
+                    : "Đã tải code mới thành công (chưa khởi động lại theo tùy chọn).",
+                },
+              };
+            }
             // ---- ADMIN AI ASSISTANT (/api/admin/ai/*) ----
             if (sub === "ai/internal-keys" && req.method === "GET") {
               if (String(req.headers["x-ai-hub-client"] || "").trim() !== "1") {
@@ -6368,7 +6442,45 @@ async function main() {
     });
   });
 
-  async function gracefulShutdown(sig) {
+  function runGitCmd(args, timeoutMs = 30000) {
+    return new Promise((resolve, reject) => {
+      execFile(
+        "git",
+        args,
+        { cwd: WEB_ROOT, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 },
+        (err, stdout, stderr) => {
+          if (err) reject(new Error(String(stderr || err.message || err).trim()));
+          else resolve(String(stdout || "").trim());
+        }
+      );
+    });
+  }
+
+  async function getHostUpdateStatus(doFetch = true) {
+    const out = {
+      gitRepo: false, branch: "main", localCommit: "", remoteCommit: "", behind: 0, dirty: false,
+      supervised: /^(1|true|yes|on)$/i.test(String(process.env.INU_SUPERVISED || "")),
+      remoteUpdateEnabled: isOverflowWorkerMode || /^(1|true|yes|on)$/i.test(String(process.env.INU_REMOTE_UPDATE || "")),
+      version: APP_VERSION, error: "",
+    };
+    try {
+      out.gitRepo = (await runGitCmd(["rev-parse", "--is-inside-work-tree"], 8000)) === "true";
+      if (!out.gitRepo) return out;
+      out.branch = (await runGitCmd(["rev-parse", "--abbrev-ref", "HEAD"], 8000)) || "main";
+      if (doFetch) await runGitCmd(["fetch", "origin", out.branch], 40000);
+      out.localCommit = await runGitCmd(["rev-parse", "--short", "HEAD"], 8000);
+      out.remoteCommit = await runGitCmd(["rev-parse", "--short", `origin/${out.branch}`], 8000);
+      out.behind = Number(await runGitCmd(["rev-list", "--count", `HEAD..origin/${out.branch}`], 8000)) || 0;
+      const dirtyRaw = await runGitCmd(["status", "--porcelain", "--untracked-files=no"], 8000);
+      out.dirtyFiles = dirtyRaw ? dirtyRaw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+      out.dirty = out.dirtyFiles.length > 0;
+    } catch (e) {
+      out.error = String(e?.message || e).slice(0, 300);
+    }
+    return out;
+  }
+
+  async function gracefulShutdown(sig, opts = {}) {
     if (shutdownPromise) return shutdownPromise;
     shuttingDown = true;
     shutdownPromise = (async () => {
@@ -6463,6 +6575,21 @@ async function main() {
         try { db.close?.(); } catch {}
         process.exit(1);
         return;
+      }
+      if (opts && opts.respawn) {
+        try {
+          console.log("[InuYasha Web JS] Self-respawning Node process after remote update/restart...");
+          const child = spawn(process.execPath, process.argv.slice(1), {
+            cwd: WEB_ROOT,
+            env: process.env,
+            detached: true,
+            stdio: "inherit",
+            windowsHide: true,
+          });
+          child.unref();
+        } catch (spawnErr) {
+          console.error("[InuYasha Web JS] Self-respawn failed:", spawnErr?.message || spawnErr);
+        }
       }
       process.exit(0);
     })();

@@ -5345,6 +5345,19 @@
         </div>
       </div>
 
+      <!-- Remote code update (host controls client) -->
+      <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:13px;">🔄 Cập nhật code VPS từ xa</strong>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btn-vps-upd-check" type="button">🔎 Kiểm tra bản mới</button>
+            <button class="btn btn-sm" id="btn-vps-upd-restart" type="button" disabled>🔁 Restart VPS</button>
+            <button class="btn btn-sm btn-gold" id="btn-vps-upd-apply" type="button" disabled>⬇️ Cập nhật &amp; khởi động lại VPS</button>
+          </div>
+        </div>
+        <div id="vps-upd-status" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">Bấm “Kiểm tra bản mới” để so sánh code VPS với GitHub. VPS tự git pull (chỉ fast-forward) rồi tự restart nếu chạy bằng <code>scripts/windows_vps/run_vps.bat</code>.</div>
+      </div>
+
       <div class="row-flex" style="justify-content:flex-end;gap:8px;">
         <button class="btn" id="btn-vps-modal-cancel" type="button">Đóng</button>
         <button class="btn btn-primary" id="btn-vps-modal-save" type="button">💾 Lưu &amp; Đồng Bộ Cho S1/S2/S3</button>
@@ -13404,6 +13417,12 @@
         $("vps-detail-modal-backdrop")?.classList.add("open");
         renderVpsDetailModalContent(fallbackId);
         void probeOverflowPcNodes([{ url: cleanUrl }], true);
+        if (typeof checkVpsUpdate === "function") {
+          renderVpsUpdStatus(null, "Đang kiểm tra phiên bản code trên VPS...");
+          void checkVpsUpdate().catch((e) => {
+            renderVpsUpdStatus(null, `<span style="color:var(--muted);">ℹ️ VPS đang chạy bản cũ chưa có API cập nhật từ xa (${esc(e?.message || "404")}) — hãy kéo code 1 lần đầu trên máy VPS, các lần sau cập nhật từ xa 1 chạm tại đây.</span>`);
+          });
+        }
         clearInterval(_vpsModalPollTimer);
         _vpsModalPollTimer = setInterval(() => {
           if (!_vpsModalOpenUrl || !$("vps-detail-modal-backdrop")?.classList.contains("open")) {
@@ -14017,6 +14036,88 @@
       });
       $("btn-vps-modal-save")?.addEventListener("click", () => {
         $("btn-snap-cfg-save")?.click();
+      });
+
+      // ---- Remote code update for VPS (host → client) ----
+      let _vpsUpdInfo = null;
+      function renderVpsUpdStatus(st, extra = "") {
+        const el = $("vps-upd-status");
+        const applyBtn = $("btn-vps-upd-apply");
+        const restartBtn = $("btn-vps-upd-restart");
+        if (!el) return;
+        _vpsUpdInfo = st || null;
+        if (!st) {
+          el.innerHTML = extra;
+          if (applyBtn) applyBtn.disabled = true;
+          if (restartBtn) restartBtn.disabled = true;
+          return;
+        }
+        let html;
+        if (!st.gitRepo) {
+          html = `⚠️ ${st.error ? esc(st.error) : "Thư mục VPS không phải git repo — cần <code>git clone</code> từ GitHub để cập nhật từ xa."}`;
+        } else {
+          const flags = [
+            st.supervised ? "✅ tự restart (run_vps.bat)" : "✅ tự restart (self-respawn)",
+            st.remoteUpdateEnabled ? "✅ cho phép cập nhật từ xa" : "⛔ node này không bật cập nhật từ xa",
+            st.dirty ? `⚠️ có file bị sửa cục bộ${st.dirtyFiles?.length ? ": " + esc(st.dirtyFiles.slice(0, 3).join(", ")) : ""}` : "",
+          ].filter(Boolean).join(" · ");
+          html = `Hiện tại <code>${esc(st.localCommit)}</code> (${esc(st.version)}) · GitHub <code>${esc(st.remoteCommit)}</code> · ` +
+            (st.behind > 0
+              ? `<strong style="color:var(--gold);">còn ${st.behind} commit chưa cập nhật</strong>`
+              : `<strong style="color:var(--green-text);">đã là bản mới nhất</strong>`) +
+            `<br>${flags}${st.error ? `<br>Lỗi: ${esc(st.error)}` : ""}`;
+        }
+        el.innerHTML = html + (extra ? `<br>${extra}` : "");
+        if (applyBtn) applyBtn.disabled = !(st.gitRepo && st.behind > 0 && !st.dirty && st.remoteUpdateEnabled);
+        if (restartBtn) restartBtn.disabled = !st.remoteUpdateEnabled;
+      }
+      async function checkVpsUpdate() {
+        if (!_vpsModalOpenUrl) return;
+        const res = await apiAt(_vpsModalOpenUrl, "host/update-status");
+        renderVpsUpdStatus(res);
+      }
+      $("btn-vps-upd-check")?.addEventListener("click", () => {
+        withBusyButton($("btn-vps-upd-check"), "Đang kiểm tra...", async () => {
+          try {
+            await checkVpsUpdate();
+          } catch (e) {
+            renderVpsUpdStatus(null, `<span style="color:var(--danger-soft);">❌ ${esc(e.message)} (VPS có thể chưa chạy bản code mới — cần cập nhật tay 1 lần đầu)</span>`);
+          }
+        });
+      });
+      $("btn-vps-upd-restart")?.addEventListener("click", () => {
+        if (!_vpsModalOpenUrl) return;
+        if (!confirm("Khởi động lại tiến trình Node trên VPS? Khách đang gánh sẽ tự thu hồi an toàn về Render trước khi restart.")) return;
+        withBusyButton($("btn-vps-upd-restart"), "Đang restart...", async () => {
+          try {
+            const res = await apiAt(_vpsModalOpenUrl, "host/update", { method: "POST", body: { restartOnly: true } });
+            toast(res.message || "VPS đang khởi động lại!");
+            renderVpsUpdStatus(null, `🔁 ${esc(res.message || "")}`);
+            setTimeout(() => { void probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true); }, 7000);
+          } catch (e) {
+            toast(`Lỗi khởi động lại VPS: ${e.message}`, "err");
+          }
+        });
+      });
+      $("btn-vps-upd-apply")?.addEventListener("click", () => {
+        if (!_vpsModalOpenUrl || !_vpsUpdInfo) return;
+        const tail = "\nVPS sẽ tự thu hồi khách về Render, tải code mới rồi tự khởi động lại sau vài giây (giữ nguyên link Cloudflare Tunnel).";
+        if (!confirm(`Cập nhật VPS từ ${_vpsUpdInfo.localCommit} → ${_vpsUpdInfo.remoteCommit} (${_vpsUpdInfo.behind} commit)?${tail}`)) return;
+        withBusyButton($("btn-vps-upd-apply"), "Đang cập nhật...", async () => {
+          try {
+            const res = await apiAt(_vpsModalOpenUrl, "host/update", { method: "POST", body: { restart: true } });
+            toast(res.message || "Đã cập nhật VPS!");
+            renderVpsUpdStatus(null, `✅ ${esc(res.message || "")} (${esc(res.from || "")} → ${esc(res.to || "")})`);
+            if (res.restarting) {
+              setTimeout(() => {
+                void probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true);
+                void checkVpsUpdate().catch(() => {});
+              }, 8000);
+            }
+          } catch (e) {
+            toast(`Lỗi cập nhật VPS: ${e.message}`, "err");
+          }
+        });
       });
 
       // ---- UNIVERSAL DRAG-TO-RESIZE COLUMNS FOR ALL TABLES ----
