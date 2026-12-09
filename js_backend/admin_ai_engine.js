@@ -21,8 +21,8 @@ const MAX_TOOL_ROUNDS = 5;
 
 const DEFAULT_AI_CONFIG = {
   providerMode: "auto", // "auto" (Gemini->OpenRouter) | "auto_or" (OpenRouter->Gemini) | "gemini" | "openrouter"
-  geminiModel: "gemini-2.5-flash",
-  openrouterModel: "google/gemini-2.5-flash",
+  geminiModel: "gemini-3.5-flash-lite",
+  openrouterModel: "nvidia/nemotron-3-ultra:free",
   geminiApiKey: "",
   openrouterApiKey: "",
   temperature: 0.3,
@@ -31,18 +31,20 @@ const DEFAULT_AI_CONFIG = {
 
 export const AI_MODEL_PRESETS = {
   gemini: [
-    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
     "gemini-2.5-flash-lite",
-    "gemini-2.5-pro",
-    "gemini-2.0-flash",
+    "gemini-3-flash",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
   ],
   openrouter: [
-    "google/gemini-2.5-flash",
-    "google/gemini-2.5-pro",
-    "openai/gpt-4o-mini",
-    "anthropic/claude-3.5-haiku",
-    "deepseek/deepseek-chat-v3-0324",
-    "meta-llama/llama-3.3-70b-instruct:free",
+    "nvidia/nemotron-3-ultra:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-nano-omni:free",
+    "meta/muse-ember-1.1:free",
   ],
 };
 
