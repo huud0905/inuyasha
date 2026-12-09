@@ -2930,7 +2930,7 @@
             </div>
             <div class="callout callout-gold" style="margin-bottom:12px;">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-shield"/></svg>
-              <div>Hỗ trợ <strong>Xem tóm tắt hồ sơ</strong>, <strong>Đặt lại mật khẩu</strong>, <strong>Nâng VIP nhanh (VIP 0 → VIP 20 / SVIP 10)</strong>, <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> và <strong>Xóa nhân vật</strong>. Bấm vào tên nhân vật hoặc nút <strong>Tóm tắt</strong> để xem chi tiết tài khoản & đội hình.</div>
+              <div>Hỗ trợ <strong>Xem tóm tắt hồ sơ</strong>, <strong>Đổi Email tài khoản</strong>, <strong>Đặt lại mật khẩu</strong>, <strong>Nâng VIP nhanh (VIP 0 → VIP 20 / SVIP 10)</strong>, <strong>Cấm Chat</strong>, <strong>Cấm chơi (Ban)</strong> và <strong>Xóa nhân vật</strong>. Bấm vào tên nhân vật hoặc nút <strong>Tóm tắt</strong> để xem chi tiết tài khoản & đội hình.</div>
             </div>
             <div class="player-summary-strip" id="players-summary-strip">
               <div class="ps-card">
@@ -4219,6 +4219,7 @@
       </div>
       <div class="row-flex" style="justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);">
         <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" id="btn-ps-open-changeemail" type="button">📧 Đổi Email</button>
           <button class="btn btn-sm btn-primary" id="btn-ps-open-resetpw" type="button">🔑 Đặt Lại Mật Khẩu</button>
           <button class="btn btn-sm btn-gold" id="btn-ps-open-vip" type="button">👑 Nâng VIP</button>
           <button class="btn btn-sm btn-danger" id="btn-ps-open-delete" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Người Chơi</button>
@@ -4267,6 +4268,50 @@
       <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
         <button class="btn" id="btn-rpw-cancel" type="button">Đóng</button>
         <button class="btn btn-primary" id="btn-rpw-confirm" type="button">🔑 Xác Nhận Đặt Lại MK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE EMAIL MODAL -->
+  <div class="modal-backdrop" id="change-email-modal-backdrop">
+    <div class="modal" style="max-width:520px;">
+      <div class="card-header">
+        <h3>📧 Đổi Email Tài Khoản Người Chơi</h3>
+        <button class="btn btn-sm" id="btn-cem-close" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label>Nhân vật & Email / Tài khoản hiện tại</label>
+        <div class="row-flex" style="justify-content:space-between;padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
+          <div>
+            <strong id="cem-target-name" style="color:var(--gold);">—</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Email / TK cũ: <strong id="cem-target-account" style="color:var(--text);">—</strong></div>
+          </div>
+          <span class="badge" id="cem-target-server">S1</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cem-new-email">Email mới (Gmail thật)</label>
+        <input type="email" id="cem-new-email" placeholder="VD: tenmoi@gmail.com" maxlength="120" autocomplete="off">
+        <div style="font-size:11.5px;color:var(--muted);margin-top:5px;">Sẽ đổi trực tiếp cả <code>account_key</code> (tên đăng nhập) lẫn <code>portal_profile.email</code> — giải phóng hoàn toàn Email cũ (kể cả gmail rác) và không cần OTP.</div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="cem-sync-all-clusters" checked style="width:auto;margin:0;">
+          <span>Đồng bộ đổi Email trên tất cả cụm máy chủ (S1 / S2 / S3) có cùng tài khoản cũ</span>
+        </label>
+        <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;margin-top:6px;">
+          <input type="checkbox" id="cem-revoke-sessions" checked style="width:auto;margin:0;">
+          <span>Đăng xuất các phiên đăng nhập cũ của tài khoản này</span>
+        </label>
+      </div>
+      <div id="cem-success-box" style="display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(22,163,74,0.1);border:1px solid rgba(22,163,74,0.35);font-size:12.5px;">
+        <div style="font-weight:700;color:#15803d;margin-bottom:4px;">✅ Đã đổi Email tài khoản thành công!</div>
+        <div id="cem-success-detail" style="color:var(--text);"></div>
+        <button class="btn btn-sm" id="btn-cem-copy" type="button" style="margin-top:8px;">📋 Copy Email đăng nhập mới</button>
+      </div>
+      <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn" id="btn-cem-cancel" type="button">Đóng</button>
+        <button class="btn btn-primary" id="btn-cem-confirm" type="button">📧 Xác Nhận Đổi Email</button>
       </div>
     </div>
   </div>
@@ -4510,7 +4555,7 @@
         const queryParams = qIdx >= 0 ? new URLSearchParams(pStr.slice(qIdx + 1)) : null;
 
         // Player-specific route (ignore action verbs like player/vip, player/ban, player/summary, etc.)
-        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "update"]);
+        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "change-email", "update"]);
         const pidMatch = pathOnly.match(/^players?\/([^/]+)$/i);
         const pathPid = pidMatch && !RESERVED_PLAYER_VERBS.has(pidMatch[1].toLowerCase()) ? pidMatch[1] : "";
         const rawTarget = typeof body?.target === "string" ? body.target.trim() : "";
@@ -7566,6 +7611,7 @@
       }
       let summaryCurrentPlayer = null;
       let rpwTarget = { playerId: "", playerName: "", accountKey: "", serverId: 1, lastSetPwd: "" };
+      let ceAdminTarget = { playerId: "", playerName: "", accountId: "", accountKey: "", serverId: 1, clusterUrl: "", lastSetEmail: "" };
 
       function fmtTsVN(tsSecOrMs) {
         const n = Number(tsSecOrMs || 0);
@@ -7715,6 +7761,7 @@
               <td>${fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt">📋 Tóm tắt</button>
+                <button class="btn btn-sm btn-changeemail-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-cluster="${esc(p._clusterUrl || "")}" title="Đổi Email tài khoản đăng nhập">📧 Đổi Mail</button>
                 <button class="btn btn-sm btn-resetpw-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" title="Đặt lại mật khẩu đăng nhập">🔑 Đổi MK</button>
                 <button class="btn btn-sm btn-gold btn-vip-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-vip="${p.vip}">👑 VIP</button>
                 ${
@@ -7748,6 +7795,16 @@
 
         document.querySelectorAll(".btn-summary-player").forEach((b) => {
           b.addEventListener("click", () => openPlayerSummaryModal(b.dataset.pid));
+        });
+
+        document.querySelectorAll(".btn-changeemail-player").forEach((b) => {
+          b.addEventListener("click", () => openChangeEmailModal({
+            playerId: b.dataset.pid,
+            playerName: b.dataset.name,
+            accountKey: b.dataset.acc || "",
+            serverId: Number(b.dataset.sv) || 1,
+            clusterUrl: b.dataset.cluster || "",
+          }));
         });
 
         document.querySelectorAll(".btn-resetpw-player").forEach((b) => {
@@ -8021,6 +8078,7 @@
               <div class="ps-box">
                 <div class="ps-box-title">🔐 Tài Khoản Đăng Nhập</div>
                 <div class="ps-kv"><span>Tên đăng nhập</span><strong>${esc(s.account_key || "(Chưa rõ)")}</strong></div>
+                ${s.portal_email && s.portal_email.toLowerCase() !== String(s.account_key || "").toLowerCase() ? `<div class="ps-kv"><span>Email bảo mật</span><strong>${esc(s.portal_email)}</strong></div>` : ""}
                 <div class="ps-kv"><span>Số điện thoại</span><strong>${esc(s.phone || "Chưa gắn")}</strong></div>
                 <div class="ps-kv"><span>Ngày tạo TK</span><strong>${esc(fmtTsVN(s.created_at))}</strong></div>
                 <div class="ps-kv"><span>Hoạt động gần nhất</span><strong>${s.is_online ? '<span style="color:#16a34a;">Đang online</span>' : esc(`${fmtOfflineDuration(s.last_seen_at || s.last_login_at)} (${fmtTsVN(s.last_seen_at || s.last_login_at)})`)}</strong></div>
@@ -8075,6 +8133,18 @@
       $("btn-ps-done")?.addEventListener("click", closePlayerSummaryModal);
       $("player-summary-modal-backdrop")?.addEventListener("click", (e) => {
         if (e.target === $("player-summary-modal-backdrop")) closePlayerSummaryModal();
+      });
+      $("btn-ps-open-changeemail")?.addEventListener("click", () => {
+        if (!summaryCurrentPlayer) return;
+        const s = summaryCurrentPlayer;
+        closePlayerSummaryModal();
+        openChangeEmailModal({
+          playerId: s.player_id,
+          playerName: s.player_name,
+          accountId: s.account_id,
+          accountKey: s.account_key,
+          serverId: s.server_id,
+        });
       });
       $("btn-ps-open-resetpw")?.addEventListener("click", () => {
         if (!summaryCurrentPlayer) return;
@@ -8180,6 +8250,133 @@
           toast("Đã copy Tài khoản & Mật khẩu mới!");
         } catch {
           prompt("Copy thông tin đăng nhập mới:", text);
+        }
+      });
+
+      function openChangeEmailModal(info) {
+        ceAdminTarget = {
+          playerId: info.playerId || "",
+          playerName: info.playerName || "—",
+          accountId: info.accountId || "",
+          accountKey: info.accountKey || "",
+          serverId: Number(info.serverId) || 1,
+          clusterUrl: info.clusterUrl || "",
+          lastSetEmail: "",
+        };
+        $("cem-target-name").textContent = ceAdminTarget.playerName;
+        $("cem-target-account").textContent = ceAdminTarget.accountKey || "(Chưa rõ)";
+        $("cem-target-server").textContent = `S${ceAdminTarget.serverId}`;
+        $("cem-new-email").value = "";
+        $("cem-sync-all-clusters").checked = true;
+        $("cem-revoke-sessions").checked = true;
+        $("cem-success-box").style.display = "none";
+        $("change-email-modal-backdrop").classList.add("open");
+        setTimeout(() => $("cem-new-email")?.focus(), 40);
+      }
+
+      function closeChangeEmailModal() {
+        $("change-email-modal-backdrop")?.classList.remove("open");
+      }
+
+      $("btn-cem-close")?.addEventListener("click", closeChangeEmailModal);
+      $("btn-cem-cancel")?.addEventListener("click", closeChangeEmailModal);
+      $("change-email-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("change-email-modal-backdrop")) closeChangeEmailModal();
+      });
+      $("btn-cem-confirm")?.addEventListener("click", () => {
+        const newEmail = ($("cem-new-email")?.value || "").trim().toLowerCase();
+        if (!newEmail || newEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
+          toast("Vui lòng nhập đúng địa chỉ Email mới hợp lệ!", "err");
+          $("cem-new-email")?.focus();
+          return;
+        }
+        const syncAll = Boolean($("cem-sync-all-clusters")?.checked);
+        const revokeSessions = Boolean($("cem-revoke-sessions")?.checked);
+        withBusyButton($("btn-cem-confirm"), "Đang đổi Email...", async () => {
+          const primaryRes = await api("player/change-email", {
+            method: "POST",
+            body: {
+              player_id: ceAdminTarget.playerId,
+              account_id: ceAdminTarget.accountId,
+              old_account_key: ceAdminTarget.accountKey,
+              new_email: newEmail,
+              revoke_sessions: revokeSessions,
+            },
+          });
+          const oldKey = primaryRes.result?.old_account_key || ceAdminTarget.accountKey;
+          const updatedLabels = [`S${ceAdminTarget.serverId}`];
+          const skippedLabels = [];
+          const failedNotes = [];
+
+          if (syncAll && oldKey) {
+            const primaryUrl = normalizeClusterUrl(
+              ceAdminTarget.clusterUrl ||
+              resolveTargetClusterUrl("player/change-email", { player_id: ceAdminTarget.playerId }) ||
+              API_BASE ||
+              defaultApiBase ||
+              location.origin
+            );
+            const peers = getKnownClusters().filter((cl) => normalizeClusterUrl(cl.url) !== primaryUrl);
+            if (peers.length > 0) {
+              const peerResults = await Promise.all(
+                peers.map(async (cl) => {
+                  try {
+                    const r = await apiAt(cl.url, "player/change-email", {
+                      method: "POST",
+                      body: {
+                        old_account_key: oldKey,
+                        new_email: newEmail,
+                        revoke_sessions: revokeSessions,
+                        allow_missing: true,
+                      },
+                    });
+                    return { cl, ok: true, res: r };
+                  } catch (err) {
+                    return { cl, ok: false, error: err?.message || String(err) };
+                  }
+                })
+              );
+              for (const pr of peerResults) {
+                const tag = pr.cl.serverId ? `S${pr.cl.serverId}` : pr.cl.label;
+                if (pr.ok && pr.res?.result?.skipped) {
+                  skippedLabels.push(tag);
+                } else if (pr.ok) {
+                  updatedLabels.push(tag);
+                } else {
+                  failedNotes.push(`${tag}: ${pr.error}`);
+                }
+              }
+            }
+          }
+
+          ceAdminTarget.accountKey = newEmail;
+          ceAdminTarget.lastSetEmail = newEmail;
+          $("cem-target-account").textContent = newEmail;
+          let detailHtml = `Email cũ: <code>${esc(oldKey || "—")}</code> → Email mới: <strong>${esc(newEmail)}</strong>`;
+          detailHtml += `<div style="margin-top:4px;font-size:12px;">Đã đồng bộ cụm: <strong>${esc(updatedLabels.join(", "))}</strong>`;
+          if (skippedLabels.length) detailHtml += ` • Chưa có TK trên: ${esc(skippedLabels.join(", "))}`;
+          detailHtml += `</div>`;
+          if (failedNotes.length) {
+            detailHtml += `<div style="margin-top:4px;color:var(--danger);font-size:12px;">Lỗi cụm khác: ${esc(failedNotes.join("; "))}</div>`;
+          }
+          $("cem-success-detail").innerHTML = detailHtml;
+          $("cem-success-box").style.display = "block";
+          toast(
+            failedNotes.length
+              ? `Đã đổi Email trên ${updatedLabels.join(", ")}, nhưng có cụm lỗi: ${failedNotes[0]}`
+              : `Đã đổi Email cho ${ceAdminTarget.playerName} sang ${newEmail} (${updatedLabels.join(", ")})!`,
+            failedNotes.length ? "err" : "ok"
+          );
+          silentRefreshPlayers(true);
+        }, { errPrefix: "Lỗi đổi Email: " });
+      });
+      $("btn-cem-copy")?.addEventListener("click", async () => {
+        const text = `Email đăng nhập mới: ${ceAdminTarget.lastSetEmail}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Đã copy Email đăng nhập mới!");
+        } catch {
+          prompt("Copy Email đăng nhập mới:", text);
         }
       });
 

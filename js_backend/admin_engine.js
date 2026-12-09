@@ -2233,6 +2233,156 @@ export async function resetPlayerPasswordAdmin(conn, payload = {}) {
   };
 }
 
+export function changePlayerEmailAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  const rawAccId = String(payload.account_id || payload.accountId || "").trim();
+  const oldAccKey = String(payload.old_account_key || payload.oldAccountKey || "").trim().toLowerCase();
+  const newEmail = String(payload.new_email || payload.newEmail || payload.email || "")
+    .replace(/[\u0000-\u001F\u007F\u00A0\u200B\uFEFF]/g, "")
+    .trim()
+    .toLowerCase();
+  const revokeSessions = payload.revoke_sessions !== false && payload.revokeSessions !== false;
+  const allowMissing = Boolean(payload.allow_missing || payload.allowMissing);
+
+  if (!newEmail || newEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
+    throw new Error("Địa chỉ Email mới không hợp lệ!");
+  }
+  if (pid && mp.isBotPlayerId(pid)) {
+    throw new Error("Không thể đổi Email cho Bot hệ thống!");
+  }
+
+  let accRow = null;
+  let playerName = "";
+  let resolvedPid = pid;
+
+  if (pid) {
+    const pRow = mp.getPlayerRow(conn, pid);
+    if (pRow) {
+      playerName = String(pRow.player_name || pid);
+      const aid = String(pRow.account_id || "").trim();
+      if (aid) {
+        accRow = conn
+          .execute("SELECT account_id, account_key, phone FROM accounts WHERE account_id = ? LIMIT 1", [aid])
+          .fetchone();
+      }
+    }
+  }
+  if (!accRow && rawAccId) {
+    accRow = conn
+      .execute("SELECT account_id, account_key, phone FROM accounts WHERE account_id = ? LIMIT 1", [rawAccId])
+      .fetchone();
+  }
+  if (!accRow && oldAccKey) {
+    accRow = conn
+      .execute("SELECT account_id, account_key, phone FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [oldAccKey])
+      .fetchone();
+    if (!accRow) {
+      const pRows = conn
+        .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'")
+        .fetchall();
+      for (const pr of pRows) {
+        try {
+          const parsed = JSON.parse(pr.data_json || "{}");
+          if (String(parsed?.email || "").trim().toLowerCase() === oldAccKey) {
+            const aid = String(pr.player_id || "").slice(5);
+            accRow = conn
+              .execute("SELECT account_id, account_key, phone FROM accounts WHERE account_id = ? LIMIT 1", [aid])
+              .fetchone();
+            if (accRow) break;
+          }
+        } catch {}
+      }
+    }
+  }
+
+  if (!accRow) {
+    if (allowMissing) {
+      return {
+        ok: true,
+        skipped: true,
+        code: "ACCOUNT_NOT_ON_CLUSTER",
+        message: "Tài khoản chưa có trên cụm này",
+      };
+    }
+    throw new Error("Không tìm thấy tài khoản tương ứng trên cụm máy chủ này!");
+  }
+
+  const accountId = String(accRow.account_id || "");
+  const prevAccountKey = String(accRow.account_key || "").trim();
+
+  // Check duplicate account_key or portal_profile.email belonging to a DIFFERENT account
+  const dupByKey = conn
+    .execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [newEmail])
+    .fetchone();
+  if (dupByKey && String(dupByKey.account_id) !== accountId) {
+    throw new Error("Email mới này đã được sử dụng cho tài khoản khác!");
+  }
+  const profRows = conn
+    .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'portal_profile' AND player_id LIKE 'acct:%'")
+    .fetchall();
+  for (const pr of profRows) {
+    const aid = String(pr.player_id || "").slice(5);
+    if (!aid || aid === accountId) continue;
+    try {
+      const parsed = JSON.parse(pr.data_json || "{}");
+      if (String(parsed?.email || "").trim().toLowerCase() === newEmail) {
+        throw new Error("Email mới này đã liên kết với tài khoản khác!");
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message.includes("liên kết với tài khoản khác")) throw e;
+    }
+  }
+
+  const existingProf = mp.loadSharedState(conn, `acct:${accountId}`, "portal_profile", () => ({
+    email: "",
+    phone: "",
+    updatedAt: 0,
+  }));
+  const keepPhone = String(accRow.phone || existingProf?.phone || "").trim();
+  const updatedAt = nowTs();
+
+  if (revokeSessions) {
+    conn.execute("UPDATE accounts SET account_key = ?, handoff_token = '' WHERE account_id = ?", [newEmail, accountId]);
+  } else {
+    conn.execute("UPDATE accounts SET account_key = ? WHERE account_id = ?", [newEmail, accountId]);
+  }
+  mp.saveSharedState(conn, `acct:${accountId}`, "portal_profile", {
+    email: newEmail,
+    phone: keepPhone,
+    updatedAt,
+  });
+
+  let revokedSessions = 0;
+  if (revokeSessions) {
+    const sessCntRow = conn
+      .execute("SELECT COUNT(*) AS cnt FROM sessions WHERE account_id = ?", [accountId])
+      .fetchone();
+    revokedSessions = mp.safeInt(sessCntRow?.cnt ?? sessCntRow?.[0], 0);
+    conn.execute("DELETE FROM sessions WHERE account_id = ?", [accountId]);
+  }
+
+  if (!playerName) {
+    const firstP = conn
+      .execute("SELECT player_id, player_name FROM players WHERE account_id = ? LIMIT 1", [accountId])
+      .fetchone();
+    if (firstP) {
+      resolvedPid = resolvedPid || String(firstP.player_id || "");
+      playerName = String(firstP.player_name || firstP.player_id || accountId);
+    }
+  }
+
+  return {
+    ok: true,
+    player_id: resolvedPid,
+    player_name: playerName || accountId,
+    account_id: accountId,
+    old_account_key: prevAccountKey,
+    account_key: newEmail,
+    email: newEmail,
+    revoked_sessions: revokedSessions,
+  };
+}
+
 export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const pid = String(playerId || "").trim();
   if (!pid) throw new Error("Thiếu player_id!");
@@ -2365,13 +2515,18 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const serverNow = mp.safeInt(runtimeInfo?.nowSec ?? runtimeInfo?.serverNow, nowTs());
   const lastSeenAt = isOnline ? serverNow : Math.max(dbLastLogin, memLastSeen);
 
+  const portalProf = accountId
+    ? mp.loadSharedState(conn, `acct:${accountId}`, "portal_profile", () => ({ email: "", phone: "" }))
+    : { email: "", phone: "" };
+
   return {
     player_id: pid,
     player_name: String(pRow.player_name || ""),
     server_id: serverId,
     account_id: accountId,
     account_key: String(pRow.account_key || ""),
-    phone: String(pRow.phone || ""),
+    portal_email: String(portalProf?.email || ""),
+    phone: String(pRow.phone || portalProf?.phone || ""),
     created_at: mp.safeInt(pRow.acc_created_at, 0),
     last_login_at: dbLastLogin,
     is_online: isOnline,

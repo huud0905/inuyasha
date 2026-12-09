@@ -631,6 +631,7 @@ export function portalUpdateProfile(conn, tok, body = {}) {
 
   const ownedIds = new Set(matches.accountIds.length ? matches.accountIds.map(String) : [targetId]);
   const current = getAccountProfile(conn, targetId);
+  const currentEmailNorm = cleanStr(current.email, 120).toLowerCase();
   const nextEmailRaw = body.email !== undefined ? body.email : current.email;
   const nextPhoneRaw = body.phone !== undefined ? body.phone : current.phone;
 
@@ -639,12 +640,18 @@ export function portalUpdateProfile(conn, tok, body = {}) {
   const phoneCheck = validatePhone(nextPhoneRaw);
   if (!phoneCheck.ok) return { status: 400, data: { ok: false, error: phoneCheck.error } };
 
-  if (emailCheck.value) {
-    const owner = findAccountByIdentifier(conn, emailCheck.value);
-    if (owner && !ownedIds.has(String(owner.account_id))) {
-      return { status: 400, data: { ok: false, error: "Địa chỉ Email này đã liên kết với tài khoản khác!" } };
-    }
+  // Changing email to a new address MUST go through the OTP-verified Change Email endpoint
+  if (body.email !== undefined && emailCheck.value !== currentEmailNorm) {
+    return {
+      status: 400,
+      data: {
+        ok: false,
+        code: "USE_CHANGE_EMAIL_OTP",
+        error: "Để đổi Email tài khoản, vui lòng dùng mục 'Đổi Email Tài Khoản' có xác thực mã OTP gửi về Email mới!",
+      },
+    };
   }
+
   if (phoneCheck.value) {
     const owner = findAccountByIdentifier(conn, phoneCheck.value);
     if (owner && !ownedIds.has(String(owner.account_id))) {
@@ -656,7 +663,7 @@ export function portalUpdateProfile(conn, tok, body = {}) {
   for (const aid of ownedIds) {
     conn.execute("UPDATE accounts SET phone = ? WHERE account_id = ?", [phoneCheck.value, aid]);
     mp.saveSharedState(conn, `acct:${aid}`, "portal_profile", {
-      email: emailCheck.value,
+      email: currentEmailNorm,
       phone: phoneCheck.value,
       updatedAt,
     });
@@ -668,7 +675,219 @@ export function portalUpdateProfile(conn, tok, body = {}) {
     mutated: true,
     data: {
       ok: true,
-      message: "Cập nhật thông tin bảo mật thành công!",
+      message: "Cập nhật số điện thoại thành công!",
+      profile: getAccountProfile(conn, targetId),
+    },
+  };
+}
+
+export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+  const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
+  const row = conn
+    .execute("SELECT account_id, account_key, phone FROM accounts WHERE account_id = ? LIMIT 1", [targetId])
+    .fetchone();
+  if (!row) {
+    return {
+      status: 404,
+      data: { ok: false, notFound: true, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" },
+    };
+  }
+
+  const newEmailRaw = cleanStr(body.newEmail || body.email, 120).toLowerCase();
+  const emailCheck = validateEmail(newEmailRaw);
+  if (!emailCheck.ok || !emailCheck.value) {
+    return { status: 400, data: { ok: false, error: emailCheck.error || "Vui lòng nhập địa chỉ Email mới hợp lệ!" } };
+  }
+  const newEmail = emailCheck.value;
+  const curProfile = getAccountProfile(conn, targetId);
+  const curEmail = cleanStr(curProfile.email || row.account_key, 120).toLowerCase();
+  if (newEmail === curEmail && String(row.account_key || "").trim().toLowerCase() === newEmail) {
+    return { status: 400, data: { ok: false, error: "Email mới trùng với Email hiện tại của tài khoản!" } };
+  }
+
+  const ownedIds = new Set(matches.accountIds.length ? matches.accountIds.map(String) : [targetId]);
+  const dup = findAccountByIdentifier(conn, newEmail);
+  if (dup && !ownedIds.has(String(dup.account_id))) {
+    return { status: 400, data: { ok: false, error: "Địa chỉ Email mới này đã được sử dụng cho tài khoản khác!" } };
+  }
+
+  const now = nowTs();
+  const prev = mp.loadSharedState(conn, `acct:${targetId}`, "email_change_otp", () => null);
+  if (prev && prev.lastSentAt && now - Number(prev.lastSentAt) < 60) {
+    const wait = 60 - (now - Number(prev.lastSentAt));
+    return { status: 429, data: { ok: false, error: `Vui lòng đợi ${wait} giây trước khi gửi lại mã OTP!` } };
+  }
+  const sameHour = prev && prev.hourWindowStart && now - Number(prev.hourWindowStart) < 3600;
+  if (sameHour && Number(prev.hourCount || 0) >= 8) {
+    return { status: 429, data: { ok: false, error: "Bạn đã gửi OTP đổi Email quá nhiều lần trong 1 giờ. Vui lòng thử lại sau!" } };
+  }
+
+  const otpCode = String(crypto.randomInt(100000, 999999));
+  const salt = crypto.randomBytes(12).toString("hex");
+  const otpHash = crypto.createHash("sha256").update(`${salt}:${otpCode}`).digest("hex");
+
+  try {
+    await mailOtp.sendOtpEmail(conn, {
+      toEmail: newEmail,
+      otpCode,
+      purpose: "change_email",
+      account: String(row.account_key || curEmail || targetId),
+    });
+  } catch (err) {
+    return {
+      status: 503,
+      data: { ok: false, error: String(err?.message || "Không thể gửi mã OTP tới Email mới lúc này!") },
+    };
+  }
+
+  const sentNow = nowTs();
+  mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", {
+    newEmail,
+    salt,
+    otpHash,
+    expireAt: sentNow + 300,
+    lastSentAt: sentNow,
+    hourWindowStart: sameHour ? Number(prev.hourWindowStart) : sentNow,
+    hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
+    attempts: 0,
+    used: false,
+  });
+  conn.commit();
+
+  return {
+    status: 200,
+    mutated: true,
+    data: {
+      ok: true,
+      cooldown: 60,
+      expiresInSec: 300,
+      message: `Đã gửi mã OTP 6 số đến ${maskEmail(newEmail)}. Vui lòng kiểm tra hộp thư (kể cả Spam/Quảng cáo)!`,
+    },
+  };
+}
+
+export async function portalChangeEmailConfirm(conn, tok, body = {}) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+  const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
+  const row = conn
+    .execute("SELECT account_id, account_key, pw_salt, pw_hash, phone FROM accounts WHERE account_id = ? LIMIT 1", [
+      targetId,
+    ])
+    .fetchone();
+  if (!row) {
+    return {
+      status: 404,
+      data: { ok: false, notFound: true, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" },
+    };
+  }
+
+  const newEmailRaw = cleanStr(body.newEmail || body.email, 120).toLowerCase();
+  const emailCheck = validateEmail(newEmailRaw);
+  if (!emailCheck.ok || !emailCheck.value) {
+    return { status: 400, data: { ok: false, error: emailCheck.error || "Địa chỉ Email mới không hợp lệ!" } };
+  }
+  const newEmail = emailCheck.value;
+  const password = cleanStr(body.password || body.currentPassword || body.pwd, 64);
+  if (!password) {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập mật khẩu hiện tại để xác nhận đổi Email!" } };
+  }
+
+  const validPw = await verifyPwAsync(password, row.pw_salt, row.pw_hash);
+  if (!validPw) {
+    return { status: 400, data: { ok: false, error: "Mật khẩu hiện tại không chính xác!" } };
+  }
+
+  const ownedIds = new Set(matches.accountIds.length ? matches.accountIds.map(String) : [targetId]);
+  const dup = findAccountByIdentifier(conn, newEmail);
+  if (dup && !ownedIds.has(String(dup.account_id))) {
+    return { status: 400, data: { ok: false, error: "Địa chỉ Email mới này đã được sử dụng cho tài khoản khác!" } };
+  }
+
+  const oldAccountKey = String(row.account_key || "").trim().toLowerCase();
+  const proofStr = cleanStr(body.emailChangeProof, 600);
+  let verifiedByProof = false;
+  if (proofStr) {
+    const parsedProof = vietqr.verifyScopedToken("email_change_proof", proofStr);
+    if (
+      parsedProof &&
+      String(parsedProof.newEmail || "").toLowerCase() === newEmail &&
+      String(parsedProof.oldAccountKey || "").toLowerCase() === oldAccountKey
+    ) {
+      verifiedByProof = true;
+    }
+  }
+
+  if (!verifiedByProof) {
+    const code = cleanStr(body.otp || body.code, 16).replace(/\D+/g, "");
+    if (code.length !== 6) {
+      return { status: 400, data: { ok: false, error: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email mới!" } };
+    }
+    const st = mp.loadSharedState(conn, `acct:${targetId}`, "email_change_otp", () => null);
+    if (!st || st.used) {
+      return { status: 400, data: { ok: false, error: "Chưa có mã OTP hợp lệ hoặc mã đã được sử dụng. Vui lòng bấm Gửi Mã OTP!" } };
+    }
+    if (nowTs() > Number(st.expireAt || 0)) {
+      return { status: 400, data: { ok: false, error: "Mã OTP đã hết hạn (5 phút), vui lòng bấm gửi mã mới!" } };
+    }
+    if (String(st.newEmail || "").toLowerCase() !== newEmail) {
+      return { status: 400, data: { ok: false, error: "Email mới không khớp với Email đã nhận mã OTP!" } };
+    }
+    if (Number(st.attempts || 0) >= 5) {
+      return { status: 400, data: { ok: false, error: "Bạn đã nhập sai OTP quá 5 lần, vui lòng gửi mã mới!" } };
+    }
+    const expected = crypto.createHash("sha256").update(`${st.salt || ""}:${code}`).digest("hex");
+    const aBuf = Buffer.from(expected, "utf8");
+    const bBuf = Buffer.from(String(st.otpHash || ""), "utf8");
+    if (aBuf.length !== bBuf.length || !crypto.timingSafeEqual(aBuf, bBuf)) {
+      st.attempts = Number(st.attempts || 0) + 1;
+      mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", st);
+      conn.commit();
+      return { status: 400, data: { ok: false, error: `Mã OTP không chính xác! (Còn ${Math.max(0, 5 - st.attempts)} lần thử)` } };
+    }
+    st.used = true;
+    st.usedAt = nowTs();
+    mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", st);
+  }
+
+  // Update primary account_key -> newEmail (frees old email completely!) & sync portal_profile.email
+  const curProfile = getAccountProfile(conn, targetId);
+  const keepPhone = cleanStr(curProfile.phone || row.phone || "", 24);
+  const updatedAt = nowTs();
+
+  conn.execute("UPDATE accounts SET account_key = ? WHERE account_id = ?", [newEmail, targetId]);
+  for (const aid of ownedIds) {
+    mp.saveSharedState(conn, `acct:${aid}`, "portal_profile", {
+      email: newEmail,
+      phone: keepPhone,
+      updatedAt,
+    });
+  }
+  conn.commit();
+
+  const nextPayToken = vietqr.signPayToken({ accountId: targetId, accountKey: newEmail });
+  const emailChangeProof =
+    proofStr && verifiedByProof
+      ? proofStr
+      : vietqr.signScopedToken("email_change_proof", { oldAccountKey, newEmail }, 180);
+
+  return {
+    status: 200,
+    mutated: true,
+    data: {
+      ok: true,
+      message: `Đã đổi Email tài khoản sang ${newEmail} thành công! Email cũ đã được giải phóng.`,
+      accountId: targetId,
+      account: newEmail,
+      oldAccount: oldAccountKey,
+      payToken: nextPayToken,
+      emailChangeProof,
       profile: getAccountProfile(conn, targetId),
     },
   };

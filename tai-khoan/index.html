@@ -306,16 +306,41 @@
             </div>
             <div class="security-grid">
               <form id="form-profile" class="sub-panel form-grid">
-                <h3>Liên Kết Email &amp; Số Điện Thoại</h3>
+                <h3>Liên Kết Số Điện Thoại</h3>
                 <div class="field">
-                  <label for="prof-email">Email bảo mật</label>
-                  <input id="prof-email" class="input" type="email" placeholder="Nhập email nhận hỗ trợ tài khoản" maxlength="120">
+                  <label for="prof-email">Email tài khoản hiện tại</label>
+                  <input id="prof-email" class="input" type="email" readonly placeholder="Chưa gắn Email" style="opacity:0.8;cursor:not-allowed;">
+                  <div class="field-hint">Muốn đổi sang Email mới (kể cả khi Email cũ là gmail rác)? Dùng mục <strong>Đổi Email Tài Khoản</strong> bên dưới.</div>
                 </div>
                 <div class="field">
                   <label for="prof-phone">Số điện thoại</label>
                   <input id="prof-phone" class="input" type="tel" placeholder="VD: 0912345678" maxlength="20">
                 </div>
-                <button id="btn-prof-submit" class="btn btn-gold" type="submit">Lưu Hồ Sơ Bảo Mật</button>
+                <button id="btn-prof-submit" class="btn btn-gold" type="submit">Lưu Số Điện Thoại</button>
+              </form>
+
+              <form id="form-change-email" class="sub-panel form-grid">
+                <h3>Đổi Email Tài Khoản (OTP)</h3>
+                <div class="field">
+                  <label for="ce-new-email">Email mới (Gmail thật để nhận OTP)</label>
+                  <div class="input-wrap">
+                    <input id="ce-new-email" class="input" type="email" placeholder="tenmoi@gmail.com" required maxlength="120" autocomplete="email">
+                    <button type="button" id="btn-ce-send-otp" class="input-action-btn" style="color:var(--gold-soft);font-weight:700;">Gửi Mã OTP</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="ce-otp">Mã OTP 6 số (gửi về Email mới)</label>
+                  <input id="ce-otp" class="input" type="text" inputmode="numeric" placeholder="Nhập mã 6 số trong hộp thư Email mới" required minlength="6" maxlength="6" autocomplete="one-time-code" style="letter-spacing:0.2em;font-weight:800;">
+                </div>
+                <div class="field">
+                  <label for="ce-password">Mật khẩu hiện tại</label>
+                  <div class="input-wrap">
+                    <input id="ce-password" class="input" type="password" placeholder="Nhập mật khẩu để xác nhận" required maxlength="64" autocomplete="current-password">
+                    <button type="button" class="input-action-btn" data-toggle-pw="ce-password">Hiện</button>
+                  </div>
+                  <div class="field-hint">Không cần nhận mail từ Email cũ. Đổi xong sẽ thay thế tên đăng nhập trên toàn bộ cụm và giải phóng Email cũ.</div>
+                </div>
+                <button id="btn-ce-submit" class="btn btn-gold" type="submit">Xác Nhận Đổi Email</button>
               </form>
 
               <form id="form-change-pw" class="sub-panel form-grid">
@@ -384,6 +409,6 @@
 
   <script src="/src/portal/js/core.js?v=20261209r421" defer></script>
   <script src="/src/portal/js/layout.js?v=20261209r421" defer></script>
-  <script src="/src/portal/js/account.js?v=20261209r423" defer></script>
+  <script src="/src/portal/js/account.js?v=20261209r424" defer></script>
 </body>
 </html>

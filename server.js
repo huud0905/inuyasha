@@ -71,7 +71,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r423";
+const APP_VERSION = "r424";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3932,6 +3932,25 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, result } };
             }
+            if (sub === "player/change-email" && req.method === "POST") {
+              if (turso && tursoHydrated) {
+                const cands = [body?.old_account_key, body?.oldAccountKey, body?.new_email, body?.newEmail, body?.account_id, body?.accountId]
+                  .map((v) => String(v || "").trim())
+                  .filter(Boolean);
+                if (cands.length > 0) await hydrateAccountFromTursoIfMissing([...new Set(cands)]);
+              }
+              const result = admin_engine.changePlayerEmailAdmin(conn, body);
+              if (!result.skipped) {
+                admin_engine.appendAuditLog(conn, {
+                  action: "player.change_email",
+                  category: "players",
+                  summary: `Đổi Email TK cho ${result.player_name}: ${result.old_account_key || result.account_id} -> ${result.account_key}`,
+                  detail: result,
+                });
+                await flushWrites();
+              }
+              return { status: 200, data: { ok: true, result } };
+            }
             if (sub === "player/update" && req.method === "POST") {
               return { status: 403, data: { ok: false, error: "Không được phép chỉnh sửa chỉ số người chơi! Chỉ hỗ trợ Cấm chơi hoặc Xóa." } };
             }
@@ -5302,6 +5321,8 @@ async function main() {
           pathLower === "/api/portal/forgot-password/request" ||
           pathLower === "/api/portal/forgot-password/confirm" ||
           pathLower === "/api/portal/change-password" ||
+          pathLower === "/api/portal/change-email/send-otp" ||
+          pathLower === "/api/portal/change-email/confirm" ||
           pathLower === "/api/portal/profile" ||
           pathLower === "/api/portal/redeem-giftcode"
         ) {
@@ -5362,11 +5383,17 @@ async function main() {
                 return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!" }, 401);
               }
               if (turso && tursoHydrated) {
-                const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
-                if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
+                const tokCands = [tok.accountKey, tok.accountId, payload?.newEmail, payload?.email]
+                  .map((v) => String(v || "").trim())
+                  .filter(Boolean);
+                if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing([...new Set(tokCands)]);
               }
               if (pathLower === "/api/portal/change-password") {
                 out = await portalApi.portalChangePassword(reqDb.conn, tok, payload);
+              } else if (pathLower === "/api/portal/change-email/send-otp") {
+                out = await portalApi.portalChangeEmailSendOtp(reqDb.conn, tok, payload);
+              } else if (pathLower === "/api/portal/change-email/confirm") {
+                out = await portalApi.portalChangeEmailConfirm(reqDb.conn, tok, payload);
               } else if (pathLower === "/api/portal/profile") {
                 out = portalApi.portalUpdateProfile(reqDb.conn, tok, payload);
               } else {

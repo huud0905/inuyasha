@@ -829,6 +829,38 @@ function getPayTokenVerifySecrets() {
   return ["inuyasha-vietqr-default-secret-2026"];
 }
 
+export function signScopedToken(kind, payloadObj, ttlSec = 180) {
+  const k = String(kind || "scoped").trim();
+  const payload = { ...payloadObj, kind: k, exp: nowSec() + Math.max(30, safeInt(ttlSec, 180)) };
+  const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getPayTokenSecret()).update(b64).digest("base64url");
+  return `${b64}.${sig}`;
+}
+
+export function verifyScopedToken(kind, token) {
+  const k = String(kind || "scoped").trim();
+  const raw = String(token || "").trim();
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+  const [b64, sig] = parts;
+  let validSig = false;
+  for (const secret of getPayTokenVerifySecrets()) {
+    const expected = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+    if (timingSafeStrEq(sig, expected)) {
+      validSig = true;
+      break;
+    }
+  }
+  if (!validSig) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    if (!parsed || parsed.kind !== k || !Number.isSafeInteger(parsed.exp) || parsed.exp <= nowSec()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function signPayToken(payloadObj) {
   const payload = { ...payloadObj, exp: nowSec() + 7200 };
   const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -852,7 +884,7 @@ export function verifyPayToken(token) {
   if (!validSig) return null;
   try {
     const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
-    if (!parsed || !Number.isSafeInteger(parsed.exp) || parsed.exp <= nowSec()) return null;
+    if (!parsed || (parsed.kind && parsed.kind !== "pay") || !Number.isSafeInteger(parsed.exp) || parsed.exp <= nowSec()) return null;
     return parsed;
   } catch {
     return null;

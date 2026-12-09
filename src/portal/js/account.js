@@ -15,6 +15,9 @@
     forgotHits: [], // [{ apiUrl, account, mode, resetToken }]
     regOtpTimer: null,
     regOtpLeft: 0,
+    ceOtpTimer: null,
+    ceOtpLeft: 0,
+    ceOtpApi: "",
     historyReqSeq: 0,
   };
 
@@ -626,7 +629,6 @@
   async function handleProfileSubmit(ev) {
     ev.preventDefault();
     const submittingSess = state.sess;
-    const email = ($("prof-email")?.value || "").trim();
     const phone = ($("prof-phone")?.value || "").trim();
     const entries = Object.entries(submittingSess?.clusterTokens || {});
     if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
@@ -643,7 +645,7 @@
           res: await fetchJson(api, "/api/portal/profile", {
             method: "POST",
             headers: { Authorization: "Bearer " + tok },
-            body: { email, phone },
+            body: { phone },
             timeoutMs: 10000,
           }),
         }))
@@ -661,12 +663,12 @@
       }
       if (!okHits.length) {
         return toast(
-          failedHits[0]?.res?.data?.error || hits[0]?.res?.data?.error || "Lưu hồ sơ thất bại!",
+          failedHits[0]?.res?.data?.error || hits[0]?.res?.data?.error || "Lưu số điện thoại thất bại!",
           "err"
         );
       }
       const okHit = okHits[0];
-      state.sess.profile = Object.assign(state.sess.profile, okHit.res.data.profile || { email, phone }, { updatedAt: Math.floor(Date.now() / 1000) });
+      state.sess.profile = Object.assign(state.sess.profile, okHit.res.data.profile || { phone }, { updatedAt: Math.floor(Date.now() / 1000) });
       persistSess();
       renderUI();
       if (failedHits.length > 0) {
@@ -679,12 +681,200 @@
           "err"
         );
       } else {
-        toast("Cập nhật Email & SĐT thành công!", "ok");
+        toast("Cập nhật số điện thoại thành công!", "ok");
       }
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Lưu Hồ Sơ Bảo Mật";
+        btn.textContent = "Lưu Số Điện Thoại";
+      }
+    }
+  }
+
+  function startCeOtpCooldown(seconds = 60) {
+    if (state.ceOtpTimer) clearInterval(state.ceOtpTimer);
+    state.ceOtpLeft = Math.max(1, Number(seconds) || 60);
+    const btn = $("btn-ce-send-otp");
+    const tick = () => {
+      if (!btn) return;
+      if (state.ceOtpLeft > 0) {
+        btn.disabled = true;
+        btn.textContent = `Gửi lại (${state.ceOtpLeft}s)`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+        clearInterval(state.ceOtpTimer);
+        state.ceOtpTimer = null;
+      }
+    };
+    tick();
+    state.ceOtpTimer = setInterval(() => {
+      state.ceOtpLeft = Math.max(0, state.ceOtpLeft - 1);
+      tick();
+    }, 1000);
+  }
+
+  async function handleChangeEmailSendOtp() {
+    if (state.ceOtpLeft > 0) return;
+    const submittingSess = state.sess;
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
+    if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
+    const newEmail = ($("ce-new-email")?.value || "").trim().toLowerCase();
+    if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
+      return toast("Vui lòng nhập đúng địa chỉ Email mới để nhận mã OTP!", "err");
+    }
+
+    const btn = $("btn-ce-send-otp");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+    }
+    try {
+      let sent = null;
+      let lastErr = "";
+      for (const [api, tok] of entries) {
+        const cleanApi = normApi(api);
+        const res = await fetchJson(cleanApi, "/api/portal/change-email/send-otp", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + tok },
+          body: { newEmail },
+          timeoutMs: 15000,
+        });
+        if (state.sess !== submittingSess) return;
+        if (res.ok && res.data?.ok) {
+          sent = { api: cleanApi, data: res.data };
+          break;
+        }
+        if (res.status === 404 || res.data?.notFound || res.data?.code === "ACCOUNT_NOT_ON_CLUSTER") {
+          continue;
+        }
+        lastErr = res.data?.error || lastErr;
+        if (res.status === 400 || res.status === 429) break;
+      }
+      if (!sent) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Gửi Mã OTP";
+        }
+        return toast(lastErr || "Không thể gửi mã OTP lúc này, vui lòng thử lại!", "err");
+      }
+      state.ceOtpApi = sent.api;
+      startCeOtpCooldown(sent.data.cooldown || 60);
+      toast(sent.data.message || "Đã gửi mã OTP 6 số về Email mới!", "ok");
+      $("ce-otp")?.focus();
+    } catch {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+      }
+      toast("Không thể kết nối máy chủ gửi OTP!", "err");
+    }
+  }
+
+  async function handleChangeEmailSubmit(ev) {
+    ev.preventDefault();
+    const submittingSess = state.sess;
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
+    if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
+
+    const newEmail = ($("ce-new-email")?.value || "").trim().toLowerCase();
+    const otp = ($("ce-otp")?.value || "").replace(/\D+/g, "").trim();
+    const password = ($("ce-password")?.value || "").trim();
+    if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
+      return toast("Vui lòng nhập đúng địa chỉ Email mới!", "err");
+    }
+    if (otp.length !== 6) {
+      return toast("Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email mới!", "err");
+    }
+    if (!password) {
+      return toast("Vui lòng nhập mật khẩu hiện tại để xác nhận!", "err");
+    }
+
+    const btn = $("btn-ce-submit");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang xác thực & đồng bộ...";
+    }
+    try {
+      const normalizedEntries = entries.map(([api, tok]) => [normApi(api), tok]);
+      const primaryEntry =
+        normalizedEntries.find(([api]) => state.ceOtpApi && api === normApi(state.ceOtpApi)) ||
+        normalizedEntries[0];
+      const [primaryApi, primaryTok] = primaryEntry;
+
+      const primaryRes = await fetchJson(primaryApi, "/api/portal/change-email/confirm", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + primaryTok },
+        body: { newEmail, otp, password },
+        timeoutMs: 15000,
+      });
+      if (state.sess !== submittingSess) return;
+      if (!primaryRes.ok || !primaryRes.data?.ok) {
+        return toast(primaryRes.data?.error || "Xác thực đổi Email thất bại!", "err");
+      }
+
+      const proof = primaryRes.data.emailChangeProof || "";
+      const nextPrimaryTok = primaryRes.data.payToken || primaryTok;
+      state.sess.account = primaryRes.data.account || newEmail;
+      state.sess.payToken = nextPrimaryTok;
+      state.sess.clusterTokens[primaryApi] = nextPrimaryTok;
+      state.sess.profile = Object.assign(
+        state.sess.profile || {},
+        primaryRes.data.profile || { email: newEmail },
+        { email: newEmail, updatedAt: Math.floor(Date.now() / 1000) }
+      );
+
+      // Sync other clusters using the signed OTP-verified emailChangeProof (no extra OTP emails!)
+      const peerEntries = normalizedEntries.filter(([api]) => api !== primaryApi);
+      const isClusterMissing = (r) =>
+        r.status === 404 || r.data?.notFound === true || r.data?.code === "ACCOUNT_NOT_ON_CLUSTER";
+      let peerOk = 0;
+      const peerFailed = [];
+      if (peerEntries.length && proof) {
+        const peerHits = await Promise.all(
+          peerEntries.map(async ([api, tok]) => ({
+            api,
+            res: await fetchJson(api, "/api/portal/change-email/confirm", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + tok },
+              body: { newEmail, password, emailChangeProof: proof },
+              timeoutMs: 12000,
+            }),
+          }))
+        );
+        if (state.sess !== submittingSess) return;
+        for (const ph of peerHits) {
+          if (ph.res.ok && ph.res.data?.ok) {
+            peerOk += 1;
+            if (ph.res.data.payToken) state.sess.clusterTokens[ph.api] = ph.res.data.payToken;
+          } else if (isClusterMissing(ph.res)) {
+            delete state.sess.clusterTokens[ph.api];
+          } else {
+            peerFailed.push(ph);
+          }
+        }
+      }
+
+      state.ceOtpApi = "";
+      persistSess();
+      renderUI();
+      $("form-change-email")?.reset();
+      if (peerFailed.length > 0) {
+        const reason = peerFailed.map((f) => f.res?.data?.error).filter(Boolean)[0];
+        const total = 1 + peerOk + peerFailed.length;
+        toast(
+          reason
+            ? `Đã đổi Email trên ${1 + peerOk}/${total} cụm máy chủ (${reason}).`
+            : `Đã đổi Email trên ${1 + peerOk}/${total} cụm máy chủ — cụm còn lại bị lỗi mạng, vui lòng liên hệ Admin nếu cần đồng bộ.`,
+          "err"
+        );
+      } else {
+        toast(`Đổi Email tài khoản sang ${newEmail} thành công! Email cũ đã được giải phóng.`, "ok");
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Xác Nhận Đổi Email";
       }
     }
   }
@@ -1046,11 +1236,19 @@
     $("form-forgot-confirm")?.addEventListener("submit", handleForgotConfirmSubmit);
     $("form-giftcode")?.addEventListener("submit", handleGiftcodeSubmit);
     $("form-profile")?.addEventListener("submit", handleProfileSubmit);
+    $("btn-ce-send-otp")?.addEventListener("click", handleChangeEmailSendOtp);
+    $("form-change-email")?.addEventListener("submit", handleChangeEmailSubmit);
     $("form-change-pw")?.addEventListener("submit", handleChangePwSubmit);
     $("hist-char-select")?.addEventListener("change", loadRechargeHistory);
     $("btn-refresh-me")?.addEventListener("click", () => refreshSessionMe(false));
     $("btn-logout")?.addEventListener("click", () => {
       state.sess = null;
+      state.ceOtpApi = "";
+      if (state.ceOtpTimer) {
+        clearInterval(state.ceOtpTimer);
+        state.ceOtpTimer = null;
+      }
+      state.ceOtpLeft = 0;
       state.historyReqSeq += 1;
       $("gc-result-box")?.classList.add("hidden");
       if ($("dash-history-tbody")) $("dash-history-tbody").innerHTML = "";

@@ -736,15 +736,20 @@ async function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEm
 function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
   const isRegister = purpose === "register";
   const isTest = purpose === "test";
+  const isChangeEmail = purpose === "change_email";
   const title = isTest
     ? "InuYasha — Kiểm Tra Kết Nối Email OTP"
     : isRegister
     ? "InuYasha — Xác Thực Đăng Ký Tài Khoản"
+    : isChangeEmail
+    ? "InuYasha — Xác Thực Đổi Email Tài Khoản"
     : "InuYasha — Khôi Phục Mật Khẩu";
   const lead = isTest
     ? `Đây là email kiểm tra từ Bảng Quản Trị hệ thống gửi tới <strong>${toEmail}</strong>.`
     : isRegister
     ? `Bạn vừa yêu cầu tạo tài khoản <strong>${account || toEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất đăng ký:`
+    : isChangeEmail
+    ? `Bạn vừa yêu cầu đổi Email tài khoản <strong>${account || ""}</strong> sang <strong>${toEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất:`
     : `Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${account || toEmail}</strong>. Mã xác thực OTP của bạn là:`;
 
   return `
@@ -770,6 +775,8 @@ export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register
       ? `[InuYasha] Kiểm tra cấu hình Email OTP thành công (${otpCode})`
       : purpose === "register"
       ? `[InuYasha] Mã OTP đăng ký tài khoản: ${otpCode}`
+      : purpose === "change_email"
+      ? `[InuYasha] Mã OTP đổi Email tài khoản: ${otpCode}`
       : `[InuYasha] Mã OTP đặt lại mật khẩu: ${otpCode}`;
   const html = buildOtpHtml({ toEmail: cleanTo, otpCode, purpose, account });
 
