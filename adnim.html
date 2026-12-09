@@ -8025,21 +8025,23 @@
               <td>${fmtNum(p.diamond)}</td>
               <td>${fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-sm btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt">📋 Tóm tắt</button>
-                <button class="btn btn-sm btn-changeemail-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-cluster="${esc(p._clusterUrl || "")}" title="Đổi Email tài khoản đăng nhập">📧 Đổi Mail</button>
-                <button class="btn btn-sm btn-resetpw-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" title="Đặt lại mật khẩu đăng nhập">🔑 Đổi MK</button>
-                <button class="btn btn-sm btn-gold btn-vip-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-vip="${p.vip}">👑 VIP</button>
-                ${
-                  isMuted
-                    ? `<button class="btn btn-sm btn-green btn-unmute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Gỡ cấm chat</button>`
-                    : `<button class="btn btn-sm btn-mute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("mute", "ico-sm")} Cấm Chat</button>`
-                }
-                ${
-                  p.banned
-                    ? `<button class="btn btn-sm btn-green btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("check", "ico-sm")} Mở cấm</button>`
-                    : `<button class="btn btn-sm btn-gold btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}">${ico("ban", "ico-sm")} Cấm chơi</button>`
-                }
-                <button class="btn btn-sm btn-danger btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-lv="${p.lv}" data-vip="${p.vip}">${ico("trash", "ico-sm")} Xóa</button>
+                <div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;">
+                  <button class="btn btn-sm topbar-icon-btn btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt" aria-label="Xem thông tin tóm tắt">📋</button>
+                  <button class="btn btn-sm topbar-icon-btn btn-changeemail-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-cluster="${esc(p._clusterUrl || "")}" title="Đổi Email tài khoản đăng nhập" aria-label="Đổi Email">📧</button>
+                  <button class="btn btn-sm topbar-icon-btn btn-resetpw-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" title="Đặt lại mật khẩu đăng nhập" aria-label="Đổi mật khẩu">🔑</button>
+                  <button class="btn btn-sm btn-gold topbar-icon-btn btn-vip-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-vip="${p.vip}" title="Nâng VIP (hiện VIP ${p.vip})" aria-label="Nâng VIP">👑</button>
+                  ${
+                    isMuted
+                      ? `<button class="btn btn-sm btn-green topbar-icon-btn btn-unmute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" title="Gỡ cấm chat" aria-label="Gỡ cấm chat">${ico("check", "ico-sm")}</button>`
+                      : `<button class="btn btn-sm topbar-icon-btn btn-mute-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" title="Cấm Chat" aria-label="Cấm Chat">${ico("mute", "ico-sm")}</button>`
+                  }
+                  ${
+                    p.banned
+                      ? `<button class="btn btn-sm btn-green topbar-icon-btn btn-unban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" title="Mở cấm chơi" aria-label="Mở cấm chơi">${ico("check", "ico-sm")}</button>`
+                      : `<button class="btn btn-sm btn-gold topbar-icon-btn btn-ban-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" title="Cấm chơi (Ban)" aria-label="Cấm chơi">${ico("ban", "ico-sm")}</button>`
+                  }
+                  <button class="btn btn-sm btn-danger topbar-icon-btn btn-del-player" data-pid="${esc(p.player_id)}" data-name="${esc(displayName)}" data-acc="${esc(p.account_key || "")}" data-sv="${p.server_id}" data-lv="${p.lv}" data-vip="${p.vip}" title="Xóa nhân vật / tài khoản" aria-label="Xóa">${ico("trash", "ico-sm")}</button>
+                </div>
               </td>
             </tr>`;
           })
@@ -8098,7 +8100,7 @@
           b.addEventListener("click", () => {
             const reason = prompt(`Nhập lý do cấm người chơi "${b.dataset.name}":`, "Vi phạm quy định máy chủ");
             if (reason === null) return;
-            withBusyButton(b, "Đang cấm...", async () => {
+            withBusyButton(b, "", async () => {
               const res = await api("player/ban", {
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: true, reason },
@@ -8115,7 +8117,7 @@
         tbody.querySelectorAll(".btn-unban-player").forEach((b) => {
           b.addEventListener("click", () => {
             if (!confirm(`Mở cấm cho người chơi "${b.dataset.name}"?`)) return;
-            withBusyButton(b, "Đang mở...", async () => {
+            withBusyButton(b, "", async () => {
               const res = await api("player/ban", {
                 method: "POST",
                 body: { player_id: b.dataset.pid, banned: false },
@@ -10113,7 +10115,8 @@
 
       async function doUnmutePlayer(playerId, playerName, btn = null) {
         if (!confirm(`Gỡ cấm chat cho người chơi "${playerName || playerId}"?`)) return;
-        await withBusyButton(btn, "Đang gỡ...", async () => {
+        const busyTxt = btn?.classList?.contains("topbar-icon-btn") ? "" : "Đang gỡ...";
+        await withBusyButton(btn, busyTxt, async () => {
           const res = await api("chat/unmute", {
             method: "POST",
             body: { playerId },
