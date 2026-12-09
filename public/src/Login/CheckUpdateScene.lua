@@ -515,8 +515,17 @@ function CheckUpdateScene:reboot()
         skeletonCache_clear()
     end
 
-    --清空缓存
-    cc.Director:getInstance():purgeCachedData()
+    --清空缓存 (never call Director:purgeCachedData on Axmol 2.x native — it wipes FontAtlasCache)
+    if _G.__INU_NATIVE_CPP__ then
+        pcall(function()
+            local sfc = cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance and cc.SpriteFrameCache:getInstance()
+            if sfc and sfc.removeUnusedSpriteFrames then sfc:removeUnusedSpriteFrames() end
+            local tc = cc.Director:getInstance():getTextureCache()
+            if tc and tc.removeUnusedTextures then tc:removeUnusedTextures() end
+        end)
+    else
+        cc.Director:getInstance():purgeCachedData()
+    end
 
     -- 直接进入游戏
     clearRequireList()

@@ -314,7 +314,16 @@ end
 
 
 function CgScene:cleanup( ... )
-    cc.Director:getInstance():purgeCachedData()
+    if _G.__INU_NATIVE_CPP__ then
+        pcall(function()
+            local sfc = cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance and cc.SpriteFrameCache:getInstance()
+            if sfc and sfc.removeUnusedSpriteFrames then sfc:removeUnusedSpriteFrames() end
+            local tc = cc.Director:getInstance():getTextureCache()
+            if tc and tc.removeUnusedTextures then tc:removeUnusedTextures() end
+        end)
+    else
+        cc.Director:getInstance():purgeCachedData()
+    end
 end
 
 return CgScene

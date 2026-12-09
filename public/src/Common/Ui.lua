@@ -8,6 +8,63 @@
 
 ui = {}
 
+-- Immediate OTA-deliverable Axmol 2.x FontAtlas protection (runs even on binaries booted
+-- before native_boot_compat.lua restarts): block Director:purgeCachedData() across class tables,
+-- tolua++ registry metatables, and Director peer table so FontAtlasCache is never wiped mid-session.
+if _G.__INU_NATIVE_CPP__ then
+    pcall(function()
+        local function safeUnusedCleanup(self)
+            pcall(function()
+                local sfc = cc and cc.SpriteFrameCache and cc.SpriteFrameCache.getInstance and cc.SpriteFrameCache:getInstance()
+                if sfc and type(sfc.removeUnusedSpriteFrames) == "function" then
+                    pcall(sfc.removeUnusedSpriteFrames, sfc)
+                end
+                local dir = self or (cc and cc.Director and cc.Director.getInstance and cc.Director:getInstance())
+                if dir and type(dir.getTextureCache) == "function" then
+                    local tc = dir:getTextureCache()
+                    if tc and type(tc.removeUnusedTextures) == "function" then
+                        pcall(tc.removeUnusedTextures, tc)
+                    end
+                end
+            end)
+        end
+        local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+        local dirTargets = {
+            cc and cc.Director,
+            ax and ax.Director,
+            reg and reg["ax.Director"],
+            reg and reg["cc.Director"],
+            reg and reg["ax::Director"],
+            reg and reg["cc::Director"],
+        }
+        local okDir, dirInst = pcall(function()
+            return cc and cc.Director and cc.Director:getInstance()
+        end)
+        if okDir and dirInst then
+            local mt = (debug and debug.getmetatable and debug.getmetatable(dirInst)) or getmetatable(dirInst)
+            dirTargets[#dirTargets + 1] = mt
+            if tolua and type(tolua.getpeer) == "function" and type(tolua.setpeer) == "function" then
+                local peer = tolua.getpeer(dirInst)
+                if type(peer) ~= "table" then
+                    peer = {}
+                    tolua.setpeer(dirInst, peer)
+                end
+                peer.purgeCachedData = safeUnusedCleanup
+            end
+        end
+        for i = 1, #dirTargets do
+            local tbl = dirTargets[i]
+            if type(tbl) == "table" then
+                rawset(tbl, "purgeCachedData", safeUnusedCleanup)
+                local idx = rawget(tbl, "__index")
+                if type(idx) == "table" then
+                    rawset(idx, "purgeCachedData", safeUnusedCleanup)
+                end
+            end
+        end
+    end)
+end
+
 ui.DEFAULT_FONT_SIZE = 22
 
 ui.TEXT_ALIGN_LEFT    = cc.TEXT_ALIGNMENT_LEFT
@@ -1028,7 +1085,14 @@ function ui.newLabel(params)
             label:setColor(params.color)
         end
         if params.outlineColor then
-            label:enableOutline(params.outlineColor, params.outlineSize or 1)
+            if _G.__INU_NATIVE_CPP__ then
+                local oc = params.outlineColor
+                if type(label.enableShadow) == "function" then
+                    pcall(label.enableShadow, label, cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255), cc.size(1.5, -1.5), 0)
+                end
+            else
+                label:enableOutline(params.outlineColor, params.outlineSize or 1)
+            end
         end
         if params.shadowColor then
             label:enableShadow(cc.c4b(params.shadowColor.r,params.shadowColor.g,params.shadowColor.b,255))

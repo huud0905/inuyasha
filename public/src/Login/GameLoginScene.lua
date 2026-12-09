@@ -281,7 +281,7 @@ text = TR("登录"),
 fontSize = 24,
 size = cc.size(140, 60),
 position = cc.p(w * 0.66, h * 0.25),
-color = ColorList.ccWhite,
+textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
 local function cleanField(s)
@@ -323,7 +323,7 @@ text = TR("注册"),
 fontSize = 23,
 position = cc.p(w * 0.34, h * 0.25),
 size = cc.size(140, 60),
-color = ColorList.ccWhite,
+textColor = ColorList.ccWhite,
 outlineColor = ColorList.ccOutline,
 clickAction = function()
 self:addChild(require("Login.RegisterLayer").new(handler(self, self.onRegister)))

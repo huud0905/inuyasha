@@ -208,7 +208,13 @@ function BattleUILayer:ctor(params)
     -- })
     --self.roundLabel:setColor(ColorList.ccBlack)
     self.roundLabel:setPosition(bd.cx , bd.height - 38 *bd.MinScale)
-    self.roundLabel:enableOutline(cc.c3b(0x41, 0x27, 0x0F), 3)
+    if _G.__INU_NATIVE_CPP__ then
+        if type(self.roundLabel.enableShadow) == "function" then
+            pcall(self.roundLabel.enableShadow, self.roundLabel, cc.c4b(0x41, 0x27, 0x0F, 255), cc.size(2, -2), 0)
+        end
+    else
+        self.roundLabel:enableOutline(cc.c3b(0x41, 0x27, 0x0F), 3)
+    end
     self:addChild(self.roundLabel)
     self.roundLabel:setScale(bd.MinScale)
 

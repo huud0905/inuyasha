@@ -1703,7 +1703,14 @@ bd.createLabel = function(params)
     end
 
     if params.outlineColor then
-        nLabel:enableOutline(params.outlineColor, params.outlineSize or 2)
+        if _G.__INU_NATIVE_CPP__ then
+            local oc = params.outlineColor
+            if type(nLabel.enableShadow) == "function" then
+                pcall(nLabel.enableShadow, nLabel, cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255), cc.size(1.5, -1.5), 0)
+            end
+        else
+            nLabel:enableOutline(params.outlineColor, params.outlineSize or 2)
+        end
     end
 
     if params.color then

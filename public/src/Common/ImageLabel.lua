@@ -41,7 +41,7 @@ function ImageLabel:ctor(params)
 
     local richLabel = self:createCustomRichText(createParams)
     --richLabel:formatText()
-    self:addChild(richLabel)
+    self:addChild(richLabel, 0)
     self.richNode = richLabel
 end
 
@@ -148,8 +148,12 @@ function ImageLabel:createCustomRichText(params)
     end
     local richStageList, nudeText = self:parseString(rawText, self:colorToString(params.color))
 
+    self._outlineLabels = nil
+
     -- On Pure C++ (Axmol 2.x), fast-path plain single-color text to direct FreeType cc.Label:createWithTTF
-    -- so crisp black outlines (enableOutline) render properly AND UI layout is 10x faster.
+    -- using ONLY the rock-solid R8/LABEL_NORMAL pipeline (never Axmol's fragile RG8/LABLE_OUTLINE shader,
+    -- which can render completely invisible across Windows/Android/iOS after re-entry, resume, or cache purge).
+    -- Crisp 360-degree outlines are rendered with 4 diagonal offset plain R8 labels sharing the same FontAtlas.
     if _G.__INU_NATIVE_CPP__ and cc.Label and cc.Label.createWithTTF then
         local singleSeg = (#richStageList == 1 and richStageList[1].text ~= nil and not richStageList[1].image) and richStageList[1] or nil
         if singleSeg or #richStageList == 0 then
@@ -167,19 +171,43 @@ function ImageLabel:createCustomRichText(params)
             local dims = params.dimensions or cc.size(0, 0)
             local ha = params.align or cc.TEXT_ALIGNMENT_LEFT
             local va = params.vAlign or cc.VERTICAL_TEXT_ALIGNMENT_CENTER
-            local okLbl, lbl = pcall(cc.Label.createWithTTF, cc.Label, displayText, segFont, tonumber(params.size) or 24, dims, ha, va)
+            local fontSize = tonumber(params.size) or 24
+            local okLbl, lbl = pcall(cc.Label.createWithTTF, cc.Label, displayText, segFont, fontSize, dims, ha, va)
             if okLbl and lbl then
                 if type(lbl.setTextColor) == "function" then
                     lbl:setTextColor(cc.c4b(segColor.r or 255, segColor.g or 255, segColor.b or 255, 255))
                 else
                     lbl:setColor(segColor)
                 end
-                if params.outlineColor and type(lbl.enableOutline) == "function" then
+                if params.outlineColor then
                     local oc = params.outlineColor
                     local oSize = math.max(1, tonumber(params.outlineSize) or 2)
-                    pcall(lbl.enableOutline, lbl, cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255), oSize)
-                end
-                if params.shadowColor and type(lbl.enableShadow) == "function" then
+                    local d = math.max(1.0, math.min(2.2, oSize * 0.75))
+                    local oc4 = cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255)
+                    local offsets = {
+                        { -d, -d },
+                        {  d, -d },
+                        { -d,  d },
+                        {  d,  d },
+                    }
+                    local outList = {}
+                    for oi = 1, 4 do
+                        local okOl, ol = pcall(cc.Label.createWithTTF, cc.Label, displayText, segFont, fontSize, dims, ha, va)
+                        if okOl and ol then
+                            if type(ol.setTextColor) == "function" then
+                                ol:setTextColor(oc4)
+                            else
+                                ol:setColor(cc.c3b(oc.r or 0, oc.g or 0, oc.b or 0))
+                            end
+                            ol:setPosition(offsets[oi][1], offsets[oi][2])
+                            self:addChild(ol, -1)
+                            outList[#outList + 1] = ol
+                        end
+                    end
+                    if #outList > 0 then
+                        self._outlineLabels = outList
+                    end
+                elseif params.shadowColor and type(lbl.enableShadow) == "function" then
                     local sc = params.shadowColor
                     pcall(lbl.enableShadow, lbl, cc.c4b(sc.r or 0, sc.g or 0, sc.b or 0, sc.a or 255), cc.size(2, -2), 0)
                 end
@@ -193,24 +221,13 @@ function ImageLabel:createCustomRichText(params)
 
     self._isSimpleLabel = false
     local richText = ccui.RichText:create()
-    local nativeOutlineColor = (_G.__INU_NATIVE_CPP__ and params.outlineColor)
-        and cc.c3b(params.outlineColor.r or 0, params.outlineColor.g or 0, params.outlineColor.b or 0) or nil
-    local nativeOutlineSize = nativeOutlineColor and math.max(1, tonumber(params.outlineSize) or 2) or 0
     for i, v in ipairs(richStageList) do
         -- 创建具体控件内容
         if v.text and v.color then
             local color, font = self:stringToColorFont(v.color)
-            local richLabel = nil
-            if nativeOutlineColor then
-                -- Axmol 2.x RichElementText::OUTLINE_FLAG = 32 (1 << 5)
-                local okOut, el = pcall(ccui.RichElementText.create, ccui.RichElementText,
-                    i, color, 255, v.text, font or params.font, params.size,
-                    32, "", nativeOutlineColor, nativeOutlineSize)
-                if okOut and el then richLabel = el end
-            end
-            if not richLabel then
-                richLabel = ccui.RichElementText:create(i, color, 255, v.text, font or params.font, params.size)
-            end
+            -- Never pass Axmol 2.x OUTLINE_FLAG (32) here: RG8/LABLE_OUTLINE can vanish on re-entry/resume.
+            -- Outline readability on native is handled safely via R8/LABEL_NORMAL shadow in setLabelOutline.
+            local richLabel = ccui.RichElementText:create(i, color, 255, v.text, font or params.font, params.size)
             richText:pushBackElement(richLabel)
         elseif v.image then
             local richImage = ccui.RichElementImage:create(i, cc.c3b(255, 255, 255), 255, v.image)
@@ -256,15 +273,16 @@ end
 -- 添加重置方法，color,text,dimension变化都会引起label重建
 function ImageLabel:recreateRichText()
     self:removeAllChildren()
+    self._outlineLabels = nil
     self.richNode = self:createCustomRichText(self.innerParams)
     if self.anchorPos then
-        -- 重设anchor point
-        self.richNode:setAnchorPoint(self.anchorPos)
+        -- 重设anchor point (both foreground and native outline siblings)
+        self:setAnchorPoint(self.anchorPos)
     end
     if self.imageElementScale and not self._isSimpleLabel then
         self.richNode:setImageElementScale(self.imageElementScale)
     end
-    self:addChild(self.richNode)
+    self:addChild(self.richNode, 0)
 end
 
 -- 重载setColor方法，RichText需要重建，因为它没有setColor方法(囧...)
@@ -308,6 +326,13 @@ function ImageLabel:setString(text)
         if not str:find("{", 1, true) and not str:find("#%x%x%x%x%x%x") then
             self.richNode:setString(str)
             self.richNode.nudeText = str
+            if self._outlineLabels then
+                for _, ol in ipairs(self._outlineLabels) do
+                    if ol and not tolua.isnull(ol) then
+                        ol:setString(str)
+                    end
+                end
+            end
             return
         end
     end
@@ -352,8 +377,15 @@ end
 
 -- 重载设置anchor方法
 function ImageLabel:setAnchorPoint(pos)
-    if self.richNode then
+    if self.richNode and not tolua.isnull(self.richNode) then
         self.richNode:setAnchorPoint(pos)
+    end
+    if self._outlineLabels then
+        for _, ol in ipairs(self._outlineLabels) do
+            if ol and not tolua.isnull(ol) then
+                ol:setAnchorPoint(pos)
+            end
+        end
     end
     self.anchorPos = pos
 end
@@ -366,13 +398,8 @@ function ImageLabel:setImageElementScale(scale)
 end
 
 function ImageLabel:align(anchor, x, y)
-    if self.isRichText and self.isRichText == true then
-        self.richNode:setAnchorPoint(display.ANCHOR_POINTS[anchor])
-        self.anchorPos = display.ANCHOR_POINTS[anchor]
-    else
     self:setAnchorPoint(display.ANCHOR_POINTS[anchor])
-end
-if x and y then self:setPosition(x, y) end
+    if x and y then self:setPosition(x, y) end
     return self
 end
 

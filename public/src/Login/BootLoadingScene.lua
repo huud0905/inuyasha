@@ -453,25 +453,34 @@ function BootLoadingScene:startBootPipeline()
                         local imgIdx = progIndex - cfgCount
                         local tempFile = imageList[imgIdx]
                         local textureCache = cc.Director:getInstance():getTextureCache()
-                        local alphaFormat = display and display.TEXTURES_PIXEL_FORMAT and display.TEXTURES_PIXEL_FORMAT[tempFile] or nil
-                        if alphaFormat then
-                            cc.Texture2D:setDefaultAlphaPixelFormat(alphaFormat)
-                        elseif string.lower(tempFile):match("[^%s+]%.jpg") then
-                            alphaFormat = cc.TEXTURE_D_PIXEL_FORMAT_RG_B888
+                        if _G.__INU_NATIVE_CPP__ then
+                            pcall(function()
+                                if textureCache and textureCache.addImage then
+                                    textureCache:addImage(tempFile)
+                                end
+                            end)
+                        else
+                            local alphaFormat = display and display.TEXTURES_PIXEL_FORMAT and display.TEXTURES_PIXEL_FORMAT[tempFile] or nil
                             if alphaFormat then
                                 cc.Texture2D:setDefaultAlphaPixelFormat(alphaFormat)
-                            end
-                        end
-                        pcall(function()
-                            if textureCache and textureCache:reloadTexture(tempFile) then
-                                local tex = textureCache:getTextureForKey(tempFile)
-                                if tex and tex.retain then
-                                    tex:retain()
+                            elseif string.lower(tempFile):match("[^%s+]%.jpg") then
+                                alphaFormat = cc.TEXTURE2_D_PIXEL_FORMAT_RG_B888 or cc.TEXTURE_D_PIXEL_FORMAT_RG_B888
+                                if alphaFormat then
+                                    cc.Texture2D:setDefaultAlphaPixelFormat(alphaFormat)
                                 end
                             end
-                        end)
-                        if alphaFormat and cc.TEXTURE_D_PIXEL_FORMAT_RGB_A8888 then
-                            cc.Texture2D:setDefaultAlphaPixelFormat(cc.TEXTURE_D_PIXEL_FORMAT_RGB_A8888)
+                            pcall(function()
+                                if textureCache and textureCache:reloadTexture(tempFile) then
+                                    local tex = textureCache:getTextureForKey(tempFile)
+                                    if tex and tex.retain then
+                                        tex:retain()
+                                    end
+                                end
+                            end)
+                            local defaultFmt = cc.TEXTURE2_D_PIXEL_FORMAT_RGB_A8888 or cc.TEXTURE_D_PIXEL_FORMAT_RGB_A8888
+                            if alphaFormat and defaultFmt then
+                                cc.Texture2D:setDefaultAlphaPixelFormat(defaultFmt)
+                            end
                         end
                     end
                 end

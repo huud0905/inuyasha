@@ -421,6 +421,9 @@ local function installLuaRuntimeShims()
         if type(_G.InuOta) == "table" and type(_G.InuOta.applySearchPaths) == "function" then
             pcall(_G.InuOta.applySearchPaths)
         end
+        if type(_G.__inuClearFontResolveCache) == "function" then
+            pcall(_G.__inuClearFontResolveCache)
+        end
         if type(_G.InuOta) ~= "table" or type(_G.InuOta.resolveLuaModule) ~= "function" then
             return
         end
@@ -508,14 +511,17 @@ local function installLuaRuntimeShims()
 
         -- Immediately refresh pure-Lua global helper tables if they were updated in ota_overlay
         local immediateReloads = isBootPhase
-            and { "Common.CommonFunc", "Common.Ui" }
-            or { "Common.CommonFunc" }
+            and { "Common.CommonFunc", "Common.Ui", "Common.ImageLabel" }
+            or { "Common.CommonFunc", "Common.ImageLabel" }
         for _, helperMod in ipairs(immediateReloads) do
             local okRes, relPath = pcall(_G.InuOta.resolveLuaModule, helperMod)
             if okRes and type(relPath) == "string" and relPath ~= "" and fu:isFileExist(overlayPrefix .. relPath) then
                 package.loaded[helperMod] = nil
                 pcall(require, helperMod)
             end
+        end
+        if type(_G.__inuSyncVietnameseFontGlobals) == "function" then
+            pcall(_G.__inuSyncVietnameseFontGlobals)
         end
     end
 
@@ -1880,10 +1886,33 @@ local function installAxmolAliases()
     if type(_G.ax) == "table" then
         patchDirectorTable(_G.ax.Director, dirInst)
     end
+    local dbgLib = _G.debug
+    local reg = (dbgLib and type(dbgLib.getregistry) == "function") and dbgLib.getregistry() or nil
+    if type(reg) == "table" then
+        for _, keyName in ipairs({ "ax.Director", "cc.Director", "ax::Director", "cc::Director" }) do
+            if type(reg[keyName]) == "table" then
+                patchDirectorTable(reg[keyName], dirInst)
+            end
+        end
+    end
     if dirInst ~= nil then
-        local dbgLib = _G.debug
         local mt = (dbgLib and type(dbgLib.getmetatable) == "function" and dbgLib.getmetatable(dirInst)) or getmetatable(dirInst)
         patchDirectorTable(mt, dirInst)
+        -- Also install purgeCachedData directly on the tolua++ peer table (checked first by tolua_index_event)
+        if _G.tolua and type(_G.tolua.getpeer) == "function" and type(_G.tolua.setpeer) == "function" then
+            pcall(function()
+                local peer = _G.tolua.getpeer(dirInst)
+                if type(peer) ~= "table" then
+                    peer = {}
+                    _G.tolua.setpeer(dirInst, peer)
+                end
+                local safePurge = (type(mt) == "table" and rawget(mt, "purgeCachedData"))
+                    or (_G.cc.Director and rawget(_G.cc.Director, "purgeCachedData"))
+                if type(safePurge) == "function" then
+                    peer.purgeCachedData = safePurge
+                end
+            end)
+        end
     end
 
     if _G.cc.RenderView and not _G.cc.GLView then
@@ -2669,6 +2698,11 @@ end
 
 local fontResolveCache = {}
 
+local function clearFontResolveCache()
+    fontResolveCache = {}
+end
+_G.__inuClearFontResolveCache = clearFontResolveCache
+
 local function resolveVietnameseFont(fontName)
     local key = tostring(fontName or "")
     local cached = fontResolveCache[key]
@@ -2686,12 +2720,12 @@ local function resolveVietnameseFont(fontName)
     if _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function" then
         local ok, fu = pcall(_G.cc.FileUtils.getInstance, _G.cc.FileUtils)
         if ok and fu and type(fu.isFileExist) == "function" then
-            if fu:isFileExist(f) then
+            if fu:isFileExist(DEFAULT_FONT_FILE) and (f == DEFAULT_FONT_FILE or not fu:isFileExist(f)) then
+                resolved = DEFAULT_FONT_FILE
+            elseif fu:isFileExist(f) then
                 resolved = f
             elseif fu:isFileExist("res/" .. f) then
                 resolved = "res/" .. f
-            elseif fu:isFileExist(DEFAULT_FONT_FILE) then
-                resolved = DEFAULT_FONT_FILE
             elseif fu:isFileExist("res/" .. DEFAULT_FONT_FILE) then
                 resolved = "res/" .. DEFAULT_FONT_FILE
             end
@@ -2700,6 +2734,23 @@ local function resolveVietnameseFont(fontName)
     end
     return resolved
 end
+
+local function syncVietnameseFontGlobals()
+    local resolvedFont = resolveVietnameseFont(DEFAULT_FONT_FILE)
+    _G._FONT_DEFAULT   = resolvedFont
+    _G._FONT_PANGWA    = resolvedFont
+    _G._FONT_LiSHU     = resolvedFont
+    _G._FONT_NUMBER    = resolvedFont
+    _G._FONT_MINILISHU = resolvedFont
+    _G._FONT_FZWBJW    = resolvedFont
+    _G._FONT_FZY3JW    = resolvedFont
+    _G._FONT_FZZY_GBK  = resolvedFont
+    _G._FONT_HELVETICA = resolvedFont
+    _G._FONT_BUTTON    = resolvedFont
+    _G._FONT_TITLE     = resolvedFont
+    return resolvedFont
+end
+_G.__inuSyncVietnameseFontGlobals = syncVietnameseFontGlobals
 
 -- Exact 151 non-ASCII UTF-8 glyphs present in UTMCAFETA.ttf's cmap (all 134 Vietnamese letters + 17 symbols).
 -- Any non-ASCII character outside this set maps to glyph 0 (.notdef) in FreeType on Windows/Android/iOS,
@@ -2868,8 +2919,10 @@ local function applyOutlineToRichChildren(node, outlineColor, outlineSize)
     local children = node:getChildren()
     if type(children) ~= "table" then return end
     for _, ch in ipairs(children) do
-        if ch and type(ch.enableOutline) == "function" then
-            pcall(ch.enableOutline, ch, c4, sz)
+        -- Stay on Axmol's rock-solid R8/LABEL_NORMAL pipeline via enableShadow instead of
+        -- RG8/LABLE_OUTLINE (enableOutline), which can disappear across OSes on re-entry/resume.
+        if ch and type(ch.enableShadow) == "function" then
+            pcall(ch.enableShadow, ch, c4, _G.cc.size(1.5, -1.5), 0)
         end
         if ch and type(ch.getChildren) == "function" then
             applyOutlineToRichChildren(ch, outlineColor, sz)
@@ -2914,6 +2967,44 @@ local function installFontAndUiCompat()
             local origSetStr = _G.cc.Label.setString
             _G.cc.Label.setString = function(self, text)
                 return origSetStr(self, sanitizeUtmText(text))
+            end
+        end
+        -- Route any direct cc.Label:enableOutline(...) call on Axmol 2.x to R8/LABEL_NORMAL shadow
+        -- so no label anywhere in the game can enter the fragile RG8/LABLE_OUTLINE shader path.
+        -- (ImageLabel.lua already renders full 360-degree 4-corner R8 outlines for UI labels/buttons.)
+        do
+            local reg = debug and type(debug.getregistry) == "function" and debug.getregistry() or nil
+            local safeEnableOutline = function(self, outlineColor, outlineSize)
+                if not self then return end
+                local oc = type(outlineColor) == "table" and outlineColor or { r = 0, g = 0, b = 0, a = 255 }
+                local c4 = _G.cc.c4b(
+                    tonumber(oc.r) or 0,
+                    tonumber(oc.g) or 0,
+                    tonumber(oc.b) or 0,
+                    tonumber(oc.a) or 255
+                )
+                local d = math.max(1, math.min(2, tonumber(outlineSize) or 1.5))
+                if type(self.enableShadow) == "function" then
+                    pcall(self.enableShadow, self, c4, _G.cc.size(d, -d), 0)
+                end
+            end
+            local lblTargets = {
+                [1] = _G.cc and _G.cc.Label,
+                [2] = _G.ax and _G.ax.Label,
+                [3] = reg and reg["ax.Label"],
+                [4] = reg and reg["cc.Label"],
+                [5] = reg and reg["ax::Label"],
+                [6] = reg and reg["cc::Label"],
+            }
+            for i = 1, 6 do
+                local tbl = lblTargets[i]
+                if type(tbl) == "table" then
+                    rawset(tbl, "enableOutline", safeEnableOutline)
+                    local idx = rawget(tbl, "__index")
+                    if type(idx) == "table" then
+                        rawset(idx, "enableOutline", safeEnableOutline)
+                    end
+                end
             end
         end
         _G.cc.Label.__inuFontWrapped = true
@@ -3858,6 +3949,7 @@ local function installResSubdirSearchPaths()
             local origSet = rawget(idx, "setSearchPaths")
             if type(origSet) == "function" then
                 rawset(idx, "setSearchPaths", function(self, arr)
+                    clearFontResolveCache()
                     return origSet(self, expandResSearchPaths(arr))
                 end)
             end
@@ -3878,6 +3970,7 @@ local function installResSubdirSearchPaths()
         _G.InuOta.__inuWrappedApply = true
         local origApply = _G.InuOta.applySearchPaths
         _G.InuOta.applySearchPaths = function(...)
+            clearFontResolveCache()
             local r = origApply(...)
             if type(fu.getSearchPaths) == "function" and type(fu.setSearchPaths) == "function" then
                 local okC, cp = pcall(fu.getSearchPaths, fu)
@@ -6286,18 +6379,7 @@ function M.installPostInit()
     end)
 
     -- Ensure `_FONT_DEFAULT` and all Vietnamese font constants resolve to UTMCAFETA.ttf
-    local resolvedFont = resolveVietnameseFont(DEFAULT_FONT_FILE)
-    _G._FONT_DEFAULT   = resolvedFont
-    _G._FONT_PANGWA    = resolvedFont
-    _G._FONT_LiSHU     = resolvedFont
-    _G._FONT_NUMBER    = resolvedFont
-    _G._FONT_MINILISHU = resolvedFont
-    _G._FONT_FZWBJW    = resolvedFont
-    _G._FONT_FZY3JW    = resolvedFont
-    _G._FONT_FZZY_GBK  = resolvedFont
-    _G._FONT_HELVETICA = resolvedFont
-    _G._FONT_BUTTON    = resolvedFont
-    _G._FONT_TITLE     = resolvedFont
+    local resolvedFont = syncVietnameseFontGlobals()
 
     safeLog("Post-init compatibility layer ready (font=" .. resolvedFont .. ")")
 end
