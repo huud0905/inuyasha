@@ -4317,7 +4317,112 @@ async function main() {
               await flushWrites();
               return { status: 200, data: { ok: true, result: resObj, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
             }
-            // ---- REMOTE CODE UPDATE FOR VPS / OVERFLOW NODES (/api/admin/host/*) ----
+            // ---- REMOTE CODE UPDATE & 2-WAY PC VPS CONFIG BRIDGE (/api/admin/host/*) ----
+            if (sub === "host/vps-config" && req.method === "GET") {
+              const uiUrl = String(process.env.INU_VPS_UI_URL || "").trim().replace(/\/+$/, "");
+              const uiTok = String(process.env.INU_VPS_UI_TOKEN || "").trim();
+              if (!uiUrl || !uiTok) {
+                return {
+                  status: 200,
+                  data: {
+                    ok: true,
+                    bridged: false,
+                    message: "Node này không chạy qua app InuYasha PC VPS (vps_ui.mjs rev>=8) nên chỉ xem thông số runtime.",
+                    config: {
+                      mode: isOverflowWorkerMode ? "overflow" : "direct",
+                      nodeId: String(process.env.INU_NODE_ID || "pc-vps"),
+                      port: Number(process.env.PORT || 8089),
+                      maxLoad: clusterBalancer?.peerMaxLoad ?? 80,
+                      maxGuests: clusterBalancer?.maxHostedGuests ?? 600,
+                      autoUpdate: _autoUpdateState.enabled,
+                    },
+                  },
+                };
+              }
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 8000);
+              try {
+                const r = await fetch(`${uiUrl}/ui/api/remote/state`, {
+                  method: "GET",
+                  headers: { "X-Vps-Ui-Token": uiTok },
+                  signal: ac.signal,
+                });
+                const d = await r.json();
+                return { status: r.ok ? 200 : r.status, data: d };
+              } catch (e) {
+                return { status: 502, data: { ok: false, error: `Không gọi được PC VPS UI bridge: ${String(e?.message || e)}` } };
+              } finally {
+                clearTimeout(t);
+              }
+            }
+            if (sub === "host/vps-config" && req.method === "POST") {
+              const uiUrl = String(process.env.INU_VPS_UI_URL || "").trim().replace(/\/+$/, "");
+              const uiTok = String(process.env.INU_VPS_UI_TOKEN || "").trim();
+              if (!uiUrl || !uiTok) {
+                return { status: 400, data: { ok: false, error: "Node này chưa bật cầu nối 2 chiều với app PC VPS (cần vps_ui.mjs rev>=8)." } };
+              }
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 15000);
+              try {
+                const r = await fetch(`${uiUrl}/ui/api/remote/config`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Vps-Ui-Token": uiTok },
+                  body: JSON.stringify(body || {}),
+                  signal: ac.signal,
+                });
+                const d = await r.json();
+                if (r.ok && d?.ok && clusterBalancer) {
+                  if (Number.isFinite(Number(d.config?.maxLoad))) {
+                    clusterBalancer.peerMaxLoad = Math.max(20, Math.min(95, Number(d.config.maxLoad)));
+                  }
+                  if (Number.isFinite(Number(d.config?.maxGuests))) {
+                    clusterBalancer.maxHostedGuests = Math.max(10, Math.min(5000, Number(d.config.maxGuests)));
+                  }
+                }
+                admin_engine.appendAuditLog(conn, {
+                  action: "host.vps_config.remote_save",
+                  category: "system",
+                  summary: `Sửa cấu hình PC VPS từ xa (node=${d?.config?.nodeId || "?"}, load=${d?.config?.maxLoad}%, guest=${d?.config?.maxGuests}, reload=${d?.reloadMode || "none"})`,
+                  detail: { configVersion: d?.configVersion, reloadMode: d?.reloadMode, config: d?.config },
+                });
+                await flushWrites();
+                return { status: r.ok ? 200 : r.status, data: d };
+              } catch (e) {
+                return { status: 502, data: { ok: false, error: `Lỗi đồng bộ cấu hình xuống PC VPS: ${String(e?.message || e)}` } };
+              } finally {
+                clearTimeout(t);
+              }
+            }
+            if (sub === "host/vps-action" && req.method === "POST") {
+              const uiUrl = String(process.env.INU_VPS_UI_URL || "").trim().replace(/\/+$/, "");
+              const uiTok = String(process.env.INU_VPS_UI_TOKEN || "").trim();
+              if (!uiUrl || !uiTok) {
+                return { status: 400, data: { ok: false, error: "Node này chưa bật cầu nối 2 chiều với app PC VPS (cần vps_ui.mjs rev>=8)." } };
+              }
+              const ac = new AbortController();
+              const t = setTimeout(() => ac.abort(), 20000);
+              try {
+                const r = await fetch(`${uiUrl}/ui/api/remote/action`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-Vps-Ui-Token": uiTok },
+                  body: JSON.stringify(body || {}),
+                  signal: ac.signal,
+                });
+                const d = await r.json();
+                admin_engine.appendAuditLog(conn, {
+                  action: `host.vps_action.${String(body?.action || "unknown")}`,
+                  category: "system",
+                  summary: `Thực thi lệnh từ xa trên PC VPS: ${String(body?.action || "")}`,
+                  detail: d,
+                });
+                await flushWrites();
+                return { status: r.ok ? 200 : r.status, data: d };
+              } catch (e) {
+                return { status: 502, data: { ok: false, error: `Lỗi gửi lệnh xuống PC VPS: ${String(e?.message || e)}` } };
+              } finally {
+                clearTimeout(t);
+              }
+            }
             if (sub === "host/update-status" && req.method === "GET") {
               const st = await getHostUpdateStatus(parsedUrl.searchParams.get("fetch") !== "0");
               return { status: 200, data: { ok: true, ...st } };

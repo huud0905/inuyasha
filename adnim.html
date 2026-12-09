@@ -5345,6 +5345,106 @@
         </div>
       </div>
 
+      <!-- 2-Way Remote PC VPS Settings (mirrors PC VPS app & syncs back to client .env.vps + UI) -->
+      <div id="vps-remote-cfg-box" style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <strong style="font-size:13px;">🎛️ Cài Đặt PC VPS Từ Xa (Đồng bộ 2 chiều xuống máy PC)</strong>
+          <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+            <span class="badge" id="vps-rcfg-badge">Đang đọc cấu hình PC...</span>
+            <button class="btn btn-sm" id="btn-vps-rcfg-reload" type="button">↻ Đọc lại</button>
+          </div>
+        </div>
+        <div id="vps-rcfg-note" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;">
+          Mọi thay đổi tại đây được mã hóa DPAPI lưu thẳng xuống <code>.env.vps</code> trên máy PC và tự động cập nhật ngay lên cửa sổ <strong>InuYasha PC VPS</strong>.
+        </div>
+        <div id="vps-rcfg-form">
+          <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+            <div>
+              <label for="vps-rcfg-mode" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Chế độ hoạt động</label>
+              <select id="vps-rcfg-mode">
+                <option value="overflow">⚡ Overflow Chung S1 + S2 + S3 (Không cần Turso)</option>
+                <option value="direct">🖥️ Direct 1 Server (Kết nối Turso trực tiếp)</option>
+              </select>
+            </div>
+            <div>
+              <label for="vps-rcfg-nodeid" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Tên Node ID</label>
+              <input type="text" id="vps-rcfg-nodeid" maxlength="48" placeholder="PC">
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+            <div>
+              <label for="vps-rcfg-tunnel" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Loại Cloudflare Tunnel</label>
+              <select id="vps-rcfg-tunnel">
+                <option value="quick">🚀 Quick Tunnel Miễn Phí (Tự đổi link &amp; tự đồng bộ S1–S3)</option>
+                <option value="named">🔒 Named Tunnel Cố Định (Domain riêng)</option>
+              </select>
+            </div>
+            <div id="vps-rcfg-named-wrap" style="display:none;">
+              <label for="vps-rcfg-puburl" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Link Domain Cố Định &amp; Token (tùy chọn)</label>
+              <div class="grid-2" style="gap:6px;">
+                <input type="url" id="vps-rcfg-puburl" placeholder="https://vps.domain.com">
+                <input type="password" id="vps-rcfg-cftoken" autocomplete="off" placeholder="CF Token (để trống giữ nguyên)">
+              </div>
+            </div>
+          </div>
+
+          <div id="vps-rcfg-direct-wrap" class="grid-2" style="gap:10px;margin-bottom:10px;display:none;">
+            <div>
+              <label for="vps-rcfg-tursourl" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Turso Database URL (chế độ Direct)</label>
+              <input type="text" id="vps-rcfg-tursourl" placeholder="libsql://...">
+            </div>
+            <div>
+              <label for="vps-rcfg-tursotok" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Turso Auth Token (để trống giữ nguyên)</label>
+              <input type="password" id="vps-rcfg-tursotok" autocomplete="off" placeholder="Đã mã hóa DPAPI...">
+            </div>
+          </div>
+
+          <div class="grid-4" style="gap:10px;margin-bottom:10px;">
+            <div>
+              <label for="vps-rcfg-port" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Port nội bộ</label>
+              <input type="number" id="vps-rcfg-port" min="1024" max="65535" value="8089">
+            </div>
+            <div>
+              <label for="vps-rcfg-mem" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">RAM tối đa Node (MB)</label>
+              <input type="number" id="vps-rcfg-mem" min="256" max="8192" step="64" value="1024">
+            </div>
+            <div>
+              <label for="vps-rcfg-load" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần Load PC (%)</label>
+              <input type="number" id="vps-rcfg-load" min="20" max="95" value="80">
+            </div>
+            <div>
+              <label for="vps-rcfg-guests" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Số Guest tối đa</label>
+              <input type="number" id="vps-rcfg-guests" min="10" max="5000" value="600">
+            </div>
+          </div>
+
+          <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="vps-rcfg-autostart" style="margin:0;"> Tự khởi động cùng Windows
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="vps-rcfg-keepawake" checked style="margin:0;"> Chống Windows tự Sleep 24/7
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="vps-rcfg-autoupdate" checked style="margin:0;"> 🤖 Tự động cập nhật code (90s)
+            </label>
+          </div>
+
+          <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btn-vps-rcfg-save" type="button">💾 Lưu &amp; Áp Dụng Xuống PC</button>
+              <button class="btn btn-sm" id="btn-vps-rcfg-save-restart" type="button">💾 Lưu &amp; Khởi Động Lại PC</button>
+            </div>
+            <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-vps-ract-sync" type="button">⚡ Đồng Bộ S1–S3</button>
+              <button class="btn btn-sm" id="btn-vps-ract-selftest" type="button">🩺 Self-Test PC</button>
+              <button class="btn btn-danger btn-sm" id="btn-vps-ract-stop" type="button">⏹ Tắt An Toàn PC</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Remote code update (host controls client) -->
       <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
         <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -13423,6 +13523,9 @@
             renderVpsUpdStatus(null, `<span style="color:var(--muted);">ℹ️ VPS đang chạy bản cũ chưa có API cập nhật từ xa (${esc(e?.message || "404")}) — hãy kéo code 1 lần đầu trên máy VPS, các lần sau cập nhật từ xa 1 chạm tại đây.</span>`);
           });
         }
+        if (typeof loadVpsRemoteConfig === "function") {
+          void loadVpsRemoteConfig();
+        }
         clearInterval(_vpsModalPollTimer);
         _vpsModalPollTimer = setInterval(() => {
           if (!_vpsModalOpenUrl || !$("vps-detail-modal-backdrop")?.classList.contains("open")) {
@@ -14037,6 +14140,150 @@
       $("btn-vps-modal-save")?.addEventListener("click", () => {
         $("btn-snap-cfg-save")?.click();
       });
+
+      // ---- 2-Way Remote PC VPS Settings Controller (adnim.html <-> server.js <-> vps_ui.mjs) ----
+      let _vpsRemoteBridged = false;
+      function syncVpsRemoteConditional() {
+        const isDirect = $("vps-rcfg-mode")?.value === "direct";
+        const isNamed = $("vps-rcfg-tunnel")?.value === "named";
+        if ($("vps-rcfg-direct-wrap")) $("vps-rcfg-direct-wrap").style.display = isDirect ? "grid" : "none";
+        if ($("vps-rcfg-named-wrap")) $("vps-rcfg-named-wrap").style.display = isNamed ? "block" : "none";
+      }
+      $("vps-rcfg-mode")?.addEventListener("change", syncVpsRemoteConditional);
+      $("vps-rcfg-tunnel")?.addEventListener("change", syncVpsRemoteConditional);
+
+      function setVpsRemoteControlsEnabled(enabled) {
+        _vpsRemoteBridged = Boolean(enabled);
+        [
+          "vps-rcfg-mode", "vps-rcfg-nodeid", "vps-rcfg-tunnel", "vps-rcfg-puburl", "vps-rcfg-cftoken",
+          "vps-rcfg-tursourl", "vps-rcfg-tursotok", "vps-rcfg-port", "vps-rcfg-mem", "vps-rcfg-load",
+          "vps-rcfg-guests", "vps-rcfg-autostart", "vps-rcfg-keepawake", "vps-rcfg-autoupdate",
+          "btn-vps-rcfg-save", "btn-vps-rcfg-save-restart", "btn-vps-ract-sync", "btn-vps-ract-selftest", "btn-vps-ract-stop"
+        ].forEach((id) => {
+          const el = $(id);
+          if (el) el.disabled = !enabled;
+        });
+      }
+
+      async function loadVpsRemoteConfig() {
+        if (!_vpsModalOpenUrl) return;
+        const badge = $("vps-rcfg-badge");
+        const note = $("vps-rcfg-note");
+        if (badge) { badge.className = "badge"; badge.textContent = "Đang đọc PC VPS..."; }
+        try {
+          const res = await apiAt(_vpsModalOpenUrl, "host/vps-config");
+          const cfg = res?.config || {};
+          if ($("vps-rcfg-mode")) $("vps-rcfg-mode").value = cfg.mode === "direct" ? "direct" : "overflow";
+          if ($("vps-rcfg-nodeid")) $("vps-rcfg-nodeid").value = cfg.nodeId || "PC";
+          if ($("vps-rcfg-tunnel")) $("vps-rcfg-tunnel").value = cfg.tunnelMode === "named" ? "named" : "quick";
+          if ($("vps-rcfg-puburl")) $("vps-rcfg-puburl").value = cfg.publicUrl || "";
+          if ($("vps-rcfg-cftoken")) $("vps-rcfg-cftoken").value = "";
+          if ($("vps-rcfg-tursourl")) $("vps-rcfg-tursourl").value = cfg.tursoUrl || "";
+          if ($("vps-rcfg-tursotok")) $("vps-rcfg-tursotok").value = "";
+          if ($("vps-rcfg-port")) $("vps-rcfg-port").value = cfg.port || 8089;
+          if ($("vps-rcfg-mem")) $("vps-rcfg-mem").value = cfg.maxMemMb || 1024;
+          if ($("vps-rcfg-load")) $("vps-rcfg-load").value = cfg.maxLoad || 80;
+          if ($("vps-rcfg-guests")) $("vps-rcfg-guests").value = cfg.maxGuests || 600;
+          if ($("vps-rcfg-autostart")) $("vps-rcfg-autostart").checked = Boolean(res?.autoStartEnabled);
+          if ($("vps-rcfg-keepawake")) $("vps-rcfg-keepawake").checked = cfg.keepAwake !== false;
+          if ($("vps-rcfg-autoupdate")) $("vps-rcfg-autoupdate").checked = cfg.autoUpdate !== false;
+          syncVpsRemoteConditional();
+
+          if (res?.bridged) {
+            setVpsRemoteControlsEnabled(true);
+            if (badge) {
+              badge.className = "badge ok";
+              badge.textContent = `🔒 2 chiều OK · UI rev=${res.uiRev || "?"} · v${res.configVersion || 1}`;
+            }
+            if (note) {
+              const srcTxt = res.lastConfigSource === "remote" ? "từ xa (adnim.html)" : "trên PC VPS";
+              note.innerHTML = `Đã kết nối cầu nối 2 chiều với app <strong>InuYasha PC VPS</strong> (cập nhật gần nhất ${srcTxt}). Sửa tại đây sẽ lưu mã hóa DPAPI vào <code>.env.vps</code> và tự đẩy xuống giao diện máy PC ngay lập tức.`;
+            }
+          } else {
+            setVpsRemoteControlsEnabled(false);
+            if (badge) { badge.className = "badge warn"; badge.textContent = "Chỉ đọc (chưa có cầu nối UI)"; }
+            if (note) note.textContent = res?.message || "PC VPS cần chạy bằng ứng dụng InuYasha PC VPS rev>=8 để sửa cấu hình 2 chiều.";
+          }
+        } catch (err) {
+          setVpsRemoteControlsEnabled(false);
+          if (badge) { badge.className = "badge warn"; badge.textContent = "Chưa hỗ trợ (cần lên bản mới)"; }
+          if (note) note.textContent = `Không đọc được cấu hình PC VPS (${err.message}).`;
+        }
+      }
+
+      async function saveVpsRemoteConfig(restartAfterSave = false) {
+        if (!_vpsModalOpenUrl || !_vpsRemoteBridged) return;
+        const payload = {
+          mode: $("vps-rcfg-mode").value,
+          nodeId: $("vps-rcfg-nodeid").value.trim(),
+          tunnelMode: $("vps-rcfg-tunnel").value,
+          publicUrl: $("vps-rcfg-puburl").value.trim(),
+          cfToken: $("vps-rcfg-cftoken").value.trim(),
+          tursoUrl: $("vps-rcfg-tursourl").value.trim(),
+          tursoToken: $("vps-rcfg-tursotok").value.trim(),
+          port: Number($("vps-rcfg-port").value || 8089),
+          maxMemMb: Number($("vps-rcfg-mem").value || 1024),
+          maxLoad: Number($("vps-rcfg-load").value || 80),
+          maxGuests: Number($("vps-rcfg-guests").value || 600),
+          autoStartEnabled: Boolean($("vps-rcfg-autostart").checked),
+          keepAwake: Boolean($("vps-rcfg-keepawake").checked),
+          autoUpdate: Boolean($("vps-rcfg-autoupdate").checked),
+          restartAfterSave: Boolean(restartAfterSave),
+        };
+        const res = await apiAt(_vpsModalOpenUrl, "host/vps-config", { method: "POST", body: payload });
+        const modeMsg =
+          res?.reloadMode === "full"
+            ? "PC VPS đang khởi động lại toàn bộ (có thể đổi link nếu dùng Quick Tunnel)..."
+            : res?.reloadMode === "hot"
+            ? "Đã lưu DPAPI & đang nạp lại server.js trên PC (giữ nguyên link Tunnel)!"
+            : "Đã lưu DPAPI & đồng bộ ngay xuống ứng dụng PC VPS!";
+        toast(modeMsg);
+        setTimeout(() => {
+          void probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true);
+          void loadVpsRemoteConfig();
+        }, res?.reloadMode === "none" ? 600 : 5000);
+      }
+
+      $("btn-vps-rcfg-reload")?.addEventListener("click", () => {
+        withBusyButton($("btn-vps-rcfg-reload"), "Đang đọc...", async () => {
+          await loadVpsRemoteConfig();
+        });
+      });
+      $("btn-vps-rcfg-save")?.addEventListener("click", () => {
+        withBusyButton($("btn-vps-rcfg-save"), "Đang lưu...", async () => {
+          try { await saveVpsRemoteConfig(false); }
+          catch (e) { toast(`Lỗi lưu cấu hình PC VPS: ${e.message}`, "err"); }
+        });
+      });
+      $("btn-vps-rcfg-save-restart")?.addEventListener("click", () => {
+        if (!confirm("Lưu cấu hình xuống PC VPS và khởi động lại toàn bộ VPS + Tunnel?")) return;
+        withBusyButton($("btn-vps-rcfg-save-restart"), "Đang lưu...", async () => {
+          try { await saveVpsRemoteConfig(true); }
+          catch (e) { toast(`Lỗi lưu & restart PC VPS: ${e.message}`, "err"); }
+        });
+      });
+
+      async function triggerVpsRemoteAction(action, btn, confirmText = "") {
+        if (!_vpsModalOpenUrl || !_vpsRemoteBridged) return;
+        if (confirmText && !confirm(confirmText)) return;
+        await withBusyButton(btn, "Đang gửi...", async () => {
+          try {
+            const res = await apiAt(_vpsModalOpenUrl, "host/vps-action", { method: "POST", body: { action } });
+            toast(res?.message || `Đã thực thi ${action} trên PC VPS!`);
+            setTimeout(() => {
+              void probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true);
+              void loadVpsRemoteConfig();
+            }, action === "sync-render" || action === "selftest" ? 800 : 6000);
+          } catch (e) {
+            toast(`Lỗi lệnh ${action}: ${e.message}`, "err");
+          }
+        });
+      }
+      $("btn-vps-ract-sync")?.addEventListener("click", () => void triggerVpsRemoteAction("sync-render", $("btn-vps-ract-sync")));
+      $("btn-vps-ract-selftest")?.addEventListener("click", () => void triggerVpsRemoteAction("selftest", $("btn-vps-ract-selftest")));
+      $("btn-vps-ract-stop")?.addEventListener("click", () =>
+        void triggerVpsRemoteAction("stop", $("btn-vps-ract-stop"), "Tắt an toàn PC VPS từ xa? Sau khi tắt bạn sẽ phải bật lại trực tiếp trên máy PC.")
+      );
 
       // ---- Remote code update for VPS (host → client) ----
       let _vpsUpdInfo = null;
