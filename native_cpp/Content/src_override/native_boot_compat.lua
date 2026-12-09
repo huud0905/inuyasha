@@ -6180,13 +6180,14 @@ function M.installPostInit()
             end
         end
 
+        local lastBannerText = ""
         local function showOtaBanner(text, isSuccess, autoHideSec)
             if not text or text == "" then return end
             local scene = dir:getRunningScene()
             if not scene or (_G.tolua and type(_G.tolua.isnull) == "function" and _G.tolua.isnull(scene)) then return end
             local old = scene:getChildByTag(toastTag)
             if old and not (_G.tolua and type(_G.tolua.isnull) == "function" and _G.tolua.isnull(old)) then
-                if old._otaText == text then return end
+                if lastBannerText == text then return end
                 old:removeFromParent()
             end
 
@@ -6208,7 +6209,7 @@ function M.installPostInit()
             bg:setAnchorPoint(_G.cc.p(0.5, 1.0))
             bg:setPosition(_G.cc.p(ws.width * 0.5, ws.height - 10))
             bg:setTag(toastTag)
-            bg._otaText = text
+            lastBannerText = text
             lbl:setPosition(_G.cc.p(bgW * 0.5, bgH * 0.5))
             bg:addChild(lbl)
             scene:addChild(bg, 999999)

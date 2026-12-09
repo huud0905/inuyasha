@@ -215,25 +215,27 @@ end
 function ChatMng:onRecvMessage(event, value)
     local function chatReconnect()
         self.mConnStatus = false
-        if ReconnCount < ChatMng.MAX_RECONNECT_COUNT then
-            print("聊天服务器连接断开，尝试重连" .. ReconnCount)
-            ReconnCount = ReconnCount + 1
-            -- 创建定时器
-            if not self.socketSheduler then
-                self.socketSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
-                    if self.mSocketMng then
-                        self.mSocketMng:reconnect()
-                        print("与聊天服务器断开,重新连接中")
-                    end
-                    -- 关闭定时器
-                    cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.socketSheduler)
-                    self.socketSheduler = nil
-                end, 1, false)
-            end
-        else
-            print("尝试次数达到上限")
-            ReconnCount = 0
-            self:destroy()
+        if not self.mSocketMng then
+            return
+        end
+        ReconnCount = ReconnCount + 1
+        local delaySec = math.min(15, 1 + ReconnCount * 2)
+        print("聊天服务器连接断开，尝试重连" .. ReconnCount .. " (" .. delaySec .. "s)")
+        -- 创建定时器 (backoff so Render ~30s restarts never permanently destroy ChatMng during AFK)
+        if not self.socketSheduler then
+            self.socketSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
+                local entry = self.socketSheduler
+                self.socketSheduler = nil
+                if entry then
+                    pcall(function()
+                        cc.Director:getInstance():getScheduler():unscheduleScriptEntry(entry)
+                    end)
+                end
+                if self.mSocketMng then
+                    self.mSocketMng:reconnect()
+                    print("与聊天服务器断开,重新连接中")
+                end
+            end, delaySec, false)
         end
     end
 

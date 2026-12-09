@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v20";
-const CODE_CACHE = "inu-code-v522";
+const CODE_CACHE = "inu-code-v523";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -22,7 +22,8 @@ function isImmutableAssetPath(pathname) {
 }
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  // Never force-hijack an open AFK gameplay tab mid-session;
+  // BootLoadingScene explicitly sends { type: "SKIP_WAITING" } when ready to update.
 });
 
 self.addEventListener("activate", (event) => {

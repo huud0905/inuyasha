@@ -4008,7 +4008,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex(verTag = '20261208r428') {
+async function loadResIndex(verTag = '20261209r435') {
   try {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
@@ -4188,7 +4188,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r434';
+  const BUILT_CLIENT_VERSION = 'r435';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
@@ -5192,6 +5192,7 @@ async function start() {
       }
     }
 
+    let lastBgPruneMs = 0;
     function runBackgroundTick() {
       if (!document.hidden) return;
       const now = performance.now();
@@ -5202,6 +5203,11 @@ async function start() {
       if (elapsedSec <= 0.001) return;
       lastTickPerfMs = now;
       stepLuaSimulation(elapsedSec, true);
+      // Periodically trim unused textures/text pools while hidden so long laptop AFK tabs never OOM
+      if ((now - lastBgPruneMs) >= 45000) {
+        lastBgPruneMs = now;
+        try { pruneUnusedGpuMemory(director._app?.stage, false, true); } catch { /* ignore */ }
+      }
     }
 
     let bgWorker = null;
@@ -5265,14 +5271,14 @@ async function start() {
     function startFallbackTimer() {
       if (fallbackTimer !== null || !document.hidden) return;
       bgStats.fallbackTimerActive = true;
-      fallbackTimer = window.setInterval(runBackgroundTick, 60);
+      fallbackTimer = window.setInterval(runBackgroundTick, 125);
     }
 
     if (!isEcoMobile) try {
       bgWorkerUrl = URL.createObjectURL(new Blob(
         [
           'var tid=null;onmessage=function(e){' +
-          'if(e.data==="start"){if(!tid)tid=setInterval(function(){postMessage(0);},50);}' +
+          'if(e.data==="start"){if(!tid)tid=setInterval(function(){postMessage(0);},125);}' +
           'else if(e.data==="stop"){if(tid){clearInterval(tid);tid=null;}}' +
           '};',
         ],
@@ -5451,6 +5457,9 @@ async function start() {
           syncState.subtreeRebuilds = 0;
           if (sceneGraph && sceneGraph.nodeId) {
             const sceneName = String(sceneGraph.name || sceneGraph.className || '');
+            if (sceneName && !/BootLoading|GameBoot|StartGame|GameLogin/i.test(sceneName)) {
+              window.__INU_GAME_ENTERED__ = true;
+            }
             const prevInBattle = inActiveBattle;
             inActiveBattle = /battle|fight/i.test(sceneName);
             globalThis.__INU_IN_BATTLE__ = inActiveBattle;

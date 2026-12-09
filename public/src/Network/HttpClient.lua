@@ -228,6 +228,7 @@ function HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInf
     tempItem.internalOpts = {
         idemKey = internalOpts.idemKey,
         retry46Count = internalOpts.retry46Count,
+        retryNetCount = internalOpts.retryNetCount,
         workerRetried = internalOpts.workerRetried,
     }
     table.insert(RequestQueue, tempItem)
@@ -253,6 +254,7 @@ end
 
 local idemKey = (type(internalOpts.idemKey) == "string" and internalOpts.idemKey ~= "") and internalOpts.idemKey or _nextIdempotencyKey()
 local retry46Count = tonumber(internalOpts.retry46Count) or 0
+local retryNetCount = tonumber(internalOpts.retryNetCount) or 0
 local workerRetried = (internalOpts.workerRetried == true)
 
 local serverInfo = LocalData:getLoginServer() or {}
@@ -335,11 +337,23 @@ if type(xhr.setRequestHeader) == "function" then
     pcall(xhr.setRequestHeader, xhr, "X-Idempotency-Key", idemKey)
 end
 local responseHandled = false
+local watchdogEntry = nil
+local function clearWatchdog()
+    if watchdogEntry then
+        local entry = watchdogEntry
+        watchdogEntry = nil
+        pcall(function()
+            cc.Director:getInstance():getScheduler():unscheduleScriptEntry(entry)
+        end)
+    end
+end
+
 local function onResponse(event)
 if responseHandled then
     return
 end
 responseHandled = true
+clearWatchdog()
 -- Drop stale in-flight responses if player logged out / switched session
 if reqEpoch ~= authEpoch then
     return
@@ -355,8 +369,43 @@ local function retryOnHome()
     HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo, {
         idemKey = idemKey,
         retry46Count = retry46Count,
+        retryNetCount = retryNetCount,
         workerRetried = true,
     })
+end
+
+local function scheduleTransientRetry(reasonTag)
+    if isLogin or retryNetCount >= 3 or reqEpoch ~= authEpoch then
+        return false
+    end
+    local nextAttempt = retryNetCount + 1
+    local delaySec = (nextAttempt == 1) and 1.5 or ((nextAttempt == 2) and 3.0 or 5.0)
+    print(string.format("[HttpClient] Transient %s on %s.%s -> retry %d/3 in %.1fs",
+        tostring(reasonTag), tostring(moduleName), tostring(methodName), nextAttempt, delaySec))
+    local okSched = pcall(function()
+        local sched = cc.Director:getInstance():getScheduler()
+        local retryEntry = nil
+        retryEntry = sched:scheduleScriptFunc(function()
+            if retryEntry then
+                pcall(sched.unscheduleScriptEntry, sched, retryEntry)
+                retryEntry = nil
+            end
+            if reqEpoch ~= authEpoch then
+                return
+            end
+            isRequesting = false
+            HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo, {
+                idemKey = idemKey,
+                retry46Count = retry46Count,
+                retryNetCount = nextAttempt,
+                workerRetried = workerRetried,
+            })
+        end, delaySec, false)
+    end)
+    if okSched then
+        return true
+    end
+    return false
 end
 
 if CCApplication:getInstance():getTargetPlatform() == cc.PLATFORM_OS_ANDROID then
@@ -705,23 +754,34 @@ if _usedSilentWorker then
     retryOnHome()
     return
 end
+local isTransientHttp = (event ~= "SUCCESS")
+    or (statusCode == 0)
+    or (statusCode == -1)
+    or (statusCode == 429)
+    or (statusCode == 500)
+    or (statusCode == 502)
+    or (statusCode == 503)
+    or (statusCode == 504)
+if isTransientHttp and scheduleTransientRetry(tostring(event) .. ":" .. tostring(statusCode)) then
+    return
+end
 if not response then
     response = {}
     response.Status = -99999
 end
 local hintStr = TR("服务器未知错误，请联系客服！")
-if (statusCode == -1) then
+if (statusCode == -1 or statusCode == 0 or event ~= "SUCCESS") then
     hintStr = TR("请检查当前网络连接是否可用。")
     ui.showFlashView({text = hintStr})
+    LoadingWait:ends()
 elseif statusCode == 403 then
 isRequesting = false
 RequestQueue = {}
 ui.showFlashView({text = TR("当前服务器暂未开放，敬请期待~")})
 LoadingWait:ends()--add
 return
-elseif (statusCode == 503 or statusCode == 404) or (statusCode == 302) or (statusCode == 500) then
-isRequesting = false
-RequestQueue = {}
+elseif (statusCode == 503 or statusCode == 502 or statusCode == 504 or statusCode == 404 or statusCode == 302 or statusCode == 500 or statusCode == 429) then
+-- Keep player logged in & preserve AFK session on transient server restart / 5xx instead of kicking to Login
 local errBody = nil
 if xhr and type(xhr.response) == "string" and #xhr.response > 0 then
     local okDec, dec = pcall(cjson.decode, xhr.response)
@@ -737,10 +797,9 @@ local detail = (type(errBody) == "table" and (
 local rpcTag = tostring(moduleName or "?") .. "." .. tostring(methodName or "?")
 local maintMsg = detail
     and ("Lỗi " .. rpcTag .. " (HTTP " .. tostring(statusCode) .. "): " .. detail)
-    or (TR("服务器正在维护或已关闭，请重新登录") .. " [" .. rpcTag .. " HTTP " .. tostring(statusCode) .. "]")
-showHintLayer(maintMsg, true)
-LoadingWait:ends()--add
-return
+    or ("Máy chủ đang khởi động lại hoặc mạng chập chờn (" .. tostring(statusCode) .. "), vui lòng thử lại sau vài giây.")
+ui.showFlashView({text = maintMsg})
+LoadingWait:ends()
 end
 end
 if callback then
@@ -758,5 +817,15 @@ end
 end
 xhr:registerScriptHandler(onResponse)
 isRequesting = true
+pcall(function()
+    local sched = cc.Director:getInstance():getScheduler()
+    watchdogEntry = sched:scheduleScriptFunc(function()
+        clearWatchdog()
+        if not responseHandled then
+            pcall(function() if xhr and type(xhr.abort) == "function" then xhr:abort() end end)
+            onResponse("TIMEOUT")
+        end
+    end, 32, false)
+end)
 xhr:send(encodeData)
 end
