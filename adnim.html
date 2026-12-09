@@ -3354,7 +3354,7 @@
             <div class="card-header">
               <h2><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> 📊 Theo Dõi Tài Nguyên &amp; Dữ Liệu Turso</h2>
               <div class="row-flex" style="gap:6px;flex-wrap:nowrap;">
-                <select id="metrics-cluster-select" title="Chọn máy chủ để xem biểu đồ CPU/RAM" style="max-width:190px;height:32px;padding:0 8px;font-size:12px;"></select>
+                <select id="metrics-cluster-select" title="Chọn máy chủ để xem biểu đồ CPU/RAM" style="max-width:230px;height:32px;padding:0 8px;font-size:12px;"></select>
                 <label class="adv-toggle-pill" style="height:32px;white-space:nowrap;" title="Tự động cập nhật thông số mỗi 8 giây">
                   <input type="checkbox" id="metrics-auto-toggle" checked style="margin:0;">
                   <svg class="ico ico-sm" aria-hidden="true"><use href="#i-clock"/></svg> 8s
@@ -9289,6 +9289,11 @@
           await loadDashboard();
           if (typeof rankHasLoaded !== "undefined") rankHasLoaded = false;
           if ($("tab-guilds-rank")?.classList.contains("active")) loadRankings(true);
+          _metricsSelectedUrl = "__all__";
+          if (typeof renderServerMetricsUI === "function") renderServerMetricsUI();
+          if ($("tab-servers")?.classList.contains("active") && typeof loadServerMetrics === "function") {
+            loadServerMetrics(true);
+          }
           toast("Đang xem: Tất cả máy chủ!");
         } catch (err) {
           ALL_CLUSTERS_MODE = prevAll;
@@ -11760,23 +11765,222 @@
         }
       }
 
+      function buildAggregatedServerMetrics(clusters) {
+        const online = [];
+        for (const cl of clusters) {
+          const d = SERVER_METRICS_CACHE.get(cl.url)?.data;
+          if (d?.ok && d.server && d.turso) {
+            online.push({ cl, d });
+          }
+        }
+        const n = online.length;
+        if (n === 0) return null;
+
+        let sumCpuPct = 0;
+        let sumMemPct = 0;
+        let sumRssMb = 0;
+        let sumHeapUsedMb = 0;
+        let sumMemLimitMb = 0;
+        let sumCpuCores = 0;
+        let sumReqPerMin = 0;
+        let sumLagMs = 0;
+        let sumUptimeSec = 0;
+
+        let sumRead = 0;
+        let sumWrite = 0;
+        let sumRLim = 0;
+        let sumWLim = 0;
+        let sumStorageBytes = 0;
+        let sumStorageMb = 0;
+        let sumStorageLimMb = 0;
+        let sumSyncBytes = 0;
+        let anyCloudActivity = false;
+
+        const BUCKET_MS = 10_000;
+        const buckets = new Map();
+
+        online.forEach(({ d }, sIdx) => {
+          const sv = d.server;
+          const tu = d.turso;
+          const tmMeta = d.tursoMeta || {};
+          const cloud = d.tursoCloud?.ok ? d.tursoCloud : null;
+          const cloudHasActivity = Boolean(cloud && (cloud.rowsRead > 0 || cloud.rowsWritten > 0));
+          const cloudHasStorage = Boolean(cloud && cloud.storageBytes > 0);
+          if (cloudHasActivity) anyCloudActivity = true;
+
+          sumCpuPct += Number(sv.cpuPct || 0);
+          sumMemPct += Number(sv.memPct || 0);
+          sumRssMb += Number(sv.rssMb || 0);
+          sumHeapUsedMb += Number(sv.heapUsedMb || 0);
+          sumMemLimitMb += Number(sv.memLimitMb || 512);
+          sumCpuCores += Number(sv.cpuCoresLimit || 0);
+          sumReqPerMin += Number(sv.reqPerMin || 0);
+          sumLagMs += Number(sv.eventLoopLagMs || 0);
+          sumUptimeSec += Number(sv.uptimeSec || 0);
+
+          const totalWritten = Number(tu.rowsWritten || (Number(tu.flushedStatements || 0) + Number(tu.directFlushedStatements || 0)));
+          sumRead += Number(cloudHasActivity ? cloud.rowsRead : (tmMeta.monthlyRowsRead ?? tu.rowsRead ?? 0));
+          sumWrite += Number(cloudHasActivity ? cloud.rowsWritten : (tmMeta.monthlyRowsWritten ?? totalWritten));
+          sumRLim += Number(tmMeta.readLimit || 500_000_000);
+          sumWLim += Number(tmMeta.writeLimit || 10_000_000);
+          sumStorageLimMb += Number(tmMeta.storageLimitMb || 5120);
+          sumStorageBytes += Number(cloudHasStorage ? cloud.storageBytes : (tu.storageBytes || 0));
+          sumStorageMb += Number(cloudHasStorage ? cloud.storageMb : (tu.storageMb || ((Number(tu.storageBytes) || 0) / (1024 * 1024))));
+          sumSyncBytes += Number(cloud && cloud.bytesSynced > 0 ? cloud.bytesSynced : (tu.bytesSynced || 0));
+
+          const hist = Array.isArray(d.history) ? d.history : [];
+          for (const pt of hist) {
+            const ts = Number(pt?.ts || 0);
+            if (!ts) continue;
+            const bTs = Math.floor(ts / BUCKET_MS) * BUCKET_MS;
+            let perServer = buckets.get(bTs);
+            if (!perServer) {
+              perServer = new Map();
+              buckets.set(bTs, perServer);
+            }
+            perServer.set(sIdx, pt);
+          }
+        });
+
+        const history = [...buckets.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([bTs, perServer]) => {
+            const k = perServer.size;
+            let cCpu = 0, cMem = 0, cRss = 0, cHeap = 0, cLag = 0, cReq = 0;
+            for (const pt of perServer.values()) {
+              cCpu += Number(pt.cpuPct || 0);
+              cMem += Number(pt.memPct || 0);
+              cRss += Number(pt.rssMb || 0);
+              cHeap += Number(pt.heapUsedMb || 0);
+              cLag += Number(pt.eventLoopLagMs || 0);
+              cReq += Number(pt.reqPerMin || 0);
+            }
+            return {
+              ts: bTs,
+              cpuPct: Number((cCpu / k).toFixed(1)),
+              memPct: Number((cMem / k).toFixed(1)),
+              rssMb: Number((cRss / k).toFixed(1)),
+              heapUsedMb: Number((cHeap / k).toFixed(1)),
+              eventLoopLagMs: Number((cLag / k).toFixed(1)),
+              reqPerMin: Number((cReq / k).toFixed(1)),
+              serverCount: k,
+            };
+          });
+
+        return {
+          onlineCount: n,
+          totalCount: clusters.length,
+          anyCloudActivity,
+          server: {
+            cpuPct: Number((sumCpuPct / n).toFixed(1)),
+            memPct: Number((sumMemPct / n).toFixed(1)),
+            rssMb: Number((sumRssMb / n).toFixed(1)),
+            heapUsedMb: Number((sumHeapUsedMb / n).toFixed(1)),
+            memLimitMb: Number((sumMemLimitMb / n).toFixed(0)),
+            cpuCoresLimit: Number((sumCpuCores / n).toFixed(2)),
+            reqPerMin: Number((sumReqPerMin / n).toFixed(1)),
+            eventLoopLagMs: Number((sumLagMs / n).toFixed(1)),
+            uptimeSec: Math.round(sumUptimeSec / n),
+          },
+          tursoAvg: {
+            avgRead: Math.round(sumRead / n),
+            avgWrite: Math.round(sumWrite / n),
+            avgRLim: Math.round(sumRLim / n),
+            avgWLim: Math.round(sumWLim / n),
+            avgStorageBytes: Math.round(sumStorageBytes / n),
+            avgStorageMb: sumStorageMb / n,
+            avgStorageLimMb: sumStorageLimMb / n,
+            avgSyncBytes: Math.round(sumSyncBytes / n),
+            sumRead,
+            sumWrite,
+            sumStorageBytes,
+            sumSyncBytes,
+          },
+          history,
+        };
+      }
+
       function renderServerMetricsUI() {
         const clusters = getKnownClusters();
         const sel = $("metrics-cluster-select");
         const activeBase = !ALL_CLUSTERS_MODE ? normalizeClusterUrl(API_BASE || defaultApiBase || location.origin) : "";
-        const targetSelected = _metricsSelectedUrl || activeBase || sel?.value || clusters[0]?.url || "";
+        const defaultTarget = ALL_CLUSTERS_MODE ? "__all__" : activeBase;
+        const targetSelected = _metricsSelectedUrl || defaultTarget || sel?.value || (clusters.length > 1 ? "__all__" : (clusters[0]?.url || ""));
         if (sel) {
-          sel.innerHTML = clusters
-            .map((c) => `<option value="${esc(c.url)}" ${c.url === targetSelected ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
-            .join("");
-          if (targetSelected && clusters.some((c) => c.url === targetSelected)) {
+          const allOpt = `<option value="__all__" ${targetSelected === "__all__" ? "selected" : ""}>🌐 Tất cả máy chủ (TB)</option>`;
+          sel.innerHTML =
+            allOpt +
+            clusters
+              .map((c) => `<option value="${esc(c.url)}" ${c.url === targetSelected ? "selected" : ""}>🖥️ ${esc(c.label)}</option>`)
+              .join("");
+          if (targetSelected === "__all__" || clusters.some((c) => c.url === targetSelected)) {
             sel.value = targetSelected;
-          } else if (clusters[0]) {
-            sel.value = clusters[0].url;
+          } else {
+            sel.value = "__all__";
           }
           _metricsSelectedUrl = sel.value || _metricsSelectedUrl;
         }
-        const activeUrl = _metricsSelectedUrl || sel?.value || clusters[0]?.url || activeBase;
+        const activeUrl = _metricsSelectedUrl || sel?.value || (ALL_CLUSTERS_MODE ? "__all__" : activeBase) || "__all__";
+        const isAllSelected = activeUrl === "__all__";
+
+        if (isAllSelected) {
+          const agg = buildAggregatedServerMetrics(clusters);
+          if (agg) {
+            const sv = agg.server;
+            const tu = agg.tursoAvg;
+            const n = agg.onlineCount;
+            const tot = agg.totalCount;
+            const memBadge = $("metrics-mem-badge");
+            if (memBadge) {
+              memBadge.className = sv.memPct >= 85 ? "badge err" : sv.memPct >= 70 ? "badge warn" : "badge ok";
+              memBadge.textContent = `${sv.memPct}%`;
+            }
+            if ($("metrics-mem-sub")) {
+              $("metrics-mem-sub").textContent = `TB ${n}/${tot} máy chủ · ${sv.rssMb} / ${sv.memLimitMb} MB · Node ${sv.heapUsedMb} MB · TB chạy ${fmtUptime(sv.uptimeSec)}`;
+            }
+            const cpuBadge = $("metrics-cpu-badge");
+            if (cpuBadge) {
+              cpuBadge.className = sv.cpuPct >= 85 ? "badge err" : sv.cpuPct >= 65 ? "badge warn" : "badge ok";
+              cpuBadge.textContent = `${sv.cpuPct}%`;
+            }
+            if ($("metrics-cpu-sub")) {
+              $("metrics-cpu-sub").textContent = `TB ${n}/${tot} máy chủ · ${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin} lượt/phút · Độ trễ ${sv.eventLoopLagMs}ms`;
+            }
+
+            if ($("metrics-stat-cards")) {
+              $("metrics-stat-cards").innerHTML = [
+                ["Mức Dùng CPU (TB)", `${sv.cpuPct}%`, `TB ${n}/${tot} máy chủ · ${sv.cpuCoresLimit} vCPU · ${sv.reqPerMin} lượt/p · Trễ ${sv.eventLoopLagMs}ms`],
+                ["Mức Dùng RAM (TB)", `${sv.memPct}%`, `TB ${sv.rssMb} / ${sv.memLimitMb} MB · Node ${sv.heapUsedMb} MB`],
+                [agg.anyCloudActivity ? "Đọc / Ghi TB (Turso Thật)" : "Đọc / Ghi TB (Phiên Server)", `${fmtQuotaNum(tu.avgRead)} / ${fmtQuotaNum(tu.avgWrite)}`, `TB ${n} máy chủ (Tổng ${fmtQuotaNum(tu.sumRead)} / ${fmtQuotaNum(tu.sumWrite)})`],
+                ["Đồng Bộ & Dung Lượng TB", `${fmtBytes(tu.avgSyncBytes)}`, `TB CSDL ${fmtBytes(tu.avgStorageBytes)} / ${fmtQuotaMb(tu.avgStorageLimMb)} (Tổng ${fmtBytes(tu.sumStorageBytes)})`],
+              ]
+                .map(
+                  ([label, val, sub]) => `
+                  <div class="stat-card">
+                    <div class="stat-label">${label}</div>
+                    <div class="stat-value" style="font-size:20px;">${val}</div>
+                    <div class="stat-sub">${sub}</div>
+                  </div>`
+                )
+                .join("");
+            }
+
+            renderMetricsLineChart("metrics-chart-mem", agg.history || [], {
+              key: "memPct",
+              stroke: "#7c8cff",
+              formatTip: (p) => `RAM TB ${p.memPct}% (${p.rssMb} MB · ${p.serverCount || n} máy chủ)`,
+            });
+            renderMetricsLineChart("metrics-chart-cpu", agg.history || [], {
+              key: "cpuPct",
+              stroke: "#38bdf8",
+              formatTip: (p) => `CPU TB ${p.cpuPct}% · ${p.reqPerMin || 0} lượt/p · Trễ ${p.eventLoopLagMs || 0}ms (${p.serverCount || n} máy chủ)`,
+            });
+          } else if ($("metrics-stat-cards")) {
+            $("metrics-stat-cards").innerHTML = `<div class="callout callout-gold" style="grid-column:1/-1;margin:0;"><span>⚠️ Chưa có máy chủ nào trả dữ liệu theo dõi tài nguyên</span></div>`;
+            renderMetricsLineChart("metrics-chart-mem", [], { key: "memPct", stroke: "#7c8cff", formatTip: () => "" });
+            renderMetricsLineChart("metrics-chart-cpu", [], { key: "cpuPct", stroke: "#38bdf8", formatTip: () => "" });
+          }
+        } else {
         const activeEntry = SERVER_METRICS_CACHE.get(activeUrl);
         const activeData = activeEntry?.data;
 
@@ -11846,6 +12050,7 @@
           $("metrics-stat-cards").innerHTML = `<div class="callout callout-gold" style="grid-column:1/-1;margin:0;"><span>⚠️ ${esc(errMsg)}</span></div>`;
           renderMetricsLineChart("metrics-chart-mem", [], { key: "memPct", stroke: "#7c8cff", formatTip: () => "" });
           renderMetricsLineChart("metrics-chart-cpu", [], { key: "cpuPct", stroke: "#38bdf8", formatTip: () => "" });
+        }
         }
 
         const tb = $("metrics-turso-tbody");
@@ -12087,13 +12292,23 @@
       });
 
       $("metrics-cluster-select")?.addEventListener("change", (e) => {
-        _metricsSelectedUrl = normalizeClusterUrl(e?.target?.value || $("metrics-cluster-select")?.value || "");
+        const rawVal = String(e?.target?.value || $("metrics-cluster-select")?.value || "").trim();
+        _metricsSelectedUrl = rawVal === "__all__" ? "__all__" : normalizeClusterUrl(rawVal);
         _snapCfgLoadedUrl = "";
         renderServerMetricsUI();
         renderSnapshotOptimizerUI(true);
-        const cached = SERVER_METRICS_CACHE.get(_metricsSelectedUrl);
-        if (!cached?.data || Date.now() - (cached.fetchedAt || 0) > 4000) {
-          loadServerMetrics(true);
+        if (_metricsSelectedUrl === "__all__") {
+          const clusters = getKnownClusters();
+          const needRefresh = clusters.some((cl) => {
+            const c = SERVER_METRICS_CACHE.get(cl.url);
+            return !c?.data || Date.now() - (c.fetchedAt || 0) > 4000;
+          });
+          if (needRefresh) loadServerMetrics(true);
+        } else {
+          const cached = SERVER_METRICS_CACHE.get(_metricsSelectedUrl);
+          if (!cached?.data || Date.now() - (cached.fetchedAt || 0) > 4000) {
+            loadServerMetrics(true);
+          }
         }
       });
 
@@ -12153,11 +12368,52 @@
       }
 
       function renderSnapshotOptimizerUI(forceFillForm = false) {
-        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
-        const entry = SERVER_METRICS_CACHE.get(targetUrl);
-        const snap = entry?.data?.turso?.snapshotStats;
+        const rawSel = String($("metrics-cluster-select")?.value || _metricsSelectedUrl || "").trim();
+        const isAllSel = rawSel === "__all__";
         const badges = $("snap-live-badges");
         const tgtLbl = $("snap-cfg-target-label");
+
+        if (isAllSel) {
+          const clusters = getKnownClusters();
+          const snaps = clusters
+            .map((cl) => SERVER_METRICS_CACHE.get(cl.url)?.data?.turso?.snapshotStats)
+            .filter(Boolean);
+          if (tgtLbl) {
+            tgtLbl.textContent = `Đang xem trung bình: Tất cả máy chủ (${snaps.length}/${clusters.length} online)`;
+          }
+          if (!snaps.length) {
+            if (badges) badges.innerHTML = '<span class="badge warn">Chưa có dữ liệu Snapshot v2.1 từ các máy chủ</span>';
+            return;
+          }
+          const k = snaps.length;
+          const avgFlushSec = Math.round(snaps.reduce((s, x) => s + Number(x.effectiveFlushIntervalMs || x.flushIntervalMs || 120000), 0) / (k * 1000));
+          const avgIdleSec = Math.round(snaps.reduce((s, x) => s + Number(x.effectiveIdleFlushMs || x.idleFlushMs || 45000), 0) / (k * 1000));
+          const avgRam = Math.round(snaps.reduce((s, x) => s + Number(x.loadedInRam || 0), 0) / k);
+          const avgTotalSnap = Math.round(snaps.reduce((s, x) => s + Number(x.totalSnapshotsOnTurso || x.trackedSnapshots || 0), 0) / k);
+          const avgMaxRam = Math.round(snaps.reduce((s, x) => s + Number(x.maxRamPlayers || 400), 0) / k);
+          const avgLazy = Math.round(snaps.reduce((s, x) => s + Number(x.lazyLoads || 0), 0) / k);
+          const avgEvict = Math.round(snaps.reduce((s, x) => s + Number(x.lruEvictions || 0), 0) / k);
+          const avgDirty = Math.round(snaps.reduce((s, x) => s + Number(x.dirtyPending || 0), 0) / k);
+          const totalFlushes = snaps.reduce((s, x) => s + Number(x.snapshotFlushes || 0), 0);
+          const totalGzBytes = snaps.reduce((s, x) => s + Number(x.compressedBytesTotal || 0), 0);
+          const avgGz = totalFlushes > 0 ? ((totalGzBytes / totalFlushes) / 1024).toFixed(1) : "0";
+          const stickyOnCount = snaps.filter((x) => Boolean(x.runtimeConfig?.stickyRouting?.enabled)).length;
+          if (badges) {
+            badges.innerHTML = [
+              `<span class="badge ok">⏱️ TB Flush: ${avgFlushSec}s (idle ${avgIdleSec}s · ${k} máy chủ)</span>`,
+              `<span class="badge ok">🧠 RAM TB: ${fmtNum(avgRam)} / ${fmtNum(avgTotalSnap)} acc (trần TB ${fmtNum(avgMaxRam)})</span>`,
+              `<span class="badge">📥 LazyLoad TB: ${fmtNum(avgLazy)} · 🧹 LRU Evict TB: ${fmtNum(avgEvict)}</span>`,
+              `<span class="badge">📦 TB nén: ${avgGz} KB · Chờ ghi TB: ${fmtNum(avgDirty)}</span>`,
+              `<span class="badge ${stickyOnCount > 0 ? "ok" : ""}">🔀 Sticky: ${stickyOnCount}/${k} máy chủ BẬT</span>`,
+            ].join("");
+          }
+          if ($("snap-sync-all-clusters")) $("snap-sync-all-clusters").checked = true;
+          return;
+        }
+
+        const targetUrl = normalizeClusterUrl(rawSel || API_BASE);
+        const entry = SERVER_METRICS_CACHE.get(targetUrl);
+        const snap = entry?.data?.turso?.snapshotStats;
         const clObj = getKnownClusters().find((c) => c.url === targetUrl);
         if (tgtLbl) {
           tgtLbl.textContent = `Đang chỉnh cho: ${clObj ? clObj.label : targetUrl}`;
@@ -12243,9 +12499,27 @@
         }
       });
       $("btn-snap-evict-now")?.addEventListener("click", () => {
-        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
-        if (!targetUrl) return;
+        const rawSel = String($("metrics-cluster-select")?.value || _metricsSelectedUrl || "").trim();
+        const isAllSel = rawSel === "__all__";
+        const targetUrl = isAllSel ? "" : normalizeClusterUrl(rawSel || API_BASE);
+        if (!isAllSel && !targetUrl) return;
         withBusyButton($("btn-snap-evict-now"), "Đang dọn...", async () => {
+          if (isAllSel) {
+            const clusters = getKnownClusters();
+            let totalEvicted = 0, totalFlushed = 0, okCount = 0;
+            await Promise.allSettled(
+              clusters.map(async (cl) => {
+                const res = await apiAt(cl.url, "snapshot/evict", { method: "POST", body: { force: true } });
+                if (res?.metrics) SERVER_METRICS_CACHE.set(cl.url, { data: res.metrics, error: "", fetchedAt: Date.now() });
+                totalEvicted += Number(res?.result?.evicted || 0);
+                totalFlushed += Number(res?.result?.flushedBeforeEvict || 0);
+                okCount++;
+              })
+            );
+            renderServerMetricsUI();
+            toast(`Đã dọn ${totalEvicted} acc rảnh (lưu ${totalFlushed} acc lên Turso) trên ${okCount}/${clusters.length} máy chủ!`);
+            return;
+          }
           const res = await apiAt(targetUrl, "snapshot/evict", { method: "POST", body: { force: true } });
           if (res?.metrics) SERVER_METRICS_CACHE.set(targetUrl, { data: res.metrics, error: "", fetchedAt: Date.now() });
           renderServerMetricsUI();
@@ -12254,9 +12528,11 @@
         }, { errPrefix: "Lỗi dọn RAM LRU: " });
       });
       $("btn-snap-cfg-save")?.addEventListener("click", () => {
-        const targetUrl = normalizeClusterUrl($("metrics-cluster-select")?.value || _metricsSelectedUrl || API_BASE);
-        if (!targetUrl) return;
-        const syncAll = Boolean($("snap-sync-all-clusters")?.checked);
+        const rawSel = String($("metrics-cluster-select")?.value || _metricsSelectedUrl || "").trim();
+        const isAllSel = rawSel === "__all__";
+        const targetUrl = isAllSel ? "" : normalizeClusterUrl(rawSel || API_BASE);
+        if (!isAllSel && !targetUrl) return;
+        const syncAll = isAllSel || Boolean($("snap-sync-all-clusters")?.checked);
         const nodes = collectSnapStickyNodesFromDom();
         const basePayload = {
           flushMode: $("snap-mode-manual")?.checked ? "manual" : "auto",
@@ -12278,6 +12554,21 @@
           },
         };
         withBusyButton($("btn-snap-cfg-save"), "Đang lưu...", async () => {
+          if (isAllSel) {
+            const clusters = getKnownClusters();
+            let okCount = 0;
+            await Promise.allSettled(
+              clusters.map(async (cl) => {
+                const r2 = await apiAt(cl.url, "snapshot/config", { method: "POST", body: basePayload });
+                if (r2?.metrics) SERVER_METRICS_CACHE.set(cl.url, { data: r2.metrics, error: "", fetchedAt: Date.now() });
+                okCount++;
+              })
+            );
+            renderServerMetricsUI();
+            renderSnapshotOptimizerUI(true);
+            toast(`Đã lưu & áp dụng cấu hình Snapshot/LRU ngay cho ${okCount}/${clusters.length} máy chủ!`);
+            return;
+          }
           const res = await apiAt(targetUrl, "snapshot/config", { method: "POST", body: fullPayload });
           if (res?.metrics) SERVER_METRICS_CACHE.set(targetUrl, { data: res.metrics, error: "", fetchedAt: Date.now() });
           let syncedOthers = 0;
@@ -12306,11 +12597,27 @@
         withBusyButton($("btn-metrics-refresh"), "", () => loadServerMetrics(false, true));
       });
       $("btn-turso-flush")?.addEventListener("click", () => {
-        const targetUrl = $("metrics-cluster-select")?.value || normalizeClusterUrl(API_BASE);
-        if (!targetUrl) return;
+        const rawSel = String($("metrics-cluster-select")?.value || _metricsSelectedUrl || "").trim();
+        const isAllSel = rawSel === "__all__";
+        const targetUrl = isAllSel ? "" : normalizeClusterUrl(rawSel || API_BASE);
+        if (!isAllSel && !targetUrl) return;
         withBusyButton($("btn-turso-flush"), "", async () => {
+          if (isAllSel) {
+            const clusters = getKnownClusters();
+            let okCount = 0;
+            await Promise.allSettled(
+              clusters.map(async (cl) => {
+                const res = await apiAt(cl.url, "turso/flush", { method: "POST", body: {} });
+                SERVER_METRICS_CACHE.set(cl.url, { data: res, error: "", fetchedAt: Date.now() });
+                okCount++;
+              })
+            );
+            renderServerMetricsUI();
+            toast(`Đã lưu toàn bộ dữ liệu chờ lên Turso cho ${okCount}/${clusters.length} máy chủ!`);
+            return;
+          }
           const res = await apiAt(targetUrl, "turso/flush", { method: "POST", body: {} });
-          SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "" });
+          SERVER_METRICS_CACHE.set(targetUrl, { data: res, error: "", fetchedAt: Date.now() });
           renderServerMetricsUI();
           toast("Đã lưu toàn bộ dữ liệu chờ lên Turso!");
         }, { errPrefix: "Lỗi lưu lên Turso: " });
