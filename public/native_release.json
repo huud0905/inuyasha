@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T14:16:11.441Z",
+  "updatedAt": "2026-12-09T14:43:30Z",
   "win32": {
-    "version": "1.3.6.0",
+    "version": "1.3.6.1796826435",
     "displayVersion": "1.3.6",
-    "serverVersion": "r422",
+    "serverVersion": "r436",
     "releaseTag": "win-latest",
-    "setupUrl": "",
-    "setupSha256": "",
-    "portableUrl": "",
-    "portableSha256": "",
-    "notes": "Fix crash treo may, toi uu toc do mang WinHTTP va tu dong cap nhat."
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r436-b1796826435.exe",
+    "setupSha256": "259ec9e3afc30c96f2df9fb14e3ea467245f93a61dd9ef6fa77de5b31ae2405e",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r436-b1796826435.zip",
+    "portableSha256": "01d1b728ac64e107fc977c12e2413ab0ea982d55216a6fc0456c2ee90a7ee342",
+    "notes": "fix(win32): replace greedy \\x hex escapes with \\uXXXX in WinSelfUpdater"
   },
   "android": {
     "version": "1.3.6.29947086",
