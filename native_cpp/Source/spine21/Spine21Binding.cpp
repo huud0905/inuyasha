@@ -46,17 +46,30 @@ struct LuaNodeRefs {
     std::array<int, 4> nodeRefs = {LUA_NOREF, LUA_NOREF, LUA_NOREF, LUA_NOREF};
     std::unordered_map<int, std::array<int, 4>> trackRefs;
 
+    void releaseTrack(int entryId) {
+        if (!L) return;
+        auto it = trackRefs.find(entryId);
+        if (it == trackRefs.end()) return;
+        for (int& r : it->second) {
+            if (r != LUA_NOREF && r != LUA_REFNIL) {
+                luaL_unref(L, LUA_REGISTRYINDEX, r);
+                r = LUA_NOREF;
+            }
+        }
+        trackRefs.erase(it);
+    }
+
     void releaseAll() {
         if (!L) return;
         for (int& r : nodeRefs) {
-            if (r != LUA_NOREF) {
+            if (r != LUA_NOREF && r != LUA_REFNIL) {
                 luaL_unref(L, LUA_REGISTRYINDEX, r);
                 r = LUA_NOREF;
             }
         }
         for (auto& [id, arr] : trackRefs) {
             for (int& r : arr) {
-                if (r != LUA_NOREF) {
+                if (r != LUA_NOREF && r != LUA_REFNIL) {
                     luaL_unref(L, LUA_REGISTRYINDEX, r);
                     r = LUA_NOREF;
                 }
@@ -68,6 +81,7 @@ struct LuaNodeRefs {
 };
 
 std::unordered_map<Spine21Node*, std::shared_ptr<LuaNodeRefs>> g_nodeRefs;
+bool g_spineLuaAlive = false;
 
 std::shared_ptr<LuaNodeRefs> getOrCreateNodeRefs(lua_State* L, Spine21Node* node) {
     auto it = g_nodeRefs.find(node);
@@ -88,8 +102,20 @@ std::shared_ptr<LuaNodeRefs> getOrCreateNodeRefs(lua_State* L, Spine21Node* node
     node->setCleanupCallback([](Spine21Node* dead) {
         auto deadIt = g_nodeRefs.find(dead);
         if (deadIt != g_nodeRefs.end()) {
-            if (deadIt->second) deadIt->second->releaseAll();
+            if (g_spineLuaAlive && deadIt->second) {
+                deadIt->second->releaseAll();
+            } else if (deadIt->second) {
+                deadIt->second->L = nullptr;
+                deadIt->second->trackRefs.clear();
+            }
             g_nodeRefs.erase(deadIt);
+        }
+    });
+    node->setTrackRemovedCallback([](Spine21Node* owner, int entryId) {
+        if (!g_spineLuaAlive) return;
+        auto itOwner = g_nodeRefs.find(owner);
+        if (itOwner != g_nodeRefs.end() && itOwner->second) {
+            itOwner->second->releaseTrack(entryId);
         }
     });
     return refs;
@@ -97,6 +123,11 @@ std::shared_ptr<LuaNodeRefs> getOrCreateNodeRefs(lua_State* L, Spine21Node* node
 
 Spine21Node* checkSpineNode(lua_State* L, int idx = 1) {
 #if INU_SPINE_HAS_TOLUA
+    if (lua_type(L, idx) != LUA_TUSERDATA) return nullptr;
+    tolua_Error err{};
+    if (!tolua_isusertype(L, idx, kSpineClassName, 0, &err)) {
+        return nullptr;
+    }
     return static_cast<Spine21Node*>(tolua_tousertype(L, idx, nullptr));
 #else
     auto** pp = static_cast<Spine21Node**>(lua_touserdata(L, idx));
@@ -209,14 +240,14 @@ void bindNodeEventHandler(lua_State* L, Spine21Node* node, SpineEventType type, 
     refs->nodeRefs[idx] = ref;
 
     node->setEventCallback(type, [refs, idx](const SpineEventPayload& ev) {
-        if (!refs->L || refs->nodeRefs[idx] == LUA_NOREF) return;
+        if (!g_spineLuaAlive || !refs->L || refs->nodeRefs[idx] == LUA_NOREF) return;
         lua_State* state = refs->L;
         lua_rawgeti(state, LUA_REGISTRYINDEX, refs->nodeRefs[idx]);
         if (lua_isfunction(state, -1)) {
             pushEventTable(state, ev);
             if (lua_pcall(state, 1, 0, 0) != 0) {
                 const char* err = lua_tostring(state, -1);
-                AXLOGE("[Spine21Binding] Lua event callback error: %s", err ? err : "(unknown)");
+                AXLOGE("[Spine21Binding] Lua event callback error: {}", err ? err : "(unknown)");
                 lua_pop(state, 1);
             }
         } else {
@@ -237,13 +268,13 @@ void bindTrackEventHandler(lua_State* L, Spine21Node* node, SpineEventType type,
     if (entryId <= 0) return;
 
     auto refs = getOrCreateNodeRefs(L, node);
-    auto& arr = refs->trackRefs[entryId];
-    if (arr[0] == 0 && arr[1] == 0 && arr[2] == 0 && arr[3] == 0) {
-        arr = {LUA_NOREF, LUA_NOREF, LUA_NOREF, LUA_NOREF};
-    }
+    auto [itEntry, inserted] = refs->trackRefs.emplace(
+        entryId, std::array<int, 4>{LUA_NOREF, LUA_NOREF, LUA_NOREF, LUA_NOREF});
+    (void)inserted;
+    auto& arr = itEntry->second;
 
     const size_t idx = static_cast<size_t>(type);
-    if (arr[idx] != LUA_NOREF) {
+    if (arr[idx] != LUA_NOREF && arr[idx] != LUA_REFNIL) {
         luaL_unref(L, LUA_REGISTRYINDEX, arr[idx]);
         arr[idx] = LUA_NOREF;
     }
@@ -258,7 +289,7 @@ void bindTrackEventHandler(lua_State* L, Spine21Node* node, SpineEventType type,
     arr[idx] = ref;
 
     node->setTrackEventCallback(entryId, type, [refs, entryId, idx](const SpineEventPayload& ev) {
-        if (!refs->L) return;
+        if (!g_spineLuaAlive || !refs->L) return;
         auto it = refs->trackRefs.find(entryId);
         if (it == refs->trackRefs.end() || it->second[idx] == LUA_NOREF) return;
         lua_State* state = refs->L;
@@ -267,7 +298,7 @@ void bindTrackEventHandler(lua_State* L, Spine21Node* node, SpineEventType type,
             pushEventTable(state, ev);
             if (lua_pcall(state, 1, 0, 0) != 0) {
                 const char* err = lua_tostring(state, -1);
-                AXLOGE("[Spine21Binding] Lua event callback error: %s", err ? err : "(unknown)");
+                AXLOGE("[Spine21Binding] Lua event callback error: {}", err ? err : "(unknown)");
                 lua_pop(state, 1);
             }
         } else {
@@ -762,8 +793,20 @@ static const luaL_Reg kSpineMethods[] = {
 
 }  // namespace
 
+void shutdownSpine21Lua() {
+    g_spineLuaAlive = false;
+    for (auto& [node, refs] : g_nodeRefs) {
+        if (refs) {
+            refs->L = nullptr;
+            refs->trackRefs.clear();
+        }
+    }
+    g_nodeRefs.clear();
+}
+
 int registerSpine21Lua(lua_State* L) {
     if (!L) return 0;
+    g_spineLuaAlive = true;
 
 #if INU_SPINE_HAS_TOLUA
     // Determine registered base Node class name in Axmol 2.x ("ax.Node" or "cc.Node")

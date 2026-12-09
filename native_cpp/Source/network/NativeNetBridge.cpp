@@ -14,16 +14,33 @@ extern "C" {
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <vector>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <winhttp.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "winhttp.lib")
+#endif
+#endif
 
 namespace inuyasha {
 
@@ -62,8 +79,8 @@ void pushHttpResponseTable(lua_State* L, const HttpResponseData& resp) {
     lua_pushboolean(L, resp.succeeded ? 1 : 0);
     lua_setfield(L, -2, "succeeded");
     lua_pushlstring(L, resp.body.data(), resp.body.size());
-    lua_setfield(L, -2, "body");
-    lua_pushlstring(L, resp.body.data(), resp.body.size());
+    lua_pushvalue(L, -1);
+    lua_setfield(L, -3, "body");
     lua_setfield(L, -2, "response");
     lua_pushlstring(L, resp.errorMessage.data(), resp.errorMessage.size());
     lua_setfield(L, -2, "errorMessage");
@@ -108,7 +125,7 @@ void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp
         pushHttpResponseTable(L, resp);
         if (lua_pcall(L, 1, 0, 0) != 0) {
             const char* err = lua_tostring(L, -1);
-            AXLOGE("[NativeNetBridge] Lua HTTP callback error: %s", err ? err : "(unknown)");
+            AXLOGE("[NativeNetBridge] Lua HTTP callback error: {}", err ? err : "(unknown)");
             lua_pop(L, 1);
         }
     } else {
@@ -116,12 +133,14 @@ void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp
     }
 }
 
+#if !defined(_WIN32)
 void copyResponseHeaders(const ax::network::HttpResponse::ResponseHeaderMap& rawHeaders,
                          std::unordered_map<std::string, std::string>& outHeaders) {
     for (const auto& [key, val] : rawHeaders) {
         outHeaders[key] = val;
     }
 }
+#endif
 
 bool hasHeaderCaseInsensitive(const std::unordered_map<std::string, std::string>& headers,
                               std::string_view keyLower) {
@@ -230,14 +249,285 @@ bool gunzipSafe(const std::string& compressed, std::string& outDecompressed, std
     return true;
 }
 
+#if defined(_WIN32)
+std::wstring utf8ToWideWin(const std::string& utf8) {
+    if (utf8.empty()) return {};
+    const int len = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), nullptr, 0);
+    if (len <= 0) return {};
+    std::wstring out(static_cast<size_t>(len), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), out.data(), len);
+    return out;
+}
+
+std::string wideToUtf8Win(const std::wstring& wide) {
+    if (wide.empty()) return {};
+    const int len = WideCharToMultiByte(
+        CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+    if (len <= 0) return {};
+    std::string out(static_cast<size_t>(len), '\0');
+    WideCharToMultiByte(
+        CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), out.data(), len, nullptr, nullptr);
+    return out;
+}
+
+struct ScopedWinHttpHandle {
+    HINTERNET h = nullptr;
+    ScopedWinHttpHandle() = default;
+    explicit ScopedWinHttpHandle(HINTERNET handle) : h(handle) {}
+    ~ScopedWinHttpHandle() {
+        if (h) WinHttpCloseHandle(h);
+    }
+    ScopedWinHttpHandle(const ScopedWinHttpHandle&) = delete;
+    ScopedWinHttpHandle& operator=(const ScopedWinHttpHandle&) = delete;
+    explicit operator bool() const { return h != nullptr; }
+};
+
+void parseRawWinHttpHeaders(const std::string& rawHeaders,
+                            std::unordered_map<std::string, std::string>& outHeaders) {
+    size_t pos = 0;
+    bool firstLine = true;
+    while (pos < rawHeaders.size()) {
+        size_t end = rawHeaders.find("\r\n", pos);
+        if (end == std::string::npos) end = rawHeaders.size();
+        std::string_view line(rawHeaders.data() + pos, end - pos);
+        pos = (end + 2 <= rawHeaders.size()) ? (end + 2) : rawHeaders.size();
+        if (firstLine) {
+            firstLine = false;
+            continue;
+        }
+        if (line.empty()) continue;
+        const size_t colon = line.find(':');
+        if (colon == std::string_view::npos || colon == 0) continue;
+        std::string key(line.substr(0, colon));
+        size_t valStart = colon + 1;
+        while (valStart < line.size() && (line[valStart] == ' ' || line[valStart] == '\t')) {
+            ++valStart;
+        }
+        std::string val(line.substr(valStart));
+        outHeaders[std::move(key)] = std::move(val);
+    }
+}
+
+void maybeInflateGzipBody(HttpResponseData& data) {
+    if (data.body.empty()) return;
+    const std::string contentEncoding =
+        toLowerAscii(getHeaderValueCaseInsensitive(data.headers, "content-encoding"));
+    const bool headerSaysGzip = (contentEncoding.find("gzip") != std::string::npos);
+    const bool magicIsGzip = isGzipPayload(data.body.data(), data.body.size());
+    if (magicIsGzip && (headerSaysGzip || contentEncoding.empty())) {
+        std::string inflated;
+        std::string gzErr;
+        if (gunzipSafe(data.body, inflated, gzErr)) {
+            data.body = std::move(inflated);
+            for (auto it = data.headers.begin(); it != data.headers.end(); ) {
+                const std::string lowKey = toLowerAscii(it->first);
+                if (lowKey == "content-encoding" || lowKey == "content-length") {
+                    it = data.headers.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+            data.headers["Content-Length"] = std::to_string(data.body.size());
+        } else if (headerSaysGzip) {
+            data.succeeded = false;
+            data.errorMessage = "Gzip decompression error: " + gzErr;
+        }
+    }
+}
+
+HttpResponseData executeWinHttpRequest(HINTERNET hSession,
+                                       const std::string& targetUrl,
+                                       const HttpRequestOptions& options,
+                                       const std::atomic<bool>& shuttingDown) {
+    HttpResponseData data;
+    if (!hSession) {
+        data.errorMessage = "WinHTTP session unavailable";
+        return data;
+    }
+    if (shuttingDown.load()) {
+        data.errorMessage = "NativeNetBridge is shutting down";
+        return data;
+    }
+
+    const std::wstring wUrl = utf8ToWideWin(targetUrl);
+    if (wUrl.empty()) {
+        data.errorMessage = "Empty HTTP URL";
+        return data;
+    }
+
+    URL_COMPONENTSW uc{};
+    uc.dwStructSize = sizeof(uc);
+    wchar_t hostBuf[512] = {};
+    wchar_t pathBuf[4096] = {};
+    uc.lpszHostName = hostBuf;
+    uc.dwHostNameLength = static_cast<DWORD>(std::size(hostBuf));
+    uc.lpszUrlPath = pathBuf;
+    uc.dwUrlPathLength = static_cast<DWORD>(std::size(pathBuf));
+    // Leave lpszExtraInfo null so query string is included inside lpszUrlPath.
+    if (!WinHttpCrackUrl(wUrl.c_str(), static_cast<DWORD>(wUrl.size()), 0, &uc)) {
+        data.errorMessage = "WinHttpCrackUrl failed (" + std::to_string(GetLastError()) + ")";
+        return data;
+    }
+
+    const std::wstring host(uc.lpszHostName, uc.dwHostNameLength);
+    const std::wstring path(uc.lpszUrlPath, uc.dwUrlPathLength);
+    ScopedWinHttpHandle hConnect(WinHttpConnect(hSession, host.c_str(), uc.nPort, 0));
+    if (!hConnect) {
+        data.errorMessage = "WinHttpConnect failed (" + std::to_string(GetLastError()) + ")";
+        return data;
+    }
+
+    const std::string method = toUpperAscii(options.method.empty() ? "POST" : options.method);
+    const std::wstring wMethod = utf8ToWideWin(method);
+    const DWORD flags = (uc.nScheme == INTERNET_SCHEME_HTTPS) ? WINHTTP_FLAG_SECURE : 0;
+    ScopedWinHttpHandle hRequest(WinHttpOpenRequest(
+        hConnect.h,
+        wMethod.empty() ? L"POST" : wMethod.c_str(),
+        path.empty() ? L"/" : path.c_str(),
+        nullptr,
+        WINHTTP_NO_REFERER,
+        WINHTTP_DEFAULT_ACCEPT_TYPES,
+        flags));
+    if (!hRequest) {
+        data.errorMessage = "WinHttpOpenRequest failed (" + std::to_string(GetLastError()) + ")";
+        return data;
+    }
+
+    const int readTimeoutSec = (options.timeoutSec > 0) ? std::clamp(options.timeoutSec, 5, 60) : 25;
+    const int connectTimeoutMs = std::min(12, readTimeoutSec) * 1000;
+    const int ioTimeoutMs = readTimeoutSec * 1000;
+    WinHttpSetTimeouts(hRequest.h, 10000, connectTimeoutMs, ioTimeoutMs, ioTimeoutMs);
+
+    std::string rawReqHeaders;
+    for (const auto& [k, v] : options.headers) {
+        if (k.empty()) continue;
+        rawReqHeaders += k + ": " + v + "\r\n";
+    }
+    if (!hasHeaderCaseInsensitive(options.headers, "user-agent")) {
+        rawReqHeaders += "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) InuYasha/1.3\r\n";
+    }
+    if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
+        rawReqHeaders += "Accept-Encoding: gzip\r\n";
+    }
+    if ((method == "POST" || method == "PUT") && !options.body.empty() &&
+        !hasHeaderCaseInsensitive(options.headers, "content-type")) {
+        if (looksLikeJsonBody(options.body)) {
+            rawReqHeaders += "Content-Type: application/json\r\n";
+        } else {
+            rawReqHeaders += "Content-Type: application/x-www-form-urlencoded;charset=UTF-8\r\n";
+        }
+    }
+
+    const std::wstring wHeaders = utf8ToWideWin(rawReqHeaders);
+    const DWORD bodySize = static_cast<DWORD>(options.body.size());
+    BOOL sent = WinHttpSendRequest(
+        hRequest.h,
+        wHeaders.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : wHeaders.c_str(),
+        wHeaders.empty() ? 0 : static_cast<DWORD>(wHeaders.size()),
+        options.body.empty() ? WINHTTP_NO_REQUEST_DATA : const_cast<char*>(options.body.data()),
+        bodySize,
+        bodySize,
+        0);
+    if (!sent) {
+        data.errorMessage = "WinHttpSendRequest failed (" + std::to_string(GetLastError()) + ")";
+        return data;
+    }
+
+    if (!WinHttpReceiveResponse(hRequest.h, nullptr)) {
+        data.errorMessage = "WinHttpReceiveResponse failed (" + std::to_string(GetLastError()) + ")";
+        return data;
+    }
+
+    DWORD statusCode = 0;
+    DWORD statusSize = sizeof(statusCode);
+    if (WinHttpQueryHeaders(
+            hRequest.h,
+            WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+            WINHTTP_HEADER_NAME_BY_INDEX,
+            &statusCode,
+            &statusSize,
+            WINHTTP_NO_HEADER_INDEX)) {
+        data.statusCode = static_cast<int>(statusCode);
+    }
+
+    DWORD headerBytes = 0;
+    WinHttpQueryHeaders(
+        hRequest.h,
+        WINHTTP_QUERY_RAW_HEADERS_CRLF,
+        WINHTTP_HEADER_NAME_BY_INDEX,
+        WINHTTP_NO_OUTPUT_BUFFER,
+        &headerBytes,
+        WINHTTP_NO_HEADER_INDEX);
+    if (GetLastError() == ERROR_INSUFFICIENT_BUFFER && headerBytes > 0) {
+        std::wstring wRespHeaders(headerBytes / sizeof(wchar_t), L'\0');
+        if (WinHttpQueryHeaders(
+                hRequest.h,
+                WINHTTP_QUERY_RAW_HEADERS_CRLF,
+                WINHTTP_HEADER_NAME_BY_INDEX,
+                wRespHeaders.data(),
+                &headerBytes,
+                WINHTTP_NO_HEADER_INDEX)) {
+            while (!wRespHeaders.empty() && wRespHeaders.back() == L'\0') {
+                wRespHeaders.pop_back();
+            }
+            parseRawWinHttpHeaders(wideToUtf8Win(wRespHeaders), data.headers);
+        }
+    }
+
+    constexpr size_t kMaxRawResponseBytes = 32u * 1024u * 1024u;
+    for (;;) {
+        if (shuttingDown.load()) {
+            data.succeeded = false;
+            data.errorMessage = "NativeNetBridge is shutting down";
+            return data;
+        }
+        DWORD avail = 0;
+        if (!WinHttpQueryDataAvailable(hRequest.h, &avail)) {
+            data.succeeded = false;
+            data.errorMessage = "WinHttpQueryDataAvailable failed (" + std::to_string(GetLastError()) + ")";
+            return data;
+        }
+        if (avail == 0) break;
+        if (data.body.size() + static_cast<size_t>(avail) > kMaxRawResponseBytes) {
+            data.succeeded = false;
+            data.errorMessage = "HTTP response exceeded max size";
+            data.body.clear();
+            return data;
+        }
+        const size_t prevSize = data.body.size();
+        data.body.resize(prevSize + static_cast<size_t>(avail));
+        DWORD readBytes = 0;
+        if (!WinHttpReadData(hRequest.h, data.body.data() + prevSize, avail, &readBytes)) {
+            data.body.resize(prevSize);
+            data.succeeded = false;
+            data.errorMessage = "WinHttpReadData failed (" + std::to_string(GetLastError()) + ")";
+            return data;
+        }
+        data.body.resize(prevSize + static_cast<size_t>(readBytes));
+        if (readBytes == 0) break;
+    }
+
+    data.succeeded = (data.statusCode >= 200 && data.statusCode < 300);
+    if (!data.succeeded && data.statusCode != 304) {
+        data.errorMessage = "HTTP error (status=" + std::to_string(data.statusCode) + ")";
+    }
+    maybeInflateGzipBody(data);
+    return data;
+}
+#endif
+
 }  // namespace
 
 struct SocketEntry : public ax::network::WebSocket::Delegate {
+    static constexpr size_t kMaxQueuedEvents = 512;
+    static constexpr size_t kMaxQueuedBytes = 4u * 1024u * 1024u;
+
     int socketId = 0;
     std::string url;
     ax::network::WebSocket* ws = nullptr;
     std::atomic<ax::network::WebSocket*> activeWs{nullptr};
     std::deque<WsEvent> eventQueue;
+    size_t queuedBytes = 0;
     std::mutex queueMutex;
     std::atomic<bool> isReconnecting{false};
     std::atomic<bool> closedByClient{false};
@@ -245,17 +535,32 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
     SocketEntry(int id, std::string u) : socketId(id), url(std::move(u)) {}
 
     ~SocketEntry() override {
-        closeSync();
+        closeSafe();
     }
 
-    void closeSync() {
+    // Never call Axmol's synchronous ws->close(): it waits unconditionally on a promise
+    // after _service->close(0) and can deadlock the main thread when the peer drops.
+    // closeAsync() + delete ws cleanly stops yasio & purges queued events without blocking forever.
+    void closeSafe() {
         closedByClient.store(true);
         activeWs.store(nullptr);
         if (ws) {
-            ws->close();
-            delete ws;
+            ax::network::WebSocket* deadWs = ws;
             ws = nullptr;
+            deadWs->closeAsync();
+            delete deadWs;
         }
+    }
+
+    void pushBoundedEventLocked(WsEvent&& evt) {
+        const size_t evBytes = evt.payload.size();
+        while (!eventQueue.empty() &&
+               (eventQueue.size() >= kMaxQueuedEvents || queuedBytes + evBytes > kMaxQueuedBytes)) {
+            queuedBytes -= std::min(queuedBytes, eventQueue.front().payload.size());
+            eventQueue.pop_front();
+        }
+        queuedBytes += evBytes;
+        eventQueue.push_back(std::move(evt));
     }
 
     void onOpen(ax::network::WebSocket* sender) override {
@@ -264,7 +569,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         WsEvent evt;
         evt.type = isReconnecting.exchange(false) ? WsEventType::ReconnectOpen : WsEventType::Open;
         evt.msgId = 0;
-        eventQueue.push_back(std::move(evt));
+        pushBoundedEventLocked(std::move(evt));
     }
 
     void onMessage(ax::network::WebSocket* sender, const ax::network::WebSocket::Data& data) override {
@@ -276,7 +581,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         if (data.bytes && data.len > 0) {
             evt.payload.assign(data.bytes, static_cast<size_t>(data.len));
         }
-        eventQueue.push_back(std::move(evt));
+        pushBoundedEventLocked(std::move(evt));
     }
 
     void onClose(ax::network::WebSocket* sender, uint16_t /*code*/, std::string_view /*reason*/) override {
@@ -285,7 +590,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         WsEvent evt;
         evt.type = WsEventType::Close;
         evt.msgId = 0;
-        eventQueue.push_back(std::move(evt));
+        pushBoundedEventLocked(std::move(evt));
     }
 
     void onError(ax::network::WebSocket* sender, const ax::network::WebSocket::ErrorCode& error) override {
@@ -295,7 +600,7 @@ struct SocketEntry : public ax::network::WebSocket::Delegate {
         evt.type = isReconnecting.exchange(false) ? WsEventType::ReconnectError : WsEventType::Error;
         evt.msgId = static_cast<int64_t>(error);
         evt.payload = "WebSocket error code: " + std::to_string(static_cast<int>(error));
-        eventQueue.push_back(std::move(evt));
+        pushBoundedEventLocked(std::move(evt));
     }
 };
 
@@ -304,12 +609,123 @@ struct NativeNetBridge::Impl {
     std::string backendBaseUrl = "https://inuyasha-server.onrender.com";
     std::atomic<int> nextSocketId{1};
     std::atomic<bool> shuttingDown{false};
+    std::atomic<bool> axmolHttpInitialized{false};
+    std::thread::id mainThreadId{};
+    std::atomic<bool> mainThreadIdCaptured{false};
 
     std::mutex socketMutex;
     std::unordered_map<int, std::unique_ptr<SocketEntry>> sockets;
 
     std::mutex callbackMutex;
     std::vector<std::function<void()>> mainThreadCallbacks;
+
+#if defined(_WIN32)
+    struct WinHttpJob {
+        std::string targetUrl;
+        HttpRequestOptions options;
+        HttpCallback callback;
+    };
+    std::mutex winHttpMutex;
+    std::condition_variable winHttpCv;
+    std::deque<WinHttpJob> winHttpQueue;
+    std::vector<std::thread> winHttpWorkers;
+    bool winHttpStarted = false;
+    HINTERNET winHttpSession = nullptr;
+
+    void ensureWinHttpPoolStarted(const std::shared_ptr<Impl>& self) {
+        std::lock_guard<std::mutex> lock(winHttpMutex);
+        if (winHttpStarted || shuttingDown.load()) return;
+        winHttpSession = WinHttpOpen(
+            L"InuYashaNative-Win32/1.3",
+            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+            WINHTTP_NO_PROXY_NAME,
+            WINHTTP_NO_PROXY_BYPASS,
+            0);
+        if (!winHttpSession) {
+            winHttpSession = WinHttpOpen(
+                L"InuYashaNative-Win32/1.3",
+                WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                WINHTTP_NO_PROXY_NAME,
+                WINHTTP_NO_PROXY_BYPASS,
+                0);
+        }
+        if (winHttpSession) {
+            DWORD maxConns = 12;
+            WinHttpSetOption(winHttpSession, WINHTTP_OPTION_MAX_CONNS_PER_SERVER, &maxConns, sizeof(maxConns));
+        }
+        winHttpStarted = true;
+        constexpr int kWinHttpWorkerCount = 6;
+        winHttpWorkers.reserve(kWinHttpWorkerCount);
+        for (int i = 0; i < kWinHttpWorkerCount; ++i) {
+            try {
+                winHttpWorkers.emplace_back([self]() { self->winHttpWorkerLoop(); });
+            } catch (...) {
+                break;
+            }
+        }
+    }
+
+    void winHttpWorkerLoop() {
+        for (;;) {
+            WinHttpJob job;
+            {
+                std::unique_lock<std::mutex> lock(winHttpMutex);
+                winHttpCv.wait(lock, [this]() { return shuttingDown.load() || !winHttpQueue.empty(); });
+                if (shuttingDown.load()) {
+                    break;
+                }
+                job = std::move(winHttpQueue.front());
+                winHttpQueue.pop_front();
+            }
+
+            HttpResponseData resp;
+            try {
+                resp = executeWinHttpRequest(winHttpSession, job.targetUrl, job.options, shuttingDown);
+            } catch (const std::exception& e) {
+                resp.succeeded = false;
+                resp.errorMessage = std::string("WinHTTP exception: ") + e.what();
+            } catch (...) {
+                resp.succeeded = false;
+                resp.errorMessage = "WinHTTP unknown exception";
+            }
+
+            if (shuttingDown.load() || !job.callback) {
+                continue;
+            }
+            if (job.options.dispatchOnWorkerThread) {
+                try {
+                    job.callback(resp);
+                } catch (...) {
+                }
+            } else {
+                enqueueCallback([cb = std::move(job.callback), data = std::move(resp)]() {
+                    if (cb) cb(data);
+                });
+            }
+        }
+    }
+
+    void shutdownWinHttpPool() {
+        std::vector<std::thread> workersToJoin;
+        HINTERNET sessionToClose = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(winHttpMutex);
+            winHttpQueue.clear();
+            workersToJoin.swap(winHttpWorkers);
+            sessionToClose = winHttpSession;
+            winHttpSession = nullptr;
+        }
+        winHttpCv.notify_all();
+        for (auto& t : workersToJoin) {
+            if (t.joinable()) {
+                t.join();
+            }
+        }
+        if (sessionToClose) {
+            WinHttpCloseHandle(sessionToClose);
+        }
+    }
+#endif
 
     Impl() {
         if (auto* platform = IPlatform::getInstance()) {
@@ -324,15 +740,18 @@ struct NativeNetBridge::Impl {
     }
 
     void enqueueCallback(std::function<void()> fn) {
-        if (!fn || shuttingDown.load()) return;
+        if (!fn) return;
         std::lock_guard<std::mutex> lock(callbackMutex);
+        if (shuttingDown.load()) return;
         mainThreadCallbacks.push_back(std::move(fn));
     }
 };
 
+static std::mutex s_netBridgeSingletonMutex;
 static NativeNetBridge* s_netBridgeInstance = nullptr;
 
 NativeNetBridge* NativeNetBridge::getInstance() {
+    std::lock_guard<std::mutex> lock(s_netBridgeSingletonMutex);
     if (!s_netBridgeInstance) {
         s_netBridgeInstance = new NativeNetBridge();
     }
@@ -340,16 +759,36 @@ NativeNetBridge* NativeNetBridge::getInstance() {
 }
 
 void NativeNetBridge::destroyInstance() {
-    if (s_netBridgeInstance) {
-        delete s_netBridgeInstance;
+    NativeNetBridge* inst = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(s_netBridgeSingletonMutex);
+        inst = s_netBridgeInstance;
         s_netBridgeInstance = nullptr;
     }
+    delete inst;
 }
 
 NativeNetBridge::NativeNetBridge() : m_impl(std::make_shared<Impl>()) {}
 
 NativeNetBridge::~NativeNetBridge() {
     shutdown();
+}
+
+void NativeNetBridge::initializeOnMainThread() {
+    auto impl = m_impl;
+    if (!impl) return;
+    impl->mainThreadId = std::this_thread::get_id();
+    impl->mainThreadIdCaptured.store(true);
+#if defined(_WIN32)
+    impl->ensureWinHttpPoolStarted(impl);
+#else
+    if (!impl->axmolHttpInitialized.exchange(true)) {
+        if (auto* client = ax::network::HttpClient::getInstance()) {
+            client->setTimeoutForConnect(15);
+            client->setTimeoutForRead(30);
+        }
+    }
+#endif
 }
 
 void NativeNetBridge::setBackendBaseUrl(const std::string& baseUrl) {
@@ -419,7 +858,8 @@ std::string NativeNetBridge::rewriteUrl(const std::string& rawUrl) const {
 }
 
 void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCallback callback) {
-    if (m_impl->shuttingDown.load()) {
+    auto impl = m_impl;
+    if (!impl || impl->shuttingDown.load()) {
         if (callback) {
             HttpResponseData err;
             err.succeeded = false;
@@ -429,113 +869,181 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
         return;
     }
 
-    auto* req = new ax::network::HttpRequest();
     const std::string targetUrl = rewriteUrl(options.url);
-    req->setUrl(targetUrl);
 
-    const std::string method = toUpperAscii(options.method.empty() ? "POST" : options.method);
-    if (method == "GET") {
-        req->setRequestType(ax::network::HttpRequest::Type::GET);
-    } else if (method == "PUT") {
-        req->setRequestType(ax::network::HttpRequest::Type::PUT);
-    } else if (method == "DELETE") {
-        req->setRequestType(ax::network::HttpRequest::Type::DELETE);
-    } else {
-        req->setRequestType(ax::network::HttpRequest::Type::POST);
-    }
-
-    if (!options.body.empty()) {
-        req->setRequestData(options.body.data(), options.body.size());
-    }
-
-    std::vector<std::string> headers;
-    headers.reserve(options.headers.size() + 4);
-    for (const auto& [k, v] : options.headers) {
-        headers.push_back(k + ": " + v);
-    }
-
-    if (!hasHeaderCaseInsensitive(options.headers, "user-agent")) {
-        headers.emplace_back("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) InuYasha/1.3");
-    }
-    if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
-        headers.emplace_back("Accept-Encoding: gzip");
-    }
-    if ((method == "POST" || method == "PUT") && !options.body.empty() &&
-        !hasHeaderCaseInsensitive(options.headers, "content-type")) {
-        if (looksLikeJsonBody(options.body)) {
-            headers.emplace_back("Content-Type: application/json");
-        } else {
-            headers.emplace_back("Content-Type: application/x-www-form-urlencoded;charset=UTF-8");
+#if defined(_WIN32)
+    impl->ensureWinHttpPoolStarted(impl);
+    bool queued = false;
+    {
+        std::lock_guard<std::mutex> lock(impl->winHttpMutex);
+        if (!impl->shuttingDown.load() && impl->winHttpSession && !impl->winHttpWorkers.empty()) {
+            impl->winHttpQueue.push_back({targetUrl, options, std::move(callback)});
+            queued = true;
         }
     }
-    if (!headers.empty()) {
-        req->setHeaders(headers);
+    if (queued) {
+        impl->winHttpCv.notify_one();
+        return;
     }
-
-    auto* client = ax::network::HttpClient::getInstance();
-    const int readTimeout = (options.timeoutSec > 0) ? std::clamp(options.timeoutSec, 5, 60) : 30;
-    const int connectTimeout = std::min(15, readTimeout);
-    client->setTimeoutForConnect(connectTimeout);
-    client->setTimeoutForRead(readTimeout);
-
-    std::weak_ptr<Impl> weakImpl = m_impl;
-    req->setResponseCallback([weakImpl, callback = std::move(callback)](
-                                 ax::network::HttpClient* /*httpClient*/,
-                                 ax::network::HttpResponse* response) {
-        auto impl = weakImpl.lock();
-        if (!impl || impl->shuttingDown.load()) {
+    if (callback) {
+        HttpResponseData err;
+        err.succeeded = false;
+        err.errorMessage = "WinHTTP worker pool unavailable";
+        if (options.dispatchOnWorkerThread) {
+            callback(err);
+        } else {
+            impl->enqueueCallback([cb = std::move(callback), err = std::move(err)]() {
+                if (cb) cb(err);
+            });
+        }
+    }
+    return;
+#else
+    auto submitOnAxmolThread = [impl, targetUrl, options, callback = std::move(callback)]() mutable {
+        if (impl->shuttingDown.load()) {
+            if (callback) {
+                HttpResponseData err;
+                err.succeeded = false;
+                err.errorMessage = "NativeNetBridge is shutting down";
+                callback(err);
+            }
             return;
         }
-        HttpResponseData data;
-        if (!response) {
-            data.succeeded = false;
-            data.statusCode = 0;
-            data.errorMessage = "Null HTTP response";
+
+        auto* req = new ax::network::HttpRequest();
+        req->setUrl(targetUrl);
+
+        const std::string method = toUpperAscii(options.method.empty() ? "POST" : options.method);
+        if (method == "GET") {
+            req->setRequestType(ax::network::HttpRequest::Type::GET);
+        } else if (method == "PUT") {
+            req->setRequestType(ax::network::HttpRequest::Type::PUT);
+        } else if (method == "DELETE") {
+            req->setRequestType(ax::network::HttpRequest::Type::DELETE);
         } else {
-            data.succeeded = response->isSucceed();
-            data.statusCode = static_cast<int>(response->getResponseCode());
-            if (!data.succeeded) {
-                data.errorMessage = "HTTP error (status=" + std::to_string(data.statusCode) +
-                                    ", internal=" + std::to_string(response->getInternalCode()) + ")";
+            req->setRequestType(ax::network::HttpRequest::Type::POST);
+        }
+
+        if (!options.body.empty()) {
+            req->setRequestData(options.body.data(), options.body.size());
+        }
+
+        std::vector<std::string> headers;
+        headers.reserve(options.headers.size() + 4);
+        for (const auto& [k, v] : options.headers) {
+            headers.push_back(k + ": " + v);
+        }
+
+        if (!hasHeaderCaseInsensitive(options.headers, "user-agent")) {
+            headers.emplace_back("User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) InuYasha/1.3");
+        }
+        if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
+            headers.emplace_back("Accept-Encoding: gzip");
+        }
+        if ((method == "POST" || method == "PUT") && !options.body.empty() &&
+            !hasHeaderCaseInsensitive(options.headers, "content-type")) {
+            if (looksLikeJsonBody(options.body)) {
+                headers.emplace_back("Content-Type: application/json");
+            } else {
+                headers.emplace_back("Content-Type: application/x-www-form-urlencoded;charset=UTF-8");
             }
-            copyResponseHeaders(response->getResponseHeaders(), data.headers);
-            if (auto* buffer = response->getResponseData(); buffer && !buffer->empty()) {
-                data.body.assign(buffer->data(), buffer->size());
+        }
+        if (!headers.empty()) {
+            req->setHeaders(headers);
+        }
 
-                const std::string contentEncoding =
-                    toLowerAscii(getHeaderValueCaseInsensitive(data.headers, "content-encoding"));
-                const bool headerSaysGzip = (contentEncoding.find("gzip") != std::string::npos);
-                const bool magicIsGzip = isGzipPayload(data.body.data(), data.body.size());
+        auto* client = ax::network::HttpClient::getInstance();
+        if (!impl->axmolHttpInitialized.exchange(true)) {
+            client->setTimeoutForConnect(15);
+            client->setTimeoutForRead(30);
+        }
 
-                if (magicIsGzip && (headerSaysGzip || contentEncoding.empty())) {
-                    std::string inflated;
-                    std::string gzErr;
-                    if (gunzipSafe(data.body, inflated, gzErr)) {
-                        data.body = std::move(inflated);
-                        for (auto it = data.headers.begin(); it != data.headers.end(); ) {
-                            const std::string lowKey = toLowerAscii(it->first);
-                            if (lowKey == "content-encoding" || lowKey == "content-length") {
-                                it = data.headers.erase(it);
-                            } else {
-                                ++it;
+        std::weak_ptr<Impl> weakImpl = impl;
+        const bool directDispatch = options.dispatchOnWorkerThread;
+        req->setResponseCallback([weakImpl, directDispatch, callback = std::move(callback)](
+                                     ax::network::HttpClient* /*httpClient*/,
+                                     ax::network::HttpResponse* response) {
+            auto strongImpl = weakImpl.lock();
+            if (!strongImpl || strongImpl->shuttingDown.load()) {
+                return;
+            }
+            HttpResponseData data;
+            if (!response) {
+                data.succeeded = false;
+                data.statusCode = 0;
+                data.errorMessage = "Null HTTP response";
+            } else {
+                data.succeeded = response->isSucceed();
+                data.statusCode = static_cast<int>(response->getResponseCode());
+                if (!data.succeeded) {
+                    data.errorMessage = "HTTP error (status=" + std::to_string(data.statusCode) +
+                                        ", internal=" + std::to_string(response->getInternalCode()) + ")";
+                }
+                copyResponseHeaders(response->getResponseHeaders(), data.headers);
+                if (auto* buffer = response->getResponseData(); buffer && !buffer->empty()) {
+                    data.body.assign(buffer->data(), buffer->size());
+
+                    const std::string contentEncoding =
+                        toLowerAscii(getHeaderValueCaseInsensitive(data.headers, "content-encoding"));
+                    const bool headerSaysGzip = (contentEncoding.find("gzip") != std::string::npos);
+                    const bool magicIsGzip = isGzipPayload(data.body.data(), data.body.size());
+
+                    if (magicIsGzip && (headerSaysGzip || contentEncoding.empty())) {
+                        std::string inflated;
+                        std::string gzErr;
+                        if (gunzipSafe(data.body, inflated, gzErr)) {
+                            data.body = std::move(inflated);
+                            for (auto it = data.headers.begin(); it != data.headers.end(); ) {
+                                const std::string lowKey = toLowerAscii(it->first);
+                                if (lowKey == "content-encoding" || lowKey == "content-length") {
+                                    it = data.headers.erase(it);
+                                } else {
+                                    ++it;
+                                }
                             }
+                            data.headers["Content-Length"] = std::to_string(data.body.size());
+                        } else if (headerSaysGzip) {
+                            data.succeeded = false;
+                            data.errorMessage = "Gzip decompression error: " + gzErr;
                         }
-                        data.headers["Content-Length"] = std::to_string(data.body.size());
-                    } else if (headerSaysGzip) {
-                        data.succeeded = false;
-                        data.errorMessage = "Gzip decompression error: " + gzErr;
                     }
                 }
             }
-        }
 
-        impl->enqueueCallback([callback, data = std::move(data)]() {
-            if (callback) callback(data);
+            if (directDispatch) {
+                try {
+                    if (callback) callback(data);
+                } catch (...) {
+                }
+            } else {
+                strongImpl->enqueueCallback([callback, data = std::move(data)]() {
+                    if (callback) callback(data);
+                });
+            }
         });
-    });
 
-    client->send(req);
-    req->release();
+        client->send(req);
+        req->release();
+    };
+
+    const bool onMainThread =
+        impl->mainThreadIdCaptured.load() && (std::this_thread::get_id() == impl->mainThreadId);
+    if (onMainThread) {
+        submitOnAxmolThread();
+        return;
+    }
+
+    auto* dir = ax::Director::getInstance();
+    auto* sched = dir ? dir->getScheduler() : nullptr;
+    if (sched) {
+        auto sharedTask = std::make_shared<std::function<void()>>(std::move(submitOnAxmolThread));
+        sched->runOnAxmolThread([sharedTask]() {
+            if (sharedTask && *sharedTask) (*sharedTask)();
+        });
+    } else {
+        submitOnAxmolThread();
+    }
+#endif
 }
 
 void NativeNetBridge::postRpc(const std::string& jsonBody, HttpCallback callback) {
@@ -624,54 +1132,79 @@ bool NativeNetBridge::wsSend(int socketId, const std::string& payload) {
 }
 
 bool NativeNetBridge::wsReconnect(int socketId) {
-    std::lock_guard<std::mutex> lock(m_impl->socketMutex);
-    auto it = m_impl->sockets.find(socketId);
-    if (it == m_impl->sockets.end() || !it->second) {
+    auto impl = m_impl;
+    if (!impl || impl->shuttingDown.load()) return false;
+
+    std::unique_ptr<SocketEntry> oldEntry;
+    std::string targetUrl;
+    {
+        std::lock_guard<std::mutex> lock(impl->socketMutex);
+        auto it = impl->sockets.find(socketId);
+        if (it == impl->sockets.end() || !it->second) {
+            return false;
+        }
+        targetUrl = it->second->url;
+        oldEntry = std::move(it->second);
+    }
+
+    // Destroy old WebSocket completely outside socketMutex (no sync close deadlock).
+    if (oldEntry) {
+        oldEntry->closeSafe();
+        oldEntry.reset();
+    }
+
+    if (impl->shuttingDown.load()) return false;
+
+    auto newEntry = std::make_unique<SocketEntry>(socketId, targetUrl);
+    newEntry->isReconnecting.store(true);
+    newEntry->ws = new ax::network::WebSocket();
+    newEntry->activeWs.store(newEntry->ws);
+    if (!newEntry->ws->open(newEntry.get(), targetUrl)) {
+        newEntry->closeSafe();
+        newEntry->isReconnecting.store(false);
+        std::lock_guard<std::mutex> lock(impl->socketMutex);
+        impl->sockets[socketId] = std::move(newEntry);
         return false;
     }
 
-    auto& entry = it->second;
-    entry->closeSync();
     {
-        std::lock_guard<std::mutex> qLock(entry->queueMutex);
-        entry->eventQueue.clear();
+        std::lock_guard<std::mutex> lock(impl->socketMutex);
+        if (!impl->shuttingDown.load()) {
+            impl->sockets[socketId] = std::move(newEntry);
+            return true;
+        }
     }
-    entry->closedByClient.store(false);
-    entry->isReconnecting.store(true);
-    entry->ws = new ax::network::WebSocket();
-    entry->activeWs.store(entry->ws);
-    if (entry->ws->open(entry.get(), entry->url)) {
-        return true;
-    }
-    entry->activeWs.store(nullptr);
-    delete entry->ws;
-    entry->ws = nullptr;
-    entry->isReconnecting.store(false);
+    newEntry->closeSafe();
     return false;
 }
 
 void NativeNetBridge::wsClose(int socketId) {
+    auto impl = m_impl;
+    if (!impl) return;
     std::unique_ptr<SocketEntry> toDestroy;
     {
-        std::lock_guard<std::mutex> lock(m_impl->socketMutex);
-        auto it = m_impl->sockets.find(socketId);
-        if (it != m_impl->sockets.end()) {
+        std::lock_guard<std::mutex> lock(impl->socketMutex);
+        auto it = impl->sockets.find(socketId);
+        if (it != impl->sockets.end()) {
             toDestroy = std::move(it->second);
-            m_impl->sockets.erase(it);
+            impl->sockets.erase(it);
         }
     }
     if (toDestroy) {
-        toDestroy->closeSync();
+        toDestroy->closeSafe();
     }
 }
 
 bool NativeNetBridge::wsPollEvent(int socketId, WsEvent& outEvent) {
-    std::lock_guard<std::mutex> lock(m_impl->socketMutex);
-    auto it = m_impl->sockets.find(socketId);
-    if (it != m_impl->sockets.end() && it->second) {
+    auto impl = m_impl;
+    if (!impl) return false;
+    std::lock_guard<std::mutex> lock(impl->socketMutex);
+    auto it = impl->sockets.find(socketId);
+    if (it != impl->sockets.end() && it->second) {
         std::lock_guard<std::mutex> qLock(it->second->queueMutex);
         if (!it->second->eventQueue.empty()) {
             outEvent = std::move(it->second->eventQueue.front());
+            it->second->queuedBytes -= std::min(it->second->queuedBytes, outEvent.payload.size());
             it->second->eventQueue.pop_front();
             return true;
         }
@@ -680,31 +1213,50 @@ bool NativeNetBridge::wsPollEvent(int socketId, WsEvent& outEvent) {
 }
 
 void NativeNetBridge::tick(float /*dt*/) {
+    auto impl = m_impl;
+    if (!impl || impl->shuttingDown.load()) return;
+    if (!impl->mainThreadIdCaptured.load()) {
+        impl->mainThreadId = std::this_thread::get_id();
+        impl->mainThreadIdCaptured.store(true);
+    }
     std::vector<std::function<void()>> callbacks;
     {
-        std::lock_guard<std::mutex> lock(m_impl->callbackMutex);
-        callbacks.swap(m_impl->mainThreadCallbacks);
+        std::lock_guard<std::mutex> lock(impl->callbackMutex);
+        callbacks.swap(impl->mainThreadCallbacks);
     }
     for (auto& cb : callbacks) {
-        if (cb) cb();
+        if (impl->shuttingDown.load()) break;
+        if (!cb) continue;
+        try {
+            cb();
+        } catch (const std::exception& e) {
+            AXLOGE("[NativeNetBridge] callback std::exception: {}", e.what());
+        } catch (...) {
+            AXLOGE("[NativeNetBridge] callback unknown exception");
+        }
     }
 }
 
 void NativeNetBridge::shutdown() {
-    m_impl->shuttingDown.store(true);
+    auto impl = m_impl;
+    if (!impl) return;
+    impl->shuttingDown.store(true);
+#if defined(_WIN32)
+    impl->shutdownWinHttpPool();
+#endif
     std::unordered_map<int, std::unique_ptr<SocketEntry>> toClose;
     {
-        std::lock_guard<std::mutex> lock(m_impl->socketMutex);
-        toClose.swap(m_impl->sockets);
+        std::lock_guard<std::mutex> lock(impl->socketMutex);
+        toClose.swap(impl->sockets);
     }
     for (auto& [id, entry] : toClose) {
         if (entry) {
-            entry->closeSync();
+            entry->closeSafe();
         }
     }
     {
-        std::lock_guard<std::mutex> lock(m_impl->callbackMutex);
-        m_impl->mainThreadCallbacks.clear();
+        std::lock_guard<std::mutex> lock(impl->callbackMutex);
+        impl->mainThreadCallbacks.clear();
     }
 }
 

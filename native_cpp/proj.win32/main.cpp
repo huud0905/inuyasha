@@ -4,7 +4,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <cwchar>
+#include <exception>
 #include <string>
 
 #ifdef _MSC_VER
@@ -138,7 +141,7 @@ LRESULT CALLBACK GameWindowSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             LRESULT res = g_origWndProc
                 ? CallWindowProcW(g_origWndProc, hwnd, msg, wParam, lParam)
                 : DefWindowProcW(hwnd, msg, wParam, lParam);
-            if (wParam != SIZE_MINIMIZED) {
+            if (wParam != SIZE_MINIMIZED && !IsIconic(hwnd)) {
                 const int cw = static_cast<int>(LOWORD(lParam));
                 const int ch = static_cast<int>(HIWORD(lParam));
                 if (cw > 0 && ch > 0) {
@@ -153,7 +156,7 @@ LRESULT CALLBACK GameWindowSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 ? CallWindowProcW(g_origWndProc, hwnd, msg, wParam, lParam)
                 : DefWindowProcW(hwnd, msg, wParam, lParam);
             RECT cr{};
-            if (GetClientRect(hwnd, &cr)) {
+            if (!IsIconic(hwnd) && GetClientRect(hwnd, &cr)) {
                 const int cw = cr.right - cr.left;
                 const int ch = cr.bottom - cr.top;
                 if (cw > 0 && ch > 0) {
@@ -373,8 +376,15 @@ bool ToggleFullscreen(HWND hwnd) {
         const LONG_PTR fsStyle = g_savedStyle & ~(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU);
         const LONG_PTR fsExStyle = g_savedExStyle & ~(WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE);
 
-        SetWindowLongPtrW(target, GWL_STYLE, fsStyle);
-        SetWindowLongPtrW(target, GWL_EXSTYLE, fsExStyle);
+        SetLastError(0);
+        if (SetWindowLongPtrW(target, GWL_STYLE, fsStyle) == 0 && GetLastError() != 0) {
+            return false;
+        }
+        SetLastError(0);
+        if (SetWindowLongPtrW(target, GWL_EXSTYLE, fsExStyle) == 0 && GetLastError() != 0) {
+            SetWindowLongPtrW(target, GWL_STYLE, g_savedStyle);
+            return false;
+        }
 
         const RECT& rc = mi.rcMonitor;
         SetWindowPos(
@@ -421,10 +431,153 @@ HWND GetGameWindowHandle() {
     return g_gameHwnd;
 }
 
+namespace {
+
+wchar_t g_crashLogPath[MAX_PATH * 2] = {};
+
+void InitCrashLogPath() {
+    wchar_t localApp[MAX_PATH] = {};
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", localApp, MAX_PATH);
+    if (n > 0 && n < MAX_PATH - 48) {
+        std::wstring dir = std::wstring(localApp, n) + L"\\InuYashaNative";
+        CreateDirectoryW(dir.c_str(), nullptr);
+        std::wstring full = dir + L"\\inuyasha_crash.log";
+        wcsncpy_s(g_crashLogPath, full.c_str(), _TRUNCATE);
+        return;
+    }
+    wcsncpy_s(g_crashLogPath, L"inuyasha_crash.log", _TRUNCATE);
+}
+
+void WriteCrashReport(const char* kind, DWORD exceptionCode, void* faultAddr) {
+    if (g_cbtHook) {
+        UnhookWindowsHookEx(g_cbtHook);
+        g_cbtHook = nullptr;
+    }
+
+    const wchar_t* path = g_crashLogPath[0] ? g_crashLogPath : L"inuyasha_crash.log";
+    HANDLE hFile = CreateFileW(
+        path,
+        FILE_APPEND_DATA,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        nullptr,
+        OPEN_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr);
+    if (hFile == INVALID_HANDLE_VALUE) {
+        return;
+    }
+
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+
+    char header[512] = {};
+    int hLen = std::snprintf(
+        header,
+        sizeof(header),
+        "\r\n===== InuYasha Native Crash [%04u-%02u-%02u %02u:%02u:%02u.%03u] =====\r\n"
+        "Kind: %s\r\n"
+        "ExceptionCode: 0x%08lX\r\n"
+        "FaultAddress: 0x%p\r\n"
+        "ThreadId: %lu\r\n",
+        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
+        kind ? kind : "UNKNOWN",
+        static_cast<unsigned long>(exceptionCode),
+        faultAddr,
+        static_cast<unsigned long>(GetCurrentThreadId()));
+    if (hLen > 0) {
+        DWORD written = 0;
+        WriteFile(hFile, header, static_cast<DWORD>(hLen), &written, nullptr);
+    }
+
+    auto logFrame = [hFile](int idx, void* addr) {
+        if (!addr) return;
+        HMODULE hMod = nullptr;
+        char modName[MAX_PATH] = "<unknown>";
+        uintptr_t offset = reinterpret_cast<uintptr_t>(addr);
+        if (GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(addr),
+                &hMod) && hMod) {
+            char fullMod[MAX_PATH] = {};
+            if (GetModuleFileNameA(hMod, fullMod, MAX_PATH) > 0) {
+                const char* base = std::strrchr(fullMod, '\\');
+                std::snprintf(modName, sizeof(modName), "%s", base ? (base + 1) : fullMod);
+            }
+            offset = reinterpret_cast<uintptr_t>(addr) - reinterpret_cast<uintptr_t>(hMod);
+        }
+        char line[384] = {};
+        int len = std::snprintf(
+            line,
+            sizeof(line),
+            "  #%02d %s+0x%llX (0x%p)\r\n",
+            idx,
+            modName,
+            static_cast<unsigned long long>(offset),
+            addr);
+        if (len > 0) {
+            DWORD written = 0;
+            WriteFile(hFile, line, static_cast<DWORD>(len), &written, nullptr);
+        }
+    };
+
+    if (faultAddr) {
+        logFrame(0, faultAddr);
+    }
+
+    void* frames[32] = {};
+    const USHORT captured = CaptureStackBackTrace(0, 32, frames, nullptr);
+    for (USHORT i = 0; i < captured; ++i) {
+        logFrame(static_cast<int>(i + 1), frames[i]);
+    }
+
+    CloseHandle(hFile);
+}
+
+LONG WINAPI UnhandledCrashFilter(EXCEPTION_POINTERS* ep) {
+    DWORD code = 0;
+    void* addr = nullptr;
+    if (ep && ep->ExceptionRecord) {
+        code = ep->ExceptionRecord->ExceptionCode;
+        addr = ep->ExceptionRecord->ExceptionAddress;
+    }
+    WriteCrashReport("SEH_UNHANDLED_EXCEPTION", code, addr);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void TerminateCrashHandler() {
+    WriteCrashReport("CPP_STD_TERMINATE", 0xE0000001u, nullptr);
+    std::abort();
+}
+
+#ifdef _MSC_VER
+void PureCallCrashHandler() {
+    WriteCrashReport("CRT_PURECALL", 0xE0000002u, nullptr);
+    std::abort();
+}
+
+void InvalidParamCrashHandler(const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, uintptr_t) {
+    WriteCrashReport("CRT_INVALID_PARAMETER", 0xE0000003u, nullptr);
+    std::abort();
+}
+#endif
+
+void InstallCrashHandlers() {
+    InitCrashLogPath();
+    SetUnhandledExceptionFilter(UnhandledCrashFilter);
+    std::set_terminate(TerminateCrashHandler);
+#ifdef _MSC_VER
+    _set_purecall_handler(PureCallCrashHandler);
+    _set_invalid_parameter_handler(InvalidParamCrashHandler);
+#endif
+}
+
+}  // namespace
+
 } // namespace inuyasha::win32
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpCmdLine, int /*nCmdShow*/) {
     inuyasha::win32::g_hInstance = hInstance;
+    inuyasha::win32::InstallCrashHandlers();
     inuyasha::win32::InitProcessDpiAwareness();
     inuyasha::win32::MaybeAttachDebugConsole(lpCmdLine);
 

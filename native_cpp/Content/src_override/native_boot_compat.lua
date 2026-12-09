@@ -3556,20 +3556,29 @@ local function installNetworkCompat()
                         if type(wsPoll) ~= "function" or not next(_G.__native_active_sockets) then
                             return
                         end
+                        local snapshot = {}
                         for id, mgr in pairs(_G.__native_active_sockets) do
-                            local listener = mgr and mgr._listener
-                            local extFn = listener and listener._extFunc
-                            local fn = listener and listener._func
-                            if type(extFn) == "function" or type(fn) == "function" then
-                                for _ = 1, 16 do
-                                    local ev, payload, msgId = wsPoll(id)
-                                    if not ev then break end
-                                    if type(extFn) == "function" then
-                                        local okE, errE = pcall(extFn, ev, msgId or 0, payload)
-                                        if not okE then safeLog("[ExtSocket Error]", errE) end
-                                    elseif type(fn) == "function" then
-                                        local okC, errC = pcall(fn, ev, payload)
-                                        if not okC then safeLog("[ChatSocket Error]", errC) end
+                            snapshot[#snapshot + 1] = { id, mgr }
+                        end
+                        for i = 1, #snapshot do
+                            local id = snapshot[i][1]
+                            local mgr = snapshot[i][2]
+                            if _G.__native_active_sockets[id] == mgr then
+                                local listener = mgr and mgr._listener
+                                local extFn = listener and listener._extFunc
+                                local fn = listener and listener._func
+                                if type(extFn) == "function" or type(fn) == "function" then
+                                    for _ = 1, 16 do
+                                        if _G.__native_active_sockets[id] ~= mgr then break end
+                                        local ev, payload, msgId = wsPoll(id)
+                                        if not ev then break end
+                                        if type(extFn) == "function" then
+                                            local okE, errE = pcall(extFn, ev, msgId or 0, payload)
+                                            if not okE then safeLog("[ExtSocket Error]", errE) end
+                                        elseif type(fn) == "function" then
+                                            local okC, errC = pcall(fn, ev, payload)
+                                            if not okC then safeLog("[ChatSocket Error]", errC) end
+                                        end
                                     end
                                 end
                             end

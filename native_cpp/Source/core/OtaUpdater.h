@@ -81,7 +81,7 @@ public:
     static void destroyInstance();
 
     void configure(const OtaConfig& config);
-    const OtaConfig& getConfig() const;
+    OtaConfig getConfig() const;
 
     /**
      * Configures Axmol FileUtils search paths so OTA overlay files ALWAYS take
@@ -139,5 +139,6 @@ private:
 
 /** Optional Lua binding helper exposing global `OtaUpdater` table to Lua. */
 int registerOtaUpdaterLua(lua_State* L);
+void shutdownOtaUpdaterLua();
 
 }  // namespace inuyasha

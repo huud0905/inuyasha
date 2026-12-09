@@ -1763,6 +1763,8 @@ Spine21Node::~Spine21Node() {
         auto cb = std::move(m_cleanupCallback);
         cb(this);
     }
+    m_trackRemovedCallback = nullptr;
+    m_bindingNodes.clear();
     m_tracks.clear();
     m_trackCallbacks.clear();
     m_renderBatches.clear();
@@ -1781,12 +1783,20 @@ Spine21Node::ProgramStateType* Spine21Node::getOrCreateBatchProgramState(
     if (!texture || !texture->getBackendTexture()) return nullptr;
 
     CachedProgramState* found = nullptr;
+    CachedProgramState* reusableFromPrevFrame = nullptr;
     for (auto& entry : m_programStates) {
-        if (entry.texture == texture &&
-            (!entry.hasProj || std::memcmp(entry.lastProjMat.m, projMat.m, sizeof(projMat.m)) == 0)) {
-            found = &entry;
-            break;
+        if (entry.texture == texture) {
+            if (!entry.hasProj || std::memcmp(entry.lastProjMat.m, projMat.m, sizeof(projMat.m)) == 0) {
+                found = &entry;
+                break;
+            }
+            if (!reusableFromPrevFrame && entry.lastUsedFrame != m_lastDrawFrame) {
+                reusableFromPrevFrame = &entry;
+            }
         }
+    }
+    if (!found && reusableFromPrevFrame) {
+        found = reusableFromPrevFrame;
     }
 
     if (!found) {
@@ -1813,10 +1823,12 @@ Spine21Node::ProgramStateType* Spine21Node::getOrCreateBatchProgramState(
         entry.ps = ps;
         entry.texture = texture;
         entry.mvpLoc = mvpLoc;
+        entry.lastUsedFrame = m_lastDrawFrame;
         m_programStates.push_back(entry);
         found = &m_programStates.back();
     }
 
+    found->lastUsedFrame = m_lastDrawFrame;
     if (found->mvpLoc &&
         (!found->hasProj || std::memcmp(found->lastProjMat.m, projMat.m, sizeof(projMat.m)) != 0)) {
         found->ps->setUniform(found->mvpLoc, projMat.m, sizeof(projMat.m));
@@ -1857,10 +1869,15 @@ bool Spine21Node::initWithData(std::shared_ptr<SkeletonData> data) {
 void Spine21Node::update(float dt) {
     ax::Node::update(dt);
     if (!m_data || m_paused) return;
+    if (!std::isfinite(dt) || dt < 0.0f) return;
+
+    // Clamp huge dt spikes after laptop sleep / minimize so animations never trigger event storms.
+    const float clampedDt = std::min(dt, 0.25f);
+    const float safeTimeScale = (std::isfinite(m_timeScale) && m_timeScale >= 0.0f) ? m_timeScale : 1.0f;
 
     // Keep self alive across Lua event/complete/end callbacks that may remove this node or its parent.
     this->retain();
-    const float scaledDt = std::max(0.0f, dt) * m_timeScale;
+    const float scaledDt = clampedDt * safeTimeScale;
     updateAnimationState(scaledDt);
     if (this->getReferenceCount() > 1 && m_data) {
         updateWorldTransform();
@@ -1878,38 +1895,55 @@ void Spine21Node::updateAnimationState(float dt) {
     }
 
     for (size_t t = 0; t < m_tracks.size(); ++t) {
-        auto& entryPtr = m_tracks[t];
-        if (!entryPtr) continue;
+        if (this->getReferenceCount() <= 1 || !m_data) break;
+        if (!m_tracks[t]) continue;
 
-        TrackEntry* current = entryPtr.get();
+        TrackEntry* current = m_tracks[t].get();
         if (current->next) {
             if (current->next->delay > 0.0f) {
                 current->next->delay -= dt;
             }
             if (current->next->delay <= 0.0f) {
-                // Transition to queued animation
-                auto nextEntry = std::move(current->next);
-                SpineEventPayload endEv;
-                endEv.type = SpineEventType::End;
-                endEv.trackIndex = current->trackIndex;
-                endEv.animationName = current->animationName;
-                endEv.loopCount = current->loopCount;
-                emitEvent(*current, endEv);
-
-                float mixDur = getMixDuration(current->animationName, nextEntry->animationName);
+                // Transition safely: move entries out before invoking Lua End/Start callbacks
+                // so re-entrant setAnimation/clearTrack/clearTracks never invalidates references.
+                auto oldEntry = std::move(m_tracks[t]);
+                auto nextEntry = std::move(oldEntry->next);
+                const int oldEntryId = oldEntry->entryId;
+                const float mixDur = getMixDuration(oldEntry->animationName, nextEntry->animationName);
                 nextEntry->mixDuration = mixDur;
                 nextEntry->mixTime = 0.0f;
                 if (mixDur > 0.0f) {
-                    nextEntry->previous = std::move(entryPtr);
+                    nextEntry->previous = std::move(oldEntry);
                 }
-                entryPtr = std::move(nextEntry);
-                current = entryPtr.get();
+
+                TrackEntry* nextRaw = nextEntry.get();
+                m_tracks[t] = std::move(nextEntry);
+
+                SpineEventPayload endEv;
+                endEv.type = SpineEventType::End;
+                const TrackEntry& endedRef = (mixDur > 0.0f && nextRaw->previous) ? *nextRaw->previous : *oldEntry;
+                endEv.trackIndex = endedRef.trackIndex;
+                endEv.animationName = endedRef.animationName;
+                endEv.loopCount = endedRef.loopCount;
+                emitEvent(endedRef, endEv);
+                releaseTrackCallbacks(oldEntryId);
+
+                if (this->getReferenceCount() <= 1 || !m_data ||
+                    t >= m_tracks.size() || m_tracks[t].get() != nextRaw) {
+                    continue;
+                }
 
                 SpineEventPayload startEv;
                 startEv.type = SpineEventType::Start;
-                startEv.trackIndex = current->trackIndex;
-                startEv.animationName = current->animationName;
-                emitEvent(*current, startEv);
+                startEv.trackIndex = nextRaw->trackIndex;
+                startEv.animationName = nextRaw->animationName;
+                emitEvent(*nextRaw, startEv);
+
+                if (this->getReferenceCount() <= 1 || !m_data ||
+                    t >= m_tracks.size() || m_tracks[t].get() != nextRaw) {
+                    continue;
+                }
+                current = nextRaw;
             }
         }
 
@@ -1950,7 +1984,13 @@ void Spine21Node::updateAnimationState(float dt) {
                            alpha,
                            &m_scratchFiredEvents);
 
-            for (const auto& ev : m_scratchFiredEvents) {
+            // Snapshot fired events into a local vector so re-entrant callbacks cannot invalidate m_scratchFiredEvents
+            std::vector<EventKeyframe> localEvents;
+            if (!m_scratchFiredEvents.empty()) {
+                localEvents.swap(m_scratchFiredEvents);
+            }
+
+            for (const auto& ev : localEvents) {
                 SpineEventPayload payload;
                 payload.type = SpineEventType::Event;
                 payload.trackIndex = current->trackIndex;
@@ -1961,11 +2001,13 @@ void Spine21Node::updateAnimationState(float dt) {
                 payload.floatValue = ev.floatValue;
                 payload.stringValue = ev.stringValue;
                 emitEvent(*current, payload);
-                if (t >= m_tracks.size() || m_tracks[t].get() != current) {
+                if (this->getReferenceCount() <= 1 || !m_data ||
+                    t >= m_tracks.size() || m_tracks[t].get() != current) {
                     break;
                 }
             }
-            if (t >= m_tracks.size() || m_tracks[t].get() != current) {
+            if (this->getReferenceCount() <= 1 || !m_data ||
+                t >= m_tracks.size() || m_tracks[t].get() != current) {
                 continue;
             }
 
@@ -2283,15 +2325,19 @@ void Spine21Node::updateWorldTransform() {
 }
 
 void Spine21Node::updateBindingNodes() {
-    for (auto& entry : m_bindingNodes) {
-        if (!entry.node || entry.boneIndex < 0 || static_cast<size_t>(entry.boneIndex) >= m_bones.size()) {
+    for (auto it = m_bindingNodes.begin(); it != m_bindingNodes.end(); ) {
+        if (!it->node || it->node->getParent() != this) {
+            it = m_bindingNodes.erase(it);
             continue;
         }
-        const Bone& bone = m_bones[static_cast<size_t>(entry.boneIndex)];
-        entry.node->setPosition(bone.worldX, bone.worldY);
-        entry.node->setRotation(-bone.worldRotation);
-        entry.node->setScaleX(bone.worldScaleX * (bone.worldFlipX ? -1.0f : 1.0f));
-        entry.node->setScaleY(bone.worldScaleY * (bone.worldFlipY ? -1.0f : 1.0f));
+        if (it->boneIndex >= 0 && static_cast<size_t>(it->boneIndex) < m_bones.size()) {
+            const Bone& bone = m_bones[static_cast<size_t>(it->boneIndex)];
+            it->node->setPosition(bone.worldX, bone.worldY);
+            it->node->setRotation(-bone.worldRotation);
+            it->node->setScaleX(bone.worldScaleX * (bone.worldFlipX ? -1.0f : 1.0f));
+            it->node->setScaleY(bone.worldScaleY * (bone.worldFlipY ? -1.0f : 1.0f));
+        }
+        ++it;
     }
 }
 
@@ -2628,6 +2674,7 @@ TrackEntry* Spine21Node::setAnimation(int trackIndex, const std::string& name, b
     const AnimationData* anim = m_data->findAnimation(name);
     if (!anim) return nullptr;
 
+    this->retain();
     if (static_cast<size_t>(trackIndex) >= m_tracks.size()) {
         m_tracks.resize(static_cast<size_t>(trackIndex) + 1);
     }
@@ -2640,14 +2687,21 @@ TrackEntry* Spine21Node::setAnimation(int trackIndex, const std::string& name, b
     entry->loop = loop;
     entry->endTime = anim->duration;
 
-    if (m_tracks[static_cast<size_t>(trackIndex)]) {
-        auto& prev = m_tracks[static_cast<size_t>(trackIndex)];
+    std::unique_ptr<TrackEntry> prev = std::move(m_tracks[static_cast<size_t>(trackIndex)]);
+    if (prev) {
+        const int prevId = prev->entryId;
         SpineEventPayload endEv;
         endEv.type = SpineEventType::End;
         endEv.trackIndex = prev->trackIndex;
         endEv.animationName = prev->animationName;
         endEv.loopCount = prev->loopCount;
         emitEvent(*prev, endEv);
+        releaseTrackCallbacks(prevId);
+
+        if (this->getReferenceCount() <= 1 || !m_data) {
+            this->release();
+            return nullptr;
+        }
 
         float mixDur = getMixDuration(prev->animationName, name);
         if (mixDur > 0.0f) {
@@ -2656,6 +2710,9 @@ TrackEntry* Spine21Node::setAnimation(int trackIndex, const std::string& name, b
         }
     }
 
+    if (static_cast<size_t>(trackIndex) >= m_tracks.size()) {
+        m_tracks.resize(static_cast<size_t>(trackIndex) + 1);
+    }
     TrackEntry* raw = entry.get();
     m_tracks[static_cast<size_t>(trackIndex)] = std::move(entry);
 
@@ -2664,7 +2721,15 @@ TrackEntry* Spine21Node::setAnimation(int trackIndex, const std::string& name, b
     startEv.trackIndex = raw->trackIndex;
     startEv.animationName = raw->animationName;
     emitEvent(*raw, startEv);
-    return raw;
+
+    TrackEntry* ret = nullptr;
+    if (this->getReferenceCount() > 1 &&
+        static_cast<size_t>(trackIndex) < m_tracks.size() &&
+        m_tracks[static_cast<size_t>(trackIndex)].get() == raw) {
+        ret = raw;
+    }
+    this->release();
+    return ret;
 }
 
 TrackEntry* Spine21Node::addAnimation(int trackIndex, const std::string& name, bool loop, float delay) {
@@ -2708,23 +2773,39 @@ TrackEntry* Spine21Node::addAnimation(int trackIndex, const std::string& name, b
 
 void Spine21Node::clearTrack(int trackIndex) {
     if (trackIndex < 0 || static_cast<size_t>(trackIndex) >= m_tracks.size()) return;
-    if (m_tracks[static_cast<size_t>(trackIndex)]) {
-        auto& prev = m_tracks[static_cast<size_t>(trackIndex)];
+    auto prev = std::move(m_tracks[static_cast<size_t>(trackIndex)]);
+    if (!prev) return;
+
+    this->retain();
+    const int prevId = prev->entryId;
+    SpineEventPayload endEv;
+    endEv.type = SpineEventType::End;
+    endEv.trackIndex = prev->trackIndex;
+    endEv.animationName = prev->animationName;
+    endEv.loopCount = prev->loopCount;
+    emitEvent(*prev, endEv);
+    releaseTrackCallbacks(prevId);
+    this->release();
+}
+
+void Spine21Node::clearTracks() {
+    if (m_tracks.empty()) return;
+    this->retain();
+    std::vector<std::unique_ptr<TrackEntry>> oldTracks;
+    oldTracks.swap(m_tracks);
+    for (auto& prev : oldTracks) {
+        if (!prev) continue;
+        const int prevId = prev->entryId;
         SpineEventPayload endEv;
         endEv.type = SpineEventType::End;
         endEv.trackIndex = prev->trackIndex;
         endEv.animationName = prev->animationName;
         endEv.loopCount = prev->loopCount;
         emitEvent(*prev, endEv);
-        m_tracks[static_cast<size_t>(trackIndex)].reset();
+        releaseTrackCallbacks(prevId);
+        if (this->getReferenceCount() <= 1) break;
     }
-}
-
-void Spine21Node::clearTracks() {
-    for (size_t i = 0; i < m_tracks.size(); ++i) {
-        clearTrack(static_cast<int>(i));
-    }
-    m_tracks.clear();
+    this->release();
 }
 
 TrackEntry* Spine21Node::getCurrent(int trackIndex) const {
@@ -2858,19 +2939,25 @@ std::string Spine21Node::getEventString(const std::string& animationName,
 }
 
 ax::Node* Spine21Node::getBindingNode(const std::string& boneName, int zOrder) {
-    for (auto& entry : m_bindingNodes) {
-        if (entry.boneName == boneName && entry.node) {
-            entry.node->setLocalZOrder(zOrder);
-            return entry.node;
+    for (auto it = m_bindingNodes.begin(); it != m_bindingNodes.end(); ) {
+        if (!it->node || it->node->getParent() != this) {
+            it = m_bindingNodes.erase(it);
+            continue;
         }
+        if (it->boneName == boneName) {
+            it->node->setLocalZOrder(zOrder);
+            return it->node;
+        }
+        ++it;
     }
     auto* child = ax::Node::create();
     addChild(child, zOrder);
     BindingNodeEntry entry;
     entry.boneName = boneName;
     entry.boneIndex = m_data ? m_data->findBoneIndex(boneName) : -1;
+    AX_SAFE_RETAIN(child);
     entry.node = child;
-    m_bindingNodes.push_back(entry);
+    m_bindingNodes.push_back(std::move(entry));
     updateBindingNodes();
     return child;
 }
@@ -2878,7 +2965,9 @@ ax::Node* Spine21Node::getBindingNode(const std::string& boneName, int zOrder) {
 void Spine21Node::releaseBindingNode(const std::string& boneName) {
     for (auto it = m_bindingNodes.begin(); it != m_bindingNodes.end();) {
         if (it->boneName == boneName) {
-            if (it->node) it->node->removeFromParent();
+            if (it->node && it->node->getParent() == this) {
+                it->node->removeFromParent();
+            }
             it = m_bindingNodes.erase(it);
         } else {
             ++it;
@@ -2888,8 +2977,9 @@ void Spine21Node::releaseBindingNode(const std::string& boneName) {
 
 void Spine21Node::releaseBindingNodeByIndex(int index) {
     if (index < 0 || static_cast<size_t>(index) >= m_bindingNodes.size()) return;
-    if (m_bindingNodes[static_cast<size_t>(index)].node) {
-        m_bindingNodes[static_cast<size_t>(index)].node->removeFromParent();
+    auto& entry = m_bindingNodes[static_cast<size_t>(index)];
+    if (entry.node && entry.node->getParent() == this) {
+        entry.node->removeFromParent();
     }
     m_bindingNodes.erase(m_bindingNodes.begin() + index);
 }
@@ -2915,18 +3005,30 @@ void Spine21Node::setTrackEventCallback(int entryId, SpineEventType type, EventC
     }
 }
 
+void Spine21Node::releaseTrackCallbacks(int entryId) {
+    m_trackCallbacks.erase(entryId);
+    if (m_trackRemovedCallback) {
+        auto cb = m_trackRemovedCallback;
+        cb(this, entryId);
+    }
+}
+
 void Spine21Node::emitEvent(const TrackEntry& entry, const SpineEventPayload& payload) {
     const size_t idx = static_cast<size_t>(payload.type);
     if (idx >= 4) return;
 
+    EventCallback trackCb;
     auto tIt = m_trackCallbacks.find(entry.entryId);
     if (tIt != m_trackCallbacks.end() && tIt->second[idx]) {
-        auto cb = tIt->second[idx];
-        cb(payload);
+        trackCb = tIt->second[idx];
     }
-    if (m_nodeCallbacks[idx]) {
-        auto cb = m_nodeCallbacks[idx];
-        cb(payload);
+    EventCallback nodeCb = m_nodeCallbacks[idx];
+
+    if (trackCb) {
+        trackCb(payload);
+    }
+    if (nodeCb) {
+        nodeCb(payload);
     }
 }
 

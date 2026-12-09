@@ -17,6 +17,7 @@ extern "C" {
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -277,44 +278,61 @@ bool parseManifestJson(const std::string& jsonStr,
     return true;
 }
 
-bool atomicWriteFile(const std::string& targetPath, const char* data, size_t size) {
-    std::error_code ec;
-    const auto dst = std::filesystem::u8path(targetPath);
-    const auto parent = dst.parent_path();
-    if (!parent.empty()) {
-        std::filesystem::create_directories(parent, ec);
+bool safeU8Path(const std::string& utf8, std::filesystem::path& outPath) noexcept {
+    if (utf8.empty()) return false;
+    try {
+        outPath = std::filesystem::u8path(utf8);
+        return true;
+    } catch (...) {
+        return false;
     }
+}
 
-    const auto tmp = std::filesystem::u8path(targetPath + ".tmp");
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out.is_open()) return false;
-        if (data && size > 0) {
-            out.write(data, static_cast<std::streamsize>(size));
-        }
-        out.flush();
-        if (!out.good()) {
-            out.close();
-            std::filesystem::remove(tmp, ec);
+bool atomicWriteFile(const std::string& targetPath, const char* data, size_t size) {
+    try {
+        std::error_code ec;
+        std::filesystem::path dst;
+        std::filesystem::path tmp;
+        if (!safeU8Path(targetPath, dst) || !safeU8Path(targetPath + ".tmp", tmp)) {
             return false;
         }
-    }
+        const auto parent = dst.parent_path();
+        if (!parent.empty()) {
+            std::filesystem::create_directories(parent, ec);
+        }
+
+        {
+            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+            if (!out.is_open()) return false;
+            if (data && size > 0) {
+                out.write(data, static_cast<std::streamsize>(size));
+            }
+            out.flush();
+            if (!out.good()) {
+                out.close();
+                std::filesystem::remove(tmp, ec);
+                return false;
+            }
+        }
 
 #ifdef _WIN32
-    if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        std::error_code rmEc;
-        std::filesystem::remove(tmp, rmEc);
-        return false;
-    }
+        if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            std::error_code rmEc;
+            std::filesystem::remove(tmp, rmEc);
+            return false;
+        }
 #else
-    std::filesystem::rename(tmp, dst, ec);
-    if (ec) {
-        std::error_code rmEc;
-        std::filesystem::remove(tmp, rmEc);
+        std::filesystem::rename(tmp, dst, ec);
+        if (ec) {
+            std::error_code rmEc;
+            std::filesystem::remove(tmp, rmEc);
+            return false;
+        }
+#endif
+        return true;
+    } catch (...) {
         return false;
     }
-#endif
-    return true;
 }
 
 bool writeManifestFile(const std::string& path,
@@ -344,7 +362,14 @@ struct HttpPromiseState {
     void resolve(const HttpResponseData& res) {
         bool expected = false;
         if (settled.compare_exchange_strong(expected, true)) {
-            promise.set_value(res);
+            try {
+                promise.set_value(res);
+            } catch (...) {
+                try {
+                    promise.set_exception(std::current_exception());
+                } catch (...) {
+                }
+            }
         }
     }
 };
@@ -356,7 +381,9 @@ bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
     auto state = std::make_shared<HttpPromiseState>();
     auto fut = state->promise.get_future();
 
-    NativeNetBridge::getInstance()->sendHttpRequest(opts, [state](const HttpResponseData& res) {
+    HttpRequestOptions workerOpts = opts;
+    workerOpts.dispatchOnWorkerThread = true;
+    NativeNetBridge::getInstance()->sendHttpRequest(workerOpts, [state](const HttpResponseData& res) {
         state->resolve(res);
     });
 
@@ -366,8 +393,12 @@ bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
             return false;
         }
         if (fut.wait_for(std::chrono::milliseconds(100)) == std::future_status::ready) {
-            outResp = fut.get();
-            return true;
+            try {
+                outResp = fut.get();
+                return true;
+            } catch (...) {
+                return false;
+            }
         }
     }
     return false;
@@ -671,7 +702,7 @@ void OtaUpdater::configure(const OtaConfig& config) {
     m_impl->rebuildFastIndicesLocked();
 }
 
-const OtaConfig& OtaUpdater::getConfig() const {
+OtaConfig OtaUpdater::getConfig() const {
     std::lock_guard<std::mutex> lock(m_impl->stateMutex);
     return m_impl->config;
 }
@@ -685,18 +716,24 @@ std::string OtaUpdater::sha256Hex(const uint8_t* data, size_t len) {
 }
 
 std::string OtaUpdater::sha256FileHex(const std::string& filePath) {
-    std::ifstream file(std::filesystem::u8path(filePath), std::ios::binary);
-    if (!file.is_open()) return "";
+    try {
+        std::filesystem::path fsPath;
+        if (!safeU8Path(filePath, fsPath)) return "";
+        std::ifstream file(fsPath, std::ios::binary);
+        if (!file.is_open()) return "";
 
-    Sha256Impl sha;
-    char buffer[65536];
-    while (file.read(buffer, sizeof(buffer))) {
-        sha.update(reinterpret_cast<const uint8_t*>(buffer), static_cast<size_t>(file.gcount()));
+        Sha256Impl sha;
+        char buffer[65536];
+        while (file.read(buffer, sizeof(buffer))) {
+            sha.update(reinterpret_cast<const uint8_t*>(buffer), static_cast<size_t>(file.gcount()));
+        }
+        if (file.gcount() > 0) {
+            sha.update(reinterpret_cast<const uint8_t*>(buffer), static_cast<size_t>(file.gcount()));
+        }
+        return sha.finalHex();
+    } catch (...) {
+        return "";
     }
-    if (file.gcount() > 0) {
-        sha.update(reinterpret_cast<const uint8_t*>(buffer), static_cast<size_t>(file.gcount()));
-    }
-    return sha.finalHex();
 }
 
 void OtaUpdater::applySearchPaths() {
@@ -850,357 +887,434 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
         m_impl->workerThread.join();
     }
 
-    m_impl->workerThread = std::thread(
-        [this, cfg = std::move(cfg), bundledManifestJson = std::move(bundledManifestJson),
-         onProgress = std::move(onProgress), onComplete = std::move(onComplete)]() {
-            auto finish = [this, &onComplete](bool updated, OtaState finalState, const std::string& errMsg) {
-                OtaProgress finalProg;
-                {
-                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                    m_impl->progress.state = finalState;
-                    if (!errMsg.empty()) {
-                        m_impl->progress.errorMessage = errMsg;
-                    }
-                    finalProg = m_impl->progress;
-                }
-                m_impl->running.store(false);
-                if (onComplete) {
-                    m_impl->enqueueCallback([onComplete, updated, finalProg = std::move(finalProg)]() {
-                        onComplete(updated, finalProg);
-                    });
-                }
-            };
-
-            m_impl->postProgress(onProgress);
-
-            // 1. Fetch remote app_manifest.json (with conditional ETag / 304 fast-path)
-            const std::string earlyOverlayDir = normalizeDir(cfg.overlayRootDir);
-            const std::string etagPath = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.etag");
-            const std::string earlyOvManifest = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.json");
-            std::string savedEtag;
-            {
-                std::error_code etEc;
-                if (!etagPath.empty() &&
-                    std::filesystem::exists(std::filesystem::u8path(etagPath), etEc) &&
-                    std::filesystem::exists(std::filesystem::u8path(earlyOvManifest), etEc)) {
-                    std::ifstream ef(std::filesystem::u8path(etagPath), std::ios::binary);
-                    if (ef.is_open()) {
-                        std::getline(ef, savedEtag);
-                        while (!savedEtag.empty() && (savedEtag.back() == '\r' || savedEtag.back() == '\n' || savedEtag.back() == ' ')) {
-                            savedEtag.pop_back();
+    try {
+        m_impl->workerThread = std::thread(
+            [this, cfg = std::move(cfg), bundledManifestJson = std::move(bundledManifestJson),
+             onProgress = std::move(onProgress), onComplete = std::move(onComplete)]() {
+                bool finished = false;
+                auto finish = [this, &onComplete, &finished](bool updated, OtaState finalState, const std::string& errMsg) {
+                    if (finished) return;
+                    finished = true;
+                    OtaProgress finalProg;
+                    {
+                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                        m_impl->progress.state = finalState;
+                        if (!errMsg.empty()) {
+                            m_impl->progress.errorMessage = errMsg;
                         }
+                        finalProg = m_impl->progress;
                     }
-                }
-            }
-
-            HttpRequestOptions reqOptions;
-            reqOptions.method = "GET";
-            reqOptions.url = cfg.manifestUrl;
-            reqOptions.timeoutSec = cfg.requestTimeoutSec;
-            if (!savedEtag.empty()) {
-                reqOptions.headers["If-None-Match"] = savedEtag;
-            }
-
-            HttpResponseData httpResp;
-            if (!fetchHttpSyncFromWorker(reqOptions, cfg.requestTimeoutSec + 5, m_impl->cancelled, httpResp)) {
-                finish(false, OtaState::Failed,
-                       m_impl->cancelled.load() ? "OTA update cancelled" : "Manifest fetch timed out");
-                return;
-            }
-
-            if (httpResp.statusCode == 304) {
-                std::string curVer;
-                {
-                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                    curVer = m_impl->progress.localVersion;
-                    m_impl->progress.remoteVersion = curVer;
-                }
-                finish(false, OtaState::UpToDate, "");
-                return;
-            }
-
-            if (!httpResp.succeeded || httpResp.statusCode != 200 || httpResp.body.empty()) {
-                finish(false, OtaState::Failed,
-                       "Manifest fetch failed (HTTP " + std::to_string(httpResp.statusCode) + "): " + httpResp.errorMessage);
-                return;
-            }
-
-            std::string remoteEtag;
-            for (const auto& [hk, hv] : httpResp.headers) {
-                if (toLowerAsciiCopy(hk) == "etag" && !hv.empty()) {
-                    remoteEtag = hv;
-                    break;
-                }
-            }
-
-            std::string remoteVersion = "r0";
-            std::unordered_map<std::string, std::string> remoteHashes;
-            if (!parseManifestJson(httpResp.body, remoteVersion, remoteHashes)) {
-                finish(false, OtaState::Failed, "Invalid JSON in remote app_manifest.json");
-                return;
-            }
-
-            // 2. Build separate bundled baseline hashes vs overlay hashes (NEVER merge overlay into baseline!)
-            std::string bundledVer = "r0";
-            std::unordered_map<std::string, std::string> baselineHashes;
-            if (!bundledManifestJson.empty()) {
-                parseManifestJson(bundledManifestJson, bundledVer, baselineHashes);
-            }
-            std::string localVersion = bundledVer;
-
-            std::unordered_map<std::string, std::string> overlayHashes;
-            const std::string overlayDir = normalizeDir(cfg.overlayRootDir);
-            const std::string overlayManifestPath = overlayDir + "ota_manifest.json";
-            std::error_code ec;
-            if (!overlayDir.empty() && std::filesystem::exists(std::filesystem::u8path(overlayManifestPath), ec)) {
-                std::ifstream f(std::filesystem::u8path(overlayManifestPath), std::ios::binary);
-                if (f.is_open()) {
-                    std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-                    std::string overlayVer;
-                    if (parseManifestJson(content, overlayVer, overlayHashes) &&
-                        !overlayVer.empty() && overlayVer != "r0") {
-                        localVersion = overlayVer;
-                    } else {
-                        overlayHashes.clear();
+                    if (onComplete) {
+                        m_impl->enqueueCallback([onComplete, updated, finalProg = std::move(finalProg)]() {
+                            onComplete(updated, finalProg);
+                        });
                     }
-                }
-            }
+                    m_impl->running.store(false);
+                };
 
-            {
-                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                m_impl->progress.localVersion = localVersion;
-                m_impl->progress.remoteVersion = remoteVersion;
-                m_impl->progress.state = OtaState::Downloading;
-            }
-            m_impl->postProgress(onProgress);
+                try {
+                    m_impl->postProgress(onProgress);
 
-            // 3. Diff remote manifest against bundled baseline + physical overlay files
-            struct DownloadTask {
-                std::string key;
-                std::string expectedHash;
-                std::string dstPath;
-                std::string downloadUrl;
-            };
-
-            std::vector<DownloadTask> downloadTasks;
-            std::unordered_map<std::string, std::string> updatedOverlayHashes = overlayHashes;
-            bool overlayChanged = false;
-
-            // Prune stale overlay entries that were removed from remote manifest
-            for (auto it = updatedOverlayHashes.begin(); it != updatedOverlayHashes.end(); ) {
-                if (remoteHashes.find(it->first) == remoteHashes.end()) {
-                    const std::string staleDst = mapKeyToOverlayPath(it->first, overlayDir);
-                    std::error_code rmEc;
-                    std::filesystem::remove(std::filesystem::u8path(staleDst), rmEc);
-                    it = updatedOverlayHashes.erase(it);
-                    overlayChanged = true;
-                } else {
-                    ++it;
-                }
-            }
-
-            for (const auto& [key, remoteHash] : remoteHashes) {
-                if (isNativeAssetFiltered(key, cfg.onlyNativeAssets)) {
-                    continue;
-                }
-
-                const std::string dstPath = mapKeyToOverlayPath(key, overlayDir);
-                const auto dstFs = std::filesystem::u8path(dstPath);
-
-                // If bundled Content/ already matches remoteHash, remove any stale overlay file shadowing it!
-                auto baseIt = baselineHashes.find(key);
-                if (baseIt != baselineHashes.end() && baseIt->second == remoteHash) {
-                    if (std::filesystem::exists(dstFs, ec)) {
-                        std::error_code rmEc;
-                        if (std::filesystem::remove(dstFs, rmEc)) {
-                            overlayChanged = true;
-                        }
-                    }
-                    if (updatedOverlayHashes.erase(key) > 0) {
-                        overlayChanged = true;
-                    }
-                    continue;
-                }
-
-                // If overlay manifest already has this exact hash and file exists on disk, skip
-                auto ovIt = overlayHashes.find(key);
-                if (ovIt != overlayHashes.end() && ovIt->second == remoteHash &&
-                    std::filesystem::exists(dstFs, ec)) {
-                    continue;
-                }
-
-                // If physical file already exists in overlay with matching SHA-256 prefix, record & skip
-                if (std::filesystem::exists(dstFs, ec)) {
-                    const std::string diskHash = sha256FileHex(dstPath);
-                    if (!diskHash.empty() && diskHash.rfind(remoteHash, 0) == 0) {
-                        updatedOverlayHashes[key] = remoteHash;
-                        overlayChanged = true;
-                        continue;
-                    }
-                }
-
-                downloadTasks.push_back({key, remoteHash, dstPath, resolveDownloadUrl4Layer(key, cfg, remoteHash)});
-            }
-
-            {
-                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                m_impl->progress.totalFiles = downloadTasks.size();
-                m_impl->progress.completedFiles = 0;
-                m_impl->progress.failedFiles = 0;
-            }
-            m_impl->postProgress(onProgress);
-
-            if (downloadTasks.empty()) {
-                bool manifestSaved = true;
-                if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
-                    manifestSaved = writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
-                }
-                if (!manifestSaved) {
-                    finish(false, OtaState::Failed, "Failed to persist OTA manifest");
-                    return;
-                }
-                if (!etagPath.empty() && !remoteEtag.empty() && remoteEtag != savedEtag) {
-                    atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
-                }
-                {
-                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
-                    m_impl->progress.localVersion = remoteVersion;
-                    m_impl->rebuildFastIndicesLocked();
-                }
-                if (overlayChanged) {
-                    m_impl->enqueueCallback([this]() { applySearchPaths(); });
-                }
-                finish(overlayChanged, OtaState::UpToDate, "");
-                return;
-            }
-
-            // 4. Concurrent bounded download worker pool
-            const int maxConcurrent = std::clamp(cfg.maxConcurrentDownloads, 1, 16);
-            std::atomic<size_t> nextIdx{0};
-            std::mutex hashesMutex;
-            std::vector<std::thread> workers;
-            workers.reserve(static_cast<size_t>(maxConcurrent));
-
-            for (int w = 0; w < maxConcurrent; ++w) {
-                workers.emplace_back([this, &cfg, &nextIdx, &downloadTasks, &updatedOverlayHashes,
-                                      &hashesMutex, &onProgress]() {
-                    while (!m_impl->cancelled.load()) {
-                        const size_t idx = nextIdx.fetch_add(1);
-                        if (idx >= downloadTasks.size()) break;
-
-                        const auto& task = downloadTasks[idx];
-                        {
-                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                            m_impl->progress.currentFile = task.key;
-                        }
-
-                        HttpRequestOptions dlReq;
-                        dlReq.method = "GET";
-                        dlReq.url = task.downloadUrl;
-                        dlReq.timeoutSec = cfg.requestTimeoutSec;
-
-                        HttpResponseData dlResp;
-                        bool ok = fetchHttpSyncFromWorker(dlReq, cfg.requestTimeoutSec + 5, m_impl->cancelled, dlResp);
-                        if (!ok || !dlResp.succeeded || dlResp.statusCode != 200) {
-                            {
-                                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                                m_impl->progress.failedFiles++;
+                    // 1. Fetch remote app_manifest.json (with conditional ETag / 304 fast-path)
+                    const std::string earlyOverlayDir = normalizeDir(cfg.overlayRootDir);
+                    const std::string etagPath = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.etag");
+                    const std::string earlyOvManifest = earlyOverlayDir.empty() ? "" : (earlyOverlayDir + "ota_manifest.json");
+                    std::string savedEtag;
+                    {
+                        std::error_code etEc;
+                        std::filesystem::path etFs;
+                        std::filesystem::path ovFs;
+                        if (safeU8Path(etagPath, etFs) &&
+                            std::filesystem::exists(etFs, etEc) &&
+                            (!safeU8Path(earlyOvManifest, ovFs) || std::filesystem::exists(ovFs, etEc) ||
+                             !m_impl->bundledVersion.empty())) {
+                            std::ifstream ef(etFs, std::ios::binary);
+                            if (ef.is_open()) {
+                                std::getline(ef, savedEtag);
+                                while (!savedEtag.empty() && (savedEtag.back() == '\r' || savedEtag.back() == '\n' || savedEtag.back() == ' ')) {
+                                    savedEtag.pop_back();
+                                }
                             }
-                            m_impl->postProgress(onProgress);
-                            continue;
                         }
-
-                        // Verify 12-hex SHA-256 prefix before replacing overlay file
-                        const std::string computedHash = sha256Hex(
-                            reinterpret_cast<const uint8_t*>(dlResp.body.data()), dlResp.body.size());
-                        if (!task.expectedHash.empty() && computedHash.rfind(task.expectedHash, 0) != 0) {
-                            {
-                                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                                m_impl->progress.failedFiles++;
-                            }
-                            m_impl->postProgress(onProgress);
-                            continue;
-                        }
-
-                        if (!atomicWriteFile(task.dstPath, dlResp.body.data(), dlResp.body.size())) {
-                            {
-                                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                                m_impl->progress.failedFiles++;
-                            }
-                            m_impl->postProgress(onProgress);
-                            continue;
-                        }
-
-                        {
-                            std::lock_guard<std::mutex> hLock(hashesMutex);
-                            updatedOverlayHashes[task.key] = task.expectedHash;
-                        }
-                        {
-                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                            m_impl->progress.completedFiles++;
-                            m_impl->progress.downloadedBytes += static_cast<uint64_t>(dlResp.body.size());
-                        }
-                        m_impl->postProgress(onProgress);
                     }
-                });
-            }
 
-            for (auto& worker : workers) {
-                if (worker.joinable()) {
-                    worker.join();
-                }
-            }
+                    HttpRequestOptions reqOptions;
+                    reqOptions.method = "GET";
+                    reqOptions.url = cfg.manifestUrl;
+                    reqOptions.timeoutSec = cfg.requestTimeoutSec;
+                    if (!savedEtag.empty()) {
+                        reqOptions.headers["If-None-Match"] = savedEtag;
+                    }
 
-            size_t failedCount = 0;
-            size_t completedCount = 0;
-            {
-                std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                failedCount = m_impl->progress.failedFiles;
-                completedCount = m_impl->progress.completedFiles;
-                if (failedCount == 0 && !m_impl->cancelled.load()) {
-                    m_impl->progress.state = OtaState::Applying;
-                }
-            }
-            m_impl->postProgress(onProgress);
-
-            if (failedCount == 0 && !m_impl->cancelled.load()) {
-                if (!overlayDir.empty()) {
-                    if (!writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
-                        finish(false, OtaState::Failed, "Failed to persist OTA manifest");
+                    HttpResponseData httpResp;
+                    if (!fetchHttpSyncFromWorker(reqOptions, cfg.requestTimeoutSec + 5, m_impl->cancelled, httpResp)) {
+                        finish(false, OtaState::Failed,
+                               m_impl->cancelled.load() ? "OTA update cancelled" : "Manifest fetch timed out");
                         return;
                     }
-                    if (!etagPath.empty() && !remoteEtag.empty()) {
-                        atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
+
+                    if (httpResp.statusCode == 304) {
+                        std::string curVer;
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            curVer = m_impl->progress.localVersion;
+                            m_impl->progress.remoteVersion = curVer;
+                        }
+                        finish(false, OtaState::UpToDate, "");
+                        return;
                     }
+
+                    if (!httpResp.succeeded || httpResp.statusCode != 200 || httpResp.body.empty()) {
+                        finish(false, OtaState::Failed,
+                               "Manifest fetch failed (HTTP " + std::to_string(httpResp.statusCode) + "): " + httpResp.errorMessage);
+                        return;
+                    }
+
+                    std::string remoteEtag;
+                    for (const auto& [hk, hv] : httpResp.headers) {
+                        if (toLowerAsciiCopy(hk) == "etag" && !hv.empty()) {
+                            remoteEtag = hv;
+                            break;
+                        }
+                    }
+
+                    std::string remoteVersion = "r0";
+                    std::unordered_map<std::string, std::string> remoteHashes;
+                    if (!parseManifestJson(httpResp.body, remoteVersion, remoteHashes)) {
+                        finish(false, OtaState::Failed, "Invalid JSON in remote app_manifest.json");
+                        return;
+                    }
+
+                    // 2. Build separate bundled baseline hashes vs overlay hashes (NEVER merge overlay into baseline!)
+                    std::string bundledVer = "r0";
+                    std::unordered_map<std::string, std::string> baselineHashes;
+                    if (!bundledManifestJson.empty()) {
+                        parseManifestJson(bundledManifestJson, bundledVer, baselineHashes);
+                    }
+                    std::string localVersion = bundledVer;
+
+                    std::unordered_map<std::string, std::string> overlayHashes;
+                    const std::string overlayDir = normalizeDir(cfg.overlayRootDir);
+                    const std::string overlayManifestPath = overlayDir + "ota_manifest.json";
+                    std::error_code ec;
+                    std::filesystem::path overlayManifestFs;
+                    if (!overlayDir.empty() && safeU8Path(overlayManifestPath, overlayManifestFs) &&
+                        std::filesystem::exists(overlayManifestFs, ec)) {
+                        std::ifstream f(overlayManifestFs, std::ios::binary);
+                        if (f.is_open()) {
+                            std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+                            std::string overlayVer;
+                            if (parseManifestJson(content, overlayVer, overlayHashes) &&
+                                !overlayVer.empty() && overlayVer != "r0") {
+                                localVersion = overlayVer;
+                            } else {
+                                overlayHashes.clear();
+                            }
+                        }
+                    }
+
+                    {
+                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                        m_impl->progress.localVersion = localVersion;
+                        m_impl->progress.remoteVersion = remoteVersion;
+                        m_impl->progress.state = OtaState::Downloading;
+                    }
+                    m_impl->postProgress(onProgress);
+
+                    // 3. Diff remote manifest against bundled baseline + physical overlay files
+                    struct DownloadTask {
+                        std::string key;
+                        std::string expectedHash;
+                        std::string dstPath;
+                        std::string downloadUrl;
+                    };
+
+                    std::vector<DownloadTask> downloadTasks;
+                    std::unordered_map<std::string, std::string> updatedOverlayHashes = overlayHashes;
+                    bool overlayChanged = false;
+
+                    // Prune stale overlay entries that were removed from remote manifest
+                    for (auto it = updatedOverlayHashes.begin(); it != updatedOverlayHashes.end(); ) {
+                        if (remoteHashes.find(it->first) == remoteHashes.end()) {
+                            const std::string staleDst = mapKeyToOverlayPath(it->first, overlayDir);
+                            std::filesystem::path staleFs;
+                            if (safeU8Path(staleDst, staleFs)) {
+                                std::error_code rmEc;
+                                std::filesystem::remove(staleFs, rmEc);
+                            }
+                            it = updatedOverlayHashes.erase(it);
+                            overlayChanged = true;
+                        } else {
+                            ++it;
+                        }
+                    }
+
+                    for (const auto& [key, remoteHash] : remoteHashes) {
+                        if (isNativeAssetFiltered(key, cfg.onlyNativeAssets)) {
+                            continue;
+                        }
+
+                        const std::string dstPath = mapKeyToOverlayPath(key, overlayDir);
+                        std::filesystem::path dstFs;
+                        if (!safeU8Path(dstPath, dstFs)) {
+                            continue;
+                        }
+
+                        // If bundled Content/ already matches remoteHash, remove any stale overlay file shadowing it!
+                        auto baseIt = baselineHashes.find(key);
+                        if (baseIt != baselineHashes.end() && baseIt->second == remoteHash) {
+                            if (std::filesystem::exists(dstFs, ec)) {
+                                std::error_code rmEc;
+                                if (std::filesystem::remove(dstFs, rmEc)) {
+                                    overlayChanged = true;
+                                }
+                            }
+                            if (updatedOverlayHashes.erase(key) > 0) {
+                                overlayChanged = true;
+                            }
+                            continue;
+                        }
+
+                        // If overlay manifest already has this exact hash and file exists on disk, skip
+                        auto ovIt = overlayHashes.find(key);
+                        if (ovIt != overlayHashes.end() && ovIt->second == remoteHash &&
+                            std::filesystem::exists(dstFs, ec)) {
+                            continue;
+                        }
+
+                        // If physical file already exists in overlay with matching SHA-256 prefix, record & skip
+                        if (std::filesystem::exists(dstFs, ec)) {
+                            const std::string diskHash = sha256FileHex(dstPath);
+                            if (!diskHash.empty() && diskHash.rfind(remoteHash, 0) == 0) {
+                                updatedOverlayHashes[key] = remoteHash;
+                                overlayChanged = true;
+                                continue;
+                            }
+                        }
+
+                        downloadTasks.push_back({key, remoteHash, dstPath, resolveDownloadUrl4Layer(key, cfg, remoteHash)});
+                    }
+
+                    {
+                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                        m_impl->progress.totalFiles = downloadTasks.size();
+                        m_impl->progress.completedFiles = 0;
+                        m_impl->progress.failedFiles = 0;
+                    }
+                    m_impl->postProgress(onProgress);
+
+                    if (downloadTasks.empty()) {
+                        bool manifestSaved = true;
+                        if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
+                            manifestSaved = writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
+                        }
+                        if (!manifestSaved) {
+                            finish(false, OtaState::Failed, "Failed to persist OTA manifest");
+                            return;
+                        }
+                        if (!etagPath.empty() && !remoteEtag.empty() && remoteEtag != savedEtag) {
+                            atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
+                        }
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->progress.localVersion = remoteVersion;
+                            if (overlayChanged) {
+                                m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
+                                m_impl->rebuildFastIndicesLocked();
+                            }
+                        }
+                        if (overlayChanged) {
+                            m_impl->enqueueCallback([this]() { applySearchPaths(); });
+                        }
+                        finish(overlayChanged, OtaState::UpToDate, "");
+                        return;
+                    }
+
+                    // 4. Concurrent bounded download worker pool with RAII join guard
+                    const int maxConcurrent = std::clamp(cfg.maxConcurrentDownloads, 1, 16);
+                    std::atomic<size_t> nextIdx{0};
+                    std::atomic<bool> poolStop{false};
+                    std::mutex hashesMutex;
+                    std::vector<std::thread> workers;
+                    workers.reserve(static_cast<size_t>(maxConcurrent));
+
+                    struct WorkerJoinGuard {
+                        std::vector<std::thread>& threads;
+                        std::atomic<bool>& stopFlag;
+                        ~WorkerJoinGuard() {
+                            stopFlag.store(true);
+                            for (auto& t : threads) {
+                                if (t.joinable()) {
+                                    t.join();
+                                }
+                            }
+                        }
+                    } joinGuard{workers, poolStop};
+
+                    auto runWorker = [this, &cfg, &nextIdx, &poolStop, &downloadTasks, &updatedOverlayHashes,
+                                      &hashesMutex, &onProgress]() {
+                        try {
+                            while (!m_impl->cancelled.load() && !poolStop.load()) {
+                                const size_t idx = nextIdx.fetch_add(1);
+                                if (idx >= downloadTasks.size()) break;
+
+                                const auto& task = downloadTasks[idx];
+                                {
+                                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                    m_impl->progress.currentFile = task.key;
+                                }
+
+                                HttpRequestOptions dlReq;
+                                dlReq.method = "GET";
+                                dlReq.url = task.downloadUrl;
+                                dlReq.timeoutSec = cfg.requestTimeoutSec;
+
+                                HttpResponseData dlResp;
+                                bool ok = fetchHttpSyncFromWorker(dlReq, cfg.requestTimeoutSec + 5, m_impl->cancelled, dlResp);
+                                if (!ok || !dlResp.succeeded || dlResp.statusCode != 200) {
+                                    {
+                                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                        m_impl->progress.failedFiles++;
+                                    }
+                                    m_impl->postProgress(onProgress);
+                                    continue;
+                                }
+
+                                // Verify 12-hex SHA-256 prefix before replacing overlay file
+                                const std::string computedHash = sha256Hex(
+                                    reinterpret_cast<const uint8_t*>(dlResp.body.data()), dlResp.body.size());
+                                if (!task.expectedHash.empty() && computedHash.rfind(task.expectedHash, 0) != 0) {
+                                    {
+                                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                        m_impl->progress.failedFiles++;
+                                    }
+                                    m_impl->postProgress(onProgress);
+                                    continue;
+                                }
+
+                                if (!atomicWriteFile(task.dstPath, dlResp.body.data(), dlResp.body.size())) {
+                                    {
+                                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                        m_impl->progress.failedFiles++;
+                                    }
+                                    m_impl->postProgress(onProgress);
+                                    continue;
+                                }
+
+                                {
+                                    std::lock_guard<std::mutex> hLock(hashesMutex);
+                                    updatedOverlayHashes[task.key] = task.expectedHash;
+                                }
+                                {
+                                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                                    m_impl->progress.completedFiles++;
+                                    m_impl->progress.downloadedBytes += static_cast<uint64_t>(dlResp.body.size());
+                                }
+                                m_impl->postProgress(onProgress);
+                            }
+                        } catch (const std::exception& e) {
+                            AXLOGE("[OtaUpdater] download worker std::exception: {}", e.what());
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->progress.failedFiles++;
+                        } catch (...) {
+                            AXLOGE("[OtaUpdater] download worker unknown exception");
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->progress.failedFiles++;
+                        }
+                    };
+
+                    for (int w = 0; w < maxConcurrent; ++w) {
+                        try {
+                            workers.emplace_back(runWorker);
+                        } catch (...) {
+                            break;
+                        }
+                    }
+                    if (workers.empty()) {
+                        // Run inline on coordinator thread if OS refused spawning extra worker threads
+                        runWorker();
+                    }
+
+                    for (auto& worker : workers) {
+                        if (worker.joinable()) {
+                            worker.join();
+                        }
+                    }
+
+                    size_t failedCount = 0;
+                    size_t completedCount = 0;
+                    {
+                        std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                        failedCount = m_impl->progress.failedFiles;
+                        completedCount = m_impl->progress.completedFiles;
+                        if (failedCount == 0 && !m_impl->cancelled.load()) {
+                            m_impl->progress.state = OtaState::Applying;
+                        }
+                    }
+                    m_impl->postProgress(onProgress);
+
+                    if (failedCount == 0 && !m_impl->cancelled.load()) {
+                        if (!overlayDir.empty()) {
+                            if (!writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
+                                finish(false, OtaState::Failed, "Failed to persist OTA manifest");
+                                return;
+                            }
+                            if (!etagPath.empty() && !remoteEtag.empty()) {
+                                atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
+                            }
+                        }
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
+                            m_impl->progress.localVersion = remoteVersion;
+                            m_impl->rebuildFastIndicesLocked();
+                        }
+                        m_impl->enqueueCallback([this]() { applySearchPaths(); });
+                        finish(completedCount > 0 || overlayChanged, OtaState::Completed, "");
+                    } else {
+                        // Persist partial progress hashes WITH valid non-r0 version only if already valid
+                        if (!overlayDir.empty() && completedCount > 0 && !localVersion.empty() && localVersion != "r0") {
+                            writeManifestFile(overlayManifestPath, localVersion, updatedOverlayHashes);
+                        }
+                        {
+                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+                            m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
+                            m_impl->rebuildFastIndicesLocked();
+                        }
+                        if (completedCount > 0 || overlayChanged) {
+                            m_impl->enqueueCallback([this]() { applySearchPaths(); });
+                        }
+                        finish(false, OtaState::Failed,
+                               m_impl->cancelled.load()
+                                   ? "OTA update cancelled"
+                                   : ("Failed to download " + std::to_string(failedCount) + " file(s)"));
+                    }
+                } catch (const std::exception& e) {
+                    AXLOGE("[OtaUpdater] coordinator std::exception: {}", e.what());
+                    finish(false, OtaState::Failed, std::string("OTA exception: ") + e.what());
+                } catch (...) {
+                    AXLOGE("[OtaUpdater] coordinator unknown exception");
+                    finish(false, OtaState::Failed, "OTA unknown exception");
                 }
-                {
-                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
-                    m_impl->progress.localVersion = remoteVersion;
-                    m_impl->rebuildFastIndicesLocked();
-                }
-                m_impl->enqueueCallback([this]() { applySearchPaths(); });
-                finish(completedCount > 0 || overlayChanged, OtaState::Completed, "");
-            } else {
-                // Persist partial progress hashes WITH valid non-r0 version only if already valid
-                if (!overlayDir.empty() && completedCount > 0 && !localVersion.empty() && localVersion != "r0") {
-                    writeManifestFile(overlayManifestPath, localVersion, updatedOverlayHashes);
-                }
-                {
-                    std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                    m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
-                    m_impl->rebuildFastIndicesLocked();
-                }
-                if (completedCount > 0 || overlayChanged) {
-                    m_impl->enqueueCallback([this]() { applySearchPaths(); });
-                }
-                finish(false, OtaState::Failed,
-                       m_impl->cancelled.load()
-                           ? "OTA update cancelled"
-                           : ("Failed to download " + std::to_string(failedCount) + " file(s)"));
-            }
-        });
+            });
+    } catch (const std::exception& e) {
+        AXLOGE("[OtaUpdater] failed to start worker thread: {}", e.what());
+        OtaProgress failProg;
+        {
+            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
+            m_impl->progress.state = OtaState::Failed;
+            m_impl->progress.errorMessage = std::string("Failed to start OTA thread: ") + e.what();
+            failProg = m_impl->progress;
+        }
+        m_impl->running.store(false);
+        if (onComplete) {
+            m_impl->enqueueCallback([onComplete = std::move(onComplete), failProg = std::move(failProg)]() {
+                onComplete(false, failProg);
+            });
+        }
+    } catch (...) {
+        m_impl->running.store(false);
+    }
 }
 
 void OtaUpdater::cancel() {
@@ -1214,7 +1328,14 @@ void OtaUpdater::tick(float /*dt*/) {
         callbacks.swap(m_impl->mainThreadQueue);
     }
     for (auto& cb : callbacks) {
-        if (cb) cb();
+        if (!cb) continue;
+        try {
+            cb();
+        } catch (const std::exception& e) {
+            AXLOGE("[OtaUpdater] tick callback std::exception: {}", e.what());
+        } catch (...) {
+            AXLOGE("[OtaUpdater] tick callback unknown exception");
+        }
     }
 }
 
@@ -1260,8 +1381,26 @@ std::string OtaUpdater::resolveAssetPath(const std::string& assetName) const {
     return (it != m_impl->assetPathIndex.end()) ? it->second : std::string{};
 }
 
+static std::atomic<bool> g_otaLuaAlive{false};
+
+static lua_State* resolveOtaMainLuaThread(lua_State* L) {
+    if (!L) return nullptr;
+#ifdef LUA_RIDX_MAINTHREAD
+    lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
+    lua_State* mainL = lua_tothread(L, -1);
+    lua_pop(L, 1);
+    if (mainL) return mainL;
+#endif
+    return L;
+}
+
+void shutdownOtaUpdaterLua() {
+    g_otaLuaAlive.store(false);
+}
+
 int registerOtaUpdaterLua(lua_State* L) {
     if (!L) return 0;
+    g_otaLuaAlive.store(true);
 
     lua_CFunction l_resolveLuaModule = [](lua_State* L) -> int {
         size_t len = 0;
@@ -1314,43 +1453,49 @@ int registerOtaUpdaterLua(lua_State* L) {
             completeRef = luaL_ref(L, LUA_REGISTRYINDEX);
         }
 
+        lua_State* mainL = resolveOtaMainLuaThread(L);
         auto refs = std::make_shared<std::pair<int, int>>(progressRef, completeRef);
 
         OtaProgressCallback progCb;
         if (progressRef != LUA_NOREF) {
-            progCb = [L, refs](const OtaProgress& p) {
-                if (refs->first == LUA_NOREF) return;
-                lua_rawgeti(L, LUA_REGISTRYINDEX, refs->first);
-                if (lua_isfunction(L, -1)) {
-                    pushOtaProgressTable(L, p);
-                    if (lua_pcall(L, 1, 0, 0) != 0) {
-                        lua_pop(L, 1);
+            progCb = [mainL, refs](const OtaProgress& p) {
+                if (!g_otaLuaAlive.load() || !mainL || refs->first == LUA_NOREF) return;
+                lua_rawgeti(mainL, LUA_REGISTRYINDEX, refs->first);
+                if (lua_isfunction(mainL, -1)) {
+                    pushOtaProgressTable(mainL, p);
+                    if (lua_pcall(mainL, 1, 0, 0) != 0) {
+                        lua_pop(mainL, 1);
                     }
                 } else {
-                    lua_pop(L, 1);
+                    lua_pop(mainL, 1);
                 }
             };
         }
 
-        OtaCompletionCallback doneCb = [L, refs](bool updated, const OtaProgress& p) {
+        OtaCompletionCallback doneCb = [mainL, refs](bool updated, const OtaProgress& p) {
+            if (!g_otaLuaAlive.load() || !mainL) {
+                refs->first = LUA_NOREF;
+                refs->second = LUA_NOREF;
+                return;
+            }
             if (refs->second != LUA_NOREF) {
-                lua_rawgeti(L, LUA_REGISTRYINDEX, refs->second);
-                if (lua_isfunction(L, -1)) {
-                    lua_pushboolean(L, updated ? 1 : 0);
-                    pushOtaProgressTable(L, p);
-                    if (lua_pcall(L, 2, 0, 0) != 0) {
-                        lua_pop(L, 1);
+                lua_rawgeti(mainL, LUA_REGISTRYINDEX, refs->second);
+                if (lua_isfunction(mainL, -1)) {
+                    lua_pushboolean(mainL, updated ? 1 : 0);
+                    pushOtaProgressTable(mainL, p);
+                    if (lua_pcall(mainL, 2, 0, 0) != 0) {
+                        lua_pop(mainL, 1);
                     }
                 } else {
-                    lua_pop(L, 1);
+                    lua_pop(mainL, 1);
                 }
             }
             if (refs->first != LUA_NOREF) {
-                luaL_unref(L, LUA_REGISTRYINDEX, refs->first);
+                luaL_unref(mainL, LUA_REGISTRYINDEX, refs->first);
                 refs->first = LUA_NOREF;
             }
             if (refs->second != LUA_NOREF) {
-                luaL_unref(L, LUA_REGISTRYINDEX, refs->second);
+                luaL_unref(mainL, LUA_REGISTRYINDEX, refs->second);
                 refs->second = LUA_NOREF;
             }
         };

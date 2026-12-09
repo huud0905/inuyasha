@@ -16,6 +16,7 @@ struct HttpRequestOptions {
     std::string body;
     std::unordered_map<std::string, std::string> headers;
     int timeoutSec = 20;
+    bool dispatchOnWorkerThread = false;
 };
 
 struct HttpResponseData {
@@ -92,6 +93,9 @@ public:
     bool wsReconnect(int socketId);
     void wsClose(int socketId);
     bool wsPollEvent(int socketId, WsEvent& outEvent);
+
+    /** Must be called once on the Axmol main thread before background OTA/network traffic starts. */
+    void initializeOnMainThread();
 
     /** Pump main-thread HTTP/WS callbacks (called each frame by AppDelegate). */
     void tick(float dt);

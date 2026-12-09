@@ -4,6 +4,7 @@
 #include "core/LuaCompatBindings.h"
 #include "core/NativeNetBridge.h"
 #include "core/OtaUpdater.h"
+#include "core/Spine21Binding.h"
 
 #include <algorithm>
 #include <fstream>
@@ -154,6 +155,8 @@ AppDelegate::~AppDelegate() {
     }
 
     inuyasha::OtaUpdater::getInstance()->cancel();
+    inuyasha::shutdownOtaUpdaterLua();
+    inuyasha::spine21::shutdownSpine21Lua();
     inuyasha::OtaUpdater::destroyInstance();
     inuyasha::NativeNetBridge::getInstance()->shutdown();
     inuyasha::flushAsyncFileWrites();
@@ -362,7 +365,9 @@ bool AppDelegate::applicationDidFinishLaunching() {
 
     // 1. Initialize platform + network backend URL + OTA search path priority
     auto* platform = inuyasha::IPlatform::getInstance();
-    inuyasha::NativeNetBridge::getInstance()->setBackendBaseUrl(platform->getBackendBaseUrl());
+    auto* netBridge = inuyasha::NativeNetBridge::getInstance();
+    netBridge->setBackendBaseUrl(platform->getBackendBaseUrl());
+    netBridge->initializeOnMainThread();
     configureSearchPaths();
 
     // 2. Initialize Axmol LuaEngine & Lua module search paths

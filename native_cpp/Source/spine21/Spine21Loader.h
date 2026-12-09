@@ -422,6 +422,7 @@ class Spine21Node : public ax::Node {
 public:
     using EventCallback = std::function<void(const SpineEventPayload&)>;
     using CleanupCallback = std::function<void(Spine21Node*)>;
+    using TrackRemovedCallback = std::function<void(Spine21Node*, int)>;
 
     static Spine21Node* create(const std::string& skelFile,
                                const std::string& atlasFile,
@@ -504,6 +505,7 @@ public:
     void clearEventCallback(SpineEventType type);
     void setTrackEventCallback(int entryId, SpineEventType type, EventCallback cb);
     void setCleanupCallback(CleanupCallback cb) { m_cleanupCallback = std::move(cb); }
+    void setTrackRemovedCallback(TrackRemovedCallback cb) { m_trackRemovedCallback = std::move(cb); }
 
     // Moqikaka .event file state helpers (used by BattleFigureNode.lua / BattleDefine.lua)
     bool loadEvent(const std::string& path) {
@@ -547,7 +549,26 @@ private:
     struct BindingNodeEntry {
         std::string boneName;
         int boneIndex = -1;
-        ax::Node* node = nullptr;
+        ax::Node* node = nullptr;  // Retained while tracked so external removeFromParent never causes UAF
+
+        BindingNodeEntry() = default;
+        ~BindingNodeEntry() { AX_SAFE_RELEASE_NULL(node); }
+        BindingNodeEntry(const BindingNodeEntry&) = delete;
+        BindingNodeEntry& operator=(const BindingNodeEntry&) = delete;
+        BindingNodeEntry(BindingNodeEntry&& other) noexcept
+            : boneName(std::move(other.boneName)), boneIndex(other.boneIndex), node(other.node) {
+            other.node = nullptr;
+        }
+        BindingNodeEntry& operator=(BindingNodeEntry&& other) noexcept {
+            if (this != &other) {
+                AX_SAFE_RELEASE_NULL(node);
+                boneName = std::move(other.boneName);
+                boneIndex = other.boneIndex;
+                node = other.node;
+                other.node = nullptr;
+            }
+            return *this;
+        }
     };
 
     void updateAnimationState(float dt);
@@ -563,6 +584,7 @@ private:
                              const AttachmentData& att,
                              std::vector<float>& outXY) const;
     void emitEvent(const TrackEntry& entry, const SpineEventPayload& payload);
+    void releaseTrackCallbacks(int entryId);
     float getMixDuration(const std::string& fromAnim, const std::string& toAnim) const;
     void captureGhostSnapshot(const ax::Mat4& transform, size_t batchStart, size_t batchEnd);
     void drawDebugOverlay();
@@ -577,6 +599,7 @@ private:
 #endif
         ax::Mat4 lastProjMat{};
         bool hasProj = false;
+        uint32_t lastUsedFrame = 0;
     };
 
     std::shared_ptr<SkeletonData> m_data;
@@ -624,6 +647,7 @@ private:
     std::array<EventCallback, 4> m_nodeCallbacks;
     std::unordered_map<int, std::array<EventCallback, 4>> m_trackCallbacks;
     CleanupCallback m_cleanupCallback;
+    TrackRemovedCallback m_trackRemovedCallback;
 };
 
 }  // namespace spine21

@@ -83,6 +83,7 @@ void skeletonCacheClear();
  *   - Global `skeletonCache_insert`, `skeletonCache_delete`, `skeletonCache_clear`
  */
 int registerSpine21Lua(lua_State* L);
+void shutdownSpine21Lua();
 
 }  // namespace spine21
 }  // namespace inuyasha

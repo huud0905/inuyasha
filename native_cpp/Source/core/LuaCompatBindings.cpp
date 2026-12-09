@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -89,10 +90,18 @@ public:
         if (path.empty()) return;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_shuttingDown) return;
             if (!m_workerStarted) {
                 m_stop = false;
                 m_workerStarted = true;
-                m_worker = std::thread([this]() { workerLoop(); });
+                try {
+                    m_worker = std::thread([this]() { workerLoop(); });
+                } catch (...) {
+                    m_workerStarted = false;
+                    // Fall back to best-effort inline write if OS denies spawning thread
+                    writeAtomic(path, content);
+                    return;
+                }
             }
             m_pending[std::move(path)] = std::move(content);
         }
@@ -103,7 +112,7 @@ public:
         std::unordered_map<std::string, std::string> batch;
         {
             std::unique_lock<std::mutex> lock(m_mutex);
-            m_doneCv.wait_for(lock, std::chrono::milliseconds(1500),
+            m_doneCv.wait_for(lock, std::chrono::milliseconds(250),
                               [this]() { return m_pending.empty() && !m_writing; });
             batch.swap(m_pending);
         }
@@ -116,6 +125,7 @@ public:
         std::thread workerToJoin;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
+            m_shuttingDown = true;
             if (!m_workerStarted) return;
             m_stop = true;
             workerToJoin = std::move(m_worker);
@@ -134,39 +144,42 @@ public:
 private:
     AsyncFileWriteQueue() = default;
 
-    static void writeAtomic(const std::string& targetPath, const std::string& data) {
-        std::error_code ec;
-        const auto dst = std::filesystem::u8path(targetPath);
-        const auto parent = dst.parent_path();
-        if (!parent.empty()) {
-            std::filesystem::create_directories(parent, ec);
-        }
-        const auto tmp = std::filesystem::u8path(targetPath + ".tmp");
-        {
-            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-            if (!out.is_open()) return;
-            if (!data.empty()) {
-                out.write(data.data(), static_cast<std::streamsize>(data.size()));
+    static void writeAtomic(const std::string& targetPath, const std::string& data) noexcept {
+        try {
+            std::error_code ec;
+            const auto dst = std::filesystem::u8path(targetPath);
+            const auto parent = dst.parent_path();
+            if (!parent.empty()) {
+                std::filesystem::create_directories(parent, ec);
             }
-            out.flush();
-            if (!out.good()) {
-                out.close();
-                std::filesystem::remove(tmp, ec);
-                return;
+            const auto tmp = std::filesystem::u8path(targetPath + ".tmp");
+            {
+                std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+                if (!out.is_open()) return;
+                if (!data.empty()) {
+                    out.write(data.data(), static_cast<std::streamsize>(data.size()));
+                }
+                out.flush();
+                if (!out.good()) {
+                    out.close();
+                    std::filesystem::remove(tmp, ec);
+                    return;
+                }
             }
-        }
 #ifdef _WIN32
-        if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-            std::error_code rmEc;
-            std::filesystem::remove(tmp, rmEc);
-        }
+            if (!MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+                std::error_code rmEc;
+                std::filesystem::remove(tmp, rmEc);
+            }
 #else
-        std::filesystem::rename(tmp, dst, ec);
-        if (ec) {
-            std::error_code rmEc;
-            std::filesystem::remove(tmp, rmEc);
-        }
+            std::filesystem::rename(tmp, dst, ec);
+            if (ec) {
+                std::error_code rmEc;
+                std::filesystem::remove(tmp, rmEc);
+            }
 #endif
+        } catch (...) {
+        }
     }
 
     void workerLoop() {
@@ -198,6 +211,7 @@ private:
     std::unordered_map<std::string, std::string> m_pending;
     std::thread m_worker;
     bool m_workerStarted = false;
+    bool m_shuttingDown = false;
     bool m_stop = false;
     bool m_writing = false;
 };
@@ -1306,9 +1320,10 @@ int l_native_set_node_gray(lua_State* L) {
     const bool gray = lua_toboolean(L, 2) != 0;
 #if INU_HAS_AXMOL && INU_HAS_TOLUA
     if (lua_type(L, 1) == LUA_TUSERDATA) {
-        tolua_Error toluaErr{};
-        if (tolua_isusertype(L, 1, "cc.Node", 0, &toluaErr) ||
-            tolua_isusertype(L, 1, "ax.Node", 0, &toluaErr)) {
+        tolua_Error ccErr{};
+        tolua_Error axErr{};
+        if (tolua_isusertype(L, 1, "cc.Node", 0, &ccErr) ||
+            tolua_isusertype(L, 1, "ax.Node", 0, &axErr)) {
             auto* node = static_cast<ax::Node*>(tolua_tousertype(L, 1, nullptr));
             if (node) {
                 applyGrayStateRecursive(node, gray);
@@ -2022,7 +2037,14 @@ void IPlatform::pumpMainThreadCallbacks() {
         local.swap(m_pendingCallbacks);
     }
     for (auto& fn : local) {
-        if (fn) fn();
+        if (!fn) continue;
+        try {
+            fn();
+        } catch (const std::exception& e) {
+            logNative(std::string("[MainThreadCallback std::exception] ") + e.what());
+        } catch (...) {
+            logNative("[MainThreadCallback unknown exception]");
+        }
     }
 }
 
