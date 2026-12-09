@@ -12350,7 +12350,7 @@
           .join("");
       }
 
-      function collectSnapStickyNodesFromDom() {
+      function collectSnapStickyNodesFromDom(includeEmpty = false) {
         const tb = $("snap-sticky-nodes-tbody");
         if (!tb) return _snapStickyNodes;
         const rows = [...tb.querySelectorAll("tr[data-snode-idx]")];
@@ -12362,7 +12362,7 @@
           const weight = Math.max(1, Math.min(1000, Math.trunc(Number(tr.querySelector(".sn-weight")?.value || 50))));
           const maxLoad = Math.max(20, Math.min(99, Math.trunc(Number(tr.querySelector(".sn-maxload")?.value || 75))));
           const role = tr.querySelector(".sn-role")?.value === "hub" ? "hub" : "worker";
-          if (url) out.push({ id: id || `node-${out.length + 1}`, url, weight, maxLoad, role });
+          if (includeEmpty || url) out.push({ id: id || `node-${out.length + 1}`, url, weight, maxLoad, role });
         }
         return out;
       }
@@ -12478,7 +12478,7 @@
         });
       });
       $("btn-snap-add-node")?.addEventListener("click", () => {
-        _snapStickyNodes = collectSnapStickyNodesFromDom();
+        _snapStickyNodes = collectSnapStickyNodesFromDom(true);
         _snapStickyNodes.push({
           id: `vps-${_snapStickyNodes.length + 1}`,
           url: "",
@@ -12492,7 +12492,7 @@
         const delBtn = e.target?.closest?.(".sn-del");
         if (!delBtn) return;
         const idx = Number(delBtn.getAttribute("data-idx"));
-        _snapStickyNodes = collectSnapStickyNodesFromDom();
+        _snapStickyNodes = collectSnapStickyNodesFromDom(true);
         if (idx >= 0 && idx < _snapStickyNodes.length) {
           _snapStickyNodes.splice(idx, 1);
           renderSnapStickyNodesTable();
