@@ -175,29 +175,23 @@ function BootLoadingScene:ctor()
     self.mProgressBar:setScale(Adapter.MinScale)
     overlay:addChild(self.mProgressBar)
 
-    -- Version label (bottom-right)
-    local verStr = ""
-    if type(__host_get_app_version) == "function" then
-        local okV, v = pcall(__host_get_app_version)
-        if okV and type(v) == "string" and v ~= "" then
-            verStr = "Phiên bản: " .. v
-        end
-    end
-    if verStr ~= "" then
-        local verLabel = ui.newLabel({
-            text = verStr,
-            font = _FONT_DEFAULT,
-            size = 18 * Adapter.MinScale,
-            color = cc.c3b(220, 220, 220),
-            needShadow = true,
-            align = ui.TEXT_ALIGN_RIGHT,
-            valign = ui.TEXT_VALIGN_BOTTOM,
-            x = display.width - 18 * Adapter.MinScale,
-            y = 18 * Adapter.MinScale,
-        })
-        verLabel:setAnchorPoint(cc.p(1, 0))
-        overlay:addChild(verLabel)
-    end
+    -- Version label (bottom-right, refreshed live once OTA resolves latest version)
+    local verLabel = ui.newLabel({
+        text = "",
+        font = _FONT_DEFAULT,
+        size = 18 * Adapter.MinScale,
+        color = cc.c3b(220, 220, 220),
+        needShadow = true,
+        align = ui.TEXT_ALIGN_RIGHT,
+        valign = ui.TEXT_VALIGN_BOTTOM,
+        x = display.width - 18 * Adapter.MinScale,
+        y = 18 * Adapter.MinScale,
+    })
+    verLabel:setAnchorPoint(cc.p(1, 0))
+    overlay:addChild(verLabel)
+    self.mVerLabel = verLabel
+    self.mLastVerText = ""
+    self:refreshVersionLabel()
 
     -- Swallow touches during mandatory boot loading
     local touchListener = cc.EventListenerTouchOneByOne:create()
@@ -232,6 +226,46 @@ function BootLoadingScene:setProgress(val)
     local pct = math.max(0, math.min(100, math.floor(tonumber(val) or 0)))
     if self.mProgressBar and not tolua.isnull(self.mProgressBar) then
         self.mProgressBar:setCurrValue(pct, true)
+    end
+end
+
+function BootLoadingScene:refreshVersionLabel()
+    if not self.mVerLabel or tolua.isnull(self.mVerLabel) then
+        return
+    end
+    local resolved = ""
+    if type(_G.InuOta) == "table" then
+        if type(_G.InuOta.getProgress) == "function" then
+            local okP, p = pcall(_G.InuOta.getProgress)
+            if okP and type(p) == "table" then
+                local rv = tostring(p.remoteVersion or "")
+                local lv = tostring(p.localVersion or "")
+                if rv ~= "" and rv ~= "r0" then
+                    resolved = rv
+                elseif lv ~= "" and lv ~= "r0" then
+                    resolved = lv
+                end
+            end
+        end
+        if resolved == "" and type(_G.InuOta.getCurrentVersion) == "function" then
+            local okC, cv = pcall(_G.InuOta.getCurrentVersion)
+            cv = okC and tostring(cv or "") or ""
+            if cv ~= "" and cv ~= "r0" then
+                resolved = cv
+            end
+        end
+    end
+    if resolved == "" and type(__host_get_app_version) == "function" then
+        local okV, v = pcall(__host_get_app_version)
+        if okV and type(v) == "string" and v ~= "" and v ~= "r0" and v ~= "r196" then
+            resolved = v
+        end
+    end
+    local verStr = (resolved ~= "") and ("Phiên bản: " .. resolved) or ""
+    if verStr ~= self.mLastVerText then
+        self.mLastVerText = verStr
+        self.mVerLabel:setString(verStr)
+        self.mVerLabel:setVisible(verStr ~= "")
     end
 end
 
@@ -341,6 +375,7 @@ function BootLoadingScene:startBootPipeline()
                     return
                 end
                 local pct, done, reloading, _stage, msg = __host_get_update_check_progress()
+                self:refreshVersionLabel()
                 if msg and msg ~= "" then
                     self:setHint(msg)
                 end

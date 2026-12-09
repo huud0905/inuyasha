@@ -620,14 +620,25 @@ local function installLuaRuntimeShims()
     -- Rich Settings host bridges for Native C++ (Windows / Android / iOS)
     if type(_G.__host_get_app_version) ~= "function" then
         _G.__host_get_app_version = function()
-            if type(_G.InuOta) == "table" and type(_G.InuOta.getProgress) == "function" then
-                local ok, p = pcall(_G.InuOta.getProgress)
-                if ok and type(p) == "table" then
-                    local v = tostring(p.remoteVersion or p.localVersion or "")
-                    if v ~= "" then return v end
+            if type(_G.InuOta) == "table" then
+                if type(_G.InuOta.getProgress) == "function" then
+                    local ok, p = pcall(_G.InuOta.getProgress)
+                    if ok and type(p) == "table" then
+                        local rv = tostring(p.remoteVersion or "")
+                        if rv ~= "" and rv ~= "r0" then return rv end
+                        local lv = tostring(p.localVersion or "")
+                        if lv ~= "" and lv ~= "r0" then return lv end
+                    end
+                end
+                if type(_G.InuOta.getCurrentVersion) == "function" then
+                    local okC, cv = pcall(_G.InuOta.getCurrentVersion)
+                    cv = okC and tostring(cv or "") or ""
+                    if cv ~= "" and cv ~= "r0" then return cv end
                 end
             end
-            return "r196"
+            local applied = tostring(_G.__INU_NATIVE_OTA_APPLIED_VER__ or "")
+            if applied ~= "" and applied ~= "r0" then return applied end
+            return ""
         end
     end
 

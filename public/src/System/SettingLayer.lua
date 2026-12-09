@@ -26,11 +26,11 @@ local updateFunction
 local function getAppVersionText()
     if type(__host_get_app_version) == "function" then
         local ok, v = pcall(__host_get_app_version)
-        if ok and type(v) == "string" and v ~= "" then
+        if ok and type(v) == "string" and v ~= "" and v ~= "r0" then
             return v
         end
     end
-    return "r196"
+    return "Mới nhất"
 end
 
 local function getPlatformLabel()
