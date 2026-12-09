@@ -3069,12 +3069,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     function _bless_values() {
-      if (!_is_bless_active()) {
-        return [0, Number(state.BlessR ?? 0.7)];
-      }
-      const b_num = Math.max(200, Math.min(500, _int(state.BlessNum, 200)));
-      const b_r = Number(state.BlessR ?? 0.7);
-      return [b_num, b_r];
+      const b_num = Math.max(0, Math.min(500, _int(state.BlessNum, 0)));
+      return [b_num, 1];
     }
 
     function build_recruit_info(persistRank = false) {
@@ -3153,22 +3149,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         state.CooledTime = temp_unlimited_config.is_unlimited() ? 0 : now + 72000;
       }
 
-      const bless_active = _is_bless_active();
+      // Option A: Flat 1.0% per pull (~9.56% per 10x) + hard pity every 100 pulls (10x10 = 500 BlessNum, +5/pull) from pull #1.
       const [bless_num] = _bless_values();
-      // Balanced Red Hero rate: +3 bless/pull (+30 per 10x -> 10 x10 pulls = 100 pulls hard pity),
-      // per-pull chance matches displayed 10x rate (~2.8%..6.8% per 10x after bless, ~2.0% per 10x before bless).
-      const blessGain = count * 3;
-      let red_triggered = false;
-      if (bless_active) {
-        if (bless_num >= 500 || bless_num + blessGain >= 500) {
-          red_triggered = true;
-        } else {
-          const per_pull_prob = bless_num * 0.000014;
-          red_triggered = Array.from({ length: count }).some(() => Math.random() < per_pull_prob);
-        }
-      } else {
-        // 0.2% per pull before Bless unlocks (~1.98% per 10x pull)
-        red_triggered = Array.from({ length: count }).some(() => Math.random() < 0.002);
+      const blessGain = count * 5;
+      let red_triggered = bless_num + blessGain >= 500;
+      if (!red_triggered) {
+        red_triggered = Array.from({ length: count }).some(() => Math.random() < 0.01);
       }
 
       let interval = _int(state.Interval, 9);
@@ -3176,12 +3162,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
       if (red_triggered) {
         state.DrawGoldHero = 0;
-        if (bless_active) {
-          state.BlessNum = 200;
-          const ratios = [0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9];
-          const ratio_weights = [1333, 1333, 1333, 1333, 667, 667, 667, 667, 667, 667, 666];
-          state.BlessR = _weightedChoice(ratios, ratio_weights);
-        }
+        state.BlessNum = 0;
+        state.BlessR = 1;
         if (count === 1) {
           state.Interval = interval <= 1 ? 9 : interval - 1;
           _save(conn, player_id, feature, state);
@@ -3195,8 +3177,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
             av_spend
           );
         }
-      } else if (bless_active) {
+      } else {
         state.BlessNum = Math.min(500, bless_num + blessGain);
+        state.BlessR = 1;
       }
 
       const normalPullCount = red_triggered ? Math.max(0, count - 1) : count;
@@ -3283,10 +3266,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err("Mốc điểm chiêu mộ không hợp lệ");
       }
       state.CreditClaimedList.push(credit_val);
-      if (_is_bless_active()) {
-        state.BlessNum = Math.max(_int(state.BlessNum, 0), 200);
-        state.BlessR = Number(state.BlessR ?? 0.7);
-      }
       const [b_num, b_r] = _bless_values();
       return _claim_res(feature, state, rewards, { BlessNum: b_num, BlessR: b_r });
     }

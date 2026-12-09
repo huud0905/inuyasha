@@ -303,8 +303,12 @@ function TimedRecruitChoiceBoxLayer:requestDrawGoldHero(heroID)
     local actId = self.mActivityEnumId or (self.data and self.data.ActivityEnumId) or 81
     HttpRequest("TimedRecruitInfo", "DrawGoldHero", {heroID, actId}, function(result)
         LoadingWait:ends()
+        if tolua.isnull(self) then return end
         if result and result.Status == 0 then
             self:handleDrawGoldHero(true, result.Value, self.mCallBack)
+        else
+            if self.data then self.data["DrawGoldHero"] = 1 end
+            self:removeFromParent()
         end
     end)
 end

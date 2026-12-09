@@ -285,12 +285,12 @@ function LimittedTimedRecruitLayer:initUI()
     self.blessIntro:addChild(self.blessNum)
 
     self.belssR = ui.newLabel({
-        text = TR("0%的概率可获得神将"),
+        text = "1.0%/lượt (Bảo hiểm 100)",
         color = ColorList.ccGold,
-        size = 20,
+        size = 17,
         font = _FONT_PANGWA,
         needOutLine = true,
-        dimensions = cc.size(175,0)
+        dimensions = cc.size(195,0)
     })
     self.belssR:setPosition(cc.p(105, -28))
     self.blessIntro:addChild(self.belssR)
@@ -844,12 +844,9 @@ function LimittedTimedRecruitLayer:setBtnStatus(content)
             self.rewardBtn = nil
         end
         self.blessIntro:setVisible(true)
-        local blessShow = content["BlessNum"] * 100 * timeModel[content["ActivityEnumId"]].blessOddsR
-        if blessShow < 0.1 then
-            blessShow = 0.1
-        end
-        self.belssR:setString(string.format(TR("%.1f%%的概率可获得神将"), blessShow))
-        self.blessNum:setString(string.format(TR("许愿值:%s/%s"), math.floor(content["BlessNum"] * content["BlessR"]), timeModel[content["ActivityEnumId"]].blessNumMax))
+        local curPulls = math.min(100, math.floor((tonumber(content["BlessNum"]) or 0) / 5))
+        self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
+        self.blessNum:setString(string.format("Bảo hiểm: %d/100 lượt", curPulls))
     end
 
     -- 是否显示宝箱奖励
@@ -1206,12 +1203,9 @@ function LimittedTimedRecruitLayer:handleCreditReward(ok, content, credit)
         --更新数据
         self.mBaseData.BlessNum  = self.bless
         self.mBaseData.BlessR = self.blessChance
-        local blessShow = self.bless * 100 * timeModel[self.ActivityEnumId].blessOddsR
-        if blessShow < 0.1 then
-            blessShow = 0.1
-        end
-        self.belssR:setString(string.format(TR("%.1f%%的概率可获得神将"), blessShow))
-        self.blessNum:setString(string.format(TR("许愿值:%s/%s"), math.floor(self.bless * self.blessChance), timeModel[self.ActivityEnumId].blessNumMax))
+        local curPulls = math.min(100, math.floor((tonumber(self.bless) or 0) / 5))
+        self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
+        self.blessNum:setString(string.format("Bảo hiểm: %d/100 lượt", curPulls))
     end
 
     -- 是否显示宝箱奖励
