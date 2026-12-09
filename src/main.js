@@ -4008,7 +4008,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex(verTag = '20261209r435') {
+async function loadResIndex(verTag = '20261210r446') {
   try {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
@@ -4188,7 +4188,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r435';
+  const BUILT_CLIENT_VERSION = 'r446';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
@@ -4425,19 +4425,38 @@ async function start() {
             } catch { /* ignore */ }
           }
 
+          const parseVersionRev = (v) => {
+            const m = String(v || '').match(/r(\d+)/i);
+            return m ? Number(m[1]) : 0;
+          };
+          const clientRev = parseVersionRev(clientBuildVer);
+          const isNewerThanClient = (v) => {
+            const s = String(v || '').trim();
+            if (!s) return false;
+            const rv = parseVersionRev(s);
+            if (rv > 0 && clientRev > 0) return rv > clientRev;
+            return s.toLowerCase() !== String(clientBuildVer || '').toLowerCase();
+          };
+
           let canReloadToNewVersion = false;
-          const checkManifestHasVer = async (manifestUrl) => {
+          let resolvedTargetVer = targetVer;
+          const checkManifestHasNewerVer = async (manifestUrl) => {
             try {
               const r = await fetch(`${manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
               if (!r.ok) return false;
               const j = await r.json().catch(() => null);
-              return Boolean(j?.version && String(j.version).trim().toLowerCase() === targetVer.toLowerCase());
+              const v = String(j?.version || '').trim();
+              if (v && isNewerThanClient(v)) {
+                resolvedTargetVer = v;
+                return true;
+              }
+              return false;
             } catch {
               return false;
             }
           };
 
-          // Check if live play.html OR manifest already serves the new version
+          // Check if live play.html OR manifest already serves a newer version than clientBuildVer
           if (versionDiffers && !window.__INU_NATIVE_APP__) {
             try {
               const htmlRes = await fetch(`./play.html?v=${encodeURIComponent(targetVer)}&t=${Date.now()}`, {
@@ -4445,19 +4464,23 @@ async function start() {
               });
               if (htmlRes.ok) {
                 const htmlTxt = await htmlRes.text();
-                if (htmlTxt.includes(`"${targetVer}"`) || htmlTxt.includes(targetVer)) {
+                const dm = htmlTxt.match(/const\s+defaultVer\s*=\s*["'](r\d+[a-z0-9_-]*)["']/i);
+                if (dm && isNewerThanClient(dm[1])) {
+                  resolvedTargetVer = dm[1];
+                  canReloadToNewVersion = true;
+                } else if (htmlTxt.includes(`"${targetVer}"`) || htmlTxt.includes(targetVer)) {
                   canReloadToNewVersion = true;
                 }
               }
             } catch { /* ignore */ }
             if (!canReloadToNewVersion) {
-              canReloadToNewVersion = await checkManifestHasVer('./public/app_manifest.json');
+              canReloadToNewVersion = await checkManifestHasNewerVer('./public/app_manifest.json');
             }
             if (!canReloadToNewVersion && codeCdnBase) {
-              canReloadToNewVersion = await checkManifestHasVer(`${codeCdnBase}/public/app_manifest.json`);
+              canReloadToNewVersion = await checkManifestHasNewerVer(`${codeCdnBase}/public/app_manifest.json`);
             }
             if (!canReloadToNewVersion && codeCdnBase !== 'https://inuyasha.pages.dev') {
-              const mirrorOk = await checkManifestHasVer('https://inuyasha.pages.dev/public/app_manifest.json');
+              const mirrorOk = await checkManifestHasNewerVer('https://inuyasha.pages.dev/public/app_manifest.json');
               if (mirrorOk) {
                 try { sessionStorage.setItem('inu_code_cdn_override', 'https://inuyasha.pages.dev'); } catch { /* ignore */ }
                 canReloadToNewVersion = true;
@@ -4493,21 +4516,62 @@ async function start() {
             }
           }
 
-          const guardKey = `inu_upd_reloaded_${remoteVersion || 'sw'}`;
+          const reloadVer = resolvedTargetVer || remoteVersion || 'sw';
+          const guardKey = `inu_upd_reloaded_${reloadVer}`;
+          const hardGuardKey = `inu_upd_hard_${reloadVer}`;
           let alreadyReloaded = false;
-          try { alreadyReloaded = sessionStorage.getItem(guardKey) === '1'; } catch { /* ignore */ }
+          let alreadyHardReloaded = false;
+          try {
+            alreadyReloaded = sessionStorage.getItem(guardKey) === '1';
+            alreadyHardReloaded = sessionStorage.getItem(hardGuardKey) === '1';
+          } catch { /* ignore */ }
+
+          const navigateFresh = () => {
+            try {
+              const nextUrl = new URL(location.href);
+              nextUrl.searchParams.set('_upd', reloadVer);
+              nextUrl.searchParams.set('_t', String(Date.now()));
+              location.replace(nextUrl.toString());
+            } catch {
+              try { location.reload(); } catch { /* ignore */ }
+            }
+          };
+
           if (canReloadToNewVersion && !alreadyReloaded && !window.__INU_NATIVE_APP__) {
             try {
               sessionStorage.setItem(guardKey, '1');
-              if (remoteVersion && /^r\d+/i.test(remoteVersion)) {
-                sessionStorage.setItem('inu_target_ver', remoteVersion);
+              if (reloadVer && /^r\d+/i.test(reloadVer)) {
+                sessionStorage.setItem('inu_target_ver', reloadVer);
               }
             } catch { /* ignore */ }
             updateCheckState.phase = 'reloading';
             updateCheckState.reloading = true;
             updateCheckState.percent = 100;
-            updateCheckState.message = `Cập nhật hoàn tất (${targetVer}), đang tự khởi động lại...`;
-            setTimeout(() => { try { location.reload(); } catch { /* ignore */ } }, 250);
+            updateCheckState.message = `Cập nhật hoàn tất (${reloadVer}), đang tự khởi động lại...`;
+            setTimeout(navigateFresh, 250);
+            return updateCheckState;
+          }
+
+          // Fallback: if 1st soft reload still landed on stale version (stuck SW or HTTP cache),
+          // unregister stuck Service Workers once and do one final cache-busted navigation.
+          if (canReloadToNewVersion && alreadyReloaded && !alreadyHardReloaded && !window.__INU_NATIVE_APP__) {
+            try {
+              sessionStorage.setItem(hardGuardKey, '1');
+              if (reloadVer && /^r\d+/i.test(reloadVer)) {
+                sessionStorage.setItem('inu_target_ver', reloadVer);
+              }
+            } catch { /* ignore */ }
+            try {
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+              }
+            } catch { /* ignore */ }
+            updateCheckState.phase = 'reloading';
+            updateCheckState.reloading = true;
+            updateCheckState.percent = 100;
+            updateCheckState.message = `Đang làm mới bản ${reloadVer}...`;
+            setTimeout(navigateFresh, 250);
             return updateCheckState;
           }
         }

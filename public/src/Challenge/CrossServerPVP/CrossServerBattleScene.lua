@@ -125,7 +125,7 @@ function CrossServerBattleScene:createUI( ... )
 
     local noodRoot = require("Common.CommonBgLayer").new({
         bgSprite     = "jd_8.jpg",
-        closeBtnImage = "c_22.png",
+        closeBtnImage = "c_15.png",
         useBgAsParent = false,
         closeBtnPos  = cc.p(originX + 1080 * safeScale, originY + 580 * safeScale),
         returnAction = function()

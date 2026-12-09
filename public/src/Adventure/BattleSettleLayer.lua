@@ -425,7 +425,7 @@ function BattleSettleLayer:requestBossFight()
     --]]
     LoadingWait:begin(self)
     HttpRequest("BossBattle", "Fight",
-        {self.mFightBossInfo.Id, self.mFightBossInfo.IsFullFight, self.mFightResult.result, self.mFightResult.data},
+        {self.mFightBossInfo.Id, self.mFightBossInfo.IsFullFight, self.mFightResult.result, self.mFightResult.data, self.mFightResult.damage},
         handler(self, self.responseBossFight))
 end
 

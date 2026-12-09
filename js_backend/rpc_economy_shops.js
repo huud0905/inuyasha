@@ -566,43 +566,67 @@ export function _round32g_config(name) {
 
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
-    const makeFreshBoss = (prevId = "boss_1", modelId = 12010050) => ({
-        Id: prevId || "boss_1",
-        PlayerId: player_id,
-        PlayerName: String(ctx?.player_name || `Player_${player_id}`),
-        BossModelId: modelId,
-        Name: "Bạch Linh Quái",
-        Lv: 35,
-        CurHP: 50000,
-        TotalHP: 50000,
-        AwayTime: now + 3600,
-        CanHelpTime: 0,
-        DropResource: { TypeId: 1112, ModelId: 0, Num: 2000 },
-    });
+    const BOSS_POOL = [
+        { modelId: 12010050, name: "Bạch Linh Quái", lv: 35, hp: 50000, gold: 2000 },
+        { modelId: 12010055, name: "Yêu Vương Cao Cấp", lv: 55, hp: 180000, gold: 6000 },
+        { modelId: 12010054, name: "Xà Cốt Đại Yêu", lv: 75, hp: 450000, gold: 12000 },
+    ];
+    const makeFreshBoss = (prevId = "boss_1", modelId = 12010050, seq = 1, isAdvanced = false) => {
+        const tpl = BOSS_POOL.find((b) => b.modelId === Number(modelId))
+            || (isAdvanced ? BOSS_POOL[1] : BOSS_POOL[0]);
+        const nextId = `boss_${Math.max(1, seq)}`;
+        return {
+            Id: prevId && prevId !== "0" ? nextId : "boss_1",
+            PlayerId: player_id,
+            PlayerName: String(ctx?.player_name || `Player_${player_id}`),
+            BossModelId: tpl.modelId,
+            Name: tpl.name,
+            Lv: tpl.lv,
+            CurHP: tpl.hp,
+            TotalHP: tpl.hp,
+            AwayTime: now + 3600,
+            CanHelpTime: 0,
+            DropResource: { TypeId: 1112, ModelId: 0, Num: tpl.gold },
+        };
+    };
     const state = _round32g_state(conn, player_id, feature, () => ({
+        BossSeq: 1,
+        FightCount: 0,
+        TotalFights: 0,
         BattleInfo: {
             BuyCount: 0, AttackNum: 10, RecoverTime: now + 3600,
             JiFen: 0, NextBoss: { NCount: 5, BossModelId: 12010055 },
         },
-        BossInfo: makeFreshBoss("boss_1", 12010050),
+        BossInfo: makeFreshBoss("boss_1", 12010050, 1, false),
         Drawn: [],
         ExchangeInfo: [{ Id: 1, CurCount: 1 }],
     }));
     const boss = state.BossInfo;
     const info = state.BattleInfo;
+    if (!info.NextBoss || typeof info.NextBoss !== "object") {
+        info.NextBoss = { NCount: 5, BossModelId: 12010055 };
+    }
     let stateMutated = false;
 
-    // Auto-recover AttackNum over time (1 per hour up to 10)
+    // Auto-recover AttackNum over time (1 per 30min up to 10)
     if (info.AttackNum < 10 && now >= (info.RecoverTime || 0)) {
-        const elapsedHours = Math.max(1, Math.floor((now - (info.RecoverTime || now)) / 3600) + 1);
-        info.AttackNum = Math.min(10, Math.max(0, info.AttackNum) + elapsedHours);
-        info.RecoverTime = now + 3600;
+        const elapsedTicks = Math.max(1, Math.floor((now - (info.RecoverTime || now)) / 1800) + 1);
+        info.AttackNum = Math.min(10, Math.max(0, info.AttackNum) + elapsedTicks);
+        info.RecoverTime = now + 1800;
         stateMutated = true;
     }
-    // Auto-respawn dead or expired boss so BossAppearLayer / BossBattle never deadlocks
+    // Auto-respawn dead or expired boss so BossAppearLayer / MonsterLayer never deadlocks
     if (boss.CurHP < 1 || now > (boss.AwayTime || 0)) {
-        const nextModel = (info.NextBoss && info.NextBoss.BossModelId) || boss.BossModelId || 12010050;
-        Object.assign(boss, makeFreshBoss(boss.Id || "boss_1", nextModel));
+        state.BossSeq = (Number(state.BossSeq) || 1) + 1;
+        const spawnAdvanced = Number(info.NextBoss.NCount) <= 0;
+        const nextModel = spawnAdvanced
+            ? (info.NextBoss.BossModelId || 12010055)
+            : 12010050;
+        if (spawnAdvanced) {
+            info.NextBoss.NCount = 5;
+            info.NextBoss.BossModelId = nextModel === 12010055 ? 12010054 : 12010055;
+        }
+        Object.assign(boss, makeFreshBoss(boss.Id || "boss_1", nextModel, state.BossSeq, spawnAdvanced));
         stateMutated = true;
     }
 
@@ -650,21 +674,60 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             if (reqId && reqId !== "0" && reqId !== boss.Id) {
                 boss.Id = reqId;
             }
-            const isFullFight = Boolean(_round32g_arg(data, 1, false));
-            const cost = isFullFight ? 2 : 1;
-            const damage = Math.min(isFullFight ? 25000 : 10000, Math.max(1, boss.CurHP));
-            boss.CurHP = Math.max(0, boss.CurHP - damage);
+            const rawFull = _round32g_arg(data, 1, false);
+            const isFullFight = rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true";
+            const rawResult = _round32g_arg(data, 2, null);
+            const hasBattleResult = rawResult !== null && rawResult !== undefined && rawResult !== "";
+            const battleWon = rawResult === true || rawResult === 1 || rawResult === "1" || String(rawResult).toLowerCase() === "true";
+            const clientDamage = Math.max(0, _round32g_int(_round32g_arg(data, 4, 0), 0));
+
+            const cost = isFullFight ? 3 : 1;
+            const prevHp = Math.max(1, Number(boss.CurHP) || 1);
+            let appliedHpDamage = 0;
+            let reportedDamage = 0;
+
+            if (hasBattleResult && battleWon) {
+                // Player defeated the boss in real ComBattle -> boss HP drops cleanly to 0!
+                appliedHpDamage = prevHp;
+                reportedDamage = Math.max(prevHp, clientDamage);
+                boss.CurHP = 0;
+            } else if (clientDamage > 0) {
+                // Boss survived: deduct actual damage dealt (leaving at least 1 HP if battle wasn't won)
+                appliedHpDamage = hasBattleResult ? Math.min(clientDamage, Math.max(0, prevHp - 1)) : Math.min(clientDamage, prevHp);
+                reportedDamage = Math.max(1, appliedHpDamage);
+                boss.CurHP = Math.max(hasBattleResult ? 1 : 0, prevHp - appliedHpDamage);
+            } else {
+                // Legacy fallback when neither battle result nor damage was provided
+                appliedHpDamage = Math.min(isFullFight ? 25000 : 10000, prevHp);
+                reportedDamage = Math.max(1, appliedHpDamage);
+                boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
+            }
+
             info.AttackNum = Math.max(0, info.AttackNum - cost);
-            const jifenGain = isFullFight ? 250 : 100;
-            info.JiFen += jifenGain;
+            state.FightCount = (Number(state.FightCount) || 0) + 1;
+            state.TotalFights = (Number(state.TotalFights) || 0) + 1;
+
             const bossAlive = boss.CurHP > 0;
+            // 18:00-20:00 VN time (UTC+7) doubles JiFen per banner notice
+            const vnHour = new Date((now + 7 * 3600) * 1000).getUTCHours();
+            const doubleMult = (vnHour >= 18 && vnHour < 20) ? 2 : 1;
+            const baseJifen = (isFullFight ? 250 : 100) + (bossAlive ? 0 : 200);
+            const jifenGain = baseJifen * doubleMult;
+            info.JiFen += jifenGain;
+
+            const rewards = [_round32g_reward()];
+            if (!bossAlive) {
+                info.NextBoss.NCount = Math.max(0, (Number(info.NextBoss.NCount) || 5) - 1);
+                const killGold = Math.max(2000, Number(boss.DropResource?.Num || 2000));
+                rewards.push(_round32g_reward(killGold, 1, 16050065));
+            }
             return _round32g_claim(conn, player_id, ctx, feature, state, {
-                HurtValue: damage,
+                HurtValue: reportedDamage,
                 SingleJiFen: jifenGain,
-                BossExist: bossAlive ? "True" : "False",
+                BossExist: bossAlive,
                 BattleInfo: info,
                 BossInfo: boss,
-            }, [_round32g_reward()]);
+            }, rewards);
         }
         case "exchangeinfo":
             return ok(state.ExchangeInfo);
