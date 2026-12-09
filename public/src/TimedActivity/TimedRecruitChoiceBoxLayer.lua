@@ -321,14 +321,30 @@ function TimedRecruitChoiceBoxLayer:handleDrawGoldHero(ok, content, callBack)
     if self.data then
         self.data["DrawGoldHero"] = 1
     end
-    if self.mOnClaimed then
-        pcall(self.mOnClaimed)
+
+    local claimedHero = nil
+    if type(content) == "table" and type(content.BaseGetGameResourceList) == "table" then
+        for _, grp in ipairs(content.BaseGetGameResourceList) do
+            if type(grp) == "table" and type(grp.Hero) == "table" and grp.Hero[1] then
+                claimedHero = grp.Hero[1]
+                break
+            end
+        end
     end
 
-    local tempData = self.recruit
+    local handledInSlot = false
+    if self.mOnClaimed then
+        local okCb, res = pcall(self.mOnClaimed, claimedHero, content)
+        if okCb and res == true then
+            handledInSlot = true
+        end
+    end
+
     self:removeFromParent()
 
-    Ctrl.showRewardList(content, callBack)
+    if not handledInSlot then
+        Ctrl.showRewardList(content, callBack)
+    end
 end
 
 return TimedRecruitChoiceBoxLayer

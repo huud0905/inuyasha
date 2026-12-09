@@ -349,21 +349,6 @@ function LimittedTimedRecruitLayer:initUI()
     })
     recruitBtn:setPosition(parentSize.width * 0.41, 45)
     self.mBgSprite:addChild(recruitBtn)
-
-    -- Nút chọn Tướng Đỏ nổi bật khi đang có lượt Tướng Đỏ chưa nhận (DrawGoldHero == 0)
-    self.mClaimGoldBtn = ui.newButton({
-        normalImage = "c_77.png",
-        text        = "Chọn Tướng Đỏ",
-        fontSize    = 22,
-        textColor   = ColorList.ccGold,
-        outlineColor = ColorList.ccOutline,
-        clickAction = function()
-            self:openGoldHeroChoiceBox()
-        end,
-    })
-    self.mClaimGoldBtn:setPosition(parentSize.width * 0.41, 185)
-    self.mClaimGoldBtn:setVisible(false)
-    self.mBgSprite:addChild(self.mClaimGoldBtn, 20)
     -----------------------------------
 
     ------------- 钻石招募 -------------
@@ -757,9 +742,6 @@ function LimittedTimedRecruitLayer:refreshData(content)
     if self.belssR and not tolua.isnull(self.belssR) then
         self.belssR:setString("1.0%/lượt (Bảo hiểm 100)")
     end
-    if self.mClaimGoldBtn and not tolua.isnull(self.mClaimGoldBtn) then
-        self.mClaimGoldBtn:setVisible(tonumber(content["DrawGoldHero"]) == 0)
-    end
 
     if content["EndTime"] then
         if content["EndTime"] then
@@ -796,9 +778,6 @@ function LimittedTimedRecruitLayer:openGoldHeroChoiceBox(recruitType)
             self.mChoiceBoxLayer = nil
             if self.mBaseData then
                 self.mBaseData["DrawGoldHero"] = 1
-            end
-            if self.mClaimGoldBtn and not tolua.isnull(self.mClaimGoldBtn) then
-                self.mClaimGoldBtn:setVisible(false)
             end
         end,
         callBack       = function(recruit)

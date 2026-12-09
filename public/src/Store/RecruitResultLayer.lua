@@ -476,6 +476,47 @@ function RecruitResultLayer:closeScheduler()
     end
 end
 
+-- Hiển thị Tướng Đỏ vừa chọn trực tiếp vào ô thứ 10 trên bảng kết quả x10
+function RecruitResultLayer:appendClaimedGoldHero(heroRow)
+    if tolua.isnull(self) or type(heroRow) ~= "table" then
+        return false
+    end
+    local modelId = heroRow.HeroModelId or heroRow.ModelId
+    if not modelId or not (HeroModel and HeroModel.items and HeroModel.items[modelId]) then
+        return false
+    end
+
+    local tempData = clone(heroRow)
+    tempData.HeroModelId = modelId
+    tempData.ModelId = modelId
+    tempData.TempModel = HeroModel.items[modelId]
+
+    table.insert(self.heroChoiceList, tempData)
+    local slotIdx = table.maxn(self.heroChoiceList)
+    local j = slotIdx % ROW_COUNT
+    if j == 0 then j = ROW_COUNT end
+    local x = 188 + (j - 1) * 190
+    local y = 485 - math.floor((slotIdx - 1) / ROW_COUNT) * 255
+    local pt = Adapter.AutoPos(x, y)
+
+    self:showHeroCard(false, tempData, nil, pt, 1, function()
+        if not tolua.isnull(self) then
+            local glow = ui.newEffect({
+                parent      = self,
+                effectName  = "effect_ui_zhuangbei_beijingguang_hongcheng",
+                animation   = "guang",
+                position    = pt,
+                scale       = 0.52 * Adapter.MinScale,
+                loop        = true,
+            })
+            if glow and not tolua.isnull(glow) then
+                glow:setLocalZOrder(4)
+            end
+        end
+    end)
+    return true
+end
+
 -- 是否显示神将页面
 function RecruitResultLayer:isShowGodLayer(callBack)
     if self.mShownGodLayer then return end
@@ -490,6 +531,12 @@ function RecruitResultLayer:isShowGodLayer(callBack)
         recruit     = self.mRecruitType,
         data        = self.data,
         callBack    = callBack,
+        onClaimed   = function(claimedHero)
+            if not tolua.isnull(self) and self.heroChoiceList and table.maxn(self.heroChoiceList) == 9 then
+                return self:appendClaimedGoldHero(claimedHero)
+            end
+            return false
+        end,
     })
     local runningScene = display.getRunningScene()
     if runningScene and not tolua.isnull(runningScene) then
