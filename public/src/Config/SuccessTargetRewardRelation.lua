@@ -1,3 +1,4 @@
+-- upgraded_r445
 SuccessTargetRewardRelation = {
     desc = {
         targetID = "#序列ID",
@@ -18,7 +19,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 1,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,600||1112,0,50000||1605,16050003,10"
+                    resourceList = "1111,0,3000||1112,0,500000||1605,16050003,20"
                 }
             },
             [2] = {
@@ -38,7 +39,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 3,
                     completeCondition2 = 0,
-                    resourceList = "1606,16060013,1||1605,16050001,300||1112,0,50000"
+                    resourceList = "1606,16060013,1||1605,16050001,900||1112,0,500000"
                 }
             },
             [4] = {
@@ -58,7 +59,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 5,
                     completeCondition2 = 0,
-                    resourceList = "1301,13010519,1||1116,0,900||1112,0,50000"
+                    resourceList = "1301,13010519,1||1116,0,4500||1112,0,500000"
                 }
             },
             [6] = {
@@ -78,7 +79,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 7,
                     completeCondition2 = 0,
-                    resourceList = "1606,16060012,1||1605,16050001,500"
+                    resourceList = "1606,16060012,1||1605,16050001,1500"
                 }
             },
             [8] = {
@@ -88,7 +89,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 8,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [9] = {
@@ -98,7 +99,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 9,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [10] = {
@@ -108,7 +109,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 10,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [11] = {
@@ -118,7 +119,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 11,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [12] = {
@@ -128,7 +129,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 12,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [13] = {
@@ -138,7 +139,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 13,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,20"
+                    resourceList = "1111,0,500||1606,16060005,20"
                 }
             },
             [14] = {
@@ -148,7 +149,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 14,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1606,16060005,30"
+                    resourceList = "1111,0,500||1606,16060005,30"
                 }
             },
             [15] = {
@@ -158,7 +159,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 15,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,400||1605,16050003,3"
+                    resourceList = "1111,0,2000||1605,16050003,6"
                 }
             },
             [16] = {
@@ -168,7 +169,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 16,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5||1602,16020021,1"
+                    resourceList = "1605,16050010,15||1602,16020021,1"
                 }
             },
             [17] = {
@@ -178,7 +179,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 17,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [18] = {
@@ -188,7 +189,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 18,
                     completeCondition2 = 0,
-                    resourceList = "1602,16020021,1||1605,16050003,2"
+                    resourceList = "1602,16020021,1||1605,16050003,4"
                 }
             },
             [19] = {
@@ -198,7 +199,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 19,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [20] = {
@@ -208,7 +209,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5||1603,16030006,3"
+                    resourceList = "1605,16050010,15||1603,16030006,3"
                 }
             },
             [21] = {
@@ -218,7 +219,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 21,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [22] = {
@@ -228,7 +229,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 22,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5||1603,16030008,5"
+                    resourceList = "1605,16050010,15||1603,16030008,5"
                 }
             },
             [23] = {
@@ -238,7 +239,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 23,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [24] = {
@@ -248,7 +249,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 24,
                     completeCondition2 = 0,
-                    resourceList = "1602,16020022,1||1605,16050003,2"
+                    resourceList = "1602,16020022,1||1605,16050003,4"
                 }
             },
             [25] = {
@@ -258,7 +259,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 25,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,500||1605,16050001,400"
+                    resourceList = "1111,0,2500||1605,16050001,1200"
                 }
             },
             [26] = {
@@ -268,7 +269,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 26,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [27] = {
@@ -278,7 +279,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 27,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5||1602,16020021,1"
+                    resourceList = "1605,16050010,15||1602,16020021,1"
                 }
             },
             [28] = {
@@ -288,7 +289,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 28,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             },
             [29] = {
@@ -298,7 +299,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 29,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5||1301,13010507,1"
+                    resourceList = "1605,16050010,15||1301,13010507,1"
                 }
             },
             [30] = {
@@ -308,7 +309,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,300||1605,16050003,3"
+                    resourceList = "1111,0,1500||1605,16050003,6"
                 }
             }
         },
@@ -320,7 +321,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 8,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,20000"
+                    resourceList = "1117,0,100000"
                 }
             },
             [2] = {
@@ -330,7 +331,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 10,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,30000"
+                    resourceList = "1117,0,150000"
                 }
             },
             [3] = {
@@ -340,7 +341,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 12,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,50000"
+                    resourceList = "1117,0,250000"
                 }
             },
             [4] = {
@@ -350,7 +351,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 14,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,80000"
+                    resourceList = "1117,0,400000"
                 }
             },
             [5] = {
@@ -360,7 +361,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 16,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,100000"
+                    resourceList = "1117,0,500000"
                 }
             },
             [6] = {
@@ -370,7 +371,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 18,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,120000"
+                    resourceList = "1117,0,600000"
                 }
             },
             [7] = {
@@ -380,7 +381,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 24,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [8] = {
@@ -390,7 +391,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 25,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,85000"
+                    resourceList = "1112,0,850000"
                 }
             },
             [9] = {
@@ -400,7 +401,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 26,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [10] = {
@@ -410,7 +411,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 27,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,95000"
+                    resourceList = "1112,0,950000"
                 }
             },
             [11] = {
@@ -420,7 +421,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 28,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [12] = {
@@ -430,7 +431,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 29,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,105000"
+                    resourceList = "1112,0,1050000"
                 }
             },
             [13] = {
@@ -440,7 +441,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             },
             [14] = {
@@ -450,7 +451,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 31,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,115000"
+                    resourceList = "1112,0,1150000"
                 }
             },
             [15] = {
@@ -460,7 +461,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 32,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,120000"
+                    resourceList = "1112,0,1200000"
                 }
             },
             [16] = {
@@ -470,7 +471,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 33,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,125000"
+                    resourceList = "1112,0,1250000"
                 }
             },
             [17] = {
@@ -480,7 +481,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 34,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,130000"
+                    resourceList = "1112,0,1300000"
                 }
             },
             [18] = {
@@ -490,7 +491,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 35,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,135000"
+                    resourceList = "1112,0,1350000"
                 }
             }
         },
@@ -502,7 +503,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -512,7 +513,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 40,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -522,7 +523,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,40000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -532,7 +533,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 80,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,40000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [5] = {
@@ -542,7 +543,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 100,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,60000"
+                    resourceList = "1112,0,600000"
                 }
             },
             [6] = {
@@ -552,7 +553,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,60000"
+                    resourceList = "1112,0,600000"
                 }
             }
         },
@@ -564,7 +565,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 5,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,200"
+                    resourceList = "1116,0,1000"
                 }
             },
             [2] = {
@@ -574,7 +575,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 8,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,200"
+                    resourceList = "1116,0,1000"
                 }
             },
             [3] = {
@@ -584,7 +585,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 11,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,300"
+                    resourceList = "1116,0,1500"
                 }
             },
             [4] = {
@@ -594,7 +595,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 14,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,300"
+                    resourceList = "1116,0,1500"
                 }
             },
             [5] = {
@@ -604,7 +605,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 17,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,400"
+                    resourceList = "1116,0,2000"
                 }
             },
             [6] = {
@@ -614,7 +615,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 1,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1116,0,400"
+                    resourceList = "1116,0,2000"
                 }
             },
             [7] = {
@@ -624,7 +625,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 80,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,75000"
+                    resourceList = "1111,0,500||1112,0,750000"
                 }
             },
             [8] = {
@@ -634,7 +635,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 90,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,80000"
+                    resourceList = "1111,0,1000||1112,0,800000"
                 }
             },
             [9] = {
@@ -644,7 +645,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 100,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,85000||1602,16020015,1"
+                    resourceList = "1111,0,1000||1112,0,850000||1602,16020015,1"
                 }
             },
             [10] = {
@@ -654,7 +655,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,90000"
+                    resourceList = "1111,0,1000||1112,0,900000"
                 }
             },
             [11] = {
@@ -664,7 +665,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,95000"
+                    resourceList = "1111,0,1000||1112,0,950000"
                 }
             },
             [12] = {
@@ -674,7 +675,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,100000||1602,16020015,1"
+                    resourceList = "1111,0,1000||1112,0,1000000||1602,16020015,1"
                 }
             },
             [13] = {
@@ -684,7 +685,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,105000"
+                    resourceList = "1111,0,1000||1112,0,1050000"
                 }
             },
             [14] = {
@@ -694,7 +695,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,200||1112,0,110000||1602,16020015,1"
+                    resourceList = "1111,0,1000||1112,0,1100000||1602,16020015,1"
                 }
             }
         },
@@ -766,7 +767,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,65000"
+                    resourceList = "1112,0,650000"
                 }
             },
             [8] = {
@@ -776,7 +777,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 140,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,70000"
+                    resourceList = "1112,0,700000"
                 }
             },
             [9] = {
@@ -786,7 +787,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 160,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,75000||1603,16030008,3"
+                    resourceList = "1112,0,750000||1603,16030008,3"
                 }
             },
             [10] = {
@@ -796,7 +797,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 180,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [11] = {
@@ -806,7 +807,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,85000"
+                    resourceList = "1112,0,850000"
                 }
             },
             [12] = {
@@ -816,7 +817,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000||1603,16030008,4"
+                    resourceList = "1112,0,900000||1603,16030008,4"
                 }
             },
             [13] = {
@@ -826,7 +827,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,95000"
+                    resourceList = "1112,0,950000"
                 }
             },
             [14] = {
@@ -836,7 +837,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 350,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [15] = {
@@ -846,7 +847,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,105000||1603,16030008,5"
+                    resourceList = "1112,0,1050000||1603,16030008,5"
                 }
             }
         },
@@ -858,7 +859,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 5,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,100"
+                    resourceList = "1115,0,500"
                 }
             },
             [2] = {
@@ -868,7 +869,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 10,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,100"
+                    resourceList = "1115,0,500"
                 }
             },
             [3] = {
@@ -878,7 +879,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 15,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,200"
+                    resourceList = "1115,0,1000"
                 }
             },
             [4] = {
@@ -888,7 +889,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,200"
+                    resourceList = "1115,0,1000"
                 }
             },
             [5] = {
@@ -898,7 +899,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 25,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,300"
+                    resourceList = "1115,0,1500"
                 }
             },
             [6] = {
@@ -908,7 +909,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1115,0,300"
+                    resourceList = "1115,0,1500"
                 }
             },
             [7] = {
@@ -918,7 +919,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,32000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [8] = {
@@ -928,7 +929,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,34000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [9] = {
@@ -938,7 +939,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,36000||1603,16030008,2"
+                    resourceList = "1112,0,500000||1603,16030008,2"
                 }
             },
             [10] = {
@@ -948,7 +949,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,38000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [11] = {
@@ -958,7 +959,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 350,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,40000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [12] = {
@@ -968,7 +969,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,42000||1603,16030008,2"
+                    resourceList = "1112,0,500000||1603,16030008,2"
                 }
             },
             [13] = {
@@ -978,7 +979,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 450,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,44000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [14] = {
@@ -988,7 +989,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 500,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,46000||1603,16030008,3"
+                    resourceList = "1112,0,500000||1603,16030008,3"
                 }
             }
         },
@@ -1000,7 +1001,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,30000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -1010,7 +1011,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 80,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,30000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -1020,7 +1021,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 100,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -1030,7 +1031,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [5] = {
@@ -1040,7 +1041,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 2,
                     completeCondition1 = 140,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [6] = {
@@ -1050,7 +1051,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,70000"
+                    resourceList = "1112,0,700000"
                 }
             },
             [7] = {
@@ -1060,7 +1061,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 280,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,75000"
+                    resourceList = "1112,0,750000"
                 }
             },
             [8] = {
@@ -1070,7 +1071,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 310,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [9] = {
@@ -1080,7 +1081,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 340,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,85000"
+                    resourceList = "1112,0,850000"
                 }
             },
             [10] = {
@@ -1090,7 +1091,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 370,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [11] = {
@@ -1100,7 +1101,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [12] = {
@@ -1110,7 +1111,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 430,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [13] = {
@@ -1120,7 +1121,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 460,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [14] = {
@@ -1130,7 +1131,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 490,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [15] = {
@@ -1140,7 +1141,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 520,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             }
         },
@@ -1152,7 +1153,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 24,
                     completeCondition2 = 50,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -1162,7 +1163,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 24,
                     completeCondition2 = 55,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -1172,7 +1173,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 24,
                     completeCondition2 = 60,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -1182,7 +1183,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 24,
                     completeCondition2 = 65,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [5] = {
@@ -1192,7 +1193,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 24,
                     completeCondition2 = 70,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             }
         },
@@ -1256,7 +1257,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 4,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,30000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -1266,7 +1267,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 5,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -1276,7 +1277,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 6,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -1286,7 +1287,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 7,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [5] = {
@@ -1296,7 +1297,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 3,
                     completeCondition1 = 8,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [6] = {
@@ -1306,7 +1307,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 10,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             },
             [7] = {
@@ -1316,7 +1317,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 11,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             },
             [8] = {
@@ -1326,7 +1327,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 12,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             },
             [9] = {
@@ -1336,7 +1337,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 13,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             },
             [10] = {
@@ -1346,7 +1347,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 14,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             },
             [11] = {
@@ -1356,7 +1357,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 15,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050011,10||1112,0,50000"
+                    resourceList = "1605,16050011,30||1112,0,500000"
                 }
             }
         },
@@ -1368,7 +1369,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 5,
                     completeCondition2 = 25,
-                    resourceList = "1117,0,20000"
+                    resourceList = "1117,0,100000"
                 }
             },
             [2] = {
@@ -1378,7 +1379,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 5,
                     completeCondition2 = 30,
-                    resourceList = "1117,0,30000"
+                    resourceList = "1117,0,150000"
                 }
             },
             [3] = {
@@ -1388,7 +1389,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 5,
                     completeCondition2 = 35,
-                    resourceList = "1117,0,50000"
+                    resourceList = "1117,0,250000"
                 }
             },
             [4] = {
@@ -1398,7 +1399,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 5,
                     completeCondition2 = 38,
-                    resourceList = "1117,0,80000"
+                    resourceList = "1117,0,400000"
                 }
             },
             [5] = {
@@ -1408,7 +1409,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 5,
                     completeCondition2 = 40,
-                    resourceList = "1117,0,100000"
+                    resourceList = "1117,0,500000"
                 }
             }
         },
@@ -1420,7 +1421,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 2,
                     completeCondition2 = 3,
-                    resourceList = "1605,16050001,300"
+                    resourceList = "1605,16050001,900"
                 }
             },
             [2] = {
@@ -1430,7 +1431,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 4,
                     completeCondition2 = 3,
-                    resourceList = "1605,16050001,600"
+                    resourceList = "1605,16050001,1800"
                 }
             },
             [3] = {
@@ -1440,7 +1441,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 2,
                     completeCondition2 = 4,
-                    resourceList = "1605,16050001,1200"
+                    resourceList = "1605,16050001,3600"
                 }
             },
             [4] = {
@@ -1450,7 +1451,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 4,
                     completeCondition2 = 4,
-                    resourceList = "1605,16050001,600"
+                    resourceList = "1605,16050001,1800"
                 }
             },
             [5] = {
@@ -1460,7 +1461,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 2,
                     completeCondition2 = 5,
-                    resourceList = "1605,16050001,1200"
+                    resourceList = "1605,16050001,3600"
                 }
             },
             [6] = {
@@ -1470,7 +1471,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 4,
                     completeCondition1 = 4,
                     completeCondition2 = 5,
-                    resourceList = "1605,16050001,2400"
+                    resourceList = "1605,16050001,7200"
                 }
             },
             [7] = {
@@ -1480,7 +1481,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 4,
                     completeCondition2 = 5,
-                    resourceList = "1605,16050001,300"
+                    resourceList = "1605,16050001,900"
                 }
             },
             [8] = {
@@ -1490,7 +1491,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 5,
                     completeCondition2 = 5,
-                    resourceList = "1605,16050001,300"
+                    resourceList = "1605,16050001,900"
                 }
             },
             [9] = {
@@ -1500,7 +1501,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 6,
                     completeCondition2 = 5,
-                    resourceList = "1605,16050001,600"
+                    resourceList = "1605,16050001,1800"
                 }
             },
             [10] = {
@@ -1510,7 +1511,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 4,
                     completeCondition2 = 6,
-                    resourceList = "1605,16050001,600"
+                    resourceList = "1605,16050001,1800"
                 }
             },
             [11] = {
@@ -1520,7 +1521,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 5,
                     completeCondition2 = 6,
-                    resourceList = "1605,16050001,900"
+                    resourceList = "1605,16050001,2700"
                 }
             },
             [12] = {
@@ -1530,7 +1531,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 6,
                     completeCondition2 = 6,
-                    resourceList = "1605,16050001,900"
+                    resourceList = "1605,16050001,2700"
                 }
             },
             [13] = {
@@ -1540,7 +1541,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 4,
                     completeCondition2 = 7,
-                    resourceList = "1605,16050001,1200"
+                    resourceList = "1605,16050001,3600"
                 }
             },
             [14] = {
@@ -1550,7 +1551,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 5,
                     completeCondition2 = 7,
-                    resourceList = "1605,16050001,1200"
+                    resourceList = "1605,16050001,3600"
                 }
             },
             [15] = {
@@ -1560,7 +1561,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 6,
                     completeCondition2 = 7,
-                    resourceList = "1605,16050001,1500"
+                    resourceList = "1605,16050001,4500"
                 }
             }
         },
@@ -1632,7 +1633,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 45,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [8] = {
@@ -1642,7 +1643,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 50,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,120000"
+                    resourceList = "1112,0,1200000"
                 }
             },
             [9] = {
@@ -1652,7 +1653,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 55,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,140000"
+                    resourceList = "1112,0,1400000"
                 }
             },
             [10] = {
@@ -1662,7 +1663,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,160000"
+                    resourceList = "1112,0,1600000"
                 }
             },
             [11] = {
@@ -1672,7 +1673,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 65,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,180000"
+                    resourceList = "1112,0,1800000"
                 }
             },
             [12] = {
@@ -1682,7 +1683,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 70,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,200000"
+                    resourceList = "1112,0,2000000"
                 }
             }
         },
@@ -1856,7 +1857,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 3,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -1866,7 +1867,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 6,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [3] = {
@@ -1876,7 +1877,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 9,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [4] = {
@@ -1886,7 +1887,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 12,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,120000"
+                    resourceList = "1112,0,1200000"
                 }
             },
             [5] = {
@@ -1896,7 +1897,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 15,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,150000"
+                    resourceList = "1112,0,1500000"
                 }
             },
             [6] = {
@@ -1906,7 +1907,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 140,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [7] = {
@@ -1916,7 +1917,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 160,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [8] = {
@@ -1926,7 +1927,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 180,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [9] = {
@@ -1936,7 +1937,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [10] = {
@@ -1946,7 +1947,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 220,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [11] = {
@@ -1956,7 +1957,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 240,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [12] = {
@@ -1966,7 +1967,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 260,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [13] = {
@@ -1976,7 +1977,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 280,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [14] = {
@@ -1986,7 +1987,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [15] = {
@@ -1996,7 +1997,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 320,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             }
         },
@@ -2008,7 +2009,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 50000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -2018,7 +2019,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 80000,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050001,300"
+                    resourceList = "1605,16050001,900"
                 }
             },
             [3] = {
@@ -2028,7 +2029,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 5,
                     completeCondition1 = 100000,
                     completeCondition2 = 0,
-                    resourceList = "1117,0,50000"
+                    resourceList = "1117,0,250000"
                 }
             },
             [4] = {
@@ -2112,7 +2113,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 10,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,2"
+                    resourceList = "1605,16050010,6"
                 }
             },
             [2] = {
@@ -2122,7 +2123,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,2"
+                    resourceList = "1605,16050010,6"
                 }
             },
             [3] = {
@@ -2132,7 +2133,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,3"
+                    resourceList = "1605,16050010,9"
                 }
             },
             [4] = {
@@ -2142,7 +2143,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 40,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,3"
+                    resourceList = "1605,16050010,9"
                 }
             },
             [5] = {
@@ -2152,7 +2153,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,4"
+                    resourceList = "1605,16050010,12"
                 }
             },
             [6] = {
@@ -2162,7 +2163,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 130,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,5"
+                    resourceList = "1605,16050010,15"
                 }
             },
             [7] = {
@@ -2172,7 +2173,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,6"
+                    resourceList = "1605,16050010,18"
                 }
             },
             [8] = {
@@ -2182,7 +2183,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 170,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,7"
+                    resourceList = "1605,16050010,21"
                 }
             },
             [9] = {
@@ -2192,7 +2193,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 190,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,8"
+                    resourceList = "1605,16050010,24"
                 }
             },
             [10] = {
@@ -2202,7 +2203,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 210,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,9"
+                    resourceList = "1605,16050010,27"
                 }
             },
             [11] = {
@@ -2212,7 +2213,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 230,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,10"
+                    resourceList = "1605,16050010,30"
                 }
             },
             [12] = {
@@ -2222,7 +2223,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,10"
+                    resourceList = "1605,16050010,30"
                 }
             },
             [13] = {
@@ -2232,7 +2233,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,12"
+                    resourceList = "1605,16050010,36"
                 }
             },
             [14] = {
@@ -2242,7 +2243,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,12"
+                    resourceList = "1605,16050010,36"
                 }
             },
             [15] = {
@@ -2252,7 +2253,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 600,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050010,15"
+                    resourceList = "1605,16050010,45"
                 }
             }
         },
@@ -2264,7 +2265,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 20,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050012,2"
+                    resourceList = "1605,16050012,6"
                 }
             },
             [2] = {
@@ -2274,7 +2275,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 40,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050012,4"
+                    resourceList = "1605,16050012,12"
                 }
             },
             [3] = {
@@ -2284,7 +2285,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050012,6"
+                    resourceList = "1605,16050012,18"
                 }
             },
             [4] = {
@@ -2294,7 +2295,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 80,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050012,8"
+                    resourceList = "1605,16050012,24"
                 }
             },
             [5] = {
@@ -2304,7 +2305,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 6,
                     completeCondition1 = 100,
                     completeCondition2 = 0,
-                    resourceList = "1605,16050012,10"
+                    resourceList = "1605,16050012,30"
                 }
             }
         },
@@ -2418,7 +2419,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 400000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -2428,7 +2429,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 600000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [3] = {
@@ -2438,7 +2439,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 800000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [4] = {
@@ -2448,7 +2449,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 1000000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,120000"
+                    resourceList = "1112,0,1200000"
                 }
             },
             [5] = {
@@ -2458,7 +2459,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 1200000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,150000"
+                    resourceList = "1112,0,1500000"
                 }
             },
             [6] = {
@@ -2468,7 +2469,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 7,
                     completeCondition1 = 1500000,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,200000"
+                    resourceList = "1112,0,2000000"
                 }
             }
         },
@@ -2568,7 +2569,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 70,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -2578,7 +2579,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 90,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -2588,7 +2589,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 110,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -2598,7 +2599,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 130,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [5] = {
@@ -2608,7 +2609,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [6] = {
@@ -2618,7 +2619,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 170,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [7] = {
@@ -2628,7 +2629,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 190,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [8] = {
@@ -2638,7 +2639,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 210,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [9] = {
@@ -2648,7 +2649,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 230,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [10] = {
@@ -2658,7 +2659,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             }
         },
@@ -2670,7 +2671,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 5000,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,80||1112,0,100000"
+                    resourceList = "1111,0,400||1112,0,1000000"
                 }
             },
             [2] = {
@@ -2680,7 +2681,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 7500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,80||1112,0,100000"
+                    resourceList = "1111,0,400||1112,0,1000000"
                 }
             },
             [3] = {
@@ -2690,7 +2691,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 10000,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             },
             [4] = {
@@ -2700,7 +2701,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 12500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             },
             [5] = {
@@ -2710,7 +2711,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 25000,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             },
             [6] = {
@@ -2720,7 +2721,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 37500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             },
             [7] = {
@@ -2730,7 +2731,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 50000,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             },
             [8] = {
@@ -2740,7 +2741,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 62500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,100||1112,0,100000"
+                    resourceList = "1111,0,500||1112,0,1000000"
                 }
             }
         },
@@ -2752,7 +2753,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -2762,7 +2763,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 170,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -2772,7 +2773,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 190,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [4] = {
@@ -2782,7 +2783,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 210,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [5] = {
@@ -2792,7 +2793,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 230,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [6] = {
@@ -2802,7 +2803,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [7] = {
@@ -2812,7 +2813,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 270,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [8] = {
@@ -2822,7 +2823,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 290,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [9] = {
@@ -2832,7 +2833,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 310,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [10] = {
@@ -2842,7 +2843,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 330,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [11] = {
@@ -2852,7 +2853,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 350,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [12] = {
@@ -2862,7 +2863,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 370,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [13] = {
@@ -2872,7 +2873,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 390,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             }
         },
@@ -2884,7 +2885,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [2] = {
@@ -2894,7 +2895,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [3] = {
@@ -2904,7 +2905,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [4] = {
@@ -2914,7 +2915,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [5] = {
@@ -2924,7 +2925,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 350,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [6] = {
@@ -2934,7 +2935,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [7] = {
@@ -2944,7 +2945,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 450,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             },
             [8] = {
@@ -2954,7 +2955,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030008,1"
+                    resourceList = "1111,0,150||1603,16030008,1"
                 }
             }
         },
@@ -2966,7 +2967,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [2] = {
@@ -2976,7 +2977,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [3] = {
@@ -2986,7 +2987,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [4] = {
@@ -2996,7 +2997,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [5] = {
@@ -3006,7 +3007,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 350,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [6] = {
@@ -3016,7 +3017,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [7] = {
@@ -3026,7 +3027,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 450,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             },
             [8] = {
@@ -3036,7 +3037,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 500,
                     completeCondition2 = 0,
-                    resourceList = "1111,0,30||1603,16030006,1"
+                    resourceList = "1111,0,150||1603,16030006,1"
                 }
             }
         },
@@ -3048,7 +3049,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 15,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,20000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -3058,7 +3059,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,40000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [3] = {
@@ -3068,7 +3069,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 50,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,60000"
+                    resourceList = "1112,0,600000"
                 }
             },
             [4] = {
@@ -3078,7 +3079,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 80,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [5] = {
@@ -3088,7 +3089,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [6] = {
@@ -3098,7 +3099,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 160,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,120000"
+                    resourceList = "1112,0,1200000"
                 }
             },
             [7] = {
@@ -3108,7 +3109,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,140000"
+                    resourceList = "1112,0,1400000"
                 }
             },
             [8] = {
@@ -3118,7 +3119,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 250,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,160000"
+                    resourceList = "1112,0,1600000"
                 }
             },
             [9] = {
@@ -3128,7 +3129,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 300,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,180000"
+                    resourceList = "1112,0,1800000"
                 }
             },
             [10] = {
@@ -3138,7 +3139,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 400,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,200000"
+                    resourceList = "1112,0,2000000"
                 }
             },
             [11] = {
@@ -3148,7 +3149,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 550,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,220000"
+                    resourceList = "1112,0,2200000"
                 }
             },
             [12] = {
@@ -3158,7 +3159,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 700,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,240000"
+                    resourceList = "1112,0,2400000"
                 }
             }
         },
@@ -3170,7 +3171,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -3180,7 +3181,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 39,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,60000"
+                    resourceList = "1112,0,600000"
                 }
             },
             [3] = {
@@ -3190,7 +3191,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 51,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,70000"
+                    resourceList = "1112,0,700000"
                 }
             },
             [4] = {
@@ -3200,7 +3201,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 66,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [5] = {
@@ -3210,7 +3211,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 81,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [6] = {
@@ -3220,7 +3221,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 99,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [7] = {
@@ -3230,7 +3231,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 120,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             },
             [8] = {
@@ -3240,7 +3241,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             }
         },
@@ -3252,7 +3253,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 2,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,50000"
+                    resourceList = "1112,0,500000"
                 }
             },
             [2] = {
@@ -3262,7 +3263,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 6,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,60000"
+                    resourceList = "1112,0,600000"
                 }
             },
             [3] = {
@@ -3272,7 +3273,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 12,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,70000"
+                    resourceList = "1112,0,700000"
                 }
             },
             [4] = {
@@ -3282,7 +3283,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 21,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,80000"
+                    resourceList = "1112,0,800000"
                 }
             },
             [5] = {
@@ -3292,7 +3293,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 30,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,90000"
+                    resourceList = "1112,0,900000"
                 }
             },
             [6] = {
@@ -3302,7 +3303,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 45,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,100000"
+                    resourceList = "1112,0,1000000"
                 }
             },
             [7] = {
@@ -3312,7 +3313,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 60,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             },
             [8] = {
@@ -3322,7 +3323,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 90,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             },
             [9] = {
@@ -3332,7 +3333,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 150,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             },
             [10] = {
@@ -3342,7 +3343,7 @@ SuccessTargetRewardRelation = {
                     appearDay = 8,
                     completeCondition1 = 200,
                     completeCondition2 = 0,
-                    resourceList = "1112,0,110000"
+                    resourceList = "1112,0,1100000"
                 }
             }
         }

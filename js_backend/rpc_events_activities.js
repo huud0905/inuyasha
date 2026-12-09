@@ -1537,7 +1537,17 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     milState.DiceCarryCp = totalMilCp % 6;
     _save(conn, player_id, "v600_millionaire", milState);
     if (diceToGrant > 0) {
-      grant_reward_list(conn, player_id, _groups([_reward_entry(1605, diceToGrant, 16050103)]), ctx);
+      // Grant 1 Dice (Đại Phú Ông 16050103) + 1 Golden Hammer (Đập Trứng 16050061) + 1 LuckDraw Ticket (Vòng Quay 16050027) per 6 CP (20k VND)
+      grant_reward_list(
+        conn,
+        player_id,
+        _groups([
+          _reward_entry(1605, diceToGrant, 16050103),
+          _reward_entry(1605, diceToGrant, 16050061),
+          _reward_entry(1605, diceToGrant, 16050027),
+        ]),
+        ctx
+      );
     }
 
     // 5. Update TimedChargeScore & TimedScoreRank (track cumulative EarnedScore so shop buys don't drop rank)
@@ -2776,10 +2786,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       OutResource: outRes,
     }));
     const luckdrawConfig = {
-      ExchangeQuota: 100,
+      ExchangeQuota: 6,
       ExchangeResource: "1605,16050027,1",
-      OrdinaryUseResource: "1111,0,50",
-      SeniorUseResource: "1111,0,200",
+      OrdinaryUseResource: "1605,16050027,1",
+      SeniorUseResource: "1605,16050027,5",
     };
     const rankReturnConfig = [
       { Rank: 1, Ratio: 50, ReturnResource: "1111,0,15000" },
@@ -2843,10 +2853,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
     const slotType = _int(_arg(args, 0, 1), 1);
     const count = Math.max(1, Math.min(10, _int(_arg(args, 1, 1), 1)));
-    const costPerSpin = slotType === 2 ? 200 : 50;
-    const [okSpend, spendAvatar] = spend_currency(conn, player_id, "diamond", costPerSpin * count);
+    const ticketsPerSpin = slotType === 2 ? 5 : 1;
+    const [okSpend, spendAvatar, spendMsg] = spend_resource_str(
+      conn,
+      player_id,
+      "1605,16050027,1",
+      ctx,
+      ticketsPerSpin * count
+    );
     if (!okSpend) {
-      return err(_UNAVAILABLE);
+      return err(spendMsg || "Không đủ Vé Vòng Quay Bảo Khố");
     }
     const pool = slotType === 2 ? seniorPool : normalPool;
     const orderIds = [];

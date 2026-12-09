@@ -4849,20 +4849,23 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     milSt.DiceCarryCp = totalMilCp % 6;
     mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
     if (diceToGrant > 0) {
-      const exDice = conn.execute(
-        "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103 LIMIT 1",
-        [pid]
-      ).fetchone();
-      if (exDice) {
-        conn.execute(
-          "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = 16050103",
-          [mp.safeInt(exDice.num, 0) + diceToGrant, pid]
-        );
-      } else {
-        conn.execute(
-          "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', 16050103, ?)",
-          [pid, `dice_${now}_${Math.floor(Math.random() * 1e6)}`, diceToGrant]
-        );
+      // Grant 1 Dice (16050103) + 1 Golden Hammer (16050061) + 1 LuckDraw Ticket (16050027) per 6 CP (= 20k VND)
+      for (const [mid, tag] of [[16050103, "dice"], [16050061, "hammer"], [16050027, "ticket"]]) {
+        const exProp = conn.execute(
+          "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
+          [pid, mid]
+        ).fetchone();
+        if (exProp) {
+          conn.execute(
+            "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+            [mp.safeInt(exProp.num, 0) + diceToGrant, pid, mid]
+          );
+        } else {
+          conn.execute(
+            "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
+            [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, diceToGrant]
+          );
+        }
       }
     }
 

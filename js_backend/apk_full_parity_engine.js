@@ -1211,13 +1211,43 @@ export function get_success_target_conditions(target_id) {
     return out;
 }
 
+export function scale_success_target_resource_str(rawStr) {
+    if (!rawStr || typeof rawStr !== "string") return "";
+    return rawStr
+        .split("||")
+        .map((part) => {
+            const p = part.trim();
+            if (!p) return "";
+            const segs = p.split(",").map((s) => s.trim());
+            if (segs.length < 3) return p;
+            const rtype = _int(segs[0], 0);
+            const mid = _int(segs[1], 0);
+            let cnt = _int(segs[2], 0);
+            if (cnt <= 0) return p;
+            if (rtype === 1111) {
+                cnt = Math.max(150, cnt * 5);
+            } else if (rtype === 1112) {
+                cnt = Math.max(500000, cnt * 10);
+            } else if (rtype >= 1113 && rtype <= 1125) {
+                cnt = cnt * 5;
+            } else if (rtype === 1605) {
+                if (mid === 16050003) cnt = cnt * 2;
+                else if (mid === 16050001 || mid === 16050065) cnt = Math.max(30, cnt * 3);
+                else cnt = cnt * 3;
+            }
+            return `${rtype},${mid},${cnt}`;
+        })
+        .filter(Boolean)
+        .join("||");
+}
+
 export function resolve_success_target_reward(target_id, sequence = 1) {
     target_id = _int(target_id);
     sequence = _int(sequence, 1);
     _target_reward_rows();
     const row = _cachedTargetRewardByKey?.get(`${target_id}:${sequence}`);
     if (row) {
-        const resource = _field(row, "resourceList", "ResourceList", "");
+        const resource = scale_success_target_resource_str(_field(row, "resourceList", "ResourceList", ""));
         return _flat_list_from_parsed(_parse_res_full(resource));
     }
     return [];
@@ -1235,7 +1265,7 @@ export function get_success_target_tasks() {
         const starter = (task_id === 1) || (target_id === 3 && sequence === 1);
         const reward_row = _cachedTargetRewardByKey?.get(`${target_id}:${sequence}`);
         const reward = reward_row
-            ? _flat_list_from_parsed(_parse_res_full(_field(reward_row, "resourceList", "ResourceList", "")))
+            ? _flat_list_from_parsed(_parse_res_full(scale_success_target_resource_str(_field(reward_row, "resourceList", "ResourceList", ""))))
             : [];
         result.push({
             Id: task_id,

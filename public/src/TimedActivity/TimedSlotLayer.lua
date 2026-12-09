@@ -1222,8 +1222,9 @@ function TimedSlotLayer:refreshAllInfo(content)
             })
 
             local price = content["LuckdrawConfig"]["ExchangeQuota"]
-            self.mTipsTimeLabel:setString(string.format(TR("充值%s%s%s元获得{%s}%sx%s  %s当前已充值%s%s/%s"),
-                ColorList.green, price, ColorList.gold,   -- 抽奖卷单价
+            local priceLabel = (tonumber(price) == 6) and "20k (6đ)" or tostring(price)
+            self.mTipsTimeLabel:setString(string.format("Nạp %s%s%s nhận {%s}%sx%s  %sĐã nạp %s%s/%s",
+                ColorList.green, priceLabel, ColorList.gold,   -- 抽奖卷单价
                 icon or "xshd_36.png", ColorList.green, outResource.count,     -- 获得抽奖卷多少个
                 ColorList.gold, ColorList.green, content["TimedLuckdrawInfo"]["RechargeNum"], price)) -- 充值进度
             self.mTipsTimeLabel:setAnchorPoint(cc.p(0, 0.5))
