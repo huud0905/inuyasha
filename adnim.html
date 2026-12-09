@@ -5400,8 +5400,8 @@
             <div>
               <label for="vps-rcfg-mode" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Chế độ hoạt động</label>
               <select id="vps-rcfg-mode">
- <option value="overflow">Overflow Chung S1 + S2 + S3 (Không cần Turso)</option>
- <option value="direct">Direct 1 Server (Kết nối Turso trực tiếp)</option>
+ <option value="overflow">Overflow Chung S1 + S2 + S3 (Hỗ trợ flush thẳng nhiều Turso)</option>
+ <option value="direct">Direct Multi-Server (Mỗi Turso chạy 1 tiến trình server.js riêng)</option>
               </select>
             </div>
             <div>
@@ -5427,15 +5427,14 @@
             </div>
           </div>
 
-          <div id="vps-rcfg-direct-wrap" class="grid-2" style="gap:10px;margin-bottom:10px;display:none;">
-            <div>
-              <label for="vps-rcfg-tursourl" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Turso Database URL (chế độ Direct)</label>
-              <input type="text" id="vps-rcfg-tursourl" placeholder="libsql://...">
+          <div id="vps-rcfg-turso-box" style="background:var(--bg-card);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:10px;">
+            <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:12px;color:var(--text);"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> Danh Sách Turso DB (Hỗ trợ nhiều Server S1, S2, S3...)</strong>
+              <button class="btn btn-sm" id="btn-vps-rcfg-add-turso" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Thêm Turso DB</button>
             </div>
-            <div>
-              <label for="vps-rcfg-tursotok" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Turso Auth Token (để trống giữ nguyên)</label>
-              <input type="password" id="vps-rcfg-tursotok" autocomplete="off" placeholder="Đã mã hóa DPAPI...">
-            </div>
+            <div id="vps-rcfg-turso-hint" style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.45;"></div>
+            <div id="vps-rcfg-turso-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div id="vps-rcfg-multi-routes" style="display:none;margin-top:8px;padding:7px 9px;border-radius:8px;background:var(--bg-sub);border:1px solid var(--border);font-size:11.5px;line-height:1.5;"></div>
           </div>
 
           <div class="grid-4" style="gap:10px;margin-bottom:10px;">
@@ -5452,8 +5451,8 @@
               <input type="number" id="vps-rcfg-load" min="20" max="95" value="80">
             </div>
             <div>
-              <label for="vps-rcfg-guests" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Số Guest tối đa</label>
-              <input type="number" id="vps-rcfg-guests" min="10" max="5000" value="600">
+              <label for="vps-rcfg-guests" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Số Guest tối đa (10–10.000)</label>
+              <input type="number" id="vps-rcfg-guests" min="10" max="10000" value="600">
             </div>
           </div>
 
@@ -14186,32 +14185,86 @@
 
       // ---- 2-Way Remote PC VPS Settings Controller (adnim.html <-> server.js <-> vps_ui.mjs) ----
       let _vpsRemoteBridged = false;
+      let _vpsRemoteTursoRows = [];
+
       function syncVpsRemoteConditional() {
         const isDirect = $("vps-rcfg-mode")?.value === "direct";
         const isNamed = $("vps-rcfg-tunnel")?.value === "named";
-        if ($("vps-rcfg-direct-wrap")) $("vps-rcfg-direct-wrap").style.display = isDirect ? "grid" : "none";
         if ($("vps-rcfg-named-wrap")) $("vps-rcfg-named-wrap").style.display = isNamed ? "block" : "none";
+        const hint = $("vps-rcfg-turso-hint");
+        if (hint) {
+          hint.innerHTML = isDirect
+            ? "Chế độ <strong>Direct Multi-Server</strong>: mỗi Turso DB chạy 1 tiến trình <code>server.js</code> độc lập trên từng nhân CPU riêng, dùng chung 1 link Tunnel (<code>/s1</code>, <code>/s2</code>, <code>/s3</code>...)."
+            : "Chế độ <strong>Overflow</strong> (tùy chọn): gắn Turso của S1/S2/S3 để PC <strong>flush thẳng snapshot lên đúng Turso</strong> thay vì đẩy vòng qua RAM 512 MB của Render (chịu tới 10.000 guest).";
+        }
       }
       $("vps-rcfg-mode")?.addEventListener("change", syncVpsRemoteConditional);
       $("vps-rcfg-tunnel")?.addEventListener("change", syncVpsRemoteConditional);
+
+      function renderVpsRemoteTursoRows() {
+        const listEl = $("vps-rcfg-turso-list");
+        if (!listEl) return;
+        if (_vpsRemoteTursoRows.length === 0) {
+          listEl.innerHTML = `<div style="font-size:11.5px;color:var(--muted);padding:6px 2px;">Chưa gắn Turso DB nào. Bấm <strong>Thêm Turso DB</strong> để khai báo S1, S2, S3...</div>`;
+          return;
+        }
+        listEl.innerHTML = _vpsRemoteTursoRows
+          .map(
+            (row, idx) => `
+          <div class="vps-rturso-row" data-idx="${idx}" style="display:grid;grid-template-columns:auto 76px 1fr 1fr auto;gap:6px;align-items:center;">
+            <input type="checkbox" class="rt-en" ${row.enabled !== false ? "checked" : ""} title="Bật/Tắt DB này" style="width:auto;margin:0;" ${!_vpsRemoteBridged ? "disabled" : ""}>
+            <input type="number" class="rt-sid" min="1" max="99" value="${Number(row.serverId) || (idx + 1)}" title="Số thứ tự Server (1=S1, 2=S2, 3=S3...)" placeholder="S1" ${!_vpsRemoteBridged ? "disabled" : ""}>
+            <input type="text" class="rt-url" value="${esc(row.url || "")}" placeholder="libsql://inuyasha-s${Number(row.serverId) || (idx + 1)}...turso.io" ${!_vpsRemoteBridged ? "disabled" : ""}>
+            <input type="password" class="rt-tok" value="${esc(row._newToken || "")}" autocomplete="off" placeholder="${row.hasToken ? `DPAPI (${esc(row.tokenMasked || "đã lưu")}) — bỏ trống giữ nguyên` : "Dán Turso Auth Token..."}" ${!_vpsRemoteBridged ? "disabled" : ""}>
+            <button type="button" class="btn btn-sm btn-danger topbar-icon-btn rt-del" title="Xóa dòng Turso này" ${!_vpsRemoteBridged ? "disabled" : ""}>${ico("trash", "ico-sm")}</button>
+          </div>`
+          )
+          .join("");
+
+        listEl.querySelectorAll(".vps-rturso-row").forEach((el) => {
+          const idx = Number(el.dataset.idx);
+          el.querySelector(".rt-en")?.addEventListener("change", (e) => { _vpsRemoteTursoRows[idx].enabled = Boolean(e.target.checked); });
+          el.querySelector(".rt-sid")?.addEventListener("input", (e) => {
+            const sid = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 1));
+            _vpsRemoteTursoRows[idx].serverId = sid;
+            _vpsRemoteTursoRows[idx].label = `S${sid}`;
+          });
+          el.querySelector(".rt-url")?.addEventListener("input", (e) => { _vpsRemoteTursoRows[idx].url = e.target.value.trim(); });
+          el.querySelector(".rt-tok")?.addEventListener("input", (e) => { _vpsRemoteTursoRows[idx]._newToken = e.target.value.trim(); });
+          el.querySelector(".rt-del")?.addEventListener("click", () => {
+            _vpsRemoteTursoRows.splice(idx, 1);
+            renderVpsRemoteTursoRows();
+          });
+        });
+      }
+
+      $("btn-vps-rcfg-add-turso")?.addEventListener("click", () => {
+        const used = new Set(_vpsRemoteTursoRows.map((r) => Number(r.serverId) || 0));
+        let nextSid = 1;
+        while (used.has(nextSid) && nextSid < 99) nextSid++;
+        _vpsRemoteTursoRows.push({ serverId: nextSid, label: `S${nextSid}`, url: "", hasToken: false, tokenMasked: "", _newToken: "", enabled: true });
+        renderVpsRemoteTursoRows();
+      });
 
       function setVpsRemoteControlsEnabled(enabled) {
         _vpsRemoteBridged = Boolean(enabled);
         [
           "vps-rcfg-mode", "vps-rcfg-nodeid", "vps-rcfg-tunnel", "vps-rcfg-puburl", "vps-rcfg-cftoken",
-          "vps-rcfg-tursourl", "vps-rcfg-tursotok", "vps-rcfg-port", "vps-rcfg-mem", "vps-rcfg-load",
+          "vps-rcfg-port", "vps-rcfg-mem", "vps-rcfg-load",
           "vps-rcfg-guests", "vps-rcfg-autostart", "vps-rcfg-keepawake", "vps-rcfg-autoupdate",
-          "btn-vps-rcfg-save", "btn-vps-rcfg-save-restart", "btn-vps-ract-sync", "btn-vps-ract-selftest", "btn-vps-ract-stop"
+          "btn-vps-rcfg-add-turso", "btn-vps-rcfg-save", "btn-vps-rcfg-save-restart", "btn-vps-ract-sync", "btn-vps-ract-selftest", "btn-vps-ract-stop"
         ].forEach((id) => {
           const el = $(id);
           if (el) el.disabled = !enabled;
         });
+        renderVpsRemoteTursoRows();
       }
 
       async function loadVpsRemoteConfig() {
         if (!_vpsModalOpenUrl) return;
         const badge = $("vps-rcfg-badge");
         const note = $("vps-rcfg-note");
+        const routesBox = $("vps-rcfg-multi-routes");
         if (badge) { badge.className = "badge"; badge.textContent = "Đang đọc PC VPS..."; }
         try {
           const res = await apiAt(_vpsModalOpenUrl, "host/vps-config");
@@ -14221,8 +14274,6 @@
           if ($("vps-rcfg-tunnel")) $("vps-rcfg-tunnel").value = cfg.tunnelMode === "named" ? "named" : "quick";
           if ($("vps-rcfg-puburl")) $("vps-rcfg-puburl").value = cfg.publicUrl || "";
           if ($("vps-rcfg-cftoken")) $("vps-rcfg-cftoken").value = "";
-          if ($("vps-rcfg-tursourl")) $("vps-rcfg-tursourl").value = cfg.tursoUrl || "";
-          if ($("vps-rcfg-tursotok")) $("vps-rcfg-tursotok").value = "";
           if ($("vps-rcfg-port")) $("vps-rcfg-port").value = cfg.port || 8089;
           if ($("vps-rcfg-mem")) $("vps-rcfg-mem").value = cfg.maxMemMb || 1024;
           if ($("vps-rcfg-load")) $("vps-rcfg-load").value = cfg.maxLoad || 80;
@@ -14230,7 +14281,23 @@
           if ($("vps-rcfg-autostart")) $("vps-rcfg-autostart").checked = Boolean(res?.autoStartEnabled);
           if ($("vps-rcfg-keepawake")) $("vps-rcfg-keepawake").checked = cfg.keepAwake !== false;
           if ($("vps-rcfg-autoupdate")) $("vps-rcfg-autoupdate").checked = cfg.autoUpdate !== false;
+          _vpsRemoteTursoRows = Array.isArray(cfg.tursoTargets)
+            ? cfg.tursoTargets.map((t) => ({ ...t, _newToken: "" }))
+            : cfg.tursoUrl
+            ? [{ serverId: 1, label: "S1", url: cfg.tursoUrl, hasToken: Boolean(cfg.hasTursoToken), tokenMasked: "", _newToken: "", enabled: true }]
+            : [];
           syncVpsRemoteConditional();
+
+          if (routesBox) {
+            const mw = Array.isArray(res?.multiWorkers) ? res.multiWorkers : [];
+            if (mw.length >= 2 && res?.publicUrl) {
+              routesBox.style.display = "block";
+              routesBox.innerHTML = `<strong>${ico("shuffle", "ico-sm")} Direct Multi-Server đang chạy (${mw.length} tiến trình):</strong> ` +
+                mw.map((w) => `<code>${esc(res.publicUrl + w.prefixPath)}</code> (${esc(w.label)}:${w.port})`).join(" · ");
+            } else {
+              routesBox.style.display = "none";
+            }
+          }
 
           if (res?.bridged) {
             setVpsRemoteControlsEnabled(true);
@@ -14262,8 +14329,15 @@
           tunnelMode: $("vps-rcfg-tunnel").value,
           publicUrl: $("vps-rcfg-puburl").value.trim(),
           cfToken: $("vps-rcfg-cftoken").value.trim(),
-          tursoUrl: $("vps-rcfg-tursourl").value.trim(),
-          tursoToken: $("vps-rcfg-tursotok").value.trim(),
+          tursoTargets: _vpsRemoteTursoRows
+            .filter((r) => String(r.url || "").trim() || r.hasToken || String(r._newToken || "").trim())
+            .map((r) => ({
+              serverId: Math.max(1, Math.min(99, parseInt(r.serverId, 10) || 1)),
+              label: `S${Math.max(1, Math.min(99, parseInt(r.serverId, 10) || 1))}`,
+              url: String(r.url || "").trim(),
+              token: String(r._newToken || "").trim(),
+              enabled: r.enabled !== false,
+            })),
           port: Number($("vps-rcfg-port").value || 8089),
           maxMemMb: Number($("vps-rcfg-mem").value || 1024),
           maxLoad: Number($("vps-rcfg-load").value || 80),

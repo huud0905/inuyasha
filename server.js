@@ -2820,6 +2820,15 @@ async function main() {
     maxHostedGuests: Number(process.env.INU_MAX_GUEST_PLAYERS || (isOverflowWorkerMode ? 600 : 150)),
     guestSyncIntervalMs: Number(process.env.INU_GUEST_SYNC_SEC || 15) * 1000,
     guestIdleSyncMs: Math.min(15, Number(process.env.INU_GUEST_SYNC_SEC || 15)) * 1000,
+    directTursoTargets: (() => {
+      try {
+        const raw = String(process.env.INU_TURSO_TARGETS_JSON || "").trim();
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    })(),
   });
   if (snapshotStore?.getRuntimeConfig?.()?.overflowPolicy) {
     clusterBalancer.applyPolicy(snapshotStore.getRuntimeConfig().overflowPolicy);
@@ -4376,7 +4385,7 @@ async function main() {
                     clusterBalancer.peerMaxLoad = Math.max(20, Math.min(95, Number(d.config.maxLoad)));
                   }
                   if (Number.isFinite(Number(d.config?.maxGuests))) {
-                    clusterBalancer.maxHostedGuests = Math.max(10, Math.min(5000, Number(d.config.maxGuests)));
+                    clusterBalancer.maxHostedGuests = Math.max(10, Math.min(10000, Number(d.config.maxGuests)));
                   }
                 }
                 admin_engine.appendAuditLog(conn, {

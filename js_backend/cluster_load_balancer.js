@@ -15,9 +15,11 @@ import zlib from "node:zlib";
 import { promisify } from "node:util";
 import {
   PLAYER_ALL_TABLES,
+  SNAPSHOT_UPSERT_SQL,
   serializePlayerSnapshotAsync,
   hydratePlayerSnapshotSync,
 } from "./player_snapshot_store.js";
+import { TursoHttpClient } from "./db_adapter.js";
 
 const gzipAsync = promisify(zlib.gzip);
 
@@ -177,6 +179,7 @@ export class ClusterLoadBalancer {
     guestSyncIntervalMs = 60_000,
     guestIdleSyncMs = 30_000,
     guestIdleEvictMs = 300_000,
+    directTursoTargets = [],
     fetchFn = fetch,
   }) {
     this.db = db;
@@ -215,6 +218,7 @@ export class ClusterLoadBalancer {
     // Worker-side tracking: guest players from another server temporarily hosted in this node's RAM
     // playerId -> { homeApiUrl, homeServerId, leasedAt, lastActivityAt, firstDirtyAt, lastDirtyAt, lastSyncedHash, version, dirty }
     this.hostedGuests = new Map();
+    this.directTursoClients = new Map(); // serverId -> { serverId, label, url, client }
     this.guestSyncTimer = null;
     this.guestSyncing = false;
     this.shuttingDown = false;
@@ -227,10 +231,36 @@ export class ClusterLoadBalancer {
       handoffsIn: 0,
       guestSyncsSent: 0,
       guestSyncsReceived: 0,
+      directTursoFlushes: 0,
+      directTursoFallbacks: 0,
       guestRecallsOut: 0,
       guestRecallsHandled: 0,
       guestEvictions: 0,
     };
+    this.configureDirectTursoTargets(directTursoTargets);
+  }
+
+  configureDirectTursoTargets(list = []) {
+    this.directTursoClients.clear();
+    for (const item of Array.isArray(list) ? list : []) {
+      if (!item || item.enabled === false) continue;
+      const sid = Math.max(1, Math.trunc(Number(item.serverId || 0)));
+      const url = String(item.url || "").trim();
+      const token = String(item.token || "").trim();
+      if (!sid || !url || !token) continue;
+      try {
+        const client = new TursoHttpClient(url, token);
+        this.directTursoClients.set(sid, {
+          serverId: sid,
+          label: String(item.label || `S${sid}`).trim() || `S${sid}`,
+          url,
+          client,
+        });
+      } catch (e) {
+        console.warn(`[ClusterBalancer] Invalid direct Turso target S${sid}:`, e?.message || e);
+      }
+    }
+    return this.directTursoClients.size;
   }
 
   getSelfLoadReport(serverId = 1) {
@@ -319,6 +349,8 @@ export class ClusterLoadBalancer {
       allowGuestHandoff: this.allowGuestHandoff,
       activeGuestsHosted: this.hostedGuests.size,
       loanedOutCount: this.loanedOutGuests.size,
+      directTursoCount: this.directTursoClients.size,
+      directTursoServers: [...this.directTursoClients.values()].map((x) => x.label),
       ...this.stats,
       peers,
     };
@@ -670,7 +702,27 @@ export class ClusterLoadBalancer {
       return { ok: true, synced: false, unchanged: true };
     }
 
-    const stateBlob = ser.unchanged ? "" : ser.params[14];
+    let stateBlob = ser.unchanged ? "" : ser.params[14];
+    let directTursoFlushed = false;
+    const directEntry = this.directTursoClients.get(Number(g.homeServerId || 0));
+    if (!ser.unchanged && directEntry?.client) {
+      try {
+        await directEntry.client.executeBatch([{ sql: SNAPSHOT_UPSERT_SQL, params: ser.params }], {
+          timeoutMs: 8000,
+          retries: 1,
+        });
+        directTursoFlushed = true;
+        stateBlob = ""; // Skip pushing blob into Render 512MB RAM!
+        this.stats.directTursoFlushes++;
+      } catch (dtErr) {
+        this.stats.directTursoFallbacks++;
+        console.warn(
+          `[ClusterBalancer] Direct Turso flush S${g.homeServerId} failed for ${pid}, falling back to Home RAM:`,
+          dtErr?.message || dtErr
+        );
+      }
+    }
+
     const sig = this.signPeer(`guest_sync:${pid}`);
     const res = await postPeerJson(
       `${g.homeApiUrl}/api/internal/guest-sync`,
@@ -680,6 +732,7 @@ export class ClusterLoadBalancer {
         stateHash: ser.stateHash,
         version: ser.unchanged ? g.version : ser.version,
         release: Boolean(release),
+        directTursoFlushed,
       },
       { "x-inu-peer-sig": sig },
       4000,
@@ -748,8 +801,18 @@ export class ClusterLoadBalancer {
       return { ok: false, stale: true, error: "Stale snapshot version" };
     }
     const release = Boolean(body?.release);
+    const directTursoFlushed = Boolean(body?.directTursoFlushed);
 
-    if (stateBlob) {
+    if (directTursoFlushed && !stateBlob) {
+      // PC VPS already flushed the authoritative snapshot directly into Turso -> 0 CPU / 0 RAM load on Render!
+      if (release && this.snapshotStore) {
+        // Evict stale local RAM copy if present so next RPC lazy-loads the fresh Turso snapshot
+        try {
+          if (this.snapshotStore.loadedPlayers) this.snapshotStore.loadedPlayers.delete(pid);
+          if (this.snapshotStore.dirtyPlayers) this.snapshotStore.dirtyPlayers.delete(pid);
+        } catch { /* ignore */ }
+      }
+    } else if (stateBlob) {
       const wConn = this.db.getConnection();
       try {
         hydratePlayerSnapshotSync(
