@@ -1,0 +1,1691 @@
+/**
+ * InuYasha Admin AI Assistant Engine
+ * - Dual Provider: Google Gemini API + OpenRouter API with automatic fallback
+ * - Strict Read / Write separation:
+ *     * Read tools auto-execute safely
+ *     * Write tools NEVER auto-execute; they stage a pendingAction for 1-click Admin confirmation
+ * - Mandatory Pre-Write Backup Snapshot (fail-closed) persisted to __global__ / Turso before ANY write,
+ *   plus 1-click Rollback to restore the exact pre-change state.
+ */
+
+import crypto from "node:crypto";
+import * as mp from "./multiplayer_store.js";
+import * as admin_engine from "./admin_engine.js";
+
+const AI_CONFIG_KEY = "admin_ai_config";
+const AI_BACKUPS_KEY = "admin_ai_backups";
+const MAX_AI_BACKUPS = 30;
+const PENDING_ACTION_TTL_MS = 15 * 60 * 1000;
+const PROVIDER_TIMEOUT_MS = 28000;
+const MAX_TOOL_ROUNDS = 5;
+
+const DEFAULT_AI_CONFIG = {
+  providerMode: "auto", // "auto" (Gemini->OpenRouter) | "auto_or" (OpenRouter->Gemini) | "gemini" | "openrouter"
+  geminiModel: "gemini-2.5-flash",
+  openrouterModel: "google/gemini-2.5-flash",
+  geminiApiKey: "",
+  openrouterApiKey: "",
+  temperature: 0.3,
+  updatedAt: 0,
+};
+
+export const AI_MODEL_PRESETS = {
+  gemini: [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+  ],
+  openrouter: [
+    "google/gemini-2.5-flash",
+    "google/gemini-2.5-pro",
+    "openai/gpt-4o-mini",
+    "anthropic/claude-3.5-haiku",
+    "deepseek/deepseek-chat-v3-0324",
+    "meta-llama/llama-3.3-70b-instruct:free",
+  ],
+};
+
+// In-memory staging map for unconfirmed write proposals (short TTL, single-use)
+const pendingActions = new Map();
+
+function nowTs() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function prunePendingActions() {
+  const now = Date.now();
+  for (const [id, item] of pendingActions.entries()) {
+    if (!item || item.expiresAt <= now) {
+      pendingActions.delete(id);
+    }
+  }
+  if (pendingActions.size > 200) {
+    const oldest = [...pendingActions.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
+    for (let i = 0; i < oldest.length - 120; i++) {
+      pendingActions.delete(oldest[i][0]);
+    }
+  }
+}
+
+function makeShortId(prefix) {
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+function deepClone(v) {
+  return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+}
+
+// ---------------------------------------------------------------------------
+// 1. Config Management (Admin saved + Render Env fallback)
+// ---------------------------------------------------------------------------
+
+function loadRawAiConfig(conn) {
+  const stored = conn
+    ? mp.loadSharedState(conn, mp.GLOBAL_SCOPE, AI_CONFIG_KEY, () => ({ ...DEFAULT_AI_CONFIG }))
+    : { ...DEFAULT_AI_CONFIG };
+  const mode = String(stored?.providerMode || DEFAULT_AI_CONFIG.providerMode).trim().toLowerCase();
+  const validModes = new Set(["auto", "auto_or", "gemini", "openrouter"]);
+  return {
+    providerMode: validModes.has(mode) ? mode : "auto",
+    geminiModel: String(stored?.geminiModel || process.env.GEMINI_MODEL || DEFAULT_AI_CONFIG.geminiModel).trim().slice(0, 120),
+    openrouterModel: String(stored?.openrouterModel || process.env.OPENROUTER_MODEL || DEFAULT_AI_CONFIG.openrouterModel).trim().slice(0, 120),
+    geminiApiKey: String(stored?.geminiApiKey || "").trim(),
+    openrouterApiKey: String(stored?.openrouterApiKey || "").trim(),
+    temperature: Math.max(0, Math.min(1, Number.isFinite(Number(stored?.temperature)) ? Number(stored.temperature) : 0.3)),
+    updatedAt: Number(stored?.updatedAt || 0),
+  };
+}
+
+function resolveEffectiveKeys(rawCfg) {
+  const envGemini = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+  const envOpenRouter = String(process.env.OPENROUTER_API_KEY || "").trim();
+  const geminiKey = rawCfg.geminiApiKey || envGemini;
+  const openrouterKey = rawCfg.openrouterApiKey || envOpenRouter;
+  return {
+    geminiKey,
+    geminiSource: rawCfg.geminiApiKey ? "admin" : envGemini ? "env" : "none",
+    openrouterKey,
+    openrouterSource: rawCfg.openrouterApiKey ? "admin" : envOpenRouter ? "env" : "none",
+  };
+}
+
+export function getPublicAiConfig(conn) {
+  const raw = loadRawAiConfig(conn);
+  const keys = resolveEffectiveKeys(raw);
+  return {
+    providerMode: raw.providerMode,
+    geminiModel: raw.geminiModel,
+    openrouterModel: raw.openrouterModel,
+    temperature: raw.temperature,
+    updatedAt: raw.updatedAt,
+    geminiConfigured: Boolean(keys.geminiKey),
+    geminiSource: keys.geminiSource,
+    geminiKeyMasked: keys.geminiKey ? admin_engine.maskSecretToken(keys.geminiKey) : "",
+    openrouterConfigured: Boolean(keys.openrouterKey),
+    openrouterSource: keys.openrouterSource,
+    openrouterKeyMasked: keys.openrouterKey ? admin_engine.maskSecretToken(keys.openrouterKey) : "",
+    presets: AI_MODEL_PRESETS,
+  };
+}
+
+export function saveAiConfig(conn, patch = {}) {
+  const cur = loadRawAiConfig(conn);
+  const modeRaw = String(patch.providerMode ?? cur.providerMode).trim().toLowerCase();
+  const validModes = new Set(["auto", "auto_or", "gemini", "openrouter"]);
+  const next = {
+    providerMode: validModes.has(modeRaw) ? modeRaw : cur.providerMode,
+    geminiModel: String(patch.geminiModel ?? cur.geminiModel).trim().slice(0, 120) || DEFAULT_AI_CONFIG.geminiModel,
+    openrouterModel: String(patch.openrouterModel ?? cur.openrouterModel).trim().slice(0, 120) || DEFAULT_AI_CONFIG.openrouterModel,
+    geminiApiKey: cur.geminiApiKey,
+    openrouterApiKey: cur.openrouterApiKey,
+    temperature:
+      patch.temperature !== undefined
+        ? Math.max(0, Math.min(1, Number(patch.temperature) || 0.3))
+        : cur.temperature,
+    updatedAt: nowTs(),
+  };
+
+  if (patch.clearGeminiKey) {
+    next.geminiApiKey = "";
+  } else if (typeof patch.geminiApiKey === "string" && patch.geminiApiKey.trim()) {
+    next.geminiApiKey = patch.geminiApiKey.trim().slice(0, 300);
+  }
+
+  if (patch.clearOpenrouterKey) {
+    next.openrouterApiKey = "";
+  } else if (typeof patch.openrouterApiKey === "string" && patch.openrouterApiKey.trim()) {
+    next.openrouterApiKey = patch.openrouterApiKey.trim().slice(0, 300);
+  }
+
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, AI_CONFIG_KEY, next);
+  return getPublicAiConfig(conn);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Pre-Write Backup Store & Rollback Engine (Mandatory before EVERY write)
+// ---------------------------------------------------------------------------
+
+function loadAiBackupsRaw(conn) {
+  const arr = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, AI_BACKUPS_KEY, () => []);
+  return Array.isArray(arr) ? arr : [];
+}
+
+function saveAiBackupsRaw(conn, list) {
+  const trimmed = (Array.isArray(list) ? list : []).slice(0, MAX_AI_BACKUPS);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, AI_BACKUPS_KEY, trimmed);
+  return trimmed;
+}
+
+export function listAiBackups(conn, limit = 25) {
+  const max = Math.max(1, Math.min(MAX_AI_BACKUPS, Number(limit) || 25));
+  return loadAiBackupsRaw(conn)
+    .slice(0, max)
+    .map((b) => ({
+      backupId: b.backupId,
+      actionType: b.actionType,
+      title: b.title,
+      summary: b.summary,
+      scope: b.scope,
+      targetLabel: b.targetLabel || "",
+      createdAt: b.createdAt,
+      createdAtText: b.createdAtText || admin_engine.formatVietnamTime(b.createdAt),
+      restoredAt: b.restoredAt || 0,
+      restoredAtText: b.restoredAt ? admin_engine.formatVietnamTime(b.restoredAt) : "",
+      canRollback: Boolean(b.canRollback !== false && b.beforeState),
+    }));
+}
+
+function capturePreWriteBackup(conn, action) {
+  const now = nowTs();
+  const backupId = makeShortId("AIBK");
+  const type = action.actionType;
+  const args = action.args || {};
+
+  let scope = "config";
+  let targetLabel = "Cấu hình toàn hệ thống";
+  let beforeState = null;
+
+  if (type === "set_vip") {
+    const pid = String(args.playerId || "").trim();
+    const pRow = mp.getPlayerRow(conn, pid);
+    if (!pRow) throw new Error(`Không tìm thấy nhân vật ${pid} để tạo bản sao trước khi đổi VIP!`);
+    scope = "player_vip";
+    targetLabel = `${pRow.player_name || pid} (${pid})`;
+    beforeState = {
+      playerId: pid,
+      vip: mp.safeInt(pRow.vip, 0),
+      chargeState: deepClone(
+        mp.loadSharedState(conn, pid, "player_charge_events", () => ({
+          Orders: [],
+          PendingOrders: {},
+          OrderHistory: [],
+          FirstUsedProducts: [],
+          VipEXP: 0,
+          TotalChargePoint: 0,
+        }))
+      ),
+    };
+  } else if (type === "set_ban") {
+    const pid = String(args.playerId || "").trim();
+    const pRow = mp.getPlayerRow(conn, pid);
+    scope = "player_ban";
+    targetLabel = `${pRow?.player_name || pid} (${pid})`;
+    beforeState = {
+      playerId: pid,
+      bannedPlayers: deepClone(admin_engine.getBannedPlayers(conn)),
+    };
+  } else if (type === "mute_chat") {
+    const pid = String(args.playerId || "").trim();
+    const pRow = mp.getPlayerRow(conn, pid);
+    scope = "chat_moderation";
+    targetLabel = `${pRow?.player_name || pid} (${pid})`;
+    beforeState = {
+      playerId: pid,
+      chatModeration: deepClone(admin_engine.getChatModeration(conn)),
+    };
+  } else if (type === "send_reward") {
+    const target = String(args.target || "ALL").trim();
+    const isGlobal = target.toUpperCase() === "ALL" || /^S[1-9]\d*$/i.test(target);
+    if (isGlobal) {
+      scope = "global_rewards";
+      targetLabel = target.toUpperCase();
+      beforeState = {
+        globalRewards: deepClone(admin_engine.getGlobalRewardCampaigns(conn)),
+      };
+    } else {
+      const pRow = mp.getPlayerRow(conn, target);
+      if (!pRow) throw new Error(`Không tìm thấy nhân vật ${target} để tạo bản sao trước khi phát quà!`);
+      scope = "player_reward";
+      targetLabel = `${pRow.player_name || target} (${target})`;
+      beforeState = {
+        playerId: target,
+        rewardCenter: deepClone(mp.loadSharedState(conn, target, "reward_center", () => [])),
+      };
+    }
+  } else if (type === "send_email") {
+    const target = String(args.target || "ALL").trim();
+    const isGlobal = target.toUpperCase() === "ALL" || /^S[1-9]\d*$/i.test(target);
+    if (isGlobal) {
+      scope = "global_emails";
+      targetLabel = target.toUpperCase();
+      beforeState = {
+        globalEmails: deepClone(admin_engine.getGlobalEmailCampaigns(conn)),
+      };
+    } else {
+      const pRow = mp.getPlayerRow(conn, target);
+      if (!pRow) throw new Error(`Không tìm thấy nhân vật ${target} để tạo bản sao trước khi gửi thư!`);
+      scope = "player_email";
+      targetLabel = `${pRow.player_name || target} (${target})`;
+      beforeState = {
+        playerId: target,
+        playerEmail: deepClone(mp.loadSharedState(conn, target, "player_email", () => [])),
+      };
+    }
+  } else if (type === "upsert_giftcode") {
+    scope = "giftcodes";
+    targetLabel = `Giftcode ${String(args.code || "").toUpperCase()}`;
+    beforeState = {
+      giftcodes: deepClone(admin_engine.getGiftCodes(conn)),
+    };
+  } else if (type === "toggle_event") {
+    scope = "events";
+    targetLabel = String(args.eventId || args.name || "Sự kiện");
+    beforeState = {
+      events: deepClone(admin_engine.getAdminEvents(conn)),
+    };
+  } else if (type === "add_notice") {
+    scope = "notices";
+    targetLabel = String(args.title || "Thông báo");
+    beforeState = {
+      notices: deepClone(admin_engine.getAdminNotices(conn)),
+    };
+  } else if (type === "update_system_config") {
+    scope = "system_config";
+    targetLabel = "Cấu hình hệ thống";
+    beforeState = {
+      systemConfig: deepClone(admin_engine.getSystemConfig(conn)),
+    };
+  } else if (type === "broadcast_chat") {
+    scope = "broadcast";
+    targetLabel = "Loa toàn server";
+    beforeState = {
+      note: "Loa chat không ghi DB; ghi nhận mốc thời gian phát sóng.",
+      sentAt: now,
+    };
+  } else {
+    scope = "full_admin_config";
+    targetLabel = "Toàn bộ cấu hình Admin";
+    beforeState = {
+      adminBackup: deepClone(admin_engine.exportAdminBackup(conn)),
+    };
+  }
+
+  const record = {
+    backupId,
+    actionType: type,
+    title: action.title,
+    summary: action.summary,
+    scope,
+    targetLabel,
+    createdAt: now,
+    createdAtText: admin_engine.formatVietnamTime(now),
+    restoredAt: 0,
+    canRollback: scope !== "broadcast",
+    beforeState,
+  };
+
+  const list = loadAiBackupsRaw(conn);
+  list.unshift(record);
+  saveAiBackupsRaw(conn, list);
+  return record;
+}
+
+export async function rollbackAiBackup(conn, backupId, runtimeCtx = {}) {
+  const id = String(backupId || "").trim();
+  if (!id) throw new Error("Thiếu mã bản sao (backupId)!");
+
+  const list = loadAiBackupsRaw(conn);
+  const idx = list.findIndex((b) => b && b.backupId === id);
+  if (idx < 0) throw new Error(`Không tìm thấy bản sao ${id}!`);
+
+  const rec = list[idx];
+  if (!rec.canRollback || !rec.beforeState) {
+    throw new Error(`Bản sao ${id} thuộc loại không thể hoàn tác (VD: Loa chat realtime).`);
+  }
+
+  const st = rec.beforeState;
+  const ensureLoaded = runtimeCtx.ensurePlayerLoaded;
+  if (st.playerId && typeof ensureLoaded === "function") {
+    await ensureLoaded(String(st.playerId));
+  }
+
+  let detailMsg = "";
+  if (rec.scope === "player_vip") {
+    conn.execute("UPDATE players SET vip = ? WHERE player_id = ?", [mp.safeInt(st.vip, 0), String(st.playerId)]);
+    mp.saveSharedState(conn, String(st.playerId), "player_charge_events", st.chargeState || {});
+    detailMsg = `Đã khôi phục VIP của ${rec.targetLabel} về VIP ${st.vip}.`;
+  } else if (rec.scope === "player_ban") {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_banned_players", st.bannedPlayers || {});
+    detailMsg = `Đã khôi phục trạng thái khóa tài khoản cho ${rec.targetLabel}.`;
+  } else if (rec.scope === "chat_moderation") {
+    admin_engine.saveChatModeration(conn, st.chatModeration || {});
+    detailMsg = `Đã khôi phục trạng thái cấm chat cho ${rec.targetLabel}.`;
+  } else if (rec.scope === "global_rewards") {
+    admin_engine.saveGlobalRewardCampaigns(conn, Array.isArray(st.globalRewards) ? st.globalRewards : []);
+    detailMsg = `Đã hoàn tác chiến dịch phát quà toàn cụm (${rec.targetLabel}).`;
+  } else if (rec.scope === "player_reward") {
+    mp.saveSharedState(conn, String(st.playerId), "reward_center", Array.isArray(st.rewardCenter) ? st.rewardCenter : []);
+    detailMsg = `Đã hoàn tác hộp quà (reward_center) của ${rec.targetLabel}.`;
+  } else if (rec.scope === "global_emails") {
+    admin_engine.saveGlobalEmailCampaigns(conn, Array.isArray(st.globalEmails) ? st.globalEmails : []);
+    detailMsg = `Đã hoàn tác chiến dịch thư hệ thống (${rec.targetLabel}).`;
+  } else if (rec.scope === "player_email") {
+    mp.saveSharedState(conn, String(st.playerId), "player_email", Array.isArray(st.playerEmail) ? st.playerEmail : []);
+    detailMsg = `Đã hoàn tác hộp thư của ${rec.targetLabel}.`;
+  } else if (rec.scope === "giftcodes") {
+    admin_engine.saveGiftCodes(conn, Array.isArray(st.giftcodes) ? st.giftcodes : [], { allowOverwriteUsage: true });
+    detailMsg = `Đã khôi phục danh sách Giftcode về trạng thái trước đó.`;
+  } else if (rec.scope === "events") {
+    admin_engine.saveAdminEvents(conn, Array.isArray(st.events) ? st.events : []);
+    admin_engine.bumpLiveSyncVersion();
+    detailMsg = `Đã khôi phục cấu hình Sự Kiện về trạng thái trước đó.`;
+  } else if (rec.scope === "notices") {
+    admin_engine.saveAdminNotices(conn, Array.isArray(st.notices) ? st.notices : []);
+    admin_engine.bumpLiveSyncVersion();
+    detailMsg = `Đã khôi phục danh sách Thông Báo về trạng thái trước đó.`;
+  } else if (rec.scope === "system_config") {
+    admin_engine.saveSystemConfig(conn, st.systemConfig || {});
+    admin_engine.bumpLiveSyncVersion();
+    detailMsg = `Đã khôi phục Cấu Hình Hệ Thống về trạng thái trước đó.`;
+  } else if (rec.scope === "full_admin_config" && st.adminBackup) {
+    admin_engine.importAdminBackup(conn, st.adminBackup);
+    detailMsg = `Đã khôi phục toàn bộ cấu hình Admin từ bản sao.`;
+  } else {
+    throw new Error(`Không hỗ trợ khôi phục scope: ${rec.scope}`);
+  }
+
+  rec.restoredAt = nowTs();
+  saveAiBackupsRaw(conn, list);
+
+  admin_engine.appendAuditLog(conn, {
+    action: "ai.backup.rollback",
+    category: "backup",
+    summary: `[AI Rollback] ${detailMsg} (${id})`,
+    detail: { backupId: id, scope: rec.scope, targetLabel: rec.targetLabel },
+  });
+
+  if (typeof runtimeCtx.flushWrites === "function") {
+    const fl = await runtimeCtx.flushWrites();
+    if (fl && fl.ok === false) {
+      throw new Error("Đã khôi phục trên RAM nhưng flush lên Turso gặp sự cố — hãy thử Flush Turso ngay!");
+    }
+  }
+
+  return {
+    ok: true,
+    backupId: id,
+    message: detailMsg,
+    restoredAt: rec.restoredAt,
+    restoredAtText: admin_engine.formatVietnamTime(rec.restoredAt),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Tool Definitions (Read auto-exec + Write proposal-only)
+// ---------------------------------------------------------------------------
+
+const TOOL_SPECS = [
+  // ---- READ-ONLY TOOLS (Auto-executed) ----
+  {
+    name: "get_system_overview",
+    mode: "read",
+    description:
+      "Lấy tổng quan hệ thống hiện tại: số người chơi, số online, danh sách server, cấu hình hệ thống (bảo trì, chế độ vô hạn, hệ số vàng/exp), số sự kiện đang bật, số giftcode, tình trạng DB/Turso.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "search_players",
+    mode: "read",
+    description:
+      "Tìm kiếm người chơi theo tên nhân vật, mã player_id, email, số điện thoại hoặc tên tài khoản (tìm cả RAM lẫn snapshot offline trên Turso).",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Từ khóa tìm kiếm (tên, email, SĐT, player_id). Bỏ trống để lấy danh sách gần nhất." },
+        limit: { type: "integer", description: "Số kết quả tối đa (mặc định 15, tối đa 30)." },
+      },
+    },
+  },
+  {
+    name: "get_player_detail",
+    mode: "read",
+    description:
+      "Xem chi tiết hồ sơ 1 nhân vật theo playerId: cấp độ, VIP, Vàng, Kim Cương, Lực chiến, tài khoản liên kết, trạng thái cấm chơi/cấm chat, đội hình tướng.",
+    parameters: {
+      type: "object",
+      properties: {
+        playerId: { type: "string", description: "Mã nhân vật (player_id), ví dụ '00000012'." },
+      },
+      required: ["playerId"],
+    },
+  },
+  {
+    name: "search_catalog",
+    mode: "read",
+    description:
+      "Tra cứu mã vật phẩm (item/goods), tướng (hero), sủng vật (pet), trang bị (equip), bảo vật (treasure), tiền tệ (currency) theo tên tiếng Việt hoặc mã ID. Luôn gọi tool này trước khi đề xuất phát quà hoặc tạo Giftcode để đảm bảo đúng ResourceTypeSub và ModelId!",
+    parameters: {
+      type: "object",
+      properties: {
+        kind: {
+          type: "string",
+          description: "Loại cần tìm: 'all', 'currency', 'goods', 'hero', 'pet', 'equip', 'treasure'.",
+        },
+        query: { type: "string", description: "Tên tiếng Việt hoặc mã ID (VD: 'Bá Hạ', 'Kim Cương', 'Vé Quay', '24010607')." },
+        limit: { type: "integer", description: "Số kết quả tối đa (mặc định 20, tối đa 40)." },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "list_events",
+    mode: "read",
+    description: "Liệt kê tất cả sự kiện Timed đang có, trạng thái bật/tắt, thời gian bắt đầu/kết thúc và nhóm xung đột độc quyền.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "list_giftcodes",
+    mode: "read",
+    description: "Liệt kê danh sách tất cả Giftcode hiện có, lượt đã dùng, hạn dùng và phần thưởng.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "list_notices",
+    mode: "read",
+    description: "Liệt kê danh sách thông báo trong game hiện tại.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "get_charge_orders",
+    mode: "read",
+    description: "Xem danh sách đơn nạp VietQR / nạp thẻ gần đây (có thể lọc theo từ khóa tên/playerId/payCode).",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Từ khóa lọc tùy chọn." },
+        limit: { type: "integer", description: "Số đơn tối đa (mặc định 20)." },
+      },
+    },
+  },
+  {
+    name: "get_audit_and_backups",
+    mode: "read",
+    description: "Xem nhật ký thao tác Admin gần đây (audit logs) và danh sách bản sao dự phòng AI (AI backups).",
+    parameters: {
+      type: "object",
+      properties: {
+        limit: { type: "integer", description: "Số dòng tối đa (mặc định 15)." },
+      },
+    },
+  },
+
+  // ---- WRITE TOOLS (NEVER auto-execute — always return confirmation card + mandatory pre-write backup!) ----
+  {
+    name: "propose_send_reward",
+    mode: "write",
+    description:
+      "ĐỀ XUẤT phát quà (qua hộp Quà Trung Tâm) cho 1 nhân vật cụ thể (playerId), 1 server ('S1', 'S2', 'S3') hoặc toàn cụm ('ALL'). Sẽ KHÔNG chạy ngay mà tạo thẻ xác nhận + tự động tạo bản sao trước khi ghi DB.",
+    parameters: {
+      type: "object",
+      properties: {
+        target: { type: "string", description: "player_id cụ thể, hoặc 'S1'/'S2'/'S3', hoặc 'ALL'." },
+        title: { type: "string", description: "Tiêu đề hộp quà (tối đa 100 ký tự)." },
+        content: { type: "string", description: "Nội dung lời nhắn." },
+        resources: {
+          type: "array",
+          description: "Danh sách phần thưởng. Mỗi phần tử gồm ResourceTypeSub (VD: 1111=Kim Cương, 1112=Vàng, 1605=Đạo cụ, 1201=Tướng, 2401=Sủng vật), ModelId (0 nếu là tiền tệ, hoặc mã vật phẩm/tướng/pet), Num (số lượng).",
+          items: {
+            type: "object",
+            properties: {
+              ResourceTypeSub: { type: "integer" },
+              ModelId: { type: "integer" },
+              Num: { type: "integer" },
+            },
+            required: ["ResourceTypeSub", "Num"],
+          },
+        },
+      },
+      required: ["target", "title", "resources"],
+    },
+  },
+  {
+    name: "propose_send_email",
+    mode: "write",
+    description:
+      "ĐỀ XUẤT gửi thư thông báo (không kèm vật phẩm) cho 1 nhân vật (playerId), 1 server ('S1'/'S2'/'S3') hoặc 'ALL'. Cần Admin xác nhận + tự động tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        target: { type: "string", description: "player_id, 'S1'/'S2'/'S3' hoặc 'ALL'." },
+        title: { type: "string", description: "Tiêu đề thư." },
+        content: { type: "string", description: "Nội dung thư." },
+      },
+      required: ["target", "title", "content"],
+    },
+  },
+  {
+    name: "propose_set_vip",
+    mode: "write",
+    description: "ĐỀ XUẤT đặt cấp VIP mới cho 1 nhân vật (0..30). Cần Admin xác nhận + tự động tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        playerId: { type: "string", description: "Mã player_id của nhân vật." },
+        vip: { type: "integer", description: "Cấp VIP muốn đặt (0 đến 30; 20 = VIP 20, 30 = SVIP 10 MAX)." },
+      },
+      required: ["playerId", "vip"],
+    },
+  },
+  {
+    name: "propose_set_ban",
+    mode: "write",
+    description: "ĐỀ XUẤT khóa (ban) hoặc mở khóa (unban) tài khoản 1 nhân vật. Cần Admin xác nhận + tự động tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        playerId: { type: "string", description: "Mã player_id của nhân vật." },
+        banned: { type: "boolean", description: "true = Khóa chơi, false = Mở khóa." },
+        reason: { type: "string", description: "Lý do khóa (nếu banned = true)." },
+      },
+      required: ["playerId", "banned"],
+    },
+  },
+  {
+    name: "propose_mute_chat",
+    mode: "write",
+    description: "ĐỀ XUẤT cấm chat hoặc gỡ cấm chat 1 nhân vật. Cần Admin xác nhận + tự động tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        playerId: { type: "string", description: "Mã player_id." },
+        muted: { type: "boolean", description: "true = Cấm chat, false = Gỡ cấm chat." },
+        minutes: { type: "integer", description: "Số phút cấm chat (0 = vĩnh viễn)." },
+        reason: { type: "string", description: "Lý do cấm chat." },
+      },
+      required: ["playerId", "muted"],
+    },
+  },
+  {
+    name: "propose_upsert_giftcode",
+    mode: "write",
+    description: "ĐỀ XUẤT tạo mới hoặc cập nhật 1 Giftcode. Cần Admin xác nhận + tự động tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "Mã giftcode viết hoa không dấu (VD: 'QUATET2026')." },
+        title: { type: "string", description: "Tên mô tả giftcode." },
+        maxUses: { type: "integer", description: "Tổng lượt dùng tối đa (0 = không giới hạn)." },
+        endDate: { type: "string", description: "Thời hạn kết thúc dạng 'YYYY-MM-DD HH:mm:ss' (mặc định '2099-12-31 23:59:59')." },
+        enabled: { type: "boolean", description: "true = bật, false = tắt." },
+        resources: {
+          type: "array",
+          description: "Danh sách phần thưởng của giftcode.",
+          items: {
+            type: "object",
+            properties: {
+              ResourceTypeSub: { type: "integer" },
+              ModelId: { type: "integer" },
+              Num: { type: "integer" },
+            },
+            required: ["ResourceTypeSub", "Num"],
+          },
+        },
+      },
+      required: ["code", "resources"],
+    },
+  },
+  {
+    name: "propose_toggle_event",
+    mode: "write",
+    description:
+      "ĐỀ XUẤT bật/tắt hoặc đổi ngày kết thúc 1 sự kiện có sẵn (dựa theo eventId từ list_events). Tự kiểm tra xung đột nhóm sự kiện độc quyền. Cần Admin xác nhận + tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        eventId: { type: "string", description: "ID sự kiện từ list_events (VD: 'evt-4409-wishing-tree')." },
+        enabled: { type: "boolean", description: "true = bật, false = tắt." },
+        startDate: { type: "string", description: "Ngày bắt đầu tùy chọn 'YYYY-MM-DD HH:mm:ss'." },
+        endDate: { type: "string", description: "Ngày kết thúc tùy chọn 'YYYY-MM-DD HH:mm:ss'." },
+      },
+      required: ["eventId", "enabled"],
+    },
+  },
+  {
+    name: "propose_add_notice",
+    mode: "write",
+    description: "ĐỀ XUẤT thêm thông báo mới vào danh sách Thông Báo trong game. Cần Admin xác nhận + tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Tiêu đề thông báo." },
+        content: { type: "string", description: "Nội dung thông báo." },
+        tag: { type: "string", description: "Nhãn ngắn (VD: 'HOT', 'BẢO TRÌ', 'SỰ KIỆN')." },
+        enabled: { type: "boolean", description: "true = hiển thị ngay." },
+      },
+      required: ["title", "content"],
+    },
+  },
+  {
+    name: "propose_update_system_config",
+    mode: "write",
+    description: "ĐỀ XUẤT cập nhật cấu hình hệ thống (bảo trì, thông báo bảo trì, chế độ vô hạn, hệ số vàng/exp/độ khó cốt truyện). Cần Admin xác nhận + tạo bản sao trước khi ghi.",
+    parameters: {
+      type: "object",
+      properties: {
+        maintenanceMode: { type: "boolean" },
+        maintenanceMsg: { type: "string" },
+        unlimitedMode: { type: "boolean" },
+        storyGoldMult: { type: "number" },
+        storyExpMult: { type: "number" },
+        storyDifficultyMult: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "propose_broadcast_chat",
+    mode: "write",
+    description: "ĐỀ XUẤT phát loa thông báo realtime tới toàn bộ người chơi đang online. Cần Admin xác nhận trước khi phát.",
+    parameters: {
+      type: "object",
+      properties: {
+        message: { type: "string", description: "Nội dung loa thông báo (tối đa 300 ký tự)." },
+      },
+      required: ["message"],
+    },
+  },
+];
+
+const TOOL_BY_NAME = new Map(TOOL_SPECS.map((t) => [t.name, t]));
+
+// ---------------------------------------------------------------------------
+// 4. Read Tool Executor & Write Proposal Builder
+// ---------------------------------------------------------------------------
+
+async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
+  if (name === "get_system_overview") {
+    const dash = admin_engine.getAdminDashboard(conn, {
+      chatOnline: runtimeCtx.chatOnline || 0,
+      onlinePlayerIds: runtimeCtx.onlinePlayerIds || new Set(),
+      lastSeenMap: runtimeCtx.lastSeenMap || new Map(),
+      serverNow: nowTs(),
+      dbMode: runtimeCtx.dbMode || "render-turso",
+      version: runtimeCtx.version || "unknown",
+    });
+    const activeEvents = (dash.events || []).filter((e) => e.enabled);
+    return {
+      version: dash.version,
+      dbMode: dash.dbMode,
+      stats: dash.stats,
+      systemConfig: dash.systemConfig,
+      servers: (dash.servers || []).map((s) => ({
+        id: s.id,
+        name: s.name,
+        status: s.status,
+        maintenance: Boolean(s.maintenance),
+        apiUrl: s.apiUrl || "",
+      })),
+      activeEventsCount: activeEvents.length,
+      totalEventsCount: (dash.events || []).length,
+      giftcodesCount: (dash.giftcodes || []).length,
+      noticesCount: (dash.notices || []).length,
+      bannedCount: Object.keys(dash.bannedPlayers || {}).length,
+      healthExtra: runtimeCtx.getHealthSummary ? runtimeCtx.getHealthSummary() : null,
+    };
+  }
+
+  if (name === "search_players") {
+    const query = String(args.query || "").trim();
+    const limit = Math.max(1, Math.min(30, Number(args.limit) || 15));
+    const list = admin_engine.listRealPlayers(
+      conn,
+      query,
+      {
+        onlinePlayerIds: runtimeCtx.onlinePlayerIds || new Set(),
+        lastSeenMap: runtimeCtx.lastSeenMap || new Map(),
+        serverNow: nowTs(),
+      },
+      { limit }
+    );
+    let results = list.map((p) => ({
+      player_id: p.player_id,
+      player_name: p.player_name,
+      server_id: p.server_id,
+      lv: p.lv,
+      vip: p.vip,
+      fap: p.fap,
+      diamond: p.diamond,
+      gold: p.gold,
+      username: p.username || "",
+      email: p.email || "",
+      phone: p.phone || "",
+      online: Boolean(p.online),
+      banned: Boolean(p.banned),
+      muted: Boolean(p.muted),
+    }));
+    if (query && results.length < limit && typeof runtimeCtx.searchOfflinePlayers === "function") {
+      try {
+        const extra = await runtimeCtx.searchOfflinePlayers(query, limit - results.length, new Set(results.map((r) => String(r.player_id))));
+        if (Array.isArray(extra) && extra.length > 0) {
+          results = results.concat(extra);
+        }
+      } catch {
+        // ignore offline fallback error
+      }
+    }
+    return { count: results.length, query, players: results.slice(0, limit) };
+  }
+
+  if (name === "get_player_detail") {
+    const pid = String(args.playerId || "").trim();
+    if (!pid) return { error: "Thiếu playerId" };
+    if (typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(pid);
+    }
+    const summary = admin_engine.getPlayerSummaryAdmin(conn, pid, {
+      onlinePlayerIds: runtimeCtx.onlinePlayerIds || new Set(),
+      lastSeenMap: runtimeCtx.lastSeenMap || new Map(),
+      serverNow: nowTs(),
+    });
+    if (!summary) return { error: `Không tìm thấy người chơi ${pid}` };
+    return summary;
+  }
+
+  if (name === "search_catalog") {
+    const kind = String(args.kind || "all").trim();
+    const query = String(args.query || "").trim();
+    const limit = Math.max(1, Math.min(40, Number(args.limit) || 20));
+    const items = admin_engine.searchCatalog(kind, query, limit);
+    return { count: items.length, kind, query, items };
+  }
+
+  if (name === "list_events") {
+    const events = admin_engine.getAdminEvents(conn);
+    return {
+      count: events.length,
+      events: events.map((e) => {
+        const ci = admin_engine.getEventConflictInfo(e);
+        return {
+          id: e.id,
+          name: e.name,
+          moduleSub: e.moduleSub,
+          activityId: e.activityId,
+          enabled: Boolean(e.enabled),
+          startDate: e.startDate,
+          endDate: e.endDate,
+          conflictGroup: ci?.groupKey || "",
+          conflictLabel: ci?.groupLabel || "",
+          multiAllowed: Boolean(ci?.multiAllowed),
+        };
+      }),
+    };
+  }
+
+  if (name === "list_giftcodes") {
+    const list = admin_engine.getGiftCodes(conn);
+    return {
+      count: list.length,
+      giftcodes: list.slice(0, 40).map((g) => ({
+        id: g.id,
+        code: g.code,
+        title: g.title,
+        enabled: Boolean(g.enabled),
+        usedCount: g.usedCount || 0,
+        maxUses: g.maxUses || 0,
+        endDate: g.endDate,
+        resources: g.resources,
+      })),
+    };
+  }
+
+  if (name === "list_notices") {
+    const list = admin_engine.getAdminNotices(conn);
+    return { count: list.length, notices: list.slice(0, 30) };
+  }
+
+  if (name === "get_charge_orders") {
+    const limit = Math.max(1, Math.min(30, Number(args.limit) || 20));
+    const res = admin_engine.getChargeOrdersAdmin(conn, { limit });
+    const q = String(args.query || "").trim().toLowerCase();
+    let orders = Array.isArray(res?.orders) ? res.orders : [];
+    if (q) {
+      orders = orders.filter((o) =>
+        `${o.OrderId || ""} ${o.PayCode || ""} ${o.PlayerId || ""} ${o.PlayerName || ""} ${o.Status || ""}`
+          .toLowerCase()
+          .includes(q)
+      );
+    }
+    return { count: orders.length, stats: res?.stats || {}, orders: orders.slice(0, limit) };
+  }
+
+  if (name === "get_audit_and_backups") {
+    const limit = Math.max(1, Math.min(25, Number(args.limit) || 15));
+    return {
+      auditLogs: admin_engine.getAuditLogs(conn, { limit }),
+      aiBackups: listAiBackups(conn, limit),
+    };
+  }
+
+  return { error: `Unknown read tool: ${name}` };
+}
+
+async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
+  prunePendingActions();
+  const actionType = toolName.replace(/^propose_/, "");
+  const actionId = makeShortId("AIACT");
+  const normalizedArgs = deepClone(args) || {};
+
+  let title = "Xác nhận thao tác quản trị";
+  let summary = "";
+  let details = [];
+  let warning = "";
+  let backupScopeLabel = "Bản sao cấu hình liên quan";
+
+  if (actionType === "send_reward") {
+    const target = String(normalizedArgs.target || "ALL").trim();
+    const resources = admin_engine.normalizeResourceList(normalizedArgs.resources || []);
+    if (resources.length === 0) {
+      throw new Error("Danh sách phần thưởng trống hoặc không hợp lệ (cần ResourceTypeSub, ModelId, Num > 0).");
+    }
+    normalizedArgs.target = target;
+    normalizedArgs.resources = resources;
+    const isGlobal = target.toUpperCase() === "ALL" || /^S[1-9]\d*$/i.test(target);
+    if (!isGlobal && typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(target);
+    }
+    const preview = admin_engine.previewRewardImpact(conn, {
+      target,
+      mode: "add",
+      resources,
+    });
+    title = `Phát quà cho ${isGlobal ? target.toUpperCase() : preview?.targetLabel || target}`;
+    summary = `${normalizedArgs.title || "Quà Từ Admin"} — ${resources.length} loại phần thưởng (ảnh hưởng ~${preview?.affectedCount ?? "?"} người chơi).`;
+    details = [
+      { label: "Đối tượng", value: isGlobal ? target.toUpperCase() : `${preview?.targetLabel || target} (${target})` },
+      { label: "Tiêu đề", value: String(normalizedArgs.title || "Quà Từ Admin") },
+      { label: "Nội dung", value: String(normalizedArgs.content || "Chúc bạn chơi game vui vẻ!") },
+      {
+        label: "Phần thưởng",
+        value: resources
+          .map((r) => `${admin_engine.resolveResourceName(r.ResourceTypeSub, r.ModelId)} × ${Number(r.Num).toLocaleString("vi-VN")}`)
+          .join(", "),
+      },
+    ];
+    backupScopeLabel = isGlobal ? "Bản sao danh sách Chiến dịch Phát Quà Toàn Cụm" : `Bản sao hộp quà nhân vật ${target}`;
+  } else if (actionType === "send_email") {
+    const target = String(normalizedArgs.target || "ALL").trim();
+    const isGlobal = target.toUpperCase() === "ALL" || /^S[1-9]\d*$/i.test(target);
+    if (!isGlobal && typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(target);
+    }
+    title = `Gửi thư hệ thống tới ${target}`;
+    summary = `${normalizedArgs.title || "Thư Hệ Thống"}`;
+    details = [
+      { label: "Đối tượng", value: target },
+      { label: "Tiêu đề", value: String(normalizedArgs.title || "Thư Hệ Thống") },
+      { label: "Nội dung", value: String(normalizedArgs.content || "").slice(0, 300) },
+    ];
+    backupScopeLabel = isGlobal ? "Bản sao Chiến dịch Thư Hệ Thống" : `Bản sao hộp thư nhân vật ${target}`;
+  } else if (actionType === "set_vip") {
+    const pid = String(normalizedArgs.playerId || "").trim();
+    if (typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(pid);
+    }
+    const pRow = mp.getPlayerRow(conn, pid);
+    if (!pRow) throw new Error(`Không tìm thấy người chơi ${pid}!`);
+    const targetVip = Math.max(0, Math.min(30, mp.safeInt(normalizedArgs.vip, 0)));
+    normalizedArgs.playerId = pid;
+    normalizedArgs.vip = targetVip;
+    title = `Đổi cấp VIP: ${pRow.player_name || pid}`;
+    summary = `VIP ${mp.safeInt(pRow.vip, 0)} → VIP ${targetVip}`;
+    details = [
+      { label: "Nhân vật", value: `${pRow.player_name || pid} (${pid} · S${pRow.server_id || 1})` },
+      { label: "VIP hiện tại", value: `VIP ${mp.safeInt(pRow.vip, 0)}` },
+      { label: "VIP mới", value: `VIP ${targetVip}` },
+    ];
+    backupScopeLabel = `Bản sao VIP + ChargeState của ${pRow.player_name || pid}`;
+  } else if (actionType === "set_ban") {
+    const pid = String(normalizedArgs.playerId || "").trim();
+    if (typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(pid);
+    }
+    const pRow = mp.getPlayerRow(conn, pid);
+    if (!pRow) throw new Error(`Không tìm thấy người chơi ${pid}!`);
+    const banned = Boolean(normalizedArgs.banned);
+    normalizedArgs.playerId = pid;
+    normalizedArgs.banned = banned;
+    title = banned ? `Khóa tài khoản: ${pRow.player_name || pid}` : `Mở khóa tài khoản: ${pRow.player_name || pid}`;
+    summary = banned ? `Lý do: ${normalizedArgs.reason || "Vi phạm quy định"}` : "Cho phép đăng nhập trở lại";
+    details = [
+      { label: "Nhân vật", value: `${pRow.player_name || pid} (${pid} · S${pRow.server_id || 1})` },
+      { label: "Hành động", value: banned ? "CẤM CHƠI (BAN)" : "MỞ KHÓA (UNBAN)" },
+      { label: "Lý do", value: String(normalizedArgs.reason || "Vi phạm quy định máy chủ") },
+    ];
+    backupScopeLabel = "Bản sao danh sách tài khoản bị khóa";
+  } else if (actionType === "mute_chat") {
+    const pid = String(normalizedArgs.playerId || "").trim();
+    if (typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(pid);
+    }
+    const pRow = mp.getPlayerRow(conn, pid);
+    const muted = Boolean(normalizedArgs.muted);
+    const mins = Math.max(0, mp.safeInt(normalizedArgs.minutes, 60));
+    normalizedArgs.playerId = pid;
+    normalizedArgs.muted = muted;
+    normalizedArgs.minutes = mins;
+    title = muted ? `Cấm chat: ${pRow?.player_name || pid}` : `Gỡ cấm chat: ${pRow?.player_name || pid}`;
+    summary = muted ? (mins > 0 ? `Thời hạn ${mins} phút` : "Cấm chat vĩnh viễn") : "Cho phép chat trở lại";
+    details = [
+      { label: "Nhân vật", value: `${pRow?.player_name || pid} (${pid})` },
+      { label: "Hành động", value: muted ? (mins > 0 ? `Cấm chat ${mins} phút` : "Cấm chat vĩnh viễn") : "Gỡ cấm chat" },
+      { label: "Lý do", value: String(normalizedArgs.reason || "Vi phạm quy định chat") },
+    ];
+    backupScopeLabel = "Bản sao danh sách kiểm duyệt Chat";
+  } else if (actionType === "upsert_giftcode") {
+    const code = String(normalizedArgs.code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!code) throw new Error("Mã Giftcode không hợp lệ!");
+    const resources = admin_engine.normalizeResourceList(normalizedArgs.resources || []);
+    if (resources.length === 0) throw new Error("Giftcode cần ít nhất 1 phần thưởng hợp lệ!");
+    normalizedArgs.code = code;
+    normalizedArgs.resources = resources;
+    const existing = admin_engine.getGiftCodes(conn).find((g) => g.code === code);
+    title = existing ? `Cập nhật Giftcode: ${code}` : `Tạo Giftcode mới: ${code}`;
+    summary = `${normalizedArgs.title || code} · ${resources.length} phần thưởng`;
+    details = [
+      { label: "Mã Code", value: code },
+      { label: "Tiêu đề", value: String(normalizedArgs.title || `Quà Giftcode ${code}`) },
+      { label: "Lượt tối đa", value: Number(normalizedArgs.maxUses) > 0 ? `${normalizedArgs.maxUses} lượt` : "Không giới hạn" },
+      { label: "Hết hạn", value: String(normalizedArgs.endDate || "2099-12-31 23:59:59") },
+      {
+        label: "Phần thưởng",
+        value: resources
+          .map((r) => `${admin_engine.resolveResourceName(r.ResourceTypeSub, r.ModelId)} × ${Number(r.Num).toLocaleString("vi-VN")}`)
+          .join(", "),
+      },
+    ];
+    backupScopeLabel = "Bản sao toàn bộ bảng Giftcode";
+  } else if (actionType === "toggle_event") {
+    const eventId = String(normalizedArgs.eventId || "").trim();
+    const events = admin_engine.getAdminEvents(conn);
+    const ev = events.find((e) => e.id === eventId);
+    if (!ev) throw new Error(`Không tìm thấy sự kiện '${eventId}'!`);
+    const nextEnabled = Boolean(normalizedArgs.enabled);
+    if (nextEnabled) {
+      const ci = admin_engine.getEventConflictInfo(ev);
+      if (ci && !ci.multiAllowed && ci.groupKey) {
+        const conflict = events.find(
+          (o) => o.id !== ev.id && o.enabled && admin_engine.getEventConflictInfo(o)?.groupKey === ci.groupKey
+        );
+        if (conflict) {
+          warning = `Sự kiện '${conflict.name}' đang bật trong cùng nhóm độc quyền (${ci.groupLabel}) — hệ thống sẽ TỰ ĐỘNG TẮT '${conflict.name}' để tránh xung đột!`;
+        }
+      }
+    }
+    title = `${nextEnabled ? "Bật" : "Tắt"} sự kiện: ${ev.name}`;
+    summary = `${ev.id} → ${nextEnabled ? "BẬT" : "TẮT"}`;
+    details = [
+      { label: "Sự kiện", value: `${ev.name} (${ev.id})` },
+      { label: "Trạng thái mới", value: nextEnabled ? "BẬT" : "TẮT" },
+      { label: "Bắt đầu", value: String(normalizedArgs.startDate || ev.startDate) },
+      { label: "Kết thúc", value: String(normalizedArgs.endDate || ev.endDate) },
+    ];
+    backupScopeLabel = "Bản sao toàn bộ bảng Sự Kiện (Timed)";
+  } else if (actionType === "add_notice") {
+    title = `Thêm thông báo: ${String(normalizedArgs.title || "").slice(0, 60)}`;
+    summary = String(normalizedArgs.content || "").slice(0, 120);
+    details = [
+      { label: "Nhãn", value: String(normalizedArgs.tag || "THÔNG BÁO") },
+      { label: "Tiêu đề", value: String(normalizedArgs.title || "") },
+      { label: "Nội dung", value: String(normalizedArgs.content || "").slice(0, 300) },
+    ];
+    backupScopeLabel = "Bản sao toàn bộ danh sách Thông Báo";
+  } else if (actionType === "update_system_config") {
+    const cur = admin_engine.getSystemConfig(conn);
+    title = "Cập nhật Cấu Hình Hệ Thống";
+    const diffs = [];
+    for (const k of ["maintenanceMode", "maintenanceMsg", "unlimitedMode", "storyGoldMult", "storyExpMult", "storyDifficultyMult"]) {
+      if (normalizedArgs[k] !== undefined) {
+        diffs.push({ label: k, value: `${String(cur[k])} → ${String(normalizedArgs[k])}` });
+      }
+    }
+    if (diffs.length === 0) throw new Error("Không có trường cấu hình nào được thay đổi!");
+    summary = diffs.map((d) => `${d.label}: ${d.value}`).join(" | ");
+    details = diffs;
+    backupScopeLabel = "Bản sao Cấu Hình Hệ Thống";
+  } else if (actionType === "broadcast_chat") {
+    const msg = String(normalizedArgs.message || "").trim().slice(0, 300);
+    if (!msg) throw new Error("Nội dung loa thông báo không được trống!");
+    normalizedArgs.message = msg;
+    title = "Phát Loa Thông Báo Toàn Server";
+    summary = msg;
+    details = [{ label: "Nội dung loa", value: msg }];
+    backupScopeLabel = "Ghi nhận Audit Log (Loa realtime không sửa DB)";
+  } else {
+    throw new Error(`Thao tác không được hỗ trợ: ${toolName}`);
+  }
+
+  const record = {
+    actionId,
+    actionType,
+    title,
+    summary,
+    details,
+    warning,
+    backupScopeLabel,
+    args: normalizedArgs,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + PENDING_ACTION_TTL_MS,
+  };
+  pendingActions.set(actionId, record);
+
+  return {
+    actionId: record.actionId,
+    actionType: record.actionType,
+    title: record.title,
+    summary: record.summary,
+    details: record.details,
+    warning: record.warning,
+    backupScopeLabel: record.backupScopeLabel,
+    expiresInSec: Math.floor(PENDING_ACTION_TTL_MS / 1000),
+  };
+}
+
+export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
+  prunePendingActions();
+  const id = String(actionId || "").trim();
+  const action = pendingActions.get(id);
+  if (!action) {
+    throw new Error("Đề xuất này đã hết hạn hoặc đã được thực thi trước đó. Hãy yêu cầu AI tạo lại đề xuất mới!");
+  }
+  // Consume immediately to prevent double execution
+  pendingActions.delete(id);
+
+  // Ensure target player is hydrated from Turso before backup + mutation
+  const targetPid = String(action.args?.playerId || (!/^ALL$|^S\d+$/i.test(String(action.args?.target || "")) ? action.args?.target || "" : "")).trim();
+  if (targetPid && typeof runtimeCtx.ensurePlayerLoaded === "function") {
+    await runtimeCtx.ensurePlayerLoaded(targetPid);
+  }
+
+  // STEP 1 (MANDATORY, FAIL-CLOSED): Create & flush pre-write backup BEFORE any DB write!
+  const backup = capturePreWriteBackup(conn, action);
+  if (typeof runtimeCtx.flushWrites === "function") {
+    const backupFlush = await runtimeCtx.flushWrites();
+    if (backupFlush && backupFlush.ok === false) {
+      throw new Error(`KHÔNG THỂ LƯU BẢN SAO ${backup.backupId} lên Turso — đã HỦY thao tác để bảo vệ DB!`);
+    }
+  }
+
+  // STEP 2: Execute the actual admin mutation
+  const args = action.args || {};
+  let execResult = null;
+  let refreshHint = "dashboard";
+
+  if (action.actionType === "send_reward") {
+    execResult = admin_engine.sendRewardMail(conn, {
+      target: args.target,
+      mode: "add",
+      title: args.title,
+      content: args.content,
+      resources: args.resources,
+    });
+    refreshHint = "rewards";
+  } else if (action.actionType === "send_email") {
+    execResult = admin_engine.sendSystemEmail(conn, {
+      target: args.target,
+      title: args.title,
+      content: args.content,
+      type: 1,
+    });
+    refreshHint = "rewards";
+  } else if (action.actionType === "set_vip") {
+    execResult = admin_engine.setPlayerVipAdmin(conn, {
+      player_id: args.playerId,
+      vip: args.vip,
+    });
+    refreshHint = "players";
+  } else if (action.actionType === "set_ban") {
+    execResult = admin_engine.setPlayerBan(conn, {
+      player_id: args.playerId,
+      banned: args.banned,
+      reason: args.reason,
+    });
+    refreshHint = "players";
+  } else if (action.actionType === "mute_chat") {
+    execResult = args.muted
+      ? admin_engine.mutePlayerChat(conn, {
+          playerId: args.playerId,
+          minutes: args.minutes,
+          reason: args.reason,
+        })
+      : admin_engine.unmutePlayerChat(conn, args.playerId);
+    refreshHint = "players";
+  } else if (action.actionType === "upsert_giftcode") {
+    const list = admin_engine.getGiftCodes(conn);
+    const code = String(args.code || "").toUpperCase();
+    const idx = list.findIndex((g) => g.code === code);
+    const item = {
+      id: idx >= 0 ? list[idx].id : `gc-${Date.now()}`,
+      code,
+      title: String(args.title || `Quà Giftcode ${code}`),
+      maxUses: Math.max(0, mp.safeInt(args.maxUses, 0)),
+      endDate: String(args.endDate || "2099-12-31 23:59:59"),
+      enabled: args.enabled !== false,
+      resources: args.resources,
+    };
+    if (idx >= 0) list[idx] = { ...list[idx], ...item };
+    else list.unshift(item);
+    admin_engine.saveGiftCodes(conn, list);
+    execResult = { code, updated: idx >= 0, totalGiftcodes: list.length };
+    refreshHint = "giftcodes";
+  } else if (action.actionType === "toggle_event") {
+    const list = admin_engine.getAdminEvents(conn);
+    const ev = list.find((e) => e.id === args.eventId);
+    if (!ev) throw new Error(`Không tìm thấy sự kiện ${args.eventId}!`);
+    const nextEnabled = Boolean(args.enabled);
+    if (nextEnabled) {
+      const ci = admin_engine.getEventConflictInfo(ev);
+      if (ci && !ci.multiAllowed && ci.groupKey) {
+        for (const other of list) {
+          if (other.id !== ev.id && other.enabled && admin_engine.getEventConflictInfo(other)?.groupKey === ci.groupKey) {
+            other.enabled = false;
+          }
+        }
+      }
+    }
+    ev.enabled = nextEnabled;
+    if (args.startDate) ev.startDate = String(args.startDate);
+    if (args.endDate) ev.endDate = String(args.endDate);
+    admin_engine.saveAdminEvents(conn, list);
+    admin_engine.bumpLiveSyncVersion();
+    execResult = { eventId: ev.id, name: ev.name, enabled: ev.enabled };
+    refreshHint = "events";
+  } else if (action.actionType === "add_notice") {
+    const list = admin_engine.getAdminNotices(conn);
+    const notice = {
+      id: `ntc-${Date.now()}`,
+      tag: String(args.tag || "THÔNG BÁO").slice(0, 20),
+      title: String(args.title || "").slice(0, 120),
+      content: String(args.content || "").slice(0, 2000),
+      enabled: args.enabled !== false,
+      createdAt: admin_engine.formatVietnamTime(nowTs()),
+    };
+    list.unshift(notice);
+    admin_engine.saveAdminNotices(conn, list);
+    admin_engine.bumpLiveSyncVersion();
+    execResult = { noticeId: notice.id, title: notice.title };
+    refreshHint = "notices";
+  } else if (action.actionType === "update_system_config") {
+    const saved = admin_engine.saveSystemConfig(conn, args);
+    admin_engine.bumpLiveSyncVersion();
+    execResult = { systemConfig: saved };
+    refreshHint = "system";
+  } else if (action.actionType === "broadcast_chat") {
+    if (typeof runtimeCtx.broadcastChat === "function") {
+      execResult = runtimeCtx.broadcastChat(args.message);
+    } else {
+      execResult = { sent: false, note: "Broadcast handler unavailable" };
+    }
+    refreshHint = "notices";
+  }
+
+  admin_engine.appendAuditLog(conn, {
+    action: `ai.exec.${action.actionType}`,
+    category: "ai",
+    summary: `[AI] ${action.title} (Backup: ${backup.backupId})`,
+    detail: { actionType: action.actionType, backupId: backup.backupId, args, result: execResult },
+  });
+
+  if (typeof runtimeCtx.flushWrites === "function") {
+    await runtimeCtx.flushWrites();
+  }
+
+  return {
+    ok: true,
+    actionId: id,
+    actionType: action.actionType,
+    title: action.title,
+    backupId: backup.backupId,
+    backupCreatedAtText: backup.createdAtText,
+    canRollback: backup.canRollback,
+    refreshHint,
+    result: execResult,
+  };
+}
+
+export function cancelPendingAction(actionId) {
+  const existed = pendingActions.delete(String(actionId || "").trim());
+  return { ok: true, cancelled: existed };
+}
+
+// ---------------------------------------------------------------------------
+// 5. System Prompt & Dual-Provider HTTP Callers (Gemini + OpenRouter)
+// ---------------------------------------------------------------------------
+
+function buildSystemPrompt(uiContext = {}) {
+  const tabLabel = String(uiContext.activeTabLabel || uiContext.activeTab || "Tổng Quan").trim();
+  const clusterLabel = String(uiContext.clusterLabel || "S1").trim();
+  const nowVn = admin_engine.formatVietnamTime(nowTs());
+
+  return [
+    "Bạn là Trợ Lý AI Quản Trị chính thức tích hợp ngay trong bảng điều khiển InuYasha Admin (adnim.html).",
+    `Thời gian hiện tại (UTC+7): ${nowVn}.`,
+    `Ngữ cảnh Admin đang mở: Tab '${tabLabel}' | Máy chủ đang chọn: '${clusterLabel}'.`,
+    "",
+    "NGUYÊN TẮC BẮT BUỘC:",
+    "1. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, dễ đọc (dùng markdown: in đậm, gạch đầu dòng, bảng gọn khi cần).",
+    "2. Quyền ĐỌC (get_system_overview, search_players, get_player_detail, search_catalog, list_events, list_giftcodes, list_notices, get_charge_orders, get_audit_and_backups): Tự động gọi ngay khi cần dữ liệu thật — TUYỆT ĐỐI KHÔNG bịa số liệu hay ID.",
+    "3. Quyền GHI (propose_*): Mọi thao tác sửa DB đều là ĐỀ XUẤT chờ Admin xác nhận và hệ thống sẽ TỰ ĐỘNG TẠO BẢN SAO (Backup) trước khi ghi. Trước khi gọi propose_send_reward hoặc propose_upsert_giftcode, LUÔN gọi search_catalog để xác minh chính xác ResourceTypeSub và ModelId (trừ tiền tệ chuẩn: 1111=Kim Cương, 1112=Vàng, 1102=Thể Lực, 1115=Danh Vọng, 1116=Mảnh Hồn, 1117=Đá Hồn, 2403=EXP Pet, 2404=Xu Pet).",
+    "4. Trước khi gọi propose_set_vip, propose_set_ban, propose_mute_chat, hoặc phát quà cho 1 người cụ thể: LUÔN gọi search_players trước nếu chưa có mã player_id chính xác.",
+    "5. Trước khi bật/tắt sự kiện (propose_toggle_event): LUÔN gọi list_events trước để lấy đúng eventId và kiểm tra nhóm xung đột độc quyền.",
+    "6. Không bao giờ tự ý nói 'đã thực hiện xong' đối với tool propose_* — hãy giải thích rõ: 'Tôi đã tạo thẻ đề xuất bên dưới. Bấm [Tạo bản sao & Thực thi] để hệ thống tự backup DB rồi áp dụng.'",
+    "7. Không hỗ trợ xóa nhân vật / purge server qua AI — nếu Admin yêu cầu xóa acc, hãy hướng dẫn bấm nút thủ công trong tab Người Chơi để đảm bảo an toàn tuyệt đối.",
+  ].join("\n");
+}
+
+function toGeminiSchema(schema) {
+  if (!schema || typeof schema !== "object") return { type: "OBJECT", properties: {} };
+  const mapType = (t) => String(t || "string").toUpperCase();
+  const out = { type: mapType(schema.type) };
+  if (schema.description) out.description = schema.description;
+  if (schema.properties && typeof schema.properties === "object") {
+    out.properties = {};
+    for (const [k, v] of Object.entries(schema.properties)) {
+      out.properties[k] = toGeminiSchema(v);
+    }
+  }
+  if (Array.isArray(schema.required) && schema.required.length > 0) {
+    out.required = schema.required;
+  }
+  if (schema.items) {
+    out.items = toGeminiSchema(schema.items);
+  }
+  return out;
+}
+
+async function fetchJsonWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { ...options, signal: controller.signal });
+    const text = await resp.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { raw: text.slice(0, 500) };
+    }
+    if (!resp.ok) {
+      const msg =
+        data?.error?.message ||
+        data?.message ||
+        (typeof data?.error === "string" ? data.error : "") ||
+        `HTTP ${resp.status}`;
+      const err = new Error(msg);
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  } catch (e) {
+    if (e?.name === "AbortError") {
+      throw new Error(`Hết thời gian chờ phản hồi (${Math.round(timeoutMs / 1000)}s)`);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, message, runtimeCtx }) {
+  const functionDeclarations = TOOL_SPECS.map((t) => ({
+    name: t.name,
+    description: t.description,
+    parameters: toGeminiSchema(t.parameters),
+  }));
+
+  const contents = [];
+  for (const h of (Array.isArray(history) ? history : []).slice(-10)) {
+    const role = h?.role === "assistant" || h?.role === "model" ? "model" : "user";
+    const txt = String(h?.text || h?.content || "").trim();
+    if (txt) contents.push({ role, parts: [{ text: txt.slice(0, 3000) }] });
+  }
+  contents.push({ role: "user", parts: [{ text: String(message || "").trim().slice(0, 4000) }] });
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const toolLogs = [];
+  const pendingProposals = [];
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const data = await fetchJsonWithTimeout(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        tools: [{ functionDeclarations }],
+        generationConfig: { temperature, maxOutputTokens: 2048 },
+      }),
+    });
+
+    const candidate = data?.candidates?.[0];
+    const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+    const fnCalls = parts.filter((p) => p && p.functionCall);
+    const textParts = parts.filter((p) => typeof p?.text === "string").map((p) => p.text);
+
+    if (fnCalls.length === 0) {
+      return {
+        reply: textParts.join("\n").trim() || "Mình chưa nhận được nội dung phản hồi từ Gemini.",
+        toolLogs,
+        pendingActions: pendingProposals,
+      };
+    }
+
+    contents.push({ role: "model", parts });
+    const responseParts = [];
+
+    for (const p of fnCalls) {
+      const fnName = String(p.functionCall?.name || "");
+      const fnArgs = p.functionCall?.args && typeof p.functionCall.args === "object" ? p.functionCall.args : {};
+      const spec = TOOL_BY_NAME.get(fnName);
+      let toolOut;
+      try {
+        if (!spec) {
+          toolOut = { error: `Unknown tool ${fnName}` };
+        } else if (spec.mode === "read") {
+          toolOut = await executeReadTool(conn, fnName, fnArgs, runtimeCtx);
+          toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
+        } else {
+          const proposal = await stageWriteProposal(conn, fnName, fnArgs, runtimeCtx);
+          pendingProposals.push(proposal);
+          toolOut = {
+            staged: true,
+            requiresAdminConfirmation: true,
+            mandatoryBackupBeforeWrite: true,
+            proposal,
+          };
+          toolLogs.push({ tool: fnName, mode: "write_proposal", ok: true, actionId: proposal.actionId });
+        }
+      } catch (err) {
+        toolOut = { error: String(err?.message || err) };
+        toolLogs.push({ tool: fnName, mode: spec?.mode || "unknown", ok: false, error: toolOut.error });
+      }
+
+      responseParts.push({
+        functionResponse: {
+          name: fnName,
+          response: { result: toolOut },
+        },
+      });
+    }
+
+    contents.push({ role: "user", parts: responseParts });
+  }
+
+  return {
+    reply: "Đã hoàn thành quá trình tra cứu công cụ. Bạn xem các đề xuất/kết quả ở trên nhé.",
+    toolLogs,
+    pendingActions: pendingProposals,
+  };
+}
+
+async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, message, runtimeCtx }) {
+  const tools = TOOL_SPECS.map((t) => ({
+    type: "function",
+    function: {
+      name: t.name,
+      description: t.description,
+      parameters: t.parameters || { type: "object", properties: {} },
+    },
+  }));
+
+  const messages = [{ role: "system", content: systemPrompt }];
+  for (const h of (Array.isArray(history) ? history : []).slice(-10)) {
+    const role = h?.role === "assistant" || h?.role === "model" ? "assistant" : "user";
+    const txt = String(h?.text || h?.content || "").trim();
+    if (txt) messages.push({ role, content: txt.slice(0, 3000) });
+  }
+  messages.push({ role: "user", content: String(message || "").trim().slice(0, 4000) });
+
+  const toolLogs = [];
+  const pendingProposals = [];
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const data = await fetchJsonWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+        "HTTP-Referer": "https://inuyasha.onrender.com/adnim.html",
+        "X-Title": "InuYasha Admin AI",
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        tools,
+        tool_choice: "auto",
+        temperature,
+        max_tokens: 2048,
+      }),
+    });
+
+    const msg = data?.choices?.[0]?.message || {};
+    const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+
+    if (toolCalls.length === 0) {
+      return {
+        reply: String(msg.content || "").trim() || "Mình chưa nhận được nội dung phản hồi từ OpenRouter.",
+        toolLogs,
+        pendingActions: pendingProposals,
+      };
+    }
+
+    messages.push({
+      role: "assistant",
+      content: msg.content || "",
+      tool_calls: toolCalls,
+    });
+
+    for (const tc of toolCalls) {
+      const fnName = String(tc?.function?.name || "");
+      let fnArgs = {};
+      try {
+        fnArgs = tc?.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+      } catch {
+        fnArgs = {};
+      }
+      const spec = TOOL_BY_NAME.get(fnName);
+      let toolOut;
+      try {
+        if (!spec) {
+          toolOut = { error: `Unknown tool ${fnName}` };
+        } else if (spec.mode === "read") {
+          toolOut = await executeReadTool(conn, fnName, fnArgs, runtimeCtx);
+          toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
+        } else {
+          const proposal = await stageWriteProposal(conn, fnName, fnArgs, runtimeCtx);
+          pendingProposals.push(proposal);
+          toolOut = {
+            staged: true,
+            requiresAdminConfirmation: true,
+            mandatoryBackupBeforeWrite: true,
+            proposal,
+          };
+          toolLogs.push({ tool: fnName, mode: "write_proposal", ok: true, actionId: proposal.actionId });
+        }
+      } catch (err) {
+        toolOut = { error: String(err?.message || err) };
+        toolLogs.push({ tool: fnName, mode: spec?.mode || "unknown", ok: false, error: toolOut.error });
+      }
+
+      messages.push({
+        role: "tool",
+        tool_call_id: tc.id,
+        content: JSON.stringify(toolOut).slice(0, 12000),
+      });
+    }
+  }
+
+  return {
+    reply: "Đã hoàn thành tra cứu công cụ. Bạn xem các kết quả/đề xuất ở trên nhé.",
+    toolLogs,
+    pendingActions: pendingProposals,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 6. Main Chat Orchestrator (Auto Fallback Gemini <-> OpenRouter) & Test Ping
+// ---------------------------------------------------------------------------
+
+function buildProviderOrder(mode, keys) {
+  const candidates = [];
+  const add = (name) => {
+    if (name === "gemini" && keys.geminiKey) candidates.push("gemini");
+    if (name === "openrouter" && keys.openrouterKey) candidates.push("openrouter");
+  };
+  if (mode === "gemini") {
+    add("gemini");
+  } else if (mode === "openrouter") {
+    add("openrouter");
+  } else if (mode === "auto_or") {
+    add("openrouter");
+    add("gemini");
+  } else {
+    add("gemini");
+    add("openrouter");
+  }
+  return candidates;
+}
+
+export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
+  const message = String(payload.message || "").trim();
+  if (!message) throw new Error("Vui lòng nhập câu hỏi hoặc yêu cầu cho Trợ Lý AI!");
+
+  const rawCfg = loadRawAiConfig(conn);
+  const keys = resolveEffectiveKeys(rawCfg);
+  const modeOverride = String(payload.providerMode || rawCfg.providerMode).trim().toLowerCase();
+  const order = buildProviderOrder(modeOverride, keys);
+
+  if (order.length === 0) {
+    throw new Error(
+      "Chưa cấu hình API Key cho Gemini hoặc OpenRouter! Hãy bấm biểu tượng ⚙️ Cài đặt ở góc trên khung AI (hoặc thêm GEMINI_API_KEY / OPENROUTER_API_KEY trên Render)."
+    );
+  }
+
+  const systemPrompt = buildSystemPrompt(payload.uiContext || {});
+  const errors = [];
+
+  for (let i = 0; i < order.length; i++) {
+    const provider = order[i];
+    const model = provider === "gemini" ? rawCfg.geminiModel : rawCfg.openrouterModel;
+    try {
+      const result =
+        provider === "gemini"
+          ? await runGeminiChatLoop(conn, {
+              apiKey: keys.geminiKey,
+              model,
+              temperature: rawCfg.temperature,
+              systemPrompt,
+              history: payload.history || [],
+              message,
+              runtimeCtx,
+            })
+          : await runOpenRouterChatLoop(conn, {
+              apiKey: keys.openrouterKey,
+              model,
+              temperature: rawCfg.temperature,
+              systemPrompt,
+              history: payload.history || [],
+              message,
+              runtimeCtx,
+            });
+
+      return {
+        ok: true,
+        provider,
+        model,
+        fallbackFrom: errors.length > 0 ? errors[0] : null,
+        reply: result.reply,
+        toolLogs: result.toolLogs,
+        pendingActions: result.pendingActions,
+      };
+    } catch (err) {
+      errors.push({ provider, model, error: String(err?.message || err) });
+    }
+  }
+
+  const errSummary = errors.map((e) => `${e.provider} (${e.model}): ${e.error}`).join(" | ");
+  throw new Error(`Không thể kết nối AI — ${errSummary}`);
+}
+
+export async function testAiConnections(conn) {
+  const rawCfg = loadRawAiConfig(conn);
+  const keys = resolveEffectiveKeys(rawCfg);
+  const out = {
+    gemini: { configured: Boolean(keys.geminiKey), model: rawCfg.geminiModel, ok: false, latencyMs: 0, error: "" },
+    openrouter: { configured: Boolean(keys.openrouterKey), model: rawCfg.openrouterModel, ok: false, latencyMs: 0, error: "" },
+  };
+
+  if (keys.geminiKey) {
+    const t0 = Date.now();
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(rawCfg.geminiModel)}:generateContent?key=${encodeURIComponent(keys.geminiKey)}`;
+      await fetchJsonWithTimeout(
+        url,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "Reply OK" }] }],
+            generationConfig: { maxOutputTokens: 16 },
+          }),
+        },
+        12000
+      );
+      out.gemini.ok = true;
+      out.gemini.latencyMs = Date.now() - t0;
+    } catch (e) {
+      out.gemini.error = String(e?.message || e);
+      out.gemini.latencyMs = Date.now() - t0;
+    }
+  }
+
+  if (keys.openrouterKey) {
+    const t0 = Date.now();
+    try {
+      await fetchJsonWithTimeout(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${keys.openrouterKey}`,
+            "HTTP-Referer": "https://inuyasha.onrender.com/adnim.html",
+            "X-Title": "InuYasha Admin AI",
+          },
+          body: JSON.stringify({
+            model: rawCfg.openrouterModel,
+            messages: [{ role: "user", content: "Reply OK" }],
+            max_tokens: 16,
+          }),
+        },
+        12000
+      );
+      out.openrouter.ok = true;
+      out.openrouter.latencyMs = Date.now() - t0;
+    } catch (e) {
+      out.openrouter.error = String(e?.message || e);
+      out.openrouter.latencyMs = Date.now() - t0;
+    }
+  }
+
+  return out;
+}
