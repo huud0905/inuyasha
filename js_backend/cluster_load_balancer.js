@@ -493,66 +493,73 @@ export class ClusterLoadBalancer {
     if (!this.enabled || !this.allowGuestHandoff || !pid || pid.startsWith("__") || !selfApiUrl) return null;
     // Never hand off a guest recursively!
     if (this.hostedGuests.has(pid)) return null;
+    if (!this.handoffInFlight) this.handoffInFlight = new Set();
+    if (this.handoffInFlight.has(pid)) return null;
+    this.handoffInFlight.add(pid);
 
-    const peer = await this.pickBestIdlePeer(peers, { forGuests: true, forceThresholdBypass: forceHandoff });
-    if (!peer) return null;
+    try {
+      const peer = await this.pickBestIdlePeer(peers, { forGuests: true, forceThresholdBypass: forceHandoff });
+      if (!peer) return null;
 
-    const ser = await serializePlayerSnapshotAsync(conn, pid, {
-      nextVersion: 1,
-      ownerNode: peer.serverName || peer.apiUrl,
-      leaseUntil: Math.floor(Date.now() / 1000) + 300,
-      force: true,
-    });
-    if (!ser || ser.unchanged) return null;
+      const ser = await serializePlayerSnapshotAsync(conn, pid, {
+        nextVersion: 1,
+        ownerNode: peer.serverName || peer.apiUrl,
+        leaseUntil: Math.floor(Date.now() / 1000) + 300,
+        force: true,
+      });
+      if (!ser || ser.unchanged) return null;
 
-    const accRowRaw = accountId
-      ? conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [String(accountId)]).fetchone()
-      : null;
-    let accPlain = null;
-    if (accRowRaw && typeof accRowRaw === "object") {
-      accPlain = {};
-      for (const [k, v] of Object.entries(accRowRaw)) {
-        if (!/^\d+$/.test(k)) accPlain[k] = v;
+      const accRowRaw = accountId
+        ? conn.execute("SELECT * FROM accounts WHERE account_id = ? LIMIT 1", [String(accountId)]).fetchone()
+        : null;
+      let accPlain = null;
+      if (accRowRaw && typeof accRowRaw === "object") {
+        accPlain = {};
+        for (const [k, v] of Object.entries(accRowRaw)) {
+          if (!/^\d+$/.test(k)) accPlain[k] = v;
+        }
       }
-    }
 
-    const stateBlob = ser.params[14];
-    const sig = this.signPeer(`guest_acquire:${pid}`);
-    const res = await postPeerJson(
-      `${peer.apiUrl}/api/internal/guest-acquire`,
-      {
-        playerId: pid,
-        homeApiUrl: String(selfApiUrl).replace(/\/+$/, ""),
-        homeServerId: Number(serverId) || 1,
-        sessionToken: String(sessionToken || ""),
-        sessionExpiresAt: Number(sessionExpiresAt || 0),
-        accountRow: accPlain,
-        stateBlob,
-        stateHash: ser.stateHash,
+      const stateBlob = ser.params[14];
+      const sig = this.signPeer(`guest_acquire:${pid}`);
+      const res = await postPeerJson(
+        `${peer.apiUrl}/api/internal/guest-acquire`,
+        {
+          playerId: pid,
+          homeApiUrl: String(selfApiUrl).replace(/\/+$/, ""),
+          homeServerId: Number(serverId) || 1,
+          sessionToken: String(sessionToken || ""),
+          sessionExpiresAt: Number(sessionExpiresAt || 0),
+          accountRow: accPlain,
+          stateBlob,
+          stateHash: ser.stateHash,
+          version: ser.version,
+        },
+        { "x-inu-peer-sig": sig },
+        3000,
+        this.fetchFn
+      );
+
+      if (!res || !res.ok) {
+        this.peerLoadCache.delete(peer.apiUrl);
+        return null;
+      }
+
+      this.loanedOutGuests.set(pid, {
+        workerApiUrl: peer.apiUrl,
+        workerServerId: peer.serverId,
+        leasedAt: Date.now(),
+        lastSyncedAt: Date.now(),
         version: ser.version,
-      },
-      { "x-inu-peer-sig": sig },
-      3000,
-      this.fetchFn
-    );
-
-    if (!res || !res.ok) {
-      this.peerLoadCache.delete(peer.apiUrl);
-      return null;
+      });
+      this.stats.handoffsOut++;
+      return {
+        workerApiUrl: peer.apiUrl,
+        workerServerId: peer.serverId,
+      };
+    } finally {
+      this.handoffInFlight.delete(pid);
     }
-
-    this.loanedOutGuests.set(pid, {
-      workerApiUrl: peer.apiUrl,
-      workerServerId: peer.serverId,
-      leasedAt: Date.now(),
-      lastSyncedAt: Date.now(),
-      version: ser.version,
-    });
-    this.stats.handoffsOut++;
-    return {
-      workerApiUrl: peer.apiUrl,
-      workerServerId: peer.serverId,
-    };
   }
 
   acceptGuestAcquire(body) {
@@ -645,7 +652,9 @@ export class ClusterLoadBalancer {
     }
     g.lastDirtyAt = now;
     if (critical) {
-      void this.syncHostedGuestBack(pid, { release: false, force: false });
+      void this.syncHostedGuestBack(pid, { release: false, force: false }).catch((err) => {
+        console.warn(`[ClusterBalancer] Critical guest sync failed for ${pid}:`, err?.message || err);
+      });
     }
     this.ensureGuestSyncTimer();
     return true;
@@ -660,7 +669,9 @@ export class ClusterLoadBalancer {
     if (this.guestSyncTimer || this.shuttingDown) return;
     this.guestSyncTimer = setInterval(() => {
       if (this.hostedGuests.size === 0 || this.guestSyncing || this.shuttingDown) return;
-      void this.sweepHostedGuests();
+      void this.sweepHostedGuests().catch((err) => {
+        console.warn("[ClusterBalancer] sweepHostedGuests failed:", err?.message || err);
+      });
     }, 5000);
     if (typeof this.guestSyncTimer.unref === "function") this.guestSyncTimer.unref();
   }
@@ -746,12 +757,17 @@ export class ClusterLoadBalancer {
     this.stats.guestSyncsSent++;
     g.lastSyncedHash = ser.stateHash;
     if (!ser.unchanged) g.version = ser.version;
-    if (g.lastDirtyAt <= snapTs) {
+    const isStillDirtyAfterSync = (g.lastDirtyAt || 0) > snapTs;
+    if (!isStillDirtyAfterSync) {
       g.dirty = false;
       g.firstDirtyAt = 0;
     }
 
     if (release) {
+      if (isStillDirtyAfterSync) {
+        g.dirty = true;
+        return { ok: true, synced: true, evicted: false };
+      }
       const evConn = this.db.getConnection();
       try {
         evictGuestFromLocalRam(evConn, pid);
@@ -761,7 +777,7 @@ export class ClusterLoadBalancer {
       this.hostedGuests.delete(pid);
       this.stats.guestEvictions++;
     }
-    return { ok: true, synced: true };
+    return { ok: true, synced: true, evicted: Boolean(release) };
   }
 
   async sweepHostedGuests() {

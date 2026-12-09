@@ -307,16 +307,27 @@ function BootLoadingScene:enterLoginScene()
     if self.mFinished then
         return
     end
+    self:setProgress(100)
+    self:setHint("Tải hoàn tất! Đang mở màn hình đăng nhập...")
+    -- Require GameLoginScene AFTER update & preload so any OTA patch to Login takes effect immediately
+    local ok, loginScene = pcall(function()
+        return require("Login.GameLoginScene").new()
+    end)
+    if not ok or not loginScene then
+        print("[BootLoadingScene] Failed to construct GameLoginScene: " .. tostring(loginScene))
+        self:stopBootScheduler()
+        self:setHint("Lỗi mở màn hình đăng nhập. Vui lòng bấm Thử lại.")
+        if type(self.showRetryButton) == "function" then
+            self:showRetryButton("Lỗi mở màn hình đăng nhập. Vui lòng bấm Thử lại.")
+        end
+        return
+    end
     self.mFinished = true
     self:stopBootScheduler()
     _G.__INU_BOOT_PRELOAD_DONE__ = true
     if LocalData and type(LocalData.setPreLoadStatus) == "function" then
         pcall(LocalData.setPreLoadStatus, LocalData, true)
     end
-    self:setProgress(100)
-    self:setHint("Tải hoàn tất! Đang mở màn hình đăng nhập...")
-    -- Require GameLoginScene AFTER update & preload so any OTA patch to Login takes effect immediately
-    local loginScene = require("Login.GameLoginScene").new()
     game.replaceScene(loginScene, "CCtransitionCrossFade", 0.25)
 end
 

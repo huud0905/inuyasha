@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r453";
+const APP_VERSION = "r454";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2051,6 +2051,7 @@ async function main() {
       executemany: (sql, seq) => recConn.executemany(sql, seq),
       exec: (sql) => recConn.exec(sql),
       cursor: () => recConn.cursor(),
+      withWriteCheckpoint: (run) => recConn.withWriteCheckpoint(run),
       commit: () => recConn.commit(),
       rollback: () => recConn.rollback(),
       close: () => {},
@@ -5666,8 +5667,11 @@ async function main() {
                 return sendJson(res, { success: false, retryable: true, message: "Peer cluster temporarily unavailable" }, 503);
               }
             }
+            if (out.status === 200 && out.data?.matched === false && !out.data?.verified && !out.data?.ignored && !trustedPeerFwd) {
+              vietqr.recordPayOSOrphanTransfer(reqDb.conn, payload);
+            }
             const flushRes = await reqDb.flushWritesFast(4000);
-            if (flushRes && flushRes.ok === false && out.status === 200 && out.data?.matched) {
+            if (flushRes && flushRes.ok === false && out.status === 200 && (out.data?.matched || out.data?.notFound)) {
               return sendJson(res, { success: false, retryable: true, message: "Database flush retry required" }, 503);
             }
             return sendJson(res, out.data, out.status);

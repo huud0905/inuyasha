@@ -515,6 +515,9 @@ function _ggzj_fight(conn, player_id, data, ctx) {
         is_win = true;
     }
 
+    if (_as_int(state.NodeId, 1) === 0) {
+        return err("Quá Quan Trảm Tướng đã hoàn thành toàn bộ ải, vui lòng chờ reset!");
+    }
     const cur_node = Math.max(1, _as_int(state.NodeId, 1));
     if (!is_win) {
         const cap = temp_unlimited_config.is_unlimited() ? 2 : 3;
@@ -644,9 +647,19 @@ function _ggzj_receiveboxrewards(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
     const box_id = _as_int(_arg(data, 0), Math.max(3, _as_int(state.BoxProcess, 0) + 3));
-    if (!state.ReceivedBoxes.includes(box_id)) {
-        state.ReceivedBoxes.push(box_id);
+    const validMilestones = [3, 6, 9, 12, 15];
+    if (!validMilestones.includes(box_id)) {
+        return err("Rương thưởng không hợp lệ!");
     }
+    if (state.ReceivedBoxes.includes(box_id)) {
+        return err("Rương này đã được nhận trước đó!");
+    }
+    const hasCleared = _as_int(state.NodeId, 1) === 0 || _as_int(state.NodeId, 1) > box_id ||
+        (Array.isArray(state.NpcInfo) && state.NpcInfo.some((npc) => _as_int(npc.StageId) === box_id && _as_int(npc.IsPass) === 1));
+    if (!hasCleared && !temp_unlimited_config.is_unlimited()) {
+        return err("Chưa vượt qua ải yêu cầu để nhận rương!");
+    }
+    state.ReceivedBoxes.push(box_id);
     state.BoxProcess = Math.max(_as_int(state.BoxProcess, 0), box_id);
     const [reward_groups] = _make_reward_groups(10000, 50);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
@@ -666,6 +679,11 @@ function _ggzj_receiveclearancerewards(conn, player_id, data, ctx) {
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
     if (state.ClearanceRewardFlag || state.IsReceiveClearanceRewards) {
         return err("Đã nhận thưởng thông quan rồi!");
+    }
+    const isStage15Cleared = _as_int(state.NodeId, 1) === 0 ||
+        (Array.isArray(state.NpcInfo) && state.NpcInfo.some((npc) => _as_int(npc.StageId) === 15 && _as_int(npc.IsPass) === 1));
+    if (!isStage15Cleared && !temp_unlimited_config.is_unlimited()) {
+        return err("Chưa thông quan ải 15!");
     }
     state.ClearanceRewardFlag = 1;
     state.IsReceiveClearanceRewards = true;
@@ -722,7 +740,12 @@ function _default_monstertower_state() {
 
 function _monstertowerinfo_fight(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "monstertower", _default_monstertower_state);
-    const floor = Math.max(1, _as_int(_arg(data, 0), state.Floor ?? 1));
+    const cur_floor = Math.max(1, _as_int(state.Floor, 1));
+    const req_floor = _as_int(_arg(data, 0), cur_floor);
+    if (req_floor > cur_floor) {
+        return err("Không thể khiêu chiến vượt tầng tháp!");
+    }
+    const floor = cur_floor;
     state.Floor = floor + 1;
     state.MaxFloor = Math.max(state.MaxFloor ?? 1, floor + 1);
     state.TodayFloor = Math.max(state.TodayFloor ?? 0, floor);
@@ -975,7 +998,14 @@ function _petoutinfo_formation(conn, player_id, data, ctx) {
 function _petoutinfo_fight(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
     const pinfo = state.PetOutInfo;
-    const node_id = _as_int(_arg(data, 0), pinfo.CurrentNodeId ?? 1);
+    const cur_node = Math.max(1, _as_int(pinfo.CurrentNodeId, 1));
+    const node_id = _as_int(_arg(data, 0), cur_node);
+    if (node_id !== cur_node) {
+        return err("Node viễn chinh không hợp lệ!");
+    }
+    if (_as_int(pinfo.StepNum, 0) <= 0 && !temp_unlimited_config.is_unlimited()) {
+        return err("Hết số bước di chuyển!");
+    }
     pinfo.Score = _as_int(pinfo.Score, 0) + 100;
     if (_as_int(pinfo.StepNum, 0) > 0) {
         pinfo.StepNum -= 1;
@@ -1014,6 +1044,9 @@ function _petoutinfo_fight(conn, player_id, data, ctx) {
 function _petoutinfo_nextnode(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
     const pinfo = state.PetOutInfo;
+    if (_as_int(pinfo.StepNum, 0) <= 0 && !temp_unlimited_config.is_unlimited()) {
+        return err("Hết số bước di chuyển!");
+    }
     pinfo.CurrentNodeId = _as_int(pinfo.CurrentNodeId, 1) + 1;
     if (_as_int(pinfo.StepNum, 0) > 0) {
         pinfo.StepNum -= 1;
@@ -1026,6 +1059,11 @@ function _petoutinfo_nextnode(conn, player_id, data, ctx) {
 function _petoutinfo_openbox(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
     const pinfo = state.PetOutInfo;
+    const cur_node = Math.max(1, _as_int(pinfo.CurrentNodeId, 1));
+    const max_boxes = Math.floor(Math.max(0, cur_node - 1) / 3);
+    if (_as_int(pinfo.OpenBoxNum, 0) >= max_boxes && !temp_unlimited_config.is_unlimited()) {
+        return err("Chưa có rương mới để mở!");
+    }
     pinfo.OpenBoxNum = _as_int(pinfo.OpenBoxNum, 0) + 1;
     pinfo.BoxId = _as_int(pinfo.BoxId, 1) + 1;
     state.WarfarespiritInfo.PetCoin += 100;

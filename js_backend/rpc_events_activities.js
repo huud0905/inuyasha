@@ -65,7 +65,7 @@ const _HANDLED = new Set([
   "vipwelfare.getvipwelfare", "vipwelfare.drawvipwelfare",
   "traderinfo.refreshtgoodslist", "wechat.getinfo",
   "wechatgiftbagrecord.getwechatgiftbag", "wechatinfo.getinfo",
-  "xhzw.receiverewardforonekey", "xhzw.refreshxhzwrewardlist",
+  "xhzw.getinfo", "xhzw.getxhzwinfo", "xhzw.receiverewardforonekey", "xhzw.refreshxhzwrewardlist",
   "yiyuan.getinfo", "yiyuan.join", "yiyuan.drawreward", "zcsf.zcsfinfo", "zcsf.zc",
 ]);
 
@@ -800,7 +800,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!state.NotReceiveList.includes(1) && !state.ReceivedList.includes(1)) {
         state.NotReceiveList.push(1);
       }
-      state.CanReceiveCount = Math.min(Math.max(1, _int(state.RemainCount, 5)), _int(state.CanReceiveCount, 0) + 1);
+      state.CanReceiveCount = Math.min(Math.max(0, _int(state.RemainCount, 5)), _int(state.CanReceiveCount, 0) + 1);
 
       // Credit real inviter if found in shared server index
       const inviterPid = sharedIdx.byCode[code];
@@ -814,7 +814,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           NotReceiveList: [],
         });
         invState.InvitedCount = _int(invState.InvitedCount, 0) + 1;
-        invState.CanReceiveCount = Math.min(Math.max(1, _int(invState.RemainCount, 5)), _int(invState.CanReceiveCount, 0) + 1);
+        invState.CanReceiveCount = Math.min(Math.max(0, _int(invState.RemainCount, 5)), _int(invState.CanReceiveCount, 0) + 1);
         if (!Array.isArray(invState.NotReceiveList)) invState.NotReceiveList = [];
         if (!Array.isArray(invState.ReceivedList)) invState.ReceivedList = [];
         for (const condId of [1, 2, 3]) {
@@ -867,7 +867,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // StartWorkReward (StartworkRewardLayer -> StartWorkReward.{GetStartworkRewardInfo, GetStartworkReward}).
   if (key.startsWith("startworkreward.")) {
     const feature = "startwork_reward";
-    const today = Math.floor(now / 86400);
+    const today = _vnDayIndex(now);
     // Monday = 1 .. Sunday = 7 (UTC+7 Vietnam time)
     const vnDay = new Date((now + 7 * 3600) * 1000).getUTCDay();
     const weekday = vnDay === 0 ? 7 : vnDay;
@@ -1841,6 +1841,17 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (state.TotalClaimed) {
         return err(_UNAVAILABLE);
       }
+      const doneCount = tasks.reduce((acc, t) => {
+        const tid = _int(t.TargetId ?? t.Id, 0);
+        const claimedSeqs = Array.isArray(state.ClaimedMap[String(tid)]) ? state.ClaimedMap[String(tid)] : [];
+        const { maxSeq } = computeProgress(tid, t);
+        const seq = Math.max(maxSeq, claimedSeqs.length > 0 ? Math.max(...claimedSeqs) : 0);
+        return acc + (seq > 0 ? 1 : 0);
+      }, 0);
+      const required = Math.min(Math.max(1, tasks.length), Math.max(1, Math.ceil(tasks.length * 0.5)));
+      if (!temp_unlimited_config.is_unlimited() && doneCount < required) {
+        return err(`Cần hoàn thành ít nhất ${required} mục tiêu để nhận thưởng tổng (${doneCount}/${required})`);
+      }
       state.TotalClaimed = true;
       return _claim_res(feature, state, [_reward_entry(1111, 1500), _reward_entry(1606, 1, 16060010), _reward_entry(1605, 500, 16050065)]);
     }
@@ -1868,6 +1879,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const spec = purchaseCatalog[pair];
       if (!spec) {
         return err("Gói mua ưu đãi không tồn tại");
+      }
+      if (!temp_unlimited_config.is_unlimited() && spec.day > openDay) {
+        return err(`Gói mua ngày ${spec.day} chưa mở khóa`);
       }
       const pRow = conn.execute("SELECT vip, lv FROM players WHERE player_id = ?", [player_id]).fetchone();
       const pVip = Math.max(0, _int(pRow?.[0], 0));
@@ -1910,7 +1924,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     const task = tasks.find((row) => _int(row.TargetId ?? row.Id) === target_id) ?? null;
     const { maxSeq } = computeProgress(target_id, task);
-    if (seq_id > maxSeq) {
+    if (!task || seq_id < 1 || seq_id > maxSeq) {
       return err("Chưa đạt điều kiện nhận thưởng!");
     }
     claimedList.push(seq_id);
@@ -3572,8 +3586,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".refreshtgoodslist")) {
       const refType = _int(_arg(args, 0, 1), 1);
+      if (![1, 2, 3].includes(refType)) {
+        return err("Phương thức làm mới không hợp lệ");
+      }
       let spendAv = {};
-      if (refType === 2) {
+      if (refType === 1) {
+        if (!temp_unlimited_config.is_unlimited() && now < _int(state.OpenDate, 0)) {
+          return err("Chưa đến thời gian làm mới miễn phí");
+        }
+        state.OpenDate = now + 7200;
+      } else if (refType === 2) {
         const [okSp, av, msgSp] = spend_resource_str(conn, player_id, "1605,16050010,1", ctx);
         if (!okSp) return err(msgSp || "Không đủ Lệnh Làm Mới");
         spendAv = av || {};
@@ -3658,13 +3680,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         XhzwRewardInfo: state.Rewards,
       });
     }
-    let rewards = state.Rewards;
-    if (!rewards || rewards.length === 0) {
-      rewards = [
-        { Id: 1, GoodsModelId: 16050002, Num: 1 },
-        { Id: 2, GoodsModelId: 16050016, Num: 1 },
-        { Id: 3, GoodsModelId: 16050001, Num: 1 },
-      ];
+    if (key.endsWith(".getinfo") || key.endsWith(".getxhzwinfo")) {
+      return ok({
+        Integral: state.Integral,
+        RewardRefreshCount: state.Refreshes,
+        XhzwRewardInfo: state.Rewards,
+      });
+    }
+    const rewards = Array.isArray(state.Rewards) ? state.Rewards : [];
+    if (rewards.length === 0) {
+      return err("Không có phần thưởng để nhận");
     }
     state.Rewards = [];
     const resources = rewards

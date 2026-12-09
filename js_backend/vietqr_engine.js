@@ -993,6 +993,10 @@ function saveGlobalLedger(conn, ledger) {
     const activePending = [];
     const rest = [];
     for (const o of allOrders) {
+      if (o && o.Provider === "payos" && String(o.ProductId || "") === "unmatched" && o.Reconciled === false) {
+        activePending.push(o);
+        continue;
+      }
       const isPending =
         o &&
         safeInt(o.Status, 0) === 0 &&
@@ -1348,7 +1352,25 @@ export function getPublicOrderStatus(conn, codeOrId) {
   };
 }
 
-export function fulfillChargeOrder(
+export function fulfillChargeOrder(conn, options) {
+  const runInSavepoint = () => {
+    conn.execute("SAVEPOINT fulfill_charge_order");
+    try {
+      const res = fulfillChargeOrderInSavepoint(conn, options);
+      conn.execute("RELEASE SAVEPOINT fulfill_charge_order");
+      return res;
+    } catch (err) {
+      try {
+        conn.execute("ROLLBACK TO SAVEPOINT fulfill_charge_order");
+        conn.execute("RELEASE SAVEPOINT fulfill_charge_order");
+      } catch {}
+      throw err;
+    }
+  };
+  return typeof conn.withWriteCheckpoint === "function" ? conn.withWriteCheckpoint(runInSavepoint) : runInSavepoint();
+}
+
+function fulfillChargeOrderInSavepoint(
   conn,
   { orderId, payCode, payosOrderCode, paidVnd = 0, gatewayTxId = "", provider = "vietqr", note = "", manualByAdmin = false }
 ) {
@@ -1545,35 +1567,46 @@ export function fulfillChargeOrder(
   }
   mp.saveSharedState(conn, pid, "timed_charge_gift", giftState);
 
-  // 4b. Millionaire (Đại Phú Ông): credit ChargeMoney & grant 1 Dice (16050103) per 6 CP (= 20k VND)
+  // 4b. Millionaire (Đại Phú Ông): 1 Dice per 6 CP; Golden Hammer (16050061) & LuckDraw Ticket (16050027) strictly 1 each per 20,000 credited VND
   const milState = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({
     Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
     ChargeMoney: 0,
     DiceCarryCp: 0,
+    ItemCarryVnd: 0,
   }));
   milState.ChargeMoney = safeInt(milState.ChargeMoney, 0) + chargePoint;
   const totalMilCp = safeInt(milState.DiceCarryCp, 0) + chargePoint;
   const diceToGrant = Math.floor(totalMilCp / 6);
   milState.DiceCarryCp = totalMilCp % 6;
+
+  const itemUnitVnd = 20000;
+  const creditedVnd = Math.max(0, receivedVnd > 0 ? receivedVnd : safeInt(order.PriceVnd, 0) || requiredVnd || safeInt(spec?.PriceVnd, 0));
+  const prevCarryVnd = Math.max(0, safeInt(milState.ItemCarryVnd, 0)) % itemUnitVnd;
+  const totalItemVnd = prevCarryVnd + creditedVnd;
+  const itemsToGrant = Math.floor(totalItemVnd / itemUnitVnd);
+  milState.ItemCarryVnd = totalItemVnd % itemUnitVnd;
   mp.saveSharedState(conn, pid, "v600_millionaire", milState);
-  if (diceToGrant > 0) {
-    // Grant 1 Dice (16050103) + 1 Golden Hammer (16050061) + 1 LuckDraw Ticket (16050027) per 6 CP (= 20k VND)
-    for (const [mid, tag] of [[16050103, "dice"], [16050061, "hammer"], [16050027, "ticket"]]) {
-      const existingProp = conn.execute(
-        "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
-        [pid, mid]
-      ).fetchone();
-      if (existingProp) {
-        conn.execute(
-          "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
-          [safeInt(existingProp.num, 0) + diceToGrant, pid, mid]
-        );
-      } else {
-        conn.execute(
-          "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
-          [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, diceToGrant]
-        );
-      }
+
+  for (const [mid, tag, grantQty] of [
+    [16050103, "dice", diceToGrant],
+    [16050061, "hammer", itemsToGrant],
+    [16050027, "ticket", itemsToGrant],
+  ]) {
+    if (grantQty <= 0) continue;
+    const existingProp = conn.execute(
+      "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
+      [pid, mid]
+    ).fetchone();
+    if (existingProp) {
+      conn.execute(
+        "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+        [safeInt(existingProp.num, 0) + grantQty, pid, mid]
+      );
+    } else {
+      conn.execute(
+        "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
+        [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, grantQty]
+      );
     }
   }
 
@@ -1833,12 +1866,10 @@ export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
     }
   }
 
-  // Always trust HMAC-signed data.code first; never let unsigned outer body.code override a non-00 data.code
+  // Strictly require HMAC-signed data.code === "00" (never fall back to unsigned outer body.code)
   const signedCode = data.code !== undefined && data.code !== null ? String(data.code).trim() : "";
-  const outerCode = body.code !== undefined && body.code !== null ? String(body.code).trim() : "";
-  const effectiveCode = signedCode || outerCode;
-  if (effectiveCode !== "00") {
-    return { status: 200, data: { success: true, ignored: true, code: effectiveCode || "missing" } };
+  if (signedCode !== "00") {
+    return { status: 200, data: { success: true, ignored: true, code: signedCode || "missing" } };
   }
 
   const amount = safeInt(data.amount, 0);
@@ -1857,6 +1888,43 @@ export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
   });
 
   return { status: 200, data: { success: true, matched: !result.notFound, ...result } };
+}
+
+export function recordPayOSOrphanTransfer(conn, body = {}) {
+  const cfg = getPaymentConfig(conn);
+  const data = body?.data && typeof body.data === "object" ? body.data : null;
+  if (!data) return false;
+  const amount = safeInt(data.amount, 0);
+  const payosOrderCode = safeInt(data.orderCode, 0);
+  const txId = String(data.reference || data.paymentLinkId || payosOrderCode || "").trim();
+  const desc = String(data.description || "").trim();
+  const payCode = extractPayCodeFromText(cfg.orderPrefix, desc);
+  const ledger = loadGlobalLedger(conn);
+  const orphanKey = txId || crypto.createHash("sha256")
+    .update(JSON.stringify([data.orderCode, data.amount, data.description, data.transactionDateTime]))
+    .digest("hex");
+  const orphanId = `ORPHAN-PAYOS-${orphanKey}`;
+  if (!ledger.orders.some((entry) => entry?.OrderId === orphanId)) {
+    ledger.orders.unshift({
+      OrderId: orphanId,
+      PlayerId: "",
+      ProductId: "unmatched",
+      ProductLabel: "PayOS chưa khớp đơn",
+      Provider: "payos",
+      GatewayTxId: txId,
+      ReportedPayCode: payCode,
+      ReportedPayOSOrderCode: payosOrderCode,
+      AmountVnd: amount,
+      PaidVnd: amount,
+      Status: 0,
+      Reconciled: false,
+      ReconcileNote: desc.slice(0, 120),
+      CreatedAt: nowSec(),
+    });
+    saveGlobalLedger(conn, ledger);
+    return true;
+  }
+  return false;
 }
 
 export function getPlayerChargeHistory(conn, playerId, limit = 30) {

@@ -45,11 +45,19 @@
       const tok = opts.token || state.clusterTokens[cleanBase] || state.payToken;
       if (tok) headers["Authorization"] = "Bearer " + tok;
     }
-    const res = await fetch(cleanBase + path, {
-      method: opts.method || "GET",
-      headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
-    });
+    const ac = !opts.signal && typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = ac ? setTimeout(() => ac.abort(), Number(opts.timeoutMs || 12000)) : null;
+    let res;
+    try {
+      res = await fetch(cleanBase + path, {
+        method: opts.method || "GET",
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: opts.signal || (ac ? ac.signal : undefined),
+      });
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.ok === false) {
       const err = new Error(data.error || data.message || `HTTP ${res.status}`);
@@ -303,6 +311,8 @@
         .join("");
       return true;
     } catch (e) {
+      const nowCur = getSelectedChar();
+      if (!nowCur || charKey(nowCur) !== reqKey) return false;
       if (tb) {
         tb.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#fca5a5;padding:22px;">${escHtml(e.message || "Lỗi tải lịch sử")}</td></tr>`;
       }
@@ -431,21 +441,34 @@
   }
 
   let _pollInFlight = false;
+  let _pollAbortCtrl = null;
+  let _pollSeq = 0;
   async function pollOrderStatus(isManual) {
     const ord = state.currentOrder;
     if (!ord) return;
-    if (_pollInFlight) {
+    const reqOrderId = ord.OrderId;
+    const reqSeq = state.checkoutSeq;
+    if (_pollInFlight && _pollSeq === reqSeq) {
       if (isManual) toast("Đang kiểm tra giao dịch, vui lòng đợi giây lát...");
       return;
     }
+    if (_pollAbortCtrl) {
+      try { _pollAbortCtrl.abort(); } catch {}
+      _pollAbortCtrl = null;
+    }
     const code = ord.PayCode || ord.OrderId;
     if (!code) return;
-    const reqOrderId = ord.OrderId;
-    const reqSeq = state.checkoutSeq;
     const reqApi = state.currentOrderApi || getActiveApiBase();
+    const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ac ? setTimeout(() => ac.abort(), 12000) : null;
+    _pollAbortCtrl = ac;
     _pollInFlight = true;
+    _pollSeq = reqSeq;
     try {
-      const res = await apiFetchAt(reqApi, `/api/pay/order/${encodeURIComponent(code)}`, { public: true });
+      const res = await apiFetchAt(reqApi, `/api/pay/order/${encodeURIComponent(code)}`, {
+        public: true,
+        ...(ac ? { signal: ac.signal } : {}),
+      });
       if (state.checkoutSeq !== reqSeq || !state.currentOrder || state.currentOrder.OrderId !== reqOrderId) return;
       if (res.order) {
         // Never allow a stale pending response to regress an already confirmed order
@@ -460,9 +483,13 @@
         }
       }
     } catch (e) {
-      if (isManual) toast("Lỗi kiểm tra: " + e.message, "err");
+      if (state.checkoutSeq === reqSeq && isManual && e?.name !== "AbortError") {
+        toast("Lỗi kiểm tra: " + e.message, "err");
+      }
     } finally {
-      _pollInFlight = false;
+      if (timer) clearTimeout(timer);
+      if (_pollAbortCtrl === ac) _pollAbortCtrl = null;
+      if (_pollSeq === reqSeq) _pollInFlight = false;
     }
   }
 

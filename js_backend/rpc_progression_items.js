@@ -361,6 +361,15 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         if (devourIdx < 0) {
           return err("Không tìm thấy linh thú tiêu hao");
         }
+        const slotPets = _state(conn, player_id, "slot_pets", emptyState);
+        const equippedPetIds = new Set(Object.values(slotPets).map((v) => asString(isDict(v) ? v.Id : v)));
+        const formation = _state(conn, player_id, "pet_formation", { Formation: [] }).Formation || [];
+        const inFormation = equippedPetIds.has(devourId) ||
+          (Array.isArray(formation) && formation.some((f) => asString(f?.PetId ?? f) === devourId)) ||
+          _int(pets[devourIdx].IsCombat, 0) === 1;
+        if (inFormation) {
+          return err("Linh thú đang xuất trận, không thể dùng làm nguyên liệu kế thừa");
+        }
         const devourPet = pets[devourIdx];
         pet.Lv = Math.min(100, Math.max(_int(pet.Lv, 1), _int(devourPet.Lv, 1)));
         pet.InheritNum = _int(pet.InheritNum, 0) + 1;
@@ -407,9 +416,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   if (key === "player.alterplayername") {
     const value = arg(data, 0, "");
     const rawName = asString(isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value);
-    const name = rawName.replace(/[\u200B-\u200F\uFEFF\u2060]+/g, "").trim();
-    if (!name) {
-      return err("Tên nhân vật không được để trống");
+    const name = rawName
+      .replace(/[\p{Cf}\u2028\u2029]+/gu, "")
+      .replace(/[\p{Zs}]+/gu, (m) => (m.includes(" ") ? " " : ""))
+      .trim();
+    if (!name || name.length > 24) {
+      return err("Tên nhân vật phải từ 1 đến 24 ký tự hợp lệ");
     }
     _set_player_field(conn, player_id, "player_name", name);
     return ok({}, { PlayerName: name });
@@ -634,7 +646,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const slot_gems = _state(conn, player_id, "slot_gems", emptyState);
     let current = slot_gems[slot_id];
     if (!Array.isArray(current) || current.length !== 6) {
-      current = Array.from({ length: 6 }, emptyGem);
+      const existing = Array.isArray(current) ? current : [];
+      current = Array.from({ length: 6 }, (_, idx) => (existing[idx] && isDict(existing[idx]) ? existing[idx] : emptyGem()));
       slot_gems[slot_id] = current;
     }
 
@@ -738,12 +751,19 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   ].includes(method)) {
     const value = arg(data, 0, {});
     const item = _dict(value);
+    const isTestAllowed = Boolean(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited());
     if (method === "givetreasure") {
+      if (!isTestAllowed) {
+        return err("Tính năng không khả dụng ở chế độ thường");
+      }
       const model_id = _int(get(item, "TreasureModelId", isDict(value) ? 0 : value));
       const granted = _treasure_grant(conn, player_id, model_id);
       return ok({ TreasureInfo: granted.TreasureInfo }, granted);
     }
     if (method === "treasurecompose") {
+      if (!isTestAllowed) {
+        return err("Vui lòng ghép bảo vật qua mục Mảnh Bảo Vật");
+      }
       const granted = _treasure_grant(conn, player_id, _int(item.TreasureModelId));
       return ok({
         ConsumeList: [],
@@ -872,6 +892,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
       }
       if (gained_exp <= 0 && material_ids.length === 0) {
+        if (!isTestAllowed) {
+          return err("Vui lòng chọn bảo vật nguyên liệu");
+        }
         gained_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
       }
 

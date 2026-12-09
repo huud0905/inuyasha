@@ -13,9 +13,8 @@
   }
 
   const API_BASE = String(window.__INU_API_BASE__ || "https://inuyasha-server.onrender.com").replace(/\/+$/, "");
-  const CODE_CDN_BASE = "https://inuyasha.pages.dev";
+  const CODE_CDN_BASE = "https://inuyasha.onrender.com";
   const CODE_CDN_FALLBACKS = [
-    "https://inuyasha.pages.dev",
     "https://inuyasha.onrender.com",
   ];
   const ASSET_CDN_BASE = "https://inuyasha-web.huud09052009.workers.dev";
@@ -132,6 +131,16 @@
       tx.objectStore(store).put(val, key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error("IndexedDB write error"));
+      tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
+    });
+  }
+
+  function idbDelete(db, store, key) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readwrite");
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("IndexedDB delete error"));
       tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
     });
   }
@@ -317,13 +326,13 @@
       }
 
       const expectedRev = parseVersionRev(expectedVersion);
-      let bestCand = await fetchRemoteManifest(CODE_CDN_BASE, 6000);
+      let bestCand = await fetchRemoteManifest(API_BASE, 6000);
       const needFallback =
         !bestCand ||
         (expectedVersion && String(bestCand.manifest.version || "") !== expectedVersion && bestCand.rev < expectedRev);
       if (needFallback) {
         for (const fb of CODE_CDN_FALLBACKS) {
-          if (fb === CODE_CDN_BASE) continue;
+          if (fb === API_BASE) continue;
           const cand = await fetchRemoteManifest(fb, 6000);
           if (cand && (!bestCand || cand.rev > bestCand.rev)) {
             bestCand = cand;
@@ -332,18 +341,23 @@
         }
       }
       const remoteManifest = bestCand ? bestCand.manifest : null;
-      if (bestCand && bestCand.baseUrl) {
-        activeCodeBase = bestCand.baseUrl;
-      }
+      activeCodeBase = CODE_CDN_BASE;
 
       if (remoteManifest && remoteManifest.files) {
         remoteVersion = String(remoteManifest.version || bundledVersion);
+        const remoteRev = parseVersionRev(remoteVersion);
+        const localRev = parseVersionRev(localVersion);
+        const isDowngrade = remoteRev > 0 && localRev > 0 && remoteRev < localRev;
         const changed = [];
-        for (const [rel, hash] of Object.entries(remoteManifest.files)) {
-          if (rel.startsWith("native_cpp/")) continue;
-          if (localHashes[rel] !== hash) {
-            changed.push([rel, hash]);
+        if (!isDowngrade) {
+          for (const [rel, hash] of Object.entries(remoteManifest.files)) {
+            if (rel.startsWith("native_cpp/")) continue;
+            if (localHashes[rel] !== hash) {
+              changed.push([rel, hash]);
+            }
           }
+        } else {
+          remoteVersion = localVersion;
         }
         if (changed.length > 0) {
           const msgStart = `Đang cập nhật phiên bản ${remoteVersion} (0/${changed.length} tệp)...`;
@@ -414,6 +428,23 @@
           await idbPut(db, STORE_META, "hashes", nextHashes);
           if (failedCount === 0) {
             await idbPut(db, STORE_META, "version", remoteVersion);
+            // Prune obsolete overlay files removed from the new manifest
+            try {
+              const allStoredKeys = await idbGetAllKeys(db, STORE_FILES);
+              const remoteFileMap = remoteManifest.files || {};
+              let hashesPruned = false;
+              for (const k of allStoredKeys) {
+                if (!Object.prototype.hasOwnProperty.call(remoteFileMap, k)) {
+                  await idbDelete(db, STORE_FILES, k);
+                  invalidateCachedAsset(k);
+                  delete nextHashes[k];
+                  hashesPruned = true;
+                }
+              }
+              if (hashesPruned) {
+                await idbPut(db, STORE_META, "hashes", nextHashes);
+              }
+            } catch {}
           }
         }
 

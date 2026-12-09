@@ -7,6 +7,7 @@ import {
     load_feature_state,
     save_feature_state,
     spend_currency,
+    spend_resource_str,
     grant_reward_list,
     hydrate_reward_groups,
     MAX_ENTITIES_PER_KIND,
@@ -523,10 +524,22 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         return ok({ FightInfo: _round32g_fight_info(conn, player_id, ctx, { mode: "elite", stage_id: nodeId }) });
     }
     if (method === "buyfightcount") {
-        info.BuyCount += 1;
-        info.FightCount += 1;
+        let avatar = {};
+        if (!temp_unlimited_config.is_unlimited()) {
+            const cfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
+            const [type, model, num] = String(cfg.addFightNumUseResource || "")
+                .split(",").map(Number);
+            const resource = type === 1605 && Number.isSafeInteger(model) && model > 0 && Number.isSafeInteger(num) && num > 0
+                ? `${type},${model},${num}`
+                : `1111,0,${Number.isSafeInteger(num) && num > 0 ? num : 50}`;
+            const [success, delta, message] = spend_resource_str(conn, player_id, resource, ctx);
+            if (!success) return err(message || "Không đủ đạo cụ/tài nguyên để mua lượt", delta);
+            avatar = delta || {};
+        }
+        info.BuyCount = integer(info.BuyCount, 0) + 1;
+        info.FightCount = integer(info.FightCount, 0) + 1;
         save_feature_state(conn, player_id, feature, state);
-        return ok({ BattleInfo: info });
+        return ok({ BattleInfo: info }, avatar);
     }
 
     const nodes = state.NodeList;
@@ -647,7 +660,7 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         case "getfightinfo": {
             const reqId = String(_round32g_arg(data, 0, "") || "").trim();
             if (reqId && reqId !== "0") boss.Id = reqId;
-            if (info.AttackNum < 1) {
+            if (temp_unlimited_config.is_unlimited() && info.AttackNum < 1) {
                 info.AttackNum = 5;
                 stateMutated = true;
             }
@@ -663,11 +676,52 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             save_feature_state(conn, player_id, feature, state);
             return ok({ CanHelpTime: boss.CanHelpTime });
         case "buycount": {
-            const buyAmt = Math.max(1, _round32g_int(_round32g_arg(data, 0), 1));
-            info.BuyCount += buyAmt;
-            info.AttackNum += buyAmt;
+            const unlimited = temp_unlimited_config.is_unlimited();
+            const requested = Number(_round32g_arg(data, 0, 1));
+            if (!Number.isSafeInteger(requested) || requested < 1 || requested > MAX_SAFE_COUNT) {
+                return err("Số lượt mua không hợp lệ");
+            }
+            const bought = Math.max(0, integer(info.BuyCount, 0));
+            const attacks = Math.max(0, integer(info.AttackNum, 0));
+            let buyAmt = requested;
+            let avatar = {};
+            if (!unlimited) {
+                const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+                const vip = Math.max(0, integer(player?.vip ?? player?.[0], 0));
+                const vipRows = Object.values(loadCfg("VipModel.json").items || {});
+                const vipCfg = vipRows.find((row) => integer(row.LV, -1) === vip);
+                const limit = Math.max(0, integer(vipCfg?.allowBuyLuckBossFightNum, Math.min(MAX_SAFE_COUNT, 10 + vip * 5)));
+                buyAmt = Math.min(requested, Math.max(0, limit - bought));
+                if (buyAmt < 1) return err("Đã đạt giới hạn mua lượt hôm nay");
+
+                const cfg = Object.values(loadCfg("LuckbossConfig.json").items || {})[0] || {};
+                const baseCost = Number(cfg.buyAttackNumBaseUseNum ?? 10);
+                if (!Number.isSafeInteger(baseCost) || baseCost <= 0 || baseCost > MAX_SAFE_COUNT) {
+                    return err("Cấu hình giá mua lượt Boss không hợp lệ");
+                }
+                // Exact O(1) prefix sum of ceil(i / 10) matching BossAppearLayer.lua:469
+                const prefix = (n) => {
+                    const q = n / 10n;
+                    const r = n % 10n;
+                    return 5n * q * (q + 1n) + r * (q + 1n);
+                };
+                const first = BigInt(bought);
+                const total = (prefix(first + BigInt(buyAmt)) - prefix(first)) * BigInt(baseCost);
+                if (total > BigInt(MAX_SAFE_COUNT)) return err("Tổng chi phí mua quá lớn");
+                if (buyAmt > MAX_SAFE_COUNT - attacks || buyAmt > MAX_SAFE_COUNT - bought) {
+                    return err("Số lượt mua vượt giới hạn");
+                }
+                const [success, delta] = spend_currency(conn, player_id, "diamond", Number(total));
+                if (!success) return err("Kim cương không đủ", delta);
+                avatar = delta || {};
+            }
+            if (buyAmt > MAX_SAFE_COUNT - attacks || buyAmt > MAX_SAFE_COUNT - bought) {
+                return err("Số lượt mua vượt giới hạn");
+            }
+            info.BuyCount = bought + buyAmt;
+            info.AttackNum = attacks + buyAmt;
             save_feature_state(conn, player_id, feature, state);
-            return ok({ BuyCount: info.BuyCount, AttackNum: info.AttackNum });
+            return ok({ BuyCount: info.BuyCount, AttackNum: info.AttackNum }, avatar);
         }
         case "fight": {
             const reqId = String(_round32g_arg(data, 0, boss.Id) || boss.Id);
@@ -682,6 +736,9 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             const clientDamage = Math.max(0, _round32g_int(_round32g_arg(data, 4, 0), 0));
 
             const cost = isFullFight ? 3 : 1;
+            if (!temp_unlimited_config.is_unlimited() && integer(info.AttackNum, 0) < cost) {
+                return err("Không đủ lượt đánh Boss");
+            }
             const prevHp = Math.max(1, Number(boss.CurHP) || 1);
             let appliedHpDamage = 0;
             let reportedDamage = 0;
@@ -1093,8 +1150,10 @@ function handleShop(conn, player_id, key, data, ctx) {
     }
     if (data.length < 2) return err("Thiếu tham số mua hàng");
     const modelId = integer(data[0], 0);
-    const count = integer(data[1], 0);
-    if (modelId <= 0 || count < 1) return err("Số lượng không hợp lệ");
+    const count = Number(data[1]);
+    if (modelId <= 0 || !Number.isSafeInteger(count) || count < 1 || count > 9999) {
+        return err("Số lượng không hợp lệ");
+    }
 
     let row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
     if (row === undefined && !isGift && (modelId === 16050104 || modelId === 16050103)) {
@@ -1116,12 +1175,23 @@ function handleShop(conn, player_id, key, data, ctx) {
         return err("Đã đạt giới hạn mua");
     }
 
+    if (currentNum < 0 || count > MAX_SAFE_COUNT - currentNum) {
+        return err("Số lượng mua vượt giới hạn");
+    }
     const fallback = integer(get(row, "InitPrice", get(row, "CurrPrice", 0)));
-    const price = isGift
-        ? integer(get(row, "CurrPrice", fallback))
-        : apk_full_parity_engine.get_shop_goods_dynamic_price(modelId, currentNum + 1, fallback);
+    let total = 0;
+    let price = fallback;
+    for (let offset = 1; offset <= count; offset += 1) {
+        price = Number(isGift
+            ? get(row, "CurrPrice", fallback)
+            : apk_full_parity_engine.get_shop_goods_dynamic_price(modelId, currentNum + offset, fallback));
+        if (!Number.isSafeInteger(price) || price < 0 || price > MAX_SAFE_COUNT - total) {
+            return err("Chi phí mua hàng không hợp lệ");
+        }
+        total += price;
+    }
     row.CurrPrice = price;
-    const [success, avatar] = spend_currency(conn, player_id, "diamond", price * count);
+    const [success, avatar] = spend_currency(conn, player_id, "diamond", total);
     if (!success) return err("Kim cương không đủ", avatar);
 
     row.Num = currentNum + count;
@@ -1283,40 +1353,44 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
     if (!bagCheck.ok) return err(bagCheck.error);
 
-    // Deduct companion required resource (e.g. chest keys in GoodsModel.useResource)
-    const companionUpdates = {};
+    // Pre-validate & deduct ALL companion required resources (e.g. chest keys/currency in GoodsModel.useResource)
+    let companionAvatar = null;
     const useResStr = String(luaRow?.useResource || "").trim();
     if (useResStr && useResStr !== "0") {
+        const needs = new Map();
+        const limit = BigInt(MAX_SAFE_COUNT);
+        let selfNeed = 0n;
         for (const chunk of useResStr.split("||")) {
-            const parts = chunk.trim().split(",").map((x) => integer(x.trim(), 0));
-            if (parts.length < 3 || parts[2] <= 0) continue;
-            const [reqType, reqModelId, reqPerUse] = parts;
-            const reqTotal = safeMulCount(reqPerUse, usedCount);
-            if (reqModelId > 0) {
-                const keyRow = conn.execute(
-                    "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
-                    [player_id, reqModelId],
-                ).fetchone();
-                const haveKey = keyRow ? integer(keyRow.total ?? keyRow[0], 0) : 0;
-                if (!temp_unlimited_config.is_unlimited() && haveKey < reqTotal) {
-                    return err("Không đủ vật phẩm phụ trợ để sử dụng");
-                }
-                if (haveKey > 0) {
-                    companionUpdates[reqModelId] = deductPlayerGoodsAcrossCategories(
-                        conn,
-                        player_id,
-                        reqModelId,
-                        Math.min(haveKey, reqTotal),
-                        "",
-                        updateGoods,
-                    );
-                }
+            const parts = chunk.trim().split(",").map((x) => x.trim());
+            if (parts.length < 3 || parts.some((v) => v === "")) continue;
+            const [reqType, reqModelId, reqPerUse] = parts.map(Number);
+            if (![reqType, reqModelId, reqPerUse].every(Number.isSafeInteger) || reqType <= 0 || reqModelId < 0 || reqPerUse <= 0 || reqPerUse > MAX_SAFE_COUNT) {
+                return err("Tài nguyên phụ trợ không hợp lệ");
             }
+            const qty = BigInt(reqPerUse) * BigInt(usedCount);
+            const k = `${reqType},${reqModelId}`;
+            const totalNeed = (needs.get(k) || 0n) + qty;
+            if (qty > limit || totalNeed > limit) return err("Số lượng vật phẩm phụ trợ quá lớn");
+            needs.set(k, totalNeed);
+            if (reqModelId === modelId) selfNeed += qty;
+        }
+        if (!temp_unlimited_config.is_unlimited() && BigInt(usedCount) + selfNeed > BigInt(totalHave)) {
+            return err("Không đủ vật phẩm phụ trợ để sử dụng");
+        }
+        if (needs.size > 0) {
+            const normalizedRes = [...needs.entries()].map(([k, q]) => `${k},${q}`).join("||");
+            const [compOk, compAv, compErr] = spend_resource_str(conn, player_id, normalizedRes, ctx);
+            if (!compOk) return err(compErr || "Không đủ vật phẩm phụ trợ để sử dụng", compAv);
+            companionAvatar = compAv || {};
         }
     }
+    const companionUpdates = companionAvatar?.GoodsInfo || {};
 
     const updated = deductPlayerGoodsAcrossCategories(conn, player_id, modelId, usedCount, entityId, updateGoods);
-    const avatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
+    const avatar = {
+        ...(companionAvatar ?? {}),
+        ...(grant_reward_list(conn, player_id, [reward], ctx) ?? {}),
+    };
     avatar.GoodsInfo = { ...(avatar.GoodsInfo ?? {}), ...companionUpdates, [modelId]: updated };
     if (modelId >= 15010000 && modelId < 15020000) {
         avatar.GoodsHeroDebrisInfo = { ...(avatar.GoodsHeroDebrisInfo ?? {}), [modelId]: updated };
@@ -1457,7 +1531,8 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
     if (key.includes("getinfo")) return ok(state);
 
     if (key.includes("refreshtgoodslist")) {
-        const payment = data.length > 0 ? integer(data[0], 1) : 1;
+        const payment = data.length > 0 ? Number(data[0]) : 1;
+        if (![1, 2, 3].includes(payment)) return err("Phương thức làm mới không hợp lệ");
         const revision = integer(get(state, "Revision", 0));
         let avatar = null;
         if (payment === 1) {
@@ -1465,8 +1540,17 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
             if (free <= 0) return err("Hết lượt làm mới miễn phí");
             state.FreeCount = free - 1;
         } else if (payment === 2) {
-            const updateGoods = ctx.upsert_player_goods;
-            if (updateGoods) updateGoods(conn, player_id, "props", 16050010, -1);
+            if (!temp_unlimited_config.is_unlimited()) {
+                const owned = conn.execute(
+                    "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
+                    [player_id, 16050010],
+                ).fetchone();
+                if (integer(owned?.total ?? owned?.[0], 0) < 1) {
+                    return err("Không đủ Lệnh Làm Mới");
+                }
+            }
+            const updated = deductPlayerGoodsAcrossCategories(conn, player_id, 16050010, 1, "", ctx.upsert_player_goods);
+            avatar = { GoodsInfo: { 16050010: updated } };
         } else if (payment === 3) {
             const cost = tier === "senior" ? 100 : 20;
             const [success, spentAvatar] = spend_currency(conn, player_id, "diamond", cost);
@@ -1550,7 +1634,10 @@ function drawExploreDailyReward(conn, player_id, data, ctx) {
 
     const drawn = Array.isArray(state.DrawnNums) ? state.DrawnNums : String(state.DrawnNums).split(",");
     const values = new Set(drawn.map((value) => _round32g_int(value, -1)));
-    if (![50, 75, 100].includes(milestone) || values.has(milestone)) return err("Reward unavailable");
+    if (![50, 75, 100].includes(milestone) || values.has(milestone) ||
+        (!temp_unlimited_config.is_unlimited() && integer(state.DailyNum, 0) < milestone)) {
+        return err("Reward unavailable");
+    }
 
     let rewards = apk_full_parity_engine.resolve_explore_milestone_reward(milestone);
     if (rewards.length === 0) {
@@ -1675,9 +1762,17 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             const have = Math.max(0, integer(row.num ?? row[2], 0));
             const take = Math.min(have, reqCnt);
             if (take <= 0 || gModelId <= 0) continue;
-            goodsUpdates[gModelId] = deductPlayerGoodsAcrossCategories(conn, player_id, gModelId, take, gid, updateGoods);
             const gCfg = getGoodsLuaRow(gModelId) || {};
-            const colorLv = Math.max(1, Math.min(7, integer(gCfg.colorLV ?? gCfg.quality, 1) <= 7 ? integer(gCfg.colorLV ?? gCfg.quality, 1) : Math.min(7, Math.ceil((gModelId - 16150000) / 15))));
+            if (integer(gCfg.typeID, 0) !== 1615 && !(gModelId >= 16150001 && gModelId < 16160000)) {
+                continue;
+            }
+            const rawColor = gCfg.colorLV ?? gCfg.quality;
+            const fallbackColor = Math.ceil((gModelId - 16150000) / 15);
+            const configuredColor = integer(rawColor, 0);
+            const colorLv = Math.max(1, Math.min(7,
+                rawColor == null || configuredColor < 1 || configuredColor > 7 ? fallbackColor : configuredColor,
+            ));
+            goodsUpdates[gModelId] = deductPlayerGoodsAcrossCategories(conn, player_id, gModelId, take, gid, updateGoods);
             const pool = wsByColor.get(colorLv) || wsByColor.get(1) || [25020101];
             const counts = new Map();
             if (take <= 64) {

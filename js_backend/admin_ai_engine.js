@@ -50,6 +50,8 @@ export const AI_MODEL_PRESETS = {
 
 // In-memory staging map for unconfirmed write proposals (short TTL, single-use)
 const pendingActions = new Map();
+const confirmingActions = new Set();
+const MAX_PENDING_ACTIONS = 300;
 
 // Central AI Key Hub cache (allows S2/S3/S4/VPS nodes to pull keys from S1 automatically)
 const DEFAULT_AI_HUB_URL = "https://inuyasha-server.onrender.com";
@@ -87,24 +89,34 @@ function nowTs() {
 function prunePendingActions() {
   const now = Date.now();
   for (const [id, item] of pendingActions.entries()) {
-    if (!item || item.expiresAt <= now) {
+    if (!confirmingActions.has(id) && (!item || item.expiresAt <= now)) {
       pendingActions.delete(id);
     }
   }
   if (pendingActions.size > 200) {
-    const oldest = [...pendingActions.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
+    const oldest = [...pendingActions.entries()]
+      .filter(([id]) => !confirmingActions.has(id))
+      .sort((a, b) => a[1].createdAt - b[1].createdAt);
     for (let i = 0; i < oldest.length - 120; i++) {
       pendingActions.delete(oldest[i][0]);
     }
   }
 }
 
+const _prunePendingTimer = setInterval(prunePendingActions, 60_000);
+if (typeof _prunePendingTimer.unref === "function") _prunePendingTimer.unref();
+
 function makeShortId(prefix) {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 }
 
 function deepClone(v) {
-  return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  if (v === undefined) return undefined;
+  return JSON.parse(JSON.stringify(v, (_, value) => {
+    if (typeof value !== "bigint") return value;
+    const num = Number(value);
+    return Number.isSafeInteger(num) ? num : value.toString();
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -1194,6 +1206,11 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
     createdAt: Date.now(),
     expiresAt: Date.now() + PENDING_ACTION_TTL_MS,
   };
+  prunePendingActions();
+  if (pendingActions.size >= MAX_PENDING_ACTIONS) {
+    const oldest = [...pendingActions.keys()].find((k) => !confirmingActions.has(k));
+    if (oldest !== undefined) pendingActions.delete(oldest);
+  }
   pendingActions.set(actionId, record);
 
   return {
@@ -1211,26 +1228,34 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
 export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
   prunePendingActions();
   const id = String(actionId || "").trim();
+  if (confirmingActions.has(id)) {
+    throw new Error("Đề xuất này đang được xác nhận, vui lòng đợi!");
+  }
   const action = pendingActions.get(id);
   if (!action) {
     throw new Error("Đề xuất này đã hết hạn hoặc đã được thực thi trước đó. Hãy yêu cầu AI tạo lại đề xuất mới!");
   }
-  // Consume immediately to prevent double execution
-  pendingActions.delete(id);
-
-  // Ensure target player is hydrated from Turso before backup + mutation
-  const targetPid = String(action.args?.playerId || (!/^ALL$|^S\d+$/i.test(String(action.args?.target || "")) ? action.args?.target || "" : "")).trim();
-  if (targetPid && typeof runtimeCtx.ensurePlayerLoaded === "function") {
-    await runtimeCtx.ensurePlayerLoaded(targetPid);
-  }
-
-  // STEP 1 (MANDATORY, FAIL-CLOSED): Create & flush pre-write backup BEFORE any DB write!
-  const backup = capturePreWriteBackup(conn, action);
-  if (typeof runtimeCtx.flushWrites === "function") {
-    const backupFlush = await runtimeCtx.flushWrites();
-    if (backupFlush && backupFlush.ok === false) {
-      throw new Error(`KHÔNG THỂ LƯU BẢN SAO ${backup.backupId} lên Turso — đã HỦY thao tác để bảo vệ DB!`);
+  confirmingActions.add(id);
+  let backup;
+  try {
+    // Ensure target player is hydrated from Turso before backup + mutation
+    const targetPid = String(action.args?.playerId || (!/^ALL$|^S\d+$/i.test(String(action.args?.target || "")) ? action.args?.target || "" : "")).trim();
+    if (targetPid && typeof runtimeCtx.ensurePlayerLoaded === "function") {
+      await runtimeCtx.ensurePlayerLoaded(targetPid);
     }
+
+    // STEP 1 (MANDATORY, FAIL-CLOSED): Create & flush pre-write backup BEFORE any DB write!
+    backup = capturePreWriteBackup(conn, action);
+    if (typeof runtimeCtx.flushWrites === "function") {
+      const backupFlush = await runtimeCtx.flushWrites();
+      if (backupFlush && backupFlush.ok === false) {
+        throw new Error(`KHÔNG THỂ LƯU BẢN SAO ${backup.backupId} lên Turso — đã HỦY thao tác để bảo vệ DB!`);
+      }
+    }
+    // Consume only AFTER backup flush succeeded so transient Turso outages allow admin retry
+    pendingActions.delete(id);
+  } finally {
+    confirmingActions.delete(id);
   }
 
   // STEP 2: Execute the actual admin mutation
@@ -1371,7 +1396,8 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
 }
 
 export function cancelPendingAction(actionId) {
-  const existed = pendingActions.delete(String(actionId || "").trim());
+  const id = String(actionId || "").trim();
+  const existed = !confirmingActions.has(id) && pendingActions.delete(id);
   return { ok: true, cancelled: existed };
 }
 
@@ -1604,22 +1630,39 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
 
     for (const tc of toolCalls) {
       const fnName = String(tc?.function?.name || "");
+      const spec = TOOL_BY_NAME.get(fnName);
       let fnArgs = {};
+      let parseOk = true;
       try {
         fnArgs = tc?.function?.arguments ? JSON.parse(tc.function.arguments) : {};
       } catch {
+        parseOk = false;
         fnArgs = {};
       }
-      const spec = TOOL_BY_NAME.get(fnName);
       let toolOut;
       try {
         if (!spec) {
           toolOut = { error: `Unknown tool ${fnName}` };
         } else if (spec.mode === "read") {
-          toolOut = await executeReadTool(conn, fnName, fnArgs, runtimeCtx);
+          toolOut = await executeReadTool(conn, fnName, fnArgs && typeof fnArgs === "object" && !Array.isArray(fnArgs) ? fnArgs : {}, runtimeCtx);
           toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
         } else {
-          const proposal = await stageWriteProposal(conn, fnName, fnArgs, runtimeCtx);
+          if (!parseOk || !fnArgs || typeof fnArgs !== "object" || Array.isArray(fnArgs)) {
+            throw new Error(`Invalid arguments JSON for ${fnName}`);
+          }
+          const allowedProps = spec.parameters?.properties || {};
+          const requiredProps = Array.isArray(spec.parameters?.required) ? spec.parameters.required : [];
+          for (const rk of requiredProps) {
+            if (!Object.prototype.hasOwnProperty.call(fnArgs, rk)) {
+              throw new Error(`Missing required argument '${rk}' for ${fnName}`);
+            }
+          }
+          const sanitizedArgs = {};
+          for (const [k, v] of Object.entries(fnArgs)) {
+            if (!Object.prototype.hasOwnProperty.call(allowedProps, k)) continue;
+            sanitizedArgs[k] = v;
+          }
+          const proposal = await stageWriteProposal(conn, fnName, sanitizedArgs, runtimeCtx);
           pendingProposals.push(proposal);
           toolOut = {
             staged: true,

@@ -281,20 +281,37 @@ export class NodeSqliteDB {
 
   getConnection() {
     const shared = this._sharedConn;
-    return {
+    const handle = {
       _sharedConn: shared,
+      _txActive: false,
       execute: (sql, params) => shared.execute(sql, params),
       executemany: (sql, seq) => shared.executemany(sql, seq),
       exec: (sql) => shared.exec(sql),
       cursor: () => shared.cursor(),
-      begin: () => shared.begin(),
-      commit: () => shared.commit(),
-      rollback: () => shared.rollback(),
+      begin: () => {
+        const res = shared.begin();
+        handle._txActive = true;
+        return res;
+      },
+      commit: () => {
+        const res = shared.commit();
+        handle._txActive = false;
+        return res;
+      },
+      rollback: () => {
+        const res = shared.rollback();
+        handle._txActive = false;
+        return res;
+      },
       _runQuery: (sql, params) => shared._runQuery(sql, params),
       close: () => {
-        if (shared._inTx) shared.commit();
+        if (handle._txActive && shared._inTx) {
+          shared.commit();
+          handle._txActive = false;
+        }
       },
     };
+    return handle;
   }
 
   close() {
@@ -786,6 +803,18 @@ export class TursoWriteRecorderConn {
     const out = this._pendingWrites;
     this._pendingWrites = [];
     return out;
+  }
+
+  withWriteCheckpoint(run) {
+    const writeCount = this._pendingWrites.length;
+    const noopSkipped = this._noopSkipped;
+    try {
+      return run();
+    } catch (err) {
+      this._pendingWrites.length = writeCount;
+      this._noopSkipped = noopSkipped;
+      throw err;
+    }
   }
 
   commit() {

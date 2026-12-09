@@ -161,7 +161,6 @@ export function verifyStatelessSession(token, nowSec = Math.floor(Date.now() / 1
   const sid = Number(sidStr);
   const exp = Number(expStr);
   if (!Number.isFinite(sid) || !Number.isFinite(exp)) return null;
-  if (exp > 0 && exp < nowSec) return { expired: true, player_id: pid, account_id: aid, server_id: Math.trunc(sid), expires_at: Math.trunc(exp) };
   const payload = `${pid}.${sidStr}.${aid}.${expStr}`;
   const expectedSig = crypto
     .createHmac("sha256", getSessionSecretKey())
@@ -172,6 +171,9 @@ export function verifyStatelessSession(token, nowSec = Math.floor(Date.now() / 1
   const bBuf = Buffer.from(expectedSig, "utf8");
   if (aBuf.length !== bBuf.length || !crypto.timingSafeEqual(aBuf, bBuf)) {
     return null;
+  }
+  if (exp > 0 && exp < nowSec) {
+    return { expired: true, player_id: pid, account_id: aid, server_id: Math.trunc(sid), expires_at: Math.trunc(exp) };
   }
   return {
     expired: false,
@@ -530,21 +532,31 @@ export function clearLocalTableColumnsCache() {
 
 export function decodeSnapshotBlobSync(stateBlob) {
   if (!stateBlob || typeof stateBlob !== "string") return null;
-  const buf = Buffer.from(stateBlob, "base64");
-  const jsonStr = zlib.inflateRawSync(buf).toString("utf8");
-  return JSON.parse(jsonStr);
+  try {
+    const buf = Buffer.from(stateBlob, "base64");
+    const jsonStr = zlib.inflateRawSync(buf).toString("utf8");
+    return JSON.parse(jsonStr);
+  } catch {
+    return null;
+  }
 }
 
 export async function decodeSnapshotBlobAsync(stateBlob) {
   if (!stateBlob || typeof stateBlob !== "string") return null;
-  const buf = Buffer.from(stateBlob, "base64");
-  const raw = await inflateRawAsync(buf);
-  return JSON.parse(raw.toString("utf8"));
+  try {
+    const buf = Buffer.from(stateBlob, "base64");
+    const raw = await inflateRawAsync(buf);
+    return JSON.parse(raw.toString("utf8"));
+  } catch {
+    return null;
+  }
 }
 
 export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { useTransaction = true } = {}) {
   const pid = String(playerId || decoded?.p?.player_id || "").trim();
-  if (isNonPlayerStateKey(pid) || !decoded || !decoded.p) return false;
+  if (isNonPlayerStateKey(pid) || !decoded || !decoded.p || typeof decoded.p !== "object" || Array.isArray(decoded.p)) return false;
+  if (decoded.p.player_id !== undefined && String(decoded.p.player_id).trim() !== pid) return false;
+  if (Object.keys(decoded.p).length === 0) return false;
 
   const insertPlainRows = (tbl, rows) => {
     if (!Array.isArray(rows) || rows.length === 0) return;
@@ -732,10 +744,18 @@ export function profileDecodedSnapshot(decoded) {
 
 export function hydratePlayerSnapshotSync(conn, snapshotRow, opts = {}) {
   if (!snapshotRow || !snapshotRow.player_id || !snapshotRow.state_blob) return false;
-  const buf = Buffer.from(snapshotRow.state_blob, "base64");
-  const rawBuf = zlib.inflateRawSync(buf);
-  const decoded = JSON.parse(rawBuf.toString("utf8"));
-  if (!decoded || !decoded.p) return false;
+  let buf;
+  let rawBuf;
+  let decoded;
+  try {
+    buf = Buffer.from(snapshotRow.state_blob, "base64");
+    rawBuf = zlib.inflateRawSync(buf);
+    decoded = JSON.parse(rawBuf.toString("utf8"));
+  } catch (err) {
+    console.warn(`[PlayerSnapshot] Corrupt snapshot blob for ${snapshotRow.player_id}:`, err?.message || err);
+    return false;
+  }
+  if (!decoded || !decoded.p || typeof decoded.p !== "object" || Array.isArray(decoded.p)) return false;
   const ok = applyDecodedSnapshotToLocalSqlite(conn, String(snapshotRow.player_id), decoded, opts);
   if (ok && opts.onDecodedProfile) {
     try {
@@ -967,12 +987,18 @@ export async function repairCorruptedSnapshotFromLegacyIfNeeded(conn, turso, pla
     : (legacyMaxChapter >= 3 && legacyHeroCnt > heroCnt) || legacyHeroCnt >= heroCnt + 5;
   if (!shouldRestore) return { repaired: false };
 
-  // Preserve current `players` high-water currencies/lv/vip and current `player_feature_state` entries
+  // Fetch legacy payload from Turso BEFORE mutating local SQLite so we snapshot fresh RAM values synchronously
+  const fetched = await fetchSingleLegacyPlayerFromTurso(turso, pid);
+  if (!fetched.ok || !fetched.fetchedTables || fetched.heroCount <= heroCnt) return { repaired: false };
+
+  const freshPRow = conn
+    .execute("SELECT lv, vip, fap, gold, diamond, hero_exp, hero_coin, pvp_coin, credit FROM players WHERE player_id = ? LIMIT 1", [pid])
+    .fetchone() || pRow;
   const prevFeatRows = conn.execute("SELECT feature, data_json FROM player_feature_state WHERE player_id = ?", [pid]).fetchall();
   const prevFeatMap = new Map(prevFeatRows.map((r) => [String(r.feature), String(r.data_json || "{}")]));
 
-  const restored = await hydrateSingleLegacyPlayerFromTurso(conn, turso, pid, { useTransaction });
-  if (!restored.ok || restored.heroCount <= heroCnt) return { repaired: false };
+  applyLegacyPlayerToLocalSqlite(conn, pid, fetched.fetchedTables, { useTransaction });
+  const restored = { ok: true, heroCount: fetched.heroCount, rowCount: fetched.rowCount };
 
   // Keep highest lv/vip/fap/currencies & merge back any newer feature_state keys that aren't in legacy
   const spName = "sp_legacy_merge";
@@ -996,15 +1022,15 @@ export async function repairCorruptedSnapshotFromLegacyIfNeeded(conn, turso, pla
            credit = MAX(COALESCE(credit, 0), ?)
        WHERE player_id = ?`,
       [
-        Number(pRow.lv || 1),
-        Number(pRow.vip || 0),
-        Number(pRow.fap || 0),
-        Number(pRow.gold || 0),
-        Number(pRow.diamond || 0),
-        Number(pRow.hero_exp || 0),
-        Number(pRow.hero_coin || 0),
-        Number(pRow.pvp_coin || 0),
-        Number(pRow.credit || 0),
+        Number(freshPRow.lv || 1),
+        Number(freshPRow.vip || 0),
+        Number(freshPRow.fap || 0),
+        Number(freshPRow.gold || 0),
+        Number(freshPRow.diamond || 0),
+        Number(freshPRow.hero_exp || 0),
+        Number(freshPRow.hero_coin || 0),
+        Number(freshPRow.pvp_coin || 0),
+        Number(freshPRow.credit || 0),
         pid,
       ]
     );
@@ -1052,8 +1078,18 @@ export async function repairCorruptedSnapshotFromLegacyIfNeeded(conn, turso, pla
 
 function countQMarks(str) {
   let n = 0;
+  let inStr = false;
   for (let i = 0; i < str.length; i++) {
-    if (str.charCodeAt(i) === 63) n++;
+    const ch = str.charCodeAt(i);
+    if (ch === 39) {
+      if (inStr && str.charCodeAt(i + 1) === 39) {
+        i++;
+        continue;
+      }
+      inStr = !inStr;
+      continue;
+    }
+    if (!inStr && ch === 63) n++;
   }
   return n;
 }
@@ -2122,12 +2158,16 @@ export class PlayerSnapshotCoordinator {
     this.timer = setInterval(() => {
       if (this.shuttingDown) return;
       if (this.dirtyPlayers.size > 0 && !this.flushing) {
-        void this.flushDue({ force: false });
+        void this.flushDue({ force: false }).catch((err) => {
+          console.warn("[PlayerSnapshotStore] flushDue failed:", err?.message || err);
+        });
       }
       const now = Date.now();
       if (this.runtimeConfig.lazyMode && !this.evicting && now - this.lastEvictCheckAt >= 60_000) {
         this.lastEvictCheckAt = now;
-        void this.evictIdlePlayers({ force: false });
+        void this.evictIdlePlayers({ force: false }).catch((err) => {
+          console.warn("[PlayerSnapshotStore] evictIdlePlayers failed:", err?.message || err);
+        });
       }
     }, 5000);
     if (typeof this.timer.unref === "function") this.timer.unref();
@@ -2183,32 +2223,36 @@ export class PlayerSnapshotCoordinator {
     const readConn = this.db.getConnection();
     try {
       for (const pid of targets) {
-        const dirtyEntry = this.dirtyPlayers.get(pid);
-        snapshotTimestamps.set(pid, dirtyEntry ? dirtyEntry.lastDirtyAt : Date.now());
-        const meta = this.flushedMeta.get(pid);
-        const nextVer = (meta?.version || 0) + 1;
-        const ser = await serializePlayerSnapshotAsync(readConn, pid, {
-          previousHash: meta?.hash || "",
-          nextVersion: nextVer,
-          ownerNode,
-          leaseUntil,
-          force: force || releaseLease,
-        });
-        if (!ser) {
-          // Player no longer exists in local SQLite
-          this.dirtyPlayers.delete(pid);
-          continue;
-        }
-        if (ser.unchanged) {
-          skipped++;
-          this.stats.hashSkipped++;
-          const curDirty = this.dirtyPlayers.get(pid);
-          if (curDirty && curDirty.lastDirtyAt <= snapshotTimestamps.get(pid)) {
+        try {
+          const dirtyEntry = this.dirtyPlayers.get(pid);
+          snapshotTimestamps.set(pid, dirtyEntry ? dirtyEntry.lastDirtyAt : Date.now());
+          const meta = this.flushedMeta.get(pid);
+          const nextVer = (meta?.version || 0) + 1;
+          const ser = await serializePlayerSnapshotAsync(readConn, pid, {
+            previousHash: meta?.hash || "",
+            nextVersion: nextVer,
+            ownerNode,
+            leaseUntil,
+            force: force || releaseLease,
+          });
+          if (!ser) {
+            // Player no longer exists in local SQLite
             this.dirtyPlayers.delete(pid);
+            continue;
           }
-          continue;
+          if (ser.unchanged) {
+            skipped++;
+            this.stats.hashSkipped++;
+            const curDirty = this.dirtyPlayers.get(pid);
+            if (curDirty && curDirty.lastDirtyAt <= snapshotTimestamps.get(pid)) {
+              this.dirtyPlayers.delete(pid);
+            }
+            continue;
+          }
+          prepared.push(ser);
+        } catch (serErr) {
+          console.error(`[PlayerSnapshotStore] serialize failed for ${pid}:`, serErr?.message || serErr);
         }
-        prepared.push(ser);
       }
     } finally {
       readConn.close();
