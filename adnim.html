@@ -3675,7 +3675,7 @@
         <section class="tab-pane" id="tab-players">
           <div class="card">
             <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (S1 / S2 / S3)</h2>
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg> Danh Sách Người Chơi Thật (Toàn Bộ Máy Chủ)</h2>
               <div class="row-flex">
                 <input type="text" id="player-search" placeholder="Tìm theo tên nhân vật hoặc tài khoản..." style="width:270px;">
                 <button class="btn btn-sm" id="btn-search-players"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Tìm</button>
@@ -3855,7 +3855,7 @@
               <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
                 <span class="badge" id="mail-status-badge">Đang tải...</span>
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
-                  <input type="checkbox" id="mail-sync-all" checked> Đồng bộ toàn cụm (S1/S2/S3)
+                  <input type="checkbox" id="mail-sync-all" checked> Đồng bộ toàn cụm (Toàn Bộ Máy Chủ)
                 </label>
                 <button class="btn btn-gold" id="btn-save-mail-cfg" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Cấu Hình Email OTP</button>
               </div>
@@ -3928,7 +3928,7 @@
             <div class="card-sub" style="margin-top:12px;">
               <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
                 <div>
-                  <strong style="font-size:13.5px;">Đồng Bộ 2 Chiều Admin (Turso S1/S2/S3) <svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-lr"/></svg> Cloudflare Pages Env</strong>
+                  <strong style="font-size:13.5px;">Đồng Bộ 2 Chiều Admin (Turso Toàn Cụm) <svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-lr"/></svg> Cloudflare Pages Env</strong>
                   <div id="mail-cf-sync-status" style="font-size:12px;color:var(--muted);margin-top:2px;">
                     Chiều Cloudflare → Admin tự nhận qua Relay. Nhập Cloudflare API Token (quyền <code>Cloudflare Pages: Edit</code>) để tự đẩy ngược biến từ Admin lên Cloudflare Pages.
                   </div>
@@ -4194,7 +4194,7 @@
               <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                 <div>
                   <div style="font-weight:700;font-size:13.5px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shuffle"/></svg> Chia Tải Ngang Hàng &amp; Hứng Quá Tải PC VPS (B.2)</div>
-                  <div style="font-size:11.5px;color:var(--muted);">Chọn vai trò <strong>Overflow</strong> để cắm 1 PC VPS hứng quá tải chung cho S1/S2/S3 (chỉ nhận tải khi Render quá tải, không cần bật Direct Sticky Routing).</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Chọn vai trò <strong>Overflow</strong> để cắm 1 PC VPS hứng quá tải chung cho Toàn Bộ Máy Chủ (chỉ nhận tải khi Render quá tải, không cần bật Direct Sticky Routing).</div>
                 </div>
                 <div class="row-flex" style="gap:8px;">
                   <label class="adv-toggle-pill" style="cursor:pointer;">
@@ -4235,7 +4235,7 @@
                     </select>
                     <button type="button" class="btn btn-sm btn-primary" id="btn-open-vps-modal"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Xem Chi Tiết</button>
                   </div>
-                  <label class="adv-toggle-pill" style="cursor:pointer;height:32px;" title="Bật/tắt tự động đẩy tải khi S1/S2/S3 quá tải">
+                  <label class="adv-toggle-pill" style="cursor:pointer;height:32px;" title="Bật/tắt tự động đẩy tải khi Toàn Bộ Máy Chủ quá tải">
                     <input type="checkbox" id="ov-pol-enabled-bar" checked style="margin:0;"> Bật tự động chia tải Overflow
                   </label>
                 </div>
@@ -4244,7 +4244,7 @@
               <div class="row-flex" style="justify-content:space-between;gap:10px;flex-wrap:wrap;">
                 <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
                   <input type="checkbox" id="snap-sync-all-clusters" style="margin:0;">
-                  Đồng bộ cấu hình Flush, Lazy-Load LRU &amp; Node Overflow cho <strong>tất cả máy chủ (S1/S2/S3)</strong>
+                  Đồng bộ cấu hình Flush, Lazy-Load LRU &amp; Node Overflow cho <strong>tất cả máy chủ (Toàn Bộ Máy Chủ)</strong>
                 </label>
                 <span id="snap-cfg-target-label" style="font-size:11.5px;color:var(--muted);">Đang chỉnh cho: máy chủ đang chọn ở biểu đồ trên</span>
               </div>
@@ -4495,7 +4495,7 @@
 
             <div class="card">
               <div class="card-header">
-                <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Sổ Đơn Nạp &amp; Đối Soát Toàn Cụm (S1 / S2 / S3)</h2>
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Sổ Đơn Nạp &amp; Đối Soát Toàn Cụm (Toàn Bộ Máy Chủ)</h2>
                 <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
                   <button class="btn btn-sm" id="btn-charges-export-csv" type="button" title="Tải xuống file CSV mở bằng Excel"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg> Xuất CSV</button>
                   <button class="btn btn-sm btn-green" id="btn-charges-verify-all" type="button" title="Đánh dấu đã đối soát tất cả đơn đã cộng KC">✓ Đối soát hàng loạt</button>
@@ -4690,11 +4690,11 @@
           <div class="chg-subpane" id="chg-pane-manual">
             <div class="card">
               <div class="card-header">
-                <h2><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nạp Bù / Cấp Kim Cương &amp; VIP Thủ Công (Toàn Cụm S1/S2/S3)</h2>
+                <h2><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nạp Bù / Cấp Kim Cương &amp; VIP Thủ Công (Toàn Cụm Toàn Bộ Máy Chủ)</h2>
               </div>
               <div class="callout callout-teal" style="margin-bottom:12px;">
                 <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
-                <div>Dùng khi khách chuyển sai nội dung hoặc đối soát nạp ngoài. Hệ thống tự định vị đúng Server (S1/S2/S3) của nhân vật, cộng <strong>Kim Cương + VipEXP + tự nâng cấp VIP + tính mốc Nạp Đầu / BXH</strong> và ghi nhật ký đối soát.</div>
+                <div>Dùng khi khách chuyển sai nội dung hoặc đối soát nạp ngoài. Hệ thống tự định vị đúng Server (Toàn Bộ Máy Chủ) của nhân vật, cộng <strong>Kim Cương + VipEXP + tự nâng cấp VIP + tính mốc Nạp Đầu / BXH</strong> và ghi nhật ký đối soát.</div>
               </div>
 
               <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px;">CHỌN NHANH GÓI MẪU 1 CLICK:</div>
@@ -4712,7 +4712,7 @@
 
               <div class="grid-2">
                 <div class="field">
-                  <label>Chọn nhân vật (S1/S2/S3) hoặc nhập Player ID</label>
+                  <label>Chọn nhân vật (Toàn Bộ Máy Chủ) hoặc nhập Player ID</label>
                   <input type="text" id="charge-manual-player" list="charge-players-datalist" placeholder="Tìm theo tên hoặc Player ID...">
                   <datalist id="charge-players-datalist"></datalist>
                 </div>
@@ -5253,7 +5253,7 @@
       <div class="field" style="margin-top:8px;">
         <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;">
           <input type="checkbox" id="cem-sync-all-clusters" checked style="width:auto;margin:0;">
-          <span>Đồng bộ đổi Email trên tất cả cụm máy chủ (S1 / S2 / S3) có cùng tài khoản cũ</span>
+          <span>Đồng bộ đổi Email trên tất cả cụm máy chủ có cùng tài khoản cũ</span>
         </label>
         <label class="row-flex" style="gap:8px;cursor:pointer;font-weight:500;margin-top:6px;">
           <input type="checkbox" id="cem-revoke-sessions" checked style="width:auto;margin:0;">
@@ -5348,7 +5348,7 @@
       <!-- Overflow Policy Configuration -->
       <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
         <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-          <strong style="font-size:13px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Nhiệm Vụ &amp; Ngưỡng Chia Tải Overflow (Áp dụng cho S1/S2/S3)</strong>
+          <strong style="font-size:13px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Nhiệm Vụ &amp; Ngưỡng Chia Tải Overflow (Áp dụng cho Toàn Bộ Máy Chủ)</strong>
           <label class="adv-toggle-pill" style="cursor:pointer;">
             <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật tự động chia tải Overflow
           </label>
@@ -5400,7 +5400,7 @@
             <div>
               <label for="vps-rcfg-mode" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Chế độ hoạt động</label>
               <select id="vps-rcfg-mode">
- <option value="overflow">Overflow Chung S1 + S2 + S3 (Hỗ trợ flush thẳng nhiều Turso)</option>
+ <option value="overflow">Overflow Chung Toàn Bộ Máy Chủ (Hỗ trợ flush thẳng nhiều Turso)</option>
  <option value="direct">Direct Multi-Server (Mỗi Turso chạy 1 tiến trình server.js riêng)</option>
               </select>
             </div>
@@ -5414,7 +5414,7 @@
             <div>
               <label for="vps-rcfg-tunnel" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Loại Cloudflare Tunnel</label>
               <select id="vps-rcfg-tunnel">
- <option value="quick">Quick Tunnel Miễn Phí (Tự đổi link &amp; tự đồng bộ S1–S3)</option>
+ <option value="quick">Quick Tunnel Miễn Phí (Tự đổi link &amp; tự đồng bộ toàn cụm)</option>
  <option value="named">Named Tunnel Cố Định (Domain riêng)</option>
               </select>
             </div>
@@ -5474,7 +5474,7 @@
               <button class="btn btn-sm" id="btn-vps-rcfg-save-restart" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu &amp; Khởi Động Lại PC</button>
             </div>
             <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm" id="btn-vps-ract-sync" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Đồng Bộ S1–S3</button>
+              <button class="btn btn-sm" id="btn-vps-ract-sync" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Đồng Bộ Toàn Cụm</button>
               <button class="btn btn-sm" id="btn-vps-ract-selftest" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-activity"/></svg> Self-Test PC</button>
               <button class="btn btn-danger btn-sm" id="btn-vps-ract-stop" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-square"/></svg> Tắt An Toàn PC</button>
             </div>
@@ -5497,7 +5497,7 @@
 
       <div class="row-flex" style="justify-content:flex-end;gap:8px;">
         <button class="btn" id="btn-vps-modal-cancel" type="button">Đóng</button>
-        <button class="btn btn-primary" id="btn-vps-modal-save" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu &amp; Đồng Bộ Cho S1/S2/S3</button>
+        <button class="btn btn-primary" id="btn-vps-modal-save" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu &amp; Đồng Bộ Toàn Bộ Máy Chủ</button>
       </div>
     </div>
   </div>
@@ -12016,7 +12016,7 @@
           : "Đang tải...";
         const gwSub = cfg
           ? `${cfg.sepayConfigured ? "✓ SePay" : "○ SePay"} · ${cfg.payosConfigured ? "✓ PayOS" : "○ PayOS"} · ${String(cfg.provider || "both").toUpperCase()}`
-          : "Đồng bộ S1 / S2 / S3";
+          : "Đồng bộ Toàn Bộ Máy Chủ";
 
         const statsEl = $("charges-stats");
         if (statsEl) {
@@ -14195,7 +14195,7 @@
         if (hint) {
           hint.innerHTML = isDirect
             ? "Chế độ <strong>Direct Multi-Server</strong>: mỗi Turso DB chạy 1 tiến trình <code>server.js</code> độc lập trên từng nhân CPU riêng, dùng chung 1 link Tunnel (<code>/s1</code>, <code>/s2</code>, <code>/s3</code>...)."
-            : "Chế độ <strong>Overflow</strong> (tùy chọn): gắn Turso của S1/S2/S3 để PC <strong>flush thẳng snapshot lên đúng Turso</strong> thay vì đẩy vòng qua RAM 512 MB của Render (chịu tới 10.000 guest).";
+            : "Chế độ <strong>Overflow</strong> (tùy chọn): gắn Turso của từng máy chủ để PC <strong>flush thẳng snapshot lên đúng Turso</strong> thay vì đẩy vòng qua RAM 512 MB của Render (chịu tới 10.000 guest).";
         }
       }
       $("vps-rcfg-mode")?.addEventListener("change", syncVpsRemoteConditional);
