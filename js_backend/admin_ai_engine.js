@@ -22,7 +22,7 @@ const MAX_TOOL_ROUNDS = 5;
 const DEFAULT_AI_CONFIG = {
   providerMode: "auto", // "auto" (Gemini->OpenRouter) | "auto_or" (OpenRouter->Gemini) | "gemini" | "openrouter"
   geminiModel: "gemini-3.5-flash-lite",
-  openrouterModel: "nvidia/nemotron-3-ultra:free",
+  openrouterModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
   geminiApiKey: "",
   openrouterApiKey: "",
   temperature: 0.3,
@@ -40,10 +40,10 @@ export const AI_MODEL_PRESETS = {
     "gemini-4-hydrogen",
   ],
   openrouter: [
-    "nvidia/nemotron-3-ultra:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nvidia/nemotron-3.5-super-vl:free",
     "nvidia/nemotron-3.5-lightning:free",
-    "nvidia/nemotron-3-nano-omni:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "meta/muse-ember-1.1:free",
   ],
 };

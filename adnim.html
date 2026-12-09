@@ -4967,12 +4967,12 @@
             </div>
             <div class="field" style="margin-bottom:8px;">
               <label for="ai-cfg-or-model">Model OpenRouter</label>
-              <input type="text" id="ai-cfg-or-model" list="ai-or-presets" placeholder="nvidia/nemotron-3-ultra:free">
+              <input type="text" id="ai-cfg-or-model" list="ai-or-presets" placeholder="nvidia/nemotron-3-ultra-550b-a55b:free">
               <datalist id="ai-or-presets">
-                <option value="nvidia/nemotron-3-ultra:free"></option>
+                <option value="nvidia/nemotron-3-ultra-550b-a55b:free"></option>
                 <option value="nvidia/nemotron-3.5-super-vl:free"></option>
                 <option value="nvidia/nemotron-3.5-lightning:free"></option>
-                <option value="nvidia/nemotron-3-nano-omni:free"></option>
+                <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"></option>
                 <option value="meta/muse-ember-1.1:free"></option>
               </datalist>
             </div>
@@ -14383,7 +14383,7 @@
 
           if ($("ai-cfg-mode")) $("ai-cfg-mode").value = cfg.providerMode || "auto";
           if ($("ai-cfg-gemini-model")) $("ai-cfg-gemini-model").value = cfg.geminiModel || "gemini-3.5-flash-lite";
-          if ($("ai-cfg-or-model")) $("ai-cfg-or-model").value = cfg.openrouterModel || "nvidia/nemotron-3-ultra:free";
+          if ($("ai-cfg-or-model")) $("ai-cfg-or-model").value = cfg.openrouterModel || "nvidia/nemotron-3-ultra-550b-a55b:free";
           if ($("ai-cfg-gemini-key")) $("ai-cfg-gemini-key").value = "";
           if ($("ai-cfg-or-key")) $("ai-cfg-or-key").value = "";
           if ($("ai-cfg-gemini-clear")) $("ai-cfg-gemini-clear").checked = false;
