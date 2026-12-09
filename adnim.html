@@ -2622,6 +2622,608 @@
     }
     .chg-detail-item .k { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }
     .chg-detail-item .v { font-weight: 700; color: var(--text); word-break: break-all; }
+
+    /* =====================================================================
+       CHROME-STYLE DOCKED & RESIZABLE AI SIDE PANEL (GEMINI + OPENROUTER)
+       ===================================================================== */
+    :root {
+      --ai-panel-w: 390px;
+      --ai-bg: #0c0d13;
+      --ai-surface: #151722;
+      --ai-surface-2: #1c1f2e;
+      --ai-border: rgba(148, 163, 184, 0.16);
+      --ai-composer-bg: #151824;
+      --ai-user-bg: linear-gradient(135deg, rgba(78, 168, 222, 0.22), rgba(139, 92, 246, 0.20));
+      --ai-spark: linear-gradient(135deg, #4285f4 0%, #9b72cb 50%, #d96570 100%);
+    }
+    :root[data-theme="light"] {
+      --ai-bg: #ffffff;
+      --ai-surface: #f4f6fa;
+      --ai-surface-2: #eef2f8;
+      --ai-border: rgba(15, 23, 42, 0.12);
+      --ai-composer-bg: #f1f4f9;
+      --ai-user-bg: linear-gradient(135deg, rgba(2, 132, 199, 0.12), rgba(124, 58, 237, 0.10));
+    }
+
+    body.ai-panel-open .layout {
+      grid-template-columns: 244px minmax(0, 1fr) 10px var(--ai-panel-w, 390px);
+    }
+    body.ai-resizing,
+    body.ai-resizing * {
+      cursor: col-resize !important;
+      user-select: none !important;
+    }
+
+    .ai-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px !important;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      background: linear-gradient(135deg, rgba(66, 133, 244, 0.18), rgba(155, 114, 203, 0.22));
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .ai-toggle-btn:hover {
+      border-color: #9b72cb;
+      box-shadow: 0 0 0 3px rgba(155, 114, 203, 0.18);
+    }
+    .ai-toggle-btn.active {
+      background: var(--ai-spark);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(155, 114, 203, 0.35);
+    }
+
+    #ai-splitter {
+      display: none;
+      position: sticky;
+      top: 59px;
+      height: calc(100vh - 59px);
+      width: 10px;
+      cursor: col-resize;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      z-index: 25;
+      touch-action: none;
+    }
+    body.ai-panel-open #ai-splitter {
+      display: flex;
+    }
+    #ai-splitter::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-50%);
+      background: var(--ai-border);
+      transition: background 0.15s ease;
+    }
+    #ai-splitter .ai-splitter-pill {
+      position: relative;
+      z-index: 2;
+      width: 4px;
+      height: 40px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.5);
+      transition: background 0.15s ease, height 0.15s ease, width 0.15s ease;
+    }
+    #ai-splitter:hover::before,
+    body.ai-resizing #ai-splitter::before {
+      background: rgba(155, 114, 203, 0.6);
+    }
+    #ai-splitter:hover .ai-splitter-pill,
+    body.ai-resizing #ai-splitter .ai-splitter-pill {
+      width: 5px;
+      height: 54px;
+      background: #9b72cb;
+    }
+
+    #ai-sidepanel {
+      display: none;
+      position: sticky;
+      top: 59px;
+      height: calc(100vh - 59px);
+      background: var(--ai-bg);
+      border-left: 1px solid var(--ai-border);
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 26;
+      min-width: 0;
+    }
+    body.ai-panel-open #ai-sidepanel {
+      display: flex;
+    }
+    #ai-mobile-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 64;
+      backdrop-filter: blur(2px);
+    }
+
+    @media (max-width: 980px) {
+      body.ai-panel-open .layout {
+        grid-template-columns: 1fr;
+      }
+      body.ai-panel-open #ai-splitter {
+        display: none !important;
+      }
+      body.ai-panel-open #ai-mobile-backdrop {
+        display: block;
+      }
+      #ai-sidepanel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        height: 100dvh;
+        width: min(420px, 100vw);
+        z-index: 65;
+        box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    .ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--ai-border);
+      flex-shrink: 0;
+    }
+    .ai-head-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ai-spark-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--ai-spark);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .ai-head-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ai-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .ai-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .ai-icon-btn:hover {
+      background: var(--ai-surface);
+      color: var(--text);
+    }
+    .ai-icon-btn.active {
+      background: var(--ai-surface-2);
+      color: var(--gold);
+      border-color: var(--ai-border);
+    }
+    .ai-count-pill {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 999px;
+      background: var(--green);
+      color: #06201d;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ai-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    /* Welcome state (mirrors Chrome Gemini side panel) */
+    .ai-welcome {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 16px 8px;
+      gap: 14px;
+    }
+    .ai-welcome-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--ai-spark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 8px 26px rgba(155, 114, 203, 0.35);
+    }
+    .ai-welcome h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text);
+    }
+    .ai-welcome-info {
+      width: 100%;
+      text-align: left;
+      background: var(--ai-surface);
+      border: 1px solid var(--ai-border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ai-welcome-info strong {
+      color: var(--text);
+    }
+    .ai-ctx-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ai-surface-2);
+      border: 1px solid var(--ai-border);
+      color: var(--blue);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-start-btn {
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: none;
+      background: #a8c7fa;
+      color: #062e6f;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.12s;
+    }
+    .ai-start-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .ai-quick-prompts {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .ai-quick-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ai-border);
+      background: var(--ai-surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ai-quick-chip:hover {
+      border-color: #9b72cb;
+      background: var(--ai-surface-2);
+    }
+
+    /* Chat bubbles */
+    .ai-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .ai-msg.user {
+      align-items: flex-end;
+    }
+    .ai-msg.assistant {
+      align-items: flex-start;
+    }
+    .ai-bubble {
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+      max-width: 96%;
+      word-break: break-word;
+    }
+    .ai-msg.user .ai-bubble {
+      background: var(--ai-user-bg);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      border-bottom-right-radius: 4px;
+    }
+    .ai-msg.assistant .ai-bubble {
+      background: var(--ai-surface);
+      border: 1px solid var(--ai-border);
+      border-bottom-left-radius: 4px;
+      width: 100%;
+    }
+    .ai-bubble p { margin: 0 0 6px; }
+    .ai-bubble p:last-child { margin-bottom: 0; }
+    .ai-bubble ul { margin: 4px 0 6px 18px; padding: 0; }
+    .ai-bubble li { margin-bottom: 3px; }
+    .ai-msg-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .ai-tool-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ai-surface-2);
+      border: 1px solid var(--ai-border);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Write confirmation card (with Mandatory Backup guarantee) */
+    .ai-action-card {
+      width: 100%;
+      background: var(--ai-surface-2);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ai-action-card.done {
+      border-color: rgba(46, 196, 182, 0.55);
+    }
+    .ai-action-card.cancelled {
+      opacity: 0.65;
+      border-color: var(--ai-border);
+    }
+    .ai-action-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .ai-action-card.done .ai-action-head {
+      color: var(--green-text);
+    }
+    .ai-action-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      background: var(--ai-surface);
+      border: 1px solid var(--ai-border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .ai-action-kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ai-action-kv-row span:first-child {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .ai-action-kv-row span:last-child {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+    .ai-backup-note {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--green-text);
+      background: rgba(46, 196, 182, 0.10);
+      border: 1px solid rgba(46, 196, 182, 0.28);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .ai-warn-note {
+      font-size: 11px;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .ai-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Sub-views inside panel: Settings & Backups */
+    .ai-subview {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .ai-subview.active {
+      display: flex;
+    }
+    .ai-backup-item {
+      background: var(--ai-surface);
+      border: 1px solid var(--ai-border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    /* Bottom Composer (mirrors screenshot pill) */
+    .ai-composer-wrap {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--ai-border);
+      flex-shrink: 0;
+      background: var(--ai-bg);
+    }
+    .ai-composer-box {
+      background: var(--ai-composer-bg);
+      border: 1px solid var(--ai-border);
+      border-radius: 18px;
+      padding: 8px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease;
+    }
+    .ai-composer-box:focus-within {
+      border-color: #9b72cb;
+    }
+    #ai-input {
+      width: 100%;
+      min-height: 36px;
+      max-height: 120px;
+      resize: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 2px 4px;
+      outline: none;
+      box-shadow: none;
+    }
+    #ai-input:focus {
+      border: none;
+      box-shadow: none;
+      background: transparent;
+    }
+    .ai-composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ai-composer-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .ai-ctx-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--ai-border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-ctx-toggle.active {
+      border-color: rgba(78, 168, 222, 0.45);
+      color: var(--blue);
+      background: rgba(78, 168, 222, 0.10);
+    }
+    #ai-mode-quick {
+      width: auto;
+      height: 26px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 8px;
+      background: var(--ai-surface);
+      border: 1px solid var(--ai-border);
+      color: var(--text);
+    }
+    #ai-send-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ai-spark);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #ai-send-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -2726,6 +3328,7 @@
           <svg class="ico ico-sm" aria-hidden="true"><use href="#i-code"/></svg>
         </label>
         <span class="badge" id="hdr-online" title="Người chơi trực tuyến" style="white-space:nowrap;flex-shrink:0;">Online: 0</span>
+        <button class="ai-toggle-btn" id="btn-ai-toggle" type="button" title="Mở / Đóng Trợ Lý AI (Gemini + OpenRouter)" aria-label="Trợ Lý AI"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-sparkles"/></svg><span>AI</span></button>
         <button class="btn btn-sm topbar-icon-btn" id="btn-theme-toggle" type="button" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối"></button>
         <button class="btn btn-sm topbar-icon-btn" id="btn-refresh" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg><span class="btn-label">Làm mới</span></button>
         <a class="btn btn-sm topbar-game-link topbar-icon-btn" href="./play.html" target="_blank" title="Mở Game" aria-label="Mở Game"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-gamepad"/></svg><span class="btn-label">Mở Game</span></a>
@@ -3584,57 +4187,19 @@
                 </table>
               </div>
 
-              <!-- C.1 Compact On-Demand PC VPS Picker & Detail Drawer -->
-              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+              <!-- C.1 Ultra-Compact VPS Selector Bar (Opens Dedicated Popup Modal) -->
+              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-bottom:10px;">
                 <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
                   <div class="row-flex" style="gap:8px;flex-wrap:wrap;">
-                    <span style="font-weight:700;font-size:13px;">🖥️ Xem chi tiết VPS:</span>
+                    <span style="font-weight:700;font-size:13px;">🖥️ Chi tiết &amp; Cấu hình VPS:</span>
                     <select id="ov-vps-picker" style="min-width:210px;max-width:280px;height:32px;padding:0 10px;font-size:12.5px;">
-                      <option value="">— Chọn VPS cần xem —</option>
+                      <option value="">— Chọn VPS để xem popup —</option>
                     </select>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-open-vps-modal">🔍 Xem Chi Tiết</button>
                   </div>
-                  <div class="row-flex" style="gap:6px;">
-                    <label class="adv-toggle-pill" style="cursor:pointer;height:32px;">
-                      <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật Overflow
-                    </label>
-                    <button type="button" class="btn btn-sm" id="btn-probe-overflow-pc" style="display:none;">🧪 Ping</button>
-                    <button type="button" class="btn btn-sm" id="btn-ov-collapse" style="display:none;" title="Thu gọn chi tiết">✕</button>
-                  </div>
-                </div>
-
-                <!-- Hidden by default until user picks a VPS -->
-                <div id="ov-vps-detail-drawer" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
-                  <div id="ov-pc-activity-box" style="margin-bottom:10px;"></div>
-
-                  <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--bg-sub);border:1px solid var(--border-subtle);">
-                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
-                      <input type="checkbox" id="ov-pol-compute" checked style="margin:0;">
-                      <span>⚙️ Tính hộ CPU (Tier B: BXH, nén JSON)</span>
-                    </label>
-                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
-                      <input type="checkbox" id="ov-pol-guests" checked style="margin:0;">
-                      <span>👥 Gánh phiên Solo (Tier A: tự trả về Render khi Nạp/Bang/Tắt PC)</span>
-                    </label>
-                  </div>
-
-                  <div class="grid-4" style="gap:10px;">
-                    <div>
-                      <label for="ov-pol-tierb" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Tier B (% tải, 20–95)</label>
-                      <input type="number" id="ov-pol-tierb" min="20" max="95" step="1" value="55">
-                    </div>
-                    <div>
-                      <label for="ov-pol-tiera" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng Tier A (% tải, 30–98)</label>
-                      <input type="number" id="ov-pol-tiera" min="30" max="98" step="1" value="75">
-                    </div>
-                    <div>
-                      <label for="ov-pol-peermax" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần tải PC (% tải, 20–95)</label>
-                      <input type="number" id="ov-pol-peermax" min="20" max="95" step="1" value="80">
-                    </div>
-                    <div>
-                      <label for="ov-pol-syncsec" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Flush PC → Render (giây, 5–180)</label>
-                      <input type="number" id="ov-pol-syncsec" min="5" max="180" step="1" value="15">
-                    </div>
-                  </div>
+                  <label class="adv-toggle-pill" style="cursor:pointer;height:32px;" title="Bật/tắt tự động đẩy tải khi S1/S2/S3 quá tải">
+                    <input type="checkbox" id="ov-pol-enabled-bar" checked style="margin:0;"> Bật tự động chia tải Overflow
+                  </label>
                 </div>
               </div>
 
@@ -4297,7 +4862,176 @@
           </div>
         </section>
       </main>
+
+      <!-- RESIZABLE SPLITTER HANDLE (Chrome Side Panel Style) -->
+      <div id="ai-splitter" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng khung AI" title="Kéo trái / phải để chỉnh độ rộng khung AI">
+        <div class="ai-splitter-pill"></div>
+      </div>
+
+      <!-- DOCKED AI ASSISTANT SIDE PANEL -->
+      <aside id="ai-sidepanel" aria-label="Trợ Lý AI Quản Trị">
+        <div class="ai-head">
+          <div class="ai-head-brand">
+            <span class="ai-spark-dot"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-sparkles"/></svg></span>
+            <div style="min-width:0;">
+              <div class="ai-head-title">Trợ Lý AI</div>
+              <div id="ai-head-sub" style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Gemini + OpenRouter</div>
+            </div>
+          </div>
+          <div class="ai-head-actions">
+            <button class="ai-icon-btn" id="ai-btn-backups" type="button" title="Bản sao dự phòng AI (Khôi phục 1 chạm)">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-shield"/></svg>
+              <span class="ai-count-pill" id="ai-backup-count" style="display:none;">0</span>
+            </button>
+            <button class="ai-icon-btn" id="ai-btn-settings" type="button" title="Cài đặt Gemini & OpenRouter API">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg>
+            </button>
+            <button class="ai-icon-btn" id="ai-btn-clear" type="button" title="Cuộc trò chuyện mới">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg>
+            </button>
+            <button class="ai-icon-btn" id="ai-btn-close" type="button" title="Đóng khung AI">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-x"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW 1: CHAT THREAD -->
+        <div class="ai-body" id="ai-chat-view">
+          <div class="ai-welcome" id="ai-welcome">
+            <div class="ai-welcome-emblem">
+              <svg class="ico ico-lg" aria-hidden="true"><use href="#i-sparkles"/></svg>
+            </div>
+            <h3>Hỏi bất kỳ điều gì,<br>ngay trong bảng quản trị</h3>
+            <div class="ai-welcome-info">
+              <div><strong>Ngữ cảnh tab hiện tại được chia sẻ</strong> giúp AI tra cứu chính xác hơn trên máy chủ bạn đang chọn.</div>
+              <div id="ai-welcome-ctx" class="ai-ctx-badge">Tab: Tổng Quan</div>
+              <div>🛡️ <strong>An toàn DB tuyệt đối:</strong> Đọc tự động · Mọi lệnh Ghi đều <strong>tạo bản sao trước</strong> và chờ bạn bấm xác nhận (có nút Khôi phục 1 chạm).</div>
+            </div>
+            <button type="button" class="ai-start-btn" id="ai-btn-start">Bắt đầu trò chuyện</button>
+            <div class="ai-quick-prompts">
+              <button type="button" class="ai-quick-chip" data-prompt="Kiểm tra tổng quan hệ thống hiện tại: số người online, cấu hình server, sự kiện đang bật và tình trạng RAM/Turso.">📊 Tổng quan hệ thống</button>
+              <button type="button" class="ai-quick-chip" data-prompt="Liệt kê 10 người chơi lực chiến cao nhất hiện tại và trạng thái VIP của họ.">🔍 Top người chơi</button>
+              <button type="button" class="ai-quick-chip" data-prompt="Liệt kê tất cả sự kiện đang bật và kiểm tra xem có sự kiện nào sắp hết hạn không.">📅 Xem sự kiện</button>
+              <button type="button" class="ai-quick-chip" data-prompt="Xem danh sách Giftcode hiện có và số lượt đã sử dụng.">🎁 Xem Giftcode</button>
+            </div>
+          </div>
+          <div id="ai-messages" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+
+        <!-- VIEW 2: SETTINGS (GEMINI + OPENROUTER) -->
+        <div class="ai-subview" id="ai-settings-view">
+          <div class="row-flex" style="justify-content:space-between;">
+            <strong style="font-size:13.5px;color:var(--gold);">⚙️ Cấu hình AI (Gemini & OpenRouter)</strong>
+            <button type="button" class="btn btn-sm" id="ai-settings-back">Quay lại Chat</button>
+          </div>
+          <div class="field" style="margin-bottom:4px;">
+            <label for="ai-cfg-mode">Chế độ điều phối Provider</label>
+            <select id="ai-cfg-mode">
+              <option value="auto">Tự động: Gemini → dự phòng OpenRouter (Khuyên dùng)</option>
+              <option value="auto_or">Tự động: OpenRouter → dự phòng Gemini</option>
+              <option value="gemini">Chỉ dùng Google Gemini API</option>
+              <option value="openrouter">Chỉ dùng OpenRouter API</option>
+            </select>
+          </div>
+          <div class="card-sub" style="margin-bottom:0;">
+            <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
+              <strong style="font-size:12px;">Google Gemini API</strong>
+              <span class="badge" id="ai-gemini-status">Chưa cấu hình</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="ai-cfg-gemini-model">Model Gemini</label>
+              <input type="text" id="ai-cfg-gemini-model" list="ai-gemini-presets" placeholder="gemini-2.5-flash">
+              <datalist id="ai-gemini-presets">
+                <option value="gemini-2.5-flash"></option>
+                <option value="gemini-2.5-flash-lite"></option>
+                <option value="gemini-2.5-pro"></option>
+                <option value="gemini-2.0-flash"></option>
+              </datalist>
+            </div>
+            <div class="field" style="margin-bottom:4px;">
+              <label for="ai-cfg-gemini-key">Gemini API Key (bỏ trống nếu đã gắn GEMINI_API_KEY trên Render)</label>
+              <input type="password" id="ai-cfg-gemini-key" autocomplete="off" placeholder="AIza...">
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="ai-cfg-gemini-clear" style="width:auto;margin:0;"> Xóa Gemini Key đã lưu trong Admin DB
+            </label>
+          </div>
+
+          <div class="card-sub" style="margin-bottom:0;">
+            <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
+              <strong style="font-size:12px;">OpenRouter API</strong>
+              <span class="badge" id="ai-or-status">Chưa cấu hình</span>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="ai-cfg-or-model">Model OpenRouter</label>
+              <input type="text" id="ai-cfg-or-model" list="ai-or-presets" placeholder="google/gemini-2.5-flash">
+              <datalist id="ai-or-presets">
+                <option value="google/gemini-2.5-flash"></option>
+                <option value="google/gemini-2.5-pro"></option>
+                <option value="openai/gpt-4o-mini"></option>
+                <option value="anthropic/claude-3.5-haiku"></option>
+                <option value="deepseek/deepseek-chat-v3-0324"></option>
+                <option value="meta-llama/llama-3.3-70b-instruct:free"></option>
+              </datalist>
+            </div>
+            <div class="field" style="margin-bottom:4px;">
+              <label for="ai-cfg-or-key">OpenRouter API Key (bỏ trống nếu đã gắn OPENROUTER_API_KEY trên Render)</label>
+              <input type="password" id="ai-cfg-or-key" autocomplete="off" placeholder="sk-or-v1-...">
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="ai-cfg-or-clear" style="width:auto;margin:0;"> Xóa OpenRouter Key đã lưu trong Admin DB
+            </label>
+          </div>
+
+          <div id="ai-test-result" style="display:none;font-size:11.5px;padding:9px 10px;border-radius:9px;background:var(--ai-surface);border:1px solid var(--ai-border);line-height:1.5;"></div>
+
+          <div class="row-flex" style="gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="ai-cfg-save" style="flex:1;">💾 Lưu cấu hình</button>
+            <button type="button" class="btn btn-sm" id="ai-cfg-test">🔌 Test kết nối</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.45;">
+            Lưu ý: Cấu hình được đồng bộ vào Turso trên máy chủ đang chọn. API Key không bao giờ bị lộ về trình duyệt.
+          </div>
+        </div>
+
+        <!-- VIEW 3: PRE-WRITE BACKUPS & 1-CLICK ROLLBACK -->
+        <div class="ai-subview" id="ai-backups-view">
+          <div class="row-flex" style="justify-content:space-between;">
+            <strong style="font-size:13.5px;color:var(--green-text);">🛡️ Bản sao trước khi ghi (Rollback)</strong>
+            <div class="row-flex" style="gap:4px;">
+              <button type="button" class="btn btn-sm" id="ai-backups-refresh">↻</button>
+              <button type="button" class="btn btn-sm" id="ai-backups-back">Chat</button>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+            Mỗi khi bạn bấm <strong>Tạo bản sao &amp; Thực thi</strong> một lệnh ghi DB của AI, hệ thống tự động chụp lại trạng thái gốc trước đó và lưu lên Turso để bạn khôi phục bất kỳ lúc nào.
+          </div>
+          <div id="ai-backups-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- COMPOSER BAR -->
+        <div class="ai-composer-wrap" id="ai-composer-wrap">
+          <div class="ai-composer-box">
+            <textarea id="ai-input" rows="1" placeholder="Hỏi AI hoặc ra lệnh quản trị... (Enter gửi, Shift+Enter xuống dòng)"></textarea>
+            <div class="ai-composer-bar">
+              <div class="ai-composer-left">
+                <button type="button" class="ai-ctx-toggle active" id="ai-ctx-toggle" title="Gửi kèm tên Tab và Máy chủ đang mở để AI hiểu ngữ cảnh">@ Tab hiện tại</button>
+                <select id="ai-mode-quick" title="Chọn nhanh Provider">
+                  <option value="auto">Auto</option>
+                  <option value="auto_or">OR→Gem</option>
+                  <option value="gemini">Gemini</option>
+                  <option value="openrouter">OpenRouter</option>
+                </select>
+              </div>
+              <button type="button" id="ai-send-btn" title="Gửi tin nhắn">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#i-send"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
     </div>
+    <div id="ai-mobile-backdrop" aria-hidden="true"></div>
 
     <!-- MOBILE BOTTOM QUICK NAVIGATION (Portrait 1-Thumb Access) -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Điều hướng nhanh">
@@ -4527,6 +5261,91 @@
       <div class="row-flex" style="justify-content:flex-end;gap:8px;margin-top:16px;">
         <button class="btn" id="btn-delp-cancel" type="button">Hủy</button>
         <button class="btn btn-danger" id="btn-delp-confirm" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xác Nhận Xóa Vĩnh Viễn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VPS DETAIL & HARDWARE TELEMETRY POPUP MODAL -->
+  <div class="modal-backdrop" id="vps-detail-modal-backdrop">
+    <div class="modal" style="max-width:920px;width:96%;max-height:92vh;overflow-y:auto;">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div class="row-flex" style="gap:10px;flex-wrap:wrap;">
+          <h3 id="vps-modal-title" style="margin:0;">🖥️ Chi Tiết PC VPS</h3>
+          <span class="badge" id="vps-modal-status-badge">Đang kiểm tra...</span>
+        </div>
+        <div class="row-flex" style="gap:6px;">
+          <button class="btn btn-sm" id="btn-vps-modal-refresh" type="button">🔄 Làm mới</button>
+          <button class="btn btn-sm topbar-icon-btn" id="btn-vps-modal-close" type="button" aria-label="Đóng"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+
+      <div id="vps-modal-url-line" style="font-size:12px;color:var(--muted);font-family:Consolas,monospace;margin-bottom:12px;word-break:break-all;"></div>
+
+      <!-- 4 Live KPI Cards -->
+      <div class="grid-4" id="vps-modal-kpis" style="gap:10px;margin-bottom:12px;"></div>
+
+      <!-- Full Hardware, OS, Runtime & Render Cluster Specs -->
+      <div id="vps-modal-specs" style="margin-bottom:12px;"></div>
+
+      <!-- Live RAM & CPU Charts -->
+      <div class="grid-2" id="vps-modal-charts-wrap" style="gap:12px;margin-bottom:14px;">
+        <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
+            <strong style="font-size:12.5px;">Biểu Đồ RAM Tiến Trình PC</strong>
+            <span class="badge" id="vps-modal-mem-badge">—</span>
+          </div>
+          <div id="vps-modal-chart-mem" style="position:relative;min-height:175px;"></div>
+        </div>
+        <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+          <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
+            <strong style="font-size:12.5px;">Biểu Đồ CPU Tiến Trình PC</strong>
+            <span class="badge" id="vps-modal-cpu-badge">—</span>
+          </div>
+          <div id="vps-modal-chart-cpu" style="position:relative;min-height:175px;"></div>
+        </div>
+      </div>
+
+      <!-- Overflow Policy Configuration -->
+      <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <strong style="font-size:13px;">⚙️ Cấu Hình Nhiệm Vụ &amp; Ngưỡng Chia Tải Overflow (Áp dụng cho S1/S2/S3)</strong>
+          <label class="adv-toggle-pill" style="cursor:pointer;">
+            <input type="checkbox" id="ov-pol-enabled" checked style="margin:0;"> Bật tự động chia tải Overflow
+          </label>
+        </div>
+        <div class="row-flex" style="gap:14px;flex-wrap:wrap;margin-bottom:10px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="ov-pol-compute" checked style="margin:0;">
+            <span>⚙️ Tier B: Tính hộ tác vụ nặng CPU (Gộp BXH liên server, nén JSON Export)</span>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="ov-pol-guests" checked style="margin:0;">
+            <span>👥 Tier A: Gánh phiên chơi Solo trên RAM PC (tự thu hồi khi Nạp / Bang / BXH / Tắt PC)</span>
+          </label>
+        </div>
+        <div class="grid-4" style="gap:10px;">
+          <div>
+            <label for="ov-pol-tierb" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng bật Tier B (% tải Render)</label>
+            <input type="number" id="ov-pol-tierb" min="20" max="95" step="1" value="55">
+          </div>
+          <div>
+            <label for="ov-pol-tiera" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Ngưỡng bật Tier A (% tải Render)</label>
+            <input type="number" id="ov-pol-tiera" min="30" max="98" step="1" value="75">
+          </div>
+          <div>
+            <label for="ov-pol-peermax" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Trần tải tối đa PC (%)</label>
+            <input type="number" id="ov-pol-peermax" min="20" max="95" step="1" value="80">
+          </div>
+          <div>
+            <label for="ov-pol-syncsec" style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">Flush PC → RAM Render (5–180s)</label>
+            <input type="number" id="ov-pol-syncsec" min="5" max="180" step="1" value="15">
+          </div>
+        </div>
+      </div>
+
+      <div class="row-flex" style="justify-content:flex-end;gap:8px;">
+        <button class="btn" id="btn-vps-modal-cancel" type="button">Đóng</button>
+        <button class="btn btn-primary" id="btn-vps-modal-save" type="button">💾 Lưu &amp; Đồng Bộ Cho S1/S2/S3</button>
       </div>
     </div>
   </div>
@@ -12434,7 +13253,9 @@
 
       function fillOverflowPolicyInputs(pol = {}) {
         const p = pol && typeof pol === "object" ? pol : {};
-        if ($("ov-pol-enabled")) $("ov-pol-enabled").checked = p.enabled !== false;
+        const en = p.enabled !== false;
+        if ($("ov-pol-enabled")) $("ov-pol-enabled").checked = en;
+        if ($("ov-pol-enabled-bar")) $("ov-pol-enabled-bar").checked = en;
         if ($("ov-pol-compute")) $("ov-pol-compute").checked = p.allowComputeOffload !== false;
         if ($("ov-pol-guests")) $("ov-pol-guests").checked = p.allowGuestHandoff !== false;
         if ($("ov-pol-tierb")) $("ov-pol-tierb").value = Number(p.tierBThreshold ?? 55);
@@ -12464,46 +13285,73 @@
           ? ovNodes
           : ovNodes.filter((n) => {
               const c = OVERFLOW_PC_PROBE_CACHE.get(normalizeClusterUrl(n.url));
-              return !c || now - c.probedAt > 12_000;
+              return !c || now - c.probedAt > 8_000;
             });
         if (!targets.length) return;
         await Promise.allSettled(
           targets.map(async (n) => {
             const cleanUrl = normalizeClusterUrl(n.url);
             const t0 = Date.now();
+            // 1. Try full authenticated /api/admin/metrics first (returns CPU/RAM history, hostSpecs, balancer, server)
+            if (ADMIN_KEY) {
+              try {
+                const mRes = await apiAt(cleanUrl, "metrics");
+                if (mRes && mRes.ok) {
+                  OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, {
+                    ok: true,
+                    fullMetrics: true,
+                    ms: Date.now() - t0,
+                    metrics: mRes,
+                    health: null,
+                    error: "",
+                    probedAt: Date.now(),
+                  });
+                  return;
+                }
+              } catch { /* fallback to public /api/health */ }
+            }
+            // 2. Fallback to public /api/health
             try {
               const ac = new AbortController();
               const timer = setTimeout(() => ac.abort(), 5000);
               const r = await fetch(`${cleanUrl}/api/health`, { cache: "no-store", signal: ac.signal });
               clearTimeout(timer);
               const d = await r.json();
-              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, { ok: Boolean(r.ok && d?.ok), status: r.status, ms: Date.now() - t0, data: d, error: "", probedAt: Date.now() });
+              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, {
+                ok: Boolean(r.ok && d?.ok),
+                fullMetrics: false,
+                ms: Date.now() - t0,
+                metrics: null,
+                health: d,
+                error: "",
+                probedAt: Date.now(),
+              });
             } catch (err) {
-              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, { ok: false, status: 0, ms: Date.now() - t0, data: null, error: err?.message || "Không kết nối được", probedAt: Date.now() });
+              OVERFLOW_PC_PROBE_CACHE.set(cleanUrl, {
+                ok: false,
+                fullMetrics: false,
+                ms: Date.now() - t0,
+                metrics: null,
+                health: null,
+                error: err?.message || "Không kết nối được",
+                probedAt: Date.now(),
+              });
             }
           })
         );
         renderOverflowActivityPanel();
+        if (_vpsModalOpenUrl) renderVpsDetailModalContent();
       }
 
       let _ovSelectedVpsUrl = "";
+      let _vpsModalOpenUrl = "";
+      let _vpsModalPollTimer = null;
 
-      function renderOverflowActivityPanel() {
-        const picker = $("ov-vps-picker");
-        const drawer = $("ov-vps-detail-drawer");
-        const box = $("ov-pc-activity-box");
-        const pingBtn = $("btn-probe-overflow-pc");
-        const closeBtn = $("btn-ov-collapse");
-        if (!box || !picker || !drawer) return;
-
+      function getAllConfiguredVpsNodes() {
         const clusters = getKnownClusters();
         const ovMap = new Map();
-        const clusterSummary = [];
-        let totalLoaned = 0, totalOffloadsSent = 0, totalSyncRecv = 0, totalRecalls = 0;
-
         for (const cl of clusters) {
           const d = SERVER_METRICS_CACHE.get(cl.url)?.data;
-          const cb = d?.clusterBalancer || null;
           const srNodes = d?.turso?.snapshotStats?.runtimeConfig?.stickyRouting?.nodes || [];
           for (const n of srNodes) {
             if (n && n.url) {
@@ -12513,30 +13361,22 @@
               if (!ovMap.get(key).attachedClusters.includes(lbl)) ovMap.get(key).attachedClusters.push(lbl);
             }
           }
-          if (cb) {
-            totalLoaned += Number(cb.loanedOutCount || 0);
-            totalOffloadsSent += Number(cb.offloadsSent || 0);
-            totalSyncRecv += Number(cb.guestSyncsReceived || 0);
-            totalRecalls += Number(cb.guestRecallsOut || 0);
-            clusterSummary.push({
-              label: cl.serverId ? `S${cl.serverId}` : cl.label,
-              load: Number(cb.selfLoadScore || 0),
-              tier: String(cb.tier || "normal"),
-              loaned: Number(cb.loanedOutCount || 0),
-              offloads: Number(cb.offloadsSent || 0),
-              peers: Array.isArray(cb.peers) ? cb.peers : [],
-            });
-          }
         }
+        return [...ovMap.values()];
+      }
 
-        const vpsList = [...ovMap.values()];
-        const prevSelected = _ovSelectedVpsUrl;
-        if (prevSelected && !vpsList.some((x) => x.url === prevSelected)) {
+      function renderOverflowActivityPanel() {
+        const picker = $("ov-vps-picker");
+        if (!picker) return;
+        const vpsList = getAllConfiguredVpsNodes();
+        if (_ovSelectedVpsUrl && !vpsList.some((x) => x.url === _ovSelectedVpsUrl)) {
           _ovSelectedVpsUrl = "";
         }
-
+        if (!_ovSelectedVpsUrl && vpsList.length === 1) {
+          _ovSelectedVpsUrl = vpsList[0].url;
+        }
         const optsHtml =
-          `<option value="">${vpsList.length ? `— Chọn VPS cần xem (${vpsList.length} node) —` : "— Chưa có VPS nào —"}</option>` +
+          `<option value="">${vpsList.length ? `— Chọn VPS (${vpsList.length} node) —` : "— Chưa có VPS nào —"}</option>` +
           vpsList
             .map((n) => {
               const p = OVERFLOW_PC_PROBE_CACHE.get(n.url);
@@ -12545,56 +13385,213 @@
               return `<option value="${esc(n.url)}" ${n.url === _ovSelectedVpsUrl ? "selected" : ""}>🖥️ ${esc(n.id)} (${roleTag}${dot})</option>`;
             })
             .join("");
-        if (picker.innerHTML !== optsHtml) {
-          picker.innerHTML = optsHtml;
-        }
+        if (picker.innerHTML !== optsHtml) picker.innerHTML = optsHtml;
         picker.value = _ovSelectedVpsUrl;
+        if (_vpsModalOpenUrl) renderVpsDetailModalContent();
+      }
 
-        const selected = vpsList.find((x) => x.url === _ovSelectedVpsUrl) || null;
-        drawer.style.display = selected ? "block" : "none";
-        if (pingBtn) pingBtn.style.display = selected ? "" : "none";
-        if (closeBtn) closeBtn.style.display = selected ? "" : "none";
-        if (!selected) return;
+      function openVpsDetailModal(vpsUrl, fallbackId = "") {
+        const cleanUrl = normalizeClusterUrl(vpsUrl || "");
+        if (!cleanUrl) {
+          toast("Hãy chọn một VPS có link HTTPS hợp lệ!", "err");
+          return;
+        }
+        _ovSelectedVpsUrl = cleanUrl;
+        _vpsModalOpenUrl = cleanUrl;
+        if ($("ov-vps-picker")) $("ov-vps-picker").value = cleanUrl;
+        $("vps-detail-modal-backdrop")?.classList.add("open");
+        renderVpsDetailModalContent(fallbackId);
+        void probeOverflowPcNodes([{ url: cleanUrl }], true);
+        clearInterval(_vpsModalPollTimer);
+        _vpsModalPollTimer = setInterval(() => {
+          if (!_vpsModalOpenUrl || !$("vps-detail-modal-backdrop")?.classList.contains("open")) {
+            clearInterval(_vpsModalPollTimer);
+            _vpsModalPollTimer = null;
+            return;
+          }
+          void probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true);
+        }, 5000);
+      }
 
-        void probeOverflowPcNodes([selected], false);
+      function closeVpsDetailModal() {
+        _vpsModalOpenUrl = "";
+        clearInterval(_vpsModalPollTimer);
+        _vpsModalPollTimer = null;
+        $("vps-detail-modal-backdrop")?.classList.remove("open");
+      }
 
-        const pol = collectOverflowPolicyFromDom();
-        const probe = OVERFLOW_PC_PROBE_CACHE.get(selected.url);
-        const pcHealth = probe?.data || null;
-        const pcCb = pcHealth?.clusterBalancer || {};
-        const pcOnline = Boolean(probe?.ok);
-        const guestsNow = Number(pcCb.activeGuestsHosted || 0);
-        const offloadsDone = Number(pcCb.offloadsHandled || 0);
-        const syncsSent = Number(pcCb.guestSyncsSent || 0);
-        const pcLoad = Number(pcCb.selfLoadScore || 0);
+      function renderVpsDetailModalContent(fallbackId = "") {
+        if (!_vpsModalOpenUrl) return;
+        const vpsList = getAllConfiguredVpsNodes();
+        const nodeInfo = vpsList.find((x) => x.url === _vpsModalOpenUrl) || {
+          id: fallbackId || "VPS",
+          url: _vpsModalOpenUrl,
+          role: "overflow",
+          maxLoad: 80,
+          weight: 90,
+          attachedClusters: [],
+        };
+        const probe = OVERFLOW_PC_PROBE_CACHE.get(nodeInfo.url);
+        const m = probe?.metrics || null;
+        const h = probe?.health || null;
+        const sv = m?.server || {};
+        const hs = m?.hostSpecs || h?.hostSpecs || {};
+        const cb = m?.clusterBalancer || h?.clusterBalancer || {};
+        const ss = m?.turso?.snapshotStats || h?.snapshotStats || {};
+        const online = Boolean(probe?.ok);
 
-        const statusBadge = !probe
-          ? `<span class="badge">⏳ Đang ping...</span>`
-          : pcOnline
-          ? `<span class="badge ok">🟢 Online · ${probe.ms}ms · Load ${pcLoad}% · ${esc(pcHealth.version || "")} · ${fmtUptime(pcHealth.uptimeSec || 0)}</span>`
-          : `<span class="badge err">🔴 Ngoại tuyến (${esc(probe.error || "Timeout")})</span>`;
+        if ($("vps-modal-title")) {
+          const roleLbl = nodeInfo.role === "overflow" ? "Overflow" : nodeInfo.role === "hub" ? "Hub" : "Worker";
+          $("vps-modal-title").textContent = `🖥️ Chi Tiết VPS — ${nodeInfo.id} (${roleLbl})`;
+        }
+        if ($("vps-modal-url-line")) {
+          $("vps-modal-url-line").textContent = `${nodeInfo.url}${nodeInfo.attachedClusters?.length ? ` · Đang gắn vào: ${nodeInfo.attachedClusters.join(", ")}` : ""}`;
+        }
+        const badge = $("vps-modal-status-badge");
+        if (badge) {
+          if (!probe) {
+            badge.className = "badge";
+            badge.textContent = "⏳ Đang tải thông số...";
+          } else if (online) {
+            badge.className = "badge ok";
+            badge.textContent = `🟢 ONLINE · ${probe.ms}ms · ${m ? "Full Metrics" : "Health Only"}`;
+          } else {
+            badge.className = "badge err";
+            badge.textContent = `🔴 NGOẠI TUYẾN (${probe.error || "Timeout"})`;
+          }
+        }
 
-        const summaryLine = !pcOnline
-          ? "VPS đang tắt/mất kết nối — Render S1/S2/S3 tự chạy bình thường."
-          : guestsNow > 0 || totalLoaned > 0
-          ? `⚡ Đang gánh ${Math.max(guestsNow, totalLoaned)} khách solo · Đã tính hộ ${Math.max(offloadsDone, totalOffloadsSent)} tác vụ.`
-          : `✅ Đang đứng chờ sẵn sàng (${clusterSummary.map((c) => `${c.label}: ${c.load}%`).join(" · ")} đều dưới ${pol.tierBThreshold}%).`;
+        // Gather Render cluster perspective
+        const clusters = getKnownClusters();
+        const clusterViews = [];
+        let totalLoaned = 0, totalOffloadsSent = 0, totalSyncRecv = 0, totalRecalls = 0;
+        for (const cl of clusters) {
+          const d = SERVER_METRICS_CACHE.get(cl.url)?.data;
+          const rcb = d?.clusterBalancer;
+          if (!rcb) continue;
+          totalLoaned += Number(rcb.loanedOutCount || 0);
+          totalOffloadsSent += Number(rcb.offloadsSent || 0);
+          totalSyncRecv += Number(rcb.guestSyncsReceived || 0);
+          totalRecalls += Number(rcb.guestRecallsOut || 0);
+          const peers = Array.isArray(rcb.peers) ? rcb.peers : [];
+          const seenPc = peers.find((p) => normalizeClusterUrl(p.apiUrl || "") === nodeInfo.url || p.serverName === nodeInfo.id);
+          clusterViews.push({
+            label: cl.serverId ? `S${cl.serverId}` : cl.label,
+            load: Number(rcb.selfLoadScore || 0),
+            tier: String(rcb.tier || "normal"),
+            loaned: Number(rcb.loanedOutCount || 0),
+            offloads: Number(rcb.offloadsSent || 0),
+            seenPc,
+          });
+        }
 
-        box.innerHTML = `
-          <div style="padding:10px 12px;border-radius:9px;background:var(--bg-sub);border:1px solid var(--border);">
-            <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-              <div><strong>🖥️ ${esc(selected.id)}</strong> <span style="font-size:11.5px;color:var(--muted);font-family:Consolas,monospace;">${esc(selected.url)}</span></div>
-              ${statusBadge}
-            </div>
-            <div style="font-size:12px;font-weight:600;margin-bottom:8px;">${summaryLine}</div>
-            <div class="row-flex" style="gap:6px;flex-wrap:wrap;">
-              <span class="badge ${guestsNow > 0 ? "ok" : ""}">👥 Khách: <strong>${guestsNow}</strong></span>
-              <span class="badge">⚙️ Tính hộ: <strong>${Math.max(offloadsDone, totalOffloadsSent)}</strong></span>
-              <span class="badge">🔄 Sync PC→Render: <strong>${Math.max(syncsSent, totalSyncRecv)}</strong> (${pol.vpsGuestSyncSec}s)</span>
-              <span class="badge">↩️ Thu hồi: <strong>${totalRecalls}</strong></span>
-              <span class="badge">🔗 Cụm: <strong>${esc(selected.attachedClusters.join(", "))}</strong></span>
-            </div>
-          </div>`;
+        // 1. 4 KPI Cards
+        const cpuPct = Number(sv.cpuPct ?? cb.selfLoadScore ?? 0);
+        const loadScore = Number(cb.selfLoadScore ?? cpuPct);
+        const hostRamTotGb = hs.hostRamTotalMb ? (hs.hostRamTotalMb / 1024).toFixed(1) : "—";
+        const hostRamUsedGb = hs.hostRamUsedMb ? (hs.hostRamUsedMb / 1024).toFixed(1) : "—";
+        const hostRamFreeGb = hs.hostRamFreeMb ? (hs.hostRamFreeMb / 1024).toFixed(1) : "—";
+        const hostRamPct = hs.hostRamPct ?? "—";
+        const rssMb = sv.rssMb ?? hs.nodeRssMb ?? "—";
+        const memLimitMb = sv.memLimitMb ?? "—";
+        const heapUsedMb = sv.heapUsedMb ?? hs.nodeHeapUsedMb ?? "—";
+        const heapTotMb = hs.nodeHeapTotalMb ?? "—";
+        const guestsNow = Number(cb.activeGuestsHosted ?? 0);
+        const maxGuests = Number(hs.maxHostedGuests || 600);
+        const offloadsDone = Math.max(Number(cb.offloadsHandled || 0), totalOffloadsSent);
+        const syncsSent = Math.max(Number(cb.guestSyncsSent || 0), totalSyncRecv);
+
+        if ($("vps-modal-kpis")) {
+          $("vps-modal-kpis").innerHTML = [
+            ["CPU & Load Score", `${cpuPct}%`, `LoadScore ${loadScore}% · ${sv.reqPerMin ?? 0} lượt/p · Trễ ${sv.eventLoopLagMs ?? 0}ms`],
+            ["RAM Máy Tính (Host)", hostRamPct !== "—" ? `${hostRamPct}%` : "Chờ cập nhật", hostRamTotGb !== "—" ? `${hostRamUsedGb} / ${hostRamTotGb} GB (Trống ${hostRamFreeGb} GB)` : "Khởi động lại VPS để cập nhật hostSpecs"],
+            ["RAM Node.js (Tiến trình)", rssMb !== "—" ? `${rssMb} MB` : "—", `Giới hạn ${memLimitMb} MB · Heap ${heapUsedMb}/${heapTotMb} MB`],
+            ["Khách Gánh & Tính Hộ", `${guestsNow} / ${maxGuests}`, `Tính hộ: ${offloadsDone} · Sync: ${syncsSent} · Thu hồi: ${totalRecalls}`],
+          ]
+            .map(
+              ([lbl, val, sub]) => `<div class="stat-card" style="padding:10px 12px;">
+                <div class="stat-label">${lbl}</div>
+                <div class="stat-value" style="font-size:18px;">${val}</div>
+                <div class="stat-sub">${sub}</div>
+              </div>`
+            )
+            .join("");
+        }
+
+        // 2. Full Hardware, OS, Runtime & Render Cluster Specs
+        const byServerEntries = Object.entries(hs.hostedGuestsByServer || {});
+        const guestsByServerTxt = byServerEntries.length
+          ? byServerEntries.map(([k, v]) => `${k}: ${v}`).join(" · ")
+          : "0 khách (đang đứng chờ)";
+        const osLabel = hs.osType
+          ? `${hs.osType} ${hs.osRelease || ""} (${hs.osPlatform || ""} · ${hs.osArch || ""})`
+          : (sv.platform || "—");
+        const cpuLabel = hs.cpuModel
+          ? `${hs.cpuModel} (${hs.cpuCores || "?"} luồng · ${hs.cpuSpeedMhz || "?"} MHz)`
+          : `Giới hạn ${sv.cpuCoresLimit || "?"} vCPU`;
+        const runModeLabel = hs.overflowWorkerMode || h?.overflowWorkerMode
+          ? "⚡ Overflow Worker (RAM thuần — không dùng Turso)"
+          : `🖥️ ${sv.dbMode || h?.db || "sqlite"}`;
+        const specRows = [
+          ["Tên máy (Hostname)", hs.hostname ? `${hs.hostname} (PID ${hs.pid || "?"})` : "Chờ VPS cập nhật code mới"],
+          ["Chip CPU", cpuLabel],
+          ["Hệ điều hành", `${osLabel}${hs.osUptimeSec ? ` · Bật máy: ${fmtUptime(hs.osUptimeSec)}` : ""}`],
+          ["Bộ nhớ máy tính", hs.hostRamTotalMb ? `Tổng ${hostRamTotGb} GB · Đang dùng ${hostRamUsedGb} GB (${hostRamPct}%) · Còn trống ${hostRamFreeGb} GB` : "—"],
+          ["Bộ nhớ Node.js", `RSS ${rssMb} MB · Heap ${heapUsedMb}/${heapTotMb} MB · External ${hs.nodeExternalMb ?? "—"} MB · ArrayBuf ${hs.nodeArrayBuffersMb ?? "—"} MB`],
+          ["Môi trường Runtime", `Node ${sv.nodeVersion || hs.nodeVersion || "—"} · Server ${sv.version || h?.version || "—"} · Uptime VPS: ${fmtUptime(sv.uptimeSec || h?.uptimeSec || 0)}`],
+          ["Chế độ & Lưu lượng", `${runModeLabel} · Tổng HTTP: ${fmtNum(sv.totalRequests || 0)} · WS: ${sv.wsClients ?? 0} · Online RAM: ${sv.activePlayersOnline ?? ss.loadedInRam ?? 0}`],
+          ["Khách đang gánh theo cụm", `${guestsByServerTxt} · Nhận handoff: ${cb.handoffsIn ?? 0} · Trả hết: ${cb.guestEvictions ?? 0}`],
+        ];
+
+        const clusterChipsHtml = clusterViews
+          .map((cv) => {
+            const cls = cv.tier === "tier_a" ? "err" : cv.tier === "tier_b" ? "warn" : "ok";
+            const tierTxt = cv.tier === "tier_a" ? "Quá tải Tier A" : cv.tier === "tier_b" ? "Bận Tier B" : "Nhẹ tải";
+            const linkTxt = cv.seenPc
+              ? `✅ Đã nối PC (PC load ${cv.seenPc.loadScore}% · Offload=${cv.seenPc.acceptingOffload ? "OK" : "Tắt"} · Guest=${cv.seenPc.acceptingGuests ? "OK" : "Tắt"})`
+              : "⏳ Đang chờ chu kỳ dò (≤90s)";
+            return `<span class="badge ${cls}" style="font-size:11px;">${esc(cv.label)}: ${cv.load}% (${tierTxt}) · Đẩy ${cv.loaned} khách / ${cv.offloads} tác vụ · ${linkTxt}</span>`;
+          })
+          .join(" ");
+
+        if ($("vps-modal-specs")) {
+          $("vps-modal-specs").innerHTML = `
+            <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+              <div style="font-weight:700;font-size:12.5px;margin-bottom:8px;">📋 Cấu Hình Phần Cứng, Hệ Điều Hành &amp; Kết Nối Cụm Render</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:6px 16px;font-size:12px;margin-bottom:10px;">
+                ${specRows
+                  .map(
+                    ([k, v]) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--border-subtle);">
+                      <span style="color:var(--muted);white-space:nowrap;">${k}:</span>
+                      <strong style="text-align:right;word-break:break-word;">${esc(String(v))}</strong>
+                    </div>`
+                  )
+                  .join("")}
+              </div>
+              <div class="row-flex" style="gap:6px;flex-wrap:wrap;">${clusterChipsHtml || '<span style="font-size:11.5px;color:var(--muted);">Chưa có dữ liệu từ các cụm Render.</span>'}</div>
+            </div>`;
+        }
+
+        // 3. Charts (if full /api/admin/metrics returned history)
+        const hist = Array.isArray(m?.history) ? m.history : [];
+        if ($("vps-modal-mem-badge")) {
+          $("vps-modal-mem-badge").className = sv.memPct >= 85 ? "badge err" : sv.memPct >= 70 ? "badge warn" : "badge ok";
+          $("vps-modal-mem-badge").textContent = sv.memPct !== undefined ? `${sv.memPct}%` : "—";
+        }
+        if ($("vps-modal-cpu-badge")) {
+          $("vps-modal-cpu-badge").className = cpuPct >= 85 ? "badge err" : cpuPct >= 65 ? "badge warn" : "badge ok";
+          $("vps-modal-cpu-badge").textContent = `${cpuPct}%`;
+        }
+        renderMetricsLineChart("vps-modal-chart-mem", hist, {
+          key: "memPct",
+          stroke: "#7c8cff",
+          formatTip: (p) => `RAM ${p.memPct}% (${p.rssMb} MB)`,
+        });
+        renderMetricsLineChart("vps-modal-chart-cpu", hist, {
+          key: "cpuPct",
+          stroke: "#38bdf8",
+          formatTip: (p) => `CPU ${p.cpuPct}% · ${p.reqPerMin || 0} lượt/p · Trễ ${p.eventLoopLagMs || 0}ms`,
+        });
       }
 
       function toggleSnapFlushModeInputs() {
@@ -12626,7 +13623,12 @@
                   <option value="hub" ${n.role === "hub" ? "selected" : ""}>Hub (Chính)</option>
                 </select>
               </td>
-              <td><button type="button" class="btn btn-sm btn-danger sn-del" data-idx="${idx}" title="Xóa node">✕</button></td>
+              <td>
+                <div class="row-flex" style="gap:4px;flex-wrap:nowrap;">
+                  <button type="button" class="btn btn-sm topbar-icon-btn sn-inspect" data-idx="${idx}" title="Mở popup xem đầy đủ cấu hình máy &amp; hoạt động VPS">🔍</button>
+                  <button type="button" class="btn btn-sm btn-danger topbar-icon-btn sn-del" data-idx="${idx}" title="Xóa node">✕</button>
+                </div>
+              </td>
             </tr>`
           )
           .join("");
@@ -12812,6 +13814,15 @@
         renderSnapStickyNodesTable();
       });
       $("snap-sticky-nodes-tbody")?.addEventListener("click", (e) => {
+        const inspectBtn = e.target?.closest?.(".sn-inspect");
+        if (inspectBtn) {
+          const idx = Number(inspectBtn.getAttribute("data-idx"));
+          const curNodes = collectSnapStickyNodesFromDom(true);
+          const target = curNodes[idx];
+          if (target?.url) openVpsDetailModal(target.url, target.id);
+          else toast("Dòng này chưa có HTTPS API URL để kiểm tra!", "err");
+          return;
+        }
         const delBtn = e.target?.closest?.(".sn-del");
         if (!delBtn) return;
         const idx = Number(delBtn.getAttribute("data-idx"));
@@ -12975,18 +13986,35 @@
 
       $("ov-vps-picker")?.addEventListener("change", (e) => {
         _ovSelectedVpsUrl = String(e?.target?.value || "").trim();
-        renderOverflowActivityPanel();
       });
-      $("btn-ov-collapse")?.addEventListener("click", () => {
-        _ovSelectedVpsUrl = "";
-        renderOverflowActivityPanel();
+      $("btn-open-vps-modal")?.addEventListener("click", () => {
+        const val = String($("ov-vps-picker")?.value || _ovSelectedVpsUrl || "").trim();
+        if (!val) {
+          toast("Hãy chọn một VPS trong danh sách trước!", "err");
+          return;
+        }
+        openVpsDetailModal(val);
       });
-      $("btn-probe-overflow-pc")?.addEventListener("click", () => {
-        if (!_ovSelectedVpsUrl) return;
-        withBusyButton($("btn-probe-overflow-pc"), "...", async () => {
-          await probeOverflowPcNodes([{ url: _ovSelectedVpsUrl, role: "overflow" }], true);
-          toast("Đã ping lại trạng thái VPS!");
+      $("ov-pol-enabled-bar")?.addEventListener("change", (e) => {
+        if ($("ov-pol-enabled")) $("ov-pol-enabled").checked = Boolean(e.target.checked);
+      });
+      $("ov-pol-enabled")?.addEventListener("change", (e) => {
+        if ($("ov-pol-enabled-bar")) $("ov-pol-enabled-bar").checked = Boolean(e.target.checked);
+      });
+      $("btn-vps-modal-close")?.addEventListener("click", closeVpsDetailModal);
+      $("btn-vps-modal-cancel")?.addEventListener("click", closeVpsDetailModal);
+      $("vps-detail-modal-backdrop")?.addEventListener("click", (e) => {
+        if (e.target === $("vps-detail-modal-backdrop")) closeVpsDetailModal();
+      });
+      $("btn-vps-modal-refresh")?.addEventListener("click", () => {
+        if (!_vpsModalOpenUrl) return;
+        withBusyButton($("btn-vps-modal-refresh"), "Đang tải...", async () => {
+          await probeOverflowPcNodes([{ url: _vpsModalOpenUrl }], true);
+          toast("Đã làm mới toàn bộ thông số VPS!");
         });
+      });
+      $("btn-vps-modal-save")?.addEventListener("click", () => {
+        $("btn-snap-cfg-save")?.click();
       });
 
       // ---- UNIVERSAL DRAG-TO-RESIZE COLUMNS FOR ALL TABLES ----
@@ -13111,6 +14139,575 @@
         }, 200);
       });
       _tblObserver.observe(document.body, { childList: true, subtree: true });
+
+      // =====================================================================
+      // CHROME-STYLE DOCKED & RESIZABLE AI SIDE PANEL CONTROLLER
+      // =====================================================================
+      (function initAiSidePanel() {
+        const aiState = {
+          open: false,
+          view: "chat", // "chat" | "settings" | "backups"
+          includeContext: true,
+          busy: false,
+          config: null,
+          history: [], // [{ role: "user"|"assistant", text }]
+          width: 390,
+        };
+
+        try {
+          const savedW = Number(localStorage.getItem("inu_admin_ai_w") || 390);
+          if (savedW >= 320 && savedW <= 680) {
+            aiState.width = savedW;
+            document.documentElement.style.setProperty("--ai-panel-w", `${savedW}px`);
+          }
+        } catch {}
+
+        const btnToggle = $("btn-ai-toggle");
+        const splitter = $("ai-splitter");
+        const mobileBackdrop = $("ai-mobile-backdrop");
+        const chatView = $("ai-chat-view");
+        const settingsView = $("ai-settings-view");
+        const backupsView = $("ai-backups-view");
+        const composerWrap = $("ai-composer-wrap");
+        const welcomeBox = $("ai-welcome");
+        const messagesEl = $("ai-messages");
+        const inputEl = $("ai-input");
+        const sendBtn = $("ai-send-btn");
+        const ctxToggleBtn = $("ai-ctx-toggle");
+        const modeQuickSel = $("ai-mode-quick");
+
+        function getActiveAiBaseUrl() {
+          if (!ALL_CLUSTERS_MODE && API_BASE !== null && API_BASE !== undefined) {
+            return API_BASE;
+          }
+          const clusters = getKnownClusters();
+          return (clusters[0] && clusters[0].url) || API_BASE || defaultApiBase || "";
+        }
+
+        function getCurrentUiContext() {
+          const activeBtn = document.querySelector(".nav-btn.active");
+          const activeTab = activeBtn?.getAttribute("data-tab") || "overview";
+          const activeTabLabel = (activeBtn?.textContent || "Tổng Quan").trim();
+          const clusterSel = $("hdr-cluster-select");
+          const clusterLabel =
+            clusterSel && clusterSel.selectedOptions && clusterSel.selectedOptions[0]
+              ? clusterSel.selectedOptions[0].textContent.trim()
+              : ALL_CLUSTERS_MODE
+              ? "Tất cả máy chủ (thực thi trên S1)"
+              : "S1";
+          return { activeTab, activeTabLabel, clusterLabel };
+        }
+
+        function refreshContextLabel() {
+          const ctx = getCurrentUiContext();
+          const label = `Tab: ${ctx.activeTabLabel} · ${ctx.clusterLabel}`;
+          const welCtx = $("ai-welcome-ctx");
+          if (welCtx) welCtx.textContent = label;
+          if (ctxToggleBtn) {
+            ctxToggleBtn.textContent = aiState.includeContext ? `@ ${ctx.activeTabLabel}` : "@ Tắt ngữ cảnh";
+            ctxToggleBtn.classList.toggle("active", aiState.includeContext);
+          }
+        }
+
+        function setSubView(view) {
+          aiState.view = view;
+          chatView.style.display = view === "chat" ? "flex" : "none";
+          composerWrap.style.display = view === "chat" ? "block" : "none";
+          settingsView.classList.toggle("active", view === "settings");
+          backupsView.classList.toggle("active", view === "backups");
+          $("ai-btn-settings")?.classList.toggle("active", view === "settings");
+          $("ai-btn-backups")?.classList.toggle("active", view === "backups");
+          if (view === "settings") loadAiConfig();
+          if (view === "backups") loadAiBackups();
+        }
+
+        function setPanelOpen(open) {
+          aiState.open = Boolean(open);
+          document.body.classList.toggle("ai-panel-open", aiState.open);
+          btnToggle?.classList.toggle("active", aiState.open);
+          try { localStorage.setItem("inu_admin_ai_open", aiState.open ? "1" : "0"); } catch {}
+          if (aiState.open) {
+            refreshContextLabel();
+            loadAiConfig().catch(() => {});
+          }
+        }
+
+        btnToggle?.addEventListener("click", () => setPanelOpen(!aiState.open));
+        $("ai-btn-close")?.addEventListener("click", () => setPanelOpen(false));
+        mobileBackdrop?.addEventListener("click", () => setPanelOpen(false));
+
+        $("ai-btn-settings")?.addEventListener("click", () => {
+          setSubView(aiState.view === "settings" ? "chat" : "settings");
+        });
+        $("ai-settings-back")?.addEventListener("click", () => setSubView("chat"));
+
+        $("ai-btn-backups")?.addEventListener("click", () => {
+          setSubView(aiState.view === "backups" ? "chat" : "backups");
+        });
+        $("ai-backups-back")?.addEventListener("click", () => setSubView("chat"));
+        $("ai-backups-refresh")?.addEventListener("click", () => loadAiBackups());
+
+        $("ai-btn-clear")?.addEventListener("click", () => {
+          aiState.history = [];
+          messagesEl.innerHTML = "";
+          if (welcomeBox) welcomeBox.style.display = "flex";
+          setSubView("chat");
+        });
+
+        $("ai-btn-start")?.addEventListener("click", () => {
+          inputEl?.focus();
+        });
+
+        ctxToggleBtn?.addEventListener("click", () => {
+          aiState.includeContext = !aiState.includeContext;
+          refreshContextLabel();
+        });
+
+        document.querySelectorAll(".ai-quick-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const p = chip.getAttribute("data-prompt") || "";
+            if (!p) return;
+            inputEl.value = p;
+            sendChatMessage();
+          });
+        });
+
+        // Resizable vertical splitter drag (Chrome Side Panel style)
+        splitter?.addEventListener("pointerdown", (e) => {
+          if (window.innerWidth <= 980) return;
+          e.preventDefault();
+          const startX = e.clientX;
+          const startW = aiState.width;
+          document.body.classList.add("ai-resizing");
+
+          const onMove = (ev) => {
+            const delta = startX - ev.clientX;
+            const maxW = Math.min(680, Math.max(360, Math.floor(window.innerWidth * 0.52)));
+            const nextW = Math.max(320, Math.min(maxW, Math.round(startW + delta)));
+            aiState.width = nextW;
+            document.documentElement.style.setProperty("--ai-panel-w", `${nextW}px`);
+          };
+          const onUp = () => {
+            document.body.classList.remove("ai-resizing");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            try { localStorage.setItem("inu_admin_ai_w", String(aiState.width)); } catch {}
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+
+        // Update context badge when admin switches tabs or clusters
+        document.addEventListener("click", (e) => {
+          if (e.target && e.target.closest && e.target.closest(".nav-btn, .mbn-btn")) {
+            setTimeout(refreshContextLabel, 30);
+          }
+        });
+        $("hdr-cluster-select")?.addEventListener("change", () => {
+          setTimeout(() => {
+            refreshContextLabel();
+            if (aiState.open) loadAiConfig().catch(() => {});
+          }, 80);
+        });
+
+        // Lightweight safe markdown formatter for AI answers
+        function renderAiMarkdown(rawText) {
+          const safe = esc(String(rawText || ""));
+          const lines = safe.split(/\r?\n/);
+          let html = "";
+          let inList = false;
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (/^[-*•]\s+/.test(trimmed)) {
+              if (!inList) {
+                html += "<ul>";
+                inList = true;
+              }
+              const body = trimmed
+                .replace(/^[-*•]\s+/, "")
+                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                .replace(/`([^`]+)`/g, "<code>$1</code>");
+              html += `<li>${body}</li>`;
+            } else {
+              if (inList) {
+                html += "</ul>";
+                inList = false;
+              }
+              if (!trimmed) {
+                continue;
+              }
+              const body = trimmed
+                .replace(/^###\s+/, "<strong>")
+                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                .replace(/`([^`]+)`/g, "<code>$1</code>");
+              html += `<p>${/^###\s+/.test(trimmed) ? body + "</strong>" : body}</p>`;
+            }
+          }
+          if (inList) html += "</ul>";
+          return html || "<p>—</p>";
+        }
+
+        function scrollChatBottom() {
+          chatView.scrollTop = chatView.scrollHeight;
+        }
+
+        function renderAiHeaderStatus(cfg, backupsCount) {
+          const sub = $("ai-head-sub");
+          if (sub && cfg) {
+            const gOk = cfg.geminiConfigured ? "✓" : "✕";
+            const oOk = cfg.openrouterConfigured ? "✓" : "✕";
+            sub.textContent = `Gemini ${gOk} · OpenRouter ${oOk}`;
+          }
+          if (modeQuickSel && cfg?.providerMode) {
+            modeQuickSel.value = cfg.providerMode;
+          }
+          const badge = $("ai-backup-count");
+          if (badge && typeof backupsCount === "number") {
+            badge.textContent = String(backupsCount);
+            badge.style.display = backupsCount > 0 ? "inline-flex" : "none";
+          }
+        }
+
+        async function loadAiConfig() {
+          if (!ADMIN_KEY) return;
+          const base = getActiveAiBaseUrl();
+          const res = await apiAt(base, "ai/config");
+          const cfg = res?.config;
+          if (!cfg) return;
+          aiState.config = cfg;
+          renderAiHeaderStatus(cfg, res.backupsCount);
+
+          if ($("ai-cfg-mode")) $("ai-cfg-mode").value = cfg.providerMode || "auto";
+          if ($("ai-cfg-gemini-model")) $("ai-cfg-gemini-model").value = cfg.geminiModel || "gemini-2.5-flash";
+          if ($("ai-cfg-or-model")) $("ai-cfg-or-model").value = cfg.openrouterModel || "google/gemini-2.5-flash";
+          if ($("ai-cfg-gemini-key")) $("ai-cfg-gemini-key").value = "";
+          if ($("ai-cfg-or-key")) $("ai-cfg-or-key").value = "";
+          if ($("ai-cfg-gemini-clear")) $("ai-cfg-gemini-clear").checked = false;
+          if ($("ai-cfg-or-clear")) $("ai-cfg-or-clear").checked = false;
+
+          const gSt = $("ai-gemini-status");
+          if (gSt) {
+            gSt.className = "badge " + (cfg.geminiConfigured ? "ok" : "warn");
+            gSt.textContent = cfg.geminiConfigured
+              ? `${cfg.geminiSource === "env" ? "Render Env" : "Admin DB"} (${cfg.geminiKeyMasked})`
+              : "Chưa có Key";
+          }
+          const oSt = $("ai-or-status");
+          if (oSt) {
+            oSt.className = "badge " + (cfg.openrouterConfigured ? "ok" : "warn");
+            oSt.textContent = cfg.openrouterConfigured
+              ? `${cfg.openrouterSource === "env" ? "Render Env" : "Admin DB"} (${cfg.openrouterKeyMasked})`
+              : "Chưa có Key";
+          }
+        }
+
+        $("ai-cfg-save")?.addEventListener("click", async () => {
+          const btn = $("ai-cfg-save");
+          btn.disabled = true;
+          try {
+            const base = getActiveAiBaseUrl();
+            const payload = {
+              providerMode: $("ai-cfg-mode").value,
+              geminiModel: $("ai-cfg-gemini-model").value.trim(),
+              openrouterModel: $("ai-cfg-or-model").value.trim(),
+              geminiApiKey: $("ai-cfg-gemini-key").value.trim(),
+              openrouterApiKey: $("ai-cfg-or-key").value.trim(),
+              clearGeminiKey: $("ai-cfg-gemini-clear").checked,
+              clearOpenrouterKey: $("ai-cfg-or-clear").checked,
+            };
+            const res = await apiAt(base, "ai/config", { method: "POST", body: payload });
+            aiState.config = res.config;
+            await loadAiConfig();
+            toast("Đã lưu cấu hình Trợ Lý AI & đồng bộ Turso!");
+          } catch (e) {
+            toast(`Lỗi lưu cấu hình AI: ${e.message}`, "err");
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        $("ai-cfg-test")?.addEventListener("click", async () => {
+          const btn = $("ai-cfg-test");
+          const box = $("ai-test-result");
+          btn.disabled = true;
+          box.style.display = "block";
+          box.innerHTML = "Đang kiểm tra kết nối tới Gemini & OpenRouter...";
+          try {
+            const base = getActiveAiBaseUrl();
+            const res = await apiAt(base, "ai/test", { method: "POST", body: {} });
+            const g = res?.results?.gemini || {};
+            const o = res?.results?.openrouter || {};
+            const line = (label, r) => {
+              if (!r.configured) return `• <strong>${label}</strong>: Chưa gắn API Key`;
+              if (r.ok) return `• <strong>${label}</strong> (${esc(r.model)}): <span style="color:var(--green-text);font-weight:700;">OK (${r.latencyMs}ms)</span>`;
+              return `• <strong>${label}</strong> (${esc(r.model)}): <span style="color:var(--danger-soft);font-weight:700;">Lỗi — ${esc(r.error)}</span>`;
+            };
+            box.innerHTML = `${line("Gemini", g)}<br>${line("OpenRouter", o)}`;
+          } catch (e) {
+            box.innerHTML = `<span style="color:var(--danger-soft);">Lỗi test: ${esc(e.message)}</span>`;
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        async function loadAiBackups() {
+          const listEl = $("ai-backups-list");
+          if (!listEl) return;
+          listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">Đang tải danh sách bản sao...</div>`;
+          try {
+            const base = getActiveAiBaseUrl();
+            const res = await apiAt(base, "ai/backups?limit=25");
+            const rows = Array.isArray(res?.backups) ? res.backups : [];
+            renderAiHeaderStatus(aiState.config, rows.length);
+            if (rows.length === 0) {
+              listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:20px 8px;">Chưa có bản sao AI nào. Khi bạn xác nhận lệnh ghi DB, bản sao sẽ xuất hiện tại đây.</div>`;
+              return;
+            }
+            listEl.innerHTML = rows
+              .map(
+                (b) => `
+              <div class="ai-backup-item">
+                <div class="row-flex" style="justify-content:space-between;gap:6px;">
+                  <strong style="color:var(--text);">${esc(b.title || b.actionType)}</strong>
+                  <code>${esc(b.backupId)}</code>
+                </div>
+                <div style="color:var(--muted);font-size:11.5px;">${esc(b.summary || b.targetLabel || "")}</div>
+                <div class="row-flex" style="justify-content:space-between;margin-top:2px;">
+                  <span style="font-size:11px;color:var(--muted);">${esc(b.createdAtText)}${b.restoredAtText ? ` · <span style="color:var(--green-text);">Đã khôi phục ${esc(b.restoredAtText)}</span>` : ""}</span>
+                  ${
+                    b.canRollback
+                      ? `<button type="button" class="btn btn-sm ai-rb-btn" data-backup-id="${esc(b.backupId)}" style="padding:3px 9px;font-size:11px;">↩️ Khôi phục</button>`
+                      : `<span class="badge" style="font-size:10px;">Chỉ log</span>`
+                  }
+                </div>
+              </div>`
+              )
+              .join("");
+
+            listEl.querySelectorAll(".ai-rb-btn").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const bid = btn.getAttribute("data-backup-id");
+                if (!confirm(`Xác nhận khôi phục bản sao ${bid} về trạng thái gốc trước khi AI ghi?`)) return;
+                btn.disabled = true;
+                btn.textContent = "Đang khôi phục...";
+                try {
+                  const rb = await apiAt(getActiveAiBaseUrl(), "ai/rollback", { method: "POST", body: { backupId: bid } });
+                  toast(rb.message || `Đã khôi phục bản sao ${bid}!`);
+                  await loadAiBackups();
+                  loadDashboard().catch(() => {});
+                } catch (err) {
+                  toast(`Lỗi khôi phục: ${err.message}`, "err");
+                  btn.disabled = false;
+                  btn.textContent = "↩️ Khôi phục";
+                }
+              });
+            });
+          } catch (e) {
+            listEl.innerHTML = `<div style="font-size:12px;color:var(--danger-soft);">Lỗi tải bản sao: ${esc(e.message)}</div>`;
+          }
+        }
+
+        function buildActionCardEl(proposal) {
+          const card = document.createElement("div");
+          card.className = "ai-action-card";
+          const kvHtml = (proposal.details || [])
+            .map(
+              (d) => `<div class="ai-action-kv-row"><span>${esc(d.label)}</span><span>${esc(d.value)}</span></div>`
+            )
+            .join("");
+          card.innerHTML = `
+            <div class="ai-action-head">
+              <span>⚡ ${esc(proposal.title)}</span>
+              <span class="badge warn" style="font-size:10px;">Chờ xác nhận</span>
+            </div>
+            <div class="ai-action-kv">${kvHtml}</div>
+            ${proposal.warning ? `<div class="ai-warn-note">⚠️ ${esc(proposal.warning)}</div>` : ""}
+            <div class="ai-backup-note">🛡️ Sẽ tự động tạo <strong>${esc(proposal.backupScopeLabel || "Bản sao DB")}</strong> lên Turso TRƯỚC khi thực thi.</div>
+            <div class="ai-action-btns">
+              <button type="button" class="btn btn-gold btn-sm ai-confirm-btn" style="flex:1;">🛡️ Tạo bản sao &amp; Thực thi</button>
+              <button type="button" class="btn btn-sm ai-cancel-btn">Hủy</button>
+            </div>
+            <div class="ai-action-status" style="display:none;font-size:11.5px;line-height:1.45;"></div>
+          `;
+
+          const btnConfirm = card.querySelector(".ai-confirm-btn");
+          const btnCancel = card.querySelector(".ai-cancel-btn");
+          const statusEl = card.querySelector(".ai-action-status");
+          const badgeEl = card.querySelector(".badge");
+
+          btnConfirm.addEventListener("click", async () => {
+            btnConfirm.disabled = true;
+            btnCancel.disabled = true;
+            btnConfirm.textContent = "⏳ Đang tạo bản sao & ghi...";
+            try {
+              const base = getActiveAiBaseUrl();
+              const res = await apiAt(base, "ai/confirm", {
+                method: "POST",
+                body: { actionId: proposal.actionId },
+              });
+              card.classList.add("done");
+              badgeEl.className = "badge ok";
+              badgeEl.textContent = "Đã thực thi";
+              card.querySelector(".ai-action-btns").innerHTML = res.canRollback
+                ? `<button type="button" class="btn btn-sm ai-inline-rb" style="width:100%;">↩️ Hoàn tác / Khôi phục bản sao ${esc(res.backupId)}</button>`
+                : "";
+              statusEl.style.display = "block";
+              statusEl.innerHTML = `✅ Thực thi thành công! Đã lưu bản sao <code>${esc(res.backupId)}</code> lúc ${esc(res.backupCreatedAtText || "")}.`;
+              toast(`AI đã tạo bản sao ${res.backupId} & thực thi xong!`);
+              loadAiConfig().catch(() => {});
+              loadDashboard().catch(() => {});
+
+              const rbBtn = card.querySelector(".ai-inline-rb");
+              rbBtn?.addEventListener("click", async () => {
+                if (!confirm(`Khôi phục lại dữ liệu gốc từ bản sao ${res.backupId}?`)) return;
+                rbBtn.disabled = true;
+                rbBtn.textContent = "⏳ Đang khôi phục...";
+                try {
+                  const rb = await apiAt(base, "ai/rollback", { method: "POST", body: { backupId: res.backupId } });
+                  statusEl.innerHTML = `↩️ <strong style="color:var(--green-text);">${esc(rb.message)}</strong>`;
+                  rbBtn.remove();
+                  toast(rb.message || "Đã khôi phục bản sao!");
+                  loadDashboard().catch(() => {});
+                } catch (err) {
+                  toast(`Lỗi khôi phục: ${err.message}`, "err");
+                  rbBtn.disabled = false;
+                  rbBtn.textContent = `↩️ Hoàn tác / Khôi phục bản sao ${res.backupId}`;
+                }
+              });
+            } catch (err) {
+              btnConfirm.disabled = false;
+              btnCancel.disabled = false;
+              btnConfirm.textContent = "🛡️ Tạo bản sao & Thực thi";
+              statusEl.style.display = "block";
+              statusEl.innerHTML = `<span style="color:var(--danger-soft);">❌ ${esc(err.message)}</span>`;
+              toast(`Lỗi thực thi: ${err.message}`, "err");
+            }
+          });
+
+          btnCancel.addEventListener("click", async () => {
+            btnConfirm.disabled = true;
+            btnCancel.disabled = true;
+            try {
+              await apiAt(getActiveAiBaseUrl(), "ai/cancel", { method: "POST", body: { actionId: proposal.actionId } });
+            } catch {}
+            card.classList.add("cancelled");
+            badgeEl.className = "badge";
+            badgeEl.textContent = "Đã hủy";
+            card.querySelector(".ai-action-btns").remove();
+          });
+
+          return card;
+        }
+
+        function appendUserMsg(text) {
+          if (welcomeBox) welcomeBox.style.display = "none";
+          const wrap = document.createElement("div");
+          wrap.className = "ai-msg user";
+          wrap.innerHTML = `<div class="ai-bubble">${esc(text).replace(/\n/g, "<br>")}</div>`;
+          messagesEl.appendChild(wrap);
+          scrollChatBottom();
+        }
+
+        function appendAssistantLoading() {
+          const wrap = document.createElement("div");
+          wrap.className = "ai-msg assistant";
+          wrap.innerHTML = `<div class="ai-bubble" style="color:var(--muted);display:flex;align-items:center;gap:8px;"><span class="btn-spinner" style="width:14px;height:14px;"></span><span>AI đang tra cứu dữ liệu &amp; xử lý...</span></div>`;
+          messagesEl.appendChild(wrap);
+          scrollChatBottom();
+          return wrap;
+        }
+
+        async function sendChatMessage() {
+          if (aiState.busy) return;
+          const text = String(inputEl.value || "").trim();
+          if (!text) return;
+          if (!ADMIN_KEY) {
+            toast("Vui lòng đăng nhập Admin trước!", "err");
+            return;
+          }
+
+          setSubView("chat");
+          inputEl.value = "";
+          inputEl.style.height = "auto";
+          appendUserMsg(text);
+
+          aiState.busy = true;
+          sendBtn.disabled = true;
+          const loadingNode = appendAssistantLoading();
+
+          try {
+            const base = getActiveAiBaseUrl();
+            const res = await apiAt(base, "ai/chat", {
+              method: "POST",
+              body: {
+                message: text,
+                history: aiState.history.slice(-10),
+                providerMode: modeQuickSel?.value || aiState.config?.providerMode || "auto",
+                uiContext: aiState.includeContext ? getCurrentUiContext() : {},
+              },
+            });
+
+            aiState.history.push({ role: "user", text });
+            aiState.history.push({ role: "assistant", text: res.reply || "" });
+            if (aiState.history.length > 20) aiState.history = aiState.history.slice(-20);
+
+            loadingNode.innerHTML = "";
+            if (Array.isArray(res.toolLogs) && res.toolLogs.length > 0) {
+              const toolsBar = document.createElement("div");
+              toolsBar.className = "ai-msg-meta";
+              toolsBar.innerHTML = res.toolLogs
+                .map((t) => `<span class="ai-tool-pill">${t.mode === "read" ? "🔍" : "⚡"} ${esc(t.tool)}</span>`)
+                .join("");
+              loadingNode.appendChild(toolsBar);
+            }
+
+            const bubble = document.createElement("div");
+            bubble.className = "ai-bubble";
+            bubble.innerHTML = renderAiMarkdown(res.reply || "");
+            loadingNode.appendChild(bubble);
+
+            if (Array.isArray(res.pendingActions) && res.pendingActions.length > 0) {
+              for (const prop of res.pendingActions) {
+                loadingNode.appendChild(buildActionCardEl(prop));
+              }
+            }
+
+            const meta = document.createElement("div");
+            meta.className = "ai-msg-meta";
+            const provName = res.provider === "gemini" ? "Gemini" : "OpenRouter";
+            const fbNote = res.fallbackFrom ? ` · dự phòng từ ${esc(res.fallbackFrom.provider)}` : "";
+            meta.innerHTML = `<span>✨ ${provName} · <code>${esc(res.model || "")}</code>${fbNote}</span>`;
+            loadingNode.appendChild(meta);
+          } catch (err) {
+            loadingNode.innerHTML = `<div class="ai-bubble" style="border-color:var(--danger-btn-border);color:var(--danger-soft);">❌ ${esc(err.message)}</div>`;
+          } finally {
+            aiState.busy = false;
+            sendBtn.disabled = false;
+            scrollChatBottom();
+          }
+        }
+
+        sendBtn?.addEventListener("click", sendChatMessage);
+        inputEl?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendChatMessage();
+          }
+        });
+        inputEl?.addEventListener("input", () => {
+          inputEl.style.height = "auto";
+          inputEl.style.height = `${Math.min(120, inputEl.scrollHeight)}px`;
+        });
+
+        // Restore panel open state on desktop if previously open
+        try {
+          if (window.innerWidth > 980 && localStorage.getItem("inu_admin_ai_open") === "1") {
+            setPanelOpen(true);
+          }
+        } catch {}
+      })();
 
       // Auto-login if key already in sessionStorage
       if (ADMIN_KEY) {

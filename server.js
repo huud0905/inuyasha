@@ -52,6 +52,7 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import * as portalApi from "./js_backend/portal_api.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
@@ -3315,6 +3316,55 @@ async function main() {
     return await run;
   }
 
+  const _cachedStaticHostSpecs = (() => {
+    const cpus = os.cpus() || [];
+    const totalMemMb = Math.round(os.totalmem() / (1024 * 1024));
+    return {
+      hostname: os.hostname(),
+      osType: os.type(),
+      osPlatform: process.platform,
+      osRelease: os.release(),
+      osArch: os.arch(),
+      cpuModel: String(cpus[0]?.model || "Unknown CPU").trim(),
+      cpuCores: cpus.length,
+      cpuSpeedMhz: Number(cpus[0]?.speed || 0),
+      hostRamTotalMb: totalMemMb,
+      nodeVersion: process.version,
+      pid: process.pid,
+    };
+  })();
+
+  function buildHostSpecsSnapshot() {
+    const mem = process.memoryUsage();
+    const freeMb = Math.round(os.freemem() / (1024 * 1024));
+    const totalMb = Math.max(1, _cachedStaticHostSpecs.hostRamTotalMb);
+    const usedMb = Math.max(0, totalMb - freeMb);
+    const hostedByServer = {};
+    if (clusterBalancer && clusterBalancer.hostedGuests) {
+      for (const g of clusterBalancer.hostedGuests.values()) {
+        const k = `S${Number(g?.homeServerId || 1)}`;
+        hostedByServer[k] = (hostedByServer[k] || 0) + 1;
+      }
+    }
+    return {
+      ..._cachedStaticHostSpecs,
+      nodeId: snapshotStore?.nodeId || process.env.INU_NODE_ID || "",
+      overflowWorkerMode: isOverflowWorkerMode,
+      maxHostedGuests: clusterBalancer?.maxHostedGuests || 0,
+      hostedGuestsByServer: hostedByServer,
+      osUptimeSec: Math.floor(os.uptime()),
+      hostRamFreeMb: freeMb,
+      hostRamUsedMb: usedMb,
+      hostRamPct: Number(((usedMb / totalMb) * 100).toFixed(1)),
+      nodeRssMb: Number((mem.rss / (1024 * 1024)).toFixed(1)),
+      nodeHeapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(1)),
+      nodeHeapTotalMb: Number((mem.heapTotal / (1024 * 1024)).toFixed(1)),
+      nodeExternalMb: Number((mem.external / (1024 * 1024)).toFixed(1)),
+      nodeArrayBuffersMb: Number(((mem.arrayBuffers || 0) / (1024 * 1024)).toFixed(1)),
+      loadAvg: (os.loadavg() || []).map((v) => Number(Number(v || 0).toFixed(2))),
+    };
+  }
+
   function buildAdminMetricsPayload(conn) {
     const latest = metricsHistory[metricsHistory.length - 1] || sampleRuntimeMetrics();
     const uptimeSec = Math.max(1, Math.floor((Date.now() - tursoStats.startedAt) / 1000));
@@ -3404,6 +3454,7 @@ async function main() {
       },
       tursoCloud: tursoCloudState.data || null,
       clusterBalancer: clusterBalancer ? clusterBalancer.getHealthStats() : null,
+      hostSpecs: buildHostSpecsSnapshot(),
       history: metricsHistory,
     };
   }
@@ -4265,6 +4316,149 @@ async function main() {
               });
               await flushWrites();
               return { status: 200, data: { ok: true, result: resObj, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
+            }
+            // ---- ADMIN AI ASSISTANT (/api/admin/ai/*) ----
+            if (sub === "ai/config" && req.method === "GET") {
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  config: admin_ai.getPublicAiConfig(conn),
+                  backupsCount: admin_ai.listAiBackups(conn, 30).length,
+                },
+              };
+            }
+            if (sub === "ai/config" && req.method === "POST") {
+              const saved = admin_ai.saveAiConfig(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "ai.config.save",
+                category: "ai",
+                summary: `Cập nhật cấu hình Trợ Lý AI (mode=${saved.providerMode}, Gemini=${saved.geminiModel}, OR=${saved.openrouterModel})`,
+                detail: {
+                  providerMode: saved.providerMode,
+                  geminiModel: saved.geminiModel,
+                  openrouterModel: saved.openrouterModel,
+                  geminiConfigured: saved.geminiConfigured,
+                  openrouterConfigured: saved.openrouterConfigured,
+                },
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, config: saved } };
+            }
+            if (sub === "ai/test" && req.method === "POST") {
+              const results = await admin_ai.testAiConnections(conn);
+              return { status: 200, data: { ok: true, results } };
+            }
+            if (sub === "ai/backups" && req.method === "GET") {
+              const limit = Math.max(1, Math.min(30, Number(parsedUrl.searchParams.get("limit")) || 25));
+              return { status: 200, data: { ok: true, backups: admin_ai.listAiBackups(conn, limit) } };
+            }
+            if (sub === "ai/chat" && req.method === "POST") {
+              const presence = buildAdminPresenceSnapshot();
+              const aiRuntimeCtx = {
+                chatOnline: chatClients.size,
+                onlinePlayerIds: presence.onlinePlayerIds,
+                lastSeenMap: presence.lastSeenMap,
+                dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
+                version: APP_VERSION,
+                ensurePlayerLoaded: async (pid) => {
+                  if (snapshotStore && pid) {
+                    await snapshotStore.ensurePlayerLoaded(String(pid));
+                  }
+                },
+                getHealthSummary: () => ({
+                  rssMb: Math.round(process.memoryUsage().rss / 1048576),
+                  heapUsedMb: Math.round(process.memoryUsage().heapUsed / 1048576),
+                  tursoQueueLen: tursoWriteQueue.length,
+                  clusterPeers: clusterBalancer ? clusterBalancer.peers?.size || 0 : 0,
+                  snapshotHotCount: snapshotStore ? snapshotStore.hotPlayers?.size || 0 : 0,
+                }),
+                searchOfflinePlayers: async (queryStr, maxRows, seenSet) => {
+                  if (!turso || !snapshotStore?.enabled || !queryStr) return [];
+                  const q = `%${String(queryStr).trim()}%`;
+                  const [tRes] = await turso.executeBatch(
+                    [
+                      {
+                        sql: `SELECT player_id, account_id, server_id, player_name, lv, vip, fap, updated_at
+                              FROM player_snapshots
+                              WHERE player_id LIKE ? OR player_name LIKE ? OR account_id LIKE ?
+                              ORDER BY fap DESC, lv DESC LIMIT ?`,
+                        params: [q, q, q, Math.max(1, Math.min(20, maxRows || 10))],
+                      },
+                    ],
+                    { timeoutMs: 6000, retries: 1 }
+                  );
+                  const out = [];
+                  for (const sr of tRes?.rows || []) {
+                    const pid = String(sr?.player_id || "");
+                    if (!pid || seenSet.has(pid) || mp.isBotPlayerId(pid)) continue;
+                    out.push({
+                      player_id: pid,
+                      player_name: String(sr.player_name || ""),
+                      server_id: Math.max(1, Math.trunc(Number(sr.server_id || 1))),
+                      lv: Math.max(1, Math.trunc(Number(sr.lv || 1))),
+                      vip: Math.max(0, Math.trunc(Number(sr.vip || 0))),
+                      fap: Math.max(0, Math.trunc(Number(sr.fap || 0))),
+                      archived_in_turso: true,
+                    });
+                  }
+                  return out;
+                },
+              };
+              const chatResult = await admin_ai.runAdminAiChat(conn, body || {}, aiRuntimeCtx);
+              return { status: 200, data: chatResult };
+            }
+            if (sub === "ai/confirm" && req.method === "POST") {
+              const confirmRes = await admin_ai.confirmPendingAction(conn, body?.actionId, {
+                ensurePlayerLoaded: async (pid) => {
+                  if (snapshotStore && pid) {
+                    await snapshotStore.ensurePlayerLoaded(String(pid));
+                  }
+                },
+                flushWrites,
+                broadcastChat: (text) => {
+                  const msgData = normalizeChatMsgData({
+                    ChannelType: 1,
+                    Message: String(text || "").slice(0, 300),
+                    FromId: "00000000-0000-0000-0000-000000000000",
+                    FromName: "[Hệ Thống]",
+                    Lv: 100,
+                    Vip: 15,
+                    ServerId: 1,
+                    ServerName: "Hệ Thống",
+                    Time: Math.floor(Date.now() / 1000),
+                  });
+                  chatHistory.world.push(msgData);
+                  chatHistory = pruneChatHistory(chatHistory);
+                  mp.saveSharedState(conn, mp.CHAT_SCOPE, "chat_history", chatHistory);
+                  const envelope = JSON.stringify({ Code: 0, CommandType: 3, Data: msgData });
+                  let sent = 0;
+                  for (const [sock] of chatClients.entries()) {
+                    wsSend(sock, envelope);
+                    sent++;
+                  }
+                  return { sentOnline: sent, message: msgData.Message };
+                },
+              });
+              if (["events", "notices", "system"].includes(confirmRes.refreshHint)) {
+                broadcastLiveUpdate(conn, confirmRes.refreshHint);
+              }
+              return { status: 200, data: confirmRes };
+            }
+            if (sub === "ai/cancel" && req.method === "POST") {
+              return { status: 200, data: admin_ai.cancelPendingAction(body?.actionId) };
+            }
+            if (sub === "ai/rollback" && req.method === "POST") {
+              const rbRes = await admin_ai.rollbackAiBackup(conn, body?.backupId, {
+                ensurePlayerLoaded: async (pid) => {
+                  if (snapshotStore && pid) {
+                    await snapshotStore.ensurePlayerLoaded(String(pid));
+                  }
+                },
+                flushWrites,
+              });
+              broadcastLiveUpdate(conn, "ai_rollback");
+              return { status: 200, data: rbRes };
             }
             return { status: 404, data: { ok: false, error: `Unknown admin route: ${sub}` } };
           } catch (adminErr) {
@@ -5498,6 +5692,7 @@ async function main() {
             ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
             ...(clusterBalancer ? { clusterBalancer: clusterBalancer.getHealthStats() } : {}),
             ...(isOverflowWorkerMode ? { overflowWorkerMode: true } : {}),
+            hostSpecs: buildHostSpecsSnapshot(),
             crossClusterPvp: mp.getCrossClusterRosterStats(),
             ...(recent500s.length > 0 ? { recent500s: recent500s.slice(-5) } : {}),
           });
