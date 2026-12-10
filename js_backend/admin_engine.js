@@ -578,8 +578,10 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
     if (endTs > 0 && now > endTs) continue;
     // Enforce runtime deduplication across mutually-exclusive conflict groups (guards legacy saved events)
     const conflictInfo = getEventConflictInfo(ev);
-    if (seenConflictKeys.has(conflictInfo.key)) continue;
-    seenConflictKeys.add(conflictInfo.key);
+    if (conflictInfo && conflictInfo.key && conflictInfo.key !== "none") {
+      if (seenConflictKeys.has(conflictInfo.key)) continue;
+      seenConflictKeys.add(conflictInfo.key);
+    }
     const key = String(ev.moduleSub);
     if (!out[key]) out[key] = [];
     const endDateVal = endTs || (now + 7 * 86400);
@@ -613,7 +615,9 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
       delete out[fKey];
     }
   }
-  _liveTimedActivities = out;
+  if (conn) {
+    _liveTimedActivities = out;
+  }
   if (cacheable) {
     _adminReadCache.activeEvents = { key: cKey, value: out };
   }

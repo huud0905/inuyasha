@@ -11,6 +11,7 @@
  *     100% invisible to players.
  */
 
+import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { promisify } from "node:util";
 import {
@@ -210,14 +211,16 @@ export class ClusterLoadBalancer {
     this.peerProbeInFlight = null;
 
     // Home-side tracking: players whose solo gameplay sessions are currently loaned to a worker peer
-    // playerId -> { workerApiUrl, workerServerId, leasedAt, lastSyncedAt, version }
+    // playerId -> { workerApiUrl, workerServerId, transferId, leasedAt, lastSyncedAt, version, stateHash, directTursoFlushed }
     this.loanedOutGuests = new Map();
     // Per-player single-flight recall promises
     this.recallInFlight = new Map();
 
     // Worker-side tracking: guest players from another server temporarily hosted in this node's RAM
-    // playerId -> { homeApiUrl, homeServerId, leasedAt, lastActivityAt, firstDirtyAt, lastDirtyAt, lastSyncedHash, version, dirty }
+    // playerId -> { homeApiUrl, homeServerId, transferId, leasedAt, lastActivityAt, firstDirtyAt, lastDirtyAt, dirtyGeneration, lastSyncedHash, lastDirectTursoFlushed, releasing, version, dirty }
     this.hostedGuests = new Map();
+    // Per-player serialized queue for worker sync / release / recall operations
+    this.guestSyncTails = new Map();
     this.directTursoClients = new Map(); // serverId -> { serverId, label, url, client }
     this.guestSyncTimer = null;
     this.guestSyncing = false;
@@ -491,8 +494,8 @@ export class ClusterLoadBalancer {
   }) {
     const pid = String(playerId || "").trim();
     if (!this.enabled || !this.allowGuestHandoff || !pid || pid.startsWith("__") || !selfApiUrl) return null;
-    // Never hand off a guest recursively!
-    if (this.hostedGuests.has(pid)) return null;
+    // Never hand off a guest recursively or double-loan an already loaned player!
+    if (this.hostedGuests.has(pid) || this.loanedOutGuests.has(pid)) return null;
     if (!this.handoffInFlight) this.handoffInFlight = new Set();
     if (this.handoffInFlight.has(pid)) return null;
     this.handoffInFlight.add(pid);
@@ -536,11 +539,13 @@ export class ClusterLoadBalancer {
       }
 
       const stateBlob = ser.params[14];
+      const transferId = crypto.randomUUID();
       const sig = this.signPeer(`guest_acquire:${pid}`);
       const res = await postPeerJson(
         `${peer.apiUrl}/api/internal/guest-acquire`,
         {
           playerId: pid,
+          transferId,
           homeApiUrl: String(selfApiUrl).replace(/\/+$/, ""),
           homeServerId: Number(serverId) || 1,
           sessionToken: String(sessionToken || ""),
@@ -563,9 +568,12 @@ export class ClusterLoadBalancer {
       this.loanedOutGuests.set(pid, {
         workerApiUrl: peer.apiUrl,
         workerServerId: peer.serverId,
+        transferId,
         leasedAt: Date.now(),
         lastSyncedAt: Date.now(),
         version: ser.version,
+        stateHash: ser.stateHash,
+        directTursoFlushed: false,
       });
       this.stats.handoffsOut++;
       return {
@@ -582,10 +590,8 @@ export class ClusterLoadBalancer {
     if (!this.getSelfLoadReport().acceptingGuests) {
       return { ok: false, error: "Peer load above guest threshold" };
     }
-    if (this.hostedGuests.size >= this.maxHostedGuests) {
-      return { ok: false, error: "Guest capacity full" };
-    }
     const pid = String(body?.playerId || "").trim();
+    const transferId = String(body?.transferId || "").trim();
     const homeApiUrl = String(body?.homeApiUrl || "").trim().replace(/\/+$/, "");
     const homeServerId = Math.max(1, Math.trunc(Number(body?.homeServerId) || 1));
     const stateBlob = String(body?.stateBlob || "");
@@ -596,6 +602,19 @@ export class ClusterLoadBalancer {
 
     if (!pid || pid.startsWith("__") || !homeApiUrl || !stateBlob) {
       return { ok: false, error: "Invalid guest payload" };
+    }
+
+    const existing = this.hostedGuests.get(pid);
+    if (existing) {
+      if (transferId && existing.transferId && existing.transferId === transferId && !existing.releasing) {
+        existing.lastActivityAt = Date.now();
+        return { ok: true, nodeId: this.nodeId, idempotent: true };
+      }
+      return { ok: false, error: "Player already hosted on worker" };
+    }
+
+    if (this.hostedGuests.size >= this.maxHostedGuests) {
+      return { ok: false, error: "Guest capacity full" };
     }
 
     const wConn = this.db.getConnection();
@@ -642,12 +661,15 @@ export class ClusterLoadBalancer {
     this.hostedGuests.set(pid, {
       homeApiUrl,
       homeServerId,
+      transferId,
       leasedAt: now,
       lastActivityAt: now,
       firstDirtyAt: 0,
       lastDirtyAt: 0,
       dirtyGeneration: 0,
       lastSyncedHash: stateHash,
+      lastDirectTursoFlushed: false,
+      releasing: false,
       version,
       dirty: false,
     });
@@ -700,8 +722,26 @@ export class ClusterLoadBalancer {
     }
   }
 
+  enqueueGuestOp(playerId, fn) {
+    const pid = String(playerId || "").trim();
+    const prev = this.guestSyncTails.get(pid) || Promise.resolve();
+    const run = prev.catch(() => {}).then(fn);
+    const cleanup = run.finally(() => {
+      if (this.guestSyncTails.get(pid) === cleanup) {
+        this.guestSyncTails.delete(pid);
+      }
+    });
+    this.guestSyncTails.set(pid, cleanup);
+    return run;
+  }
+
   async syncHostedGuestBack(playerId, { release = false, force = false } = {}) {
     const pid = String(playerId || "").trim();
+    if (!pid) return { ok: true, synced: false };
+    return await this.enqueueGuestOp(pid, () => this._syncHostedGuestBackLocked(pid, { release, force }));
+  }
+
+  async _syncHostedGuestBackLocked(pid, { release = false, force = false } = {}) {
     const g = this.hostedGuests.get(pid);
     if (!g) return { ok: true, synced: false };
 
@@ -714,7 +754,7 @@ export class ClusterLoadBalancer {
         nextVersion: g.version + 1,
         ownerNode: release ? "" : this.nodeId,
         leaseUntil: release ? 0 : Math.floor(Date.now() / 1000) + 180,
-        force: force || release,
+        force: force && !release,
       });
     } finally {
       readConn.close();
@@ -733,54 +773,64 @@ export class ClusterLoadBalancer {
       return { ok: true, synced: false, unchanged: true };
     }
 
-    let stateBlob = ser.unchanged ? "" : ser.params[14];
-    let directTursoFlushed = false;
-    const directEntry = this.directTursoClients.get(Number(g.homeServerId || 0));
-    if (!ser.unchanged && directEntry?.client) {
-      try {
-        const [upsertRes] = await directEntry.client.executeBatch(
-          [{ sql: `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "")} RETURNING version`, params: ser.params }],
-          { timeoutMs: 8000, retries: 1 }
-        );
-        if (!upsertRes?.rows?.length) {
-          throw new Error("Direct Turso UPSERT updated 0 rows (stale version)");
+    let syncedAny = false;
+
+    // Phase 1: Sync latest snapshot while STILL holding the loan (release: false)
+    // so concurrent gameplay writes during async I/O can safely defer release without stranding RAM.
+    if (!ser.unchanged) {
+      let stateBlob = ser.params[14];
+      let directTursoFlushed = false;
+      const directEntry = this.directTursoClients.get(Number(g.homeServerId || 0));
+      if (directEntry?.client) {
+        try {
+          const [upsertRes] = await directEntry.client.executeBatch(
+            [{ sql: `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "")} RETURNING version`, params: ser.params }],
+            { timeoutMs: 8000, retries: 1 }
+          );
+          if (!upsertRes?.rows?.length) {
+            throw new Error("Direct Turso UPSERT updated 0 rows (stale version)");
+          }
+          ser.version = Number(upsertRes.rows[0].version) || ser.version;
+          directTursoFlushed = true;
+          stateBlob = ""; // Skip pushing blob into Render 512MB RAM!
+          this.stats.directTursoFlushes++;
+        } catch (dtErr) {
+          this.stats.directTursoFallbacks++;
+          console.warn(
+            `[ClusterBalancer] Direct Turso flush S${g.homeServerId} failed for ${pid}, falling back to Home RAM:`,
+            dtErr?.message || dtErr
+          );
         }
-        ser.version = Number(upsertRes.rows[0].version) || ser.version;
-        directTursoFlushed = true;
-        stateBlob = ""; // Skip pushing blob into Render 512MB RAM!
-        this.stats.directTursoFlushes++;
-      } catch (dtErr) {
-        this.stats.directTursoFallbacks++;
-        console.warn(
-          `[ClusterBalancer] Direct Turso flush S${g.homeServerId} failed for ${pid}, falling back to Home RAM:`,
-          dtErr?.message || dtErr
-        );
       }
+
+      const sig = this.signPeer(`guest_sync:${pid}`);
+      const res = await postPeerJson(
+        `${g.homeApiUrl}/api/internal/guest-sync`,
+        {
+          playerId: pid,
+          transferId: g.transferId || "",
+          stateBlob,
+          stateHash: ser.stateHash,
+          version: ser.version,
+          release: false,
+          directTursoFlushed,
+        },
+        { "x-inu-peer-sig": sig },
+        4000,
+        this.fetchFn
+      );
+
+      if (!res || !res.ok) {
+        return { ok: false, synced: false };
+      }
+
+      syncedAny = true;
+      this.stats.guestSyncsSent++;
+      g.lastSyncedHash = ser.stateHash;
+      g.version = ser.version;
+      g.lastDirectTursoFlushed = directTursoFlushed;
     }
 
-    const sig = this.signPeer(`guest_sync:${pid}`);
-    const res = await postPeerJson(
-      `${g.homeApiUrl}/api/internal/guest-sync`,
-      {
-        playerId: pid,
-        stateBlob,
-        stateHash: ser.stateHash,
-        version: ser.unchanged ? g.version : ser.version,
-        release: Boolean(release),
-        directTursoFlushed,
-      },
-      { "x-inu-peer-sig": sig },
-      4000,
-      this.fetchFn
-    );
-
-    if (!res || !res.ok) {
-      return { ok: false, synced: false };
-    }
-
-    this.stats.guestSyncsSent++;
-    g.lastSyncedHash = ser.stateHash;
-    if (!ser.unchanged) g.version = ser.version;
     const isStillDirtyAfterSync = (g.dirtyGeneration || 0) !== dirtyGeneration;
     if (!isStillDirtyAfterSync) {
       g.dirty = false;
@@ -789,9 +839,22 @@ export class ClusterLoadBalancer {
 
     if (release) {
       if (isStillDirtyAfterSync) {
+        // New gameplay writes arrived during Phase 1 -> keep loan active on Home and defer eviction!
         g.dirty = true;
-        return { ok: true, synced: true, evicted: false };
+        return { ok: true, synced: syncedAny, evicted: false, deferred: true };
       }
+      // Phase 2: Synchronously evict local RAM & drop hostedGuests before notifying Home to release loan,
+      // guaranteeing zero gameplay mutations can interleave after this point.
+      g.releasing = true;
+      const releasePayload = {
+        playerId: pid,
+        transferId: g.transferId || "",
+        stateBlob: "",
+        stateHash: g.lastSyncedHash || ser.stateHash,
+        version: g.version,
+        release: true,
+        directTursoFlushed: Boolean(g.lastDirectTursoFlushed),
+      };
       const evConn = this.db.getConnection();
       try {
         evictGuestFromLocalRam(evConn, pid);
@@ -800,8 +863,21 @@ export class ClusterLoadBalancer {
       }
       this.hostedGuests.delete(pid);
       this.stats.guestEvictions++;
+
+      const relSig = this.signPeer(`guest_sync:${pid}`);
+      const relRes = await postPeerJson(
+        `${g.homeApiUrl}/api/internal/guest-sync`,
+        releasePayload,
+        { "x-inu-peer-sig": relSig },
+        4000,
+        this.fetchFn
+      );
+      if (relRes && relRes.ok) {
+        this.stats.guestSyncsSent++;
+      }
+      return { ok: true, synced: syncedAny || Boolean(relRes && relRes.ok), evicted: true };
     }
-    return { ok: true, synced: true, evicted: Boolean(release) };
+    return { ok: true, synced: syncedAny, evicted: false };
   }
 
   async sweepHostedGuests() {
@@ -834,17 +910,31 @@ export class ClusterLoadBalancer {
     if (!loan) {
       return { ok: false, stale: true, error: "Player is no longer loaned out" };
     }
+    const transferId = String(body?.transferId || "").trim();
+    if (loan.transferId && transferId && loan.transferId !== transferId) {
+      return { ok: false, stale: true, error: "Stale transferId" };
+    }
     const stateBlob = String(body?.stateBlob || "");
     const stateHash = String(body?.stateHash || "");
     const version = Math.max(1, Math.trunc(Number(body?.version) || 1));
-    if (version < (loan.version || 0)) {
+    const currentVersion = loan.version || 0;
+    if (version < currentVersion) {
       return { ok: false, stale: true, error: "Stale snapshot version" };
     }
+    if (version === currentVersion && stateHash && loan.stateHash && stateHash !== loan.stateHash) {
+      return { ok: false, stale: true, error: "Conflicting snapshot hash for same version" };
+    }
     const release = Boolean(body?.release);
-    const directTursoFlushed = Boolean(body?.directTursoFlushed);
+    const directTursoFlushed = Boolean(body?.directTursoFlushed || loan.directTursoFlushed);
+
+    if (version === currentVersion && stateHash && loan.stateHash && stateHash === loan.stateHash && !release) {
+      loan.lastSyncedAt = Date.now();
+      return { ok: true, idempotent: true };
+    }
 
     if (directTursoFlushed && !stateBlob) {
       // PC VPS already flushed the authoritative snapshot directly into Turso -> 0 CPU / 0 RAM load on Render!
+      loan.directTursoFlushed = true;
       if (release) {
         // Atomically evict stale local SQLite rows on Home so next ensurePlayerLoaded fetches the fresh Turso snapshot
         const evConn = this.db.getConnection();
@@ -864,6 +954,7 @@ export class ClusterLoadBalancer {
         } catch { /* ignore */ }
       }
     } else if (stateBlob) {
+      loan.directTursoFlushed = false;
       const wConn = this.db.getConnection();
       try {
         hydratePlayerSnapshotSync(
@@ -883,7 +974,8 @@ export class ClusterLoadBalancer {
       this.loanedOutGuests.delete(pid);
     } else {
       loan.lastSyncedAt = Date.now();
-      loan.version = Math.max(loan.version || 0, version);
+      loan.version = Math.max(currentVersion, version);
+      if (stateHash) loan.stateHash = stateHash;
     }
     this.stats.guestSyncsReceived++;
     return { ok: true };
@@ -902,12 +994,13 @@ export class ClusterLoadBalancer {
       const sig = this.signPeer(`guest_recall:${pid}`);
       const res = await postPeerJson(
         `${loan.workerApiUrl}/api/internal/guest-recall`,
-        { playerId: pid },
+        { playerId: pid, transferId: loan.transferId || "" },
         { "x-inu-peer-sig": sig },
         3500,
         this.fetchFn
       );
-      if (res && res.ok && res.stateBlob) {
+      const resVersion = Number(res?.version || 0);
+      if (res && res.ok && res.stateBlob && (resVersion === 0 || resVersion >= (loan.version || 0))) {
         const wConn = this.db.getConnection();
         try {
           hydratePlayerSnapshotSync(
@@ -916,7 +1009,7 @@ export class ClusterLoadBalancer {
               player_id: pid,
               state_blob: res.stateBlob,
               state_hash: res.stateHash || "",
-              version: Number(res.version || loan.version + 1),
+              version: Math.max(resVersion || 1, (loan.version || 0) + 1),
             },
             { useTransaction: true }
           );
@@ -943,37 +1036,41 @@ export class ClusterLoadBalancer {
 
   async handleGuestRecall(body) {
     const pid = String(body?.playerId || "").trim();
-    const g = this.hostedGuests.get(pid);
-    if (!g) {
-      return { ok: true, found: false };
-    }
-    let ser = null;
-    const readConn = this.db.getConnection();
-    try {
-      ser = await serializePlayerSnapshotAsync(readConn, pid, {
-        nextVersion: g.version + 1,
-        ownerNode: "",
-        leaseUntil: 0,
-        force: true,
-      });
-    } finally {
-      readConn.close();
-    }
-    const evConn = this.db.getConnection();
-    try {
-      evictGuestFromLocalRam(evConn, pid);
-    } finally {
-      evConn.close();
-    }
-    this.hostedGuests.delete(pid);
-    this.stats.guestRecallsHandled++;
-    return {
-      ok: true,
-      found: true,
-      stateBlob: ser ? ser.params[14] : "",
-      stateHash: ser ? ser.stateHash : "",
-      version: ser ? ser.version : g.version,
-    };
+    if (!pid) return { ok: true, found: false };
+    return await this.enqueueGuestOp(pid, async () => {
+      const g = this.hostedGuests.get(pid);
+      if (!g) {
+        return { ok: true, found: false };
+      }
+      g.releasing = true;
+      let ser = null;
+      const readConn = this.db.getConnection();
+      try {
+        ser = await serializePlayerSnapshotAsync(readConn, pid, {
+          nextVersion: g.version + 1,
+          ownerNode: "",
+          leaseUntil: 0,
+          force: true,
+        });
+      } finally {
+        readConn.close();
+      }
+      const evConn = this.db.getConnection();
+      try {
+        evictGuestFromLocalRam(evConn, pid);
+      } finally {
+        evConn.close();
+      }
+      this.hostedGuests.delete(pid);
+      this.stats.guestRecallsHandled++;
+      return {
+        ok: true,
+        found: true,
+        stateBlob: ser ? ser.params[14] : "",
+        stateHash: ser ? ser.stateHash : "",
+        version: ser ? ser.version : g.version,
+      };
+    });
   }
 
   async flushAllHostedGuestsOnShutdown() {

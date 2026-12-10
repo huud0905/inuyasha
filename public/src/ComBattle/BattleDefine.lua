@@ -1705,8 +1705,38 @@ bd.createLabel = function(params)
     if params.outlineColor then
         if _G.__INU_NATIVE_CPP__ then
             local oc = params.outlineColor
-            if type(nLabel.enableShadow) == "function" then
-                pcall(nLabel.enableShadow, nLabel, cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255), cc.size(1.5, -1.5), 0)
+            local d = math.max(1, math.min(3, tonumber(params.outlineSize) or 2))
+            local fontName = params.font or _FONT_PANGWA
+            local fontSize = params.size or 20
+            local c4 = cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255)
+            local offsets = { {-d, 0}, {d, 0}, {0, -d}, {0, d} }
+            local strokeLabels = {}
+            for _, off in ipairs(offsets) do
+                local okS, sLbl = pcall(cc.Label.createWithTTF, cc.Label, params.text or "", fontName, fontSize)
+                if okS and sLbl then
+                    if type(sLbl.setTextColor) == "function" then
+                        pcall(sLbl.setTextColor, sLbl, c4)
+                    else
+                        pcall(sLbl.setColor, sLbl, cc.c3b(oc.r or 0, oc.g or 0, oc.b or 0))
+                    end
+                    sLbl:setAnchorPoint(cc.p(0, 0))
+                    sLbl:setPosition(off[1], off[2])
+                    nLabel:addChild(sLbl, -1)
+                    strokeLabels[#strokeLabels + 1] = sLbl
+                end
+            end
+            if #strokeLabels > 0 and type(nLabel.setString) == "function" then
+                local origSetStr = nLabel.setString
+                nLabel.setString = function(self, txt)
+                    origSetStr(self, txt)
+                    for _, sLbl in ipairs(strokeLabels) do
+                        if not tolua.isnull(sLbl) then
+                            pcall(sLbl.setString, sLbl, txt)
+                        end
+                    end
+                end
+            elseif type(nLabel.enableShadow) == "function" then
+                pcall(nLabel.enableShadow, nLabel, c4, cc.size(1.5, -1.5), 0)
             end
         else
             nLabel:enableOutline(params.outlineColor, params.outlineSize or 2)

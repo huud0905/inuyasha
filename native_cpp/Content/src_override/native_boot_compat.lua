@@ -6758,7 +6758,7 @@ function M.installPostInit(onlyOtaWatcher)
                             lastText = msg
                             showOtaBanner(msg, false, 0)
                         end
-                    elseif st == 5 and comp > 0 and ver ~= "" and ver ~= lastAppliedVer
+                    elseif st == 5 and ver ~= "" and ver ~= lastAppliedVer
                         and ver ~= tostring(_G.__INU_NATIVE_OTA_REBOOTED_VER__ or "") then
                         lastAppliedVer = ver
                         _G.__INU_NATIVE_OTA_APPLIED_VER__ = ver

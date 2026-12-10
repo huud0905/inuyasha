@@ -1000,4 +1000,12 @@ function SettingLayer:updateUserInteface()
     end
 end
 
+function SettingLayer:onExit()
+    if self._otaPollNode and not tolua.isnull(self._otaPollNode) then
+        self._otaPollNode:stopAllActions()
+        self._otaPollNode:removeFromParent()
+        self._otaPollNode = nil
+    end
+end
+
 return SettingLayer

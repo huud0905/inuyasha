@@ -2974,10 +2974,15 @@ function ui.createVertScrollView( title,callback )
     closeBtn = ui.newButton({
         normalImage = "c_15.png",
         clickAction = function ( ... )
-            circleEffect:setVisible(false)
-            closeBtn:setVisible(false)
+            if tolua.isnull(autoWidget) or autoWidget._isClosing then return end
+            autoWidget._isClosing = true
+            autoWidget:stopAllActions()
+            if not tolua.isnull(circleEffect) then circleEffect:setVisible(false) end
+            if not tolua.isnull(closeBtn) then closeBtn:setVisible(false) end
             actionFuntion(-1,function ( ... )
-                layer:removeFromParent()
+                if not tolua.isnull(layer) then
+                    layer:removeFromParent()
+                end
             end)
         end
     })
@@ -2994,7 +2999,11 @@ function ui.createVertScrollView( title,callback )
 
         local speed = startSpeed
 
+        autoWidget:stopAllActions()
         schedule(autoWidget,function ( ... )
+            if tolua.isnull(autoWidget) or tolua.isnull(clippingNode) or tolua.isnull(topSprite) or tolua.isnull(bottomSprite) then
+                return
+            end
             local diffY = dir * speed
             speed = speed + aSpeed
             

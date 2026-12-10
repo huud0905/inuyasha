@@ -423,8 +423,31 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     if (!name || name.length > 24) {
       return err("Tên nhân vật phải từ 1 đến 24 ký tự hợp lệ");
     }
+
+    const selector = _int(arg(data, 1, 0), 0);
+    const paymentAvatar = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      const hasCard = _player_goods_count(conn, player_id, 16050002) >= 1;
+      const useCard = selector === 2 ? true : (selector === 3 ? false : hasCard);
+      if (useCard) {
+        if (!hasCard) {
+          return err("Không đủ Thẻ Đổi Tên!");
+        }
+        const rem = _goods_change(conn, player_id, ctx, 16050002, -1, "props");
+        if (Array.isArray(rem)) {
+          paymentAvatar.GoodsInfo = { 16050002: rem };
+        }
+      } else {
+        const [paid, spendAv] = spend_currency(conn, player_id, "diamond", 100);
+        if (!paid) {
+          return err("Không đủ 100 Kim Cương để đổi tên!");
+        }
+        if (isDict(spendAv)) Object.assign(paymentAvatar, spendAv);
+      }
+    }
+
     _set_player_field(conn, player_id, "player_name", name);
-    return ok({}, { PlayerName: name });
+    return ok({ PlayerName: name }, Object.assign({ PlayerName: name }, paymentAvatar));
   }
 
   if (key === "player.alterplayerheadid") {
@@ -449,6 +472,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (["player.test_addresource", "player.test_addall"].includes(key)) {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") {
+      return err("Test RPC không được phép ở môi trường production!");
+    }
     const attr_id = _int(arg(data, 0, 1111), 1111);
     const amount = Math.max(0, _int(arg(data, 1, 1000), 1000));
     const ids = key.endsWith("test_addall")
@@ -462,17 +488,89 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (["reborninfo.reborngoodscompose", "reborninfo.reborngoodsrefine"].includes(key)) {
     const modelId = _int(arg(data, 0, 0), 0);
-    const num = Math.max(1, _int(arg(data, 1, 1), 1));
+    const num = Math.max(1, Math.min(1_000_000_000, _int(arg(data, 1, 1), 1)));
+    if (modelId <= 0) {
+      return err("Vật phẩm chuyển sinh không hợp lệ!");
+    }
+    const rgTable = apk_config_engine._load_items("RebornGoodsModel.json") || {};
+    const cfg = rgTable[String(modelId)] || rgTable[modelId] || null;
+    const isUnlim = temp_unlimited_config.is_unlimited();
     let reward = {};
-    if (method === "reborngoodscompose" && modelId > 0) {
+
+    if (method === "reborngoodscompose") {
+      const compoundUseStr = String(cfg?.compoundUse || "").trim();
+      if (!cfg || !compoundUseStr || compoundUseStr === "0") {
+        return err("Vật phẩm này không thể hợp thành!");
+      }
+      const mats = compoundUseStr
+        .split("||")
+        .map((p) => p.trim().split(",").map((v) => _int(v, 0)))
+        .filter((a) => a.length >= 3 && a[2] > 0);
+      if (mats.length === 0) {
+        return err("Công thức hợp thành không hợp lệ!");
+      }
+      if (!isUnlim) {
+        for (const [rts, mId, cnt] of mats) {
+          if (rts === 1112) {
+            const p = _player_dict(conn, player_id);
+            if (_int(p?.gold, 0) < cnt) return err("Không đủ Vàng để hợp thành!");
+          } else if (rts === 1111) {
+            const p = _player_dict(conn, player_id);
+            if (_int(p?.diamond, 0) < cnt) return err("Không đủ Kim Cương để hợp thành!");
+          } else if (mId > 0) {
+            if (_player_goods_count(conn, player_id, mId) < cnt) {
+              return err("Không đủ nguyên liệu để hợp thành!");
+            }
+          }
+        }
+        const changedGoods = {};
+        for (const [rts, mId, cnt] of mats) {
+          if (rts === 1112) {
+            const [okG, avG] = spend_currency(conn, player_id, "gold", cnt);
+            if (!okG) return err("Không đủ Vàng để hợp thành!");
+            if (isDict(avG)) Object.assign(avatar, avG);
+          } else if (rts === 1111) {
+            const [okD, avD] = spend_currency(conn, player_id, "diamond", cnt);
+            if (!okD) return err("Không đủ Kim Cương để hợp thành!");
+            if (isDict(avD)) Object.assign(avatar, avD);
+          } else if (mId > 0) {
+            const cat = (rts === 2701 || (mId >= 27010000 && mId < 27020000)) ? "reborn_goods" : "props";
+            const rem = _goods_change(conn, player_id, ctx, mId, -cnt, cat);
+            if (Array.isArray(rem)) changedGoods[mId] = rem;
+          }
+        }
+        if (Object.keys(changedGoods).length > 0) {
+          avatar.RebornGoodsInfo = Object.assign(avatar.RebornGoodsInfo || {}, changedGoods);
+        }
+      }
       reward = {
         Goods: [{ ResourceTypeSub: 2701, GoodsModelId: modelId, ModelId: modelId, Num: 1, Count: 1 }],
       };
     } else if (method === "reborngoodsrefine") {
-      reward = {
-        PlayerAttr: [{ ResourceTypeSub: 1128, Num: num * 10 }],
-      };
+      if (!cfg) {
+        return err("Không tìm thấy nguyên liệu chuyển sinh!");
+      }
+      if (!isUnlim) {
+        const owned = _player_goods_count(conn, player_id, modelId);
+        if (owned < num) {
+          return err("Không đủ nguyên liệu để phân giải!");
+        }
+        const cat = (modelId >= 27010000 && modelId < 27020000) ? "reborn_goods" : "props";
+        const rem = _goods_change(conn, player_id, ctx, modelId, -num, cat);
+        if (Array.isArray(rem)) {
+          avatar.RebornGoodsInfo = Object.assign(avatar.RebornGoodsInfo || {}, { [modelId]: rem });
+        }
+      }
+      const outputStr = String(cfg.output || "1128,0,5").trim();
+      const [outRts, outSubId, outBase] = outputStr.split(",").map((v) => _int(v, 0));
+      const perUnit = Math.max(1, outBase || 5);
+      const totalAmount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.floor(perUnit * num)));
+      const rts = outRts || 1128;
+      reward = rts === 1128
+        ? { PlayerAttr: [{ ResourceTypeSub: 1128, Num: totalAmount }] }
+        : { Goods: [{ ResourceTypeSub: rts, GoodsModelId: outSubId, ModelId: outSubId, Num: totalAmount, Count: totalAmount }] };
     }
+
     const grantedAvatar = Object.keys(reward).length > 0 ? grant_reward_list(conn, player_id, [reward], ctx) : {};
     Object.assign(avatar, grantedAvatar || {});
     return ok({
@@ -535,13 +633,19 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     let rewardList = [];
     const hasInvalidFallback = goods.some((g) => _int(g?.SellGoodsModelId, 0) === 27010201);
 
+    if (method === "givereborncoin" || method === "givereborngoods") {
+      if (process.env.INU_ALLOW_TEST_RPC !== "1") {
+        return err("Test RPC không được phép ở môi trường production!");
+      }
+    }
     if (method === "refreshtgoodslist" || goods.length === 0 || !goods[0]?.SellGoodsModelId || hasInvalidFallback) {
       goods = buildShopGoods();
     } else if (method === "givereborncoin") {
-      coin += Math.max(0, _int(get(item, "Num", isDict(value) ? 1 : value), 1));
+      const addCoin = Math.max(0, _int(get(item, "Num", isDict(value) ? 1 : value), 1));
+      coin = Math.min(Number.MAX_SAFE_INTEGER, coin + addCoin);
     } else if (method === "givereborngoods") {
       const model_id = _int(get(item, "GoodsModelId", 27010101), 27010101);
-      const qty = Math.max(1, _int(get(item, "Num", 1), 1));
+      const qty = Math.max(1, Math.min(1_000_000, _int(get(item, "Num", 1), 1)));
       const rts = model_id >= 27010000 && model_id < 27020000 ? 2701 : 1605;
       const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: model_id, ModelId: model_id, Num: qty, Count: qty }] };
       Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});

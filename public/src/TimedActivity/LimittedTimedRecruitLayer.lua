@@ -204,12 +204,13 @@ function LimittedTimedRecruitLayer:initUI()
         position    = cc.p(parentSize.width - 110,parentSize.height - 350),
         scale       = 0.8,
         clickAction = function ( ... )
-            table.sort(self.model.list,function ( l,r )
-                return l.Rank < r.Rank
+            local list = (self.model and self.model.list) or {}
+            table.sort(list,function ( l,r )
+                return (l.Rank or 0) < (r.Rank or 0)
             end)
 
             local strList = {}
-            for i,v in ipairs(self.model.list) do
+            for i,v in ipairs(list) do
                 local str = string.format("%d.%s,%s:%d",v.Rank,v.PlayerName,TR("积分"),v.Credit)
                 table.insert(strList,str)
             end

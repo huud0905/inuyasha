@@ -585,7 +585,7 @@ export function encodeQrMatrix(text) {
     const [, , g1b, g1d, g2b, g2d] = QR_VERSION_SPEC_L[v];
     const dataCap = g1b * g1d + g2b * g2d;
     const countBits = v <= 9 ? 8 : 16;
-    const neededBits = 4 + countBits + bytes.length * 8;
+    const neededBits = 4 + countBits + bytes.length * 8 + 4 + 7;
     if (neededBits <= dataCap * 8) {
       version = v;
       break;

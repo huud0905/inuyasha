@@ -72,18 +72,26 @@ loadstring = loadstring or load
 if not setfenv then
   local debug = debug
   setfenv = function(fn, env)
-    if type(fn) == "number" then fn = debug.getinfo(fn+1, "f").func end
+    if type(fn) == "number" then
+      local info = debug.getinfo(fn + 1, "f")
+      fn = info and info.func or nil
+    end
+    if type(fn) ~= "function" then return fn end
     local i = 1
     while true do
-      local name, val = debug.getupvalue(fn, i)
+      local name = debug.getupvalue(fn, i)
       if not name then break end
       if name == "_ENV" then
-        debug.setupvalue(fn, i, env)
+        if type(debug.upvaluejoin) == "function" then
+          local holder = function() return env end
+          debug.upvaluejoin(fn, i, holder, 1)
+        else
+          debug.setupvalue(fn, i, env)
+        end
         return fn
       end
       i = i + 1
     end
-    -- Nếu không tìm thấy _ENV, tạo upvalue mới (hiếm gặp)
     return fn
   end
 end

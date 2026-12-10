@@ -3950,7 +3950,8 @@ function HomeScene:createPlayerInfo()
 
     local namePosX = tempBgSize.width * 0.32 -- 名字的x坐标
     local function getDisplayPlayerName()
-        local raw = tostring((player and player.PlayerName) or "")
+        local curPlayer = (NetworkResData and NetworkResData.getPlayerInfo and NetworkResData:getPlayerInfo()) or player
+        local raw = tostring((curPlayer and curPlayer.PlayerName) or "")
         local clean = raw
         if type(SanitizeUtmText) == "function" then
             clean = SanitizeUtmText(clean)
@@ -3958,7 +3959,7 @@ function HomeScene:createPlayerInfo()
         clean = string.gsub(clean, "{[%w_/%.%,%-%s]*}", "")
         clean = string.gsub(clean, "#%x%x%x%x%x%x", "")
         if string.gsub(clean, "[%s%c]+", "") == "" then
-            local pidStr = tostring((player and player.PlayerId) or "")
+            local pidStr = tostring((curPlayer and curPlayer.PlayerId) or "")
             local suffix = #pidStr >= 4 and string.sub(pidStr, -4) or (pidStr ~= "" and pidStr or "0001")
             return "Chiến Binh " .. suffix
         end

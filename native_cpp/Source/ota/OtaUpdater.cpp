@@ -296,6 +296,24 @@ bool safeU8Path(const std::string& utf8, std::filesystem::path& outPath) noexcep
     }
 }
 
+bool atomicReplaceFile(const std::filesystem::path& src, const std::filesystem::path& dst) noexcept {
+    try {
+        std::error_code ec;
+        const auto parent = dst.parent_path();
+        if (!parent.empty()) {
+            std::filesystem::create_directories(parent, ec);
+        }
+#ifdef _WIN32
+        return MoveFileExW(src.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+        std::filesystem::rename(src, dst, ec);
+        return !ec;
+#endif
+    } catch (...) {
+        return false;
+    }
+}
+
 bool atomicWriteFile(const std::string& targetPath, const char* data, size_t size) {
     try {
         std::error_code ec;
@@ -649,7 +667,13 @@ void OtaUpdater::configure(const OtaConfig& config) {
     const std::string overlayManifest = overlayDir + "ota_manifest.json";
     std::error_code ec;
 
-    auto purgeOverlayAll = [&overlayDir]() {
+    auto deleteEtagFile = [&overlayDir]() {
+        if (overlayDir.empty()) return;
+        std::error_code rmEc;
+        std::filesystem::remove(std::filesystem::u8path(overlayDir + "ota_manifest.etag"), rmEc);
+    };
+
+    auto purgeOverlayAll = [&overlayDir, &deleteEtagFile]() {
         if (overlayDir.empty()) return;
         std::error_code rmEc;
         for (const char* sub : {"src_override", "src", "res"}) {
@@ -657,6 +681,7 @@ void OtaUpdater::configure(const OtaConfig& config) {
             std::filesystem::create_directories(std::filesystem::u8path(overlayDir + sub), rmEc);
         }
         std::filesystem::remove(std::filesystem::u8path(overlayDir + "ota_manifest.json"), rmEc);
+        deleteEtagFile();
     };
 
     if (!overlayDir.empty() && std::filesystem::exists(std::filesystem::u8path(overlayManifest), ec)) {
@@ -688,6 +713,7 @@ void OtaUpdater::configure(const OtaConfig& config) {
             }
             m_impl->activeOverlayHashes = std::move(parsedOv);
             if (dirty) {
+                deleteEtagFile();
                 writeManifestFile(overlayManifest, overlayVer, m_impl->activeOverlayHashes);
             }
         }
@@ -988,12 +1014,20 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         }
                         if (!earlyOverlayDir.empty() && !ovHashesSnap.empty()) {
                             std::error_code chkEc;
-                            for (const auto& [okKey, _] : ovHashesSnap) {
+                            for (const auto& [okKey, expectedHash] : ovHashesSnap) {
+                                const std::string chkPath = mapKeyToOverlayPath(okKey, earlyOverlayDir);
                                 std::filesystem::path chkFs;
-                                if (!safeU8Path(mapKeyToOverlayPath(okKey, earlyOverlayDir), chkFs) ||
-                                    !std::filesystem::exists(chkFs, chkEc)) {
+                                if (!safeU8Path(chkPath, chkFs) ||
+                                    !std::filesystem::is_regular_file(chkFs, chkEc)) {
                                     overlayIntact = false;
                                     break;
+                                }
+                                if (!expectedHash.empty()) {
+                                    const std::string diskHash = sha256FileHex(chkPath);
+                                    if (diskHash.empty() || diskHash.rfind(expectedHash, 0) != 0) {
+                                        overlayIntact = false;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -1090,18 +1124,14 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     };
 
                     std::vector<DownloadTask> downloadTasks;
+                    std::vector<std::string> pendingDeletes;
                     std::unordered_map<std::string, std::string> updatedOverlayHashes = overlayHashes;
                     bool overlayChanged = false;
 
-                    // Prune stale overlay entries that were removed from remote manifest
+                    // Defer obsolete overlay file deletions until ALL downloads succeed (prevents mixed releases!)
                     for (auto it = updatedOverlayHashes.begin(); it != updatedOverlayHashes.end(); ) {
                         if (remoteHashes.find(it->first) == remoteHashes.end()) {
-                            const std::string staleDst = mapKeyToOverlayPath(it->first, overlayDir);
-                            std::filesystem::path staleFs;
-                            if (safeU8Path(staleDst, staleFs)) {
-                                std::error_code rmEc;
-                                std::filesystem::remove(staleFs, rmEc);
-                            }
+                            pendingDeletes.push_back(mapKeyToOverlayPath(it->first, overlayDir));
                             it = updatedOverlayHashes.erase(it);
                             overlayChanged = true;
                         } else {
@@ -1120,14 +1150,12 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                             continue;
                         }
 
-                        // If bundled Content/ already matches remoteHash, remove any stale overlay file shadowing it!
+                        // If bundled Content/ already matches remoteHash, schedule stale overlay file for deletion on commit
                         auto baseIt = baselineHashes.find(key);
                         if (baseIt != baselineHashes.end() && baseIt->second == remoteHash) {
                             if (std::filesystem::exists(dstFs, ec)) {
-                                std::error_code rmEc;
-                                if (std::filesystem::remove(dstFs, rmEc)) {
-                                    overlayChanged = true;
-                                }
+                                pendingDeletes.push_back(dstPath);
+                                overlayChanged = true;
                             }
                             if (updatedOverlayHashes.erase(key) > 0) {
                                 overlayChanged = true;
@@ -1135,19 +1163,15 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                             continue;
                         }
 
-                        // If overlay manifest already has this exact hash and file exists on disk, skip
-                        auto ovIt = overlayHashes.find(key);
-                        if (ovIt != overlayHashes.end() && ovIt->second == remoteHash &&
-                            std::filesystem::exists(dstFs, ec)) {
-                            continue;
-                        }
-
-                        // If physical file already exists in overlay with matching SHA-256 prefix, record & skip
-                        if (std::filesystem::exists(dstFs, ec)) {
+                        // Verify physical file exists AND SHA-256 matches before skipping
+                        if (std::filesystem::is_regular_file(dstFs, ec)) {
                             const std::string diskHash = sha256FileHex(dstPath);
                             if (!diskHash.empty() && diskHash.rfind(remoteHash, 0) == 0) {
-                                updatedOverlayHashes[key] = remoteHash;
-                                overlayChanged = true;
+                                auto ovIt = overlayHashes.find(key);
+                                if (ovIt == overlayHashes.end() || ovIt->second != remoteHash) {
+                                    updatedOverlayHashes[key] = remoteHash;
+                                    overlayChanged = true;
+                                }
                                 continue;
                             }
                         }
@@ -1163,7 +1187,18 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     }
                     m_impl->postProgress(onProgress);
 
+                    auto applyPendingDeletes = [&pendingDeletes]() {
+                        for (const auto& delPath : pendingDeletes) {
+                            std::filesystem::path delFs;
+                            if (safeU8Path(delPath, delFs)) {
+                                std::error_code rmEc;
+                                std::filesystem::remove(delFs, rmEc);
+                            }
+                        }
+                    };
+
                     if (downloadTasks.empty()) {
+                        applyPendingDeletes();
                         bool manifestSaved = true;
                         if (!overlayDir.empty() && (remoteVersion != localVersion || overlayChanged)) {
                             manifestSaved = writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes);
@@ -1187,7 +1222,14 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         return;
                     }
 
-                    // 4. Concurrent bounded download worker pool with RAII join guard
+                    // 4. Concurrent bounded download worker pool (writes to *.ota_new staging files; atomic commit only on 100% success)
+                    struct StagedFile {
+                        std::string stagingPath;
+                        std::string finalPath;
+                    };
+                    std::vector<StagedFile> stagedFiles;
+                    std::mutex stagedMutex;
+
                     const int maxConcurrent = std::clamp(cfg.maxConcurrentDownloads, 1, 16);
                     std::atomic<size_t> nextIdx{0};
                     std::atomic<bool> poolStop{false};
@@ -1209,7 +1251,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     } joinGuard{workers, poolStop};
 
                     auto runWorker = [this, &cfg, &nextIdx, &poolStop, &downloadTasks, &updatedOverlayHashes,
-                                      &hashesMutex, &onProgress]() {
+                                      &hashesMutex, &stagedFiles, &stagedMutex, &onProgress]() {
                         try {
                             while (!m_impl->cancelled.load() && !poolStop.load()) {
                                 const size_t idx = nextIdx.fetch_add(1);
@@ -1237,7 +1279,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                     continue;
                                 }
 
-                                // Verify 12-hex SHA-256 prefix before replacing overlay file
+                                // Verify 12-hex SHA-256 prefix before writing staging file
                                 const std::string computedHash = sha256Hex(
                                     reinterpret_cast<const uint8_t*>(dlResp.body.data()), dlResp.body.size());
                                 if (!task.expectedHash.empty() && computedHash.rfind(task.expectedHash, 0) != 0) {
@@ -1249,7 +1291,8 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                     continue;
                                 }
 
-                                if (!atomicWriteFile(task.dstPath, dlResp.body.data(), dlResp.body.size())) {
+                                const std::string stagingPath = task.dstPath + ".ota_new";
+                                if (!atomicWriteFile(stagingPath, dlResp.body.data(), dlResp.body.size())) {
                                     {
                                         std::lock_guard<std::mutex> lock(m_impl->stateMutex);
                                         m_impl->progress.failedFiles++;
@@ -1258,6 +1301,10 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                     continue;
                                 }
 
+                                {
+                                    std::lock_guard<std::mutex> sLock(stagedMutex);
+                                    stagedFiles.push_back({stagingPath, task.dstPath});
+                                }
                                 {
                                     std::lock_guard<std::mutex> hLock(hashesMutex);
                                     updatedOverlayHashes[task.key] = task.expectedHash;
@@ -1298,6 +1345,16 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         }
                     }
 
+                    auto cleanupStagedFiles = [&stagedFiles]() {
+                        for (const auto& sf : stagedFiles) {
+                            std::filesystem::path sFs;
+                            if (safeU8Path(sf.stagingPath, sFs)) {
+                                std::error_code rmEc;
+                                std::filesystem::remove(sFs, rmEc);
+                            }
+                        }
+                    };
+
                     size_t failedCount = 0;
                     size_t completedCount = 0;
                     {
@@ -1311,6 +1368,21 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     m_impl->postProgress(onProgress);
 
                     if (failedCount == 0 && !m_impl->cancelled.load()) {
+                        bool commitOk = true;
+                        for (const auto& sf : stagedFiles) {
+                            std::filesystem::path srcFs, dstFs;
+                            if (!safeU8Path(sf.stagingPath, srcFs) || !safeU8Path(sf.finalPath, dstFs) ||
+                                !atomicReplaceFile(srcFs, dstFs)) {
+                                commitOk = false;
+                                break;
+                            }
+                        }
+                        if (!commitOk) {
+                            cleanupStagedFiles();
+                            finish(false, OtaState::Failed, "Failed to commit staged OTA files");
+                            return;
+                        }
+                        applyPendingDeletes();
                         if (!overlayDir.empty()) {
                             if (!writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
                                 finish(false, OtaState::Failed, "Failed to persist OTA manifest");
@@ -1328,18 +1400,8 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         }
                         finish(completedCount > 0 || overlayChanged, OtaState::Completed, "");
                     } else {
-                        // Persist partial progress hashes WITH valid non-r0 version only if already valid
-                        if (!overlayDir.empty() && completedCount > 0 && !localVersion.empty() && localVersion != "r0") {
-                            writeManifestFile(overlayManifestPath, localVersion, updatedOverlayHashes);
-                        }
-                        {
-                            std::lock_guard<std::mutex> lock(m_impl->stateMutex);
-                            m_impl->activeOverlayHashes = std::move(updatedOverlayHashes);
-                            m_impl->rebuildFastIndicesLocked();
-                        }
-                        if (completedCount > 0 || overlayChanged) {
-                            m_impl->enqueueCallback([this]() { applySearchPaths(); });
-                        }
+                        // Rollback cleanly: delete all staged *.ota_new files and leave active overlay & manifest untouched!
+                        cleanupStagedFiles();
                         finish(false, OtaState::Failed,
                                m_impl->cancelled.load()
                                    ? "OTA update cancelled"

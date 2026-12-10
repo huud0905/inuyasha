@@ -261,8 +261,10 @@ function _normalize_top_bets(state, bracket) {
         state.Bets = [];
         changed = true;
     }
+    const now = nowTs();
     for (const bet of state.Bets) {
         if (bet.IsWin === 0 && bet.Strong && bet.GroupId && bet.TargetId) {
+            if (bet.SettleAt && now < Number(bet.SettleAt)) continue;
             const stageRows = bracket.groups.get(Number(bet.GroupId))?.get(Number(bet.Strong)) || [];
             const match = stageRows.find(
                 (r) => String(r.AttackerId) === String(bet.TargetId) || String(r.DefenderId) === String(bet.TargetId)
@@ -294,6 +296,7 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         const now = nowTs();
         if (
             !lw ||
+            (String(player_id) !== String(lw.attackerId) && String(player_id) !== String(lw.defenderId)) ||
             (now - Number(lw.ts || 0)) > 600 ||
             (reportId && lw.reportId && String(lw.reportId) !== reportId) ||
             !lw.attackerId ||
@@ -378,11 +381,10 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             const dup = state.Bets.some(
                 (b) =>
                     Number(b.Strong) === Number(matchedRow.Strong) &&
-                    Number(b.GroupId) === Number(matchedRow.GroupId) &&
-                    (String(b.TargetId) === String(matchedRow.AttackerId) || String(b.TargetId) === String(matchedRow.DefenderId))
+                    Number(b.GroupId) === Number(matchedRow.GroupId)
             );
             if (dup) {
-                return err("Bạn đã đặt cược trận đấu này rồi");
+                return err("Bạn đã đặt cược vòng đấu này rồi");
             }
 
             const gambleCfg = apk_full_parity_engine.get_pvp_inter_top_gamble(matchedRow.Strong, betsType);
@@ -394,15 +396,15 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
                 return err("Không đủ Vàng để đặt cược");
             }
 
-            const isWin = String(matchedRow.WinnerId) === targetId ? 1 : -1;
             const newRow = {
                 Strong: Number(matchedRow.Strong),
                 GroupId: Number(matchedRow.GroupId),
                 TargetId: targetId,
                 BetsType: betsType,
                 BetNum: goldCost,
-                IsWin: isWin,
+                IsWin: 0,
                 IsReward: 0,
+                SettleAt: nowTs() + 60,
             };
             state.Bets.push(newRow);
             save_feature_state(conn, player_id, "pvp_inter_top", state);

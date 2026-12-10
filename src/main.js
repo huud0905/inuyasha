@@ -2358,7 +2358,7 @@ function localViewport(display) {
 function scrollAxes(display) {
   const node = display._sceneNode;
   const content = displayById.get(node.scrollContainerId)?._sceneNode;
-  if (!node.clipping || !content) return 0;
+  if (!node.clipping || !content || (Number(node.h) || 0) <= 0 || (Number(node.w) || 0) <= 0) return 0;
   const mask = node.scrollAxisMask || 0;
   if (node.scrollKind === 'slider' || node.scrollKind === 'pageview') return node.scrollOverflow ? mask : 0;
   return ((content.h > node.h ? 1 : 0) | (content.w > node.w ? 2 : 0)) & mask;
@@ -3945,7 +3945,14 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   }
   display.visible = node.visible !== false;
   if (display._liveRectClip) {
-    syncLiveRectClip(display, node, nodeW, nodeH);
+    if (node.clipping) {
+      syncLiveRectClip(display, node, nodeW, nodeH);
+    } else {
+      if (display.mask === display._liveRectClip) display.mask = null;
+      if (!display._liveRectClip.destroyed) display._liveRectClip.destroy();
+      display._liveRectClip = null;
+      display._round25Clip = null;
+    }
   }
   applyNodeShaderFilter(display, node);
   applyNodeBlendMode(display, node);
@@ -4033,7 +4040,7 @@ function updatePixiTree(node, depth, parentMeta, parent, display, state, parentL
   return display;
 }
 
-async function loadResIndex(verTag = '20261210r456') {
+async function loadResIndex(verTag = '20261210r458') {
   try {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
@@ -4213,7 +4220,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r456';
+  const BUILT_CLIENT_VERSION = 'r458';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;
