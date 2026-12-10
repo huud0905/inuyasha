@@ -619,15 +619,17 @@ export function portalGetMe(conn, tok) {
   const payConfig = vietqr.getPublicPaymentConfig(conn);
   if (!matches.primaryRow) {
     // Valid cross-cluster signed token, but this account has not entered this cluster yet
+    const accountId = String(tok.accountId || "");
+    const publicAccountId = accountId.startsWith("ext:") ? "" : accountId;
     return {
       status: 200,
       data: {
         ok: true,
         accountExists: false,
-        accountId: String(tok.accountId || ""),
+        accountId: publicAccountId,
         account: String(tok.accountKey || ""),
         profile: {
-          accountId: String(tok.accountId || ""),
+          accountId: publicAccountId,
           account: String(tok.accountKey || ""),
           email: "",
           phone: "",

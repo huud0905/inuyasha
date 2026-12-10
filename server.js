@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r472";
+const APP_VERSION = "r473";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1118,6 +1118,7 @@ async function main() {
   if (!opts.noTurso) {
     const localCfg = loadLocalTursoConfig(WEB_ROOT);
     const tursoUrl = String(process.env.TURSO_DATABASE_URL || localCfg.url || "").trim();
+    vietqr.setPayTokenOrigin(tursoUrl);
     const tursoToken = String(process.env.TURSO_AUTH_TOKEN || localCfg.token || "").trim();
     if (tursoUrl && tursoToken) {
       turso = new TursoHttpClient(tursoUrl, tursoToken);

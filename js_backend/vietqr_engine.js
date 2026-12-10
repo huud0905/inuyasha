@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import os from "os";
 import * as mp from "./multiplayer_store.js";
 
 // ============================================================================
@@ -804,6 +805,15 @@ export function encodeQrMatrix(text) {
 
 let _ephemeralPayTokenSecret = "";
 
+const defaultPayTokenOrigin = crypto.createHash("sha256").update(`local:${os.hostname()}`).digest("hex").slice(0, 12);
+let payTokenOrigin = defaultPayTokenOrigin;
+
+export function setPayTokenOrigin(dbUrl) {
+  payTokenOrigin = dbUrl
+    ? crypto.createHash("sha256").update(dbUrl).digest("hex").slice(0, 12)
+    : defaultPayTokenOrigin;
+}
+
 function getPayTokenSecret() {
   const configured = String(
     process.env.PAY_TOKEN_SECRET ||
@@ -870,7 +880,7 @@ export function verifyScopedToken(kind, token) {
 }
 
 export function signPayToken(payloadObj) {
-  const payload = { ...payloadObj, exp: nowSec() + 7200 };
+  const payload = { ...payloadObj, iss: payTokenOrigin, exp: nowSec() + 7200 };
   const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", getPayTokenSecret()).update(b64).digest("base64url");
   return `${b64}.${sig}`;
@@ -893,6 +903,10 @@ export function verifyPayToken(token) {
   try {
     const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
     if (!parsed || (parsed.kind && parsed.kind !== "pay") || !Number.isSafeInteger(parsed.exp) || parsed.exp <= nowSec()) return null;
+    if (typeof parsed.iss !== "string" || !/^[a-f0-9]{12}$/.test(parsed.iss)) return null;
+    if (parsed.iss !== payTokenOrigin) {
+      parsed.accountId = `ext:${parsed.iss}:${parsed.accountId}`;
+    }
     return parsed;
   } catch {
     return null;
