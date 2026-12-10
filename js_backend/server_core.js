@@ -1835,7 +1835,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const new_reset = cur_reset + 1;
       let resetAvatar = {};
       let resetErr = false;
-      if (!temp_unlimited_config.is_unlimited()) {
+      if (!cur_nd || safeInt(cur_nd.flag, 0) < 2) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Ải này chưa vượt qua, không thể đặt lại lượt!");
+        resetErr = true;
+      }
+      if (!resetErr && !temp_unlimited_config.is_unlimited()) {
         // Consume 1 Adventure Reset Ticket (16050013) if available; otherwise charge Diamonds (20..100)
         const ticketRow = queryOne(
           conn,

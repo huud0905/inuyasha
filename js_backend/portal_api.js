@@ -295,6 +295,7 @@ export function isPayTokenSessionValid(conn, tok) {
     : tok.accountId
       ? [String(tok.accountId)]
       : [];
+  if (!checkIds.length) return false;
   const tokVer = Math.max(0, mp.safeInt(tok.sv, 0));
   for (const aid of checkIds) {
     const curVer = getAccountSessionVersion(conn, aid);

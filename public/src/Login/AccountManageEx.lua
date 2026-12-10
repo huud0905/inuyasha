@@ -106,7 +106,6 @@ function AccountManage:requestBindAccount(handler, account, password, phone, udi
     local url = __OnlineSDKAddr.."/sdk/bind?account=%s&pwd=%s&phone=%s&udid=%s&appid=%d"
     local formatUrl = string.format(url, account, password, phone, udid, __AppID)
     local urlWithSign = AccountManage:addUrlSignString(formatUrl)
-    print(urlWithSign)
     AccountManage:sendRequeset(urlWithSign, handler)
 end
 

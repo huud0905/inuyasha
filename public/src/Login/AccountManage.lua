@@ -118,7 +118,7 @@ function AccountManage:requestBindAccount(handler, account, password, phone, udi
 end
 
 -- 密码重置(修改)
-function AccountManage:requestResetPassword(handler, oldPwd, newPwd)
+function AccountManage:requestResetPassword(handler, account, oldPwd, newPwd)
     local url = __OnlineSDKAddr.."/sdk/pwdreset?email=%s&oldPwd=%s&pwd=%s&appid=%d"
     local md5OldPwd = MD5.sumhexa(oldPwd)
     local md5NewPwd = MD5.sumhexa(newPwd)
