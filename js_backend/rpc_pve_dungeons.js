@@ -7,6 +7,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import { buildTeamSideFighters } from "./rpc_economy_shops.js";
 
 import {
     err,
@@ -17,6 +18,8 @@ import {
     save_feature_state,
     spend_currency,
 } from "./rpc_common.js";
+
+export const FIGHT_VERIFY_TOLERANCE = 1.5;
 
 const {
     _arg,
@@ -1407,10 +1410,19 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     if (!temp_unlimited_config.is_unlimited() && _as_int(state.RemainNum, 0) <= 0) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
     }
-    const hurt = Math.max(0, _as_int(_arg(data, 3), 0));
+    let hurt = Math.max(0, _as_int(_arg(data, 3), 0));
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
         return err("Không tìm thấy rương tương ứng!");
+    }
+    if (!temp_unlimited_config.is_unlimited()) {
+        const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
+        const damagePerRound = fighters.reduce((sum, fighter) => sum + fighter.AP * 1.55 * 1.5, 0);
+        const maxPlausible = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
+        if (hurt > maxPlausible) {
+            console.warn("[FightVerify] xxbz damage clamped", { player_id, box_id, hurt, maxPlausible });
+            hurt = Math.min(hurt, maxPlausible);
+        }
     }
     box.Status = 1;
     box.IsPass = 1;

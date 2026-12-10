@@ -19,7 +19,6 @@ import {
   rank_fixtures,
   save_feature_state,
   spend_currency,
-  spend_resource_str,
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
@@ -509,10 +508,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
     const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, my_rank));
     let firstRankExtras = [];
-    let rankSwapped = false;
-    let peerRankBefore = opp_rank;
     if (isWin && opp_rank > 0 && opp_rank < my_rank) {
-      rankSwapped = true;
       state.Rank = opp_rank;
       for (const opp of state.opponents || []) {
         if (String(opp.PlayerId) === target_pid) {
@@ -521,7 +517,6 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       }
       if (target_pid && !mp.isBotPlayerId(target_pid)) {
         const peerState = load_feature_state(conn, target_pid, "pvp", _default_pvp_state);
-        peerRankBefore = _safe_int(peerState.Rank, opp_rank);
         peerState.Rank = my_rank;
         save_feature_state(conn, target_pid, "pvp", peerState);
       }
@@ -539,12 +534,6 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       fightId: uuid4(),
       targetId: target_pid,
       targetRank: opp_rank,
-      myRankBefore: my_rank,
-      oldMaxRank,
-      peerRankBefore,
-      rankSwapped,
-      firstRankExtrasCount: firstRankExtras.length,
-      firstRankExtras,
       serverWin: winInt,
       synced: false,
       ts: now,
@@ -602,13 +591,11 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
   if (key === "pvp.pvpfightsync") {
     const reqTargetId = String(_arg(data, 0, "") || "");
-    const reqTargetRank = _safe_int(_arg(data, 1, 0), 0);
     const actualWin = _safe_int(_arg(data, 2, 0), 0) === 1;
     const reqFightToken = String(_arg(data, 3, "") || "");
     const lf = state.lastFight;
-    let av = {};
-    let settledWin = lf ? _safe_int(lf.serverWin, 0) : 0;
-    let grantedRewards = [];
+    const settledWin = lf ? _safe_int(lf.serverWin, 0) : 0;
+    let rejectedWin = false;
     const age = lf ? now - _safe_int(lf.ts, 0) : -1;
     const tokenOk = !reqFightToken || !lf?.fightId || String(lf.fightId) === reqFightToken;
 
@@ -621,112 +608,9 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       reqTargetId &&
       String(lf.targetId) === reqTargetId
     ) {
-      const myStep = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
-      if (actualWin && lf.serverWin === 0) {
-        const myRankBefore = _safe_int(lf.myRankBefore, _safe_int(state.Rank, 200));
-        const oppRank = _safe_int(lf.targetRank, reqTargetRank);
-        const targetPid = String(lf.targetId || reqTargetId);
-        const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, myRankBefore));
-        let firstRankExtras = [];
-        if (oppRank > 0 && oppRank < myRankBefore && _safe_int(state.Rank, myRankBefore) >= myRankBefore) {
-          state.Rank = oppRank;
-          for (const opp of state.opponents || []) {
-            if (String(opp.PlayerId) === targetPid) {
-              opp.Rank = myRankBefore;
-            }
-          }
-          if (targetPid && !mp.isBotPlayerId(targetPid)) {
-            const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
-            peerState.Rank = myRankBefore;
-            save_feature_state(conn, targetPid, "pvp", peerState);
-          }
-          if (oppRank < oldMaxRank) {
-            state.HistoryMaxRank = oppRank;
-            firstRankExtras = apk_full_parity_engine.get_pvp_first_rank_rewards_delta(oldMaxRank, myStep, oppRank);
-          }
-        }
-        lf.synced = true;
-        lf.serverWin = 1;
-        settledWin = 1;
-        save_feature_state(conn, player_id, "pvp", state);
-        const diffReward = {
-          PlayerAttr: [
-            { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
-            { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
-            ...firstRankExtras,
-          ],
-          Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
-        };
-        av = grant_reward_list(conn, player_id, [diffReward], ctx) || {};
-        grantedRewards = [
-          {
-            PlayerAttr: [
-              { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
-              { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
-              ...firstRankExtras,
-            ],
-            Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
-          },
-        ];
-      } else if (!actualWin && lf.serverWin === 1) {
-        // Real fight ended in loss; revert optimistic rank swap & first-rank milestone
-        const revertMyRank = _safe_int(lf.myRankBefore, 0);
-        const revertOppRank = _safe_int(lf.peerRankBefore ?? lf.targetRank, 0);
-        const revertMaxRank = _safe_int(lf.oldMaxRank, 0);
-        const targetPid = String(lf.targetId || reqTargetId);
-        if (lf.rankSwapped && revertMyRank > 0) {
-          state.Rank = revertMyRank;
-          for (const opp of state.opponents || []) {
-            if (String(opp.PlayerId) === targetPid) {
-              opp.Rank = _safe_int(lf.targetRank, revertOppRank || opp.Rank);
-            }
-          }
-          if (targetPid && !mp.isBotPlayerId(targetPid) && revertOppRank > 0) {
-            const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
-            // Only restore peer rank if peer has not moved due to another concurrent fight
-            if (_safe_int(peerState.Rank, 0) === revertMyRank) {
-              peerState.Rank = revertOppRank;
-              save_feature_state(conn, targetPid, "pvp", peerState);
-            }
-          }
-          if (revertMaxRank > 0 && _safe_int(state.HistoryMaxRank, revertMaxRank) < revertMaxRank) {
-            state.HistoryMaxRank = revertMaxRank;
-          }
-        }
-        // Best-effort revert of over-granted win rewards (1000 Gold, 150 DV, 1 Badge + firstRankExtras)
-        const revertResParts = ["1112,0,1000", "1115,0,150", "1605,16050001,1"];
-        for (const extra of lf.firstRankExtras || []) {
-          const sub = _safe_int(extra?.ResourceTypeSub, 0);
-          const mid = _safe_int(extra?.ModelId ?? extra?.GoodsModelId, 0);
-          const num = _safe_int(extra?.Num ?? extra?.Count, 0);
-          if (sub > 0 && num > 0) revertResParts.push(`${sub},${mid},${num}`);
-        }
-        for (const part of revertResParts) {
-          const [spOk, spAv] = spend_resource_str(conn, player_id, part, ctx);
-          if (spOk && spAv) {
-            if (spAv.GoodsInfo) av.GoodsInfo = { ...(av.GoodsInfo || {}), ...spAv.GoodsInfo };
-            for (const [k, val] of Object.entries(spAv)) {
-              if (k !== "GoodsInfo") av[k] = val;
-            }
-          }
-        }
-        lf.synced = true;
-        lf.serverWin = 0;
-        settledWin = 0;
-        save_feature_state(conn, player_id, "pvp", state);
-        grantedRewards = [
-          {
-            PlayerAttr: [
-              { ResourceTypeSub: 1112, ModelId: 0, Num: 500, Count: 500 },
-              { ResourceTypeSub: 1115, ModelId: 0, Num: 100, Count: 100 },
-            ],
-            Goods: [],
-          },
-        ];
-      } else {
-        lf.synced = true;
-        save_feature_state(conn, player_id, "pvp", state);
-      }
+      rejectedWin = actualWin && settledWin === 0;
+      lf.synced = true;
+      save_feature_state(conn, player_id, "pvp", state);
     }
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
     return ok(
@@ -736,9 +620,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         IsWin: settledWin,
         IsWinFight: settledWin,
         Win: settledWin === 1,
-        BaseGetGameResourceList: grantedRewards.length > 0 ? grantedRewards : undefined,
+        BaseGetGameResourceList: undefined,
+        ...(rejectedWin ? { ServerVerified: "Lose" } : {}),
       },
-      av
+      {}
     );
   }
 

@@ -36,7 +36,7 @@ import { handle_economy_rpc } from "./rpc_economy_shops.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
 import { handle_progression_rpc } from "./rpc_progression_items.js";
-import { handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
+import { FIGHT_VERIFY_TOLERANCE, handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
@@ -286,6 +286,280 @@ function overlayPersistedPlayerExtras(conn, player_id, pinfo) {
   return pinfo;
 }
 
+export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
+  const common = {
+    HIT: 10000,
+    DOD: 0,
+    TEN: 0,
+    BLO: 0,
+    BOG: 0,
+    CRId: 0,
+    TEND: 0,
+    RaceId: 1,
+    DAM: 0,
+    CP: 0,
+    BCP: 0,
+    CPR: 0,
+    BCPR: 0,
+    DAMADD: 0,
+    DAMCUT: 0,
+    DAMADDR: 0,
+    DAMCUTR: 0,
+    RADAMADDR: 0,
+    RADAMCUTR: 0,
+    RBDAMADDR: 0,
+    RBDAMCUTR: 0,
+    RCDAMADDR: 0,
+    RCDAMCUTR: 0,
+  };
+
+  const fashionModels = apk_config_engine._load_items("FashionModel.json") || {};
+  const demonFashionModels = apk_config_engine._load_items("DemonFashionModel.json") || {};
+
+  function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null, skin = null) {
+    let resolvedHmid = Number(hmid) || 0;
+    if (Number(step) >= 1) {
+      if (resolvedHmid === 12010001) resolvedHmid = 12010009;
+      else if (resolvedHmid === 12010004) resolvedHmid = 12010010;
+    }
+    const hm = HERO_MODELS[resolvedHmid] || {};
+    let large = hm.largePic || "hero_beikongzhidecunminnan";
+    let naId = Number(hm.NAID || 1001129);
+    let raId = Number(hm.RAID || 1002129);
+    const demonLv = Math.min(20, Math.max(0, Number(skin?.demonLv || 0)));
+    const demonFashionId = Math.max(0, Number(skin?.demonFashionId || 0));
+    const fashionModelId = Math.max(0, Number(skin?.fashionModelId || 0));
+    const isProto =
+      apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(resolvedHmid) ||
+      Number(hm.specialType || 0) === 255;
+
+    if (demonFashionId > 0) {
+      const dfm = demonFashionModels[demonFashionId] || demonFashionModels[String(demonFashionId)] || null;
+      if (dfm) {
+        if (dfm.actionPic) large = String(dfm.actionPic);
+        if (dfm.NAID) naId = Number(dfm.NAID);
+        if (dfm.RAID) raId = Number(dfm.RAID);
+      }
+    } else if (isProto && fashionModelId > 0) {
+      const fm = fashionModels[fashionModelId] || fashionModels[String(fashionModelId)] || null;
+      if (fm) {
+        if (fm.actionPic) large = String(fm.actionPic);
+        if (fm.NAID) naId = Number(fm.NAID);
+        if (fm.RAID) raId = Number(fm.RAID);
+      }
+    }
+
+    const p = prop && typeof prop === "object" ? prop : {};
+    const resolvedBuffList = p.BuffList != null
+      ? (Array.isArray(p.BuffList) ? p.BuffList.join(",") : String(p.BuffList))
+      : (is_ally
+          ? apk_story_fap_engine.resolve_hero_battle_buff_list(
+              resolvedHmid,
+              step,
+              Number(skin?.rebornId || 0),
+              skin?.demonBuff || ""
+            )
+          : "");
+    return {
+      ...common,
+      HeroModelId: resolvedHmid,
+      NpcName: is_ally ? "" : (hm.name || ""),
+      NAId: naId,
+      RAId: raId,
+      LargePic: large,
+      Quality: Number(hm.quality || 6),
+      RaceId: Number(hm.raceID || 1),
+      Lv: Number(lv),
+      HP: Number(hp),
+      TotalHp: Number(hp),
+      AP: Number(ap),
+      DEF: Number(df),
+      RP: Number(p.RP ?? rp),
+      HIT: Number(p.HIT ?? common.HIT),
+      DOD: Number(p.DOD ?? common.DOD),
+      CRI: Number(p.CRI ?? cri),
+      TEN: Number(p.TEN ?? common.TEN),
+      BLO: Number(p.BLO ?? common.BLO),
+      BOG: Number(p.BOG ?? common.BOG),
+      CRId: Number(p.CRId ?? p.CRID ?? common.CRId),
+      TEND: Number(p.TEND ?? common.TEND),
+      DAMADD: Number(p.DAMADD ?? common.DAMADD),
+      DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
+      DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
+      DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
+      BuffList: resolvedBuffList,
+      IsBoss: Boolean(is_boss),
+      BodyTypeR: is_boss ? 14000 : 10000,
+      Step: Number(step),
+      RebornStep: 0,
+      DemonLv: demonLv,
+      DemonFashionId: demonFashionId,
+    };
+  }
+
+  const slot_rows = queryAll(
+    conn,
+    "SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC",
+    [player_id]
+  );
+  const hero_rows = queryAll(
+    conn,
+    "SELECT * FROM player_heroes WHERE player_id = ?",
+    [player_id]
+  );
+  const hero_by_id = {};
+  for (const r of hero_rows) hero_by_id[r.id] = r;
+
+  const sp_row = queryOne(
+    conn,
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'",
+    [player_id]
+  );
+  let slot_props_map = {};
+  if (sp_row && sp_row.data_json) {
+    try {
+      slot_props_map = JSON.parse(sp_row.data_json);
+    } catch (e) {
+      slot_props_map = {};
+    }
+  }
+
+  const sf_row = queryOne(
+    conn,
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_formation'",
+    [player_id]
+  );
+  const slot_to_pos = {};
+  if (sf_row && sf_row.data_json) {
+    try {
+      const sf_raw = JSON.parse(sf_row.data_json);
+      if (sf_raw && typeof sf_raw === "object") {
+        for (let pos = 1; pos <= 6; pos++) {
+          const sid_val = Number(sf_raw[`Formation${pos}`] || 0);
+          if (sid_val >= 1 && sid_val <= 6 && !(sid_val in slot_to_pos)) {
+            slot_to_pos[sid_val] = pos;
+          }
+        }
+      }
+    } catch (e) {
+      // fallback
+    }
+  }
+
+  const p_fashion_row = queryOne(conn, "SELECT fashion_model_id FROM players WHERE player_id = ?", [player_id]);
+  const f_state_row = queryOne(
+    conn,
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'fashion'",
+    [player_id]
+  );
+  let fashionStateObj = {};
+  if (f_state_row && f_state_row.data_json) {
+    try { fashionStateObj = JSON.parse(f_state_row.data_json) || {}; } catch {}
+  }
+  const equippedFashionModelId = Math.max(
+    0,
+    Number(p_fashion_row?.fashion_model_id || fashionStateObj.DressModelId || fashionStateObj.FashionModelId || 0)
+  );
+
+  const dm_state_row = queryOne(
+    conn,
+    "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_demon'",
+    [player_id]
+  );
+  let demonHeroesMap = {};
+  if (dm_state_row && dm_state_row.data_json) {
+    try {
+      const parsedDm = JSON.parse(dm_state_row.data_json);
+      if (parsedDm?.Heroes && typeof parsedDm.Heroes === "object") demonHeroesMap = parsedDm.Heroes;
+    } catch {}
+  }
+
+  const heros = Array.from({ length: 12 }, () => ({}));
+  let ally_fsp = 0;
+  let ally_fap = 0;
+  const ally_aps = [];
+  const ally_hps = [];
+
+  for (const s of slot_rows) {
+    const sid = Number(s.slot_id);
+    const hid = s.hero_id || "";
+    if (sid >= 1 && sid <= 6 && hid && hid in hero_by_id) {
+      const h_rec = hero_by_id[hid];
+      const hmid = Number(s.hero_model_id || h_rec.hero_model_id);
+      const hp = Math.max(1200, Number(s.hp || h_rec.hp || 1200));
+      const ap = Math.max(320, Number(s.ap || h_rec.ap || 320));
+      const df = Math.max(100, Number(s.def || h_rec.def || 100));
+      const eff_hp = Math.max(hp, sid > 1 ? 2500 : 2200);
+      const eff_ap = Math.max(ap, sid > 1 ? 900 : 650);
+      const pos = slot_to_pos[sid] || sid;
+      const dMeta = demonHeroesMap[String(hid)] || {};
+      const heroDemonLv = Math.max(Number(h_rec.demon_lv || 0), Number(dMeta.DemonLv || 0));
+      const heroDemonFashionId = Number(dMeta.DemonFashionModelId || h_rec.demon_fashion_model_id || 0);
+
+      heros[pos - 1] = _fighter(
+        hmid, eff_hp, eff_ap, df, 50, 1000,
+        false, true, Number(h_rec.step || 0),
+        Number(h_rec.lv || 1),
+        slot_props_map[String(sid)],
+        {
+          fashionModelId: equippedFashionModelId,
+          demonFashionId: heroDemonFashionId,
+          demonLv: heroDemonLv,
+          rebornId: Number(h_rec.reborn_id || 0),
+          demonBuff: dMeta.DemonBuff || h_rec.demon_buff || "",
+        }
+      );
+      ally_fsp += Math.max(200, Number(s.fsp || 200));
+      ally_fap += Math.max(1000, Number(s.fap || 1000));
+      ally_aps.push(eff_ap);
+      ally_hps.push(eff_hp);
+    }
+  }
+
+  if (ally_aps.length === 0) {
+    heros[0] = _fighter(12011005, 5000, 1200, 300, 50, 1000, false, true);
+    ally_fsp = 500;
+    ally_fap = 2469;
+    ally_aps.push(1200);
+    ally_hps.push(5000);
+  }
+
+  const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
+  const fighter_lv = Math.max(1, Math.min(100, stage_lv));
+  const fallback_step = Math.min(10, Math.floor(stage_lv / 10));
+  const wave = apk_story_fap_engine.build_story_enemy_wave(
+    ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv, ally_fap
+  );
+
+  let enemy_fap = 0;
+  for (const entry of wave) {
+    const [idx, emid, ehp, eap, edf, is_b, u_step, u_rp, u_cri] = entry;
+    const step = Number.isFinite(u_step) ? u_step : fallback_step;
+    const rp = Number.isFinite(u_rp) ? u_rp : (is_b ? 50 : 25);
+    const cri = Number.isFinite(u_cri) ? u_cri : 400;
+    heros[idx] = _fighter(emid, ehp, eap, edf, rp, cri, is_b, false, step, fighter_lv);
+    enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
+  }
+
+  const raw_enemy_fsp = Math.max(100, Math.trunc(6 * (110 + stage_lv * 9)));
+  const eff_star = Math.max(1, Math.min(3, Number(star_lv) || 1));
+  const enemy_fsp = eff_star === 1
+    ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.75)))
+    : (eff_star === 2
+      ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.90)))
+      : raw_enemy_fsp);
+
+  return {
+    heros,
+    allySlots6: heros.slice(0, 6),
+    enemySlots6: heros.slice(6),
+    allyFsp: ally_fsp,
+    allyFap: ally_fap,
+    enemyFsp: enemy_fsp,
+    enemyFap: Math.max(400, enemy_fap),
+  };
+}
+
 export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
   const node_id = data && data.length > 1 ? safeInt(data[1], 1111) : 1111;
@@ -336,9 +610,30 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     }
   }
 
+  const earned_star = raw_star > 0 ? Math.min(node_star, raw_star, prev_star + 1) : Math.min(node_star, prev_star + 1);
+  let serverRejected = false;
+  if (is_win && (prev_flag < 2 || earned_star > prev_star) && !temp_unlimited_config.is_unlimited()) {
+    const star_lv = Math.max(1, Math.min(3, raw_star || 1));
+    const { allySlots6, enemySlots6, allyFsp, allyFap, enemyFsp, enemyFap } =
+      buildStoryFightSides(conn, player_id, Number(nodeRow.chapterModelID), node_id, star_lv);
+    const boostedAllySlots = allySlots6.map((fighter) => Object.keys(fighter).length === 0 ? fighter : {
+      ...fighter,
+      HP: fighter.HP * FIGHT_VERIFY_TOLERANCE,
+      AP: fighter.AP * FIGHT_VERIFY_TOLERANCE,
+    });
+    is_win = mp.simulateQuickPvpTeams(
+      boostedAllySlots, enemySlots6, allyFsp, enemyFsp, allyFap, enemyFap, { unlimitedRounds: true }
+    );
+    serverRejected = !is_win;
+    if (serverRejected) {
+      console.warn("[FightVerify] story win rejected", { player_id, node_id, allyFap, enemyFap });
+    }
+  }
+
   if (!is_win) {
     return formatRpcResponse({
       IsSuccess: "False",
+      ...(serverRejected ? { ServerVerified: "Lose" } : {}),
       BaseGetGameResourceList: [],
       TargetCsHp: target_cs_hp,
       CurrentChapter: getChapterDict(conn, player_id, ch_id),
@@ -360,7 +655,6 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     return formatRpcResponse({}, null, -1119, "Không đủ Thể Lực!");
   }
 
-  const earned_star = raw_star > 0 ? Math.min(node_star, raw_star, prev_star + 1) : Math.min(node_star, prev_star + 1);
   const new_node_star = Math.max(prev_star, earned_star);
   const star_gain = Math.max(0, new_node_star - prev_star);
   const new_star_count = cur_star_count + star_gain;
@@ -1233,267 +1527,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
       const star_lv = data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 1) : 1;
 
-      const common = {
-        HIT: 10000,
-        DOD: 0,
-        TEN: 0,
-        BLO: 0,
-        BOG: 0,
-        CRId: 0,
-        TEND: 0,
-        RaceId: 1,
-        DAM: 0,
-        CP: 0,
-        BCP: 0,
-        CPR: 0,
-        BCPR: 0,
-        DAMADD: 0,
-        DAMCUT: 0,
-        DAMADDR: 0,
-        DAMCUTR: 0,
-        RADAMADDR: 0,
-        RADAMCUTR: 0,
-        RBDAMADDR: 0,
-        RBDAMCUTR: 0,
-        RCDAMADDR: 0,
-        RCDAMCUTR: 0,
-      };
-
-      const fashionModels = apk_config_engine._load_items("FashionModel.json") || {};
-      const demonFashionModels = apk_config_engine._load_items("DemonFashionModel.json") || {};
-
-      function _fighter(hmid, hp, ap, df, rp = 50, cri = 500, is_boss = false, is_ally = false, step = 0, lv = 1, prop = null, skin = null) {
-        let resolvedHmid = Number(hmid) || 0;
-        if (Number(step) >= 1) {
-          if (resolvedHmid === 12010001) resolvedHmid = 12010009;
-          else if (resolvedHmid === 12010004) resolvedHmid = 12010010;
-        }
-        const hm = HERO_MODELS[resolvedHmid] || {};
-        let large = hm.largePic || "hero_beikongzhidecunminnan";
-        let naId = Number(hm.NAID || 1001129);
-        let raId = Number(hm.RAID || 1002129);
-        const demonLv = Math.min(20, Math.max(0, Number(skin?.demonLv || 0)));
-        const demonFashionId = Math.max(0, Number(skin?.demonFashionId || 0));
-        const fashionModelId = Math.max(0, Number(skin?.fashionModelId || 0));
-        const isProto =
-          apk_story_fap_engine.ALL_PROTAGONIST_MODEL_IDS.has(resolvedHmid) ||
-          Number(hm.specialType || 0) === 255;
-
-        if (demonFashionId > 0) {
-          const dfm = demonFashionModels[demonFashionId] || demonFashionModels[String(demonFashionId)] || null;
-          if (dfm) {
-            if (dfm.actionPic) large = String(dfm.actionPic);
-            if (dfm.NAID) naId = Number(dfm.NAID);
-            if (dfm.RAID) raId = Number(dfm.RAID);
-          }
-        } else if (isProto && fashionModelId > 0) {
-          const fm = fashionModels[fashionModelId] || fashionModels[String(fashionModelId)] || null;
-          if (fm) {
-            if (fm.actionPic) large = String(fm.actionPic);
-            if (fm.NAID) naId = Number(fm.NAID);
-            if (fm.RAID) raId = Number(fm.RAID);
-          }
-        }
-
-        const p = prop && typeof prop === "object" ? prop : {};
-        const resolvedBuffList = p.BuffList != null
-          ? (Array.isArray(p.BuffList) ? p.BuffList.join(",") : String(p.BuffList))
-          : (is_ally
-              ? apk_story_fap_engine.resolve_hero_battle_buff_list(
-                  resolvedHmid,
-                  step,
-                  Number(skin?.rebornId || 0),
-                  skin?.demonBuff || ""
-                )
-              : "");
-        return {
-          ...common,
-          HeroModelId: resolvedHmid,
-          NpcName: is_ally ? "" : (hm.name || ""),
-          NAId: naId,
-          RAId: raId,
-          LargePic: large,
-          Quality: Number(hm.quality || 6),
-          RaceId: Number(hm.raceID || 1),
-          Lv: Number(lv),
-          HP: Number(hp),
-          TotalHp: Number(hp),
-          AP: Number(ap),
-          DEF: Number(df),
-          RP: Number(p.RP ?? rp),
-          HIT: Number(p.HIT ?? common.HIT),
-          DOD: Number(p.DOD ?? common.DOD),
-          CRI: Number(p.CRI ?? cri),
-          TEN: Number(p.TEN ?? common.TEN),
-          BLO: Number(p.BLO ?? common.BLO),
-          BOG: Number(p.BOG ?? common.BOG),
-          CRId: Number(p.CRId ?? p.CRID ?? common.CRId),
-          TEND: Number(p.TEND ?? common.TEND),
-          DAMADD: Number(p.DAMADD ?? common.DAMADD),
-          DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
-          DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
-          DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
-          BuffList: resolvedBuffList,
-          IsBoss: Boolean(is_boss),
-          BodyTypeR: is_boss ? 14000 : 10000,
-          Step: Number(step),
-          RebornStep: 0,
-          DemonLv: demonLv,
-          DemonFashionId: demonFashionId,
-        };
-      }
-
-      const slot_rows = queryAll(
-        conn,
-        "SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC",
-        [player_id]
-      );
-      const hero_rows = queryAll(
-        conn,
-        "SELECT * FROM player_heroes WHERE player_id = ?",
-        [player_id]
-      );
-      const hero_by_id = {};
-      for (const r of hero_rows) hero_by_id[r.id] = r;
-
-      const sp_row = queryOne(
-        conn,
-        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_props'",
-        [player_id]
-      );
-      let slot_props_map = {};
-      if (sp_row && sp_row.data_json) {
-        try {
-          slot_props_map = JSON.parse(sp_row.data_json);
-        } catch (e) {
-          slot_props_map = {};
-        }
-      }
-
-      const sf_row = queryOne(
-        conn,
-        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_formation'",
-        [player_id]
-      );
-      const slot_to_pos = {};
-      if (sf_row && sf_row.data_json) {
-        try {
-          const sf_raw = JSON.parse(sf_row.data_json);
-          if (sf_raw && typeof sf_raw === "object") {
-            for (let pos = 1; pos <= 6; pos++) {
-              const sid_val = Number(sf_raw[`Formation${pos}`] || 0);
-              if (sid_val >= 1 && sid_val <= 6 && !(sid_val in slot_to_pos)) {
-                slot_to_pos[sid_val] = pos;
-              }
-            }
-          }
-        } catch (e) {
-          // fallback
-        }
-      }
-
-      const p_fashion_row = queryOne(conn, "SELECT fashion_model_id FROM players WHERE player_id = ?", [player_id]);
-      const f_state_row = queryOne(
-        conn,
-        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'fashion'",
-        [player_id]
-      );
-      let fashionStateObj = {};
-      if (f_state_row && f_state_row.data_json) {
-        try { fashionStateObj = JSON.parse(f_state_row.data_json) || {}; } catch {}
-      }
-      const equippedFashionModelId = Math.max(
-        0,
-        Number(p_fashion_row?.fashion_model_id || fashionStateObj.DressModelId || fashionStateObj.FashionModelId || 0)
-      );
-
-      const dm_state_row = queryOne(
-        conn,
-        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'v600_demon'",
-        [player_id]
-      );
-      let demonHeroesMap = {};
-      if (dm_state_row && dm_state_row.data_json) {
-        try {
-          const parsedDm = JSON.parse(dm_state_row.data_json);
-          if (parsedDm?.Heroes && typeof parsedDm.Heroes === "object") demonHeroesMap = parsedDm.Heroes;
-        } catch {}
-      }
-
-      const heros = Array.from({ length: 12 }, () => ({}));
-      let ally_fsp = 0;
-      let ally_fap = 0;
-      const ally_aps = [];
-      const ally_hps = [];
-
-      for (const s of slot_rows) {
-        const sid = Number(s.slot_id);
-        const hid = s.hero_id || "";
-        if (sid >= 1 && sid <= 6 && hid && hid in hero_by_id) {
-          const h_rec = hero_by_id[hid];
-          const hmid = Number(s.hero_model_id || h_rec.hero_model_id);
-          const hp = Math.max(1200, Number(s.hp || h_rec.hp || 1200));
-          const ap = Math.max(320, Number(s.ap || h_rec.ap || 320));
-          const df = Math.max(100, Number(s.def || h_rec.def || 100));
-          const eff_hp = Math.max(hp, sid > 1 ? 2500 : 2200);
-          const eff_ap = Math.max(ap, sid > 1 ? 900 : 650);
-          const pos = slot_to_pos[sid] || sid;
-          const dMeta = demonHeroesMap[String(hid)] || {};
-          const heroDemonLv = Math.max(Number(h_rec.demon_lv || 0), Number(dMeta.DemonLv || 0));
-          const heroDemonFashionId = Number(dMeta.DemonFashionModelId || h_rec.demon_fashion_model_id || 0);
-
-          heros[pos - 1] = _fighter(
-            hmid, eff_hp, eff_ap, df, 50, 1000,
-            false, true, Number(h_rec.step || 0),
-            Number(h_rec.lv || 1),
-            slot_props_map[String(sid)],
-            {
-              fashionModelId: equippedFashionModelId,
-              demonFashionId: heroDemonFashionId,
-              demonLv: heroDemonLv,
-              rebornId: Number(h_rec.reborn_id || 0),
-              demonBuff: dMeta.DemonBuff || h_rec.demon_buff || "",
-            }
-          );
-          ally_fsp += Math.max(200, Number(s.fsp || 200));
-          ally_fap += Math.max(1000, Number(s.fap || 1000));
-          ally_aps.push(eff_ap);
-          ally_hps.push(eff_hp);
-        }
-      }
-
-      if (ally_aps.length === 0) {
-        heros[0] = _fighter(12011005, 5000, 1200, 300, 50, 1000, false, true);
-        ally_fsp = 500;
-        ally_fap = 2469;
-        ally_aps.push(1200);
-        ally_hps.push(5000);
-      }
-
-      const stage_lv = apk_story_fap_engine.compute_story_stage_level(ch_id, node_id);
-      const fighter_lv = Math.max(1, Math.min(100, stage_lv));
-      const fallback_step = Math.min(10, Math.floor(stage_lv / 10));
-      const wave = apk_story_fap_engine.build_story_enemy_wave(
-        ch_id, node_id, ally_aps, ally_hps, HERO_MODELS, star_lv, ally_fap
-      );
-
-      let enemy_fap = 0;
-      for (const entry of wave) {
-        const [idx, emid, ehp, eap, edf, is_b, u_step, u_rp, u_cri] = entry;
-        const step = Number.isFinite(u_step) ? u_step : fallback_step;
-        const rp = Number.isFinite(u_rp) ? u_rp : (is_b ? 50 : 25);
-        const cri = Number.isFinite(u_cri) ? u_cri : 400;
-        heros[idx] = _fighter(emid, ehp, eap, edf, rp, cri, is_b, false, step, fighter_lv);
-        enemy_fap += Math.floor(ehp + eap * 10 + edf * 10);
-      }
-
-      const raw_enemy_fsp = Math.max(100, Math.trunc(6 * (110 + stage_lv * 9)));
-      const eff_star = Math.max(1, Math.min(3, Number(star_lv) || 1));
-      const enemy_fsp = eff_star === 1
-        ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.75)))
-        : (eff_star === 2
-          ? Math.min(raw_enemy_fsp, Math.max(100, Math.trunc(ally_fsp * 0.90)))
-          : raw_enemy_fsp);
+      const { heros, allyFsp, allyFap, enemyFsp, enemyFap } =
+        buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv);
 
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse({
@@ -1502,8 +1537,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
             {
               Heros: heros,
               TeamData: [
-                { Fsp: ally_fsp, Fap: ally_fap },
-                { Fsp: enemy_fsp, Fap: Math.max(400, enemy_fap) },
+                { Fsp: allyFsp, Fap: allyFap },
+                { Fsp: enemyFsp, Fap: enemyFap },
               ],
               RandNum: 12345,
               IsPVP: false,
