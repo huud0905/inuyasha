@@ -47,6 +47,120 @@ local function safeLog(...)
     end
 end
 
+local function installNullNodeGuards()
+    if not _G.__INU_NATIVE_CPP__ or _G.__INU_NULL_NODE_GUARDS__ then return end
+    local cc = _G.cc
+    if type(cc) ~= "table" or type(cc.Node) ~= "table" then return end
+
+    local function isNullObj(obj)
+        if type(obj) ~= "userdata" then return false end
+        local tolua = _G.tolua
+        local isnull = tolua and tolua.isnull
+        if type(isnull) ~= "function" then return false end
+        local ok, released = pcall(isnull, obj)
+        return ok and released
+    end
+
+    local reported = {}
+    local reportCount = 0
+    local function reportNullCall(method, which)
+        if reportCount >= 20 then return end
+        pcall(function()
+            local trace = debug.traceback("[NullNodeGuard] " .. method .. " on released " .. which, 2)
+            if reported[trace] then return end
+            reported[trace] = true
+            reportCount = reportCount + 1
+            pcall(safeLog, trace)
+
+            local wp = cc.FileUtils:getInstance():getWritablePath()
+            if type(wp) == "string" and #wp > 0 then
+                local file = io.open(wp .. "inuyasha_boot.log", "a")
+                if file then
+                    pcall(file.write, file, trace .. "\n")
+                    file:close()
+                end
+            end
+        end)
+    end
+
+    local wrapped = {}
+    local function wrapOwnMethod(cls, name)
+        if type(cls) ~= "table" then return end
+        local orig = rawget(cls, name)
+        if type(orig) ~= "function" or wrapped[orig] == true then return end
+
+        local byName = wrapped[orig]
+        if not byName then
+            byName = {}
+            wrapped[orig] = byName
+        end
+        local guard = byName[name]
+        if not guard then
+            local checkChild = name == "addChild" or name == "removeChild"
+            local zeroSize = name == "getContentSize"
+            guard = function(self, ...)
+                if self == nil or isNullObj(self) then
+                    reportNullCall(name, "self")
+                    if zeroSize then return cc.size(0, 0) end
+                    return nil
+                end
+                if checkChild then
+                    local child = ...
+                    if child == nil or isNullObj(child) then
+                        reportNullCall(name, "child")
+                        return nil
+                    end
+                end
+                return orig(self, ...)
+            end
+            byName[name] = guard
+            wrapped[guard] = true
+        end
+        rawset(cls, name, guard)
+    end
+
+    local node = cc.Node
+    local nodeMt = getmetatable(node)
+    for _, name in ipairs({
+        "addChild", "removeChild", "removeFromParent", "removeFromParentAndCleanup",
+        "removeAllChildren", "runAction", "stopAllActions", "setPosition", "setVisible",
+        "getContentSize", "getChildByTag", "getChildByName",
+    }) do
+        wrapOwnMethod(node, name)
+        wrapOwnMethod(rawget(node, "__index"), name)
+        if type(nodeMt) == "table" then
+            wrapOwnMethod(nodeMt, name)
+            wrapOwnMethod(rawget(nodeMt, "__index"), name)
+        end
+    end
+
+    local function wrapSubclass(cls)
+        if type(cls) ~= "table" then return end
+        local index = rawget(cls, "__index")
+        wrapOwnMethod(cls, "addChild")
+        wrapOwnMethod(cls, "removeFromParent")
+        wrapOwnMethod(index, "addChild")
+        wrapOwnMethod(index, "removeFromParent")
+    end
+
+    for _, name in ipairs({
+        "Scene", "Layer", "Sprite", "Label", "ClippingNode", "ProtectedNode",
+        "ParticleSystem", "Menu",
+    }) do
+        wrapSubclass(cc[name])
+    end
+    local ccui = _G.ccui
+    if type(ccui) == "table" then
+        for _, name in ipairs({
+            "Widget", "Layout", "ScrollView", "ListView", "PageView", "Button", "ImageView", "Text",
+        }) do
+            wrapSubclass(ccui[name])
+        end
+    end
+
+    _G.__INU_NULL_NODE_GUARDS__ = true
+end
+
 local function installLuaRuntimeShims(onlyOtaBridges)
     if not onlyOtaBridges then
     if not _G.unpack and table.unpack then
@@ -6531,11 +6645,13 @@ function M.installPostInit(onlyOtaWatcher)
         end
         _G.__INU_NATIVE_BOOT_COMPAT_POST__ = true
     end
+    local isNative = _G.__INU_NATIVE_CPP__
     _G.__INU_NATIVE_CPP__ = true
 
     if not onlyOtaWatcher then
     -- Re-sync aliases & json/cjson after `cocos.init` runs (cocos.init loads JSON4Lua into `json`)
     installAxmolAliases()
+    if isNative then installNullNodeGuards() end
     installResSubdirSearchPaths()
     installFastModuleSearcher()
     -- Axmol 2.x renamed Director:getOpenGLView() -> getRenderView(); Display.lua:41 calls getOpenGLView()
