@@ -284,7 +284,7 @@ const _tursoAccountState = new WeakMap();
  * Uses a per-client in-process mutex queue + cached high-water mark so
  * concurrent registrations never issue duplicate IDs or repeat MAX scans.
  */
-export async function nextAccountIdTurso(turso) {
+export async function nextAccountIdTurso(turso, { forceScan = false } = {}) {
   if (!turso || typeof turso.executeBatch !== "function") {
     return nextNumericEntityId("9");
   }
@@ -300,7 +300,7 @@ export async function nextAccountIdTurso(turso) {
   }
 
   const run = state.queue.then(async () => {
-    if (!state.initialized) {
+    if (!state.initialized || forceScan) {
       // O(1) 1-row read from seq_high_water_mark; only fall back to MAX scan once if uninitialized
       const [hwmRes] = await turso.executeBatch([
         {
@@ -315,7 +315,7 @@ export async function nextAccountIdTurso(turso) {
         const parsed = hwmRaw ? JSON.parse(hwmRaw) : {};
         hwm = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
         const saved = Number(hwm?.account || 0);
-        if (Number.isFinite(saved) && saved > 0 && (saved <= 89_999_999 || saved >= 100_000_000)) {
+        if (!forceScan && Number.isFinite(saved) && saved > 0 && (saved <= 89_999_999 || saved >= 100_000_000)) {
           mx = Math.trunc(saved);
         }
       } catch {

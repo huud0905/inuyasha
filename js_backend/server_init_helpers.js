@@ -3233,17 +3233,27 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     if (existing?.rows?.length) {
       return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
     }
-    const accId = await nextAccountIdTurso(turso);
     const [salt, pwhash] = await hashPwFastAsync(pwd);
     const token = nextNumericSecret(20);
     const now = nowTs();
-    await turso.executeBatch([
-      {
-        sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        params: [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now],
-      },
-    ]);
+    let accId = "";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      accId = await nextAccountIdTurso(turso, { forceScan: attempt > 0 });
+      try {
+        await turso.executeBatch([
+          {
+            sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            params: [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now],
+          },
+        ]);
+        break;
+      } catch (e) {
+        const msg = String(e?.message || e || "");
+        const isIdConflict = /UNIQUE constraint failed: accounts\.account_id/i.test(msg);
+        if (!isIdConflict || attempt === 2) throw e;
+      }
+    }
     return {
       statusCode: 200,
       data: {
@@ -3381,15 +3391,26 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
         },
       ]);
     } else {
-      accId = await nextAccountIdTurso(turso);
-      const [salt, pwhash] = await hashPwFastAsync("guest");
-      await turso.executeBatch([
-        {
-          sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-                VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
-          params: [accId, guestKey, salt, pwhash, token, udid, now, now],
-        },
-      ]);
+      let guestAccId = "";
+      const [gSalt, gPwhash] = await hashPwFastAsync("guest");
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        guestAccId = await nextAccountIdTurso(turso, { forceScan: attempt > 0 });
+        try {
+          await turso.executeBatch([
+            {
+              sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+                    VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
+              params: [guestAccId, guestKey, gSalt, gPwhash, token, udid, now, now],
+            },
+          ]);
+          break;
+        } catch (e) {
+          const msg = String(e?.message || e || "");
+          const isIdConflict = /UNIQUE constraint failed: accounts\.account_id/i.test(msg);
+          if (!isIdConflict || attempt === 2) throw e;
+        }
+      }
+      accId = guestAccId;
     }
     return {
       statusCode: 200,
