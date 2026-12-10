@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T01:25:13Z",
+  "updatedAt": "2026-12-10T03:48:55.400Z",
   "win32": {
     "version": "1.3.6.1796865195",
     "displayVersion": "1.3.6",
@@ -13,13 +13,13 @@
     "notes": "fix(audit-p3,r458): patch all 18 verified bugs across cluster LB, reborn/rename/PVP exploits, Web PIXI/setfenv, Lua UI, and Native C++ OTA"
   },
   "android": {
-    "version": "1.3.6.29947753",
+    "version": "1.3.6.29947897",
     "displayVersion": "1.3.6",
-    "versionCode": 29947753,
-    "serverVersion": "r458",
+    "versionCode": 29947897,
+    "serverVersion": "r461",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r458-b29947753.apk",
-    "apkSha256": "6f6ccfcecaa777150d8a4a92acc3f3615e0ad1ce72360cf8ac9108a6f95a5b96",
-    "notes": "fix(audit-p3,r458): patch all 18 verified bugs across cluster LB, reborn/rename/PVP exploits, Web PIXI/setfenv, Lua UI, and Native C++ OTA"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r461-b29947897.apk",
+    "apkSha256": "2036875d2b48735a51d0c4d240d0765ba6b203aba2fa0fc7d5a3805d6801b18c",
+    "notes": "fix(audit-r461): patch all 7 P0 + 12 P1 + 4 P2 bugs across Native C++, backend RPCs, DB/seq_id, Lua boot & bundles"
   }
 }
