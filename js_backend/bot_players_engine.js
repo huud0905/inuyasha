@@ -831,7 +831,7 @@ export function _read_target_slots(conn, targetId) {
       `
       SELECT s.player_id, s.slot_id, s.hero_id, s.hero_model_id,
              s.fsp, s.hp, s.ap, s.def, s.fap,
-             h.lv, h.step, h.reborn_id, h.demon_buff, h.skills_json
+             h.lv, h.step, h.skills_json
       FROM player_slots AS s
       LEFT JOIN player_heroes AS h ON h.id = s.hero_id
       WHERE s.player_id = ? AND COALESCE(s.hero_model_id, 0) > 0
