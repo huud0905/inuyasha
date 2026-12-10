@@ -988,18 +988,27 @@ function handlePet2(conn, playerId, method, data, ctx) {
 
 function handlePetShop(conn, playerId, method, data, ctx) {
   const now = nowTs();
+  const petCfg = getLuaSingleCfg("PetConfig.lua");
   const state = load_feature_state(conn, playerId, "v600_pet_shop", () => ({
     FreeCount: 5,
     RefreshCount: 0,
     MaxRefreshCount: 20,
-    LastFreshDate: now + 7200,
+    LastFreshDate: now + toInt(petCfg.freeRefreshCD, 7200),
     Revision: 0,
     PetShopGoodsList: buildPetShopList(0),
   }));
   if (temp_unlimited_config.is_unlimited()) {
     state.FreeCount = Math.max(99, toInt(state.FreeCount, 99));
   }
-  if (
+  if (toInt(state.LastFreshDate, 0) <= now) {
+    state.Revision = toInt(state.Revision, 0) + 1;
+    state.PetShopGoodsList = buildPetShopList(state.Revision);
+    state.LastFreshDate = now + toInt(petCfg.freeRefreshCD, 7200);
+    save_feature_state(conn, playerId, "v600_pet_shop", state);
+    if (method === "petshopbuygoods") {
+      return err("Cửa Hàng Sủng Vật đã làm mới, vui lòng tải lại danh sách!");
+    }
+  } else if (
     !Array.isArray(state.PetShopGoodsList) ||
     state.PetShopGoodsList.length === 0 ||
     !state.PetShopGoodsList[0]?.OutResourceStr ||
@@ -1023,7 +1032,6 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     if (!temp_unlimited_config.is_unlimited() && state.SurplusRefreshNum <= 0) {
       return err("Đã hết lượt làm mới Cửa Hàng Sủng Vật");
     }
-    const petCfg = getLuaSingleCfg("PetConfig.lua");
     const refreshRes = String(petCfg.refreshUseResource || "1605,16050010,1");
     const refreshDiamond = Math.max(1, toInt(petCfg.refreshUseDiamond, 20));
     let av = {};

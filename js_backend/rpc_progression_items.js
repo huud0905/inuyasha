@@ -715,18 +715,33 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const item = _dict(value);
     let rewardList = [];
     const hasInvalidFallback = goods.some((g) => _int(g?.SellGoodsModelId, 0) === 27010201);
+    const lastFreshDate = _int(state.LastFreshDate, 0);
+    const isExpired = lastFreshDate <= nowSec;
+    const shouldRejectBuy = method === "rebornshopbuygoods" && isExpired && lastFreshDate > 0 && goods.length > 0;
+    const shouldRebuildGoods = method === "refreshtgoodslist" || goods.length === 0 || !goods[0]?.SellGoodsModelId || hasInvalidFallback;
 
     if (method === "givereborncoin" || method === "givereborngoods") {
       if (process.env.INU_ALLOW_TEST_RPC !== "1") {
         return err("Test RPC không được phép ở môi trường production!");
       }
     }
-    if (method === "refreshtgoodslist" || goods.length === 0 || !goods[0]?.SellGoodsModelId || hasInvalidFallback) {
+    if (isExpired || shouldRebuildGoods) {
       goods = buildShopGoods();
-    } else if (method === "givereborncoin") {
+      if (isExpired || method === "refreshtgoodslist") {
+        state.LastFreshDate = nowSec + 7200;
+      }
+      if (isExpired && method === "rebornshopbuygoods") {
+        state.RebornShopGoodsData = goods;
+        _save(conn, player_id, "rebornshop", state);
+        if (shouldRejectBuy) {
+          return err("Shop Chuyển Sinh đã làm mới, vui lòng tải lại danh sách!");
+        }
+      }
+    }
+    if (!shouldRebuildGoods && method === "givereborncoin") {
       const addCoin = Math.max(0, _int(get(item, "Num", isDict(value) ? 1 : value), 1));
       coin = Math.min(Number.MAX_SAFE_INTEGER, coin + addCoin);
-    } else if (method === "givereborngoods") {
+    } else if (!shouldRebuildGoods && method === "givereborngoods") {
       const model_id = _int(get(item, "GoodsModelId", 27010101), 27010101);
       const qty = Math.max(1, Math.min(1_000_000, _int(get(item, "Num", 1), 1)));
       const rts = model_id >= 27010000 && model_id < 27020000 ? 2701 : 1605;
@@ -776,6 +791,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       FreeRefreshMax: 5,
       DiamondCount: 0,
       LastRefreshTime: nowSec,
+      LastFreshDate: state.LastFreshDate,
       BaseGetGameResourceList: rewardList,
     }, avatar);
   }

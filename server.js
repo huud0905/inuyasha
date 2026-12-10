@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r473";
+const APP_VERSION = "r474";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4765,6 +4765,33 @@ async function main() {
         }
       };
 
+      const existsOnPeerClusters = async (conn, candidates, _peerSig) => {
+        const accounts = [...new Set(candidates.map((value) => {
+          const account = String(value ?? "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim().toLowerCase();
+          return normalizePhoneVN(account) || account;
+        }).filter(Boolean))];
+        if (!accounts.length) return false;
+
+        const queries = accounts.map((account) => ({ account, sig: signPeerAccountQuery(account) }));
+        const peerSig = String(_peerSig || "").trim();
+        if (/^[0-9a-f]{24}$/.test(peerSig) && queries.some(({ sig }) =>
+          crypto.timingSafeEqual(Buffer.from(peerSig, "hex"), Buffer.from(sig, "hex"))
+        )) {
+          return false;
+        }
+
+        const results = await Promise.all(getPeerClusterApiUrls(conn).flatMap((peerBase) =>
+          queries.map(async ({ account, sig }) => {
+            const data = await fetchPeerJson(
+              `${peerBase}/api/sdk/exists?account=${encodeURIComponent(account)}`,
+              { "x-inu-peer-sig": sig }
+            );
+            return data?.State === 1 && Boolean(data?.Result?.AccountId);
+          })
+        ));
+        return results.some(Boolean);
+      };
+
       const fetchPeerPostJson = async (url, bodyObj, headers = {}, timeoutMs = 4500) => {
         if (!/^https:\/\//i.test(url)) return null;
         const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -4923,6 +4950,33 @@ async function main() {
       };
 
       const handleSdkHttpRoute = async (action, queryDict, bodyStr) => {
+        const qWithPeer = { ...queryDict, _peerSig: String(req.headers["x-inu-peer-sig"] || "") };
+        if (
+          (action === "register" || action === "register_otp_send") &&
+          !(turso && !tursoHydrated && tursoReadsBlocked)
+        ) {
+          const params = Object.fromEntries(Object.entries(queryDict).map(([key, value]) =>
+            [key, Array.isArray(value) ? value[0] : value]
+          ));
+          Object.assign(params, Object.fromEntries(new URLSearchParams(bodyStr)));
+          const candidates = [
+            params.account,
+            params.email,
+            params.phone,
+            mailOtp.normalizeEmail(params.verify_email || params.email ||
+              (action === "register_otp_send" ? params.account : "")),
+          ];
+          const conn = db.getConnection();
+          let exists;
+          try {
+            exists = await existsOnPeerClusters(conn, candidates, qWithPeer._peerSig);
+          } finally {
+            conn.close();
+          }
+          if (exists) {
+            return sendJson(res, { State: -1110006, Message: "Tài khoản đã tồn tại!" }, 200);
+          }
+        }
         if (turso && !tursoHydrated) {
           if (tursoReadsBlocked) {
             return sendJson(res, { code: 503, status: -1, msg: "Cơ sở dữ liệu đang bảo trì, vui lòng thử lại sau!" }, 503);
@@ -4930,7 +4984,6 @@ async function main() {
           const { statusCode, data } = await handleSdkTursoRequest(turso, action, queryDict, bodyStr);
           return sendJson(res, data, statusCode);
         }
-        const qWithPeer = { ...queryDict, _peerSig: String(req.headers["x-inu-peer-sig"] || "") };
         const accCand = String(queryDict?.account || queryDict?.email || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
         // Indexed on-demand lookup on RAM cache-miss (handles Render zero-downtime deploy overlap; ~3 row reads, negative-cached 60s).
         if (turso && tursoHydrated && (action === "login" || action === "exists" || action === "otp_send" || action === "pwdfindback" || action === "otp_reset" || action === "register_otp_send" || action === "register")) {
@@ -5866,6 +5919,15 @@ async function main() {
           const reqDb = makeRequestDb(db.getConnection());
           try {
             let out;
+            if (pathLower === "/api/portal/register/send-otp" || pathLower === "/api/portal/register") {
+              const candidates = [payload.account, payload.username, payload.email].map((value) =>
+                String(value ?? "").replace(/[\u0000-\u001F\u007F\u00A0\u200B\uFEFF]/g, "").trim().slice(0, 120)
+              );
+              candidates.push(payload.phone);
+              if (await existsOnPeerClusters(reqDb.conn, candidates, req.headers["x-inu-peer-sig"])) {
+                return sendJson(res, { ok: false, error: "Tài khoản đã tồn tại!" }, 400);
+              }
+            }
             if (pathLower === "/api/portal/register/send-otp") {
               out = await portalApi.portalRegisterSendOtp(reqDb.conn, payload);
             } else if (pathLower === "/api/portal/register") {

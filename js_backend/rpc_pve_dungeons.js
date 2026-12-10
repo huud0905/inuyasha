@@ -11,12 +11,14 @@ import { buildTeamSideFighters } from "./rpc_economy_shops.js";
 
 import {
     err,
+    get_wallet_balance,
     grant_reward_list,
     load_feature_state,
     ok,
     rank_fixtures,
     save_feature_state,
     spend_currency,
+    spend_wallet,
 } from "./rpc_common.js";
 
 export const FIGHT_VERIFY_TOLERANCE = 1.5;
@@ -1137,79 +1139,149 @@ function _petoutinfo_getpetoutranklist(conn, player_id, data, ctx) {
     });
 }
 
-function _petoutinfo_getpetshoplist(conn, player_id, data, ctx) {
-    const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
+const PET_SHOP_REFRESH_INTERVAL = 7200;
+const PET_SHOP_MAX_REFRESH_COUNT = 8;
+
+function _with_pet_shop(conn, player_id, action) {
+    conn.execute("SAVEPOINT pet_shop");
+    try {
+        const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
+        const now = nowTs();
+        const next_refresh = _as_int(state.ShopNextRefreshTime, 0);
+        const expired = next_refresh > 0 && next_refresh <= now;
+        if (expired) {
+            state.ShopRevision = _as_int(state.ShopRevision, 0) + 1;
+            state.ShopList = _default_pet_shop(state.ShopRevision);
+            state.PlayerRefreshCount = 0;
+        }
+        if (expired || next_refresh <= 0) {
+            state.ShopNextRefreshTime = now + PET_SHOP_REFRESH_INTERVAL;
+        }
+
+        const pending = _as_int(state.WarfarespiritInfo.PetCoin, 0);
+        if (pending > 0) {
+            const wallet = load_feature_state(conn, player_id, "v600_wallet", () => ({}));
+            wallet.PetCoin = Math.max(0, _as_int(wallet.PetCoin, 0)) + pending;
+            save_feature_state(conn, player_id, "v600_wallet", wallet);
+            state.WarfarespiritInfo.PetCoin = 0;
+        }
+        if (pending > 0 || expired || next_refresh <= 0) {
+            save_feature_state(conn, player_id, "petoutinfo", state);
+        }
+
+        const result = action(state, expired);
+        conn.execute("RELEASE SAVEPOINT pet_shop");
+        return result;
+    } catch (error) {
+        conn.execute("ROLLBACK TO SAVEPOINT pet_shop");
+        conn.execute("RELEASE SAVEPOINT pet_shop");
+        throw error;
+    }
+}
+
+function _pet_shop_response(conn, player_id, state) {
+    const PetCoin = get_wallet_balance(conn, player_id, "PetCoin");
+    const PlayerRefreshCount = _as_int(state.PlayerRefreshCount, 0);
     return ok({
         ShopList: state.ShopList,
         PetShopList: state.ShopList,
         WarfarespiritInfo: state.WarfarespiritInfo,
-        PetCoin: state.WarfarespiritInfo.PetCoin,
-    });
+        PetCoin,
+        PetShopInfo: Object.fromEntries(state.ShopList.map((item, index) => [
+            String(index + 1),
+            {
+                PetOutSourceType: item.ResourceTypeSub,
+                PetModudle: item.GoodsModelId,
+                PetOutCount: item.SellNum,
+                PetUseResourceTypeSub: 2404,
+                PetUseCount: item.Price ?? item.NeedPetCoin,
+                IsSell: _as_int(item.IsBuy, 0) ? 1 : 0,
+            },
+        ])),
+        RefreshMysteryShopMaxNum: PET_SHOP_MAX_REFRESH_COUNT,
+        FreeCount: Math.max(0, 1 - PlayerRefreshCount),
+        PlayerRefreshCount,
+        ShopNextRefreshTime: state.ShopNextRefreshTime,
+    }, { PetCoin });
+}
+
+function _petoutinfo_getpetshoplist(conn, player_id, data, ctx) {
+    return _with_pet_shop(conn, player_id, (state) => _pet_shop_response(conn, player_id, state));
 }
 
 function _petoutinfo_petoutbuygoods(conn, player_id, data, ctx) {
-    const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
-    const goods_id = _as_int(_arg(data, 0), 1);
-    const count = Math.max(1, _as_int(_arg(data, 1), 1));
-    const shop = state.ShopList;
-    const item = shop.find((g) => _as_int(g.Id) === goods_id || _as_int(g.GoodsId) === goods_id);
-    if (!item) {
-        return err("Vật phẩm không tồn tại");
-    }
+    return _with_pet_shop(conn, player_id, (state, expired) => {
+        if (expired) {
+            return err("Cửa hàng đã sang kỳ mới, vui lòng tải lại danh sách");
+        }
 
-    if (temp_unlimited_config.is_unlimited()) {
-        state.WarfarespiritInfo.PetCoin = Math.max(state.WarfarespiritInfo.PetCoin ?? 0, 999999);
-    }
-    const price = _as_int(item.Price ?? item.NeedPetCoin, 100) * count;
-    if ((state.WarfarespiritInfo.PetCoin ?? 0) < price) {
-        return err("Không đủ Xu Thú Cưng");
-    }
-    if (!temp_unlimited_config.is_unlimited() && (item.BuyCount ?? 0) + count > (item.MaxBuyCount ?? 99)) {
-        return err("Đã đạt giới hạn mua");
-    }
+        const goods_id = Number(_arg(data, 0));
+        const shop = state.ShopList;
+        const item = Number.isInteger(goods_id) && goods_id >= 1 ? shop[goods_id - 1] : undefined;
+        if (!item) {
+            return err("Vật phẩm không tồn tại");
+        }
+        if (_as_int(item.IsBuy, 0)) {
+            return err("Vật phẩm đã được mua");
+        }
 
-    state.WarfarespiritInfo.PetCoin -= price;
-    item.BuyCount = (item.BuyCount ?? 0) + count;
-    item.IsBuy = 1;
+        const count = Math.max(1, _as_int(_arg(data, 1), 1));
+        if (!temp_unlimited_config.is_unlimited() && (item.BuyCount ?? 0) + count > (item.MaxBuyCount ?? 99)) {
+            return err("Đã đạt giới hạn mua");
+        }
 
-    const reward_groups = [
-        {
-            Goods: [
-                {
-                    ResourceTypeSub: item.ResourceTypeSub ?? 1605,
-                    GoodsModelId: item.GoodsModelId ?? 16050011,
-                    Num: _as_int(item.SellNum, 1) * count,
-                },
-            ],
-        },
-    ];
-    const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
-    save_feature_state(conn, player_id, "petoutinfo", state);
-    return ok(
-        {
+        const price = _as_int(item.Price ?? item.NeedPetCoin, 100) * count;
+        const [spent, wallet_avatar] = spend_wallet(conn, player_id, "PetCoin", price);
+        if (!spent) {
+            return err("Không đủ Xu Thú Cưng");
+        }
+
+        const reward_groups = [
+            {
+                Goods: [
+                    {
+                        ResourceTypeSub: item.ResourceTypeSub ?? 1605,
+                        GoodsModelId: item.GoodsModelId ?? 16050011,
+                        Num: _as_int(item.SellNum, 1) * count,
+                    },
+                ],
+            },
+        ];
+        const avatar = grant_reward_list(conn, player_id, reward_groups, ctx);
+        if (!Object.hasOwn(avatar.GoodsInfo ?? {}, String(item.GoodsModelId ?? 16050011))) {
+            throw new Error("Không thể cấp vật phẩm");
+        }
+        item.BuyCount = (item.BuyCount ?? 0) + count;
+        item.IsBuy = 1;
+        save_feature_state(conn, player_id, "petoutinfo", state);
+        return ok({
             ShopList: shop,
             PetShopList: shop,
             WarfarespiritInfo: state.WarfarespiritInfo,
-        },
-        avatar,
-    );
+            BaseGetGameResourceList: reward_groups,
+        }, { ...avatar, ...wallet_avatar });
+    });
 }
 
 function _petoutinfo_petshoprefresh(conn, player_id, data, ctx) {
-    const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
-    const previous_shop = state.ShopList;
-    state.ShopRevision = _as_int(state.ShopRevision, 0) + 1;
-    state.ShopList = _default_pet_shop(state.ShopRevision).map((item) => {
-        const previous = previous_shop.find((offer) => _as_int(offer.GoodsModelId) === item.GoodsModelId);
-        item.BuyCount = previous?.BuyCount ?? item.BuyCount;
-        item.IsBuy = previous?.IsBuy ?? item.IsBuy;
-        return item;
-    });
-    save_feature_state(conn, player_id, "petoutinfo", state);
-    return ok({
-        ShopList: state.ShopList,
-        PetShopList: state.ShopList,
-        WarfarespiritInfo: state.WarfarespiritInfo,
+    return _with_pet_shop(conn, player_id, (state, expired) => {
+        if (!expired) {
+            const refresh_count = _as_int(state.PlayerRefreshCount, 0);
+            if (refresh_count >= PET_SHOP_MAX_REFRESH_COUNT) {
+                return err("Đã đạt giới hạn làm mới cửa hàng");
+            }
+            const previous_shop = state.ShopList;
+            state.ShopRevision = _as_int(state.ShopRevision, 0) + 1;
+            state.ShopList = _default_pet_shop(state.ShopRevision).map((item) => {
+                const previous = previous_shop.find((offer) => _as_int(offer.GoodsModelId) === item.GoodsModelId);
+                item.BuyCount = previous?.BuyCount ?? item.BuyCount;
+                item.IsBuy = previous?.IsBuy ?? item.IsBuy;
+                return item;
+            });
+            state.PlayerRefreshCount = refresh_count + 1;
+            save_feature_state(conn, player_id, "petoutinfo", state);
+        }
+        return _pet_shop_response(conn, player_id, state);
     });
 }
 
