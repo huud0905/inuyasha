@@ -1338,9 +1338,10 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         msState.ClaimedDays.includes(vnDayOfMonth);
       red["2712"] = msClaimedToday ? 0 : 1;
 
-      // 2. Phúc Lợi Hội Viên (2704): quà VIP hàng ngày chưa nhận
+      // 2. Phúc Lợi Hội Viên (2704): quà VIP hàng ngày chưa nhận (reset 00:00 VN UTC+7)
       const vipState = getFeatState("vip_welfare");
-      red["2704"] = vipState && Number(vipState.LastDay ?? -1) === todayUtc ? 0 : 1;
+      const vipTodayVn = Math.floor((nowSec + 7 * 3600) / 86400);
+      red["2704"] = vipState && Number(vipState.LastDay ?? -1) === vipTodayVn ? 0 : 1;
 
       // 3. Quỹ Đầu Tư (2703): VIP >= 11 (hoặc đã mở) & có mốc cấp chưa nhận
       const lvPlanState = getFeatState("lv_plan");
@@ -1662,7 +1663,29 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
           }
         }
       }
-      const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim;
+      let hasTimedChargeClaim = false;
+      if (tcState) {
+        const daysProgress = Math.max(0, Number(tcState.ChargeDays ?? 0));
+        const daysClaimed = new Set(Array.isArray(tcState.DaysClaimed) ? tcState.DaysClaimed.map(Number) : []);
+        if ([1, 2, 3, 5].some((t) => daysProgress >= t && !daysClaimed.has(t))) {
+          hasTimedChargeClaim = true;
+        }
+        if (!hasTimedChargeClaim) {
+          const singleProgress = Math.max(0, Number(tcState.MaxSingle ?? 0));
+          const singleClaimed = new Set(Array.isArray(tcState.SingleClaimedIds) ? tcState.SingleClaimedIds.map(Number) : []);
+          if ([6, 30, 98, 198, 328, 648].some((t) => singleProgress >= t && !singleClaimed.has(t))) {
+            hasTimedChargeClaim = true;
+          }
+        }
+        if (!hasTimedChargeClaim) {
+          const totalProgress = Math.max(0, Number(tcState.ChargeNum ?? 0));
+          const totalClaimed = new Set(Array.isArray(tcState.TotalClaimed) ? tcState.TotalClaimed.map(Number) : []);
+          if ([6, 30, 98, 148, 198, 260, 328, 488, 648, 976, 1296].some((t) => totalProgress >= t && !totalClaimed.has(t))) {
+            hasTimedChargeClaim = true;
+          }
+        }
+      }
+      const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim || hasTimedChargeClaim;
       const activeOpenKeys = activeOpen && typeof activeOpen === "object"
         ? Object.keys(activeOpen).filter((k) => Array.isArray(activeOpen[k]) && activeOpen[k].length > 0).map(Number)
         : [];

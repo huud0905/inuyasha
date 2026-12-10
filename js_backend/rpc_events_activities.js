@@ -283,10 +283,10 @@ function _int(value, defaultValue = 0) {
       return value ? 1 : 0;
     }
     const num = Number(value);
-    if (Number.isNaN(num)) {
+    if (!Number.isFinite(num)) {
       return defaultValue;
     }
-    return num;
+    return Math.trunc(num);
   } catch {
     return defaultValue;
   }
@@ -1011,10 +1011,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return ok(rewardGroups, { ...spendAv, ...(rewardAv || {}) });
   }
 
-  // VIP Daily Welfare (VipWelfareLayer).
+  // VIP Daily Welfare (VipWelfareLayer) — VN UTC+7 midnight reset.
   if (key.startsWith("vipwelfare.")) {
     const feature = "vip_welfare";
-    const today = Math.floor(now / 86400);
+    const today = Math.floor((now + 7 * 3600) / 86400);
     let state = _state(conn, player_id, feature, { LastDay: -1 });
     const row = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
     const vip = Math.max(0, _int(row?.vip ?? row?.[0], 0));
@@ -1322,10 +1322,29 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err("Đơn nạp không thuộc tài khoản hiện tại!");
     }
     if (info.Status === 1) {
+      const bonusModels = [16050061, 16050027, 16050103];
+      const goodsRows = conn.execute(
+        "SELECT id, goods_model_id, num FROM player_goods WHERE player_id = ? AND goods_model_id IN (16050061, 16050027, 16050103) AND num > 0",
+        [player_id]
+      ).fetchall();
+      const goodsInfoMap = {};
+      for (const mId of bonusModels) {
+        goodsInfoMap[String(mId)] = [];
+      }
+      for (const r of (goodsRows || [])) {
+        const gId = String(r.id ?? r[0] ?? "");
+        const mId = _int(r.goods_model_id ?? r[1], 0);
+        const num = _int(r.num ?? r[2], 0);
+        const keyStr = String(mId);
+        if (gId && num > 0 && goodsInfoMap[keyStr]) {
+          goodsInfoMap[keyStr].push({ Id: gId, GoodsModelId: mId, Num: num });
+        }
+      }
       return ok(info, {
         Diamond: info.CurrentDiamond,
         Vip: info.CurrentVip,
         VipEXP: info.VipEXP,
+        GoodsInfo: goodsInfoMap,
       });
     }
     return ok(info);
@@ -1916,6 +1935,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     const target_id = _int(item.TargetId ?? item.Id ?? _arg(args, 0, 1), 1);
     const seq_id = _int(item.Sequence ?? _arg(args, 1, 1), 1);
+    if (!state.ClaimedMap || typeof state.ClaimedMap !== "object") state.ClaimedMap = {};
     const claimedList = Array.isArray(state.ClaimedMap[String(target_id)])
       ? state.ClaimedMap[String(target_id)]
       : [];
@@ -2092,6 +2112,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       ChargeDays: 0, ChargeNum: 0, DaysClaimed: [],
       SingleClaimedIds: [], TotalClaimed: [],
     });
+    if (!Array.isArray(state.DaysClaimed)) state.DaysClaimed = [];
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
     // Aligned to ChargePoint (CP: 6/30/98/148/198/260/328/488/648/976/1296) with Equip, Gems/Runes, Pets & God Shards
@@ -3286,9 +3307,40 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err("Chưa mở khóa chọn Tướng Đỏ/Vàng");
       }
       const hero_id = Math.max(1, _int(item.HeroModelId ?? _arg(args, 0, 12011004), 12011004));
-      const playableHeroes = apk_config_engine._playable_heroes();
-      if (!playableHeroes || !Object.prototype.hasOwnProperty.call(playableHeroes, String(hero_id))) {
-        return err("Mã tướng chọn không hợp lệ");
+      const bannerPool = new Set();
+      try {
+        const trItems = apk_config_engine._load_items("TimedRecruitModel.json") || {};
+        const trRow = Array.isArray(trItems)
+          ? trItems.find((r) => _int(r?.activityEnumID, 0) === activeEnumId)
+          : trItems[String(activeEnumId)];
+        const ghModelId = _int(trRow?.goldHeroModelID, 0);
+        if (ghModelId > 0) {
+          const gmItems = apk_config_engine._load_items("GoodsModel.json") || {};
+          const gmRow = Array.isArray(gmItems)
+            ? gmItems.find((r) => _int(r?.ID, 0) === ghModelId)
+            : gmItems[String(ghModelId)];
+          const oddsCode = _int(gmRow?.goodsOutputOddsCode, 0);
+          if (oddsCode > 0) {
+            const gorItems = apk_config_engine._load_items("GoodsOutputRelation.json") || {};
+            const gorRows = Array.isArray(gorItems)
+              ? gorItems.filter((r) => _int(r?.goodsOutputOddsCode, 0) === oddsCode)
+              : (Array.isArray(gorItems[String(oddsCode)]) ? gorItems[String(oddsCode)] : []);
+            for (const o of gorRows) {
+              const hid = _int(o?.outputModelID, 0);
+              if (hid > 0) bannerPool.add(hid);
+            }
+          }
+        }
+      } catch { /* fallback below */ }
+      if (bannerPool.size > 0) {
+        if (!bannerPool.has(hero_id)) {
+          return err("Mã tướng chọn không thuộc banner hiện tại");
+        }
+      } else {
+        const playableHeroes = apk_config_engine._playable_heroes();
+        if (!playableHeroes || !Object.prototype.hasOwnProperty.call(playableHeroes, String(hero_id))) {
+          return err("Mã tướng chọn không hợp lệ");
+        }
       }
       const hero_list = [];
       const make_hero_row = ctx?.make_hero_row;
@@ -3786,6 +3838,18 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (_int(state.LastDay, -1) !== todayVn) {
       state.ZcNum = 0;
       state.LastDay = todayVn;
+    }
+    if (!temp_unlimited_config.is_unlimited()) {
+      const pRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+      const vip = Math.max(0, _int(pRow?.vip ?? pRow?.[0], 0));
+      const vipItems = apk_config_engine._load_items("VipModel.json") || {};
+      const vipRow = Array.isArray(vipItems)
+        ? vipItems.find((v) => _int(v?.LV, -1) === vip)
+        : vipItems[String(vip)];
+      const maxZcNum = Math.max(1, _int(vipRow?.ZCSFMaxNum, 5 + vip * 5));
+      if (_int(state.ZcNum, 0) >= maxZcNum) {
+        return err("Đã đạt giới hạn Chiêu Tài Mèo hôm nay");
+      }
     }
     const rawGoldByTier = { 1: 1300, 2: 1600, 3: 1850, 4: 2100, 5: 2650, 6: 3950 };
     const upOddsByTier = { 1: 0.90, 2: 0.70, 3: 0.50, 4: 0.30, 5: 0.10, 6: 0 };

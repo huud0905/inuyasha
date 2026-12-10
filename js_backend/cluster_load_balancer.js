@@ -501,8 +501,23 @@ export class ClusterLoadBalancer {
       const peer = await this.pickBestIdlePeer(peers, { forGuests: true, forceThresholdBypass: forceHandoff });
       if (!peer) return null;
 
+      let snapshotVersion = this.snapshotStore?.flushedMeta?.get(pid)?.version ?? 1;
+      if (this.snapshotStore?.isEnabled?.()) {
+        try {
+          const [vRes] = await this.snapshotStore.turso.executeBatch(
+            [{ sql: "SELECT version FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }],
+            { timeoutMs: 5000, retries: 1 }
+          );
+          if (vRes?.rows?.[0]?.version != null) {
+            snapshotVersion = Math.max(snapshotVersion, Number(vRes.rows[0].version) || 1);
+          }
+        } catch {
+          return null;
+        }
+      }
+
       const ser = await serializePlayerSnapshotAsync(conn, pid, {
-        nextVersion: 1,
+        nextVersion: snapshotVersion,
         ownerNode: peer.serverName || peer.apiUrl,
         leaseUntil: Math.floor(Date.now() / 1000) + 300,
         force: true,
@@ -631,6 +646,7 @@ export class ClusterLoadBalancer {
       lastActivityAt: now,
       firstDirtyAt: 0,
       lastDirtyAt: 0,
+      dirtyGeneration: 0,
       lastSyncedHash: stateHash,
       version,
       dirty: false,
@@ -651,6 +667,7 @@ export class ClusterLoadBalancer {
       g.firstDirtyAt = now;
     }
     g.lastDirtyAt = now;
+    g.dirtyGeneration = (g.dirtyGeneration || 0) + 1;
     if (critical) {
       void this.syncHostedGuestBack(pid, { release: false, force: false }).catch((err) => {
         console.warn(`[ClusterBalancer] Critical guest sync failed for ${pid}:`, err?.message || err);
@@ -688,7 +705,7 @@ export class ClusterLoadBalancer {
     const g = this.hostedGuests.get(pid);
     if (!g) return { ok: true, synced: false };
 
-    const snapTs = g.lastDirtyAt || Date.now();
+    const dirtyGeneration = g.dirtyGeneration || 0;
     const readConn = this.db.getConnection();
     let ser = null;
     try {
@@ -709,7 +726,10 @@ export class ClusterLoadBalancer {
     }
 
     if (ser.unchanged && !release) {
-      if (g.lastDirtyAt <= snapTs) g.dirty = false;
+      if ((g.dirtyGeneration || 0) === dirtyGeneration) {
+        g.dirty = false;
+        g.firstDirtyAt = 0;
+      }
       return { ok: true, synced: false, unchanged: true };
     }
 
@@ -718,10 +738,14 @@ export class ClusterLoadBalancer {
     const directEntry = this.directTursoClients.get(Number(g.homeServerId || 0));
     if (!ser.unchanged && directEntry?.client) {
       try {
-        await directEntry.client.executeBatch([{ sql: SNAPSHOT_UPSERT_SQL, params: ser.params }], {
-          timeoutMs: 8000,
-          retries: 1,
-        });
+        const [upsertRes] = await directEntry.client.executeBatch(
+          [{ sql: `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "")} RETURNING version`, params: ser.params }],
+          { timeoutMs: 8000, retries: 1 }
+        );
+        if (!upsertRes?.rows?.length) {
+          throw new Error("Direct Turso UPSERT updated 0 rows (stale version)");
+        }
+        ser.version = Number(upsertRes.rows[0].version) || ser.version;
         directTursoFlushed = true;
         stateBlob = ""; // Skip pushing blob into Render 512MB RAM!
         this.stats.directTursoFlushes++;
@@ -757,7 +781,7 @@ export class ClusterLoadBalancer {
     this.stats.guestSyncsSent++;
     g.lastSyncedHash = ser.stateHash;
     if (!ser.unchanged) g.version = ser.version;
-    const isStillDirtyAfterSync = (g.lastDirtyAt || 0) > snapTs;
+    const isStillDirtyAfterSync = (g.dirtyGeneration || 0) !== dirtyGeneration;
     if (!isStillDirtyAfterSync) {
       g.dirty = false;
       g.firstDirtyAt = 0;
@@ -821,11 +845,22 @@ export class ClusterLoadBalancer {
 
     if (directTursoFlushed && !stateBlob) {
       // PC VPS already flushed the authoritative snapshot directly into Turso -> 0 CPU / 0 RAM load on Render!
-      if (release && this.snapshotStore) {
-        // Evict stale local RAM copy if present so next RPC lazy-loads the fresh Turso snapshot
+      if (release) {
+        // Atomically evict stale local SQLite rows on Home so next ensurePlayerLoaded fetches the fresh Turso snapshot
+        const evConn = this.db.getConnection();
         try {
-          if (this.snapshotStore.loadedPlayers) this.snapshotStore.loadedPlayers.delete(pid);
-          if (this.snapshotStore.dirtyPlayers) this.snapshotStore.dirtyPlayers.delete(pid);
+          evictGuestFromLocalRam(evConn, pid);
+        } catch (evErr) {
+          console.warn(`[ClusterBalancer] Home local eviction failed for ${pid}:`, evErr?.message || evErr);
+          return { ok: false, error: "Failed to evict local player state" };
+        } finally {
+          evConn.close();
+        }
+        try {
+          if (this.snapshotStore?.loadedPlayers) this.snapshotStore.loadedPlayers.delete(pid);
+          if (this.snapshotStore?.dirtyPlayers) this.snapshotStore.dirtyPlayers.delete(pid);
+          if (this.snapshotStore?.flushedMeta) this.snapshotStore.flushedMeta.delete(pid);
+          if (this.snapshotStore?.mutationGen) this.snapshotStore.mutationGen.delete(pid);
         } catch { /* ignore */ }
       }
     } else if (stateBlob) {

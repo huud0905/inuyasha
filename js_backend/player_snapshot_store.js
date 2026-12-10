@@ -1542,6 +1542,10 @@ export class PlayerSnapshotCoordinator {
     // B.1 Lazy-Load LRU: playerId -> { lastAccessAt, pinned, hydratedAt }
     this.loadedPlayers = new Map();
     this.inFlightLoads = new Map();
+    this.mutationGen = new Map();
+    this.inFlightFlushByPlayer = new Set();
+    this.deletedPlayers = new Set();
+    this._lastAccountHydrationError = null;
     this.lastEvictCheckAt = 0;
 
     this.timer = null;
@@ -1916,9 +1920,11 @@ export class PlayerSnapshotCoordinator {
       } finally {
         wConn.close();
       }
+      this._lastAccountHydrationError = null;
       return loaded;
     } catch (err) {
       console.warn(`[PlayerSnapshot] Lazy account load failed for acc=${accId}:`, err?.message || err);
+      this._lastAccountHydrationError = { accountId: accId, error: err, at: Date.now() };
       return 0;
     }
   }
@@ -1993,6 +1999,9 @@ export class PlayerSnapshotCoordinator {
             rawConn.execute(`DELETE FROM "${tbl}" WHERE player_id = ?`, [pid]);
           }
           this.loadedPlayers.delete(pid);
+          this.flushedMeta.delete(pid);
+          this.mutationGen.delete(pid);
+          this.dirtyPlayers.delete(pid);
           evicted++;
         }
         if (typeof rawConn.commit === "function") rawConn.commit();
@@ -2132,9 +2141,20 @@ export class PlayerSnapshotCoordinator {
     }
   }
 
+  markDeleted(playerId) {
+    const pid = String(playerId || "").trim();
+    if (isNonPlayerStateKey(pid)) return;
+    this.deletedPlayers.add(pid);
+    this.dirtyPlayers.delete(pid);
+    this.loadedPlayers.delete(pid);
+    this.flushedMeta.delete(pid);
+    this.mutationGen.delete(pid);
+  }
+
   markDirty(playerId, { critical = false } = {}) {
     const pid = String(playerId || "").trim();
     if (isNonPlayerStateKey(pid)) return;
+    if (this.deletedPlayers.has(pid)) return;
     const now = Date.now();
     this.touchPlayer(pid);
     const prev = this.dirtyPlayers.get(pid);
@@ -2144,6 +2164,7 @@ export class PlayerSnapshotCoordinator {
     } else {
       this.dirtyPlayers.set(pid, { firstDirtyAt: now, lastDirtyAt: now, critical: Boolean(critical) });
     }
+    this.mutationGen.set(pid, (this.mutationGen.get(pid) || 0) + 1);
     this.ensureTimer();
   }
 
@@ -2203,10 +2224,36 @@ export class PlayerSnapshotCoordinator {
 
   async flushPlayers(playerIds, { force = false, releaseLease = false } = {}) {
     if (!this.isEnabled()) return { ok: true, flushed: 0, skipped: 0 };
-    const targets = [];
+    const rawTargets = [];
+    const seenTarget = new Set();
     for (const rawPid of playerIds || []) {
       const pid = String(rawPid || "").trim();
-      if (isNonPlayerStateKey(pid)) continue;
+      if (isNonPlayerStateKey(pid) || seenTarget.has(pid)) continue;
+      seenTarget.add(pid);
+      rawTargets.push(pid);
+    }
+    if (rawTargets.length === 0) return { ok: true, flushed: 0, skipped: 0 };
+
+    // Per-player serialization: wait briefly on force/releaseLease, otherwise skip in-flight player (remains dirty)
+    const targets = [];
+    for (const pid of rawTargets) {
+      if (this.deletedPlayers.has(pid)) {
+        this.dirtyPlayers.delete(pid);
+        continue;
+      }
+      if (this.inFlightFlushByPlayer.has(pid)) {
+        if (force || releaseLease) {
+          let spins = 0;
+          while (this.inFlightFlushByPlayer.has(pid) && spins < 25) {
+            await new Promise((r) => setTimeout(r, 100));
+            spins++;
+          }
+        }
+        if (this.inFlightFlushByPlayer.has(pid) || this.deletedPlayers.has(pid)) {
+          continue;
+        }
+      }
+      this.inFlightFlushByPlayer.add(pid);
       targets.push(pid);
     }
     if (targets.length === 0) return { ok: true, flushed: 0, skipped: 0 };
@@ -2215,98 +2262,113 @@ export class PlayerSnapshotCoordinator {
     const leaseUntil = releaseLease ? 0 : nowSec + this.leaseTtlSec;
     const ownerNode = releaseLease ? "" : this.nodeId;
 
-    // Serialize & compress outside the Turso write lock so async deflateRaw never stalls other DB ops
     const prepared = [];
     let skipped = 0;
-    const snapshotTimestamps = new Map();
-
-    const readConn = this.db.getConnection();
-    try {
-      for (const pid of targets) {
-        try {
-          const dirtyEntry = this.dirtyPlayers.get(pid);
-          snapshotTimestamps.set(pid, dirtyEntry ? dirtyEntry.lastDirtyAt : Date.now());
-          const meta = this.flushedMeta.get(pid);
-          const nextVer = (meta?.version || 0) + 1;
-          const ser = await serializePlayerSnapshotAsync(readConn, pid, {
-            previousHash: meta?.hash || "",
-            nextVersion: nextVer,
-            ownerNode,
-            leaseUntil,
-            force: force || releaseLease,
-          });
-          if (!ser) {
-            // Player no longer exists in local SQLite
-            this.dirtyPlayers.delete(pid);
-            continue;
-          }
-          if (ser.unchanged) {
-            skipped++;
-            this.stats.hashSkipped++;
-            const curDirty = this.dirtyPlayers.get(pid);
-            if (curDirty && curDirty.lastDirtyAt <= snapshotTimestamps.get(pid)) {
-              this.dirtyPlayers.delete(pid);
-            }
-            continue;
-          }
-          prepared.push(ser);
-        } catch (serErr) {
-          console.error(`[PlayerSnapshotStore] serialize failed for ${pid}:`, serErr?.message || serErr);
-        }
-      }
-    } finally {
-      readConn.close();
-    }
-
-    if (prepared.length === 0) {
-      return { ok: true, flushed: 0, skipped };
-    }
-
-    let flushed = 0;
     let hadError = false;
+    const capturedGen = new Map();
 
-    for (let i = 0; i < prepared.length; i += this.batchSize) {
-      const chunk = prepared.slice(i, i + this.batchSize);
-      const stmts = chunk.map((item) => ({ sql: SNAPSHOT_UPSERT_SQL, params: item.params }));
+    try {
+      const readConn = this.db.getConnection();
       try {
-        await this.withTursoWriteLock(async () => {
-          await this.turso.executeBatch(stmts, { timeoutMs: 25_000, retries: 3 });
-        });
-        flushed += chunk.length;
-        this.stats.snapshotFlushes += chunk.length;
-        this.stats.snapshotBatches++;
-        this.stats.lastFlushAt = Date.now();
-        for (const item of chunk) {
-          this.stats.rawBytesTotal += item.rawBytes;
-          this.stats.compressedBytesTotal += item.compressedBytes;
-          if (item.profile && (!this.stats.largestProfile || item.rawBytes >= this.stats.largestProfile.rawBytes)) {
-            this.stats.largestProfile = item.profile;
-          }
-          this.flushedMeta.set(item.playerId, {
-            hash: item.stateHash,
-            version: item.version,
-            ownerNode,
-            leaseUntil,
-          });
-          if (this.stats.totalSnapshotsOnTurso < this.flushedMeta.size) {
-            this.stats.totalSnapshotsOnTurso = this.flushedMeta.size;
-          }
-          const curDirty = this.dirtyPlayers.get(item.playerId);
-          // Only clear dirty flag if no newer mutation occurred while flush was in-flight!
-          if (curDirty && curDirty.lastDirtyAt <= (snapshotTimestamps.get(item.playerId) || 0)) {
-            this.dirtyPlayers.delete(item.playerId);
-          } else if (curDirty) {
-            curDirty.critical = false;
+        for (const pid of targets) {
+          try {
+            if (this.deletedPlayers.has(pid)) {
+              this.dirtyPlayers.delete(pid);
+              continue;
+            }
+            capturedGen.set(pid, this.mutationGen.get(pid) || 0);
+            const meta = this.flushedMeta.get(pid);
+            const nextVer = (meta?.version || 0) + 1;
+            const ser = await serializePlayerSnapshotAsync(readConn, pid, {
+              previousHash: meta?.hash || "",
+              nextVersion: nextVer,
+              ownerNode,
+              leaseUntil,
+              force: force || releaseLease,
+            });
+            if (!ser) {
+              // Player no longer exists in local SQLite
+              this.dirtyPlayers.delete(pid);
+              continue;
+            }
+            if (ser.unchanged) {
+              skipped++;
+              this.stats.hashSkipped++;
+              if ((this.mutationGen.get(pid) || 0) === capturedGen.get(pid)) {
+                this.dirtyPlayers.delete(pid);
+              }
+              continue;
+            }
+            prepared.push(ser);
+          } catch (serErr) {
+            hadError = true;
+            console.error(`[PlayerSnapshotStore] serialize failed for ${pid}:`, serErr?.message || serErr);
           }
         }
-      } catch (err) {
-        hadError = true;
-        this.stats.flushErrors++;
-        console.warn(`[PlayerSnapshot] Batch flush failed (${chunk.length} players kept dirty for retry):`, err?.message || err);
+      } finally {
+        readConn.close();
+      }
+
+      if (prepared.length === 0) {
+        return { ok: !hadError, flushed: 0, skipped };
+      }
+
+      let flushed = 0;
+
+      for (let i = 0; i < prepared.length; i += this.batchSize) {
+        const chunk = prepared.slice(i, i + this.batchSize).filter((item) => !this.deletedPlayers.has(item.playerId));
+        if (chunk.length === 0) continue;
+        const stmts = chunk.map((item) => ({ sql: SNAPSHOT_UPSERT_SQL, params: item.params }));
+        try {
+          await this.withTursoWriteLock(async () => {
+            const liveChunk = chunk.filter((item) => !this.deletedPlayers.has(item.playerId));
+            if (liveChunk.length === 0) return;
+            const liveStmts = liveChunk.length === chunk.length
+              ? stmts
+              : liveChunk.map((item) => ({ sql: SNAPSHOT_UPSERT_SQL, params: item.params }));
+            await this.turso.executeBatch(liveStmts, { timeoutMs: 25_000, retries: 3 });
+          });
+          flushed += chunk.length;
+          this.stats.snapshotFlushes += chunk.length;
+          this.stats.snapshotBatches++;
+          this.stats.lastFlushAt = Date.now();
+          for (const item of chunk) {
+            if (this.deletedPlayers.has(item.playerId)) continue;
+            this.stats.rawBytesTotal += item.rawBytes;
+            this.stats.compressedBytesTotal += item.compressedBytes;
+            if (item.profile && (!this.stats.largestProfile || item.rawBytes >= this.stats.largestProfile.rawBytes)) {
+              this.stats.largestProfile = item.profile;
+            }
+            this.flushedMeta.set(item.playerId, {
+              hash: item.stateHash,
+              version: item.version,
+              ownerNode,
+              leaseUntil,
+            });
+            if (this.stats.totalSnapshotsOnTurso < this.flushedMeta.size) {
+              this.stats.totalSnapshotsOnTurso = this.flushedMeta.size;
+            }
+            const curDirty = this.dirtyPlayers.get(item.playerId);
+            // Monotonic mutationGen check: never lose a same-millisecond mutation!
+            if (curDirty && (this.mutationGen.get(item.playerId) || 0) === capturedGen.get(item.playerId)) {
+              this.dirtyPlayers.delete(item.playerId);
+            } else if (curDirty) {
+              curDirty.critical = false;
+            }
+          }
+        } catch (err) {
+          hadError = true;
+          this.stats.flushErrors++;
+          console.warn(`[PlayerSnapshot] Batch flush failed (${chunk.length} players kept dirty for retry):`, err?.message || err);
+        }
+      }
+
+      return { ok: !hadError, flushed, skipped };
+    } finally {
+      for (const pid of targets) {
+        this.inFlightFlushByPlayer.delete(pid);
       }
     }
-
-    return { ok: !hadError, flushed, skipped };
   }
 
   async flushDue({ force = false, releaseLeases = false } = {}) {
@@ -2315,6 +2377,7 @@ export class PlayerSnapshotCoordinator {
     const now = Date.now();
     const dueIds = [];
     for (const [pid, info] of this.dirtyPlayers.entries()) {
+      if (this.inFlightFlushByPlayer.has(pid) || this.deletedPlayers.has(pid)) continue;
       if (
         force ||
         info.critical ||
@@ -2336,12 +2399,12 @@ export class PlayerSnapshotCoordinator {
   async flushAllOnShutdown() {
     this.shuttingDown = true;
     this.stopTimer();
-    if (!this.isEnabled() || this.dirtyPlayers.size === 0) {
+    if (!this.isEnabled() || (this.dirtyPlayers.size === 0 && this.inFlightFlushByPlayer.size === 0)) {
       return { ok: true, flushed: 0, skipped: 0 };
     }
-    // Wait briefly if a background flush is mid-flight
+    // Wait briefly if any background or direct flush is mid-flight
     let spins = 0;
-    while (this.flushing && spins < 40) {
+    while ((this.flushing || this.inFlightFlushByPlayer.size > 0) && spins < 40) {
       await new Promise((r) => setTimeout(r, 100));
       spins++;
     }

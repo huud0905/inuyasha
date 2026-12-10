@@ -79,8 +79,16 @@ function getEquippedSlotEntityIds(conn, player_id) {
       const mData = JSON.parse(mateRow.data_json);
       if (Array.isArray(mData)) {
         for (const m of mData) {
-          if (m?.HeroId && String(m.HeroId) !== "00000000-0000-0000-0000-000000000000") {
-            heroIds.add(String(m.HeroId));
+          const hid = m && typeof m === "object" ? (m.HeroId ?? m.hero_id ?? "") : (typeof m === "string" ? m : "");
+          if (hid && String(hid) !== "00000000-0000-0000-0000-000000000000") {
+            heroIds.add(String(hid));
+          }
+        }
+      } else if (mData && typeof mData === "object") {
+        for (const m of Object.values(mData)) {
+          const hid = m && typeof m === "object" ? (m.HeroId ?? m.hero_id ?? "") : (typeof m === "string" ? m : "");
+          if (hid && String(hid) !== "00000000-0000-0000-0000-000000000000") {
+            heroIds.add(String(hid));
           }
         }
       }
@@ -1811,8 +1819,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
         );
         if (ticketRow && Number(ticketRow.num) > 0) {
           const leftNum = Math.max(0, Number(ticketRow.num) - 1);
-          runExec(conn, "UPDATE player_goods SET num = ? WHERE id = ?", [leftNum, ticketRow.id]);
-          resetAvatar = { GoodsInfo: { [String(ticketRow.id)]: { Id: String(ticketRow.id), GoodsModelId: 16050013, Num: leftNum } } };
+          if (leftNum > 0) {
+            runExec(conn, "UPDATE player_goods SET num = ? WHERE id = ?", [leftNum, ticketRow.id]);
+            resetAvatar = {
+              GoodsInfo: {
+                "16050013": [{ Id: String(ticketRow.id), GoodsModelId: 16050013, Num: leftNum }],
+              },
+            };
+          } else {
+            runExec(conn, "DELETE FROM player_goods WHERE id = ?", [ticketRow.id]);
+            resetAvatar = { GoodsInfo: { "16050013": [] } };
+          }
         } else {
           const diamondCost = Math.min(100, 20 * (cur_reset + 1));
           const [okDia, diaAv] = spend_currency(conn, player_id, "diamond", diamondCost);
@@ -1865,12 +1882,28 @@ export function handleRpcRequest(conn, rawBodyStr) {
       const cur_hexp = ps ? Number(ps.hero_exp) : 0;
 
       let vitErr = false;
+      const nodeRow = queryOne(
+        conn,
+        "SELECT flag, star_count, fight_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
+        [player_id, ch_id, node_id]
+      );
       if (!temp_unlimited_config.is_unlimited()) {
-        if (cur_vit < 5) {
-          rpcResponseObj = formatRpcResponse({}, null, -1119, "Không đủ Thể Lực!");
+        if (!nodeRow || (Number(nodeRow.flag || 0) < 2 && Number(nodeRow.star_count || 0) < 1)) {
+          rpcResponseObj = formatRpcResponse({}, null, -1, "Cần vượt ải trước khi càn quét!");
           vitErr = true;
         } else {
-          fight_count = Math.max(1, Math.min(fight_count, Math.floor(cur_vit / 5)));
+          const curFightCnt = Math.max(0, Number(nodeRow.fight_count || 0));
+          const maxNodeAttempts = Math.max(10, safeInt(apk_story_fap_engine.get_node_max_attempts?.(node_id), 10));
+          const remAttempts = Math.max(0, maxNodeAttempts - curFightCnt);
+          if (remAttempts <= 0) {
+            rpcResponseObj = formatRpcResponse({}, null, -1, "Đã hết lượt khiêu chiến ải này hôm nay!");
+            vitErr = true;
+          } else if (cur_vit < 5) {
+            rpcResponseObj = formatRpcResponse({}, null, -1119, "Không đủ Thể Lực!");
+            vitErr = true;
+          } else {
+            fight_count = Math.max(1, Math.min(fight_count, remAttempts, Math.floor(cur_vit / 5)));
+          }
         }
       }
 
@@ -1881,6 +1914,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         let total_exp = 0;
         const goods_avatar = {};
         const debris_avatar = {};
+        const entity_avatar = { HeroInfo: new Map(), EquipInfo: new Map(), TreasureInfo: new Map() };
         const reward_ctx = {
           upsert_player_goods: upsertPlayerGoods,
           check_level_up: checkLevelUp,
@@ -1913,6 +1947,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
             ) || {};
             if (drop_av.GoodsInfo) Object.assign(goods_avatar, drop_av.GoodsInfo);
             if (drop_av.TreasureDebrisInfo) Object.assign(debris_avatar, drop_av.TreasureDebrisInfo);
+            for (const avKey of ["HeroInfo", "EquipInfo", "TreasureInfo"]) {
+              if (Array.isArray(drop_av[avKey])) {
+                for (const ent of drop_av[avKey]) {
+                  if (ent && ent.Id) entity_avatar[avKey].set(String(ent.Id), ent);
+                }
+              }
+            }
 
             for (const [kind, entries] of Object.entries(drop_reward)) {
               if (!entries || entries.length === 0) continue;
@@ -1955,6 +1996,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const av = { VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
         if (Object.keys(goods_avatar).length > 0) av.GoodsInfo = goods_avatar;
         if (Object.keys(debris_avatar).length > 0) av.TreasureDebrisInfo = debris_avatar;
+        for (const avKey of ["HeroInfo", "EquipInfo", "TreasureInfo"]) {
+          if (entity_avatar[avKey].size > 0) av[avKey] = Array.from(entity_avatar[avKey].values());
+        }
 
         rpcResponseObj = formatRpcResponse(
           {
@@ -3660,6 +3704,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         recalc_player_slots: recalcPlayerSlots,
         build_slot_info: buildSlotInfo,
         compute_equip_artifact_info: computeEquipArtifactInfo,
+        compute_red_dot_info: computeRedDotInfo,
         HERO_MODELS: HERO_MODELS,
         EQUIP_MODELS: EQUIP_MODELS,
       };

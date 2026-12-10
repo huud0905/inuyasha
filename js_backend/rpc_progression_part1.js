@@ -404,7 +404,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const price = Math.min(20, expandNum + 1) * 10;
     const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
     if (!okSpend) {
-      return err(_UNAVAILABLE);
+      return err("Không đủ Kim Cương để mở rộng túi đồ!");
     }
     const newExpandNum = expandNum + 1;
     state.Expands[String(bagId)] = newExpandNum;
@@ -415,32 +415,79 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   // Call equip
-  if (key === "callequip.getcallequipdata") {
+  if (key === "callequip.getcallequipdata" || key === "callequip.callequip") {
     const state = _state(conn, playerId, "callequip", () => ({}));
-    state.TimeTick = _time_tick(state);
-    _save(conn, playerId, "callequip", state);
-    return ok({ TimeTick: state.TimeTick });
-  }
+    const timeTick = Math.floor(nowTs());
+    const callEquipInfo = () => ({
+      LastFreeCallTime: _int(state.LastFreeCallTime, 0),
+      IsFrist: state.PityCount == null ? 1 : 0,
+      CallCount: Math.max(0, _int(state.PityCount, 9)),
+      ColorLv: 4,
+    });
 
-  if (key === "callequip.callequip") {
-    const state = _state(conn, playerId, "callequip", () => ({}));
-    const count = _int(arg(dataList, 0, 1)) === 10 ? 10 : 1;
+    if (key === "callequip.getcallequipdata") {
+      const info = callEquipInfo();
+      return ok({ ...info, CallEquipInfo: info, TimeTick: timeTick });
+    }
+
+    const count = Number(arg(dataList, 0, 1)) === 10 ? 10 : 1;
+    const consume = Number(arg(dataList, 1, count === 10 ? 3 : 3));
+    const isFree = count === 1 && consume === 1;
+    if (!isFree && consume !== 3) {
+      return err("Lượt triệu hồi trang bị không hợp lệ");
+    }
+
+    const unlimited = temp_unlimited_config.is_unlimited();
+    if (isFree && !unlimited && timeTick < _int(state.LastFreeCallTime, 0)) {
+      return err("Chưa đến thời gian triệu hồi trang bị miễn phí");
+    }
+
     const [pulledModels, pityCount] = apk_config_engine.roll_call_equip(
       count,
       state.PityCount ?? 9
     );
+    if (!Array.isArray(pulledModels) || pulledModels.length !== count) {
+      return err("Không thể triệu hồi trang bị");
+    }
+
+    if (!isFree && !unlimited) {
+      const configRows = apk_config_engine._load_items("CallequipConfig.json");
+      const config = Array.isArray(configRows) ? configRows[0] : configRows;
+      const basePrice = count === 10
+        ? _int(config?.tenTimesPrice, 1800)
+        : _int(config?.perPrice, 200);
+      const welfare = temp_unlimited_config.get_timed_activity_open_info(timeTick, conn)["4416"]?.[0];
+      const percent = Number(welfare?.ExtraInfo?.RefNum);
+      const price = welfare?.EndDate > timeTick && percent > 0 && percent <= 100
+        ? Math.ceil(basePrice * percent / 100)
+        : basePrice;
+      const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
+      if (!okSpend) {
+        return err("Không đủ Kim Cương để triệu hồi trang bị!");
+      }
+      Object.assign(curAvatar, spendAvatar);
+    } else {
+      curAvatar.Diamond = _int(_player_row(conn, playerId)?.diamond, 0);
+    }
+
     const pulledEquips = pulledModels.map((modelId) => {
       const granted = grantStackedEntity(conn, playerId, "Equip", modelId, 1, { avatar: curAvatar });
       return granted.item ? { ...granted.item, Num: 1 } : _make_equip(conn, playerId, modelId);
     });
     state.PityCount = pityCount;
-    state.TimeTick = Math.floor(nowTs());
+    if (isFree) {
+      state.LastFreeCallTime = timeTick + 86400;
+    }
+    state.TimeTick = timeTick;
     _save(conn, playerId, "callequip", state);
+    const info = callEquipInfo();
     return ok(
       {
         BaseGetGameResourceList: [{ Equip: pulledEquips }],
-        Equip: pulledEquips.length > 0 ? pulledEquips[0] : {},
-        TimeTick: state.TimeTick,
+        Equip: pulledEquips[0] || {},
+        LastFreeCallTime: info.LastFreeCallTime,
+        CallEquipInfo: info,
+        TimeTick: timeTick,
       },
       curAvatar
     );
@@ -466,7 +513,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     const byColor = {};
     const equipRows = conn.execute(
-      "SELECT id, equip_model_id, lv, step, stack_num FROM player_equips WHERE player_id = ?",
+      "SELECT id, equip_model_id, lv, step, gold, stack_num FROM player_equips WHERE player_id = ?",
       [playerId]
     ).fetchall();
     for (const erow of equipRows) {
@@ -599,6 +646,18 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
     const avatarOut = { ...curAvatar };
     const cBatch = consumeStackedEntityBatch(conn, playerId, "Equip", consumeQtyById, { avatar: avatarOut });
+    const consumedById = new Map((cBatch.consumedEntries || []).map(({ id, consumed }) => [id, consumed]));
+    let refundGold = 0;
+    for (const row of equipRows) {
+      const id = String(row.id);
+      if (equippedIds.has(id) || _int(row.step, 0) > 0) continue;
+      const consumed = consumedById.get(id) ?? 0;
+      if (consumed > 0) {
+        const unitGold = Math.max(0, _int(row.gold, 0));
+        refundGold = Math.min(Number.MAX_SAFE_INTEGER, refundGold + unitGold * consumed);
+      }
+    }
+    gold = Math.min(Number.MAX_SAFE_INTEGER, gold + refundGold);
     const createdDisplay = [];
     for (const [outEmid, qty] of outCountsByEmid.entries()) {
       const granted = grantStackedEntity(conn, playerId, "Equip", outEmid, qty, { avatar: avatarOut });
@@ -635,6 +694,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   if (key === "equip.giveequip") {
+    if (!(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited())) {
+      return err("Tính năng không khả dụng ở chế độ thường");
+    }
     let modelId = _int(arg(dataList, 0, 0));
     const arg0 = arg(dataList, 0);
     if (arg0 && typeof arg0 === "object" && !Array.isArray(arg0)) {
@@ -646,6 +708,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   // Fashion
+  if (key === "fashion.getfashionfortest" && !(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited())) {
+    return err("Tính năng không khả dụng ở chế độ thường");
+  }
   if (
     key === "fashion.getfashionfortest" ||
     key === "fashion.dressup" ||
@@ -764,14 +829,23 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
   // Gems
   if (key === "gem.gemcompose") {
-    let rawIds = arg(dataList, 0, []);
-    if (!Array.isArray(rawIds)) {
-      rawIds = rawIds ? [rawIds] : [];
+    const rawIds = arg(dataList, 0, []);
+    if (!Array.isArray(rawIds) || rawIds.length !== 4) {
+      return err("Cần đúng 4 đá cùng loại cùng cấp để hợp");
     }
-    const gemIds = rawIds.map((x) => String(x).trim()).filter((x) => x.length > 0);
+    const gemIds = [];
+    for (const rawId of rawIds) {
+      const id = (typeof rawId === "string" || Number.isSafeInteger(rawId))
+        ? String(rawId).trim()
+        : "";
+      if (!id || id === "00000000-0000-0000-0000-000000000000") {
+        return err("ID đá không hợp lệ");
+      }
+      gemIds.push(id);
+    }
     const gemsState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
     let gemList = _list(gemsState.GemInfo);
-    const gemById = {};
+    const gemById = Object.create(null);
     for (const g of gemList) {
       if (g && typeof g === "object" && g.Id) {
         gemById[String(g.Id)] = g;
@@ -790,26 +864,31 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
     }
 
-    if (gemIds.length === 0) {
-      return err("Không đủ nguyên liệu để tăng cấp đá");
-    }
-
-    const targetId = gemIds[gemIds.length - 1];
+    const targetId = gemIds[3];
     const isEquippedUpgrade = equippedIds.has(targetId);
-    let baseGem = gemById[targetId];
-    if (!baseGem) {
-      for (const gid of gemIds) {
-        if (gemById[gid]) {
-          baseGem = gemById[gid];
-          break;
-        }
-      }
-    }
-    if (!baseGem) {
+    const baseGem = gemById[targetId];
+    const curMid = Number(baseGem?.ModelId);
+    if (!Number.isSafeInteger(curMid) || curMid <= 0) {
       return err("Không tìm thấy đá cần tăng cấp");
     }
 
-    const curMid = _int(baseGem.ModelId, 20001001);
+    const consumeQtyById = new Map();
+    for (const id of gemIds.slice(0, 3)) {
+      if (equippedIds.has(id)) {
+        return err("Không thể dùng đá đang trang bị làm nguyên liệu");
+      }
+      consumeQtyById.set(id, (consumeQtyById.get(id) ?? 0) + 1);
+    }
+
+    const requiredQtyById = new Map(consumeQtyById);
+    requiredQtyById.set(targetId, (requiredQtyById.get(targetId) ?? 0) + 1);
+    for (const [id, qty] of requiredQtyById.entries()) {
+      const gem = gemById[id];
+      const stackNum = normStackNum(gem?.Num, 1);
+      if (!gem || Number(gem.ModelId) !== curMid || stackNum < qty) {
+        return err("Không đủ 4 đá cùng loại cùng cấp để hợp");
+      }
+    }
     const curLv = curMid % 100;
     if (curLv >= 15) {
       return err("Đá đã đạt cấp tối đa");
@@ -817,10 +896,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const nextMid = curMid + 1;
 
     if (isEquippedUpgrade) {
-      const matIds = gemIds.slice(0, gemIds.length - 1).filter((id) => id !== targetId && !equippedIds.has(id));
       const upgradeAvatar = { ...curAvatar };
       gemsState.GemInfo = gemList;
-      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", matIds, {
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {
         stateObj: gemsState,
         autoSave: false,
         avatar: upgradeAvatar,
@@ -888,7 +966,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       );
     } else {
       gemsState.GemInfo = gemList;
-      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", gemIds.filter((id) => !equippedIds.has(id)), {
+      const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", requiredQtyById, {
         stateObj: gemsState,
         autoSave: false,
         avatar: curAvatar,

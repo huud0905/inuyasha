@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r455";
+const APP_VERSION = "r456";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2069,6 +2069,9 @@ async function main() {
             contextPlayerId: ctxOpts?.playerId || "",
             singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
           });
+          if (part.deletedPlayerIds && part.deletedPlayerIds.size > 0) {
+            for (const delPid of part.deletedPlayerIds) snapshotStore.markDeleted(delPid);
+          }
           snapshotStore.recordPartitionStats({
             sessionWritesSkipped: part.sessionWritesSkipped,
             playerSqlCollapsed: part.playerSqlCollapsed,
@@ -2133,6 +2136,9 @@ async function main() {
             contextPlayerId: ctxOpts?.playerId || "",
             singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
           });
+          if (part.deletedPlayerIds && part.deletedPlayerIds.size > 0) {
+            for (const delPid of part.deletedPlayerIds) snapshotStore.markDeleted(delPid);
+          }
           snapshotStore.recordPartitionStats({
             sessionWritesSkipped: part.sessionWritesSkipped,
             playerSqlCollapsed: part.playerSqlCollapsed,
@@ -2191,6 +2197,9 @@ async function main() {
             contextPlayerId: ctxOpts?.playerId || "",
             singlePlayerContext: Boolean(ctxOpts?.singlePlayerContext),
           });
+          if (part.deletedPlayerIds && part.deletedPlayerIds.size > 0) {
+            for (const delPid of part.deletedPlayerIds) snapshotStore.markDeleted(delPid);
+          }
           snapshotStore.recordPartitionStats({
             sessionWritesSkipped: part.sessionWritesSkipped,
             playerSqlCollapsed: part.playerSqlCollapsed,
@@ -5092,6 +5101,17 @@ async function main() {
                       }
                       if (resolvedAccId) {
                         await snapshotStore.ensureAccountPlayersLoaded(resolvedAccId, { serverId: srvId });
+                        if (
+                          snapshotStore._lastAccountHydrationError &&
+                          snapshotStore._lastAccountHydrationError.accountId === resolvedAccId &&
+                          Date.now() - snapshotStore._lastAccountHydrationError.at < 10_000
+                        ) {
+                          return sendJson(
+                            res,
+                            { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử đăng nhập lại sau vài giây!" },
+                            503
+                          );
+                        }
                       }
                     }
                   }

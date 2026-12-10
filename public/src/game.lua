@@ -317,7 +317,7 @@ end
 
 function game:applicationDidEnterBackground()
     local scene = cc.Director:getInstance():getRunningScene()
-    if scene then
+    if scene and scene.name ~= "BootLoadingScene" then
         if scene.onExitTransitionStart then
             scene:onExitTransitionStart()
         end
@@ -331,7 +331,7 @@ function game:applicationWillEnterForeground()
     --  刷新当前页面
     local function refreshCurrScene()
     local scene = cc.Director:getInstance():getRunningScene()
-    if scene then
+    if scene and scene.name ~= "BootLoadingScene" then
         if scene.onEnter then
             scene:onEnter()
         end
