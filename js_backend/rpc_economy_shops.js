@@ -1583,15 +1583,29 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
     const tier = key.includes("senior") ? "senior" : (key.includes("svip") ? "svip" : "normal");
     const level = _get_player_level(conn, player_id);
     const now = nowTs();
+    const nextFreshDate = tier === "svip"
+        ? (Math.floor((now + 7 * 3600) / 86400) + 1) * 86400 - 7 * 3600
+        : now + 7200;
     const feature = `mystery_${tier}`;
     const state = load_feature_state(conn, player_id, feature, () => ({
         FreeCount: tier === "svip" ? 0 : 1,
         GoldCount: 0,
         RefreshMysteryShopMaxNum: 8,
-        LastFreshDate: now + 7200,
+        LastFreshDate: nextFreshDate,
         Revision: 0,
         MysteryShopGoodsList: mystery_stock(tier, level, 0),
     }));
+    const lastFreshDate = integer(get(state, "LastFreshDate", 0));
+    if (lastFreshDate <= now) {
+        state.Revision = integer(get(state, "Revision", 0)) + 1;
+        state.MysteryShopGoodsList = mystery_stock(tier, level, state.Revision);
+        state.LastFreshDate = nextFreshDate;
+        save_feature_state(conn, player_id, feature, state);
+        if (key.includes("buygoods")) return err("Shop Bí Ẩn đã làm mới. Vui lòng tải lại danh sách vật phẩm.");
+    } else if (tier === "svip" && lastFreshDate > nextFreshDate) {
+        state.LastFreshDate = nextFreshDate;
+        save_feature_state(conn, player_id, feature, state);
+    }
     if (temp_unlimited_config.is_unlimited()) {
         state.FreeCount = Math.max(999, integer(get(state, "FreeCount", 999)));
     }

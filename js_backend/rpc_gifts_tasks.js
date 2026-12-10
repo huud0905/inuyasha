@@ -1086,9 +1086,7 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     if (!question) {
       return err(INVALID_ARGS);
     }
-    if (history.length >= 100) {
-      return err("Đã đạt giới hạn số phản hồi");
-    }
+    history = history.slice(-99);
     let player_name = ctx?.PlayerName ?? ctx?.player_name;
     if (typeof player_name !== "string" || !player_name) {
       player_name = args.length === 2 ? args[0].trim() : player_id;

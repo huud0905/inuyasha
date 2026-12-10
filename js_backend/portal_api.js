@@ -340,8 +340,8 @@ export function resolveAccountMatches(conn, { accountId = "", accountKey = "" } 
     }
   }
 
-  // Key-only lookup is available when the caller has no account ID.
-  if (!aid && akey) {
+  // Fall back to the token key only when no local account matches the ID.
+  if (!matchedById && akey) {
     const byKey = conn
       .execute(
         "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5",

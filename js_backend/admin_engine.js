@@ -687,7 +687,16 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
     }
   }
 
-  if (reqEnumId <= 0 && reqActId <= 0 && moduleSubs.length > 0 && active && typeof active === "object") {
+  const events = reqEnumId <= 0 && reqActId > 0 ? getAdminEvents(conn) : null;
+  if (events) {
+    for (const ev of events) {
+      if (!ev.enabled || mp.safeInt(ev.activityId, 0) !== reqActId) continue;
+      const endTs = parseDateTimeToSec(ev.endDate);
+      if (endTs > 0) return endTs;
+    }
+  }
+
+  if (reqEnumId <= 0 && moduleSubs.length > 0 && active && typeof active === "object") {
     for (const mKey of moduleSubs) {
       const arr = active[mKey];
       if (Array.isArray(arr) && arr.length > 0 && mp.safeInt(arr[0]?.EndDate, 0) > 0) {
@@ -697,12 +706,11 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
   }
 
   // Fallback to enabled event definition in admin_events if not yet started or just ended
-  const events = getAdminEvents(conn);
-  for (const ev of events) {
+  for (const ev of events ?? getAdminEvents(conn)) {
     if (!ev.enabled) continue;
     const matchMod = moduleSubs.length > 0 && moduleSubs.includes(String(ev.moduleSub));
     if (reqEnumId > 0 && (mp.safeInt(ev.activityEnumId, 0) !== reqEnumId || (moduleSubs.length > 0 && !matchMod))) continue;
-    if (reqEnumId <= 0 && (reqActId > 0 ? mp.safeInt(ev.activityId, 0) !== reqActId : !matchMod)) continue;
+    if (reqEnumId <= 0 && !matchMod) continue;
     const endTs = parseDateTimeToSec(ev.endDate);
     if (endTs > 0) return endTs;
   }

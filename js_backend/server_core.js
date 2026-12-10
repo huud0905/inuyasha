@@ -2838,7 +2838,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
       if (!h_row) {
         if (typeof conn.commit === "function") conn.commit();
-        rpcResponseObj = formatRpcResponse({});
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Không tìm thấy tướng");
       } else {
         const hm = HERO_MODELS[Number(h_row.hero_model_id)] || {};
         const avatar = {};

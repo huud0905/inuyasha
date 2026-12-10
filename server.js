@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r471";
+const APP_VERSION = "r472";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3733,14 +3733,16 @@ async function main() {
                 }
                 const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
                 const cfOk = Boolean(updatedCfg.cloudflareStatus?.ok || updatedCfg.cloudflareApiStatus?.ok);
+                const message = cfOk
+                  ? `Đã kéo trạng thái mới nhất từ Cloudflare Pages (${updatedCfg.readyProviders.join(" / ").toUpperCase() || "đã kết nối"})!`
+                  : `Chưa đọc được biến từ Cloudflare Pages: ${updatedCfg.cloudflareStatus?.error || updatedCfg.cloudflareApiStatus?.error || "kiểm tra Relay Secret / API Token"}`;
                 return {
                   status: cfOk ? 200 : 502,
                   data: {
                     ok: cfOk,
                     config: updatedCfg,
-                    message: cfOk
-                      ? `Đã kéo trạng thái mới nhất từ Cloudflare Pages (${updatedCfg.readyProviders.join(" / ").toUpperCase() || "đã kết nối"})!`
-                      : `Chưa đọc được biến từ Cloudflare Pages: ${updatedCfg.cloudflareStatus?.error || updatedCfg.cloudflareApiStatus?.error || "kiểm tra Relay Secret / API Token"}`,
+                    message,
+                    ...(!cfOk ? { error: message } : {}),
                   },
                 };
               }
@@ -5200,61 +5202,34 @@ async function main() {
                     }
                   }
                 }
-              } else if (turso && tursoHydrated) {
-                if (peek?.Session) {
+              } else {
+                if (turso && tursoHydrated && peek?.Session) {
                   // PK lookup (1 row read on miss, 60s negative cache): prevents mid-game -1101 kicks across Render zero-downtime deploys!
                   await hydrateSessionFromTursoIfMissing(peek.Session);
                 }
-                // B.1 Lazy-Load: resolve playerId from payload or stateless/DB session and ensure snapshot is loaded in RAM
-                if (snapshotStore && snapshotStore.isEnabled()) {
-                  let lazyPid = peekPlayerId;
-                  if (!lazyPid && peek?.Session) {
-                    const sessStr = String(peek.Session).trim();
-                    if (sessStr.startsWith("inu1.")) {
-                      try {
-                        const verified = verifyStatelessSession(sessStr);
-                        if (verified?.player_id) lazyPid = String(verified.player_id).trim();
-                      } catch { /* ignore */ }
-                    }
-                    if (!lazyPid) {
-                      const lzConn = db.getConnection();
-                      try {
-                        const sRow = lzConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [sessStr]).fetchone();
-                        if (sRow?.player_id) lazyPid = String(sRow.player_id);
-                      } finally {
-                        lzConn.close();
-                      }
-                    }
+                if (!peekPlayerId && peek?.Session) {
+                  const sessStr = String(peek.Session).trim();
+                  if (sessStr.startsWith("inu1.")) {
+                    try {
+                      const verified = verifyStatelessSession(sessStr);
+                      if (verified?.player_id) peekPlayerId = String(verified.player_id).trim();
+                    } catch { /* ignore */ }
                   }
-                  if (lazyPid) {
-                    peekPlayerId = lazyPid;
-                    await snapshotStore.ensurePlayerLoaded(lazyPid);
+                  if (!peekPlayerId) {
+                    const lzConn = db.getConnection();
+                    try {
+                      const sRow = lzConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [sessStr]).fetchone();
+                      if (sRow?.player_id) peekPlayerId = String(sRow.player_id);
+                    } finally {
+                      lzConn.close();
+                    }
                   }
                 }
-                if (isWithinBootRefreshWindow()) {
-                  let refreshPid = peekPlayerId;
-                  if (!refreshPid && peek?.Session) {
-                    const sessStr = String(peek.Session).trim();
-                    if (sessStr.startsWith("inu1.")) {
-                      try {
-                        const verified = verifyStatelessSession(sessStr);
-                        if (verified?.player_id) refreshPid = String(verified.player_id).trim();
-                      } catch { /* ignore */ }
-                    }
-                    if (!refreshPid) {
-                      const sConn = db.getConnection();
-                      try {
-                        const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [sessStr]).fetchone();
-                        if (sRow?.player_id) refreshPid = String(sRow.player_id);
-                      } finally {
-                        sConn.close();
-                      }
-                    }
-                  }
-                  if (refreshPid) {
-                    peekPlayerId = refreshPid;
-                    await refreshPlayerFromTursoOnceOnBoot(refreshPid);
-                  }
+                if (peekPlayerId && snapshotStore && snapshotStore.isEnabled()) {
+                  await snapshotStore.ensurePlayerLoaded(peekPlayerId);
+                }
+                if (peekPlayerId && turso && tursoHydrated && isWithinBootRefreshWindow()) {
+                  await refreshPlayerFromTursoOnceOnBoot(peekPlayerId);
                 }
               }
             } catch {
@@ -5951,7 +5926,10 @@ async function main() {
                     return null;
                   });
                   if (recall?.recalled !== true) {
-                    return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
+                    return sendJson(res, { ok: false, retryable: true, error: "Player handoff in progress" }, 503);
+                  }
+                  if (snapshotStore) {
+                    await snapshotStore.ensurePlayerLoaded(redeemPid);
                   }
                 }
                 out = portalApi.portalRedeemGiftcode(reqDb.conn, tok, payload);

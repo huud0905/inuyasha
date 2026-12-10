@@ -938,6 +938,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     "givetreasure", "treasurecompose", "treasurelvup", "treasurelvupmax", "treasurestepup", "treasurestepupmax", "equipcompose",
   ].includes(method)) {
     const value = arg(data, 0, {});
+    if (
+      ["treasurelvup", "treasurelvupmax", "treasurestepup", "treasurestepupmax"].includes(method) &&
+      typeof value !== "string" && typeof value !== "number"
+    ) {
+      return err("ID bảo vật không hợp lệ");
+    }
     const item = _dict(value);
     const isTestAllowed = Boolean(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited());
     if (method === "givetreasure") {
