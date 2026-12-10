@@ -562,12 +562,20 @@ private:
         if (m_pos < m_len && m_data[m_pos] == '.') {
             isIntegerToken = false;
             ++m_pos;
+            if (m_pos >= m_len || m_data[m_pos] < '0' || m_data[m_pos] > '9') {
+                m_error = "Invalid number with trailing decimal point";
+                return false;
+            }
             while (m_pos < m_len && m_data[m_pos] >= '0' && m_data[m_pos] <= '9') ++m_pos;
         }
         if (m_pos < m_len && (m_data[m_pos] == 'e' || m_data[m_pos] == 'E')) {
             isIntegerToken = false;
             ++m_pos;
             if (m_pos < m_len && (m_data[m_pos] == '+' || m_data[m_pos] == '-')) ++m_pos;
+            if (m_pos >= m_len || m_data[m_pos] < '0' || m_data[m_pos] > '9') {
+                m_error = "Invalid number with truncated exponent";
+                return false;
+            }
             while (m_pos < m_len && m_data[m_pos] >= '0' && m_data[m_pos] <= '9') ++m_pos;
         }
 

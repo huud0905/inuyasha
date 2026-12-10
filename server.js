@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r459";
+const APP_VERSION = "r460";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5047,6 +5047,31 @@ async function main() {
       };
 
       if (req.method === "POST") {
+        const reqClientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "127.0.0.1").split(",")[0].trim();
+        if (
+          pathLower.startsWith("/api/sdk/") ||
+          pathLower.startsWith("/sdk/") ||
+          pathLower.startsWith("/api/portal/") ||
+          pathLower === "/api/pay/login"
+        ) {
+          globalThis._inuAuthIpRateLimits = globalThis._inuAuthIpRateLimits || new Map();
+          const rlMap = globalThis._inuAuthIpRateLimits;
+          const nowMs = Date.now();
+          if (rlMap.size > 4000) {
+            for (const [k, v] of rlMap.entries()) {
+              if (nowMs > v.resetAt) rlMap.delete(k);
+            }
+          }
+          let bucket = rlMap.get(reqClientIp);
+          if (!bucket || nowMs > bucket.resetAt) {
+            bucket = { count: 0, resetAt: nowMs + 15000 };
+            rlMap.set(reqClientIp, bucket);
+          }
+          bucket.count += 1;
+          if (bucket.count > 45) {
+            return sendJson(res, { ok: false, Status: -1, error: "Quá nhiều yêu cầu, vui lòng thử lại sau giây lát!" }, 429);
+          }
+        }
         const bodyStr = await readBody(req);
 
         if (
@@ -5849,7 +5874,8 @@ async function main() {
                 }
               }
             } else if (pathLower === "/api/portal/forgot-password/request") {
-              out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload);
+              const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+              out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload, { clientIp });
             } else if (pathLower === "/api/portal/forgot-password/confirm") {
               out = await portalApi.portalForgotPasswordConfirm(reqDb.conn, payload);
             } else {
@@ -6095,9 +6121,12 @@ async function main() {
 
         if (pathLower.startsWith("/api/pay/order/")) {
           const code = decodeURIComponent(urlPath.slice("/api/pay/order/".length)).trim();
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = tokStr ? vietqr.verifyPayToken(tokStr) : null;
           const pConn = db.getConnection();
           try {
-            const order = vietqr.getPublicOrderStatus(pConn, code);
+            const order = vietqr.getPublicOrderStatus(pConn, code, { includePrivate: Boolean(tok && tok.accountId) });
             if (!order) return sendJson(res, { ok: false, error: "Không tìm thấy đơn nạp!" }, 404);
             return sendJson(res, { ok: true, order }, 200);
           } finally {
@@ -6286,10 +6315,13 @@ async function main() {
     let rxBuf = Buffer.alloc(0);
 
     const MAX_WS_RX_BYTES = 256 * 1024;
-    socket.on("data", async (chunk) => {
+    meta._msgQueue = Promise.resolve();
+    socket.on("data", (chunk) => {
       if (shuttingDown) return;
-      beginInFlightOp();
-      try {
+      meta._msgQueue = meta._msgQueue.then(async () => {
+        if (shuttingDown) return;
+        beginInFlightOp();
+        try {
         meta.lastRxAt = Math.floor(Date.now() / 1000);
         if (rxBuf.length + chunk.length > MAX_WS_RX_BYTES) {
           chatClients.delete(socket);
@@ -6341,20 +6373,39 @@ async function main() {
               godDomainWs.registerClient(socket, meta);
               const loginSess = String(packet.Session || packet.SessionId || params[1] || "").trim();
               const loginPid = String(params[0] || packet.PlayerId || meta.playerId || "").trim();
+              let authedPid = "";
               if (loginSess) {
                 const sConn = db.getConnection();
                 try {
-                  const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [loginSess]).fetchone();
-                  if (sRow && sRow.player_id) {
-                    meta.sessionId = loginSess;
-                    meta.playerId = String(sRow.player_id);
+                  if (loginSess.startsWith("inu1.")) {
+                    const sv = verifyStatelessSession(loginSess);
+                    if (sv && !sv.expired && sv.player_id && (!loginPid || String(sv.player_id) === loginPid)) {
+                      authedPid = String(sv.player_id);
+                    }
+                  }
+                  if (!authedPid) {
+                    const sRow = sConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [loginSess]).fetchone();
+                    if (sRow && sRow.player_id && (!loginPid || String(sRow.player_id) === loginPid)) {
+                      authedPid = String(sRow.player_id);
+                    }
+                  }
+                  if (authedPid) {
+                    const banMap = admin_engine.getBannedPlayers(sConn);
+                    if (banMap && banMap[authedPid]) {
+                      authedPid = "";
+                    }
                   }
                 } finally {
                   sConn.close();
                 }
-              } else if (loginPid) {
-                meta.playerId = loginPid;
               }
+              if (!authedPid) {
+                wsSend(socket, { Code: -1, Status: -1, Id: msgId, ModuleName: modName, MethodName: methName, Message: "Unauthorized session" });
+                try { socket.end(); } catch {}
+                return;
+              }
+              meta.sessionId = loginSess;
+              meta.playerId = authedPid;
               wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { PlayerId: meta.playerId, TimeTick: Math.floor(Date.now() / 1000) }, Value: { PlayerId: meta.playerId } });
               markPlayerActivity(meta.playerId);
               godDomainWs.onPlayerLogin(socket, meta);
@@ -6576,6 +6627,9 @@ async function main() {
       } finally {
         endInFlightOp();
       }
+      }).catch((qErr) => {
+        console.warn("[WS] Message queue error:", qErr?.message || qErr);
+      });
     });
 
     socket.on("close", () => {

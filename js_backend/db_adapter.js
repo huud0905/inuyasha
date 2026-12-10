@@ -333,7 +333,7 @@ export class NodeSqliteDB {
       },
       close: () => {
         if (handle._txActive && shared._inTx) {
-          shared.commit();
+          shared.rollback();
           handle._txActive = false;
         }
       },

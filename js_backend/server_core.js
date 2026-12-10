@@ -321,6 +321,21 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const prev_flag = prev_nd ? Number(prev_nd.flag) : 0;
   const prev_star = prev_nd && prev_nd.star_count !== null && prev_nd.star_count !== undefined ? Number(prev_nd.star_count) : 0;
 
+  if (!nodeRow) {
+    return formatRpcResponse({}, null, -1118, "Ải chiến đấu không tồn tại!");
+  }
+  if (node_id !== 1111 && prev_flag <= 0) {
+    const chRow = queryOne(
+      conn,
+      "SELECT chapter_id FROM player_chapters WHERE player_id = ? AND chapter_id = ? LIMIT 1",
+      [player_id, ch_id]
+    );
+    const chFirstNode = ch_id * 100 + 11;
+    if (!chRow || node_id !== chFirstNode) {
+      return formatRpcResponse({}, null, -1118, "Ải chiến đấu này chưa được mở khóa!");
+    }
+  }
+
   if (!is_win) {
     return formatRpcResponse({
       IsSuccess: "False",
@@ -1561,17 +1576,20 @@ export function handleRpcRequest(conn, rawBodyStr) {
     } else if (key === "battle.drawbox") {
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       let box_id = data.length > 1 ? safeInt(data[1], 0) : 0;
+      let chCfg = null;
+      try {
+        const chItems = loadItems("BattleChapterModel.json") || {};
+        chCfg = chItems[String(ch_id)] || chItems[ch_id] || null;
+      } catch {}
+      if (!chCfg) {
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Chương không tồn tại trong cấu hình!");
+      } else {
       const box_ids = chapterBoxIds(ch_id, false);
       if (!(box_id in box_ids)) {
         box_id = Object.keys(box_ids).length > 0 ? Number(Object.keys(box_ids)[0]) : 0;
       }
       const suffix = resolveBoxSuffix(ch_id, box_id, false);
-      let needStar = 0;
-      try {
-        const chItems = loadItems("BattleChapterModel.json") || {};
-        const chCfg = chItems[String(ch_id)] || chItems[ch_id];
-        if (chCfg) needStar = safeInt(chCfg[`box${suffix.toUpperCase()}NeedStar`], 0);
-      } catch {}
+      const needStar = safeInt(chCfg[`box${suffix.toUpperCase()}NeedStar`], 0);
       runExec(
         conn,
         `INSERT INTO player_chapters (player_id, chapter_id, star_count)
@@ -1623,6 +1641,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           av
         );
       }
+      }
     } else if (key === "battle.onekeydrawboxs") {
       let ch_id = 11;
       let star_ids = [];
@@ -1657,18 +1676,24 @@ export function handleRpcRequest(conn, rawBodyStr) {
         };
       }
 
+      let chCfgOneKey = null;
+      try {
+        const chItems = loadItems("BattleChapterModel.json") || {};
+        chCfgOneKey = chItems[String(ch_id)] || chItems[ch_id] || null;
+      } catch {}
+      if (!chCfgOneKey) {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1, "Chương không tồn tại trong cấu hình!"),
+        };
+      }
+
       runExec(
         conn,
         `INSERT INTO player_chapters (player_id, chapter_id, star_count)
          VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING`,
         [player_id, ch_id]
       );
-
-      let chCfgOneKey = null;
-      try {
-        const chItems = loadItems("BattleChapterModel.json") || {};
-        chCfgOneKey = chItems[String(ch_id)] || chItems[ch_id] || null;
-      } catch {}
 
       const claimed_rewards = [];
       for (const [is_road, box_group] of [[false, star_ids], [true, road_ids]]) {
@@ -2838,29 +2863,6 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
         } else {
           const unlimitedStep = temp_unlimited_config.is_unlimited();
-          const rawMats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
-          if (rawMats.length > 0) {
-            const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
-            const safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
-            const safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
-            const safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
-            if (safeHeroMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Hero", safeHeroMats, { avatar });
-            }
-            if (safeEquipMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Equip", safeEquipMats, { avatar });
-            }
-            if (safeTreasureMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Treasure", safeTreasureMats, { avatar });
-            }
-          }
-
-          splitStackForSingleUse(conn, player_id, "Hero", hid, {
-            avatar,
-            emitTarget: false,
-            excludeIds: new Set(rawMats),
-          });
-
           const old_step = Number(h_row.step);
           const class_id = Number(hm.stepUpClassID || 10);
           const hstep_rows = apk_config_engine._load_items("HeroStepRelation.json") || {};
@@ -2888,6 +2890,45 @@ export function handleRpcRequest(conn, rawBodyStr) {
           } else {
             req_props_step.set(16050001, 100);
           }
+
+          if (!unlimitedStep) {
+            if (gold < cost_gold) {
+              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để đột phá Tướng!") };
+            }
+            for (const [mid, reqAmt] of req_props_step.entries()) {
+              const propRow = queryOne(
+                conn,
+                "SELECT COALESCE(SUM(num), 0) AS total_num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
+                [player_id, mid]
+              );
+              if (Number(propRow?.total_num || 0) < reqAmt) {
+                return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
+              }
+            }
+          }
+
+          const rawMats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
+          if (rawMats.length > 0) {
+            const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
+            const safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
+            const safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
+            const safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
+            if (safeHeroMats.length > 0) {
+              consumeStackedEntityBatch(conn, player_id, "Hero", safeHeroMats, { avatar });
+            }
+            if (safeEquipMats.length > 0) {
+              consumeStackedEntityBatch(conn, player_id, "Equip", safeEquipMats, { avatar });
+            }
+            if (safeTreasureMats.length > 0) {
+              consumeStackedEntityBatch(conn, player_id, "Treasure", safeTreasureMats, { avatar });
+            }
+          }
+
+          splitStackForSingleUse(conn, player_id, "Hero", hid, {
+            avatar,
+            emitTarget: false,
+            excludeIds: new Set(rawMats),
+          });
 
           if (unlimitedStep) {
             gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);

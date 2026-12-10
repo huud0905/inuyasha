@@ -1336,11 +1336,13 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       ? mapObj.map((zjId, idx) => [idx, zjId])
       : Object.entries(mapObj || {}).map(([subIdx, zjId]) => [toInt(subIdx, 1) - 1, zjId]);
     const zjAvatar = {};
+    const ownedZjIds = new Set((Array.isArray(st.Items) ? st.Items : []).map((z) => String(z.Id)));
     for (const [rawIdx, zjId] of entries) {
       const i = Math.max(0, Math.min(5, toInt(rawIdx, 0)));
       const newId = isValidEntityId(zjId) ? String(zjId) : EMPTY_ENTITY_ID;
       // Clear from any other slot/position if swapping an already-equipped Yêu Hồn
       if (newId !== EMPTY_ENTITY_ID) {
+        if (!ownedZjIds.has(newId)) continue;
         splitStackForSingleUse(conn, playerId, "Zhenjue", newId, { stateObj: st, autoSave: false, avatar: zjAvatar });
         for (const [, otherArr] of Object.entries(st.SlotZhenjue || {})) {
           if (!Array.isArray(otherArr)) continue;
@@ -1554,6 +1556,10 @@ function handleDemon(conn, playerId, method, data, ctx) {
 
   if (method === "selectbuff") {
     const heroId = toStr(arg(data, 0, ""));
+    const ownedHero = heroId
+      ? conn.execute("SELECT id FROM player_heroes WHERE id = ? AND player_id = ? LIMIT 1", [heroId, playerId]).fetchone()
+      : null;
+    if (!ownedHero) return err("Không tìm thấy tướng để chọn kỹ năng Yêu Hóa");
     const rawBuffs = arg(data, 1, "");
     let buffIds = [];
     if (Array.isArray(rawBuffs)) {
@@ -1571,7 +1577,10 @@ function handleDemon(conn, playerId, method, data, ctx) {
     } else if (typeof rawBuffs === "number" && Number.isFinite(rawBuffs) && rawBuffs > 0) {
       buffIds = [rawBuffs];
     }
-    const cleanIds = [...new Set(buffIds.map((x) => toInt(x, 0)).filter((n) => n > 0))];
+    const buffTbl = getLuaItems("DemonBuffModel.lua") || getLuaItems("DemonSkillModel.lua") || {};
+    const hasBuffCfg = Object.keys(buffTbl).length > 0;
+    const cleanIds = [...new Set(buffIds.map((x) => toInt(x, 0)).filter((n) => n > 0 && (!hasBuffCfg || buffTbl[String(n)])))]
+      .slice(0, 6);
     const buffStr = cleanIds.join(",");
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
     meta.DemonBuff = buffStr;
@@ -2606,6 +2615,8 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     if (!isValidEntityId(bigId)) {
       delete st.SlotBig[String(slotId)];
     } else {
+      const ownedBig = (Array.isArray(st.Big) ? st.Big : []).some((b) => String(b.Id) === bigId);
+      if (!ownedBig) return err("Bạn không sở hữu Thần Ấn Lớn này");
       splitStackForSingleUse(conn, playerId, "GodindiaBig", bigId, { stateObj: st, autoSave: false });
       for (const [k, v] of Object.entries(st.SlotBig)) {
         if (String(v) === bigId) delete st.SlotBig[k];
@@ -2623,9 +2634,15 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     const equipId = toStr(arg(data, 0, ""));
     const smallId = toStr(arg(data, 1, EMPTY_ENTITY_ID));
     const eqAv = {};
+    if (equipId) {
+      const ownedEq = conn.execute("SELECT id FROM player_equips WHERE id = ? AND player_id = ? LIMIT 1", [equipId, playerId]).fetchone();
+      if (!ownedEq) return err("Không tìm thấy trang bị để gắn Thần Ấn");
+    }
     if (!isValidEntityId(smallId)) {
       delete st.EquipSmall[equipId];
     } else {
+      const ownedSmall = (Array.isArray(st.Small) ? st.Small : []).some((sm) => String(sm.Id) === smallId);
+      if (!ownedSmall) return err("Bạn không sở hữu Thần Ấn Nhỏ này");
       if (equipId) splitStackForSingleUse(conn, playerId, "Equip", equipId, { avatar: eqAv });
       splitStackForSingleUse(conn, playerId, "GodindiaSmall", smallId, { stateObj: st, autoSave: false });
       for (const [k, v] of Object.entries(st.EquipSmall)) {
@@ -2649,6 +2666,14 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
 
 function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
   if (key === "upred.stepup") {
+    const p = getPlayerRow(conn, playerId);
+    const gender = toInt(p.gender, 1);
+    const slot1 = conn.execute("SELECT hero_id, hero_model_id FROM player_slots WHERE player_id = ? AND slot_id = 1", [playerId]).fetchone();
+    let protoRow = slot1?.hero_id
+      ? conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [slot1.hero_id, playerId]).fetchone()
+      : conn.execute("SELECT * FROM player_heroes WHERE player_id = ? ORDER BY rowid ASC LIMIT 1", [playerId]).fetchone();
+    if (!protoRow) return err("Không tìm thấy nhân vật chính");
+
     const upState = load_feature_state(conn, playerId, "v600_upred", () => ({ Step: 0 }));
     const curStep = toInt(upState.Step, 0);
     if (curStep >= 7) return err("Nhân vật chính đã đạt bậc Thăng Đỏ tối đa");
@@ -2661,15 +2686,6 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
 
     upState.Step = nextStep;
     save_feature_state(conn, playerId, "v600_upred", upState);
-
-    const p = getPlayerRow(conn, playerId);
-    const gender = toInt(p.gender, 1);
-    // Find protagonist in slot 1 (or first hero with specialType == 255)
-    const slot1 = conn.execute("SELECT hero_id, hero_model_id FROM player_slots WHERE player_id = ? AND slot_id = 1", [playerId]).fetchone();
-    let protoRow = slot1?.hero_id
-      ? conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [slot1.hero_id, playerId]).fetchone()
-      : conn.execute("SELECT * FROM player_heroes WHERE player_id = ? ORDER BY rowid ASC LIMIT 1", [playerId]).fetchone();
-    if (!protoRow) return err("Không tìm thấy nhân vật chính");
 
     const oldModelId = toInt(protoRow.hero_model_id, 12010001);
     let newModelId = oldModelId;
@@ -3544,6 +3560,14 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   }
 
   if (key === "bddinfo.onekeymax") {
+    const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
+    const bddSt = load_feature_state(conn, playerId, "v600_bddinfo_onekey", () => ({ Day: 0, Count: 0 }));
+    if (toInt(bddSt.Day, 0) === vnDay && toInt(bddSt.Count, 0) >= 1) {
+      return err("Hôm nay đã hoàn thành càn quét Bát Đồ Đồ rồi");
+    }
+    bddSt.Day = vnDay;
+    bddSt.Count = (toInt(bddSt.Day, 0) === vnDay ? toInt(bddSt.Count, 0) : 0) + 1;
+    save_feature_state(conn, playerId, "v600_bddinfo_onekey", bddSt);
     const p = getPlayerRow(conn, playerId);
     const reward = buildBasicReward(50000, 16050002, 10, 1605);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
@@ -3569,6 +3593,13 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   }
 
   if (key === "gddh.onekeychallenge") {
+    const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
+    const gddhSt = load_feature_state(conn, playerId, "v600_gddh_onekey", () => ({ Day: 0, Count: 0 }));
+    const usedToday = toInt(gddhSt.Day, 0) === vnDay ? toInt(gddhSt.Count, 0) : 0;
+    if (usedToday >= 5) return err("Đã hết lượt khiêu chiến nhanh hôm nay");
+    gddhSt.Day = vnDay;
+    gddhSt.Count = usedToday + 1;
+    save_feature_state(conn, playerId, "v600_gddh_onekey", gddhSt);
     const reward = buildBasicReward(25000, 16050001, 5, 1605);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     return ok({ IntervalNum: 150, BaseGetGameResourceList: [reward] }, av);
@@ -3595,12 +3626,19 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   }
 
   if (key === "xhzw.xhzwalterluckforonekey") {
+    const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
+    const xhSt = load_feature_state(conn, playerId, "v600_xhzw_onekey", () => ({ Day: 0, Count: 0 }));
+    const usedToday = toInt(xhSt.Day, 0) === vnDay ? toInt(xhSt.Count, 0) : 0;
+    if (usedToday >= 5) return err("Đã đạt giới hạn lượt đổi vận hôm nay");
+    xhSt.Day = vnDay;
+    xhSt.Count = usedToday + 1;
+    save_feature_state(conn, playerId, "v600_xhzw_onekey", xhSt);
     const reward = buildBasicReward(20000, 16050001, 5, 1605);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     return ok({
       Integral: 1000,
       PerIntegral: 200,
-      AlterCount: 5,
+      AlterCount: xhSt.Count,
       TotalAlterCount: 20,
       LipNum: 10,
       BaseGetGameResourceList: [reward],
@@ -3803,11 +3841,15 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const winNum = toInt(arg(data, 0, 1), 1);
       const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
       if (claimed.has(String(winNum))) return err("Rương thưởng thắng Vạn Cổ Đại Hội này đã nhận");
-      claimed.add(String(winNum));
-      st.RewardState = [...claimed].join(",");
       const boxTbl = getLuaItems("FairpvpBoxRelation.lua");
       const boxRow = boxTbl[String(winNum)] || null;
-      const reward = rewardOrFallback(boxRow?.reward, buildBasicReward(25000, 16050001, 10, 1605));
+      if (!boxRow || !boxRow.reward) return err("Mốc phần thưởng không tồn tại");
+      const needWins = toInt(boxRow.winNum ?? boxRow.ID ?? winNum, winNum);
+      if (toInt(st.WinNum, 0) < needWins) return err("Chưa đạt đủ số trận thắng để nhận rương này");
+      claimed.add(String(winNum));
+      st.RewardState = [...claimed].join(",");
+      const reward = rewardOrFallback(boxRow.reward, null);
+      if (!reward) return err("Phần thưởng cấu hình không hợp lệ");
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
@@ -4060,11 +4102,16 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       const num = toInt(arg(data, 0, 1), 1);
       const claimed = new Set(String(st.Info.Reward || "").split(",").filter(Boolean));
       if (claimed.has(String(num))) return err("Phần thưởng lượt Bí Cảnh này đã nhận");
-      claimed.add(String(num));
-      st.Info.Reward = [...claimed].join(",");
       const numRewardTbl = getLuaItems("UnchartedNumRewardRelation.lua");
       const rRow = numRewardTbl[String(num)] || null;
-      const reward = rewardOrFallback(rRow?.reward, buildBasicReward(30000, 16050115, 2000, 1605));
+      if (!rRow || !rRow.reward) return err("Mốc phần thưởng Bí Cảnh không tồn tại");
+      const curProg = Math.max(toInt(st.Info.WinNum, 0), toInt(st.Info.ChallengeNum, 0), toInt(st.Info.FightNum, 0));
+      const needProg = toInt(rRow.num ?? rRow.ID ?? num, num);
+      if (curProg < needProg) return err("Chưa đạt đủ lượt khiêu chiến Bí Cảnh");
+      claimed.add(String(num));
+      st.Info.Reward = [...claimed].join(",");
+      const reward = rewardOrFallback(rRow.reward, null);
+      if (!reward) return err("Phần thưởng cấu hình không hợp lệ");
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Info: st.Info, BaseGetGameResourceList: [reward] }, av);
@@ -4736,11 +4783,21 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
     if (method === "drawchallengereward") {
       const winNum = toInt(arg(data, 0, 1), 1);
+      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
+      const validWins = new Set(
+        String(gdCfg.boxWinNum || "1,3,5,10")
+          .split(",")
+          .map((x) => toInt(x, 0))
+          .filter((n) => n > 0)
+      );
+      if (winNum <= 0 || (validWins.size > 0 && !validWins.has(winNum)) || winNum > 50) {
+        return err("Mốc phần thưởng thắng Thần Vực không hợp lệ");
+      }
+      if (toInt(st.WinNum, 0) < winNum) return err("Chưa đạt đủ số trận thắng Thần Vực");
       const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
       if (claimed.has(String(winNum))) return err("Phần thưởng thắng Thần Vực này đã nhận");
       claimed.add(String(winNum));
       st.RewardState = [...claimed].join(",");
-      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
       const reward = rewardOrFallback(gdCfg.boxGoods, { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 200 }] });
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
@@ -4748,13 +4805,17 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
     if (method === "gainreward") {
       const gainNum = toInt(arg(data, 0, 30), 30);
+      const gainTbl = getLuaItems("GoddomainGainRelation.lua");
+      const gainRow = gainTbl[String(gainNum)] || null;
+      if (!gainRow || !gainRow.reward) return err("Mốc thưởng công tích không tồn tại");
+      const needScore = toInt(gainRow.needGain ?? gainRow.gainNum ?? gainRow.ID ?? gainNum, gainNum);
+      if (toInt(st.Score, 0) < needScore) return err("Chưa đạt đủ công tích để nhận thưởng");
       const claimed = new Set(String(st.ScoreRewardState || "").split(",").filter(Boolean));
       if (claimed.has(String(gainNum))) return err("Phần thưởng công tích này đã nhận");
       claimed.add(String(gainNum));
       st.ScoreRewardState = [...claimed].join(",");
-      const gainTbl = getLuaItems("GoddomainGainRelation.lua");
-      const gainRow = gainTbl[String(gainNum)] || null;
-      const reward = rewardOrFallback(gainRow?.reward, { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 300 }] });
+      const reward = rewardOrFallback(gainRow.reward, null);
+      if (!reward) return err("Phần thưởng cấu hình không hợp lệ");
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ RewardState: st.ScoreRewardState, BaseGetGameResourceList: [reward] }, av);
@@ -4879,6 +4940,12 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       const existingPoint = mapState.Points[String(pointId)];
       if (existingPoint && String(existingPoint.OwnerPlayerId) === String(playerId) && now - toInt(existingPoint.OccupyTime, 0) < 30) {
         return err("Bạn đã chiếm lĩnh cứ điểm này rồi");
+      }
+      if (existingPoint && existingPoint.OwnerPlayerId && String(existingPoint.OwnerPlayerId) !== String(playerId)) {
+        const ownerRow = getPlayerRow(conn, String(existingPoint.OwnerPlayerId));
+        if (ownerRow && toInt(p.fap, 0) < toInt(ownerRow.fap, 0)) {
+          return err("Lực chiến chưa đủ để đánh bại chủ cứ điểm hiện tại");
+        }
       }
       if (now - toInt(st.LastOccupyAt, 0) < 5) {
         return err("Thao tác chiếm cứ điểm quá nhanh");

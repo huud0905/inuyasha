@@ -285,6 +285,7 @@ end
 
 --- 清空玩家角色缓存数据
 function NetworkResData:clearPlayerCacheInfo()
+    self.mTimeTick = 0
     if GuideMng then
         GuideMng.mEventIdMap = nil
         GuideMng.mLevelGuideIdMap = nil
@@ -819,7 +820,11 @@ function NetworkResData:updateAvatar(avatar)
                 end
             end
             -- 把请求到的数据更新到缓存中
-            for _, item in pairs(type(itemList) == "table" and itemList or {}) do
+            local normalizedList = itemList
+            if type(itemList) == "table" and (itemList.Id ~= nil or itemList.GoodsModelId ~= nil or itemList.ModelId ~= nil) then
+                normalizedList = { itemList }
+            end
+            for _, item in pairs(type(normalizedList) == "table" and normalizedList or {}) do
                 if type(item) == "table" then
                     self:insertGoodsItem(item, oldNumById[item.Id] or 0)
                 end

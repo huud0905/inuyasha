@@ -32,6 +32,16 @@ function GameLoginScene:ctor()
     -- 开始页面的背景和特效，整理到了StartPageBgLayer中，因为预加载页面也需要相同的效果
     local tempLayer = require("Common.StartPageBgLayer").new()
     self:addChild(tempLayer)
+    if type(self.registerScriptHandler) == "function" then
+        self:registerScriptHandler(function(event)
+            if event == "exit" or event == "cleanup" then
+                if autoLoginSchedule then
+                    scheduler:unscheduleScriptEntry(autoLoginSchedule)
+                    autoLoginSchedule = nil
+                end
+            end
+        end)
+    end
     --
     --    local debugModel = tonumber(IPlatform:getInstance():getConfigItem("Debug"))
     --    if debugModel > 0 and CCApplication:getInstance():getTargetPlatform() ~= kTargetAndroid then
@@ -180,8 +190,10 @@ function GameLoginScene:autoLogin()
         print("wait 4s to auto login...")
         LoadingWait:begin(self)
         autoLoginSchedule = scheduler:scheduleScriptFunc(function()
-        scheduler:unscheduleScriptEntry(autoLoginSchedule)
-        autoLoginSchedule = nil
+        if autoLoginSchedule then
+            scheduler:unscheduleScriptEntry(autoLoginSchedule)
+            autoLoginSchedule = nil
+        end
 
         print("auto login beg")
         launchStepInfo(4, 0, "login beg")

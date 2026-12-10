@@ -1415,7 +1415,13 @@ function _xxbz_drawreward(conn, player_id, data, ctx) {
     const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
     const req_hurt = _as_int(_arg(data, 1), 0);
-    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id) || state.XxbzList[0];
+    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
+    if (!box) {
+        return err("Không tìm thấy rương tương ứng!");
+    }
+    if (_as_int(box.IsPass, 0) !== 1) {
+        return err("Chưa vượt ải, không thể nhận rương thưởng!");
+    }
     if (_as_int(box.IsDraw, 0) >= 1) {
         return err("Đã nhận rương này rồi!");
     }

@@ -296,9 +296,22 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (key === "newwraith.lvup") {
     const state = _state(conn, player_id, "newwraith", emptyState);
-    state.Lv = _int(state.Lv) + Math.max(1, _int(arg(data, 0, 1), 1));
+    const inc = Math.max(1, _int(arg(data, 0, 1), 1));
+    if (inc > 10) {
+      return err("Mức tăng cấp Oan Hồn không hợp lệ!");
+    }
+    const costGold = inc * 5000;
+    let spendAv = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      const [okSpend, sAv] = spend_currency(conn, player_id, "gold", costGold);
+      if (!okSpend) {
+        return err("Không đủ Vàng để nâng cấp Oan Hồn!");
+      }
+      spendAv = sAv || {};
+    }
+    state.Lv = _int(state.Lv) + inc;
     _save(conn, player_id, "newwraith", state);
-    return ok({ WraithInfo: { Lv: state.Lv }, Lv: state.Lv }, avatar);
+    return ok({ WraithInfo: { Lv: state.Lv }, Lv: state.Lv }, { ...spendAv, ...avatar });
   }
 
   if (module === "pet" && [
@@ -1024,6 +1037,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         gained_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
       }
 
+      const current_gold = _int(player?.gold);
+      if (!temp_unlimited_config.is_unlimited() && gained_exp > 0 && current_gold < gained_exp) {
+        return err("Không đủ Vàng để cường hóa Bảo Vật!");
+      }
       if (gained_exp > 0) {
         splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
       }
@@ -1040,7 +1057,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         );
       }
 
-      const current_gold = _int(player?.gold);
       gold = temp_unlimited_config.is_unlimited()
         ? Math.max(current_gold, temp_unlimited_config.UNLIMITED_CURRENCY)
         : Math.max(0, current_gold - gained_exp);
@@ -1458,24 +1474,65 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         ConsumedTreasureIds: cBatch.depletedIds,
       }, avatar);
     } else {
+      const max_step_single = _int(model.maxStep || 0);
+      if (max_step_single > 0 && step >= max_step_single) {
+        return err("Bảo vật đã đạt bậc tiến cấp tối đa!");
+      }
+      const value_level = _int(model.valueLv || 1);
+      const relations = _dict(apk_config_engine._load_items("TreasureStepRelation.json"));
+      const relation = get(relations, String(value_level * 1000 + step), null);
+      if (!relation) {
+        return err("Bảo vật đã đạt bậc tiến cấp tối đa!");
+      }
+      const req_lv_single = _int(relation.needLv ?? relation.needLV ?? 0);
+      if (level < req_lv_single) {
+        return err(`Cần cường hóa Bảo Vật đạt cấp ${req_lv_single} trước khi tiến bậc!`);
+      }
+      let cost_gold = 0;
+      const req_props_single = new Map();
+      for (const part of asString(relation.upUseExtraStr || "").split("||")) {
+        const fields = part.split(",").map((field) => field.trim());
+        if (fields.length >= 3) {
+          const amt = Math.max(0, _int(fields[2]));
+          if (amt <= 0) continue;
+          if (fields[0] === "1112") cost_gold += amt;
+          else if (fields[0] === "1605") {
+            const pmid = _int(fields[1]);
+            if (pmid > 0) req_props_single.set(pmid, (req_props_single.get(pmid) || 0) + amt);
+          }
+        }
+      }
+      const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
+      const cur_gold_tstep = _int(player?.gold);
+      const isUnlimStep = temp_unlimited_config.is_unlimited();
+      if (!isUnlimStep && cur_gold_tstep < cost_gold) {
+        return err("Không đủ Vàng để tiến bậc Bảo Vật!");
+      }
+      if (!isUnlimStep && req_props_single.size > 0) {
+        for (const [pmid, needQty] of req_props_single.entries()) {
+          const gr = conn.execute(
+            "SELECT COALESCE(SUM(num), 0) AS total_num FROM player_goods WHERE player_id=? AND category='props' AND goods_model_id=?",
+            [player_id, pmid],
+          ).fetchone();
+          if (_int(gr?.total_num, 0) < needQty) {
+            return err("Không đủ nguyên liệu để tiến bậc Bảo Vật!");
+          }
+        }
+      }
       for (const id of material_ids) {
         if (id && id !== treasure_id) consume_material_one(id);
       }
       splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
 
-      const value_level = _int(model.valueLv || 1);
-      const relations = _dict(apk_config_engine._load_items("TreasureStepRelation.json"));
-      const relation = get(relations, String(value_level * 1000 + step), {});
-      let cost_gold = 0;
-      for (const part of asString(relation.upUseExtraStr || "").split("||")) {
-        const fields = part.split(",").map((field) => field.trim());
-        if (fields.length >= 3 && fields[0] === "1112") {
-          cost_gold += _int(fields[2]);
+      if (!isUnlimStep && req_props_single.size > 0 && typeof ctx?.upsert_player_goods === "function") {
+        const gAv = {};
+        for (const [pmid, needQty] of req_props_single.entries()) {
+          gAv[pmid] = ctx.upsert_player_goods(conn, player_id, "props", pmid, -needQty);
         }
+        avatar.GoodsInfo = { ...(avatar.GoodsInfo || {}), ...gAv };
       }
-      const player = conn.execute("SELECT gold FROM players WHERE player_id=?", [player_id]).fetchone();
-      const cur_gold_tstep = _int(player?.gold);
-      gold = temp_unlimited_config.is_unlimited()
+
+      gold = isUnlimStep
         ? Math.max(cur_gold_tstep, temp_unlimited_config.UNLIMITED_CURRENCY)
         : Math.max(0, cur_gold_tstep - cost_gold);
       conn.execute("UPDATE players SET gold=? WHERE player_id=?", [gold, player_id]);
@@ -1561,6 +1618,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const [value, updated_avatar] = bot_players_engine.perform_treasure_loot(
       conn, player_id, target_id, treasure_id, debris_id, ctx, count, by_count ? "count" : "single",
     );
+    if (value && value.__error) {
+      return err(value.__error);
+    }
     return ok(value, updated_avatar);
   }
 
@@ -1569,6 +1629,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const [value, updated_avatar] = bot_players_engine.perform_treasure_loot(
       conn, player_id, "", treasure_id, 0, ctx, 3, "onekey",
     );
+    if (value && value.__error) {
+      return err(value.__error);
+    }
     return ok(value, updated_avatar);
   }
 

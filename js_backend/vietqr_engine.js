@@ -802,15 +802,23 @@ export function encodeQrMatrix(text) {
 // 5. Signed Web Top-up Auth Token (HMAC-SHA256, 2-hour TTL)
 // ============================================================================
 
+let _ephemeralPayTokenSecret = "";
+
 function getPayTokenSecret() {
-  return String(
+  const configured = String(
     process.env.PAY_TOKEN_SECRET ||
     process.env.ADMIN_TOKEN ||
     process.env.INU_SSO_SECRET ||
     process.env.ADMIN_KEY ||
     process.env.TURSO_AUTH_TOKEN ||
-    "inuyasha-vietqr-default-secret-2026"
-  );
+    ""
+  ).trim();
+  if (configured) return configured;
+  if (!_ephemeralPayTokenSecret) {
+    _ephemeralPayTokenSecret = crypto.randomBytes(32).toString("hex");
+    console.warn("[VietQR] WARNING: Missing PAY_TOKEN_SECRET ENV. Using ephemeral 32-byte secret for this process.");
+  }
+  return _ephemeralPayTokenSecret;
 }
 
 function getPayTokenVerifySecrets() {
@@ -826,7 +834,7 @@ function getPayTokenVerifySecrets() {
   if (configured.length > 0) {
     return [...new Set([getPayTokenSecret(), ...configured])];
   }
-  return ["inuyasha-vietqr-default-secret-2026"];
+  return [getPayTokenSecret()];
 }
 
 export function signScopedToken(kind, payloadObj, ttlSec = 180) {
@@ -1298,7 +1306,7 @@ export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, pa
   return null;
 }
 
-export function getPublicOrderStatus(conn, codeOrId) {
+export function getPublicOrderStatus(conn, codeOrId, opts = {}) {
   const raw = String(codeOrId || "").trim();
   if (!raw) return null;
   const order = findOrderByCodeOrId(conn, { orderId: raw, payCode: raw.toUpperCase() });
@@ -1310,12 +1318,12 @@ export function getPublicOrderStatus(conn, codeOrId) {
     status = -2; // Expired
   }
 
+  const includePrivate = Boolean(opts && opts.includePrivate);
   const qrMatrix = status === 0 && order.QrPayload ? encodeQrMatrix(order.QrPayload) : null;
-  const pRow = order.PlayerId ? mp.getPlayerRow(conn, order.PlayerId) : null;
-  return {
+  const pRow = includePrivate && order.PlayerId ? mp.getPlayerRow(conn, order.PlayerId) : null;
+  const out = {
     OrderId: order.OrderId,
     PayCode: order.PayCode || "",
-    PlayerId: order.PlayerId || "",
     PlayerName: order.PlayerName || "",
     ServerId: safeInt(order.ServerId, 1),
     ProductId: order.ProductId || "",
@@ -1345,11 +1353,15 @@ export function getPublicOrderStatus(conn, codeOrId) {
     WebPayUrl: order.WebPayUrl || "",
     Provider: order.Provider || "",
     ReconcileNote: order.ReconcileNote || "",
-    CurrentDiamond: pRow ? safeInt(pRow.diamond, 0) : 0,
-    CurrentVip: pRow ? safeInt(pRow.vip, 0) : safeInt(order.VipAfter, 0),
     VipAfter: safeInt(order.VipAfter, 0),
     VipEXP: safeInt(order.VipEXP, 0),
   };
+  if (includePrivate) {
+    out.PlayerId = order.PlayerId || "";
+    out.CurrentDiamond = pRow ? safeInt(pRow.diamond, 0) : 0;
+    out.CurrentVip = pRow ? safeInt(pRow.vip, 0) : safeInt(order.VipAfter, 0);
+  }
+  return out;
 }
 
 export function fulfillChargeOrder(conn, options) {
@@ -1446,6 +1458,29 @@ function fulfillChargeOrderInSavepoint(
   const pRow = mp.getPlayerRow(conn, pid);
   if (!pRow) {
     throw new Error(`Không tìm thấy nhân vật ${pid} để cộng thưởng đơn ${resolvedOrderId}`);
+  }
+
+  // Atomic PRIMARY KEY claim guard (rolls back automatically with SAVEPOINT on error)
+  const claimFeature = `vietqr_claim:${resolvedOrderId}`;
+  const claimCur = conn.execute(
+    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
+    [mp.GLOBAL_SCOPE, claimFeature, JSON.stringify({ orderId: resolvedOrderId, txKey, at: nowSec() }), nowSec()]
+  );
+  if (claimCur && typeof claimCur.rowcount === "number" && claimCur.rowcount === 0) {
+    return {
+      ok: true,
+      alreadyConfirmed: true,
+      orderId: resolvedOrderId,
+      order,
+    };
+  }
+  if (claimCur && typeof claimCur.changes === "number" && claimCur.changes === 0) {
+    return {
+      ok: true,
+      alreadyConfirmed: true,
+      orderId: resolvedOrderId,
+      order,
+    };
   }
 
   const now = nowSec();

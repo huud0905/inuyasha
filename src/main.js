@@ -3,9 +3,9 @@
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
 import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261208r398';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
-import './cocos_shim/CocosCoreShim.js?v=20261202r148';
-import './cocos_shim/CocosUISpineAudioShim.js?v=20261202r204';
-import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261208r400';
+import './cocos_shim/CocosCoreShim.js?v=20261210r460';
+import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
+import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261210r460';
 import {
   collectCachedSpineBaseTextures,
   getOrCreateSpineNode,
@@ -4220,7 +4220,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r459';
+  const BUILT_CLIENT_VERSION = 'r460';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = BUILT_CLIENT_VERSION;

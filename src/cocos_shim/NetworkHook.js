@@ -1794,13 +1794,55 @@ export class NetworkHook {
           const reqEpoch = this.authEpoch;
           if (body.ServerId) this.setActiveServerId(body.ServerId);
           if (!body.ServerId && this.activeServerId) body.ServerId = this.activeServerId;
-          const res = await fetch(this.getActiveRpcBase() + "/api/rpc", {
+          const rpcUrl = this.getActiveRpcBase() + "/api/rpc";
+          const randArr = new Uint32Array(4);
+          if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+            globalThis.crypto.getRandomValues(randArr);
+          } else {
+            for (let i = 0; i < 4; i++) randArr[i] = (Math.random() * 0xffffffff) >>> 0;
+          }
+          const idemKey = `webrpc_${Array.from(randArr, (p) => p.toString(16).padStart(8, '0')).join('')}`;
+          const rpcInit = {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Idempotency-Key': idemKey,
+            },
             body: JSON.stringify(body),
-          });
-          if (!res.ok) throw new Error(`Backend RPC status ${res.status}`);
-          const text = await res.text();
+          };
+          let text;
+          for (let attempt = 0; attempt <= 1; attempt++) {
+            if (attempt > 0 && reqEpoch !== this.authEpoch) break;
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 20000) : null;
+            try {
+              const res = await fetch(
+                rpcUrl,
+                controller ? { ...rpcInit, signal: controller.signal } : rpcInit
+              );
+              if (res.ok) {
+                text = await res.text();
+                break;
+              }
+              if (attempt === 1 || ![502, 503, 504].includes(res.status)) {
+                throw new Error(`Backend RPC status ${res.status}`);
+              }
+              if (res.body && typeof res.body.cancel === 'function') {
+                res.body.cancel().catch(() => {});
+              }
+            } catch (fetchErr) {
+              if (attempt === 1 || (!controller?.signal.aborted && !(fetchErr instanceof TypeError))) {
+                throw fetchErr;
+              }
+            } finally {
+              if (timer !== null) clearTimeout(timer);
+            }
+            if (reqEpoch !== this.authEpoch) break;
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+          if (text === undefined && reqEpoch !== this.authEpoch) {
+            throw new Error('StaleSession');
+          }
           if (reqEpoch !== this.authEpoch) {
             result = JSON.stringify({ Status: -99998, StaleSession: true, Msg: '' });
           } else {

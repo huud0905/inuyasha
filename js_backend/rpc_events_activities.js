@@ -1285,7 +1285,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         IsFirst: isFirst,
         Ratio: isFirst ? p.FirstRatio : 1,
         DoubleFlag: isFirst ? 1 : 0,
-        PriceVnd: pricesVnd[p.ProductId] || vietqr_engine.getPricePreset("A")[p.ProductId] || p.ChargePoint * 3000,
+        PriceVnd: pricesVnd[p.ProductId] || vietqr.getPricePreset("A")[p.ProductId] || p.ChargePoint * 3000,
         VietQREnabled: payCfg.enabled,
         BankConfigured: payCfg.bankConfigured,
         Provider: payCfg.provider,
@@ -2715,6 +2715,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     entries.forEach((e, idx) => {
       if (e.PlayerId === String(player_id)) myRank = idx + 1;
     });
+    if (myRank === 0 && myScore > 0) {
+      myRank = entries.length + 1;
+    }
     const reqActId = _int(_arg(args, 0, 0), 0);
     const rankEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4430, 6313, 6413] }, end_time);
     const rewardThreshold = 100;
@@ -2985,21 +2988,32 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return total;
     };
 
-    let state = _state(conn, player_id, feature, {
-      Day: Math.floor(now / 86400),
-      Num: 0,
-      BuyCount: 0,
-      DrawnNums: [],
-    });
-    if (!Array.isArray(state.DrawnNums)) state.DrawnNums = [];
-    state.Num = _int(state.Num ?? state.Shakes ?? 0, 0);
-    state.BuyCount = _int(state.BuyCount ?? 0, 0);
-
     const treeEnd = admin_engine.getActiveEventEndTime(
       conn,
       { activityId: enumId, moduleSubs: [4432, 6305, 6405] },
       end_time
     );
+    const vnDayNow = Math.floor((Math.floor(now) + 25200) / 86400);
+    const treeEventInstId = `${enumId}:${treeEnd}`;
+    let state = _state(conn, player_id, feature, {
+      Day: vnDayNow,
+      EventInstanceId: treeEventInstId,
+      Num: 0,
+      BuyCount: 0,
+      DrawnNums: [],
+    });
+    if (_int(state.Day, 0) !== vnDayNow || String(state.EventInstanceId || "") !== treeEventInstId) {
+      state = {
+        Day: vnDayNow,
+        EventInstanceId: treeEventInstId,
+        Num: 0,
+        BuyCount: 0,
+        DrawnNums: [],
+      };
+    }
+    if (!Array.isArray(state.DrawnNums)) state.DrawnNums = [];
+    state.Num = _int(state.Num ?? state.Shakes ?? 0, 0);
+    state.BuyCount = _int(state.BuyCount ?? 0, 0);
 
     if (key.endsWith(".getinfo")) {
       return ok({
@@ -3014,6 +3028,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key.endsWith(".shaketree")) {
+      if (treeEnd > 0 && now >= treeEnd) {
+        return err("Sự kiện Cây Tiền đã kết thúc");
+      }
       const times = Math.max(1, Math.min(10, _int(_arg(args, 1, 1), 1)));
       const totalCost = calcShakeCost(state.Num, times);
       const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", totalCost);
@@ -3312,6 +3329,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.drawgoldhero") {
+      const activeEnd = admin_engine.getActiveEventEndTime(
+        conn,
+        { activityId: activeEnumId, moduleSubs: [4420, 6303, 6403] },
+        end_time
+      );
+      if (activeEnd > 0 && now >= activeEnd) {
+        return err("Sự kiện chiêu mộ đã kết thúc");
+      }
       if (_int(state.DrawGoldHero, 1) !== 0) {
         return err("Chưa mở khóa chọn Tướng Đỏ/Vàng");
       }

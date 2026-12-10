@@ -77,14 +77,14 @@ public:
     }
 
     bool isRechargeSupported() const override {
-        return true;
+        return false;
     }
 
     void recharge(const std::string& orderJson, PlatformCallback callback) override {
         enqueueMainThreadCallback([orderJson, callback]() {
             __android_log_print(ANDROID_LOG_DEBUG, "InuYashaNative", "recharge order: %s", orderJson.c_str());
             if (callback) {
-                callback("{\"ok\":true,\"status\":\"confirmed\"}");
+                callback("{\"ok\":false,\"status\":\"unsupported\",\"message\":\"Android native recharge is not enabled; please use Web VietQR\"}");
             }
         });
     }

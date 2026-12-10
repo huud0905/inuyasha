@@ -76,12 +76,13 @@ local function _isAllowedBackendRt(u)
     if type(u) ~= "string" or u == "" then return false end
     local lu = string.lower(u)
     if not lu:match("^https?://[^/%s]+$") then return false end
-    if lu:find("workers%.dev", 1, false)
-        or lu:find("pages%.dev", 1, false)
-        or lu:find("://inuyasha%.onrender%.com", 1, false) then
-        return false
+    if lu == "https://inuyasha-server.onrender.com"
+        or lu:match("^https://inuyasha%-server%-[a-z0-9%-]+%.onrender%.com$")
+        or lu:match("^https?://localhost[:%d]*$")
+        or lu:match("^https?://127%.0%.0%.1[:%d]*$") then
+        return true
     end
-    return true
+    return false
 end
 local _HOME_PINNED_MODS = {
     -- Guild, Auction & Guild Warfare

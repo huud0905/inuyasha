@@ -746,7 +746,16 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const targetId = String(_arg(data, 0, "") || "");
     const targetRank = _safe_int(_arg(data, 1, 0), 0);
     const myRank = Math.max(1, _safe_int(state.Rank, 7));
-    if (targetRank > 0 && targetRank < myRank) {
+    const arenaCheck = _build_arena_view(conn, player_id, state, ctx);
+    const validList = Array.isArray(arenaCheck?.RankList) ? arenaCheck.RankList : [];
+    const matchedTarget = validList.find(
+      (r) => (targetId && String(r.PlayerId) === targetId) || (targetRank > 0 && _safe_int(r.Rank, 0) === targetRank)
+    );
+    if (!matchedTarget || String(matchedTarget.PlayerId) === String(player_id)) {
+      return err("Đối thủ không tồn tại hoặc không hợp lệ!");
+    }
+    const effRank = _safe_int(matchedTarget.Rank, targetRank);
+    if (effRank > 0 && effRank < myRank) {
       return err("Chỉ có thể càn quét đối thủ xếp hạng thấp hơn bạn");
     }
     const staCost = apk_full_parity_engine.get_pvp_sta_cost() * 5;

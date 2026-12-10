@@ -892,11 +892,34 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
     })
   );
 
-  const slotRows = Array.isArray(preloaded?.slotRows)
+  const rawSlotRows = Array.isArray(preloaded?.slotRows)
     ? preloaded.slotRows
     : cur
         .execute("SELECT * FROM player_slots WHERE player_id = ? ORDER BY slot_id ASC", [playerId])
         .fetchall();
+  const slotById = new Map();
+  for (const r of rawSlotRows) {
+    const sid = Math.trunc(Number(r?.slot_id ?? 0));
+    if (sid >= 1 && sid <= 6) slotById.set(sid, r);
+  }
+  const slotRows = [];
+  for (let sid = 1; sid <= 6; sid += 1) {
+    slotRows.push(
+      slotById.get(sid) || {
+        slot_id: sid,
+        hero_id: "",
+        hero_model_id: 0,
+        weapon_id: "",
+        helmet_id: "",
+        clothes_id: "",
+        necklace_id: "",
+        pants_id: "",
+        shoe_id: "",
+        book_id: "",
+        badge_id: "",
+      }
+    );
+  }
   const filterSet = Array.isArray(slotIds) && slotIds.length > 0 ? new Set(slotIds) : null;
   const slots = [];
 

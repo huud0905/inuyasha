@@ -367,15 +367,36 @@ export function ensure_bot_players(conn) {
 
   const placeholders = rosterKeys.map(() => "?").join(",");
   let count = 0;
+  let playerCount = 0;
+  let heroPlayers = 0;
+  let slotPlayers = 0;
+  const botPids = BOT_ROSTER.map((entry) => entry.player_id);
   try {
     const row = conn
       .execute(`SELECT COUNT(*) FROM accounts WHERE account_key IN (${placeholders})`, rosterKeys)
       .fetchone();
     count = Number(row ? (row[0] !== undefined ? row[0] : Object.values(row)[0]) : 0);
+    const pRow = conn
+      .execute(`SELECT COUNT(*) FROM players WHERE player_id IN (${placeholders})`, botPids)
+      .fetchone();
+    playerCount = Number(pRow ? (pRow[0] !== undefined ? pRow[0] : Object.values(pRow)[0]) : 0);
+    const hRow = conn
+      .execute(`SELECT COUNT(DISTINCT player_id) FROM player_heroes WHERE player_id IN (${placeholders})`, botPids)
+      .fetchone();
+    heroPlayers = Number(hRow ? (hRow[0] !== undefined ? hRow[0] : Object.values(hRow)[0]) : 0);
+    const sRow = conn
+      .execute(`SELECT COUNT(DISTINCT player_id) FROM player_slots WHERE player_id IN (${placeholders})`, botPids)
+      .fetchone();
+    slotPlayers = Number(sRow ? (sRow[0] !== undefined ? sRow[0] : Object.values(sRow)[0]) : 0);
   } catch (_) {
     return;
   }
-  if (count === rosterKeys.length) {
+  if (
+    count === rosterKeys.length &&
+    playerCount === botPids.length &&
+    heroPlayers === botPids.length &&
+    slotPlayers === botPids.length
+  ) {
     return;
   }
 
@@ -1050,7 +1071,7 @@ function _loadSlotFormationMap(conn, pid) {
   const slotToPos = {};
   try {
     const sfRow = conn.execute(
-      "SELECT data_json FROM player_extra WHERE player_id = ? AND key = 'slot_formation'",
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'slot_formation'",
       [pid],
     ).fetchone();
     if (sfRow) {
@@ -1404,6 +1425,10 @@ export function perform_treasure_loot(
   const expPerRun = 300;
   const [unlimited, unlimitedValue] = _unlimited_stamina();
   const stamina = _player_value(conn, playerId, "sta");
+  const STA_COST_PER_RUN = 2;
+  if (!unlimited && stamina < STA_COST_PER_RUN) {
+    return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
+  }
 
   const debrisRts = _debris_rts(selectedDebris);
   const bonusGoods = {};
@@ -1463,7 +1488,11 @@ export function perform_treasure_loot(
       FightInfo: build_treasure_loot_fight_info(conn, playerId, targetId, ctx || {}),
     };
   } else if (modeNorm === "count") {
-    runs = Math.max(1, Math.min(10, Math.trunc(Number(count || 10))));
+    const maxCountBySta = unlimited ? 10 : Math.floor(Math.max(0, stamina) / STA_COST_PER_RUN);
+    if (!unlimited && maxCountBySta <= 0) {
+      return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
+    }
+    runs = Math.max(1, Math.min(10, maxCountBySta, Math.trunc(Number(count || 10))));
     actualRuns = runs;
     const rollDrops = [
       [16050001, 10],
@@ -1545,7 +1574,10 @@ export function perform_treasure_loot(
 
     const maxAttemptsBySta = unlimited
       ? Math.max(targetShards.length * 4, 20)
-      : Math.max(1, Math.floor(Math.max(0, stamina) / 2));
+      : Math.floor(Math.max(0, stamina) / STA_COST_PER_RUN);
+    if (!unlimited && maxAttemptsBySta <= 0) {
+      return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
+    }
 
     // Progressive pity curve per shard: 1st try 45%, 2nd try 70%, 3rd try 100% guaranteed.
     // On multi-shard runs with enough STA, ensure at least 1 realistic miss so it never looks

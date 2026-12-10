@@ -22,6 +22,7 @@ extern "C" {
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -248,20 +249,50 @@ bool isNativeAssetFiltered(const std::string& key, bool onlyNativeAssets) {
 }
 
 std::string mapKeyToOverlayPath(const std::string& key, const std::string& overlayDir) {
+    if (key.empty() || key.find("..") != std::string::npos ||
+        key.find('\\') != std::string::npos || key.find('\0') != std::string::npos ||
+        key.front() == '/' ||
+        (key.size() >= 2 && std::isalpha(static_cast<unsigned char>(key[0])) && key[1] == ':')) {
+        return "";
+    }
     std::string normOverlay = normalizeDir(overlayDir);
+    if (normOverlay.empty()) return "";
+
+    std::string relTarget;
     if (key.rfind("public/src/", 0) == 0) {
-        return normOverlay + "src/" + key.substr(11);
+        relTarget = "src/" + key.substr(11);
+    } else if (key.rfind("public/src_override/", 0) == 0) {
+        relTarget = "src_override/" + key.substr(20);
+    } else if (key.rfind("native_cpp/Content/src_override/", 0) == 0) {
+        relTarget = "src_override/" + key.substr(32);
+    } else if (key.rfind("public/res/", 0) == 0) {
+        relTarget = "res/" + key.substr(11);
+    } else {
+        relTarget = key;
     }
-    if (key.rfind("public/src_override/", 0) == 0) {
-        return normOverlay + "src_override/" + key.substr(20);
+
+    if (relTarget.empty() || relTarget.front() == '/' || relTarget.find("..") != std::string::npos) {
+        return "";
     }
-    if (key.rfind("native_cpp/Content/src_override/", 0) == 0) {
-        return normOverlay + "src_override/" + key.substr(32);
+
+    std::filesystem::path baseFs;
+    std::filesystem::path fullFs;
+    const std::string candidate = normOverlay + relTarget;
+    if (!safeU8Path(normOverlay, baseFs) || !safeU8Path(candidate, fullFs)) {
+        return "";
     }
-    if (key.rfind("public/res/", 0) == 0) {
-        return normOverlay + "res/" + key.substr(11);
+    const std::filesystem::path baseNorm = baseFs.lexically_normal();
+    const std::filesystem::path fullNorm = fullFs.lexically_normal();
+    auto bIt = baseNorm.begin();
+    auto fIt = fullNorm.begin();
+    for (; bIt != baseNorm.end(); ++bIt) {
+        if (bIt->empty()) continue;
+        if (fIt == fullNorm.end() || *fIt != *bIt) {
+            return "";
+        }
+        ++fIt;
     }
-    return normOverlay + key;
+    return candidate;
 }
 
 bool parseManifestJson(const std::string& jsonStr,
@@ -934,14 +965,23 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     // BEFORE signaling Completed/UpToDate and clearing `running`, so Lua never sees
                     // `state == Completed` while FileUtils still serves stale cached bundled paths.
                     if (m_impl->cancelled.load()) {
+                        OtaProgress cancelProg;
                         {
                             std::lock_guard<std::mutex> lock(m_impl->stateMutex);
                             m_impl->progress.state = finalState;
                             if (!errMsg.empty()) {
                                 m_impl->progress.errorMessage = errMsg;
+                            } else if (m_impl->progress.errorMessage.empty()) {
+                                m_impl->progress.errorMessage = "OTA update cancelled";
                             }
+                            cancelProg = m_impl->progress;
                         }
                         m_impl->running.store(false);
+                        if (onComplete) {
+                            m_impl->enqueueCallback([onComplete, cancelProg = std::move(cancelProg)]() {
+                                onComplete(false, cancelProg);
+                            });
+                        }
                         return;
                     }
                     m_impl->enqueueCallback([this, onComplete, updated, finalState, errMsg]() {
@@ -1131,7 +1171,10 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                     // Defer obsolete overlay file deletions until ALL downloads succeed (prevents mixed releases!)
                     for (auto it = updatedOverlayHashes.begin(); it != updatedOverlayHashes.end(); ) {
                         if (remoteHashes.find(it->first) == remoteHashes.end()) {
-                            pendingDeletes.push_back(mapKeyToOverlayPath(it->first, overlayDir));
+                            const std::string delPath = mapKeyToOverlayPath(it->first, overlayDir);
+                            if (!delPath.empty()) {
+                                pendingDeletes.push_back(delPath);
+                            }
                             it = updatedOverlayHashes.erase(it);
                             overlayChanged = true;
                         } else {
@@ -1145,6 +1188,9 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         }
 
                         const std::string dstPath = mapKeyToOverlayPath(key, overlayDir);
+                        if (dstPath.empty()) {
+                            continue;
+                        }
                         std::filesystem::path dstFs;
                         if (!safeU8Path(dstPath, dstFs)) {
                             continue;
@@ -1279,10 +1325,25 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                     continue;
                                 }
 
-                                // Verify 12-hex SHA-256 prefix before writing staging file
-                                const std::string computedHash = sha256Hex(
-                                    reinterpret_cast<const uint8_t*>(dlResp.body.data()), dlResp.body.size());
-                                if (!task.expectedHash.empty() && computedHash.rfind(task.expectedHash, 0) != 0) {
+                                // Verify required SHA-256 hex prefix (>=12..64 hex chars) before writing staging file
+                                bool hashOk = (task.expectedHash.size() >= 12 && task.expectedHash.size() <= 64);
+                                if (hashOk) {
+                                    for (char ch : task.expectedHash) {
+                                        if (!std::isxdigit(static_cast<unsigned char>(ch))) {
+                                            hashOk = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (hashOk) {
+                                    const std::string computedHash = sha256Hex(
+                                        reinterpret_cast<const uint8_t*>(dlResp.body.data()), dlResp.body.size());
+                                    std::string lowerExpected = task.expectedHash;
+                                    std::transform(lowerExpected.begin(), lowerExpected.end(), lowerExpected.begin(),
+                                                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                                    hashOk = (computedHash.rfind(lowerExpected, 0) == 0);
+                                }
+                                if (!hashOk) {
                                     {
                                         std::lock_guard<std::mutex> lock(m_impl->stateMutex);
                                         m_impl->progress.failedFiles++;
@@ -1369,18 +1430,61 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
 
                     if (failedCount == 0 && !m_impl->cancelled.load()) {
                         bool commitOk = true;
+                        struct CommittedBackup {
+                            std::filesystem::path dstFs;
+                            std::filesystem::path bakFs;
+                            bool hadOriginal = false;
+                        };
+                        std::vector<CommittedBackup> committedBackups;
+                        committedBackups.reserve(stagedFiles.size());
+
                         for (const auto& sf : stagedFiles) {
-                            std::filesystem::path srcFs, dstFs;
+                            std::filesystem::path srcFs, dstFs, bakFs;
                             if (!safeU8Path(sf.stagingPath, srcFs) || !safeU8Path(sf.finalPath, dstFs) ||
-                                !atomicReplaceFile(srcFs, dstFs)) {
+                                !safeU8Path(sf.finalPath + ".ota_bak", bakFs)) {
                                 commitOk = false;
                                 break;
                             }
+                            std::error_code bakEc;
+                            const bool existed = std::filesystem::exists(dstFs, bakEc) && !bakEc;
+                            if (existed) {
+                                std::filesystem::copy_file(
+                                    dstFs, bakFs, std::filesystem::copy_options::overwrite_existing, bakEc);
+                                if (bakEc) {
+                                    commitOk = false;
+                                    break;
+                                }
+                            }
+                            if (!atomicReplaceFile(srcFs, dstFs)) {
+                                if (existed) {
+                                    std::error_code rmBakEc;
+                                    std::filesystem::remove(bakFs, rmBakEc);
+                                }
+                                commitOk = false;
+                                break;
+                            }
+                            committedBackups.push_back({dstFs, bakFs, existed});
                         }
                         if (!commitOk) {
+                            // Roll back every file replaced in this batch so overlay never mixes old & new releases
+                            for (auto rIt = committedBackups.rbegin(); rIt != committedBackups.rend(); ++rIt) {
+                                std::error_code rbEc;
+                                if (rIt->hadOriginal) {
+                                    atomicReplaceFile(rIt->bakFs, rIt->dstFs);
+                                } else {
+                                    std::filesystem::remove(rIt->dstFs, rbEc);
+                                }
+                                std::filesystem::remove(rIt->bakFs, rbEc);
+                            }
                             cleanupStagedFiles();
-                            finish(false, OtaState::Failed, "Failed to commit staged OTA files");
+                            finish(false, OtaState::Failed, "Failed to commit staged OTA files (rolled back)");
                             return;
+                        }
+                        for (const auto& cb : committedBackups) {
+                            if (cb.hadOriginal) {
+                                std::error_code rmEc;
+                                std::filesystem::remove(cb.bakFs, rmEc);
+                            }
                         }
                         applyPendingDeletes();
                         if (!overlayDir.empty()) {

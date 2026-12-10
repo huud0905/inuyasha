@@ -492,11 +492,11 @@ end
 -- ]]
 function DisassembleNewScene:getHeroInitData(type)
     --学员
-    local allHeroList = NetworkResData:getHeroList(false)
+    local allHeroList = NetworkResData:getHeroList(false) or {}
     local unBattleHeroList = {}
 
     for i = 1 , #allHeroList do
-        if not NetworkResData:heroInFormation(allHeroList[i].Id) then
+        if allHeroList[i] and allHeroList[i].Id and not NetworkResData:heroInFormation(allHeroList[i].Id) then
             table.insert(unBattleHeroList, allHeroList[i])
         end
     end
@@ -675,7 +675,7 @@ function DisassembleNewScene:getTreasureInitdata(type)
     require("Config.TreasureRebirthRelation")
 
     --未上阵的宝物列表
-    local unBattleTreasureList = NetworkResData:getUnequipTreasureList(true,false)
+    local unBattleTreasureList = NetworkResData:getUnequipTreasureList(true,false) or {}
     local treasureTable = TreasureModel.items
 
     table.sort(unBattleTreasureList,function(n1, n2)
@@ -717,10 +717,10 @@ end
 function DisassembleNewScene:getWarfareArmsData()
     self.mWarfareArmsList = {}
     local goodsModel = GoodsModel.items
-    local propsList = NetworkResData:getPropsList(true, false)
+    local propsList = NetworkResData:getPropsList(true, false) or {}
     local warfareList = {}
     for i,v in pairs(propsList) do
-        if math.floor(v.GoodsModelId / 10000) ==  ResourcetypeSub.eWarfareArms then
+        if v and v.GoodsModelId and math.floor(v.GoodsModelId / 10000) ==  ResourcetypeSub.eWarfareArms then
             table.insert(self.mWarfareArmsList, v)
         end
     end

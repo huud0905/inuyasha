@@ -125,6 +125,9 @@ export function nextPlayerId(conn, serverId = 1) {
   }
 
   cur += 1;
+  if (cur > 999999999999) {
+    throw new Error(`[SeqId] Player ID 15-digit overflow for server ${srv}`);
+  }
   if (map) map.set(counterKey, cur);
   try {
     const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
@@ -160,6 +163,7 @@ export function nextNumericSecret(digits = 16) {
  */
 let _lastSec = 0;
 let _secSeq = 0;
+let _virtualSecOffset = 0;
 const _BOOT_SHARD_DIGIT = String(Math.floor(Math.random() * 9) + 1);
 export function nextNumericEntityId(prefixDigit = "8") {
   // 8-digit seconds mod 1e8 wraps every ~3.17 years (instead of 11.57 days),
@@ -168,11 +172,17 @@ export function nextNumericEntityId(prefixDigit = "8") {
   if (sec !== _lastSec) {
     _lastSec = sec;
     _secSeq = 0;
+    _virtualSecOffset = 0;
   }
   _secSeq += 1;
+  if (_secSeq >= 10000) {
+    _secSeq = 1;
+    _virtualSecOffset += 1;
+  }
   _fallbackJsonCounter = (_fallbackJsonCounter + 1) % 1000;
+  const effectiveSec = (sec + _virtualSecOffset) % 100_000_000;
   const pfx = String(prefixDigit || "8").replace(/\D/g, "").slice(0, 2) || "8";
-  return `${pfx}${_BOOT_SHARD_DIGIT}${String(sec).padStart(8, "0")}${String(_secSeq % 10000).padStart(4, "0")}`;
+  return `${pfx}${_BOOT_SHARD_DIGIT}${String(effectiveSec).padStart(8, "0")}${String(_secSeq).padStart(4, "0")}`;
 }
 
 export function nextSeqId(conn, kind = "misc") {

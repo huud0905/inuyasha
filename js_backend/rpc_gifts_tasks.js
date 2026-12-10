@@ -406,6 +406,11 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
     }
   }
 
+  const rewardGroups = _groups(resources);
+  const bagCheck = rewardGroups.length > 0 ? check_bag_capacity_for_rewards(conn, player_id, rewardGroups) : { ok: true };
+  if (!bagCheck.ok) {
+    return err(bagCheck.error || "Túi đồ đã đầy, không thể nhận thưởng nhiệm vụ!");
+  }
   conn.execute("UPDATE players SET credit = COALESCE(credit, 0) + ? WHERE player_id = ?", [credit, player_id]);
   const res = _claim(conn, player_id, feature, state, resources, ctx, buildValue());
   const av = res[2] && typeof res[2] === "object" ? res[2] : {};

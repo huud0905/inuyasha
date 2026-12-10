@@ -1373,10 +1373,14 @@ local function installCryptoAndJsonShims()
     _G.bit.bswap   = _G.bit.bswap   or function(x)
         local v = _to32(x)
         return bor(
-            _G.bit.lshift(band(v, 0xFF), 24),
-            _G.bit.lshift(band(v, 0xFF00), 8),
-            _G.bit.rshift(band(v, 0xFF0000), 8),
-            _G.bit.rshift(band(v, 0xFF000000), 24)
+            bor(
+                _G.bit.lshift(band(v, 0xFF), 24),
+                _G.bit.lshift(band(v, 0xFF00), 8)
+            ),
+            bor(
+                _G.bit.rshift(band(v, 0xFF0000), 8),
+                _G.bit.rshift(band(v, 0xFF000000), 24)
+            )
         )
     end
     if type(_G.bit32) ~= "table" then

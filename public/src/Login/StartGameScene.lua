@@ -368,6 +368,33 @@ _G.__INU_STOP_PRELOAD__ = stopPreload
 local function reportPreloadError(message)
     print("[StartGameScene] Preload failed: " .. tostring(message))
     stopPreload()
+    if self.mHintLabel and not tolua.isnull(self.mHintLabel) then
+        self.mHintLabel:setString("Lỗi tải tài nguyên, vui lòng bấm Thử lại!")
+    end
+    if not self._preloadRetryBtn and ui and type(ui.newButton) == "function" then
+        local retryBtn = ui.newButton({
+            normalImage = "c_19.png",
+            text = "Thử lại",
+            fontSize = 24,
+            position = cc.p(320, 260),
+            clickAction = function()
+                if self._preloadRetryBtn and not tolua.isnull(self._preloadRetryBtn) then
+                    self._preloadRetryBtn:removeFromParent()
+                end
+                self._preloadRetryBtn = nil
+                pcall(function()
+                    if tempLayer and not tolua.isnull(tempLayer) then
+                        tempLayer:removeFromParent()
+                    end
+                    self:preLoadResource()
+                end)
+            end,
+        })
+        if retryBtn and tempLayer and not tolua.isnull(tempLayer) then
+            tempLayer:addChild(retryBtn, 10)
+            self._preloadRetryBtn = retryBtn
+        end
+    end
 end
 
 local function setPreloadProgress(value)

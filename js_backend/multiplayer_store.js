@@ -174,6 +174,18 @@ export function saveSharedState(conn, scope, feature, state) {
   return true;
 }
 
+export function updateSharedStateAtomic(conn, scope, feature, updaterFn, defaultFactory) {
+  if (!conn || typeof updaterFn !== "function") return null;
+  const run = () => {
+    const current = loadSharedState(conn, scope, feature, defaultFactory);
+    const next = updaterFn(current);
+    const finalState = next === undefined ? current : next;
+    saveSharedState(conn, scope, feature, finalState);
+    return finalState;
+  };
+  return typeof conn.withWriteCheckpoint === "function" ? conn.withWriteCheckpoint(run) : run();
+}
+
 export function getPlayerRow(conn, playerId) {
   if (!conn || !playerId) return null;
   try {

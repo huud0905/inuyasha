@@ -707,12 +707,22 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
             const remaining = Math.max(0, Number(bag.RemainCount ?? 0));
             const remainPool = Math.max(0, Number(bag.RemainDiamond ?? bag.TotalDiamond ?? 0));
             if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0 && remainPool > 0) {
-                bag.RemainCount = remaining - 1;
-                bag.ClaimedBy.push(String(player_id));
-                gain = remaining === 1
-                    ? remainPool
-                    : Math.max(1, Math.min(remainPool - (remaining - 1), Math.floor(remainPool / remaining)));
-                bag.RemainDiamond = Math.max(0, remainPool - gain);
+                const claimFeature = `redbag_claim:${bag_id}`;
+                const claimCur = conn.execute(
+                    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
+                    [String(player_id), claimFeature, JSON.stringify({ bag_id, at: nowTs() }), nowTs()],
+                );
+                const claimedNew = claimCur && typeof claimCur.rowcount === "number"
+                    ? claimCur.rowcount
+                    : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
+                if (claimedNew > 0) {
+                    bag.RemainCount = remaining - 1;
+                    bag.ClaimedBy.push(String(player_id));
+                    gain = remaining === 1
+                        ? remainPool
+                        : Math.max(1, Math.min(remainPool - (remaining - 1), Math.floor(remainPool / remaining)));
+                    bag.RemainDiamond = Math.max(0, remainPool - gain);
+                }
             }
         }
         mp.saveSharedRedBags(conn, sid, shared);
@@ -833,7 +843,15 @@ function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
         });
     }
     if (method === "drawfirstreward") {
-        const reward_id = _int_arg(args, 0, 1);
+        const reward_id = _int_arg(args, 0, 0);
+        const validNode = _build_teambattle_nodes(state).some((n) => Number(n.NodeModelID) === reward_id);
+        if (!validNode) {
+            return err("Mốc thưởng lần đầu không hợp lệ!");
+        }
+        const passed = Array.isArray(state.FightInfo.PassNodeIds) ? state.FightInfo.PassNodeIds.map(Number) : [];
+        if (!passed.includes(reward_id)) {
+            return err("Chưa vượt ải này, không thể nhận thưởng lần đầu!");
+        }
         const drawn = (state.FightInfo.FirstRewardIds ??= []);
         if (drawn.includes(reward_id)) {
             return ok({ RewardId: reward_id, FirstRewardIds: drawn });
@@ -1094,6 +1112,9 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
 
         case "fight": {
             const fi = state.FightInfo;
+            if (!temp_unlimited_config.is_unlimited() && Number(fi.FightCount || 0) <= 0) {
+                return err("Đã hết lượt khiêu chiến Tổ Đội hôm nay!");
+            }
             if (fi.FightCount > 0) fi.FightCount -= 1;
             const node_id = fi.NodeId === undefined ? 1111 : fi.NodeId;
             if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);

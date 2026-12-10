@@ -620,7 +620,10 @@ export function _bddinfo_selectbuff(conn, player_id, data, ctx) {
         .find((entry) => isRecord(entry) && _as_int(entry.ID) === buff_id)
         ?? state._BuffChoices?.[0] ?? {};
     const cost_star = _as_int(get(row, "needStars", get(row, "CostStar", 3)), 3);
-    if (state.Info.CanUseStarCount >= cost_star) state.Info.CanUseStarCount -= cost_star;
+    if (_as_int(state.Info.CanUseStarCount, 0) < cost_star) {
+        return err("Không đủ sao để chọn bùa lợi!");
+    }
+    state.Info.CanUseStarCount -= cost_star;
 
     const attr_id = _as_int(get(row, "fightattrID", get(row, "AttrType", 431)), 431);
     const add_val = _as_int(get(row, "addValue", get(row, "AttrValue", 1000)), 1000);
@@ -754,6 +757,11 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     const info = state.Info;
     const floor_id = _as_int(_arg(data, 0), info.CurrFloor);
     const stars = _as_int(_arg(data, 1), Math.max(3, get(info, "BeforeFloorStarCount", 3)));
+    const floorNodes = Array.isArray(state.NodeInfo) ? state.NodeInfo : [];
+    const allPassed = floorNodes.length > 0 && floorNodes.every((n) => Boolean(n && n.Passed));
+    if (!allPassed && _as_int(info.CurrFloor, 1) <= floor_id) {
+        return err("Chưa hoàn thành tầng này để mở rương!");
+    }
     if (info.BoxRewardIds.includes(floor_id)) {
         return err("Đã nhận hộp thưởng tầng này rồi!");
     }
@@ -973,6 +981,9 @@ export function _crusadeinfo_heropatrol(conn, player_id, data, ctx) {
     const requested_hero_id = _as_str(hero_arg) || heroes[0].Id;
     const hero = heroes.find((entry) => entry.Id === requested_hero_id || String(entry.HeroModelId) === requested_hero_id);
     const target = findTerritory(state, node_id);
+    if (target && _as_int(target.Status, 0) === 2 && _as_int(target.EndTime, 0) > _now_ts()) {
+        return err("Lãnh địa này đang trong thời gian tuần tra!");
+    }
     Object.assign(target, {
         Status: 2,
         IsUnlock: 1,
@@ -984,10 +995,15 @@ export function _crusadeinfo_heropatrol(conn, player_id, data, ctx) {
         HasReward: 1,
     });
 
-    const event_id = nextId(state.CrusadeEventInfo);
-    state.CrusadeEventInfo.push(
-        crusadeEvent(event_id, target.NodeId, target.CrusadeId, 2, _now_ts(), 4000),
+    const hasOpenPatrolEv = Array.isArray(state.CrusadeEventInfo) && state.CrusadeEventInfo.some(
+        (ev) => _as_int(ev.NodeId, 0) === _as_int(target.NodeId, 0) && _as_int(ev.Status, 0) === 2,
     );
+    if (!hasOpenPatrolEv) {
+        const event_id = nextId(state.CrusadeEventInfo);
+        state.CrusadeEventInfo.push(
+            crusadeEvent(event_id, target.NodeId, target.CrusadeId, 2, _now_ts(), 4000),
+        );
+    }
     save_feature_state(conn, player_id, "crusadeinfo", state);
     return ok({ CrusadeInfo: state.CrusadeInfo, CrusadeEventInfo: state.CrusadeEventInfo });
 }
@@ -1088,16 +1104,29 @@ export function _crusadeinfo_receiveeventreward(conn, player_id, data, ctx) {
 export function _crusadeinfo_friendfireout(conn, player_id, data, ctx) {
     const state = _normalize_crusade_state(loadCrusade(conn, player_id));
     const friend_arg = _as_str(_arg(data, 0));
+    const info = state.CrusadeInfo;
+    const cur_count = Math.max(0, _as_int(get(info, "OutfireCount", info.HelpNum), 5));
+    if (cur_count <= 0) {
+        return err("Đã hết lượt dập lửa trợ giúp hôm nay!");
+    }
+    let extinguished = false;
     for (const friend of state.FriendsFireInfo) {
         if (!friend_arg || friend.PlayerId === friend_arg || friend.FriendId === friend_arg) {
+            if (_as_int(friend.IsFire, 0) !== 1) {
+                if (friend_arg) return err("Bạn bè này không có lãnh địa đang cháy!");
+                continue;
+            }
             friend.IsFire = 0;
             friend.HelpCount = _as_int(friend.HelpCount) + 1;
+            extinguished = true;
             if (friend_arg) break;
         }
     }
+    if (!extinguished) {
+        return err("Không có lãnh địa bạn bè nào đang cần dập lửa!");
+    }
 
-    const info = state.CrusadeInfo;
-    const new_count = Math.max(0, _as_int(get(info, "OutfireCount", info.HelpNum), 5) - 1);
+    const new_count = Math.max(0, cur_count - 1);
     info.HelpNum = new_count;
     info.RemainFireOutCount = new_count;
     info.OutfireCount = new_count;

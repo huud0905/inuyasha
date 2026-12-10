@@ -28,6 +28,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -439,20 +440,36 @@ public:
         std::fflush(stderr);
     }
 
+    ~IPlatformWin32() override {
+        if (m_alive) {
+            m_alive->store(false);
+        }
+    }
+
     void login(PlatformCallback callback = nullptr) override {
         const std::string backend = getBackendBaseUrl();
         const std::string uuid = m_deviceUUID;
         const std::string channel = getConfigItem("Channel");
         const std::string partnerId = getConfigItem("PartnerID");
+        std::string cachedToken;
+        {
+            std::lock_guard<std::mutex> lock(m_sessionMutex);
+            cachedToken = m_sessionToken;
+        }
+        auto alive = m_alive;
 
-        std::thread([this, backend, uuid, channel, partnerId, callback = std::move(callback)]() {
+        std::thread([this, alive, backend, uuid, channel, partnerId, cachedToken, callback = std::move(callback)]() {
             const std::string payload =
                 std::string("{\"udid\":\"") + JsonEscape(uuid) +
                 "\",\"platform\":\"windows\",\"channel\":\"" + JsonEscape(channel.empty() ? "mqkk" : channel) +
                 "\",\"partnerId\":\"" + JsonEscape(partnerId.empty() ? "1" : partnerId) + "\"}";
 
             const SimpleHttpResult http = WinHttpPostJson(backend + "/api/sdk/default", payload);
+            if (!alive || !alive->load()) return;
+
             std::string resultJson;
+            std::string newUserId;
+            std::string newToken;
 
             if (http.ok && !http.body.empty()) {
                 resultJson = http.body;
@@ -461,23 +478,27 @@ public:
                 std::string userId = ExtractJsonString(http.body, "UserID");
                 if (userId.empty()) userId = token;
                 if (!token.empty()) {
-                    savePersistedSession(userId, token);
+                    newUserId = userId;
+                    newToken = token;
                 }
             } else {
                 // Fallback deterministic guest identity if offline during initial handshake
-                std::lock_guard<std::mutex> lock(m_sessionMutex);
-                const std::string fallbackToken = !m_sessionToken.empty() ? m_sessionToken : uuid;
+                const std::string fallbackToken = !cachedToken.empty() ? cachedToken : uuid;
                 resultJson =
                     std::string("{\"State\":1,\"Message\":\"OfflineFallback\",\"Result\":{\"UserID\":\"") +
                     JsonEscape(fallbackToken) + "\",\"Token\":\"" + JsonEscape(fallbackToken) +
                     "\",\"Session\":\"" + JsonEscape(fallbackToken) + "\",\"PartnerId\":\"1\"}}";
             }
 
-            if (callback) {
-                enqueueMainThreadCallback([callback, resultJson]() {
+            enqueueMainThreadCallback([this, alive, newUserId, newToken, callback, resultJson]() {
+                if (!alive || !alive->load()) return;
+                if (!newToken.empty()) {
+                    savePersistedSession(newUserId, newToken);
+                }
+                if (callback) {
                     callback(resultJson);
-                });
-            }
+                }
+            });
         }).detach();
     }
 
@@ -549,7 +570,8 @@ public:
             sessionToken = m_sessionToken;
         }
 
-        std::thread([this, backend, orderId, productId, price, buyNum, presentNum, isMonthCard,
+        auto alive = m_alive;
+        std::thread([alive, backend, orderId, productId, price, buyNum, presentNum, isMonthCard,
                      playerId, sessionToken, callback = std::move(callback)]() {
             std::ostringstream rpc;
             rpc << "{"
@@ -572,6 +594,7 @@ public:
             rpc << "}";
 
             const SimpleHttpResult http = WinHttpPostJson(backend + "/api/rpc", rpc.str());
+            if (!alive || !alive->load()) return;
             bool ok = http.ok;
             if (ok && !http.body.empty()) {
                 const int64_t status = ExtractJsonInt(http.body, "Status", 0);
@@ -580,7 +603,11 @@ public:
 
             const std::string result = ok ? "0" : "Failed";
             if (callback) {
-                enqueueMainThreadCallback([callback, result]() { callback(result); });
+                enqueueMainThreadCallback([alive, callback, result]() {
+                    if (alive && alive->load()) {
+                        callback(result);
+                    }
+                });
             }
         }).detach();
     }
@@ -876,6 +903,7 @@ private:
     std::string m_userId;
     std::string m_sessionToken;
     std::atomic<int> m_nextWebViewId{0};
+    std::shared_ptr<std::atomic<bool>> m_alive{std::make_shared<std::atomic<bool>>(true)};
 };
 
 IPlatform* createPlatformInstance() {

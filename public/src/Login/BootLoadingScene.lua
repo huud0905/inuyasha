@@ -537,12 +537,7 @@ function BootLoadingScene:startBootPipeline()
         isBusy = false
         if not ok then
             print("[BootLoadingScene] Boot step error: " .. tostring(stepErr))
-            if loadPhase == "chunks" then
-                self:showRetryButton(stepErr)
-            else
-                -- Do not deadlock permanently if a single non-fatal preload check errors
-                self:enterLoginScene()
-            end
+            self:showRetryButton(stepErr)
         end
     end, 0, false)
 end

@@ -121,8 +121,8 @@ end
     }
  ]]
 function CardNode:setCardData(params)
+    if not params then return self.mShowAttrControl end
     self:setIsBigCard(params.isBigCard)
-    if not params then return end
     local resType = params.resourceTypeSub or params.resourcetypeSub
     if not resType then return end
 
@@ -282,7 +282,7 @@ function CardNode:setHero(heroInfo, cardShowAttrs, isBigCard, specialHeroName, f
     end
 
     local tempModel = HeroModel.items[heroInfo.HeroModelId]
-    if tempModel.specialType ~= 255 then   -- 如果不是主角类型则该参数失效
+    if tempModel and tempModel.specialType ~= 255 then   -- 如果不是主角类型则该参数失效
         fashionModelId = nil
     end
 
@@ -1561,6 +1561,10 @@ function CardNode:setPet(petInfo, cardShowAttrs, isBigCard)
         return self.mShowAttrControl
     end
     local tempModel = PetModel.items[petInfo.ModelId]
+    if not tempModel then
+        print("CardNode:setPet tempModel is nil for ModelId=" .. tostring(petInfo.ModelId))
+        return self.mShowAttrControl
+    end
     local num       = petInfo.Num or 1
 
     -- 默认需要显示资质框
@@ -1624,16 +1628,24 @@ end
 function CardNode:setPetDebris(petDebrisInfo, cardShowAttrs, isBigCard)
     self:setIsBigCard(isBigCard)
 
+    if not petDebrisInfo then
+        print("CardNode:setPet petDebrisInfo is nil, so return")
+        return self.mShowAttrControl
+    end
     petDebrisInfo.modelId = petDebrisInfo.modelId or petDebrisInfo.ModelId
 
-    if not petDebrisInfo or not petDebrisInfo.modelId then
-        print("CardNode:setPet petDebrisInfo or petDebrisInfo.modelId is nil, so return")
+    if not petDebrisInfo.modelId then
+        print("CardNode:setPet petDebrisInfo.modelId is nil, so return")
         return self.mShowAttrControl
     end
 
-    local modelId   = petDebrisInfo and petDebrisInfo.modelId or petDebrisInfo.ModelId
-    local num       = petDebrisInfo and petDebrisInfo.num or petDebrisInfo.Num
+    local modelId   = petDebrisInfo.modelId
+    local num       = petDebrisInfo.num or petDebrisInfo.Num
     local tempModel = GoodsModel.items[modelId]
+    if not tempModel then
+        print("CardNode:setPetDebris tempModel is nil for modelId=" .. tostring(modelId))
+        return self.mShowAttrControl
+    end
 
     -- 默认需要显示资质框
     if not cardShowAttrs then
@@ -1924,13 +1936,21 @@ end
     }
  ]]
 function CardNode:setChip(chipInfo, cardShowAttrs)
-    local tempModelId = chipInfo and chipInfo.ModelId or chipInfo.ChipModelId
+    if not chipInfo then
+        print("CardNode:setChip chipInfo is nil, so return")
+        return self.mShowAttrControl
+    end
+    local tempModelId = chipInfo.ModelId or chipInfo.ChipModelId
     if not tempModelId then
-        print("CardNode:setChip chipInfo or ModelId is nil, so return")
+        print("CardNode:setChip ModelId is nil, so return")
         return self.mShowAttrControl
     end
 
     local tempModel = GoddomainChipModel.items[tempModelId]
+    if not tempModel then
+        print("CardNode:setChip tempModel is nil for ID=" .. tostring(tempModelId))
+        return self.mShowAttrControl
+    end
     local num       = chipInfo.Num or 1
 
     -- 默认需要显示资质框
@@ -1979,13 +1999,21 @@ function CardNode:setChip(chipInfo, cardShowAttrs)
 end
 
 function CardNode:setDemonFashion( info, cardShowAttrs )
-    local tempModelId = info and info.ModelId
+    if not info then
+        print("CardNode:setDemonFashion info is nil, so return")
+        return self.mShowAttrControl
+    end
+    local tempModelId = info.ModelId
     if not tempModelId then
-        print("CardNode:setDemonFashion info or ModelId is nil, so return")
+        print("CardNode:setDemonFashion ModelId is nil, so return")
         return self.mShowAttrControl
     end
 
     local tempModel = DemonFashionModel.items[tempModelId]
+    if not tempModel then
+        print("CardNode:setDemonFashion tempModel is nil for ID=" .. tostring(tempModelId))
+        return self.mShowAttrControl
+    end
     -- 默认需要显示资质框
     if not cardShowAttrs then
         cardShowAttrs = {CardShowAttr.eBorder}
@@ -2460,7 +2488,7 @@ end
 function CardNode:setSunshine(quality)
     local tempImg = self:getQualitySunshineImage(quality)
 
-    local tempControl = self.mShowAttrControl[CardShowAttr.eAddMark]
+    local tempControl = self.mShowAttrControl[CardShowAttr.eSunshine]
     if tempControl and tempControl.sprite then
         tempControl.sprite:setVisible(true)
         tempControl.sprite:setTexture(tempImg)
@@ -3194,13 +3222,17 @@ end
 
 -- 设置铭刻
 function CardNode:setGodIndiaBig(info, cardShowAttrs)
-    if not info then
-        print("CardNode:setPet petInfo or petInfo.ModelId is nil, so return")
+    if not info or not info.ModelId then
+        print("CardNode:setGodIndiaBig info or info.ModelId is nil, so return")
         return self.mShowAttrControl
     end
     self:setSubControlVisible(false)
     
     local tempModel = GodindiaBigModel.items[info.ModelId]
+    if not tempModel then
+        print("CardNode:setGodIndiaBig tempModel is nil for ID=" .. tostring(info.ModelId))
+        return self.mShowAttrControl
+    end
 
     -- 默认需要显示资质框
     if not cardShowAttrs then
@@ -3262,11 +3294,15 @@ end
 
 -- 设置神纹
 function CardNode:setGodIndiaSmall(info, cardShowAttrs)
-    if not info then
-        print("CardNode:setPet petInfo or petInfo.ModelId is nil, so return")
+    if not info or not info.ModelId then
+        print("CardNode:setGodIndiaSmall info or info.ModelId is nil, so return")
         return self.mShowAttrControl
     end
     local tempModel = GodindiaSmallModel.items[info.ModelId]
+    if not tempModel then
+        print("CardNode:setGodIndiaSmall tempModel is nil for ID=" .. tostring(info.ModelId))
+        return self.mShowAttrControl
+    end
 
     -- 默认需要显示资质框
     if not cardShowAttrs then

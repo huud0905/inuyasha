@@ -290,7 +290,10 @@
             if (this._maxLength && this._text.length > this._maxLength) {
                 this._text = this._text.substring(0, this._maxLength);
             }
-            this._pixiText.text = this._text;
+            this._pixiText.text = this._text || this._placeholder;
+            this._pixiText.style.fill = !this._text && this._placeholder
+                ? '#888888'
+                : (this._fontColor || '#ffffff');
         }
 
         getText() {
@@ -300,14 +303,16 @@
         setPlaceholderText(str) {
             this._placeholder = str || '';
             if (!this._text) {
-                this._pixiText.text = this._placeholder;
-                this._pixiText.style.fill = '#888888';
+                this.setText('');
             }
         }
 
         setFontColor(c3b) {
             let hexStr = '#' + ((1 << 24) + (c3b.r << 16) + (c3b.g << 8) + c3b.b).toString(16).slice(1);
-            this._pixiText.style.fill = hexStr;
+            this._fontColor = hexStr;
+            if (this._text || !this._placeholder) {
+                this._pixiText.style.fill = hexStr;
+            }
         }
 
         setMaxLength(n) {

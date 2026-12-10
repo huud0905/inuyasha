@@ -1179,6 +1179,17 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     if (!camp || !camp.Id) continue;
     if (camp.ServerId && mp.safeInt(camp.ServerId, 0) !== serverId) continue;
     if (delivered.has(camp.Id)) continue;
+    // Atomic PRIMARY KEY claim per (player, campaign) prevents double delivery across concurrent requests
+    const claimKey = `admin_global_reward_claim:${camp.Id}`;
+    const claimCur = conn.execute(
+      "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
+      [String(playerId), claimKey, JSON.stringify({ id: camp.Id, at: nowTs() }), nowTs()]
+    );
+    const inserted = claimCur && typeof claimCur.rowcount === "number" ? claimCur.rowcount : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
+    if (inserted === 0) {
+      delivered.add(camp.Id);
+      continue;
+    }
     delivered.add(camp.Id);
     if (!existingIds.has(camp.Id)) {
       let resourceList = camp.ResourceList || [];
@@ -3230,11 +3241,21 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
       error: `Giftcode vượt quá giới hạn tối đa ${MAX_ENTITIES_PER_KIND} loại vật phẩm khác nhau mỗi nhóm!`,
     };
   }
-  const avatar = grant_reward_list(conn, pid, groups, ctx);
-  const displayGroups = hydrate_reward_groups(groups, avatar);
+  // Atomic PRIMARY KEY claim per (player, code) BEFORE granting rewards to eliminate race double-claim
+  const claimFeature = `giftcode_claim:${code}`;
+  const claimCur = conn.execute(
+    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
+    [pid, claimFeature, JSON.stringify({ code, at: nowTs() }), nowTs()]
+  );
+  const claimedNew = claimCur && typeof claimCur.rowcount === "number" ? claimCur.rowcount : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
+  if (claimedNew === 0) {
+    return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+  }
   gc.usedCount += 1;
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
+  const avatar = grant_reward_list(conn, pid, groups, ctx);
+  const displayGroups = hydrate_reward_groups(groups, avatar);
   return { ok: true, giftcode: gc, groups, displayGroups, avatar };
 }
 

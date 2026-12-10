@@ -664,7 +664,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">r458</div>
+    <div id="app-version-badge" aria-hidden="true">r460</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1238,7 +1238,8 @@
         if (!d || d.type !== "PRECACHE_PROGRESS") return;
         sync.done = d.done || 0;
         sync.total = d.total || 0;
-        sync.finished = Boolean(d.finished);
+        sync.finished = Boolean(d.finished) && !d.failed;
+        if (d.finished && !sync.finished) sync.started = false;
         if (sync.finished) {
           localStorage.setItem("inu_offline_ready", "1");
         } else {
@@ -1255,12 +1256,9 @@
         try {
           var reg = await navigator.serviceWorker.ready;
           var sw = reg.active || navigator.serviceWorker.controller;
-          if (!sw) {
-            sync.finished = true;
-            return;
-          }
+          if (!sw) throw new Error("No active service worker for offline sync");
 
-          var buildVer = "?v=20261210r458";
+          var buildVer = "?v=20261210r460";
           var urls = [
             codeBase + "/public/libs/wasmoon.js?v=20261202r172",
             codeBase + "/public/libs/lua54.wasm?v=20261202r172",
@@ -1272,27 +1270,27 @@
             assetBase + "/public/res/res_index.json" + buildVer
           ];
 
-          try {
-            var res = await fetch(assetBase + "/public/res/res_index.json" + buildVer);
-            if (res.ok) {
-              var idxJson = await res.json();
-              var list = Array.isArray(idxJson)
-                ? idxJson
-                : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
-                  ? Object.values(idxJson.byName)
-                  : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
-              for (var j = 0; j < list.length; j++) {
-                var rel = String(list[j] || "").replace(/^\/+/, "");
-                if (!rel) continue;
-                urls.push(rel.startsWith("public/res/") ? assetBase + "/" + rel : assetBase + "/public/res/" + rel);
-              }
-            }
-          } catch (e) {}
+          var res = await fetch(assetBase + "/public/res/res_index.json" + buildVer);
+          if (!res.ok) throw new Error("Offline asset index HTTP " + res.status);
+          var idxJson = await res.json();
+          var list = Array.isArray(idxJson)
+            ? idxJson
+            : (idxJson && idxJson.byName && typeof idxJson.byName === "object")
+              ? Object.values(idxJson.byName)
+              : (Array.isArray(idxJson && idxJson.files) ? idxJson.files : []);
+          if (list.length === 0) throw new Error("Offline asset index is empty");
+          for (var j = 0; j < list.length; j++) {
+            var rel = String(list[j] || "").replace(/^\/+/, "");
+            if (!rel) continue;
+            urls.push(rel.startsWith("public/res/") ? assetBase + "/" + rel : assetBase + "/public/res/" + rel);
+          }
 
           sync.total = urls.length;
           sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
         } catch (e) {
-          sync.finished = true;
+          sync.started = false;
+          sync.finished = false;
+          try { localStorage.removeItem("inu_offline_ready"); } catch (se) {}
         }
       };
 
@@ -1356,7 +1354,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r459";
+    const defaultVer = "r460";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1429,7 +1427,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261210r459");
+          await import(`./src/main.js?v=20261210${encodeURIComponent(defaultVer)}`);
         } else {
           throw e;
         }

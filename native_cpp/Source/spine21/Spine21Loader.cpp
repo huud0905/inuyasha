@@ -1764,6 +1764,9 @@ Spine21Node::~Spine21Node() {
         cb(this);
     }
     m_trackRemovedCallback = nullptr;
+    for (auto& entry : m_bindingNodes) {
+        AX_SAFE_RELEASE(entry.node);
+    }
     m_bindingNodes.clear();
     m_tracks.clear();
     m_trackCallbacks.clear();
@@ -2327,6 +2330,7 @@ void Spine21Node::updateWorldTransform() {
 void Spine21Node::updateBindingNodes() {
     for (auto it = m_bindingNodes.begin(); it != m_bindingNodes.end(); ) {
         if (!it->node || it->node->getParent() != this) {
+            AX_SAFE_RELEASE(it->node);
             it = m_bindingNodes.erase(it);
             continue;
         }
@@ -2941,6 +2945,7 @@ std::string Spine21Node::getEventString(const std::string& animationName,
 ax::Node* Spine21Node::getBindingNode(const std::string& boneName, int zOrder) {
     for (auto it = m_bindingNodes.begin(); it != m_bindingNodes.end(); ) {
         if (!it->node || it->node->getParent() != this) {
+            AX_SAFE_RELEASE(it->node);
             it = m_bindingNodes.erase(it);
             continue;
         }
@@ -2968,6 +2973,7 @@ void Spine21Node::releaseBindingNode(const std::string& boneName) {
             if (it->node && it->node->getParent() == this) {
                 it->node->removeFromParent();
             }
+            AX_SAFE_RELEASE(it->node);
             it = m_bindingNodes.erase(it);
         } else {
             ++it;
@@ -2981,6 +2987,7 @@ void Spine21Node::releaseBindingNodeByIndex(int index) {
     if (entry.node && entry.node->getParent() == this) {
         entry.node->removeFromParent();
     }
+    AX_SAFE_RELEASE(entry.node);
     m_bindingNodes.erase(m_bindingNodes.begin() + index);
 }
 

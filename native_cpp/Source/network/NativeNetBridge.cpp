@@ -108,11 +108,23 @@ bool isApprovedBackendHost(const std::string& hostRaw) {
     const std::string h = toLowerAscii(hostRaw);
     if (h.empty()) return false;
     if (h == "localhost" || h == "127.0.0.1") return true;
+    if (h == "inuyasha-server.onrender.com") return true;
+    constexpr const char* kPrefix = "inuyasha-server-";
     constexpr const char* kSuffix = ".onrender.com";
-    if (h.size() > std::strlen(kSuffix) &&
-        h.compare(h.size() - std::strlen(kSuffix), std::strlen(kSuffix), kSuffix) == 0 &&
-        h.rfind("inuyasha-server", 0) == 0) {
-        return true;
+    const size_t pLen = std::strlen(kPrefix);
+    const size_t sLen = std::strlen(kSuffix);
+    if (h.size() > pLen + sLen &&
+        h.rfind(kPrefix, 0) == 0 &&
+        h.compare(h.size() - sLen, sLen, kSuffix) == 0) {
+        const std::string sub = h.substr(pLen, h.size() - pLen - sLen);
+        if (!sub.empty() && sub.find('.') == std::string::npos) {
+            for (char c : sub) {
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
     return false;
 }

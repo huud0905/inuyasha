@@ -886,12 +886,12 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
       fap: p.fap,
       diamond: p.diamond,
       gold: p.gold,
-      username: p.username || "",
+      username: p.account_key || p.username || "",
       email: p.email || "",
       phone: p.phone || "",
-      online: Boolean(p.online),
+      online: Boolean(p.is_online ?? p.online),
       banned: Boolean(p.banned),
-      muted: Boolean(p.muted),
+      muted: Boolean(p.chat_muted ?? p.muted),
     }));
     if (query && results.length < limit && typeof runtimeCtx.searchOfflinePlayers === "function") {
       try {
@@ -943,9 +943,9 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
           enabled: Boolean(e.enabled),
           startDate: e.startDate,
           endDate: e.endDate,
-          conflictGroup: ci?.groupKey || "",
-          conflictLabel: ci?.groupLabel || "",
-          multiAllowed: Boolean(ci?.multiAllowed),
+          conflictGroup: ci?.key || "",
+          conflictLabel: ci?.label || "",
+          multiAllowed: mp.safeInt(e.moduleSub, 0) === 9300,
         };
       }),
     };
@@ -958,12 +958,12 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
       giftcodes: list.slice(0, 40).map((g) => ({
         id: g.id,
         code: g.code,
-        title: g.title,
+        title: g.name || g.title || "",
         enabled: Boolean(g.enabled),
         usedCount: g.usedCount || 0,
         maxUses: g.maxUses || 0,
         endDate: g.endDate,
-        resources: g.resources,
+        resources: g.rewards || g.resources || [],
       })),
     };
   }
@@ -985,7 +985,7 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
           .includes(q)
       );
     }
-    return { count: orders.length, stats: res?.stats || {}, orders: orders.slice(0, limit) };
+    return { count: orders.length, stats: res?.summary || res?.stats || {}, orders: orders.slice(0, limit) };
   }
 
   if (name === "get_audit_and_backups") {
@@ -1142,12 +1142,12 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
     const nextEnabled = Boolean(normalizedArgs.enabled);
     if (nextEnabled) {
       const ci = admin_engine.getEventConflictInfo(ev);
-      if (ci && !ci.multiAllowed && ci.groupKey) {
+      if (ci && ci.key) {
         const conflict = events.find(
-          (o) => o.id !== ev.id && o.enabled && admin_engine.getEventConflictInfo(o)?.groupKey === ci.groupKey
+          (o) => o.id !== ev.id && o.enabled && admin_engine.getEventConflictInfo(o)?.key === ci.key
         );
         if (conflict) {
-          warning = `Sự kiện '${conflict.name}' đang bật trong cùng nhóm độc quyền (${ci.groupLabel}) — hệ thống sẽ TỰ ĐỘNG TẮT '${conflict.name}' để tránh xung đột!`;
+          warning = `Sự kiện '${conflict.name}' đang bật trong cùng nhóm độc quyền (${ci.label}) — hệ thống sẽ TỰ ĐỘNG TẮT '${conflict.name}' để tránh xung đột!`;
         }
       }
     }
@@ -1327,9 +1327,9 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
     const nextEnabled = Boolean(args.enabled);
     if (nextEnabled) {
       const ci = admin_engine.getEventConflictInfo(ev);
-      if (ci && !ci.multiAllowed && ci.groupKey) {
+      if (ci && ci.key) {
         for (const other of list) {
-          if (other.id !== ev.id && other.enabled && admin_engine.getEventConflictInfo(other)?.groupKey === ci.groupKey) {
+          if (other.id !== ev.id && other.enabled && admin_engine.getEventConflictInfo(other)?.key === ci.key) {
             other.enabled = false;
           }
         }

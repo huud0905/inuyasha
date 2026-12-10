@@ -184,16 +184,17 @@ export function ensure_player_unlimited(conn, player_id) {
 
   const existing = conn.execute(
     `
-    SELECT goods_model_id, num
+    SELECT goods_model_id, SUM(num) AS total_num
     FROM player_goods
     WHERE player_id = ? AND category = 'props'
+    GROUP BY goods_model_id
     `,
     [player_id],
   ).fetchall();
   const goods = new Map(
     existing.map((row) => [
       Number(row.goods_model_id ?? row[0]),
-      Math.trunc(Number(row.num ?? row[1] ?? 0)),
+      Math.trunc(Number(row.total_num ?? row[1] ?? 0)),
     ]),
   );
 
@@ -221,16 +222,17 @@ export function ensure_player_unlimited(conn, player_id) {
 
   const existingReborn = conn.execute(
     `
-    SELECT goods_model_id, num
+    SELECT goods_model_id, SUM(num) AS total_num
     FROM player_goods
     WHERE player_id = ? AND category = 'reborn_goods'
+    GROUP BY goods_model_id
     `,
     [player_id],
   ).fetchall();
   const rebornGoods = new Map(
     existingReborn.map((row) => [
       Number(row.goods_model_id ?? row[0]),
-      Math.trunc(Number(row.num ?? row[1] ?? 0)),
+      Math.trunc(Number(row.total_num ?? row[1] ?? 0)),
     ]),
   );
 
@@ -265,13 +267,13 @@ export function ensure_player_unlimited(conn, player_id) {
   ]) {
     if (!idList.length) continue;
     const catRows = conn.execute(
-      "SELECT goods_model_id, num FROM player_goods WHERE player_id = ? AND category = ?",
+      "SELECT goods_model_id, SUM(num) AS total_num FROM player_goods WHERE player_id = ? AND category = ? GROUP BY goods_model_id",
       [player_id, cat],
     ).fetchall();
     const catMap = new Map(
       catRows.map((row) => [
         Number(row.goods_model_id ?? row[0]),
-        Math.trunc(Number(row.num ?? row[1] ?? 0)),
+        Math.trunc(Number(row.total_num ?? row[1] ?? 0)),
       ]),
     );
     const catInserts = [];
@@ -327,6 +329,7 @@ export function ensure_player_unlimited(conn, player_id) {
         giState.Big.push({
           Id: nextSeqId(conn, "goods"),
           ModelId: 30000008,
+          Num: 1,
           Lv: 1,
           Exp: 0,
           TalIDStr: "1001",

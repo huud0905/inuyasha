@@ -18,9 +18,29 @@
     cc.size = function(w, h) { return { width: w || 0, height: h || 0 }; };
     cc.rect = function(x, y, w, h) { return { x: x || 0, y: y || 0, width: w || 0, height: h || 0 }; };
 
-    cc.c3b = function(r, g, b) { return { r: r || 255, g: g || 255, b: g || 255 }; };
-    cc.c4b = function(r, g, b, a) { return { r: r || 255, g: g || 255, b: g || 255, a: a !== undefined ? a : 255 }; };
-    cc.c4f = function(r, g, b, a) { return { r: r || 1, g: r || 1, b: r || 1, a: a !== undefined ? a : 1 }; };
+    cc.c3b = function(r, g, b) {
+        return {
+            r: r !== undefined ? r : 255,
+            g: g !== undefined ? g : 255,
+            b: b !== undefined ? b : 255
+        };
+    };
+    cc.c4b = function(r, g, b, a) {
+        return {
+            r: r !== undefined ? r : 255,
+            g: g !== undefined ? g : 255,
+            b: b !== undefined ? b : 255,
+            a: a !== undefined ? a : 255
+        };
+    };
+    cc.c4f = function(r, g, b, a) {
+        return {
+            r: r !== undefined ? r : 1,
+            g: g !== undefined ? g : 1,
+            b: b !== undefined ? b : 1,
+            a: a !== undefined ? a : 1
+        };
+    };
 
     cc.clampf = function(val, min, max) {
         return Math.max(min, Math.min(val, max));

@@ -733,7 +733,19 @@ async function sendViaGmailSmtps({ gmailUser, gmailAppPassword, senderName, toEm
   });
 }
 
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
+  const safeEmail = escapeHtml(toEmail);
+  const safeAccount = escapeHtml(account);
+  const safeOtp = escapeHtml(otpCode);
   const isRegister = purpose === "register";
   const isTest = purpose === "test";
   const isChangeEmail = purpose === "change_email";
@@ -745,12 +757,12 @@ function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
     ? "InuYasha — Xác Thực Đổi Email Tài Khoản"
     : "InuYasha — Khôi Phục Mật Khẩu";
   const lead = isTest
-    ? `Đây là email kiểm tra từ Bảng Quản Trị hệ thống gửi tới <strong>${toEmail}</strong>.`
+    ? `Đây là email kiểm tra từ Bảng Quản Trị hệ thống gửi tới <strong>${safeEmail}</strong>.`
     : isRegister
-    ? `Bạn vừa yêu cầu tạo tài khoản <strong>${account || toEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất đăng ký:`
+    ? `Bạn vừa yêu cầu tạo tài khoản <strong>${safeAccount || safeEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất đăng ký:`
     : isChangeEmail
-    ? `Bạn vừa yêu cầu đổi Email tài khoản <strong>${account || ""}</strong> sang <strong>${toEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất:`
-    : `Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${account || toEmail}</strong>. Mã xác thực OTP của bạn là:`;
+    ? `Bạn vừa yêu cầu đổi Email tài khoản <strong>${safeAccount || ""}</strong> sang <strong>${safeEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất:`
+    : `Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${safeAccount || safeEmail}</strong>. Mã xác thực OTP của bạn là:`;
 
   return `
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#12090d;color:#f8f1eb;border-radius:14px;border:1px solid #d4941f;">
@@ -897,16 +909,20 @@ export function verifyRelaySignature(secret, ts, bodyStr, sig) {
 
 function loadRegisterOtpRecord(conn, normEmail) {
   const mem = REGISTER_OTP_STORE.get(normEmail);
-  if (mem) return mem;
-  if (!conn) return null;
-  try {
-    const dbRec = mp.loadSharedState(conn, `reg_otp:${emailKeyHash(normEmail)}`, "otp", () => null);
-    if (dbRec && (dbRec.hash || dbRec.lastSentAt || dbRec.hourWindowStart)) {
-      REGISTER_OTP_STORE.set(normEmail, dbRec);
-      return dbRec;
-    }
-  } catch {}
-  return null;
+  if (conn) {
+    try {
+      const dbRec = mp.loadSharedState(conn, `reg_otp:${emailKeyHash(normEmail)}`, "otp", () => null);
+      if (dbRec && (dbRec.hash || dbRec.lastSentAt || dbRec.hourWindowStart)) {
+        const dbSent = Number(dbRec.lastSentAt || 0);
+        const memSent = Number(mem?.lastSentAt || 0);
+        if (!mem || dbSent >= memSent) {
+          REGISTER_OTP_STORE.set(normEmail, dbRec);
+          return dbRec;
+        }
+      }
+    } catch {}
+  }
+  return mem || null;
 }
 
 const REGISTER_OTP_INFLIGHT = new Set();

@@ -87,6 +87,7 @@ export const PLAYER_SNAPSHOTS_INDEX_DDLS = [
   "CREATE INDEX IF NOT EXISTS idx_ps_account ON player_snapshots(account_id)",
   "CREATE INDEX IF NOT EXISTS idx_ps_server_fap ON player_snapshots(server_id, fap DESC)",
   "CREATE INDEX IF NOT EXISTS idx_ps_name ON player_snapshots(player_name)",
+  "CREATE INDEX IF NOT EXISTS idx_ps_name_nocase ON player_snapshots(player_name COLLATE NOCASE)",
   "CREATE INDEX IF NOT EXISTS idx_ps_updated ON player_snapshots(updated_at DESC)",
   "CREATE INDEX IF NOT EXISTS idx_ps_owner_lease ON player_snapshots(owner_node, lease_until)",
 ];
@@ -128,12 +129,18 @@ WHERE player_snapshots.version <= excluded.version
 let _cachedSessionSecretKey = null;
 function getSessionSecretKey() {
   if (_cachedSessionSecretKey) return _cachedSessionSecretKey;
-  const raw =
+  const raw = String(
     process.env.INU_SESSION_SECRET ||
     process.env.INU_CLUSTER_SECRET ||
     process.env.TURSO_AUTH_TOKEN ||
-    "inu-stateless-session-fallback-key-v1";
-  _cachedSessionSecretKey = crypto.createHash("sha256").update(String(raw)).digest();
+    ""
+  ).trim();
+  if (!raw) {
+    console.warn("[PlayerSnapshot] WARNING: Missing INU_SESSION_SECRET/INU_CLUSTER_SECRET/TURSO_AUTH_TOKEN. Using ephemeral 32-byte process secret.");
+    _cachedSessionSecretKey = crypto.randomBytes(32);
+  } else {
+    _cachedSessionSecretKey = crypto.createHash("sha256").update(raw).digest();
+  }
   return _cachedSessionSecretKey;
 }
 
@@ -746,16 +753,26 @@ export function hydratePlayerSnapshotSync(conn, snapshotRow, opts = {}) {
   if (!snapshotRow || !snapshotRow.player_id || !snapshotRow.state_blob) return false;
   let buf;
   let rawBuf;
+  let jsonStr;
   let decoded;
   try {
     buf = Buffer.from(snapshotRow.state_blob, "base64");
     rawBuf = zlib.inflateRawSync(buf);
-    decoded = JSON.parse(rawBuf.toString("utf8"));
+    jsonStr = rawBuf.toString("utf8");
+    decoded = JSON.parse(jsonStr);
   } catch (err) {
     console.warn(`[PlayerSnapshot] Corrupt snapshot blob for ${snapshotRow.player_id}:`, err?.message || err);
     return false;
   }
   if (!decoded || !decoded.p || typeof decoded.p !== "object" || Array.isArray(decoded.p)) return false;
+  const expectedHash = String(snapshotRow.state_hash || "").trim();
+  if (expectedHash && /^[0-9a-f]{16}$/i.test(expectedHash)) {
+    const computedHash = crypto.createHash("sha1").update(jsonStr).digest("hex").slice(0, 16);
+    if (computedHash.toLowerCase() !== expectedHash.toLowerCase()) {
+      console.warn(`[PlayerSnapshot] State hash mismatch for ${snapshotRow.player_id} (expected ${expectedHash}, got ${computedHash}); skipping overwrite.`);
+      return false;
+    }
+  }
   const ok = applyDecodedSnapshotToLocalSqlite(conn, String(snapshotRow.player_id), decoded, opts);
   if (ok && opts.onDecodedProfile) {
     try {

@@ -108,50 +108,61 @@ export function getPortalOverview(conn, opts = {}) {
     };
   });
 
-  // Real players count + leaderboards (single lightweight query)
+  // Real players count + leaderboards (bounded SQL ORDER BY + LIMIT to protect 0.1 vCPU)
   const serverNameMap = new Map(servers.map((s) => [s.id, s.name]));
-  const rows = conn
+  const recentCutoff = nowSec - 1800; // active in last 30 mins
+  const nonBotClause =
+    "player_name IS NOT NULL AND TRIM(player_name) != '' AND LOWER(player_id) NOT LIKE 'bot%' AND LOWER(player_id) NOT LIKE 'guest%'";
+  const whereClause = serverId > 0 ? `WHERE server_id = ? AND ${nonBotClause}` : `WHERE ${nonBotClause}`;
+  const baseParams = serverId > 0 ? [serverId] : [];
+  const fetchLimit = Math.min(200, lbLimit * 4 + 40);
+
+  const countRow = conn
     .execute(
-      serverId > 0
-        ? "SELECT player_id, player_name, server_id, lv, vip, fap, last_login_time FROM players WHERE server_id = ?"
-        : "SELECT player_id, player_name, server_id, lv, vip, fap, last_login_time FROM players",
-      serverId > 0 ? [serverId] : []
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN last_login_time >= ? THEN 1 ELSE 0 END) AS active_cnt FROM players ${whereClause}`,
+      [recentCutoff, ...baseParams]
+    )
+    .fetchone();
+  const totalRealPlayers = mp.safeInt(countRow?.total, 0);
+  const activeRecent = mp.safeInt(countRow?.active_cnt, 0);
+
+  const fapRows = conn
+    .execute(
+      `SELECT player_id, player_name, server_id, lv, vip, fap FROM players ${whereClause} ORDER BY fap DESC, lv DESC, vip DESC LIMIT ?`,
+      [...baseParams, fetchLimit]
+    )
+    .fetchall();
+  const lvRows = conn
+    .execute(
+      `SELECT player_id, player_name, server_id, lv, vip, fap FROM players ${whereClause} ORDER BY lv DESC, fap DESC, vip DESC LIMIT ?`,
+      [...baseParams, fetchLimit]
     )
     .fetchall();
 
-  const realPlayers = [];
-  let activeRecent = 0;
-  const recentCutoff = nowSec - 1800; // active in last 30 mins
-  for (const r of rows) {
-    const pid = String(r.player_id || "");
-    if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
-    const pname = String(r.player_name || "").trim();
-    if (!pname) continue;
-    const lastLogin = mp.safeInt(r.last_login_time, 0);
-    if (lastLogin >= recentCutoff) activeRecent += 1;
-    const sid = mp.safeInt(r.server_id, 1);
-    realPlayers.push({
-      playerId: pid,
-      playerName: pname,
-      serverId: sid,
-      serverName: serverNameMap.get(sid) || `S${sid}`,
-      lv: mp.safeInt(r.lv, 1),
-      vip: mp.safeInt(r.vip, 0),
-      fap: mp.safeInt(r.fap, 0),
-    });
-  }
-
-  const byFap = realPlayers
-    .slice()
-    .sort((a, b) => (b.fap - a.fap) || (b.lv - a.lv) || (b.vip - a.vip))
-    .slice(0, lbLimit)
-    .map((p, idx) => ({ rank: idx + 1, ...p }));
-
-  const byLv = realPlayers
-    .slice()
-    .sort((a, b) => (b.lv - a.lv) || (b.fap - a.fap) || (b.vip - a.vip))
-    .slice(0, lbLimit)
-    .map((p, idx) => ({ rank: idx + 1, ...p }));
+  const mapLeaderboard = (list) => {
+    const out = [];
+    for (const r of list) {
+      const pid = String(r.player_id || "");
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
+      const pname = String(r.player_name || "").trim();
+      if (!pname) continue;
+      const sid = mp.safeInt(r.server_id, 1);
+      out.push({
+        rank: out.length + 1,
+        playerId: pid,
+        playerName: pname,
+        serverId: sid,
+        serverName: serverNameMap.get(sid) || `S${sid}`,
+        lv: mp.safeInt(r.lv, 1),
+        vip: mp.safeInt(r.vip, 0),
+        fap: mp.safeInt(r.fap, 0),
+      });
+      if (out.length >= lbLimit) break;
+    }
+    return out;
+  };
+  const byFap = mapLeaderboard(fapRows);
+  const byLv = mapLeaderboard(lvRows);
 
   // Live & upcoming enabled events (sanitized)
   const rawEvents = admin_engine.getAdminEvents(conn) || [];
@@ -190,7 +201,7 @@ export function getPortalOverview(conn, opts = {}) {
     version,
     generatedAt: nowSec,
     stats: {
-      totalPlayers: realPlayers.length,
+      totalPlayers: totalRealPlayers,
       activeRecent,
       totalServers: servers.length,
     },
@@ -647,6 +658,9 @@ export async function portalChangePassword(conn, tok, body = {}) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
+  }
   const oldPassword = cleanStr(body.oldPassword || body.oldPwd, 64);
   const newPassword = cleanStr(body.newPassword || body.newPwd, 64);
   if (!oldPassword || !newPassword) {
@@ -704,6 +718,9 @@ export async function portalChangePassword(conn, tok, body = {}) {
 export function portalUpdateProfile(conn, tok, body = {}) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
   }
   const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
   const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
@@ -772,6 +789,9 @@ export function portalUpdateProfile(conn, tok, body = {}) {
 export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
   }
   const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
   const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
@@ -862,6 +882,9 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
   }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
+  }
   const matches = resolveAccountMatches(conn, { accountId: tok.accountId, accountKey: tok.accountKey });
   const targetId = matches.primaryRow ? String(matches.primaryRow.account_id) : String(tok.accountId || "");
   const row = conn
@@ -942,6 +965,7 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
     st.used = true;
     st.usedAt = nowTs();
     mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", st);
+    conn.commit();
   }
 
   // Update primary account_key -> newEmail (frees old email completely!) & sync portal_profile.email
@@ -950,14 +974,15 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
   const updatedAt = nowTs();
 
   conn.execute("UPDATE accounts SET account_key = ? WHERE account_id = ?", [newEmail, targetId]);
-  for (const aid of ownedIds) {
+  const ownedArr = ownedIds.size ? Array.from(ownedIds) : [targetId];
+  for (const aid of ownedArr) {
     mp.saveSharedState(conn, `acct:${aid}`, "portal_profile", {
       email: newEmail,
       phone: keepPhone,
       updatedAt,
     });
   }
-  const nextSv = bumpAccountSessionVersion(conn, ownedIds.length ? ownedIds : [targetId]);
+  const nextSv = bumpAccountSessionVersion(conn, ownedArr);
   conn.commit();
 
   const nextPayToken = vietqr.signPayToken({ accountId: targetId, accountKey: newEmail, sv: nextSv });
@@ -985,6 +1010,9 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
 export function portalRedeemGiftcode(conn, tok, body = {}) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
   }
   const playerId = cleanStr(body.playerId, 64);
   const code = cleanStr(body.code, 64).toUpperCase();
@@ -1107,9 +1135,10 @@ async function trySendOtpEmail(conn, { toEmail, account, otpCode }) {
   return { sent: false, provider: "" };
 }
 
-export async function portalForgotPasswordRequest(conn, body = {}) {
+export async function portalForgotPasswordRequest(conn, body = {}, opts = {}) {
   const acc = cleanStr(body.account || body.username, 120).toLowerCase();
   const contactRaw = cleanStr(body.contact || body.email || body.phone, 120);
+  const clientIp = cleanStr(opts.clientIp || "", 80);
 
   if (!acc) {
     return { status: 400, data: { ok: false, error: "Vui lòng nhập tên tài khoản hoặc Email cần khôi phục!" } };
@@ -1117,7 +1146,13 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
   if (!contactRaw) {
     return { status: 400, data: { ok: false, error: "Vui lòng nhập Email đã liên kết để nhận mã OTP!" } };
   }
-  if (!checkForgotRateLimit(acc)) {
+  if (clientIp && !checkForgotRateLimit(`ip:${clientIp}`)) {
+    return {
+      status: 429,
+      data: { ok: false, error: "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau 15 phút!" },
+    };
+  }
+  if (!checkForgotRateLimit(`acc:${acc}:${clientIp || "any"}`)) {
     return {
       status: 429,
       data: { ok: false, error: "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau 15 phút!" },
@@ -1126,7 +1161,14 @@ export async function portalForgotPasswordRequest(conn, body = {}) {
 
   const row = findAccountByIdentifier(conn, acc, { allowLegacyKey: true });
   if (!row) {
-    return { status: 404, data: { ok: false, error: "Tài khoản này chưa tồn tại trên cụm máy chủ!" } };
+    return {
+      status: 200,
+      data: {
+        ok: true,
+        mode: "email_otp",
+        message: "Nếu tài khoản và Email khớp hồ sơ bảo mật, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn.",
+      },
+    };
   }
 
   const accountId = String(row.account_id);
@@ -1251,30 +1293,21 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
     };
   }
 
+  // Atomically consume OTP before async password hashing to block concurrent reuse
+  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
+    mode: state.mode,
+    used: true,
+    usedAt: nowTs(),
+  });
+  conn.commit();
+
   const [newSalt, newHash] = await hashPwFastAsync(newPassword);
-  // Re-validate challenge atomically after async password hashing to block concurrent reuse
-  const freshState = mp.loadSharedState(conn, `acct:${accountId}`, "pw_reset_otp", () => null);
-  const stillSameChallenge =
-    freshState &&
-    !freshState.used &&
-    Number(freshState.attempts || 0) < 5 &&
-    nowTs() <= Number(freshState.expireAt || 0) &&
-    freshState.mode === "email_otp" &&
-    freshState.codeHash === state.codeHash;
-  if (!stillSameChallenge) {
-    return { status: 400, data: { ok: false, error: "Phiên khôi phục đã được sử dụng hoặc đã thay đổi!" } };
-  }
   conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
     newSalt,
     newHash,
     accountId,
   ]);
   bumpAccountSessionVersion(conn, [accountId]);
-  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
-    mode: state.mode,
-    used: true,
-    usedAt: nowTs(),
-  });
   conn.commit();
 
   return {

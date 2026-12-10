@@ -46,8 +46,32 @@ export class GodDomainWsEngine {
   unregisterClient(socket) {
     const meta = this.clients.get(socket);
     this.clients.delete(socket);
-    if (meta && meta.playerId && this.playerSockets.get(meta.playerId) === socket) {
-      this.playerSockets.delete(meta.playerId);
+    if (meta && meta.playerId) {
+      const pid = String(meta.playerId);
+      if (this.playerSockets.get(pid) === socket) {
+        this.playerSockets.delete(pid);
+        const roomId = this.playerRoom.get(pid);
+        if (roomId) {
+          const room = this.rooms.get(roomId);
+          if (room) {
+            const pObj = room.players.get(pid);
+            room.players.delete(pid);
+            for (const pt of room.points.values()) {
+              pt.A = pt.A.filter((id) => id !== pid);
+              pt.B = pt.B.filter((id) => id !== pid);
+            }
+            if (pObj) {
+              this._pushToRoom(room, "PlayerEnterOrQuite", {
+                ResPointId: pObj.CurrentPointId || 2,
+                TeamName: pObj.TeamName || "A",
+                PlayerId: pid,
+                IsEnter: false,
+              });
+            }
+          }
+          this.playerRoom.delete(pid);
+        }
+      }
     }
   }
 
@@ -336,6 +360,7 @@ export class GodDomainWsEngine {
 
     if (methodLower === "move") {
       const pointId = safeInt(params[0], 1);
+      if (pointId < 1 || pointId > 7) return;
       const targetPos = getPointPos(pointId);
       me.TargetPos = targetPos;
       me.Status = 2;
@@ -399,6 +424,10 @@ export class GodDomainWsEngine {
       const pointId = safeInt(params[0], me.CurrentPointId || 2);
       const pt = room.points.get(pointId);
       if (!pt) return;
+      if (me.CurrentPointId !== pointId) return;
+      if (pt.TeamName && pt.TeamName === me.TeamName) return;
+      const oppArr = me.TeamName === "A" ? pt.B : pt.A;
+      if (Array.isArray(oppArr) && oppArr.length > 0) return;
       pt.ResPointStatus = 1;
       pt.TeamName = me.TeamName;
       pt.OperatePlayerId = pid;
@@ -422,8 +451,10 @@ export class GodDomainWsEngine {
     if (methodLower === "fight") {
       const targetId = String(params[0] || "");
       const pointId = safeInt(params[1], me.CurrentPointId || 2);
-      const isWin = Boolean(rpcData?.Value?.IsWin);
       const target = room.players.get(targetId);
+      const myFap = safeInt(me.FAP ?? me.Fap, 10000);
+      const targetFap = target ? safeInt(target.FAP ?? target.Fap, 10000) : 5000;
+      const isWin = myFap >= targetFap;
       if (isWin) me.KillNum += 1;
       else if (target) target.KillNum += 1;
       const loserId = isWin ? targetId : pid;

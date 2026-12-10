@@ -728,37 +728,28 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             if (reqId && reqId !== "0" && reqId !== boss.Id) {
                 boss.Id = reqId;
             }
+            const prevHp = Math.max(0, Number(boss.CurHP) || 0);
+            if (prevHp <= 0) {
+                return err("Boss đã bị tiêu diệt!");
+            }
             const rawFull = _round32g_arg(data, 1, false);
             const isFullFight = rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true";
-            const rawResult = _round32g_arg(data, 2, null);
-            const hasBattleResult = rawResult !== null && rawResult !== undefined && rawResult !== "";
-            const battleWon = rawResult === true || rawResult === 1 || rawResult === "1" || String(rawResult).toLowerCase() === "true";
             const clientDamage = Math.max(0, _round32g_int(_round32g_arg(data, 4, 0), 0));
 
             const cost = isFullFight ? 3 : 1;
             if (!temp_unlimited_config.is_unlimited() && integer(info.AttackNum, 0) < cost) {
                 return err("Không đủ lượt đánh Boss");
             }
-            const prevHp = Math.max(1, Number(boss.CurHP) || 1);
-            let appliedHpDamage = 0;
-            let reportedDamage = 0;
-
-            if (hasBattleResult && battleWon) {
-                // Player defeated the boss in real ComBattle -> boss HP drops cleanly to 0!
-                appliedHpDamage = prevHp;
-                reportedDamage = Math.max(prevHp, clientDamage);
-                boss.CurHP = 0;
-            } else if (clientDamage > 0) {
-                // Boss survived: deduct actual damage dealt (leaving at least 1 HP if battle wasn't won)
-                appliedHpDamage = hasBattleResult ? Math.min(clientDamage, Math.max(0, prevHp - 1)) : Math.min(clientDamage, prevHp);
-                reportedDamage = Math.max(1, appliedHpDamage);
-                boss.CurHP = Math.max(hasBattleResult ? 1 : 0, prevHp - appliedHpDamage);
-            } else {
-                // Legacy fallback when neither battle result nor damage was provided
-                appliedHpDamage = Math.min(isFullFight ? 25000 : 10000, prevHp);
-                reportedDamage = Math.max(1, appliedHpDamage);
-                boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
-            }
+            const pFapRow = conn.execute("SELECT fap FROM players WHERE player_id = ? LIMIT 1", [player_id]).fetchone();
+            const myFap = Math.max(10000, integer(pFapRow?.fap, 10000));
+            const maxServerDamage = Math.max(
+                isFullFight ? 50000 : 20000,
+                Math.trunc(myFap * (isFullFight ? 12 : 5))
+            );
+            const rawDamage = clientDamage > 0 ? Math.min(clientDamage, maxServerDamage) : Math.min(maxServerDamage, isFullFight ? 25000 : 10000);
+            const appliedHpDamage = Math.min(prevHp, Math.max(1, rawDamage));
+            const reportedDamage = Math.max(1, appliedHpDamage);
+            boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
 
             info.AttackNum = Math.max(0, info.AttackNum - cost);
             state.FightCount = (Number(state.FightCount) || 0) + 1;
@@ -1181,14 +1172,37 @@ function handleShop(conn, player_id, key, data, ctx) {
     const fallback = integer(get(row, "InitPrice", get(row, "CurrPrice", 0)));
     let total = 0;
     let price = fallback;
-    for (let offset = 1; offset <= count; offset += 1) {
-        price = Number(isGift
-            ? get(row, "CurrPrice", fallback)
-            : apk_full_parity_engine.get_shop_goods_dynamic_price(modelId, currentNum + offset, fallback));
-        if (!Number.isSafeInteger(price) || price < 0 || price > MAX_SAFE_COUNT - total) {
+    if (isGift) {
+        price = Number(get(row, "CurrPrice", fallback));
+        if (!Number.isSafeInteger(price) || price < 0 || (price > 0 && count > Math.floor(MAX_SAFE_COUNT / price))) {
             return err("Chi phí mua hàng không hợp lệ");
         }
-        total += price;
+        total = price * count;
+    } else {
+        // Compute dynamic price O(K) for changing prefix and O(1) once price stabilizes at cap
+        let prevPrice = -1;
+        let sameStreak = 0;
+        for (let offset = 1; offset <= count; offset += 1) {
+            price = Number(apk_full_parity_engine.get_shop_goods_dynamic_price(modelId, currentNum + offset, fallback));
+            if (!Number.isSafeInteger(price) || price < 0 || price > MAX_SAFE_COUNT - total) {
+                return err("Chi phí mua hàng không hợp lệ");
+            }
+            total += price;
+            if (price === prevPrice) {
+                sameStreak += 1;
+                if (sameStreak >= 5 && offset < count) {
+                    const rem = count - offset;
+                    if (price > 0 && rem > Math.floor((MAX_SAFE_COUNT - total) / price)) {
+                        return err("Chi phí mua hàng không hợp lệ");
+                    }
+                    total += price * rem;
+                    break;
+                }
+            } else {
+                prevPrice = price;
+                sameStreak = 0;
+            }
+        }
     }
     row.CurrPrice = price;
     const [success, avatar] = spend_currency(conn, player_id, "diamond", total);
@@ -1473,6 +1487,7 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
     let typeCount = 0;
     let stoppedByBagFull = false;
 
+    const planned = [];
     for (const item of eligible) {
         if (remainingModelSlots <= 0) {
             stoppedByBagFull = true;
@@ -1481,8 +1496,13 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
         const toMake = Math.floor(item.num / item.maxNum);
         if (toMake <= 0) continue;
         const usedCount = toMake * item.maxNum;
-        const updated = updateGoods ? updateGoods(conn, player_id, item.cat, item.modelId, -usedCount) : [];
-        updatedGoodsMap[String(item.modelId)] = updated ?? [];
+        const curRow = conn.execute(
+            "SELECT COALESCE(SUM(num), 0) AS total_num FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+            [player_id, item.cat, item.modelId],
+        ).fetchone();
+        const curNum = curRow ? integer(curRow.total_num ?? curRow[0], 0) : 0;
+        if (curNum < usedCount) continue;
+        planned.push({ item, toMake, usedCount });
         heroRewards.push({
             ResourceTypeSub: 1201,
             HeroModelId: item.outputModelId,
@@ -1493,6 +1513,14 @@ function handleGoodsBatchCompoundHero(conn, player_id, data, ctx) {
         totalCreated += toMake;
         typeCount += 1;
         remainingModelSlots -= 1;
+    }
+    const bagCheck = heroRewards.length > 0 ? check_bag_capacity_for_rewards(conn, player_id, [{ Hero: heroRewards }]) : { ok: true };
+    if (!bagCheck.ok) {
+        return err(bagCheck.error || "Túi Tướng đã đầy, không thể hợp thành!");
+    }
+    for (const entry of planned) {
+        const updated = updateGoods ? updateGoods(conn, player_id, entry.item.cat, entry.item.modelId, -entry.usedCount) : [];
+        updatedGoodsMap[String(entry.item.modelId)] = updated ?? [];
     }
 
     if (totalCreated === 0) {
