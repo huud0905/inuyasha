@@ -27,7 +27,13 @@ game = class("game")
 function game:ctor()
     -- Preserve 60/45 FPS tier if already configured (e.g. after OTA in-app soft-reboot)
     local dir = cc.Director:getInstance()
-    local curInterval = dir and dir.getAnimationInterval and dir:getAnimationInterval()
+    local curInterval = nil
+    if dir and type(dir.getAnimationInterval) == "function" then
+        local ok, val = pcall(dir.getAnimationInterval, dir)
+        if ok and type(val) == "number" and val > 0 then
+            curInterval = val
+        end
+    end
     if not curInterval or curInterval > (1 / 40) then
         dir:setAnimationInterval(1 / 30)
     end

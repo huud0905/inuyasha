@@ -1356,7 +1356,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r456";
+    const defaultVer = "r457";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1417,7 +1417,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r456");
+          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r457");
         } else {
           throw e;
         }
@@ -1429,7 +1429,7 @@
       } catch (e) {
         if (targetVer !== defaultVer) {
           window.__INU_APP_VERSION__ = defaultVer;
-          await import("./src/main.js?v=20261210r456");
+          await import("./src/main.js?v=20261210r457");
         } else {
           throw e;
         }
