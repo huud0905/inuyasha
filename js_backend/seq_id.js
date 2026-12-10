@@ -38,13 +38,33 @@ const JSON_ENTITY_BASE = Object.freeze({
 });
 
 const _dbCounters = new WeakMap();
+const _warnedCounterKeys = new WeakSet();
 let _fallbackJsonCounter = 0;
 
+function _getCounterKey(conn) {
+  if (!conn || (typeof conn !== "object" && typeof conn !== "function")) return null;
+  const seen = new Set();
+  while (true) {
+    seen.add(conn);
+    const next = conn._sharedConn || conn._backing || conn._conn;
+    if (!next || (typeof next !== "object" && typeof next !== "function")) {
+      if (conn._db && typeof conn._db === "object") return conn._db;
+      if (typeof conn._runQuery === "function") return conn;
+      break;
+    }
+    if (seen.has(next)) break;
+    conn = next;
+  }
+  if (!_warnedCounterKeys.has(conn)) {
+    _warnedCounterKeys.add(conn);
+    console.warn("[SeqId] Connection has no stable counter key. Using the connection object.");
+  }
+  return conn;
+}
+
 function _getCounterMap(conn) {
-  const key = conn && typeof conn === "object"
-    ? (conn._sharedConn || conn._backing?._sharedConn || conn._conn?._sharedConn || conn._backing || conn._conn || conn)
-    : null;
-  if (!key || typeof key !== "object") return null;
+  const key = _getCounterKey(conn);
+  if (!key) return null;
   let m = _dbCounters.get(key);
   if (!m) {
     m = new Map();
@@ -54,12 +74,17 @@ function _getCounterMap(conn) {
 }
 
 export function resetSeqCountersForConn(conn) {
-  if (conn && typeof conn === "object") {
-    if (conn._sharedConn) _dbCounters.delete(conn._sharedConn);
-    if (conn._backing) _dbCounters.delete(conn._backing._sharedConn || conn._backing);
-    if (conn._conn) _dbCounters.delete(conn._conn?._sharedConn || conn._conn);
-    _dbCounters.delete(conn);
-  }
+  _dbCounters.delete(_getCounterKey(conn));
+}
+
+export function raiseSeqFloor(conn, kind, value) {
+  const spec = SEQ_SPECS[kind];
+  const floor = Number(value);
+  if (!spec || !Number.isSafeInteger(floor) || floor <= spec.base || floor > spec.maxReal) return;
+  const map = _getCounterMap(conn);
+  if (!map) return;
+  const floorKey = map.has(kind) ? kind : `floor:${kind}`;
+  if (floor > (map.get(floorKey) ?? spec.base)) map.set(floorKey, floor);
 }
 
 export function isCleanNumericId(val) {
@@ -189,6 +214,56 @@ export function nextNumericEntityId(prefixDigit = "8") {
   return `${pfx}${_BOOT_SHARD_DIGIT}${String(effectiveSec).padStart(8, "0")}${String(_secSeq).padStart(4, "0")}`;
 }
 
+function _readSeqMax(conn, spec) {
+  const row = conn
+    .execute(
+      `SELECT COALESCE(MAX(CAST(${spec.col} AS INTEGER)), ?) AS mx
+       FROM "${spec.table}"
+       WHERE ${spec.col} GLOB '[0-9]*'
+         AND LENGTH(${spec.col}) BETWEEN 6 AND 12
+         AND CAST(${spec.col} AS INTEGER) >= ?
+         AND CAST(${spec.col} AS INTEGER) <= ?`,
+      [spec.base, spec.base, spec.maxReal]
+    )
+    .fetchone();
+  const parsed = Number(row?.mx ?? row?.[0] ?? spec.base);
+  return Number.isSafeInteger(parsed) && parsed > spec.base ? parsed : spec.base;
+}
+
+function _nextEntitySeqId(conn, map, kind, spec) {
+  // Read the reservation from SQLite so a rolled-back write cannot leave a stale cached ceiling.
+  const hwm = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", () => ({}));
+  const saved = Number(hwm[kind]);
+  const reserved = Number.isSafeInteger(saved) && saved > spec.base && saved <= spec.maxReal
+    ? saved
+    : spec.base;
+  const floorKey = `floor:${kind}`;
+  let cur = (map.get(kind) ?? Math.max(_readSeqMax(conn, spec), reserved, map.get(floorKey) ?? spec.base)) + 1;
+  const occupied = (value) => conn.execute(
+    `SELECT 1 FROM "${spec.table}" WHERE ${spec.col} = ? LIMIT 1`,
+    [formatSeqId(value, spec.pad)]
+  ).fetchone();
+  let probes = 0;
+  while (cur <= spec.maxReal && probes < 64 && occupied(cur)) {
+    cur += 1;
+    probes += 1;
+  }
+  if (probes === 64 && cur <= spec.maxReal) {
+    cur = Math.max(cur, _readSeqMax(conn, spec) + 1);
+    if (cur <= spec.maxReal && occupied(cur)) {
+      throw new Error(`[SeqId] Collision after reseeding ${kind} at ${cur}`);
+    }
+  }
+  if (cur > spec.maxReal) throw new Error(`[SeqId] ID window exhausted for ${kind}`);
+  if (cur > reserved) {
+    hwm[kind] = Math.min(spec.maxReal, cur + 99);
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
+  }
+  map.set(kind, cur);
+  map.delete(floorKey);
+  return formatSeqId(cur, spec.pad);
+}
+
 export function nextSeqId(conn, kind = "misc") {
   const spec = SEQ_SPECS[kind];
   if (!spec) {
@@ -204,25 +279,14 @@ export function nextSeqId(conn, kind = "misc") {
   }
 
   const map = _getCounterMap(conn);
+  if (spec.base > 0) return _nextEntitySeqId(conn, map, kind, spec);
   let cur = map ? map.get(kind) : undefined;
   if (cur === undefined) {
     const minVal = spec.base;
     const maxVal = spec.maxReal;
     let dbMax = minVal;
     try {
-      const row = conn
-        .execute(
-          `SELECT COALESCE(MAX(CAST(${spec.col} AS INTEGER)), ?) AS mx
-           FROM "${spec.table}"
-           WHERE ${spec.col} GLOB '[0-9]*'
-             AND LENGTH(${spec.col}) BETWEEN 6 AND 12
-             AND CAST(${spec.col} AS INTEGER) >= ?
-             AND CAST(${spec.col} AS INTEGER) <= ?`,
-          [minVal, minVal, maxVal]
-        )
-        .fetchone();
-      const parsed = Number(row?.mx ?? row?.[0] ?? minVal);
-      if (Number.isFinite(parsed) && parsed > dbMax) dbMax = Math.trunc(parsed);
+      dbMax = _readSeqMax(conn, spec);
       // Never let a newly created account_id collide with an orphan row in players
       if (kind === "account") {
         const pAccRow = conn

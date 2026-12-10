@@ -329,6 +329,7 @@ export class NodeSqliteDB {
           [Symbol.iterator]: () => cursor[Symbol.iterator](),
         };
         Object.defineProperties(wrapped, {
+          _sharedConn: { value: shared },
           rowcount: { enumerable: true, get: () => cursor.rowcount },
           lastrowid: { enumerable: true, get: () => cursor.lastrowid },
         });

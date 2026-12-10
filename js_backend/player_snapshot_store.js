@@ -16,6 +16,8 @@ import { promisify } from "node:util";
 const deflateRawAsync = promisify(zlib.deflateRaw);
 const inflateRawAsync = promisify(zlib.inflateRaw);
 
+import { raiseSeqFloor } from "./seq_id.js";
+
 export const PLAYER_CHILD_TABLES = [
   "player_heroes",
   "player_slots",
@@ -31,6 +33,46 @@ export const PLAYER_CHILD_TABLES = [
 export const PLAYER_ALL_TABLES = ["players", ...PLAYER_CHILD_TABLES];
 const PLAYER_TABLE_SET = new Set(PLAYER_ALL_TABLES);
 const ID_LOOKUP_TABLES = new Set(["player_heroes", "player_equips", "player_treasures", "player_goods"]);
+
+const HYDRATE_SEQ_KINDS = new Map([
+  ["player_heroes", ["hero", 18_999_999]],
+  ["player_equips", ["equip", 28_999_999]],
+  ["player_treasures", ["treasure", 38_999_999]],
+]);
+
+export const snapshotHydrateStats = { crossPlayerIdCollisions: 0 };
+
+function insertHydratedRows(conn, tbl, sql, cols, rows, pid) {
+  const seq = HYDRATE_SEQ_KINDS.get(tbl);
+  const idIdx = seq ? cols.indexOf("id") : -1;
+  if (idIdx < 0) {
+    conn.executemany(sql, rows);
+    return;
+  }
+
+  const [kind, maxReal] = seq;
+  const ownerIdx = cols.indexOf("player_id");
+  let maxId = 0;
+  for (const row of rows) {
+    const id = row[idIdx];
+    if (id == null) continue;
+    const owner = ownerIdx < 0 ? pid : row[ownerIdx];
+    const existing = conn.execute(
+      `SELECT player_id FROM "${tbl}" WHERE id = ? LIMIT 1`, [id]
+    ).fetchone();
+    if (existing && String(existing.player_id) !== String(owner)) {
+      snapshotHydrateStats.crossPlayerIdCollisions += 1;
+      console.error("[PlayerSnapshot] Cross-player entity ID collision", {
+        table: tbl, id, existingPlayerId: existing.player_id, incomingPlayerId: owner,
+      });
+    }
+    const numeric = Number(id);
+    if (Number.isSafeInteger(numeric) && numeric <= maxReal && numeric > maxId) maxId = numeric;
+  }
+
+  conn.executemany(sql, rows);
+  if (maxId > 0) raiseSeqFloor(conn, kind, maxId);
+}
 
 export function isNonPlayerStateKey(pid) {
   const s = String(pid || "").trim();
@@ -576,9 +618,10 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
     const colList = rowCols.map((c) => `"${c}"`).join(", ");
     const ph = rowCols.map(() => "?").join(", ");
     const sql = `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`;
-    conn.executemany(
-      sql,
-      rows.map((r) => rowCols.map((c) => (r[c] === undefined ? null : r[c])))
+    insertHydratedRows(
+      conn, tbl, sql, rowCols,
+      rows.map((r) => rowCols.map((c) => (r[c] === undefined ? null : r[c]))),
+      pid
     );
   };
 
@@ -615,7 +658,7 @@ export function applyDecodedSnapshotToLocalSqlite(conn, playerId, decoded, { use
       if (injectPid) out[validIdx.length] = pid;
       bound[i] = out;
     }
-    conn.executemany(sql, bound);
+    insertHydratedRows(conn, tbl, sql, validCols, bound, pid);
   };
 
   const spName = "sp_snap_hydrate";
@@ -903,9 +946,10 @@ export function applyLegacyPlayerToLocalSqlite(conn, playerId, fetchedTables, { 
       if (validCols.length === 0) continue;
       const colList = validCols.map((c) => `"${c}"`).join(", ");
       const ph = validCols.map(() => "?").join(", ");
-      conn.executemany(
-        `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`,
-        entry.rows.map((r) => validCols.map((c) => (r[c] === undefined ? null : r[c])))
+      insertHydratedRows(
+        conn, tbl, `INSERT OR REPLACE INTO "${tbl}" (${colList}) VALUES (${ph})`, validCols,
+        entry.rows.map((r) => validCols.map((c) => (r[c] === undefined ? null : r[c]))),
+        pid
       );
     }
     if (useTransaction) {
