@@ -1165,6 +1165,7 @@ async function main() {
           } catch { /* ignore */ }
           return out;
         },
+        isLoanedOut: (pid) => Boolean(clusterBalancer && clusterBalancer.loanedOutGuests.has(String(pid || "").trim())),
       });
       // Wait up to 25s for initial Turso hydration before binding HTTP port so Render
       // starts fully hydrated while never timing out healthchecks on transient Turso issues.
@@ -5313,9 +5314,13 @@ async function main() {
           if (clusterBalancer && peekPlayerId && clusterBalancer.isLoanedOut(peekPlayerId)) {
             try {
               const rRes = await clusterBalancer.recallLoanedPlayer(peekPlayerId);
-              if (rRes && rRes.recalled) wasRecalledHome = true;
+              if (rRes?.recalled !== true) {
+                return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
+              }
+              wasRecalledHome = true;
             } catch (recallErr) {
               console.warn("[ClusterBalancer] Pre-RPC recall warning:", recallErr?.message || recallErr);
+              return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
             }
           }
           const rpcIdemHdr = String(req.headers["x-idempotency-key"] || "").trim().slice(0, 120);
@@ -5593,14 +5598,20 @@ async function main() {
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
           const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay-v2:${bodyDigest}`);
-          if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
-            await Promise.allSettled(
-              [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
-            );
-          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "sepay", body: payload });
+            if (targetPid && clusterBalancer && clusterBalancer.loanedOutGuests.has(targetPid)) {
+              let recallRes = null;
+              try {
+                recallRes = await clusterBalancer.recallLoanedPlayer(targetPid);
+              } catch (recallErr) {
+                console.warn("[SePay] Recall loaned player error:", targetPid, recallErr?.message || recallErr);
+              }
+              if (recallRes?.recalled !== true) {
+                return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
+              }
+            }
             if (targetPid && snapshotStore) {
               await snapshotStore.ensurePlayerLoaded(targetPid);
             }
@@ -5669,14 +5680,20 @@ async function main() {
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
           const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos-v2:${bodyDigest}`);
-          if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
-            await Promise.allSettled(
-              [...clusterBalancer.loanedOutGuests.keys()].map((pid) => clusterBalancer.recallLoanedPlayer(pid))
-            );
-          }
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "payos", body: payload });
+            if (targetPid && clusterBalancer && clusterBalancer.loanedOutGuests.has(targetPid)) {
+              let recallRes = null;
+              try {
+                recallRes = await clusterBalancer.recallLoanedPlayer(targetPid);
+              } catch (recallErr) {
+                console.warn("[PayOS] Recall loaned player error:", targetPid, recallErr?.message || recallErr);
+              }
+              if (recallRes?.recalled !== true) {
+                return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
+              }
+            }
             if (targetPid && snapshotStore) {
               await snapshotStore.ensurePlayerLoaded(targetPid);
             }

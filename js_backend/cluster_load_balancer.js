@@ -926,9 +926,13 @@ export class ClusterLoadBalancer {
     }
     const release = Boolean(body?.release);
     const directTursoFlushed = Boolean(body?.directTursoFlushed || loan.directTursoFlushed);
+    const knownVersion = Math.max(Math.trunc(Number(body?.version) || 0), currentVersion);
 
     if (version === currentVersion && stateHash && loan.stateHash && stateHash === loan.stateHash && !release) {
       loan.lastSyncedAt = Date.now();
+      if (directTursoFlushed && knownVersion > 0) {
+        this.snapshotStore?.raiseFlushedVersion?.(pid, knownVersion);
+      }
       return { ok: true, idempotent: true };
     }
 
@@ -952,6 +956,8 @@ export class ClusterLoadBalancer {
           if (this.snapshotStore?.flushedMeta) this.snapshotStore.flushedMeta.delete(pid);
           if (this.snapshotStore?.mutationGen) this.snapshotStore.mutationGen.delete(pid);
         } catch { /* ignore */ }
+      } else if (knownVersion > 0) {
+        this.snapshotStore?.raiseFlushedVersion?.(pid, knownVersion);
       }
     } else if (stateBlob) {
       loan.directTursoFlushed = false;
@@ -964,6 +970,9 @@ export class ClusterLoadBalancer {
         );
       } finally {
         wConn.close();
+      }
+      if (directTursoFlushed && knownVersion > 0) {
+        this.snapshotStore?.raiseFlushedVersion?.(pid, knownVersion, { clearHash: true });
       }
       if (this.snapshotStore && this.snapshotStore.isEnabled()) {
         this.snapshotStore.markDirty(pid, { critical: release });
@@ -984,7 +993,7 @@ export class ClusterLoadBalancer {
   async recallLoanedPlayer(playerId) {
     const pid = String(playerId || "").trim();
     const loan = this.loanedOutGuests.get(pid);
-    if (!loan) return { recalled: false };
+    if (!loan) return { recalled: false, workerAck: false };
 
     if (this.recallInFlight.has(pid)) {
       return await this.recallInFlight.get(pid);
@@ -999,31 +1008,51 @@ export class ClusterLoadBalancer {
         3500,
         this.fetchFn
       );
+      if (!res || !res.ok) {
+        return { recalled: false, syncedLatest: false, workerAck: false };
+      }
       const resVersion = Number(res?.version || 0);
-      if (res && res.ok && res.stateBlob && (resVersion === 0 || resVersion >= (loan.version || 0))) {
-        const wConn = this.db.getConnection();
-        try {
-          hydratePlayerSnapshotSync(
-            wConn,
-            {
-              player_id: pid,
-              state_blob: res.stateBlob,
-              state_hash: res.stateHash || "",
-              version: Math.max(resVersion || 1, (loan.version || 0) + 1),
-            },
-            { useTransaction: true }
-          );
-        } finally {
-          wConn.close();
+      let syncedLatest = false;
+      if (res.stateBlob) {
+        if (resVersion !== 0 && resVersion < (loan.version || 0)) {
+          return { recalled: false, syncedLatest: false, workerAck: true, reason: "stale_blob" };
         }
-        if (this.snapshotStore && this.snapshotStore.isEnabled()) {
-          this.snapshotStore.markDirty(pid, { critical: true });
+        let hydrated = false;
+        try {
+          const wConn = this.db.getConnection();
+          try {
+            hydrated = hydratePlayerSnapshotSync(
+              wConn,
+              {
+                player_id: pid,
+                state_blob: res.stateBlob,
+                state_hash: res.stateHash || "",
+                version: Math.max(resVersion || 1, (loan.version || 0) + 1),
+              },
+              { useTransaction: true }
+            );
+          } finally {
+            wConn.close();
+          }
+        } catch {
+          return { recalled: false, syncedLatest: false, workerAck: true, reason: "hydrate_failed" };
+        }
+        if (!hydrated) {
+          return { recalled: false, syncedLatest: false, workerAck: true, reason: "hydrate_failed" };
+        }
+        syncedLatest = true;
+        if (this.snapshotStore) {
+          const raisedVersion = Math.max(1, resVersion || 0, loan.version || 0);
+          this.snapshotStore.raiseFlushedVersion(pid, raisedVersion, { clearHash: true });
+          if (this.snapshotStore.isEnabled()) {
+            this.snapshotStore.markDirty(pid, { critical: true });
+          }
         }
       }
       // Remove lease so delayed guest-sync from worker is rejected instead of overwriting Home mutations
       this.loanedOutGuests.delete(pid);
       this.stats.guestRecallsOut++;
-      return { recalled: true, syncedLatest: Boolean(res && res.ok && res.stateBlob), workerAck: Boolean(res && res.ok) };
+      return { recalled: true, syncedLatest, workerAck: true };
     })();
 
     this.recallInFlight.set(pid, run);
