@@ -12372,6 +12372,7 @@
         const note = ($("charge-manual-note")?.value || "").trim();
         if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
         if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (${chargePoint} điểm nạp) cho ${playerId}?`)) return;
+        const requestId = "MG-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
         withBusyButton($("btn-charge-manual-grant"), "Đang nạp bù...", async () => {
           const hitPlayer = _allClusterChargePlayers.find((p) => String(p.player_id) === playerId)
             || (DASH?.players || []).find((p) => String(p.player_id) === playerId);
@@ -12380,7 +12381,7 @@
           if (targetUrl) {
             res = await apiAt(targetUrl, "charges/reconcile", {
               method: "POST",
-              body: { action: "grant_manual", playerId, chargePoint, diamond, note },
+              body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId },
             });
           } else {
             const clusters = getKnownClusters();
@@ -12389,15 +12390,22 @@
               try {
                 res = await apiAt(cl.url, "charges/reconcile", {
                   method: "POST",
-                  body: { action: "grant_manual", playerId, chargePoint, diamond, note },
+                  body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId },
                 });
                 break;
-              } catch (e) { lastErr = e; }
+              } catch (e) {
+                if (!String(e?.message ?? e).includes("Không tìm thấy người chơi")) throw e;
+                lastErr = e;
+              }
             }
             if (!res) throw lastErr || new Error(`Không tìm thấy nhân vật ${playerId} trên cả 3 máy chủ!`);
           }
           await loadChargeOrders(true);
-          toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
+          if (res.duplicate || res.result?.duplicate) {
+            toast("Đơn nạp bù này đã được xử lý trước đó");
+          } else {
+            toast(`Đã nạp bù +${fmtNum(diamond)} KC cho ${res.result?.playerName || playerId}!`);
+          }
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
         }, { errPrefix: "Lỗi nạp bù: " });
       });

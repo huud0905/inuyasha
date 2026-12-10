@@ -779,7 +779,7 @@ export function encodeQrMatrix(text) {
     for (let i = 9; i < 15; i += 1) g[14 - i][8] = (fmt >> (14 - i)) & 1;
 
     for (let i = 0; i < 8; i += 1) g[8][size - 1 - i] = (fmt >> i) & 1;
-    for (let i = 0; i < 7; i += 1) g[size - 7 + i][8] = (fmt >> (14 - i)) & 1;
+    for (let i = 8; i < 15; i += 1) g[size - 15 + i][8] = (fmt >> i) & 1;
     g[size - 8][8] = 1;
 
     const pen = evalQrPenalty(g, size);
@@ -979,10 +979,13 @@ function generatePayCode(prefix = "INU") {
   return `${prefix}${suffix}`;
 }
 
-function generatePayOSOrderCode() {
-  // Unique positive integer <= 9007199254740991 (15 digits: ms timestamp * 100 + 2 random digits)
-  const rand = crypto.randomInt(10, 99);
-  return Date.now() * 100 + rand;
+function generatePayOSOrderCode(conn) {
+  const usedCodes = new Set(loadGlobalLedger(conn).orders.map((o) => safeInt(o?.PayOSOrderCode, 0)));
+  let candidate = Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Date.now() * 100 + crypto.randomInt(10, 100)));
+  while (usedCodes.has(candidate)) {
+    candidate = candidate === Number.MAX_SAFE_INTEGER ? 1 : candidate + 1;
+  }
+  return candidate;
 }
 
 function loadGlobalLedger(conn) {
@@ -992,30 +995,35 @@ function loadGlobalLedger(conn) {
   return ledger;
 }
 
+const LATE_PAYMENT_GRACE_SEC = 7 * 86400;
+
+function isPendingWithinGrace(order, now) {
+  const expireAt = safeInt(order?.ExpireAt, 0);
+  return Boolean(order) && safeInt(order.Status, 0) === 0 && (expireAt === 0 || now <= expireAt + LATE_PAYMENT_GRACE_SEC);
+}
+
 function saveGlobalLedger(conn, ledger) {
   const allOrders = Array.isArray(ledger.orders) ? ledger.orders : [];
   let keptOrders = allOrders;
   if (allOrders.length > 600) {
     const now = nowSec();
-    // Never evict active unexpired pending orders with valid PlayerId
-    const activePending = [];
+    const protectedOrders = [];
     const rest = [];
     for (const o of allOrders) {
-      if (o && o.Provider === "payos" && String(o.ProductId || "") === "unmatched" && o.Reconciled === false) {
-        activePending.push(o);
-        continue;
+      const playerId = String(o?.PlayerId || "").trim();
+      if (isPendingWithinGrace(o, now) && playerId && playerId !== "unmatched" && String(o.ProductId || "") !== "unmatched") {
+        protectedOrders.push(o);
+      } else {
+        rest.push(o);
       }
-      const isPending =
-        o &&
-        safeInt(o.Status, 0) === 0 &&
-        String(o.PlayerId || "").trim() !== "" &&
-        String(o.ProductId || "") !== "unmatched" &&
-        (safeInt(o.ExpireAt, 0) === 0 || now <= safeInt(o.ExpireAt, 0));
-      if (isPending) activePending.push(o);
-      else rest.push(o);
     }
-    const maxRest = Math.max(0, 600 - activePending.length);
-    keptOrders = [...activePending, ...rest.slice(0, maxRest)];
+    const newestFirst = (a, b) => safeInt(b?.CreatedAt, 0) - safeInt(a?.CreatedAt, 0);
+    protectedOrders.sort(newestFirst);
+    rest.sort((a, b) =>
+      Number(safeInt(b?.Status, -1) === 0) - Number(safeInt(a?.Status, -1) === 0) || newestFirst(a, b)
+    );
+    const maxRest = Math.max(0, 600 - protectedOrders.length);
+    keptOrders = [...protectedOrders.slice(0, 3000), ...rest.slice(0, maxRest)];
   }
   const trimmed = {
     orders: keptOrders,
@@ -1101,7 +1109,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   const now = nowSec();
   const payCode = generatePayCode(cfg.orderPrefix);
   const orderId = `VQR-${payCode}-${now}`;
-  const payosOrderCode = generatePayOSOrderCode();
+  const payosOrderCode = generatePayOSOrderCode(conn);
   const expireAt = now + cfg.expireMinutes * 60;
 
   const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
@@ -1168,6 +1176,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     BaseDiamond: spec.BaseDiamond,
     BonusDiamond: previewBonus,
     TotalDiamond: previewTotalDiamond,
+    PromoBonus: spec.IsMonthCard ? 0 : promoBonus,
     IsFirstDouble: isFirstDouble,
     Provider: cfg.provider,
     Source: source,
@@ -1186,14 +1195,22 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     WebPayUrl: webPayUrl,
   };
 
-  chargeState.PendingOrders[orderId] = pendingRecord;
   const pKeys = Object.keys(chargeState.PendingOrders);
-  if (pKeys.length > 25) {
-    pKeys
-      .sort((a, b) => safeInt(chargeState.PendingOrders[a]?.CreatedAt, 0) - safeInt(chargeState.PendingOrders[b]?.CreatedAt, 0))
-      .slice(0, pKeys.length - 25)
-      .forEach((k) => delete chargeState.PendingOrders[k]);
+  const trimCount = pKeys.length + 1 - 25;
+  if (trimCount > 0) {
+    pKeys.sort((a, b) => safeInt(chargeState.PendingOrders[a]?.CreatedAt, 0) - safeInt(chargeState.PendingOrders[b]?.CreatedAt, 0));
+    const staleKeys = pKeys.filter((k) => {
+      const pending = chargeState.PendingOrders[k];
+      return safeInt(pending?.Status, -1) !== 0 || safeInt(pending?.ExpireAt, 0) < now;
+    });
+    const trimKeys = new Set(staleKeys.slice(0, trimCount));
+    for (const k of pKeys) {
+      if (trimKeys.size >= trimCount) break;
+      trimKeys.add(k);
+    }
+    for (const k of trimKeys) delete chargeState.PendingOrders[k];
   }
+  chargeState.PendingOrders[orderId] = pendingRecord;
   mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
   upsertGlobalOrder(conn, pendingRecord);
 
@@ -1290,14 +1307,11 @@ export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, pa
     if (byId) return byId;
   }
   if (pCode > 0) {
-    const byPayos = ledger.orders.find((o) => o && isPayable(o) && safeInt(o.PayOSOrderCode, 0) === pCode);
-    if (!byPayos) {
-      return null; // Unknown PayOS orderCode must not fall back to another order by memo
-    }
-    if (code && byPayos.PayCode && String(byPayos.PayCode).toUpperCase() !== code) {
-      return null; // Conflicting PayOS orderCode vs memo PayCode -> route to reconciliation
-    }
-    return byPayos;
+    const matches = ledger.orders.filter(
+      (o) => o && isPayable(o) && safeInt(o.PayOSOrderCode, 0) === pCode
+    );
+    if (code) return matches.find((o) => String(o.PayCode || "").trim().toUpperCase() === code) || null;
+    return matches.length === 1 ? matches[0] : null;
   }
   if (code) {
     const byCode = ledger.orders.find((o) => o && isPayable(o) && String(o.PayCode || "").toUpperCase() === code);
@@ -1541,7 +1555,9 @@ function fulfillChargeOrderInSavepoint(
     mp.saveSharedState(conn, pid, "event_card", cardState);
   } else {
     baseDiamond = spec.BaseDiamond || chargePoint * 10;
-    const promoBonus = cfg.bonusPercent > 0 ? Math.floor((baseDiamond * cfg.bonusPercent) / 100) : 0;
+    const promoBonus = Number.isFinite(order.PromoBonus)
+      ? Math.max(0, safeInt(order.PromoBonus, 0))
+      : (cfg.bonusPercent > 0 ? Math.floor((baseDiamond * cfg.bonusPercent) / 100) : 0);
     if (!chargeState.FirstUsedProducts.includes(spec.ProductId)) {
       isFirstDouble = true;
       bonusDiamond = baseDiamond + promoBonus;
@@ -1634,8 +1650,8 @@ function fulfillChargeOrderInSavepoint(
     ).fetchone();
     if (existingProp) {
       conn.execute(
-        "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
-        [safeInt(existingProp.num, 0) + grantQty, pid, mid]
+        "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
+        [Math.min(Number.MAX_SAFE_INTEGER, safeInt(existingProp.num, 0) + grantQty), pid, existingProp.id]
       );
     } else {
       conn.execute(
@@ -1744,22 +1760,28 @@ function extractPayCodeFromText(prefix, ...texts) {
   return "";
 }
 
-function matchPersistedPayCode(conn, prefix, ...texts) {
-  const haystacks = texts.map((t) => String(t || "").toUpperCase()).filter(Boolean);
-  if (conn && haystacks.length > 0) {
+function matchPersistedPayCode(conn, prefix, codeField, content = codeField) {
+  const explicitCode = String(codeField || "").trim().toUpperCase();
+  const memo = String(content || "").toUpperCase();
+  if (conn && (explicitCode || memo)) {
     const ledger = loadGlobalLedger(conn);
-    // Exact match against persisted pending/recent orders first (survives orderPrefix changes)
     let bestCode = "";
+    let bestPendingAt = -Infinity;
     for (const o of ledger.orders) {
       const pc = String(o?.PayCode || "").trim().toUpperCase();
-      if (pc.length < 6) continue;
-      if (haystacks.some((h) => h.includes(pc)) && pc.length > bestCode.length) {
+      if (pc && pc === explicitCode) return pc;
+      if (pc.length < 6 || !memo.includes(pc)) continue;
+      const pendingAt = safeInt(o.Status, 0) === 0
+        ? safeInt(o.CreatedAt, 0)
+        : -Infinity;
+      if (pc.length > bestCode.length || (pc.length === bestCode.length && pendingAt > bestPendingAt)) {
         bestCode = pc;
+        bestPendingAt = pendingAt;
       }
     }
     if (bestCode) return bestCode;
   }
-  return extractPayCodeFromText(prefix, ...texts);
+  return extractPayCodeFromText(prefix, codeField, content);
 }
 
 export function peekWebhookPlayerId(conn, { provider = "sepay", body = {} } = {}) {
@@ -1868,7 +1890,9 @@ export function handleSePayWebhook(conn, { headers = {}, body = {}, skipAuth = f
   const result = fulfillChargeOrder(conn, {
     payCode,
     paidVnd: amount,
-    gatewayTxId: txId || `${payCode}-${amount}`,
+    gatewayTxId: txId || `memo:${crypto.createHash("sha256")
+      .update(JSON.stringify([codeField.toUpperCase(), content.toUpperCase(), amount]))
+      .digest("hex")}`,
     provider: "sepay",
     note: `SePay #${txId || "auto"} · ${amount.toLocaleString("vi-VN")}đ`,
   });
@@ -1911,7 +1935,7 @@ export function handlePayOSWebhook(conn, { body = {}, skipAuth = false }) {
   const payosOrderCode = safeInt(data.orderCode, 0);
   const txId = String(data.reference || data.paymentLinkId || payosOrderCode || "").trim();
   const desc = String(data.description || "").trim();
-  const payCode = extractPayCodeFromText(cfg.orderPrefix, desc);
+  const payCode = matchPersistedPayCode(conn, cfg.orderPrefix, desc);
 
   const result = fulfillChargeOrder(conn, {
     payCode,

@@ -4832,6 +4832,31 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
   if (action === "grant_manual") {
     const pid = String(payload?.playerId ?? payload?.player_id ?? "").trim();
     if (!pid) throw new Error("Thiếu playerId để nạp bù!");
+    let requestId;
+    if (payload.requestId !== undefined) {
+      requestId = typeof payload.requestId === "string" ? payload.requestId.trim() : "";
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(requestId)) {
+        throw new Error("requestId không hợp lệ!");
+      }
+      const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [], processedTxIds: {} }));
+      const existing = Array.isArray(ledger?.orders)
+        ? ledger.orders.find((o) => o?.PlayerId === pid && o.RequestId === requestId)
+        : undefined;
+      if (existing) {
+        return {
+          ok: true,
+          action,
+          orderId: existing.OrderId,
+          playerId: pid,
+          playerName: existing.PlayerName,
+          totalDiamond: existing.TotalDiamond,
+          vipBefore: existing.VipBefore,
+          vipAfter: existing.VipAfter,
+          order: normalizeChargeOrderRow(existing),
+          duplicate: true,
+        };
+      }
+    }
     const pRow = mp.getPlayerRow(conn, pid);
     if (!pRow) throw new Error(`Không tìm thấy người chơi: ${pid}`);
     const chargePoint = Math.max(1, mp.safeInt(payload?.chargePoint, 0));
@@ -4916,13 +4941,13 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
         ).fetchone();
         if (exProp) {
           conn.execute(
-            "UPDATE player_goods SET num = ? WHERE player_id = ? AND category = 'props' AND goods_model_id = ?",
-            [mp.safeInt(exProp.num, 0) + diceToGrant, pid, mid]
+            "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
+            [Math.min(Number.MAX_SAFE_INTEGER, mp.safeInt(exProp.num, 0) + diceToGrant), pid, exProp.id]
           );
         } else {
           conn.execute(
             "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
-            [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, diceToGrant]
+            [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, Math.min(Number.MAX_SAFE_INTEGER, diceToGrant)]
           );
         }
       }
@@ -4949,6 +4974,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     const orderId = `ADM-${now}-${uuid4().slice(0, 6).toUpperCase()}`;
     const rec = {
       OrderId: orderId,
+      ...(requestId ? { RequestId: requestId } : {}),
       PlayerId: pid,
       PlayerName: String(pRow.player_name || pid),
       ServerId: sid,
