@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Asynchronous Android APK self-updater for InuYasha Pure C++ Native Client.
@@ -54,6 +55,7 @@ public final class ApkSelfUpdater {
 
     private static final AtomicBoolean sStarted = new AtomicBoolean(false);
     private static final AtomicBoolean sStopRequested = new AtomicBoolean(false);
+    private static final AtomicInteger sGeneration = new AtomicInteger(0);
     private static volatile WeakReference<Activity> sActivityRef = new WeakReference<>(null);
     private static volatile File sPendingInstallFile = null;
     private static volatile boolean sWaitingUnknownSourcesPermission = false;
@@ -63,13 +65,12 @@ public final class ApkSelfUpdater {
     public static void startBackgroundCheck(Activity activity) {
         if (activity == null) return;
         sActivityRef = new WeakReference<>(activity);
-        if (!sStarted.compareAndSet(false, true)) {
-            return;
-        }
+        sStarted.set(true);
         sStopRequested.set(false);
+        final int generation = sGeneration.incrementAndGet();
         final Context appContext = activity.getApplicationContext();
 
-        Thread worker = new Thread(() -> runUpdateCheck(appContext), "InuYasha-ApkUpdater");
+        Thread worker = new Thread(() -> runUpdateCheck(appContext, generation), "InuYasha-ApkUpdater");
         worker.setDaemon(true);
         worker.start();
     }
@@ -100,21 +101,26 @@ public final class ApkSelfUpdater {
 
     public static void stop() {
         sStopRequested.set(true);
-        sStarted.set(false);
+        sGeneration.incrementAndGet();
     }
 
-    private static void runUpdateCheck(Context context) {
+    private static boolean isCurrentGeneration(int generation) {
+        return generation == sGeneration.get() && !sStopRequested.get();
+    }
+
+    private static void runUpdateCheck(Context context, int generation) {
         try {
             // Sleep in small slices so shutdown cancels cleanly.
             for (int elapsed = 0; elapsed < INITIAL_DELAY_MS; elapsed += 250) {
-                if (sStopRequested.get()) return;
+                if (!isCurrentGeneration(generation)) return;
                 Thread.sleep(250);
             }
-            if (sStopRequested.get()) return;
+            if (!isCurrentGeneration(generation)) return;
 
             String manifestUrl = MANIFEST_BASE_URL + "?t=" + System.currentTimeMillis();
             String jsonText = httpGetUtf8(manifestUrl);
-            if (jsonText == null || jsonText.isEmpty() || sStopRequested.get()) {
+            if (!isCurrentGeneration(generation) ||
+                    jsonText == null || jsonText.isEmpty()) {
                 return;
             }
 
@@ -162,7 +168,8 @@ public final class ApkSelfUpdater {
             }
 
             if (!alreadyVerified) {
-                if (!downloadFile(apkUrl, partApk) || sStopRequested.get()) {
+                if (!isCurrentGeneration(generation) || !downloadFile(apkUrl, partApk) ||
+                        !isCurrentGeneration(generation)) {
                     //noinspection ResultOfMethodCallIgnored
                     partApk.delete();
                     return;
@@ -185,11 +192,12 @@ public final class ApkSelfUpdater {
                 }
             }
 
-            if (sStopRequested.get()) return;
+            if (!isCurrentGeneration(generation)) return;
 
             final String shownVersion = !displayVersion.isEmpty()
                     ? displayVersion
                     : (!remoteVersion.isEmpty() ? remoteVersion : String.valueOf(remoteVersionCode));
+            if (!isCurrentGeneration(generation)) return;
             showUpdatePrompt(shownVersion, remoteVersionCode, notes, finalApk);
         } catch (Throwable t) {
             Log.w(TAG, "Background APK update check skipped: " + t.getMessage());

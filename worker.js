@@ -217,7 +217,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r460";
+const APP_VERSION = "r461";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -617,6 +617,12 @@ export class InuYashaGameDO {
     if (upgradeHeader.toLowerCase() !== "websocket") {
       return jsonResponse({ ok: true, online: this._chatClients.size, endpoint: pathLower, version: APP_VERSION });
     }
+
+    const MAX_CHAT_SOCKETS = 2000;
+    if (this._chatClients.size >= MAX_CHAT_SOCKETS) {
+      return jsonResponse({ ok: false, error: "Chat server busy", code: "BUSY" }, 503);
+    }
+
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
@@ -631,6 +637,7 @@ export class InuYashaGameDO {
       extraMsg: "",
       isGodDomain: pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws"),
       channel: pathLower,
+      authed: false,
     };
     this._chatClients.set(server, meta);
 
@@ -814,38 +821,49 @@ export class InuYashaGameDO {
 
       if (cmdType === 1) {
         // Login
-        meta.playerId = String(cmd.Id || meta.playerId || "");
-        meta.name = String(cmd.Name || meta.name || "Chiến Binh");
-        meta.serverId = mp.safeInt(cmd.ServerId, 1);
-        meta.lv = mp.safeInt(cmd.Lv, 1);
-        meta.vip = mp.safeInt(cmd.Vip, 0);
-        meta.extraMsg = String(cmd.ExtraMsg || "");
-        meta.unionId = this._normalizeUnionId(cmd.UnionId);
+        const rawId = String(cmd.Id || "").trim();
+        const rawName = String(cmd.Name || "").trim();
+        const isValidId = rawId !== "" && rawId.length <= 32 && /^[0-9a-zA-Z_\-]+$/.test(rawId);
+        if (isValidId) {
+          meta.playerId = rawId;
+          meta.name = rawName.slice(0, 32) || "Chiến Binh";
+          meta.serverId = mp.safeInt(cmd.ServerId, 1);
+          meta.lv = mp.safeInt(cmd.Lv, 1);
+          meta.vip = mp.safeInt(cmd.Vip, 0);
+          meta.extraMsg = String(cmd.ExtraMsg || "");
+          meta.unionId = this._normalizeUnionId(cmd.UnionId);
+          meta.authed = true;
+        } else {
+          meta.authed = false;
+        }
 
-        // Replay recent in-memory chat history
-        try {
-          const hist = this._chatHistory;
-          const replay = [];
-          for (const m of (hist.world || []).slice(-15)) replay.push(m);
-          if (meta.unionId && Array.isArray(hist.guild?.[meta.unionId])) {
-            for (const m of hist.guild[meta.unionId].slice(-10)) replay.push(m);
+        // Replay recent in-memory chat history (only if authed)
+        if (meta.authed) {
+          try {
+            const hist = this._chatHistory;
+            const replay = [];
+            for (const m of (hist.world || []).slice(-15)) replay.push(m);
+            if (meta.unionId && Array.isArray(hist.guild?.[meta.unionId])) {
+              for (const m of hist.guild[meta.unionId].slice(-10)) replay.push(m);
+            }
+            if (meta.playerId && Array.isArray(hist.private?.[meta.playerId])) {
+              for (const m of hist.private[meta.playerId].slice(-10)) replay.push(m);
+            }
+            replay.sort((a, b) => Number(a.Time || 0) - Number(b.Time || 0));
+            for (const item of replay) {
+              safeSend(server, { Code: 0, CommandType: 3, Data: this._normalizeChatMsgData(item) });
+            }
+          } catch {
+            // ignore
           }
-          if (meta.playerId && Array.isArray(hist.private?.[meta.playerId])) {
-            for (const m of hist.private[meta.playerId].slice(-10)) replay.push(m);
-          }
-          replay.sort((a, b) => Number(a.Time || 0) - Number(b.Time || 0));
-          for (const item of replay) {
-            safeSend(server, { Code: 0, CommandType: 3, Data: this._normalizeChatMsgData(item) });
-          }
-        } catch {
-          // ignore
         }
         return;
       }
 
       if (cmdType === 4) {
-        // UpdatePlayerInfo
-        if (cmd.Name) meta.name = String(cmd.Name);
+        // UpdatePlayerInfo - require auth
+        if (!meta.authed) return;
+        if (cmd.Name) meta.name = String(cmd.Name).slice(0, 32);
         if (cmd.ExtraMsg !== undefined) meta.extraMsg = String(cmd.ExtraMsg || "");
         if (cmd.Lv !== undefined) meta.lv = mp.safeInt(cmd.Lv, meta.lv);
         if (cmd.Vip !== undefined) meta.vip = mp.safeInt(cmd.Vip, meta.vip);
@@ -861,9 +879,10 @@ export class InuYashaGameDO {
       }
 
       if (cmdType === 3) {
-        // SendMessage
+        // SendMessage - require auth
+        if (!meta.authed) return;
         const channel = mp.safeInt(cmd.ChannelType, 1);
-        const text = String(cmd.Message || "").trim().slice(0, 500);
+        const text = String(cmd.Message || "").trim().slice(0, 300);
         if (!text) return;
         const toPlayerId = String(cmd.ToPlayerId || "");
         if (channel === 3 && toPlayerId && toPlayerId === meta.playerId) {

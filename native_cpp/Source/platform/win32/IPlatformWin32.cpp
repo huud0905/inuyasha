@@ -299,6 +299,12 @@ SimpleHttpResult WinHttpPostJson(const std::string& fullUrl, const std::string& 
         return res;
     }
 
+    constexpr size_t kMaxJsonBodyBytes = 4ULL * 1024ULL * 1024ULL;
+    if (jsonBody.size() > kMaxJsonBodyBytes) {
+        res.error = "Request body too large";
+        return res;
+    }
+
     const wchar_t* headers = L"Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n";
     BOOL sent = WinHttpSendRequest(
         hRequest.handle,
@@ -330,10 +336,17 @@ SimpleHttpResult WinHttpPostJson(const std::string& fullUrl, const std::string& 
         res.statusCode = static_cast<int>(statusCode);
     }
 
+    constexpr size_t kMaxResponseBodyBytes = 4ULL * 1024ULL * 1024ULL;
     for (;;) {
         DWORD avail = 0;
         if (!WinHttpQueryDataAvailable(hRequest.handle, &avail) || avail == 0) {
             break;
+        }
+        if (avail > kMaxResponseBodyBytes || res.body.size() + static_cast<size_t>(avail) > kMaxResponseBodyBytes) {
+            res.ok = false;
+            res.body.clear();
+            res.error = "Response body too large";
+            return res;
         }
         std::string chunk(avail, '\0');
         DWORD readBytes = 0;
@@ -380,8 +393,6 @@ public:
 
         loadPersistedSession();
     }
-
-    ~IPlatformWin32() override = default;
 
     std::string getWritableRootPath() const override {
         return m_writableRoot;

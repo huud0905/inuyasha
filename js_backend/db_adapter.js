@@ -309,7 +309,31 @@ export class NodeSqliteDB {
         return res;
       },
       exec: (sql) => shared.exec(sql),
-      cursor: () => shared.cursor(),
+      cursor: () => {
+        const cursor = shared.cursor();
+        const wrapped = {
+          execute: (sql, params) => {
+            const wasInTx = shared._inTx;
+            cursor.execute(sql, params);
+            if (!wasInTx && shared._inTx) handle._txActive = true;
+            return wrapped;
+          },
+          executemany: (sql, seq) => {
+            const wasInTx = shared._inTx;
+            cursor.executemany(sql, seq);
+            if (!wasInTx && shared._inTx) handle._txActive = true;
+            return wrapped;
+          },
+          fetchone: (...args) => cursor.fetchone(...args),
+          fetchall: (...args) => cursor.fetchall(...args),
+          [Symbol.iterator]: () => cursor[Symbol.iterator](),
+        };
+        Object.defineProperties(wrapped, {
+          rowcount: { enumerable: true, get: () => cursor.rowcount },
+          lastrowid: { enumerable: true, get: () => cursor.lastrowid },
+        });
+        return wrapped;
+      },
       begin: () => {
         const res = shared.begin();
         handle._txActive = true;

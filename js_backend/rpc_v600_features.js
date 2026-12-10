@@ -3562,11 +3562,12 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key === "bddinfo.onekeymax") {
     const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
     const bddSt = load_feature_state(conn, playerId, "v600_bddinfo_onekey", () => ({ Day: 0, Count: 0 }));
-    if (toInt(bddSt.Day, 0) === vnDay && toInt(bddSt.Count, 0) >= 1) {
+    const bddUsedToday = toInt(bddSt.Day, 0) === vnDay ? toInt(bddSt.Count, 0) : 0;
+    if (bddUsedToday >= 1) {
       return err("Hôm nay đã hoàn thành càn quét Bát Đồ Đồ rồi");
     }
     bddSt.Day = vnDay;
-    bddSt.Count = (toInt(bddSt.Day, 0) === vnDay ? toInt(bddSt.Count, 0) : 0) + 1;
+    bddSt.Count = bddUsedToday + 1;
     save_feature_state(conn, playerId, "v600_bddinfo_onekey", bddSt);
     const p = getPlayerRow(conn, playerId);
     const reward = buildBasicReward(50000, 16050002, 10, 1605);

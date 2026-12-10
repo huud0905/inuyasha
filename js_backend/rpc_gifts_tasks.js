@@ -354,6 +354,7 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
   }
 
   let tasks = [];
+  let diamondCost = 0;
   if (method === "getcredit") {
     tasks = state.TasksInfo.filter(
       (task) =>
@@ -366,20 +367,14 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
       (task) => task.Id === target_id && (Number(task.Status ?? 0) === 0 || Boolean(task.CanDrawCredit))
     );
     if (tasks.length > 0 && Number(tasks[0].Status ?? 0) === 0) {
-      const [spentOk, spentAv] = spend_currency(conn, player_id, "diamond", 10);
-      if (!spentOk) {
-        return err("Kim cương không đủ", spentAv);
-      }
+      diamondCost = 10;
     }
   } else if (method === "onekeyalldone") {
     tasks = state.TasksInfo.filter(
       (task) => Number(task.Status ?? 0) === 0 || Boolean(task.CanDrawCredit)
     );
     if (tasks.some((task) => Number(task.Status ?? 0) === 0)) {
-      const [spentOk, spentAv] = spend_currency(conn, player_id, "diamond", 200);
-      if (!spentOk) {
-        return err("Kim cương không đủ", spentAv);
-      }
+      diamondCost = 200;
     }
   }
 
@@ -406,10 +401,17 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
     }
   }
 
-  const rewardGroups = _groups(resources);
+  const rewardGroups = _group_resources(resources);
   const bagCheck = rewardGroups.length > 0 ? check_bag_capacity_for_rewards(conn, player_id, rewardGroups) : { ok: true };
   if (!bagCheck.ok) {
     return err(bagCheck.error || "Túi đồ đã đầy, không thể nhận thưởng nhiệm vụ!");
+  }
+  // Spend diamonds only AFTER every validation (bag capacity) has passed so a failed claim never costs the player.
+  if (diamondCost > 0) {
+    const [spentOk, spentAv] = spend_currency(conn, player_id, "diamond", diamondCost);
+    if (!spentOk) {
+      return err("Kim cương không đủ", spentAv);
+    }
   }
   conn.execute("UPDATE players SET credit = COALESCE(credit, 0) + ? WHERE player_id = ?", [credit, player_id]);
   const res = _claim(conn, player_id, feature, state, resources, ctx, buildValue());

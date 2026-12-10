@@ -1181,6 +1181,14 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     if (delivered.has(camp.Id)) continue;
     // Atomic PRIMARY KEY claim per (player, campaign) prevents double delivery across concurrent requests
     const claimKey = `admin_global_reward_claim:${camp.Id}`;
+    const priorClaim = conn.execute(
+      "SELECT 1 FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+      [String(playerId), claimKey]
+    ).fetchone();
+    if (priorClaim) {
+      delivered.add(camp.Id);
+      continue;
+    }
     const claimCur = conn.execute(
       "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
       [String(playerId), claimKey, JSON.stringify({ id: camp.Id, at: nowTs() }), nowTs()]
@@ -1194,7 +1202,14 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     if (!existingIds.has(camp.Id)) {
       let resourceList = camp.ResourceList || [];
       if (String(camp.Mode || "").toLowerCase() === "topup") {
-        resourceList = computeTopupResourceListForPlayer(conn, String(playerId), resourceList).effectiveList;
+        try {
+          resourceList = computeTopupResourceListForPlayer(conn, String(playerId), resourceList).effectiveList;
+        } catch (topupErr) {
+          // Release the claim so the campaign can be retried instead of being lost forever.
+          try { conn.execute("DELETE FROM player_feature_state WHERE player_id = ? AND feature = ?", [String(playerId), claimKey]); } catch {}
+          delivered.delete(camp.Id);
+          throw topupErr;
+        }
       }
       if (resourceList.length > 0) {
         rows.unshift({
@@ -3243,6 +3258,13 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   }
   // Atomic PRIMARY KEY claim per (player, code) BEFORE granting rewards to eliminate race double-claim
   const claimFeature = `giftcode_claim:${code}`;
+  const alreadyClaimed = conn.execute(
+    "SELECT 1 FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+    [pid, claimFeature]
+  ).fetchone();
+  if (alreadyClaimed) {
+    return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+  }
   const claimCur = conn.execute(
     "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
     [pid, claimFeature, JSON.stringify({ code, at: nowTs() }), nowTs()]
@@ -3251,10 +3273,22 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (claimedNew === 0) {
     return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
   }
+  const prevUsedCount = gc.usedCount;
+  const prevUsedByLen = gc.usedBy.length;
   gc.usedCount += 1;
   gc.usedBy.push(pid);
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
-  const avatar = grant_reward_list(conn, pid, groups, ctx);
+  let avatar;
+  try {
+    avatar = grant_reward_list(conn, pid, groups, ctx);
+  } catch (grantErr) {
+    // Roll the claim back so a failed grant never burns the player's one-time code.
+    try { conn.execute("DELETE FROM player_feature_state WHERE player_id = ? AND feature = ?", [pid, claimFeature]); } catch {}
+    gc.usedCount = prevUsedCount;
+    gc.usedBy.length = prevUsedByLen;
+    try { mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list); } catch {}
+    throw grantErr;
+  }
   const displayGroups = hydrate_reward_groups(groups, avatar);
   return { ok: true, giftcode: gc, groups, displayGroups, avatar };
 }

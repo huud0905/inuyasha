@@ -348,7 +348,9 @@ local loadPhase = "update"
 local updateCompletedAt = nil
 local lastHintMsg = "Đang kiểm tra phiên bản mới nhất..."
 
-local function stopPreload()
+local stopPreload
+
+local function stopPreloadScheduler()
     isBusy = false
     if _G.__INU_STOP_PRELOAD__ == stopPreload then
         _G.__INU_STOP_PRELOAD__ = nil
@@ -358,7 +360,12 @@ local function stopPreload()
         self.mScheduleHandle = nil
         scheduler:unscheduleScriptEntry(handle)
     end
-    if tempLayer then
+end
+
+stopPreload = function()
+    stopPreloadScheduler()
+    isBusy = false
+    if tempLayer and not tolua.isnull(tempLayer) then
         tempLayer:removeFromParent()
         tempLayer = nil
     end
@@ -367,7 +374,8 @@ _G.__INU_STOP_PRELOAD__ = stopPreload
 
 local function reportPreloadError(message)
     print("[StartGameScene] Preload failed: " .. tostring(message))
-    stopPreload()
+    stopPreloadScheduler()
+    isBusy = false
     if self.mHintLabel and not tolua.isnull(self.mHintLabel) then
         self.mHintLabel:setString("Lỗi tải tài nguyên, vui lòng bấm Thử lại!")
     end
@@ -383,15 +391,18 @@ local function reportPreloadError(message)
                 end
                 self._preloadRetryBtn = nil
                 pcall(function()
+                    local parentLayer = (tempLayer and not tolua.isnull(tempLayer)) and tempLayer or self
                     if tempLayer and not tolua.isnull(tempLayer) then
                         tempLayer:removeFromParent()
+                        tempLayer = nil
                     end
                     self:preLoadResource()
                 end)
             end,
         })
-        if retryBtn and tempLayer and not tolua.isnull(tempLayer) then
-            tempLayer:addChild(retryBtn, 10)
+        local targetParent = (tempLayer and not tolua.isnull(tempLayer)) and tempLayer or self
+        if retryBtn and targetParent and not tolua.isnull(targetParent) then
+            targetParent:addChild(retryBtn, 10)
             self._preloadRetryBtn = retryBtn
         end
     end
@@ -970,6 +981,11 @@ function StartGameScene:responseEnterGame(response)
         return
     end
     LoadingWait:ends()
+    local errMsg = (type(response) == "table" and (response.Msg or response.Message or response.Error))
+        or "Không thể kết nối máy chủ, vui lòng thử lại!"
+    if ui and type(ui.showFlashView) == "function" then
+        pcall(ui.showFlashView, {parent = self, text = tostring(errMsg)})
+    end
 end
 
 function StartGameScene:requestGameInitData()
@@ -1004,6 +1020,12 @@ function StartGameScene:responseGameInitData(response)
 
         -- 由该函数确定该跳转到什么页面，应为如果还在新手引导期间，需要做现场回复，而不是简单地跳转到首页
         GuideMng:enterGamePage()
+    else
+        local errMsg = (type(response) == "table" and (response.Msg or response.Message or response.Error))
+            or "Lỗi tải dữ liệu nhân vật, vui lòng bấm Vào game thử lại!"
+        if not tolua.isnull(self) and ui and type(ui.showFlashView) == "function" then
+            pcall(ui.showFlashView, {parent = self, text = tostring(errMsg)})
+        end
     end
 end
 

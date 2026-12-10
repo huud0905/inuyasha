@@ -384,6 +384,11 @@ function _event_time() {
   return [now, now + 30 * 86400];
 }
 
+function _eventClosed(endTime, now) {
+  const et = Number(endTime || 0);
+  return et > 0 && Number(now || nowTs()) >= et;
+}
+
 function _defaults() {
   return [_reward_entry(1112, 5000), _reward_entry(1111, 20)];
 }
@@ -2193,6 +2198,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawchargedaysreward")) {
+      const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
+      if (_eventClosed(daysEnd, now)) return err("Sự kiện đã kết thúc");
       const tier = _int(item.Id ?? item.Stat ?? _arg(args, 1, _arg(args, 0, 1)), 1);
       const dayResMap = {
         1: [_reward_entry(1111, 150), _reward_entry(1112, 500000), _reward_entry(1605, 120, 16050001)],
@@ -2228,6 +2235,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawsinglechargereward")) {
+      const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4401, 6302, 6402] }, end_time);
+      if (_eventClosed(singleEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = singleTiers.find((t) => t.Id === tierId);
       if (!tier || state.SingleClaimedIds.includes(tier.Id) || _int(state.MaxSingle, 0) < tier.Id) {
@@ -2255,6 +2264,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawchargetotalreward")) {
+      const totalEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4402, 6301, 6401] }, end_time);
+      if (_eventClosed(totalEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = totalTiers.find((t) => t.Id === tierId);
       if (!tier || state.TotalClaimed.includes(tier.Id) || _int(state.ChargeNum, 0) < tier.Id) {
@@ -2282,6 +2293,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawusetotalreward")) {
+      const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4403, 6309, 6409] }, end_time);
+      if (_eventClosed(useEnd, now)) return err("Sự kiện đã kết thúc");
       normalizeUseCycle();
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = useTiers.find((t) => t.Id === tierId);
@@ -2324,6 +2337,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }]);
     }
     if (key.endsWith(".drawacumulatedaysreward")) {
+      const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 1, 1), 1), moduleSubs: [4427, 6308, 6408] }, end_time);
+      if (_eventClosed(accumEnd, now)) return err("Sự kiện đã kết thúc");
       const day = _int(_arg(args, 0, 1), 1);
       const rewardMap = {
         1: [_reward_entry(1111, 300), _reward_entry(1112, 1000000), _reward_entry(1605, 100, 16050001)],
@@ -2481,6 +2496,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
       return ok({ EndDate: giftEnd, ChargeGiftInfo: list });
     }
+    const giftEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4429, 6314, 6414] }, end_time);
+    if (_eventClosed(giftEnd, now)) return err("Sự kiện đã kết thúc");
     const chosenId = _int(item.Id ?? _arg(args, 0, 0), 0);
     let foundTier = null;
     let foundOpt = null;
@@ -2580,6 +2597,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key === "timedlimitexchange.getinfo") {
       return ok({ EndTime: exEnd, ActivityList: buildActivityList() });
     }
+    if (_eventClosed(exEnd, now)) return err("Sự kiện đã kết thúc");
 
     const serial = _int(_arg(args, 1, _arg(args, 0, 1)), 1);
     const count = Math.max(1, Math.min(99, _int(_arg(args, 2, 1), 1)));
@@ -2644,6 +2662,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key === "timedchargescore.getrewardlist") {
       return ok({ EndDate: mallEnd, Score: _int(state.Score, 0), GoodsInfo: buildMallGoods() });
     }
+    if (_eventClosed(mallEnd, now)) return err("Sự kiện đã kết thúc");
     const itemIndex = Math.max(1, _int(_arg(args, 1, _arg(args, 0, 1)), 1));
     const count = Math.max(1, Math.min(99, _int(_arg(args, 2, 1), 1)));
     const spec = mallDefs[itemIndex - 1];
@@ -2889,6 +2908,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
 
+    const luckEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4412, 6304, 6404] }, end_time);
+    if (_eventClosed(luckEnd, now)) return err("Sự kiện đã kết thúc");
     const slotType = _int(_arg(args, 0, 1), 1);
     const count = Math.max(1, Math.min(10, _int(_arg(args, 1, 1), 1)));
     const ticketsPerSpin = slotType === 2 ? 5 : 1;
@@ -3071,6 +3092,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key.endsWith(".drawreward")) {
+      if (_eventClosed(treeEnd, now)) return err("Sự kiện Cây Tiền đã kết thúc");
       const targetNum = _int(_arg(args, 1, 0), 0);
       const milestone = ALL_MILESTONES.find((m) => m.Num === targetNum);
       if (!milestone || state.Num < milestone.Num) {
@@ -3092,6 +3114,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key.endsWith(".buy")) {
+      if (_eventClosed(treeEnd, now)) return err("Sự kiện Cây Tiền đã kết thúc");
       const cnt = Math.max(1, Math.min(20, _int(_arg(args, 1, _arg(args, 0, 1)), 1)));
       const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", cnt * 20);
       if (!okSpend) {
@@ -3195,7 +3218,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const bannerLive = active9300.some(
         (it) => _int(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === activeEnumId
       );
-      if (active9300.length === 0 || (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive)) {
+      const recruitEnd = admin_engine.getActiveEventEndTime(
+        conn,
+        { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
+        end_time
+      );
+      if (active9300.length === 0 || (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive) || _eventClosed(recruitEnd, now)) {
         return err("Sự kiện Chiêu Mộ Hạn Giờ hiện không mở hoặc đã kết thúc!");
       }
       if (_int(state.DrawGoldHero, 1) === 0) {
@@ -3331,10 +3359,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key === "timedrecruitinfo.drawgoldhero") {
       const activeEnd = admin_engine.getActiveEventEndTime(
         conn,
-        { activityId: activeEnumId, moduleSubs: [4420, 6303, 6403] },
+        { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
         end_time
       );
-      if (activeEnd > 0 && now >= activeEnd) {
+      if (_eventClosed(activeEnd, now)) {
         return err("Sự kiện chiêu mộ đã kết thúc");
       }
       if (_int(state.DrawGoldHero, 1) !== 0) {
@@ -3366,15 +3394,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           }
         }
       } catch { /* fallback below */ }
-      if (bannerPool.size > 0) {
-        if (!bannerPool.has(hero_id)) {
-          return err("Mã tướng chọn không thuộc banner hiện tại");
-        }
-      } else {
-        const playableHeroes = apk_config_engine._playable_heroes();
-        if (!playableHeroes || !Object.prototype.hasOwnProperty.call(playableHeroes, String(hero_id))) {
-          return err("Mã tướng chọn không hợp lệ");
-        }
+      if (bannerPool.size === 0) {
+        return err("Không tải được cấu hình tướng của banner hiện tại");
+      }
+      if (!bannerPool.has(hero_id)) {
+        return err("Mã tướng chọn không thuộc banner hiện tại");
       }
       const hero_list = [];
       const make_hero_row = ctx?.make_hero_row;
@@ -3424,6 +3448,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         TimedSmashingRecord: state.Records.filter((r) => r && r.Name && r.Reward),
       });
     }
+    if (_eventClosed(eggEnd, now)) return err("Sự kiện đã kết thúc");
     const count = Math.max(1, Math.min(100, _int(item.Num ?? _arg(args, 0, 1), 1)));
     const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050061,1", ctx, count);
     if (!okSpend) {
@@ -3598,6 +3623,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getinfo")) {
       return ok({ Config: buildSpikeConfig(), ReceiveInfo: state.Received });
     }
+    if (_eventClosed(spikeEnd, now)) return err("Sự kiện đã kết thúc");
     const reward_id = _int(item.Id ?? _arg(args, 1, 1), 1);
     const spec = spikeCatalog.find((x) => x.Id === reward_id);
     if (!spec) {

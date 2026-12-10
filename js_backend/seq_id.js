@@ -161,26 +161,30 @@ export function nextNumericSecret(digits = 16) {
  * Monotonic O(1) pure-digit ID for JSON objects created without `conn` (gems/pets/mail/etc.).
  * Encodes prefixDigit + low epoch-seconds + per-second seq so it's 100% digits, readable & collision-free.
  */
-let _lastSec = 0;
+let _lastEffectiveSec = -1;
 let _secSeq = 0;
-let _virtualSecOffset = 0;
 const _BOOT_SHARD_DIGIT = String(Math.floor(Math.random() * 9) + 1);
 export function nextNumericEntityId(prefixDigit = "8") {
   // 8-digit seconds mod 1e8 wraps every ~3.17 years (instead of 11.57 days),
   // plus random boot shard digit prevents cross-restart collisions inside the same second.
   const sec = Math.floor(Date.now() / 1000) % 100_000_000;
-  if (sec !== _lastSec) {
-    _lastSec = sec;
-    _secSeq = 0;
-    _virtualSecOffset = 0;
+  // Epoch-seconds modulo wrap (every ~3.17y): restart the monotonic window instead of sticking at the old maximum.
+  if (_lastEffectiveSec - sec > 50_000_000) {
+    _lastEffectiveSec = -1;
   }
-  _secSeq += 1;
-  if (_secSeq >= 10000) {
+  let effectiveSec = Math.max(sec, _lastEffectiveSec);
+  if (sec > _lastEffectiveSec) {
     _secSeq = 1;
-    _virtualSecOffset += 1;
+  } else {
+    _secSeq += 1;
+    if (_secSeq >= 10000) {
+      effectiveSec += 1;
+      _secSeq = 1;
+    }
   }
+  _lastEffectiveSec = effectiveSec;
+  effectiveSec %= 100_000_000;
   _fallbackJsonCounter = (_fallbackJsonCounter + 1) % 1000;
-  const effectiveSec = (sec + _virtualSecOffset) % 100_000_000;
   const pfx = String(prefixDigit || "8").replace(/\D/g, "").slice(0, 2) || "8";
   return `${pfx}${_BOOT_SHARD_DIGIT}${String(effectiveSec).padStart(8, "0")}${String(_secSeq).padStart(4, "0")}`;
 }

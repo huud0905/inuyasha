@@ -452,8 +452,12 @@ export class GodDomainWsEngine {
       const targetId = String(params[0] || "");
       const pointId = safeInt(params[1], me.CurrentPointId || 2);
       const target = room.players.get(targetId);
+      // Reject invalid fights: unknown target, self, or same-team target must never award kills.
+      if (!target || targetId === pid || (target.TeamName && target.TeamName === me.TeamName)) {
+        return;
+      }
       const myFap = safeInt(me.FAP ?? me.Fap, 10000);
-      const targetFap = target ? safeInt(target.FAP ?? target.Fap, 10000) : 5000;
+      const targetFap = safeInt(target.FAP ?? target.Fap, 10000);
       const isWin = myFap >= targetFap;
       if (isWin) me.KillNum += 1;
       else if (target) target.KillNum += 1;

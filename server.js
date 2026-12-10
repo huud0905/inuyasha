@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r460";
+const APP_VERSION = "r461";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5061,6 +5061,12 @@ async function main() {
             for (const [k, v] of rlMap.entries()) {
               if (nowMs > v.resetAt) rlMap.delete(k);
             }
+            // Hard cap: spoofed X-Forwarded-For floods must never grow RAM unbounded (Map keeps insertion order).
+            while (rlMap.size > 20000) {
+              const oldestKey = rlMap.keys().next().value;
+              if (oldestKey === undefined) break;
+              rlMap.delete(oldestKey);
+            }
           }
           let bucket = rlMap.get(reqClientIp);
           if (!bucket || nowMs > bucket.resetAt) {
@@ -6126,7 +6132,21 @@ async function main() {
           const tok = tokStr ? vietqr.verifyPayToken(tokStr) : null;
           const pConn = db.getConnection();
           try {
-            const order = vietqr.getPublicOrderStatus(pConn, code, { includePrivate: Boolean(tok && tok.accountId) });
+            // includePrivate only for a valid, non-revoked session whose account OWNS the order's player.
+            let includePrivate = false;
+            if (tok && tok.accountId && portalApi.isPayTokenSessionValid(pConn, tok)) {
+              const rawOrder = vietqr.findOrderByCodeOrId(pConn, { orderId: code, payCode: code.toUpperCase() });
+              if (rawOrder && rawOrder.PlayerId) {
+                const ownerRow = pConn.execute("SELECT account_id FROM players WHERE player_id = ? LIMIT 1", [rawOrder.PlayerId]).fetchone();
+                if (ownerRow) {
+                  const matches = portalApi.resolveAccountMatches(pConn, { accountId: tok.accountId, accountKey: tok.accountKey });
+                  const allowedIds = new Set(matches.accountIds);
+                  allowedIds.add(String(tok.accountId));
+                  includePrivate = allowedIds.has(String(ownerRow.account_id));
+                }
+              }
+            }
+            const order = vietqr.getPublicOrderStatus(pConn, code, { includePrivate });
             if (!order) return sendJson(res, { ok: false, error: "Không tìm thấy đơn nạp!" }, 404);
             return sendJson(res, { ok: true, order }, 200);
           } finally {

@@ -907,16 +907,21 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
 
     if (method === "herohold") {
         const hold_id = _int_arg(args, 0, 1111);
-        const hero_id = _str_arg(args, 1, nextNumericEntityId("1"));
-        let hero_model_id = _int_arg(args, 2, 0);
-        if (hero_model_id <= 0 && hero_id.length > 0) {
-            const row = conn.execute(
-                "SELECT hero_model_id FROM player_heroes WHERE id = ? AND player_id = ?",
-                [hero_id, player_id],
-            ).fetchone();
-            if (row != null) hero_model_id = Number(row.hero_model_id ?? row[0]);
+        const hero_id = _str_arg(args, 1, "");
+        if (!hero_id) {
+            return err("Thiếu hero_id!");
         }
-        if (hero_model_id <= 0) hero_model_id = 12010001;
+        const row = conn.execute(
+            "SELECT hero_model_id FROM player_heroes WHERE id = ? AND player_id = ?",
+            [hero_id, player_id],
+        ).fetchone();
+        if (row == null) {
+            return err("Anh hùng không thuộc người chơi!");
+        }
+        const hero_model_id = Number(row.hero_model_id ?? row[0]);
+        if (hero_model_id <= 0) {
+            return err("Anh hùng không hợp lệ!");
+        }
 
         const now_ts = nowTs();
         const end_ts = now_ts + 3600;

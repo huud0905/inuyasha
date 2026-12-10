@@ -365,6 +365,9 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
     const node_id = _as_int(_arg(data, 0), Math.max(1, _as_int(state.NodeId, 1)));
+    if (node_id !== Math.max(1, _as_int(state.NodeId, 1))) {
+        return err("Ải hiện tại không hợp lệ!");
+    }
     const target_obj = (Array.isArray(state.Target) && state.Target.length > 0 ? state.Target[0] : null)
         || _build_ggzj_target(conn, player_id, node_id, 0, ctx);
     let [ok_spend, avatar] = spend_currency(conn, player_id, "sta", 2);
@@ -483,6 +486,7 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
         }
     }
 
+    state.PendingFight = node_id;
     save_feature_state(conn, player_id, "ggzj", state);
     return ok(
         {
@@ -504,6 +508,12 @@ function _ggzj_fight(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
     const arg0 = _arg(data, 0, true);
+    const pending_node = _as_int(state.PendingFight, 0);
+    const cur_node = Math.max(1, _as_int(state.NodeId, 1));
+    if (pending_node !== cur_node) {
+        return err("Chưa vào trận");
+    }
+    delete state.PendingFight;
     let is_win;
     if (typeof arg0 === "boolean") {
         is_win = arg0;
@@ -518,7 +528,6 @@ function _ggzj_fight(conn, player_id, data, ctx) {
     if (_as_int(state.NodeId, 1) === 0) {
         return err("Quá Quan Trảm Tướng đã hoàn thành toàn bộ ải, vui lòng chờ reset!");
     }
-    const cur_node = Math.max(1, _as_int(state.NodeId, 1));
     if (!is_win) {
         const cap = temp_unlimited_config.is_unlimited() ? 2 : 3;
         state.FightCount = Math.min(cap, _as_int(state.FightCount, 0) + 1);
@@ -741,9 +750,12 @@ function _default_monstertower_state() {
 function _monstertowerinfo_fight(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "monstertower", _default_monstertower_state);
     const cur_floor = Math.max(1, _as_int(state.Floor, 1));
+    if (cur_floor > 1000) {
+        return err("Đã vượt qua tầng cao nhất của Tháp Yêu Quái!");
+    }
     const req_floor = _as_int(_arg(data, 0), cur_floor);
-    if (req_floor > cur_floor) {
-        return err("Không thể khiêu chiến vượt tầng tháp!");
+    if (req_floor !== cur_floor) {
+        return err("Tầng tháp không hợp lệ!");
     }
     const floor = cur_floor;
     state.Floor = floor + 1;
@@ -1362,7 +1374,10 @@ function _build_xxbz_boss_fight_info(conn, player_id, box_id, box, ctx) {
 function _xxbz_getfightinfo(conn, player_id, data, ctx) {
     const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
     const box_id = _as_int(_arg(data, 0), 1);
-    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id) || state.XxbzList[0];
+    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
+    if (!box) {
+        return err("Không tìm thấy rương tương ứng!");
+    }
     const fight_info = _build_xxbz_boss_fight_info(conn, player_id, box.Id, box, ctx);
     return ok({ FightInfo: fight_info });
 }
@@ -1375,7 +1390,10 @@ function _xxbz_fight(conn, player_id, data, ctx) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
     }
     const hurt = Math.max(10000, _as_int(_arg(data, 3), 50000));
-    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id) || state.XxbzList[0];
+    const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
+    if (!box) {
+        return err("Không tìm thấy rương tương ứng!");
+    }
     box.Status = 1;
     box.IsPass = 1;
     box.HighestHurt = Math.max(_as_int(box.HighestHurt, 0), hurt);

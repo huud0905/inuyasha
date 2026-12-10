@@ -770,13 +770,16 @@ function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
       <p style="font-size:14px;line-height:1.6;color:#eadbdd;">Xin chào chiến binh,</p>
       <p style="font-size:14px;line-height:1.6;color:#eadbdd;">${lead}</p>
       <div style="margin:20px 0;padding:16px;text-align:center;background:#241118;border-radius:10px;border:1px dashed #f5c85b;">
-        <span style="font-size:34px;font-weight:800;letter-spacing:9px;color:#fde68a;">${otpCode}</span>
+        <span style="font-size:34px;font-weight:800;letter-spacing:9px;color:#fde68a;">${safeOtp}</span>
       </div>
       <p style="font-size:13px;color:#c2adb1;">Mã có hiệu lực trong <strong>5 phút</strong> và chỉ sử dụng 1 lần. Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
     </div>`.trim();
 }
 
 export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register", account = "" }) {
+  if (!/^\d{4,8}$/.test(String(otpCode))) {
+    throw new Error("Mã OTP không hợp lệ!");
+  }
   const cleanTo = normalizeEmail(toEmail);
   if (!isValidEmail(cleanTo)) {
     throw new Error("Địa chỉ email nhận OTP không hợp lệ!");

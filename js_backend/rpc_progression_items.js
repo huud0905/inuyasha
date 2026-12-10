@@ -164,33 +164,54 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const count = Math.max(1, Math.min(9000000000000000, Number.isFinite(rawCnt) ? Math.trunc(rawCnt) : _int(data[3], 1)));
       if (boxModelId <= 0) return err("Thiếu mã rương vật phẩm");
 
-      let row = entityId
-        ? conn.execute(
-            "SELECT id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND goods_model_id = ?",
-            [player_id, entityId, boxModelId],
-          ).fetchone()
-        : null;
-      if (row == null || _int(row.num ?? row[1], 0) < count) {
-        row = conn.execute(
-          "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ? ORDER BY num DESC LIMIT 1",
-          [player_id, boxModelId],
-        ).fetchone();
-      }
-      if (row == null || _int(row.num ?? row[1], 0) < count) {
+      const rows = conn.execute(
+        "SELECT id, num, category FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
+        [player_id, boxModelId],
+      ).fetchall();
+      const totalOwned = rows.reduce((sum, r) => sum + _int(r.num ?? r[1], 0), 0);
+      if (totalOwned < count) {
         return err("Số lượng vật phẩm không đủ");
       }
 
-      const cat = String(row.category ?? row[2] ?? "props");
-      const updateGoods = ctx?.upsert_player_goods;
-      // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId — no 500 per-RPC cap!
-      const actualCount = count;
-      const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, actualCount);
+      const reward = apk_config_engine.resolve_choice_box_reward(boxModelId, selectedModelId, count);
       const bagCheck = check_bag_capacity_for_rewards(conn, player_id, [reward]);
       if (!bagCheck.ok) return err(bagCheck.error);
-      const updatedBox = updateGoods ? updateGoods(conn, player_id, cat, boxModelId, -actualCount) : [];
+
+      let remainToDeduct = count;
+      const updatedBoxInfo = {};
+      const updateGoods = ctx?.upsert_player_goods;
+
+      if (entityId) {
+        const targetRow = rows.find(r => String(r.id ?? r[0]) === entityId);
+        if (targetRow) {
+          const tNum = _int(targetRow.num ?? targetRow[1], 0);
+          const tCat = String(targetRow.category ?? targetRow[2] ?? "props");
+          const take = Math.min(tNum, remainToDeduct);
+          if (take > 0) {
+            const resGoods = updateGoods ? updateGoods(conn, player_id, tCat, boxModelId, -take) : [];
+            updatedBoxInfo[boxModelId] = resGoods;
+            remainToDeduct -= take;
+          }
+        }
+      }
+
+      for (const row of rows) {
+        if (remainToDeduct <= 0) break;
+        const rId = String(row.id ?? row[0]);
+        if (entityId && rId === entityId) continue;
+        const rNum = _int(row.num ?? row[1], 0);
+        const rCat = String(row.category ?? row[2] ?? "props");
+        const take = Math.min(rNum, remainToDeduct);
+        if (take > 0) {
+          const resGoods = updateGoods ? updateGoods(conn, player_id, rCat, boxModelId, -take) : [];
+          updatedBoxInfo[boxModelId] = resGoods;
+          remainToDeduct -= take;
+        }
+      }
+
       const granted = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-      granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), [boxModelId]: updatedBox ?? [] };
-      return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted), UsedCount: actualCount, RequestedCount: count }, granted);
+      granted.GoodsInfo = { ...(granted.GoodsInfo ?? {}), ...updatedBoxInfo };
+      return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], granted), UsedCount: count, RequestedCount: count }, granted);
     }
 
     return err("Tham số mở rương tự chọn không hợp lệ");
@@ -980,66 +1001,86 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       for (const id of material_ids) {
         if (id && id !== treasure_id) matQtyById.set(id, (matQtyById.get(id) || 0) + 1);
       }
+
+      // Pass 1 (read-only): compute exact planned EXP and ops so insufficient Gold NEVER destroys materials.
+      const plannedOps = [];
+      let planned_exp = 0;
       for (const [id, reqQty] of matQtyById.entries()) {
         const material = conn.execute(
           "SELECT treasure_model_id, exp, stack_num FROM player_treasures WHERE id=? AND player_id=?",
           [id, player_id],
         ).fetchone();
-        if (material) {
-          const mat_model_id = _int(material.treasure_model_id);
-          const material_model = get(models, String(mat_model_id), {});
-          const mat_base = Math.max(1, _int(get(material_model, "baseExp", 1000)));
-          const mat_extra = Math.max(0, _int(material.exp));
-          const mat_total = mat_base + mat_extra;
-          const is_stacked_exp = _int(material_model.maxLV || 0) === 0 && mat_extra > 0;
-          if (is_stacked_exp && target_max_exp > 0) {
-            const need = Math.max(0, target_max_exp - (exp + gained_exp));
-            if (need <= 0) {
-              continue;
-            }
-            const used = Math.min(mat_total, need);
-            const rem = mat_total - used;
-            gained_exp += used;
-            if (rem >= mat_base) {
-              const new_mat_exp = rem - mat_base;
-              conn.execute(
-                "UPDATE player_treasures SET exp=? WHERE id=? AND player_id=?",
-                [new_mat_exp, id, player_id],
-              );
-              const updatedMat = {
-                Id: id,
-                TreasureModelId: mat_model_id,
-                Lv: 0,
-                Step: 0,
-                EXP: new_mat_exp,
-                Num: 1,
-              };
-              lvup_updated_treasures.push(updatedMat);
-              mergeAvatarEntity(avatar, "TreasureInfo", updatedMat, "Id");
-            } else {
-              consumeStackedEntity(conn, player_id, "Treasure", id, 1, { avatar });
-              lvup_consumed_ids.push(id);
-            }
+        if (!material) continue;
+        const mat_model_id = _int(material.treasure_model_id);
+        const material_model = get(models, String(mat_model_id), {});
+        const mat_base = Math.max(1, _int(get(material_model, "baseExp", 1000)));
+        const mat_extra = Math.max(0, _int(material.exp));
+        const mat_total = mat_base + mat_extra;
+        const avail_stack = Math.max(1, _int(material.stack_num, 1));
+        const is_stacked_exp = _int(material_model.maxLV || 0) === 0 && mat_extra > 0;
+        if (is_stacked_exp && target_max_exp > 0) {
+          const need = Math.max(0, target_max_exp - (exp + planned_exp));
+          if (need <= 0) continue;
+          const used = Math.min(mat_total, need);
+          const rem = mat_total - used;
+          planned_exp += used;
+          if (rem >= mat_base) {
+            plannedOps.push({ kind: "partial_exp", id, mat_model_id, new_mat_exp: rem - mat_base, expGain: used });
           } else {
-            const cRes = consumeStackedEntity(conn, player_id, "Treasure", id, reqQty, { avatar });
-            if (cRes.ok && cRes.consumed > 0) {
-              gained_exp += mat_total * cRes.consumed;
-              if (cRes.depleted) lvup_consumed_ids.push(id);
-              else if (cRes.updatedObj) lvup_updated_treasures.push(cRes.updatedObj);
-            }
+            plannedOps.push({ kind: "consume_one_exp", id, expGain: used });
           }
+        } else {
+          const takeQty = Math.min(avail_stack, Math.max(1, reqQty));
+          planned_exp += mat_total * takeQty;
+          plannedOps.push({ kind: "consume_stack", id, reqQty, mat_total });
         }
       }
-      if (gained_exp <= 0 && material_ids.length === 0) {
+
+      if (planned_exp <= 0 && material_ids.length === 0) {
         if (!isTestAllowed) {
           return err("Vui lòng chọn bảo vật nguyên liệu");
         }
-        gained_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
+        planned_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
       }
 
       const current_gold = _int(player?.gold);
-      if (!temp_unlimited_config.is_unlimited() && gained_exp > 0 && current_gold < gained_exp) {
+      if (!temp_unlimited_config.is_unlimited() && planned_exp > 0 && current_gold < planned_exp) {
         return err("Không đủ Vàng để cường hóa Bảo Vật!");
+      }
+
+      // Pass 2: execute validated material consumption.
+      for (const op of plannedOps) {
+        if (op.kind === "partial_exp") {
+          conn.execute(
+            "UPDATE player_treasures SET exp=? WHERE id=? AND player_id=?",
+            [op.new_mat_exp, op.id, player_id],
+          );
+          const updatedMat = {
+            Id: op.id,
+            TreasureModelId: op.mat_model_id,
+            Lv: 0,
+            Step: 0,
+            EXP: op.new_mat_exp,
+            Num: 1,
+          };
+          lvup_updated_treasures.push(updatedMat);
+          mergeAvatarEntity(avatar, "TreasureInfo", updatedMat, "Id");
+          gained_exp += op.expGain;
+        } else if (op.kind === "consume_one_exp") {
+          consumeStackedEntity(conn, player_id, "Treasure", op.id, 1, { avatar });
+          lvup_consumed_ids.push(op.id);
+          gained_exp += op.expGain;
+        } else if (op.kind === "consume_stack") {
+          const cRes = consumeStackedEntity(conn, player_id, "Treasure", op.id, op.reqQty, { avatar });
+          if (cRes.ok && cRes.consumed > 0) {
+            gained_exp += op.mat_total * cRes.consumed;
+            if (cRes.depleted) lvup_consumed_ids.push(op.id);
+            else if (cRes.updatedObj) lvup_updated_treasures.push(cRes.updatedObj);
+          }
+        }
+      }
+      if (gained_exp <= 0 && material_ids.length === 0 && isTestAllowed) {
+        gained_exp = planned_exp;
       }
       if (gained_exp > 0) {
         splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });

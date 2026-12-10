@@ -248,6 +248,8 @@ bool isNativeAssetFiltered(const std::string& key, bool onlyNativeAssets) {
     return true;
 }
 
+bool safeU8Path(const std::string& utf8, std::filesystem::path& outPath) noexcept;
+
 std::string mapKeyToOverlayPath(const std::string& key, const std::string& overlayDir) {
     if (key.empty() || key.find("..") != std::string::npos ||
         key.find('\\') != std::string::npos || key.find('\0') != std::string::npos ||
@@ -1465,8 +1467,7 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                             }
                             committedBackups.push_back({dstFs, bakFs, existed});
                         }
-                        if (!commitOk) {
-                            // Roll back every file replaced in this batch so overlay never mixes old & new releases
+                        auto rollbackCommittedFiles = [&committedBackups]() {
                             for (auto rIt = committedBackups.rbegin(); rIt != committedBackups.rend(); ++rIt) {
                                 std::error_code rbEc;
                                 if (rIt->hadOriginal) {
@@ -1476,8 +1477,19 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                                 }
                                 std::filesystem::remove(rIt->bakFs, rbEc);
                             }
+                        };
+                        if (!commitOk) {
+                            // Roll back every file replaced in this batch so overlay never mixes old & new releases
+                            rollbackCommittedFiles();
                             cleanupStagedFiles();
                             finish(false, OtaState::Failed, "Failed to commit staged OTA files (rolled back)");
+                            return;
+                        }
+                        if (!overlayDir.empty() &&
+                            !writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
+                            rollbackCommittedFiles();
+                            cleanupStagedFiles();
+                            finish(false, OtaState::Failed, "Failed to persist OTA manifest");
                             return;
                         }
                         for (const auto& cb : committedBackups) {
@@ -1488,10 +1500,6 @@ void OtaUpdater::checkAndUpdateAsync(OtaProgressCallback onProgress, OtaCompleti
                         }
                         applyPendingDeletes();
                         if (!overlayDir.empty()) {
-                            if (!writeManifestFile(overlayManifestPath, remoteVersion, updatedOverlayHashes)) {
-                                finish(false, OtaState::Failed, "Failed to persist OTA manifest");
-                                return;
-                            }
                             if (!etagPath.empty() && !remoteEtag.empty()) {
                                 atomicWriteFile(etagPath, remoteEtag.data(), remoteEtag.size());
                             }

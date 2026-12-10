@@ -655,17 +655,29 @@ function buildBddFightInfo(conn, player_id, node_id, ctx) {
 export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
+    if (!state.NodeInfo.some((node) => _as_int(node.Id) === node_id)) {
+        return err("Ải không tồn tại!");
+    }
     return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, ctx) });
 }
 
 export function _bddinfo_fight(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    let node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
+    const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
     const star = Math.max(1, Math.min(3, _as_int(_arg(data, 1), 3)));
-    let target_node = state.NodeInfo.find((node) => _as_int(node.Id) === node_id);
+    const target_node = state.NodeInfo.find((node) => _as_int(node.Id) === node_id);
     if (!target_node) {
-        target_node = state.NodeInfo[0];
-        node_id = _as_int(target_node.Id, 1111);
+        return err("Ải không tồn tại!");
+    }
+    if (Boolean(target_node.Passed) && _as_int(target_node.StarCount) >= 3) {
+        return ok({
+            IsSuccess: true,
+            Statu: 1,
+            BossInfo: { NodeId: node_id, Star: _as_int(target_node.StarCount) },
+            FightInfo: buildBddFightInfo(conn, player_id, node_id, ctx),
+            Info: state.Info,
+            NodeInfo: state.NodeInfo,
+        });
     }
 
     const prev_star = _as_int(target_node.StarCount);
@@ -759,7 +771,9 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     const stars = _as_int(_arg(data, 1), Math.max(3, get(info, "BeforeFloorStarCount", 3)));
     const floorNodes = Array.isArray(state.NodeInfo) ? state.NodeInfo : [];
     const allPassed = floorNodes.length > 0 && floorNodes.every((n) => Boolean(n && n.Passed));
-    if (!allPassed && _as_int(info.CurrFloor, 1) <= floor_id) {
+    const curr_floor = _as_int(info.CurrFloor, 1);
+    const max_claimable_floor = allPassed ? curr_floor : curr_floor - 1;
+    if (floor_id < 1 || floor_id > max_claimable_floor) {
         return err("Chưa hoàn thành tầng này để mở rương!");
     }
     if (info.BoxRewardIds.includes(floor_id)) {
@@ -953,7 +967,7 @@ function loadCrusade(conn, player_id) {
 
 function findTerritory(state, node_id) {
     const territories = state.CrusadeInfo.TerritoryList;
-    return territories.find((territory) => _as_int(territory.NodeId) === node_id) ?? territories[0];
+    return territories.find((territory) => _as_int(territory.NodeId) === node_id) ?? null;
 }
 
 export function _crusadeinfo_getinfo(conn, player_id, data, ctx) {
@@ -978,10 +992,18 @@ export function _crusadeinfo_heropatrol(conn, player_id, data, ctx) {
     const hours = Math.max(4, Math.min(12, patrol_type * 4));
 
     const heroes = _load_player_heroes(conn, player_id);
-    const requested_hero_id = _as_str(hero_arg) || heroes[0].Id;
-    const hero = heroes.find((entry) => entry.Id === requested_hero_id || String(entry.HeroModelId) === requested_hero_id);
+    const requested_hero_id = _as_str(hero_arg);
+    const hero = requested_hero_id
+        ? heroes.find((entry) => String(entry.Id) === requested_hero_id || String(entry.HeroModelId) === requested_hero_id)
+        : heroes[0];
     const target = findTerritory(state, node_id);
-    if (target && _as_int(target.Status, 0) === 2 && _as_int(target.EndTime, 0) > _now_ts()) {
+    if (!target) {
+        return err("Lãnh địa không tồn tại!");
+    }
+    if (requested_hero_id && !hero) {
+        return err("Anh hùng không thuộc người chơi!");
+    }
+    if (_as_int(target.Status, 0) === 2 && _as_int(target.EndTime, 0) > _now_ts()) {
         return err("Lãnh địa này đang trong thời gian tuần tra!");
     }
     Object.assign(target, {
@@ -1048,6 +1070,9 @@ export function _crusadeinfo_fight(conn, player_id, data, ctx) {
     const state = loadCrusade(conn, player_id);
     const node_id = _as_int(_arg(data, 0), 1);
     const target = findTerritory(state, node_id);
+    if (!target) {
+        return err("Lãnh địa không tồn tại!");
+    }
     target.IsUnlock = 1;
     target.Status = 1;
     target.HasReward = 1;
