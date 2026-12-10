@@ -367,6 +367,9 @@ function _ggzj_getggzjinfo(conn, player_id, data, ctx) {
 function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
+    if (_as_int(state.NodeId, 1) === 0) {
+        return err("Quá Quan Trảm Tướng đã hoàn thành toàn bộ ải, vui lòng chờ reset!");
+    }
     const node_id = _as_int(_arg(data, 0), Math.max(1, _as_int(state.NodeId, 1)));
     if (node_id !== Math.max(1, _as_int(state.NodeId, 1))) {
         return err("Ải hiện tại không hợp lệ!");
@@ -449,9 +452,15 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
             const hired_lv = Math.max(1, _as_int(state.HeroLv, 35));
             const template_ally = orig_allies.find((h) => Boolean(h.HeroModelId)) || null;
             const reordered = [];
+            const used_refs = new Set();
             for (let pos_idx = 0; pos_idx < 6; pos_idx++) {
                 const slot_ref = ggzj_form[pos_idx];
                 const sref = _as_int(slot_ref, pos_idx + 1);
+                if (used_refs.has(sref)) {
+                    reordered.push({});
+                    continue;
+                }
+                used_refs.add(sref);
                 if (sref >= 1 && sref <= 6 && orig_allies[sref - 1] && orig_allies[sref - 1].HeroModelId) {
                     const entry = { ...orig_allies[sref - 1] };
                     entry.SlotId = pos_idx + 1;
@@ -1099,10 +1108,13 @@ function _petoutinfo_openbox(conn, player_id, data, ctx) {
 function _petoutinfo_resetnodeinfo(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
     const pinfo = state.PetOutInfo;
+    const today = _today_str();
     pinfo.CurrentNodeId = 1;
-    pinfo.BoxId = 1;
-    pinfo.OpenBoxNum = 0;
-    pinfo.NodeResetDate = _today_str();
+    if (pinfo.NodeResetDate !== today || temp_unlimited_config.is_unlimited()) {
+        pinfo.BoxId = 1;
+        pinfo.OpenBoxNum = 0;
+    }
+    pinfo.NodeResetDate = today;
     save_feature_state(conn, player_id, "petoutinfo", state);
     return ok(_petout_payload(state));
 }
@@ -1140,9 +1152,8 @@ function _petoutinfo_petoutbuygoods(conn, player_id, data, ctx) {
     const goods_id = _as_int(_arg(data, 0), 1);
     const count = Math.max(1, _as_int(_arg(data, 1), 1));
     const shop = state.ShopList;
-    const item = shop.find((g) => _as_int(g.Id) === goods_id || _as_int(g.GoodsId) === goods_id)
-        || (shop.length > 0 ? shop[0] : null);
-    if (item === null) {
+    const item = shop.find((g) => _as_int(g.Id) === goods_id || _as_int(g.GoodsId) === goods_id);
+    if (!item) {
         return err("Vật phẩm không tồn tại");
     }
 
@@ -1186,8 +1197,14 @@ function _petoutinfo_petoutbuygoods(conn, player_id, data, ctx) {
 
 function _petoutinfo_petshoprefresh(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "petoutinfo", _default_petout_state);
+    const previous_shop = state.ShopList;
     state.ShopRevision = _as_int(state.ShopRevision, 0) + 1;
-    state.ShopList = _default_pet_shop(state.ShopRevision);
+    state.ShopList = _default_pet_shop(state.ShopRevision).map((item) => {
+        const previous = previous_shop.find((offer) => _as_int(offer.GoodsModelId) === item.GoodsModelId);
+        item.BuyCount = previous?.BuyCount ?? item.BuyCount;
+        item.IsBuy = previous?.IsBuy ?? item.IsBuy;
+        return item;
+    });
     save_feature_state(conn, player_id, "petoutinfo", state);
     return ok({
         ShopList: state.ShopList,

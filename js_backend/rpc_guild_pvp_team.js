@@ -316,30 +316,15 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             }
         }
 
-        const store = _load_top_verified_results(conn);
-        const entry = {
-            win: actualWin,
-            fapA,
-            fapB,
-            ts: now,
-        };
-        if (lw.reportId) {
-            store.byPair[`${lw.attackerId}__${lw.defenderId}__${lw.reportId}`] = entry;
-        }
-        store.byPair[`${lw.attackerId}__${lw.defenderId}`] = entry;
-
-        // Prune stale entries > 48h to keep shared state compact
-        for (const [k, v] of Object.entries(store.byPair)) {
-            if (!v || (now - Number(v.ts || 0)) > 172800) {
-                delete store.byPair[k];
-            }
-        }
-        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "pvp_inter_top_results", store);
+        // A client replay can be acknowledged locally without deciding the shared result.
         state.lastWatched = null;
         save_feature_state(conn, player_id, "pvp_inter_top", state);
         return ok({ Synced: 1, IsWin: actualWin, GroupId: groupId, Stage: stage });
     }
 
+    if (method === "bet" && _int_arg(args, 2, 0) === 1) {
+        return err("Vòng đấu này không nhận đặt cược");
+    }
     const bracket = _build_top_bracket(conn, ctx);
     const betsChanged = _normalize_top_bets(state, bracket);
     if (betsChanged) save_feature_state(conn, player_id, "pvp_inter_top", state);
@@ -414,7 +399,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         }
 
         case "betreward": {
-            const claimable = state.Bets.filter((b) => Number(b.IsWin) > 0 && Number(b.IsReward) === 0);
+            const claimable = state.Bets.filter(
+                (b) => Number(b.Strong) !== 1 && Number(b.IsWin) > 0 && Number(b.IsReward) === 0
+            );
             if (claimable.length === 0) {
                 return err("Không có phần thưởng cược nào để nhận");
             }
@@ -603,9 +590,12 @@ function _handle_random_redbag(conn, player_id, method, args, ctx) {
     if (method === "receiverandomredbag") {
         const bag_id = _str_arg(args, 0, "");
         const available = bags.filter((entry) => Number(entry.Status ?? 0) === 0);
-        const bag =
-            available.find((entry) => String(entry.PlayerId) === bag_id || String(entry.Id) === bag_id)
-            ?? available[0];
+        const exactBag = bag_id ? bags.find((entry) => String(entry.Id) === bag_id) : null;
+        const bag = exactBag
+            ? (available.includes(exactBag) ? exactBag : null)
+            : (bag_id
+                ? available.find((entry) => String(entry.PlayerId) === bag_id)
+                : available[0]);
         if (!bag) {
             return err("Lì xì liên server đã được nhận hết");
         }
@@ -927,6 +917,13 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
         const now_ts = nowTs();
         const end_ts = now_ts + 3600;
         const slot = find_hold(hold_id);
+        if (!_build_teambattle_nodes(state).some((node) => node.NodeModelID === hold_id) ||
+            !state.FightInfo.PassNodeIds.some((id) => Number(id) === hold_id)) {
+            return err("Bạn chưa vượt qua ải trấn giữ này");
+        }
+        if (Number(slot?.Status) === 1 || (Number(slot?.Status) === 2 && Number(slot.EndTime) > now_ts)) {
+            return err("Chưa thể trấn giữ lại ải này");
+        }
         const fields = {
             NodeId: hold_id,
             HeroId: hero_id,
@@ -965,13 +962,28 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
                 BaseGetGameResourceList: [],
             });
         }
+        const status = Number(slot.Status || 0);
+        const endTime = Number(slot.EndTime);
+        if (!slot.HeroId || !Number.isFinite(endTime) || endTime <= 0 || (status !== 1 && status !== 2)) {
+            return err("Ải này chưa được trấn giữ");
+        }
+        if (!_build_teambattle_nodes(state).some((node) => node.NodeModelID === hold_id) ||
+            !state.FightInfo.PassNodeIds.some((id) => Number(id) === hold_id)) {
+            return err("Bạn chưa vượt qua ải trấn giữ này");
+        }
+        if (method === "drawfirstreward" && endTime > nowTs()) {
+            return err("Chưa kết thúc thời gian trấn giữ");
+        }
         if (method === "drawfirstreward") {
             if (Number(slot.FirstRewardDrawn || 0) === 1) {
                 return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
             }
             slot.FirstRewardDrawn = 1;
         } else {
-            if (Number(slot.Status || 0) === 2) {
+            if (status === 1 && method === "drawholdreward" && endTime > nowTs()) {
+                return err("Chưa kết thúc thời gian trấn giữ");
+            }
+            if (status === 2) {
                 return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
             }
             slot.Status = 2;
@@ -1118,11 +1130,17 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
 
         case "fight": {
             const fi = state.FightInfo;
+            const node_id = fi.NodeId === undefined ? 1111 : fi.NodeId;
+            if (Number(state.IsInTeam) !== 1 || (state.TeamsInfo ?? []).length === 0) {
+                return err("Bạn chưa có đội khiêu chiến");
+            }
+            if (!_build_teambattle_nodes(state).some((node) => node.NodeModelID === node_id)) {
+                return err("Ải Tổ Đội không hợp lệ");
+            }
             if (!temp_unlimited_config.is_unlimited() && Number(fi.FightCount || 0) <= 0) {
                 return err("Đã hết lượt khiêu chiến Tổ Đội hôm nay!");
             }
             if (fi.FightCount > 0) fi.FightCount -= 1;
-            const node_id = fi.NodeId === undefined ? 1111 : fi.NodeId;
             if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);
             const teams_snapshot = (state.TeamsInfo ?? []).map((member) => ({
                 ...member,
@@ -1304,7 +1322,8 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
             const target_leader = _str_arg(args, 0, "");
             const room = (sharedTeams.rooms || []).find(
                 (r) => String(r.LeaderId) === target_leader || String(r.RoomId) === target_leader
-            ) || (sharedTeams.rooms || [])[0];
+            ) || (!target_leader ? (sharedTeams.rooms || [])[0] : undefined);
+            if (target_leader && !room) return err("Không tìm thấy đội");
             state.IsInTeam = 1;
             if (room) {
                 if (!room.Members.some((m) => String(m.PlayerId) === String(player_id))) {
@@ -1446,6 +1465,14 @@ function _ensure_guild_fb_shared(guild) {
     if (!Array.isArray(gfb.NodeList) || gfb.NodeList.length !== validIds.size || !gfb.NodeList.every((n) => validIds.has(Number(n?.NodeId)))) {
         gfb.NodeList = _make_fb_chapter_nodes(gfb.ChapterId);
     }
+    const nextChapter = GUILD_FB_CHAPTERS[gfb.ChapterId + 1];
+    if (
+        nextChapter && Number(guild.Lv || 1) >= nextChapter.needGuildLv &&
+        gfb.NodeList.length > 0 && gfb.NodeList.every((n) => Number(n.IsPass || 0) === 1)
+    ) {
+        gfb.ChapterId += 1;
+        gfb.NodeList = _make_fb_chapter_nodes(gfb.ChapterId);
+    }
     const nodeInfoMap = {};
     let totalPct = 0;
     for (const n of gfb.NodeList) {
@@ -1472,8 +1499,9 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         return err("Bạn cần gia nhập Công Hội để tham gia Phó Bản Bang");
     }
     const sharedFb = _ensure_guild_fb_shared(myGuild);
+    const guildLv = Number(myGuild.Lv || 1);
     const now = nowTs();
-    const today = Math.floor(now / 86400);
+    const today = Math.floor((now + 7 * 3600) / 86400);
 
     const st = load_feature_state(conn, player_id, "v600_guildfb", () => ({
         GuildFbInfo: {
@@ -1522,6 +1550,9 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
 
     if (method === "getfightinfo") {
         const chapterId = _int_arg(args, 0, sharedFb.ChapterId);
+        if (!(guildLv >= GUILD_FB_CHAPTERS[chapterId]?.needGuildLv)) {
+            return err("Công Hội chưa đủ cấp để vào chương này");
+        }
         const nodeId = _int_arg(args, 1, sharedFb.NodeList[0]?.NodeId || 11);
         const specs = GUILD_FB_NODES_BY_CHAPTER[chapterId] || GUILD_FB_NODES_BY_CHAPTER[sharedFb.ChapterId] || [];
         const nodeSpec = specs.find((s) => s.nodeId === nodeId);
@@ -1542,6 +1573,9 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
 
     if (method === "fight") {
         const chapterId = _int_arg(args, 0, sharedFb.ChapterId);
+        if (!(guildLv >= GUILD_FB_CHAPTERS[chapterId]?.needGuildLv)) {
+            return err("Công Hội chưa đủ cấp để vào chương này");
+        }
         const nodeId = _int_arg(args, 1, sharedFb.NodeList[0]?.NodeId || 11);
         const remCount = 2 + info.DailyBuyCount - info.DailyFightCount;
         if (!temp_unlimited_config.is_unlimited() && remCount <= 0) {
@@ -1571,22 +1605,15 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         const pSnap = _get_player_snapshot(conn, player_id);
         const maxSaneDmg = Math.max(50000, Math.min(remHp, Math.floor(Math.max(10000, Number(pSnap.FAP || 50000)) * 5)));
         const rawClientDmg = Number(args?.[4] ?? 0);
-        let dmg = Math.min(remHp, Math.max(10000, Math.floor(maxSaneDmg * 0.6)));
-        let nextPct = Math.max(0, curPct - Math.max(1, Math.round((dmg / totalHp) * 100)));
-        if (Number.isFinite(rawClientDmg) && rawClientDmg > 0) {
-            dmg = Math.min(remHp, maxSaneDmg, Math.max(1, Math.trunc(rawClientDmg)));
-            const lostPct = Math.max(1, Math.round((dmg / totalHp) * 100));
-            nextPct = dmg >= remHp ? 0 : Math.max(0, curPct - lostPct);
-        }
+        const dmg = Number.isFinite(rawClientDmg) && rawClientDmg > 0
+            ? Math.min(remHp, maxSaneDmg, Math.max(1, Math.trunc(rawClientDmg)))
+            : Math.min(remHp, Math.max(10000, Math.floor(maxSaneDmg * 0.6)));
+        const nextPct = ((remHp - dmg) / totalHp) * 100;
         if (!sharedFb.DamageByPlayer || typeof sharedFb.DamageByPlayer !== "object") sharedFb.DamageByPlayer = {};
         sharedFb.DamageByPlayer[String(player_id)] = Number(sharedFb.DamageByPlayer[String(player_id)] || 0) + dmg;
 
         node.HpPercent = nextPct;
         if (node.HpPercent === 0) node.IsPass = 1;
-        if (sharedFb.NodeList.every((n) => Number(n.IsPass || 0) === 1) && sharedFb.ChapterId < 10) {
-            sharedFb.ChapterId += 1;
-            sharedFb.NodeList = _make_fb_chapter_nodes(sharedFb.ChapterId);
-        }
         _ensure_guild_fb_shared(myGuild);
         mp.saveGuildRegistry(conn, sid, reg);
 
@@ -1612,7 +1639,10 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         const rewardType = _int_arg(args, 1, 1);
         const chSpec = GUILD_FB_CHAPTERS[chapterId];
         if (!chSpec) return err("Chương Phó Bản không hợp lệ");
-        const isCleared = chapterId < sharedFb.ChapterId || (chapterId === sharedFb.ChapterId && sharedFb.percent >= 1);
+        if (!(guildLv >= chSpec.needGuildLv)) return err("Công Hội chưa đủ cấp để nhận thưởng chương này");
+        const isCleared = chapterId < sharedFb.ChapterId || (
+            chapterId === sharedFb.ChapterId && sharedFb.NodeList.every((n) => Number(n.IsPass || 0) === 1)
+        );
         if (!isCleared) return err("Công Hội chưa vượt qua chương này");
         const listKey = rewardType === 1 ? "FirstReward" : "ChapterReward";
         if (!Array.isArray(info[listKey])) info[listKey] = [];
@@ -1993,9 +2023,11 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             const isSettled = Boolean(b.Settled) || (betTime > 0 && nowSec - betTime >= 300);
             let isReward = Number(b.IsReward || 0);
             if (isSettled && !b.Settled) {
-                const topHalf = Math.max(1, Math.ceil(guilds.length / 2));
-                const gIdx = guilds.findIndex((x) => x.GuildId === String(b.GuildId));
-                const won = String(b.GuildId) === topGuildId || (gIdx >= 0 && gIdx < topHalf);
+                const won = [32, 16, 8, 4, 2].includes(roundVal) &&
+                    buildRoundMatches(roundVal).some(
+                        (match) =>
+                            match.WinGuildId === String(b.GuildId)
+                    );
                 b.Settled = true;
                 b.IsReward = won ? 1 : 0;
                 isReward = b.IsReward;
@@ -2028,14 +2060,17 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
     }
     if (key === "guildwarfarebet.bet") {
         const round = _int_arg(args, 0, 32);
+        const roundBetCost = { 32: 200, 16: 300, 8: 400, 4: 500, 2: 600 }[round];
+        if (!roundBetCost) return err("Vòng đấu đặt cược không hợp lệ");
         const guildId = _str_arg(args, 1, "").trim();
-        if (!guilds.some((g) => g.GuildId === guildId)) {
+        if (!buildRoundMatches(round).some(
+            (match) => match.GuildId1 === guildId || match.GuildId2 === guildId
+        )) {
             return err("Công Hội đặt cược không tồn tại trong vòng đấu");
         }
         if (pState.BattleBetInfo.some((b) => Number(b.Round) === round)) {
             return err("Bạn đã đặt cược vòng đấu này rồi");
         }
-        const roundBetCost = { 32: 200, 16: 300, 8: 400, 4: 500, 2: 600 }[round] || 200;
         let spendAv = {};
         if (!temp_unlimited_config.is_unlimited()) {
             const [okSpend, av] = spend_currency(conn, player_id, "diamond", roundBetCost);
@@ -2128,6 +2163,15 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         state.Base.HuntInfo = { PetId: 24010601, Difficulty: 1, TargetInfo: _teamhunt_default_targets(serverName) };
     }
 
+    const todayKey = Math.floor((nowTs() + 7 * 3600) / 86400);
+    const resetDaily = Number(state.Base.ResetDay ?? -1) !== todayKey;
+    if (resetDaily) {
+        state.Base.ResetDay = todayKey;
+        state.Base.FightCount = Math.max(3, Number(state.Base.FightCount || 0));
+        state.Base.BuyFightCount = 0;
+        state.Base.RefreshCount = 5;
+    }
+
     const makeRewardStr = (petMid) => {
         const debrisMid = 15070000 + (Number(petMid || 24010601) % 10000);
         return `1507,${debrisMid},3||2404,0,150||2403,0,250||1605,16050096,450`;
@@ -2156,15 +2200,35 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         (r) => Array.isArray(r.Members) && r.Members.some((m) => String(m.PlayerId) === pidStr),
     ) || null;
 
+    const leaveOtherRooms = (keepRoom = null) => {
+        for (const room of shared.rooms) {
+            if (room === keepRoom || !room.Members?.some((m) => String(m.PlayerId) === pidStr)) continue;
+            room.Members = room.Members.filter((m) => String(m.PlayerId) !== pidStr);
+            if (String(room.LeaderId) === pidStr) {
+                const nextLeader = room.Members.find((m) => !mp.isBotPlayerId(m.PlayerId));
+                if (nextLeader) {
+                    room.LeaderId = String(nextLeader.PlayerId);
+                    nextLeader.IsLeader = 1;
+                    nextLeader.FightAdd = 10;
+                } else {
+                    room.Members = [];
+                }
+            }
+            room.Members.forEach((m, idx) => { m.FightOrder = idx + 1; });
+        }
+        shared.rooms = shared.rooms.filter((r) => r.Members?.length > 0);
+    };
+
     if (method === "getinfo") {
         const myRoom = findMyRoom();
-        const team = myRoom ? myRoom.Members : (state.Team || []);
+        const team = myRoom?.Members || [];
+        if (resetDaily) save_feature_state(conn, player_id, "v600_teamhunt", state);
         return ok({ Info: state.Base, TeamInfo: { TeamInfo: team } });
     }
 
     if (method === "getmyteaminfo") {
         const myRoom = findMyRoom();
-        const team = myRoom ? myRoom.Members : (state.Team || []);
+        const team = myRoom?.Members || [];
         const val = { TeamsInfo: team };
         const lastFight = myRoom?.LastFight || state.LastFight;
         if (lastFight) Object.assign(val, lastFight);
@@ -2172,7 +2236,11 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
     }
 
     if (method === "creatteams") {
+        if (shared.rooms.filter((r) => String(r.LeaderId) !== pidStr).length >= 30) {
+            return err("Đã đạt giới hạn số đội săn");
+        }
         shared.rooms = shared.rooms.filter((r) => String(r.LeaderId) !== pidStr);
+        leaveOtherRooms();
         const me = makeMember(player, 1, 1);
         const room = {
             RoomId: nextNumericEntityId("89"),
@@ -2182,7 +2250,6 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
             CreatedAt: nowTs(),
         };
         shared.rooms.unshift(room);
-        shared.rooms = shared.rooms.slice(0, 30);
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
         state.Team = [...room.Members];
         save_feature_state(conn, player_id, "v600_teamhunt", state);
@@ -2191,9 +2258,17 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
 
     if (method === "interteam") {
         const targetRef = _str_arg(args, 0, "").trim();
-        let room = shared.rooms.find(
-            (r) => (String(r.RoomId) === targetRef || String(r.LeaderId) === targetRef) && (r.Members || []).length < 3,
-        ) || shared.rooms.find((r) => (r.Members || []).length < 3 && String(r.LeaderId) !== pidStr);
+        const currentRoom = findMyRoom();
+        let room = targetRef
+            ? shared.rooms.find((r) => String(r.RoomId) === targetRef)
+                || shared.rooms.find((r) => String(r.LeaderId) === targetRef)
+            : currentRoom || shared.rooms.find((r) => (r.Members || []).length < 3 && String(r.LeaderId) !== pidStr);
+        if (targetRef && !room) return err("Không tìm thấy đội săn");
+        if (room && (room.Members || []).length >= 3 && !room.Members.some((m) => String(m.PlayerId) === pidStr)) {
+            return err("Đội săn đã đầy");
+        }
+        if (!room && shared.rooms.length >= 30) return err("Đã đạt giới hạn số đội săn");
+        leaveOtherRooms(room);
         if (!room) {
             const me = makeMember(player, 1, 1);
             room = { RoomId: nextNumericEntityId("89"), LeaderId: pidStr, Members: [me], LastFight: null, CreatedAt: nowTs() };
@@ -2211,12 +2286,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         if (method === "dismissteam") {
             shared.rooms = shared.rooms.filter((r) => String(r.LeaderId) !== pidStr);
         } else {
-            for (const r of shared.rooms) {
-                if (Array.isArray(r.Members)) {
-                    r.Members = r.Members.filter((m) => String(m.PlayerId) !== pidStr);
-                }
-            }
-            shared.rooms = shared.rooms.filter((r) => Array.isArray(r.Members) && r.Members.length > 0);
+            leaveOtherRooms();
         }
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
         state.Team = [];
@@ -2268,30 +2338,17 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
     }
 
     if (method === "bugfightcount") {
-        const todayKey = Math.floor(nowTs() / 86400);
-        if (Number(state.Base.ResetDay || -1) !== todayKey) {
-            state.Base.ResetDay = todayKey;
-            state.Base.FightCount = Math.max(3, Number(state.Base.FightCount || 3));
-            state.Base.BuyFightCount = 0;
-            state.Base.RefreshCount = 5;
-        }
         const cnt = Math.max(1, Math.min(20, _int_arg(args, 0, 1)));
         const costDiamond = 50 * cnt;
         const [okSpend, spendAv] = spend_currency(conn, player_id, "diamond", costDiamond);
         if (!okSpend) return err(`Không đủ ${costDiamond} Kim Cương để mua lượt Săn Theo Đội`);
-        state.Base.FightCount = Number(state.Base.FightCount || 0) + cnt;
-        state.Base.BuyFightCount = Number(state.Base.BuyFightCount || 0) + cnt;
+        state.Base.FightCount = Math.min(Number.MAX_SAFE_INTEGER, Number(state.Base.FightCount || 0) + cnt);
+        state.Base.BuyFightCount = Math.min(Number.MAX_SAFE_INTEGER, Number(state.Base.BuyFightCount || 0) + cnt);
         save_feature_state(conn, player_id, "v600_teamhunt", state);
         return ok({ FightCount: state.Base.FightCount, BuyFightCount: state.Base.BuyFightCount }, spendAv);
     }
 
     if (method === "refreshtamhunt") {
-        const todayKey = Math.floor(nowTs() / 86400);
-        if (Number(state.Base.ResetDay || -1) !== todayKey) {
-            state.Base.ResetDay = todayKey;
-            state.Base.RefreshCount = 5;
-            state.Base.BuyFightCount = 0;
-        }
         let spendAv = {};
         const curRefresh = Number(state.Base.RefreshCount ?? 5);
         if (curRefresh > 0) {
@@ -2373,21 +2430,20 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         if (!temp_unlimited_config.is_unlimited() && Number(state.Base.FightCount || 0) <= 0) {
             return err("Đã hết lượt Săn Bắt Sủng Vật hôm nay");
         }
+        let myRoom = findMyRoom();
+        if (!myRoom && shared.rooms.length >= 30) return err("Đã đạt giới hạn số đội săn");
         let spendAv = {};
         if (method === "fightforhighmatch") {
             const [okSpend, spent] = spend_currency(conn, player_id, "diamond", 200);
             if (!okSpend) return err("Kim Cương không đủ để ghép đội cao cấp");
             spendAv = spent || {};
         }
-        let myRoom = findMyRoom();
         if (!myRoom) {
             myRoom = { RoomId: nextNumericEntityId("89"), LeaderId: pidStr, Members: [makeMember(player, 1, 1)], LastFight: null, CreatedAt: nowTs() };
             shared.rooms.unshift(myRoom);
         }
-        const realPeers = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: player_id, limit: 5 });
         const bots = rank_fixtures();
-        const fillPool = [...realPeers, ...bots];
-        for (const cand of fillPool) {
+        for (const cand of bots) {
             if (myRoom.Members.length >= 3) break;
             if (myRoom.Members.some((m) => String(m.PlayerId) === String(cand.PlayerId))) continue;
             myRoom.Members.push(makeMember(cand, myRoom.Members.length + 1, 0));

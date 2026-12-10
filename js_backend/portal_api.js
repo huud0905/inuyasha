@@ -33,6 +33,7 @@ import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
 const _overviewCache = new Map();
+const _emailChangeOtpInFlight = new Set();
 
 function cleanStr(v, maxLen = 128) {
   return String(v ?? "")
@@ -44,7 +45,7 @@ function cleanStr(v, maxLen = 128) {
 function parseDateTimeToSec(str) {
   const s = String(str || "").trim();
   if (!s) return 0;
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(s);
   if (!m) {
     const t = Date.parse(s);
     return Number.isFinite(t) ? Math.floor(t / 1000) : 0;
@@ -339,8 +340,8 @@ export function resolveAccountMatches(conn, { accountId = "", accountKey = "" } 
     }
   }
 
-  // Only look up by accountKey directly when no local account_id row exists (e.g. cross-cluster login token)
-  if (!matchedById && akey) {
+  // Key-only lookup is available when the caller has no account ID.
+  if (!aid && akey) {
     const byKey = conn
       .execute(
         "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5",
@@ -555,6 +556,7 @@ export async function portalRegister(reqDb, body = {}) {
 }
 
 export async function portalLogin(reqDb, body = {}) {
+  body ??= {};
   const acc = cleanStr(body.account || body.username || body.email || body.phone, 120);
   const pwd = cleanStr(body.password || body.pwd, 64);
   if (!acc || !pwd) {
@@ -824,6 +826,9 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
     return { status: 400, data: { ok: false, error: "Địa chỉ Email mới này đã được sử dụng cho tài khoản khác!" } };
   }
 
+  if (_emailChangeOtpInFlight.has(targetId)) {
+    return { status: 429, data: { ok: false, error: "Mã OTP đang được gửi. Vui lòng thử lại sau!" } };
+  }
   const now = nowTs();
   const prev = mp.loadSharedState(conn, `acct:${targetId}`, "email_change_otp", () => null);
   if (prev && prev.lastSentAt && now - Number(prev.lastSentAt) < 60) {
@@ -839,6 +844,7 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
   const salt = crypto.randomBytes(12).toString("hex");
   const otpHash = crypto.createHash("sha256").update(`${salt}:${otpCode}`).digest("hex");
 
+  _emailChangeOtpInFlight.add(targetId);
   try {
     await mailOtp.sendOtpEmail(conn, {
       toEmail: newEmail,
@@ -851,6 +857,8 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
       status: 503,
       data: { ok: false, error: String(err?.message || "Không thể gửi mã OTP tới Email mới lúc này!") },
     };
+  } finally {
+    _emailChangeOtpInFlight.delete(targetId);
   }
 
   const sentNow = nowTs();
@@ -1213,11 +1221,13 @@ export async function portalForgotPasswordRequest(conn, body = {}, opts = {}) {
   }
 
   const now = nowTs();
+  const sessionVersion = getAccountSessionVersion(conn, accountId);
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const mailRes = await trySendOtpEmail(conn, { toEmail: boundEmail, account: row.account_key, otpCode });
   if (mailRes.sent) {
     mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
       mode: "email_otp",
+      sessionVersion,
       codeHash: sha256Hex(`${accountId}:${otpCode}`),
       expireAt: now + 600,
       attempts: 0,
@@ -1258,56 +1268,44 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
     return { status: 400, data: { ok: false, error: "Mật khẩu mới phải từ 6–32 ký tự!" } };
   }
 
+  const invalidOtp = { status: 400, data: { ok: false, error: "Mã khôi phục không hợp lệ hoặc đã hết hạn!" } };
+  if (!/^\d{6}$/.test(code)) return invalidOtp;
+
   const row = findAccountByIdentifier(conn, acc, { allowLegacyKey: true });
-  if (!row) {
-    return { status: 404, data: { ok: false, error: "Không tìm thấy tài khoản!" } };
-  }
+  if (!row) return invalidOtp;
 
   const accountId = String(row.account_id);
-  const state = mp.loadSharedState(conn, `acct:${accountId}`, "pw_reset_otp", () => null);
-  if (!state || state.used) {
-    return { status: 400, data: { ok: false, error: "Phiên khôi phục không tồn tại hoặc đã được sử dụng!" } };
-  }
-  if (state.mode !== "email_otp") {
-    return { status: 400, data: { ok: false, error: "Phiên khôi phục cũ không còn hợp lệ, vui lòng yêu cầu mã OTP Email mới!" } };
-  }
-  if (nowTs() > Number(state.expireAt || 0)) {
-    return { status: 400, data: { ok: false, error: "Mã khôi phục đã hết hạn, vui lòng yêu cầu lại!" } };
-  }
-  if (Number(state.attempts || 0) >= 5) {
-    return { status: 400, data: { ok: false, error: "Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới!" } };
-  }
+  const scope = `acct:${accountId}`;
+  const isActive = (otp) =>
+    otp && !otp.used && otp.mode === "email_otp" &&
+    otp.sessionVersion === getAccountSessionVersion(conn, accountId) &&
+    nowTs() <= Number(otp.expireAt || 0) && Number(otp.attempts || 0) < 5;
+  const state = mp.loadSharedState(conn, scope, "pw_reset_otp", () => null);
+  if (!isActive(state)) return invalidOtp;
 
-  const verified = Boolean(code && sha256Hex(`${accountId}:${code}`) === state.codeHash);
-
-  if (!verified) {
+  if (sha256Hex(`${accountId}:${code}`) !== state.codeHash) {
     state.attempts = Number(state.attempts || 0) + 1;
-    mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", state);
+    mp.saveSharedState(conn, scope, "pw_reset_otp", state);
     conn.commit();
-    return {
-      status: 400,
-      mutated: true,
-      data: {
-        ok: false,
-        error: `Mã OTP không đúng (còn ${Math.max(0, 5 - state.attempts)} lần thử)!`,
-      },
-    };
+    return { ...invalidOtp, mutated: true };
   }
-
-  // Atomically consume OTP before async password hashing to block concurrent reuse
-  mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
-    mode: state.mode,
-    used: true,
-    usedAt: nowTs(),
-  });
-  conn.commit();
 
   const [newSalt, newHash] = await hashPwFastAsync(newPassword);
+  const current = mp.loadSharedState(conn, scope, "pw_reset_otp", () => null);
+  if (!isActive(current) || current.codeHash !== state.codeHash || current.expireAt !== state.expireAt) {
+    return invalidOtp;
+  }
+
   conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
     newSalt,
     newHash,
     accountId,
   ]);
+  mp.saveSharedState(conn, scope, "pw_reset_otp", {
+    mode: current.mode,
+    used: true,
+    usedAt: nowTs(),
+  });
   bumpAccountSessionVersion(conn, [accountId]);
   conn.commit();
 

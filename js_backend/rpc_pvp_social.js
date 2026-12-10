@@ -970,7 +970,9 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
   const reg = mp.loadGuildRegistry(conn, sid);
   const pidStr = String(player_id);
   const regGid = reg.memberToGuild?.[pidStr] || null;
-  const activeGuild = (regGid && reg.guilds?.[String(regGid)]) || null;
+  const activeGuild = regGid && reg.guilds && Object.hasOwn(reg.guilds, String(regGid))
+    ? reg.guilds[String(regGid)]
+    : null;
 
   if (key === "guild.getguildinfo") {
     if (!activeGuild) {
@@ -1376,6 +1378,26 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   const messages = state.messages || (state.messages = []);
   const sta_messages = state.sta_messages || (state.sta_messages = []);
 
+  const staDay = Math.floor((nowTs() + 25200) / 86400);
+  if (state.StaDay !== staDay) {
+    state.StaDay = staDay;
+    state.StaSentIds = [];
+    state.StaReceivedIds = [];
+    for (const f of friends) {
+      f.IsSendSTA = 0;
+      f.IsGetSTA = 0;
+      f.IsReceiveSTA = 0;
+      f.CanSendSTA = true;
+      f.CanGetSTA = true;
+    }
+  }
+  const realFriendIds = new Set(inbox.friendIds.map(String));
+  const fixtureIds = new Set(_normalize_fixtures().map((f) => String(f.PlayerId)));
+  const sentStaIds = new Set(state.StaSentIds || []);
+  const receivedStaIds = new Set(state.StaReceivedIds || []);
+  const canSendSta = (id) => id !== String(player_id) &&
+    (realFriendIds.has(id) || fixtureIds.has(id)) && !sentStaIds.has(id);
+
   // Merge real bidirectional friends from shared inbox
   const mergedFriendsMap = new Map();
   for (const realFid of inbox.friendIds) {
@@ -1402,11 +1424,37 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
       mergedFriendsMap.set(pid, cloneF);
     }
   }
-  const mergedFriends = Array.from(mergedFriendsMap.values()).map((f) => ({
-    ...f,
-    CanSendSTA: Boolean(f.CanSendSTA && !_safe_int(f.IsSendSTA, 0)),
-    CanGetSTA: Boolean(f.CanGetSTA && !_safe_int(f.IsGetSTA, 0)),
-  }));
+  const mergedFriends = Array.from(mergedFriendsMap.values()).map((f) => {
+    const id = String(f.PlayerId);
+    const sent = sentStaIds.has(id) || _safe_int(f.IsSendSTA, 0) !== 0;
+    const received = receivedStaIds.has(id) || _safe_int(f.IsGetSTA, 0) !== 0;
+    return {
+      ...f,
+      IsSendSTA: sent ? 1 : 0,
+      IsGetSTA: received ? 1 : 0,
+      IsReceiveSTA: received ? 1 : 0,
+      CanSendSTA: !sent && canSendSta(id),
+      CanGetSTA: !received,
+    };
+  });
+  const sendSta = (f) => {
+    const id = String(f.PlayerId);
+    mp.deliverFriendSta(conn, player_id, id, 5);
+    sentStaIds.add(id);
+    state.StaSentIds = [...sentStaIds];
+    f.IsSendSTA = 1;
+    f.CanSendSTA = false;
+  };
+  const markStaReceived = (ids) => {
+    for (const id of ids) receivedStaIds.add(id);
+    state.StaReceivedIds = [...receivedStaIds];
+    for (const f of mergedFriends) {
+      if (!ids.has(String(f.PlayerId))) continue;
+      f.IsGetSTA = 1;
+      f.IsReceiveSTA = 1;
+      f.CanGetSTA = false;
+    }
+  };
 
   // Merge real incoming friend applies + real messages + real STA gifts
   const mergedMessages = [
@@ -1485,8 +1533,9 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     else is_agree = Boolean(_arg(data, 1, true));
 
     if (!target_id || target_id === String(player_id)) return err("Người chơi không hợp lệ");
-    const hasPendingApply = inbox.applies.some(m => String(m.SendPlayerId) === target_id) ||
-      messages.some(m => _safe_int(m.Type) === 1 && String(m.SendPlayerId) === target_id);
+    const hasPendingApply = (inbox.applies.some(m => String(m.SendPlayerId) === target_id) &&
+      mp.toSocialPlayerCard(conn, target_id)) ||
+      (fixtureIds.has(target_id) && messages.some(m => _safe_int(m.Type) === 1 && String(m.SendPlayerId) === target_id));
     if (is_agree && !hasPendingApply) return err("Không có lời mời kết bạn");
 
     state.messages = messages.filter(m =>
@@ -1544,14 +1593,9 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   // --- Friend STA ---
   if (key === "friend.sendsta" || key === "friend.givefriendsta" || key === "friend.sendfriendsta") {
     const target_id = String(_arg(data, 0, ""));
-    for (const f of friends) {
-      if (String(f.PlayerId) === target_id) {
-        f.IsSendSTA = 1;
-        f.CanSendSTA = 0;
-        break;
-      }
-    }
-    if (target_id) mp.deliverFriendSta(conn, player_id, target_id, 5);
+    const friend = mergedFriends.find((f) => String(f.PlayerId) === target_id);
+    if (!friend?.CanSendSTA) return err("Không thể gửi thể lực cho người chơi này");
+    sendSta(friend);
     save_feature_state(conn, player_id, "social", state);
     return ok({ PlayerId: target_id, IsSendSTA: 1 });
   }
@@ -1565,7 +1609,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
         const amount = _safe_int(m.STA, 5);
         if (_safe_int(m.IsGet) === 0 && amount > 0) {
           m.IsGet = 1;
-          gained += amount;
+          gained = Math.min(Number.MAX_SAFE_INTEGER, gained + amount);
           receivedFrom.add(String(m.PlayerId));
         }
       }
@@ -1582,13 +1626,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     }
     if (gained <= 0) return err("Không có thể lực để nhận");
 
-    for (const f of friends) {
-      if (receivedFrom.has(String(f.PlayerId))) {
-        f.IsGetSTA = 1;
-        f.IsReceiveSTA = 1;
-        f.CanGetSTA = 0;
-      }
-    }
+    markStaReceived(receivedFrom);
     mp.saveFriendInbox(conn, player_id, inbox);
     save_feature_state(conn, player_id, "social", state);
     const actualGain = gained;
@@ -1604,67 +1642,34 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   if (key === "friend.onekeysendsta" || key === "friend.onekeygivesta" ||
       key === "friend.batchsendfriendsta" || key === "friendmessage.batchsendfriendsta") {
     for (const f of mergedFriends) {
-      f.IsSendSTA = 1;
-      f.CanSendSTA = 0;
-      mp.deliverFriendSta(conn, player_id, f.PlayerId, 5);
-    }
-    for (const f of friends) {
-      f.IsSendSTA = 1;
-      f.CanSendSTA = 0;
+      if (f.CanSendSTA) sendSta(f);
     }
     save_feature_state(conn, player_id, "social", state);
     return ok(mergedFriends);
   }
 
-  if (key === "friend.onekeyreceivesta" || key === "friend.onekeygetsta") {
+  const sendAndReceive = key === "friend.onekeysendandgetsta" || key === "friend.sendandgetsta" ||
+    key === "friend.batchreceiveandsendsta" || key === "friendmessage.batchreceiveandsendsta";
+  if (sendAndReceive || key === "friend.onekeyreceivesta" || key === "friend.onekeygetsta") {
+    if (sendAndReceive) {
+      for (const f of mergedFriends) {
+        if (f.CanSendSTA) sendSta(f);
+      }
+    }
     let total_sta = 0;
-    for (const f of friends) {
-      if (_safe_int(f.IsGetSTA) === 0) {
-        f.IsGetSTA = 1;
-        f.IsReceiveSTA = 1;
-        f.CanGetSTA = 0;
-        total_sta += 2;
-      }
-    }
-    for (const m of inbox.staGifts) {
-      if (_safe_int(m.IsGet) === 0) {
+    const receivedFrom = new Set();
+    for (const gifts of [inbox.staGifts, sta_messages]) {
+      const defaultAmount = gifts === sta_messages ? 2 : 5;
+      for (const m of gifts) {
+        const amount = _safe_int(m.STA, defaultAmount);
+        if (_safe_int(m.IsGet) !== 0 || amount <= 0) continue;
         m.IsGet = 1;
-        total_sta += _safe_int(m.STA, 5);
+        total_sta = Math.min(Number.MAX_SAFE_INTEGER, total_sta + amount);
+        receivedFrom.add(String(m.PlayerId));
       }
     }
+    markStaReceived(receivedFrom);
     mp.saveFriendInbox(conn, player_id, inbox);
-    for (const m of sta_messages) m.IsGet = 1;
-    save_feature_state(conn, player_id, "social", state);
-    const staAv = total_sta > 0
-      ? grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, ModelId: 0, Num: total_sta, Count: total_sta }] }], ctx)
-      : {};
-    return ok({ GetSTA: total_sta, FriendList: mergedFriends }, staAv);
-  }
-
-  if (key === "friend.onekeysendandgetsta" || key === "friend.sendandgetsta" ||
-      key === "friend.batchreceiveandsendsta" || key === "friendmessage.batchreceiveandsendsta") {
-    let total_sta = 0;
-    for (const f of mergedFriends) {
-      mp.deliverFriendSta(conn, player_id, f.PlayerId, 5);
-    }
-    for (const f of friends) {
-      f.IsSendSTA = 1;
-      f.CanSendSTA = 0;
-      if (_safe_int(f.IsGetSTA) === 0) {
-        f.IsGetSTA = 1;
-        f.IsReceiveSTA = 1;
-        f.CanGetSTA = 0;
-        total_sta += 2;
-      }
-    }
-    for (const m of inbox.staGifts) {
-      if (_safe_int(m.IsGet) === 0) {
-        m.IsGet = 1;
-        total_sta += _safe_int(m.STA, 5);
-      }
-    }
-    mp.saveFriendInbox(conn, player_id, inbox);
-    for (const m of sta_messages) m.IsGet = 1;
     save_feature_state(conn, player_id, "social", state);
     const staAv = total_sta > 0
       ? grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, ModelId: 0, Num: total_sta, Count: total_sta }] }], ctx)
@@ -2046,7 +2051,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     }
     state.BuyRankCount = alreadyBought + count;
     state.RankCount = _safe_int(state.RankCount, 0) + count;
-    state.LastRecoveTime = now;
+    if (state.RankCount >= maxNaturalRankCount) state.LastRecoveTime = now;
     save_feature_state(conn, player_id, "gddh", state);
     return ok({
       BuyRankCount: state.BuyRankCount,
@@ -2090,12 +2095,6 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     if (!temp_unlimited_config.is_unlimited() && _safe_int(state.RankCount, 0) < costRankCount) {
       return err("Không đủ lượt khiêu chiến Võ Đấu");
     }
-    let staAv = {};
-    if (!temp_unlimited_config.is_unlimited()) {
-      const [staOk, av] = spend_currency(conn, player_id, "sta", 2);
-      if (!staOk) return err("Không đủ Tinh lực để khiêu chiến Võ Đấu");
-      staAv = av || {};
-    }
     const [targets, initialRanks] = _round32g_gddh_rows(conn, player_id, state, ctx);
     const label = ["One", "Two", "Three", "Four"][Math.max(0, Math.min(3, _safe_int(state.GroupId, 1) - 1))];
     const target_id = String(_arg(data, 0));
@@ -2103,6 +2102,12 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       targets.find(row => String(row.PlayerId) === target_id) ||
       (initialRanks[label] || []).find(row => String(row.PlayerId) === target_id && String(row.PlayerId) !== String(player_id));
     if (!target) return err("Unknown challenger");
+    let staAv = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+      const [staOk, av] = spend_currency(conn, player_id, "sta", 2);
+      if (!staOk) return err("Không đủ Tinh lực để khiêu chiến Võ Đấu");
+      staAv = av || {};
+    }
     const fight = mp.buildRealOpponentFightInfo(
       conn,
       player_id,
@@ -2121,6 +2126,10 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const prevRank = state.Rank;
     const prevHistortRank = _safe_int(state.HistortRank, prevRank);
     if (!temp_unlimited_config.is_unlimited()) {
+      if (state.RankCount >= maxNaturalRankCount &&
+          state.RankCount - costRankCount < maxNaturalRankCount) {
+        state.LastRecoveTime = now;
+      }
       state.RankCount = Math.max(0, _safe_int(state.RankCount, 10) - costRankCount);
     }
     state.Integral = prevIntegral + addIntegral;
@@ -2155,7 +2164,6 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       synced: false,
       ts: now,
     };
-    state.LastRecoveTime = now;
     save_feature_state(conn, player_id, "gddh", state);
     const ranks = isWin && state.Rank !== prevRank
       ? _round32g_gddh_rows(conn, player_id, state, ctx)[1]
@@ -2175,7 +2183,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       GDDHCoin: state.GDDHCoin,
       GddhRankList: ranks[label],
       GddhRankTargetList: targets,
-      LastRecoveTime: now,
+      LastRecoveTime: state.LastRecoveTime,
     };
     if (newAttackMilestoneIds.length > 0) {
       resp.IntegralRewardIdList = newAttackMilestoneIds;
@@ -2184,26 +2192,18 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   }
 
   if (key === "gddh.fightsync") {
-    const reqWin = _safe_int(_arg(data, 1), -1);
     const lf = state.lastFight;
-    let settledWin = reqWin === 1 ? 1 : 0;
-    if (lf && !lf.synced) {
-      const actualWin = reqWin === 1 || reqWin === 0 ? reqWin === 1 : lf.serverWin === 1;
-      settledWin = actualWin ? 1 : 0;
-      if (settledWin !== lf.serverWin) {
-        state.Integral = _safe_int(lf.prevIntegral, 100) + (actualWin ? 10 : 5);
-        state.Rank = actualWin ? Math.min(lf.prevRank, lf.targetRank) : lf.prevRank;
-        state.HistortRank = actualWin ? Math.min(lf.prevHistortRank, state.Rank) : lf.prevHistortRank;
-      }
+    if (!lf) return err("Không có trận Võ Đấu để đồng bộ");
+    const settledWin = lf.serverWin === 1 ? 1 : 0;
+    if (!lf.synced) {
       lf.synced = true;
-      lf.serverWin = settledWin;
       save_feature_state(conn, player_id, "gddh", state);
     }
     return ok({
       IsWin: settledWin,
       IsWinFight: settledWin,
       FightResult: settledWin,
-      AddIntegral: settledWin === 1 ? 10 : 5,
+      AddIntegral: (settledWin === 1 ? 10 : 5) * (lf.isFullPower ? 2 : 1),
       Rank: state.Rank,
       Integral: state.Integral,
       RankCount: state.RankCount,
@@ -2214,7 +2214,6 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   if (key === "gddh.getwrestleraceinfo") {
     return ok({
       ...state,
-      LastRecoveTime: now,
       LastRefreshTime: now,
       GddhRankList: ranks,
       GddhRankTargetList: targets,

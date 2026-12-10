@@ -384,7 +384,18 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
         pet.SkillList = skills;
       } else if (method === "orderpetskill") {
-        pet.SkillList = _list(get(item, "SkillList", pet.SkillList));
+        const skills = _list(pet.SkillList);
+        const ordered = get(item, "SkillList", skills);
+        if (!Array.isArray(ordered) || ordered.length !== skills.length) {
+          return err("Thứ tự kỹ năng linh thú không hợp lệ");
+        }
+        const counts = new Map();
+        for (const skill of skills) counts.set(skill, (counts.get(skill) || 0) + 1);
+        for (const skill of ordered) {
+          if (!counts.get(skill)) return err("Thứ tự kỹ năng linh thú không hợp lệ");
+          counts.set(skill, counts.get(skill) - 1);
+        }
+        pet.SkillList = ordered;
       } else if (method === "petinherit") {
         // PetMainScene.lua:2174 sends {petId, devourPetId}
         const devourId = asString(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "InheritId", "")).trim();
@@ -449,7 +460,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (key === "player.alterplayername") {
     const value = arg(data, 0, "");
-    const rawName = asString(isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value);
+    const nameValue = isDict(value) ? get(value, "PlayerName", get(value, "Name", "")) : value;
+    if (nameValue !== null && typeof nameValue === "object") {
+      return err("Tên người chơi không hợp lệ");
+    }
+    const rawName = asString(nameValue);
     const name = rawName
       .replace(/[\p{Cf}\u2028\u2029]+/gu, "")
       .replace(/[\p{Zs}]+/gu, (m) => (m.includes(" ") ? " " : ""))
@@ -720,7 +735,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       rewardList = rts === 2701
         ? [{ RebornGoods: [{ ResourceTypeSub: 2701, ModelId: model_id, Num: qty }] }]
         : [rw];
-    } else if (method === "rebornshopbuygoods") {
+    }
+    if (method === "rebornshopbuygoods") {
       const goods_id = _int(get(item, "Id", isDict(value) ? 0 : value), 0);
       const row = goods.find((entry) => _int(_dict(entry).Id) === goods_id);
       if (!isDict(row) || Object.keys(row).length === 0) {
@@ -1055,6 +1071,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         planned_exp = Math.max(1000, _int(get(item, "EXP", get(item, "Num", 1)), 1) * 1000);
       }
 
+      if (level >= max_level) {
+        return err("Bảo Vật đã đạt cấp tối đa!");
+      }
       const current_gold = _int(player?.gold);
       if (!temp_unlimited_config.is_unlimited() && planned_exp > 0 && current_gold < planned_exp) {
         return err("Không đủ Vàng để cường hóa Bảo Vật!");
@@ -1253,7 +1272,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           const unitsAfford = isUnlimited ? f.stackNum : Math.floor(cur_gold / f.gain);
           if (!isUnlimited && unitsAfford <= 0) {
             stop_reason = "no_gold";
-            break;
+            continue;
           }
           const takeUnits = Math.min(f.stackNum, unitsNeed, unitsAfford);
           if (takeUnits <= 0) continue;
@@ -1365,13 +1384,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
       // Map of available prop counts in player_goods (e.g., Tinh Hoa Stone 16050020)
       const prop_counts = new Map();
-      if (!use_dup_card) {
-        for (const gr of conn.execute(
-          "SELECT goods_model_id, SUM(num) AS total_num FROM player_goods WHERE player_id=? AND category='props' GROUP BY goods_model_id",
-          [player_id],
-        ).fetchall()) {
-          prop_counts.set(_int(gr.goods_model_id), _int(gr.total_num));
-        }
+      for (const gr of conn.execute(
+        "SELECT goods_model_id, SUM(num) AS total_num FROM player_goods WHERE player_id=? AND category='props' GROUP BY goods_model_id",
+        [player_id],
+      ).fetchall()) {
+        prop_counts.set(_int(gr.goods_model_id), _int(gr.total_num));
       }
 
       let dup_cursor = 0;
@@ -1395,15 +1412,40 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
 
         let step_gold = 0;
+        const req_props = new Map();
         for (const part of asString(relation.upUseExtraStr || "").split("||")) {
           const fields = part.split(",").map((field) => field.trim());
           if (fields.length >= 3 && fields[0] === "1112") {
             step_gold += Math.max(0, _int(fields[2]));
+          } else if (fields.length >= 3 && fields[0] === "1605") {
+            const mid = _int(fields[1]);
+            const amt = Math.max(0, _int(fields[2]));
+            if (mid > 0 && amt > 0) {
+              req_props.set(mid, Math.min(Number.MAX_SAFE_INTEGER, (req_props.get(mid) || 0) + amt));
+            }
           }
         }
 
         if (cur_gold < step_gold && !temp_unlimited_config.is_unlimited()) {
           stop_reason = "no_gold";
+          break;
+        }
+
+        if (!use_dup_card) {
+          for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
+            const fields = part.split(",").map((field) => field.trim());
+            if (fields.length >= 3) {
+              const mid = _int(fields[1]);
+              const amt = Math.max(0, _int(fields[2]));
+              if (mid > 0 && amt > 0) {
+                req_props.set(mid, Math.min(Number.MAX_SAFE_INTEGER, (req_props.get(mid) || 0) + amt));
+              }
+            }
+          }
+        }
+        const isUnlimited = temp_unlimited_config.is_unlimited();
+        if (!isUnlimited && [...req_props].some(([mid, amt]) => (prop_counts.get(mid) || 0) < amt)) {
+          stop_reason = "no_material";
           break;
         }
 
@@ -1427,35 +1469,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
             if (slot.rem <= 0) dup_cursor += 1;
           }
           total_dup_avail -= req_cards;
-        } else {
-          const req_props = new Map();
-          for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
-            const fields = part.split(",").map((field) => field.trim());
-            if (fields.length >= 3) {
-              const mid = _int(fields[1]);
-              const amt = Math.max(0, _int(fields[2]));
-              if (mid > 0 && amt > 0) {
-                req_props.set(mid, (req_props.get(mid) || 0) + amt);
-              }
-            }
+        }
+        for (const [mid, amt] of req_props.entries()) {
+          if (!isUnlimited) {
+            prop_counts.set(mid, prop_counts.get(mid) - amt);
           }
-          let ok_props = true;
-          for (const [mid, amt] of req_props.entries()) {
-            if ((prop_counts.get(mid) || 0) < amt && !temp_unlimited_config.is_unlimited()) {
-              ok_props = false;
-              break;
-            }
-          }
-          if (!ok_props) {
-            stop_reason = "no_material";
-            break;
-          }
-          for (const [mid, amt] of req_props.entries()) {
-            if (!temp_unlimited_config.is_unlimited()) {
-              prop_counts.set(mid, Math.max(0, (prop_counts.get(mid) || 0) - amt));
-            }
-            spent_props.set(mid, (spent_props.get(mid) || 0) + amt);
-          }
+          spent_props.set(mid, Math.min(Number.MAX_SAFE_INTEGER, (spent_props.get(mid) || 0) + amt));
         }
 
         if (!temp_unlimited_config.is_unlimited()) {

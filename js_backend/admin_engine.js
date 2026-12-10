@@ -557,6 +557,7 @@ export function saveAdminEvents(conn, list) {
     seenEnabledByKey.set(info.key, prevList);
   }
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: clean });
+  getEffectiveModulesInfo(conn);
   return clean;
 }
 
@@ -615,10 +616,8 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
       delete out[fKey];
     }
   }
-  if (conn) {
-    _liveTimedActivities = out;
-  }
   if (cacheable) {
+    _liveTimedActivities = out;
     _adminReadCache.activeEvents = { key: cKey, value: out };
   }
   return out;
@@ -668,7 +667,7 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
     }
   }
 
-  if (reqActId > 0 && active && typeof active === "object") {
+  if (reqEnumId <= 0 && reqActId > 0 && active && typeof active === "object") {
     for (const [mKey, arr] of Object.entries(active)) {
       if (moduleSubs.length > 0 && !moduleSubs.includes(String(mKey))) continue;
       if (!Array.isArray(arr)) continue;
@@ -688,7 +687,7 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
     }
   }
 
-  if (moduleSubs.length > 0 && active && typeof active === "object") {
+  if (reqEnumId <= 0 && reqActId <= 0 && moduleSubs.length > 0 && active && typeof active === "object") {
     for (const mKey of moduleSubs) {
       const arr = active[mKey];
       if (Array.isArray(arr) && arr.length > 0 && mp.safeInt(arr[0]?.EndDate, 0) > 0) {
@@ -701,12 +700,11 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
   const events = getAdminEvents(conn);
   for (const ev of events) {
     if (!ev.enabled) continue;
-    const matchAct = reqActId > 0 && mp.safeInt(ev.activityId, 0) === reqActId;
     const matchMod = moduleSubs.length > 0 && moduleSubs.includes(String(ev.moduleSub));
-    if (matchAct || matchMod) {
-      const endTs = parseDateTimeToSec(ev.endDate);
-      if (endTs > 0) return endTs;
-    }
+    if (reqEnumId > 0 && (mp.safeInt(ev.activityEnumId, 0) !== reqEnumId || (moduleSubs.length > 0 && !matchMod))) continue;
+    if (reqEnumId <= 0 && (reqActId > 0 ? mp.safeInt(ev.activityId, 0) !== reqActId : !matchMod)) continue;
+    const endTs = parseDateTimeToSec(ev.endDate);
+    if (endTs > 0) return endTs;
   }
   return fallback;
 }
@@ -1171,11 +1169,12 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
   const serverId = mp.getPlayerServerId(conn, playerId);
   const deliveredSt = mp.loadSharedState(conn, String(playerId), "admin_delivered_rewards", () => ({ ids: [] }));
   const delivered = new Set(Array.isArray(deliveredSt.ids) ? deliveredSt.ids : []);
+  const deliveredCount = delivered.size;
   const existingIds = new Set((Array.isArray(currentRows) ? currentRows : []).map((r) => String(r.Id)));
   const rows = Array.isArray(currentRows) ? [...currentRows] : [];
   let changed = false;
 
-  for (const camp of campaigns) {
+  for (const camp of [...campaigns].reverse()) {
     if (!camp || !camp.Id) continue;
     if (camp.ServerId && mp.safeInt(camp.ServerId, 0) !== serverId) continue;
     if (delivered.has(camp.Id)) continue;
@@ -1189,6 +1188,15 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
       delivered.add(camp.Id);
       continue;
     }
+    let resourceList = camp.ResourceList || [];
+    if (!existingIds.has(camp.Id) && String(camp.Mode || "").toLowerCase() === "topup") {
+      try {
+        resourceList = computeTopupResourceListForPlayer(conn, String(playerId), resourceList).effectiveList;
+      } catch {
+        // Leave this campaign pending and continue delivering the others.
+        continue;
+      }
+    }
     const claimCur = conn.execute(
       "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
       [String(playerId), claimKey, JSON.stringify({ id: camp.Id, at: nowTs() })]
@@ -1200,17 +1208,6 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     }
     delivered.add(camp.Id);
     if (!existingIds.has(camp.Id)) {
-      let resourceList = camp.ResourceList || [];
-      if (String(camp.Mode || "").toLowerCase() === "topup") {
-        try {
-          resourceList = computeTopupResourceListForPlayer(conn, String(playerId), resourceList).effectiveList;
-        } catch (topupErr) {
-          // Release the claim so the campaign can be retried instead of being lost forever.
-          try { conn.execute("DELETE FROM player_feature_state WHERE player_id = ? AND feature = ?", [String(playerId), claimKey]); } catch {}
-          delivered.delete(camp.Id);
-          throw topupErr;
-        }
-      }
       if (resourceList.length > 0) {
         rows.unshift({
           Id: camp.Id,
@@ -1225,7 +1222,7 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
     changed = true;
   }
 
-  if (changed) {
+  if (delivered.size !== deliveredCount) {
     mp.saveSharedState(conn, String(playerId), "admin_delivered_rewards", { ids: Array.from(delivered) });
   }
   return { rows, changed };
@@ -1242,7 +1239,11 @@ export function hasPendingGlobalRewards(conn, playerId) {
     if (c.ServerId && mp.safeInt(c.ServerId, 0) !== serverId) return false;
     if (delivered.has(c.Id)) return false;
     if (String(c.Mode || "").toLowerCase() === "topup") {
-      return computeTopupResourceListForPlayer(conn, String(playerId), c.ResourceList || []).effectiveList.length > 0;
+      try {
+        return computeTopupResourceListForPlayer(conn, String(playerId), c.ResourceList || []).effectiveList.length > 0;
+      } catch {
+        return true;
+      }
     }
     return true;
   });
@@ -1259,7 +1260,7 @@ export function mergeGlobalEmailsForPlayer(conn, playerId, currentRows) {
   let changed = false;
 
   const newlyInsertedIds = [];
-  for (const camp of campaigns) {
+  for (const camp of [...campaigns].reverse()) {
     if (!camp || !camp.Id) continue;
     if (camp.ServerId && mp.safeInt(camp.ServerId, 0) !== serverId) continue;
     if (delivered.has(camp.Id)) continue;
@@ -1450,8 +1451,8 @@ function getPlayerOwnedAmountForResource(conn, p, rts, mid, cache) {
       .execute("SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ?", [pid, mid])
       .fetchone();
     return { amount: r ? Math.trunc(Number(r.total ?? r[0] ?? 0)) : 0, unit: "cái" };
-  } catch {
-    return { amount: 0, unit: "cái" };
+  } catch (cause) {
+    throw new Error(`Không thể đọc số lượng tài nguyên ${rts}:${mid}.`, { cause });
   }
 }
 
@@ -1984,7 +1985,7 @@ export function getBanInfo(conn, playerId) {
   const pid = String(playerId || "").trim();
   if (!pid || !conn) return null;
   const map = getBannedPlayers(conn);
-  return map[pid] || null;
+  return Object.hasOwn(map, pid) ? map[pid] || null : null;
 }
 
 export function setPlayerBan(conn, payload = {}) {
@@ -2085,6 +2086,12 @@ function _removeSinglePlayerRows(conn, pid, pRow) {
   }
 }
 
+function parseDeleteFlag(value) {
+  if (value == null || value === false || value === 0 || value === "0" || value === "false") return false;
+  if (value === true || value === 1 || value === "1" || value === "true") return true;
+  throw new Error("Cờ xóa không hợp lệ!");
+}
+
 export function deletePlayerAdmin(conn, payload = {}) {
   const pid = String(payload.player_id || payload.playerId || "").trim();
   if (!pid) throw new Error("Thiếu player_id!");
@@ -2095,8 +2102,8 @@ export function deletePlayerAdmin(conn, payload = {}) {
   const playerName = String(pRow.player_name || "").trim() || pid;
   const serverId = mp.safeInt(pRow.server_id, 1);
   const accountId = String(pRow.account_id || "").trim();
-  const deleteAccount = Boolean(payload.delete_account ?? payload.deleteAccount ?? false);
-  const deleteAllChars = Boolean(payload.delete_all_account_chars ?? payload.deleteAllChars ?? false);
+  const deleteAccount = parseDeleteFlag(payload.delete_account ?? payload.deleteAccount);
+  const deleteAllChars = parseDeleteFlag(payload.delete_all_account_chars ?? payload.deleteAllChars);
 
   const deletedPlayers = [{ player_id: pid, player_name: playerName, server_id: serverId }];
   _removeSinglePlayerRows(conn, pid, pRow);
@@ -2160,13 +2167,15 @@ export function deletePlayersBatchAdmin(conn, payload = {}) {
   if (uniqueIds.length === 0) throw new Error("Chưa chọn người chơi nào để xóa!");
   if (uniqueIds.length > 100) throw new Error("Chỉ được xóa tối đa 100 người chơi mỗi lần!");
 
-  const deleteAccount = Boolean(payload.delete_account ?? payload.deleteAccount ?? false);
-  const deleteAllChars = Boolean(payload.delete_all_account_chars ?? payload.deleteAllChars ?? false);
+  const deleteAccount = parseDeleteFlag(payload.delete_account ?? payload.deleteAccount);
+  const deleteAllChars = parseDeleteFlag(payload.delete_all_account_chars ?? payload.deleteAllChars);
   const deleted = [];
   const failed = [];
+  const deletedPlayerIds = new Set();
   let deletedAccountsCount = 0;
 
   for (const pid of uniqueIds) {
+    if (deletedPlayerIds.has(pid)) continue;
     try {
       const res = deletePlayerAdmin(conn, {
         player_id: pid,
@@ -2174,6 +2183,7 @@ export function deletePlayersBatchAdmin(conn, payload = {}) {
         delete_all_account_chars: deleteAllChars,
       });
       deleted.push(res);
+      for (const player of res.deleted_players) deletedPlayerIds.add(player.player_id);
       if (res.deleted_account) deletedAccountsCount++;
     } catch (err) {
       failed.push({ player_id: pid, error: String(err?.message || err) });
@@ -2183,7 +2193,7 @@ export function deletePlayersBatchAdmin(conn, payload = {}) {
   return {
     ok: true,
     requestedCount: uniqueIds.length,
-    deletedCount: deleted.length,
+    deletedCount: uniqueIds.length - failed.length,
     failedCount: failed.length,
     deletedAccountsCount,
     deleted,
@@ -2939,10 +2949,10 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
   let targets;
   if (k === "all") {
     targets = Object.entries(map);
-  } else if (groups[k]) {
+  } else if (Object.hasOwn(groups, k)) {
     targets = groups[k].map((sub) => [sub, map[sub]]);
   } else {
-    targets = map[k] ? [[k, map[k]]] : [];
+    targets = Object.hasOwn(map, k) ? [[k, map[k]]] : [];
   }
   const scored = [];
 
@@ -2994,6 +3004,34 @@ export function getAdminCatalog(kind = "all", query = "", limit = 500) {
 
 export function getAdminDashboard(conn, runtimeInfo = {}) {
   const players = listRealPlayers(conn, "", runtimeInfo);
+  const onlineSet = runtimeInfo.onlinePlayerIds instanceof Set ? runtimeInfo.onlinePlayerIds : null;
+  let totalPlayers = 0;
+  let s1Players = 0;
+  let s2Players = 0;
+  let onlinePlayers = 0;
+  const statRows = conn.execute(
+    `SELECT player_id, player_name, server_id FROM players
+     WHERE TRIM(COALESCE(player_name, '')) != ''
+       AND NOT (
+         player_id = ''
+         OR (player_id GLOB '9*' AND LENGTH(player_id) = 8)
+         OR player_id = '00000000-0000-4000-8000-000000010001'
+         OR player_id LIKE 'npc\\_%' ESCAPE '\\'
+         OR player_id LIKE 'gddh\\_npc\\_%' ESCAPE '\\'
+         OR player_id LIKE '25000000-0000-0000-0000-%'
+         OR player_id LIKE 'bot-%'
+         OR player_id LIKE 'bot\\_%' ESCAPE '\\'
+       )`
+  ).fetchall();
+  for (const row of statRows) {
+    const pid = String(row.player_id || "");
+    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || !String(row.player_name || "").trim()) continue;
+    const serverId = mp.safeInt(row.server_id, 1);
+    totalPlayers++;
+    if (serverId === 1) s1Players++;
+    if (serverId === 2) s2Players++;
+    if (onlineSet?.has(pid)) onlinePlayers++;
+  }
   const accountCntRow = conn.execute("SELECT COUNT(*) AS c FROM accounts").fetchone();
   const events = getAdminEvents(conn);
   const activeEvents = getActiveTimedActivityOpenInfo(conn);
@@ -3011,11 +3049,11 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
   return {
     stats: {
       totalAccounts: mp.safeInt(accountCntRow?.c ?? accountCntRow?.[0], 0),
-      totalPlayers: players.length,
-      s1Players: players.filter((p) => p.server_id === 1).length,
-      s2Players: players.filter((p) => p.server_id === 2).length,
+      totalPlayers,
+      s1Players,
+      s2Players,
       onlineChat: mp.safeInt(runtimeInfo.chatOnline, 0),
-      onlinePlayers: players.filter((p) => p.is_online).length,
+      onlinePlayers,
       serverTime: mp.safeInt(runtimeInfo.serverNow, nowTs()),
       activeEventsCount: Object.values(activeEvents).reduce((s, arr) => s + arr.length, 0),
       totalEventsCount: events.length,
@@ -3133,23 +3171,43 @@ export function saveGiftCodes(conn, list, opts = {}) {
   return normalized;
 }
 
+function withAdminSavepoint(conn, run) {
+  const execute = () => {
+    conn.execute("SAVEPOINT admin_batch_write");
+    try {
+      const result = run();
+      conn.execute("RELEASE SAVEPOINT admin_batch_write");
+      return result;
+    } catch (err) {
+      conn.execute("ROLLBACK TO SAVEPOINT admin_batch_write");
+      conn.execute("RELEASE SAVEPOINT admin_batch_write");
+      throw err;
+    }
+  };
+  return typeof conn.withWriteCheckpoint === "function" ? conn.withWriteCheckpoint(execute) : execute();
+}
+
 export function resetGiftCodeUsage(conn, idOrCode = "") {
   const target = String(idOrCode || "").trim();
   const list = getGiftCodes(conn);
-  let changed = 0;
-  for (const gc of list) {
-    if (!target || target === "ALL" || gc.id === target || gc.code === target.toUpperCase()) {
+  const matches = list.filter((gc) => !target || target === "ALL" || gc.id === target || gc.code === target.toUpperCase());
+  if (matches.length === 0) return list;
+
+  return withAdminSavepoint(conn, () => {
+    let changed = false;
+    for (const gc of matches) {
+      conn.execute("DELETE FROM player_feature_state WHERE feature = ?", [`giftcode_claim:${gc.code}`]);
       if (gc.usedBy.length > 0 || gc.usedCount > 0) {
         gc.usedBy = [];
         gc.usedCount = 0;
-        changed++;
+        changed = true;
       }
     }
-  }
-  if (changed > 0) {
-    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
-  }
-  return list;
+    if (changed) {
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_giftcodes", list);
+    }
+    return list;
+  });
 }
 
 function toRewardGroups(list) {
@@ -3574,10 +3632,10 @@ export function mergeServerAdmin(conn, payload = {}) {
 
   // Guilds preview
   const srcGuildReg = mp.loadGuildRegistry(conn, sourceServerId) || { guilds: {}, memberToGuild: {} };
-  const dstGuildReg = mp.loadGuildRegistry(conn, targetServerId) || { guilds: {}, memberToGuild: {} };
+  const dstGuildPreview = mp.loadGuildRegistry(conn, targetServerId) || { guilds: {}, memberToGuild: {} };
   const defaultSrcGuildId = `guild-default-s${sourceServerId}`;
   const dstGuildNames = new Set(
-    Object.values(dstGuildReg.guilds || {})
+    Object.values(dstGuildPreview.guilds || {})
       .filter((g) => g && typeof g === "object")
       .map((g) => normText(g.Name))
       .filter(Boolean)
@@ -3642,6 +3700,7 @@ export function mergeServerAdmin(conn, payload = {}) {
   conn.execute("UPDATE sessions SET server_id = ? WHERE server_id = ?", [targetServerId, sourceServerId]);
 
   // Merge guilds into target server registry
+  const dstGuildReg = mp.loadGuildRegistry(conn, targetServerId) || { guilds: {}, memberToGuild: {} };
   if (!dstGuildReg.guilds || typeof dstGuildReg.guilds !== "object") dstGuildReg.guilds = {};
   if (!dstGuildReg.memberToGuild || typeof dstGuildReg.memberToGuild !== "object") dstGuildReg.memberToGuild = {};
   for (const entry of guildsToMerge) {
@@ -3791,17 +3850,59 @@ export function importServerDataAdmin(conn, bundle = {}) {
   if (!bundle || typeof bundle !== "object") {
     throw new Error("Dữ liệu import không hợp lệ!");
   }
-  const serverId = mp.safeInt(bundle.serverId, 2);
+  const serverId = Number(bundle.serverId ?? 2);
+  if (!Number.isSafeInteger(serverId) || serverId < 1) {
+    throw new Error("serverId không hợp lệ!");
+  }
   const accounts = Array.isArray(bundle.accounts) ? bundle.accounts : [];
   const players = Array.isArray(bundle.players) ? bundle.players : [];
   const childTables = bundle.childTables && typeof bundle.childTables === "object" ? bundle.childTables : {};
   const serverFeatureStates = Array.isArray(bundle.serverFeatureStates) ? bundle.serverFeatureStates : [];
 
+  const outsideScope = () => new Error("Dữ liệu import nằm ngoài phạm vi máy chủ!");
+  const playerIds = new Set();
+  const accountIds = new Set();
+  for (const row of players) {
+    const pid = row?.player_id;
+    if (typeof pid !== "string" || pid.startsWith("__") || mp.isBotPlayerId(pid) || String(row.server_id) !== String(serverId)) {
+      throw outsideScope();
+    }
+    const existing = conn.execute("SELECT server_id FROM players WHERE player_id = ?", [pid]).fetchone();
+    if (existing && Number(existing.server_id ?? existing[0]) !== serverId) throw outsideScope();
+    playerIds.add(pid);
+    accountIds.add(row.account_id);
+  }
+
+  for (const row of accounts) {
+    if (!row?.account_id || !accountIds.has(row.account_id)) throw outsideScope();
+    const existing = conn.execute("SELECT account_id FROM accounts WHERE account_key = ?", [row.account_key]).fetchone();
+    if (existing && (existing.account_id ?? existing[0]) !== row.account_id) throw outsideScope();
+  }
+
+  const serverScope = mp.serverScope(serverId);
+  if (serverFeatureStates.some((row) => row?.player_id !== serverScope)) throw outsideScope();
+
+  const childrenByTable = {};
+  for (const tbl of MIGRATE_CHILD_TABLES) {
+    const rows = Array.isArray(childTables[tbl]) ? childTables[tbl] : [];
+    childrenByTable[tbl] = rows;
+    for (const row of rows) {
+      if (!playerIds.has(row?.player_id)) throw outsideScope();
+      if (tbl === "player_heroes" || tbl === "player_equips" || tbl === "player_treasures") {
+        const existing = conn.execute(`SELECT player_id FROM "${tbl}" WHERE id = ?`, [row.id]).fetchone();
+        if (existing && (existing.player_id ?? existing[0]) !== row.player_id) throw outsideScope();
+      }
+    }
+  }
+
   const upsertRows = (tableName, rows) => {
     let count = 0;
     for (const r of rows) {
       if (!r || typeof r !== "object") continue;
-      const cols = Object.keys(r).filter((c) => /^[a-zA-Z0-9_]+$/.test(c));
+      const cols = Object.keys(r);
+      if (cols.some((c) => !/^[a-z0-9_]+$/.test(c) || c === "rowid" || c === "_rowid_" || c === "oid")) {
+        throw new Error("Cột dữ liệu import không hợp lệ!");
+      }
       if (cols.length === 0) continue;
       const colSql = cols.map((c) => `"${c}"`).join(", ");
       const phSql = cols.map(() => "?").join(", ");
@@ -3814,24 +3915,25 @@ export function importServerDataAdmin(conn, bundle = {}) {
     return count;
   };
 
-  const importedAccounts = upsertRows("accounts", accounts);
-  const importedPlayers = upsertRows("players", players);
-  const importedChildren = {};
-  for (const tbl of MIGRATE_CHILD_TABLES) {
-    const rows = Array.isArray(childTables[tbl]) ? childTables[tbl] : [];
-    importedChildren[tbl] = upsertRows(tbl, rows);
-  }
-  const importedServerStates = upsertRows("player_feature_state", serverFeatureStates);
+  const result = withAdminSavepoint(conn, () => {
+    const importedAccounts = upsertRows("accounts", accounts);
+    const importedPlayers = upsertRows("players", players);
+    const importedChildren = {};
+    for (const tbl of MIGRATE_CHILD_TABLES) {
+      importedChildren[tbl] = upsertRows(tbl, childrenByTable[tbl]);
+    }
+    const importedServerStates = upsertRows("player_feature_state", serverFeatureStates);
+    return {
+      ok: true,
+      serverId,
+      importedAccounts,
+      importedPlayers,
+      importedChildren,
+      importedServerStates,
+    };
+  });
   mp.invalidateGlobalStateCache();
-
-  return {
-    ok: true,
-    serverId,
-    importedAccounts,
-    importedPlayers,
-    importedChildren,
-    importedServerStates,
-  };
+  return result;
 }
 
 export function purgeLocalServerPlayersAdmin(conn, serverIdRaw = 2) {
@@ -4375,11 +4477,11 @@ function normalizeRankKind(rawKind) {
   return VALID_RANK_KINDS.has(k) ? k : "fap";
 }
 
-export function getTopRankingsAdmin(conn, opts = {}) {
+export function getTopRankingsAdmin(conn, opts = {}, maxLimit = 200) {
   const kind = normalizeRankKind(opts?.kind);
   const enumId = Math.max(81, Math.min(86, mp.safeInt(opts?.enumId, 81)));
   const serverId = Math.max(0, mp.safeInt(opts?.serverId, 0));
-  const limit = Math.max(1, Math.min(200, mp.safeInt(opts?.limit, 50)));
+  const limit = Math.max(1, Math.min(maxLimit, mp.safeInt(opts?.limit, 50)));
 
   const servers = getAdminServers(conn);
   const serverNameMap = new Map(servers.map((s) => [s.id, s.name]));
@@ -4590,8 +4692,8 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
     kind,
     enumId,
     serverId,
-    limit: Math.max(maxRank, 50),
-  });
+    limit: maxRank,
+  }, Number.MAX_SAFE_INTEGER);
 
   const now = nowTs();
   const recipients = [];
@@ -4611,8 +4713,8 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
     const replaceVars = (tpl) =>
       tpl
         .replace(/\{rank\}/gi, String(p.rank))
-        .replace(/\{name\}/gi, p.playerName)
-        .replace(/\{score\}/gi, String(p.score));
+        .replace(/\{score\}/gi, String(p.score))
+        .replace(/\{name\}/gi, () => p.playerName);
     const entry = {
       Id: nextNumericEntityId("88"),
       Title: replaceVars(rawTitle || defaultTitle).slice(0, 100),
@@ -4825,7 +4927,10 @@ function upsertGlobalChargeLedger(conn, orderEntry) {
 }
 
 export function reconcileChargeOrderAdmin(conn, payload = {}) {
-  const action = String(payload?.action || "mark_verified").trim().toLowerCase();
+  const action = String(payload?.action ?? "mark_verified").trim().toLowerCase();
+  if (!["grant_manual", "reject", "confirm", "mark_verified"].includes(action)) {
+    throw new Error("Thao tác đối soát không hợp lệ!");
+  }
   const note = String(payload?.note || "").trim().slice(0, 200);
   const now = nowTs();
 
@@ -4864,6 +4969,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     const bonusDiamond = Math.max(0, mp.safeInt(payload?.bonusDiamond, 0));
     const totalDiamond = baseDiamond + bonusDiamond;
     const vipExpGain = chargePoint * 10;
+    const productId = String(payload?.productId || `manual_${chargePoint}`);
 
     const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
       Orders: [],
@@ -4879,13 +4985,21 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     const curDiamond = mp.safeInt(pRow.diamond, 0);
     const curVip = mp.safeInt(pRow.vip, 0);
     const nextDiamond = curDiamond + totalDiamond;
-    const nextVipExp = mp.safeInt(chargeState.VipEXP, 0) + vipExpGain;
+    const curVipExp = mp.safeInt(chargeState.VipEXP, 0);
+    const curChargePoint = mp.safeInt(chargeState.TotalChargePoint, 0);
+    const nextVipExp = curVipExp + vipExpGain;
+    const nextChargePoint = curChargePoint + chargePoint;
+    if (![totalDiamond, vipExpGain, curDiamond, nextDiamond, curVipExp, nextVipExp,
+      curChargePoint, nextChargePoint].every(Number.isSafeInteger)) {
+      throw new Error("Giá trị nạp bù vượt giới hạn số nguyên an toàn!");
+    }
+    const addChargeCounter = (value, gain) => Math.min(Number.MAX_SAFE_INTEGER, mp.safeInt(value, 0) + gain);
     const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
     conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
 
     // Sync FirstCharge, TimedCharge, TimedChargeGift & TimedChargeScore
     const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({ ChargeNum: 0, DrawNums: [] }));
-    fc.ChargeNum = mp.safeInt(fc.ChargeNum, 0) + chargePoint;
+    fc.ChargeNum = addChargeCounter(fc.ChargeNum, chargePoint);
     mp.saveSharedState(conn, pid, "player_charge", fc);
 
     const todayVn = Math.floor((now + 7 * 3600) / 86400);
@@ -4893,17 +5007,17 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1, DailyCharge: 0, DailyCountedDay: -1,
       DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
     }));
-    tc.ChargeNum = mp.safeInt(tc.ChargeNum, 0) + chargePoint;
+    tc.ChargeNum = addChargeCounter(tc.ChargeNum, chargePoint);
     tc.MaxSingle = Math.max(mp.safeInt(tc.MaxSingle, 0), chargePoint);
     if (mp.safeInt(tc.LastChargeDay, -1) !== todayVn) {
       tc.LastChargeDay = todayVn;
       tc.DailyCharge = chargePoint;
     } else {
-      tc.DailyCharge = mp.safeInt(tc.DailyCharge, 0) + chargePoint;
+      tc.DailyCharge = addChargeCounter(tc.DailyCharge, chargePoint);
     }
     if (tc.DailyCharge >= 6 && mp.safeInt(tc.DailyCountedDay, -1) !== todayVn) {
       tc.DailyCountedDay = todayVn;
-      tc.ChargeDays = mp.safeInt(tc.ChargeDays, 0) + 1;
+      tc.ChargeDays = addChargeCounter(tc.ChargeDays, 1);
     }
     mp.saveSharedState(conn, pid, "timed_charge", tc);
 
@@ -4916,7 +5030,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     if (!giftSt.QualCounts || typeof giftSt.QualCounts !== "object") giftSt.QualCounts = {};
     for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
       if (chargePoint >= tierAmt) {
-        giftSt.QualCounts[String(tierAmt)] = mp.safeInt(giftSt.QualCounts[String(tierAmt)], 0) + 1;
+        giftSt.QualCounts[String(tierAmt)] = addChargeCounter(giftSt.QualCounts[String(tierAmt)], 1);
       }
     }
     mp.saveSharedState(conn, pid, "timed_charge_gift", giftSt);
@@ -4927,8 +5041,8 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       ChargeMoney: 0,
       DiceCarryCp: 0,
     }));
-    milSt.ChargeMoney = mp.safeInt(milSt.ChargeMoney, 0) + chargePoint;
-    const totalMilCp = mp.safeInt(milSt.DiceCarryCp, 0) + chargePoint;
+    milSt.ChargeMoney = addChargeCounter(milSt.ChargeMoney, chargePoint);
+    const totalMilCp = addChargeCounter(milSt.DiceCarryCp, chargePoint);
     const diceToGrant = Math.floor(totalMilCp / 6);
     milSt.DiceCarryCp = totalMilCp % 6;
     mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
@@ -4954,8 +5068,8 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     }
 
     const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false }));
-    sc.Score = mp.safeInt(sc.Score, 0) + vipExpGain;
-    sc.EarnedScore = Math.max(mp.safeInt(sc.EarnedScore, 0), mp.safeInt(sc.RankScore, 0)) + vipExpGain;
+    sc.Score = addChargeCounter(sc.Score, vipExpGain);
+    sc.EarnedScore = addChargeCounter(Math.max(mp.safeInt(sc.EarnedScore, 0), mp.safeInt(sc.RankScore, 0)), vipExpGain);
     sc.RankScore = sc.EarnedScore;
     mp.saveSharedState(conn, pid, "timed_charge_score", sc);
 
@@ -4978,7 +5092,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       PlayerId: pid,
       PlayerName: String(pRow.player_name || pid),
       ServerId: sid,
-      ProductId: String(payload?.productId || `manual_${chargePoint}`),
+      ProductId: productId,
       IsMonthCard: false,
       CardId: 0,
       ChargePoint: chargePoint,
@@ -4998,7 +5112,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       ConfirmedAt: now,
     };
     chargeState.VipEXP = nextVipExp;
-    chargeState.TotalChargePoint = mp.safeInt(chargeState.TotalChargePoint, 0) + chargePoint;
+    chargeState.TotalChargePoint = nextChargePoint;
     chargeState.Orders.push(orderId);
     chargeState.OrderHistory.unshift(rec);
     chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
@@ -5024,6 +5138,10 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
   const { orders } = getChargeOrdersAdmin(conn, { q: orderId, limit: 50 });
   const target = orders.find((o) => o.OrderId === orderId);
   if (!target) throw new Error(`Không tìm thấy đơn nạp: ${orderId}`);
+
+  if (action === "mark_verified" && target.Status !== 1) {
+    throw new Error("Chỉ có thể đối soát đơn nạp đã xác nhận!");
+  }
 
   const pid = target.PlayerId;
   const pRow = mp.getPlayerRow(conn, pid);

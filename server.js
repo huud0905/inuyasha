@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r470";
+const APP_VERSION = "r471";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3537,10 +3537,13 @@ async function main() {
         let bodyStr = "";
         if (req.method === "POST") {
           const maxAdminBytes =
-            sub === "servers/import" || sub === "backup/restore" ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
+            sub === "servers/import" || sub === "backup/restore" || sub === "backup/import" ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
           bodyStr = await readBody(req, maxAdminBytes);
           if (bodyStr) {
             try { body = JSON.parse(bodyStr); } catch {
+              return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
+            }
+            if (body === null) {
               return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
             }
           }
@@ -3731,9 +3734,9 @@ async function main() {
                 const updatedCfg = await mailOtp.getAdminMailOtpConfigAsync(conn, { forceFresh: true });
                 const cfOk = Boolean(updatedCfg.cloudflareStatus?.ok || updatedCfg.cloudflareApiStatus?.ok);
                 return {
-                  status: 200,
+                  status: cfOk ? 200 : 502,
                   data: {
-                    ok: true,
+                    ok: cfOk,
                     config: updatedCfg,
                     message: cfOk
                       ? `Đã kéo trạng thái mới nhất từ Cloudflare Pages (${updatedCfg.readyProviders.join(" / ").toUpperCase() || "đã kết nối"})!`
@@ -4001,7 +4004,7 @@ async function main() {
               return { status: 200, data: { ok: true, server_now: presence.nowSec, summary } };
             }
             if (sub === "accounts/keys" && req.method === "GET") {
-              const rows = conn.execute("SELECT account_id, account_key FROM accounts WHERE account_key != '' AND account_key NOT LIKE 'sso_%'").fetchall();
+              const rows = conn.execute("SELECT account_id, account_key FROM accounts WHERE account_key != '' AND account_key NOT GLOB 'sso_*'").fetchall();
               const map = {};
               for (const r of rows) {
                 if (r.account_id && r.account_key) map[String(r.account_id)] = String(r.account_key);
@@ -4135,7 +4138,7 @@ async function main() {
               return { status: 200, data: { ok: true, world: [] } };
             }
             if (sub === "broadcast" && req.method === "POST") {
-              const text = String(body.message || "").trim().slice(0, 400);
+              const text = typeof body.message === "string" ? body.message.trim().slice(0, 400) : "";
               if (!text) return { status: 400, data: { ok: false, error: "Nội dung loa không được trống" } };
               const senderName = String(body.senderName || "[Hệ Thống]").trim().slice(0, 40);
               const msgData = normalizeChatMsgData({
@@ -4322,7 +4325,7 @@ async function main() {
               const simProvider = String(body?.provider || "sepay").toLowerCase() === "payos" ? "payos" : "sepay";
               const resObj = vietqr.fulfillChargeOrder(conn, {
                 orderId: order.OrderId,
-                paidVnd: Number(body?.paidVnd || order.AmountVnd || 0),
+                paidVnd: Number(body?.paidVnd ?? order.AmountVnd ?? 0),
                 gatewayTxId: `TEST-${Date.now()}`,
                 provider: simProvider,
                 note: `Admin test webhook (${simProvider.toUpperCase()})`,
@@ -4453,7 +4456,7 @@ async function main() {
                 return { status: 403, data: { ok: false, error: "Node này không bật cập nhật từ xa (chỉ VPS Overflow hoặc node có INU_REMOTE_UPDATE=1). Render tự deploy qua git push." } };
               }
               const st = await getHostUpdateStatus(true);
-              const restartOnly = Boolean(body?.restartOnly);
+              const restartOnly = body?.restartOnly === true;
               if (restartOnly) {
                 const useSelfRespawn = !st.supervised;
                 admin_engine.appendAuditLog(conn, {
@@ -4505,7 +4508,7 @@ async function main() {
                   ok: true,
                   updated: true,
                   restarting: willRestart,
-                  needsManualRestart: false,
+                  needsManualRestart: !willRestart,
                   from: st.localCommit,
                   to: after.localCommit,
                   message: willRestart
@@ -4760,6 +4763,7 @@ async function main() {
       };
 
       const fetchPeerPostJson = async (url, bodyObj, headers = {}, timeoutMs = 4500) => {
+        if (!/^https:\/\//i.test(url)) return null;
         const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
         try {
@@ -4767,6 +4771,7 @@ async function main() {
             method: "POST",
             headers: { "Content-Type": "application/json", ...headers },
             body: JSON.stringify(bodyObj || {}),
+            redirect: "error",
             signal: ctl ? ctl.signal : undefined,
           });
           if (!resp.ok) return null;
@@ -5080,6 +5085,12 @@ async function main() {
           }
         }
         const bodyStr = await readBody(req);
+        const isJsonScalar = (value) => value === null || typeof value !== "object";
+        const scalarText = (value) => isJsonScalar(value) ? String(value || "") : "";
+        const matchesPeerSignature = (sig, query) => {
+          if (!/^[0-9a-f]{24}$/.test(sig)) return false;
+          return crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(signPeerAccountQuery(query), "hex"));
+        };
 
         if (
           pathLower === "/api/rpc" ||
@@ -5096,14 +5107,26 @@ async function main() {
           let isLoginRpc = false;
           let peekPlayerId = "";
           let peekRpcKey = "";
+          let prePeekArgs = [];
+          let prePeekSession = "";
+          let rpcInput = bodyStr;
           if (bodyStr) {
             try {
               const peek = JSON.parse(bodyStr);
+              if (![peek?.ModuleName, peek?.MethodName, peek?.Session, peek?.PlayerId, peek?.ServerId, peek?.ServerID].every(isJsonScalar)) {
+                const message = "Tham số không hợp lệ";
+                return sendJson(res, { Status: -1, Msg: message, Message: message }, 200);
+              }
               const rpcKey = `${peek?.ModuleName || ""}.${peek?.MethodName || ""}`.toLowerCase();
               peekRpcKey = rpcKey;
-              peekPlayerId = String(peek?.PlayerId || "").trim();
-              if (["player.login", "player.login_fortest", "player.login_for_test", "player.newplayer"].includes(rpcKey)) {
-                isLoginRpc = true;
+              prePeekArgs = Array.isArray(peek?.Data) ? peek.Data : [];
+              prePeekSession = scalarText(peek?.Session).trim();
+              isLoginRpc = ["player.login", "player.login_fortest", "player.login_for_test"].includes(rpcKey);
+              if (peek?.PlayerId && (isLoginRpc || (!prePeekSession && ["notice.getnoticelist", "player.getrandnamelist"].includes(rpcKey)))) {
+                delete peek.PlayerId;
+                rpcInput = peek;
+              }
+              if (isLoginRpc) {
                 if (turso && tursoHydrated) {
                   const { cands } = extractPlayerLoginCandidates(peek?.Data);
                   if (cands.length > 0) {
@@ -5112,9 +5135,7 @@ async function main() {
                   // B.1 Lazy-Load: ensure player snapshot for this account+server is loaded into local RAM SQLite
                   if (snapshotStore && snapshotStore.isEnabled()) {
                     const srvId = Number(peek?.ServerId || 1) || 1;
-                    if (peekPlayerId) {
-                      await snapshotStore.ensurePlayerLoaded(peekPlayerId);
-                    } else if (cands.length > 0) {
+                    if (cands.length > 0) {
                       const accConn = db.getConnection();
                       let resolvedAccId = "";
                       try {
@@ -5148,8 +5169,8 @@ async function main() {
                     }
                   }
                   if (isWithinBootRefreshWindow()) {
-                    let loginPid = peekPlayerId;
-                    if (!loginPid && cands.length > 0) {
+                    let loginPid = "";
+                    if (cands.length > 0) {
                       const lConn = db.getConnection();
                       try {
                         for (const cand of cands) {
@@ -5240,16 +5261,7 @@ async function main() {
               // ignore non-JSON body here; handleRpcRequest reports cleanly
             }
           }
-          let prePeekArgs = [];
-          let prePeekSession = "";
-          if (bodyStr) {
-            try {
-              const pObj = JSON.parse(bodyStr);
-              prePeekArgs = Array.isArray(pObj?.Data) ? pObj.Data : [];
-              prePeekSession = String(pObj?.Session || "").trim();
-            } catch { /* ignore */ }
-          }
-          if (CROSS_CLUSTER_PVP_RPCS.has(peekRpcKey)) {
+          if (peekPlayerId && CROSS_CLUSTER_PVP_RPCS.has(peekRpcKey)) {
             try {
               await prepareCrossClusterPvpBeforeRpc(db, req, peekRpcKey, prePeekArgs, peekPlayerId, prePeekSession);
             } catch (pvpPeerErr) {
@@ -5258,25 +5270,7 @@ async function main() {
           }
           let wasRecalledHome = false;
           if (clusterBalancer && clusterBalancer.loanedOutGuests.size > 0) {
-            if (!peekPlayerId && prePeekSession) {
-              if (prePeekSession.startsWith("inu1.")) {
-                try {
-                  const verified = verifyStatelessSession(prePeekSession);
-                  if (verified?.player_id) peekPlayerId = String(verified.player_id).trim();
-                } catch { /* ignore */ }
-              }
-              if (!peekPlayerId) {
-                const rcConn = db.getConnection();
-                try {
-                  const sRow = rcConn
-                    .execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [prePeekSession])
-                    .fetchone();
-                  if (sRow?.player_id) peekPlayerId = String(sRow.player_id).trim();
-                } finally {
-                  rcConn.close();
-                }
-              }
-            } else if (!peekPlayerId && isLoginRpc && bodyStr) {
+            if (!peekPlayerId && isLoginRpc && bodyStr) {
               try {
                 const peekLogin = JSON.parse(bodyStr);
                 const { cands } = extractPlayerLoginCandidates(peekLogin?.Data);
@@ -5324,7 +5318,9 @@ async function main() {
             }
           }
           const rpcIdemHdr = String(req.headers["x-idempotency-key"] || "").trim().slice(0, 120);
-          const rpcIdemKey = rpcIdemHdr ? `rpc:${peekPlayerId || prePeekSession.slice(0, 24) || "anon"}:${peekRpcKey}:${rpcIdemHdr}` : "";
+          const rpcIdemKey = rpcIdemHdr && peekPlayerId && prePeekSession && !isLoginRpc && peekRpcKey !== "player.newplayer"
+            ? JSON.stringify(["rpc", peekPlayerId, crypto.createHash("sha256").update(prePeekSession).digest("hex"), peekRpcKey, rpcIdemHdr])
+            : "";
           if (rpcIdemKey) {
             const existing = rpcIdempotencyCache.get(rpcIdemKey);
             if (existing) {
@@ -5357,7 +5353,7 @@ async function main() {
           const reqDb = makeRequestDb(baseConn);
           try {
             if (typeof baseConn.begin === "function") baseConn.begin();
-            const { statusCode, data } = handleRpcRequest(reqDb.conn, bodyStr);
+            const { statusCode, data } = handleRpcRequest(reqDb.conn, rpcInput);
             if (statusCode >= 500) {
               if (typeof baseConn.rollback === "function") baseConn.rollback();
               if (rpcIdemKey) {
@@ -5368,21 +5364,13 @@ async function main() {
               return sendJson(res, data, statusCode);
             }
             if (typeof baseConn.commit === "function") baseConn.commit();
-            let activePid = peekPlayerId || String(data?.Value?.PlayerInfo?.PlayerId || data?.Value?.PlayerId || "").trim();
-            if (!activePid && bodyStr) {
-              try {
-                const parsedReq = JSON.parse(bodyStr);
-                if (parsedReq?.Session) {
-                  const sRow = reqDb.conn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(parsedReq.Session)]).fetchone();
-                  if (sRow?.player_id) activePid = String(sRow.player_id);
-                }
-              } catch { /* ignore */ }
-            }
+            const rpcSucceeded = statusCode < 400 && Number(data?.Status ?? 0) === 0;
+            const activePid = isLoginRpc
+              ? (rpcSucceeded ? String(data?.Value?.PlayerInfo?.PlayerId || data?.Value?.PlayerId || "").trim() : "")
+              : (Number(data?.Status) === -1101 ? "" : peekPlayerId);
             if (activePid) {
               mutatedPlayersSinceBoot.add(activePid);
-              if (statusCode < 400 && Number(data?.Status ?? 0) === 0) {
-                markPlayerActivity(activePid);
-              }
+              if (rpcSucceeded) markPlayerActivity(activePid);
             }
             let peekRpcArgs = [];
             if (bodyStr) {
@@ -5495,9 +5483,9 @@ async function main() {
         if (pathLower === "/api/internal/offload/compute") {
           let body = {};
           try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
-          const taskName = String(body?.task || "").trim();
+          const taskName = scalarText(body?.task).trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || !taskName || sig !== signPeerAccountQuery(`offload:${taskName}`)) {
+          if (!taskName || !matchesPeerSignature(sig, `offload:${taskName}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const out = clusterBalancer
@@ -5509,9 +5497,9 @@ async function main() {
         if (pathLower === "/api/internal/guest-acquire") {
           let body = {};
           try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
-          const pid = String(body?.playerId || "").trim();
+          const pid = scalarText(body?.playerId).trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_acquire:${pid}`)) {
+          if (!pid || !matchesPeerSignature(sig, `guest_acquire:${pid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const out = clusterBalancer
@@ -5523,9 +5511,9 @@ async function main() {
         if (pathLower === "/api/internal/guest-sync") {
           let body = {};
           try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
-          const pid = String(body?.playerId || "").trim();
+          const pid = scalarText(body?.playerId).trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_sync:${pid}`)) {
+          if (!pid || !matchesPeerSignature(sig, `guest_sync:${pid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const out = clusterBalancer
@@ -5537,9 +5525,9 @@ async function main() {
         if (pathLower === "/api/internal/guest-recall") {
           let body = {};
           try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
-          const pid = String(body?.playerId || "").trim();
+          const pid = scalarText(body?.playerId).trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || !pid || sig !== signPeerAccountQuery(`guest_recall:${pid}`)) {
+          if (!pid || !matchesPeerSignature(sig, `guest_recall:${pid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const out = clusterBalancer
@@ -5551,10 +5539,10 @@ async function main() {
         if (pathLower === "/api/internal/peer-verify-login") {
           let body = {};
           try { body = bodyStr ? JSON.parse(bodyStr) : {}; } catch { body = {}; }
-          const acc = String(body?.account || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
-          const pwd = String(body?.password || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const acc = scalarText(body?.account).replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const pwd = scalarText(body?.password).replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!acc || !pwd || !sig || sig !== signPeerAccountQuery(`peer_login:${acc.toLowerCase()}`)) {
+          if (!acc || !pwd || !matchesPeerSignature(sig, `peer_login:${acc.toLowerCase()}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           if (turso && tursoHydrated) {
@@ -5597,7 +5585,7 @@ async function main() {
           const bodyDigest = crypto.createHash("sha256").update(bodyStr || "").digest("hex");
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`sepay-v2:${bodyDigest}`);
+          const trustedPeerFwd = isPeerFwd && matchesPeerSignature(peerSig, `sepay-v2:${bodyDigest}`);
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "sepay", body: payload });
@@ -5679,7 +5667,7 @@ async function main() {
           const bodyDigest = crypto.createHash("sha256").update(bodyStr || "").digest("hex");
           const isPeerFwd = String(req.headers["x-inu-pay-fwd"] || "") === "1";
           const peerSig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          const trustedPeerFwd = isPeerFwd && peerSig && peerSig === signPeerAccountQuery(`payos-v2:${bodyDigest}`);
+          const trustedPeerFwd = isPeerFwd && matchesPeerSignature(peerSig, `payos-v2:${bodyDigest}`);
           const reqDb = makeRequestDb(db.getConnection());
           try {
             const targetPid = vietqr.peekWebhookPlayerId(reqDb.conn, { provider: "payos", body: payload });
@@ -5751,8 +5739,11 @@ async function main() {
         if (pathLower === "/api/pay/login") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
-          const acc = String(payload.account || payload.username || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
-          const pwd = String(payload.password || payload.pwd || "").replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            return sendJson(res, { ok: false, error: "Payload yêu cầu phải là JSON object!" }, 400);
+          }
+          const acc = scalarText(payload.account || payload.username).replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
+          const pwd = scalarText(payload.password || payload.pwd).replace(/[\u0000\u00A0\u200B\uFEFF]/g, "").trim();
           if (!acc || !pwd) {
             return sendJson(res, { ok: false, error: "Vui lòng nhập đầy đủ tài khoản và mật khẩu!" }, 400);
           }
@@ -5780,9 +5771,15 @@ async function main() {
             const profile = portalApi.getAccountProfile(reqDb.conn, accountId);
             const resolvedKey = profile.account || acc.toLowerCase();
             const matches = portalApi.resolveAccountMatches(reqDb.conn, { accountId, accountKey: resolvedKey });
+            const characterAccountIds = matches.accountIds.length ? matches.accountIds : [accountId];
+            if (snapshotStore) {
+              for (const linkedId of new Set(characterAccountIds)) {
+                if (linkedId !== accountId) await snapshotStore.ensureAccountPlayersLoaded(linkedId);
+              }
+            }
             const chars = portalApi.listAccountCharacters(
               reqDb.conn,
-              matches.accountIds.length ? matches.accountIds : [accountId]
+              characterAccountIds
             );
             const paySv = portalApi.getAccountSessionVersion(reqDb.conn, accountId);
             const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey, sv: paySv });
@@ -5799,19 +5796,27 @@ async function main() {
         if (pathLower === "/api/pay/create-order") {
           let payload = {};
           try { payload = bodyStr ? JSON.parse(bodyStr) : {}; } catch { payload = {}; }
+          if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+            return sendJson(res, { ok: false, error: "Payload yêu cầu phải là JSON object!" }, 400);
+          }
           const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
-          const tokenStr = authHdr || String(payload.payToken || "").trim();
+          const tokenStr = authHdr || scalarText(payload.payToken).trim();
           const tok = vietqr.verifyPayToken(tokenStr);
           if (!tok || !tok.accountId) {
             return sendJson(res, { ok: false, error: "Phiên đăng nhập nạp tiền đã hết hạn, vui lòng đăng nhập lại!" }, 401);
           }
-          const pid = String(payload.playerId || "").trim();
+          const pid = scalarText(payload.playerId).trim();
           if (!pid) return sendJson(res, { ok: false, error: "Vui lòng chọn nhân vật cần nạp!" }, 400);
-          if (snapshotStore) await snapshotStore.ensurePlayerLoaded(pid);
           const reqDb = makeRequestDb(db.getConnection());
           try {
             if (!portalApi.isPayTokenSessionValid(reqDb.conn, tok)) {
               return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại!" }, 401);
+            }
+            if (snapshotStore) {
+              await snapshotStore.ensurePlayerLoaded(pid);
+              if (!portalApi.isPayTokenSessionValid(reqDb.conn, tok)) {
+                return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại!" }, 401);
+              }
             }
             const ownerRow = reqDb.conn
               .execute("SELECT player_id, account_id FROM players WHERE player_id = ? LIMIT 1", [pid])
@@ -5859,6 +5864,10 @@ async function main() {
           }
           if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
             return sendJson(res, { ok: false, error: "Payload yêu cầu phải là JSON object!" }, 400);
+          }
+          const scalarFields = ["account", "username", "email", "phone", "password", "pwd", "payToken", "newEmail", "playerId", "code"];
+          if (scalarFields.some((key) => !isJsonScalar(payload[key]))) {
+            return sendJson(res, { ok: false, error: "Tham số không hợp lệ!" }, 400);
           }
           const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
           const tokenStr = authHdr || String(payload.payToken || "").trim();
@@ -5924,9 +5933,26 @@ async function main() {
               } else if (pathLower === "/api/portal/profile") {
                 out = portalApi.portalUpdateProfile(reqDb.conn, tok, payload);
               } else {
-                const redeemPid = String(payload?.playerId || "").trim();
+                const redeemPid = String(payload.playerId ?? "").replace(/[\u0000-\u001F\u007F\u00A0\u200B\uFEFF]/g, "").trim().slice(0, 64);
                 if (redeemPid && snapshotStore) {
                   await snapshotStore.ensurePlayerLoaded(redeemPid);
+                }
+                if (redeemPid && clusterBalancer?.isLoanedOut(redeemPid)) {
+                  const owner = reqDb.conn.execute("SELECT account_id FROM players WHERE player_id = ? LIMIT 1", [redeemPid]).fetchone();
+                  const matches = portalApi.resolveAccountMatches(reqDb.conn, { accountId: tok.accountId, accountKey: tok.accountKey });
+                  if (!owner || !matches.accountIds.includes(String(owner.account_id))) {
+                    return sendJson(res, { ok: false, error: "Nhân vật không thuộc tài khoản đang đăng nhập!" }, 403);
+                  }
+                  if (!portalApi.isPayTokenSessionValid(reqDb.conn, tok)) {
+                    return sendJson(res, { ok: false, error: "Phiên đăng nhập đã bị thu hồi do thay đổi bảo mật, vui lòng đăng nhập lại!" }, 401);
+                  }
+                  const recall = await clusterBalancer.recallLoanedPlayer(redeemPid).catch((err) => {
+                    console.warn("[Portal] Giftcode recall warning:", err?.message || err);
+                    return null;
+                  });
+                  if (recall?.recalled !== true) {
+                    return sendJson(res, { success: false, retryable: true, message: "Player handoff in progress" }, 503);
+                  }
                 }
                 out = portalApi.portalRedeemGiftcode(reqDb.conn, tok, payload);
               }
@@ -6016,9 +6042,14 @@ async function main() {
           return sendJson(res, { ok: true, ...route }, 200);
         }
 
+        const hasValidPeerSignature = (sig, query) => {
+          if (!/^[0-9a-f]{24}$/.test(sig)) return false;
+          return crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(signPeerAccountQuery(query), "hex"));
+        };
+
         if (pathLower === "/api/internal/load") {
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || sig !== signPeerAccountQuery("cluster_load")) {
+          if (!hasValidPeerSignature(sig, "cluster_load")) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           return sendJson(res, clusterBalancer ? clusterBalancer.getSelfLoadReport() : { ok: false }, 200);
@@ -6028,7 +6059,7 @@ async function main() {
           const rankType = Math.max(1, Math.min(10, Number(parsedUrl.searchParams.get("rankType") || 1) || 1));
           const serverId = Math.max(0, Number(parsedUrl.searchParams.get("serverId") || 0) || 0);
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || sig !== signPeerAccountQuery(`lb:${rankType}:${serverId}`)) {
+          if (!hasValidPeerSignature(sig, `lb:${rankType}:${serverId}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const lbConn = db.getConnection();
@@ -6055,7 +6086,7 @@ async function main() {
         if (pathLower === "/api/internal/formation") {
           const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!targetPid || !sig || sig !== signPeerAccountQuery(`fm:${targetPid}`)) {
+          if (!targetPid || !hasValidPeerSignature(sig, `fm:${targetPid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           const fmConn = db.getConnection();
@@ -6078,7 +6109,7 @@ async function main() {
         if (pathLower === "/api/internal/pvp/roster") {
           const limit = Math.max(1, Math.min(80, Number(parsedUrl.searchParams.get("limit") || 50) || 50));
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!sig || sig !== signPeerAccountQuery(`pvp_roster:${limit}`)) {
+          if (!hasValidPeerSignature(sig, `pvp_roster:${limit}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           if (turso && !tursoHydrated) {
@@ -6102,7 +6133,7 @@ async function main() {
         if (pathLower === "/api/internal/pvp/fighter") {
           const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
-          if (!targetPid || !sig || sig !== signPeerAccountQuery(`pvp_fighter:${targetPid}`)) {
+          if (!targetPid || !hasValidPeerSignature(sig, `pvp_fighter:${targetPid}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);
           }
           if (turso && !tursoHydrated) {
@@ -6143,7 +6174,12 @@ async function main() {
         }
 
         if (pathLower.startsWith("/api/pay/order/")) {
-          const code = decodeURIComponent(urlPath.slice("/api/pay/order/".length)).trim();
+          let code;
+          try {
+            code = decodeURIComponent(urlPath.slice("/api/pay/order/".length)).trim();
+          } catch {
+            return sendJson(res, { ok: false, error: "Mã đơn nạp không hợp lệ!" }, 400);
+          }
           const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
           const tokStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
           const tok = tokStr ? vietqr.verifyPayToken(tokStr) : null;
@@ -6255,8 +6291,6 @@ async function main() {
         }
 
         if (pathLower === "/api/live-sync") {
-          const livePid = parsedUrl.searchParams.get("pid") || "";
-          if (livePid) markPlayerActivity(livePid);
           const syncConn = db.getConnection();
           try {
             const payload = admin_engine.getLiveSyncPayload(syncConn, "poll");
@@ -6296,7 +6330,7 @@ async function main() {
   });
 
   // Native WebSocket upgrade handler for /api/chat, /chat, /api/goddomain, /api/socket, /api/ws, /ws
-  server.on("upgrade", (req, socket) => {
+  server.on("upgrade", (req, socket, head) => {
     if (shuttingDown) {
       socket.destroy();
       return;
@@ -6353,20 +6387,22 @@ async function main() {
     let rxBuf = Buffer.alloc(0);
 
     const MAX_WS_RX_BYTES = 256 * 1024;
+    let pendingRxBytes = 0;
     meta._msgQueue = Promise.resolve();
+    if (head.length) socket.unshift(head);
     socket.on("data", (chunk) => {
-      if (shuttingDown || meta.closed) return;
+      if (shuttingDown || meta.closed || socket.destroyed) return;
+      if (rxBuf.length + pendingRxBytes + chunk.length > MAX_WS_RX_BYTES) {
+        socket.destroy();
+        return;
+      }
+      pendingRxBytes += chunk.length;
       meta._msgQueue = meta._msgQueue.then(async () => {
-        if (shuttingDown || meta.closed) return;
+        pendingRxBytes -= chunk.length;
+        if (shuttingDown || meta.closed || socket.destroyed) return;
         beginInFlightOp();
         try {
         meta.lastRxAt = Math.floor(Date.now() / 1000);
-        if (rxBuf.length + chunk.length > MAX_WS_RX_BYTES) {
-          chatClients.delete(socket);
-          godDomainWs.unregisterClient(socket);
-          try { socket.destroy(); } catch {}
-          return;
-        }
         rxBuf = Buffer.concat([rxBuf, chunk]);
         const { frames, remaining } = wsDecodeFrames(rxBuf);
         rxBuf = remaining;

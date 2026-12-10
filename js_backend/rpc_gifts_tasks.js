@@ -350,7 +350,16 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
       return err(UNAVAILABLE);
     }
     chest.Status = 2;
-    return _claim(conn, player_id, feature, state, chest.ResourceList, ctx, buildValue());
+    const res = _claim(conn, player_id, feature, state, chest.ResourceList, ctx, buildValue());
+    if (res[0] === 0) {
+      const av = res[2] && typeof res[2] === "object" ? res[2] : {};
+      const stillHasClaimable =
+        state.TasksInfo.some((t) => Boolean(t.CanDrawCredit)) ||
+        state.RewardInfo.some((c) => Number(c.Status ?? 0) === 1);
+      av.RedDotInfo = { ...(av.RedDotInfo || {}), "3000": stillHasClaimable ? 1 : 0 };
+      res[2] = av;
+    }
+    return res;
   }
 
   let tasks = [];
@@ -729,16 +738,22 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
       feature,
       () => _online_default(now)
     );
+    state.NeedReachedNum ??= 1;
     state.ResourceList = apk_story_fap_engine.reward_dict_to_flat_list(
       apk_story_fap_engine.get_online_reward_for_level(
         _player_level(conn, player_id),
-        state.NeedReachedNum ?? 1
+        state.NeedReachedNum
       )
     );
     if (key === "onlinereward.onlinerewardinfo") {
       return ok({ OnlineRewardInfo: state });
     }
-    if (state.CooledTime > now) {
+    if (
+      state.CooledTime > now ||
+      state.ResourceList.length === 0 ||
+      !Number.isSafeInteger(state.NeedReachedNum) ||
+      state.NeedReachedNum >= Number.MAX_SAFE_INTEGER
+    ) {
       return err(UNAVAILABLE);
     }
     const resources = state.ResourceList;
@@ -1061,12 +1076,18 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     if (method === "gethistoryinfo") {
       return ok(history);
     }
-    if ((args.length !== 1 && args.length !== 2) || args.some((arg) => typeof arg !== "string")) {
+    if (
+      (args.length !== 1 && args.length !== 2) ||
+      args.some((arg, index) => typeof arg !== "string" || arg.length > (index === args.length - 1 ? 2000 : 128))
+    ) {
       return err(INVALID_ARGS);
     }
     const question = args[args.length - 1].trim();
     if (!question) {
       return err(INVALID_ARGS);
+    }
+    if (history.length >= 100) {
+      return err("Đã đạt giới hạn số phản hồi");
     }
     let player_name = ctx?.PlayerName ?? ctx?.player_name;
     if (typeof player_name !== "string" || !player_name) {

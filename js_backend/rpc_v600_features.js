@@ -554,13 +554,14 @@ function handlePet2(conn, playerId, method, data, ctx) {
 
   if (method === "petlvup") {
     const petId = toStr(arg(data, 0, ""));
-    let pet = petState.Pets.find((p) => String(p.Id) === petId);
-    if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet) return err("Không tìm thấy Sủng Vật");
     const petModels = getLuaItems("PetModel.lua");
     const petLvs = getLuaItems("PetLvRelation.lua");
     const pm = petModels[String(pet.ModelId)] || {};
-    const lvMax = Math.max(40, toInt(pm.lvMax, 100));
+    const modelMaxLv = Math.max(40, toInt(pm.lvMax, 100));
+    const playerLv = Math.max(1, toInt(getPlayerRow(conn, playerId)?.lv, 1));
+    const lvMax = Math.min(modelMaxLv, playerLv);
     const curLv = Math.max(1, toInt(pet.Lv, 1));
     const addLv = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     const nextLv = Math.min(lvMax, curLv + addLv);
@@ -596,8 +597,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
 
   if (method === "petlvupmax") {
     const petId = toStr(arg(data, 0, ""));
-    let pet = petState.Pets.find((p) => String(p.Id) === petId);
-    if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet) return err("Không tìm thấy Sủng Vật");
     const petModels = getLuaItems("PetModel.lua");
     const petLvs = getLuaItems("PetLvRelation.lua");
@@ -678,13 +678,13 @@ function handlePet2(conn, playerId, method, data, ctx) {
   if (method === "activetal") {
     const petId = toStr(arg(data, 0, ""));
     const talId = toInt(arg(data, 1, 0), 0);
-    let pet = petState.Pets.find((p) => String(p.Id) === petId);
-    if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet) return err("Không tìm thấy Sủng Vật");
     if (!Array.isArray(pet.TalentInfoList)) pet.TalentInfoList = [];
 
     const talModels = getLuaItems("PetTalTreeModel.lua");
     const talRow = talModels[String(talId)] || null;
+    if (talId <= 0 || !talRow) return err("Thiên Phú Sủng Vật không hợp lệ");
     if (!temp_unlimited_config.is_unlimited() && toInt(pet.CanUseTalNum, 0) <= 0) {
       return err("Không đủ điểm Thiên Phú Sủng Vật");
     }
@@ -726,17 +726,17 @@ function handlePet2(conn, playerId, method, data, ctx) {
 
   if (method === "resettal") {
     const petId = toStr(arg(data, 0, ""));
-    let pet = petState.Pets.find((p) => String(p.Id) === petId);
-    if (!pet && petState.Pets.length > 0) pet = petState.Pets[0];
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
     if (!pet) return err("Không tìm thấy Sủng Vật");
     const petModels = getLuaItems("PetModel.lua");
     const rebirthCfg = getLuaItems("PetRebirthRelation.lua");
     const pm = petModels[String(pet.ModelId)] || {};
     const quality = toInt(pm.quality, 10);
-    const refunded = (pet.TalentInfoList || []).reduce((s, t) => s + toInt(t.TalentNum, 0), 0);
+    const refunded = Math.min(Number.MAX_SAFE_INTEGER, (pet.TalentInfoList || []).reduce((s, t) => s + toInt(t.TalentNum, 0), 0));
+    if (refunded <= 0) return err("Sủng Vật chưa sử dụng điểm Thiên Phú");
     const qMap = rebirthCfg[String(quality)] || {};
     const exactCost = toInt(qMap[String(refunded)]?.useDiamond, -1);
-    const diamondCost = exactCost >= 0 ? exactCost : (refunded > 0 ? Math.min(2000, Math.max(100, refunded * 150)) : 0);
+    const diamondCost = exactCost >= 0 ? Math.min(Number.MAX_SAFE_INTEGER, exactCost) : Math.min(2000, Math.max(100, refunded * 150));
     let spendAv = {};
     if (diamondCost > 0) {
       const [okSpend, spent] = spend_currency(conn, playerId, "diamond", diamondCost);
@@ -749,15 +749,16 @@ function handlePet2(conn, playerId, method, data, ctx) {
     pet.TalentInfoList = [];
     pet.Layer = 0;
     pet.BuffId = 0;
-    pet.CanUseTalNum = Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded);
+    pet.CanUseTalNum = Math.min(Number.MAX_SAFE_INTEGER, Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded));
     pet.TotalNum = pet.CanUseTalNum;
     save_feature_state(conn, playerId, "pet", petState);
+    const goodsNum = Math.min(Number.MAX_SAFE_INTEGER, refunded * 100);
     const reward = {
       PlayerAttr: [
-        { ResourceTypeSub: 2404, Num: Math.max(50, refunded * 50) },
-        { ResourceTypeSub: 1112, Num: Math.max(10000, refunded * 25000) },
+        { ResourceTypeSub: 2404, Num: Math.min(Number.MAX_SAFE_INTEGER, refunded * 50) },
+        { ResourceTypeSub: 1112, Num: Math.min(Number.MAX_SAFE_INTEGER, refunded * 25000) },
       ],
-      Goods: refunded > 0 ? [{ ResourceTypeSub: 1605, GoodsModelId: 16050096, ModelId: 16050096, Num: refunded * 100, Count: refunded * 100 }] : [],
+      Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050096, ModelId: 16050096, Num: goodsNum, Count: goodsNum }],
     };
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
@@ -1016,7 +1017,12 @@ function handlePetShop(conn, playerId, method, data, ctx) {
   }
 
   if (method === "refreshtgoodslist") {
-    const payType = toInt(arg(data, 0, 1), 1);
+    const rawPayType = arg(data, 0, 1);
+    if (![1, 2, 3, "1", "2", "3"].includes(rawPayType)) return err("Kiểu làm mới không hợp lệ");
+    const payType = Number(rawPayType);
+    if (!temp_unlimited_config.is_unlimited() && state.SurplusRefreshNum <= 0) {
+      return err("Đã hết lượt làm mới Cửa Hàng Sủng Vật");
+    }
     const petCfg = getLuaSingleCfg("PetConfig.lua");
     const refreshRes = String(petCfg.refreshUseResource || "1605,16050010,1");
     const refreshDiamond = Math.max(1, toInt(petCfg.refreshUseDiamond, 20));
@@ -1382,9 +1388,10 @@ function handleDemon(conn, playerId, method, data, ctx) {
     const consumeIds = parseIdList(arg(data, 1, "[]")).filter((cid) => cid !== heroId);
     if (!heroId) return err("Thiếu ID tướng Yêu Hóa");
     const heroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    if (!heroRow || heroId in Object.prototype) return err("Không tìm thấy Tướng");
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
     const curDemonLv = Math.max(0, toInt(meta.DemonLv, 0));
-    const hModel = heroRow ? (HERO_MODELS[heroRow.hero_model_id] || HERO_MODELS[String(heroRow.hero_model_id)] || {}) : {};
+    const hModel = HERO_MODELS[heroRow.hero_model_id] || HERO_MODELS[String(heroRow.hero_model_id)] || {};
     const valueLv = toInt(hModel.valueLv, 15);
     const demonTbl = getLuaItems("DemonModel.lua");
     const demonMap = demonTbl[String(valueLv)] || demonTbl["15"] || {};
@@ -1393,9 +1400,6 @@ function handleDemon(conn, playerId, method, data, ctx) {
       return Number.isFinite(n) && n > m ? n : m;
     }, 20);
     if (curDemonLv >= maxDemonLv) {
-      meta.DemonLv = maxDemonLv;
-      demonState.Heroes[heroId] = meta;
-      save_feature_state(conn, playerId, "v600_demon", demonState);
       return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
     }
     const nextDemonLv = curDemonLv + 1;
@@ -1403,13 +1407,17 @@ function handleDemon(conn, playerId, method, data, ctx) {
     if (!dRow) {
       return err("Tướng đã đạt cấp Yêu Hóa tối đa!");
     }
+    const needHeroStep = Math.max(0, toInt(dRow.needHeroStep, 0));
+    if (Math.max(0, toInt(heroRow.step, 0)) < needHeroStep) {
+      return err(`Tướng cần đột phá +${needHeroStep} để Yêu Hóa`);
+    }
     const needDupes = Math.max(0, toInt(dRow?.useNum, 0));
     const consumeQtyById = new Map();
     let totalAvailDupes = 0;
     for (const cid of consumeIds) {
       if (totalAvailDupes >= needDupes) break;
-      const hr = conn.execute("SELECT id, stack_num FROM player_heroes WHERE id = ? AND player_id = ?", [cid, playerId]).fetchone();
-      if (!hr) continue;
+      const hr = conn.execute("SELECT stack_num FROM player_heroes WHERE id = ? AND player_id = ? AND hero_model_id = ?", [cid, playerId, heroRow.hero_model_id]).fetchone();
+      if (!hr) return err("Nguyên liệu Yêu Hóa phải là Tướng cùng loại đang sở hữu");
       const avail = normStackNum(hr.stack_num, 1) - (consumeQtyById.get(cid) || 0);
       if (avail <= 0) continue;
       const take = Math.min(avail, needDupes - totalAvailDupes);
@@ -1594,6 +1602,9 @@ function handleDemon(conn, playerId, method, data, ctx) {
   if (method === "fashion") {
     const heroId = toStr(arg(data, 0, ""));
     const fashionId = toStr(arg(data, 1, EMPTY_ENTITY_ID));
+    if (!heroId || heroId in Object.prototype) return err("Không tìm thấy Tướng");
+    const ownedHero = conn.execute("SELECT id FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    if (!ownedHero) return err("Không tìm thấy Tướng");
     const dfState = load_feature_state(conn, playerId, "v600_demon_fashions", () => ({ Items: [] }));
     const found = (dfState.Items || []).find((f) => String(f.FashionId) === fashionId);
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
@@ -1619,6 +1630,7 @@ function handleDemon(conn, playerId, method, data, ctx) {
     const delIds = new Set(parseIdList(arg(data, 0, [])));
     const dfState = load_feature_state(conn, playerId, "v600_demon_fashions", () => ({ Items: [] }));
     const removed = (dfState.Items || []).filter((f) => delIds.has(String(f.FashionId)));
+    if (removed.length === 0) return err("Không tìm thấy Thời Trang Yêu Hóa để phân giải");
     dfState.Items = (dfState.Items || []).filter((f) => !delIds.has(String(f.FashionId)));
     save_feature_state(conn, playerId, "v600_demon_fashions", dfState);
     const dfModels = getLuaItems("DemonFashionModel.lua");
@@ -1631,9 +1643,6 @@ function handleDemon(conn, playerId, method, data, ctx) {
           buildBasicReward(20000, 15080001, 10, RESOURCETYPE_SUB.eDemonFashionDebris),
         ),
       );
-    }
-    if (rewards.length === 0) {
-      rewards.push(buildBasicReward(20000, 15080001, 10, RESOURCETYPE_SUB.eDemonFashionDebris));
     }
     const av = grant_reward_list(conn, playerId, rewards, ctx) || {};
     av.DemonFashion = dfState.Items;
@@ -1955,6 +1964,9 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
       return ok({ SlotInfo: slots, EquippedCount: pickedIds.length }, { ...wsSplitAv, SlotInfo: slots, FAP: totalFap });
     }
 
+    if (heroId in Object.prototype) return err("Không tìm thấy Tướng");
+    const heroRow = conn.execute("SELECT warfare_color_lv FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    if (!heroRow) return err("Không tìm thấy Tướng");
     const slotIdx = Math.max(1, Math.min(6, toInt(arg(data, 1, 1), 1))) - 1;
     const spiritId = toStr(arg(data, 2, EMPTY_ENTITY_ID));
 
@@ -1963,12 +1975,32 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     const wsSlotAv = {};
 
     if (method === "spiritslotcombat" && isValidEntityId(spiritId)) {
+      const wfMeta = wfState.Heroes?.[heroId] || {};
+      const colorLv = Math.max(toInt(heroRow.warfare_color_lv, 0), toInt(wfMeta.WarfareColorLv, 0));
+      const unlockedSlots = Math.max(0, Math.min(6, colorLv - 1));
+      if (Number(arg(data, 1, 1)) !== slotIdx + 1 || slotIdx >= unlockedSlots) {
+        return err("Ô Linh Châu không hợp lệ hoặc chưa mở");
+      }
       const wsState = load_feature_state(conn, playerId, "warfarespirit", () => ({ Items: [] }));
       const wsItems = Array.isArray(wsState.Items) ? wsState.Items : [];
-      const owned = wsItems.some((it) => it && String(it.Id) === spiritId);
+      const owned = wsItems.find((it) => it && String(it.Id) === spiritId);
       if (!owned) {
         return err("Không tìm thấy Linh Châu trong kho — hãy tải lại game");
       }
+      const wsModels = getLuaItems("WarfarespiritModel.lua");
+      const modelId = toInt(owned.ModelId ?? owned.WarfarespiritModelId, 0);
+      const model = wsModels[String(modelId)];
+      const typeId = toInt(model?.typeID, 0);
+      if (!model || typeId === 16) return err("Linh Châu này không thể trang bị");
+      const otherIds = new Set(arr.slice(0, 6).map(String));
+      otherIds.delete(String(arr[slotIdx]));
+      otherIds.delete(spiritId);
+      otherIds.delete(EMPTY_ENTITY_ID);
+      if (typeId > 0 && wsItems.some((it) => {
+        if (!it || !otherIds.has(String(it.Id))) return false;
+        const otherModelId = toInt(it.ModelId ?? it.WarfarespiritModelId, 0);
+        return toInt(wsModels[String(otherModelId)]?.typeID, 0) === typeId;
+      })) return err("Tướng đã trang bị Linh Châu cùng loại");
       splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wsSlotAv });
       const spRes = splitStackForSingleUse(conn, playerId, "WarfareSpirit", spiritId, {
         stateObj: wsState,
@@ -2358,7 +2390,7 @@ function sanitizeGodindiaBigTalents(st) {
   return dirty;
 }
 
-function loadGodIndiaState(conn, playerId) {
+function loadGodIndiaState(conn, playerId, persistSanitized = true) {
   const st = load_feature_state(conn, playerId, "v600_godindia", () => ({
     Big: [],
     Small: [],
@@ -2369,7 +2401,7 @@ function loadGodIndiaState(conn, playerId) {
   if (!Array.isArray(st.Small)) st.Small = [];
   if (!st.SlotBig || typeof st.SlotBig !== "object") st.SlotBig = {};
   if (!st.EquipSmall || typeof st.EquipSmall !== "object") st.EquipSmall = {};
-  if (sanitizeGodindiaBigTalents(st)) {
+  if (sanitizeGodindiaBigTalents(st) && persistSanitized) {
     save_feature_state(conn, playerId, "v600_godindia", st);
   }
   return st;
@@ -2379,7 +2411,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
   if (module === "godindiabig" && (method === "addgodindiabig" || method === "addgodindiasmall")) {
     if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
   }
-  const st = loadGodIndiaState(conn, playerId);
+  const st = loadGodIndiaState(conn, playerId, method !== "reset");
 
   if (module === "godindiabig" && method === "addgodindiabig") {
     const modelId = toInt(arg(data, 0, 30000004), 30000004);
@@ -2553,7 +2585,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       if (totalAvail >= needDupes) break;
       if (!cid || cid === String(big.Id) || slotBigSet.has(cid)) continue;
       const mat = st.Big.find((b) => String(b.Id) === cid);
-      if (!mat) continue;
+      if (!mat || String(mat.ModelId) !== String(big.ModelId)) continue;
       const avail = normStackNum(mat.Num, 1) - (consumeQtyById.get(cid) || 0);
       if (avail <= 0) continue;
       const take = Math.min(avail, needDupes - totalAvail);
@@ -2836,6 +2868,7 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     if (!t) return err("Không tìm thấy Bảo Vật để Di Hồn");
 
     const trModels = getLuaItems("TreasureModel.lua");
+    if (!trModels[String(targetModelId)]) return err("Mẫu Bảo Vật Di Hồn không hợp lệ");
     const tm = trModels[String(t.treasure_model_id)] || {};
     const quality = toInt(tm.quality, 11);
     const stepNum = Math.max(0, toInt(t.step, 0));
@@ -3239,7 +3272,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     ];
 
     const st = load_feature_state(conn, playerId, "v600_score_new", () => ({
-      Info: { Score: 500, DailyScore: 200, Reward: "", EndDate: now + 7 * 86400 },
+      Info: { Score: 0, DailyScore: 0, Reward: "", EndDate: now + 7 * 86400 },
       DailyRelation: buildDefaultDailyRelation(),
       Reward: buildDefaultBoxRewards(),
       Relation: buildDefaultTotalRelation(),
@@ -3250,10 +3283,10 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
     // Normalize/migrate existing saved states so IntegralRankingScene.lua never hits nil RankMin/RankMax/Reward/MyRank
     if (!st.Info || typeof st.Info !== "object") {
-      st.Info = { Score: 500, DailyScore: 200, Reward: "", EndDate: now + 7 * 86400 };
+      st.Info = { Score: 0, DailyScore: 0, Reward: "", EndDate: now + 7 * 86400 };
     }
-    st.Info.Score = Math.max(0, toInt(st.Info.Score, 500));
-    st.Info.DailyScore = Math.max(0, toInt(st.Info.DailyScore, 200));
+    st.Info.Score = Math.max(0, toInt(st.Info.Score, 0));
+    st.Info.DailyScore = Math.max(0, toInt(st.Info.DailyScore, 0));
     if (typeof st.Info.Reward !== "string") {
       const legacyDraw = Array.isArray(st.Info.DrawList)
         ? st.Info.DrawList.map((n) => toInt(n, 0)).filter((n) => n > 0)
@@ -3480,7 +3513,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
         return err("Chưa đủ thời gian online để nhận thưởng");
       }
       const existingIds = String(targetEntry.RewardId || "").split(",").filter(Boolean);
-      if (existingIds.some((idStr) => toInt(idStr, 0) === buffId)) {
+      if (st.Info.some((entry) => String(entry.RewardId || "").split(",").some((id) => toInt(id, 0) === buffId))) {
         return err("Phần thưởng năng động này đã nhận");
       }
       existingIds.push(String(buffId));
@@ -3496,6 +3529,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const method = key.split(".")[1];
     const vnDay = new Date((now + 25200) * 1000).getUTCDay();
     const weekday = vnDay === 0 ? 7 : vnDay;
+    const weekKey = String(Math.floor((now + 25200) / 86400) - (weekday - 1));
     const defaultRel = [
       { Id: 1, Reward: "1111,0,100" },
       { Id: 2, Reward: "1112,0,50000" },
@@ -3509,6 +3543,8 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       RewardOfWeek: "",
       LastWeekKey: "",
     }));
+    const needsWeekKey = !st.LastWeekKey;
+    if (!needsWeekKey && String(st.LastWeekKey) !== weekKey) st.RewardOfWeek = "";
     if (Array.isArray(st.RewardOfWeek)) {
       const legacyNums = [];
       st.RewardOfWeek.forEach((v, idx) => {
@@ -3519,6 +3555,10 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const rewardSet = new Set(String(st.RewardOfWeek || "").split(",").map((x) => toInt(x, 0)).filter((x) => x >= 1 && x <= 7));
     const canReward = !rewardSet.has(weekday);
     if (method === "getinfo") {
+      if (needsWeekKey && rewardSet.size > 0) {
+        st.LastWeekKey = weekKey;
+        save_feature_state(conn, playerId, "v600_wechat_sign", st);
+      }
       return ok({
         IsBound: true,
         IsCanReward: canReward,
@@ -3529,6 +3569,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     if (method === "reward") {
       if (!canReward) return err("Hôm nay bạn đã nhận quà điểm danh rồi");
       rewardSet.add(weekday);
+      st.LastWeekKey = weekKey;
       st.RewardOfWeek = [...rewardSet].sort((a, b) => a - b).join(",");
       const dayRel = defaultRel.find((r) => r.Id === weekday) || defaultRel[0];
       const reward = rewardOrFallback(dayRel.Reward, buildBasicReward(10000, 16050001, 5, 1605));
@@ -3827,14 +3868,11 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const saved = reqFightId
         ? (st.Reports || []).find((r) => String(r?.FightId || r?.BattleReportId || r?.Id || "") === reqFightId)
         : null;
-      let fightJson = (reqFightId && FAIRPVP_REPLAY_CACHE.get(reqFightId)) || saved?.FightInfoJson || "";
-      let gameResult = saved ? toInt(saved.GameResult ?? saved.FightResult, 1) : 1;
-      let changeScore = saved ? toInt(saved.ChangeScore ?? saved.PointChange, 10) : 10;
-      if (!fightJson) {
-        const fightObj = _round32g_fight_info(conn, playerId, ctx, 12012005, 18000, true, false, "fairpvp", 1);
-        fightJson = JSON.stringify(fightObj);
-        gameResult = toInt(fightObj?.IsWinFight, 1);
-      }
+      if (!saved) return err("Không tìm thấy báo cáo Vạn Cổ Đại Hội");
+      const fightJson = FAIRPVP_REPLAY_CACHE.get(reqFightId) || saved.FightInfoJson || "";
+      if (!fightJson) return err("Bản phát lại Vạn Cổ Đại Hội không còn khả dụng");
+      const gameResult = toInt(saved.GameResult ?? saved.FightResult, 1);
+      const changeScore = toInt(saved.ChangeScore ?? saved.PointChange, 10);
       return ok({
         FightInfo: fightJson,
         ChangeScore: changeScore,
@@ -4026,11 +4064,12 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       return ok({ GoodsList: buildGoodsList(), Prestige: st.Info.Prestige });
     }
     if (method === "unchartedshopbuygoods") {
-      const itemId = toInt(arg(data, 0, 1), 1);
+      const itemId = toInt(arg(data, 0, 1), 0);
       const count = Math.max(1, Math.min(20, toInt(arg(data, 1, 1), 1)));
       const list = buildGoodsList();
-      const pick = list.find((g) => g.Id === itemId) || list[0];
+      const pick = list.find((g) => g.Id === itemId);
       if (!pick) return err("Không tìm thấy vật phẩm Cửa Hàng Bí Cảnh");
+      if (pick.Num + count > pick.MaxNum) return err("Đã vượt giới hạn mua vật phẩm Bí Cảnh");
       const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, pick.Use || "1605,16050115,100", ctx, count);
       if (!okSpend) return err(spendErr || "Không đủ điểm Bí Cảnh để đổi vật phẩm");
 
@@ -4127,45 +4166,45 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     }
     if (method === "getterritory") {
       const mapId = toInt(arg(data, 0, 1), 1);
+      if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
       const shared = loadSharedTerritories();
       const list = ensureTerritoryMap(shared, mapId);
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
       return ok({ Territory: list });
     }
     if (method === "territory") {
       const mapId = toInt(arg(data, 0, 1), 1);
+      if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
       const pointId = toInt(arg(data, 1, 1), 1);
       const ucCfg = getLuaSingleCfg("UnchartedConfig.lua");
       const protectSec = Math.max(5, toInt(ucCfg.protectionTime, 30));
       const shared = loadSharedTerritories();
       const list = ensureTerritoryMap(shared, mapId);
       const pt = list.find((t) => toInt(t.PointId, 0) === pointId);
-      if (pt) {
-        if (
-          isValidEntityId(pt.PlayerId) &&
-          String(pt.PlayerId) !== String(playerId) &&
-          toInt(pt.ProtectEndTime, 0) > now
-        ) {
-          return err("Lãnh địa đang trong thời gian bảo hộ");
-        }
-        // Release any other point previously held by this player on this map
-        for (const other of list) {
-          if (String(other.PlayerId) === String(playerId) && toInt(other.PointId, 0) !== pointId) {
-            other.PlayerId = EMPTY_ENTITY_ID;
-            other.PlayerName = "";
-            other.FAP = 0;
-            other.HeadImageId = 0;
-            other.OccupyTime = 0;
-            other.ProtectEndTime = 0;
-          }
-        }
-        pt.PlayerId = playerId;
-        pt.PlayerName = String(p.player_name || "Chiến Binh");
-        pt.FAP = toInt(p.fap, 50000);
-        pt.HeadImageId = toInt(p.head_image_id, 12010001);
-        pt.OccupyTime = now;
-        pt.ProtectEndTime = now + protectSec;
+      if (!pt) return err("Không tìm thấy điểm lãnh địa");
+      if (String(pt.PlayerId) === String(playerId)) return err("Bạn đã chiếm điểm lãnh địa này");
+      if (
+        isValidEntityId(pt.PlayerId) &&
+        toInt(pt.ProtectEndTime, 0) > now
+      ) {
+        return err("Lãnh địa đang trong thời gian bảo hộ");
       }
+      // Release any other point previously held by this player on this map
+      for (const other of list) {
+        if (String(other.PlayerId) === String(playerId) && toInt(other.PointId, 0) !== pointId) {
+          other.PlayerId = EMPTY_ENTITY_ID;
+          other.PlayerName = "";
+          other.FAP = 0;
+          other.HeadImageId = 0;
+          other.OccupyTime = 0;
+          other.ProtectEndTime = 0;
+        }
+      }
+      pt.PlayerId = playerId;
+      pt.PlayerName = String(p.player_name || "Chiến Binh");
+      pt.FAP = toInt(p.fap, 50000);
+      pt.HeadImageId = toInt(p.head_image_id, 12010001);
+      pt.OccupyTime = now;
+      pt.ProtectEndTime = now + protectSec;
       st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 50;
       const reportId = nextNumericEntityId("88");
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
@@ -4175,6 +4214,7 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     }
     if (method === "cancelterritory") {
       const mapId = toInt(arg(data, 0, 1), 1);
+      if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
       const pointId = toInt(arg(data, 1, 1), 1);
       const shared = loadSharedTerritories();
       const list = ensureTerritoryMap(shared, mapId);
@@ -4362,7 +4402,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         const targetType = toInt(cModel.stoneType, 0);
         if (targetType > 0) {
           const dupSlot = st.SlotInfo.find((s) => {
-            if (toInt(s.SlotId, 0) === slotIdx || !isValidEntityId(s.ChipId)) return false;
+            if (toInt(s.SlotId, 0) === slotIdx || String(s.ChipId) === chipId || !isValidEntityId(s.ChipId)) return false;
             const otherModel = chipModelTbl[String(s.ChipModelId)] || {};
             return toInt(otherModel.stoneType, 0) === targetType;
           });
@@ -4491,10 +4531,30 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       if (!sh.teamsById || typeof sh.teamsById !== "object") sh.teamsById = {};
       return sh;
     };
-    const mkTeam = (tid = nextNumericEntityId("89")) => {
+    const teamForPlayer = (sh) => {
+      const team = sh.teamsById[String(st.TeamInfo?.TeamId ?? "")];
+      return Array.isArray(team?.TeamInfo?.TeamMember) && team.TeamInfo.TeamMember.some((m) => String(m.PlayerId) === pidStr) ? team : null;
+    };
+    const leaveTeam = (sh, team) => {
+      const info = team.TeamInfo;
+      const members = info.TeamMember.filter((m) => String(m.PlayerId) !== pidStr);
+      if (String(info.LeaderId) === pidStr || members.length === 0) {
+        delete sh.teamsById[String(info.TeamId)];
+      } else {
+        info.TeamMember = members;
+        info.Members = members;
+        team.UpdatedAt = now;
+      }
+    };
+    const isLiveInvite = (sh, inv) => {
+      const info = sh.teamsById[String(inv?.TeamId ?? "")]?.TeamInfo;
+      return inv && info && String(info.LeaderId) === String(inv.PlayerId)
+        && now - toInt(inv.Time, 0) <= 1800;
+    };
+    const mkTeam = () => {
       const m = [makeTeamHuntMember(conn, playerId, 1, 1)];
       return {
-        TeamId: tid,
+        TeamId: nextNumericEntityId("89"),
         LeaderId: playerId,
         TeamMember: m,
         Members: m,
@@ -4502,22 +4562,28 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       };
     };
     if (method === "createteam") {
-      st.State = 1;
-      st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
-      st.TeamInfo = mkTeam();
       const sh = loadGodDomainInvites();
-      sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
+      const team = teamForPlayer(sh);
+      const leaderId = team?.TeamInfo.LeaderId ?? playerId;
+      st.State = 1;
+      st.LeaderId = [{ LeaderId: leaderId, GameModuleId: st.GameModuleId }];
+      st.TeamInfo = team?.TeamInfo ?? mkTeam();
+      if (!team) sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "getmyteaminfo") {
       const sh = loadGodDomainInvites();
-      const tid = st.TeamInfo?.TeamId ? String(st.TeamInfo.TeamId) : "";
-      if (tid && sh.teamsById[tid]?.TeamInfo) {
-        st.TeamInfo = sh.teamsById[tid].TeamInfo;
+      const team = teamForPlayer(sh);
+      if (team) {
+        st.TeamInfo = team.TeamInfo;
         save_feature_state(conn, playerId, "v600_goddomain", st);
-      } else if (!st.TeamInfo) {
+      } else {
+        if (st.TeamInfo) {
+          st.State = 0;
+          st.LeaderId = [];
+        }
         st.TeamInfo = mkTeam();
         sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
         mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
@@ -4526,20 +4592,14 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "dismissteam" || method === "exitteam") {
-      const oldTeamId = st.TeamInfo?.TeamId ? String(st.TeamInfo.TeamId) : "";
-      if (oldTeamId) {
-        const sh = loadGodDomainInvites();
-        if (sh.teamsById[oldTeamId]) {
-          if (method === "dismissteam") {
-            delete sh.teamsById[oldTeamId];
-          } else if (Array.isArray(sh.teamsById[oldTeamId]?.TeamInfo?.TeamMember)) {
-            sh.teamsById[oldTeamId].TeamInfo.TeamMember = sh.teamsById[oldTeamId].TeamInfo.TeamMember.filter(
-              (m) => String(m.PlayerId) !== pidStr,
-            );
-            sh.teamsById[oldTeamId].TeamInfo.Members = sh.teamsById[oldTeamId].TeamInfo.TeamMember;
-          }
-          mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
-        }
+      const sh = loadGodDomainInvites();
+      const team = teamForPlayer(sh);
+      if (method === "dismissteam" && (!team || String(team.TeamInfo.LeaderId) !== pidStr)) {
+        return err("Chỉ đội trưởng mới có thể giải tán đội");
+      }
+      if (team) {
+        leaveTeam(sh, team);
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       }
       st.State = 0;
       st.LeaderId = [];
@@ -4548,66 +4608,73 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({});
     }
     if (method === "enterteam") {
-      st.State = 1;
       const targetTeamId = toStr(arg(data, 0, ""));
       const sh = loadGodDomainInvites();
-      if (targetTeamId && Array.isArray(sh.invitesByPlayer[pidStr])) {
-        sh.invitesByPlayer[pidStr] = sh.invitesByPlayer[pidStr].filter(
-          (inv) => String(inv?.TeamId ?? "") !== targetTeamId,
-        );
-      }
-      const storedTeamWrap = targetTeamId ? sh.teamsById[targetTeamId] : null;
-      if (storedTeamWrap?.TeamInfo && Array.isArray(storedTeamWrap.TeamInfo.TeamMember)) {
-        const members = storedTeamWrap.TeamInfo.TeamMember;
-        if (!members.some((m) => String(m.PlayerId) === pidStr) && members.length < 3) {
-          members.push(makeTeamHuntMember(conn, playerId, members.length + 1, 0));
+      const currentTeam = teamForPlayer(sh);
+      if (targetTeamId) {
+        const team = sh.teamsById[targetTeamId];
+        const members = team?.TeamInfo?.TeamMember;
+        if (!Array.isArray(members)) return err("Không tìm thấy đội Thần Vực");
+        if (team !== currentTeam) {
+          const invites = sh.invitesByPlayer[pidStr];
+          if (!Array.isArray(invites) || !invites.some((inv) =>
+            String(inv?.TeamId ?? "") === targetTeamId && isLiveInvite(sh, inv)
+          )) return err("Không có lời mời vào đội hợp lệ");
+          const alreadyMember = members.some((m) => String(m.PlayerId) === pidStr);
+          if (!alreadyMember && members.length >= 3) return err("Đội Thần Vực đã đầy");
+          if (currentTeam) leaveTeam(sh, currentTeam);
+          if (!alreadyMember) members.push(makeTeamHuntMember(conn, playerId, members.length + 1, 0));
+          const remaining = invites.filter((inv) => String(inv?.TeamId ?? "") !== targetTeamId);
+          if (remaining.length) sh.invitesByPlayer[pidStr] = remaining;
+          else delete sh.invitesByPlayer[pidStr];
         }
-        storedTeamWrap.TeamInfo.Members = members;
-        storedTeamWrap.UpdatedAt = now;
-        st.TeamInfo = storedTeamWrap.TeamInfo;
-      } else if (!st.TeamInfo) {
-        st.TeamInfo = mkTeam(targetTeamId || nextNumericEntityId("89"));
+        team.TeamInfo.Members = members;
+        team.UpdatedAt = now;
+        st.TeamInfo = team.TeamInfo;
+      } else if (currentTeam) {
+        st.TeamInfo = currentTeam.TeamInfo;
+      } else {
+        st.TeamInfo = mkTeam();
         sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
       }
+      st.State = 1;
+      st.LeaderId = [{ LeaderId: st.TeamInfo.LeaderId, GameModuleId: st.GameModuleId }];
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "kickoutteam") {
       const targetId = toStr(arg(data, 0, ""));
-      if (st.TeamInfo && Array.isArray(st.TeamInfo.TeamMember)) {
-        st.TeamInfo.TeamMember = st.TeamInfo.TeamMember.filter((m) => String(m.PlayerId) !== targetId);
-        st.TeamInfo.Members = st.TeamInfo.TeamMember;
-        const tid = st.TeamInfo.TeamId ? String(st.TeamInfo.TeamId) : "";
-        if (tid) {
-          const sh = loadGodDomainInvites();
-          if (sh.teamsById[tid]?.TeamInfo) {
-            sh.teamsById[tid].TeamInfo.TeamMember = st.TeamInfo.TeamMember;
-            sh.teamsById[tid].TeamInfo.Members = st.TeamInfo.TeamMember;
-            sh.teamsById[tid].UpdatedAt = now;
-            mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
-          }
-        }
+      const sh = loadGodDomainInvites();
+      const team = teamForPlayer(sh);
+      if (!team || String(team.TeamInfo.LeaderId) !== pidStr) {
+        return err("Chỉ đội trưởng mới có thể mời thành viên rời đội");
       }
+      const members = team.TeamInfo.TeamMember;
+      if (targetId === pidStr || !members.some((m) => String(m.PlayerId) === targetId)) {
+        return err("Thành viên Thần Vực không hợp lệ");
+      }
+      st.TeamInfo = team.TeamInfo;
+      st.TeamInfo.TeamMember = members.filter((m) => String(m.PlayerId) !== targetId);
+      st.TeamInfo.Members = st.TeamInfo.TeamMember;
+      team.UpdatedAt = now;
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "chat") {
       const msg = toStr(arg(data, 0, "")).slice(0, 300);
-      if (st.TeamInfo) {
-        const sh = loadGodDomainInvites();
-        const tid = st.TeamInfo.TeamId ? String(st.TeamInfo.TeamId) : "";
-        const sharedTeam = tid && sh.teamsById[tid]?.TeamInfo ? sh.teamsById[tid].TeamInfo : st.TeamInfo;
-        if (!Array.isArray(sharedTeam.ChatText)) sharedTeam.ChatText = [];
-        sharedTeam.ChatText.push(JSON.stringify({ PlayerId: playerId, Name: p.player_name, Msg: msg, Time: now }));
-        if (sharedTeam.ChatText.length > 30) sharedTeam.ChatText = sharedTeam.ChatText.slice(-30);
-        st.TeamInfo = sharedTeam;
-        if (tid) {
-          sh.teamsById[tid] = { TeamInfo: sharedTeam, LeaderId: String(sharedTeam.LeaderId || pidStr), UpdatedAt: now };
-          mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
-        }
-        save_feature_state(conn, playerId, "v600_goddomain", st);
-      }
+      const sh = loadGodDomainInvites();
+      const team = teamForPlayer(sh);
+      if (!team) return err("Bạn không thuộc đội Thần Vực");
+      const sharedTeam = team.TeamInfo;
+      if (!Array.isArray(sharedTeam.ChatText)) sharedTeam.ChatText = [];
+      sharedTeam.ChatText.push(JSON.stringify({ PlayerId: playerId, Name: p.player_name, Msg: msg, Time: now }));
+      if (sharedTeam.ChatText.length > 30) sharedTeam.ChatText = sharedTeam.ChatText.slice(-30);
+      st.TeamInfo = sharedTeam;
+      team.UpdatedAt = now;
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
+      save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({});
     }
     if (method === "getfriendsorguildmembers") {
@@ -4635,9 +4702,10 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     if (method === "getinviteinfo") {
       const sh = loadGodDomainInvites();
       const rawList = Array.isArray(sh.invitesByPlayer[pidStr]) ? sh.invitesByPlayer[pidStr] : [];
-      const validList = rawList.filter((inv) => inv && now - toInt(inv.Time, now) <= 1800);
-      if (validList.length !== rawList.length) {
-        sh.invitesByPlayer[pidStr] = validList;
+      const validList = rawList.filter((inv) => isLiveInvite(sh, inv));
+      if (validList.length !== rawList.length || (rawList.length === 0 && Object.hasOwn(sh.invitesByPlayer, pidStr))) {
+        if (validList.length) sh.invitesByPlayer[pidStr] = validList;
+        else delete sh.invitesByPlayer[pidStr];
         mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       }
       const filterIds = parseIdList(arg(data, 0, []));
@@ -4657,25 +4725,43 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
     if (method === "invitefriends") {
       const sh = loadGodDomainInvites();
-      if (!st.TeamInfo) {
-        st.State = 1;
-        st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
-        st.TeamInfo = mkTeam();
-        save_feature_state(conn, playerId, "v600_goddomain", st);
+      const team = teamForPlayer(sh);
+      if (st.TeamInfo && (!team || String(team.TeamInfo.LeaderId) !== pidStr)) {
+        return err("Chỉ đội trưởng mới có thể mời thành viên");
       }
-      const teamIdStr = String(st.TeamInfo.TeamId);
-      sh.teamsById[teamIdStr] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
 
       const inbox = mp.loadFriendInbox(conn, playerId);
       const friendSet = new Set((Array.isArray(inbox.friendIds) ? inbox.friendIds : []).map(String));
-      const targetIds = parseIdList(arg(data, 0, []));
+      const sid = toInt(p.server_id, mp.getPlayerServerId(conn, playerId));
+      const { guild } = mp.getPlayerGuild(conn, playerId, sid);
+      const guildSet = new Set((Array.isArray(guild?.Members) ? guild.Members : []).map((m) => String(m?.PlayerId || "")));
+      const targetIds = [...new Set(parseIdList(arg(data, 0, [])))];
+      if (targetIds.length > 30) return err("Không thể mời quá 30 người cùng lúc");
+      const eligibleIds = targetIds.filter((id) =>
+        id && id !== pidStr && !mp.isBotPlayerId(id) && (friendSet.has(id) || guildSet.has(id))
+      );
+      const cardsMap = mp.getSocialPlayerCardsBatch(conn, eligibleIds);
+      for (const [id, list] of Object.entries(sh.invitesByPlayer)) {
+        const valid = Array.isArray(list) ? list.filter((inv) => isLiveInvite(sh, inv)) : [];
+        if (valid.length) sh.invitesByPlayer[id] = valid;
+        else delete sh.invitesByPlayer[id];
+      }
+
+      if (team) {
+        st.TeamInfo = team.TeamInfo;
+        team.UpdatedAt = now;
+      } else {
+        st.State = 1;
+        st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
+        st.TeamInfo = mkTeam();
+        sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
+      }
+      const teamIdStr = String(st.TeamInfo.TeamId);
       let invitedCount = 0;
-      for (const tid of targetIds) {
-        if (!tid || tid === pidStr || mp.isBotPlayerId(tid)) continue;
+      for (const tid of eligibleIds) {
+        if (!cardsMap.get(tid)) continue;
         const curList = Array.isArray(sh.invitesByPlayer[tid]) ? sh.invitesByPlayer[tid] : [];
-        const filtered = curList.filter(
-          (inv) => inv && String(inv.PlayerId) !== pidStr && now - toInt(inv.Time, now) <= 1800,
-        );
+        const filtered = curList.filter((inv) => String(inv.PlayerId) !== pidStr);
         const fapVal = toInt(p.fap, 50000);
         filtered.unshift({
           InviteId: nextNumericEntityId("89"),
@@ -4696,6 +4782,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         invitedCount += 1;
       }
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
+      save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ Invited: invitedCount, TeamId: teamIdStr });
     }
     if (method === "relive") {
@@ -4883,8 +4970,10 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok(shopPayload(), spendAv);
     }
     if (method === "goddomainbuyshopgoods") {
-      const idx = toInt(arg(data, 0, 1), 1);
-      const item = st.ShopGoods.find((g) => toInt(g.Index, 0) === idx) || st.ShopGoods[0];
+      const rawIdx = arg(data, 0, 1);
+      const idx = typeof rawIdx === "number" || typeof rawIdx === "string" ? Number(rawIdx) : 0;
+      if (!Number.isSafeInteger(idx) || idx < 1) return err("Không tìm thấy vật phẩm Cửa Hàng Thần Vực");
+      const item = st.ShopGoods.find((g) => toInt(g.Index, 0) === idx);
       if (!item) return err("Không tìm thấy vật phẩm Cửa Hàng Thần Vực");
       if (toInt(item.IfCanBuy, 1) === 0) return err("Vật phẩm đã bán");
       const consume0 = Array.isArray(item.Consume) && item.Consume[0] ? item.Consume[0] : { ResourceTypeSub: 1127, ModelId: 0, Count: 100 };

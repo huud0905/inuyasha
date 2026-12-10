@@ -621,11 +621,23 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     }
     let stateMutated = false;
 
+    const buyDay = Math.floor((now + 7 * 3600) / 86400);
+    if (!temp_unlimited_config.is_unlimited() && state.BuyDay !== buyDay) {
+        info.BuyCount = 0;
+        state.BuyDay = buyDay;
+        stateMutated = true;
+    }
+
     // Auto-recover AttackNum over time (1 per 30min up to 10)
-    if (info.AttackNum < 10 && now >= (info.RecoverTime || 0)) {
-        const elapsedTicks = Math.max(1, Math.floor((now - (info.RecoverTime || now)) / 1800) + 1);
-        info.AttackNum = Math.min(10, Math.max(0, info.AttackNum) + elapsedTicks);
+    if (info.AttackNum < 10 && !(info.RecoverTime > 0)) {
         info.RecoverTime = now + 1800;
+        stateMutated = true;
+    }
+    if (info.AttackNum < 10 && now >= info.RecoverTime) {
+        const recoverTime = Number(info.RecoverTime);
+        const elapsedTicks = Math.floor((now - recoverTime) / 1800) + 1;
+        info.AttackNum = Math.min(10, Math.max(0, info.AttackNum) + elapsedTicks);
+        info.RecoverTime = info.AttackNum === 10 ? now + 1800 : recoverTime + elapsedTicks * 1800;
         stateMutated = true;
     }
     // Auto-respawn dead or expired boss so BossAppearLayer / MonsterLayer never deadlocks
@@ -769,6 +781,7 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
             }
 
+            if (info.AttackNum >= 10 && info.AttackNum - cost < 10) info.RecoverTime = now + 1800;
             info.AttackNum = Math.max(0, info.AttackNum - cost);
             state.FightCount = (Number(state.FightCount) || 0) + 1;
             state.TotalFights = (Number(state.TotalFights) || 0) + 1;
@@ -1090,6 +1103,14 @@ export function _round32g_handle_adventure(conn, player_id, key, data, ctx) {
         return _round32g_boss(conn, player_id, method, data, ctx, nowTs());
     }
     if (namespace === "nightmare" && nightmareMethods.has(method)) {
+        if (method === "confight") {
+            const chapterId = _round32g_int(_round32g_arg(data, 0, 11));
+            const nodeId = _round32g_int(_round32g_arg(data, 1, 1111));
+            const state = load_feature_state(conn, player_id, "nightmare", emptyObject);
+            if (state?.Nodes?.[nodeId]?.Flag !== 2 || _round32g_config("NightmareNodeModel").get(nodeId)?.chapterModelID !== chapterId) {
+                return err("Nightmare node unavailable");
+            }
+        }
         return _round32g_nightmare(conn, player_id, method, data, ctx);
     }
     return null;
@@ -1117,12 +1138,10 @@ function handleShop(conn, player_id, key, data, ctx) {
 
     if (key === "shopgoods.getshopgoodsinfo") {
         const requested = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
-        let ids;
-        try {
-            ids = requested.map(integer);
-        } catch {
-            return err("Invalid goods model ID");
-        }
+        const ids = requested.map((id) => (
+            typeof id === "number" || typeof id === "string" ? integer(id, 0) : 0
+        ));
+        if (ids.some((id) => id <= 0)) return err("Invalid goods model ID");
         const entries = new Map(defaultStock.map((row) => [integer(row.GoodsModelId), row]));
         const counts = new Map(state.map((row) => [integer(row.GoodsModelId), integer(get(row, "Num", 0))]));
         return ok(ids.map((id) => {
@@ -1159,7 +1178,9 @@ function handleShop(conn, player_id, key, data, ctx) {
     }
     if (data.length < 2) return err("Thiếu tham số mua hàng");
     const modelId = integer(data[0], 0);
-    const count = Number(data[1]);
+    const count = typeof data[1] === "number" || typeof data[1] === "string"
+        ? Number(data[1])
+        : NaN;
     if (modelId <= 0 || !Number.isSafeInteger(count) || count < 1 || count > 9999) {
         return err("Số lượng không hợp lệ");
     }
@@ -1795,9 +1816,15 @@ export function handle_economy_rpc(conn, player_id, key, data, ctx = null) {
             }
         }
         const maxScan = Math.min(idList.length, 200);
+        const quantities = cntList.slice(0, maxScan).map((count) => (
+            typeof count === "number" || typeof count === "string" ? integer(count, 0) : 0
+        ));
+        if (quantities.length !== maxScan || quantities.some((count) => count < 1)) {
+            return err("Không có vật phẩm hợp lệ để phân giải");
+        }
         for (let i = 0; i < maxScan; i += 1) {
             const gid = String(idList[i] ?? "").trim();
-            const reqCnt = Math.max(1, integer(cntList[i], 1));
+            const reqCnt = quantities[i];
             if (!gid) continue;
             const row = conn.execute(
                 "SELECT id, goods_model_id, num, category FROM player_goods WHERE player_id = ? AND id = ? AND num > 0",

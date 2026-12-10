@@ -393,9 +393,13 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
   // Bag
   if (key === "bag.bagexpand") {
-    const bagId = _int(arg(dataList, 0, 5), 5);
+    const rawBagId = arg(dataList, 0, 5);
+    const bagId = typeof rawBagId === "number" || typeof rawBagId === "string" ? Number(rawBagId) : NaN;
     const baseSizes = { 1: 40, 2: 200, 3: 200, 4: 100, 5: 100, 6: 100, 7: 20, 8: 30 };
-    const baseSize = baseSizes[bagId] ?? 100;
+    if (!Number.isInteger(bagId) || !Object.hasOwn(baseSizes, bagId)) {
+      return err("ID túi đồ không hợp lệ");
+    }
+    const baseSize = baseSizes[bagId];
     const state = _state(conn, playerId, "bag", () => ({ Expands: {} }));
     if (!state.Expands || typeof state.Expands !== "object") state.Expands = {};
     const expandNum = _int(state.Expands[String(bagId)] ?? 0);
@@ -431,10 +435,13 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       return ok({ ...info, CallEquipInfo: info, TimeTick: timeTick });
     }
 
-    const count = Number(arg(dataList, 0, 1)) === 10 ? 10 : 1;
-    const consume = Number(arg(dataList, 1, count === 10 ? 3 : 3));
+    const rawCount = arg(dataList, 0, 1);
+    const rawConsume = arg(dataList, 1, 3);
+    const requestedCount = typeof rawCount === "number" || typeof rawCount === "string" ? Number(rawCount) : NaN;
+    const consume = typeof rawConsume === "number" || typeof rawConsume === "string" ? Number(rawConsume) : NaN;
+    const count = requestedCount === 10 ? 10 : 1;
     const isFree = count === 1 && consume === 1;
-    if (!isFree && consume !== 3) {
+    if (!Number.isFinite(requestedCount) || (!isFree && consume !== 3)) {
       return err("Lượt triệu hồi trang bị không hợp lệ");
     }
 
@@ -753,6 +760,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
     }
 
+    let clearedDress = false;
     if (key.endsWith("getfashionfortest")) {
       if (isValidFashionModelId(modelId) && !targetObj) {
         targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
@@ -783,36 +791,26 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       targetObj.Step = nextStep;
       state.FashionStep = nextStep;
     } else {
-      const idx = owned.findIndex((entry) => {
-        if (entry && typeof entry === "object") {
-          return (rawStr && String(entry.Id || "") === rawStr)
-            || (modelId > 0 && _int(entry.ModelId ?? entry.FashionModelId, 0) === modelId);
-        }
-        return modelId > 0 && _int(entry, 0) === modelId;
-      });
-      if (idx !== -1) {
-        const removed = owned[idx];
-        const remMid = removed && typeof removed === "object"
-          ? _int(removed.ModelId ?? removed.FashionModelId, 0)
-          : _int(removed, 0);
-        owned.splice(idx, 1);
-        if (_int(state.DressModelId, 0) === remMid) {
-          state.DressModelId = 0;
-        }
+      const idx = owned.indexOf(targetObj);
+      if (idx === -1) return err("Chưa sở hữu thời trang này!");
+      owned.splice(idx, 1);
+      if (_int(state.DressModelId, 0) === modelId) {
+        state.DressModelId = 0;
+        clearedDress = true;
       }
-      state.FashionInfo = owned;
     }
     if (!isValidFashionModelId(_int(state.DressModelId, 0))) {
       state.DressModelId = 0;
     }
     state.FashionInfo = owned;
     _save(conn, playerId, "fashion", state);
-    if (key.endsWith("dressup")) {
-      if (!_set_player_field(conn, playerId, "fashion_model_id", modelId)) {
-        state.FashionModelId = modelId;
+    if (key.endsWith("dressup") || clearedDress) {
+      const dressModelId = _int(state.DressModelId, 0);
+      if (!_set_player_field(conn, playerId, "fashion_model_id", dressModelId)) {
+        state.FashionModelId = dressModelId;
         _save(conn, playerId, "fashion", state);
       }
-      curAvatar.FashionModelId = modelId;
+      curAvatar.FashionModelId = dressModelId;
     }
     const recalcSlots = (context ?? {}).recalc_player_slots;
     if (typeof recalcSlots === "function") {
@@ -1070,47 +1068,34 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     );
   }
 
-  if (
-    key === "gem.testadd" ||
-    key === "gem.equiponekeycompose" ||
-    key === "gem.treasurecompose"
-  ) {
-    if (key === "gem.testadd" && process.env.INU_ALLOW_TEST_RPC !== "1") {
+  if (key === "gem.equiponekeycompose" || key === "gem.treasurecompose") {
+    return err("Tính năng hợp này chưa được hỗ trợ");
+  }
+
+  if (key === "gem.testadd") {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") {
       return err("Tính năng không được phép trên máy chủ chính thức");
     }
-    const state = _state(conn, playerId, "gem", () => ({}));
-    const inventory = _dict(state.Inventory);
     const value = arg(dataList, 0, {});
     const item = _dict(value);
-    const model = String(item.GemModelId ?? item.ModelId ?? (typeof value !== "object" ? value : 0));
-    const count = Math.max(1, _int(item.Num ?? 1));
-    let consume = [];
-    if (key.endsWith("testadd")) {
-      inventory[model] = _int(inventory[model], 0) + count;
-    } else {
-      inventory[model] = _int(inventory[model], 0) + 1;
-      if (key.endsWith("gemcompose")) {
-        inventory[model] = Math.max(0, inventory[model] - 3);
-        const nextModel = _int(model) ? String(_int(model) + 1) : model;
-        inventory[nextModel] = _int(inventory[nextModel], 0) + 1;
-        consume = [{ GemModelId: _int(model), Num: 3 }];
-      }
+    const rawModel = item.GemModelId ?? item.ModelId ?? value;
+    const model = typeof rawModel === "number" || typeof rawModel === "string" ? Number(rawModel) : NaN;
+    if (!Number.isSafeInteger(model) || model <= 0) {
+      return err("ID mẫu đá không hợp lệ");
     }
+    const count = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, _int(item.Num ?? 1)));
+    const state = _state(conn, playerId, "gem", () => ({}));
+    const inventory = _dict(state.Inventory);
+    inventory[model] = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, _int(inventory[model], 0)) + count);
     state.Inventory = inventory;
     _save(conn, playerId, "gem", state);
-    const result = { ConsumeList: consume, GemInfo: inventory };
-    if (key.endsWith("gemcompose")) {
-      result.Gem = { GemModelId: _int(model), Num: 1 };
-    }
-    if (key.endsWith("testadd")) {
-      result.WarfarespiritInfo = _list(
+    return ok({
+      ConsumeList: [],
+      GemInfo: inventory,
+      WarfarespiritInfo: _list(
         _state(conn, playerId, "warfarespirit", () => ({})).Items ?? []
-      );
-    }
-    if (key.endsWith("treasurecompose")) {
-      result.BaseGetGameResourceList = [];
-    }
-    return ok(result, curAvatar);
+      ),
+    }, curAvatar);
   }
 
   return null;

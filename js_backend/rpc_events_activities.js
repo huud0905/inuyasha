@@ -248,6 +248,11 @@ function _parse_res_triple_str(str) {
   return out;
 }
 
+const _MAX_LEGACY_PENDING_ORDERS = 20;
+function _has_legacy_pending_capacity(orders) {
+  return Object.keys(orders).filter((id) => /^(?:ORD|MC)-/.test(id)).length < _MAX_LEGACY_PENDING_ORDERS;
+}
+
 function _record_global_charge_order(conn, orderEntry) {
   if (!conn || !orderEntry) return;
   const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
@@ -256,6 +261,7 @@ function _record_global_charge_order(conn, orderEntry) {
   if (idx >= 0) {
     ledger.orders[idx] = { ...ledger.orders[idx], ...orderEntry };
   } else {
+    if (orderEntry.Status === 0 && ledger.orders.length >= 500) return;
     ledger.orders.unshift(orderEntry);
   }
   ledger.orders = ledger.orders.slice(0, 500);
@@ -432,8 +438,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Monthly cards (RechargeScene / MonthCardLayer -> CardInfo.*).
   if (key.startsWith("cardinfo.")) {
     const feature = "event_card";
-    const today = Math.floor(now / 86400);
-    const thisWeek = Math.floor(now / (7 * 86400));
+    const today = _vnDayIndex(now);
+    const thisWeek = Math.floor((today + 3) / 7);
+    // A legacy UTC bucket can include part of the following VN day or week.
+    const dailyDay = (c) => _int(c.DailyVnDay, _int(c.DailyDay, -2) + 1);
+    const weeklyWeek = (c) => _int(c.WeeklyVnWeek, _int(c.WeeklyWeek, -2) + 1);
     let state = _state(conn, player_id, feature, {
       Cards: {
         "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
@@ -455,8 +464,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           CardId: cid,
           ExpireTime: exp,
           CanDrawBuyReward: active && !Boolean(c.BuyClaimed),
-          CanDrawTodayReward: active && _int(c.DailyDay, -1) !== today,
-          CanDrawWeekReward: active && _int(c.WeeklyWeek, -1) !== thisWeek,
+          CanDrawTodayReward: active && dailyDay(c) < today,
+          CanDrawWeekReward: active && weeklyWeek(c) < thisWeek,
           ContinuousReceiveDays: _int(c.ContinuousDays, 0),
         };
       });
@@ -484,6 +493,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") {
         chargeState.PendingOrders = {};
       }
+      if (!_has_legacy_pending_capacity(chargeState.PendingOrders)) return err("Có quá nhiều đơn nạp đang chờ xử lý");
       const pRow = mp.getPlayerRow(conn, player_id);
       const pending = {
         OrderId: orderId,
@@ -525,19 +535,19 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, [_reward_entry(1111, cardSpec.BuyDiamond)], { CardInfo: buildCardList() });
     }
     if (key === "cardinfo.drawweeklyreward") {
-      if (_int(card.ExpireTime, 0) <= now || _int(card.WeeklyWeek, -1) === thisWeek) {
+      if (_int(card.ExpireTime, 0) <= now || weeklyWeek(card) >= thisWeek) {
         return err("Chưa kích hoạt hoặc tuần này đã nhận thưởng thẻ tháng");
       }
-      card.WeeklyWeek = thisWeek;
+      card.WeeklyVnWeek = thisWeek;
       const weeklyRes = cardId === 2
         ? [_reward_entry(1606, 30, 16060035), _reward_entry(1602, 1, 16020014)]
         : [_reward_entry(1606, 30, 16060035)];
       return _claim_res(feature, state, weeklyRes, { CardInfo: buildCardList() });
     }
-    if (_int(card.ExpireTime, 0) <= now || _int(card.DailyDay, -1) === today) {
+    if (_int(card.ExpireTime, 0) <= now || dailyDay(card) >= today) {
       return err("Chưa kích hoạt hoặc hôm nay đã nhận thưởng thẻ tháng");
     }
-    card.DailyDay = today;
+    card.DailyVnDay = today;
     card.ContinuousDays = _int(card.ContinuousDays, 0) + 1;
     return _claim_res(
       feature,
@@ -554,7 +564,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Day-day fund investment & harvest (CoinFundLayer -> Daydayfund.{GetInfo, Invest, Harvest}).
   if (key.startsWith("daydayfund.")) {
     const feature = "dayday_fund";
-    const today = Math.floor(now / 86400);
+    const today = _vnDayIndex(now);
     const sid = mp.getPlayerServerId(conn, player_id);
     const sharedHarvests = mp.loadSharedState(conn, mp.serverScope(sid), "shared_daydayfund_harvests", () => ({
       list: [
@@ -572,7 +582,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       Multiple: 0,
       CooledTime: 0,
     });
-    if (_int(state.Day, -1) !== today) {
+    const investTime = _int(state.InvestTime, 0);
+    const fundDay = investTime > 0 ? _vnDayIndex(investTime) : _int(state.Day, -1);
+    if (fundDay !== today) {
       state.Day = today;
       state.Invested = false;
       state.Harvested = false;
@@ -744,7 +756,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
   // Share & Invite (DailyShareLayer & InviteFriendLayer).
   if (key.startsWith("shareinvite.")) {
-    const today = Math.floor(now / 86400);
+    const today = _vnDayIndex(now);
     const sid = mp.getPlayerServerId(conn, player_id);
     const feature = "share_invite";
     const myCode = `INU${String(player_id || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase().padEnd(6, "0")}`;
@@ -766,6 +778,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     // Register own invite code in shared server index so real players can invite each other
     const sharedIdx = mp.loadSharedState(conn, mp.serverScope(sid), "shared_invite_codes", () => ({ byCode: {} }));
     if (!sharedIdx.byCode || typeof sharedIdx.byCode !== "object") sharedIdx.byCode = {};
+    let code;
+    let inviterPid;
+    if (key === "shareinvite.addinvite") {
+      code = String(item.Code ?? _arg(args, 0, "")).trim().toUpperCase();
+      if (!code || code.length < 4) return err("Mã mời không hợp lệ");
+      if (code === state.InviteId) return err("Không thể nhập mã mời của chính mình");
+      if (state.BoundCode) return err("Bạn đã nhập mã mời trước đó");
+      inviterPid = Object.hasOwn(sharedIdx.byCode, code) ? sharedIdx.byCode[code] : null;
+      if (!inviterPid || !mp.getPlayerRow(conn, inviterPid)) return err("Mã mời không hợp lệ");
+      if (String(inviterPid) === String(player_id)) return err("Không thể nhập mã mời của chính mình");
+    }
+    if (key === "shareinvite.getsharereward" && state.FirstShared
+        && _int(state.LastShareVnDay, _int(state.LastShareDay, -2) + 1) >= today) {
+      return err("Hôm nay bạn đã nhận thưởng chia sẻ rồi");
+    }
+
     if (sharedIdx.byCode[state.InviteId] !== String(player_id)) {
       sharedIdx.byCode[state.InviteId] = String(player_id);
       mp.saveSharedState(conn, mp.serverScope(sid), "shared_invite_codes", sharedIdx);
@@ -774,13 +802,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key === "shareinvite.getsharereward") {
       if (!state.FirstShared) {
         state.FirstShared = true;
-        state.LastShareDay = today;
+        state.LastShareVnDay = today;
         return _claim_res(feature, state, [_reward_entry(1111, 100), _reward_entry(1112, 50000)]);
       }
-      if (_int(state.LastShareDay, -1) === today) {
-        return err("Hôm nay bạn đã nhận thưởng chia sẻ rồi");
-      }
-      state.LastShareDay = today;
+      state.LastShareVnDay = today;
       return _claim_res(feature, state, [_reward_entry(1112, 50000)]);
     }
 
@@ -797,38 +822,25 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "shareinvite.addinvite") {
-      const code = String(item.Code ?? _arg(args, 0, "")).trim().toUpperCase();
-      if (!code || code.length < 4) return err("Mã mời không hợp lệ");
-      if (code === state.InviteId) return err("Không thể nhập mã mời của chính mình");
-      if (state.BoundCode) return err("Bạn đã nhập mã mời trước đó");
       state.BoundCode = code;
-      if (!state.NotReceiveList.includes(1) && !state.ReceivedList.includes(1)) {
-        state.NotReceiveList.push(1);
-      }
-      state.CanReceiveCount = Math.min(Math.max(0, _int(state.RemainCount, 5)), _int(state.CanReceiveCount, 0) + 1);
-
-      // Credit real inviter if found in shared server index
-      const inviterPid = sharedIdx.byCode[code];
-      if (inviterPid && String(inviterPid) !== String(player_id)) {
-        const invState = _state(conn, inviterPid, feature, {
-          InviteId: code,
-          InvitedCount: 0,
-          RemainCount: 5,
-          CanReceiveCount: 0,
-          ReceivedList: [],
-          NotReceiveList: [],
-        });
-        invState.InvitedCount = _int(invState.InvitedCount, 0) + 1;
-        invState.CanReceiveCount = Math.min(Math.max(0, _int(invState.RemainCount, 5)), _int(invState.CanReceiveCount, 0) + 1);
-        if (!Array.isArray(invState.NotReceiveList)) invState.NotReceiveList = [];
-        if (!Array.isArray(invState.ReceivedList)) invState.ReceivedList = [];
-        for (const condId of [1, 2, 3]) {
-          if (invState.InvitedCount >= condId && !invState.ReceivedList.includes(condId) && !invState.NotReceiveList.includes(condId)) {
-            invState.NotReceiveList.push(condId);
-          }
+      const invState = _state(conn, inviterPid, feature, {
+        InviteId: code,
+        InvitedCount: 0,
+        RemainCount: 5,
+        CanReceiveCount: 0,
+        ReceivedList: [],
+        NotReceiveList: [],
+      });
+      invState.InvitedCount = _int(invState.InvitedCount, 0) + 1;
+      invState.CanReceiveCount = Math.min(Math.max(0, _int(invState.RemainCount, 5)), _int(invState.CanReceiveCount, 0) + 1);
+      if (!Array.isArray(invState.NotReceiveList)) invState.NotReceiveList = [];
+      if (!Array.isArray(invState.ReceivedList)) invState.ReceivedList = [];
+      for (const condId of [1, 2, 3]) {
+        if (invState.InvitedCount >= condId && !invState.ReceivedList.includes(condId) && !invState.NotReceiveList.includes(condId)) {
+          invState.NotReceiveList.push(condId);
         }
-        _save(conn, inviterPid, feature, invState);
       }
+      _save(conn, inviterPid, feature, invState);
       return _claim_res(feature, state, [_reward_entry(1111, 100), _reward_entry(1112, 50000)], {
         InviteInfo: {
           InviteId: state.InviteId,
@@ -1116,8 +1128,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("oldplayer.")) {
     const feature = "old_player";
     const vnToday = _vnDayIndex(now);
-    const tracker = record_daily_login_progress(conn, player_id, now);
-    const curDay = Math.max(1, Math.min(7, _int(tracker?.TotalDays, 1)));
     let state = _state(conn, player_id, feature, {
       DailyDay: -1, BackClaimed: false, BackTime: now - 3600,
     });
@@ -1131,16 +1141,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       RewardType: 2,
       Reward: "1111,0,150||1112,0,50000||1603,16030006,2",
     }));
-    const buildOldPlayerInfo = () => ({
-      IsOldPlayer: true,
-      CurrentDay: curDay,
-      OpenDay: 7,
-      BackTime: _int(state.BackTime, now - 3600),
-      IsReceiveBackReward: Boolean(state.BackClaimed),
-      IsReceiveDailyReward: _int(state.DailyDay, -1) === vnToday,
-      ReceiveDaily: _int(state.DailyDay, -1) === vnToday,
-      ReceiveBack: Boolean(state.BackClaimed),
-    });
+    const dailyClaims = _int(state.DailyClaims, _int(state.DailyDay, -1) >= 0 ? 1 : 0);
+    const buildOldPlayerInfo = () => {
+      const tracker = record_daily_login_progress(conn, player_id, now);
+      const dailyUnavailable = _int(state.DailyClaims, dailyClaims) >= dailyRewards.length
+        || _int(state.DailyDay, -1) === vnToday;
+      return {
+        IsOldPlayer: true,
+        CurrentDay: Math.max(1, Math.min(7, _int(tracker?.TotalDays, 1))),
+        OpenDay: 7,
+        BackTime: _int(state.BackTime, now - 3600),
+        IsReceiveBackReward: Boolean(state.BackClaimed),
+        IsReceiveDailyReward: dailyUnavailable,
+        ReceiveDaily: dailyUnavailable,
+        ReceiveBack: Boolean(state.BackClaimed),
+      };
+    };
     if (key.endsWith(".getinfo")) {
       return ok({
         Config: [...backRewards, ...dailyRewards],
@@ -1151,6 +1167,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (_int(state.DailyDay, -1) === vnToday) {
         return err("Hôm nay bạn đã nhận quà hàng ngày rồi");
       }
+      if (dailyClaims >= dailyRewards.length) return err(_UNAVAILABLE);
+      state.DailyClaims = dailyClaims + 1;
       state.DailyDay = vnToday;
       return _claim_res(feature, state,
         [_reward_entry(1111, 150), _reward_entry(1112, 50000), _reward_entry(1603, 2, 16030006)],
@@ -1367,6 +1385,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       TotalChargePoint: 0,
     });
     if (!state.PendingOrders || typeof state.PendingOrders !== "object") state.PendingOrders = {};
+    if (!_has_legacy_pending_capacity(state.PendingOrders)) return err("Có quá nhiều đơn nạp đang chờ xử lý");
     const productId = String(item.ProductId ?? _arg(args, 0, _CHARGE_PRODUCTS[0].ProductId)).trim() || _CHARGE_PRODUCTS[0].ProductId;
     const prod = _CHARGE_PRODUCTS.find((p) => p.ProductId === productId)
       || _CHARGE_PRODUCTS.find((p) => String(p.ChargePoint) === productId)
@@ -1415,6 +1434,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const rawArg0 = item.OrderId ?? item.Id ?? _arg(args, 0, "");
     const rawArg1 = item.ProductId ?? _arg(args, 1, "");
     const rawStr = String(rawArg0 ?? "").trim();
+    if (rawStr === "__proto__" || rawStr === "constructor" || rawStr === "prototype") return err(_INVALID);
 
     // Idempotency guard: if this exact OrderId was already confirmed, return existing receipt without double-crediting
     const existingDone = state.OrderHistory.find((o) => rawStr && String(o.OrderId) === rawStr && _int(o.Status, 0) === 1);
@@ -1429,7 +1449,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
 
-    const pending = rawStr && state.PendingOrders[rawStr] ? state.PendingOrders[rawStr] : null;
+    const pending = rawStr && Object.hasOwn(state.PendingOrders, rawStr) ? state.PendingOrders[rawStr] : null;
+    if (pending && pending.OrderId !== rawStr) return err(_INVALID);
+    const maxChargePoint = Math.max(..._CHARGE_PRODUCTS.map((p) => p.ChargePoint));
     let isMonthCard = Boolean(pending?.IsMonthCard);
     let cardId = _int(pending?.CardId, 0);
     let productId = String(pending?.ProductId || rawArg1 || "").trim();
@@ -1444,6 +1466,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         chargePoint = cSpec.Price;
       } else {
         const byProd = _CHARGE_PRODUCTS.find((p) => p.ProductId === rawStr || p.ProductId === productId);
+        if (!byProd && Number(rawArg0) > maxChargePoint) return err(_INVALID);
         const numericAmt = _int(rawArg0, 0);
         const byAmt = numericAmt > 0 ? _CHARGE_PRODUCTS.find((p) => p.ChargePoint === numericAmt) : null;
         if (byProd) {
@@ -1461,6 +1484,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         }
       }
     }
+    if (chargePoint > maxChargePoint) return err(_INVALID);
 
     const orderId = pending ? pending.OrderId : (rawStr && !/^\d+$/.test(rawStr) ? rawStr : `ORD-${chargePoint}-${now}-${uuid4().slice(0, 6)}`);
     const prodSpec = _CHARGE_PRODUCTS.find((p) => p.ProductId === productId || p.ChargePoint === chargePoint) || null;
@@ -1504,8 +1528,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const pRow = mp.getPlayerRow(conn, player_id);
     const curDiamond = mp.safeInt(pRow?.diamond, 0);
     const curVip = mp.safeInt(pRow?.vip, 0);
-    const nextDiamond = curDiamond + totalDiamond;
-    const nextVipExp = _int(state.VipEXP, 0) + vipExpGain;
+    const nextDiamond = Math.min(Number.MAX_SAFE_INTEGER, curDiamond + totalDiamond);
+    const nextVipExp = Math.min(Number.MAX_SAFE_INTEGER, _int(state.VipEXP, 0) + vipExpGain);
     const calcVip = _calc_vip_level(nextVipExp);
     const nextVip = Math.max(curVip, calcVip);
     conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, player_id]);
@@ -2045,7 +2069,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     const spendAccum = _int(state.SpendAccum, 0);
     for (const t of state.Tasks) {
-      if (!t.ExpireTime || _int(t.ExpireTime, 0) < now) t.ExpireTime = end_time;
+      if (_int(t.ExpireTime, 0) <= 0) t.ExpireTime = end_time;
       if (t.TrackKind === "spend" && _int(t.status, 0) !== 2) {
         t.DoneNum = Math.min(_int(t.CompleteComplete, 1000), Math.max(_int(t.DoneNum, 0), spendAccum));
       }
@@ -2062,6 +2086,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!task || _int(task.status, 0) === 2) {
       return err("Nhiệm vụ giới hạn đã nhận hoặc không tồn tại");
     }
+    if (_eventClosed(task.ExpireTime, now)) return err("Nhiệm vụ giới hạn đã kết thúc");
     if (_int(task.status, 0) !== 1 && !temp_unlimited_config.is_unlimited()) {
       return err("Chưa hoàn thành nhiệm vụ giới hạn");
     }
@@ -2085,20 +2110,21 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Days: 5, NeedSpend: 2500, ResourceList: "1111,0,300||1112,0,2000000||1606,16060035,15", grant: [_reward_entry(1111, 300), _reward_entry(1112, 2000000), _reward_entry(1606, 15, 16060035)] },
     ];
     const curNum = _int(state.Num, 0);
+    const hopeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4409] }, end_time);
     const buildList = () => treeRewards
       .filter((r) => !state.ClaimedDays.includes(r.Days))
       .map((r) => ({
         Days: r.Days,
-        CanDraw: (curNum >= r.NeedSpend || temp_unlimited_config.is_unlimited()) ? 1 : 0,
+        CanDraw: (!_eventClosed(hopeEnd, now) && (curNum >= r.NeedSpend || temp_unlimited_config.is_unlimited())) ? 1 : 0,
         ResourceList: r.ResourceList,
       }));
     if (key.endsWith(".getinfo")) {
-      const hopeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4409] }, end_time);
       return ok({
         EndTime: hopeEnd, NeedNum: needPerStep, Num: curNum,
         RewardList: buildList(), RewardNum: treeRewards.length,
       });
     }
+    if (_eventClosed(hopeEnd, now)) return err("Sự kiện đã kết thúc");
     const day = _int(item.Days ?? _arg(args, 0, 1), 1);
     const entry = treeRewards.find((r) => r.Days === day);
     if (!entry || state.ClaimedDays.includes(day)) {
@@ -2735,13 +2761,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     entries.forEach((e, idx) => {
       if (e.PlayerId === String(player_id)) myRank = idx + 1;
     });
+    const hasRankReward = myRank > 0 && myRank <= rewardStrings.length;
     if (myRank === 0 && myScore > 0) {
       myRank = entries.length + 1;
     }
     const reqActId = _int(_arg(args, 0, 0), 0);
     const rankEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4430, 6313, 6413] }, end_time);
     const rewardThreshold = 100;
-    const canRewardCount = myScore >= rewardThreshold && !state.RankRewardClaimed ? 1 : 0;
+    const canRewardCount = hasRankReward && myScore >= rewardThreshold && !state.RankRewardClaimed ? 1 : 0;
 
     if (key === "timedscorerank.getinfo") {
       return ok({
@@ -2755,16 +2782,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           Rank: idx + 1,
           PlayerName: e.PlayerName,
           Score: e.Score,
-          RewardList: rewardStrings[Math.min(idx, rewardStrings.length - 1)],
+          RewardList: rewardStrings[idx] ?? "",
         })),
       });
     }
     if (canRewardCount <= 0) {
-      return err("Chưa đủ điểm tích lũy hoặc đã nhận thưởng BXH điểm");
+      return err("Không đủ điều kiện hoặc đã nhận thưởng BXH điểm");
     }
     state.RankRewardClaimed = true;
-    const rewardIdx = myRank > 0 ? Math.min(myRank - 1, rewardStrings.length - 1) : rewardStrings.length - 1;
-    return _claim_res(feature, state, _parse_res_triple_str(rewardStrings[rewardIdx]), {
+    return _claim_res(feature, state, _parse_res_triple_str(rewardStrings[myRank - 1]), {
       CanRewardCount: 0,
     });
   }
@@ -2974,7 +3000,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       [
         { Num: 5, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
         { Num: 15, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }] },
-        { Num: 30, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }] },
+        { Num: 30, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 900 }] },
         { Num: 50, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }] },
       ],
       [
@@ -3565,6 +3591,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getinfo")) {
       return ok(buildXssbPayload());
     }
+    if (_eventClosed(xssbEnd, now)) return err("Sự kiện đã kết thúc");
     if (key.endsWith(".callequip")) {
       const callType = _int(item.Type ?? _arg(args, 0, 1), 1);
       const count = callType === 2 ? 10 : Math.max(1, Math.min(10, _int(item.Count ?? _arg(args, 1, 1), 1)));
@@ -3704,7 +3731,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.Goods = buildDefaultTraderGoods();
     }
     if (_int(state.GoldCount, 0) < 1) state.GoldCount = 1;
-    if (_int(state.OpenDate, 0) <= now) state.OpenDate = now + 3600;
+    if (_int(state.OpenDate, 0) <= 0) state.OpenDate = now + 3600;
     if (key === "traderinfo.getinfo") {
       _save(conn, player_id, feature, state);
       return ok({
@@ -3885,6 +3912,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
   }
 
+  const zcsfReward = (state) => {
+    const curActive = _int(state.LoseEffTime, 0) > now
+      ? Math.max(1, Math.min(6, _int(state.ActiveSF, 1))) : 1;
+    const baseGold = [1300, 1600, 1850, 2100, 2650, 3950][curActive - 1];
+    const lv = _player_level(conn, player_id);
+    const amount = Math.max(1300, Math.min(900000000000000, Math.floor(lv * baseGold)));
+    return { curActive, amount };
+  };
   // Lucky cat gold investment (Chiêu Tài Mèo — Zcsf) with VN daily reset & ZcsfTypeModel upOdds roll.
   if (key === "zcsf.zcsfinfo") {
     const feature = "zcsf";
@@ -3899,8 +3934,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.ActiveSF = 1;
       _save(conn, player_id, feature, state);
     }
-    const lv = _player_level(conn, player_id);
-    const resources = [_reward_entry(1112, Math.max(1300, Math.min(900000000000000, Math.floor(lv * 1300))))];
+    const { amount } = zcsfReward(state);
+    const resources = [_reward_entry(1112, amount)];
     return ok({
       ActiveSF: state.ActiveSF,
       GoldInfo: { Gold: 0, Reward: resources },
@@ -3929,16 +3964,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err("Đã đạt giới hạn Chiêu Tài Mèo hôm nay");
       }
     }
-    const rawGoldByTier = { 1: 1300, 2: 1600, 3: 1850, 4: 2100, 5: 2650, 6: 3950 };
     const upOddsByTier = { 1: 0.90, 2: 0.70, 3: 0.50, 4: 0.30, 5: 0.10, 6: 0 };
     const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050104,1", ctx);
     if (!okSpend) {
       return err(spendMsg || "Không đủ Mèo Thần Tài");
     }
-    const curActive = (_int(state.LoseEffTime, 0) > now) ? Math.max(1, Math.min(6, _int(state.ActiveSF, 1))) : 1;
-    const lv = _player_level(conn, player_id);
-    const baseGold = rawGoldByTier[curActive] || 1300;
-    const amount = Math.max(1300, Math.min(900000000000000, Math.floor(lv * baseGold)));
+    const { curActive, amount } = zcsfReward(state);
     let nextActive = curActive;
     if (curActive < 6 && Math.random() < (upOddsByTier[curActive] || 0)) {
       nextActive = curActive + 1;

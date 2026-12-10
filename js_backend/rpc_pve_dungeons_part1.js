@@ -685,7 +685,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     if (!target_node) {
         return err("Ải không tồn tại!");
     }
-    if (Boolean(target_node.Passed) && _as_int(target_node.StarCount) >= 3) {
+    if (Boolean(target_node.Passed) && _as_int(target_node.StarCount) >= star) {
         return ok({
             IsSuccess: true,
             Statu: 1,
@@ -744,6 +744,15 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;
+    if (info.CurrFloor > info.MaxThreeFloor) {
+        return err("Chưa từng hoàn thành tầng này với 3 sao!");
+    }
+    if (info.NeedDrawReward || info.NeedSelectBuff) {
+        return err("Hãy xử lý phần thưởng và buff của tầng trước!");
+    }
+    if (state.NodeInfo.every((node) => _as_int(node.StarCount) >= 3)) {
+        return err("Tầng này đã đạt đủ sao!");
+    }
     let swept = 0;
     for (const node of state.NodeInfo) {
         const prev_star = _as_int(node.StarCount);
@@ -764,7 +773,7 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
     info.NeedSelectBuff = true;
     _bdd_advance_floor(state);
 
-    const reward_count = Math.max(1, swept);
+    const reward_count = swept;
     state.Feats += 50 * reward_count;
     info.Feats = state.Feats;
 
@@ -843,14 +852,14 @@ export function _bddinfo_ranking(conn, player_id, data, ctx) {
 }
 
 function findBddShopItem(catalog, goods_id) {
-    return catalog.find((item) => _as_int(item.Id) === goods_id || _as_int(item.GoodsId) === goods_id)
-        ?? catalog[0];
+    if (goods_id <= 0) return undefined;
+    return catalog.find((item) => _as_int(item.Id) === goods_id || _as_int(item.GoodsId) === goods_id);
 }
 
 export function _bddinfo_buyshop(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    const goods_id = _as_int(_arg(data, 0), 1);
-    const count = Math.max(1, _as_int(_arg(data, 1), 1));
+    const goods_id = _as_int(_arg(data, 0, 1));
+    const count = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, _as_int(_arg(data, 1), 1)));
     const catalog = hasEntries(state._WraithCatalog)
         ? state._WraithCatalog
         : apk_full_parity_engine.get_bdd_wraith_shop_catalog();
@@ -889,13 +898,18 @@ export function _bddinfo_equipshopinfo(conn, player_id, data, ctx) {
 
 export function _bddinfo_equipshopexchange(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    const goods_id = _as_int(_arg(data, 0), 1);
+    const goods_id = _as_int(_arg(data, 0, 1));
     const raw_second = _arg(data, 1);
     const mat_ids = Array.isArray(raw_second) ? raw_second.filter(hasEntries).map(String) : [];
-    const count = Array.isArray(raw_second) ? 1 : Math.max(1, _as_int(raw_second, 1));
+    const count = Array.isArray(raw_second)
+        ? 1
+        : Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, _as_int(raw_second, 1)));
     const shop = get(state, "EquipShopInfo", []);
     const item = findBddShopItem(shop, goods_id);
     if (!item) return err("Vật phẩm không tồn tại");
+    if (_as_int(state.Info.StarCount) < _as_int(item.NeedStar)) {
+        return err("Không đủ sao để đổi vật phẩm!");
+    }
 
     const price = _as_int(get(item, "NeedFeats", get(item, "Price", 200)), 200) * count;
     if (state.Feats < price) return err("Không đủ Công Huân");
@@ -1031,6 +1045,9 @@ export function _crusadeinfo_heropatrol(conn, player_id, data, ctx) {
     }
     if (requested_hero_id && !hero) {
         return err("Anh hùng không thuộc người chơi!");
+    }
+    if (_as_int(target.IsUnlock) === 0) {
+        return err("Lãnh địa chưa được mở khóa!");
     }
     if (_as_int(target.Status, 0) === 2 && _as_int(target.EndTime, 0) > _now_ts()) {
         return err("Lãnh địa này đang trong thời gian tuần tra!");
@@ -1168,8 +1185,12 @@ export function _crusadeinfo_receiveeventreward(conn, player_id, data, ctx) {
 }
 
 export function _crusadeinfo_friendfireout(conn, player_id, data, ctx) {
+    const raw_friend_id = _arg(data, 0);
+    if (raw_friend_id !== null && typeof raw_friend_id === "object") {
+        return err("ID bạn bè không hợp lệ!");
+    }
+    const friend_arg = _as_str(raw_friend_id);
     const state = _normalize_crusade_state(loadCrusade(conn, player_id));
-    const friend_arg = _as_str(_arg(data, 0));
     const info = state.CrusadeInfo;
     const cur_count = Math.max(0, _as_int(get(info, "OutfireCount", info.HelpNum), 5));
     if (cur_count <= 0) {
@@ -1185,7 +1206,7 @@ export function _crusadeinfo_friendfireout(conn, player_id, data, ctx) {
             friend.IsFire = 0;
             friend.HelpCount = _as_int(friend.HelpCount) + 1;
             extinguished = true;
-            if (friend_arg) break;
+            break;
         }
     }
     if (!extinguished) {

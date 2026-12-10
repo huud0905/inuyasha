@@ -513,7 +513,7 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   const [, type_id, model_id, item_num, cost, per_max, season_max, total_max, need_lv] = entry;
 
   const snap = _get_player_snapshot(conn, player_id);
-  const playerLv = integer(snap?.lv, 1);
+  const playerLv = integer(snap?.Lv, 1);
   if (need_lv > 0 && playerLv < need_lv) {
     return err(`Cần đạt cấp ${need_lv} để đổi vật phẩm này`);
   }
@@ -1078,10 +1078,21 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "updatename") {
-    const newName = _str_arg(args, 0, "").trim().slice(0, 40);
-    if (!newName) return err("Tên Công Hội không hợp lệ");
+    const newName = _str_arg(args, 0, "").trim();
+    if (newName.length < 2 || newName.length > 24) {
+      return err("Tên Công Hội phải dài từ 2 đến 24 ký tự");
+    }
     if (callerRank !== 1 && String(guild.LeaderId) !== pidStr) {
       return err("Chỉ Hội Trưởng mới có quyền đổi tên Công Hội");
+    }
+    if (newName === String(guild.Name || "").trim()) {
+      return err("Tên Công Hội mới trùng với tên hiện tại");
+    }
+    const nameKey = newName.toLowerCase();
+    if (Object.values(reg.guilds || {}).some((g) =>
+      g && String(g.Id) !== String(guild.Id) && String(g.Name || "").trim().toLowerCase() === nameKey,
+    )) {
+      return err("Tên Công Hội đã tồn tại trên máy chủ này");
     }
     const avatarOut = { GuildName: newName };
     if (!temp_unlimited_config.is_unlimited()) {
@@ -1257,6 +1268,11 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     const newRank = _post_id_to_rank(newMem.PostId ?? newMem.Post);
     if (callerRank >= newRank || String(newMem.PlayerId || newMem.Id) === String(guild.LeaderId)) {
       return err("Không đủ quyền điều chỉnh chức vụ thành viên này");
+    }
+    if (nextRank === 2 && guild.Members.filter((m) =>
+      m !== oldMem && m !== newMem && _post_id_to_rank(m.PostId ?? m.Post) === 2,
+    ).length >= 2) {
+      return err("Số lượng Hội Phó đã đạt tối đa");
     }
     if (oldMem) {
       oldMem.PostId = 34001004;
@@ -1899,6 +1915,10 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   return null;
 }
 
+function _guild_reward_claim_key(id) {
+  return String(id).replace(/^(gw_week_\d+)_.+$/, "$1");
+}
+
 export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   const state = load_feature_state(conn, player_id, "guild_reward", () => ({
     pending_bags: [],
@@ -1906,6 +1926,7 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   }));
   if (!Array.isArray(state.pending_bags)) state.pending_bags = [];
   if (!Array.isArray(state.drawn_bags)) state.drawn_bags = [];
+  const drawnKeys = new Set(state.drawn_bags.map(_guild_reward_claim_key));
 
   if (method === "rewars") {
     // Enqueue weekly Guild Warfare ranking reward bag if player belongs to a guild and hasn't claimed this week's bag yet
@@ -1914,12 +1935,12 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
     if (guild && guild.Id) {
       const weekKey = Math.floor(_now() / (7 * 86400));
       const bagId = `gw_week_${weekKey}_${String(guild.Id)}`;
-      const drawnSet = new Set(state.drawn_bags.map(String));
-      const alreadyPending = state.pending_bags.some((b) => b && String(b.Id) === bagId);
-      if (!drawnSet.has(bagId) && !alreadyPending) {
+      const claimKey = _guild_reward_claim_key(bagId);
+      const alreadyPending = state.pending_bags.some((b) => b && _guild_reward_claim_key(b.Id) === claimKey);
+      if (!drawnKeys.has(claimKey) && !alreadyPending) {
         const rankedGuilds = Object.values(reg?.guilds || {})
           .filter((g) => g && g.Id)
-          .sort((a, b) => Number(b.FundTotal || b.Lv || 0) - Number(a.FundTotal || a.Lv || 0));
+          .sort((a, b) => Number(b.GuildFundTotal ?? b.Lv ?? 0) - Number(a.GuildFundTotal ?? a.Lv ?? 0));
         const rankIdx = rankedGuilds.findIndex((g) => String(g.Id) === String(guild.Id));
         const rank = rankIdx >= 0 ? rankIdx + 1 : rankedGuilds.length + 1;
         const diamondAmt = rank === 1 ? 500 : rank <= 3 ? 350 : 200;
@@ -1939,7 +1960,14 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
         save_feature_state(conn, player_id, "guild_reward", state);
       }
     }
-    return ok(state.pending_bags);
+    const listedKeys = new Set(drawnKeys);
+    return ok(state.pending_bags.filter((bag) => {
+      if (!bag) return false;
+      const key = _guild_reward_claim_key(bag.Id);
+      if (listedKeys.has(key)) return false;
+      listedKeys.add(key);
+      return true;
+    }));
   }
   if (method !== "drawgiftbags") return null;
 
@@ -1950,25 +1978,29 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   if (reqIds.length === 0) {
     return err("Không có gói quà hợp lệ để nhận");
   }
-  const drawnSet = new Set(state.drawn_bags.map(String));
-  const claimable = state.pending_bags.filter(
-    (bag) => bag && reqIds.includes(String(bag.Id)) && !drawnSet.has(String(bag.Id)),
-  );
+  const requestedIds = new Set(reqIds);
+  const claimable = [];
+  for (const bag of state.pending_bags) {
+    if (!bag || !requestedIds.has(String(bag.Id))) continue;
+    const key = _guild_reward_claim_key(bag.Id);
+    if (drawnKeys.has(key)) continue;
+    drawnKeys.add(key);
+    claimable.push(bag);
+  }
   if (claimable.length === 0) {
     return err("Phần thưởng Công Hội đã được nhận hoặc không tồn tại");
   }
   const rewardGroups = [];
   for (const bag of claimable) {
-    drawnSet.add(String(bag.Id));
     state.drawn_bags.push(String(bag.Id));
     for (const r of (Array.isArray(bag.ResourceList) ? bag.ResourceList : [])) {
       const rts = integer(r.ResourceTypeSub ?? r.ResourcetypeSub, 1112);
       const mid = integer(r.ModelId, 0);
-      const cnt = Math.max(1, integer(r.Count ?? r.Num, 1));
+      const cnt = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, integer(r.Count ?? r.Num, 1)));
       rewardGroups.push(parse_resource_str_to_reward(`${rts},${mid},${cnt}`));
     }
   }
-  state.pending_bags = state.pending_bags.filter((bag) => bag && !drawnSet.has(String(bag.Id)));
+  state.pending_bags = state.pending_bags.filter((bag) => bag && !drawnKeys.has(_guild_reward_claim_key(bag.Id)));
   save_feature_state(conn, player_id, "guild_reward", state);
   const avatar = rewardGroups.length > 0 ? _safe_grant(conn, player_id, rewardGroups, ctx) : {};
   return ok({ GiftBagIds: claimable.map((b) => b.Id), DrawnBags: state.drawn_bags, BaseGetGameResourceList: rewardGroups }, avatar);
@@ -1996,7 +2028,7 @@ export function _default_guild_boss_state() {
 }
 
 function rankBundle(ranks, fullRanks = null) {
-  const guildSource = Array.isArray(fullRanks) && fullRanks.length > 0 ? fullRanks : ranks;
+  const guildSource = Array.isArray(fullRanks) ? fullRanks : ranks;
   return {
     GuildBossGuildRank: guildSource.map((row, idx) => ({
       Rank: idx + 1,
@@ -2082,7 +2114,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     const cardsMap = mp.getSocialPlayerCardsBatch(conn, pids);
     const merged = pids.map((pid) => {
       const card = cardsMap.get(pid);
-      const dmg = Math.max(0, integer(dmgMap[pid], pid === String(player_id) ? state.TotalDamage : 0));
+      const dmg = Math.max(0, integer(dmgMap[pid], 0));
       return {
         PlayerId: pid,
         Name: card ? card.Name : (String(pid) === String(player_id) ? player.Name : `Player_${pid.slice(0, 4)}`),
@@ -2101,7 +2133,10 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     });
     const serverName = mp.getServerName(sid);
     const fullServerGuilds = Object.values(reg.guilds || {}).map((g) => {
-      const gd = Object.values(g?.Boss?.DamageByPlayer || {}).reduce((acc, v) => acc + integer(v, 0), 0);
+      const damageByPlayer = integer(g?.Boss?.Day, -1) === today ? g.Boss.DamageByPlayer : null;
+      const gd = Object.values(damageByPlayer || {}).reduce(
+        (acc, v) => Math.min(Number.MAX_SAFE_INTEGER, acc + Math.max(0, integer(v, 0))), 0,
+      );
       return {
         Rank: 1,
         GuildId: String(g.Id || ""),
@@ -2248,7 +2283,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     return ok({
       FightInfo: fi,
       MyRank: my_rank,
-      Rank: rankBundle(ranks),
+      Rank: rankBundle(ranks, fullRanks),
       GuildBossFullRank: fullRanks,
     });
   }
@@ -2464,9 +2499,31 @@ function _reconcile_pvp_inter_reward_str(conn, player_id, fromStr, toStr, ctx) {
 
 export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   const state = load_feature_state(conn, player_id, "pvp_inter", _default_pvp_inter_state);
+  const isFightSync = method === "fightsync" || method === "pvpintersync";
+  const lf = isFightSync ? state.lastFight : null;
+  const actualWin = isFightSync && _int_arg(args, 1, 0) === 1;
+  const actualWinInt = actualWin ? 1 : 0;
+  if (isFightSync) {
+    if (!lf) return err("Không có trận đấu để đồng bộ");
+    // Fight creation has already applied the server's outcome and rewards.
+    if (actualWinInt !== integer(lf.serverWin, -1)) {
+      return err("Kết quả không khớp với trận đấu");
+    }
+  }
+
   const track = { __changed: false };
   const info = _normalize_pvp_inter_info(state.PVPinterInfo, track);
-  if (track.__changed) save_feature_state(conn, player_id, "pvp_inter", state);
+  const hasUping = Array.isArray(state.PVPinterUpingInfo) && state.PVPinterUpingInfo.length === 3;
+  const hasActiveUping = hasUping && integer(state.PVPinterUpDefaultTime, 0) > _now();
+  if (hasUping && !hasActiveUping) {
+    state.PVPinterUpingInfo = null;
+    state.PVPinterUpDefaultTime = 0;
+    info.UpingWinCount = 0;
+    info.UpingFailCount = 0;
+  }
+  if (track.__changed && method !== "fightforuping" && method !== "fightformatch") {
+    save_feature_state(conn, player_id, "pvp_inter", state);
+  }
 
   const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 60 });
   const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
@@ -2474,7 +2531,6 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   for (const fx of rank_fixtures()) {
     if (!seen.has(String(fx.PlayerId))) opponents.push(fx);
   }
-  const hasActiveUping = Array.isArray(state.PVPinterUpingInfo) && state.PVPinterUpingInfo.length === 3;
 
   if (method === "getpvpinterinfo") {
     return ok({
@@ -2709,23 +2765,20 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   }
 
   if (method === "fightforuping") {
-    if (!Array.isArray(state.PVPinterUpingInfo) || state.PVPinterUpingInfo.length !== 3) {
-      state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents);
-      state.PVPinterUpDefaultTime = _now() + 86400;
-      info.UpingWinCount = 0;
-      info.UpingFailCount = 0;
+    if (!hasActiveUping) return err("Không có trận Thăng Hạng đang diễn ra");
+    const beforeLv = Math.max(1, Math.min(8, integer(get(info, "Lv", 1))));
+    const cfg = apk_full_parity_engine.get_pvp_inter_config();
+    const maxPromoLv = Math.max(6, integer(cfg.maxLv, 6));
+    if (beforeLv >= Math.min(8, maxPromoLv)) {
+      return err("Đã đạt cấp Thăng Hạng tối đa");
     }
     const reqTargetId = _str_arg(args, 0, "");
-    let slot =
+    const slot =
       state.PVPinterUpingInfo.find((c) => c.Status === 0 && reqTargetId && String(c.TargetId) === reqTargetId) ||
       state.PVPinterUpingInfo.find((c) => c.Status === 0);
-    if (!slot) {
-      state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents);
-      slot = state.PVPinterUpingInfo[0];
-    }
+    if (!slot) return err("Đã hết đối thủ Thăng Hạng");
     const slotIndex = Math.max(0, state.PVPinterUpingInfo.indexOf(slot));
     const beforeUpingList = JSON.parse(JSON.stringify(state.PVPinterUpingInfo));
-    const beforeLv = Math.max(1, Math.min(8, integer(get(info, "Lv", 1))));
     const beforeRate = integer(get(info, "Rate", 120));
     const beforeUpingInfo = {
       Lv: beforeLv,
@@ -2838,16 +2891,13 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     return ok(res, avatar);
   }
 
-  if (method === "fightsync" || method === "pvpintersync") {
+  if (isFightSync) {
     const reqTargetId = _str_arg(args, 0, "");
-    const actualWin = _int_arg(args, 1, 0) === 1;
-    const actualWinInt = actualWin ? 1 : 0;
-    const lf = state.lastFight;
     const now = _now();
-    const age = lf ? now - integer(lf.ts, 0) : -1;
+    const age = now - integer(lf.ts, 0);
     let av = {};
-    let settledWin = lf ? integer(lf.serverWin, actualWinInt) : actualWinInt;
-    let isSucess = lf ? integer(lf.serverIsSucess, 0) : 0;
+    let settledWin = integer(lf.serverWin, 0);
+    let isSucess = integer(lf.serverIsSucess, 0);
     let updatedLog = null;
     let outRewards = null;
 

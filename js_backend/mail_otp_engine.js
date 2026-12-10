@@ -64,9 +64,7 @@ function emailKeyHash(normEmail) {
 
 function maskSecret(val) {
   const s = String(val || "").trim();
-  if (!s) return "";
-  if (s.length <= 8) return "****";
-  return `${s.slice(0, 4)}****${s.slice(-4)}`;
+  return s ? "****" : "";
 }
 
 function signRelayPayload(secret, ts, bodyStr) {
@@ -86,7 +84,7 @@ function defaultMailConfig() {
     cloudflareRelaySecret: "",
     cfApiToken: "",
     cfAccountId: "",
-    cfPagesProject: "inuyasha-game",
+    cfPagesProject: "",
     autoSyncCloudflare: true,
     lastCfSyncAt: 0,
     lastCfSyncStatus: "",
@@ -101,6 +99,15 @@ function inferPagesProjectFromUrl(urlStr) {
     if (m && m[1]) return m[1].toLowerCase();
   } catch {}
   return "";
+}
+
+function isHttpsRelayUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 export function getMailOtpConfig(conn) {
@@ -184,7 +191,7 @@ export function getAdminMailOtpConfig(conn) {
     senderEmail: cfg.senderEmail,
     gmailUser: cfg.gmailUser,
     cloudflareRelayUrl: cfg.cloudflareRelayUrl,
-    cloudflareRelayConfigured: Boolean(cfg.cloudflareRelayUrl && cfg.cloudflareRelaySecret),
+    cloudflareRelayConfigured: Boolean(isHttpsRelayUrl(cfg.cloudflareRelayUrl) && cfg.cloudflareRelaySecret),
     cloudflareRelaySecretMasked: maskSecret(cfg.cloudflareRelaySecret),
     cfApiConfigured: Boolean(cfg.cfApiToken),
     cfApiTokenMasked: maskSecret(cfg.cfApiToken),
@@ -202,7 +209,7 @@ export function getAdminMailOtpConfig(conn) {
     gmailAppPasswordMasked: maskSecret(cfg.gmailAppPassword),
     sources: cfg._sources,
     readyProviders,
-    ready: readyProviders.length > 0,
+    ready: cfg.provider === "auto" ? readyProviders.length > 0 : readyProviders.includes(cfg.provider),
     updatedAt: cfg.updatedAt,
   };
 }
@@ -216,10 +223,10 @@ export function clearCloudflareProbeCache() {
 export async function probeCloudflareMailRelay(cfg, { forceFresh = false } = {}) {
   const relayUrl = cleanStr(cfg?.cloudflareRelayUrl, 240);
   const relaySecret = cleanStr(cfg?.cloudflareRelaySecret, 200);
-  if (!relayUrl || !/^https?:\/\//i.test(relayUrl) || !relaySecret) {
+  if (!isHttpsRelayUrl(relayUrl) || !relaySecret) {
     return { ok: false, ready: false, error: "Chưa có URL hoặc Relay Secret." };
   }
-  const cacheKey = `${relayUrl}|${relaySecret.slice(0, 6)}`;
+  const cacheKey = signRelayPayload(relaySecret, "probe-cache", relayUrl);
   if (!forceFresh && _cfProbeCache.key === cacheKey && Date.now() - _cfProbeCache.ts < 25_000 && _cfProbeCache.data) {
     return _cfProbeCache.data;
   }
@@ -237,6 +244,7 @@ export async function probeCloudflareMailRelay(cfg, { forceFresh = false } = {})
     try {
       const r = await fetch(url, {
         method: "GET",
+        redirect: "error",
         headers: { "X-Inu-Relay-Ts": ts, "X-Inu-Relay-Sig": sig },
         signal: ctrl.signal,
       });
@@ -287,10 +295,14 @@ async function cfApiFetchJson(token, apiPath, options = {}) {
 
 async function resolveCloudflareAccountId(token, hintAccountId = "") {
   const cleanHint = cleanStr(hintAccountId, 80);
-  if (cleanHint) return cleanHint;
+  if (cleanHint) {
+    if (!/^[a-f0-9]{32}$/i.test(cleanHint)) throw new Error("Cloudflare Account ID không hợp lệ.");
+    return cleanHint;
+  }
   const accounts = await cfApiFetchJson(token, "/accounts?per_page=10", { timeoutMs: 8000 });
-  if (Array.isArray(accounts) && accounts.length > 0 && accounts[0]?.id) {
-    return String(accounts[0].id).trim();
+  const accountId = Array.isArray(accounts) ? String(accounts[0]?.id || "").trim() : "";
+  if (/^[a-f0-9]{32}$/i.test(accountId)) {
+    return accountId;
   }
   throw new Error("Không tìm thấy Cloudflare Account ID từ API Token. Hãy nhập thủ công Account ID!");
 }
@@ -363,25 +375,30 @@ export async function syncMailConfigToCloudflarePages(conn, { triggerRedeploy = 
   putSecret("RESEND_API_KEY", cfg.resendApiKey);
   putPlain("BREVO_FROM_EMAIL", cfg.senderEmail);
   putPlain("BREVO_SENDER_EMAIL", cfg.senderEmail);
-  putPlain("BREVO_FROM_NAME", cfg.senderName);
-  putSecret("ADMIN_KEY", cfg.cloudflareRelaySecret);
   putSecret("MAIL_RELAY_SECRET", cfg.cloudflareRelaySecret);
+  if (syncedVars.length > 0 || cfg.senderName !== defaultMailConfig().senderName) {
+    putPlain("BREVO_FROM_NAME", cfg.senderName);
+  }
 
   if (syncedVars.length === 0) {
     return { ok: false, error: "Không có biến cấu hình nào (Brevo/Resend/Sender/Relay Secret) để đẩy lên Cloudflare Pages." };
   }
 
-  await cfApiFetchJson(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(project)}`, {
-    method: "PATCH",
-    body: {
-      deployment_configs: {
-        production: {
-          env_vars: envPatch,
+  try {
+    await cfApiFetchJson(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(project)}`, {
+      method: "PATCH",
+      body: {
+        deployment_configs: {
+          production: {
+            env_vars: envPatch,
+          },
         },
       },
-    },
-    timeoutMs: 12000,
-  });
+      timeoutMs: 12000,
+    });
+  } catch (e) {
+    return { ok: false, error: e?.message || String(e) };
+  }
 
   let redeployed = false;
   let deploymentId = "";
@@ -420,7 +437,6 @@ export async function syncMailConfigToCloudflarePages(conn, { triggerRedeploy = 
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, MAIL_CONFIG_KEY, {
         ...prev,
         cfAccountId: accountId,
-        cfPagesProject: project,
         lastCfSyncAt: nowTs(),
         lastCfSyncStatus: statusText,
       });
@@ -499,7 +515,9 @@ export async function getAdminMailOtpConfigAsync(conn, { forceFresh = false } = 
     cloudflareStatus: cfStatus,
     cloudflareApiStatus: cfApiInfo,
     readyProviders,
-    ready: readyProviders.length > 0,
+    ready: cfg.provider === "cloudflare"
+      ? Boolean(cfStatus?.ok && cfStatus.ready)
+      : base.ready || (cfg.provider === "auto" && Boolean(cfStatus?.ok && cfStatus.ready)),
   };
 }
 
@@ -529,8 +547,8 @@ export function saveMailOtpConfig(conn, body = {}) {
     cfAccountId: body.cfAccountId !== undefined ? cleanStr(body.cfAccountId, 80) : cleanStr(prev.cfAccountId, 80),
     cfPagesProject:
       body.cfPagesProject !== undefined
-        ? (cleanStr(body.cfPagesProject, 80) || "inuyasha-game")
-        : (cleanStr(prev.cfPagesProject, 80) || "inuyasha-game"),
+        ? cleanStr(body.cfPagesProject, 80)
+        : cleanStr(prev.cfPagesProject, 80),
     autoSyncCloudflare:
       body.autoSyncCloudflare !== undefined ? Boolean(body.autoSyncCloudflare) : prev.autoSyncCloudflare !== false,
     lastCfSyncAt: mp.safeInt(prev.lastCfSyncAt, 0),
@@ -538,6 +556,13 @@ export function saveMailOtpConfig(conn, body = {}) {
     requireRegisterOtp: body.requireRegisterOtp !== undefined ? Boolean(body.requireRegisterOtp) : prev.requireRegisterOtp !== false,
     updatedAt: nowTs(),
   };
+
+  if (body.cloudflareRelayUrl !== undefined && next.cloudflareRelayUrl && !isHttpsRelayUrl(next.cloudflareRelayUrl)) {
+    throw new Error("Cloudflare Relay URL phải dùng HTTPS và không được chứa thông tin đăng nhập.");
+  }
+  if (body.cfAccountId !== undefined && next.cfAccountId && !/^[a-f0-9]{32}$/i.test(next.cfAccountId)) {
+    throw new Error("Cloudflare Account ID không hợp lệ.");
+  }
 
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, MAIL_CONFIG_KEY, next);
   conn.commit();
@@ -608,7 +633,7 @@ async function sendViaResend({ apiKey, senderName, senderEmail, toEmail, subject
 }
 
 async function sendViaCloudflareRelay({ relayUrl, relaySecret, senderName, senderEmail, toEmail, subject, html }) {
-  if (!relayUrl || !/^https?:\/\//i.test(relayUrl)) {
+  if (!isHttpsRelayUrl(relayUrl)) {
     throw new Error("Thiếu Cloudflare Relay URL hợp lệ.");
   }
   if (!relaySecret) {
@@ -623,6 +648,7 @@ async function sendViaCloudflareRelay({ relayUrl, relaySecret, senderName, sende
   try {
     const resp = await fetch(relayUrl, {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         "X-Inu-Relay-Ts": ts,
@@ -886,7 +912,11 @@ export async function sendRawHtmlDirectFromEnv({ toEmail, subject, html, senderN
   const useSenderName = cleanStr(senderName || cfg.senderName, 80) || "InuYasha — Khuyển Dạ Xoa";
   const useSenderEmail = normalizeEmail(senderEmail || cfg.senderEmail || cfg.gmailUser);
   if (cfg.brevoApiKey && useSenderEmail) {
-    return sendViaBrevo({ apiKey: cfg.brevoApiKey, senderName: useSenderName, senderEmail: useSenderEmail, toEmail, subject, html });
+    try {
+      return await sendViaBrevo({ apiKey: cfg.brevoApiKey, senderName: useSenderName, senderEmail: useSenderEmail, toEmail, subject, html });
+    } catch (e) {
+      if (!cfg.resendApiKey) throw e;
+    }
   }
   if (cfg.resendApiKey && useSenderEmail) {
     return sendViaResend({ apiKey: cfg.resendApiKey, senderName: useSenderName, senderEmail: useSenderEmail, toEmail, subject, html });
@@ -896,13 +926,15 @@ export async function sendRawHtmlDirectFromEnv({ toEmail, subject, html, senderN
 
 export function verifyRelaySignature(secret, ts, bodyStr, sig) {
   const sec = String(secret || "").trim();
-  if (!sec || !ts || !sig) return false;
+  const timestamp = String(ts ?? "");
+  const signature = String(sig ?? "");
+  if (!sec || !/^[0-9]{1,16}$/.test(timestamp) || !/^[a-f0-9]{64}$/i.test(signature)) return false;
   const nowSec = Math.floor(Date.now() / 1000);
-  const tsNum = parseInt(String(ts), 10);
-  if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) return false;
-  const expected = signRelayPayload(sec, String(ts), String(bodyStr || ""));
+  const tsNum = Number(timestamp);
+  if (!Number.isSafeInteger(tsNum) || Math.abs(nowSec - tsNum) > 300) return false;
+  const expected = signRelayPayload(sec, timestamp, String(bodyStr || ""));
   const a = Buffer.from(expected, "hex");
-  const b = Buffer.from(String(sig).trim(), "hex");
+  const b = Buffer.from(signature, "hex");
   return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
 }
 
@@ -910,7 +942,21 @@ export function verifyRelaySignature(secret, ts, bodyStr, sig) {
 // Registration OTP Issue & Verify (RAM + SQLite/Turso Shared State)
 // ---------------------------------------------------------------------------
 
+let nextRegisterOtpSweepAt = 0;
+
 function loadRegisterOtpRecord(conn, normEmail) {
+  const nowMs = Date.now();
+  if (nowMs >= nextRegisterOtpSweepAt) {
+    nextRegisterOtpSweepAt = nowMs + OTP_COOLDOWN_MS;
+    for (const [key, record] of REGISTER_OTP_STORE) {
+      const retainUntil = Math.max(
+        Number(record.expiresAt || 0),
+        Number(record.lastSentAt || 0) + OTP_TTL_MS,
+        Number(record.hourWindowStart || 0) + 3600_000,
+      );
+      if (nowMs > retainUntil) REGISTER_OTP_STORE.delete(key);
+    }
+  }
   const mem = REGISTER_OTP_STORE.get(normEmail);
   if (conn) {
     try {
@@ -918,7 +964,7 @@ function loadRegisterOtpRecord(conn, normEmail) {
       if (dbRec && (dbRec.hash || dbRec.lastSentAt || dbRec.hourWindowStart)) {
         const dbSent = Number(dbRec.lastSentAt || 0);
         const memSent = Number(mem?.lastSentAt || 0);
-        if (!mem || dbSent >= memSent) {
+        if (!mem || dbSent > memSent) {
           REGISTER_OTP_STORE.set(normEmail, dbRec);
           return dbRec;
         }
@@ -989,7 +1035,13 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
   }
 
   const nowMs = Date.now();
-  const prev = loadRegisterOtpRecord(conn, normEmail);
+  const at = normEmail.lastIndexOf("@");
+  const domain = normEmail.slice(at + 1);
+  const mailbox = domain === "gmail.com" || domain === "googlemail.com"
+    ? `${normEmail.slice(0, at).split("+")[0].replace(/\./g, "")}@gmail.com`
+    : normEmail;
+  const rateKey = `@rate:${mailbox}`;
+  const prev = loadRegisterOtpRecord(conn, rateKey) || loadRegisterOtpRecord(conn, normEmail);
   if (prev) {
     const waitMs = OTP_COOLDOWN_MS - (nowMs - Number(prev.lastSentAt || 0));
     if (waitMs > 0) {
@@ -1012,7 +1064,7 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
     }
   }
 
-  if (REGISTER_OTP_INFLIGHT.has(normEmail)) {
+  if (REGISTER_OTP_INFLIGHT.has(rateKey)) {
     return {
       ok: false,
       state: -1110013,
@@ -1020,10 +1072,16 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
       error: "Mã OTP đang được gửi, vui lòng đợi vài giây!",
     };
   }
-  REGISTER_OTP_INFLIGHT.add(normEmail);
 
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString("hex");
+  const sameHour = prev && nowMs - Number(prev.hourWindowStart || 0) < 3600_000;
+  const rateRecord = {
+    lastSentAt: nowMs,
+    hourWindowStart: sameHour ? prev.hourWindowStart : nowMs,
+    hourCount: sameHour ? Math.min(Number(prev.hourCount || 0) + 1, Number.MAX_SAFE_INTEGER) : 1,
+  };
+  REGISTER_OTP_INFLIGHT.add(rateKey);
 
   let mailRes;
   try {
@@ -1033,19 +1091,22 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
       purpose: "register",
       account: normAccount,
     });
-  } catch (err) {
+  } catch {
+    rateRecord.lastSentAt = Date.now();
+    saveRegisterOtpRecord(conn, rateKey, rateRecord);
+    if (conn) conn.commit();
     return {
       ok: false,
       state: -1110015,
       status: 500,
-      error: String(err?.message || "Không thể gửi email OTP lúc này, vui lòng thử lại sau!"),
+      mutated: true,
+      error: "Không thể gửi email OTP lúc này, vui lòng thử lại sau!",
     };
   } finally {
-    REGISTER_OTP_INFLIGHT.delete(normEmail);
+    REGISTER_OTP_INFLIGHT.delete(rateKey);
   }
 
   const sentNowMs = Date.now();
-  const sameHour = prev && sentNowMs - Number(prev.hourWindowStart || 0) < 3600_000;
   const rec = {
     hash: hashOtpCode(salt, otpCode),
     salt,
@@ -1054,9 +1115,10 @@ export async function sendRegisterOtp(conn, { email, account = "" }) {
     lastSentAt: sentNowMs,
     attempts: 0,
     used: false,
-    hourWindowStart: sameHour ? prev.hourWindowStart : sentNowMs,
-    hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
+    hourWindowStart: rateRecord.hourWindowStart,
+    hourCount: rateRecord.hourCount,
   };
+  saveRegisterOtpRecord(conn, rateKey, { ...rateRecord, lastSentAt: sentNowMs });
   saveRegisterOtpRecord(conn, normEmail, rec);
   if (conn) conn.commit();
 
@@ -1086,20 +1148,27 @@ export function verifyAndConsumeRegisterOtp(conn, { email, otp }) {
   const entry = loadRegisterOtpRecord(conn, normEmail);
   const nowMs = Date.now();
   if (!entry || entry.used || !entry.hash || nowMs > Number(entry.expiresAt || 0)) {
-    if (entry && !entry.used) saveRegisterOtpRecord(conn, normEmail, null);
+    const mutated = Boolean(entry && !entry.used);
+    if (mutated) {
+      saveRegisterOtpRecord(conn, normEmail, null);
+      if (conn) conn.commit();
+    }
     return {
       ok: false,
       state: -1110010,
       status: 400,
+      ...(mutated ? { mutated: true } : {}),
       error: "Mã OTP không tồn tại hoặc đã hết hạn (5 phút). Vui lòng bấm Gửi OTP để nhận mã mới!",
     };
   }
   if (Number(entry.attempts || 0) >= OTP_MAX_ATTEMPTS) {
     saveRegisterOtpRecord(conn, normEmail, null);
+    if (conn) conn.commit();
     return {
       ok: false,
       state: -1110011,
       status: 400,
+      mutated: true,
       error: "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng bấm Gửi OTP để nhận mã mới!",
     };
   }
@@ -1123,7 +1192,7 @@ export function verifyAndConsumeRegisterOtp(conn, { email, otp }) {
 
   saveRegisterOtpRecord(conn, normEmail, null);
   if (conn) conn.commit();
-  return { ok: true, email: normEmail };
+  return { ok: true, email: normEmail, mutated: true };
 }
 
 export function _setRegisterOtpForTestOnly(conn, email, otpCode) {
