@@ -911,9 +911,10 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
         if (!hero_id) {
             return err("Thiếu hero_id!");
         }
+        // SelectTeamHeroLayer.lua sends HeroModelId, so accept either a row id or a model id.
         const row = conn.execute(
-            "SELECT hero_model_id FROM player_heroes WHERE id = ? AND player_id = ?",
-            [hero_id, player_id],
+            "SELECT hero_model_id FROM player_heroes WHERE player_id = ? AND (id = ? OR hero_model_id = ?) LIMIT 1",
+            [player_id, hero_id, Number(hero_id) || -1],
         ).fetchone();
         if (row == null) {
             return err("Anh hùng không thuộc người chơi!");

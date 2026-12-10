@@ -1316,6 +1316,24 @@ const _XXBZ_BOSS_INFO = {
     3: [12010014, "Quỷ Đá"],
 };
 
+// Theo public/src/Config/XxbzRewardBaseRelation.lua và XxbzModel.lua
+const _XXBZ_TIERS = [30000, 60000, 100000, 200000, 350000, 700000, 1100000, 2000000, 12000000];
+const _XXBZ_REWARDS = {
+    1: [51000, 61000, 71000, 81000, 91000, 101000, 111000, 122000, 122000],
+    2: [20, 24, 28, 33, 37, 41, 45, 49, 49],
+    3: [24, 29, 33, 38, 43, 48, 52, 57, 57],
+};
+const _XXBZ_ONCE_DIAMOND = 500;
+
+function _xxbz_hurt_rewards(box_id, hurt) {
+    let tier = -1;
+    while (tier + 1 < _XXBZ_TIERS.length && hurt >= _XXBZ_TIERS[tier + 1]) tier += 1;
+    const num = tier < 0 ? 0 : (_XXBZ_REWARDS[box_id]?.[tier] ?? 0);
+    if (num <= 0) return [];
+    if (box_id === 2) return [{ Goods: [_resource_entry(1605, 16050001, num)] }];
+    return [{ PlayerAttr: [_resource_entry(box_id === 1 ? 1112 : 1116, 0, num)] }];
+}
+
 function _build_xxbz_boss_fight_info(conn, player_id, box_id, box, ctx) {
     const [boss_mid, boss_name] = _XXBZ_BOSS_INFO[Math.trunc(box_id)] || [12010012, "Naraku Yokai"];
     const fight_info = _build_fight_info(
@@ -1389,7 +1407,7 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     if (!temp_unlimited_config.is_unlimited() && _as_int(state.RemainNum, 0) <= 0) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
     }
-    const hurt = Math.max(10000, _as_int(_arg(data, 3), 50000));
+    const hurt = Math.max(0, _as_int(_arg(data, 3), 0));
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
         return err("Không tìm thấy rương tương ứng!");
@@ -1406,7 +1424,7 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     state.XxbzInfo.RemainNum = state.RemainNum;
     state.XxbzInfo.CurrBoxId = box.Id;
 
-    const [reward_groups] = _make_reward_groups(7000, 0, 250);
+    const reward_groups = _xxbz_hurt_rewards(_as_int(box.TreasureId, 1), hurt);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "xxbz", state);
 
@@ -1440,16 +1458,17 @@ function _xxbz_drawreward(conn, player_id, data, ctx) {
     if (_as_int(box.IsPass, 0) !== 1) {
         return err("Chưa vượt ải, không thể nhận rương thưởng!");
     }
-    if (_as_int(box.IsDraw, 0) >= 1) {
+    const next_tier = _XXBZ_TIERS.find((t) => t > _as_int(box.DrawnMaxNum, 0));
+    if (next_tier === undefined || req_hurt !== next_tier) {
         return err("Đã nhận rương này rồi!");
     }
-    box.IsDraw = 1;
-    box.Status = 2;
-    if (req_hurt > 0) {
-        box.DrawnMaxNum = Math.max(_as_int(box.DrawnMaxNum, 0), req_hurt);
+    if (_as_int(box.HighestHurt, 0) < next_tier) {
+        return err("Chưa đạt sát thương yêu cầu!");
     }
+    box.DrawnMaxNum = next_tier;
+    box.Status = 2;
 
-    const [reward_groups] = _make_reward_groups(8000, 30);
+    const [reward_groups] = _make_reward_groups(0, _XXBZ_ONCE_DIAMOND);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "xxbz", state);
 

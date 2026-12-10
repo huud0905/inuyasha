@@ -28,6 +28,14 @@ function NewKissPickerView:ctor( args )
     	table.insert(self.mSpriteList, tempSprite)
     end
 
+    -- Sáng sẵn các lá đã đạt khi mở lại màn (cảnh truyền số lá vào lastKissCount)
+    if self.mNextKissCount == 0 and self.mLastKissCount > 0 then
+        self.mNextKissCount = math.min(KissCount, self.mLastKissCount)
+        for i = 1, self.mNextKissCount do
+            self.mSpriteList[i]:setOpacity(255)
+        end
+    end
+
     self:registerScriptHandler(function(event)
         if event == "exit" or event == "cleanup" then
             self:clearEmptyLayer()
@@ -85,8 +93,9 @@ function NewKissPickerView:startEffect( ... )
 	end
 
 	local elapsed = 0
-	schedule(self, function ( dt )
-		elapsed = elapsed + (dt or 0.016)
+	schedule(self, function ()
+		-- schedule() truyền node (không phải dt) vào callback
+		elapsed = elapsed + 0.016
 		if actionDoCount >= totalCount or elapsed >= 2.0 then
 			self:stopAllActions()
 			self:startAction()
@@ -161,8 +170,8 @@ function NewKissPickerView:startAction( ... )
 	end
 
 	local elapsed = 0
-	schedule(self, function ( dt )
-		elapsed = elapsed + (dt or 0.016)
+	schedule(self, function ()
+		elapsed = elapsed + 0.016
 		if actionDoCount >= totalCount or elapsed >= 2.5 then
 			finishAction()
 		end

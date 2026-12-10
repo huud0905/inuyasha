@@ -3636,12 +3636,17 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     save_feature_state(conn, playerId, "v600_xhzw_onekey", xhSt);
     const reward = buildBasicReward(20000, 16050001, 5, 1605);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    // Màn Ước chỉ có 6 lá (XhzwLipRelation 1..6): đổi nhanh = lên 6 lá và lưu vào state chung.
+    const wish = load_feature_state(conn, playerId, "xhzw", () => ({}));
+    wish.LipNum = 6;
+    wish.PerIntegral = 20;
+    save_feature_state(conn, playerId, "xhzw", wish);
     return ok({
-      Integral: 1000,
-      PerIntegral: 200,
-      AlterCount: xhSt.Count,
-      TotalAlterCount: 20,
-      LipNum: 10,
+      Integral: toInt(wish.Integral, 0),
+      PerIntegral: 20,
+      AlterCount: toInt(wish.AlterCount, 0),
+      TotalAlterCount: toInt(wish.TotalAlterCount, 0),
+      LipNum: 6,
       BaseGetGameResourceList: [reward],
     }, av);
   }
