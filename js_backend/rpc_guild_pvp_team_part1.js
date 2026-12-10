@@ -436,33 +436,51 @@ export function _handle_friend_message(conn, player_id, method, args, ctx) {
   const state = load_feature_state(conn, player_id, "friend_sta", _default_friend_sta_state);
   const target = _arg(args, 0, "");
   const target_ids = Array.isArray(target) ? [...target] : truthy(target) ? [pythonString(target)] : [];
+  const day = Math.floor((nowTs() + 25200) / 86400);
 
   if (method === "sendfriendsta") {
+    const sent_ids = state.sent_day === day ? state.sent_ids : [];
+    const seen = new Set(sent_ids.map(String));
     for (const tid of target_ids) {
-      if (!state.sent_ids.includes(tid)) state.sent_ids.push(tid);
-      mp.deliverFriendSta(conn, player_id, tid, 5);
+      const id = String(tid);
+      if (id === String(player_id)) return err("Không thể gửi thể lực cho chính mình!");
+      if (seen.has(id)) return err("Đã gửi thể lực cho người chơi này hôm nay!");
+      seen.add(id);
     }
+    if (target_ids.length === 0) return err("Chưa chọn người nhận thể lực!");
+    for (const tid of target_ids) mp.deliverFriendSta(conn, player_id, tid, 5);
+    state.sent_day = day;
+    state.sent_ids = [...sent_ids, ...target_ids];
     save_feature_state(conn, player_id, "friend_sta", state);
     return ok({ SendIds: target_ids, SentList: state.sent_ids });
   }
   if (method === "receivefriendsta") {
     const inbox = mp.loadFriendInbox(conn, player_id);
-    const gain_count = Math.max(1, target_ids.length);
-    for (const tid of target_ids) {
+    const received_today = state.receive_day === day ? state.received_today : 0;
+    const requested = new Map(target_ids.map((id) => [String(id), id]));
+    const pending = inbox.staGifts.filter((g) =>
+      Number(g.IsGet ?? 0) === 0 &&
+      (requested.size === 0 || requested.has(String(g.PlayerId)) || requested.has(String(g.Id))),
+    ).slice(0, Math.max(0, 10 - received_today));
+    if (pending.length === 0) return err("Không có thể lực để nhận hoặc đã đạt giới hạn hôm nay!");
+    const receive_ids = [];
+    for (const g of pending) {
+      const tid = requested.get(String(g.Id)) ?? requested.get(String(g.PlayerId)) ?? g.Id ?? g.PlayerId;
+      g.IsGet = 1;
+      receive_ids.push(tid);
       if (!state.received_ids.includes(tid)) state.received_ids.push(tid);
-      for (const g of inbox.staGifts) {
-        if (String(g.PlayerId) === String(tid) || String(g.Id) === String(tid)) g.IsGet = 1;
-      }
     }
+    state.receive_day = day;
+    state.received_today = received_today + pending.length;
     mp.saveFriendInbox(conn, player_id, inbox);
     save_feature_state(conn, player_id, "friend_sta", state);
     const avatar = _safe_grant(
-      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, Num: 5 * gain_count }] }], ctx,
+      conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1103, Num: 5 * pending.length }] }], ctx,
     );
     return ok({
-      ReceiveIds: target_ids,
+      ReceiveIds: [...new Set(receive_ids)],
       ReceivedList: state.received_ids,
-      STA: 5 * gain_count,
+      STA: 5 * pending.length,
     }, avatar);
   }
   return null;

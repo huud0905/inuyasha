@@ -8,6 +8,7 @@ import {
   load_feature_state,
   save_feature_state,
   spend_currency,
+  spend_resource_str,
   grant_reward_list,
   ok,
   err,
@@ -694,9 +695,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   if (key === "equip.giveequip") {
-    if (!(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited())) {
-      return err("Tính năng không khả dụng ở chế độ thường");
-    }
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
     let modelId = _int(arg(dataList, 0, 0));
     const arg0 = arg(dataList, 0);
     if (arg0 && typeof arg0 === "object" && !Array.isArray(arg0)) {
@@ -708,8 +707,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   // Fashion
-  if (key === "fashion.getfashionfortest" && !(process.env.INU_ALLOW_TEST_RPC === "1" || temp_unlimited_config.is_unlimited())) {
-    return err("Tính năng không khả dụng ở chế độ thường");
+  if (key === "fashion.getfashionfortest") {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
   }
   if (
     key === "fashion.getfashionfortest" ||
@@ -761,21 +760,28 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
       state.FashionInfo = owned;
     } else if (key.endsWith("dressup")) {
-      if (rawStr === EMPTY_ENTITY_ID || rawStr === "0" || !isValidFashionModelId(modelId)) {
+      const isEmptyEntity = arg(dataList, 0) === null || (typeof value === "string" && rawStr === "");
+      if (isEmptyEntity || rawStr === EMPTY_ENTITY_ID || rawStr === "0") {
         modelId = 0;
         state.DressModelId = 0;
       } else {
+        if (!targetObj) return err("Chưa sở hữu thời trang này!");
         state.DressModelId = modelId;
-        if (!targetObj) {
-          targetObj = { Id: nextNumericEntityId("87"), ModelId: modelId, FashionModelId: modelId, Step: 0 };
-          owned.push(targetObj);
-        }
       }
     } else if (key.endsWith("stepup")) {
-      state.FashionStep = _int(state.FashionStep, 0) + 1;
-      if (targetObj && typeof targetObj === "object") {
-        targetObj.Step = _int(targetObj.Step, 0) + 1;
+      if (!targetObj || typeof targetObj !== "object") return err("Chưa sở hữu thời trang này!");
+      const currentStep = _int(targetObj.Step, 0);
+      const nextStep = currentStep + 1;
+      const steps = apk_config_engine._load_items("FashionStepRelation.json")?.[modelId];
+      const cost = steps?.[currentStep]?.stepUpUse;
+      if (!steps?.[nextStep] || typeof cost !== "string" || !cost.trim()) {
+        return err("Không thể tăng bậc thời trang!");
       }
+      const [paid, spendAvatar, spendError] = spend_resource_str(conn, playerId, cost, context);
+      if (!paid) return err(spendError);
+      Object.assign(curAvatar, spendAvatar);
+      targetObj.Step = nextStep;
+      state.FashionStep = nextStep;
     } else {
       const idx = owned.findIndex((entry) => {
         if (entry && typeof entry === "object") {

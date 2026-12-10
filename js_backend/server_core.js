@@ -927,6 +927,32 @@ export function extractPlayerLoginCandidates(data) {
   return { cands, token, user_id_in, login_info, isValidTok };
 }
 
+const forbiddenRpcDataNames = new Set(["__proto__", "constructor", "prototype"]);
+
+export function validateRpcDataShape(value) {
+  let visited = 0;
+
+  function walk(node, depth) {
+    if (++visited > 5000 || depth > 8) return false;
+    if (typeof node === "string") return !forbiddenRpcDataNames.has(node);
+    if (typeof node === "number") return Number.isFinite(node) && Math.abs(node) <= Number.MAX_SAFE_INTEGER;
+    if (node === null || typeof node !== "object") return true;
+
+    if (!Array.isArray(node)) {
+      const prototype = Object.getPrototypeOf(node);
+      if (prototype !== Object.prototype && prototype !== null) return false;
+    }
+
+    for (const key in node) {
+      if (!Object.hasOwn(node, key)) continue;
+      if (forbiddenRpcDataNames.has(key) || !walk(node[key], depth + 1)) return false;
+    }
+    return true;
+  }
+
+  return walk(value, 0);
+}
+
 export function handleRpcRequest(conn, rawBodyStr) {
   try {
     let req = {};
@@ -946,6 +972,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
     const module_name = req.ModuleName || "";
     const method_name = req.MethodName || "";
     const data = req.Data || [];
+    if (!validateRpcDataShape(data)) {
+      return {
+        statusCode: 200,
+        data: { Status: -1, Msg: "Tham số không hợp lệ", Message: "Tham số không hợp lệ" },
+      };
+    }
     const session_id = String(req.Session || "").trim();
     const claimed_player_id = String(req.PlayerId || "").trim();
     let player_id = claimed_player_id;

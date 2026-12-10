@@ -1249,7 +1249,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, [_reward_entry(1111, 1000)], { IsReceive: true });
     }
     const lvId = Math.max(1, _int(item.Id ?? _arg(args, 0, 10), 10));
-    const lvDef = lvDefs.find((d) => d.Id === lvId) || { Id: lvId, NeedLv: lvId, Reward: `1111,0,${20 * lvId}` };
+    const lvDef = lvDefs.find((d) => d.Id === lvId);
+    if (!lvDef) return err("Mốc thưởng không tồn tại");
     if (state.LevelRewards.includes(lvId)) {
       return err("Bạn đã nhận quà cấp độ này rồi");
     }
@@ -2945,8 +2946,20 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
   // Money tree (Cây Tiền — 4432 / 6305 / 6405 -> TimedMoneyTreeLayer.lua).
   if (key.startsWith("timedmoneytree.")) {
-    const enumId = _int(_arg(args, 0, 0), 0);
-    const feature = `timed_money_tree_${enumId || 32}`;
+    const enumId = _int(_arg(args, 0, 0), 0) || 32;
+    if (enumId !== 32) {
+      const moduleKeys = ["4432", "6305", "6405"];
+      const activeInfo = admin_engine.getActiveTimedActivityOpenInfo(conn, now);
+      const isActive = moduleKeys.some((moduleKey) => {
+        const entries = activeInfo?.[moduleKey] || [];
+        return entries.some((entry) =>
+          _int(entry?.ExtraInfo?.ActivityEnumId, 0) === enumId ||
+          _int(entry?.ActivityId, 0) === enumId
+        );
+      });
+      if (!isActive) return err(_UNAVAILABLE);
+    }
+    const feature = `timed_money_tree_${enumId}`;
     const RELATION_COSTS = [20, 30, 40, 50, 60];
     const RELATION = RELATION_COSTS.map((c) => ({ Use: `1111,0,${c}` }));
     const SHOW_REWARDS = [
@@ -3023,7 +3036,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       BuyCount: 0,
       DrawnNums: [],
     });
-    if (_int(state.Day, 0) !== vnDayNow || String(state.EventInstanceId || "") !== treeEventInstId) {
+    const savedEventInstId = String(state.EventInstanceId || "");
+    const isCurrentEvent = savedEventInstId === treeEventInstId ||
+      (enumId === 32 && savedEventInstId === `0:${treeEnd}`);
+    if (_int(state.Day, 0) !== vnDayNow || !isCurrentEvent) {
       state = {
         Day: vnDayNow,
         EventInstanceId: treeEventInstId,
@@ -3031,6 +3047,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         BuyCount: 0,
         DrawnNums: [],
       };
+    } else {
+      state.EventInstanceId = treeEventInstId;
     }
     if (!Array.isArray(state.DrawnNums)) state.DrawnNums = [];
     state.Num = _int(state.Num ?? state.Shakes ?? 0, 0);

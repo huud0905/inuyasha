@@ -474,7 +474,7 @@ function _get_hero_reborn(conn, player_id, state, hero_id) {
   const key = String(hero_id);
   const hm = _hero_model_cfg_for_hero(conn, player_id, hero_id);
   const baseId = resolveHeroRebornClassId(hm) * 1000;
-  if (!heroes[key]) {
+  if (!Object.prototype.hasOwnProperty.call(heroes, key)) {
     heroes[key] = {
       HeroId: hero_id,
       RebornId: baseId,
@@ -506,83 +506,26 @@ function _reborn_recalc_avatar(conn, player_id, ctx) {
 }
 
 export function _handle_reborninfo(conn, player_id, key, data, ctx) {
-  const state = load_feature_state(conn, player_id, "reborn", _default_reborn_state);
   const hero_id = _arg(data, 0, "");
+  if (
+    !((typeof hero_id === "string" && hero_id.trim()) || (typeof hero_id === "number" && Number.isFinite(hero_id))) ||
+    ["__proto__", "constructor", "prototype"].includes(String(hero_id)) ||
+    !conn.execute("SELECT 1 FROM player_heroes WHERE player_id = ? AND id = ?", [player_id, hero_id]).fetchone()
+  ) {
+    return err("Tướng không tồn tại");
+  }
+  const state = load_feature_state(conn, player_id, "reborn", _default_reborn_state);
   const hero_reborn = _get_hero_reborn(conn, player_id, state, hero_id);
 
-  if (key === "reborninfo.activate") {
-    const slot_id = _safe_int(_arg(data, 1), 1);
-    let found = false;
-    for (const step of hero_reborn.RebornStepInfo) {
-      if (_safe_int(step.Num) === slot_id) {
-        step.Status = 1;
-        found = true;
-        break;
-      }
+  const singleSlot = key === "reborninfo.activate";
+  const activateOnly = singleSlot || key === "reborninfo.composeandactivateforonekey";
+  const singleStep = key === "reborninfo.reborn";
+  if (activateOnly || singleStep || key === "reborninfo.rebornmax") {
+    const slotId = singleSlot ? Number(_arg(data, 1)) : 0;
+    if (singleSlot && (!Number.isInteger(slotId) || slotId < 1 || slotId > 4)) {
+      return err("Ô chuyển sinh không hợp lệ");
     }
-    if (!found && slot_id >= 1 && slot_id <= 4) {
-      hero_reborn.RebornStepInfo.push({ Num: slot_id, Status: 1 });
-    }
-    save_feature_state(conn, player_id, "reborn", state);
-    const av = _reborn_recalc_avatar(conn, player_id, ctx);
-    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
-  }
-
-  if (key === "reborninfo.composeandactivateforonekey") {
-    for (const step of hero_reborn.RebornStepInfo) {
-      step.Status = 1;
-    }
-    save_feature_state(conn, player_id, "reborn", state);
-    const av = _reborn_recalc_avatar(conn, player_id, ctx);
-    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
-  }
-
-  if (key === "reborninfo.reborn") {
-    const baseId = _base_reborn_id_for_hero(conn, player_id, hero_id);
-    const curId = _safe_int(hero_reborn.RebornId, baseId);
-    const nextId = (curId < 1000 ? baseId : curId) + 1;
-    let canAdvance = true;
-    try {
-      const rbModels = apk_config_engine._load_items("RebornLvModel.json");
-      if (rbModels && typeof rbModels === "object" && Object.keys(rbModels).length > 0) {
-        canAdvance = Boolean(rbModels[String(nextId)] || rbModels[nextId]);
-      }
-    } catch (_) {}
-
-    const consumeAv = {};
-    if (canAdvance) {
-      hero_reborn.RebornId = nextId;
-      for (const step of hero_reborn.RebornStepInfo) {
-        step.Status = 0;
-      }
-      const idList = _arg(data, 1, []);
-      if (Array.isArray(idList) && idList.length > 0) {
-        const deployedRows = conn
-          .execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [player_id])
-          .fetchall();
-        const protectedIds = new Set([String(hero_id)]);
-        for (const dr of deployedRows) {
-          const dhid = dr.hero_id !== undefined ? dr.hero_id : dr[0];
-          if (dhid) protectedIds.add(String(dhid));
-        }
-        const safeIds = idList
-          .map((x) => String(x || "").trim())
-          .filter((cid) => cid && !protectedIds.has(cid));
-        if (safeIds.length > 0) {
-          const qtyMap = aggregateConsumeQuantities(safeIds);
-          consumeStackedEntityBatch(conn, player_id, "Hero", qtyMap, { avatar: consumeAv });
-        }
-      }
-    }
-    save_feature_state(conn, player_id, "reborn", state);
-    const av = _reborn_recalc_avatar(conn, player_id, ctx);
-    if (consumeAv.HeroInfo) {
-      av.HeroInfo = [...(av.HeroInfo || []), ...consumeAv.HeroInfo];
-    }
-    return ok(JSON.parse(JSON.stringify(hero_reborn)), av);
-  }
-
-  if (key === "reborninfo.rebornmax") {
+    const selectedDups = singleStep ? aggregateConsumeQuantities(_arg(data, 1, [])) : null;
     const baseId = _base_reborn_id_for_hero(conn, player_id, hero_id);
     let curId = _safe_int(hero_reborn.RebornId, baseId);
     if (curId < 1000) curId = baseId;
@@ -646,7 +589,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     // Collect clean duplicate hero cards (matches Lua checkHeroIsClean; Universal Stack aware)
     const cleanDupStacks = [];
     let totalCleanDups = 0;
-    if (!isMainHero && heroMid > 0) {
+    if (!activateOnly && !isMainHero && heroMid > 0) {
       const wfState = load_feature_state(conn, player_id, "v600_warfare", () => ({ Heroes: {} }));
       const dmState = load_feature_state(conn, player_id, "v600_demon", () => ({ Heroes: {} }));
       const wfHeroes = (wfState && typeof wfState.Heroes === "object" && wfState.Heroes) || {};
@@ -670,10 +613,17 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         const rRebornRaw = _safe_int(rbHeroes[rid]?.RebornId, 0);
         const rRebornProg = rRebornRaw >= 1000 ? (rRebornRaw % 1000) : rRebornRaw;
         if (rLv <= 1 && rStep === 0 && rLianti === 0 && rWfColor === 0 && rWfLv === 0 && rDemon === 0 && rRebornProg === 0) {
-          cleanDupStacks.push({ id: rid, remaining: rStack });
-          totalCleanDups += rStack;
+          const remaining = selectedDups ? selectedDups.get(rid) || 0 : rStack;
+          if (remaining > rStack) return err("Tướng tiêu hao không hợp lệ");
+          if (remaining <= 0) continue;
+          cleanDupStacks.push({ id: rid, remaining });
+          totalCleanDups += remaining;
         }
       }
+    }
+
+    if (selectedDups && cleanDupStacks.length !== selectedDups.size) {
+      return err("Tướng tiêu hao không hợp lệ");
     }
 
     const getSlotListForId = (rbId) => {
@@ -698,7 +648,8 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       return { Num: i + 1, Status: _safe_int(found?.Status, 0) ? 1 : 0 };
     });
 
-    for (let guard = 0; guard < 120; guard++) {
+    const maxSteps = activateOnly ? 0 : (singleStep ? 1 : 120);
+    for (let guard = 0; guard < maxSteps; guard++) {
       const nextId = curId + 1;
       const curCfg = rbModels[String(curId)] || rbModels[curId];
       const nextCfg = rbModels[String(nextId)] || rbModels[nextId];
@@ -707,11 +658,15 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         break;
       }
 
-      const reqLv = Math.max(0, _safe_int(curCfg.needLv, 0));
+      const reqLv = Math.max(0, _safe_int((singleStep ? nextCfg : curCfg).needLv, 0));
       if (heroLv < reqLv) {
         stopReason = "need_lv";
         needLv = reqLv;
         break;
+      }
+
+      if (singleStep && curSteps.some((st) => st.Status !== 1)) {
+        return err("Chưa kích hoạt đủ ô chuyển sinh");
       }
 
       // 1) Required reborn_goods for any unactivated doll slots on curId
@@ -778,7 +733,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
         stopReason = "no_material";
         break;
       }
-      if (totalCleanDups < reqDups) {
+      if (totalCleanDups < reqDups || (singleStep && totalCleanDups !== reqDups)) {
         stopReason = "no_same_hero";
         break;
       }
@@ -819,11 +774,12 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     }
 
     // Also activate any affordable unactivated doll slots on the final tier
-    const finalSlotsCfg = getSlotListForId(curId);
-    for (const st of curSteps) {
-      if (st.Status === 1) continue;
+    const finalSlotsCfg = singleStep ? [] : getSlotListForId(curId);
+    for (const st of singleStep ? [] : curSteps) {
+      if (st.Status === 1 || (singleSlot && st.Num !== slotId)) continue;
       const sc = finalSlotsCfg.find((x) => _safe_int(x?.num) === st.Num);
       const useMid = _safe_int(sc?.useModelID, 0);
+      if (activateOnly && (!sc || useMid <= 0)) continue;
       if (unlimited || useMid <= 0 || (rebornGoodsCounts.get(useMid) || 0) >= 1) {
         if (!unlimited && useMid > 0) {
           rebornGoodsCounts.set(useMid, Math.max(0, (rebornGoodsCounts.get(useMid) || 0) - 1));
@@ -835,6 +791,8 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     }
 
     if (stepsDone === 0 && activatedSlots === 0) {
+      if (activateOnly) return err("Không có ô chuyển sinh có thể kích hoạt");
+      if (singleStep) return err("Không đủ điều kiện chuyển sinh");
       return ok({
         ...JSON.parse(JSON.stringify(hero_reborn)),
         StepsDone: 0,
@@ -845,38 +803,50 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       });
     }
 
-    hero_reborn.RebornId = curId;
-    hero_reborn.RebornStepInfo = curSteps;
-    save_feature_state(conn, player_id, "reborn", state);
-
     const av = {};
-    if (!unlimited && totalSpentGold > 0) {
-      const [goldOk, newGold] = spend_currency(conn, player_id, "gold", totalSpentGold);
-      if (goldOk && newGold !== undefined) {
-        av.Gold = newGold;
-      }
-    }
-    if (!unlimited) {
-      for (const [mid, amt] of spentProps.entries()) {
-        const [, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 1605);
-        if (gAv?.GoodsInfo) {
-          av.GoodsInfo = { ...(av.GoodsInfo || {}), ...gAv.GoodsInfo };
-        }
-      }
-      for (const [mid, amt] of spentRebornGoods.entries()) {
-        const [, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 2701);
-        if (gAv?.RebornGoodsList) {
-          av.RebornGoodsList = { ...(av.RebornGoodsList || {}), ...gAv.RebornGoodsList };
-        }
-      }
-    }
     let depletedHeroIds = [];
-    if (consumedHeroQtyMap.size > 0) {
-      const batchRes = consumeStackedEntityBatch(conn, player_id, "Hero", consumedHeroQtyMap, { avatar: av });
-      depletedHeroIds = batchRes.depletedIds || [];
+    conn.execute("SAVEPOINT reborn_progress");
+    try {
+      if (!unlimited && totalSpentGold > 0) {
+        const [goldOk, goldAv] = spend_currency(conn, player_id, "gold", totalSpentGold);
+        if (!goldOk) throw new Error("Không đủ vàng");
+        Object.assign(av, goldAv);
+      }
+      if (!unlimited) {
+        for (const [mid, amt] of spentProps.entries()) {
+          const [goodsOk, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 1605);
+          if (!goodsOk) throw new Error("Không đủ nguyên liệu");
+          if (gAv?.GoodsInfo) {
+            av.GoodsInfo = { ...(av.GoodsInfo || {}), ...gAv.GoodsInfo };
+          }
+        }
+        for (const [mid, amt] of spentRebornGoods.entries()) {
+          const [goodsOk, gAv] = spend_goods(conn, player_id, mid, amt, ctx, 2701);
+          if (!goodsOk) throw new Error("Không đủ nguyên liệu chuyển sinh");
+          if (gAv?.RebornGoodsList) {
+            av.RebornGoodsList = { ...(av.RebornGoodsList || {}), ...gAv.RebornGoodsList };
+          }
+        }
+      }
+      if (consumedHeroQtyMap.size > 0) {
+        const batchRes = consumeStackedEntityBatch(conn, player_id, "Hero", consumedHeroQtyMap, { avatar: av });
+        const expected = [...consumedHeroQtyMap.values()].reduce((sum, qty) => sum + qty, 0);
+        if (batchRes.totalConsumed !== expected) throw new Error("Tướng tiêu hao không hợp lệ");
+        depletedHeroIds = batchRes.depletedIds || [];
+      }
+
+      hero_reborn.RebornId = curId;
+      hero_reborn.RebornStepInfo = curSteps;
+      save_feature_state(conn, player_id, "reborn", state);
+      conn.execute("RELEASE SAVEPOINT reborn_progress");
+    } catch (_) {
+      conn.execute("ROLLBACK TO SAVEPOINT reborn_progress");
+      conn.execute("RELEASE SAVEPOINT reborn_progress");
+      return err("Không thể hoàn tất chuyển sinh");
     }
 
     const slotAv = _reborn_recalc_avatar(conn, player_id, ctx);
+    if (activateOnly || singleStep) return ok(JSON.parse(JSON.stringify(hero_reborn)), { ...av, ...slotAv });
     Object.assign(av, slotAv);
 
     return ok(
@@ -1168,15 +1138,16 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
   }
 
   if (key === "guild.guildapply") {
+    const rawGuildId = _arg(data, 0, null);
+    const gidStr = typeof rawGuildId === "string" || typeof rawGuildId === "number" ? String(rawGuildId).trim() : "";
+    if (["__proto__", "constructor", "prototype"].includes(gidStr)) return err("Công Hội không tồn tại");
     if (activeGuild) {
       return ok(
         { GuildInfo: activeGuild, GuildId: String(activeGuild.Id), IsApply: 1 },
         { GuildId: String(activeGuild.Id), GuildName: String(activeGuild.Name || ""), IsEnterGuild: 1 },
       );
     }
-    const rawGuildId = _arg(data, 0, null);
-    const gidStr = rawGuildId !== undefined && rawGuildId !== null ? String(rawGuildId).trim() : "";
-    const targetGuild = gidStr ? reg.guilds?.[gidStr] : null;
+    const targetGuild = gidStr && reg.guilds && Object.hasOwn(reg.guilds, gidStr) ? reg.guilds[gidStr] : null;
     if (!targetGuild) return err("Công Hội không tồn tại");
     const canonicalGid = String(targetGuild.Id ?? targetGuild.GuildId ?? gidStr);
 
@@ -1513,6 +1484,11 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     else if (key === "friend.refusefriendapply") is_agree = false;
     else is_agree = Boolean(_arg(data, 1, true));
 
+    if (!target_id || target_id === String(player_id)) return err("Người chơi không hợp lệ");
+    const hasPendingApply = inbox.applies.some(m => String(m.SendPlayerId) === target_id) ||
+      messages.some(m => _safe_int(m.Type) === 1 && String(m.SendPlayerId) === target_id);
+    if (is_agree && !hasPendingApply) return err("Không có lời mời kết bạn");
+
     state.messages = messages.filter(m =>
       !(_safe_int(m.Type) === 1 && String(m.SendPlayerId) === target_id)
     );
@@ -1583,35 +1559,39 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   if (key === "friend.receivesta" || key === "friend.getsta" || key === "friend.receivefriendsta") {
     const target_id = String(_arg(data, 0, ""));
     let gained = 0;
-    for (const f of friends) {
-      if (!target_id || String(f.PlayerId) === target_id) {
-        if (_safe_int(f.IsGetSTA) === 0) {
-          f.IsGetSTA = 1;
-          f.IsReceiveSTA = 1;
-          f.CanGetSTA = 0;
-          gained += 2;
+    const receivedFrom = new Set();
+    for (const m of inbox.staGifts) {
+      if (!target_id || String(m.PlayerId) === target_id || String(m.Id) === target_id) {
+        const amount = _safe_int(m.STA, 5);
+        if (_safe_int(m.IsGet) === 0 && amount > 0) {
+          m.IsGet = 1;
+          gained += amount;
+          receivedFrom.add(String(m.PlayerId));
         }
       }
     }
-    for (const m of inbox.staGifts) {
+    for (const m of sta_messages) {
       if (!target_id || String(m.PlayerId) === target_id || String(m.Id) === target_id) {
-        if (_safe_int(m.IsGet) === 0) {
+        const amount = _safe_int(m.STA, 2);
+        if (_safe_int(m.IsGet) === 0 && amount > 0) {
           m.IsGet = 1;
-          gained += _safe_int(m.STA, 5);
+          gained = Math.max(gained, amount);
+          receivedFrom.add(String(m.PlayerId));
         }
+      }
+    }
+    if (gained <= 0) return err("Không có thể lực để nhận");
+
+    for (const f of friends) {
+      if (receivedFrom.has(String(f.PlayerId))) {
+        f.IsGetSTA = 1;
+        f.IsReceiveSTA = 1;
+        f.CanGetSTA = 0;
       }
     }
     mp.saveFriendInbox(conn, player_id, inbox);
-    for (const m of sta_messages) {
-      if (!target_id || String(m.PlayerId) === target_id || String(m.Id) === target_id) {
-        if (_safe_int(m.IsGet) === 0) {
-          m.IsGet = 1;
-          gained = Math.max(gained, _safe_int(m.STA, 2));
-        }
-      }
-    }
     save_feature_state(conn, player_id, "social", state);
-    const actualGain = gained > 0 ? gained : 2;
+    const actualGain = gained;
     const staAv = grant_reward_list(
       conn,
       player_id,

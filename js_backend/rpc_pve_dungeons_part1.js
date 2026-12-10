@@ -408,7 +408,11 @@ export function _bdd_make_floor_nodes(floor_id) {
 }
 
 export function _bdd_advance_floor(state) {
-    const next_floor = _as_int(state.Info.CurrFloor, 11) + 1;
+    const floor_id = _as_int(state.Info.CurrFloor, 11);
+    (state._ClearedFloorStars ??= {})[floor_id] = state.NodeInfo.reduce(
+        (sum, node) => sum + _as_int(node.StarCount), 0,
+    );
+    const next_floor = floor_id + 1;
     if (Object.hasOwn(_bdd_floor_nodes_map(), next_floor)) {
         state.Info.CurrFloor = next_floor;
         state.NodeInfo = _bdd_make_floor_nodes(next_floor);
@@ -473,6 +477,7 @@ export function _normalize_bdd_state(conn, player_id, state, ctx) {
     const can_use_star = _as_int(get(info, "CanUseStarCount", get(info, "LeftStar", star_count)));
     let curr_floor = Math.max(11, _as_int(info.CurrFloor, 11));
     const max_three_floor = _as_int(info.MaxThreeFloor, 10);
+    const reset_day = Math.floor((_now_ts() + 7 * 3600) / 86400);
 
     const valid_ids = new Set(Object.values(_bdd_floor_nodes_map()).flat());
     let nodes = [];
@@ -521,7 +526,7 @@ export function _normalize_bdd_state(conn, player_id, state, ctx) {
         MaxStarCount: max_star,
         FAP: Math.max(_as_int(info.FAP), player_fap, 10000),
         MaxThreeFloor: max_three_floor,
-        ResetCount: _as_int(info.ResetCount),
+        ResetCount: state._ResetDay === reset_day ? Math.max(0, _as_int(info.ResetCount)) : 0,
         NeedReset: hasEntries(info.NeedReset),
         NeedDrawReward: hasEntries(info.NeedDrawReward),
         NeedSelectBuff: hasEntries(info.NeedSelectBuff),
@@ -575,18 +580,30 @@ export function _bddinfo_info(conn, player_id, data, ctx) {
 export function _bddinfo_reset(conn, player_id, data, ctx) {
     const old_state = loadBdd(conn, player_id, ctx);
     const old_info = old_state.Info;
+    const reset_count = old_info.ResetCount + 1;
+    const reset_row = configRows("BddResetUseRelation.json")
+        .find((row) => _as_int(row?.ID) === reset_count);
+    if (!reset_row) return err("Đã hết lượt đặt lại hôm nay!");
+    const cost = _as_int(reset_row.useDiamond);
+    let avatar = null;
+    if (cost > 0 && !temp_unlimited_config.is_unlimited()) {
+        const [paid, spent_avatar] = spend_currency(conn, player_id, "diamond", cost);
+        if (!paid) return err("Không đủ kim cương!");
+        avatar = spent_avatar;
+    }
     const fresh = _default_bdd_state();
     fresh.Feats = old_state.Feats;
     fresh.Info.Feats = old_state.Feats;
     fresh.Info.FAP = old_info.FAP;
     fresh.Info.MaxStarCount = Math.max(old_info.MaxStarCount, old_info.StarCount);
     fresh.Info.MaxThreeFloor = old_info.MaxThreeFloor;
-    fresh.Info.ResetCount = _as_int(old_info.ResetCount) + 1;
+    fresh.Info.ResetCount = reset_count;
+    fresh._ResetDay = Math.floor((_now_ts() + 7 * 3600) / 86400);
     fresh.BuyShopInfo = old_state.BuyShopInfo;
     fresh.EquipShopInfo = old_state.EquipShopInfo;
     _normalize_bdd_state(conn, player_id, fresh, ctx);
     save_feature_state(conn, player_id, "bddinfo", fresh);
-    return ok(_bdd_response(fresh));
+    return ok(_bdd_response(fresh), avatar);
 }
 
 export function _bddinfo_getbuffs(conn, player_id, data, ctx) {
@@ -608,8 +625,7 @@ export function _bddinfo_getbuffs(conn, player_id, data, ctx) {
 function advanceBddAfterClaim(state) {
     const next_floor = state.Info.CurrFloor + 1;
     if (state.NodeInfo.every((node) => node.Passed) && Object.hasOwn(_bdd_floor_nodes_map(), next_floor)) {
-        state.Info.CurrFloor = next_floor;
-        state.NodeInfo = _bdd_make_floor_nodes(next_floor);
+        _bdd_advance_floor(state);
     }
 }
 
@@ -767,27 +783,40 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
 export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;
-    const floor_id = _as_int(_arg(data, 0), info.CurrFloor);
-    const stars = _as_int(_arg(data, 1), Math.max(3, get(info, "BeforeFloorStarCount", 3)));
-    const floorNodes = Array.isArray(state.NodeInfo) ? state.NodeInfo : [];
-    const allPassed = floorNodes.length > 0 && floorNodes.every((n) => Boolean(n && n.Passed));
-    const curr_floor = _as_int(info.CurrFloor, 1);
-    const max_claimable_floor = allPassed ? curr_floor : curr_floor - 1;
-    if (floor_id < 1 || floor_id > max_claimable_floor) {
+    const box_id = _as_int(_arg(data, 0), 0);
+    const stars = _as_int(_arg(data, 1), 0);
+    const floor_id = box_id >= 11 ? box_id : 11 + Math.floor((box_id - 1) / 3);
+    const legacy_stars = !state._ClearedFloorStars && floor_id === info.CurrFloor - 1
+        ? info.BeforeFloorStarCount : 0;
+    const floor_stars = _as_int(state._ClearedFloorStars?.[floor_id] ?? legacy_stars);
+    if (box_id < 1 || floor_stars <= 0 || floor_stars < stars) {
         return err("Chưa hoàn thành tầng này để mở rương!");
     }
-    if (info.BoxRewardIds.includes(floor_id)) {
+    const tier = configRows("BddRewardStarsRelation.json").find((row) =>
+        _as_int(row?.floorModelID) === floor_id && _as_int(row?.stars) === stars,
+    );
+    if (!tier?.reward) {
+        return err("Mốc sao nhận thưởng không hợp lệ!");
+    }
+    const claim_key = `${floor_id}:${stars}`;
+    const claims = state._BoxClaims ?? {};
+    const legacy_ids = state._LegacyBoxRewardIds ?? info.BoxRewardIds;
+    if (claims[claim_key] || legacy_ids.some((id) =>
+        id >= 11 ? Number(id) === floor_id : id > 0 && 11 + Math.floor((id - 1) / 3) === floor_id,
+    )) {
         return err("Đã nhận hộp thưởng tầng này rồi!");
     }
-    info.BoxRewardIds.push(floor_id);
+    const reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(
+        apk_full_parity_engine.resolve_bdd_star_box_reward(floor_id, stars),
+    );
+    if (reward_groups.length === 0) return err("Không tìm thấy phần thưởng!");
+    state._LegacyBoxRewardIds = legacy_ids.slice();
+    state._BoxClaims = claims;
+    claims[claim_key] = true;
+    if (!info.BoxRewardIds.includes(box_id)) info.BoxRewardIds.push(box_id);
     info.NeedDrawReward = false;
     if (!info.NeedSelectBuff) advanceBddAfterClaim(state);
 
-    const reward_floor = floor_id >= 11 ? floor_id : 11 + Math.max(0, Math.floor((floor_id - 1) / 3));
-    let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(
-        apk_full_parity_engine.resolve_bdd_star_box_reward(reward_floor, Math.max(3, stars)),
-    );
-    if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(10000, 50);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     state.BoxGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
@@ -1033,17 +1062,15 @@ export function _crusadeinfo_heropatrol(conn, player_id, data, ctx) {
 export function _crusadeinfo_refreshinfoforone(conn, player_id, data, ctx) {
     const state = loadCrusade(conn, player_id);
     const node_id = _as_int(_arg(data, 0), 1);
-    const now = _now_ts();
-    let updated = false;
-    for (const event of state.CrusadeEventInfo) {
-        if (_as_int(event.NodeId) === node_id) {
-            event.CreateTime = now;
-            event.Status = 1;
-            updated = true;
-        }
-    }
-    if (!updated) {
-        state.CrusadeEventInfo.push(crusadeEvent(nextId(state.CrusadeEventInfo), node_id, node_id, 1, now, 3000));
+    const target = findTerritory(state, node_id);
+    if (!target) return err("Lãnh địa không tồn tại!");
+    const event = state.CrusadeEventInfo.find((entry) => _as_int(entry.NodeId) === node_id);
+    if (!event) {
+        state.CrusadeEventInfo.push(
+            crusadeEvent(nextId(state.CrusadeEventInfo), node_id, target.CrusadeId, 1, _now_ts(), 3000),
+        );
+    } else if (_as_int(event.IsReceive) === 0) {
+        event.CreateTime = _now_ts();
     }
     save_feature_state(conn, player_id, "crusadeinfo", state);
     return ok({ CrusadeEventInfo: state.CrusadeEventInfo });
@@ -1063,6 +1090,8 @@ function buildCrusadeFightInfo(conn, player_id, node_id, ctx) {
 
 export function _crusadeinfo_getfightinfo(conn, player_id, data, ctx) {
     const node_id = _as_int(_arg(data, 0), 1);
+    const state = loadCrusade(conn, player_id);
+    if (!findTerritory(state, node_id)) return err("Lãnh địa không tồn tại!");
     return ok({ FightInfo: buildCrusadeFightInfo(conn, player_id, node_id, ctx) });
 }
 
@@ -1073,11 +1102,23 @@ export function _crusadeinfo_fight(conn, player_id, data, ctx) {
     if (!target) {
         return err("Lãnh địa không tồn tại!");
     }
-    target.IsUnlock = 1;
-    target.Status = 1;
-    target.HasReward = 1;
-
-    const [reward_groups] = _make_reward_groups(4000, 0, 150);
+    const first_conquest = _as_int(target.IsUnlock) === 0 && _as_int(target.Status) === 0;
+    let reward_groups = [];
+    if (first_conquest) {
+        target.IsUnlock = 1;
+        target.Status = 1;
+        target.HasReward = 1;
+        const pending = state.CrusadeEventInfo.some((event) =>
+            _as_int(event.NodeId) === node_id && _as_int(event.IsReceive) === 0
+            && _as_int(event.EventType) !== 2,
+        );
+        if (!pending) {
+            state.CrusadeEventInfo.push(
+                crusadeEvent(nextId(state.CrusadeEventInfo), node_id, target.CrusadeId, 1, _now_ts(), 3000),
+            );
+        }
+        [reward_groups] = _make_reward_groups(4000, 0, 150);
+    }
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "crusadeinfo", state);
 
@@ -1093,28 +1134,28 @@ export function _crusadeinfo_fight(conn, player_id, data, ctx) {
 
 export function _crusadeinfo_receiveeventreward(conn, player_id, data, ctx) {
     const state = loadCrusade(conn, player_id);
-    const event_id = _as_int(_arg(data, 0), 1);
-    let claimedAny = false;
-    for (const event of state.CrusadeEventInfo) {
-        if (_as_int(event.Id) === event_id || _as_int(event.NodeId) === event_id) {
-            if (_as_int(event.IsReceive, 0) === 0) {
-                event.IsReceive = 1;
-                claimedAny = true;
-            }
-        }
+    const node_id = _as_int(_arg(data, 0), 1);
+    const target = findTerritory(state, node_id);
+    if (!target) return err("Lãnh địa không tồn tại!");
+
+    const events = state.CrusadeEventInfo.filter((event) => _as_int(event.NodeId) === node_id);
+    const patrol = _as_int(target.Status) === 2;
+    const patrol_ready = patrol && _as_int(target.EndTime) <= _now_ts();
+    const event = events.find((entry) => _as_int(entry.IsReceive) === 0
+        && (_as_int(entry.EventType) !== 2 || patrol_ready));
+    const legacy_pending = events.length === 0 && _as_int(target.HasReward) > 0
+        && (!patrol || patrol_ready);
+    if (!event && !legacy_pending) return err("Không có sự kiện chờ nhận thưởng!");
+
+    if (event) {
+        event.IsReceive = 1;
+    } else {
+        const claimed = crusadeEvent(nextId(state.CrusadeEventInfo), node_id, target.CrusadeId, 1, _now_ts(), 3000);
+        claimed.IsReceive = 1;
+        state.CrusadeEventInfo.push(claimed);
     }
-    for (const territory of state.CrusadeInfo.TerritoryList) {
-        if (_as_int(territory.NodeId) === event_id) {
-            if (_as_int(territory.HasReward, 0) > 0 || territory.Status === 2) {
-                territory.HasReward = 0;
-                if (territory.Status === 2) territory.Status = 1;
-                claimedAny = true;
-            }
-        }
-    }
-    if (!claimedAny) {
-        return err("Sự kiện này đã nhận thưởng rồi!");
-    }
+    if (patrol_ready && (!event || _as_int(event.EventType) === 2)) target.Status = 1;
+    if (_as_int(target.Status) !== 2) target.HasReward = 0;
 
     const [reward_groups] = _make_reward_groups(5000, 20);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);

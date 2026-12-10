@@ -2376,6 +2376,9 @@ function loadGodIndiaState(conn, playerId) {
 }
 
 function handleGodIndia(conn, playerId, module, method, data, ctx) {
+  if (module === "godindiabig" && (method === "addgodindiabig" || method === "addgodindiasmall")) {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
+  }
   const st = loadGodIndiaState(conn, playerId);
 
   if (module === "godindiabig" && method === "addgodindiabig") {
@@ -4299,6 +4302,9 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
   }
 
   if (module === "goddomainchip") {
+    if (method === "addchipinfo") {
+      if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
+    }
     const chipState = load_feature_state(conn, playerId, "v600_chips", () => ({ Chips: [] }));
     if (!Array.isArray(chipState.Chips)) chipState.Chips = [];
 
@@ -4755,12 +4761,20 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ MountInfo: st.Mounts });
     }
     if (method === "goddomainmountcombat") {
-      const mountModelId = toInt(arg(data, 0, 26010001), 26010001);
-      st.PlaneModelId = (mountModelId >= 26010001 && mountModelId <= 26010007) ? mountModelId : 26010001;
-      st.ModelId = st.PlaneModelId;
-      if (!st.Mounts.some((m) => toInt(m.MountModelId, 0) === st.PlaneModelId)) {
-        st.Mounts.push({ MountModelId: st.PlaneModelId, Lv: 1 });
+      const mountModelId = toInt(arg(data, 0, 26010001), 0);
+      let ownedMount = st.Mounts.find((m) => toInt(m?.MountModelId, 0) === mountModelId);
+      if (mountModelId <= 0) return err("Bạn chưa sở hữu Pháp Bảo này");
+      if (!ownedMount && Array.isArray(st.MountList)) {
+        const listedMount = st.MountList.find((m) => toInt(m?.ModelId ?? m?.MountModelId ?? m, 0) === mountModelId);
+        if (listedMount !== undefined) {
+          ownedMount = { MountModelId: mountModelId, Lv: Math.max(1, toInt(listedMount?.Lv, 1)) };
+          st.Mounts.push(ownedMount);
+        }
       }
+      if (!ownedMount && mountModelId !== 26010001) return err("Bạn chưa sở hữu Pháp Bảo này");
+      st.PlaneModelId = mountModelId;
+      st.ModelId = mountModelId;
+      st.MountLv = Math.max(1, toInt(ownedMount?.Lv, 1));
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ PlaneModelId: st.PlaneModelId, ModelId: st.ModelId, MountLv: st.MountLv, SlotInfo: st.SlotInfo });
     }
@@ -4904,8 +4918,14 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return m;
     };
 
+    const rewardDay = Math.floor((now + 25200) / 86400);
+
     // Real-time / SocketMng map RPCs (shared stronghold & player positions via DB)
     if (method === "enter") {
+      const state = toInt(st.State, 0);
+      if (state !== 2 && state !== 3) {
+        return err("Chưa bắt đầu ghép trận Thần Vực");
+      }
       st.State = 3;
       st.CurrentPointId = toInt(arg(data, 0, 1), 1);
       const mapState = loadSharedMap();
@@ -4935,16 +4955,18 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ PointId: st.CurrentPointId });
     }
     if (method === "occupy") {
-      if (toInt(st.State, 0) !== 3) {
+      const mapState = loadSharedMap();
+      if (toInt(st.State, 0) !== 3 || !Object.hasOwn(mapState.ActivePlayers, String(playerId))) {
         return err("Chưa vào bản đồ chiến đấu Thần Vực");
       }
+      const rewardedOccupies = st.OccupyRewardDay === rewardDay ? toInt(st.DailyRewardedOccupies, 0) : 0;
+      if (rewardedOccupies >= 30) return err("Đã hết lượt nhận thưởng hôm nay");
       const pointId = toInt(arg(data, 0, 0), 0);
       if (pointId < 2 || pointId > 6) {
         return err("Cứ điểm tài nguyên không hợp lệ");
       }
-      const mapState = loadSharedMap();
       const existingPoint = mapState.Points[String(pointId)];
-      if (existingPoint && String(existingPoint.OwnerPlayerId) === String(playerId) && now - toInt(existingPoint.OccupyTime, 0) < 30) {
+      if (existingPoint && String(existingPoint.OwnerPlayerId) === String(playerId)) {
         return err("Bạn đã chiếm lĩnh cứ điểm này rồi");
       }
       if (existingPoint && existingPoint.OwnerPlayerId && String(existingPoint.OwnerPlayerId) !== String(playerId)) {
@@ -4957,6 +4979,8 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         return err("Thao tác chiếm cứ điểm quá nhanh");
       }
       st.LastOccupyAt = now;
+      st.OccupyRewardDay = rewardDay;
+      st.DailyRewardedOccupies = rewardedOccupies + 1;
       st.CurrentPointId = pointId;
       st.OccupyResNum = toInt(st.OccupyResNum, 0) + 1;
       st.Glory = toInt(st.Glory, 0) + 100;
@@ -4990,18 +5014,35 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ State: 0 });
     }
     if (method === "fight") {
-      if (toInt(st.State, 0) !== 3) {
+      const mapState = loadSharedMap();
+      if (toInt(st.State, 0) !== 3 || !Object.hasOwn(mapState.ActivePlayers, String(playerId))) {
         return err("Chưa vào bản đồ chiến đấu Thần Vực");
       }
+      const rewardedFights = st.FightRewardDay === rewardDay ? toInt(st.DailyRewardedFights, 0) : 0;
+      if (rewardedFights >= 30) return err("Đã hết lượt nhận thưởng hôm nay");
       if (now - toInt(st.LastFightAt, 0) < 3) {
         return err("Đang hồi chiến đấu Thần Vực");
       }
-      st.LastFightAt = now;
       const targetId = toStr(arg(data, 0, ""));
-      const fightObj = targetId && !mp.isBotPlayerId(targetId)
+      if (targetId === String(playerId) || (targetId && !Object.hasOwn(mapState.ActivePlayers, targetId))) {
+        return err("Đối thủ Thần Vực không hợp lệ");
+      }
+      const isRealOpponent = targetId && !mp.isBotPlayerId(targetId);
+      const fightObj = isRealOpponent
         ? mp.buildRealOpponentFightInfo(conn, playerId, targetId, ctx, 12012005, 25000, "goddomain")
         : _round32g_fight_info(conn, playerId, ctx, 12012005, 25000, true, false, "goddomain", 1);
-      const isWin = toInt(fightObj?.IsWinFight, 1) === 1;
+      let isWin = toInt(fightObj?.IsWinFight, 1) === 1;
+      if (!isRealOpponent && fightObj) {
+        const teamData = fightObj.FightObjs?.[0]?.TeamData;
+        const playerFap = toInt(teamData?.[0]?.Fap, 0);
+        const enemyFap = toInt(teamData?.[1]?.Fap, 0);
+        isWin = playerFap <= 0 || enemyFap <= 0 || playerFap >= enemyFap;
+        fightObj.FightResult = isWin ? 1 : 0;
+        fightObj.Star = isWin ? 3 : 0;
+      }
+      st.LastFightAt = now;
+      st.FightRewardDay = rewardDay;
+      st.DailyRewardedFights = rewardedFights + 1;
       const gloryGain = isWin ? 120 : 40;
       if (isWin) {
         st.KillNum = toInt(st.KillNum, 0) + 1;

@@ -486,7 +486,18 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (key === "player.alterplayerheadid") {
     const value = arg(data, 0, 0);
-    const head_id = _int(isDict(value) ? get(value, "HeadImageId", 0) : value);
+    const head_id = isDict(value) ? get(value, "HeadImageId", 0) : value;
+    if (!Number.isSafeInteger(head_id) || head_id <= 0) {
+      return err("Ảnh đại diện không hợp lệ");
+    }
+    const current_head_id = _player_dict(conn, player_id).head_image_id;
+    if (head_id !== current_head_id) {
+      const owned_hero = conn.execute(
+        "SELECT 1 FROM player_heroes WHERE player_id = ? AND hero_model_id = ? LIMIT 1",
+        [player_id, head_id],
+      ).fetchone();
+      if (!owned_hero) return err("Ảnh đại diện không hợp lệ");
+    }
     _set_player_field(conn, player_id, "head_image_id", head_id);
     return ok({}, { HeadImageId: head_id });
   }
@@ -499,6 +510,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (key === "player.addstarcount") {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
     const state = _state(conn, player_id, "player", emptyState);
     state.StarCount = _int(state.StarCount) + Math.max(1, _int(arg(data, 0, 1), 1));
     _save(conn, player_id, "player", state);
@@ -1604,6 +1616,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (key === "treasuredebris.givetreasuredebris") {
+    if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
     const item = _selected_item(data);
     const model_id = _int(get(item, "GoodsModelId", arg(data, 0, 15040101)));
     const count = Math.max(1, _int(get(item, "Num", 1), 1));
@@ -1689,6 +1702,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   }
 
   if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritlvupmax", "spiritsell"].includes(method)) {
+    if (method === "addspirittest" && process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
     const state = _state(conn, player_id, "warfarespirit", emptyState);
     let spirits = _list(state.Items).map((entry) =>
       hydrateWarfarespiritObject(entry?.ModelId ?? entry?.WarfarespiritModelId, entry, entry?.Id || nextNumericEntityId("8")),

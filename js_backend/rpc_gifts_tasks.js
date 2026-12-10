@@ -840,10 +840,6 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
       return ok({ ChargeNum: state.ChargeNum, DrawNums: state.DrawNums });
     }
     const amount = _integer(args, 0);
-    if (amount === null || amount > state.ChargeNum || state.DrawNums.includes(amount)) {
-      return err(UNAVAILABLE);
-    }
-    state.DrawNums.push(amount);
     const tierRewards = {
       6: [
         _resource(1111, 200),
@@ -878,16 +874,21 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
         _resource(1112, 10000000),
       ],
     };
-    const rewards =
-      tierRewards[amount] ??
-      apk_full_parity_engine.resolve_charge_box_reward(_player_level(conn, player_id)) ??
-      _welcome_resources();
+    if (
+      amount === null ||
+      !Object.prototype.hasOwnProperty.call(tierRewards, amount) ||
+      !(amount <= state.ChargeNum) ||
+      state.DrawNums.includes(amount)
+    ) {
+      return err(UNAVAILABLE);
+    }
+    state.DrawNums.push(amount);
     return _claim(
       conn,
       player_id,
       feature,
       state,
-      rewards,
+      tierRewards[amount],
       ctx,
       { ChargeNum: state.ChargeNum, DrawNums: state.DrawNums }
     );
@@ -932,16 +933,25 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
     const modelId = _integer(args, 0);
     const row = rows[modelId];
     const threshold = _integer(args, 1);
-    if (!row || threshold === null || threshold > row.ReachedNum || row.DrawNumList.includes(threshold)) {
+    if (
+      !row ||
+      threshold === null ||
+      !Number.isFinite(row.ReachedNum) ||
+      threshold > row.ReachedNum ||
+      row.DrawNumList.includes(threshold)
+    ) {
+      return err(UNAVAILABLE);
+    }
+    const matched = Array.isArray(row.RewardList)
+      ? row.RewardList.find((r) => Number(r?.NeedReachedNum) === threshold)
+      : undefined;
+    if (!matched) {
       return err(UNAVAILABLE);
     }
     row.DrawNumList.push(threshold);
     let claimRewards = null;
-    if (modelId !== LEVEL_TASK_ID && Array.isArray(row.RewardList)) {
-      const matched = row.RewardList.find((r) => Number(r?.NeedReachedNum) === threshold);
-      if (matched && Array.isArray(matched.ResourceList) && matched.ResourceList.length > 0) {
-        claimRewards = matched.ResourceList;
-      }
+    if (modelId !== LEVEL_TASK_ID && Array.isArray(matched.ResourceList) && matched.ResourceList.length > 0) {
+      claimRewards = matched.ResourceList;
     }
     if (!claimRewards) {
       claimRewards = apk_story_fap_engine.reward_dict_to_flat_list(
