@@ -14,6 +14,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import {
   err,
+  get_goods_qty,
   grant_reward_list,
   load_feature_state,
   ok,
@@ -191,7 +192,27 @@ function _load_xhzw_configs() {
         lip_weights.push([lip, weight]);
       }
     }
-    _XHZW_CONFIG_CACHE = [reward_rows, lip_integral, lip_weights, cfg];
+    const reward_pools = reward_rows.map((row, index) => {
+      const pool = new Set();
+      for (const [source_index, source] of reward_rows.entries()) {
+        const [type, model_id, count] = String(source.rewardResource ?? "").split(",").map(Number);
+        const equipment = type === 1301 || type === 1303;
+        if (index === 9 ? !equipment : Math.abs(index - source_index) > 2) continue;
+        if (equipment) {
+          pool.add(`${type},${model_id},1`);
+        } else if (type === 1111 || type === 1112 || type === 1117) {
+          const scaled = Math.round(count * row.needIntegral / source.needIntegral);
+          const amount = type === 1111 ? scaled : Math.round(scaled / 1000) * 1000;
+          pool.add(`${type},${model_id},${Math.max(1, amount)}`);
+        }
+      }
+      return [...pool];
+    });
+    const refresh_prices = Object.values(apk_config_engine._load_items("XhzwRewardRefreshPriceRelation.json") || {})
+      .sort((a, b) => _safe_int(a.num, 0) - _safe_int(b.num, 0));
+    const vip_caps = new Map(Object.values(apk_config_engine._load_items("VipModel.json") || {})
+      .map(row => [_safe_int(row.LV, 0), _safe_int(row.XHZWRewardRefreshMaxNum, 1)]));
+    _XHZW_CONFIG_CACHE = [reward_rows, lip_integral, lip_weights, cfg, reward_pools, refresh_prices, vip_caps];
   }
   return _XHZW_CONFIG_CACHE;
 }
@@ -219,7 +240,7 @@ function _default_xhzw_state() {
 }
 
 function _sync_xhzw_state(state) {
-  const [reward_rows, lip_integral, , ] = _load_xhzw_configs();
+  const [reward_rows] = _load_xhzw_configs();
   const existing = state.XhzwRewardInfo || [];
   const by_id = {};
   for (const entry of existing) {
@@ -237,9 +258,12 @@ function _sync_xhzw_state(state) {
     if (status === 3 && integral >= _safe_int(row.needIntegral, 0)) {
       status = 1;
     }
+    const resource = previous.RewardResource;
+    const valid_resource = typeof resource === "string" &&
+      /^\s*0*[1-9]\d*\s*,\s*\d+\s*,\s*0*[1-9]\d*\s*$/.test(resource);
     synced.push({
       RewardId: _safe_int(row.ID, 0),
-      RewardResource: String(row.rewardResource ?? ""),
+      RewardResource: valid_resource ? resource : String(row.rewardResource ?? ""),
       RewardStatus: status,
     });
   }
@@ -263,14 +287,31 @@ function _weighted_xhzw_lip(weights) {
 
 export function _handle_xhzw(conn, player_id, key, data, ctx) {
   const state = load_feature_state(conn, player_id, "xhzw", _default_xhzw_state);
+  const now = nowTs();
+  const day = Math.floor((now + 25200) / 86400);
+  const reset = state.Day !== day;
+  if (reset) {
+    state.TurnCount = 0;
+    state.AlterCount = 0;
+    state.TotalAlterCount = 0;
+    state.RewardRefreshCount = 0;
+    state.Day = day;
+    state.LastRefreshTime = now;
+  }
   _sync_xhzw_state(state);
-  const [, lip_integral, lip_weights] = _load_xhzw_configs();
+  if (reset) save_feature_state(conn, player_id, "xhzw", state);
+  const [, lip_integral, lip_weights, cfg, reward_pools, refresh_prices, vip_caps] = _load_xhzw_configs();
+  const unlimited = temp_unlimited_config.is_unlimited();
 
   if (key === "xhzw.getxhzwinfo") {
     return ok(JSON.parse(JSON.stringify(state)));
   }
 
   if (key === "xhzw.xhzwturn") {
+    if (!unlimited && _safe_int(state.TurnCount, 0) >= _safe_int(cfg.maxNum, 5)) {
+      return err("Hôm nay đã hết lượt Ước");
+    }
+    if (_safe_int(state.LipNum, 0) > 0) return err("Hãy nhận điểm (OK) trước khi Ước tiếp");
     const lip = _weighted_xhzw_lip(lip_weights);
     state.TurnCount = _safe_int(state.TurnCount, 0) + 1;
     state.LipNum = lip;
@@ -282,14 +323,24 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
   }
 
   if (key === "xhzw.xhzwalterluck") {
-    const alter_type = _safe_int(_arg(data, 0), 1);
+    const old_lip = _safe_int(state.LipNum, 0);
+    if (old_lip <= 0) return err("Hãy Ước trước khi Đổi Vận");
+    if (old_lip >= 6) return err("Đã đạt tối đa 6 lá");
     let av = null;
-    if (alter_type === 3 && !temp_unlimited_config.is_unlimited()) {
-      const [paid, av_spend] = spend_currency(conn, player_id, "diamond", 20);
-      if (!paid) return err("Không đủ Kim Cương");
-      av = av_spend;
+    if (!unlimited && _safe_int(state.TotalAlterCount, 0) >= state.MaxFreeRefreshNum) {
+      const [, item_id, item_cost] = String(cfg.refreshUseResource ?? "1605,16050012,1").split(",").map(Number);
+      const [, , gold_cost] = String(cfg.refreshUse ?? "1112,0,80000").split(",").map(Number);
+      const [used_item, item_avatar] = get_goods_qty(conn, player_id, item_id) >= item_cost
+        ? spend_goods(conn, player_id, item_id, item_cost, ctx)
+        : [false, null];
+      if (used_item) {
+        av = item_avatar;
+      } else {
+        const [paid, gold_avatar] = spend_currency(conn, player_id, "gold", gold_cost);
+        if (!paid) return err("Không đủ Vàng");
+        av = gold_avatar;
+      }
     }
-    const old_lip = _safe_int(state.LipNum, 1);
     const increment = Math.random() < 0.66 ? 1 : 2;
     const new_lip = Math.min(6, Math.max(1, old_lip) + increment);
     state.AlterCount = _safe_int(state.AlterCount, 0) + 1;
@@ -310,7 +361,9 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
   }
 
   if (key === "xhzw.xhzwalterlucklock") {
-    const gained = lip_integral[_safe_int(state.LipNum, 0)] ?? Math.max(1, _safe_int(state.PerIntegral, 1));
+    const lip = _safe_int(state.LipNum, 0);
+    if (lip <= 0) return ok({ ...JSON.parse(JSON.stringify(state)), BaseGetGameResourceList: [] });
+    const gained = lip_integral[lip] ?? Math.max(1, _safe_int(state.PerIntegral, 1));
     state.Integral = _safe_int(state.Integral, 0) + gained;
     state.PerIntegral = 0;
     state.LipNum = 0;
@@ -322,14 +375,19 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
   }
 
   if (key === "xhzw.refreshxhzwrewardlist") {
-    const refresh_type = _safe_int(_arg(data, 0), 1);
+    const refresh_count = _safe_int(state.RewardRefreshCount, 0);
     let av = null;
-    if (refresh_type === 3 && !temp_unlimited_config.is_unlimited()) {
-      const [paid, av_spend] = spend_currency(conn, player_id, "diamond", 100);
+    if (refresh_count > 0 && !unlimited) {
+      const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+      const vip = _safe_int(player?.vip ?? player?.[0], 0);
+      const cap = vip_caps.get(vip) ?? vip_caps.get(0) ?? 1;
+      if (refresh_count > cap) return err("Đã hết lượt làm mới hôm nay");
+      const price = refresh_prices.find(row => _safe_int(row.num, 0) === refresh_count) ?? refresh_prices.at(-1);
+      const [paid, av_spend] = spend_currency(conn, player_id, "diamond", _safe_int(price?.diamond, 100));
       if (!paid) return err("Không đủ Kim Cương");
       av = av_spend;
     }
-    state.RewardRefreshCount = _safe_int(state.RewardRefreshCount, 0) + 1;
+    state.RewardRefreshCount = refresh_count + 1;
     const rewards = state.XhzwRewardInfo || [];
     const all_claimed = rewards.length === 10 && rewards.every(
       e => e && typeof e === "object" && _safe_int(e.RewardStatus, 0) === 2
@@ -339,8 +397,13 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
       for (const entry of rewards) {
         entry.RewardStatus = 3;
       }
-    } else {
-      _sync_xhzw_state(state);
+    }
+    for (const [index, entry] of rewards.entries()) {
+      if (entry.RewardStatus === 2) continue;
+      const candidates = reward_pools[index].filter(resource => resource !== entry.RewardResource);
+      if (candidates.length > 0) {
+        entry.RewardResource = candidates[Math.floor(Math.random() * candidates.length)];
+      }
     }
     save_feature_state(conn, player_id, "xhzw", state);
     return ok(
