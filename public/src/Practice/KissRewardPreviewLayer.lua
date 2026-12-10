@@ -66,10 +66,6 @@ function KissRewardPreviewLayer:enterTransitionFinish()
     self.mBgSprite:addChild(line)
     line:setPosition(cc.p(self.mBgSprite:getContentSize().width / 2, self.mBgSprite:getContentSize().height / 2 + 30))
 
-    table.sort(self.mGoodsList, function(n1, n2)
-        return n1.RewardId < n2.RewardId
-    end)
-
     --刷新按钮
     self.mRefreshButoon = ui.newButton({
         normalImage = "c_7.png",
@@ -200,22 +196,37 @@ function KissRewardPreviewLayer:refreshUi()
 
     --可领取的物品
     self.mCanGetGood  = {}
-    for i, v in pairs(self.mGoodsList) do
+    local rewards = {}
+    for index, v in ipairs(self.mGoodsList) do
         if v.RewardStatus == 1 then
             table.insert(self.mCanGetGood, v)
         end
+        rewards[#rewards + 1] = {slot = tonumber(v.RewardId) or index, index = index, reward = v}
     end
+    table.sort(rewards, function(a, b)
+        if a.slot == b.slot then
+            return a.index < b.index
+        end
+        return a.slot < b.slot
+    end)
 
-    for i, v in pairs(self.mGoodsList) do
-        local goods = splitStrBySep(v.RewardResource, ",")
-        local goodsCard = createCardNode({resourceTypeSub = goods[1], modelId = goods[2], num = goods[3],cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder}, isTouch = true, nameOutlineColor = ColorList.ccOutline})
+    local function renderCard(i, v)
+        local goods = type(v.RewardResource) == "string" and splitStrBySep(v.RewardResource, ",") or {}
+        local resourceTypeSub, modelId, num = tonumber(goods[1]), tonumber(goods[2]), tonumber(goods[3])
+        if not (resourceTypeSub and modelId and num) then
+            print("[KissRewardPreview] card", i, "invalid RewardResource", v.RewardResource)
+            return
+        end
+        local goodsCard = createCardNode({resourceTypeSub = resourceTypeSub, modelId = modelId, num = num,cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder}, isTouch = true, nameOutlineColor = ColorList.ccOutline})
         goodsCard:setPosition(positionList[i])
         self.mGoodNode:addChild(goodsCard)
 
         if i == 10 then
             local special = cc.Sprite:create("xyzy_11.png")
-            goodsCard:addChild(special)
-            special:setPosition(cc.p(goodsCard:getContentSize().width * 0.5, goodsCard:getContentSize().height * 0.5))
+            if special then
+                goodsCard:addChild(special)
+                special:setPosition(cc.p(goodsCard:getContentSize().width * 0.5, goodsCard:getContentSize().height * 0.5))
+            end
         end
 
         --需要积分
@@ -260,26 +271,54 @@ function KissRewardPreviewLayer:refreshUi()
         self.mGoodNode:addChild(tagLable)
 
         if v.RewardStatus == 1 then
-            local canGet = cc.Sprite:create("xyzy_38.png")
+            local canGet = cc.Sprite:create("xyzy_38.png") or ui.newLabel({
+                text = TR("可领取"),
+                font = _FONT_DEFAULT,
+                size = 18,
+            })
             goodsCard:addChild(canGet,100)
             canGet:setPosition(cc.p(goodsCard:getContentSize().width * 0.7, goodsCard:getContentSize().height * 0.93))
         elseif v.RewardStatus == 2 then
             local getSprite = cc.Sprite:create("dwdh_6.png")
-            goodsCard:addChild(getSprite,100)
-            getSprite:setPosition(cc.p(goodsCard:getContentSize().width * 0.23, goodsCard:getContentSize().height * 0.93))
-
+            local badgePosition = cc.p(goodsCard:getContentSize().width * 0.23, goodsCard:getContentSize().height * 0.93)
             local lingqu =  ui.newLabel({
                 text = "{ffffff}"..TR("已领取"),
                 font = _FONT_DEFAULT,
                 needShadow = true,
                 size = 24,
             })
-            lingqu:setPosition(cc.p(getSprite:getContentSize().width * 0.5, getSprite:getContentSize().height * 0.45))
             lingqu:setRotation(-25)
-            getSprite:addChild(lingqu)
+            if getSprite then
+                goodsCard:addChild(getSprite,100)
+                getSprite:setPosition(badgePosition)
+                lingqu:setPosition(cc.p(getSprite:getContentSize().width * 0.5, getSprite:getContentSize().height * 0.45))
+                getSprite:addChild(lingqu)
+            else
+                lingqu:setPosition(badgePosition)
+                goodsCard:addChild(lingqu,100)
+            end
 
         elseif v.RewardStatus == 3 then
 --            tagLable:setString(lablelist[3])
+        end
+    end
+
+    local function cardTraceback(err)
+        if debug and debug.traceback then
+            return debug.traceback(tostring(err), 2)
+        end
+        return tostring(err)
+    end
+
+    for _, entry in ipairs(rewards) do
+        local i = entry.slot
+        if positionList[i] and XhzwRewardModel.items[i] then
+            local ok, err = xpcall(function()
+                renderCard(i, entry.reward)
+            end, cardTraceback)
+            if not ok then
+                print("[KissRewardPreview] card", i, err)
+            end
         end
     end
 
