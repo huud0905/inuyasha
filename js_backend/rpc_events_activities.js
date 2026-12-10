@@ -3172,6 +3172,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.recruit") {
+      // Strictly verify an active 9300 Timed Recruit banner is live right now
+      const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn, now);
+      const active9300 = Array.isArray(activeOpen?.["9300"]) ? activeOpen["9300"] : [];
+      const bannerLive = active9300.some(
+        (it) => _int(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === activeEnumId
+      );
+      if (active9300.length === 0 || (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive)) {
+        return err("Sự kiện Chiêu Mộ Hạn Giờ hiện không mở hoặc đã kết thúc!");
+      }
       if (_int(state.DrawGoldHero, 1) === 0) {
         return err("Vui lòng chọn Tướng Đỏ trước khi chiêu mộ tiếp");
       }

@@ -178,7 +178,8 @@ if not _G.__inuSafeIntCoerce then
   local mtype = math.type
   local function toIntFloor(v)
     if v ~= nil and mtype and mtype(v) == "float" then
-      return v < 0 and math.ceil(v) or math.floor(v)
+      local i = v < 0 and math.ceil(v) or math.floor(v)
+      return (math.tointeger and math.tointeger(i)) or i
     end
     return v
   end

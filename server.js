@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r458";
+const APP_VERSION = "r459";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5736,7 +5736,8 @@ async function main() {
               reqDb.conn,
               matches.accountIds.length ? matches.accountIds : [accountId]
             );
-            const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey });
+            const paySv = portalApi.getAccountSessionVersion(reqDb.conn, accountId);
+            const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey, sv: paySv });
             const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
             if (peerSynced) {
               await reqDb.flushWritesFast(3000);
@@ -5761,6 +5762,9 @@ async function main() {
           if (snapshotStore) await snapshotStore.ensurePlayerLoaded(pid);
           const reqDb = makeRequestDb(db.getConnection());
           try {
+            if (!portalApi.isPayTokenSessionValid(reqDb.conn, tok)) {
+              return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại!" }, 401);
+            }
             const ownerRow = reqDb.conn
               .execute("SELECT player_id, account_id FROM players WHERE player_id = ? LIMIT 1", [pid])
               .fetchone();
@@ -5858,6 +5862,9 @@ async function main() {
                   .map((v) => String(v || "").trim())
                   .filter(Boolean);
                 if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing([...new Set(tokCands)]);
+              }
+              if (!portalApi.isPayTokenSessionValid(reqDb.conn, tok)) {
+                return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hiệu lực do thay đổi bảo mật, vui lòng đăng nhập lại!" }, 401);
               }
               if (pathLower === "/api/portal/change-password") {
                 out = await portalApi.portalChangePassword(reqDb.conn, tok, payload);
@@ -6115,6 +6122,9 @@ async function main() {
           }
           const pConn = db.getConnection();
           try {
+            if (!portalApi.isPayTokenSessionValid(pConn, tok)) {
+              return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hiệu lực, vui lòng đăng nhập lại!" }, 401);
+            }
             const ownerRow = pid
               ? pConn.execute("SELECT player_id, account_id, diamond, vip FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone()
               : null;

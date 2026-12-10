@@ -347,7 +347,8 @@ local function installLuaRuntimeShims(onlyOtaBridges)
         local mtype = math.type
         local function toIntTrunc(v)
             if v ~= nil and mtype and mtype(v) == "float" then
-                return v < 0 and math.ceil(v) or math.floor(v)
+                local i = v < 0 and math.ceil(v) or math.floor(v)
+                return (math.tointeger and math.tointeger(i)) or i
             end
             return v
         end
@@ -656,7 +657,9 @@ local function installLuaRuntimeShims(onlyOtaBridges)
             _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = false
 
             local okBoot, errBoot = xpcall(function()
-                require("game").new():run()
+                local gameMod = require("game")
+                local g = (type(gameMod) == "table" and gameMod) or _G.game
+                g.new():run()
             end, _G.__G__TRACKBACK__ or function(e) return tostring(e) end)
             if not okBoot then
                 safeLog("Soft-reboot boot error: " .. tostring(errBoot))
@@ -828,7 +831,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                     local st = (okProg and type(prog) == "table") and tonumber(prog.state) or 0
                     local okRun, running = pcall(_G.InuOta.isRunning)
                     local otaFn = _G.InuOta.checkAndUpdate or _G.InuOta.checkAndUpdateAsync
-                    if not (okRun and running) and st == 0 and type(otaFn) == "function" then
+                    if not (okRun and running) and (st == 0 or st == 6) and type(otaFn) == "function" then
                         pcall(otaFn)
                     end
                 end

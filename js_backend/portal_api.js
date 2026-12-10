@@ -66,8 +66,11 @@ export function clearPortalOverviewCache() {
 
 export function getPortalOverview(conn, opts = {}) {
   const version = String(opts.version || "");
-  const serverId = Math.max(0, mp.safeInt(opts.serverId, 0));
+  const rawServerId = Math.max(0, mp.safeInt(opts.serverId, 0));
   const lbLimit = Math.max(1, Math.min(20, mp.safeInt(opts.limit, 10)));
+  const rawServers = admin_engine.getAdminServers(conn) || [];
+  const validServerIds = new Set(rawServers.map((s) => mp.safeInt(s?.id, 0)).filter((id) => id > 0));
+  const serverId = rawServerId > 0 && validServerIds.has(rawServerId) ? rawServerId : 0;
   const cacheKey = `${serverId}:${lbLimit}:${version}`;
   const nowMs = Date.now();
   const hit = _overviewCache.get(cacheKey);
@@ -76,7 +79,6 @@ export function getPortalOverview(conn, opts = {}) {
   }
 
   const nowSec = nowTs();
-  const rawServers = admin_engine.getAdminServers(conn) || [];
   const servers = rawServers.map((s) => {
     const maint = admin_engine.getServerMaintenanceInfo(conn, s.id);
     const rawStatus = String(s.status ?? "normal").trim().toLowerCase();
@@ -201,6 +203,19 @@ export function getPortalOverview(conn, opts = {}) {
     },
   };
 
+  // Prune expired cache entries and cap map size to prevent unbounded growth
+  if (_overviewCache.size >= 32) {
+    for (const [k, v] of _overviewCache.entries()) {
+      if (!v || nowMs - v.ts >= OVERVIEW_CACHE_TTL_MS) {
+        _overviewCache.delete(k);
+      }
+    }
+    while (_overviewCache.size >= 32) {
+      const oldest = _overviewCache.keys().next().value;
+      if (oldest === undefined) break;
+      _overviewCache.delete(oldest);
+    }
+  }
   _overviewCache.set(cacheKey, { ts: nowMs, data });
   return data;
 }
@@ -232,11 +247,88 @@ export function getAccountProfile(conn, accountId) {
   };
 }
 
+export function getAccountSessionVersion(conn, accountId) {
+  const aid = String(accountId || "").trim();
+  if (!aid) return 0;
+  const st = mp.loadSharedState(conn, `acct:${aid}`, "portal_session_ver", () => ({ v: 0 }));
+  return Math.max(0, mp.safeInt(st?.v, 0));
+}
+
+export function bumpAccountSessionVersion(conn, accountIdOrIds) {
+  const ids = [
+    ...new Set(
+      (Array.isArray(accountIdOrIds) ? accountIdOrIds : [accountIdOrIds])
+        .map((x) => String(x || "").trim())
+        .filter(Boolean)
+    ),
+  ];
+  let nextVer = 1;
+  const now = nowTs();
+  for (const aid of ids) {
+    const cur = getAccountSessionVersion(conn, aid);
+    const v = cur + 1;
+    if (v > nextVer) nextVer = v;
+    mp.saveSharedState(conn, `acct:${aid}`, "portal_session_ver", { v, updatedAt: now });
+  }
+  return nextVer;
+}
+
+export function isPayTokenSessionValid(conn, tok) {
+  if (!tok || (!tok.accountId && !tok.accountKey)) return false;
+  const matches = resolveAccountMatches(conn, {
+    accountId: tok.accountId,
+    accountKey: tok.accountKey,
+  });
+  const checkIds = matches.accountIds.length
+    ? matches.accountIds
+    : tok.accountId
+      ? [String(tok.accountId)]
+      : [];
+  const tokVer = Math.max(0, mp.safeInt(tok.sv, 0));
+  for (const aid of checkIds) {
+    const curVer = getAccountSessionVersion(conn, aid);
+    if (curVer > tokVer) return false;
+  }
+  return true;
+}
+
 export function resolveAccountMatches(conn, { accountId = "", accountKey = "" } = {}) {
   const aid = String(accountId || "").trim();
   const akey = String(accountKey || "").trim();
   const rowMap = new Map();
-  if (akey) {
+  let matchedById = null;
+
+  // Authoritative resolution: immutable account_id ALWAYS takes precedence over mutable account_key (email),
+  // preventing old tokens from resolving to a DIFFERENT newly registered account after an email change!
+  if (aid) {
+    const byId = conn
+      .execute(
+        "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE account_id = ? LIMIT 1",
+        [aid]
+      )
+      .fetchone();
+    if (byId && byId.account_id) {
+      matchedById = byId;
+      rowMap.set(String(byId.account_id), byId);
+      const idKey = String(byId.account_key || "").trim();
+      if (idKey) {
+        const siblings = conn
+          .execute(
+            "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5",
+            [idKey]
+          )
+          .fetchall();
+        for (const r of siblings) {
+          if (r && r.account_id && !rowMap.has(String(r.account_id))) {
+            rowMap.set(String(r.account_id), r);
+          }
+        }
+      }
+    }
+  }
+
+  // Only look up by accountKey directly when no local account_id row exists (e.g. cross-cluster login token)
+  if (!matchedById && akey) {
     const byKey = conn
       .execute(
         "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 5",
@@ -247,27 +339,11 @@ export function resolveAccountMatches(conn, { accountId = "", accountKey = "" } 
       if (r && r.account_id) rowMap.set(String(r.account_id), r);
     }
   }
-  if (aid) {
-    const byId = conn
-      .execute(
-        "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE account_id = ? LIMIT 1",
-        [aid]
-      )
-      .fetchone();
-    if (byId && byId.account_id) {
-      const kLow = String(byId.account_key || "").trim().toLowerCase();
-      // Only include byId if accountKey wasn't supplied, matches, or is a legacy sso_ stub
-      if (!akey || !kLow || kLow === akey.toLowerCase() || kLow.startsWith("sso_")) {
-        if (!rowMap.has(String(byId.account_id))) {
-          rowMap.set(String(byId.account_id), byId);
-        }
-      }
-    }
-  }
+
   const rows = Array.from(rowMap.values());
   const primaryRow =
+    matchedById ||
     rows.find((r) => akey && String(r.account_key || "").toLowerCase() === akey.toLowerCase()) ||
-    rows.find((r) => aid && String(r.account_id) === aid) ||
     rows[0] ||
     null;
   return {
@@ -448,7 +524,8 @@ export async function portalRegister(reqDb, body = {}) {
     });
   }
   const profile = getAccountProfile(reqDb.conn, accountId);
-  const payToken = vietqr.signPayToken({ accountId, accountKey: finalAccKey });
+  const sv = getAccountSessionVersion(reqDb.conn, accountId);
+  const payToken = vietqr.signPayToken({ accountId, accountKey: finalAccKey, sv });
   const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
   return {
     status: 200,
@@ -496,7 +573,8 @@ export async function portalLogin(reqDb, body = {}) {
   const matches = resolveAccountMatches(reqDb.conn, { accountId, accountKey: resolvedKey });
   const charIds = matches.accountIds.length ? matches.accountIds : [accountId];
   const characters = listAccountCharacters(reqDb.conn, charIds);
-  const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey });
+  const sv = getAccountSessionVersion(reqDb.conn, accountId);
+  const payToken = vietqr.signPayToken({ accountId, accountKey: resolvedKey, sv });
   const payConfig = vietqr.getPublicPaymentConfig(reqDb.conn);
 
   return {
@@ -516,6 +594,9 @@ export async function portalLogin(reqDb, body = {}) {
 export function portalGetMe(conn, tok) {
   if (!tok || (!tok.accountId && !tok.accountKey)) {
     return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực do thay đổi bảo mật, vui lòng đăng nhập lại!" } };
   }
   const matches = resolveAccountMatches(conn, {
     accountId: tok.accountId,
@@ -598,18 +679,25 @@ export async function portalChangePassword(conn, tok, body = {}) {
   }
 
   const [newSalt, newHash] = await hashPwFastAsync(newPassword);
-  for (const aid of matches.accountIds.length ? matches.accountIds : [targetId]) {
+  const changedIds = matches.accountIds.length ? matches.accountIds : [targetId];
+  for (const aid of changedIds) {
     conn.execute("UPDATE accounts SET pw_salt = ?, pw_hash = ? WHERE account_id = ?", [
       newSalt,
       newHash,
       aid,
     ]);
   }
+  const nextSv = bumpAccountSessionVersion(conn, changedIds);
   conn.commit();
+  const nextPayToken = vietqr.signPayToken({
+    accountId: targetId,
+    accountKey: String(row.account_key || tok.accountKey || ""),
+    sv: nextSv,
+  });
   return {
     status: 200,
     mutated: true,
-    data: { ok: true, message: "Đổi mật khẩu thành công!" },
+    data: { ok: true, message: "Đổi mật khẩu thành công!", payToken: nextPayToken },
   };
 }
 
@@ -869,9 +957,10 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
       updatedAt,
     });
   }
+  const nextSv = bumpAccountSessionVersion(conn, ownedIds.length ? ownedIds : [targetId]);
   conn.commit();
 
-  const nextPayToken = vietqr.signPayToken({ accountId: targetId, accountKey: newEmail });
+  const nextPayToken = vietqr.signPayToken({ accountId: targetId, accountKey: newEmail, sv: nextSv });
   const emailChangeProof =
     proofStr && verifiedByProof
       ? proofStr
@@ -1180,6 +1269,7 @@ export async function portalForgotPasswordConfirm(conn, body = {}) {
     newHash,
     accountId,
   ]);
+  bumpAccountSessionVersion(conn, [accountId]);
   mp.saveSharedState(conn, `acct:${accountId}`, "pw_reset_otp", {
     mode: state.mode,
     used: true,

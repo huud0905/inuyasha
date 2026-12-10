@@ -146,10 +146,22 @@ export class NodeSqliteConnection {
 
   _stmt(sql) {
     let s = this._stmts.get(sql);
-    if (!s) {
-      s = this._db.prepare(sql);
+    if (s) {
+      // Touch for LRU ordering
+      this._stmts.delete(sql);
       this._stmts.set(sql, s);
+      return s;
     }
+    if (this._stmts.size >= 500) {
+      const oldestKey = this._stmts.keys().next().value;
+      const oldestStmt = this._stmts.get(oldestKey);
+      if (oldestStmt && typeof oldestStmt.finalize === "function") {
+        try { oldestStmt.finalize(); } catch {}
+      }
+      this._stmts.delete(oldestKey);
+    }
+    s = this._db.prepare(sql);
+    this._stmts.set(sql, s);
     return s;
   }
 
@@ -284,8 +296,18 @@ export class NodeSqliteDB {
     const handle = {
       _sharedConn: shared,
       _txActive: false,
-      execute: (sql, params) => shared.execute(sql, params),
-      executemany: (sql, seq) => shared.executemany(sql, seq),
+      execute: (sql, params) => {
+        const wasInTx = shared._inTx;
+        const res = shared.execute(sql, params);
+        if (!wasInTx && shared._inTx) handle._txActive = true;
+        return res;
+      },
+      executemany: (sql, seq) => {
+        const wasInTx = shared._inTx;
+        const res = shared.executemany(sql, seq);
+        if (!wasInTx && shared._inTx) handle._txActive = true;
+        return res;
+      },
       exec: (sql) => shared.exec(sql),
       cursor: () => shared.cursor(),
       begin: () => {
@@ -303,7 +325,12 @@ export class NodeSqliteDB {
         handle._txActive = false;
         return res;
       },
-      _runQuery: (sql, params) => shared._runQuery(sql, params),
+      _runQuery: (sql, params) => {
+        const wasInTx = shared._inTx;
+        const res = shared._runQuery(sql, params);
+        if (!wasInTx && shared._inTx) handle._txActive = true;
+        return res;
+      },
       close: () => {
         if (handle._txActive && shared._inTx) {
           shared.commit();

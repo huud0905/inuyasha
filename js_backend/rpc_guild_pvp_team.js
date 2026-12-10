@@ -835,7 +835,10 @@ function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
     if (method === "drawfirstreward") {
         const reward_id = _int_arg(args, 0, 1);
         const drawn = (state.FightInfo.FirstRewardIds ??= []);
-        if (!drawn.includes(reward_id)) drawn.push(reward_id);
+        if (drawn.includes(reward_id)) {
+            return ok({ RewardId: reward_id, FirstRewardIds: drawn });
+        }
+        drawn.push(reward_id);
         save_feature_state(conn, player_id, "teambattle", state);
         const avatar = _safe_grant(
             conn, player_id,
@@ -930,13 +933,24 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
 
     if (["drawholdreward", "quickdrawholdreward", "drawfirstreward"].includes(method)) {
         const hold_id = _int_arg(args, 0, 1111);
-        const slot = find_hold(hold_id) ?? holds[0];
-        if (slot != null) {
-            if (method === "drawfirstreward") {
-                slot.FirstRewardDrawn = 1;
-            } else {
-                slot.Status = 2;
+        const slot = find_hold(hold_id);
+        if (!slot) {
+            return ok({
+                HoldId: hold_id,
+                HoldInfo: holds,
+                BaseGetGameResourceList: [],
+            });
+        }
+        if (method === "drawfirstreward") {
+            if (Number(slot.FirstRewardDrawn || 0) === 1) {
+                return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
             }
+            slot.FirstRewardDrawn = 1;
+        } else {
+            if (Number(slot.Status || 0) === 2) {
+                return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
+            }
+            slot.Status = 2;
         }
         save_feature_state(conn, player_id, "teambattle", state);
         const reward_groups = [{
@@ -1287,6 +1301,9 @@ function _handle_teamcopy(conn, player_id, method, args, ctx) {
             return ok({ FightInfo: state.FightInfo, TeamsInfo: state.TeamsInfo });
 
         case "receivehistoryreward": {
+            if (Number(state.TeamcopyInfo?.HistoryRewardDrawn || 0) === 1) {
+                return ok({ TeamcopyInfo: state.TeamcopyInfo, HistoryRewardDrawn: 1 });
+            }
             state.TeamcopyInfo.HistoryRewardDrawn = 1;
             save_feature_state(conn, player_id, "teambattle", state);
             const avatar = _safe_grant(
