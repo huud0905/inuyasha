@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T01:25:07.920Z",
+  "updatedAt": "2026-12-10T01:25:13Z",
   "win32": {
-    "version": "1.3.6.1796860676",
+    "version": "1.3.6.1796865195",
     "displayVersion": "1.3.6",
-    "serverVersion": "r455",
+    "serverVersion": "r458",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r455-b1796860676.exe",
-    "setupSha256": "bfb8fcfac0db16697538dcd5fdf2f6318e4fe9c33de719a18187786bffb32f05",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r455-b1796860676.zip",
-    "portableSha256": "1494f4753e6c64faf40266aaded51e9a97093fc0a155f18fb126c5f8369d489e",
-    "notes": "fix(ota,native,web,r455): patch all 4-model audit bugs in OTA soft-reboot, C++ Metal scene stack, Web/PWA/Capacitor/Electron update flow"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r458-b1796865195.exe",
+    "setupSha256": "a0a54113c2a85d3a338e634cc1369c89b59a0e3d8c923396753e9c3b06fe9056",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r458-b1796865195.zip",
+    "portableSha256": "edda7784d1dd4e3c26f696324c64612d0d9ee1f8f7d902f0c6e39fe8cd491ca5",
+    "notes": "fix(audit-p3,r458): patch all 18 verified bugs across cluster LB, reborn/rename/PVP exploits, Web PIXI/setfenv, Lua UI, and Native C++ OTA"
   },
   "android": {
     "version": "1.3.6.29947753",
