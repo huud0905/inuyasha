@@ -734,6 +734,9 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             }
             const rawFull = _round32g_arg(data, 1, false);
             const isFullFight = rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true";
+            const rawResult = _round32g_arg(data, 2, null);
+            const hasBattleResult = rawResult !== null && rawResult !== undefined && rawResult !== "";
+            const battleWon = rawResult === true || rawResult === 1 || rawResult === "1" || String(rawResult).toLowerCase() === "true";
             const clientDamage = Math.max(0, _round32g_int(_round32g_arg(data, 4, 0), 0));
 
             const cost = isFullFight ? 3 : 1;
@@ -743,13 +746,28 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             const pFapRow = conn.execute("SELECT fap FROM players WHERE player_id = ? LIMIT 1", [player_id]).fetchone();
             const myFap = Math.max(10000, integer(pFapRow?.fap, 10000));
             const maxServerDamage = Math.max(
-                isFullFight ? 50000 : 20000,
-                Math.trunc(myFap * (isFullFight ? 12 : 5))
+                isFullFight ? 500000 : 200000,
+                Math.trunc(myFap * (isFullFight ? 100 : 40))
             );
-            const rawDamage = clientDamage > 0 ? Math.min(clientDamage, maxServerDamage) : Math.min(maxServerDamage, isFullFight ? 25000 : 10000);
-            const appliedHpDamage = Math.min(prevHp, Math.max(1, rawDamage));
-            const reportedDamage = Math.max(1, appliedHpDamage);
-            boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
+            let appliedHpDamage = 0;
+            let reportedDamage = 0;
+            if (hasBattleResult && battleWon && prevHp <= maxServerDamage) {
+                // Legitimate victory in ComBattle within sane damage bound -> kill Boss cleanly
+                appliedHpDamage = prevHp;
+                reportedDamage = Math.max(prevHp, Math.min(clientDamage || prevHp, maxServerDamage));
+                boss.CurHP = 0;
+            } else if (clientDamage > 0) {
+                appliedHpDamage = Math.min(
+                    hasBattleResult && !battleWon ? Math.max(0, prevHp - 1) : prevHp,
+                    Math.max(1, Math.min(clientDamage, maxServerDamage))
+                );
+                reportedDamage = Math.max(1, appliedHpDamage);
+                boss.CurHP = Math.max(hasBattleResult && !battleWon ? 1 : 0, prevHp - appliedHpDamage);
+            } else {
+                appliedHpDamage = Math.min(prevHp, Math.max(isFullFight ? 25000 : 10000, Math.trunc(myFap * (isFullFight ? 5 : 2))));
+                reportedDamage = Math.max(1, appliedHpDamage);
+                boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
+            }
 
             info.AttackNum = Math.max(0, info.AttackNum - cost);
             state.FightCount = (Number(state.FightCount) || 0) + 1;

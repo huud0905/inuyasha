@@ -1338,7 +1338,9 @@ export class LuaVMHost extends LuaBridge {
             const baseUrl = (manifestOrigin && !/^https?:\/\//i.test(chunk.url))
               ? `${manifestOrigin}/${chunk.url.replace(/^\/+/, '')}`
               : chunk.url;
-            const fetchUrl = (chunkQuery && !baseUrl.includes('?')) ? `${baseUrl}${chunkQuery}` : baseUrl;
+            const fetchUrl = chunkQuery
+              ? `${baseUrl.split('?')[0]}${chunkQuery}`
+              : baseUrl;
             const chunkResponse = await this.fetchImpl(fetchUrl);
             if (!chunkResponse.ok) throw new Error(`${chunk.url}: HTTP ${chunkResponse.status}`);
             const data = await chunkResponse.json();

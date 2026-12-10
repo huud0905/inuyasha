@@ -364,14 +364,25 @@ local response = nil
 local statusCode = xhr.status
 
 local function retryOnHome()
+    local workerRetryCount = tonumber(internalOpts.workerRetryCount) or 0
     _silentWorkerUrl = nil
     _silentWorkerServerId = nil
+    if workerRetryCount >= 1 then
+        LoadingWait:ends()
+        if callback then
+            pcall(callback, { Status = -99999 })
+        end
+        isRequesting = false
+        requestNext()
+        return
+    end
     isRequesting = false
     HttpRequest(moduleName, methodName, dValue, callback, isLogin, guideInfo, {
         idemKey = idemKey,
         retry46Count = retry46Count,
         retryNetCount = retryNetCount,
         workerRetried = true,
+        workerRetryCount = workerRetryCount + 1,
     })
 end
 

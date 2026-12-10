@@ -749,13 +749,13 @@ end
 local okDec, value = pcall(cjson.decode, self.mXhrReq.response or "")
 
 dump(value)
-if not okDec or type(value) ~= "table" or not value.Data then
+if not okDec or type(value) ~= "table" or type(value.Data) ~= "table" then
     ui.showFlashView({parent = self, image = nil, text = TR("获取服务器列表失败，请稍后再试或联系客服~")})
     self:preLoadResource()  -- 预加载资源
     return
 end
 
-if value.Code == 0 and value.Data.Server then
+if value.Code == 0 and type(value.Data.Server) == "table" then
     local histManageCenter = LocalData:getManageCenter()
     if histManageCenter and histManageCenter ~= self.mManageCenter then
         local addr = cc.FileUtils:getInstance():getWritablePath().."Download"
@@ -766,7 +766,7 @@ if value.Code == 0 and value.Data.Server then
         end
     end
     -- 最近访问服务器列表Id
-    self.mHistoryServerIdList = clone(value.Data.ServerHistory)
+    self.mHistoryServerIdList = type(value.Data.ServerHistory) == "table" and clone(value.Data.ServerHistory) or {}
     -- 排序服务器列表
     self.mServerInfoList = clone(value.Data.Server)
     -- 获取默认选中的服务器列表

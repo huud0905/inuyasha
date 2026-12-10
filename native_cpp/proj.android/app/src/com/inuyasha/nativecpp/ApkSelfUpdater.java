@@ -118,7 +118,7 @@ public final class ApkSelfUpdater {
             if (!isCurrentGeneration(generation)) return;
 
             String manifestUrl = MANIFEST_BASE_URL + "?t=" + System.currentTimeMillis();
-            String jsonText = httpGetUtf8(manifestUrl);
+            String jsonText = httpGetUtf8(manifestUrl, generation);
             if (!isCurrentGeneration(generation) ||
                     jsonText == null || jsonText.isEmpty()) {
                 return;
@@ -153,12 +153,13 @@ public final class ApkSelfUpdater {
 
             String targetName = "inuyasha_update_" + remoteVersionCode + ".apk";
             File finalApk = new File(updateDir, targetName);
-            File partApk = new File(updateDir, targetName + ".part");
+            File partApk = new File(updateDir, targetName + ".part." + generation);
             cleanupOldUpdateFiles(updateDir, targetName);
 
             boolean alreadyVerified = false;
             if (finalApk.isFile()) {
-                String existingHash = computeSha256Hex(finalApk);
+                String existingHash = computeSha256Hex(finalApk, generation);
+                if (!isCurrentGeneration(generation)) return;
                 if (expectedSha256.equals(existingHash)) {
                     alreadyVerified = true;
                 } else {
@@ -168,15 +169,15 @@ public final class ApkSelfUpdater {
             }
 
             if (!alreadyVerified) {
-                if (!isCurrentGeneration(generation) || !downloadFile(apkUrl, partApk) ||
+                if (!isCurrentGeneration(generation) || !downloadFile(apkUrl, partApk, generation) ||
                         !isCurrentGeneration(generation)) {
                     //noinspection ResultOfMethodCallIgnored
                     partApk.delete();
                     return;
                 }
-                String actualHash = computeSha256Hex(partApk);
-                if (!expectedSha256.equals(actualHash)) {
-                    Log.w(TAG, "APK SHA-256 mismatch; discarding download");
+                String actualHash = computeSha256Hex(partApk, generation);
+                if (!isCurrentGeneration(generation) || !expectedSha256.equals(actualHash)) {
+                    Log.w(TAG, "APK SHA-256 mismatch or superseded; discarding download");
                     //noinspection ResultOfMethodCallIgnored
                     partApk.delete();
                     return;
@@ -341,11 +342,11 @@ public final class ApkSelfUpdater {
         }
     }
 
-    private static HttpURLConnection openHttpsFollowingRedirects(String initialUrl, int readTimeoutMs)
+    private static HttpURLConnection openHttpsFollowingRedirects(String initialUrl, int readTimeoutMs, int generation)
             throws Exception {
         String currentUrl = initialUrl;
         for (int redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
-            if (!isHttpsUrl(currentUrl) || sStopRequested.get()) {
+            if (!isHttpsUrl(currentUrl) || !isCurrentGeneration(generation)) {
                 return null;
             }
             HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
@@ -378,10 +379,10 @@ public final class ApkSelfUpdater {
         return null;
     }
 
-    private static String httpGetUtf8(String url) {
+    private static String httpGetUtf8(String url, int generation) {
         HttpURLConnection conn = null;
         try {
-            conn = openHttpsFollowingRedirects(url, 20000);
+            conn = openHttpsFollowingRedirects(url, 20000, generation);
             if (conn == null) return null;
             try (InputStream in = new BufferedInputStream(conn.getInputStream());
                  ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -389,7 +390,7 @@ public final class ApkSelfUpdater {
                 int total = 0;
                 int n;
                 while ((n = in.read(buf)) != -1) {
-                    if (sStopRequested.get()) return null;
+                    if (!isCurrentGeneration(generation)) return null;
                     total += n;
                     if (total > MAX_MANIFEST_BYTES) return null;
                     out.write(buf, 0, n);
@@ -403,10 +404,10 @@ public final class ApkSelfUpdater {
         }
     }
 
-    private static boolean downloadFile(String url, File destPart) {
+    private static boolean downloadFile(String url, File destPart, int generation) {
         HttpURLConnection conn = null;
         try {
-            conn = openHttpsFollowingRedirects(url, 60000);
+            conn = openHttpsFollowingRedirects(url, 60000, generation);
             if (conn == null) return false;
             try (InputStream in = new BufferedInputStream(conn.getInputStream());
                  FileOutputStream out = new FileOutputStream(destPart)) {
@@ -414,7 +415,7 @@ public final class ApkSelfUpdater {
                 long total = 0L;
                 int n;
                 while ((n = in.read(buf)) != -1) {
-                    if (sStopRequested.get()) return false;
+                    if (!isCurrentGeneration(generation)) return false;
                     total += n;
                     if (total > MAX_APK_BYTES) return false;
                     out.write(buf, 0, n);
@@ -429,13 +430,13 @@ public final class ApkSelfUpdater {
         }
     }
 
-    private static String computeSha256Hex(File file) {
+    private static String computeSha256Hex(File file, int generation) {
         try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] buf = new byte[64 * 1024];
             int n;
             while ((n = in.read(buf)) != -1) {
-                if (sStopRequested.get()) return null;
+                if (!isCurrentGeneration(generation)) return null;
                 md.update(buf, 0, n);
             }
             byte[] digest = md.digest();

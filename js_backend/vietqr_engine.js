@@ -1463,8 +1463,8 @@ function fulfillChargeOrderInSavepoint(
   // Atomic PRIMARY KEY claim guard (rolls back automatically with SAVEPOINT on error)
   const claimFeature = `vietqr_claim:${resolvedOrderId}`;
   const claimCur = conn.execute(
-    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
-    [mp.GLOBAL_SCOPE, claimFeature, JSON.stringify({ orderId: resolvedOrderId, txKey, at: nowSec() }), nowSec()]
+    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+    [mp.GLOBAL_SCOPE, claimFeature, JSON.stringify({ orderId: resolvedOrderId, txKey, at: nowSec() })]
   );
   if (claimCur && typeof claimCur.rowcount === "number" && claimCur.rowcount === 0) {
     return {

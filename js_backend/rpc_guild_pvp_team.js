@@ -709,8 +709,8 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
             if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0 && remainPool > 0) {
                 const claimFeature = `redbag_claim:${bag_id}`;
                 const claimCur = conn.execute(
-                    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
-                    [String(player_id), claimFeature, JSON.stringify({ bag_id, at: nowTs() }), nowTs()],
+                    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+                    [String(player_id), claimFeature, JSON.stringify({ bag_id, at: nowTs() })],
                 );
                 const claimedNew = claimCur && typeof claimCur.rowcount === "number"
                     ? claimCur.rowcount

@@ -72,7 +72,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r461";
+const APP_VERSION = "r462";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6326,6 +6326,7 @@ async function main() {
       connectedAt: nowConnectedSec,
       lastRxAt: nowConnectedSec,
       isGodDomain: isGodDomainPath,
+      closed: false,
     };
     if (isGodDomainPath) {
       godDomainWs.registerClient(socket, meta);
@@ -6337,9 +6338,9 @@ async function main() {
     const MAX_WS_RX_BYTES = 256 * 1024;
     meta._msgQueue = Promise.resolve();
     socket.on("data", (chunk) => {
-      if (shuttingDown) return;
+      if (shuttingDown || meta.closed) return;
       meta._msgQueue = meta._msgQueue.then(async () => {
-        if (shuttingDown) return;
+        if (shuttingDown || meta.closed) return;
         beginInFlightOp();
         try {
         meta.lastRxAt = Math.floor(Date.now() / 1000);
@@ -6441,7 +6442,7 @@ async function main() {
               wsSend(socket, { Code: -1, Status: -1, Id: msgId, ModuleName: modName, MethodName: methName, Message: "Server shutting down" });
               continue;
             }
-            const wsTargetPid = String(meta.playerId || packet.PlayerId || "").trim();
+            const wsTargetPid = String(meta.playerId || "").trim();
             if (clusterBalancer && wsTargetPid && clusterBalancer.isLoanedOut(wsTargetPid)) {
               await clusterBalancer.recallLoanedPlayer(wsTargetPid).catch(() => {});
             }
@@ -6490,10 +6491,20 @@ async function main() {
             const authConn = db.getConnection();
             try {
               if (reqSess) {
-                const sRow = authConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [reqSess]).fetchone();
-                if (sRow && sRow.player_id) authedPid = String(sRow.player_id).trim();
+                if (reqSess.startsWith("inu1.")) {
+                  const sv = verifyStatelessSession(reqSess);
+                  if (sv && !sv.expired && sv.player_id && (!reqPid || String(sv.player_id) === reqPid)) {
+                    authedPid = String(sv.player_id).trim();
+                  }
+                }
+                if (!authedPid) {
+                  const sRow = authConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [reqSess]).fetchone();
+                  if (sRow && sRow.player_id && (!reqPid || String(sRow.player_id) === reqPid)) {
+                    authedPid = String(sRow.player_id).trim();
+                  }
+                }
               }
-              if (!authedPid && reqPid) {
+              if (!authedPid && !reqSess && reqPid && reqSign) {
                 const row = authConn.execute(
                   "SELECT player_id, player_name, lv, vip, server_id FROM players WHERE player_id = ? LIMIT 1",
                   [reqPid]
@@ -6503,7 +6514,7 @@ async function main() {
                     .createHash("md5")
                     .update(`${reqPid}-${reqName || row.player_name || ""}-${CHAT_MD5_SECRET}`)
                     .digest("hex");
-                  if (!reqSign || reqSign === expectedSign) {
+                  if (reqSign === expectedSign) {
                     authedPid = String(row.player_id).trim();
                     pRow = row;
                   }
@@ -6653,11 +6664,13 @@ async function main() {
     });
 
     socket.on("close", () => {
+      meta.closed = true;
       chatClients.delete(socket);
       godDomainWs.unregisterClient(socket);
       markPlayerWsDisconnect(meta.playerId);
     });
     socket.on("error", () => {
+      meta.closed = true;
       chatClients.delete(socket);
       godDomainWs.unregisterClient(socket);
       markPlayerWsDisconnect(meta.playerId);

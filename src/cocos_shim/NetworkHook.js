@@ -1824,11 +1824,11 @@ export class NetworkHook {
                 text = await res.text();
                 break;
               }
-              if (attempt === 1 || ![502, 503, 504].includes(res.status)) {
-                throw new Error(`Backend RPC status ${res.status}`);
-              }
               if (res.body && typeof res.body.cancel === 'function') {
                 res.body.cancel().catch(() => {});
+              }
+              if (attempt === 1 || ![502, 503, 504].includes(res.status)) {
+                throw new Error(`Backend RPC status ${res.status}`);
               }
             } catch (fetchErr) {
               if (attempt === 1 || (!controller?.signal.aborted && !(fetchErr instanceof TypeError))) {

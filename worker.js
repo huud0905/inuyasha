@@ -217,7 +217,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r461";
+const APP_VERSION = "r462";
 
 const TURSO_CORE_TABLES = [
   "accounts",
@@ -820,11 +820,14 @@ export class InuYashaGameDO {
       const cmd = packet?.Command && typeof packet.Command === "object" ? packet.Command : {};
 
       if (cmdType === 1) {
-        // Login
+        // Login: require valid playerId AND non-empty Session or 32-hex Sign (never accept bare Id alone)
         const rawId = String(cmd.Id || "").trim();
         const rawName = String(cmd.Name || "").trim();
+        const rawSess = String(cmd.Session || packet?.Session || "").trim();
+        const rawSign = String(cmd.Sign || "").trim();
         const isValidId = rawId !== "" && rawId.length <= 32 && /^[0-9a-zA-Z_\-]+$/.test(rawId);
-        if (isValidId) {
+        const hasCred = rawSess.length >= 8 || /^[0-9a-fA-F]{32}$/.test(rawSign);
+        if (isValidId && hasCred) {
           meta.playerId = rawId;
           meta.name = rawName.slice(0, 32) || "Chiến Binh";
           meta.serverId = mp.safeInt(cmd.ServerId, 1);

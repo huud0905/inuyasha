@@ -1190,8 +1190,8 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
       continue;
     }
     const claimCur = conn.execute(
-      "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
-      [String(playerId), claimKey, JSON.stringify({ id: camp.Id, at: nowTs() }), nowTs()]
+      "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+      [String(playerId), claimKey, JSON.stringify({ id: camp.Id, at: nowTs() })]
     );
     const inserted = claimCur && typeof claimCur.rowcount === "number" ? claimCur.rowcount : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
     if (inserted === 0) {
@@ -3266,8 +3266,8 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
     return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
   }
   const claimCur = conn.execute(
-    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json, updated_at) VALUES (?, ?, ?, ?)",
-    [pid, claimFeature, JSON.stringify({ code, at: nowTs() }), nowTs()]
+    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+    [pid, claimFeature, JSON.stringify({ code, at: nowTs() })]
   );
   const claimedNew = claimCur && typeof claimCur.rowcount === "number" ? claimCur.rowcount : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
   if (claimedNew === 0) {
