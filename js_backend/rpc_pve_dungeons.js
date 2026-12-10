@@ -18,6 +18,7 @@ import {
     rank_fixtures,
     save_feature_state,
     spend_currency,
+    spend_resource_str,
     spend_wallet,
 } from "./rpc_common.js";
 
@@ -1179,7 +1180,7 @@ function _with_pet_shop(conn, player_id, action) {
     }
 }
 
-function _pet_shop_response(conn, player_id, state) {
+function _pet_shop_response(conn, player_id, state, avatar = {}) {
     const PetCoin = get_wallet_balance(conn, player_id, "PetCoin");
     const PlayerRefreshCount = _as_int(state.PlayerRefreshCount, 0);
     return ok({
@@ -1202,7 +1203,7 @@ function _pet_shop_response(conn, player_id, state) {
         FreeCount: Math.max(0, 1 - PlayerRefreshCount),
         PlayerRefreshCount,
         ShopNextRefreshTime: state.ShopNextRefreshTime,
-    }, { PetCoin });
+    }, { ...avatar, PetCoin });
 }
 
 function _petoutinfo_getpetshoplist(conn, player_id, data, ctx) {
@@ -1265,23 +1266,38 @@ function _petoutinfo_petoutbuygoods(conn, player_id, data, ctx) {
 
 function _petoutinfo_petshoprefresh(conn, player_id, data, ctx) {
     return _with_pet_shop(conn, player_id, (state, expired) => {
+        let avatar = {};
         if (!expired) {
             const refresh_count = _as_int(state.PlayerRefreshCount, 0);
             if (refresh_count >= PET_SHOP_MAX_REFRESH_COUNT) {
                 return err("Đã đạt giới hạn làm mới cửa hàng");
             }
-            const previous_shop = state.ShopList;
+            if (refresh_count >= 1) {
+                let items;
+                try {
+                    items = apk_config_engine._load_items("PetoutConfig.json");
+                } catch {
+                    // Dùng phí mặc định khi không đọc được cấu hình.
+                }
+                const config = Array.isArray(items) ? items[0] : items?.[1];
+                const resource = _as_str(config?.refreshUseResource) || "1605,16050010,1";
+                const diamond = _as_int(config?.refreshUseDiamond, 20);
+                let spent;
+                [spent, avatar] = spend_resource_str(conn, player_id, resource, ctx);
+                if (!spent) {
+                    [spent, avatar] = spend_currency(conn, player_id, "diamond", diamond);
+                    if (!spent) {
+                        conn.execute("ROLLBACK TO SAVEPOINT pet_shop");
+                        return err("Không đủ Lệnh Làm Mới hoặc Kim Cương");
+                    }
+                }
+            }
             state.ShopRevision = _as_int(state.ShopRevision, 0) + 1;
-            state.ShopList = _default_pet_shop(state.ShopRevision).map((item) => {
-                const previous = previous_shop.find((offer) => _as_int(offer.GoodsModelId) === item.GoodsModelId);
-                item.BuyCount = previous?.BuyCount ?? item.BuyCount;
-                item.IsBuy = previous?.IsBuy ?? item.IsBuy;
-                return item;
-            });
+            state.ShopList = _default_pet_shop(state.ShopRevision);
             state.PlayerRefreshCount = refresh_count + 1;
             save_feature_state(conn, player_id, "petoutinfo", state);
         }
-        return _pet_shop_response(conn, player_id, state);
+        return _pet_shop_response(conn, player_id, state, avatar);
     });
 }
 
