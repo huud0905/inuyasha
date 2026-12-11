@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.4</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.5</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4700,6 +4700,7 @@
                   <button class="btn btn-sm" id="btn-charges-export-csv" type="button" title="Tải xuống file CSV mở bằng Excel"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"/></svg> Xuất CSV</button>
                   <button class="btn btn-sm btn-green" id="btn-charges-verify-all" type="button" title="Đánh dấu đã đối soát tất cả đơn đã cộng KC">✓ Đối soát hàng loạt</button>
                   <button class="btn btn-sm btn-danger" id="btn-charges-clean-expired" type="button" title="Hủy toàn bộ đơn Chờ CK quá hạn (>30 phút)"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Hủy đơn quá hạn</button>
+                  <button class="btn btn-sm btn-danger" id="btn-charges-delete-rejected" type="button">Xóa đơn đã hủy</button>
                 </div>
               </div>
 
@@ -13263,6 +13264,7 @@
                     </div>`
                   : `<div class="row-flex" style="gap:5px;flex-wrap:wrap;align-items:center;">
                       ${detailBtn}
+                      ${o.Status < 0 ? `<button class="btn btn-sm btn-danger" data-charge-act="delete" data-oid="${esc(o.OrderId)}"${clAttr}>Xóa</button>` : ""}
                       <span style="font-size:11px;color:var(--muted);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(o.ReconcileNote || "Hoàn tất")}">${esc(o.ReconcileNote || "Hoàn tất")}</span>
                     </div>`;
               const packLabel = o.ProductLabel
@@ -13442,6 +13444,25 @@
         });
       });
 
+      $("btn-charges-delete-rejected")?.addEventListener("click", (ev) => {
+        withBusyButton(ev.currentTarget, "Đang xử lý...", async () => {
+          const { clusters, okList, failedList } = await fetchAllClusters("charges?status=rejected&limit=1");
+          if (failedList.length) throw new Error(`Không lấy được số đơn từ ${failedList.length} cụm.`);
+          const count = okList.reduce((sum, { res }) => sum + (res.summary?.rejectedCount || 0), 0);
+          if (!count) return toast("Không có đơn đã hủy để xóa.");
+          if (!confirm(`Xóa ${count} đơn đã hủy trên toàn bộ cụm?`)) return;
+
+          const results = await Promise.allSettled(clusters.map((cl) =>
+            apiAt(cl.url, "charges/delete", { method: "POST", body: { allRejected: true } })
+          ));
+          const deleted = results.reduce((sum, item) =>
+            sum + (item.status === "fulfilled" ? item.value.result?.deleted || 0 : 0), 0);
+          const failed = results.filter((item) => item.status === "rejected").length;
+          await loadChargeOrders(true);
+          toast(`Đã xóa ${deleted} đơn.${failed ? ` Có ${failed} cụm báo lỗi.` : ""}`, failed ? "err" : undefined);
+        }, { errPrefix: "Lỗi xóa đơn: " });
+      });
+
       // Batch cancel expired pending orders (> 30 min old)
       $("btn-charges-clean-expired")?.addEventListener("click", () => {
         const nowSec = Math.floor(Date.now() / 1000);
@@ -13524,6 +13545,18 @@
         const orderId = btn.dataset.oid;
         const targetCluster = btn.dataset.cluster || API_BASE;
         if (!orderId) return;
+        if (action === "delete") {
+          if (!confirm(`Xóa đơn đã hủy ${orderId}?`)) return;
+          withBusyButton(btn, "Đang xóa...", async () => {
+            const { result } = await apiAt(targetCluster, "charges/delete", {
+              method: "POST",
+              body: { orderIds: [orderId] },
+            });
+            await loadChargeOrders(true);
+            toast(result.deleted ? `Đã xóa đơn ${orderId}.` : `Đã bỏ qua đơn ${orderId}.`);
+          }, { errPrefix: "Lỗi xóa đơn: " });
+          return;
+        }
         if (action === "detail") {
           openChargeDetailModal(orderId);
           return;

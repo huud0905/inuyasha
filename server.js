@@ -78,7 +78,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r502";
+const APP_VERSION = "r503";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4652,6 +4652,17 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "charges.reconcile", category: "charges", summary: `Đối soát đơn nạp ${result.orderId}` });
               await flushWrites();
               return { status: 200, data: { ok: true, result, ...admin_engine.getChargeOrdersAdmin(conn, { limit: 100 }) } };
+            }
+            if (sub === "charges/delete" && req.method === "POST") {
+              const result = admin_engine.deleteChargeOrdersAdmin(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "charges.delete",
+                category: "charges",
+                summary: `Xóa ${result.deleted} đơn nạp đã hủy, bỏ qua ${result.skipped} đơn`,
+                detail: result,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
             }
             if (sub === "payment-config" && req.method === "GET") {
               return { status: 200, data: { ok: true, config: vietqr.getAdminPaymentConfig(conn) } };

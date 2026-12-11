@@ -1044,6 +1044,7 @@ function saveGlobalLedger(conn, ledger) {
   const trimmed = {
     orders: keptOrders,
     processedTxIds: ledger.processedTxIds || {},
+    deletedOrderIds: ledger.deletedOrderIds || [],
   };
   // Keep processedTxIds bounded to latest 1500 entries
   const txKeys = Object.keys(trimmed.processedTxIds);
@@ -2009,14 +2010,16 @@ export function getPlayerChargeHistory(conn, playerId, limit = 30) {
     PendingOrders: {},
     OrderHistory: [],
   }));
+  const ledger = loadGlobalLedger(conn);
+  const deletedIds = new Set(Array.isArray(ledger.deletedOrderIds) ? ledger.deletedOrderIds : []);
   const now = nowSec();
   const items = [];
   for (const h of Array.isArray(state.OrderHistory) ? state.OrderHistory : []) {
-    if (h?.OrderId) items.push(h);
+    if (h?.OrderId && !deletedIds.has(String(h.OrderId))) items.push(h);
   }
   if (state.PendingOrders && typeof state.PendingOrders === "object") {
     for (const p of Object.values(state.PendingOrders)) {
-      if (!p?.OrderId) continue;
+      if (!p?.OrderId || deletedIds.has(String(p.OrderId))) continue;
       const expired = safeInt(p.ExpireAt, 0) > 0 && now > safeInt(p.ExpireAt, 0);
       items.push({ ...p, Status: expired ? -2 : 0 });
     }

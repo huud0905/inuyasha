@@ -4853,9 +4853,10 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
   if (!conn) return empty;
 
   const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
+  const deletedIds = new Set(Array.isArray(ledger?.deletedOrderIds) ? ledger.deletedOrderIds : []);
   const byId = new Map();
   for (const raw of Array.isArray(ledger?.orders) ? ledger.orders : []) {
-    if (!raw || !raw.OrderId) continue;
+    if (!raw?.OrderId || deletedIds.has(String(raw.OrderId))) continue;
     byId.set(String(raw.OrderId), normalizeChargeOrderRow(raw));
   }
 
@@ -4874,14 +4875,14 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
         continue;
       }
       for (const h of Array.isArray(st?.OrderHistory) ? st.OrderHistory : []) {
-        if (h?.OrderId && !byId.has(String(h.OrderId))) {
+        if (h?.OrderId && !deletedIds.has(String(h.OrderId)) && !byId.has(String(h.OrderId))) {
           byId.set(String(h.OrderId), normalizeChargeOrderRow({ ...h, PlayerId: h.PlayerId || pid }));
         }
       }
       if (st?.PendingOrders && typeof st.PendingOrders === "object") {
         for (const pOrder of Object.values(st.PendingOrders)) {
-          if (pOrder?.OrderId && !byId.has(String(pOrder.OrderId))) {
-            byId.set(String(pOrder.OrderId), normalizeChargeOrderRow({ ...pOrder, PlayerId: pOrder.PlayerId || pid, Status: 0 }));
+          if (pOrder?.OrderId && !deletedIds.has(String(pOrder.OrderId)) && !byId.has(String(pOrder.OrderId))) {
+            byId.set(String(pOrder.OrderId), normalizeChargeOrderRow({ ...pOrder, PlayerId: pOrder.PlayerId || pid, Status: Math.min(0, mp.safeInt(pOrder.Status, 0)) }));
           }
         }
       }
@@ -4965,6 +4966,69 @@ function upsertGlobalChargeLedger(conn, orderEntry) {
     processedTxIds: ledger?.processedTxIds && typeof ledger.processedTxIds === "object" ? ledger.processedTxIds : {},
     orders: arr.slice(0, 500),
   });
+}
+
+export function deleteChargeOrdersAdmin(conn, { orderIds, allRejected } = {}) {
+  const requested = new Set(Array.isArray(orderIds) ? orderIds.filter((id) => typeof id === "string" && id) : []);
+  const bulk = allRejected === true;
+  if (!conn || (!bulk && !requested.size)) return { deleted: 0, skipped: requested.size };
+
+  const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [], processedTxIds: {} }));
+  const orders = Array.isArray(ledger.orders) ? ledger.orders : [];
+  const deletedIds = new Set(Array.isArray(ledger.deletedOrderIds) ? ledger.deletedOrderIds : []);
+  const rejected = new Set();
+  const protectedIds = new Set();
+  const collect = (order) => {
+    if (!order?.OrderId) return;
+    const id = String(order.OrderId);
+    if (!bulk && !requested.has(id)) return;
+    const status = mp.safeInt(order.Status, mp.safeInt(order.ConfirmedAt, 0) > 0 ? 1 : 0);
+    if (status < 0) rejected.add(id);
+    else protectedIds.add(id);
+  };
+  orders.forEach(collect);
+
+  const states = [];
+  const rows = conn
+    .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'player_charge_events'")
+    .fetchall();
+  for (const row of rows) {
+    const pid = String(row.player_id || "");
+    if (!pid) continue;
+    let state;
+    try {
+      state = JSON.parse(row.data_json || "{}");
+    } catch {
+      continue;
+    }
+    const history = Array.isArray(state?.OrderHistory) ? state.OrderHistory : [];
+    const pending = state?.PendingOrders && typeof state.PendingOrders === "object"
+      ? Object.entries(state.PendingOrders)
+      : [];
+    history.forEach(collect);
+    for (const [, order] of pending) collect(order);
+    states.push({ pid, state, history, pending });
+  }
+
+  const targets = new Set([...rejected].filter((id) => !protectedIds.has(id) && !deletedIds.has(id)));
+  const matches = (order) => targets.has(String(order?.OrderId || ""));
+  if (targets.size) {
+    for (const { pid, state, history, pending } of states) {
+      const keptHistory = history.filter((order) => !matches(order));
+      const removedPending = pending.filter(([, order]) => matches(order));
+      if (keptHistory.length === history.length && !removedPending.length) continue;
+      if (keptHistory.length !== history.length) state.OrderHistory = keptHistory;
+      for (const [key] of removedPending) delete state.PendingOrders[key];
+      mp.saveSharedState(conn, pid, "player_charge_events", state);
+    }
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", {
+      ...ledger,
+      orders: orders.filter((order) => !matches(order)),
+      deletedOrderIds: [...deletedIds, ...targets].slice(-2000),
+    });
+  }
+  const candidates = bulk ? new Set([...requested, ...rejected]) : requested;
+  return { deleted: targets.size, skipped: candidates.size - targets.size };
 }
 
 export function reconcileChargeOrderAdmin(conn, payload = {}) {
