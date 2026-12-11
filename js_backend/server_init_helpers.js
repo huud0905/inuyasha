@@ -1731,10 +1731,12 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   if (!pRow) return {};
 
   temp_unlimited_config.ensure_player_unlimited(conn, playerId);
-  try {
-    compactPlayerBags(conn, playerId);
-  } catch {
-    // non-fatal bag compaction on login
+  if (opts.compact === true) {
+    try {
+      compactPlayerBags(conn, playerId);
+    } catch {
+      // non-fatal bag compaction on login
+    }
   }
   checkLevelUp(conn, playerId, 0);
   pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();

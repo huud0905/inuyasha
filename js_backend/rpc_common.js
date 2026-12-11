@@ -1286,7 +1286,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
           }
         }
       }
-      const comp = compactPlayerBags(conn, player_id, { preserveIds });
+      const comp = compactPlayerBags(conn, player_id, { preserveIds, avatar });
       if (comp && comp.changed) {
         if (comp.heroCoinAdded > 0 || comp.goldAdded > 0) {
           const pRow = conn.execute("SELECT hero_coin, gold FROM players WHERE player_id = ?", [player_id]).fetchone();
@@ -1294,11 +1294,6 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             if (comp.heroCoinAdded > 0) avatar.HeroCoin = pRow.hero_coin ?? pRow[0];
             if (comp.goldAdded > 0) avatar.Gold = pRow.gold ?? pRow[1];
           }
-        }
-        if (comp.removed.godindiaBig || comp.removed.godindiaSmall) {
-          const giFresh = load_feature_state(conn, player_id, "v600_godindia", () => ({ Big: [], Small: [] }));
-          if (comp.removed.godindiaBig) avatar.GodindiaBig = Array.isArray(giFresh.Big) ? giFresh.Big : [];
-          if (comp.removed.godindiaSmall) avatar.GodindiaSmall = Array.isArray(giFresh.Small) ? giFresh.Small : [];
         }
       }
     } catch {

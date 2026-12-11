@@ -16,6 +16,7 @@ import {
   consumeStackedEntity,
   aggregateConsumeQuantities,
   mergeAvatarEntity,
+  emitAvatarEntityDelta,
 } from "./entity_stack_helper.js";
 
 export { grant_reward_list };
@@ -1118,7 +1119,12 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
   for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
     const cRes = consumeStackedEntity(conn, player_id, "Hero", item_id, reqQty, { avatar: consumeAvatar });
-    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) {
+      if (!cRes.ok && !_get_owned_row(conn, "player_heroes", player_id, item_id, ["id"])) {
+        emitAvatarEntityDelta(consumeAvatar, "Hero", null, { deletedId: item_id });
+      }
+      continue;
+    }
 
     const row = cRes.row;
     const hmid = parseInt(getRowVal(row, "hero_model_id", 1), 10);
@@ -1214,7 +1220,12 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
   for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
     const cRes = consumeStackedEntity(conn, player_id, "Treasure", item_id, reqQty, { avatar: consumeAvatar });
-    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) {
+      if (!cRes.ok && !_get_owned_row(conn, "player_treasures", player_id, item_id, ["id"])) {
+        emitAvatarEntityDelta(consumeAvatar, "Treasure", null, { deletedId: item_id });
+      }
+      continue;
+    }
     consumedTotal += cRes.consumed;
 
     const row = cRes.row;
@@ -1322,7 +1333,12 @@ export function perform_equip_refine(conn, player_id, data, ctx) {
   for (const [item_id, reqQty] of qtyById.entries()) {
     if (equipped.has(item_id)) continue;
     const cRes = consumeStackedEntity(conn, player_id, "Equip", item_id, reqQty, { avatar: consumeAvatar });
-    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) continue;
+    if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) {
+      if (!cRes.ok && !_get_owned_row(conn, "player_equips", player_id, item_id, ["id"])) {
+        emitAvatarEntityDelta(consumeAvatar, "Equip", null, { deletedId: item_id });
+      }
+      continue;
+    }
 
     const gold = parseInt(getRowVal(cRes.row, "gold", 1) || 0, 10);
     merge_reward_dict(reward, parse_resource_str(`1112,0,${gold + cRes.consumed * 1000}`));
@@ -1667,17 +1683,18 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     avatar.HeroInfo = combined;
   }
 
+  const updatedRow = _get_owned_row(conn, "player_heroes", player_id, item_id, ["stack_num", "lianti_lv"]);
   const updated = {
     Id: item_id,
     HeroModelId: hmid,
     Lv: 1,
     Step: 0,
-    LiantiLv: 0,
+    LiantiLv: updatedRow ? parseInt(getRowVal(updatedRow, "lianti_lv", 1, 0) || 0, 10) : 0,
     WarfareColorLv: parseInt(getRowVal(row, "warfare_color_lv", 4, 0) || 0, 10),
     HP: hp,
     AP: ap,
     DEF: defense,
-    Num: 1,
+    Num: updatedRow ? normStackNum(getRowVal(updatedRow, "stack_num", 0), 1) : 0,
     skills: skills,
   };
   mergeAvatarEntity(avatar, "HeroInfo", updated, "Id");
@@ -1741,13 +1758,14 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     avatar.TreasureInfo = combined;
   }
 
+  const updatedRow = _get_owned_row(conn, "player_treasures", player_id, item_id, ["stack_num"]);
   const updated = {
     Id: item_id,
     TreasureModelId: tmid,
     Lv: 0,
     Step: 0,
     EXP: 0,
-    Num: 1,
+    Num: updatedRow ? normStackNum(getRowVal(updatedRow, "stack_num", 0), 1) : 0,
   };
   mergeAvatarEntity(avatar, "TreasureInfo", updated, "Id");
   return ok({ TreasureInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
@@ -1813,6 +1831,7 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     avatar.EquipInfo = combined;
   }
 
+  const updatedRow = _get_owned_row(conn, "player_equips", player_id, item_id, ["stack_num"]);
   const updated = {
     Id: item_id,
     EquipModelId: emid,
@@ -1822,7 +1841,7 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     APExtra: parseInt(getRowVal(row, "ap_extra", 5, 0) || 0, 10),
     HPExtra: parseInt(getRowVal(row, "hp_extra", 6, 0) || 0, 10),
     DEFExtra: parseInt(getRowVal(row, "def_extra", 7, 0) || 0, 10),
-    Num: 1,
+    Num: updatedRow ? normStackNum(getRowVal(updatedRow, "stack_num", 0), 1) : 0,
   };
   mergeAvatarEntity(avatar, "EquipInfo", updated, "Id");
   return ok({ EquipInfo: updated, BaseGetGameResourceList: [merged] }, avatar);

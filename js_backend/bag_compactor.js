@@ -29,6 +29,10 @@ import {
   isFreshChipObj,
   isFreshGodindiaBigObj,
   isFreshGodindiaSmallObj,
+  emitAvatarEntityDelta,
+  serializeHeroRowBasic,
+  serializeEquipRow,
+  serializeTreasureRow,
 } from "./entity_stack_helper.js";
 
 const SQL_IN_CHUNK = 400;
@@ -76,7 +80,7 @@ function deleteIdsInChunks(conn, tableName, playerId, ids) {
 
 /**
  * Losslessly folds duplicate fresh unequipped JSON items sharing the same `getKey(item)`
- * into the first item's `Num`. Returns `{ kept, foldedCount }`.
+ * into the first item's `Num`.
  */
 function foldJsonDuplicates(items, { isFresh, getKey, preserveSet, idField = "Id" }) {
   if (!Array.isArray(items) || items.length <= 1) {
@@ -84,7 +88,8 @@ function foldJsonDuplicates(items, { isFresh, getKey, preserveSet, idField = "Id
   }
   const kept = [];
   const primaryByKey = new Map();
-  let foldedCount = 0;
+  const deleteIds = [];
+  const updated = new Set();
 
   for (const it of items) {
     if (!it || typeof it !== "object") continue;
@@ -98,25 +103,36 @@ function foldJsonDuplicates(items, { isFresh, getKey, preserveSet, idField = "Id
     const key = getKey(it);
     const primary = primaryByKey.get(key);
     if (primary) {
-      primary.Num = safeAddStack(normStackNum(primary.Num, 1), itemNum);
-      foldedCount += 1;
+      const oldNum = normStackNum(primary.Num, 1);
+      primary.Num = safeAddStack(oldNum, itemNum);
+      if (primary.Num > oldNum) updated.add(primary);
+      deleteIds.push(id);
     } else {
       it.Num = itemNum;
       primaryByKey.set(key, it);
       kept.push(it);
     }
   }
-  return { kept, foldedCount };
+  return { kept, foldedCount: deleteIds.length, deleteIds, updated };
+}
+
+function emitFoldedJsonDeltas(avatar, kind, { kept, deleteIds, updated }) {
+  if (!avatar) return;
+  if (kind === "GodindiaBig" || kind === "GodindiaSmall") {
+    emitAvatarEntityDelta(avatar, kind, null, { fullGodindiaList: kept });
+  }
+  for (const obj of updated) emitAvatarEntityDelta(avatar, kind, obj);
+  for (const deletedId of deleteIds) emitAvatarEntityDelta(avatar, kind, null, { deletedId });
 }
 
 /**
  * Losslessly folds duplicate fresh unequipped SQL rows into 1 stacked row per key.
  */
-function foldSqlDuplicates(conn, pid, tableName, rows, { isFresh, getKey, preserveSet }) {
+function foldSqlDuplicates(conn, pid, tableName, rows, { isFresh, getKey, preserveSet, avatar, kind, serialize }) {
   if (!Array.isArray(rows) || rows.length <= 1) return 0;
   const primaryByKey = new Map();
   const deleteIds = [];
-  const updates = new Map(); // id -> newStackNum
+  const updates = new Map();
 
   for (const r of rows) {
     const id = String(r.id ?? r[0] ?? "");
@@ -126,18 +142,26 @@ function foldSqlDuplicates(conn, pid, tableName, rows, { isFresh, getKey, preser
     const primary = primaryByKey.get(key);
     if (primary) {
       primary.total = Math.min(MAX_STACK_NUM, safeAddStack(primary.total, rNum));
-      updates.set(primary.id, primary.total);
+      updates.set(primary.id, primary);
       deleteIds.push(id);
     } else {
-      primaryByKey.set(key, { id, total: rNum });
+      primaryByKey.set(key, { id, total: rNum, row: r });
     }
   }
 
   if (deleteIds.length === 0) return 0;
-  for (const [keepId, newNum] of updates.entries()) {
-    conn.execute(`UPDATE "${tableName}" SET stack_num = ? WHERE id = ? AND player_id = ?`, [newNum, keepId, pid]);
+  for (const [keepId, { total }] of updates) {
+    conn.execute(`UPDATE "${tableName}" SET stack_num = ? WHERE id = ? AND player_id = ?`, [total, keepId, pid]);
   }
   deleteIdsInChunks(conn, tableName, pid, deleteIds);
+  if (avatar) {
+    for (const { total, row } of updates.values()) {
+      if (total > normStackNum(row.stack_num, 1)) {
+        emitAvatarEntityDelta(avatar, kind, serialize({ ...row, stack_num: total }));
+      }
+    }
+    for (const deletedId of deleteIds) emitAvatarEntityDelta(avatar, kind, null, { deletedId });
+  }
   return deleteIds.length;
 }
 
@@ -145,7 +169,7 @@ function foldSqlDuplicates(conn, pid, tableName, rows, { isFresh, getKey, preser
  * Lossless stack folding for a single player in local SQLite.
  * Returns `{ changed, removed, heroCoinAdded: 0, goldAdded: 0 }`.
  */
-export function compactPlayerBags(conn, playerId, { preserveIds = null, forceCheck = false } = {}) {
+export function compactPlayerBags(conn, playerId, { preserveIds = null, forceCheck = false, avatar = null } = {}) {
   const pid = String(playerId || "").trim();
   if (!pid || pid.startsWith("__")) {
     return { changed: false, removed: {}, heroCoinAdded: 0, goldAdded: 0 };
@@ -193,36 +217,45 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
 
   if (needHeroes) {
     const heroes = conn
-      .execute("SELECT id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, stack_num FROM player_heroes WHERE player_id = ?", [pid])
+      .execute(`SELECT ${avatar ? "*" : "id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, stack_num"} FROM player_heroes WHERE player_id = ?`, [pid])
       .fetchall();
     const folded = foldSqlDuplicates(conn, pid, "player_heroes", heroes, {
       isFresh: (h) => isFreshHeroRow(h, prot.Hero),
       getKey: (h) => String(toInt(h.hero_model_id, 0)),
       preserveSet,
+      avatar,
+      kind: "Hero",
+      serialize: serializeHeroRowBasic,
     });
     if (folded > 0) removed.heroes = folded;
   }
 
   if (needEquips) {
     const equips = conn
-      .execute("SELECT id, equip_model_id, lv, step, gold, stack_num FROM player_equips WHERE player_id = ?", [pid])
+      .execute(`SELECT ${avatar ? "*" : "id, equip_model_id, lv, step, gold, stack_num"} FROM player_equips WHERE player_id = ?`, [pid])
       .fetchall();
     const folded = foldSqlDuplicates(conn, pid, "player_equips", equips, {
       isFresh: (e) => isFreshEquipRow(e, prot.Equip),
       getKey: (e) => String(toInt(e.equip_model_id, 0)),
       preserveSet,
+      avatar,
+      kind: "Equip",
+      serialize: serializeEquipRow,
     });
     if (folded > 0) removed.equips = folded;
   }
 
   if (needTreasures) {
     const treasures = conn
-      .execute("SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id = ?", [pid])
+      .execute(`SELECT ${avatar ? "*" : "id, treasure_model_id, lv, step, exp, stack_num"} FROM player_treasures WHERE player_id = ?`, [pid])
       .fetchall();
     const folded = foldSqlDuplicates(conn, pid, "player_treasures", treasures, {
       isFresh: (t) => !isExpTreasureModelId(t.treasure_model_id) && isFreshTreasureRow(t, prot.Treasure),
       getKey: (t) => String(toInt(t.treasure_model_id, 0)),
       preserveSet,
+      avatar,
+      kind: "Treasure",
+      serialize: serializeTreasureRow,
     });
     if (folded > 0) removed.treasures = folded;
   }
@@ -230,15 +263,16 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   if (needGems && featRawMap.has("gems")) {
     const st = safeJsonParse(featRawMap.get("gems"), null);
     if (st && Array.isArray(st.GemInfo) && st.GemInfo.length > 1) {
-      const { kept, foldedCount } = foldJsonDuplicates(st.GemInfo, {
+      const folded = foldJsonDuplicates(st.GemInfo, {
         isFresh: (g) => isFreshGemObj(g, prot.Gem),
         getKey: (g) => String(toInt(g.ModelId ?? g.GemModelId, 0)),
         preserveSet,
       });
-      if (foldedCount > 0) {
-        st.GemInfo = kept;
+      if (folded.foldedCount > 0) {
+        st.GemInfo = folded.kept;
         saveFeatureRaw(conn, pid, "gems", st);
-        removed.gems = foldedCount;
+        emitFoldedJsonDeltas(avatar, "Gem", folded);
+        removed.gems = folded.foldedCount;
       }
     }
   }
@@ -246,47 +280,45 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   if (needGodIndia && featRawMap.has("v600_godindia")) {
     const st = safeJsonParse(featRawMap.get("v600_godindia"), null);
     if (st) {
-      let giChanged = false;
-      if (Array.isArray(st.Big) && st.Big.length > 1) {
-        const { kept, foldedCount } = foldJsonDuplicates(st.Big, {
-          isFresh: (b) => isFreshGodindiaBigObj(b, prot.GodindiaBig),
-          getKey: (b) => String(toInt(b.ModelId, 0)),
-          preserveSet,
-        });
-        if (foldedCount > 0) {
-          st.Big = kept;
-          giChanged = true;
-          removed.godindiaBig = foldedCount;
+      const big = foldJsonDuplicates(st.Big, {
+        isFresh: (b) => isFreshGodindiaBigObj(b, prot.GodindiaBig),
+        getKey: (b) => String(toInt(b.ModelId, 0)),
+        preserveSet,
+      });
+      const small = foldJsonDuplicates(st.Small, {
+        isFresh: (sm) => isFreshGodindiaSmallObj(sm, prot.GodindiaSmall),
+        getKey: (sm) => `${toInt(sm.ModelId, 0)}:${toInt(sm.UpAttrR, 10000)}`,
+        preserveSet,
+      });
+      if (big.foldedCount > 0 || small.foldedCount > 0) {
+        if (big.foldedCount > 0) st.Big = big.kept;
+        if (small.foldedCount > 0) st.Small = small.kept;
+        saveFeatureRaw(conn, pid, "v600_godindia", st);
+        if (big.foldedCount > 0) {
+          emitFoldedJsonDeltas(avatar, "GodindiaBig", big);
+          removed.godindiaBig = big.foldedCount;
+        }
+        if (small.foldedCount > 0) {
+          emitFoldedJsonDeltas(avatar, "GodindiaSmall", small);
+          removed.godindiaSmall = small.foldedCount;
         }
       }
-      if (Array.isArray(st.Small) && st.Small.length > 1) {
-        const { kept, foldedCount } = foldJsonDuplicates(st.Small, {
-          isFresh: (sm) => isFreshGodindiaSmallObj(sm, prot.GodindiaSmall),
-          getKey: (sm) => `${toInt(sm.ModelId, 0)}:${toInt(sm.UpAttrR, 10000)}`,
-          preserveSet,
-        });
-        if (foldedCount > 0) {
-          st.Small = kept;
-          giChanged = true;
-          removed.godindiaSmall = foldedCount;
-        }
-      }
-      if (giChanged) saveFeatureRaw(conn, pid, "v600_godindia", st);
     }
   }
 
   if (needWs && featRawMap.has("warfarespirit")) {
     const st = safeJsonParse(featRawMap.get("warfarespirit"), null);
     if (st && Array.isArray(st.Items) && st.Items.length > 1) {
-      const { kept, foldedCount } = foldJsonDuplicates(st.Items, {
+      const folded = foldJsonDuplicates(st.Items, {
         isFresh: (sp) => isFreshWarfareSpiritObj(sp, prot.WarfareSpirit),
         getKey: (sp) => String(toInt(sp.ModelId ?? sp.WarfarespiritModelId, 0)),
         preserveSet,
       });
-      if (foldedCount > 0) {
-        st.Items = kept;
+      if (folded.foldedCount > 0) {
+        st.Items = folded.kept;
         saveFeatureRaw(conn, pid, "warfarespirit", st);
-        removed.warfarespirit = foldedCount;
+        emitFoldedJsonDeltas(avatar, "WarfareSpirit", folded);
+        removed.warfarespirit = folded.foldedCount;
       }
     }
   }
@@ -294,15 +326,16 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   if (needZj && featRawMap.has("v600_zhenjue")) {
     const st = safeJsonParse(featRawMap.get("v600_zhenjue"), null);
     if (st && Array.isArray(st.Items) && st.Items.length > 1) {
-      const { kept, foldedCount } = foldJsonDuplicates(st.Items, {
+      const folded = foldJsonDuplicates(st.Items, {
         isFresh: (z) => isFreshZhenjueObj(z, prot.Zhenjue),
         getKey: (z) => String(toInt(z.ModelId, 0)),
         preserveSet,
       });
-      if (foldedCount > 0) {
-        st.Items = kept;
+      if (folded.foldedCount > 0) {
+        st.Items = folded.kept;
         saveFeatureRaw(conn, pid, "v600_zhenjue", st);
-        removed.zhenjue = foldedCount;
+        emitFoldedJsonDeltas(avatar, "Zhenjue", folded);
+        removed.zhenjue = folded.foldedCount;
       }
     }
   }
@@ -310,15 +343,16 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   if (needPet && featRawMap.has("pet")) {
     const st = safeJsonParse(featRawMap.get("pet"), null);
     if (st && Array.isArray(st.Pets) && st.Pets.length > 1) {
-      const { kept, foldedCount } = foldJsonDuplicates(st.Pets, {
+      const folded = foldJsonDuplicates(st.Pets, {
         isFresh: (p) => isFreshPetObj(p, prot.Pet),
         getKey: (p) => String(toInt(p.ModelId, 0)),
         preserveSet,
       });
-      if (foldedCount > 0) {
-        st.Pets = kept;
+      if (folded.foldedCount > 0) {
+        st.Pets = folded.kept;
         saveFeatureRaw(conn, pid, "pet", st);
-        removed.pet = foldedCount;
+        emitFoldedJsonDeltas(avatar, "Pet", folded);
+        removed.pet = folded.foldedCount;
       }
     }
   }
@@ -326,16 +360,17 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   if (needChip && featRawMap.has("v600_chips")) {
     const st = safeJsonParse(featRawMap.get("v600_chips"), null);
     if (st && Array.isArray(st.Chips) && st.Chips.length > 1) {
-      const { kept, foldedCount } = foldJsonDuplicates(st.Chips, {
+      const folded = foldJsonDuplicates(st.Chips, {
         isFresh: (c) => isFreshChipObj(c, prot.Chip),
         getKey: (c) => String(toInt(c.ChipModelId ?? c.ModelId, 0)),
         preserveSet,
         idField: "ChipId",
       });
-      if (foldedCount > 0) {
-        st.Chips = kept;
+      if (folded.foldedCount > 0) {
+        st.Chips = folded.kept;
         saveFeatureRaw(conn, pid, "v600_chips", st);
-        removed.chip = foldedCount;
+        emitFoldedJsonDeltas(avatar, "Chip", folded);
+        removed.chip = folded.foldedCount;
       }
     }
   }

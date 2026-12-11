@@ -1438,7 +1438,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         rpcResponseObj = formatRpcResponse({});
       }
     } else if (key === "player.getinitdata") {
-      const init_data = getPlayerFullInit(conn, player_id, { sessionId: session_id });
+      const init_data = getPlayerFullInit(conn, player_id, { sessionId: session_id, compact: true });
       if (init_data && init_data.PlayerInfo) {
         overlayPersistedPlayerExtras(conn, player_id, init_data.PlayerInfo);
       }
