@@ -36,6 +36,7 @@ export const VIETNAM_BANKS = [
 export const PRICING_REVISION = 2;
 
 export const CHARGE_PRODUCTS_BASE = [
+  { ProductId: "com.inuyasha.tier3", ChargePoint: 3, GamePoint: 340, GiveGamePoint: 51, FirstRatio: 2, Label: "Gói 340 Kim Cương", PriceVndA: 10000, PriceVndB: 10000 },
   { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 600, GiveGamePoint: 90, FirstRatio: 2, Label: "Gói 600 Kim Cương", PriceVndA: 20000, PriceVndB: 10000 },
   { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 1800, GiveGamePoint: 270, FirstRatio: 2, Label: "Gói 1.800 Kim Cương", PriceVndA: 50000, PriceVndB: 30000 },
   { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 4000, GiveGamePoint: 600, FirstRatio: 2, Label: "Gói 4.000 Kim Cương", PriceVndA: 100000, PriceVndB: 60000 },
@@ -274,6 +275,7 @@ export function getPublicPaymentConfig(conn) {
     bonusPercent: cfg.bonusPercent,
     webTopupUrl: `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html`,
     products: getCatalogWithVnd(cfg),
+    vipThresholds: VIP_EXP_THRESHOLDS,
   };
 }
 
@@ -1095,7 +1097,7 @@ export function resolveProductSpec(cfg, { productId, cardId, chargePoint }) {
   if (!prod && /^\d+$/.test(pidStr)) {
     prod = CHARGE_PRODUCTS_BASE.find((p) => p.ChargePoint === Number(pidStr));
   }
-  if (!prod) prod = CHARGE_PRODUCTS_BASE[0];
+  if (!prod) prod = CHARGE_PRODUCTS_BASE.find((p) => p.ProductId === "com.inuyasha.tier6");
 
   return {
     ProductId: prod.ProductId,

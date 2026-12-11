@@ -205,6 +205,7 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
 }
 
 const _CHARGE_PRODUCTS = [
+  { ProductId: "com.inuyasha.tier3", ChargePoint: 3, GamePoint: 340, GiveGamePoint: 51, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 600, GiveGamePoint: 90, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 1800, GiveGamePoint: 270, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 4000, GiveGamePoint: 600, FirstRatio: 2 },
@@ -1370,10 +1371,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     });
     if (!state.PendingOrders || typeof state.PendingOrders !== "object") state.PendingOrders = {};
     if (!_has_legacy_pending_capacity(state.PendingOrders)) return err("Có quá nhiều đơn nạp đang chờ xử lý");
-    const productId = String(item.ProductId ?? _arg(args, 0, _CHARGE_PRODUCTS[0].ProductId)).trim() || _CHARGE_PRODUCTS[0].ProductId;
+    const defaultProduct = _CHARGE_PRODUCTS.find((p) => p.ProductId === "com.inuyasha.tier6");
+    const productId = String(item.ProductId ?? _arg(args, 0, defaultProduct.ProductId)).trim() || defaultProduct.ProductId;
     const prod = _CHARGE_PRODUCTS.find((p) => p.ProductId === productId)
       || _CHARGE_PRODUCTS.find((p) => String(p.ChargePoint) === productId)
-      || _CHARGE_PRODUCTS[0];
+      || defaultProduct;
     const orderId = `ORD-${prod.ChargePoint}-${now}-${uuid4().slice(0, 8)}`;
     const pRow = mp.getPlayerRow(conn, player_id);
     const pending = {
@@ -1463,8 +1465,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           productId = `com.inuyasha.tier${numericAmt}`;
           chargePoint = numericAmt;
         } else {
-          productId = _CHARGE_PRODUCTS[0].ProductId;
-          chargePoint = _CHARGE_PRODUCTS[0].ChargePoint;
+          const defaultProduct = _CHARGE_PRODUCTS.find((p) => p.ProductId === "com.inuyasha.tier6");
+          productId = defaultProduct.ProductId;
+          chargePoint = defaultProduct.ChargePoint;
         }
       }
     }

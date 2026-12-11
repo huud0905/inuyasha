@@ -175,6 +175,43 @@
     }
   }
 
+  function renderPublicPricing(config) {
+    const { diamonds, cards } = config.products;
+    const thresholds = config.vipThresholds;
+    $("nap-pricing-diamonds").innerHTML = diamonds.map((p) => {
+      const exp = p.ChargePoint * 10;
+      const vip = thresholds.reduce((level, threshold, index) => exp >= threshold ? index : level, 0);
+      return `
+        <tr>
+          <td>${escHtml(p.Label)}</td>
+          <td>${fmtVnd(p.PriceVnd)}</td>
+          <td>${fmtNum(p.GamePoint * p.FirstRatio)}</td>
+          <td>${fmtNum(p.GamePoint + p.GiveGamePoint)}</td>
+          <td>${fmtNum(exp)}</td>
+          <td>VIP ${fmtNum(vip)}</td>
+        </tr>`;
+    }).join("");
+
+    $("nap-pricing-cards").innerHTML = cards.map((c) => `
+      <tr>
+        <td>${escHtml(c.Label)}</td>
+        <td>${fmtVnd(c.PriceVnd)}</td>
+        <td>${fmtNum(c.GamePoint)}</td>
+        <td>${fmtNum(c.DailyDiamond)}</td>
+        <td>${fmtNum(c.GamePoint + c.DailyDiamond * c.ContinueDays)} (${fmtNum(c.ContinueDays)} ngày)</td>
+        <td>${fmtNum(c.ChargePoint * 10)}</td>
+      </tr>`).join("");
+
+    $("nap-vip-thresholds").innerHTML = thresholds.slice(1).map((exp, index) => `
+      <tr>
+        <td>VIP ${fmtNum(index + 1)}</td>
+        <td>${fmtNum(exp)}</td>
+      </tr>`).join("");
+
+    $("nap-pricing-tables").classList.remove("hidden");
+    $("nap-pricing-status").classList.add("hidden");
+  }
+
   function renderPackages() {
     const cfg = getActiveConfig() || {};
     const cur = getSelectedChar();
@@ -708,6 +745,12 @@
 
   async function boot() {
     wire();
+    apiFetchAt(PRIMARY_API, "/api/pay/config", { public: true })
+      .then(({ config }) => renderPublicPricing(config))
+      .catch(() => {
+        $("nap-pricing-status").textContent = "Chưa tải được bảng giá và mốc VIP. Vui lòng tải lại trang.";
+      });
+
     state.clusters = await P.discoverClusters();
     const deepOrder = (qs.get("order") || "").trim();
 
