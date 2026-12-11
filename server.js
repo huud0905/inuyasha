@@ -79,7 +79,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r506";
+const APP_VERSION = "r507";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4666,6 +4666,28 @@ async function main() {
               });
               await flushWrites();
               return { status: 200, data: { ok: true, result } };
+            }
+            if (sub === "charges/month-cards" && req.method === "POST") {
+              const mode = body?.mode;
+              const playerId = String(body?.playerId || "").trim();
+              let result;
+              if (mode === "grant") {
+                if (playerId && snapshotStore) await snapshotStore.ensurePlayerLoaded(playerId);
+                result = admin_engine.grantMonthCardAdmin(conn, { ...body, playerId });
+              } else if (mode === "audit" || mode === "repair") {
+                const orders = admin_engine.listMonthCardOrders(conn);
+                if (snapshotStore) {
+                  const ids = new Set(orders.map((order) => String(order.PlayerId || "").trim()));
+                  for (const pid of ids) {
+                    if (pid && (!playerId || pid === playerId)) await snapshotStore.ensurePlayerLoaded(pid);
+                  }
+                }
+                result = admin_engine.auditMonthCardsAdmin(conn, { apply: mode === "repair", playerId });
+              } else {
+                return { status: 400, data: { ok: false, error: "Chế độ thẻ tháng không hợp lệ" } };
+              }
+              await flushWrites();
+              return { status: 200, data: { ok: true, ...result } };
             }
             if (sub === "charges/delete" && req.method === "POST") {
               const result = admin_engine.deleteChargeOrdersAdmin(conn, body || {});

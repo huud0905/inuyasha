@@ -997,6 +997,31 @@ function loadGlobalLedger(conn) {
   return ledger;
 }
 
+export function listMonthCardOrders(conn) {
+  const ledgers = [loadGlobalLedger(conn)];
+  if (LEDGER_FEATURE !== "admin_charge_orders") {
+    ledgers.push(mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders"));
+  }
+
+  const revokedIds = new Set();
+  const orders = new Map();
+  for (const ledger of ledgers) {
+    for (const id of Array.isArray(ledger.deletedOrderIds) ? ledger.deletedOrderIds : []) {
+      revokedIds.add(String(id));
+    }
+    for (const order of Array.isArray(ledger.orders) ? ledger.orders : []) {
+      const id = String(order?.OrderId || "");
+      if (!id) continue;
+      if (order.RevokedAt) revokedIds.add(id);
+      if (order.Status === 1 && order.IsMonthCard === true && !orders.has(id)) {
+        orders.set(id, order);
+      }
+    }
+  }
+  for (const id of revokedIds) orders.delete(id);
+  return [...orders.values()];
+}
+
 const LATE_PAYMENT_GRACE_SEC = 7 * 86400;
 
 function isPendingWithinGrace(order, now) {
@@ -1574,7 +1599,16 @@ function fulfillChargeOrderInSavepoint(
     // Purchase diamonds (3,000 / 6,000) are already credited immediately below — mark BuyClaimed=true to prevent double-claim
     curCard.BuyClaimed = true;
     cardState.Cards[ck] = curCard;
+    const expected = curCard.ExpireTime;
     mp.saveSharedState(conn, pid, "event_card", cardState);
+    let actual = safeInt(mp.loadSharedState(conn, pid, "event_card").Cards?.[ck]?.ExpireTime, 0);
+    if (actual <= now || actual < expected) {
+      mp.saveSharedState(conn, pid, "event_card", cardState);
+      actual = safeInt(mp.loadSharedState(conn, pid, "event_card").Cards?.[ck]?.ExpireTime, 0);
+      if (actual <= now || actual < expected) {
+        throw new Error(`Month card ${ck} was not saved for order ${resolvedOrderId} (player ${pid}, expected ${expected}, actual ${actual})`);
+      }
+    }
   } else {
     baseDiamond = spec.BaseDiamond || chargePoint * 10;
     const promoBonus = Number.isFinite(order.PromoBonus)

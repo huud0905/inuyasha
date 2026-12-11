@@ -4776,6 +4776,94 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
 // 4b. PlayerCharge Order Audit & Reconciliation (admin_charge_orders)
 // ---------------------------------------------------------------------------
 
+export const listMonthCardOrders = vietqr.listMonthCardOrders;
+
+function writeMonthCardAdmin(conn, playerId, cardId, state, expireTime, markClaimed) {
+  if (!state.Cards || typeof state.Cards !== "object" || Array.isArray(state.Cards)) state.Cards = {};
+  const card = state.Cards[cardId] ??= {
+    CardId: cardId, BuyClaimed: true, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0,
+  };
+  card.ExpireTime = expireTime;
+  if (markClaimed) card.BuyClaimed = true;
+  mp.saveSharedState(conn, playerId, "event_card", state);
+}
+
+export function auditMonthCardsAdmin(conn, { apply = false, playerId = "" } = {}) {
+  const target = String(playerId || "").trim();
+  const groups = new Map();
+  for (const order of listMonthCardOrders(conn)) {
+    const pid = String(order.PlayerId || "").trim();
+    const cardId = Number(order.CardId);
+    if (!pid || (target && pid !== target) || (cardId !== 1 && cardId !== 2)) continue;
+    const key = JSON.stringify([pid, cardId]);
+    if (!groups.has(key)) groups.set(key, { playerId: pid, cardId, orders: [] });
+    groups.get(key).orders.push(order);
+  }
+
+  const orderTime = (order) => mp.safeInt(order.ConfirmedAt || order.ReconciledAt || order.CreatedAt, 0);
+  const run = () => {
+    const now = nowTs();
+    const mismatches = [];
+    let repaired = 0;
+    for (const { playerId: pid, cardId, orders } of groups.values()) {
+      orders.sort((a, b) => orderTime(a) - orderTime(b));
+      const duration = vietqr.CARD_MODELS_BASE[cardId].ContinueDays * 86400;
+      let expected = 0;
+      for (const order of orders) {
+        expected = Math.max(expected, orderTime(order)) + duration;
+      }
+      const state = mp.loadSharedState(conn, pid, "event_card");
+      const actual = mp.safeInt(state.Cards?.[cardId]?.ExpireTime, 0);
+      if (expected <= now || actual >= expected - 60) continue;
+
+      const player = mp.getPlayerRow(conn, pid);
+      const playerName = String(player?.player_name || orders[orders.length - 1].PlayerName || pid);
+      const mismatch = { playerId: pid, playerName, cardId, orders: orders.length, expected, actual };
+      mismatches.push(mismatch);
+      if (apply && player) {
+        writeMonthCardAdmin(conn, pid, cardId, state, expected, false);
+        appendAuditLog(conn, {
+          action: "charges.month-cards.repair",
+          category: "charges",
+          summary: `Sửa hạn thẻ tháng của ${playerName}`,
+          detail: mismatch,
+        });
+        repaired++;
+      }
+    }
+    return { ok: true, scanned: groups.size, mismatches, repaired };
+  };
+  return apply ? withAdminSavepoint(conn, run) : run();
+}
+
+export function grantMonthCardAdmin(conn, { playerId, cardId, days } = {}) {
+  const pid = String(playerId || "").trim();
+  const cid = Number(cardId);
+  if (cid !== 1 && cid !== 2) throw new Error("Loại thẻ tháng không hợp lệ");
+  const duration = days === undefined ? vietqr.CARD_MODELS_BASE[cid].ContinueDays : Number(days);
+  if (!Number.isInteger(duration) || duration < 1 || duration > 365) {
+    throw new Error("Số ngày phải là số nguyên từ 1 đến 365");
+  }
+
+  return withAdminSavepoint(conn, () => {
+    const player = mp.getPlayerRow(conn, pid);
+    if (!player) throw new Error(`Không tìm thấy người chơi: ${pid}`);
+    const playerName = String(player.player_name || pid);
+    const state = mp.loadSharedState(conn, pid, "event_card");
+    const actual = mp.safeInt(state.Cards?.[cid]?.ExpireTime, 0);
+    const expireTime = Math.max(actual, nowTs()) + duration * 86400;
+    writeMonthCardAdmin(conn, pid, cid, state, expireTime, true);
+    const result = { ok: true, playerId: pid, playerName, cardId: cid, expireTime };
+    appendAuditLog(conn, {
+      action: "charges.month-cards.grant",
+      category: "charges",
+      summary: `Cấp thẻ tháng ${duration} ngày cho ${playerName}`,
+      detail: result,
+    });
+    return result;
+  });
+}
+
 function normalizeChargeOrderRow(o) {
   const createdAt = mp.safeInt(o?.CreatedAt ?? o?.ConfirmedAt, 0);
   const confirmedAt = mp.safeInt(o?.ConfirmedAt, 0);

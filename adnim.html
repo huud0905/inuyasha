@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.8</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.9</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4939,6 +4939,30 @@
 
               <button class="btn btn-primary" id="btn-charge-manual-grant"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Xác Nhận Nạp Bù &amp; Cộng VIP</button>
             </div>
+          </div>
+
+          <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;">
+            <h3 style="margin:0 0 8px;">Thẻ tháng</h3>
+            <div class="grid-2">
+              <div class="field">
+                <label for="charge-month-card-player">Nhân vật hoặc Player ID</label>
+                <input type="text" id="charge-month-card-player" list="charge-players-datalist">
+              </div>
+              <div class="field">
+                <label for="charge-month-card-id">Loại thẻ</label>
+                <select id="charge-month-card-id">
+                  <option value="1">Thẻ Thường</option>
+                  <option value="2">Thẻ Chí Tôn</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="charge-month-card-days">Số ngày</label>
+                <input type="number" id="charge-month-card-days" value="30" min="1" max="365" step="1">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-charge-month-card-grant">Cấp thẻ tháng</button>
+            <button type="button" class="btn" id="btn-charge-month-card-audit">Kiểm tra thẻ lỗi</button>
+            <button type="button" class="btn" id="btn-charge-month-card-repair">Sửa tất cả thẻ lỗi</button>
           </div>
 
           <!-- Order Detail Modal -->
@@ -13678,6 +13702,81 @@
           if ($("charge-manual-note")) $("charge-manual-note").value = "";
         }, { errPrefix: "Lỗi nạp bù: " });
       });
+
+      const formatMonthCardDate = (ts) => ts > 0
+        ? new Date(ts * 1000).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+        : "Chưa có hạn thẻ";
+
+      $("btn-charge-month-card-grant")?.addEventListener("click", () => {
+        const playerId = $("charge-month-card-player").value.trim();
+        const cardSelect = $("charge-month-card-id");
+        const cardId = Number(cardSelect.value);
+        const days = $("charge-month-card-days").valueAsNumber;
+        if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
+        if (!Number.isInteger(days) || days < 1 || days > 365) {
+          return toast("Số ngày phải là số nguyên từ 1 đến 365!", "err");
+        }
+        if (!confirm(`Cấp ${cardSelect.selectedOptions[0].textContent} ${days} ngày cho ${playerId}?`)) return;
+
+        withBusyButton($("btn-charge-month-card-grant"), "Đang cấp thẻ...", async () => {
+          const path = "charges/month-cards";
+          const body = { mode: "grant", playerId, cardId, days };
+          const player = _allClusterChargePlayers.find((p) => String(p.player_id) === playerId)
+            || (DASH?.players || []).find((p) => String(p.player_id) === playerId);
+          const targetUrl = player?._clusterUrl || resolveTargetClusterUrl(path, body);
+          const urls = new Set([targetUrl, ...getKnownClusters().map((cl) => cl.url)].filter(Boolean));
+          for (const url of urls) {
+            try {
+              const res = await apiAt(url, path, { method: "POST", body });
+              toast(`Đã cấp thẻ tháng cho ${res.playerName || playerId}. Hết hạn ${formatMonthCardDate(res.expireTime)}.`);
+              return;
+            } catch (e) {
+              if (!String(e?.message ?? e).includes("Không tìm thấy người chơi")) throw e;
+            }
+          }
+          throw new Error(`Không tìm thấy người chơi: ${playerId}`);
+        }, { errPrefix: "Lỗi cấp thẻ tháng: " });
+      });
+
+      for (const mode of ["audit", "repair"]) {
+        const button = $(`btn-charge-month-card-${mode}`);
+        button?.addEventListener("click", () => {
+          if (mode === "repair" && !confirm("Sửa tất cả thẻ tháng bị thiếu hạn trên mọi máy chủ?")) return;
+          withBusyButton(button, mode === "repair" ? "Đang sửa thẻ..." : "Đang kiểm tra...", async () => {
+            const clusters = getKnownClusters();
+            const results = await Promise.allSettled(clusters.map((cl) =>
+              apiAt(cl.url, "charges/month-cards", { method: "POST", body: { mode } })
+            ));
+            const lines = [];
+            let scanned = 0;
+            let mismatches = 0;
+            let repaired = 0;
+            results.forEach((result, i) => {
+              const label = clusters[i].label;
+              if (result.status === "rejected") {
+                lines.push(`${label}: ${result.reason?.message || result.reason}`);
+                return;
+              }
+              const res = result.value;
+              scanned += res.scanned;
+              mismatches += res.mismatches.length;
+              repaired += res.repaired;
+              if (mode === "repair") {
+                if (res.repaired < res.mismatches.length) {
+                  lines.push(`${label}: Còn ${res.mismatches.length - res.repaired} thẻ chưa sửa.`);
+                }
+                return;
+              }
+              for (const item of res.mismatches) {
+                const cardName = item.cardId === 2 ? "Thẻ Chí Tôn" : "Thẻ Thường";
+                lines.push(`${label} · ${item.playerName} (${item.playerId}) · ${cardName} · Hạn dự kiến: ${formatMonthCardDate(item.expected)} · Hạn lưu: ${formatMonthCardDate(item.actual)}`);
+              }
+            });
+            const summary = `Đã kiểm tra ${scanned} thẻ, phát hiện ${mismatches} thẻ lỗi${mode === "repair" ? `, đã sửa ${repaired} thẻ` : ""}.`;
+            alert([summary, ...lines].join("\n"));
+          }, { errPrefix: "Lỗi xử lý thẻ tháng: " });
+        });
+      }
 
       // === Cấu hình VietQR Tự Động (SePay & PayOS) + Live Preview ===
       function updateVqrLivePreview() {
