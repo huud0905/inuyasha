@@ -162,6 +162,38 @@ function _normalize_fixtures() {
 // ---------------------------------------------------------------------------
 
 let _XHZW_CONFIG_CACHE = null;
+let _XHZW_TOP_POOLS = null;
+
+function _xhzw_top_pools() {
+  if (_XHZW_TOP_POOLS === null) {
+    const orange = [];
+    const pink = [];
+    const equipment = Object.entries(apk_config_engine._load_items("EquipModel.json") || {})
+      .sort(([id_a], [id_b]) => Number(id_a) - Number(id_b));
+    for (const [model_id, { colorLV, typeID }] of equipment) {
+      if (typeID !== 1301 && typeID !== 1303) continue;
+      if (colorLV === 5) orange.push(`${typeID},${model_id},1`);
+      if (colorLV === 6) pink.push(`${typeID},${model_id},1`);
+    }
+    _XHZW_TOP_POOLS = [orange, pink];
+  }
+  return _XHZW_TOP_POOLS;
+}
+
+function _is_xhzw_top_resource(resource) {
+  return _xhzw_top_pools().some(pool => pool.includes(resource));
+}
+
+function _pick_xhzw_top_resource(exclude) {
+  const [orange, pink] = _xhzw_top_pools();
+  const r = Math.random();
+  const pool = pink.length > 0 && (r < 0.10 || orange.length === 0) ? pink : orange;
+  if (pool.length === 0) throw new Error("Xhzw reward 10 has no eligible equipment");
+  const candidates = pool.length > 1 && exclude !== undefined
+    ? pool.filter(resource => resource !== exclude)
+    : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
 
 function _load_xhzw_configs() {
   if (_XHZW_CONFIG_CACHE === null) {
@@ -193,11 +225,12 @@ function _load_xhzw_configs() {
       }
     }
     const reward_pools = reward_rows.map((row, index) => {
+      if (index === 9) return _xhzw_top_pools().flat();
       const pool = new Set();
       for (const [source_index, source] of reward_rows.entries()) {
         const [type, model_id, count] = String(source.rewardResource ?? "").split(",").map(Number);
         const equipment = type === 1301 || type === 1303;
-        if (index === 9 ? !equipment : Math.abs(index - source_index) > 2) continue;
+        if (Math.abs(index - source_index) > 2) continue;
         if (equipment) {
           pool.add(`${type},${model_id},1`);
         } else if (type === 1111 || type === 1112 || type === 1117) {
@@ -231,11 +264,17 @@ function _default_xhzw_state() {
     LastRefreshTime: now,
     IfOpenRefresh: 1,
     RewardRefreshCount: 0,
-    XhzwRewardInfo: reward_rows.map(row => ({
-      RewardId: _safe_int(row.ID, 0),
-      RewardResource: String(row.rewardResource ?? ""),
-      RewardStatus: 3,
-    })),
+    XhzwRewardInfo: reward_rows.map(row => {
+      const reward_id = _safe_int(row.ID, 0);
+      const resource = String(row.rewardResource ?? "");
+      return {
+        RewardId: reward_id,
+        RewardResource: reward_id === 10 && !_is_xhzw_top_resource(resource)
+          ? _pick_xhzw_top_resource()
+          : resource,
+        RewardStatus: 3,
+      };
+    }),
   };
 }
 
@@ -250,10 +289,15 @@ function _sync_xhzw_state(state) {
   }
   const integral = _safe_int(state.Integral, 0);
   const synced = [];
+  let repaired_top_reward = false;
   for (const row of reward_rows) {
     const reward_id = _safe_int(row.ID, 0);
     const previous = by_id[reward_id] || {};
     let status = _safe_int(previous.RewardStatus, 3);
+    if (reward_id === 10 && status === 2) {
+      synced.push(previous);
+      continue;
+    }
     if (status === 0) status = 3;
     if (status === 3 && integral >= _safe_int(row.needIntegral, 0)) {
       status = 1;
@@ -261,14 +305,20 @@ function _sync_xhzw_state(state) {
     const resource = previous.RewardResource;
     const valid_resource = typeof resource === "string" &&
       /^\s*0*[1-9]\d*\s*,\s*\d+\s*,\s*0*[1-9]\d*\s*$/.test(resource);
+    let reward_resource = valid_resource ? resource : String(row.rewardResource ?? "");
+    if (reward_id === 10 && !_is_xhzw_top_resource(by_id[reward_id] ? resource : reward_resource)) {
+      reward_resource = _pick_xhzw_top_resource();
+      repaired_top_reward = true;
+    }
     synced.push({
-      RewardId: _safe_int(row.ID, 0),
-      RewardResource: valid_resource ? resource : String(row.rewardResource ?? ""),
+      RewardId: reward_id,
+      RewardResource: reward_resource,
       RewardStatus: status,
     });
   }
   state.XhzwRewardInfo = synced;
   state.MaxFreeRefreshNum = Math.max(5, _safe_int(state.MaxFreeRefreshNum, 5));
+  return repaired_top_reward;
 }
 
 function _weighted_xhzw_lip(weights) {
@@ -298,8 +348,8 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
     state.Day = day;
     state.LastRefreshTime = now;
   }
-  _sync_xhzw_state(state);
-  if (reset) save_feature_state(conn, player_id, "xhzw", state);
+  const repaired_top_reward = _sync_xhzw_state(state);
+  if (reset || repaired_top_reward) save_feature_state(conn, player_id, "xhzw", state);
   const [, lip_integral, lip_weights, cfg, reward_pools, refresh_prices, vip_caps] = _load_xhzw_configs();
   const unlimited = temp_unlimited_config.is_unlimited();
 
@@ -399,7 +449,11 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
       }
     }
     for (const [index, entry] of rewards.entries()) {
-      if (entry.RewardStatus === 2) continue;
+      if (_safe_int(entry.RewardStatus, 0) === 2) continue;
+      if (index === 9) {
+        entry.RewardResource = _pick_xhzw_top_resource(entry.RewardResource);
+        continue;
+      }
       const candidates = reward_pools[index].filter(resource => resource !== entry.RewardResource);
       if (candidates.length > 0) {
         entry.RewardResource = candidates[Math.floor(Math.random() * candidates.length)];
