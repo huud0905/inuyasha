@@ -52,6 +52,7 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import { listRewardTables, saveRewardTable, resetRewardTable } from "./js_backend/event_rewards.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import * as portalApi from "./js_backend/portal_api.js";
@@ -72,7 +73,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r482";
+const APP_VERSION = "r483";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4128,6 +4129,29 @@ async function main() {
               const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
               const items = admin_engine.searchCatalog(kind, q, lim);
               return { status: 200, data: { ok: true, total: items.length, items } };
+            }
+            if (sub === "events/rewards" && req.method === "GET") {
+              return { status: 200, data: { ok: true, tables: listRewardTables(conn) } };
+            }
+            if (sub === "events/rewards" && req.method === "POST") {
+              const { key, value, reset } = body ?? {};
+              let table;
+              try {
+                table = reset === true
+                  ? resetRewardTable(conn, key)
+                  : saveRewardTable(conn, key, value);
+              } catch (error) {
+                if (!(error instanceof RangeError)) throw error;
+                return { status: 400, data: { ok: false, error: error.message } };
+              }
+              admin_engine.appendAuditLog(conn, {
+                action: reset === true ? "events.rewards.reset" : "events.rewards.save",
+                category: "events",
+                summary: `${reset === true ? "Đặt lại" : "Cập nhật"} bảng thưởng ${table.label}`,
+                detail: { key: table.key },
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, table } };
             }
             if (sub === "chat/history" && req.method === "GET") {
               return { status: 200, data: { ok: true, online: chatClients.size, world: (chatHistory.world || []).slice(-60) } };

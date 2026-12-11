@@ -1,3 +1,4 @@
+import { rewardTable } from "./event_rewards.js";
 /**
  * v600 Feature RPC Handlers (ported from com.heitao.qyckp.yqmb.guopan v600)
  * Covers all 12 v600 feature groups (~175 RPCs):
@@ -3020,22 +3021,8 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timedmillionaire.")) {
     const method = key.split(".")[1];
     const actId = toInt(arg(data, 0, 1), 1);
-    const defaultLatticeRelation = () => [
-      // DafuWengScene.lua:273 matches uppercase `item.ID == v.latticeRewardID` (1..5 = gray/green/blue/purple/orange)
-      { ID: 1, Id: 1, LatticeNum: 1, Reward: "1112,0,300000||1605,16050001,25" },
-      { ID: 2, Id: 2, LatticeNum: 2, Reward: "1112,0,600000||1605,16050065,40||1605,16050001,50" },
-      { ID: 3, Id: 3, LatticeNum: 3, Reward: "1111,0,120||1112,0,1000000||1605,16050065,80" },
-      { ID: 4, Id: 4, LatticeNum: 4, Reward: "1111,0,250||1605,16050065,150||1606,16060035,8" },
-      { ID: 5, Id: 5, LatticeNum: 5, Reward: "1111,0,500||1606,16060035,20||1606,16060026,1" },
-    ];
-    const defaultCircleRelation = () => [
-      { Id: 1, ID: 1, CircleNum: 1, Reward: "1111,0,300||1112,0,1500000||1605,16050001,150||1606,16060026,1" },
-      { Id: 2, ID: 2, CircleNum: 3, Reward: "1111,0,800||1112,0,3500000||1605,16050065,300||1606,16060010,1" },
-      { Id: 3, ID: 3, CircleNum: 5, Reward: "1111,0,1500||1112,0,6000000||1605,16050065,600||1606,16060035,30" },
-      { Id: 4, ID: 4, CircleNum: 10, Reward: "1111,0,3000||1112,0,12000000||1606,16060031,1||1606,16060035,60" },
-      { Id: 5, ID: 5, CircleNum: 20, Reward: "1111,0,5500||1112,0,20000000||1606,16060008,1||1606,16060035,100" },
-      { Id: 6, ID: 6, CircleNum: 30, Reward: "1111,0,8000||1112,0,30000000||1606,16060009,1||1606,16060035,150" },
-    ];
+    const defaultLatticeRelation = () => rewardTable(conn, "millionaire.lattice", {});
+    const defaultCircleRelation = () => rewardTable(conn, "millionaire.circle", {});
     const st = load_feature_state(conn, playerId, "v600_millionaire", () => ({
       Info: {
         ActivityId: actId,
@@ -3054,15 +3041,8 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     if (!st.Info || typeof st.Info !== "object") {
       st.Info = { ActivityId: actId, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 };
     }
-    // Auto-heal legacy broken lowercase `Id` / placeholder 10000 gold rewards so all '?' tiles show real rewards!
-    const hasValidLattice = Array.isArray(st.LatticeRelation) && st.LatticeRelation.length === 5 && st.LatticeRelation.every((r) => toInt(r?.ID, 0) >= 1 && toInt(r?.ID, 0) <= 5);
-    if (!hasValidLattice) {
-      st.LatticeRelation = defaultLatticeRelation();
-    }
-    const hasValidCircles = Array.isArray(st.CircleRelation) && st.CircleRelation.length >= 6;
-    if (!hasValidCircles) {
-      st.CircleRelation = defaultCircleRelation();
-    }
+    st.LatticeRelation = defaultLatticeRelation();
+    st.CircleRelation = defaultCircleRelation();
     // Sync Info.Reward (read by DafuWengScene.lua:459) with Info.RewardIdStr
     const mergedClaimedCircles = new Set(
       [...String(st.Info.Reward || "").split(","), ...String(st.Info.RewardIdStr || "").split(",")]
@@ -3260,12 +3240,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timedscorenew.")) {
     const method = key.split(".")[1];
     const buildDefaultDailyRelation = () => {
-      const tierTemplates = [
-        { RankMin: 1, RankMax: 1, Reward: "1605,16050003,30" },
-        { RankMin: 2, RankMax: 3, Reward: "1605,16050002,25" },
-        { RankMin: 4, RankMax: 10, Reward: "1605,16050001,20" },
-        { RankMin: 11, RankMax: 50, Reward: "1111,0,300" },
-      ];
+      const tierTemplates = rewardTable(conn, "score.rank", {});
       const rel = {};
       for (let day = 1; day <= 7; day++) {
         rel[String(day)] = tierTemplates.map((t) => ({
@@ -3278,24 +3253,14 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       return rel;
     };
     const buildDefaultBoxRewards = () => {
-      const boxTemplates = [
-        { Num: 100, Reward: "1112,0,50000||1605,16050001,10" },
-        { Num: 300, Reward: "1111,0,200||1605,16050001,20" },
-        { Num: 600, Reward: "1111,0,500||1605,16050002,15" },
-      ];
+      const boxTemplates = rewardTable(conn, "score.box", {});
       const map = {};
       for (let day = 1; day <= 7; day++) {
         map[String(day)] = boxTemplates.map((b) => ({ Num: b.Num, Reward: b.Reward }));
       }
       return map;
     };
-    const buildDefaultTotalRelation = () => [
-      { RankMin: 1, RankMax: 1, Reward: "1111,0,2000||1605,16050003,50" },
-      { RankMin: 2, RankMax: 3, Reward: "1111,0,1200||1605,16050002,35" },
-      { RankMin: 4, RankMax: 10, Reward: "1111,0,800||1605,16050001,25" },
-      { RankMin: 11, RankMax: 50, Reward: "1111,0,400||1605,16050001,15" },
-      { RankMin: 51, RankMax: 100, Reward: "1111,0,200||1112,0,100000" },
-    ];
+    const buildDefaultTotalRelation = () => rewardTable(conn, "score.total", {});
 
     const st = load_feature_state(conn, playerId, "v600_score_new", () => ({
       Info: { Score: 0, DailyScore: 0, Reward: "", EndDate: now + 7 * 86400 },
@@ -3321,59 +3286,9 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     }
     st.Info.EndDate = toInt(st.Info.EndDate, 0) > now ? toInt(st.Info.EndDate, now + 7 * 86400) : now + 7 * 86400;
 
-    const validDailyRelation =
-      st.DailyRelation &&
-      typeof st.DailyRelation === "object" &&
-      !Array.isArray(st.DailyRelation) &&
-      Object.keys(st.DailyRelation).length >= 7 &&
-      Object.entries(st.DailyRelation).every(
-        ([k, arr]) =>
-          Array.isArray(arr) &&
-          arr.length > 0 &&
-          arr.every(
-            (r) =>
-              r &&
-              Number.isFinite(Number(r.Days)) &&
-              Number.isFinite(Number(r.RankMin)) &&
-              Number.isFinite(Number(r.RankMax)) &&
-              typeof r.Reward === "string" &&
-              r.Reward.length > 0 &&
-              String(r.Days) === String(k),
-          ),
-      );
-    if (!validDailyRelation) {
-      st.DailyRelation = buildDefaultDailyRelation();
-    }
-
-    const validBoxReward =
-      st.Reward &&
-      typeof st.Reward === "object" &&
-      !Array.isArray(st.Reward) &&
-      Object.keys(st.Reward).length >= 7 &&
-      Object.values(st.Reward).every(
-        (arr) =>
-          Array.isArray(arr) &&
-          arr.length > 0 &&
-          arr.every((b) => b && Number.isFinite(Number(b.Num)) && typeof b.Reward === "string" && b.Reward.length > 0),
-      );
-    if (!validBoxReward) {
-      st.Reward = buildDefaultBoxRewards();
-    }
-
-    const validTotalRelation =
-      Array.isArray(st.Relation) &&
-      st.Relation.length > 0 &&
-      st.Relation.every(
-        (r) =>
-          r &&
-          Number.isFinite(Number(r.RankMin)) &&
-          Number.isFinite(Number(r.RankMax)) &&
-          typeof r.Reward === "string" &&
-          r.Reward.length > 0,
-      );
-    if (!validTotalRelation) {
-      st.Relation = buildDefaultTotalRelation();
-    }
+    st.DailyRelation = buildDefaultDailyRelation();
+    st.Reward = buildDefaultBoxRewards();
+    st.Relation = buildDefaultTotalRelation();
 
     const { list: dailyRankList } = buildSharedRankList(conn, "shared_score_new_daily", playerId, st.Info.DailyScore);
     const { list: totalRankList, myRank } = buildSharedRankList(conn, "shared_score_new_total", playerId, st.Info.Score);
@@ -3412,11 +3327,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timespalacetreasures.")) {
     const method = key.split(".")[1];
     // Aligned to exact SKU CP tiers: 6 (20k), 30 (50k), 98 (100k)
-    const defaultPalaceCfg = () => [
-      { ActivityId: 1, Id: 1, NeedCharge: 6, ChargeMoney: 6, BuyNum: 150, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060026,1||1112,0,1000000||1605,16050001,150", GetResource: "1606,16060026,1||1112,0,1000000||1605,16050001,150" },
-      { ActivityId: 1, Id: 2, NeedCharge: 30, ChargeMoney: 30, BuyNum: 300, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060010,1||1112,0,2500000||1605,16050065,300", GetResource: "1606,16060010,1||1112,0,2500000||1605,16050065,300" },
-      { ActivityId: 1, Id: 3, NeedCharge: 98, ChargeMoney: 98, BuyNum: 6000, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060008,1||1606,16060035,35||1605,16050065,600", GetResource: "1606,16060008,1||1606,16060035,35||1605,16050065,600" },
-    ];
+    const defaultPalaceCfg = () => rewardTable(conn, "palace.shop", { now });
     const st = load_feature_state(conn, playerId, "v600_palace_treasures", () => ({
       ChargeMoney: 0,
       Config: defaultPalaceCfg(),
@@ -3426,26 +3337,22 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       ? Math.max(100, toInt(chargeState?.ChargeNum, 0))
       : toInt(chargeState?.ChargeNum, 0);
     st.ChargeMoney = realCharge;
-    const needsPalaceUpgrade = !Array.isArray(st.Config) || st.Config.length < 3 || toInt(st.Config[0]?.ChargeMoney, 0) === 10;
-    if (needsPalaceUpgrade) {
-      const prevClaimed = new Set((st.Config || []).filter((c) => toInt(c?.IsReceive, 0) === 2).map((c) => toInt(c?.Id, 0)));
-      st.Config = defaultPalaceCfg().map((c) => ({ ...c, IsReceive: prevClaimed.has(c.Id) ? 2 : 0 }));
-    }
-    const palaceCfg = defaultPalaceCfg();
-    for (const cfg of st.Config) {
+    const savedConfig = Array.isArray(st.Config) ? st.Config : [];
+    st.Config = defaultPalaceCfg().map((cfg) => {
+      const saved = savedConfig.find((row) => toInt(row?.Id, 0) === cfg.Id);
       const needVal = toInt(cfg.ChargeMoney ?? cfg.NeedCharge, 10);
-      cfg.NeedCharge = needVal;
-      cfg.ChargeMoney = needVal;
-      cfg.BuyNum = palaceCfg.find((c) => c.Id === toInt(cfg.Id, 0))?.BuyNum
-        ?? Math.max(0, toInt(cfg.BuyNum, needVal * 10));
       const resStr = String(cfg.GetResource || cfg.Reward || "1111,0,200");
-      cfg.Reward = resStr;
-      cfg.GetResource = resStr;
-      if (toInt(cfg.IsReceive, 0) !== 2) {
-        cfg.IsReceive = realCharge >= needVal ? 1 : 0;
-      }
-      if (!toInt(cfg.EndDate, 0) || toInt(cfg.EndDate, 0) < now) cfg.EndDate = now + 7 * 86400;
-    }
+      const endDate = toInt(saved?.EndDate, 0);
+      return {
+        ...cfg,
+        NeedCharge: needVal,
+        ChargeMoney: needVal,
+        Reward: resStr,
+        GetResource: resStr,
+        EndDate: endDate > 0 && endDate >= now ? endDate : cfg.EndDate,
+        IsReceive: toInt(saved?.IsReceive, 0) === 2 ? 2 : (realCharge >= needVal ? 1 : 0),
+      };
+    });
     if (method === "getinfo") return ok(st);
     if (method === "receive") {
       const id = toInt(arg(data, 1, 1), 1);
@@ -3464,7 +3371,14 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       const reward = rewardOrFallback(cfg.GetResource || cfg.Reward, buildBasicReward(30000, 16050001, 20, 1605));
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       mergeAvatarDiff(av, spendAv);
-      save_feature_state(conn, playerId, "v600_palace_treasures", st);
+      const activeIds = new Set(st.Config.map((row) => row.Id));
+      const hiddenClaims = savedConfig.filter((row) =>
+        toInt(row?.IsReceive, 0) === 2 && !activeIds.has(toInt(row?.Id, 0)),
+      );
+      save_feature_state(conn, playerId, "v600_palace_treasures", {
+        ...st,
+        Config: [...st.Config, ...hiddenClaims],
+      });
       return ok({ BaseGetGameResourceList: [reward], Config: st.Config }, av);
     }
   }
@@ -3472,11 +3386,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timedbuf.")) {
     const method = key.split(".")[1];
     const p = getPlayerRow(conn, playerId);
-    const defaultRelation = () => [
-      { BufId: 1, Online: 30, Reward: "1111,0,300||1112,0,100000||1605,16050001,10" },
-      { BufId: 2, Online: 60, Reward: "1111,0,600||1112,0,200000||1605,16050002,15" },
-      { BufId: 3, Online: 120, Reward: "1111,0,1200||1112,0,500000||1605,16050003,20" },
-    ];
+    const defaultRelation = () => rewardTable(conn, "buf.online", {});
     const chargeVal = Math.max(100, toInt(p.vip, 0) * 100);
     const defaultInfo = () => [
       { Id: 1, Online: 30, Charge: chargeVal, RewardId: "" },
@@ -3488,23 +3398,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       Relation: defaultRelation(),
     }));
 
-    // Normalize/migrate legacy object-shaped Info or missing Relation so ActiveFeedbackLayer.lua never crashes
-    const validRelation =
-      Array.isArray(st.Relation) &&
-      st.Relation.length >= 3 &&
-      [1, 2, 3].every((bid) =>
-        st.Relation.some(
-          (r) =>
-            r &&
-            toInt(r.BufId, 0) === bid &&
-            toInt(r.Online, 0) > 0 &&
-            typeof r.Reward === "string" &&
-            r.Reward.length > 0,
-        ),
-      );
-    if (!validRelation) {
-      st.Relation = defaultRelation();
-    }
+    st.Relation = defaultRelation();
 
     const legacyClaimed =
       !Array.isArray(st.Info) && st.Info && Array.isArray(st.Info.ClaimedIds)
@@ -3558,15 +3452,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const vnDay = new Date((now + 25200) * 1000).getUTCDay();
     const weekday = vnDay === 0 ? 7 : vnDay;
     const weekKey = String(Math.floor((now + 25200) / 86400) - (weekday - 1));
-    const defaultRel = [
-      { Id: 1, Reward: "1111,0,100" },
-      { Id: 2, Reward: "1112,0,50000" },
-      { Id: 3, Reward: "1605,16050001,5" },
-      { Id: 4, Reward: "1111,0,150" },
-      { Id: 5, Reward: "1605,16050002,3" },
-      { Id: 6, Reward: "1112,0,100000" },
-      { Id: 7, Reward: "1111,0,300" },
-    ];
+    const defaultRel = rewardTable(conn, "wechat.sign", {});
     const st = load_feature_state(conn, playerId, "v600_wechat_sign", () => ({
       RewardOfWeek: "",
       LastWeekKey: "",

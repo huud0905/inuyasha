@@ -1,3 +1,4 @@
+import { rewardTable } from "./event_rewards.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -855,40 +856,7 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
       return ok({ ChargeNum: state.ChargeNum, DrawNums: state.DrawNums });
     }
     const amount = _integer(args, 0);
-    const tierRewards = {
-      6: [
-        _resource(1111, 200),
-        _resource(1606, 1, 16060019),
-        _resource(1301, 1, 13010509),
-        _resource(1304, 1, 13040509),
-        _resource(1605, 1000, 16050065),
-        _resource(1603, 15, 16030008),
-        _resource(1605, 1500, 16050001),
-        _resource(1112, 2000000),
-      ],
-      30: [
-        _resource(1111, 500),
-        _resource(1606, 1, 16060008),
-        _resource(1301, 1, 13010507),
-        _resource(1302, 1, 13020507),
-        _resource(1303, 1, 13030507),
-        _resource(1304, 1, 13040507),
-        _resource(1605, 1500, 16050065),
-        _resource(1603, 15, 16030006),
-        _resource(1112, 5000000),
-      ],
-      98: [
-        _resource(1111, 1200),
-        _resource(1606, 1, 16060008),
-        _resource(1606, 1, 16060009),
-        _resource(1304, 1, 13040608),
-        _resource(1301, 1, 13010608),
-        _resource(1302, 1, 13020608),
-        _resource(1303, 1, 13030608),
-        _resource(1605, 2500, 16050065),
-        _resource(1112, 10000000),
-      ],
-    };
+    const tierRewards = rewardTable(conn, "playercharge.tiers", { _resource });
     if (
       amount === null ||
       !Object.prototype.hasOwnProperty.call(tierRewards, amount) ||

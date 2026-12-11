@@ -1,3 +1,4 @@
+import { rewardTable } from "./event_rewards.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -889,15 +890,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const vnDay = new Date((now + 7 * 3600) * 1000).getUTCDay();
     const weekday = vnDay === 0 ? 7 : vnDay;
     let state = _state(conn, player_id, feature, { LastClaimDay: -1 });
-    const weekdayRewards = {
-      1: { Diamond: 100, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }] },
-      2: { Diamond: 100, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 }] },
-      3: { Diamond: 150, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 80000 }] },
-      4: { Diamond: 150, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 2 }] },
-      5: { Diamond: 200, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 100000 }] },
-      6: { Diamond: 250, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 250 }, { ResourceTypeSub: 1605, ModelId: 16050002, Count: 3 }] },
-      7: { Diamond: 300, Multiple: 2, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 200000 }] },
-    };
+    const weekdayRewards = rewardTable(conn, "startwork.week", {});
     if (key === "startworkreward.getstartworkrewardinfo") {
       return ok({
         StartWorkReward: Object.entries(weekdayRewards).map(([d, cfg]) => ({ [d]: cfg })),
@@ -1073,10 +1066,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const vip = Math.max(0, _int(pRow?.[0], 0));
     const lv = Math.max(1, _int(pRow?.[1], 1));
     if (state.Claimed.length > 0 && !state.Opened) state.Opened = true;
-    const lvPlanRewards = {
-      10: 3000, 15: 4500, 20: 5250, 25: 6000, 30: 6750,
-      35: 7500, 40: 8250, 45: 9000, 50: 9750, 55: 13320,
-    };
+    const lvPlanRewards = rewardTable(conn, "lvplan.diamonds", {});
     const isEligibleVip = vip >= 11 || temp_unlimited_config.is_unlimited() || state.Opened;
     if (key.endsWith(".getlvplaninfo")) {
       const canList = isEligibleVip
@@ -1906,22 +1896,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".exchange")) {
       // Rebalanced 7-day half-price deals matching new diamond economy (20k=600 KC .. 1M=60k KC)
-      const purchaseCatalog = {
-        "1:1": { day: 1, seq: 1, need: "1111,0,300", res: "1603,16030006,5", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "1:2": { day: 1, seq: 2, need: "1111,0,400", res: "1602,16020020,5", singleMax: 1, serverMax: 999999999, needVip: 1, needLv: 1 },
-        "2:1": { day: 2, seq: 1, need: "1111,0,450", res: "1603,16030008,10", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "2:2": { day: 2, seq: 2, need: "1111,0,500", res: "1602,16020007,1", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
-        "3:1": { day: 3, seq: 1, need: "1111,0,600", res: "1602,16020021,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "3:2": { day: 3, seq: 2, need: "1111,0,800", res: "1602,16020021,2", singleMax: 1, serverMax: 999999999, needVip: 2, needLv: 1 },
-        "4:1": { day: 4, seq: 1, need: "1111,0,800", res: "1605,16050001,1000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "4:2": { day: 4, seq: 2, need: "1111,0,900", res: "1602,16020013,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
-        "5:1": { day: 5, seq: 1, need: "1111,0,900", res: "1602,16020029,2", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "5:2": { day: 5, seq: 2, need: "1111,0,2500", res: "1602,16020014,1", singleMax: 1, serverMax: 999999999, needVip: 3, needLv: 1 },
-        "6:1": { day: 6, seq: 1, need: "1111,0,1500", res: "1116,0,2000", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "6:2": { day: 6, seq: 2, need: "1111,0,800", res: "1605,16050010,60", singleMax: 1, serverMax: 999999999, needVip: 4, needLv: 1 },
-        "7:1": { day: 7, seq: 1, need: "1111,0,1200", res: "1606,16060015,1", singleMax: 1, serverMax: 999999999, needVip: 0, needLv: 1 },
-        "7:2": { day: 7, seq: 2, need: "1111,0,2000", res: "1301,13010507,1", singleMax: 1, serverMax: 999999999, needVip: 5, needLv: 1 },
-      };
+      const purchaseCatalog = rewardTable(conn, "newserver.shop", {});
       const exDay = _int(item.Day ?? _arg(args, 0, 1), 1);
       const exSeq = _int(item.Sequence ?? _arg(args, 1, 1), 1);
       const pair = `${exDay}:${exSeq}`;
@@ -1995,14 +1970,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Trial diamond activity (ShiWanDiamond / Vạn Kim Cương).
   if (key === "swdiamonds.getswdiamondinfo" || key === "swdiamonds.getswdiamondreward") {
     const feature = "trial_diamonds";
-    const swRewards = {
-      1: 1000, 2: 2000, 3: 3000, 4: 4000, 5: 5000, 6: 6000, 7: 7000,
-      9: 9000, 12: 12000, 16: 16000, 20: 20000, 25: 25000, 30: 30000,
-      40: 40000, 50: 50000, 60: 60000, 75: 75000, 90: 90000, 105: 100000,
-      120: 100000, 140: 100000, 160: 100000, 180: 100000, 200: 100000,
-      220: 100000, 240: 100000, 260: 100000, 280: 100000, 300: 100000,
-      320: 100000, 340: 100000, 360: 100000, 380: 100000, 400: 100000,
-    };
+    const swRewards = rewardTable(conn, "trial.diamonds", {});
     const swDays = Object.keys(swRewards).map(Number).sort((a, b) => a - b);
     const tracker = record_daily_login_progress(conn, player_id, now);
     let state = _state(conn, player_id, feature, { LoginDays: 1, ClaimedDays: [] });
@@ -2102,13 +2070,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
     const needPerStep = 500;
     // Balanced ~38% diamond rebate + rich materials (prevents >100% infinite diamond loop)
-    const treeRewards = [
-      { Days: 1, NeedSpend: 500, ResourceList: "1111,0,100||1112,0,300000||1605,16050001,60", grant: [_reward_entry(1111, 100), _reward_entry(1112, 300000), _reward_entry(1605, 60, 16050001)] },
-      { Days: 2, NeedSpend: 1000, ResourceList: "1111,0,150||1605,16050065,100||1605,16050001,100", grant: [_reward_entry(1111, 150), _reward_entry(1605, 100, 16050065), _reward_entry(1605, 100, 16050001)] },
-      { Days: 3, NeedSpend: 1500, ResourceList: "1111,0,200||1112,0,800000||1605,16050065,150", grant: [_reward_entry(1111, 200), _reward_entry(1112, 800000), _reward_entry(1605, 150, 16050065)] },
-      { Days: 4, NeedSpend: 2000, ResourceList: "1111,0,250||1605,16050065,250||1606,16060026,1", grant: [_reward_entry(1111, 250), _reward_entry(1605, 250, 16050065), _reward_entry(1606, 1, 16060026)] },
-      { Days: 5, NeedSpend: 2500, ResourceList: "1111,0,300||1112,0,2000000||1606,16060035,15", grant: [_reward_entry(1111, 300), _reward_entry(1112, 2000000), _reward_entry(1606, 15, 16060035)] },
-    ];
+    const treeRewards = rewardTable(conn, "hopetree.days", { _reward_entry });
     const curNum = _int(state.Num, 0);
     const hopeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4409] }, end_time);
     const buildList = () => treeRewards
@@ -2148,40 +2110,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
     // Aligned to ChargePoint (CP: 6/30/98/148/198/260/328/488/648/976/1296) with Equip, Gems/Runes, Pets & God Shards
-    const singleTiers = [
-      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 120 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
-      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 350 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
-      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 25 }] },
-      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 6000000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 50 }] },
-      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 4500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
-      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 10000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 180 }] },
-    ];
+    const singleTiers = rewardTable(conn, "charge.single", {});
     // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
-    const totalTiers = [
-      { Id: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 600000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
-      { Id: 30, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1500000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }] },
-      { Id: 98, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
-      { Id: 148, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }] },
-      { Id: 198, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 70 }] },
-      { Id: 260, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1200 }] },
-      { Id: 328, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 18000000 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 150 }] },
-      { Id: 488, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 8000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 22000000 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
-      { Id: 648, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 30000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 300 }] },
-      { Id: 976, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 18000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 40000000 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
-      { Id: 1296, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 25000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 60000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 2 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 500 }] },
-    ];
+    const totalTiers = rewardTable(conn, "charge.total", {});
     // Upgraded 8-tier Tích Tiêu with Equip, Gems, Barriers, Pets, Heroes + auto-reset cycle every 100k KC!
     const USE_CYCLE_CAP = 100000;
-    const useTiers = [
-      { Id: 1000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }] },
-      { Id: 3000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 400 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }] },
-      { Id: 8000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
-      { Id: 15000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
-      { Id: 30000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 12000000 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 60 }] },
-      { Id: 50000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 18000000 }, { ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 100 }] },
-      { Id: 75000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 9000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
-      { Id: 100000, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 35000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 200 }] },
-    ];
+    const useTiers = rewardTable(conn, "charge.use", {});
     const normalizeUseCycle = () => {
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       let changed = false;
@@ -2202,12 +2136,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const chargeDays = _int(state.ChargeDays, 0);
       const dailyNeedNum = 6;
       const dailyNum = _int(state.LastChargeDay, -1) === todayVn ? _int(state.DailyCharge, 0) : 0;
-      const dayTiers = [
-        { Id: 1, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 120 }] },
-        { Id: 2, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 250 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
-        { Id: 3, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 600 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2500000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 400 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }] },
-        { Id: 5, NeedNum: dailyNeedNum, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 600 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 60 }] },
-      ];
+      const dayTiers = rewardTable(conn, "charge.days", { dailyNeedNum });
       return ok({
         ChargeDaysEndTime: daysEnd,
         ChargeDaysTotal: chargeDays,
@@ -2228,12 +2157,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
       if (_eventClosed(daysEnd, now)) return err("Sự kiện đã kết thúc");
       const tier = _int(item.Id ?? item.Stat ?? _arg(args, 1, _arg(args, 0, 1)), 1);
-      const dayResMap = {
-        1: [_reward_entry(1111, 150), _reward_entry(1112, 500000), _reward_entry(1605, 120, 16050001)],
-        2: [_reward_entry(1111, 300), _reward_entry(1112, 1200000), _reward_entry(1605, 250, 16050001), _reward_entry(1605, 150, 16050065)],
-        3: [_reward_entry(1111, 600), _reward_entry(1112, 2500000), _reward_entry(1605, 400, 16050001), _reward_entry(1605, 300, 16050065)],
-        5: [_reward_entry(1111, 1500), _reward_entry(1112, 5000000), _reward_entry(1605, 600, 16050065), _reward_entry(1606, 60, 16060035)],
-      };
+      const dailyNeedNum = 6;
+      const dayResMap = Object.fromEntries(rewardTable(conn, "charge.days", { dailyNeedNum }).map((row) => [
+        row.Id,
+        row.res.map(({ ResourceTypeSub, ModelId, Count }) => _reward_entry(ResourceTypeSub, Count, ModelId)),
+      ]));
       if (!Object.prototype.hasOwnProperty.call(dayResMap, tier)) {
         return err("Mốc thưởng nạp theo ngày không hợp lệ");
       }
@@ -2343,15 +2271,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
       const loginDays = Math.max(1, _int(state.AccumDays, 0), _int(tracker?.TotalDays, 1));
       state.AccumDays = loginDays;
-      const tiers = [
-        { Day: 1, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 300 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
-        { Day: 2, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
-        { Day: 3, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 800 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 15 }] },
-        { Day: 4, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }] },
-        { Day: 5, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }] },
-        { Day: 6, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2000 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 10000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 35 }] },
-        { Day: 7, res: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3500 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 50 }] },
-      ];
+      const tiers = Object.entries(rewardTable(conn, "charge.accumdays", { _reward_entry })).map(([day, entries]) => ({
+        Day: Number(day),
+        res: entries.map(({ ResourceTypeSub, ModelId, Num }) => ({ ResourceTypeSub, ModelId, Count: Num })),
+      }));
       return ok([{
         ActivityId: enumId,
         EndTime: accumEnd,
@@ -2367,15 +2290,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 1, 1), 1), moduleSubs: [4427, 6308, 6408] }, end_time);
       if (_eventClosed(accumEnd, now)) return err("Sự kiện đã kết thúc");
       const day = _int(_arg(args, 0, 1), 1);
-      const rewardMap = {
-        1: [_reward_entry(1111, 300), _reward_entry(1112, 1000000), _reward_entry(1605, 100, 16050001)],
-        2: [_reward_entry(1111, 500), _reward_entry(1112, 2000000), _reward_entry(1605, 150, 16050065)],
-        3: [_reward_entry(1111, 800), _reward_entry(1112, 3000000), _reward_entry(1606, 15, 16060035)],
-        4: [_reward_entry(1111, 1000), _reward_entry(1112, 5000000), _reward_entry(1605, 300, 16050065)],
-        5: [_reward_entry(1111, 1500), _reward_entry(1112, 8000000), _reward_entry(1606, 1, 16060010)],
-        6: [_reward_entry(1111, 2000), _reward_entry(1112, 10000000), _reward_entry(1606, 35, 16060035)],
-        7: [_reward_entry(1111, 3500), _reward_entry(1112, 15000000), _reward_entry(1606, 1, 16060031), _reward_entry(1606, 50, 16060035)],
-      };
+      const rewardMap = rewardTable(conn, "charge.accumdays", { _reward_entry });
       if (!Object.prototype.hasOwnProperty.call(rewardMap, day)) {
         return err("Mốc đăng nhập tích lũy không hợp lệ");
       }
@@ -2850,18 +2765,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
     const playerName = pRow?.[0] || "Người Chơi";
 
-    const normalPool = [
-      "1111,0,100", "1112,0,800000", "1605,16050001,80", "1111,0,180",
-      "1605,16050065,80", "1112,0,1500000", "1111,0,250", "1605,16050001,120",
-      "1112,0,1200000", "1606,16060035,8", "1605,16050065,120", "1111,0,350",
-      "1112,0,2500000", "1606,16060035,15", "1111,0,500", "1606,16060026,1",
-    ];
-    const seniorPool = [
-      "1111,0,400", "1112,0,3000000", "1605,16050065,250", "1111,0,700",
-      "1606,16060035,20", "1112,0,6000000", "1111,0,1000", "1605,16050065,450",
-      "1112,0,8000000", "1606,16060035,35", "1606,16060010,1", "1111,0,1500",
-      "1112,0,12000000", "1606,16060031,1", "1111,0,2500", "1606,16060008,1",
-    ];
+    const normalPool = rewardTable(conn, "wheel.normal", {});
+    const seniorPool = rewardTable(conn, "wheel.senior", {});
     const toRewardCfg = (type, pool) => pool.map((outRes, i) => ({
       Type: type,
       OrderId: i + 1,
@@ -2956,8 +2861,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     for (let i = 0; i < count; i++) {
       const idx = Math.floor(Math.random() * pool.length);
       orderIds.push(idx + 1);
-      const [rts, mid, num] = pool[idx].split(",").map(Number);
-      wonEntries.push(_reward_entry(rts, num, mid));
+      for (const reward of pool[idx].split("||")) {
+        const [rts, mid, num] = reward.split(",").map(Number);
+        wonEntries.push(_reward_entry(rts, num, mid));
+      }
     }
     state.Draws = _int(state.Draws, 0) + count;
     state.Integral = _int(state.Integral, 0) + count * (slotType === 2 ? 20 : 10);
@@ -2988,34 +2895,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = `timed_money_tree_${enumId}`;
     const RELATION_COSTS = [20, 30, 40, 50, 60];
     const RELATION = RELATION_COSTS.map((c) => ({ Use: `1111,0,${c}` }));
-    const SHOW_REWARDS = [
-      { Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 3000000 }] },
-      { Reward: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 500 }] },
-      { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
-      { Reward: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }] },
-      { Reward: [{ ResourceTypeSub: 1606, ModelId: 16060035, Count: 15 }] },
-    ];
+    const SHOW_REWARDS = rewardTable(conn, "tree.show", {});
     // 3 progressive milestone pages (5..50 -> 80..200 -> 250..500) so players shaking > 50 times keep unlocking Equip/Gems/Pets/Red Hero!
-    const MILESTONE_PAGES = [
-      [
-        { Num: 5, Reward: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 2000000 }, { ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }] },
-        { Num: 15, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 300 }] },
-        { Num: 30, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 900 }] },
-        { Num: 50, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }] },
-      ],
-      [
-        { Num: 80, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021110, Count: 2 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 5000000 }] },
-        { Num: 120, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 600 }] },
-        { Num: 160, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 3000 }] },
-        { Num: 200, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
-      ],
-      [
-        { Num: 250, Reward: [{ ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }] },
-        { Num: 320, Reward: [{ ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 1200 }] },
-        { Num: 400, Reward: [{ ResourceTypeSub: 1606, ModelId: 16060035, Count: 60 }, { ResourceTypeSub: 1111, ModelId: 0, Count: 6000 }] },
-        { Num: 500, Reward: [{ ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
-      ],
-    ];
+    const MILESTONE_PAGES = rewardTable(conn, "tree.milestones", {});
     const ALL_MILESTONES = MILESTONE_PAGES.flat();
     const getActiveMilestones = (drawnNums) => {
       const dSet = new Set((drawnNums || []).map(Number));
@@ -3024,16 +2906,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }
       return MILESTONE_PAGES[MILESTONE_PAGES.length - 1];
     };
-    const SHAKE_POOL = [
-      { type: 1112, modelId: 0, count: 600000, weight: 30 },
-      { type: 1112, modelId: 0, count: 1500000, weight: 20 },
-      { type: 1112, modelId: 0, count: 3000000, weight: 8 },
-      { type: 1111, modelId: 0, count: 100, weight: 12 },
-      { type: 1111, modelId: 0, count: 250, weight: 5 },
-      { type: 1605, modelId: 16050001, count: 80, weight: 11 },
-      { type: 1605, modelId: 16050065, count: 80, weight: 9 },
-      { type: 1606, modelId: 16060035, count: 8, weight: 5 },
-    ];
+    const SHAKE_POOL = rewardTable(conn, "tree.pool", {});
 
     const calcShakeCost = (currentNum, times) => {
       const maxIdx = RELATION_COSTS.length;
@@ -3469,16 +3342,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedsmashingeggsinfo.")) {
     const feature = "smashing_eggs";
     const eggEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4426, 6306, 6406] }, end_time);
-    const eggPool = [
-      { Id: 1, OutResource: "1111,0,300", weight: 18 },
-      { Id: 2, OutResource: "1111,0,1000", weight: 7 },
-      { Id: 3, OutResource: "1605,16050001,120", weight: 18 },
-      { Id: 4, OutResource: "1605,16050065,200", weight: 16 },
-      { Id: 5, OutResource: "1112,0,2000000", weight: 18 },
-      { Id: 6, OutResource: "1112,0,5000000", weight: 10 },
-      { Id: 7, OutResource: "1606,16060035,20", weight: 9 },
-      { Id: 8, OutResource: "1606,16060010,1", weight: 4 },
-    ];
+    const eggPool = rewardTable(conn, "egg.pool", {});
     let state = _state(conn, player_id, feature, { Draws: 0, Records: [] });
     if (!Array.isArray(state.Records)) state.Records = [];
     if (key.endsWith(".getrewardlist")) {
@@ -3533,17 +3397,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedxssbinfo.")) {
     const feature = "timed_xssb";
     const xssbEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4410] }, end_time);
-    const creditTiers = [
-      { Id: 1, Credit: 100, NeedIntegral: 100, CreditReward: "1605,16050001,20||1112,0,200000" },
-      { Id: 2, Credit: 300, NeedIntegral: 300, CreditReward: "1301,13010507,1" },
-      { Id: 3, Credit: 600, NeedIntegral: 600, CreditReward: "1304,13040507,1" },
-      { Id: 4, Credit: 1000, NeedIntegral: 1000, CreditReward: "1301,13010602,1" },
-    ];
-    const rankRewards = [
-      { Rank: 1, RankMin: 1, RankMax: 1, RankReward: "1301,13010608,1||1111,0,1000" },
-      { Rank: 2, RankMin: 2, RankMax: 2, RankReward: "1302,13020608,1||1111,0,600" },
-      { Rank: 3, RankMin: 3, RankMax: 3, RankReward: "1303,13030608,1||1111,0,400" },
-    ];
+    const creditTiers = rewardTable(conn, "xssb.credit", {});
+    const rankRewards = rewardTable(conn, "xssb.rank", {});
     let state = _state(conn, player_id, feature, {
       Calls: 0, Integral: 0, RewardIdStr: "", FreeDate: 0, CallCount: 10,
     });
@@ -3641,16 +3496,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timesmiaosha.")) {
     const feature = "times_miaosha";
     const spikeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4431, 6314, 6414] }, end_time);
-    const spikeCatalog = [
-      { Id: 1, ActivityId: 1, ChargeMoney: 6, BuyNum: 299, GetResource: "1602,16020013,1||1112,0,880000" },
-      { Id: 2, ActivityId: 1, ChargeMoney: 6, BuyNum: 399, GetResource: "1402,14021304,3||1401,14011304,3||1606,16060014,1" },
-      { Id: 3, ActivityId: 1, ChargeMoney: 30, BuyNum: 599, GetResource: "1606,16060019,1||1605,16050001,200" },
-      { Id: 4, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1301,13010510,1||1304,13040510,1" },
-      { Id: 5, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060008,1||1605,16050001,300" },
-      { Id: 6, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1602,16020023,1||1116,0,100||1605,16050010,5" },
-      { Id: 7, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060009,1||1603,16030008,3" },
-      { Id: 8, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060032,1||1602,16020039,3" },
-    ];
+    const spikeCatalog = rewardTable(conn, "spike.shop", {});
     let state = _state(conn, player_id, feature, { Received: {} });
     if (!state.Received || typeof state.Received !== "object") state.Received = {};
     const tc = _state(conn, player_id, "timed_charge", { ChargeNum: 0 });
