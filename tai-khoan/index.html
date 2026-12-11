@@ -355,7 +355,7 @@
               <div class="field">
                 <label for="prof-email">Email tài khoản hiện tại</label>
                 <input id="prof-email" class="input" type="email" readonly placeholder="Chưa gắn Email" style="opacity:0.8;cursor:not-allowed;">
-                <div class="field-hint">Muốn đổi sang Email mới (kể cả khi Email cũ là gmail rác)? Dùng mục <strong>Đổi Email Tài Khoản</strong> bên cạnh.</div>
+                <div class="field-hint">Muốn đổi sang Email mới? Dùng mục <strong>Đổi Email Tài Khoản</strong> bên cạnh (cần xác thực mã OTP gửi về cả Email hiện tại và Email mới).</div>
               </div>
               <div class="field">
                 <label for="prof-phone">Số điện thoại</label>
@@ -377,13 +377,17 @@
                 <label for="ce-otp">Mã OTP 6 số (gửi về Email mới)</label>
                 <input id="ce-otp" class="input" type="text" inputmode="numeric" placeholder="Nhập mã 6 số trong hộp thư Email mới" required minlength="6" maxlength="6" autocomplete="one-time-code" style="letter-spacing:0.2em;font-weight:800;">
               </div>
+              <div id="ce-old-otp-field" class="field hidden">
+                <label for="ce-old-otp">Mã OTP gửi về Email hiện tại</label>
+                <input id="ce-old-otp" class="input" type="text" inputmode="numeric" placeholder="Nhập mã 6 số trong hộp thư Email hiện tại" minlength="6" maxlength="6" autocomplete="one-time-code" style="letter-spacing:0.2em;font-weight:800;">
+              </div>
               <div class="field">
                 <label for="ce-password">Mật khẩu hiện tại</label>
                 <div class="input-wrap">
                   <input id="ce-password" class="input" type="password" placeholder="Nhập mật khẩu để xác nhận" required maxlength="64" autocomplete="current-password">
                   <button type="button" class="input-action-btn" data-toggle-pw="ce-password">Hiện</button>
                 </div>
-                <div class="field-hint">Không cần nhận mail từ Email cũ. Đổi xong sẽ thay thế tên đăng nhập trên toàn bộ cụm và giải phóng Email cũ.</div>
+                <div class="field-hint">Cần nhập đủ 2 mã OTP riêng biệt (gửi về Email mới và Email hiện tại nếu tài khoản đã có Email). Đổi xong sẽ thay thế tên đăng nhập trên toàn bộ cụm và giải phóng Email cũ.</div>
               </div>
               <button id="btn-ce-submit" class="btn btn-gold" type="submit">Xác Nhận Đổi Email</button>
             </form>
@@ -411,6 +415,33 @@
                 <input id="pw-new2" class="input" type="password" placeholder="Nhập lại mật khẩu mới" required minlength="6" maxlength="32">
               </div>
               <button id="btn-pw-submit" class="btn btn-crimson" type="submit">Cập Nhật Mật Khẩu</button>
+            </form>
+
+            <form id="form-delete-account" class="sub-panel form-grid" style="border-color:rgba(239,68,68,0.45);">
+              <h3 style="color:#fca5a5;">Xoá Tài Khoản</h3>
+              <div class="field-hint" style="padding:10px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.1);color:#fecaca;line-height:1.5;">
+                <strong>Cảnh báo nguy hiểm:</strong> Hành động này <strong>không thể hoàn tác</strong>. Toàn bộ nhân vật, vật phẩm và dữ liệu nạp trên tất cả máy chủ sẽ bị xoá vĩnh viễn.
+              </div>
+              <div class="field">
+                <label for="del-otp">Mã OTP 6 số (gửi về Email hiện tại)</label>
+                <div class="input-wrap">
+                  <input id="del-otp" class="input" type="text" inputmode="numeric" placeholder="Nhập mã 6 số trong hộp thư Email hiện tại" required minlength="6" maxlength="6" autocomplete="one-time-code" style="letter-spacing:0.2em;font-weight:800;">
+                  <button type="button" id="btn-del-send-otp" class="input-action-btn" style="color:#fca5a5;font-weight:700;">Gửi Mã OTP</button>
+                </div>
+                <div class="field-hint">Mã OTP sẽ gửi về Email hiện tại của tài khoản. Nếu tài khoản chưa gắn Email hợp lệ, vui lòng liên hệ Admin.</div>
+              </div>
+              <div class="field">
+                <label for="del-password">Mật khẩu hiện tại</label>
+                <div class="input-wrap">
+                  <input id="del-password" class="input" type="password" placeholder="Nhập mật khẩu để xác nhận" required maxlength="64" autocomplete="current-password">
+                  <button type="button" class="input-action-btn" data-toggle-pw="del-password">Hiện</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="del-confirm-text">Nhập chính xác <strong>XOA</strong> để xác nhận</label>
+                <input id="del-confirm-text" class="input" type="text" placeholder="Nhập XOA" required maxlength="10" autocomplete="off">
+              </div>
+              <button id="btn-del-submit" class="btn btn-crimson" type="submit" style="background:linear-gradient(135deg,#b91c1c,#ef4444);border-color:rgba(248,113,113,0.6);">Xoá Vĩnh Viễn Tài Khoản</button>
             </form>
           </div>
         </div>
@@ -459,6 +490,6 @@
 
   <script src="/src/portal/js/core.js?v=20261209r433" defer></script>
   <script src="/src/portal/js/layout.js?v=20261209r433" defer></script>
-  <script src="/src/portal/js/account.js?v=20261209r424" defer></script>
+  <script src="/src/portal/js/account.js?v=20261211r493" defer></script>
 </body>
 </html>

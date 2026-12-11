@@ -18,6 +18,10 @@
     ceOtpTimer: null,
     ceOtpLeft: 0,
     ceOtpApi: "",
+    ceNeedsOldOtp: null,
+    delOtpTimer: null,
+    delOtpLeft: 0,
+    delOtpApi: "",
     historyReqSeq: 0,
   };
 
@@ -223,6 +227,11 @@
 
     if ($("prof-email")) $("prof-email").value = sess.profile?.email || "";
     if ($("prof-phone")) $("prof-phone").value = sess.profile?.phone || "";
+    if (state.ceNeedsOldOtp === null) {
+      const hasCurEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((sess.profile?.email || "").trim());
+      $("ce-old-otp-field")?.classList.toggle("hidden", !hasCurEmail);
+      if ($("ce-old-otp")) $("ce-old-otp").required = hasCurEmail;
+    }
 
     renderAccountOverview();
     renderCharactersGrid();
@@ -691,6 +700,16 @@
     }
   }
 
+  function syncCeOldOtpField(needsOldOtp) {
+    state.ceNeedsOldOtp = Boolean(needsOldOtp);
+    $("ce-old-otp-field")?.classList.toggle("hidden", !state.ceNeedsOldOtp);
+    const inp = $("ce-old-otp");
+    if (inp) {
+      inp.required = state.ceNeedsOldOtp;
+      if (!state.ceNeedsOldOtp) inp.value = "";
+    }
+  }
+
   function startCeOtpCooldown(seconds = 60) {
     if (state.ceOtpTimer) clearInterval(state.ceOtpTimer);
     state.ceOtpLeft = Math.max(1, Number(seconds) || 60);
@@ -759,8 +778,16 @@
         return toast(lastErr || "Không thể gửi mã OTP lúc này, vui lòng thử lại!", "err");
       }
       state.ceOtpApi = sent.api;
+      const needsOldOtp = sent.data.needsOldOtp !== false;
+      syncCeOldOtpField(needsOldOtp);
       startCeOtpCooldown(sent.data.cooldown || 60);
-      toast(sent.data.message || "Đã gửi mã OTP 6 số về Email mới!", "ok");
+      toast(
+        sent.data.message ||
+          (needsOldOtp
+            ? "Đã gửi 2 mã OTP 6 số về Email hiện tại và Email mới!"
+            : "Đã gửi mã OTP 6 số về Email mới!"),
+        "ok"
+      );
       $("ce-otp")?.focus();
     } catch {
       if (btn) {
@@ -779,12 +806,20 @@
 
     const newEmail = ($("ce-new-email")?.value || "").trim().toLowerCase();
     const otp = ($("ce-otp")?.value || "").replace(/\D+/g, "").trim();
+    const oldOtp = ($("ce-old-otp")?.value || "").replace(/\D+/g, "").trim();
     const password = ($("ce-password")?.value || "").trim();
+    const needsOldOtp =
+      state.ceNeedsOldOtp !== null
+        ? state.ceNeedsOldOtp
+        : !$("ce-old-otp-field")?.classList.contains("hidden");
     if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
       return toast("Vui lòng nhập đúng địa chỉ Email mới!", "err");
     }
     if (otp.length !== 6) {
       return toast("Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email mới!", "err");
+    }
+    if (needsOldOtp && oldOtp.length !== 6) {
+      return toast("Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email hiện tại!", "err");
     }
     if (!password) {
       return toast("Vui lòng nhập mật khẩu hiện tại để xác nhận!", "err");
@@ -805,7 +840,7 @@
       const primaryRes = await fetchJson(primaryApi, "/api/portal/change-email/confirm", {
         method: "POST",
         headers: { Authorization: "Bearer " + primaryTok },
-        body: { newEmail, otp, password },
+        body: { newEmail, otp, oldOtp: needsOldOtp ? oldOtp : "", password },
         timeoutMs: 15000,
       });
       if (state.sess !== submittingSess) return;
@@ -856,6 +891,7 @@
       }
 
       state.ceOtpApi = "";
+      state.ceNeedsOldOtp = null;
       persistSess();
       renderUI();
       $("form-change-email")?.reset();
@@ -942,6 +978,235 @@
       if (btn) {
         btn.disabled = false;
         btn.textContent = "Cập Nhật Mật Khẩu";
+      }
+    }
+  }
+
+  function startDelOtpCooldown(seconds = 60) {
+    if (state.delOtpTimer) clearInterval(state.delOtpTimer);
+    state.delOtpLeft = Math.max(1, Number(seconds) || 60);
+    const btn = $("btn-del-send-otp");
+    const tick = () => {
+      if (!btn) return;
+      if (state.delOtpLeft > 0) {
+        btn.disabled = true;
+        btn.textContent = `Gửi lại (${state.delOtpLeft}s)`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+        clearInterval(state.delOtpTimer);
+        state.delOtpTimer = null;
+      }
+    };
+    tick();
+    state.delOtpTimer = setInterval(() => {
+      state.delOtpLeft = Math.max(0, state.delOtpLeft - 1);
+      tick();
+    }, 1000);
+  }
+
+  async function handleDeleteAccountSendOtp() {
+    if (state.delOtpLeft > 0) return;
+    const submittingSess = state.sess;
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
+    if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
+
+    const btn = $("btn-del-send-otp");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+    }
+    try {
+      let sent = null;
+      let lastErr = "";
+      for (const [api, tok] of entries) {
+        const cleanApi = normApi(api);
+        const res = await fetchJson(cleanApi, "/api/portal/delete-account/send-otp", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + tok },
+          body: {},
+          timeoutMs: 15000,
+        });
+        if (state.sess !== submittingSess) return;
+        if (res.ok && res.data?.ok) {
+          sent = { api: cleanApi, data: res.data };
+          break;
+        }
+        if (res.status === 404 || res.data?.notFound || res.data?.code === "ACCOUNT_NOT_ON_CLUSTER") {
+          continue;
+        }
+        lastErr = res.data?.error || lastErr;
+        if (res.status === 400 || res.status === 429) break;
+      }
+      if (!sent) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Gửi Mã OTP";
+        }
+        return toast(lastErr || "Không thể gửi mã OTP xoá tài khoản lúc này, vui lòng thử lại!", "err");
+      }
+      state.delOtpApi = sent.api;
+      startDelOtpCooldown(sent.data.cooldown || 60);
+      toast(sent.data.message || "Đã gửi mã OTP 6 số về Email hiện tại!", "ok");
+      $("del-otp")?.focus();
+    } catch {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Gửi Mã OTP";
+      }
+      toast("Không thể kết nối máy chủ gửi OTP!", "err");
+    }
+  }
+
+  async function handleDeleteAccountSubmit(ev) {
+    ev.preventDefault();
+    const submittingSess = state.sess;
+    const entries = Object.entries(submittingSess?.clusterTokens || {});
+    if (!entries.length) return toast("Vui lòng đăng nhập lại!", "err");
+
+    const otp = ($("del-otp")?.value || "").replace(/\D+/g, "").trim();
+    const password = ($("del-password")?.value || "").trim();
+    const confirmText = ($("del-confirm-text")?.value || "").trim();
+    if (otp.length !== 6) {
+      return toast("Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email hiện tại!", "err");
+    }
+    if (!password) {
+      return toast("Vui lòng nhập mật khẩu hiện tại để xác nhận!", "err");
+    }
+    if (confirmText !== "XOA") {
+      return toast("Vui lòng nhập chính xác chữ XOA để xác nhận xoá tài khoản!", "err");
+    }
+    if (
+      !window.confirm(
+        `Bạn chắc chắn muốn XOÁ VĨNH VIỄN tài khoản "${submittingSess.account || ""}"?\nToàn bộ nhân vật, vật phẩm và dữ liệu nạp trên tất cả máy chủ sẽ bị mất vĩnh viễn và không thể khôi phục!`
+      )
+    ) {
+      return;
+    }
+
+    const btn = $("btn-del-submit");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Đang xoá tài khoản...";
+    }
+    try {
+      const normalizedEntries = entries.map(([api, tok]) => [normApi(api), tok]);
+      const primaryEntry =
+        normalizedEntries.find(([api]) => state.delOtpApi && api === normApi(state.delOtpApi)) ||
+        normalizedEntries[0];
+      const [primaryApi, primaryTok] = primaryEntry;
+
+      const primaryRes = await fetchJson(primaryApi, "/api/portal/delete-account/confirm", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + primaryTok },
+        body: { otp, password, confirmText: "XOA" },
+        timeoutMs: 15000,
+      });
+      if (state.sess !== submittingSess) return;
+      if (!primaryRes.ok || !primaryRes.data?.ok) {
+        return toast(primaryRes.data?.error || "Xác thực xoá tài khoản thất bại!", "err");
+      }
+
+      const proof = primaryRes.data.deleteProof || "";
+      let deletedChars = Number(primaryRes.data.deletedCharacters || 0);
+      delete state.sess.clusterTokens[primaryApi];
+
+      const peerEntries = normalizedEntries.filter(([api]) => api !== primaryApi);
+      const isClusterMissing = (r) =>
+        r.status === 404 || r.data?.notFound === true || r.data?.code === "ACCOUNT_NOT_ON_CLUSTER";
+      let peerOk = 0;
+      const peerFailed = [];
+      if (peerEntries.length) {
+        if (!proof) {
+          for (const [api] of peerEntries) {
+            peerFailed.push({ api, res: { data: { error: "Thiếu mã xác nhận đồng bộ xoá cụm." } } });
+          }
+        } else {
+          const peerHits = await Promise.all(
+            peerEntries.map(async ([api, tok]) => ({
+              api,
+              res: await fetchJson(api, "/api/portal/delete-account/confirm", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + tok },
+                body: { password, confirmText: "XOA", deleteProof: proof },
+                timeoutMs: 15000,
+              }),
+            }))
+          );
+          if (state.sess !== submittingSess) return;
+          for (const ph of peerHits) {
+            if (ph.res.ok && ph.res.data?.ok) {
+              peerOk += 1;
+              deletedChars += Number(ph.res.data.deletedCharacters || 0);
+              delete state.sess.clusterTokens[ph.api];
+            } else if (isClusterMissing(ph.res)) {
+              delete state.sess.clusterTokens[ph.api];
+            } else {
+              peerFailed.push(ph);
+            }
+          }
+        }
+      }
+
+      state.delOtpApi = "";
+      if (peerFailed.length > 0) {
+        const failedApiSet = new Set(peerFailed.map((f) => f.api));
+        const remainingEntries = Object.entries(state.sess.clusterTokens || {});
+        state.sess.payToken = remainingEntries[0]?.[1] || "";
+        state.sess.characters = (state.sess.characters || []).filter((c) => failedApiSet.has(normApi(c.apiUrl || "")));
+        state.sess.selectedPlayerId = state.sess.characters[0]?.playerId || "";
+        state.sess.selectedCharKey = state.sess.characters[0] ? charKey(state.sess.characters[0]) : "";
+        const labelForApi = (api) => {
+          const cl = (state.clusters || []).find((c) => normApi(c.apiUrl) === api);
+          const sid = Number(cl?.serverId || cl?.id || 0);
+          return sid > 0 ? `S${sid}` : api;
+        };
+        const failedLabels = peerFailed.map((f) => labelForApi(f.api)).join(", ");
+        const reason = peerFailed.map((f) => f.res?.data?.error).filter(Boolean)[0];
+        const total = 1 + peerOk + peerFailed.length;
+        persistSess();
+        renderUI();
+        $("form-delete-account")?.reset();
+        toast(
+          reason
+            ? `Đã xoá trên ${1 + peerOk}/${total} cụm. Cụm lỗi (${failedLabels}): ${reason}. Vui lòng thử lại cho cụm còn lại.`
+            : `Đã xoá trên ${1 + peerOk}/${total} cụm. Cụm chưa xoá được: ${failedLabels}. Vui lòng thử lại.`,
+          "err"
+        );
+        return;
+      }
+
+      state.sess = null;
+      state.ceOtpApi = "";
+      state.ceNeedsOldOtp = null;
+      if (state.ceOtpTimer) {
+        clearInterval(state.ceOtpTimer);
+        state.ceOtpTimer = null;
+      }
+      state.ceOtpLeft = 0;
+      if (state.delOtpTimer) {
+        clearInterval(state.delOtpTimer);
+        state.delOtpTimer = null;
+      }
+      state.delOtpLeft = 0;
+      if ($("btn-del-send-otp")) {
+        $("btn-del-send-otp").disabled = false;
+        $("btn-del-send-otp").textContent = "Gửi Mã OTP";
+      }
+      state.historyReqSeq += 1;
+      $("form-delete-account")?.reset();
+      $("gc-result-box")?.classList.add("hidden");
+      if ($("dash-history-tbody")) $("dash-history-tbody").innerHTML = "";
+      P.clearSession();
+      renderUI();
+      toast(
+        primaryRes.data.message || `Đã xoá vĩnh viễn tài khoản thành công (${deletedChars} nhân vật đã xoá).`,
+        "ok"
+      );
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Xoá Vĩnh Viễn Tài Khoản";
       }
     }
   }
@@ -1239,16 +1504,29 @@
     $("btn-ce-send-otp")?.addEventListener("click", handleChangeEmailSendOtp);
     $("form-change-email")?.addEventListener("submit", handleChangeEmailSubmit);
     $("form-change-pw")?.addEventListener("submit", handleChangePwSubmit);
+    $("btn-del-send-otp")?.addEventListener("click", handleDeleteAccountSendOtp);
+    $("form-delete-account")?.addEventListener("submit", handleDeleteAccountSubmit);
     $("hist-char-select")?.addEventListener("change", loadRechargeHistory);
     $("btn-refresh-me")?.addEventListener("click", () => refreshSessionMe(false));
     $("btn-logout")?.addEventListener("click", () => {
       state.sess = null;
       state.ceOtpApi = "";
+      state.ceNeedsOldOtp = null;
       if (state.ceOtpTimer) {
         clearInterval(state.ceOtpTimer);
         state.ceOtpTimer = null;
       }
       state.ceOtpLeft = 0;
+      state.delOtpApi = "";
+      if (state.delOtpTimer) {
+        clearInterval(state.delOtpTimer);
+        state.delOtpTimer = null;
+      }
+      state.delOtpLeft = 0;
+      if ($("btn-del-send-otp")) {
+        $("btn-del-send-otp").disabled = false;
+        $("btn-del-send-otp").textContent = "Gửi Mã OTP";
+      }
       state.historyReqSeq += 1;
       $("gc-result-box")?.classList.add("hidden");
       if ($("dash-history-tbody")) $("dash-history-tbody").innerHTML = "";

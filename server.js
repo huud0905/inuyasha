@@ -73,7 +73,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r492";
+const APP_VERSION = "r493";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2066,6 +2066,24 @@ async function main() {
       flushWrites: async (ctxOpts = null) => {
         const writes = recConn.drainWrites();
         if (writes.length === 0) return { ok: true, remaining: 0 };
+        if (ctxOpts?.deletedPlayerIds) {
+          if (snapshotStore?.isEnabled()) {
+            for (const pid of ctxOpts.deletedPlayerIds) snapshotStore.markDeleted(pid);
+            while (ctxOpts.deletedPlayerIds.some((pid) => snapshotStore.inFlightFlushByPlayer.has(pid))) {
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            for (const pid of ctxOpts.deletedPlayerIds) {
+              writes.push({ sql: "DELETE FROM player_snapshots WHERE player_id = ?", params: [pid] });
+            }
+          }
+          tursoStats.queuedWrites += writes.length;
+          for (const w of writes) tursoWriteQueue.push(w);
+          if (tursoFlushTimer) {
+            clearTimeout(tursoFlushTimer);
+            tursoFlushTimer = null;
+          }
+          return await drainTursoQueue();
+        }
         if (snapshotStore && snapshotStore.isEnabled()) {
           const part = partitionWritesForSnapshot(writes, {
             conn: baseConn,
@@ -2392,6 +2410,7 @@ async function main() {
 
       const wConn = db.getConnection();
       try {
+        if (portalApi.isPortalAccountDeleted(wConn, accId)) return false;
         if (typeof wConn.begin === "function") wConn.begin();
         const insertRows = (tbl, cols, rows) => {
           if (!cols || cols.length === 0 || !rows || rows.length === 0) return;
@@ -2474,6 +2493,7 @@ async function main() {
       await hydrateAccountFromTursoIfMissing([String(sessRow.account_id)]);
       const wConn = db.getConnection();
       try {
+        if (portalApi.isPortalAccountDeleted(wConn, sessRow.account_id)) return false;
         const cols = sessRes.cols?.length ? sessRes.cols : Object.keys(sessRow);
         const colList = cols.map((c) => `"${c}"`).join(", ");
         const ph = cols.map(() => "?").join(", ");
@@ -4904,6 +4924,7 @@ async function main() {
           const peerAccId = String(pData.accountId).trim();
           const normKey = String(pData.accountKey || cleanAcc).trim().toLowerCase();
           const [newSalt, newHash] = await hashPwFastAsync(cleanPwd);
+          if (portalApi.isPortalAccountDeleted(reqDb.conn, peerAccId)) continue;
           const now = nowTs();
 
           const byKeyRows = reqDb.conn
@@ -5904,6 +5925,8 @@ async function main() {
           pathLower === "/api/portal/change-password" ||
           pathLower === "/api/portal/change-email/send-otp" ||
           pathLower === "/api/portal/change-email/confirm" ||
+          pathLower === "/api/portal/delete-account/send-otp" ||
+          pathLower === "/api/portal/delete-account/confirm" ||
           pathLower === "/api/portal/profile" ||
           pathLower === "/api/portal/redeem-giftcode"
         ) {
@@ -5919,6 +5942,11 @@ async function main() {
             return sendJson(res, { ok: false, error: "Payload yêu cầu phải là JSON object!" }, 400);
           }
           const scalarFields = ["account", "username", "email", "phone", "password", "pwd", "payToken", "newEmail", "playerId", "code"];
+          if (pathLower === "/api/portal/change-email/confirm") {
+            scalarFields.push("otp", "oldOtp", "emailChangeProof");
+          } else if (pathLower === "/api/portal/delete-account/confirm") {
+            scalarFields.push("otp", "confirmText", "deleteProof");
+          }
           if (scalarFields.some((key) => !isJsonScalar(payload[key]))) {
             return sendJson(res, { ok: false, error: "Tham số không hợp lệ!" }, 400);
           }
@@ -5972,6 +6000,64 @@ async function main() {
               out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload, { clientIp });
             } else if (pathLower === "/api/portal/forgot-password/confirm") {
               out = await portalApi.portalForgotPasswordConfirm(reqDb.conn, payload);
+            } else if (pathLower === "/api/portal/delete-account/confirm") {
+              const tok = vietqr.verifyPayToken(tokenStr);
+              const proof = vietqr.verifyScopedToken("delete_account_proof", payload.deleteProof);
+              const accountKey = proof?.accountKey || tok?.accountKey;
+              if (accountKey && turso && tursoHydrated) {
+                await hydrateAccountFromTursoIfMissing([accountKey]);
+              }
+              out = await portalApi.portalDeleteAccountConfirm(reqDb.conn, tok, payload, async (accountIds) => {
+                if (turso && !tursoHydrated) return null;
+                const players = new Map();
+                try {
+                  for (const aid of accountIds) {
+                    const localRows = reqDb.conn.execute(
+                      "SELECT player_id FROM players WHERE account_id = ?", [aid]
+                    ).fetchall();
+                    for (const row of localRows) players.set(String(row.player_id), aid);
+
+                    if (!turso) continue;
+                    const tables = snapshotStore?.isEnabled() ? ["players", "player_snapshots"] : ["players"];
+                    for (const table of tables) {
+                      let after = "";
+                      for (;;) {
+                        const [page] = await turso.executeBatch([{
+                          sql: `SELECT player_id FROM ${table}
+                                WHERE account_id = ? AND player_id > ?
+                                ORDER BY player_id LIMIT 100`,
+                          params: [aid, after],
+                        }], { timeoutMs: 10000, retries: 2 });
+                        if (!Array.isArray(page?.rows)) return null;
+                        for (const row of page.rows) {
+                          const pid = String(row.player_id || "");
+                          if (!pid || (players.has(pid) && players.get(pid) !== aid)) return null;
+                          players.set(pid, aid);
+                        }
+                        if (page.rows.length < 100) break;
+                        after = String(page.rows[page.rows.length - 1].player_id);
+                      }
+                    }
+                  }
+
+                  for (const [pid, aid] of players) {
+                    if (snapshotStore?.isEnabled() && !(await snapshotStore.ensurePlayerLoaded(pid))) return null;
+                    const owner = reqDb.conn.execute(
+                      "SELECT account_id FROM players WHERE player_id = ? LIMIT 1", [pid]
+                    ).fetchone();
+                    if (String(owner?.account_id || "") !== aid) return null;
+                    if (clusterBalancer?.isLoanedOut(pid)) {
+                      const recall = await clusterBalancer.recallLoanedPlayer(pid);
+                      if (recall?.recalled !== true) return null;
+                      if (snapshotStore?.isEnabled() && !(await snapshotStore.ensurePlayerLoaded(pid))) return null;
+                    }
+                  }
+                  return players;
+                } catch (err) {
+                  console.warn("[Portal] Delete account player preparation failed:", err?.message || err);
+                  return null;
+                }
+              });
             } else {
               const tok = vietqr.verifyPayToken(tokenStr);
               if (!tok || !tok.accountId) {
@@ -5992,6 +6078,8 @@ async function main() {
                 out = await portalApi.portalChangeEmailSendOtp(reqDb.conn, tok, payload);
               } else if (pathLower === "/api/portal/change-email/confirm") {
                 out = await portalApi.portalChangeEmailConfirm(reqDb.conn, tok, payload);
+              } else if (pathLower === "/api/portal/delete-account/send-otp") {
+                out = await portalApi.portalDeleteAccountSendOtp(reqDb.conn, tok);
               } else if (pathLower === "/api/portal/profile") {
                 out = portalApi.portalUpdateProfile(reqDb.conn, tok, payload);
               } else {
@@ -6022,7 +6110,15 @@ async function main() {
                 out = portalApi.portalRedeemGiftcode(reqDb.conn, tok, payload);
               }
             }
-            if (out?.mutated || pathLower === "/api/portal/register" || pathLower === "/api/portal/login") {
+            if (out?.deletedPlayerIds) {
+              const flushed = await reqDb.flushWrites({ deletedPlayerIds: out.deletedPlayerIds });
+              if (!flushed.ok || flushed.remaining) {
+                return sendJson(res, {
+                  ok: false,
+                  error: "Đã xóa tài khoản trên máy chủ nhưng chưa hoàn tất đồng bộ dữ liệu. Vui lòng liên hệ quản trị viên!",
+                }, 503);
+              }
+            } else if (out?.mutated || pathLower === "/api/portal/register" || pathLower === "/api/portal/login") {
               await reqDb.flushWritesFast(4000);
             }
             return sendJson(res, out?.data || { ok: false, error: "Lỗi xử lý yêu cầu!" }, out?.status || 200);

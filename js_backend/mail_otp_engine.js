@@ -775,12 +775,16 @@ function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
   const isRegister = purpose === "register";
   const isTest = purpose === "test";
   const isChangeEmail = purpose === "change_email";
+  const isChangeEmailOld = purpose === "change_email_old";
+  const isDeleteAccount = purpose === "delete_account";
   const title = isTest
     ? "InuYasha — Kiểm Tra Kết Nối Email OTP"
     : isRegister
     ? "InuYasha — Xác Thực Đăng Ký Tài Khoản"
-    : isChangeEmail
+    : isChangeEmail || isChangeEmailOld
     ? "InuYasha — Xác Thực Đổi Email Tài Khoản"
+    : isDeleteAccount
+    ? "InuYasha — Xác Thực Xóa Tài Khoản"
     : "InuYasha — Khôi Phục Mật Khẩu";
   const lead = isTest
     ? `Đây là email kiểm tra từ Bảng Quản Trị hệ thống gửi tới <strong>${safeEmail}</strong>.`
@@ -788,6 +792,10 @@ function buildOtpHtml({ toEmail, otpCode, purpose, account }) {
     ? `Bạn vừa yêu cầu tạo tài khoản <strong>${safeAccount || safeEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất đăng ký:`
     : isChangeEmail
     ? `Bạn vừa yêu cầu đổi Email tài khoản <strong>${safeAccount || ""}</strong> sang <strong>${safeEmail}</strong>. Vui lòng nhập mã xác thực OTP bên dưới để hoàn tất:`
+    : isChangeEmailOld
+    ? `Có người đang yêu cầu đổi Email tài khoản <strong>${safeAccount || safeEmail}</strong>. Nếu bạn không yêu cầu, hãy bỏ qua thư này và đổi mật khẩu ngay.`
+    : isDeleteAccount
+    ? `Có yêu cầu xóa tài khoản <strong>${safeAccount || safeEmail}</strong>. <strong>Sau khi xác nhận, toàn bộ nhân vật của tài khoản sẽ bị xóa vĩnh viễn và không thể khôi phục.</strong>`
     : `Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản <strong>${safeAccount || safeEmail}</strong>. Mã xác thực OTP của bạn là:`;
 
   return `
@@ -818,6 +826,10 @@ export async function sendOtpEmail(conn, { toEmail, otpCode, purpose = "register
       ? `[InuYasha] Mã OTP đăng ký tài khoản: ${otpCode}`
       : purpose === "change_email"
       ? `[InuYasha] Mã OTP đổi Email tài khoản: ${otpCode}`
+      : purpose === "change_email_old"
+      ? `[InuYasha] Mã OTP xác nhận từ Email hiện tại: ${otpCode}`
+      : purpose === "delete_account"
+      ? `[InuYasha] Mã OTP xóa tài khoản: ${otpCode}`
       : `[InuYasha] Mã OTP đặt lại mật khẩu: ${otpCode}`;
   const html = buildOtpHtml({ toEmail: cleanTo, otpCode, purpose, account });
 

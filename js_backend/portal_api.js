@@ -34,6 +34,7 @@ import * as mailOtp from "./mail_otp_engine.js";
 const OVERVIEW_CACHE_TTL_MS = 60_000;
 const _overviewCache = new Map();
 const _emailChangeOtpInFlight = new Set();
+const _deleteAccountInFlight = new Set();
 
 function cleanStr(v, maxLen = 128) {
   return String(v ?? "")
@@ -285,8 +286,15 @@ export function bumpAccountSessionVersion(conn, accountIdOrIds) {
   return nextVer;
 }
 
+export function isPortalAccountDeleted(conn, accountId) {
+  return Boolean(accountId && mp.loadSharedState(
+    conn, mp.GLOBAL_SCOPE, `portal_deleted_account:${accountId}`, () => null
+  )?.deletedAt);
+}
+
 export function isPayTokenSessionValid(conn, tok) {
   if (!tok || (!tok.accountId && !tok.accountKey)) return false;
+  if (isPortalAccountDeleted(conn, tok.accountId)) return false;
   const matches = resolveAccountMatches(conn, {
     accountId: tok.accountId,
     accountKey: tok.accountKey,
@@ -810,7 +818,7 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
     };
   }
 
-  const newEmailRaw = cleanStr(body.newEmail || body.email, 120).toLowerCase();
+  const newEmailRaw = cleanStr(body.newEmail, 120).toLowerCase();
   const emailCheck = validateEmail(newEmailRaw);
   if (!emailCheck.ok || !emailCheck.value) {
     return { status: 400, data: { ok: false, error: emailCheck.error || "Vui lòng nhập địa chỉ Email mới hợp lệ!" } };
@@ -818,6 +826,7 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
   const newEmail = emailCheck.value;
   const curProfile = getAccountProfile(conn, targetId);
   const curEmail = cleanStr(curProfile.email || row.account_key, 120).toLowerCase();
+  const needsOldOtp = isValidEmailAddress(curEmail);
   if (newEmail === curEmail && String(row.account_key || "").trim().toLowerCase() === newEmail) {
     return { status: 400, data: { ok: false, error: "Email mới trùng với Email hiện tại của tài khoản!" } };
   }
@@ -842,51 +851,76 @@ export async function portalChangeEmailSendOtp(conn, tok, body = {}) {
     return { status: 429, data: { ok: false, error: "Bạn đã gửi OTP đổi Email quá nhiều lần trong 1 giờ. Vui lòng thử lại sau!" } };
   }
 
-  const otpCode = String(crypto.randomInt(100000, 999999));
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+  let oldOtpCode = "";
+  if (needsOldOtp) {
+    do {
+      oldOtpCode = String(crypto.randomInt(100000, 1000000));
+    } while (oldOtpCode === otpCode);
+  }
   const salt = crypto.randomBytes(12).toString("hex");
-  const otpHash = crypto.createHash("sha256").update(`${salt}:${otpCode}`).digest("hex");
+  const oldSalt = needsOldOtp ? crypto.randomBytes(12).toString("hex") : "";
+  const account = String(row.account_key || curEmail || targetId);
 
   _emailChangeOtpInFlight.add(targetId);
   try {
-    await mailOtp.sendOtpEmail(conn, {
-      toEmail: newEmail,
-      otpCode,
-      purpose: "change_email",
-      account: String(row.account_key || curEmail || targetId),
+    const sends = [mailOtp.sendOtpEmail(conn, {
+      toEmail: newEmail, otpCode, purpose: "change_email", account,
+    })];
+    if (needsOldOtp) {
+      sends.push(mailOtp.sendOtpEmail(conn, {
+        toEmail: curEmail, otpCode: oldOtpCode, purpose: "change_email_old", account,
+      }));
+    }
+    const results = await Promise.allSettled(sends);
+    const failed = results.map((result, index) =>
+      result.status !== "fulfilled" || !result.value?.ok
+        ? (index === 0 ? "Email mới" : "Email hiện tại")
+        : ""
+    ).filter(Boolean);
+    if (!isPayTokenSessionValid(conn, tok)) {
+      return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực!" } };
+    }
+
+    const sentNow = nowTs();
+    mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", {
+      newEmail,
+      oldEmail: needsOldOtp ? curEmail : "",
+      salt,
+      otpHash: sha256Hex(`${salt}:${otpCode}`),
+      oldSalt,
+      oldOtpHash: needsOldOtp ? sha256Hex(`${oldSalt}:${oldOtpCode}`) : "",
+      expireAt: failed.length ? 0 : sentNow + 300,
+      lastSentAt: sentNow,
+      hourWindowStart: sameHour ? Number(prev.hourWindowStart) : sentNow,
+      hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
+      attempts: 0,
+      used: false,
     });
-  } catch (err) {
+    conn.commit();
+
+    if (failed.length) {
+      return {
+        status: 503,
+        mutated: true,
+        data: { ok: false, error: `Không thể gửi mã OTP tới ${failed.join(" và ")}!` },
+      };
+    }
     return {
-      status: 503,
-      data: { ok: false, error: String(err?.message || "Không thể gửi mã OTP tới Email mới lúc này!") },
+      status: 200,
+      mutated: true,
+      data: {
+        ok: true,
+        needsOldOtp,
+        cooldown: 60,
+        message: needsOldOtp
+          ? `Đã gửi hai mã OTP riêng đến ${maskEmail(newEmail)} và ${maskEmail(curEmail)}.`
+          : `Đã gửi mã OTP 6 số đến ${maskEmail(newEmail)}.`,
+      },
     };
   } finally {
     _emailChangeOtpInFlight.delete(targetId);
   }
-
-  const sentNow = nowTs();
-  mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", {
-    newEmail,
-    salt,
-    otpHash,
-    expireAt: sentNow + 300,
-    lastSentAt: sentNow,
-    hourWindowStart: sameHour ? Number(prev.hourWindowStart) : sentNow,
-    hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
-    attempts: 0,
-    used: false,
-  });
-  conn.commit();
-
-  return {
-    status: 200,
-    mutated: true,
-    data: {
-      ok: true,
-      cooldown: 60,
-      expiresInSec: 300,
-      message: `Đã gửi mã OTP 6 số đến ${maskEmail(newEmail)}. Vui lòng kiểm tra hộp thư (kể cả Spam/Quảng cáo)!`,
-    },
-  };
 }
 
 export async function portalChangeEmailConfirm(conn, tok, body = {}) {
@@ -910,13 +944,13 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
     };
   }
 
-  const newEmailRaw = cleanStr(body.newEmail || body.email, 120).toLowerCase();
+  const newEmailRaw = cleanStr(body.newEmail, 120).toLowerCase();
   const emailCheck = validateEmail(newEmailRaw);
   if (!emailCheck.ok || !emailCheck.value) {
     return { status: 400, data: { ok: false, error: emailCheck.error || "Địa chỉ Email mới không hợp lệ!" } };
   }
   const newEmail = emailCheck.value;
-  const password = cleanStr(body.password || body.currentPassword || body.pwd, 64);
+  const password = cleanStr(body.password, 64);
   if (!password) {
     return { status: 400, data: { ok: false, error: "Vui lòng nhập mật khẩu hiện tại để xác nhận đổi Email!" } };
   }
@@ -924,6 +958,9 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
   const validPw = await verifyPwAsync(password, row.pw_salt, row.pw_hash);
   if (!validPw) {
     return { status: 400, data: { ok: false, error: "Mật khẩu hiện tại không chính xác!" } };
+  }
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực!" } };
   }
 
   const ownedIds = new Set(matches.accountIds.length ? matches.accountIds.map(String) : [targetId]);
@@ -947,12 +984,18 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
   }
 
   if (!verifiedByProof) {
-    const code = cleanStr(body.otp || body.code, 16).replace(/\D+/g, "");
-    if (code.length !== 6) {
-      return { status: 400, data: { ok: false, error: "Vui lòng nhập đầy đủ mã OTP gồm 6 chữ số đã gửi về Email mới!" } };
+    if (_emailChangeOtpInFlight.has(targetId)) {
+      return { status: 429, data: { ok: false, error: "Mã OTP đang được gửi. Vui lòng thử lại sau!" } };
+    }
+    const code = String(body.otp ?? "");
+    const oldCode = String(body.oldOtp ?? "");
+    const currentEmail = cleanStr(getAccountProfile(conn, targetId).email || row.account_key, 120).toLowerCase();
+    const needsOldOtp = isValidEmailAddress(currentEmail);
+    if (!/^\d{6}$/.test(code) || (needsOldOtp && !/^\d{6}$/.test(oldCode))) {
+      return { status: 400, data: { ok: false, error: "Vui lòng nhập đủ mã OTP 6 chữ số cho từng Email đã nhận mã!" } };
     }
     const st = mp.loadSharedState(conn, `acct:${targetId}`, "email_change_otp", () => null);
-    if (!st || st.used) {
+    if (!st || st.used || st.oldEmail !== (needsOldOtp ? currentEmail : "")) {
       return { status: 400, data: { ok: false, error: "Chưa có mã OTP hợp lệ hoặc mã đã được sử dụng. Vui lòng bấm Gửi Mã OTP!" } };
     }
     if (nowTs() > Number(st.expireAt || 0)) {
@@ -964,19 +1007,17 @@ export async function portalChangeEmailConfirm(conn, tok, body = {}) {
     if (Number(st.attempts || 0) >= 5) {
       return { status: 400, data: { ok: false, error: "Bạn đã nhập sai OTP quá 5 lần, vui lòng gửi mã mới!" } };
     }
-    const expected = crypto.createHash("sha256").update(`${st.salt || ""}:${code}`).digest("hex");
-    const aBuf = Buffer.from(expected, "utf8");
-    const bBuf = Buffer.from(String(st.otpHash || ""), "utf8");
-    if (aBuf.length !== bBuf.length || !crypto.timingSafeEqual(aBuf, bBuf)) {
+    const newOtpMatches = portalOtpMatches(code, st.salt, st.otpHash);
+    const oldOtpMatches = !needsOldOtp || portalOtpMatches(oldCode, st.oldSalt, st.oldOtpHash);
+    if (!newOtpMatches || !oldOtpMatches) {
       st.attempts = Number(st.attempts || 0) + 1;
       mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", st);
       conn.commit();
-      return { status: 400, data: { ok: false, error: `Mã OTP không chính xác! (Còn ${Math.max(0, 5 - st.attempts)} lần thử)` } };
+      return { status: 400, mutated: true, data: { ok: false, error: `Mã OTP không chính xác! (Còn ${Math.max(0, 5 - st.attempts)} lần thử)` } };
     }
     st.used = true;
     st.usedAt = nowTs();
     mp.saveSharedState(conn, `acct:${targetId}`, "email_change_otp", st);
-    conn.commit();
   }
 
   // Update primary account_key -> newEmail (frees old email completely!) & sync portal_profile.email
@@ -1095,6 +1136,235 @@ export function portalRedeemGiftcode(conn, tok, body = {}) {
 const FORGOT_RATE_WINDOW_MS = 15 * 60_000;
 const FORGOT_RATE_MAX = 6;
 const _forgotRateBuckets = new Map();
+
+function portalOtpMatches(code, salt, hash) {
+  const actual = Buffer.from(sha256Hex(`${salt}:${code}`), "utf8");
+  const expected = Buffer.from(String(hash || ""), "utf8");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+export async function portalDeleteAccountSendOtp(conn, tok) {
+  if (!isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực!" } };
+  }
+  const { primaryRow } = resolveAccountMatches(conn, tok);
+  if (!primaryRow) {
+    return { status: 404, data: { ok: false, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" } };
+  }
+
+  const accountId = String(primaryRow.account_id);
+  const accountKey = String(primaryRow.account_key).trim().toLowerCase();
+  const email = cleanStr(getAccountProfile(conn, accountId).email, 120).toLowerCase();
+  if (!isValidEmailAddress(email)) {
+    return { status: 400, data: { ok: false, error: "Tài khoản chưa có Email hợp lệ. Vui lòng liên hệ quản trị viên để được hỗ trợ!" } };
+  }
+  if (_deleteAccountInFlight.has(accountKey)) {
+    return { status: 429, data: { ok: false, error: "Yêu cầu xóa tài khoản đang được xử lý!" } };
+  }
+
+  const scope = `acct:${accountId}`;
+  const now = nowTs();
+  const prev = mp.loadSharedState(conn, scope, "delete_account_otp", () => null);
+  if (prev?.lastSentAt && now - Number(prev.lastSentAt) < 60) {
+    return { status: 429, data: { ok: false, error: `Vui lòng đợi ${60 - (now - Number(prev.lastSentAt))} giây trước khi gửi lại mã OTP!` } };
+  }
+  const sameHour = prev?.hourWindowStart && now - Number(prev.hourWindowStart) < 3600;
+  if (sameHour && Number(prev.hourCount || 0) >= 8) {
+    return { status: 429, data: { ok: false, error: "Bạn đã gửi OTP xóa tài khoản quá nhiều lần trong 1 giờ!" } };
+  }
+
+  _deleteAccountInFlight.add(accountKey);
+  try {
+    const otpCode = String(crypto.randomInt(100000, 1000000));
+    const salt = crypto.randomBytes(12).toString("hex");
+    const sent = await mailOtp.sendOtpEmail(conn, {
+      toEmail: email, otpCode, purpose: "delete_account", account: accountKey,
+    }).catch(() => null);
+    if (!isPayTokenSessionValid(conn, tok)) {
+      return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực!" } };
+    }
+
+    const sentNow = nowTs();
+    mp.saveSharedState(conn, scope, "delete_account_otp", {
+      accountKey,
+      email,
+      salt,
+      otpHash: sha256Hex(`${salt}:${otpCode}`),
+      expireAt: sent?.ok ? sentNow + 300 : 0,
+      lastSentAt: sentNow,
+      hourWindowStart: sameHour ? Number(prev.hourWindowStart) : sentNow,
+      hourCount: sameHour ? Number(prev.hourCount || 0) + 1 : 1,
+      attempts: 0,
+    });
+    conn.commit();
+    if (!sent?.ok) {
+      return { status: 503, mutated: true, data: { ok: false, error: "Không thể gửi mã OTP xóa tài khoản tới Email hiện tại!" } };
+    }
+    return {
+      status: 200,
+      mutated: true,
+      data: { ok: true, cooldown: 60, message: `Đã gửi mã OTP xóa tài khoản đến ${maskEmail(email)}.` },
+    };
+  } finally {
+    _deleteAccountInFlight.delete(accountKey);
+  }
+}
+
+export async function portalDeleteAccountConfirm(conn, tok, body, preparePlayers) {
+  const password = cleanStr(body.password, 64);
+  if (!password || body.confirmText !== "XOA") {
+    return { status: 400, data: { ok: false, error: "Vui lòng nhập mật khẩu hiện tại và gõ XOA để xác nhận!" } };
+  }
+
+  const proofStr = cleanStr(body.deleteProof, 600);
+  const proof = proofStr ? vietqr.verifyScopedToken("delete_account_proof", proofStr) : null;
+  const proofKey = String(proof?.accountKey || "").trim().toLowerCase();
+  if (proofStr && !proofKey) {
+    return { status: 400, data: { ok: false, error: "Xác nhận xóa tài khoản không hợp lệ hoặc đã hết hạn!" } };
+  }
+  if (!proof && !tok) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hạn!" } };
+  }
+
+  const notFound = {
+    status: 404,
+    data: { ok: false, code: "ACCOUNT_NOT_ON_CLUSTER", error: "Tài khoản chưa tạo trên cụm máy chủ này!" },
+  };
+  if (!proof && isPortalAccountDeleted(conn, tok.accountId)) return notFound;
+  const { primaryRow } = resolveAccountMatches(conn, proof ? { accountKey: proofKey } : tok);
+  if (!primaryRow) return notFound;
+  if (!proof && !isPayTokenSessionValid(conn, tok)) {
+    return { status: 401, data: { ok: false, error: "Phiên đăng nhập đã hết hiệu lực!" } };
+  }
+
+  const accountId = String(primaryRow.account_id);
+  const accountKey = String(primaryRow.account_key).trim().toLowerCase();
+  if (_deleteAccountInFlight.has(accountKey)) {
+    return { status: 429, data: { ok: false, error: "Yêu cầu xóa tài khoản đang được xử lý!" } };
+  }
+
+  _deleteAccountInFlight.add(accountKey);
+  try {
+    const accountSql = "SELECT account_key, pw_salt, pw_hash FROM accounts WHERE account_id = ? LIMIT 1";
+    const row = conn.execute(accountSql, [accountId]).fetchone();
+    if (!row) return notFound;
+    if (!(await verifyPwAsync(password, row.pw_salt, row.pw_hash))) {
+      return { status: 400, data: { ok: false, error: "Mật khẩu hiện tại không chính xác!" } };
+    }
+    const scope = `acct:${accountId}`;
+    let st;
+    if (!proof) {
+      const otp = String(body.otp ?? "");
+      if (!/^\d{6}$/.test(otp)) {
+        return { status: 400, data: { ok: false, error: "Vui lòng nhập mã OTP gồm 6 chữ số!" } };
+      }
+      st = mp.loadSharedState(conn, scope, "delete_account_otp", () => null);
+      const email = cleanStr(getAccountProfile(conn, accountId).email, 120).toLowerCase();
+      if (!st || st.accountKey !== accountKey || st.email !== email ||
+          Number(st.expireAt || 0) <= nowTs() || Number(st.attempts || 0) >= 5) {
+        return { status: 400, data: { ok: false, error: "Mã OTP không còn hiệu lực. Vui lòng gửi mã mới!" } };
+      }
+      if (!portalOtpMatches(otp, st.salt, st.otpHash)) {
+        st.attempts = Number(st.attempts || 0) + 1;
+        mp.saveSharedState(conn, scope, "delete_account_otp", st);
+        conn.commit();
+        return {
+          status: 400,
+          mutated: true,
+          data: { ok: false, error: `Mã OTP không chính xác! (Còn ${5 - st.attempts} lần thử)` },
+        };
+      }
+    }
+
+    const accountIds = conn.execute(
+      "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE",
+      [accountKey]
+    ).fetchall().map((r) => String(r.account_id));
+    if (!accountIds.includes(accountId)) return notFound;
+    const prepared = await preparePlayers(accountIds);
+    if (!prepared) {
+      return { status: 503, data: { ok: false, error: "Chưa thể tải đầy đủ nhân vật của tài khoản. Vui lòng thử lại sau!" } };
+    }
+
+    const current = conn.execute(accountSql, [accountId]).fetchone();
+    const currentIds = conn.execute(
+      "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE",
+      [accountKey]
+    ).fetchall().map((r) => String(r.account_id));
+    if (!current || current.account_key !== row.account_key || current.pw_salt !== row.pw_salt ||
+        current.pw_hash !== row.pw_hash || currentIds.length !== accountIds.length ||
+        currentIds.some((aid) => !accountIds.includes(aid)) ||
+        (!proof && (!isPayTokenSessionValid(conn, tok) ||
+          cleanStr(getAccountProfile(conn, accountId).email, 120).toLowerCase() !== st.email))) {
+      return { status: 409, data: { ok: false, error: "Thông tin tài khoản đã thay đổi. Vui lòng xác nhận lại!" } };
+    }
+    if (nowTs() >= Number(proof ? proof.exp : st.expireAt)) {
+      return { status: 400, data: { ok: false, error: "Mã xác nhận đã hết hạn. Vui lòng xác nhận lại!" } };
+    }
+
+    const deleteProof = proofStr || vietqr.signScopedToken("delete_account_proof", { accountKey }, 180);
+    const deletedPlayerIds = [];
+    const remove = () => {
+      conn.execute("SAVEPOINT portal_delete_account");
+      try {
+        for (const [pid, aid] of prepared) {
+          const owner = conn.execute("SELECT account_id FROM players WHERE player_id = ?", [pid]).fetchone();
+          if (String(owner?.account_id || "") !== aid) {
+            throw new Error("Player changed after account deletion preparation");
+          }
+        }
+        for (const aid of accountIds) {
+          const players = conn.execute("SELECT player_id FROM players WHERE account_id = ?", [aid]).fetchall();
+          if (players.some((player) => prepared.get(String(player.player_id)) !== aid)) {
+            throw new Error("Player appeared after account deletion preparation");
+          }
+          if (players.length) {
+            const result = admin_engine.deletePlayerAdmin(conn, {
+              player_id: players[0].player_id,
+              delete_account: true,
+              delete_all_account_chars: true,
+            });
+            if (!result.deleted_account) throw new Error("Account still has players");
+            deletedPlayerIds.push(...result.deleted_players.map((player) => String(player.player_id)));
+          } else {
+            conn.execute("DELETE FROM accounts WHERE account_id = ?", [aid]);
+          }
+          conn.execute("DELETE FROM sessions WHERE account_id = ?", [aid]);
+          conn.execute("DELETE FROM player_feature_state WHERE player_id = ?", [`acct:${aid}`]);
+          mp.saveSharedState(conn, mp.GLOBAL_SCOPE, `portal_deleted_account:${aid}`, { deletedAt: nowTs() });
+        }
+        admin_engine.appendAuditLog(conn, {
+          action: "portal.delete_account",
+          category: "players",
+          summary: `Xóa tài khoản ${accountId} và ${deletedPlayerIds.length} nhân vật`,
+          detail: { accountIds, deletedPlayerIds },
+        });
+        conn.execute("RELEASE SAVEPOINT portal_delete_account");
+      } catch (err) {
+        conn.execute("ROLLBACK TO SAVEPOINT portal_delete_account");
+        conn.execute("RELEASE SAVEPOINT portal_delete_account");
+        throw err;
+      }
+    };
+    if (typeof conn.withWriteCheckpoint === "function") conn.withWriteCheckpoint(remove);
+    else remove();
+    conn.commit();
+
+    return {
+      status: 200,
+      mutated: true,
+      deletedPlayerIds,
+      data: {
+        ok: true,
+        message: "Đã xóa vĩnh viễn tài khoản và toàn bộ nhân vật trên cụm máy chủ này!",
+        deleteProof,
+        deletedCharacters: deletedPlayerIds.length,
+      },
+    };
+  } finally {
+    _deleteAccountInFlight.delete(accountKey);
+  }
+}
 
 function checkForgotRateLimit(key) {
   const k = String(key || "").toLowerCase();
