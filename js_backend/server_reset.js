@@ -353,6 +353,7 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
     }
 
     if (!turso) {
+      conn.commit();
       conn.exec("BEGIN IMMEDIATE");
       localTransaction = true;
     }
@@ -478,7 +479,6 @@ export async function applyServerReset(conn, turso, action, body, {
   let stage = "đọc danh sách bảng";
   try {
     const tables = await listTables(db);
-    const localTables = turso ? await listTables(local) : tables;
     stage = "đọc danh sách bản sao";
     index = await readIndex(db);
     const entry = index.find((item) => item.id === body.backupId);
@@ -487,6 +487,7 @@ export async function applyServerReset(conn, turso, action, body, {
 
     stage = "mở giao dịch";
     if (!turso) {
+      conn.commit();
       conn.exec("BEGIN IMMEDIATE");
       localTransaction = true;
     }
@@ -547,20 +548,38 @@ export async function applyServerReset(conn, turso, action, body, {
     }
     writes.push(putFeature(INDEX, nextIndex));
 
+    stage = action === "execute" ? "xoá dữ liệu" : "khôi phục dữ liệu";
     if (turso) {
-      stage = "xoá dữ liệu SQLite cục bộ";
-      conn.exec("BEGIN IMMEDIATE");
-      localTransaction = true;
-      await local.write(clearPlayers(localTables));
       destructiveAttempted = true;
+      const batch = db.write(writes, 180_000);
+      requireRestart();
+      await batch;
+
+      try {
+        const localTables = await listTables(local);
+        conn.commit();
+        conn.exec("BEGIN IMMEDIATE");
+        try {
+          for (const { sql, params } of clearPlayers(localTables)) conn.execute(sql, params);
+          conn.exec("COMMIT");
+        } catch (error) {
+          try {
+            conn.exec("ROLLBACK");
+          } catch (cleanupError) {
+            console.error("[ServerReset] Local SQLite rollback failed", cleanupError);
+          }
+          throw error;
+        }
+      } catch (error) {
+        console.error("[ServerReset] xoá dữ liệu SQLite cục bộ:", error);
+      }
+    } else {
+      for (const { sql, params } of writes) conn.execute(sql, params);
+      stage = "commit SQLite cục bộ";
+      conn.exec("COMMIT");
+      localTransaction = false;
       requireRestart();
     }
-    stage = action === "execute" ? "xoá dữ liệu" : "khôi phục dữ liệu";
-    await db.write(writes, 180_000);
-    stage = "commit SQLite cục bộ";
-    conn.exec("COMMIT");
-    localTransaction = false;
-    requireRestart();
 
     if (action === "execute") {
       for (const old of index.filter((item) => !nextIndex.some((kept) => kept.id === item.id))) {

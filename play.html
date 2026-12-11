@@ -22,8 +22,8 @@
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
   <link rel="preload" href="./public/libs/lua54.wasm?v=20261202r172" as="fetch" crossorigin>
-  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261210r500" as="fetch" crossorigin>
-  <link rel="manifest" href="manifest.json?v=20261210r500">
+  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261210r501" as="fetch" crossorigin>
+  <link rel="manifest" href="manifest.json?v=20261210r501">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <script>
@@ -664,7 +664,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.2</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.3</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1258,7 +1258,7 @@
           var sw = reg.active || navigator.serviceWorker.controller;
           if (!sw) throw new Error("No active service worker for offline sync");
 
-          var buildVer = "?v=20261210r500";
+          var buildVer = "?v=20261210r501";
           var urls = [
             codeBase + "/public/libs/wasmoon.js?v=20261202r172",
             codeBase + "/public/libs/lua54.wasm?v=20261202r172",
@@ -1354,7 +1354,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r500";
+    const defaultVer = "r501";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1415,7 +1415,7 @@
         if (targetVer !== defaultVer || webCodeBase !== "https://inuyasha.pages.dev") {
           window.__INU_APP_VERSION__ = defaultVer;
           window.__INU_CODE_CDN_BASE__ = "https://inuyasha.pages.dev";
-          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r500");
+          await import("https://inuyasha.pages.dev/src/main.js?v=20261210r501");
         } else {
           throw e;
         }
