@@ -21,8 +21,10 @@ const PENDING_ACTION_TTL_MS = 15 * 60 * 1000;
 const PROVIDER_TIMEOUT_MS = 28000;
 const CHAT_TIMEOUT_MS = 80000;
 const MODEL_COOLDOWN_MS = 3 * 60 * 1000;
-const MAX_TOOL_ROUNDS = 5;
+const MODEL_NOT_FOUND_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const MAX_TOOL_ROUNDS = 8;
 const modelCooldowns = new Map();
+const modelNotFoundCooldowns = new Map();
 
 const DEFAULT_AI_CONFIG = {
   providerMode: "auto", // "auto" (Gemini->OpenRouter) | "auto_or" (OpenRouter->Gemini) | "gemini" | "openrouter"
@@ -38,8 +40,6 @@ export const AI_MODEL_PRESETS = {
   gemini: [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-3-flash",
     "gemini-3.6-flash",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -323,11 +323,11 @@ export function listAiBackups(conn, limit = 25) {
 
 function getEventGiftTable(conn, key) {
   const table = listRewardTables(conn).find((entry) => entry.key === key);
-  if (!table) throw new Error("Không tìm thấy bảng Quà Sự Kiện.");
+  if (!table) throw new Error("Không tìm thấy bảng Quà Sự Kiện. Dùng key từ list_event_gift_tables.");
   return table;
 }
 
-function describeEventGiftChanges(table, nextValue) {
+function describeEventGiftChanges(table, nextValue, outlineOnly = false) {
   const details = [];
   let changeCount = 0;
   const labels = {
@@ -408,6 +408,22 @@ function describeEventGiftChanges(table, nextValue) {
     }
     if (typeof value === "boolean") return value ? "Có" : "Không";
     return String(value);
+  }
+
+  if (outlineOnly) {
+    const outline = [];
+    function addRows(value, path = "") {
+      for (const [key, row] of Object.entries(value)) {
+        const rowPath = path ? `${path}.${key}` : key;
+        if (Array.isArray(row) && row.some((item) => !resource(item))) {
+          addRows(row, rowPath);
+        } else {
+          outline.push({ path: rowPath, text: format(row, key) });
+        }
+      }
+    }
+    addRows(table.value);
+    return outline;
   }
 
   function add(label, before, after) {
@@ -859,7 +875,7 @@ const TOOL_SPECS = [
   {
     name: "get_event_gift_table",
     mode: "read",
-    description: "Đọc toàn bộ giá trị hiện tại của một bảng Quà Sự Kiện theo khóa từ danh sách.",
+    description: "Đọc giá trị gốc và danh sách đường dẫn từng dòng kèm tên phần thưởng tiếng Việt.",
     parameters: {
       type: "object",
       properties: { key: { type: "string" } },
@@ -871,15 +887,27 @@ const TOOL_SPECS = [
   {
     name: "propose_update_event_gift",
     mode: "write",
-    description: "Đề xuất thay toàn bộ giá trị của một bảng Quà Sự Kiện sau khi đọc bảng hiện tại.",
+    description: "Đề xuất sửa một bảng Quà Sự Kiện đã đọc; gửi edits hoặc valueJson.",
     parameters: {
       type: "object",
       properties: {
         key: { type: "string" },
-        valueJson: { type: "string", description: "Toàn bộ giá trị mới dưới dạng chuỗi JSON, giữ đúng cấu trúc bảng đã đọc." },
-        summary: { type: "string", description: "Mô tả ngắn bằng tiếng Việt giá trị trước → sau, dùng tên vật phẩm." },
+        edits: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              path: { type: "string", description: "Đường dẫn hiện có, chỉ số bắt đầu từ 0, ví dụ 0.3.Num, 0.3.Reward hoặc 0 cho cả trang." },
+              valueJson: { type: "string", description: "Chuỗi JSON của riêng giá trị tại path, ví dụ '300' cho Num." },
+            },
+            required: ["path", "valueJson"],
+          },
+        },
+        valueJson: { type: "string", description: "Chuỗi JSON thay toàn bộ bảng, giữ đúng cấu trúc đã đọc." },
+        allowRemove: { type: "boolean", description: "Chỉ đặt true khi Admin yêu cầu xóa dòng, trang hoặc phần tử ngoài danh sách Reward." },
+        summary: { type: "string", description: "Tóm tắt thay đổi bằng tiếng Việt, dùng tên phần thưởng và nêu giả định nếu có." },
       },
-      required: ["key", "valueJson", "summary"],
+      required: ["key", "summary"],
     },
   },
   {
@@ -1197,8 +1225,9 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
   }
 
   if (name === "get_event_gift_table") {
-    const { key, label, group, overridden, value } = getEventGiftTable(conn, args.key);
-    return { key, label, group, overridden, value };
+    const table = getEventGiftTable(conn, args.key);
+    const { key, label, group, overridden, value } = table;
+    return { key, label, group, overridden, value, outline: describeEventGiftChanges(table, undefined, true) };
   }
 
   if (name === "list_giftcodes") {
@@ -1249,11 +1278,60 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
   return { error: `Unknown read tool: ${name}` };
 }
 
-async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, deadline = Infinity) {
+function parseEventGiftJson(valueJson, path) {
+  try {
+    if (typeof valueJson === "string") return JSON.parse(valueJson);
+  } catch {
+    // Report the path and expected input below.
+  }
+  throw new Error(`${path} cần valueJson là chuỗi JSON đúng kiểu của giá trị đã đọc.`);
+}
+
+function applyEventGiftEdits(baseValue, edits) {
+  if (!Array.isArray(edits) || edits.length === 0) {
+    throw new Error("edits cần là mảng {path, valueJson} có ít nhất một phần tử, ví dụ path 0.3.Num.");
+  }
+  const value = deepClone(baseValue);
+  for (const edit of edits) {
+    const path = typeof edit?.path === "string" ? edit.path : "";
+    const keys = path.split(".");
+    let parent = value;
+    for (const [index, key] of keys.entries()) {
+      if (!key || ["__proto__", "constructor", "prototype"].includes(key) ||
+          parent === null || typeof parent !== "object" || !Object.hasOwn(parent, key) ||
+          (Array.isArray(parent) && !/^(0|[1-9]\d*)$/.test(key))) {
+        throw new Error(`Đường dẫn "${path}" không hợp lệ. Dùng khóa hoặc chỉ số từ bảng đã đọc, ví dụ 0.3.Num, 0.3.Reward hoặc 0.`);
+      }
+      if (index === keys.length - 1) {
+        parent[key] = parseEventGiftJson(edit.valueJson, path);
+      } else {
+        parent = parent[key];
+      }
+    }
+  }
+  return value;
+}
+
+function checkEventGiftArrayRemoval(before, after, path, field = "") {
+  if (before === null || typeof before !== "object" || (field === "Reward" && Array.isArray(before))) return;
+  if (Array.isArray(before) && (!Array.isArray(after) || after.length < before.length)) {
+    throw new Error(`${path} cần giữ đủ ${before.length} phần tử hiện có. Chỉ dùng allowRemove=true khi Admin yêu cầu xóa.`);
+  }
+  for (const [key, item] of Object.entries(before)) {
+    checkEventGiftArrayRemoval(item, after?.[key], `${path}.${key}`, key);
+  }
+}
+
+async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, deadline = Infinity, pendingProposals = []) {
   prunePendingActions();
   const actionType = toolName.replace(/^propose_/, "");
-  const actionId = makeShortId("AIACT");
   const normalizedArgs = deepClone(args) || {};
+  const previousIndex = actionType === "update_event_gift" ? pendingProposals.findIndex(({ actionId }) => {
+    const action = pendingActions.get(actionId);
+    return action?.actionType === actionType && action.args.key === normalizedArgs.key;
+  }) : -1;
+  const previous = pendingActions.get(pendingProposals[previousIndex]?.actionId);
+  const actionId = previous?.actionId ?? makeShortId("AIACT");
 
   let title = "Xác nhận thao tác quản trị";
   let summary = "";
@@ -1388,19 +1466,34 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, de
     const table = getEventGiftTable(conn, normalizedArgs.key);
     backupScopeLabel = `Bản sao bảng ${table.label}`;
     if (actionType === "update_event_gift") {
-      if (typeof normalizedArgs.valueJson !== "string" || typeof normalizedArgs.summary !== "string") {
-        throw new Error("Cần giá trị JSON đầy đủ và tóm tắt thay đổi.");
+      const { edits, valueJson, allowRemove } = normalizedArgs;
+      if ((edits === undefined) === (valueJson === undefined)) {
+        throw new Error("Gửi một trong hai: edits dạng [{path, valueJson}] hoặc valueJson chứa toàn bộ bảng.");
       }
-      summary = normalizedArgs.summary.trim().slice(0, 300);
+      summary = typeof normalizedArgs.summary === "string" ? normalizedArgs.summary.trim().slice(0, 300) : "";
       if (!summary) throw new Error("Cần tóm tắt phần quà trước và sau khi sửa.");
-      let value;
+      const baseValue = previous?.args.value ?? table.value;
+      const value = edits === undefined
+        ? parseEventGiftJson(valueJson, table.key)
+        : applyEventGiftEdits(baseValue, edits);
+      if (allowRemove !== true) checkEventGiftArrayRemoval(baseValue, value, table.key);
       try {
-        value = JSON.parse(normalizedArgs.valueJson);
-      } catch {
-        throw new Error("Giá trị mới của bảng quà sai định dạng JSON.");
+        normalizedArgs.value = saveRewardTable(null, table.key, value).value;
+      } catch (err) {
+        const hint = table.key === "tree.milestones"
+          ? "Cần mảng các trang, mỗi trang là mảng các mốc {Num, Reward}; dùng 0.3.Num cho số mốc hoặc 0.3.Reward cho mảng quà của mốc."
+          : "Giữ đúng kiểu và trường trong giá trị gốc từ get_event_gift_table; dùng path từ outline để sửa từng dòng.";
+        throw new Error(`${err.message}. ${hint}`);
       }
-      normalizedArgs.value = saveRewardTable(null, table.key, value).value;
+      if (table.key === "tree.milestones") {
+        const nums = normalizedArgs.value.flat().map((row) => row.Num);
+        if (nums.some((num, index) => index > 0 && num <= nums[index - 1])) {
+          warning = "Các mốc Cây Tiền không tăng dần theo thứ tự các trang.";
+        }
+      }
+      delete normalizedArgs.edits;
       delete normalizedArgs.valueJson;
+      delete normalizedArgs.allowRemove;
       delete normalizedArgs.summary;
       title = `Sửa bảng ${table.label}`;
     } else {
@@ -1487,13 +1580,13 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, de
   };
   remainingChatTime(deadline);
   prunePendingActions();
-  if (pendingActions.size >= MAX_PENDING_ACTIONS) {
+  if (!pendingActions.has(actionId) && pendingActions.size >= MAX_PENDING_ACTIONS) {
     const oldest = [...pendingActions.keys()].find((k) => !confirmingActions.has(k));
     if (oldest !== undefined) pendingActions.delete(oldest);
   }
   pendingActions.set(actionId, record);
 
-  return {
+  const proposal = {
     actionId: record.actionId,
     actionType: record.actionType,
     title: record.title,
@@ -1503,6 +1596,9 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, de
     backupScopeLabel: record.backupScopeLabel,
     expiresInSec: Math.floor(PENDING_ACTION_TTL_MS / 1000),
   };
+  if (previousIndex >= 0) pendingProposals[previousIndex] = proposal;
+  else pendingProposals.push(proposal);
+  return proposal;
 }
 
 export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
@@ -1707,9 +1803,12 @@ function buildSystemPrompt(uiContext = {}) {
     "",
     "NGUYÊN TẮC BẮT BUỘC:",
     "1. Luôn trả lời bằng tiếng Việt đơn giản, ngắn gọn cho người không lập trình. Dùng tên hiển thị và chỉ hiện khóa nội bộ khi Admin hỏi.",
-    "2. Tự gọi công cụ đọc khi cần dữ liệu thật. Không bịa số liệu hay mã.",
-    "3. Các thao tác propose_* tạo đề xuất chờ Admin xác nhận. Hệ thống tạo bản sao trước khi ghi. Luôn dùng search_catalog để xác minh mã vật phẩm cần thêm hoặc đổi khi phát quà, sửa Giftcode hoặc sửa Quà Sự Kiện.",
-    "Bạn có thể xem, sửa và đặt lại Quà Sự Kiện. Dùng list_event_gift_tables để tìm bảng theo tên, rồi gọi get_event_gift_table trước khi sửa. Khi cập nhật, gửi toàn bộ giá trị mới theo cấu trúc đã đọc và tóm tắt phần quà trước → sau bằng tiếng Việt.",
+    "2. Tự gọi công cụ đọc khi cần dữ liệu thật. Gom các tra cứu độc lập vào cùng một lượt, kể cả đọc bảng và tìm quà khi đã biết khóa bảng. Không bịa số liệu hay mã.",
+    "3. Các thao tác propose_* tạo đề xuất chờ Admin xác nhận. Hệ thống tạo bản sao trước khi ghi. Luôn dùng search_catalog để xác minh đúng vật phẩm hoặc tướng cần thêm hay đổi khi phát quà, sửa Giftcode hoặc sửa Quà Sự Kiện.",
+    "Dùng list_event_gift_tables nếu chưa biết khóa bảng rồi gọi get_event_gift_table. Dùng đường dẫn từ outline, gom mọi thay đổi của cùng bảng vào một lần gọi propose_update_event_gift với edits.",
+    "Khi yêu cầu còn mơ hồ, chọn cách hiểu hợp lý nhất theo bảng và kết quả tra cứu, ghi giả định trong summary và nói rõ trong câu trả lời để Admin có thể sửa lại. Ví dụ chọn trang mốc phù hợp, hoặc dùng một hộp chọn thần tướng Inu/Sess/Nara nếu tìm được đúng hộp trong danh mục.",
+    "Chỉ thay đổi đúng những gì Admin yêu cầu. Không tự ý đánh lại số hoặc sửa các dòng hay trang khác, kể cả để giữ thứ tự mốc tăng dần. Nếu phát hiện xung đột, nêu rõ trong câu trả lời và hỏi Admin có muốn sửa các dòng hoặc trang liên quan không.",
+    "Với Cây Tiền, kiểm tra các mốc theo thứ tự dòng và trang sau khi sửa. Nếu có mốc bằng hoặc thấp hơn mốc ngay trước, nêu cảnh báo trong câu trả lời.",
     "4. Trước khi gọi propose_set_vip, propose_set_ban, propose_mute_chat, hoặc phát quà cho 1 người cụ thể: LUÔN gọi search_players trước nếu chưa có mã player_id chính xác.",
     "5. Trước khi bật/tắt sự kiện (propose_toggle_event): LUÔN gọi list_events trước để lấy đúng eventId và kiểm tra nhóm xung đột độc quyền.",
     "6. Không bao giờ tự ý nói 'đã thực hiện xong' đối với tool propose_* — hãy giải thích rõ: 'Tôi đã tạo thẻ đề xuất bên dưới. Bấm [Tạo bản sao & Thực thi] để hệ thống tự backup DB rồi áp dụng.'",
@@ -1833,13 +1932,27 @@ function makeChatFetcher(deadline) {
 }
 
 function limitToolOutput(name, value) {
+  if (name === "get_event_gift_table") return value;
   const json = JSON.stringify(value);
-  const limit = name === "get_event_gift_table" ? 105000 : 12000;
+  const limit = 12000;
   if (json.length <= limit) return value;
-  if (name === "get_event_gift_table") {
-    return { error: "Bảng quà vượt giới hạn đọc đầy đủ. Không dùng dữ liệu rút gọn để thay bảng." };
-  }
   return { truncated: true, preview: json.slice(0, Math.floor(limit / 2)) };
+}
+
+function finishChatLoop(reply, toolLogs, pendingProposals) {
+  if (!pendingProposals.length) {
+    const rejected = toolLogs.findLast((entry) => entry.mode === "write" && !entry.ok);
+    if (rejected) reply = "Đề xuất bị từ chối. Bạn có thể thử lại.";
+    if (!reply) reply = "Đã hết lượt xử lý. Chưa có đề xuất nào được tạo.";
+    if (rejected || reply === "Đã hết lượt xử lý. Chưa có đề xuất nào được tạo.") {
+      return { reply, error: reply, toolLogs, pendingActions: pendingProposals };
+    }
+  }
+  return {
+    reply: reply || "Đã tạo đề xuất bên dưới. Bạn xem lại trước khi xác nhận.",
+    toolLogs,
+    pendingActions: pendingProposals,
+  };
 }
 
 async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, runtimeCtx, deadline, fetchChat, toolLogs, pendingProposals }) {
@@ -1861,12 +1974,18 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
+        systemInstruction: { parts: [{ text: round < MAX_TOOL_ROUNDS - 2
+          ? systemPrompt
+          : `${systemPrompt}\nDừng tra cứu ngay. Hãy tạo đề xuất từ dữ liệu đã có nếu công cụ còn khả dụng, hoặc trả lời ngay.`
+        }] },
         contents,
         tools: [{ functionDeclarations }],
         ...(finalRound && { toolConfig: { functionCallingConfig: { mode: "NONE" } } }),
         generationConfig: { temperature, maxOutputTokens: 16384 },
       }),
+    }).catch((err) => {
+      if (finalRound && err?.status === 400 && /model generated function call/i.test(err.message)) return null;
+      throw err;
     });
 
     const candidate = data?.candidates?.[0];
@@ -1875,14 +1994,18 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
     const reply = parts.filter((p) => p?.thought !== true && typeof p?.text === "string")
       .map((p) => p.text).join("\n").trim();
     const reason = candidate?.finishReason;
-    if (reason === "MAX_TOKENS" || reason === "MALFORMED_FUNCTION_CALL" ||
-        (!fnCalls.length && !reply) || (finalRound && fnCalls.length)) {
+    if (finalRound && (data === null || fnCalls.length || reason === "UNEXPECTED_TOOL_CALL" ||
+        /model generated function call/i.test(candidate?.finishMessage || ""))) {
+      return finishChatLoop(pendingProposals.length ? reply : "", toolLogs, pendingProposals);
+    }
+    if (reason === "MAX_TOKENS" || reason === "MALFORMED_FUNCTION_CALL" || (!fnCalls.length && !reply)) {
+      if (finalRound) return finishChatLoop(pendingProposals.length ? reply : "", toolLogs, pendingProposals);
       throw Object.assign(new Error(JSON.stringify({
-        reason: reason || (finalRound && fnCalls.length ? "UNEXPECTED_FUNCTION_CALL" : "EMPTY_REPLY"),
+        reason: reason || "EMPTY_REPLY",
         detail: candidate?.finishMessage || data?.promptFeedback || data?.error || "",
       })), { code: "MODEL_REPLY" });
     }
-    if (!fnCalls.length) return { reply, toolLogs, pendingActions: pendingProposals };
+    if (!fnCalls.length) return finishChatLoop(reply, toolLogs, pendingProposals);
 
     contents.push({ role: "model", parts });
     const responseParts = [];
@@ -1900,9 +2023,8 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
           toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
         } else {
           const proposal = await withinChatDeadline(deadline, () =>
-            stageWriteProposal(conn, fnName, fnArgs, runtimeCtx, deadline)
+            stageWriteProposal(conn, fnName, fnArgs, runtimeCtx, deadline, pendingProposals)
           );
-          pendingProposals.push(proposal);
           toolOut = {
             staged: true,
             requiresAdminConfirmation: true,
@@ -1929,11 +2051,7 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
     contents.push({ role: "user", parts: responseParts });
   }
 
-  return {
-    reply: "Đã hoàn thành quá trình tra cứu công cụ. Bạn xem các đề xuất/kết quả ở trên nhé.",
-    toolLogs,
-    pendingActions: pendingProposals,
-  };
+  return finishChatLoop("", toolLogs, pendingProposals);
 }
 
 async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, runtimeCtx, deadline, fetchChat, toolLogs, pendingProposals }) {
@@ -1960,7 +2078,13 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
       },
       body: JSON.stringify({
         model,
-        messages,
+        messages: round < MAX_TOOL_ROUNDS - 2 ? messages : [
+          {
+            role: "system",
+            content: `${systemPrompt}\nDừng tra cứu ngay. Hãy tạo đề xuất từ dữ liệu đã có nếu công cụ còn khả dụng, hoặc trả lời ngay.`,
+          },
+          ...messages.slice(1),
+        ],
         tools,
         tool_choice: finalRound ? "none" : "auto",
         temperature,
@@ -1972,14 +2096,17 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
     const msg = choice?.message || {};
     const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
     const reply = String(msg.content || "").trim();
-    if (choice?.finish_reason === "length" || (!toolCalls.length && !reply) ||
-        (finalRound && toolCalls.length)) {
+    if (finalRound && toolCalls.length) {
+      return finishChatLoop(pendingProposals.length ? reply : "", toolLogs, pendingProposals);
+    }
+    if (choice?.finish_reason === "length" || (!toolCalls.length && !reply)) {
+      if (finalRound) return finishChatLoop(pendingProposals.length ? reply : "", toolLogs, pendingProposals);
       throw Object.assign(new Error(JSON.stringify({
-        reason: choice?.finish_reason || (finalRound && toolCalls.length ? "UNEXPECTED_TOOL_CALL" : "EMPTY_REPLY"),
+        reason: choice?.finish_reason || "EMPTY_REPLY",
         detail: choice?.error || data?.error || data?.raw || "",
       })), { code: "MODEL_REPLY" });
     }
-    if (!toolCalls.length) return { reply, toolLogs, pendingActions: pendingProposals };
+    if (!toolCalls.length) return finishChatLoop(reply, toolLogs, pendingProposals);
 
     messages.push({
       role: "assistant",
@@ -2023,9 +2150,8 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
             sanitizedArgs[k] = v;
           }
           const proposal = await withinChatDeadline(deadline, () =>
-            stageWriteProposal(conn, fnName, sanitizedArgs, runtimeCtx, deadline)
+            stageWriteProposal(conn, fnName, sanitizedArgs, runtimeCtx, deadline, pendingProposals)
           );
-          pendingProposals.push(proposal);
           toolOut = {
             staged: true,
             requiresAdminConfirmation: true,
@@ -2048,11 +2174,7 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
     }
   }
 
-  return {
-    reply: "Đã hoàn thành tra cứu công cụ. Bạn xem các kết quả/đề xuất ở trên nhé.",
-    toolLogs,
-    pendingActions: pendingProposals,
-  };
+  return finishChatLoop("", toolLogs, pendingProposals);
 }
 
 // ---------------------------------------------------------------------------
@@ -2085,8 +2207,9 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
   if (!message) throw new Error("Vui lòng nhập câu hỏi hoặc yêu cầu cho Trợ Lý AI!");
 
   const errors = [];
-  const response = (reply, provider = "", model = "", toolLogs = [], pendingActions = []) => ({
-    ok: true,
+  const response = (reply, provider = "", model = "", toolLogs = [], pendingActions = [], error = "") => ({
+    ok: !error || pendingActions.length > 0,
+    ...(!pendingActions.length && error && { error }),
     provider,
     model,
     fallbackFrom: errors.find((entry) => entry.provider !== provider || entry.model !== model) || null,
@@ -2111,13 +2234,18 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
 
     const systemPrompt = buildSystemPrompt(payload.uiContext || {});
     const history = normalizeChatHistory(payload.history, message);
-    for (const [key, until] of modelCooldowns) {
-      if (until <= performance.now()) modelCooldowns.delete(key);
+    for (const cooldowns of [modelCooldowns, modelNotFoundCooldowns]) {
+      for (const [key, until] of cooldowns) {
+        if (until <= performance.now()) cooldowns.delete(key);
+      }
     }
 
     const ignoreCooldown = order.every((provider) =>
       [provider === "gemini" ? rawCfg.geminiModel : rawCfg.openrouterModel, ...AI_MODEL_PRESETS[provider]]
-        .every((model) => modelCooldowns.get(`${provider}:${model}`) > performance.now())
+        .every((model) => {
+          const key = `${provider}:${model}`;
+          return modelNotFoundCooldowns.has(key) || modelCooldowns.has(key);
+        })
     );
 
     for (const provider of order) {
@@ -2129,7 +2257,8 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
       for (const model of models) {
         remainingChatTime(deadline);
         const cooldownKey = `${provider}:${model}`;
-        if (!ignoreCooldown && modelCooldowns.get(cooldownKey) > performance.now()) continue;
+        if (modelNotFoundCooldowns.get(cooldownKey) > performance.now() ||
+            (!ignoreCooldown && modelCooldowns.get(cooldownKey) > performance.now())) continue;
 
         const toolLogs = [];
         const pendingProposals = [];
@@ -2147,21 +2276,32 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
             pendingProposals,
           });
           remainingChatTime(deadline);
-          return response(result.reply, provider, model, toolLogs, pendingProposals);
+          return response(result.reply, provider, model, toolLogs, pendingProposals, result.error);
         } catch (err) {
           const detail = String(err?.message || err).split(apiKey).join("[đã ẩn khóa]");
           errors.push({ provider, model, status: err?.status, error: detail });
           const tryNextModel = [429, 500, 502, 503, 404].includes(err?.status) ||
             err?.code === "PROVIDER_TIMEOUT" || err?.code === "MODEL_REPLY";
-          if (tryNextModel) modelCooldowns.set(cooldownKey, performance.now() + MODEL_COOLDOWN_MS);
+          if (err?.status === 404) {
+            modelNotFoundCooldowns.set(cooldownKey, performance.now() + MODEL_NOT_FOUND_COOLDOWN_MS);
+          } else if (tryNextModel) {
+            modelCooldowns.set(cooldownKey, performance.now() + MODEL_COOLDOWN_MS);
+          }
+          if (err?.code === "CHAT_DEADLINE" || deadline <= performance.now()) {
+            const reply = pendingProposals.length
+              ? "Đã hết thời gian trước khi xử lý xong yêu cầu. Bạn có thể xem và xác nhận các đề xuất đã tạo bên dưới."
+              : "Đã hết thời gian xử lý yêu cầu. Chưa tạo được đề xuất nào.";
+            return response(reply, provider, model, toolLogs, pendingProposals, reply);
+          }
           if (pendingProposals.length) {
             return response(
               "Mình đã tạo các đề xuất bên dưới. Bạn xem lại rồi bấm xác nhận nếu muốn áp dụng.",
               provider, model, toolLogs, pendingProposals
             );
           }
-          if (err?.code === "CHAT_DEADLINE" || deadline <= performance.now()) {
-            return response("Trợ lý AI phản hồi quá lâu. Bạn thử lại sau nhé.");
+          if (toolLogs.some((entry) => entry.mode === "write" && !entry.ok)) {
+            const result = finishChatLoop("", toolLogs, pendingProposals);
+            return response(result.reply, provider, model, toolLogs, pendingProposals, result.error);
           }
           if (!tryNextModel) break;
         }
@@ -2170,7 +2310,8 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
   } catch (err) {
     errors.push({ error: String(err?.message || err) });
     if (err?.code === "CHAT_DEADLINE") {
-      return response("Trợ lý AI phản hồi quá lâu. Bạn thử lại sau nhé.");
+      const reply = "Đã hết thời gian xử lý yêu cầu. Chưa tạo được đề xuất nào.";
+      return { ...response(reply), ok: false, error: reply };
     }
   }
 
