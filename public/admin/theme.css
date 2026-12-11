@@ -1191,3 +1191,127 @@ body .toast-wrap .toast.err {
     transition-duration: 0.01ms;
   }
 }
+
+/* AI Side Panel UX Enhancements */
+#app #ai-sidepanel .ai-new-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ai-border);
+  background: var(--ai-surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+#app #ai-sidepanel .ai-new-chat-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--ai-surface-2);
+}
+#app #ai-sidepanel .ai-composer-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+#app #ai-sidepanel .ai-composer-chips::-webkit-scrollbar {
+  display: none;
+}
+#app #ai-sidepanel .ai-composer-chip {
+  padding: 4px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#app #ai-sidepanel .ai-loading-bubble {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#app #ai-sidepanel .ai-loading-text {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+#app #ai-sidepanel .ai-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--gold);
+}
+#app #ai-sidepanel .ai-error-bubble {
+  border-color: var(--danger-btn-border);
+  color: var(--danger-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#app #ai-sidepanel .ai-error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+#app #ai-sidepanel .ai-error-text .ico {
+  margin-top: 2px;
+}
+#app #ai-sidepanel .ai-msg-meta-row {
+  width: 100%;
+  justify-content: space-between;
+}
+#app #ai-sidepanel .ai-copy-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--ai-border);
+  background: var(--ai-surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+#app #ai-sidepanel .ai-copy-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--ai-surface-2);
+}
+#app #ai-sidepanel .ai-action-kv {
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#app #ai-sidepanel .ai-action-kv-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+#app #ai-sidepanel .ai-action-kv-row span:last-child {
+  min-width: 0;
+  flex: 1 1 140px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#app #ai-sidepanel .ai-action-head,
+#app #ai-sidepanel .ai-warn-note,
+#app #ai-sidepanel .ai-backup-note {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#app #ai-sidepanel .ai-stale-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 600;
+}

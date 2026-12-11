@@ -11,13 +11,18 @@
 import crypto from "node:crypto";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
+import { listRewardTables, saveRewardTable, resetRewardTable } from "./event_rewards.js";
 
 const AI_CONFIG_KEY = "admin_ai_config";
 const AI_BACKUPS_KEY = "admin_ai_backups";
+const EVENT_REWARD_OVERRIDES_KEY = "event_reward_overrides";
 const MAX_AI_BACKUPS = 30;
 const PENDING_ACTION_TTL_MS = 15 * 60 * 1000;
 const PROVIDER_TIMEOUT_MS = 28000;
+const CHAT_TIMEOUT_MS = 80000;
+const MODEL_COOLDOWN_MS = 3 * 60 * 1000;
 const MAX_TOOL_ROUNDS = 5;
+const modelCooldowns = new Map();
 
 const DEFAULT_AI_CONFIG = {
   providerMode: "auto", // "auto" (Gemini->OpenRouter) | "auto_or" (OpenRouter->Gemini) | "gemini" | "openrouter"
@@ -316,6 +321,186 @@ export function listAiBackups(conn, limit = 25) {
     }));
 }
 
+function getEventGiftTable(conn, key) {
+  const table = listRewardTables(conn).find((entry) => entry.key === key);
+  if (!table) throw new Error("Không tìm thấy bảng Quà Sự Kiện.");
+  return table;
+}
+
+function describeEventGiftChanges(table, nextValue) {
+  const details = [];
+  let changeCount = 0;
+  const labels = {
+    Diamond: "Phần thưởng", Multiple: "Hệ số", Resource: "Phần thưởng",
+    res: "Phần thưởng", ResourceList: "Phần thưởng", Reward: "Phần thưởng",
+    OutResource: "Phần thưởng", GetResource: "Phần thưởng",
+    CreditReward: "Quà mốc điểm", RankReward: "Quà xếp hạng",
+    need: "Giá", day: "Ngày", seq: "Thứ tự", Days: "Mốc ngày",
+    singleMax: "Giới hạn mỗi người", serverMax: "Giới hạn máy chủ",
+    needVip: "VIP yêu cầu", needLv: "Cấp yêu cầu", NeedLv: "Cấp yêu cầu",
+    NeedNum: "Số lượng yêu cầu", NeedSpend: "Mức tiêu phí yêu cầu",
+    NeedCharge: "Mức nạp yêu cầu", ChargeMoney: "Mức nạp",
+    BuyNum: "Giá mua", Credit: "Điểm", NeedIntegral: "Điểm yêu cầu",
+    Rank: "Hạng", RankMin: "Hạng đầu", RankMax: "Hạng cuối",
+    Id: "Mốc", ID: "Mốc", ActivityId: "Mã hoạt động",
+    LatticeNum: "Số ô", CircleNum: "Số vòng", BufId: "Mã hiệu ứng",
+    Online: "Thời gian trực tuyến", Num: "Số lượng", Status: "Trạng thái",
+    weight: "Trọng số", facebook: "Facebook", firstShare: "Chia sẻ lần đầu",
+    dailyShare: "Chia sẻ hằng ngày", bindCode: "Nhập mã", eachInvite: "Mỗi lượt mời",
+    milestone: "Quà theo mốc", bounty: "Quà truy nã", spike: "Quà chớp nhoáng",
+    material: "Nguyên liệu", diamond: "Kim cương", back: "Quà trở về",
+    daily: "Quà hằng ngày", total: "Tổng", fallback: "Quà mặc định",
+    spend: "Tiêu phí", login: "Đăng nhập", main: "Quà chính", extra: "Quà thêm",
+  };
+  const runtimeFields = new Set(["EndDate", "IsReceive"]);
+  const diamondTable = table.key === "lvplan.diamonds" || table.key === "trial.diamonds";
+  const isObject = (value) => value !== null && typeof value === "object";
+  const fieldLabel = (field, index) => {
+    if (Object.hasOwn(labels, field)) return labels[field];
+    if (/^\d+$/.test(field)) return `Mốc ${field}`;
+    if (/^\d+:\d+$/.test(field)) {
+      const [day, slot] = field.split(":");
+      return `Ngày ${day} · Ưu đãi ${slot}`;
+    }
+    return `Mục ${index + 1}`;
+  };
+  const resource = (value) => {
+    if (!isObject(value)) return undefined;
+    if (Object.hasOwn(value, "ResourceTypeSub")) {
+      return [value.ResourceTypeSub, value.ModelId, value.Count ?? value.Num];
+    }
+    if (Object.hasOwn(value, "type") && Object.hasOwn(value, "modelId") &&
+        Object.hasOwn(value, "count")) {
+      return [value.type, value.modelId, value.count];
+    }
+    return undefined;
+  };
+  const rewardString = (value) => (
+    typeof value === "string" && /^\d+,\d+,\d+(?:\|\|\d+,\d+,\d+)*(?:\|\|)?$/.test(value)
+  );
+  const rewardEntries = (value) => value.replace(/\|\|$/, "").split("||").map((item) => {
+    const [ResourceTypeSub, ModelId, Count] = item.split(",").map(Number);
+    return { ResourceTypeSub, ModelId, Count };
+  });
+  const resourceText = ([type, modelId, count]) => (
+    `${count} ${admin_engine.resolveResourceName(type, modelId)}`
+  );
+
+  function format(value, field) {
+    if (value === undefined) return "Không có";
+    if (rewardString(value)) return format(rewardEntries(value), field);
+    const entry = resource(value);
+    if (entry) {
+      const text = resourceText(entry);
+      return value.weight === undefined ? text : `${text} (trọng số ${value.weight})`;
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => format(item, field)).join(", ") || "Trống";
+    }
+    if (isObject(value)) {
+      return Object.entries(value)
+        .filter(([key]) => !runtimeFields.has(key))
+        .map(([key, item], index) => `${fieldLabel(key, index)}: ${format(item, key)}`)
+        .join(" · ") || "Trống";
+    }
+    if (typeof value === "number" && (field === "Diamond" || diamondTable)) {
+      return resourceText([1111, 0, value]);
+    }
+    if (typeof value === "boolean") return value ? "Có" : "Không";
+    return String(value);
+  }
+
+  function add(label, before, after) {
+    changeCount += 1;
+    if (details.length < 15) details.push({ label, value: `${before} → ${after}` });
+  }
+
+  function compare(before, after, label, field) {
+    if (before === after) return;
+    if (before === undefined || after === undefined) {
+      add(label, format(before, field), format(after, field));
+      return;
+    }
+
+    const oldResource = resource(before);
+    const newResource = resource(after);
+    if (oldResource && newResource) {
+      if (oldResource.some((part, index) => part !== newResource[index])) {
+        const oldText = resourceText(oldResource);
+        const newText = resourceText(newResource);
+        add(label,
+          oldText === newText ? `${oldText} (mã ${oldResource[0]}/${oldResource[1]})` : oldText,
+          oldText === newText ? `${newText} (mã ${newResource[0]}/${newResource[1]})` : newText);
+      }
+      compare(before.weight, after.weight, `${label} · Trọng số`, "weight");
+      return;
+    }
+
+    if (rewardString(before) && rewardString(after)) {
+      compare(rewardEntries(before), rewardEntries(after), label, field);
+      return;
+    }
+
+    if (Array.isArray(before) && Array.isArray(after)) {
+      const rows = [...before, ...after];
+      const identity = ["Id", "ID", "Days", "Rank", "BufId", "LatticeNum", "CircleNum"].find((key) =>
+        rows.length > 0 && rows.every((row) => typeof row?.[key] === "number") &&
+        new Set(before.map((row) => row[key])).size === before.length &&
+        new Set(after.map((row) => row[key])).size === after.length
+      );
+      if (identity) {
+        const oldRows = new Map(before.map((row) => [row[identity], row]));
+        const newRows = new Map(after.map((row) => [row[identity], row]));
+        for (const id of new Set([...oldRows.keys(), ...newRows.keys()])) {
+          const rowLabel = `${fieldLabel(identity, 0)} ${id}`;
+          compare(oldRows.get(id), newRows.get(id), label ? `${label} · ${rowLabel}` : rowLabel, field);
+        }
+        const oldOrder = [...oldRows.keys()].filter((id) => newRows.has(id));
+        const newOrder = [...newRows.keys()].filter((id) => oldRows.has(id));
+        if (oldOrder.some((id, index) => id !== newOrder[index])) {
+          add(label ? `${label} · Thứ tự` : "Thứ tự các dòng", oldOrder.join(", "), newOrder.join(", "));
+        }
+        return;
+      }
+      for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
+        const rowLabel = `Dòng ${index + 1}`;
+        const itemLabel = label && (resource(before[index]) || resource(after[index]))
+          ? label
+          : label ? `${label} · ${rowLabel}` : rowLabel;
+        compare(before[index], after[index], itemLabel, field);
+      }
+      return;
+    }
+
+    if (isObject(before) && isObject(after) && !Array.isArray(before) && !Array.isArray(after)) {
+      const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+      fields.forEach((key, index) => {
+        if (runtimeFields.has(key)) return;
+        const name = fieldLabel(key, index);
+        const childLabel = label ? `${label} · ${name}` : name;
+        compare(before[key], after[key], !label && diamondTable ? `${name} · Phần thưởng` : childLabel, key);
+      });
+      return;
+    }
+
+    add(label, format(before, field), format(after, field));
+  }
+
+  compare(table.value, nextValue, "", "");
+  if (changeCount === 0) throw new Error("Bảng quà sự kiện không có thay đổi.");
+  if (changeCount > details.length) {
+    details.push({ label: "Thay đổi còn lại", value: `... và ${changeCount - details.length} thay đổi khác` });
+  }
+  return details;
+}
+
+function getEventGiftOverride(conn, key) {
+  const overrides = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, EVENT_REWARD_OVERRIDES_KEY, () => ({}));
+  return Object.hasOwn(overrides, key)
+    ? { key, hasOverride: true, value: deepClone(overrides[key]) }
+    : { key, hasOverride: false };
+}
+
 function capturePreWriteBackup(conn, action) {
   const now = nowTs();
   const backupId = makeShortId("AIBK");
@@ -408,6 +593,10 @@ function capturePreWriteBackup(conn, action) {
     beforeState = {
       giftcodes: deepClone(admin_engine.getGiftCodes(conn)),
     };
+  } else if (type === "update_event_gift" || type === "reset_event_gift") {
+    scope = "event_gift";
+    targetLabel = getEventGiftTable(conn, args.key).label;
+    beforeState = getEventGiftOverride(conn, args.key);
   } else if (type === "toggle_event") {
     scope = "events";
     targetLabel = String(args.eventId || args.name || "Sự kiện");
@@ -506,6 +695,17 @@ export async function rollbackAiBackup(conn, backupId, runtimeCtx = {}) {
   } else if (rec.scope === "giftcodes") {
     admin_engine.saveGiftCodes(conn, Array.isArray(st.giftcodes) ? st.giftcodes : [], { allowOverwriteUsage: true });
     detailMsg = `Đã khôi phục danh sách Giftcode về trạng thái trước đó.`;
+  } else if (rec.scope === "event_gift") {
+    if (st.hasOverride) {
+      const overrides = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, EVENT_REWARD_OVERRIDES_KEY, () => ({}));
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, EVENT_REWARD_OVERRIDES_KEY, {
+        ...overrides,
+        [st.key]: st.value,
+      });
+    } else {
+      resetRewardTable(conn, st.key);
+    }
+    detailMsg = `Đã hoàn tác thay đổi cho bảng ${rec.targetLabel}.`;
   } else if (rec.scope === "events") {
     admin_engine.saveAdminEvents(conn, Array.isArray(st.events) ? st.events : []);
     admin_engine.bumpLiveSyncVersion();
@@ -650,7 +850,48 @@ const TOOL_SPECS = [
     },
   },
 
+  {
+    name: "list_event_gift_tables",
+    mode: "read",
+    description: "Liệt kê khóa, tên tiếng Việt và nhóm của các bảng trong tab Quà Sự Kiện.",
+    parameters: { type: "object", properties: {} },
+  },
+  {
+    name: "get_event_gift_table",
+    mode: "read",
+    description: "Đọc toàn bộ giá trị hiện tại của một bảng Quà Sự Kiện theo khóa từ danh sách.",
+    parameters: {
+      type: "object",
+      properties: { key: { type: "string" } },
+      required: ["key"],
+    },
+  },
+
   // ---- WRITE TOOLS (NEVER auto-execute — always return confirmation card + mandatory pre-write backup!) ----
+  {
+    name: "propose_update_event_gift",
+    mode: "write",
+    description: "Đề xuất thay toàn bộ giá trị của một bảng Quà Sự Kiện sau khi đọc bảng hiện tại.",
+    parameters: {
+      type: "object",
+      properties: {
+        key: { type: "string" },
+        valueJson: { type: "string", description: "Toàn bộ giá trị mới dưới dạng chuỗi JSON, giữ đúng cấu trúc bảng đã đọc." },
+        summary: { type: "string", description: "Mô tả ngắn bằng tiếng Việt giá trị trước → sau, dùng tên vật phẩm." },
+      },
+      required: ["key", "valueJson", "summary"],
+    },
+  },
+  {
+    name: "propose_reset_event_gift",
+    mode: "write",
+    description: "Đề xuất đưa một bảng Quà Sự Kiện về mặc định.",
+    parameters: {
+      type: "object",
+      properties: { key: { type: "string" } },
+      required: ["key"],
+    },
+  },
   {
     name: "propose_send_reward",
     mode: "write",
@@ -951,6 +1192,15 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
     };
   }
 
+  if (name === "list_event_gift_tables") {
+    return { tables: listRewardTables(conn).map(({ key, label, group }) => ({ key, label, group })) };
+  }
+
+  if (name === "get_event_gift_table") {
+    const { key, label, group, overridden, value } = getEventGiftTable(conn, args.key);
+    return { key, label, group, overridden, value };
+  }
+
   if (name === "list_giftcodes") {
     const list = admin_engine.getGiftCodes(conn);
     return {
@@ -999,7 +1249,7 @@ async function executeReadTool(conn, name, args = {}, runtimeCtx = {}) {
   return { error: `Unknown read tool: ${name}` };
 }
 
-async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
+async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, deadline = Infinity) {
   prunePendingActions();
   const actionType = toolName.replace(/^propose_/, "");
   const actionId = makeShortId("AIACT");
@@ -1134,6 +1384,35 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
       },
     ];
     backupScopeLabel = "Bản sao toàn bộ bảng Giftcode";
+  } else if (actionType === "update_event_gift" || actionType === "reset_event_gift") {
+    const table = getEventGiftTable(conn, normalizedArgs.key);
+    backupScopeLabel = `Bản sao bảng ${table.label}`;
+    if (actionType === "update_event_gift") {
+      if (typeof normalizedArgs.valueJson !== "string" || typeof normalizedArgs.summary !== "string") {
+        throw new Error("Cần giá trị JSON đầy đủ và tóm tắt thay đổi.");
+      }
+      summary = normalizedArgs.summary.trim().slice(0, 300);
+      if (!summary) throw new Error("Cần tóm tắt phần quà trước và sau khi sửa.");
+      let value;
+      try {
+        value = JSON.parse(normalizedArgs.valueJson);
+      } catch {
+        throw new Error("Giá trị mới của bảng quà sai định dạng JSON.");
+      }
+      normalizedArgs.value = saveRewardTable(null, table.key, value).value;
+      delete normalizedArgs.valueJson;
+      delete normalizedArgs.summary;
+      title = `Sửa bảng ${table.label}`;
+    } else {
+      title = `Đặt lại bảng ${table.label}`;
+      summary = table.overridden ? "Bản tùy chỉnh → phần quà mặc định" : "Đưa bảng về phần quà mặc định";
+    }
+    const nextValue = actionType === "update_event_gift" ? normalizedArgs.value : table.defaultValue;
+    details = [
+      { label: "Nhóm", value: table.group },
+      ...describeEventGiftChanges(table, nextValue),
+      { label: "AI mô tả", value: summary },
+    ];
   } else if (actionType === "toggle_event") {
     const eventId = String(normalizedArgs.eventId || "").trim();
     const events = admin_engine.getAdminEvents(conn);
@@ -1206,6 +1485,7 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}) {
     createdAt: Date.now(),
     expiresAt: Date.now() + PENDING_ACTION_TTL_MS,
   };
+  remainingChatTime(deadline);
   prunePendingActions();
   if (pendingActions.size >= MAX_PENDING_ACTIONS) {
     const oldest = [...pendingActions.keys()].find((k) => !confirmingActions.has(k));
@@ -1251,6 +1531,10 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
       if (backupFlush && backupFlush.ok === false) {
         throw new Error(`KHÔNG THỂ LƯU BẢN SAO ${backup.backupId} lên Turso — đã HỦY thao tác để bảo vệ DB!`);
       }
+    }
+    if (backup.scope === "event_gift" &&
+        JSON.stringify(getEventGiftOverride(conn, action.args.key)) !== JSON.stringify(backup.beforeState)) {
+      throw new Error("Bảng quà vừa thay đổi trong lúc lưu bản sao, vui lòng xác nhận lại.");
     }
     // Consume only AFTER backup flush succeeded so transient Turso outages allow admin retry
     pendingActions.delete(id);
@@ -1320,6 +1604,12 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
     admin_engine.saveGiftCodes(conn, list);
     execResult = { code, updated: idx >= 0, totalGiftcodes: list.length };
     refreshHint = "giftcodes";
+  } else if (action.actionType === "update_event_gift" || action.actionType === "reset_event_gift") {
+    const table = action.actionType === "update_event_gift"
+      ? saveRewardTable(conn, args.key, args.value)
+      : resetRewardTable(conn, args.key);
+    execResult = { label: table.label, group: table.group, overridden: table.overridden };
+    refreshHint = "events";
   } else if (action.actionType === "toggle_event") {
     const list = admin_engine.getAdminEvents(conn);
     const ev = list.find((e) => e.id === args.eventId);
@@ -1416,9 +1706,10 @@ function buildSystemPrompt(uiContext = {}) {
     `Ngữ cảnh Admin đang mở: Tab '${tabLabel}' | Máy chủ đang chọn: '${clusterLabel}'.`,
     "",
     "NGUYÊN TẮC BẮT BUỘC:",
-    "1. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, dễ đọc (dùng markdown: in đậm, gạch đầu dòng, bảng gọn khi cần).",
-    "2. Quyền ĐỌC (get_system_overview, search_players, get_player_detail, search_catalog, list_events, list_giftcodes, list_notices, get_charge_orders, get_audit_and_backups): Tự động gọi ngay khi cần dữ liệu thật — TUYỆT ĐỐI KHÔNG bịa số liệu hay ID.",
-    "3. Quyền GHI (propose_*): Mọi thao tác sửa DB đều là ĐỀ XUẤT chờ Admin xác nhận và hệ thống sẽ TỰ ĐỘNG TẠO BẢN SAO (Backup) trước khi ghi. Trước khi gọi propose_send_reward hoặc propose_upsert_giftcode, LUÔN gọi search_catalog để xác minh chính xác ResourceTypeSub và ModelId (trừ tiền tệ chuẩn: 1111=Kim Cương, 1112=Vàng, 1102=Thể Lực, 1115=Danh Vọng, 1116=Mảnh Hồn, 1117=Đá Hồn, 2403=EXP Pet, 2404=Xu Pet).",
+    "1. Luôn trả lời bằng tiếng Việt đơn giản, ngắn gọn cho người không lập trình. Dùng tên hiển thị và chỉ hiện khóa nội bộ khi Admin hỏi.",
+    "2. Tự gọi công cụ đọc khi cần dữ liệu thật. Không bịa số liệu hay mã.",
+    "3. Các thao tác propose_* tạo đề xuất chờ Admin xác nhận. Hệ thống tạo bản sao trước khi ghi. Luôn dùng search_catalog để xác minh mã vật phẩm cần thêm hoặc đổi khi phát quà, sửa Giftcode hoặc sửa Quà Sự Kiện.",
+    "Bạn có thể xem, sửa và đặt lại Quà Sự Kiện. Dùng list_event_gift_tables để tìm bảng theo tên, rồi gọi get_event_gift_table trước khi sửa. Khi cập nhật, gửi toàn bộ giá trị mới theo cấu trúc đã đọc và tóm tắt phần quà trước → sau bằng tiếng Việt.",
     "4. Trước khi gọi propose_set_vip, propose_set_ban, propose_mute_chat, hoặc phát quà cho 1 người cụ thể: LUÔN gọi search_players trước nếu chưa có mã player_id chính xác.",
     "5. Trước khi bật/tắt sự kiện (propose_toggle_event): LUÔN gọi list_events trước để lấy đúng eventId và kiểm tra nhóm xung đột độc quyền.",
     "6. Không bao giờ tự ý nói 'đã thực hiện xong' đối với tool propose_* — hãy giải thích rõ: 'Tôi đã tạo thẻ đề xuất bên dưới. Bấm [Tạo bản sao & Thực thi] để hệ thống tự backup DB rồi áp dụng.'",
@@ -1471,7 +1762,10 @@ async function fetchJsonWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_M
     return data;
   } catch (e) {
     if (e?.name === "AbortError") {
-      throw new Error(`Hết thời gian chờ phản hồi (${Math.round(timeoutMs / 1000)}s)`);
+      throw Object.assign(
+        new Error(`Hết thời gian chờ phản hồi (${Math.round(timeoutMs / 1000)}s)`),
+        { code: "PROVIDER_TIMEOUT" }
+      );
     }
     throw e;
   } finally {
@@ -1479,49 +1773,116 @@ async function fetchJsonWithTimeout(url, options, timeoutMs = PROVIDER_TIMEOUT_M
   }
 }
 
-async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, message, runtimeCtx }) {
+function normalizeChatHistory(history, message) {
+  const turns = [];
+  const append = (role, content) => {
+    if (!content || (!turns.length && role === "assistant")) return;
+    const last = turns[turns.length - 1];
+    if (last?.role === role) last.content += `\n\n${content}`;
+    else turns.push({ role, content });
+  };
+  for (const turn of (Array.isArray(history) ? history : []).slice(-20)) {
+    const role = turn?.role === "assistant" || turn?.role === "model" ? "assistant" : "user";
+    append(role, String(turn?.text || turn?.content || "").trim().slice(0, 3000));
+  }
+  append("user", message.slice(0, 4000));
+  return turns;
+}
+
+function remainingChatTime(deadline) {
+  const remaining = deadline - performance.now();
+  if (remaining <= 0) {
+    throw Object.assign(new Error("Đã hết thời gian xử lý lượt chat."), { code: "CHAT_DEADLINE" });
+  }
+  return remaining;
+}
+
+async function withinChatDeadline(deadline, work) {
+  const remaining = remainingChatTime(deadline);
+  let timer;
+  try {
+    return await Promise.race([
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(
+          new Error("Đã hết thời gian xử lý lượt chat."), { code: "CHAT_DEADLINE" }
+        )), Math.ceil(remaining));
+      }),
+      Promise.resolve().then(work),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function makeChatFetcher(deadline) {
+  let retried = false;
+  const send = (url, options) => fetchJsonWithTimeout(
+    url, options, Math.min(PROVIDER_TIMEOUT_MS, remainingChatTime(deadline))
+  );
+  return async (url, options) => {
+    try {
+      return await send(url, options);
+    } catch (err) {
+      if ((err?.status !== 429 && err?.status !== 503) || retried ||
+          deadline - performance.now() <= 400) throw err;
+      retried = true;
+      await withinChatDeadline(deadline, () => new Promise((resolve) => setTimeout(resolve, 350)));
+      return send(url, options);
+    }
+  };
+}
+
+function limitToolOutput(name, value) {
+  const json = JSON.stringify(value);
+  const limit = name === "get_event_gift_table" ? 105000 : 12000;
+  if (json.length <= limit) return value;
+  if (name === "get_event_gift_table") {
+    return { error: "Bảng quà vượt giới hạn đọc đầy đủ. Không dùng dữ liệu rút gọn để thay bảng." };
+  }
+  return { truncated: true, preview: json.slice(0, Math.floor(limit / 2)) };
+}
+
+async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, runtimeCtx, deadline, fetchChat, toolLogs, pendingProposals }) {
   const functionDeclarations = TOOL_SPECS.map((t) => ({
     name: t.name,
     description: t.description,
     parameters: toGeminiSchema(t.parameters),
   }));
 
-  const contents = [];
-  for (const h of (Array.isArray(history) ? history : []).slice(-10)) {
-    const role = h?.role === "assistant" || h?.role === "model" ? "model" : "user";
-    const txt = String(h?.text || h?.content || "").trim();
-    if (txt) contents.push({ role, parts: [{ text: txt.slice(0, 3000) }] });
-  }
-  contents.push({ role: "user", parts: [{ text: String(message || "").trim().slice(0, 4000) }] });
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const toolLogs = [];
-  const pendingProposals = [];
+  const contents = history.map(({ role, content }) => ({
+    role: role === "assistant" ? "model" : "user",
+    parts: [{ text: content }],
+  }));
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const data = await fetchJsonWithTimeout(url, {
+    const finalRound = round === MAX_TOOL_ROUNDS - 1;
+    const data = await fetchChat(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
         tools: [{ functionDeclarations }],
-        generationConfig: { temperature, maxOutputTokens: 2048 },
+        ...(finalRound && { toolConfig: { functionCallingConfig: { mode: "NONE" } } }),
+        generationConfig: { temperature, maxOutputTokens: 16384 },
       }),
     });
 
     const candidate = data?.candidates?.[0];
     const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-    const fnCalls = parts.filter((p) => p && p.functionCall);
-    const textParts = parts.filter((p) => typeof p?.text === "string").map((p) => p.text);
-
-    if (fnCalls.length === 0) {
-      return {
-        reply: textParts.join("\n").trim() || "Mình chưa nhận được nội dung phản hồi từ Gemini.",
-        toolLogs,
-        pendingActions: pendingProposals,
-      };
+    const fnCalls = parts.filter((p) => p?.functionCall);
+    const reply = parts.filter((p) => p?.thought !== true && typeof p?.text === "string")
+      .map((p) => p.text).join("\n").trim();
+    const reason = candidate?.finishReason;
+    if (reason === "MAX_TOKENS" || reason === "MALFORMED_FUNCTION_CALL" ||
+        (!fnCalls.length && !reply) || (finalRound && fnCalls.length)) {
+      throw Object.assign(new Error(JSON.stringify({
+        reason: reason || (finalRound && fnCalls.length ? "UNEXPECTED_FUNCTION_CALL" : "EMPTY_REPLY"),
+        detail: candidate?.finishMessage || data?.promptFeedback || data?.error || "",
+      })), { code: "MODEL_REPLY" });
     }
+    if (!fnCalls.length) return { reply, toolLogs, pendingActions: pendingProposals };
 
     contents.push({ role: "model", parts });
     const responseParts = [];
@@ -1535,10 +1896,12 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
         if (!spec) {
           toolOut = { error: `Unknown tool ${fnName}` };
         } else if (spec.mode === "read") {
-          toolOut = await executeReadTool(conn, fnName, fnArgs, runtimeCtx);
+          toolOut = await withinChatDeadline(deadline, () => executeReadTool(conn, fnName, fnArgs, runtimeCtx));
           toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
         } else {
-          const proposal = await stageWriteProposal(conn, fnName, fnArgs, runtimeCtx);
+          const proposal = await withinChatDeadline(deadline, () =>
+            stageWriteProposal(conn, fnName, fnArgs, runtimeCtx, deadline)
+          );
           pendingProposals.push(proposal);
           toolOut = {
             staged: true,
@@ -1549,14 +1912,16 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
           toolLogs.push({ tool: fnName, mode: "write_proposal", ok: true, actionId: proposal.actionId });
         }
       } catch (err) {
+        if (err?.code === "CHAT_DEADLINE") throw err;
         toolOut = { error: String(err?.message || err) };
         toolLogs.push({ tool: fnName, mode: spec?.mode || "unknown", ok: false, error: toolOut.error });
       }
 
       responseParts.push({
         functionResponse: {
+          ...(p.functionCall.id && { id: p.functionCall.id }),
           name: fnName,
-          response: { result: toolOut },
+          response: { result: limitToolOutput(fnName, toolOut) },
         },
       });
     }
@@ -1571,7 +1936,7 @@ async function runGeminiChatLoop(conn, { apiKey, model, temperature, systemPromp
   };
 }
 
-async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, message, runtimeCtx }) {
+async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemPrompt, history, runtimeCtx, deadline, fetchChat, toolLogs, pendingProposals }) {
   const tools = TOOL_SPECS.map((t) => ({
     type: "function",
     function: {
@@ -1581,19 +1946,11 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
     },
   }));
 
-  const messages = [{ role: "system", content: systemPrompt }];
-  for (const h of (Array.isArray(history) ? history : []).slice(-10)) {
-    const role = h?.role === "assistant" || h?.role === "model" ? "assistant" : "user";
-    const txt = String(h?.text || h?.content || "").trim();
-    if (txt) messages.push({ role, content: txt.slice(0, 3000) });
-  }
-  messages.push({ role: "user", content: String(message || "").trim().slice(0, 4000) });
-
-  const toolLogs = [];
-  const pendingProposals = [];
+  const messages = [{ role: "system", content: systemPrompt }, ...history];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const data = await fetchJsonWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+    const finalRound = round === MAX_TOOL_ROUNDS - 1;
+    const data = await fetchChat("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1605,22 +1962,24 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
         model,
         messages,
         tools,
-        tool_choice: "auto",
+        tool_choice: finalRound ? "none" : "auto",
         temperature,
-        max_tokens: 2048,
+        max_tokens: finalRound ? 2048 : 16384,
       }),
     });
 
-    const msg = data?.choices?.[0]?.message || {};
+    const choice = data?.choices?.[0];
+    const msg = choice?.message || {};
     const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
-
-    if (toolCalls.length === 0) {
-      return {
-        reply: String(msg.content || "").trim() || "Mình chưa nhận được nội dung phản hồi từ OpenRouter.",
-        toolLogs,
-        pendingActions: pendingProposals,
-      };
+    const reply = String(msg.content || "").trim();
+    if (choice?.finish_reason === "length" || (!toolCalls.length && !reply) ||
+        (finalRound && toolCalls.length)) {
+      throw Object.assign(new Error(JSON.stringify({
+        reason: choice?.finish_reason || (finalRound && toolCalls.length ? "UNEXPECTED_TOOL_CALL" : "EMPTY_REPLY"),
+        detail: choice?.error || data?.error || data?.raw || "",
+      })), { code: "MODEL_REPLY" });
     }
+    if (!toolCalls.length) return { reply, toolLogs, pendingActions: pendingProposals };
 
     messages.push({
       role: "assistant",
@@ -1644,7 +2003,8 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
         if (!spec) {
           toolOut = { error: `Unknown tool ${fnName}` };
         } else if (spec.mode === "read") {
-          toolOut = await executeReadTool(conn, fnName, fnArgs && typeof fnArgs === "object" && !Array.isArray(fnArgs) ? fnArgs : {}, runtimeCtx);
+          const readArgs = fnArgs && typeof fnArgs === "object" && !Array.isArray(fnArgs) ? fnArgs : {};
+          toolOut = await withinChatDeadline(deadline, () => executeReadTool(conn, fnName, readArgs, runtimeCtx));
           toolLogs.push({ tool: fnName, mode: "read", ok: !toolOut?.error });
         } else {
           if (!parseOk || !fnArgs || typeof fnArgs !== "object" || Array.isArray(fnArgs)) {
@@ -1662,7 +2022,9 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
             if (!Object.prototype.hasOwnProperty.call(allowedProps, k)) continue;
             sanitizedArgs[k] = v;
           }
-          const proposal = await stageWriteProposal(conn, fnName, sanitizedArgs, runtimeCtx);
+          const proposal = await withinChatDeadline(deadline, () =>
+            stageWriteProposal(conn, fnName, sanitizedArgs, runtimeCtx, deadline)
+          );
           pendingProposals.push(proposal);
           toolOut = {
             staged: true,
@@ -1673,6 +2035,7 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
           toolLogs.push({ tool: fnName, mode: "write_proposal", ok: true, actionId: proposal.actionId });
         }
       } catch (err) {
+        if (err?.code === "CHAT_DEADLINE") throw err;
         toolOut = { error: String(err?.message || err) };
         toolLogs.push({ tool: fnName, mode: spec?.mode || "unknown", ok: false, error: toolOut.error });
       }
@@ -1680,7 +2043,7 @@ async function runOpenRouterChatLoop(conn, { apiKey, model, temperature, systemP
       messages.push({
         role: "tool",
         tool_call_id: tc.id,
-        content: JSON.stringify(toolOut).slice(0, 12000),
+        content: JSON.stringify(limitToolOutput(fnName, toolOut)),
       });
     }
   }
@@ -1717,66 +2080,102 @@ function buildProviderOrder(mode, keys) {
 }
 
 export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
+  const deadline = performance.now() + CHAT_TIMEOUT_MS;
   const message = String(payload.message || "").trim();
   if (!message) throw new Error("Vui lòng nhập câu hỏi hoặc yêu cầu cho Trợ Lý AI!");
 
-  const baseCfg = loadRawAiConfig(conn);
-  const hubData = await fetchHubBundleIfNeeded(baseCfg, { selfOrigin: runtimeCtx.selfOrigin || "" });
-  const rawCfg = mergeWithHubDefaults(baseCfg, hubData);
-  const keys = resolveEffectiveKeys(rawCfg, hubData);
-  const modeOverride = String(payload.providerMode || rawCfg.providerMode).trim().toLowerCase();
-  const order = buildProviderOrder(modeOverride, keys);
-
-  if (order.length === 0) {
-    throw new Error(
-      "Chưa cấu hình API Key cho Gemini hoặc OpenRouter! Hãy gắn GEMINI_API_KEY / OPENROUTER_API_KEY trên Web Service S1 (inuyasha-server) hoặc nhập tại ⚙️ Cài đặt AI."
-    );
-  }
-
-  const systemPrompt = buildSystemPrompt(payload.uiContext || {});
   const errors = [];
+  const response = (reply, provider = "", model = "", toolLogs = [], pendingActions = []) => ({
+    ok: true,
+    provider,
+    model,
+    fallbackFrom: errors.find((entry) => entry.provider !== provider || entry.model !== model) || null,
+    reply,
+    toolLogs,
+    pendingActions,
+    errors,
+  });
 
-  for (let i = 0; i < order.length; i++) {
-    const provider = order[i];
-    const model = provider === "gemini" ? rawCfg.geminiModel : rawCfg.openrouterModel;
-    try {
-      const result =
-        provider === "gemini"
-          ? await runGeminiChatLoop(conn, {
-              apiKey: keys.geminiKey,
-              model,
-              temperature: rawCfg.temperature,
-              systemPrompt,
-              history: payload.history || [],
-              message,
-              runtimeCtx,
-            })
-          : await runOpenRouterChatLoop(conn, {
-              apiKey: keys.openrouterKey,
-              model,
-              temperature: rawCfg.temperature,
-              systemPrompt,
-              history: payload.history || [],
-              message,
-              runtimeCtx,
-            });
+  try {
+    const baseCfg = loadRawAiConfig(conn);
+    const hubData = await withinChatDeadline(deadline, () =>
+      fetchHubBundleIfNeeded(baseCfg, { selfOrigin: runtimeCtx.selfOrigin || "" })
+    );
+    const rawCfg = mergeWithHubDefaults(baseCfg, hubData);
+    const keys = resolveEffectiveKeys(rawCfg, hubData);
+    const modeOverride = String(payload.providerMode || rawCfg.providerMode).trim().toLowerCase();
+    const order = buildProviderOrder(modeOverride, keys);
+    if (!order.length) {
+      return response("Trợ lý AI chưa có khóa kết nối. Bạn có thể thêm khóa trong Cài đặt AI.");
+    }
 
-      return {
-        ok: true,
-        provider,
-        model,
-        fallbackFrom: errors.length > 0 ? errors[0] : null,
-        reply: result.reply,
-        toolLogs: result.toolLogs,
-        pendingActions: result.pendingActions,
-      };
-    } catch (err) {
-      errors.push({ provider, model, error: String(err?.message || err) });
+    const systemPrompt = buildSystemPrompt(payload.uiContext || {});
+    const history = normalizeChatHistory(payload.history, message);
+    for (const [key, until] of modelCooldowns) {
+      if (until <= performance.now()) modelCooldowns.delete(key);
+    }
+
+    const ignoreCooldown = order.every((provider) =>
+      [provider === "gemini" ? rawCfg.geminiModel : rawCfg.openrouterModel, ...AI_MODEL_PRESETS[provider]]
+        .every((model) => modelCooldowns.get(`${provider}:${model}`) > performance.now())
+    );
+
+    for (const provider of order) {
+      const gemini = provider === "gemini";
+      const models = new Set([gemini ? rawCfg.geminiModel : rawCfg.openrouterModel, ...AI_MODEL_PRESETS[provider]]);
+      const apiKey = gemini ? keys.geminiKey : keys.openrouterKey;
+      const runChat = gemini ? runGeminiChatLoop : runOpenRouterChatLoop;
+
+      for (const model of models) {
+        remainingChatTime(deadline);
+        const cooldownKey = `${provider}:${model}`;
+        if (!ignoreCooldown && modelCooldowns.get(cooldownKey) > performance.now()) continue;
+
+        const toolLogs = [];
+        const pendingProposals = [];
+        try {
+          const result = await runChat(conn, {
+            apiKey,
+            model,
+            temperature: rawCfg.temperature,
+            systemPrompt,
+            history,
+            runtimeCtx,
+            deadline,
+            fetchChat: makeChatFetcher(deadline),
+            toolLogs,
+            pendingProposals,
+          });
+          remainingChatTime(deadline);
+          return response(result.reply, provider, model, toolLogs, pendingProposals);
+        } catch (err) {
+          const detail = String(err?.message || err).split(apiKey).join("[đã ẩn khóa]");
+          errors.push({ provider, model, status: err?.status, error: detail });
+          const tryNextModel = [429, 500, 502, 503, 404].includes(err?.status) ||
+            err?.code === "PROVIDER_TIMEOUT" || err?.code === "MODEL_REPLY";
+          if (tryNextModel) modelCooldowns.set(cooldownKey, performance.now() + MODEL_COOLDOWN_MS);
+          if (pendingProposals.length) {
+            return response(
+              "Mình đã tạo các đề xuất bên dưới. Bạn xem lại rồi bấm xác nhận nếu muốn áp dụng.",
+              provider, model, toolLogs, pendingProposals
+            );
+          }
+          if (err?.code === "CHAT_DEADLINE" || deadline <= performance.now()) {
+            return response("Trợ lý AI phản hồi quá lâu. Bạn thử lại sau nhé.");
+          }
+          if (!tryNextModel) break;
+        }
+      }
+    }
+  } catch (err) {
+    errors.push({ error: String(err?.message || err) });
+    if (err?.code === "CHAT_DEADLINE") {
+      return response("Trợ lý AI phản hồi quá lâu. Bạn thử lại sau nhé.");
     }
   }
 
-  const errSummary = errors.map((e) => `${e.provider} (${e.model}): ${e.error}`).join(" | ");
-  throw new Error(`Không thể kết nối AI — ${errSummary}`);
+  const error = "Trợ lý AI đang tạm gián đoạn. Bạn thử lại sau ít phút nhé.";
+  return { ...response(error), ok: false, error };
 }
 
 export async function testAiConnections(conn, opts = {}) {

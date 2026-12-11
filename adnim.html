@@ -4959,15 +4959,16 @@
             </div>
           </div>
           <div class="ai-head-actions">
+            <button class="ai-new-chat-btn" id="ai-btn-clear" type="button" title="Cuộc trò chuyện mới">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg>
+              <span>Cuộc trò chuyện mới</span>
+            </button>
             <button class="ai-icon-btn" id="ai-btn-backups" type="button" title="Bản sao dự phòng AI (Khôi phục 1 chạm)">
               <svg class="ico ico-sm" aria-hidden="true"><use href="#i-shield"/></svg>
               <span class="ai-count-pill" id="ai-backup-count" style="display:none;">0</span>
             </button>
             <button class="ai-icon-btn" id="ai-btn-settings" type="button" title="Cài đặt Gemini & OpenRouter API">
               <svg class="ico ico-sm" aria-hidden="true"><use href="#i-settings"/></svg>
-            </button>
-            <button class="ai-icon-btn" id="ai-btn-clear" type="button" title="Cuộc trò chuyện mới">
-              <svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg>
             </button>
             <button class="ai-icon-btn" id="ai-btn-close" type="button" title="Đóng khung AI">
               <svg class="ico ico-sm" aria-hidden="true"><use href="#i-x"/></svg>
@@ -5093,6 +5094,13 @@
 
         <!-- COMPOSER BAR -->
         <div class="ai-composer-wrap" id="ai-composer-wrap">
+          <div class="ai-composer-chips" id="ai-composer-chips" aria-label="Gợi ý nhanh">
+            <button type="button" class="ai-quick-chip ai-composer-chip" data-prompt="Kiểm tra tổng quan hệ thống hiện tại: số người online, cấu hình server, sự kiện đang bật và tình trạng RAM/Turso.">Tổng quan hệ thống</button>
+            <button type="button" class="ai-quick-chip ai-composer-chip" data-prompt="Sửa quà Tích Nạp: " data-fill="1">Sửa quà Tích Nạp</button>
+            <button type="button" class="ai-quick-chip ai-composer-chip" data-prompt="Gửi quà cho người chơi " data-fill="1">Gửi quà cho người chơi</button>
+            <button type="button" class="ai-quick-chip ai-composer-chip" data-prompt="Tạo giftcode " data-fill="1">Tạo giftcode</button>
+            <button type="button" class="ai-quick-chip ai-composer-chip" data-prompt="Sự kiện nào đang mở?">Sự kiện nào đang mở?</button>
+          </div>
           <div class="ai-composer-box">
             <textarea id="ai-input" rows="1" placeholder="Hỏi AI hoặc ra lệnh quản trị... (Enter gửi, Shift+Enter xuống dòng)"></textarea>
             <div class="ai-composer-bar">
@@ -6787,7 +6795,28 @@
         const isMutation = method !== "GET" && method !== "HEAD";
         const timeoutMs = Number(opts.timeoutMs) || (isMutation ? 25000 : 20000);
         const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        const extSignal = opts.signal || null;
+        let timedOut = false;
+        let abortedByCaller = false;
+        const onExtAbort = controller
+          ? () => {
+              abortedByCaller = true;
+              controller.abort();
+            }
+          : null;
+        if (extSignal && controller) {
+          if (extSignal.aborted) {
+            onExtAbort();
+          } else {
+            extSignal.addEventListener("abort", onExtAbort, { once: true });
+          }
+        }
+        const timer = controller
+          ? setTimeout(() => {
+              timedOut = true;
+              controller.abort();
+            }, timeoutMs)
+          : null;
 
         const headers = {
           "Content-Type": "application/json",
@@ -6804,7 +6833,7 @@
             method,
             headers,
             body: opts.body ? JSON.stringify(opts.body) : undefined,
-            signal: controller ? controller.signal : undefined,
+            signal: controller ? controller.signal : extSignal || undefined,
           });
           const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
           if (!res.ok || data.ok === false) {
@@ -6816,11 +6845,20 @@
           return data;
         } catch (err) {
           if (err && err.name === "AbortError") {
+            if (abortedByCaller || (extSignal && extSignal.aborted && !timedOut)) {
+              const abortErr = new Error("Đã dừng yêu cầu.");
+              abortErr.name = "AbortError";
+              abortErr.isUserAbort = true;
+              throw abortErr;
+            }
             throw new Error(`Hết thời gian chờ (${Math.round(timeoutMs / 1000)}s). Hãy bấm Làm mới để kiểm tra trước khi gửi lại!`);
           }
           throw err;
         } finally {
           if (timer) clearTimeout(timer);
+          if (extSignal && onExtAbort) {
+            extSignal.removeEventListener("abort", onExtAbort);
+          }
         }
       }
 
@@ -14682,13 +14720,18 @@
       // CHROME-STYLE DOCKED & RESIZABLE AI SIDE PANEL CONTROLLER
       // =====================================================================
       (function initAiSidePanel() {
+        const AI_HISTORY_KEY = "inu_admin_ai_history_v1";
+        const AI_MAX_HISTORY = 20;
         const aiState = {
           open: false,
           view: "chat", // "chat" | "settings" | "backups"
           includeContext: true,
           busy: false,
+          reqSeq: 0,
+          abortController: null,
+          elapsedTimer: null,
           config: null,
-          history: [], // [{ role: "user"|"assistant", text }]
+          history: [], // [{ role: "user"|"assistant", text, provider?, model?, fallbackFrom?, toolLogs? }]
           width: 390,
         };
 
@@ -14759,6 +14802,37 @@
           if (view === "backups") loadAiBackups();
         }
 
+        function clearAiTimers() {
+          if (aiState.elapsedTimer) {
+            clearInterval(aiState.elapsedTimer);
+            aiState.elapsedTimer = null;
+          }
+        }
+
+        function stopActiveAiRequest() {
+          clearAiTimers();
+          if (aiState.abortController) {
+            const ctrl = aiState.abortController;
+            aiState.abortController = null;
+            try { ctrl.abort(); } catch {}
+          }
+          aiState.busy = false;
+          if (sendBtn) sendBtn.disabled = false;
+        }
+
+        function saveAiHistory() {
+          try {
+            if (aiState.history.length > AI_MAX_HISTORY) {
+              aiState.history = aiState.history.slice(-AI_MAX_HISTORY);
+            }
+            if (aiState.history.length === 0) {
+              localStorage.removeItem(AI_HISTORY_KEY);
+            } else {
+              localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(aiState.history));
+            }
+          } catch {}
+        }
+
         function setPanelOpen(open) {
           aiState.open = Boolean(open);
           document.body.classList.toggle("ai-panel-open", aiState.open);
@@ -14767,6 +14841,7 @@
           if (aiState.open) {
             refreshContextLabel();
             loadAiConfig().catch(() => {});
+            if (aiState.history.length > 0) setTimeout(scrollChatBottom, 30);
           }
         }
 
@@ -14786,10 +14861,14 @@
         $("ai-backups-refresh")?.addEventListener("click", () => loadAiBackups());
 
         $("ai-btn-clear")?.addEventListener("click", () => {
+          aiState.reqSeq++;
+          stopActiveAiRequest();
           aiState.history = [];
+          saveAiHistory();
           messagesEl.innerHTML = "";
           if (welcomeBox) welcomeBox.style.display = "flex";
           setSubView("chat");
+          inputEl?.focus();
         });
 
         $("ai-btn-start")?.addEventListener("click", () => {
@@ -14805,6 +14884,15 @@
           chip.addEventListener("click", () => {
             const p = chip.getAttribute("data-prompt") || "";
             if (!p) return;
+            setSubView("chat");
+            if (chip.getAttribute("data-fill") === "1" || aiState.busy) {
+              inputEl.value = p;
+              inputEl.style.height = "auto";
+              inputEl.style.height = `${Math.min(120, inputEl.scrollHeight)}px`;
+              inputEl.focus();
+              try { inputEl.setSelectionRange(p.length, p.length); } catch {}
+              return;
+            }
             inputEl.value = p;
             sendChatMessage();
           });
@@ -15093,7 +15181,10 @@
                 ? `<button type="button" class="btn btn-sm ai-inline-rb" style="width:100%;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> Hoàn tác / Khôi phục bản sao ${esc(res.backupId)}</button>`
                 : "";
               statusEl.style.display = "block";
-              statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Thực thi thành công! Đã lưu bản sao <code>${esc(res.backupId)}</code> lúc ${esc(res.backupCreatedAtText || "")}.`;
+              const staleNote = $("tab-eventrewards")?.classList.contains("active")
+                ? `<div class="ai-stale-note">Tải lại trang để thấy thay đổi</div>`
+                : "";
+              statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Thực thi thành công! Đã lưu bản sao <code>${esc(res.backupId)}</code> lúc ${esc(res.backupCreatedAtText || "")}.${staleNote}`;
               toast(`AI đã tạo bản sao ${res.backupId} & thực thi xong!`);
               loadAiConfig().catch(() => {});
               loadDashboard().catch(() => {});
@@ -15105,7 +15196,10 @@
                 rbBtn.innerHTML = `${ico("hourglass", "ico-sm")} Đang khôi phục...`;
                 try {
                   const rb = await apiAt(base, "ai/rollback", { method: "POST", body: { backupId: res.backupId } });
-                  statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> <strong style="color:var(--green-text);">${esc(rb.message)}</strong>`;
+                  const rbStaleNote = $("tab-eventrewards")?.classList.contains("active")
+                    ? `<div class="ai-stale-note">Tải lại trang để thấy thay đổi</div>`
+                    : "";
+                  statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> <strong style="color:var(--green-text);">${esc(rb.message)}</strong>${rbStaleNote}`;
                   rbBtn.remove();
                   toast(rb.message || "Đã khôi phục bản sao!");
                   loadDashboard().catch(() => {});
@@ -15140,6 +15234,108 @@
           return card;
         }
 
+        async function copyAiText(text, btn) {
+          const val = String(text || "");
+          let copied = false;
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              await navigator.clipboard.writeText(val);
+              copied = true;
+            }
+          } catch {}
+          if (!copied) {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = val;
+              ta.setAttribute("readonly", "");
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              copied = document.execCommand("copy");
+              ta.remove();
+            } catch {}
+          }
+          if (copied) {
+            if (btn) {
+              const oldHtml = btn.innerHTML;
+              btn.innerHTML = `${ico("check", "ico-sm")} Đã chép`;
+              setTimeout(() => {
+                btn.innerHTML = oldHtml;
+              }, 1500);
+            }
+            toast("Đã sao chép câu trả lời!");
+          } else {
+            toast("Không thể sao chép vào bộ nhớ tạm.", "err");
+          }
+        }
+
+        function formatAiErrorMessage(err) {
+          if (err && (err.isUserAbort || err.name === "AbortError")) {
+            return "Đã dừng phản hồi AI theo yêu cầu.";
+          }
+          const raw = String(err?.message || err || "").trim();
+          if (!raw) return "Không nhận được phản hồi từ AI. Vui lòng thử lại.";
+          if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw)) {
+            return "Không kết nối được tới máy chủ. Vui lòng kiểm tra mạng rồi thử lại.";
+          }
+          if (/Hết thời gian chờ/i.test(raw)) {
+            return "AI phản hồi quá lâu (hết thời gian chờ). Vui lòng thử lại hoặc thu gọn câu hỏi.";
+          }
+          if (/HTTP 401|HTTP 403|unauthorized|forbidden/i.test(raw)) {
+            return "Phiên quản trị không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.";
+          }
+          if (/HTTP 429|rate limit|quota|resource_exhausted/i.test(raw)) {
+            return "Dịch vụ AI đang quá tải hoặc tạm hết hạn mức. Hãy đợi vài giây rồi thử lại.";
+          }
+          if (/HTTP 5\d\d|internal server error|bad gateway|service unavailable/i.test(raw)) {
+            return "Máy chủ đang bận hoặc gặp sự cố tạm thời. Vui lòng thử lại sau vài giây.";
+          }
+          return raw;
+        }
+
+        function renderAssistantMsgInto(targetNode, data) {
+          targetNode.innerHTML = "";
+          if (Array.isArray(data.toolLogs) && data.toolLogs.length > 0) {
+            const toolsBar = document.createElement("div");
+            toolsBar.className = "ai-msg-meta";
+            toolsBar.innerHTML = data.toolLogs
+              .map((t) => `<span class="ai-tool-pill">${ico(t.mode === "read" ? "search" : "zap", "ico-sm")} ${esc(t.tool)}</span>`)
+              .join("");
+            targetNode.appendChild(toolsBar);
+          }
+
+          const replyText = String(data.reply || "");
+          const bubble = document.createElement("div");
+          bubble.className = "ai-bubble";
+          bubble.innerHTML = renderAiMarkdown(replyText);
+          targetNode.appendChild(bubble);
+
+          if (Array.isArray(data.pendingActions) && data.pendingActions.length > 0) {
+            for (const prop of data.pendingActions) {
+              targetNode.appendChild(buildActionCardEl(prop));
+            }
+          }
+
+          const meta = document.createElement("div");
+          meta.className = "ai-msg-meta ai-msg-meta-row";
+          if (data.provider || data.model) {
+            const provName = data.provider === "gemini" ? "Gemini" : data.provider ? "OpenRouter" : "AI";
+            const fbNote = data.fallbackFrom ? ` · dự phòng từ ${esc(data.fallbackFrom.provider)}` : "";
+            const infoSpan = document.createElement("span");
+            infoSpan.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> ${provName}${data.model ? ` · <code>${esc(data.model)}</code>` : ""}${fbNote}`;
+            meta.appendChild(infoSpan);
+          }
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "ai-copy-btn";
+          copyBtn.title = "Sao chép câu trả lời";
+          copyBtn.innerHTML = `${ico("clipboard", "ico-sm")} Sao chép`;
+          copyBtn.addEventListener("click", () => copyAiText(replyText, copyBtn));
+          meta.appendChild(copyBtn);
+          targetNode.appendChild(meta);
+        }
+
         function appendUserMsg(text) {
           if (welcomeBox) welcomeBox.style.display = "none";
           const wrap = document.createElement("div");
@@ -15147,20 +15343,80 @@
           wrap.innerHTML = `<div class="ai-bubble">${esc(text).replace(/\n/g, "<br>")}</div>`;
           messagesEl.appendChild(wrap);
           scrollChatBottom();
+          return wrap;
         }
 
-        function appendAssistantLoading() {
+        function appendAssistantLoading(onStop) {
           const wrap = document.createElement("div");
           wrap.className = "ai-msg assistant";
-          wrap.innerHTML = `<div class="ai-bubble" style="color:var(--muted);display:flex;align-items:center;gap:8px;"><span class="btn-spinner" style="width:14px;height:14px;"></span><span>AI đang tra cứu dữ liệu &amp; xử lý...</span></div>`;
+          wrap.innerHTML = `
+            <div class="ai-bubble ai-loading-bubble">
+              <span class="btn-spinner" style="width:14px;height:14px;"></span>
+              <span class="ai-loading-text">AI đang tra cứu dữ liệu &amp; xử lý... <span class="ai-elapsed">(0s)</span></span>
+              <button type="button" class="btn btn-xs btn-danger ai-stop-btn">Dừng</button>
+            </div>`;
+          wrap.querySelector(".ai-stop-btn")?.addEventListener("click", () => {
+            if (typeof onStop === "function") onStop();
+          });
           messagesEl.appendChild(wrap);
           scrollChatBottom();
           return wrap;
         }
 
-        async function sendChatMessage() {
-          if (aiState.busy) return;
-          const text = String(inputEl.value || "").trim();
+        function renderErrorInto(targetNode, userNode, text, errMsg) {
+          targetNode.innerHTML = `
+            <div class="ai-bubble ai-error-bubble">
+              <div class="ai-error-text"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-x-circle"/></svg> <span>${esc(errMsg)}</span></div>
+              <button type="button" class="btn btn-xs ai-retry-btn">Thử lại</button>
+            </div>`;
+          targetNode.querySelector(".ai-retry-btn")?.addEventListener("click", () => {
+            if (aiState.busy) return;
+            userNode.remove();
+            targetNode.remove();
+            sendChatMessage(text);
+          });
+        }
+
+        function restoreAiHistory() {
+          try {
+            const raw = localStorage.getItem(AI_HISTORY_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return;
+            const valid = parsed
+              .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string")
+              .slice(-AI_MAX_HISTORY);
+            if (valid.length === 0) return;
+            aiState.history = valid;
+            if (welcomeBox) welcomeBox.style.display = "none";
+            messagesEl.innerHTML = "";
+            for (const item of valid) {
+              if (item.role === "user") {
+                appendUserMsg(item.text);
+              } else {
+                const wrap = document.createElement("div");
+                wrap.className = "ai-msg assistant";
+                renderAssistantMsgInto(wrap, {
+                  reply: item.text,
+                  provider: item.provider,
+                  model: item.model,
+                  fallbackFrom: item.fallbackFrom,
+                  toolLogs: item.toolLogs,
+                });
+                messagesEl.appendChild(wrap);
+              }
+            }
+            scrollChatBottom();
+          } catch {}
+        }
+
+        async function sendChatMessage(overrideText) {
+          if (aiState.busy) {
+            toast("AI đang trả lời, hãy bấm Dừng nếu muốn gửi câu khác.", "warn");
+            return;
+          }
+          const isOverride = typeof overrideText === "string";
+          const text = String(isOverride ? overrideText : inputEl.value || "").trim();
           if (!text) return;
           if (!ADMIN_KEY) {
             toast("Vui lòng đăng nhập Admin trước!", "err");
@@ -15168,67 +15424,82 @@
           }
 
           setSubView("chat");
-          inputEl.value = "";
-          inputEl.style.height = "auto";
-          appendUserMsg(text);
+          if (!isOverride) {
+            inputEl.value = "";
+            inputEl.style.height = "auto";
+          }
+          const userNode = appendUserMsg(text);
 
+          const mySeq = ++aiState.reqSeq;
+          const abortCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
           aiState.busy = true;
-          sendBtn.disabled = true;
-          const loadingNode = appendAssistantLoading();
+          aiState.abortController = abortCtrl;
+          const startedAt = Date.now();
+          const loadingNode = appendAssistantLoading(() => {
+            if (aiState.reqSeq !== mySeq) return;
+            if (abortCtrl) {
+              try { abortCtrl.abort(); } catch {}
+            } else {
+              aiState.reqSeq++;
+              stopActiveAiRequest();
+              renderErrorInto(loadingNode, userNode, text, "Đã dừng phản hồi AI theo yêu cầu.");
+            }
+          });
+          const elapsedEl = loadingNode.querySelector(".ai-elapsed");
+          clearAiTimers();
+          aiState.elapsedTimer = setInterval(() => {
+            if (aiState.reqSeq !== mySeq) return;
+            const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+            if (elapsedEl) elapsedEl.textContent = `(${sec}s)`;
+          }, 1000);
 
           try {
             const base = getActiveAiBaseUrl();
             const res = await apiAt(base, "ai/chat", {
               method: "POST",
+              timeoutMs: 100000,
+              signal: abortCtrl ? abortCtrl.signal : undefined,
               body: {
                 message: text,
-                history: aiState.history.slice(-10),
+                history: aiState.history.slice(-10).map((m) => ({ role: m.role, text: m.text })),
                 providerMode: modeQuickSel?.value || aiState.config?.providerMode || "auto",
                 uiContext: aiState.includeContext ? getCurrentUiContext() : {},
               },
             });
 
+            if (aiState.reqSeq !== mySeq) return;
+
+            const replyText = res.reply || "";
+            const savedToolLogs = Array.isArray(res.toolLogs)
+              ? res.toolLogs.map((t) => ({ tool: t.tool, mode: t.mode }))
+              : undefined;
             aiState.history.push({ role: "user", text });
-            aiState.history.push({ role: "assistant", text: res.reply || "" });
-            if (aiState.history.length > 20) aiState.history = aiState.history.slice(-20);
+            aiState.history.push({
+              role: "assistant",
+              text: replyText,
+              provider: res.provider || "",
+              model: res.model || "",
+              fallbackFrom: res.fallbackFrom ? { provider: res.fallbackFrom.provider } : undefined,
+              toolLogs: savedToolLogs,
+            });
+            saveAiHistory();
 
-            loadingNode.innerHTML = "";
-            if (Array.isArray(res.toolLogs) && res.toolLogs.length > 0) {
-              const toolsBar = document.createElement("div");
-              toolsBar.className = "ai-msg-meta";
-              toolsBar.innerHTML = res.toolLogs
-                .map((t) => `<span class="ai-tool-pill">${ico(t.mode === "read" ? "search" : "zap", "ico-sm")} ${esc(t.tool)}</span>`)
-                .join("");
-              loadingNode.appendChild(toolsBar);
-            }
-
-            const bubble = document.createElement("div");
-            bubble.className = "ai-bubble";
-            bubble.innerHTML = renderAiMarkdown(res.reply || "");
-            loadingNode.appendChild(bubble);
-
-            if (Array.isArray(res.pendingActions) && res.pendingActions.length > 0) {
-              for (const prop of res.pendingActions) {
-                loadingNode.appendChild(buildActionCardEl(prop));
-              }
-            }
-
-            const meta = document.createElement("div");
-            meta.className = "ai-msg-meta";
-            const provName = res.provider === "gemini" ? "Gemini" : "OpenRouter";
-            const fbNote = res.fallbackFrom ? ` · dự phòng từ ${esc(res.fallbackFrom.provider)}` : "";
-            meta.innerHTML = `<span><svg class="ico ico-sm" aria-hidden="true"><use href="#i-sparkles"/></svg> ${provName} · <code>${esc(res.model || "")}</code>${fbNote}</span>`;
-            loadingNode.appendChild(meta);
+            renderAssistantMsgInto(loadingNode, res);
           } catch (err) {
-            loadingNode.innerHTML = `<div class="ai-bubble" style="border-color:var(--danger-btn-border);color:var(--danger-soft);"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-x-circle"/></svg> ${esc(err.message)}</div>`;
+            if (aiState.reqSeq !== mySeq) return;
+            renderErrorInto(loadingNode, userNode, text, formatAiErrorMessage(err));
           } finally {
-            aiState.busy = false;
-            sendBtn.disabled = false;
-            scrollChatBottom();
+            if (aiState.reqSeq === mySeq) {
+              clearAiTimers();
+              aiState.abortController = null;
+              aiState.busy = false;
+              if (sendBtn) sendBtn.disabled = false;
+              scrollChatBottom();
+            }
           }
         }
 
-        sendBtn?.addEventListener("click", sendChatMessage);
+        sendBtn?.addEventListener("click", () => sendChatMessage());
         inputEl?.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -15239,6 +15510,8 @@
           inputEl.style.height = "auto";
           inputEl.style.height = `${Math.min(120, inputEl.scrollHeight)}px`;
         });
+
+        restoreAiHistory();
 
         // Restore panel open state on desktop if previously open
         try {
