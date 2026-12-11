@@ -144,31 +144,68 @@
       .er-visual .er-bar,.er-modal .er-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
       .er-visual .er-bar h2,.er-visual .er-bar h3,.er-modal h3{margin:0}
       .er-visual .er-bar h2,.er-visual .er-bar h3{flex:1;min-width:min(100%,12rem)}
+      #tab-eventrewards .er-layout{grid-template-columns:minmax(0,1fr);gap:.65rem}
+      #er-table-list.er-editor-list{
+        position:sticky;top:var(--er-topbar-height,59px);z-index:20;
+        display:grid;gap:.3rem;margin:0;padding:.45rem .65rem;background:var(--bg-modal)
+      }
+      #er-table-list .er-picker-top{display:flex;align-items:center;gap:.5rem;min-width:0}
+      #er-table-list .er-picker-row{
+        display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0;padding:.2rem
+      }
+      #er-table-list .er-picker-top .er-picker-row{flex:1}
+      @media (max-width:768px){
+        #er-table-list .er-picker-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+        #er-table-list .er-picker-row::-webkit-scrollbar{display:none}
+      }
+      #er-table-list .er-picker-search{
+        box-sizing:border-box;width:clamp(7rem,24vw,15rem);padding:.4rem .65rem;
+        border:1px solid var(--border-chip);border-radius:999px;background:var(--bg-input);
+        color:var(--text);font:inherit
+      }
+      #er-editor.er-visual{padding:clamp(.5rem,2vw,1rem);overflow:visible}
       .er-visual .er-header{
-        position:sticky;top:0;z-index:30;padding:.65rem .75rem;
+        position:sticky;top:calc(var(--er-topbar-height,59px) + var(--er-picker-height,0px));
+        z-index:10;padding:.55rem .7rem;
         background:var(--bg-modal);border:1px solid var(--border);border-radius:var(--radius)
       }
-      .er-visual .er-header .btn,.er-editor-list .nav-btn,.er-visual .er-overview .btn{
+      .er-visual .er-header h2{font-size:1.1rem;overflow-wrap:anywhere}
+      .er-visual .er-header .btn,#er-table-list .nav-btn,.er-visual .er-overview .btn{
         padding:.4rem .65rem;border:1px solid var(--border-chip);border-radius:8px;
-        background:var(--bg-chip);color:var(--text)
+        background:var(--bg-chip);color:var(--text);box-shadow:none
       }
       .er-visual .er-header .btn-primary{
         background:var(--gold-soft);border-color:var(--gold);color:var(--gold);font-weight:700
       }
-      .er-visual .er-header .btn:enabled:hover,.er-editor-list .nav-btn:hover,
+      .er-visual .er-header .btn:enabled:hover,#er-table-list .nav-btn:hover,
       .er-visual .er-overview .btn:hover{border-color:var(--gold)}
-      .er-editor-list .nav-btn,.er-visual .er-overview .btn{
-        display:flex;align-items:center;justify-content:space-between;gap:.4rem;
-        width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere
+      #er-table-list .nav-btn{
+        flex:none;display:flex;align-items:center;gap:.4rem;
+        width:auto;border-radius:999px;white-space:nowrap;transform:none
       }
-      .er-editor-list .nav-btn{margin-bottom:.3rem}
-      .er-editor-list .nav-btn.active{
+      #er-table-list .nav-btn.active{
         background:var(--nav-active-bg);border-color:var(--gold);color:var(--gold);font-weight:700
       }
-      .er-editor-list .er-group,.er-overview .er-group{margin:.5rem 0;color:var(--muted);font-size:.85rem}
+      #er-table-list .er-event-art{width:20px;height:20px;object-fit:contain}
+      .er-visual .er-overview > h2{margin:0 0 .75rem}
+      .er-overview .er-group{margin:0 0 .55rem;color:var(--gold);font-size:1rem}
+      .er-overview .er-card + .er-card{margin-top:.75rem}
       .er-visual .er-overview-grid{
-        display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem
+        display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem
       }
+      .er-visual .er-overview .btn{
+        display:grid;align-content:start;justify-items:start;gap:.4rem;
+        min-width:0;width:100%;padding:.55rem;text-align:left;white-space:normal;overflow-wrap:anywhere
+      }
+      .er-overview .er-event-art{width:56px;height:56px;object-fit:contain}
+      .er-overview .er-event-help{color:var(--muted);line-height:1.35}
+      .er-visual .er-game,.er-visual .er-kit-wrapper,.er-visual .er-kit-below{
+        box-sizing:border-box;width:100%;max-width:1200px;margin-inline:auto
+      }
+      .er-visual .er-game,.er-visual .er-kit-outer{
+        border-radius:var(--radius);box-shadow:var(--shadow)
+      }
+      .er-visual .er-kit-below{margin-block-start:.85rem;padding:.85rem}
       .er-visual .er-board{display:grid;gap:.75rem;margin-top:.75rem}
       .er-visual .er-card{
         min-width:0;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius);
@@ -296,6 +333,8 @@
     const catalogItems = new Map();
     let tables;
     let selectedKey;
+    let selectedGroup;
+    let searchText = "";
     let loading = false;
     let saving = false;
     let modal;
@@ -322,6 +361,18 @@
         list.classList.add("er-editor-list");
         editor.classList.add("er-visual");
         render();
+        const layout = list.parentElement;
+        const topbar = document.querySelector(".topbar");
+        const updateStickyOffsets = () => {
+          layout.style.setProperty("--er-topbar-height", `${topbar?.offsetHeight ?? 0}px`);
+          layout.style.setProperty("--er-picker-height", `${list.offsetHeight}px`);
+        };
+        updateStickyOffsets();
+        if (typeof ResizeObserver !== "undefined") {
+          const observer = new ResizeObserver(updateStickyOffsets);
+          observer.observe(list);
+          if (topbar) observer.observe(topbar);
+        }
       } catch (error) {
         tables = undefined;
         list.replaceChildren();
@@ -1113,16 +1164,137 @@
         groups.get(item.group).push(item);
       }
 
+      if (!groups.has(selectedGroup)) selectedGroup = groups.keys().next().value;
+
+      const groupIcons = new Map();
+      const fallbackIcon = resolveAssetUrl("/public/res/ui/dj_50001.png");
+
+      function eventIcons(group) {
+        if (groupIcons.has(group)) return groupIcons.get(group);
+        const candidates = new Map();
+        const rewards = new Map();
+        const urls = new Map();
+        const images = new Map();
+        const icons = { urls, images };
+        groupIcons.set(group, icons);
+
+        const currencies = new Set(getVisualCurrencies().map((item) => Number(item.rts)));
+        for (const item of groups.get(group)) {
+          const keys = new Set();
+          candidates.set(item, keys);
+
+          function add(reward) {
+            const { ResourceTypeSub: type, ModelId: model } = reward;
+            const key = `${type}:${model}`;
+            keys.add(key);
+            rewards.set(key, reward);
+          }
+
+          function scan(value, numericDiamonds, key) {
+            if (costFields.test(key)) return;
+            if (object(value)) {
+              const row = entry(value);
+              if (row) add(row.reward);
+              for (const [child, next] of Object.entries(value)) {
+                scan(next, numericDiamonds && /^\d+$/.test(child), child);
+              }
+              return;
+            }
+            if ((numericDiamonds || key === "Diamond") &&
+                (typeof value === "number" || (typeof value === "string" && /^\s*\d+\s*$/.test(value)))) {
+              add(diamond);
+            }
+            if (typeof value === "string") {
+              for (const row of splitRewards(value.replace(/\|\|\s*$/, ""))) add(row.reward);
+            }
+          }
+
+          for (const table of item.entries) {
+            const value = drafts.has(table.key) ? drafts.get(table.key).value : table.value;
+            scan(value, diamondMap(table.key), "value");
+          }
+        }
+
+        function refresh() {
+          const visuals = new Map();
+          for (const [key, reward] of rewards) {
+            const type = reward.ResourceTypeSub;
+            const visual = resolveRewardVisual({ ...reward, ...catalogItems.get(key) });
+            const priority = type === 1111 ? 2 : type === 1112 ? 1 :
+              reward.ModelId !== 0 || !currencies.has(type) ? 3 : 0;
+            visuals.set(key, { ...visual, priority });
+          }
+
+          const options = new Map();
+          for (const [item, keys] of candidates) {
+            const ranked = [...keys].map((key) => visuals.get(key))
+              .sort((a, b) => b.priority - a.priority || Number(b.quality) - Number(a.quality));
+            options.set(item, [...new Set(ranked.map((visual) => visual.iconUrl).filter(Boolean))]);
+          }
+
+          const owners = new Map();
+          function assign(item, visited) {
+            const choices = options.get(item);
+            const url = choices.find((choice) => !owners.has(choice)) ??
+              choices.find((choice) => {
+                if (visited.has(choice)) return false;
+                visited.add(choice);
+                return assign(owners.get(choice), visited);
+              });
+            if (!url) return false;
+            owners.set(url, item);
+            urls.set(item, url);
+            return true;
+          }
+
+          for (const [item, choices] of options) {
+            if (!assign(item, new Set())) urls.set(item, choices[0] ?? fallbackIcon);
+          }
+          for (const [item, slots] of images) {
+            const url = urls.get(item);
+            for (const img of slots) {
+              if (img && img.getAttribute("src") !== url) img.src = url;
+            }
+          }
+        }
+
+        refresh();
+        let refreshQueued = false;
+        for (const [key, reward] of rewards) {
+          if (catalogItems.has(key)) continue;
+          lookupCatalogItem(reward.ResourceTypeSub, reward.ModelId, key).then((resolved) => {
+            if (!resolved || refreshQueued) return;
+            refreshQueued = true;
+            queueMicrotask(() => {
+              refreshQueued = false;
+              refresh();
+            });
+          });
+        }
+        return icons;
+      }
+
       function sectionButton(parent, item, inList) {
-        const tab = button(parent, item.title, () => {
+        const tab = button(parent, null, () => {
           selectedKey = item.entries[0].key;
+          selectedGroup = item.group;
+          searchText = "";
           render();
         });
         if (inList) {
           tab.className = `nav-btn${item === section ? " active" : ""}`;
           tab.setAttribute("aria-pressed", String(item === section));
         }
-        if (item.help) tab.title = item.help;
+        const { urls, images } = eventIcons(item.group);
+        const img = element(tab, "img", null, "er-event-art");
+        img.alt = "";
+        img.src = urls.get(item);
+        if (!images.has(item)) images.set(item, []);
+        images.get(item)[inList ? 0 : 1] = img;
+        const help = item.entries.map((table) => window.ErLabels?.tables?.[table.key]?.help).find(Boolean);
+        element(tab, "strong", item.title);
+        if (inList && help) tab.title = help;
+        if (!inList && help) element(tab, "span", help, "er-event-help");
         const dirty = item.entries.some((table) => drafts.has(table.key) &&
           !equal(drafts.get(table.key).value, table.value));
         if (dirty || item.entries.some((table) => table.overridden)) {
@@ -1130,19 +1302,60 @@
         }
       }
 
-      const overview = section ? null : element(editor, "div", null, "er-overview");
-      if (overview) element(overview, "h2", "Quà Sự Kiện").tabIndex = -1;
-      for (const [group, items] of groups) {
-        element(list, "h3", group, "er-group");
-        const overviewGroup = overview ? element(overview, "section", null, "er-card") : null;
-        if (overviewGroup) element(overviewGroup, "h3", group, "er-group");
-        const grid = overviewGroup ? element(overviewGroup, "div", null, "er-overview-grid") : null;
-        for (const item of items) {
-          sectionButton(list, item, true);
-          if (grid) sectionButton(grid, item, false);
+      const pickerTop = element(list, "div", null, "er-picker-top");
+      const groupRow = element(pickerTop, "div", null, "er-picker-row");
+      const search = element(pickerTop, "input", null, "er-picker-search");
+      search.type = "search";
+      search.placeholder = "Tìm sự kiện…";
+      search.setAttribute("aria-label", "Tìm sự kiện");
+      search.value = searchText;
+      const eventRow = element(list, "div", null, "er-picker-row");
+      const groupButtons = new Map();
+
+      function renderPickerEvents() {
+        const query = searchText.trim().toLocaleLowerCase("vi");
+        for (const [group, pill] of groupButtons) {
+          const active = !query && group === selectedGroup;
+          pill.classList.toggle("active", active);
+          pill.setAttribute("aria-pressed", String(active));
         }
+        const items = query ? sections.filter((item) =>
+          [item.title, item.group, ...item.entries.flatMap((table) => {
+            const label = window.ErLabels?.tables?.[table.key];
+            return [label?.title, label?.help];
+          })].some((text) => text?.toLocaleLowerCase("vi").includes(query))) : groups.get(selectedGroup);
+        eventRow.replaceChildren();
+        eventRow.scrollLeft = 0;
+        for (const item of items) sectionButton(eventRow, item, true);
+        if (!items.length) element(eventRow, "span", "Không tìm thấy sự kiện.");
       }
-      if (!section) return;
+
+      for (const group of groups.keys()) {
+        const pill = button(groupRow, group, () => {
+          selectedGroup = group;
+          search.value = searchText = "";
+          renderPickerEvents();
+        });
+        pill.className = "nav-btn";
+        groupButtons.set(group, pill);
+      }
+      search.addEventListener("input", () => {
+        searchText = search.value;
+        renderPickerEvents();
+      });
+      renderPickerEvents();
+
+      if (!section) {
+        const overview = element(editor, "div", null, "er-overview");
+        element(overview, "h2", "Quà Sự Kiện").tabIndex = -1;
+        for (const [group, items] of groups) {
+          const overviewGroup = element(overview, "section", null, "er-card");
+          element(overviewGroup, "h3", group, "er-group");
+          const grid = element(overviewGroup, "div", null, "er-overview-grid");
+          for (const item of items) sectionButton(grid, item, false);
+        }
+        return;
+      }
 
       function close() {
         selectedKey = undefined;
@@ -1162,7 +1375,7 @@
       }
       const dirty = entries.some((table) => !equal(table.value, values[table.key]));
       const header = element(editor, "div", null, "er-bar er-header");
-      if (scene) element(header, "h2", title);
+      element(header, "h2", title);
       button(header, "Lưu", () => confirmChanges(entries, false), "btn-primary").disabled = !dirty;
       button(header, "Hoàn tác", () => {
         entries.forEach((table) => drafts.delete(table.key));
