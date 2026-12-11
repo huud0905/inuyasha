@@ -4051,6 +4051,42 @@
               </div>
             </div>
 
+            <div class="card-sub" id="sr-backup-file-sec">
+              <div class="sec-heading" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> File sao lưu
+              </div>
+              <div class="callout callout-gold" style="margin-bottom:12px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                <div>
+                  <strong>Lưu ý bảo mật:</strong> File <code>.db</code> chứa email và mật khẩu đã mã hoá của tài khoản — hãy giữ riêng, không chia sẻ cho người khác.
+                </div>
+              </div>
+
+              <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-sm" id="btn-sr-export" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> Tải file .db</button>
+                <span style="font-size:12px;color:var(--muted);">Tải file <code>.db</code> của tất cả cụm máy chủ về máy (không xóa dữ liệu, không cần xem trước).</span>
+              </div>
+              <div id="sr-export-result" style="display:none;margin-top:10px;"></div>
+
+              <div style="border-top:1px solid rgba(255,255,255,.1);margin-top:12px;padding-top:12px;">
+                <div class="grid-2" style="gap:10px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="sr-import-cluster">Cụm máy chủ cần nạp file</label>
+                    <select id="sr-import-cluster" style="width:100%;max-width:100%;"></select>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="sr-import-file">Chọn file sao lưu (.db)</label>
+                    <input type="file" id="sr-import-file" accept=".db,.sqlite,.sqlite3,application/octet-stream" style="width:100%;max-width:100%;">
+                  </div>
+                </div>
+                <div class="row-flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+                  <button class="btn btn-gold btn-sm" id="btn-sr-import" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Nạp file .db</button>
+                  <span style="font-size:12px;color:var(--muted);">Chỉ thêm vào danh sách bản sao của cụm đã chọn, chưa tác động dữ liệu đang chạy.</span>
+                </div>
+                <div id="sr-import-result" style="display:none;margin-top:10px;"></div>
+              </div>
+            </div>
+
             <div class="card-sub">
               <div class="sec-heading" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;">
                 <svg class="ico ico-sm" aria-hidden="true"><use href="#i-gift"/></svg> Quà Tặng Sau Khi Reset (Tùy Chọn)
@@ -10588,15 +10624,11 @@
       $("sr-confirm-input")?.addEventListener("input", updateServerResetBtnState);
       $("sr-restore-confirm")?.addEventListener("input", updateSrRestoreBtnStates);
 
-      $("btn-sr-preview")?.addEventListener("click", () => {
-        const clusters = getServerResetClusters();
-        if (clusters.length === 0) return toast("Không tìm thấy cụm máy chủ nào!", "err");
+      async function fetchServerResetPreview(clusters, opts = {}) {
         srState.previewOkAll = false;
         srState.clusters = clusters;
         updateServerResetBtnState();
-
-        withBusyButton($("btn-sr-preview"), "Đang xem trước...", async () => {
-          const settled = await Promise.allSettled(
+        const settled = await Promise.allSettled(
             clusters.map((cl) => apiAt(cl.url, "server-reset/preview", { timeoutMs: 120000 }))
           );
           let totAcc = 0, totPlayers = 0, totOrders = 0, totBackups = 0;
@@ -10670,7 +10702,7 @@
             if (noteEl) {
               noteEl.innerHTML = `<div class="callout callout-danger">${ico("alert", "ico-sm")}<div>Không thể Reset khi có cụm bị lỗi: ${failed.map((f) => `<strong>${esc(f.cl.label)}</strong> (${esc(f.errMsg)})`).join("; ")}</div></div>`;
             }
-            toast(`Xem trước lỗi trên ${failed.length} cụm máy chủ!`, "err");
+            if (!opts.silentToast) toast(`Xem trước lỗi trên ${failed.length} cụm máy chủ!`, "err");
           } else {
             if (statusEl) statusEl.innerHTML = `<span style="color:var(--green-text);font-weight:700;">Đã xem trước thành công ${clusters.length}/${clusters.length} cụm. Nhập RESET để mở khóa.</span>`;
             if (noteEl) {
@@ -10678,11 +10710,221 @@
                 ? `<div class="callout callout-gold">${ico("info", "ico-sm")}<div>Đang có quà reset cấu hình trước đó trên: ${esc(activeGifts.join(", "))}.</div></div>`
                 : "";
             }
-            toast(`Đã xem trước thành công tất cả ${clusters.length} cụm máy chủ!`);
+            if (!opts.silentToast) toast(`Đã xem trước thành công tất cả ${clusters.length} cụm máy chủ!`);
           }
           renderSrBackupsList();
           updateServerResetBtnState();
-        }, { errPrefix: "Lỗi xem trước Reset: " });
+          populateSrImportClusters();
+      }
+
+      $("btn-sr-preview")?.addEventListener("click", () => {
+        const clusters = getServerResetClusters();
+        if (clusters.length === 0) return toast("Không tìm thấy cụm máy chủ nào!", "err");
+        withBusyButton($("btn-sr-preview"), "Đang xem trước...", () => fetchServerResetPreview(clusters), { errPrefix: "Lỗi xem trước Reset: " });
+      });
+
+      function populateSrImportClusters() {
+        const sel = $("sr-import-cluster");
+        if (!sel) return;
+        const clusters = getServerResetClusters();
+        const sig = clusters.map((c) => `${c.url}\t${c.label}`).join("\n");
+        if (sel.dataset.sig === sig && sel.options.length > 0) return;
+        const prev = sel.value;
+        sel.dataset.sig = sig;
+        if (clusters.length === 0) {
+          sel.innerHTML = `<option value="">Không tìm thấy cụm máy chủ</option>`;
+          return;
+        }
+        sel.innerHTML = clusters
+          .map((c) => `<option value="${esc(c.url)}">${esc(c.label)}</option>`)
+          .join("");
+        if (prev && clusters.some((c) => c.url === prev)) {
+          sel.value = prev;
+        }
+      }
+
+      function parseSrExportFilename(contentDisposition, clusterLabel) {
+        if (contentDisposition) {
+          const mStar = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;\r\n]+)/i);
+          if (mStar && mStar[1]) {
+            try {
+              const decoded = decodeURIComponent(mStar[1].trim().replace(/^["']|["']$/g, ""));
+              if (decoded) return decoded;
+            } catch (_) {}
+          }
+          const mPlain = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|'([^']+)'|([^;\r\n]+))/i);
+          const raw = mPlain && (mPlain[1] || mPlain[2] || mPlain[3]);
+          if (raw && raw.trim()) return raw.trim();
+        }
+        const safeName =
+          String(clusterLabel || "server")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-zA-Z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .toLowerCase() || "server";
+        return `inuyasha-${safeName}.db`;
+      }
+
+      function fmtSrFileSize(bytes) {
+        const n = Number(bytes) || 0;
+        if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${n} B`;
+      }
+
+      function triggerSrBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function readSrFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || "");
+            const commaIdx = result.indexOf(",");
+            resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("Không đọc được file đã chọn."));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      populateSrImportClusters();
+      $("sr-import-cluster")?.addEventListener("focus", populateSrImportClusters);
+      $("sr-import-cluster")?.addEventListener("mouseenter", populateSrImportClusters);
+      $("server-reset-card")?.addEventListener("mouseenter", populateSrImportClusters);
+      $("server-reset-card")?.addEventListener("click", populateSrImportClusters);
+
+      $("btn-sr-export")?.addEventListener("click", () => {
+        const clusters = getServerResetClusters();
+        if (clusters.length === 0) return toast("Không tìm thấy cụm máy chủ nào!", "err");
+        withBusyButton($("btn-sr-export"), "Đang tải file .db...", async () => {
+          const settled = await Promise.allSettled(
+            clusters.map(async (cl) => {
+              const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+              const timer = controller ? setTimeout(() => controller.abort(), 180000) : null;
+              try {
+                const res = await fetch(normalizeClusterUrl(cl.url) + "/api/admin/server-reset/export", {
+                  method: "GET",
+                  headers: { "X-Admin-Key": ADMIN_KEY },
+                  signal: controller ? controller.signal : undefined,
+                });
+                const ct = (res.headers.get("content-type") || "").toLowerCase();
+                if (!res.ok || ct.includes("application/json")) {
+                  const errData = await res.json().catch(() => null);
+                  throw new Error((errData && errData.error) || `HTTP ${res.status}`);
+                }
+                const blob = await res.blob();
+                const filename = parseSrExportFilename(res.headers.get("content-disposition") || "", cl.label);
+                return { blob, filename, size: blob.size };
+              } catch (err) {
+                if (err && err.name === "AbortError") throw new Error("Hết thời gian chờ tải file.");
+                throw err;
+              } finally {
+                if (timer) clearTimeout(timer);
+              }
+            })
+          );
+
+          let okCount = 0;
+          let failCount = 0;
+          const rowsHtml = [];
+          for (let i = 0; i < settled.length; i++) {
+            const cl = clusters[i];
+            const r = settled[i];
+            if (r.status === "fulfilled") {
+              if (okCount > 0) await new Promise((resolve) => setTimeout(resolve, 250));
+              triggerSrBlobDownload(r.value.blob, r.value.filename);
+              okCount++;
+              rowsHtml.push(`<tr>
+                <td><strong>${esc(cl.label)}</strong></td>
+                <td><span class="badge ok">Thành công</span></td>
+                <td style="font-size:12px;"><code>${esc(r.value.filename)}</code> (${esc(fmtSrFileSize(r.value.size))})</td>
+              </tr>`);
+            } else {
+              failCount++;
+              const errMsg = r.reason?.message || String(r.reason || "Lỗi kết nối");
+              rowsHtml.push(`<tr>
+                <td><strong>${esc(cl.label)}</strong></td>
+                <td><span class="badge err">Thất bại</span></td>
+                <td style="font-size:12px;color:var(--danger);">${esc(errMsg)}</td>
+              </tr>`);
+            }
+          }
+
+          const box = $("sr-export-result");
+          if (box) {
+            box.style.display = "block";
+            box.innerHTML = `
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Máy chủ</th>
+                      <th>Trạng thái</th>
+                      <th>Chi tiết</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml.join("")}</tbody>
+                </table>
+              </div>
+            `;
+          }
+          if (failCount > 0) {
+            toast(`Đã tải ${okCount}/${clusters.length} cụm, có ${failCount} cụm thất bại.`, "err");
+          } else {
+            toast(`Đã tải file .db thành công cho tất cả ${okCount} cụm máy chủ!`);
+          }
+        }, { errPrefix: "Lỗi tải file .db: " });
+      });
+
+      $("btn-sr-import")?.addEventListener("click", () => {
+        populateSrImportClusters();
+        const clusters = getServerResetClusters();
+        const clUrl = ($("sr-import-cluster")?.value || "").trim();
+        const cl = clusters.find((c) => c.url === clUrl);
+        if (!cl) return toast("Vui lòng chọn cụm máy chủ cần nạp file!", "err");
+        const fileInp = $("sr-import-file");
+        const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+        if (!file) return toast("Vui lòng chọn file .db cần nạp!", "err");
+
+        withBusyButton($("btn-sr-import"), "Đang nạp file .db...", async () => {
+          const box = $("sr-import-result");
+          try {
+            const base64 = await readSrFileAsBase64(file);
+            if (!base64) throw new Error("File rỗng, không thể nạp.");
+            const res = await apiAt(cl.url, "server-reset/import", {
+              method: "POST",
+              body: { confirm: "NAPFILE", file: base64 },
+              timeoutMs: 300000,
+            });
+            if (fileInp) fileInp.value = "";
+            const allClusters = getServerResetClusters();
+            if (allClusters.length > 0) {
+              await fetchServerResetPreview(allClusters, { silentToast: true });
+            }
+            if (box) {
+              box.style.display = "block";
+              box.innerHTML = `<div class="callout callout-teal">${ico("check", "ico-sm")}<div><strong>Đã nạp file sao lưu vào ${esc(cl.label)}!</strong> Mã bản sao: <code>${esc(res.backupId || "—")}</code> • Tài khoản: <strong>${fmtNum(res.accounts || 0)}</strong> • Nhân vật: <strong>${fmtNum(res.players || 0)}</strong>${res.createdAtText ? ` • Tạo lúc: ${esc(res.createdAtText)}` : ""}.<div style="margin-top:4px;">Dữ liệu hiện tại chưa bị thay đổi. Hãy xuống mục <strong>Khôi phục bản sao</strong> bên dưới, nhập <code>KHOIPHUC</code> và bấm <strong>Khôi phục</strong> ở bản sao này để áp dụng.</div></div></div>`;
+            }
+            toast(`Đã nạp bản sao ${res.backupId || ""} vào ${cl.label}. Hãy bấm Khôi phục ở mục Khôi phục bản sao bên dưới để áp dụng!`);
+          } catch (err) {
+            if (box) {
+              box.style.display = "block";
+              box.innerHTML = `<div class="callout callout-danger">${ico("alert", "ico-sm")}<div><strong>Nạp file thất bại trên ${esc(cl.label)}:</strong> ${esc(err.message)}</div></div>`;
+            }
+            throw err;
+          }
+        }, { errPrefix: `Lỗi nạp file .db (${cl.label}): ` });
       });
 
       $("btn-sr-execute")?.addEventListener("click", () => {

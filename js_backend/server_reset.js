@@ -186,6 +186,209 @@ async function restoreStatements(db, tables, entry) {
   return writes;
 }
 
+export async function exportServerReset(conn, turso, file, host, createdAt) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = database(conn, turso);
+  const tables = (await listTables(db)).filter((table) => table !== "sessions");
+  const output = new DatabaseSync(file);
+  try {
+    output.exec("BEGIN");
+    output.exec("CREATE TABLE inu_export_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    const meta = output.prepare("INSERT INTO inu_export_meta (key, value) VALUES (?, ?)");
+    meta.run("format", "1");
+    meta.run("host", host);
+    meta.run("createdAt", String(createdAt));
+
+    for (const table of tables) {
+      const columns = (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name);
+      const rowid = ["_rowid_", "rowid", "oid"].find((alias) =>
+        !columns.some((column) => column.toLowerCase() === alias)
+      );
+      if (!rowid || !columns.length) throw new Error(`Cannot export table: ${table}`);
+
+      output.exec(`CREATE TABLE ${name(table)} (${columns.map(name).join(", ")})`);
+      const placeholders = columns.map(() => "?").join(", ");
+      const insert = output.prepare(`INSERT INTO ${name(table)} VALUES (${placeholders})`);
+      // Carry blobs and full-width integers through the existing Turso decoder as text.
+      const projection = columns.map((column, i) => {
+        const col = name(column);
+        return `typeof(${col}) AS k${i},
+          CASE typeof(${col})
+            WHEN 'blob' THEN hex(${col})
+            WHEN 'integer' THEN CAST(${col} AS TEXT)
+            ELSE ${col}
+          END AS v${i}`;
+      }).join(", ");
+      const key = `src.${name(rowid)}`;
+      let cursor = null;
+      for (;;) {
+        const rows = await db.read(
+          `SELECT CAST(${key} AS TEXT) AS cursor, ${projection}
+             FROM ${name(table)} AS src
+             ${cursor === null ? "" : `WHERE ${key} > CAST(? AS INTEGER)`}
+            ORDER BY ${key} LIMIT 32`,
+          cursor === null ? [] : [cursor]
+        );
+        for (const row of rows) {
+          insert.run(...columns.map((_, i) => {
+            const value = row[`v${i}`];
+            const kind = row[`k${i}`];
+            if (kind === "blob") return Buffer.from(value, "hex");
+            if (kind === "integer") return BigInt(value);
+            return value;
+          }));
+        }
+        if (rows.length < 32) break;
+        cursor = rows[rows.length - 1].cursor;
+      }
+    }
+    output.exec("COMMIT");
+  } finally {
+    output.close();
+  }
+}
+
+function importedRow(backup, columns, row, turso) {
+  const params = [];
+  const values = columns.map((column) => {
+    const value = row[column];
+    if (turso && value instanceof Uint8Array) return `X'${Buffer.from(value).toString("hex")}'`;
+    if (turso && typeof value === "bigint") {
+      params.push(String(value));
+      return "CAST(? AS INTEGER)";
+    }
+    params.push(value);
+    return turso && typeof value === "number" ? "CAST(? AS REAL)" : "?";
+  });
+  return statement(
+    `INSERT INTO ${backup} (${columns.map(name).join(", ")}) VALUES (${values.join(", ")})`,
+    params
+  );
+}
+
+export async function importServerReset(conn, turso, file, host, formatVietnamTime) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = database(conn, turso);
+  const tables = (await listTables(db)).filter((table) => table !== "sessions");
+  const columns = new Map();
+  for (const table of tables) {
+    columns.set(table, (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name));
+  }
+  const index = await readIndex(db);
+  const id = randomUUID().replaceAll("-", "");
+  const copied = [];
+  let input;
+  let localTransaction = false;
+  let publishing = false;
+
+  try {
+    const tableNames = new Set();
+    let meta;
+    try {
+      input = new DatabaseSync(file, { readOnly: true });
+      input.exec("PRAGMA trusted_schema = OFF");
+      for (const row of input.prepare("PRAGMA main.table_list").all()) {
+        if (row.type === "table") tableNames.add(row.name);
+      }
+      if (tableNames.has("inu_export_meta")) {
+        const fields = input.prepare("PRAGMA main.table_xinfo(inu_export_meta)").all();
+        if (fields.length === 2 && fields.every((field) =>
+          field.hidden === 0 && ["key", "value"].includes(field.name)
+        )) {
+          meta = input.prepare(
+            `SELECT key, value FROM main.inu_export_meta NOT INDEXED
+              WHERE key IN ('format', 'host') LIMIT 3`
+          ).all();
+        }
+      }
+    } catch {
+      throw new ResetError(400, "File SQLite không hợp lệ hoặc không đọc được");
+    }
+
+    if (meta?.length !== 2 || meta.filter((row) => row.key === "format").length !== 1 ||
+        meta.find((row) => row.key === "format")?.value !== "1") {
+      throw new ResetError(400, "File sao lưu phải có định dạng phiên bản 1");
+    }
+    if (meta.find((row) => row.key === "host")?.value !== host) {
+      throw new ResetError(400, "File sao lưu thuộc máy chủ khác");
+    }
+    for (const table of tables) {
+      if (!tableNames.has(table)) throw new ResetError(400, `File sao lưu thiếu bảng ${table}`);
+      const fields = input.prepare(`PRAGMA main.table_xinfo(${name(table)})`).all();
+      const target = columns.get(table);
+      if (fields.length !== target.length || fields.some((field) =>
+        field.hidden !== 0 || !target.includes(field.name)
+      )) {
+        throw new ResetError(400, `Các cột của bảng ${table} không khớp với máy chủ`);
+      }
+    }
+
+    if (!turso) {
+      conn.exec("BEGIN IMMEDIATE");
+      localTransaction = true;
+    }
+
+    const counts = {};
+    for (const table of tables) {
+      const backup = backupName(id, table);
+      const target = columns.get(table);
+      copied.push(backup);
+      await db.write([statement(`CREATE TABLE ${backup} AS SELECT * FROM ${name(table)} WHERE 0`)]);
+      const source = `main.${name(table)} NOT INDEXED`;
+      counts[table] = verifiedCount(input.prepare(`SELECT COUNT(*) AS n FROM ${source}`).get());
+      const scan = input.prepare(`SELECT ${target.map(name).join(", ")} FROM ${source}`);
+      scan.setReadBigInts(true);
+      let batch = [];
+      for (const row of scan.iterate()) {
+        batch.push(importedRow(backup, target, row, turso));
+        if (batch.length === 32) {
+          await db.write(batch);
+          batch = [];
+        }
+      }
+      await db.write(batch);
+      if (await countRows(db, backup) !== counts[table]) {
+        throw new Error(`Backup verification failed: ${table}`);
+      }
+    }
+    input.close();
+    input = null;
+
+    const players = await countPlayers(db, backupName(id, "players"), backupName(id, SNAPSHOTS));
+    const accounts = counts.accounts;
+    const createdAtText = formatVietnamTime(nowTs());
+    const nextIndex = [{ id, createdAtText, players, counts }, ...index].slice(0, 3);
+    publishing = true;
+    await db.write([putFeature(INDEX, nextIndex)]);
+    if (localTransaction) {
+      conn.exec("COMMIT");
+      localTransaction = false;
+    }
+
+    for (const old of index.slice(2)) {
+      try {
+        await db.write(Object.keys(old.counts).map((table) =>
+          statement(`DROP TABLE IF EXISTS ${backupName(old.id, table)}`)
+        ));
+        if (!turso) conn.commit();
+      } catch (error) {
+        console.error("[ServerReset] Could not prune backup", old.id, error);
+      }
+    }
+    return { ok: true, backupId: id, players, accounts, createdAtText };
+  } catch (error) {
+    if (localTransaction) conn.exec("ROLLBACK");
+    if (turso && copied.length > 0) {
+      // A lost response may mean the index write committed; restore it before removing its tables.
+      if (publishing) await db.write([putFeature(INDEX, index)]);
+      await db.write(copied.map((table) => statement(`DROP TABLE IF EXISTS ${table}`)));
+    }
+    throw error;
+  } finally {
+    input?.close();
+  }
+}
+
 export function validateServerReset(action, body) {
   if (action === "restore") {
     if (body?.confirm !== "KHOIPHUC" ||

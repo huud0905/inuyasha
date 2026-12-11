@@ -52,9 +52,10 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import { pipeline } from "node:stream/promises";
 import {
-  applyServerReset, pendingServerResetGift, previewServerReset,
-  validateServerReset,
+  applyServerReset, exportServerReset, importServerReset,
+  pendingServerResetGift, previewServerReset, validateServerReset,
 } from "./js_backend/server_reset.js";
 import { listRewardTables, saveRewardTable, resetRewardTable } from "./js_backend/event_rewards.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
@@ -77,7 +78,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r496";
+const APP_VERSION = "r497";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -403,7 +404,7 @@ function normalizeChatMsgData(raw) {
   };
 }
 
-function readBody(req, maxBytes = 2 * 1024 * 1024) {
+function readBody(req, maxBytes = 2 * 1024 * 1024, destroyOnLimit = true) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let totalBytes = 0;
@@ -413,8 +414,11 @@ function readBody(req, maxBytes = 2 * 1024 * 1024) {
       totalBytes += chunk.length;
       if (totalBytes > maxBytes) {
         aborted = true;
-        reject(new Error(`Payload too large (>${maxBytes} bytes)`));
-        try { req.destroy(); } catch {}
+        chunks.length = 0;
+        reject(Object.assign(new Error(`Payload too large (>${maxBytes} bytes)`), { status: 413 }));
+        if (destroyOnLimit) {
+          try { req.destroy(); } catch {}
+        }
         return;
       }
       chunks.push(chunk);
@@ -895,6 +899,7 @@ async function main() {
   let tursoRehydrateAttempts = 0;
   let shuttingDown = false;
   let resetting = false;
+  let resetBusy = false;
   let shutdownAcceptingWrites = true;
   let shutdownPromise = null;
   let inFlightOps = 0;
@@ -1369,7 +1374,7 @@ async function main() {
     if (!turso) return { ok: true, remaining: 0 };
     if (tursoFlushInFlight) {
       const previous = await tursoFlushInFlight;
-      if (resetting && !previous.ok) return previous;
+      if ((resetting || opts.requireComplete) && !previous.ok) return previous;
       if (tursoWriteQueue.length === 0) return { ok: true, remaining: 0 };
     }
     const drainPromise = withTursoWriteLock(() => _drainTursoQueueLocked(opts));
@@ -3563,12 +3568,121 @@ async function main() {
           );
         }
         const sub = pathLower.slice("/api/admin/".length);
+        const resetExport = sub === "server-reset/export" && req.method === "GET";
+        const resetImport = sub === "server-reset/import" && req.method === "POST";
+        const resetMutation = req.method === "POST" &&
+          (sub === "server-reset/execute" || sub === "server-reset/restore");
+
+        if ((resetExport || resetImport || resetMutation) && (resetBusy || resetting || shuttingDown)) {
+          return sendJson(res, { ok: false, error: "Máy chủ đang xử lý thao tác sao lưu hoặc reset" }, 503);
+        }
+
+        if (resetExport || resetImport) {
+          resetBusy = true;
+          let tempDir;
+          let conn;
+          try {
+            const host = String(process.env.RENDER_EXTERNAL_HOSTNAME || os.hostname()).trim().toLowerCase();
+            let upload;
+            if (resetImport) {
+              try {
+                upload = JSON.parse(await readBody(req, 80 * 1024 * 1024, false));
+              } catch (error) {
+                if (error.status === 413) {
+                  return sendJson(res, { ok: false, error: "Dung lượng yêu cầu vượt quá 80 MB" },
+                    413, { Connection: "close" });
+                }
+                return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
+              }
+              if (upload?.confirm !== "NAPFILE" || typeof upload.file !== "string" ||
+                  upload.file.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(upload.file)) {
+                return sendJson(res, { ok: false, error: "Cần confirm NAPFILE và file SQLite mã hóa base64" }, 400);
+              }
+            } else {
+              try {
+                const deadline = Date.now() + 30_000;
+                while (snapshotStore?.flushing || snapshotStore?.inFlightFlushByPlayer.size) {
+                  if (Date.now() >= deadline) throw new Error("Snapshot flush timed out");
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+                }
+                const snapshots = await snapshotStore?.flushDue({ force: true });
+                if (snapshots && !snapshots.ok) throw new Error("Snapshot flush failed");
+
+                const drained = await drainTursoQueue({ requireComplete: true });
+                await tursoWriteLockTail;
+                if (!drained.ok || tursoWriteQueue.length || tursoStats.droppedErrors) {
+                  throw new Error("Turso write queue is incomplete");
+                }
+              } catch (error) {
+                console.error("[ServerReset] Export flush failed", error);
+                return sendJson(res, {
+                  ok: false,
+                  error: "Chưa ghi đầy đủ snapshot hoặc hàng đợi Turso, vui lòng thử lại",
+                }, 503);
+              }
+            }
+
+            tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "inu-server-reset-"));
+            const file = path.join(tempDir, "backup.db");
+            conn = db.getConnection();
+            if (resetImport) {
+              fs.writeFileSync(file, Buffer.from(upload.file, "base64"));
+              return sendJson(res, await importServerReset(
+                conn, turso, file, host, admin_engine.formatVietnamTime
+              ));
+            }
+
+            const createdAt = Math.floor(Date.now() / 1000);
+            await exportServerReset(conn, turso, file, host, createdAt);
+            const stamp = admin_engine.formatVietnamTime(createdAt).slice(0, 16)
+              .replace(/[-:]/g, "").replace(" ", "-");
+            const filename = `inuyasha-${host.replace(/[^a-z0-9.-]/g, "_")}-${stamp}.db`;
+            res.writeHead(200, {
+              ...corsHeaders(),
+              "Access-Control-Expose-Headers": "Content-Disposition",
+              "Cache-Control": "no-store",
+              "Content-Type": "application/octet-stream",
+              "Content-Disposition": `attachment; filename="${filename}"`,
+              "Content-Length": String(fs.statSync(file).size),
+            });
+            await pipeline(fs.createReadStream(file), res);
+            return;
+          } catch (error) {
+            console.error("[ServerReset] Backup transfer failed", error);
+            if (res.headersSent || res.destroyed) {
+              if (!res.destroyed) res.destroy(error);
+              return;
+            }
+            return sendJson(res, {
+              ok: false,
+              error: error.status ? error.message : "Thao tác với file sao lưu thất bại",
+            }, error.status || 500);
+          } finally {
+            try {
+              conn?.close();
+            } finally {
+              try {
+                if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 3 });
+              } catch (error) {
+                console.error("[ServerReset] Could not remove temporary backup", error);
+              } finally {
+                resetBusy = false;
+              }
+            }
+          }
+        }
+
         let body = {};
         let bodyStr = "";
         if (req.method === "POST") {
           const maxAdminBytes =
             sub === "servers/import" || sub === "backup/restore" || sub === "backup/import" ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
-          bodyStr = await readBody(req, maxAdminBytes);
+          if (resetMutation) resetBusy = true;
+          try {
+            bodyStr = await readBody(req, maxAdminBytes);
+          } finally {
+            if (resetMutation) resetBusy = false;
+          }
           if (bodyStr) {
             try { body = JSON.parse(bodyStr); } catch {
               return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
