@@ -1855,8 +1855,10 @@ function RechargeScene:requestMonthCardInfo()
             return
         end
         self.mMonthCardInfo = {}
-        for _, item in pairs(response.Value) do
-            self.mMonthCardInfo[item.CardId] = item
+        for _, item in pairs(response.Value.CardInfo or response.Value) do
+            if type(item) == "table" and item.CardId ~= nil then
+                self.mMonthCardInfo[item.CardId] = item
+            end
         end
         -- 刷新页面左边部分
         self.mLeftTabLayer:reloadPage()
