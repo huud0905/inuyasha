@@ -271,16 +271,21 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const reqGoodsMid = _int(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "GoodsModelId", 0), 0);
     const expList = Array.isArray(data) && Array.isArray(data[2]) ? data[2] : null;
     const pillNeed = method === "onekeylianti" && expList ? Math.max(1, Math.min(500, expList.length)) : step;
+    let goodsSpent = 0;
+    let goldSpent = 0;
     if (reqGoodsMid > 0) {
-      if (_player_goods_count(conn, player_id, reqGoodsMid) < pillNeed) {
+      const goodsBefore = _player_goods_count(conn, player_id, reqGoodsMid);
+      if (goodsBefore < pillNeed) {
         return err("Nguyên liệu Luyện Thể không đủ");
       }
       avatar.GoodsInfo = _goods_change(conn, player_id, ctx, reqGoodsMid, -pillNeed);
+      goodsSpent = Math.max(0, goodsBefore - _player_goods_count(conn, player_id, reqGoodsMid));
     } else if (method === "onekeyfivelvlianti") {
       const goldCost = step * 50000;
       const [okGold, goldAv] = spend_currency(conn, player_id, "gold", goldCost);
       if (!okGold) return err("Không đủ Vàng để Luyện Thể");
       Object.assign(avatar, goldAv);
+      if (!temp_unlimited_config.is_unlimited()) goldSpent = goldCost;
     }
     const nextLv = Math.min(100, prevLv + step);
     splitStackForSingleUse(conn, player_id, "Hero", heroId, { avatar });
@@ -292,6 +297,17 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     levels[heroId] = nextLv;
     if (rawTarget && rawTarget !== heroId) levels[rawTarget] = nextLv;
     state.Levels = levels;
+    if (goodsSpent > 0 || goldSpent > 0) {
+      const spent = _dict(state.Spent);
+      const heroSpent = spent[heroId] ?? { levels: 0, gold: 0, goods: {} };
+      heroSpent.levels += nextLv - prevLv;
+      heroSpent.gold += goldSpent;
+      if (goodsSpent > 0) {
+        heroSpent.goods[reqGoodsMid] = (heroSpent.goods[reqGoodsMid] ?? 0) + goodsSpent;
+      }
+      spent[heroId] = heroSpent;
+      state.Spent = spent;
+    }
     _save(conn, player_id, "lianti", state);
 
     let slotInfoOut = null;

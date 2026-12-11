@@ -1672,7 +1672,29 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
   );
 
   const reward = _hero_refund(hmid, lv, step, model);
+  const liantiState = load_feature_state(conn, player_id, "lianti", () => ({}));
+  const liantiSpent = liantiState.Spent?.[item_id];
+  if (liantiSpent) {
+    const liantiRow = conn.execute(
+      "UPDATE player_heroes SET lianti_lv = MAX(0, COALESCE(lianti_lv, 0) - ?) WHERE id = ? AND player_id = ? RETURNING lianti_lv",
+      [liantiSpent.levels, item_id, player_id]
+    ).fetchone();
+    liantiState.Levels ??= {};
+    liantiState.Levels[item_id] = Number(getRowVal(liantiRow, "lianti_lv", 0, 0));
+
+    if (liantiSpent.gold > 0) {
+      merge_reward_dict(reward, parse_resource_str(`1112,0,${liantiSpent.gold}`));
+    }
+    for (const [modelId, count] of Object.entries(liantiSpent.goods)) {
+      merge_reward_dict(reward, parse_resource_str(`1605,${modelId},${count}`));
+    }
+  }
+
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
+  if (liantiSpent) {
+    delete liantiState.Spent[item_id];
+    save_feature_state(conn, player_id, "lianti", liantiState);
+  }
   const prevHeroInfo = Array.isArray(avatar.HeroInfo) ? [...avatar.HeroInfo] : [];
   Object.assign(avatar, grant_avatar);
   if (prevHeroInfo.length > 0) {
