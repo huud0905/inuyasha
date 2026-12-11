@@ -5031,6 +5031,176 @@ export function deleteChargeOrdersAdmin(conn, { orderIds, allRejected } = {}) {
   return { deleted: targets.size, skipped: candidates.size - targets.size };
 }
 
+export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
+  orderId = String(orderId || "").trim();
+  if (!orderId) throw new Error("Thiếu mã đơn nạp để thu hồi!");
+
+  const runInSavepoint = () => {
+    conn.execute("SAVEPOINT revoke_charge_order");
+    try {
+      const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [], processedTxIds: {} }));
+      if (!Array.isArray(ledger.orders)) ledger.orders = [];
+      const matchesOrder = (o) => String(o?.OrderId || "") === orderId;
+      const idx = ledger.orders.findIndex(matchesOrder);
+      let order = ledger.orders[idx];
+      let pid = String(order?.PlayerId || "").trim();
+
+      if (!order) {
+        const rows = conn
+          .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'player_charge_events'")
+          .fetchall();
+        for (const row of rows) {
+          let state;
+          try {
+            state = JSON.parse(row.data_json || "{}");
+          } catch {
+            continue;
+          }
+          order = Array.isArray(state?.OrderHistory) ? state.OrderHistory.find(matchesOrder) : undefined;
+          if (order) {
+            pid = String(row.player_id || "").trim();
+            break;
+          }
+        }
+      }
+
+      if (!order) throw new Error(`Không tìm thấy đơn nạp: ${orderId}`);
+      if (order.Status !== 1) throw new Error("Chỉ có thể thu hồi đơn nạp đã xác nhận!");
+      const pRow = mp.getPlayerRow(conn, pid);
+      if (!pRow) throw new Error(`Không tìm thấy người chơi: ${pid}`);
+
+      const now = nowTs();
+      const playerName = String(pRow.player_name || order.PlayerName || pid);
+      const subtract = (value, amount) => Math.max(0, mp.safeInt(value, 0) - amount);
+      const chargePoint = subtract(order.ChargePoint, 0);
+      const totalDiamond = subtract(order.TotalDiamond, 0);
+      const vipExpGain = Math.max(10, chargePoint * 10);
+      const curDiamond = subtract(pRow.diamond, 0);
+      const diamondRemoved = Math.min(curDiamond, totalDiamond);
+      const diamondShortfall = totalDiamond - diamondRemoved;
+      const vipBefore = subtract(pRow.vip, 0);
+      const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({}));
+      const oldVipExp = subtract(chargeState.VipEXP, 0);
+      chargeState.VipEXP = subtract(oldVipExp, vipExpGain);
+      chargeState.TotalChargePoint = subtract(chargeState.TotalChargePoint, chargePoint);
+      const vipAfter = vipBefore > calcVipFromExpAdmin(oldVipExp)
+        ? vipBefore
+        : Math.min(vipBefore, calcVipFromExpAdmin(chargeState.VipEXP));
+
+      chargeState.OrderHistory = (Array.isArray(chargeState.OrderHistory) ? chargeState.OrderHistory : [])
+        .filter((o) => !matchesOrder(o));
+      chargeState.Orders = (Array.isArray(chargeState.Orders) ? chargeState.Orders : [])
+        .filter((id) => String(id) !== orderId);
+      if (chargeState.PendingOrders) delete chargeState.PendingOrders[orderId];
+      const confirmedHistory = chargeState.OrderHistory.filter((o) => o?.Status === 1);
+      if (order.IsFirstDouble && Array.isArray(chargeState.FirstUsedProducts)
+        && !confirmedHistory.some((o) => o.ProductId === order.ProductId)) {
+        chargeState.FirstUsedProducts = chargeState.FirstUsedProducts.filter((id) => id !== order.ProductId);
+      }
+      mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+      conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [curDiamond - diamondRemoved, vipAfter, pid]);
+
+      const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({}));
+      fc.ChargeNum = subtract(fc.ChargeNum, chargePoint);
+      mp.saveSharedState(conn, pid, "player_charge", fc);
+
+      const todayVn = Math.floor((now + 7 * 3600) / 86400);
+      const confirmedAt = mp.safeInt(order.ConfirmedAt, 0);
+      const confirmedToday = confirmedAt > 0 && Math.floor((confirmedAt + 7 * 3600) / 86400) === todayVn;
+      const tc = mp.loadSharedState(conn, pid, "timed_charge", () => ({}));
+      tc.ChargeNum = subtract(tc.ChargeNum, chargePoint);
+      tc.MaxSingle = confirmedHistory.reduce((max, o) => Math.max(max, mp.safeInt(o.ChargePoint, 0)), 0);
+      if (confirmedToday && mp.safeInt(tc.LastChargeDay, -1) === todayVn) {
+        tc.DailyCharge = subtract(tc.DailyCharge, chargePoint);
+        if (tc.DailyCharge < 6 && mp.safeInt(tc.DailyCountedDay, -1) === todayVn) {
+          tc.DailyCountedDay = -1;
+          tc.ChargeDays = subtract(tc.ChargeDays, 1);
+        }
+      }
+      mp.saveSharedState(conn, pid, "timed_charge", tc);
+
+      if (confirmedToday) {
+        const giftSt = mp.loadSharedState(conn, pid, "timed_charge_gift", () => ({}));
+        if (mp.safeInt(giftSt.LastResetDay, -1) === todayVn && giftSt.QualCounts && typeof giftSt.QualCounts === "object") {
+          for (const tierAmt of [6, 30, 98, 198, 328, 648]) {
+            if (chargePoint >= tierAmt) giftSt.QualCounts[tierAmt] = subtract(giftSt.QualCounts[tierAmt], 1);
+          }
+          mp.saveSharedState(conn, pid, "timed_charge_gift", giftSt);
+        }
+      }
+
+      const milSt = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({}));
+      milSt.ChargeMoney = subtract(milSt.ChargeMoney, chargePoint);
+      mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
+      const diceToRemove = Math.floor(chargePoint / 6);
+      const itemsToRemove = orderId.startsWith("ADM-") ? diceToRemove : Math.floor(subtract(order.PaidVnd, 0) / 20000);
+      for (const [mid, qty] of [[16050103, diceToRemove], [16050061, itemsToRemove], [16050027, itemsToRemove]]) {
+        if (!qty) continue;
+        const exProp = conn.execute(
+          "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
+          [pid, mid]
+        ).fetchone();
+        if (exProp) {
+          conn.execute(
+            "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
+            [subtract(exProp.num, qty), pid, exProp.id]
+          );
+        }
+      }
+
+      const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({}));
+      sc.Score = subtract(sc.Score, vipExpGain);
+      sc.EarnedScore = subtract(sc.EarnedScore, vipExpGain);
+      sc.RankScore = subtract(sc.RankScore, vipExpGain);
+      mp.saveSharedState(conn, pid, "timed_charge_score", sc);
+
+      const rankScope = mp.serverScope(mp.getPlayerServerId(conn, pid));
+      const rankShared = mp.loadSharedState(conn, rankScope, "shared_timed_score_rank", () => ({}));
+      if (rankShared.scores?.[pid]) {
+        rankShared.scores[pid].Score = sc.EarnedScore;
+        rankShared.scores[pid].UpdatedAt = now;
+        mp.saveSharedState(conn, rankScope, "shared_timed_score_rank", rankShared);
+      }
+
+      if (order.IsMonthCard) {
+        const cSpec = vietqr.CARD_MODELS_BASE[mp.safeInt(order.CardId, 0) === 2 ? 2 : 1];
+        const cardState = mp.loadSharedState(conn, pid, "event_card", () => ({}));
+        const card = cardState.Cards?.[cSpec.CardId];
+        if (card) {
+          card.ExpireTime = subtract(card.ExpireTime, cSpec.ContinueDays * 86400);
+          mp.saveSharedState(conn, pid, "event_card", cardState);
+        }
+      }
+
+      const revoked = {
+        ...order,
+        PlayerId: pid,
+        Status: -2,
+        Reconciled: true,
+        ReconcileNote: "Admin thu hồi đơn",
+        RevokedAt: now,
+      };
+      if (idx >= 0) ledger.orders[idx] = revoked;
+      else ledger.orders.unshift(revoked);
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", ledger);
+      conn.execute(
+        "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+        [mp.GLOBAL_SCOPE, `vietqr_claim:${orderId}`, JSON.stringify({ orderId, at: now })]
+      );
+
+      conn.execute("RELEASE SAVEPOINT revoke_charge_order");
+      return { orderId, playerId: pid, playerName, diamondRemoved, diamondShortfall, vipBefore, vipAfter };
+    } catch (err) {
+      try {
+        conn.execute("ROLLBACK TO SAVEPOINT revoke_charge_order");
+        conn.execute("RELEASE SAVEPOINT revoke_charge_order");
+      } catch {}
+      throw err;
+    }
+  };
+  return typeof conn.withWriteCheckpoint === "function" ? conn.withWriteCheckpoint(runInSavepoint) : runInSavepoint();
+}
+
 export function reconcileChargeOrderAdmin(conn, payload = {}) {
   const action = String(payload?.action ?? "mark_verified").trim().toLowerCase();
   if (!["grant_manual", "reject", "confirm", "mark_verified"].includes(action)) {

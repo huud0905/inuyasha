@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.5</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.6</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -13249,6 +13249,9 @@
               }
               const clAttr = o._clusterUrl ? ` data-cluster="${esc(o._clusterUrl)}"` : "";
               const detailBtn = `<button class="btn btn-sm" data-charge-act="detail" data-oid="${esc(o.OrderId)}"${clAttr} title="Xem chi tiết giao dịch">Chi tiết</button>`;
+              const revokeBtn = o.Status === 1
+                ? `<button class="btn btn-sm btn-danger" data-charge-act="revoke" data-oid="${esc(o.OrderId)}" data-pid="${esc(o.PlayerId)}" data-player-name="${esc(o.PlayerName || o.PlayerId)}" data-diamond="${esc(o.TotalDiamond)}"${clAttr}>Thu hồi</button>`
+                : "";
               const btns =
                 o.Status === 0
                   ? `<div class="row-flex" style="gap:5px;flex-wrap:wrap;">
@@ -13261,9 +13264,11 @@
                   ? `<div class="row-flex" style="gap:5px;flex-wrap:wrap;">
                       <button class="btn btn-sm btn-gold" data-charge-act="mark_verified" data-oid="${esc(o.OrderId)}"${clAttr}>Đối soát</button>
                       ${detailBtn}
+                      ${revokeBtn}
                     </div>`
                   : `<div class="row-flex" style="gap:5px;flex-wrap:wrap;align-items:center;">
                       ${detailBtn}
+                      ${revokeBtn}
                       ${o.Status < 0 ? `<button class="btn btn-sm btn-danger" data-charge-act="delete" data-oid="${esc(o.OrderId)}"${clAttr}>Xóa</button>` : ""}
                       <span style="font-size:11px;color:var(--muted);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(o.ReconcileNote || "Hoàn tất")}">${esc(o.ReconcileNote || "Hoàn tất")}</span>
                     </div>`;
@@ -13545,6 +13550,22 @@
         const orderId = btn.dataset.oid;
         const targetCluster = btn.dataset.cluster || API_BASE;
         if (!orderId) return;
+        if (action === "revoke") {
+          const { pid, playerName, diamond } = btn.dataset;
+          if (!confirm(`Thu hồi đơn ${orderId} của ${playerName} đã được cộng ${fmtNum(diamond)} Kim Cương?`)) return;
+          withBusyButton(btn, "Đang thu hồi...", async () => {
+            const { result } = await apiAt(targetCluster, "charges/revoke", {
+              method: "POST",
+              body: { orderId, playerId: pid },
+            });
+            await loadChargeOrders(true);
+            const shortfall = result.diamondShortfall > 0
+              ? ` Thiếu ${fmtNum(result.diamondShortfall)} Kim Cương đã tiêu.`
+              : "";
+            toast(`Đã thu hồi ${fmtNum(result.diamondRemoved)} Kim Cương của ${result.playerName}.${shortfall}`);
+          }, { errPrefix: "Lỗi thu hồi đơn: " });
+          return;
+        }
         if (action === "delete") {
           if (!confirm(`Xóa đơn đã hủy ${orderId}?`)) return;
           withBusyButton(btn, "Đang xóa...", async () => {

@@ -596,7 +596,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const prev_star = prev_nd && prev_nd.star_count !== null && prev_nd.star_count !== undefined ? Number(prev_nd.star_count) : 0;
 
   if (!nodeRow) {
-    return formatRpcResponse({}, null, -1118, "Ải chiến đấu không tồn tại!");
+    return formatRpcResponse({}, null, -1, "Ải chiến đấu không tồn tại!");
   }
   if (node_id !== 1111 && prev_flag <= 0) {
     const chRow = queryOne(
@@ -606,7 +606,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     );
     const chFirstNode = ch_id * 100 + 11;
     if (!chRow || node_id !== chFirstNode) {
-      return formatRpcResponse({}, null, -1118, "Ải chiến đấu này chưa được mở khóa!");
+      return formatRpcResponse({}, null, -1, "Ải này chưa được mở khóa trên máy chủ. Hãy thoát game rồi vào lại!");
     }
   }
 
