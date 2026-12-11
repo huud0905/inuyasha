@@ -1,0 +1,354 @@
+import { randomUUID } from "node:crypto";
+import { nowTs } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
+import { SNAPSHOT_CONFIG_PID, SNAPSHOT_CONFIG_FEATURE } from "./player_snapshot_store.js";
+
+const INDEX = "server_reset_backup_index";
+const GIFT = "server_reset_gift";
+const AUDIT = "admin_audit_log";
+const SEQ = "seq_high_water_mark";
+const FEATURE_STATE = "player_feature_state";
+const SNAPSHOTS = "player_snapshots";
+const BACKUP_ID = /^[a-f0-9]{32}$/;
+const REQUIRED = [
+  "accounts", "players", "sessions", FEATURE_STATE, SNAPSHOTS,
+  "player_heroes", "player_slots", "player_equips", "player_treasures",
+  "player_goods", "player_guides", "player_battle_nodes", "player_chapters",
+];
+const KEEP_GLOBAL = [
+  "admin_events", "admin_modules", "admin_servers", "admin_system_config",
+  "admin_giftcodes", "admin_chat_moderation", "admin_banned_players", AUDIT,
+  "admin_ai_config", "admin_ai_backups", "admin_turso_meta",
+  "event_reward_overrides", "mail_otp_config", "server_notices",
+  "legacy_account_id_map", "legacy_player_id_map", SEQ,
+  "db_clean_id_v1", "db_player_id_15d_v1", INDEX, GIFT,
+];
+
+class ResetError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const statement = (sql, params = []) => ({ sql, params });
+const name = (identifier) => `"${String(identifier).replaceAll('"', '""')}"`;
+const backupName = (id, table) => name(`zz_reset_${id}_${table}`);
+
+function database(conn, turso) {
+  return {
+    async read(sql, params = []) {
+      if (!turso) return conn.execute(sql, params).fetchall();
+      const [result] = await turso.executeBatch([statement(sql, params)], { retries: 1 });
+      if (!result) throw new Error("Missing Turso query result");
+      return result.rows;
+    },
+    async write(statements) {
+      if (statements.length === 0) return;
+      if (turso) {
+        const results = await turso.executeBatch(statements, {
+          timeoutMs: 60_000,
+          retries: 1,
+        });
+        if (results.length !== statements.length) throw new Error("Incomplete Turso batch");
+        return;
+      }
+      for (const { sql, params } of statements) conn.execute(sql, params);
+    },
+  };
+}
+
+const readFeature = async (db, feature, fallback) => {
+  const [row] = await db.read(
+    "SELECT data_json FROM player_feature_state WHERE player_id = '__global__' AND feature = ?",
+    [feature]
+  );
+  return row ? JSON.parse(row.data_json) : fallback;
+};
+
+const putFeature = (feature, value) => statement(
+  `INSERT INTO player_feature_state (player_id, feature, data_json)
+   VALUES ('__global__', ?, ?)
+   ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
+  [feature, JSON.stringify(value)]
+);
+
+function verifiedCount(row) {
+  const count = Number(row?.n);
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error("Invalid reset row count");
+  return count;
+}
+
+async function countRows(db, table) {
+  return verifiedCount((await db.read(`SELECT COUNT(*) AS n FROM ${table}`))[0]);
+}
+
+async function countPlayers(db, players = '"players"', snapshots = '"player_snapshots"') {
+  return verifiedCount((await db.read(
+    `SELECT COUNT(*) AS n FROM (
+       SELECT player_id FROM ${players}
+       UNION
+       SELECT player_id FROM ${snapshots}
+     )`
+  ))[0]);
+}
+
+async function readIndex(db) {
+  const index = await readFeature(db, INDEX, []);
+  if (!Array.isArray(index) || index.some((entry) =>
+    !BACKUP_ID.test(entry?.id || "") ||
+    !Number.isSafeInteger(entry.players) ||
+    !entry.counts || typeof entry.counts !== "object"
+  )) throw new Error("Invalid reset backup index");
+  return index;
+}
+
+async function listTables(db) {
+  const rows = await db.read(
+    `SELECT name FROM sqlite_master WHERE type = 'table'
+      AND (name IN ('accounts', 'players', 'sessions') OR name GLOB 'player_*')
+      ORDER BY name`
+  );
+  const tables = rows.map((row) => row.name);
+  for (const table of REQUIRED) {
+    if (!tables.includes(table)) throw new Error(`Missing reset table: ${table}`);
+  }
+  return tables;
+}
+
+function clearPlayers(tables) {
+  return tables.filter((table) =>
+    !["accounts", "players", FEATURE_STATE, "player_lv_relation"].includes(table)
+  ).map((table) => statement(`DELETE FROM ${name(table)}`)).concat(
+    statement("DELETE FROM players"),
+    statement(
+      `DELETE FROM player_feature_state
+        WHERE NOT (
+          (player_id LIKE 'acct:%' AND lower(feature) NOT GLOB '*otp*')
+          OR (player_id = '__global__' AND feature IN (${KEEP_GLOBAL.map(() => "?").join(", ")}))
+          OR (player_id = ? AND feature = ?)
+        )`,
+      [...KEEP_GLOBAL, SNAPSHOT_CONFIG_PID, SNAPSHOT_CONFIG_FEATURE]
+    )
+  );
+}
+
+const restoreKeep = `(
+  (player_id = '__global__' AND feature IN ('${INDEX}', '${SEQ}', '${AUDIT}'))
+  OR (player_id LIKE 'acct:%' AND feature GLOB 'reset_gift_claimed:*')
+)`;
+
+async function restoreStatements(db, tables, entry) {
+  const backedUp = tables.filter((table) => table !== "sessions");
+  if (backedUp.length !== Object.keys(entry.counts).length) {
+    throw new Error("Backup schema differs from current schema");
+  }
+  const columns = new Map();
+  for (const table of backedUp) {
+    const backup = backupName(entry.id, table);
+    if (!Object.hasOwn(entry.counts, table) ||
+        await countRows(db, backup) !== entry.counts[table]) {
+      throw new Error(`Invalid backup row count: ${table}`);
+    }
+    const source = (await db.read(`PRAGMA table_info(${backup})`)).map((row) => row.name);
+    const target = (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name);
+    if (source.length !== target.length || source.some((column) => !target.includes(column))) {
+      throw new Error(`Incompatible backup columns: ${table}`);
+    }
+    columns.set(table, target);
+  }
+
+  const writes = tables
+    .filter((table) => !["accounts", "players", FEATURE_STATE].includes(table))
+    .map((table) => statement(`DELETE FROM ${name(table)}`));
+  writes.push(
+    statement("DELETE FROM players"),
+    statement(`DELETE FROM player_feature_state WHERE NOT ${restoreKeep}`)
+  );
+
+  const order = ["accounts", "players", ...backedUp.filter((table) =>
+    table !== "accounts" && table !== "players"
+  )];
+  for (const table of order) {
+    const target = columns.get(table);
+    const source = target.map((column) => {
+      if (table === SNAPSHOTS && column === "owner_node") return "''";
+      if (table === SNAPSHOTS && column === "lease_until") return "0";
+      return name(column);
+    });
+    const conflict = table === "accounts" ? "ON CONFLICT(account_id) DO NOTHING" : "";
+    const where = table === FEATURE_STATE ? `WHERE NOT ${restoreKeep}` : "WHERE 1";
+    writes.push(statement(
+      `INSERT INTO ${name(table)} (${target.map(name).join(", ")})
+       SELECT ${source.join(", ")} FROM ${backupName(entry.id, table)} ${where} ${conflict}`
+    ));
+  }
+  return writes;
+}
+
+export function validateServerReset(action, body) {
+  if (action === "restore") {
+    if (body?.confirm !== "KHOIPHUC" ||
+        typeof body.backupId !== "string" || !BACKUP_ID.test(body.backupId)) {
+      throw new ResetError(400, "Cần confirm KHOIPHUC và backupId hợp lệ");
+    }
+    return;
+  }
+  const gift = body?.gift;
+  if (body?.confirm !== "RESET" || typeof gift?.title !== "string" ||
+      typeof gift.content !== "string" || !Array.isArray(gift.resources) ||
+      gift.resources.some((item) =>
+        !Number.isSafeInteger(item?.ResourceTypeSub) || item.ResourceTypeSub <= 0 ||
+        !Number.isSafeInteger(item.ModelId) || item.ModelId < 0 ||
+        !Number.isSafeInteger(item.Num) || item.Num <= 0 ||
+        ([1111, 1112].includes(item.ResourceTypeSub) && item.ModelId !== 0)
+      )) {
+    throw new ResetError(400, "Cần confirm RESET và gift hợp lệ");
+  }
+}
+
+export async function previewServerReset(conn, turso) {
+  const db = database(conn, turso);
+  const accounts = await countRows(db, '"accounts"');
+  const players = await countPlayers(db);
+  const ledger = await readFeature(db, "admin_charge_orders", null);
+  const backups = (await readIndex(db)).map(({ id, createdAtText, players }) =>
+    ({ id, createdAtText, players })
+  );
+  const gift = await readFeature(db, GIFT, null);
+  return {
+    ok: true,
+    counts: { accounts, players, chargeOrders: ledger?.orders?.length ?? 0 },
+    backups,
+    gift: gift ? { resources: gift.resources } : null,
+  };
+}
+
+export async function applyServerReset(conn, turso, action, body, {
+  requireRestart, appendAuditLog, formatVietnamTime,
+}) {
+  const local = database(conn, null);
+  const db = turso ? database(null, turso) : local;
+  const tables = await listTables(db);
+  const localTables = turso ? await listTables(local) : tables;
+  const index = await readIndex(db);
+  const entry = index.find((item) => item.id === body.backupId);
+  if (action === "restore" && !entry) throw new ResetError(404, "Không tìm thấy bản sao lưu");
+
+  const id = randomUUID().replaceAll("-", "");
+  const copied = [];
+  let destructiveAttempted = false;
+  let localTransaction = false;
+  let nextIndex = index;
+  try {
+    if (!turso) {
+      conn.exec("BEGIN IMMEDIATE");
+      localTransaction = true;
+    }
+
+    let writes;
+    let result;
+    if (action === "execute") {
+      const counts = {};
+      for (const table of tables.filter((table) => table !== "sessions")) {
+        const backup = backupName(id, table);
+        copied.push(backup);
+        await db.write([statement(`CREATE TABLE ${backup} AS SELECT * FROM ${name(table)}`)]);
+        counts[table] = await countRows(db, name(table));
+        if (await countRows(db, backup) !== counts[table]) {
+          throw new Error(`Backup verification failed: ${table}`);
+        }
+      }
+      const players = await countPlayers(db, backupName(id, "players"), backupName(id, SNAPSHOTS));
+      const at = nowTs();
+      nextIndex = [{ id, createdAtText: formatVietnamTime(at), players, counts }, ...index].slice(0, 3);
+      const giftcodes = await readFeature(db, "admin_giftcodes", null);
+      if (giftcodes !== null && !Array.isArray(giftcodes)) throw new Error("Invalid giftcode data");
+      writes = clearPlayers(tables);
+      if (giftcodes !== null) {
+        writes.push(putFeature("admin_giftcodes", giftcodes.map((code) =>
+          ({ ...code, usedBy: [], usedCount: 0 })
+        )));
+      }
+      writes.push(putFeature(GIFT, {
+        id: nextNumericEntityId("88"), at,
+        title: body.gift.title, content: body.gift.content, resources: body.gift.resources,
+      }));
+      result = { ok: true, backupId: id, deletedPlayers: players, restarting: true };
+    } else {
+      writes = await restoreStatements(db, tables, entry);
+      result = { ok: true, restoredPlayers: entry.players, restarting: true };
+    }
+
+    const audit = await readFeature(db, AUDIT, { list: [] });
+    const previous = Array.isArray(audit) ? audit : audit.list;
+    const auditEntry = appendAuditLog(null, {
+      action: `server-reset.${action}`,
+      category: "system",
+      summary: action === "execute" ? "Đặt lại dữ liệu máy chủ" : "Khôi phục dữ liệu máy chủ",
+      detail: { backupId: action === "execute" ? id : entry.id },
+    });
+    writes.push(putFeature(AUDIT, { list: [auditEntry, ...(previous ?? [])].slice(0, 200) }));
+
+    if (turso && action === "execute") {
+      // Keep the verified copy discoverable even if the destructive commit has an ambiguous result.
+      await db.write([putFeature(INDEX, [nextIndex[0], ...index])]);
+    }
+    writes.push(putFeature(INDEX, nextIndex));
+
+    if (turso) {
+      conn.exec("BEGIN IMMEDIATE");
+      localTransaction = true;
+      await local.write(clearPlayers(localTables));
+      destructiveAttempted = true;
+      requireRestart();
+    }
+    await db.write(writes);
+    conn.exec("COMMIT");
+    localTransaction = false;
+    requireRestart();
+
+    if (action === "execute") {
+      for (const old of index.filter((item) => !nextIndex.some((kept) => kept.id === item.id))) {
+        try {
+          await db.write(Object.keys(old.counts).map((table) =>
+            statement(`DROP TABLE IF EXISTS ${backupName(old.id, table)}`)
+          ));
+          if (!turso) conn.commit();
+        } catch (error) {
+          console.error("[ServerReset] Could not prune backup", old.id, error);
+        }
+      }
+    }
+    return result;
+  } catch (error) {
+    if (localTransaction) conn.exec("ROLLBACK");
+    if (turso && !destructiveAttempted) {
+      if (action === "execute" && copied.length > 0) {
+        await db.write([putFeature(INDEX, index)]);
+        await db.write(copied.map((table) => statement(`DROP TABLE IF EXISTS ${table}`)));
+      }
+    }
+    throw error;
+  }
+}
+
+export function pendingServerResetGift(conn, playerId) {
+  const giftRow = conn.execute(
+    "SELECT data_json FROM player_feature_state WHERE player_id = '__global__' AND feature = ?",
+    [GIFT]
+  ).fetchone();
+  if (!giftRow) return null;
+
+  const gift = JSON.parse(giftRow.data_json);
+  const feature = `reset_gift_claimed:${gift.id}`;
+  const eligible = conn.execute(
+    `SELECT a.account_id
+       FROM players p JOIN accounts a ON a.account_id = p.account_id
+       LEFT JOIN player_feature_state claim
+         ON claim.player_id = 'acct:' || a.account_id AND claim.feature = ?
+      WHERE p.player_id = ? AND a.created_at <= ? AND claim.player_id IS NULL`,
+    [feature, String(playerId), gift.at]
+  ).fetchone();
+  return eligible ? { gift, scope: `acct:${eligible.account_id}`, feature } : null;
+}

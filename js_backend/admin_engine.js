@@ -1178,9 +1178,12 @@ export function normalizeResourceList(items) {
   return out;
 }
 
+import { pendingServerResetGift } from "./server_reset.js";
+
 export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
   const campaigns = getGlobalRewardCampaigns(conn);
-  if (campaigns.length === 0) return { rows: currentRows, changed: false };
+  const pending = pendingServerResetGift(conn, playerId);
+  if (campaigns.length === 0 && !pending) return { rows: currentRows, changed: false };
   const serverId = mp.getPlayerServerId(conn, playerId);
   const deliveredSt = mp.loadSharedState(conn, String(playerId), "admin_delivered_rewards", () => ({ ids: [] }));
   const delivered = new Set(Array.isArray(deliveredSt.ids) ? deliveredSt.ids : []);
@@ -1188,6 +1191,25 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
   const existingIds = new Set((Array.isArray(currentRows) ? currentRows : []).map((r) => String(r.Id)));
   const rows = Array.isArray(currentRows) ? [...currentRows] : [];
   let changed = false;
+
+  if (pending) {
+    const { gift, scope, feature } = pending;
+    const claim = conn.execute(
+      "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+      [scope, feature, JSON.stringify({ id: gift.id, at: nowTs() })]
+    );
+    if (claim.rowcount === 1 && !existingIds.has(String(gift.id))) {
+      rows.unshift({
+        Id: gift.id,
+        Title: gift.title,
+        Content: gift.content,
+        SendTime: gift.at,
+        ResourceList: gift.resources,
+      });
+      existingIds.add(String(gift.id));
+      changed = true;
+    }
+  }
 
   for (const camp of [...campaigns].reverse()) {
     if (!camp || !camp.Id) continue;
@@ -1244,6 +1266,7 @@ export function mergeGlobalRewardsForPlayer(conn, playerId, currentRows) {
 }
 
 export function hasPendingGlobalRewards(conn, playerId) {
+  if (pendingServerResetGift(conn, playerId)) return true;
   const campaigns = getGlobalRewardCampaigns(conn);
   if (campaigns.length === 0) return false;
   const serverId = mp.getPlayerServerId(conn, playerId);

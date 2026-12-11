@@ -3246,8 +3246,25 @@
       border-radius: 12px;
     }
     #er-picker-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+    .sr-danger-card { border-color: var(--danger-btn-border); }
+    .sr-item-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 8px;
+      border-radius: 9px;
+      background: var(--bg-sub-2);
+      border: 1px solid var(--border);
+    }
+    .sr-item-combo { position: relative; flex: 1 1 220px; min-width: 0; }
+    .sr-item-qty { width: 96px !important; flex: 0 0 auto; }
+    .sr-picked-tag { font-size: 11.5px; color: var(--green-text); margin-top: 4px; word-break: break-word; }
     @media (max-width: 900px) {
       .er-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .sr-item-qty { flex: 1 1 110px; width: auto !important; }
     }
   </style>
   <link rel="stylesheet" href="public/admin/theme.css">
@@ -4007,6 +4024,106 @@
               <input type="email" id="mail-test-to" autocomplete="off" placeholder="Nhập email nhận thử nghiệm..." style="max-width:300px;flex:1;">
               <button class="btn btn-sm btn-primary" id="btn-test-mail-cfg" type="button">Gửi Email OTP Thử Nghiệm</button>
               <span style="font-size:12px;color:var(--muted);">Gợi ý: Có thể nhập trực tiếp API Key ở trên hoặc đặt <code>BREVO_API_KEY</code> + <code>BREVO_SENDER_EMAIL</code> trên Render / Cloudflare Pages.</span>
+            </div>
+          </div>
+
+          <!-- SERVER RESET DANGER CARD (ALL CLUSTERS) -->
+          <div class="card sr-danger-card" id="server-reset-card" style="margin-top:16px;">
+            <div class="card-header">
+              <h2 style="color:var(--danger);"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Reset Toàn Bộ Máy Chủ</h2>
+              <span class="badge err"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> Áp dụng tất cả cụm máy chủ</span>
+            </div>
+
+            <div class="grid-2" style="gap:12px;margin-bottom:14px;">
+              <div class="callout callout-teal">
+                <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>
+                <div>
+                  <strong style="color:var(--green-text);">Được giữ nguyên:</strong>
+                  Tài khoản đăng nhập, mật khẩu và toàn bộ cấu hình admin (sự kiện, giftcode, thông báo, cấu hình hệ thống).
+                </div>
+              </div>
+              <div class="callout callout-danger">
+                <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>
+                <div>
+                  <strong style="color:var(--danger);">Sẽ bị xóa sạch trên mọi cụm máy chủ:</strong>
+                  Nhân vật, tiến trình chơi, VIP, đơn nạp, bang hội, bảng xếp hạng, chat và thư cũ. Hệ thống luôn tạo bản sao trước khi xóa và tự khởi động lại tất cả máy chủ.
+                </div>
+              </div>
+            </div>
+
+            <div class="card-sub">
+              <div class="sec-heading" style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#i-gift"/></svg> Quà Tặng Sau Khi Reset (Tùy Chọn)
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="field">
+                  <label for="sr-gift-title">Tiêu đề thư quà</label>
+                  <input type="text" id="sr-gift-title" value="Quà cảm ơn đã test" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="sr-gift-content">Lời nhắn gửi người chơi</label>
+                  <textarea id="sr-gift-content" style="min-height:60px;">Cảm ơn bạn đã tham gia thử nghiệm! Chúc bạn có trải nghiệm vui vẻ ở phiên bản mới.</textarea>
+                </div>
+              </div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="field">
+                  <label for="sr-gift-diamond">Kim Cương (0 = không tặng)</label>
+                  <input type="number" id="sr-gift-diamond" value="25000" min="0" step="100">
+                </div>
+                <div class="field">
+                  <label for="sr-gift-gold">Vàng (0 = không tặng)</label>
+                  <input type="number" id="sr-gift-gold" value="20000000" min="0" step="10000">
+                </div>
+              </div>
+              <div class="row-flex" style="justify-content:space-between;margin:4px 0 8px;">
+                <span style="font-size:12px;color:var(--muted);">Vật phẩm đính kèm thêm (tìm theo tên trong danh mục game):</span>
+                <button class="btn btn-sm" id="btn-sr-add-item" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Thêm vật phẩm</button>
+              </div>
+              <div id="sr-extra-items" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+
+            <div class="card-sub">
+              <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:10px;">
+                <button class="btn btn-gold" id="btn-sr-preview" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-search"/></svg> Xem trước (Tất cả cụm)</button>
+                <span id="sr-preview-status" style="font-size:12px;color:var(--muted);">Chưa xem trước. Phải xem trước thành công trên tất cả cụm máy chủ mới mở khóa nút Reset.</span>
+              </div>
+
+              <div id="sr-preview-wrap" style="display:none;margin-bottom:12px;">
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Máy chủ</th>
+                        <th>Trạng thái</th>
+                        <th>Tài khoản</th>
+                        <th>Nhân vật</th>
+                        <th>Đơn nạp</th>
+                        <th>Bản sao</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sr-preview-tbody"></tbody>
+                  </table>
+                </div>
+                <div id="sr-preview-note" style="margin-top:8px;"></div>
+              </div>
+
+              <div class="row-flex" style="gap:10px;align-items:stretch;">
+                <input type="text" id="sr-confirm-input" autocomplete="off" placeholder="Nhập chính xác RESET để mở khóa nút Reset" style="flex:1 1 220px;min-width:0;">
+                <button class="btn btn-danger" id="btn-sr-execute" type="button" disabled data-keep-disabled="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Reset</button>
+              </div>
+              <div id="sr-result-box" style="display:none;margin-top:12px;"></div>
+            </div>
+
+            <div class="card-sub" style="margin-bottom:0;">
+              <div class="row-flex" style="justify-content:space-between;gap:8px;margin-bottom:10px;">
+                <strong style="font-size:13px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-database"/></svg> Khôi phục bản sao</strong>
+                <span class="badge" id="sr-backups-count">0 bản sao</span>
+              </div>
+              <div class="field" style="margin-bottom:10px;">
+                <label for="sr-restore-confirm">Xác nhận khôi phục (gõ chính xác <code>KHOIPHUC</code> để mở khóa các nút Khôi phục)</label>
+                <input type="text" id="sr-restore-confirm" autocomplete="off" placeholder="Nhập KHOIPHUC..." style="max-width:340px;">
+              </div>
+              <div id="sr-backups-list" style="font-size:12.5px;color:var(--muted);">Bấm "Xem trước (Tất cả cụm)" để tải danh sách bản sao từ mọi máy chủ.</div>
             </div>
           </div>
         </section>
@@ -10258,6 +10375,469 @@
           renderSystem();
           toast("Đã lưu cấu hình hệ thống toàn server!");
         }, { errPrefix: "Lỗi lưu cấu hình: " });
+      });
+
+      // ---- SERVER RESET (ALL CLUSTERS) ----
+      const srState = {
+        previewOkAll: false,
+        clusters: [],
+        previewRows: [],
+        backups: [],
+        extraItems: [],
+        nextRowId: 1,
+      };
+
+      function getServerResetClusters() {
+        const list = getKnownClusters();
+        if (list.length > 0) return list;
+        const fallbackUrl = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
+        return fallbackUrl ? [{ url: fallbackUrl, label: "Máy chủ hiện tại", serverId: 1 }] : [];
+      }
+
+      function updateServerResetBtnState() {
+        const btn = $("btn-sr-execute");
+        if (!btn) return;
+        const typed = ($("sr-confirm-input")?.value || "").trim();
+        const canExec = Boolean(srState.previewOkAll && srState.clusters.length > 0 && typed === "RESET");
+        btn.disabled = !canExec;
+        if (canExec) delete btn.dataset.keepDisabled;
+        else btn.dataset.keepDisabled = "true";
+      }
+
+      function updateSrRestoreBtnStates() {
+        const unlocked = ($("sr-restore-confirm")?.value || "").trim() === "KHOIPHUC";
+        document.querySelectorAll("#sr-backups-list .sr-restore-btn").forEach((b) => {
+          b.disabled = !unlocked;
+          if (unlocked) delete b.dataset.keepDisabled;
+          else b.dataset.keepDisabled = "true";
+        });
+      }
+
+      function addSrExtraItemRow() {
+        const container = $("sr-extra-items");
+        if (!container) return;
+        const row = { rowId: srState.nextRowId++, rts: 0, modelId: 0, name: "", badge: "", num: 1 };
+        srState.extraItems.push(row);
+
+        const el = document.createElement("div");
+        el.className = "sr-item-row";
+        el.dataset.rowId = String(row.rowId);
+        el.innerHTML = `
+          <div class="sr-item-combo">
+            <input type="text" class="sr-item-search" autocomplete="off" placeholder="Tìm theo tên vật phẩm / tướng / trang bị...">
+            <div class="sr-picked-tag" style="display:none;"></div>
+            <div class="qvip-suggest sr-item-suggest" style="display:none;"></div>
+          </div>
+          <input type="number" class="sr-item-qty" value="1" min="1" title="Số lượng">
+          <button type="button" class="btn btn-sm btn-danger sr-item-del">${ico("trash", "ico-sm")} Xóa</button>
+        `;
+        container.appendChild(el);
+
+        const searchInp = el.querySelector(".sr-item-search");
+        const suggestBox = el.querySelector(".sr-item-suggest");
+        const pickedTag = el.querySelector(".sr-picked-tag");
+        const qtyInp = el.querySelector(".sr-item-qty");
+        const delBtn = el.querySelector(".sr-item-del");
+        let searchTimer = null;
+        let reqSeq = 0;
+
+        async function runCatalogSearch() {
+          const q = (searchInp.value || "").trim();
+          if (!q) {
+            suggestBox.style.display = "none";
+            suggestBox.innerHTML = "";
+            return;
+          }
+          const mySeq = ++reqSeq;
+          suggestBox.style.display = "block";
+          suggestBox.innerHTML = `<div class="qvip-empty">Đang tìm "${esc(q)}"...</div>`;
+          try {
+            const res = await api(`catalog?kind=all&q=${encodeURIComponent(q)}&limit=30`);
+            if (mySeq !== reqSeq) return;
+            const items = Array.isArray(res?.items) ? res.items : [];
+            if (items.length === 0) {
+              suggestBox.innerHTML = `<div class="qvip-empty">Không tìm thấy vật phẩm khớp "${esc(q)}"</div>`;
+              return;
+            }
+            suggestBox.innerHTML = items
+              .map(
+                (it, idx) => `<div class="qvip-opt" data-idx="${idx}">
+                  <span class="qvip-opt-name">${esc(it.name || `#${it.id || it.rts}`)}</span>
+                  <span class="qvip-opt-meta">${esc(it.badge || it.kind || "")}${it.id ? ` #${it.id}` : ""}</span>
+                </div>`
+              )
+              .join("");
+            suggestBox.querySelectorAll(".qvip-opt").forEach((optEl) => {
+              optEl.addEventListener("click", () => {
+                const picked = items[Number(optEl.dataset.idx)];
+                if (!picked) return;
+                row.rts = Number(picked.rts) || 1605;
+                row.modelId = Number(picked.id) || 0;
+                row.name = picked.name || `#${row.modelId || row.rts}`;
+                row.badge = picked.badge || "";
+                searchInp.value = row.name;
+                pickedTag.style.display = "block";
+                pickedTag.textContent = `Đã chọn: ${row.name}${row.badge ? ` (${row.badge})` : ""}`;
+                suggestBox.style.display = "none";
+              });
+            });
+          } catch (err) {
+            if (mySeq !== reqSeq) return;
+            suggestBox.innerHTML = `<div class="qvip-empty" style="color:var(--danger);">Lỗi tìm kiếm: ${esc(err.message)}</div>`;
+          }
+        }
+
+        searchInp.addEventListener("input", () => {
+          row.rts = 0;
+          row.modelId = 0;
+          row.name = "";
+          pickedTag.style.display = "none";
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(runCatalogSearch, 250);
+        });
+        searchInp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            clearTimeout(searchTimer);
+            runCatalogSearch();
+          } else if (e.key === "Escape") {
+            suggestBox.style.display = "none";
+          }
+        });
+        qtyInp.addEventListener("input", () => {
+          row.num = Math.max(1, Math.floor(Number(qtyInp.value) || 1));
+        });
+        delBtn.addEventListener("click", () => {
+          const idx = srState.extraItems.findIndex((x) => x.rowId === row.rowId);
+          if (idx >= 0) srState.extraItems.splice(idx, 1);
+          el.remove();
+        });
+        searchInp.focus();
+      }
+
+      document.addEventListener("click", (e) => {
+        document.querySelectorAll("#sr-extra-items .sr-item-combo").forEach((combo) => {
+          if (!combo.contains(e.target)) {
+            const box = combo.querySelector(".sr-item-suggest");
+            if (box) box.style.display = "none";
+          }
+        });
+      });
+
+      function collectSrGiftPayload() {
+        const title = ($("sr-gift-title")?.value || "").trim() || "Quà cảm ơn đã test";
+        const content = ($("sr-gift-content")?.value || "").trim();
+        const diamond = Math.max(0, Math.floor(Number($("sr-gift-diamond")?.value) || 0));
+        const gold = Math.max(0, Math.floor(Number($("sr-gift-gold")?.value) || 0));
+        const resources = [];
+        if (diamond > 0) resources.push({ ResourceTypeSub: 1111, ModelId: 0, Num: diamond });
+        if (gold > 0) resources.push({ ResourceTypeSub: 1112, ModelId: 0, Num: gold });
+        for (const row of srState.extraItems) {
+          if (!row.rts) {
+            throw new Error("Có dòng vật phẩm thêm chưa chọn từ danh sách tìm kiếm. Hãy chọn vật phẩm hoặc bấm Xóa!");
+          }
+          const num = Math.max(1, Math.floor(Number(row.num) || 1));
+          resources.push({ ResourceTypeSub: Number(row.rts), ModelId: Number(row.modelId) || 0, Num: num });
+        }
+        return { title, content, resources, diamond, gold };
+      }
+
+      function renderSrBackupsList() {
+        const listEl = $("sr-backups-list");
+        const cntEl = $("sr-backups-count");
+        if (cntEl) cntEl.textContent = `${srState.backups.length} bản sao`;
+        if (!listEl) return;
+        if (srState.backups.length === 0) {
+          listEl.innerHTML = `<div style="color:var(--muted);">Chưa có bản sao reset nào trên các cụm máy chủ.</div>`;
+          return;
+        }
+        listEl.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Máy chủ</th>
+                  <th>Mã bản sao</th>
+                  <th>Thời gian tạo</th>
+                  <th>Nhân vật</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${srState.backups
+                  .map(
+                    (b) => `<tr>
+                      <td><strong>${esc(b.clusterLabel)}</strong></td>
+                      <td><code>${esc(b.id)}</code></td>
+                      <td style="font-size:12px;color:var(--muted);">${esc(b.createdAtText || "—")}</td>
+                      <td>${fmtNum(b.players)}</td>
+                      <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-sm btn-danger sr-restore-btn" data-url="${esc(b.clusterUrl)}" data-label="${esc(b.clusterLabel)}" data-bid="${esc(b.id)}" data-players="${Number(b.players) || 0}" disabled data-keep-disabled="true">${ico("undo", "ico-sm")} Khôi phục</button>
+                      </td>
+                    </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        updateSrRestoreBtnStates();
+      }
+
+      $("btn-sr-add-item")?.addEventListener("click", addSrExtraItemRow);
+      $("sr-confirm-input")?.addEventListener("input", updateServerResetBtnState);
+      $("sr-restore-confirm")?.addEventListener("input", updateSrRestoreBtnStates);
+
+      $("btn-sr-preview")?.addEventListener("click", () => {
+        const clusters = getServerResetClusters();
+        if (clusters.length === 0) return toast("Không tìm thấy cụm máy chủ nào!", "err");
+        srState.previewOkAll = false;
+        srState.clusters = clusters;
+        updateServerResetBtnState();
+
+        withBusyButton($("btn-sr-preview"), "Đang xem trước...", async () => {
+          const settled = await Promise.allSettled(
+            clusters.map((cl) => apiAt(cl.url, "server-reset/preview", { timeoutMs: 120000 }))
+          );
+          let totAcc = 0, totPlayers = 0, totOrders = 0, totBackups = 0;
+          const allBackups = [];
+          const failed = [];
+          const activeGifts = [];
+          const rowsHtml = settled.map((r, i) => {
+            const cl = clusters[i];
+            if (r.status === "fulfilled") {
+              const data = r.value || {};
+              const c = data.counts || {};
+              const acc = Number(c.accounts || 0);
+              const pl = Number(c.players || 0);
+              const ord = Number(c.chargeOrders || 0);
+              const bkps = Array.isArray(data.backups) ? data.backups : [];
+              totAcc += acc;
+              totPlayers += pl;
+              totOrders += ord;
+              totBackups += bkps.length;
+              if (data.gift && Array.isArray(data.gift.resources)) {
+                activeGifts.push(`${cl.label} (${data.gift.resources.length} mục)`);
+              }
+              for (const b of bkps) {
+                allBackups.push({
+                  clusterUrl: cl.url,
+                  clusterLabel: cl.label,
+                  id: String(b.id || ""),
+                  createdAtText: b.createdAtText || "",
+                  players: Number(b.players || 0),
+                });
+              }
+              return `<tr>
+                <td><strong>${esc(cl.label)}</strong></td>
+                <td><span class="badge ok">Sẵn sàng</span></td>
+                <td>${fmtNum(acc)}</td>
+                <td><strong style="color:var(--danger);">${fmtNum(pl)}</strong></td>
+                <td>${fmtNum(ord)}</td>
+                <td>${fmtNum(bkps.length)}</td>
+              </tr>`;
+            }
+            const errMsg = r.reason?.message || String(r.reason || "Lỗi kết nối");
+            failed.push({ cl, errMsg });
+            return `<tr>
+              <td><strong>${esc(cl.label)}</strong></td>
+              <td><span class="badge err">Lỗi</span></td>
+              <td colspan="4" style="color:var(--danger);font-size:12px;">${esc(errMsg)}</td>
+            </tr>`;
+          });
+
+          const okCount = clusters.length - failed.length;
+          rowsHtml.push(`<tr style="font-weight:700;background:var(--bg-sub-2);">
+            <td>Tổng cộng (${okCount}/${clusters.length} cụm)</td>
+            <td>${failed.length === 0 ? '<span class="badge ok">Đủ tất cả cụm</span>' : `<span class="badge err">Thiếu ${failed.length} cụm</span>`}</td>
+            <td>${fmtNum(totAcc)}</td>
+            <td style="color:var(--danger);">${fmtNum(totPlayers)}</td>
+            <td>${fmtNum(totOrders)}</td>
+            <td>${fmtNum(totBackups)}</td>
+          </tr>`);
+
+          srState.backups = allBackups;
+          srState.previewOkAll = clusters.length > 0 && failed.length === 0;
+          srState.previewRows = { totAcc, totPlayers, totOrders };
+
+          if ($("sr-preview-tbody")) $("sr-preview-tbody").innerHTML = rowsHtml.join("");
+          if ($("sr-preview-wrap")) $("sr-preview-wrap").style.display = "block";
+
+          const statusEl = $("sr-preview-status");
+          const noteEl = $("sr-preview-note");
+          if (failed.length > 0) {
+            if (statusEl) statusEl.innerHTML = `<span style="color:var(--danger);font-weight:700;">Xem trước thất bại trên ${failed.length}/${clusters.length} cụm — nút Reset vẫn khóa.</span>`;
+            if (noteEl) {
+              noteEl.innerHTML = `<div class="callout callout-danger">${ico("alert", "ico-sm")}<div>Không thể Reset khi có cụm bị lỗi: ${failed.map((f) => `<strong>${esc(f.cl.label)}</strong> (${esc(f.errMsg)})`).join("; ")}</div></div>`;
+            }
+            toast(`Xem trước lỗi trên ${failed.length} cụm máy chủ!`, "err");
+          } else {
+            if (statusEl) statusEl.innerHTML = `<span style="color:var(--green-text);font-weight:700;">Đã xem trước thành công ${clusters.length}/${clusters.length} cụm. Nhập RESET để mở khóa.</span>`;
+            if (noteEl) {
+              noteEl.innerHTML = activeGifts.length
+                ? `<div class="callout callout-gold">${ico("info", "ico-sm")}<div>Đang có quà reset cấu hình trước đó trên: ${esc(activeGifts.join(", "))}.</div></div>`
+                : "";
+            }
+            toast(`Đã xem trước thành công tất cả ${clusters.length} cụm máy chủ!`);
+          }
+          renderSrBackupsList();
+          updateServerResetBtnState();
+        }, { errPrefix: "Lỗi xem trước Reset: " });
+      });
+
+      $("btn-sr-execute")?.addEventListener("click", () => {
+        if (!srState.previewOkAll || srState.clusters.length === 0) {
+          return toast("Vui lòng bấm Xem trước thành công trên tất cả các cụm máy chủ trước!", "err");
+        }
+        if (($("sr-confirm-input")?.value || "").trim() !== "RESET") {
+          return toast("Vui lòng nhập chính xác RESET để xác nhận!", "err");
+        }
+        let giftData;
+        try {
+          giftData = collectSrGiftPayload();
+        } catch (e) {
+          return toast(e.message, "err");
+        }
+        const targetClusters = srState.clusters.slice();
+        const clusterNames = targetClusters.map((c) => `• ${c.label}`).join("\n");
+        const giftSummary = giftData.resources.length
+          ? `${giftData.resources.length} mục (KC: ${fmtNum(giftData.diamond)}, Vàng: ${fmtNum(giftData.gold)}, Vật phẩm thêm: ${srState.extraItems.length})`
+          : "Không gửi quà";
+        if (
+          !confirm(
+            `XÁC NHẬN LẦN CUỐI — RESET TOÀN BỘ ${targetClusters.length} CỤM MÁY CHỦ?\n\n${clusterNames}\n\n• Sẽ xóa sạch nhân vật (${fmtNum(srState.previewRows.totPlayers || 0)}), tiến trình, VIP, đơn nạp (${fmtNum(srState.previewRows.totOrders || 0)}), bang hội, xếp hạng, chat và thư.\n• Giữ nguyên tài khoản, mật khẩu và cấu hình admin.\n• Quà sau reset: ${giftSummary}\n\nMỗi cụm sẽ tự tạo bản sao và tự khởi động lại ngay sau khi Reset!`
+          )
+        ) {
+          return;
+        }
+
+        const btn = $("btn-sr-execute");
+        const giftPayload = { title: giftData.title, content: giftData.content, resources: giftData.resources };
+        withBusyButton(btn, "Đang Reset toàn bộ...", async () => {
+          try {
+            const settled = await Promise.allSettled(
+              targetClusters.map((cl) =>
+                apiAt(cl.url, "server-reset/execute", {
+                  method: "POST",
+                  body: { confirm: "RESET", gift: giftPayload },
+                  timeoutMs: 120000,
+                })
+              )
+            );
+            const okList = [];
+            const failList = [];
+            const rowsHtml = settled.map((r, i) => {
+              const cl = targetClusters[i];
+              if (r.status === "fulfilled") {
+                const res = r.value || {};
+                okList.push(cl.label);
+                return `<tr>
+                  <td><strong>${esc(cl.label)}</strong></td>
+                  <td><span class="badge ok">Thành công</span></td>
+                  <td><code>${esc(res.backupId || "—")}</code></td>
+                  <td>${fmtNum(res.deletedPlayers || 0)}</td>
+                  <td style="font-size:12px;color:var(--green-text);">${res.restarting ? "Đang tự khởi động lại (~10–20s)" : "Hoàn tất"}</td>
+                </tr>`;
+              }
+              const errMsg = r.reason?.message || String(r.reason || "Lỗi kết nối");
+              failList.push(`${cl.label}: ${errMsg}`);
+              return `<tr>
+                <td><strong>${esc(cl.label)}</strong></td>
+                <td><span class="badge err">Thất bại</span></td>
+                <td>—</td>
+                <td>—</td>
+                <td style="font-size:12px;color:var(--danger);">${esc(errMsg)}</td>
+              </tr>`;
+            });
+
+            const box = $("sr-result-box");
+            if (box) {
+              box.style.display = "block";
+              box.innerHTML = `
+                <div class="callout ${failList.length ? "callout-danger" : "callout-teal"}" style="margin-bottom:8px;">
+                  ${ico(failList.length ? "alert" : "check", "ico-sm")}
+                  <div>
+                    <strong>${failList.length ? `Reset hoàn tất ${okList.length}/${targetClusters.length} cụm — có ${failList.length} cụm THẤT BẠI!` : `Đã Reset thành công toàn bộ ${okList.length}/${targetClusters.length} cụm máy chủ!`}</strong>
+                    <div style="font-size:12px;margin-top:2px;">Các máy chủ đã Reset đang tự khởi động lại. Hãy chờ ~15 giây rồi bấm Xem trước lại nếu cần kiểm tra hoặc khôi phục.</div>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Máy chủ</th>
+                        <th>Kết quả</th>
+                        <th>Mã bản sao</th>
+                        <th>Nhân vật đã xóa</th>
+                        <th>Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml.join("")}</tbody>
+                  </table>
+                </div>
+              `;
+            }
+
+            if (failList.length > 0) {
+              toast(`Reset xong ${okList.length}/${targetClusters.length} cụm. Lỗi: ${failList.join(" | ")}`, "err");
+            } else {
+              toast(`Đã Reset thành công toàn bộ ${okList.length} cụm máy chủ! Server đang tự khởi động lại...`);
+            }
+          } finally {
+            srState.previewOkAll = false;
+            if ($("sr-confirm-input")) $("sr-confirm-input").value = "";
+            if (btn) btn.dataset.keepDisabled = "true";
+            updateServerResetBtnState();
+          }
+        }, { errPrefix: "Lỗi Reset máy chủ: " });
+      });
+
+      $("sr-backups-list")?.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".sr-restore-btn");
+        if (!btn) return;
+        if (($("sr-restore-confirm")?.value || "").trim() !== "KHOIPHUC") {
+          return toast("Vui lòng gõ chính xác KHOIPHUC để xác nhận khôi phục!", "err");
+        }
+        const clUrl = btn.dataset.url || "";
+        const clLabel = btn.dataset.label || clUrl;
+        const backupId = btn.dataset.bid || "";
+        const players = Number(btn.dataset.players || 0);
+        if (!clUrl || !backupId) return;
+        if (
+          !confirm(
+            `Xác nhận KHÔI PHỤC bản sao "${backupId}" trên ${clLabel} (${fmtNum(players)} nhân vật)?\n\nDữ liệu hiện tại trên cụm này sẽ bị ghi đè và máy chủ sẽ tự khởi động lại!`
+          )
+        ) {
+          return;
+        }
+        withBusyButton(btn, "Đang khôi phục...", async () => {
+          const box = $("sr-result-box");
+          try {
+            const res = await apiAt(clUrl, "server-reset/restore", {
+              method: "POST",
+              body: { confirm: "KHOIPHUC", backupId },
+              timeoutMs: 120000,
+            });
+            if (box) {
+              box.style.display = "block";
+              box.innerHTML = `<div class="callout callout-teal">${ico("check", "ico-sm")}<div><strong>Khôi phục thành công trên ${esc(clLabel)}!</strong> Bản sao <code>${esc(backupId)}</code> • Đã khôi phục <strong>${fmtNum(res.restoredPlayers || 0)}</strong> nhân vật.${res.restarting ? " Máy chủ đang tự khởi động lại (~10–20s)." : ""}</div></div>`;
+            }
+            toast(`Đã khôi phục bản sao ${backupId} trên ${clLabel} (${fmtNum(res.restoredPlayers || 0)} nhân vật)!`);
+            srState.previewOkAll = false;
+            if ($("sr-restore-confirm")) $("sr-restore-confirm").value = "";
+            if ($("sr-confirm-input")) $("sr-confirm-input").value = "";
+            btn.dataset.keepDisabled = "true";
+          } catch (err) {
+            if (box) {
+              box.style.display = "block";
+              box.innerHTML = `<div class="callout callout-danger">${ico("alert", "ico-sm")}<div><strong>Khôi phục thất bại trên ${esc(clLabel)}</strong> (bản sao <code>${esc(backupId)}</code>): ${esc(err.message)}</div></div>`;
+            }
+            throw err;
+          } finally {
+            updateServerResetBtnState();
+            updateSrRestoreBtnStates();
+          }
+        }, { errPrefix: `Lỗi khôi phục ${clLabel}: ` });
       });
 
       // ---- GIFTCODES ----

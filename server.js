@@ -52,6 +52,10 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import {
+  applyServerReset, pendingServerResetGift, previewServerReset,
+  validateServerReset,
+} from "./js_backend/server_reset.js";
 import { listRewardTables, saveRewardTable, resetRewardTable } from "./js_backend/event_rewards.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
@@ -73,7 +77,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r495";
+const APP_VERSION = "r496";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -890,6 +894,7 @@ async function main() {
   let tursoRehydrateTimer = null;
   let tursoRehydrateAttempts = 0;
   let shuttingDown = false;
+  let resetting = false;
   let shutdownAcceptingWrites = true;
   let shutdownPromise = null;
   let inFlightOps = 0;
@@ -1185,6 +1190,8 @@ async function main() {
   if (!turso) {
     const c = db.getConnection();
     try {
+      ensureSnapshotTableLocal(c);
+      c.commit();
       warmRuntimeCachesFromDb(c);
     } finally {
       c.close();
@@ -1361,7 +1368,8 @@ async function main() {
   async function drainTursoQueue(opts = {}) {
     if (!turso) return { ok: true, remaining: 0 };
     if (tursoFlushInFlight) {
-      await tursoFlushInFlight;
+      const previous = await tursoFlushInFlight;
+      if (resetting && !previous.ok) return previous;
       if (tursoWriteQueue.length === 0) return { ok: true, remaining: 0 };
     }
     const drainPromise = withTursoWriteLock(() => _drainTursoQueueLocked(opts));
@@ -3571,6 +3579,141 @@ async function main() {
           }
         }
 
+        if (sub.startsWith("server-reset/")) {
+          const action = sub.slice("server-reset/".length);
+          if (resetting || shuttingDown) {
+            return sendJson(res, { ok: false, error: "Máy chủ đang bảo trì" }, 503);
+          }
+          if (action === "preview" && req.method === "GET") {
+            const conn = db.getConnection();
+            try {
+              return sendJson(res, await previewServerReset(conn, turso));
+            } catch (error) {
+              console.error("[ServerReset] Preview failed", error);
+              return sendJson(res, { ok: false, error: "Không đọc được dữ liệu reset" }, 500);
+            } finally {
+              conn.close();
+            }
+          }
+          if (!["execute", "restore"].includes(action) || req.method !== "POST") {
+            return sendJson(res, { ok: false, error: "Route reset không hợp lệ" }, 405);
+          }
+          try {
+            validateServerReset(action, body);
+          } catch (error) {
+            return sendJson(res, { ok: false, error: error.message }, error.status);
+          }
+          if (!turso && opts.db === ":memory:") {
+            return sendJson(res, { ok: false, error: "Cần SQLite trên đĩa để giữ backup sau khi khởi động lại" }, 503);
+          }
+
+          resetting = true;
+          shuttingDown = true;
+          const dropped = tursoStats.droppedErrors;
+          const snapshotWasStopping = snapshotStore?.shuttingDown;
+          const balancerWasStopping = clusterBalancer?.shuttingDown;
+          if (snapshotStore) {
+            snapshotStore.shuttingDown = true;
+            snapshotStore.stopTimer();
+          }
+          if (clusterBalancer) {
+            clusterBalancer.shuttingDown = true;
+            clusterBalancer.stopGuestSyncTimer();
+          }
+          if (tursoFlushTimer) {
+            clearTimeout(tursoFlushTimer);
+            tursoFlushTimer = null;
+          }
+
+          let restart = false;
+          let conn;
+          try {
+            const deadline = Date.now() + 30_000;
+            const draining = drainTursoQueue({ noRetryTimer: true });
+            // Keep the first drain result even if it finishes while requests are settling.
+            void draining.catch(() => {});
+            while (inFlightOps > 1 || activeAdminFlushes.size > 0 ||
+                   snapshotStore?.flushing || snapshotStore?.evicting ||
+                   snapshotStore?.inFlightLoads.size || snapshotStore?.inFlightFlushByPlayer.size ||
+                   clusterBalancer?.guestSyncing || clusterBalancer?.guestSyncTails.size ||
+                   tursoRehydrateInFlight || _autoUpdateState.inProgress) {
+              if (Date.now() >= deadline) {
+                throw Object.assign(new Error("Hết thời gian chờ tác vụ đang ghi"), { status: 503 });
+              }
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            const first = await draining;
+            const last = await drainTursoQueue({ noRetryTimer: true });
+            await tursoWriteLockTail;
+            if (!first.ok || !last.ok || tursoWriteQueue.length || dropped || tursoStats.droppedErrors) {
+              throw Object.assign(new Error("Turso write queue chưa được ghi đầy đủ"), { status: 503 });
+            }
+
+            godDomainWs?.shutdown();
+            conn = db.getConnection();
+            const result = await applyServerReset(conn, turso, action, body, {
+              requireRestart: () => { restart = true; },
+              appendAuditLog: admin_engine.appendAuditLog,
+              formatVietnamTime: admin_engine.formatVietnamTime,
+            });
+            return sendJson(res, result, 200, { Connection: "close" });
+          } catch (error) {
+            console.error("[ServerReset] Operation failed", error);
+            return sendJson(res, {
+              ok: false,
+              error: error.status ? error.message : "Thao tác reset thất bại",
+            }, error.status || 500, { Connection: "close" });
+          } finally {
+            conn?.close();
+            if (restart) {
+              tursoWriteQueue.length = 0;
+              snapshotStore?.dirtyPlayers.clear();
+              clusterBalancer?.hostedGuests.clear();
+              clusterBalancer?.loanedOutGuests.clear();
+
+              let exitTimer;
+              const exitAfterResponse = () => {
+                if (exitTimer) return;
+                // accounts.created_at is recorded in whole seconds.
+                exitTimer = setTimeout(() => {
+                  try {
+                    if (!process.env.RENDER &&
+                        !/^(1|true|yes|on)$/i.test(String(process.env.INU_SUPERVISED || ""))) {
+                      const child = spawn(process.execPath, process.argv.slice(1), {
+                        cwd: WEB_ROOT,
+                        env: process.env,
+                        detached: true,
+                        stdio: "inherit",
+                        windowsHide: true,
+                      });
+                      child.unref();
+                    }
+                  } finally {
+                    process.exit(0);
+                  }
+                }, 1100);
+              };
+              if (res.writableFinished || res.destroyed) exitAfterResponse();
+              else {
+                res.once("finish", exitAfterResponse);
+                res.once("close", exitAfterResponse);
+              }
+            } else {
+              resetting = false;
+              shuttingDown = false;
+              if (snapshotStore) {
+                snapshotStore.shuttingDown = snapshotWasStopping;
+                snapshotStore.ensureTimer();
+              }
+              if (clusterBalancer) {
+                clusterBalancer.shuttingDown = balancerWasStopping;
+                clusterBalancer.ensureGuestSyncTimer();
+              }
+              scheduleTursoRetryTimer();
+            }
+          }
+        }
+
         // Idempotency / duplicate-click guard for admin POST mutations
         const idemInfo = req.method === "POST" ? resolveAdminIdempotency(sub, req, bodyStr) : null;
         if (idemInfo) {
@@ -5511,6 +5654,7 @@ async function main() {
               data?.Value?.PlayerId &&
               data?.Value?.Session &&
               !clusterBalancer.isHostedGuest(data.Value.PlayerId) &&
+              !pendingServerResetGift(baseConn, data.Value.PlayerId) &&
               clusterBalancer.getSelfLoadReport().tier === "tier_a"
             ) {
               try {
@@ -7020,6 +7164,7 @@ async function main() {
   }
 
   async function gracefulShutdown(sig, opts = {}) {
+    if (resetting) return;
     if (shutdownPromise) return shutdownPromise;
     shuttingDown = true;
     shutdownPromise = (async () => {

@@ -784,7 +784,15 @@ export class ClusterLoadBalancer {
       if (directEntry?.client) {
         try {
           const [upsertRes] = await directEntry.client.executeBatch(
-            [{ sql: `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "")} RETURNING version`, params: ser.params }],
+            [{
+              sql: `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "").replace(
+                /VALUES \(([^)]+)\)/,
+                `SELECT $1
+                 WHERE EXISTS (SELECT 1 FROM players WHERE player_id = ?)
+                    OR EXISTS (SELECT 1 FROM player_snapshots WHERE player_id = ?)`
+              )} RETURNING version`,
+              params: [...ser.params, pid, pid],
+            }],
             { timeoutMs: 8000, retries: 1 }
           );
           if (!upsertRes?.rows?.length) {
@@ -960,9 +968,18 @@ export class ClusterLoadBalancer {
         this.snapshotStore?.raiseFlushedVersion?.(pid, knownVersion);
       }
     } else if (stateBlob) {
-      loan.directTursoFlushed = false;
       const wConn = this.db.getConnection();
       try {
+        if (!wConn.execute(
+          `SELECT 1 FROM players WHERE player_id = ?
+           UNION ALL
+           SELECT 1 FROM player_snapshots WHERE player_id = ?
+           LIMIT 1`,
+          [pid, pid]
+        ).fetchone()) {
+          return { ok: false, stale: true, error: "Player no longer exists" };
+        }
+        loan.directTursoFlushed = false;
         hydratePlayerSnapshotSync(
           wConn,
           { player_id: pid, state_blob: stateBlob, state_hash: stateHash, version },
@@ -1021,6 +1038,16 @@ export class ClusterLoadBalancer {
         try {
           const wConn = this.db.getConnection();
           try {
+            if (!wConn.execute(
+              `SELECT 1 FROM players WHERE player_id = ?
+               UNION ALL
+               SELECT 1 FROM player_snapshots WHERE player_id = ?
+               LIMIT 1`,
+              [pid, pid]
+            ).fetchone()) {
+              this.loanedOutGuests.delete(pid);
+              return { recalled: true, syncedLatest: false, workerAck: true };
+            }
             hydrated = hydratePlayerSnapshotSync(
               wConn,
               {
