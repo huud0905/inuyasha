@@ -775,6 +775,15 @@ export function resolve_bdd_point_reward(node_id, difficulty = 1, is_first_pass 
     return _flat_list_from_parsed(_scale_bdd_drop(parsed, scale));
 }
 
+export function resolve_bdd_first_pass_reward(node_id, difficulty = 1) {
+    const node = _bdd_node_model_for_id(node_id);
+    const mapped_id = _int(node.ID, _int(node_id));
+    const points = (_bdd_point_rows()).filter(row => _int(row.nodeModelID, -1) === mapped_id);
+    const selected = points.find(row => _int(row.type, -1) === _int(difficulty));
+    if (!selected || !selected.firstPassDrop) return [];
+    return _flat_list_from_parsed(_parse_res_full(selected.firstPassDrop));
+}
+
 export function resolve_bdd_star_box_reward(floor_id, stars = 3) {
     const rows = _list_rows("BddRewardStarsRelation.json");
     const matches = rows.filter(row => _int(row.floorModelID, -1) === _int(floor_id));

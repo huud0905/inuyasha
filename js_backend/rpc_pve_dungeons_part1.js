@@ -718,9 +718,13 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
         _bdd_advance_floor(state);
     }
 
-    let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(
-        apk_full_parity_engine.resolve_bdd_point_reward(node_id, get(info, "Difficulty", 1), prev_star === 0),
-    );
+    const reward_flat = [
+        ...apk_full_parity_engine.resolve_bdd_point_reward(node_id, star, false),
+    ];
+    for (let d = prev_star + 1; d <= new_star; d += 1) {
+        reward_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+    }
+    let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(reward_flat);
     if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(5000, 0, 250);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     state.BaseGetGameResourceList = reward_groups;
@@ -754,6 +758,7 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
         return err("Tầng này đã đạt đủ sao!");
     }
     let swept = 0;
+    const first_pass_flat = [];
     for (const node of state.NodeInfo) {
         const prev_star = _as_int(node.StarCount);
         if (prev_star < 3) {
@@ -762,6 +767,10 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
             info.StarCount += delta;
             info.CanUseStarCount += delta;
             swept += 1;
+            const node_id = _as_int(node.Id);
+            for (let d = prev_star + 1; d <= 3; d += 1) {
+                first_pass_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+            }
         }
         node.Passed = true;
     }
@@ -778,6 +787,16 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
     info.Feats = state.Feats;
 
     const [reward_groups] = _make_reward_groups(5000 * reward_count, 0, 200 * reward_count);
+    const first_pass_groups = apk_full_parity_engine.flat_list_to_grant_groups(first_pass_flat);
+    if (first_pass_groups.length > 0) {
+        if (reward_groups.length === 0) {
+            reward_groups.push(...first_pass_groups);
+        } else {
+            for (const [kind, entries] of Object.entries(first_pass_groups[0])) {
+                (reward_groups[0][kind] ??= []).push(...entries);
+            }
+        }
+    }
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     state.BoxGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
