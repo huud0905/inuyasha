@@ -664,7 +664,7 @@ function BattleWinHintLayer:addCurExpProg()
     --- 显示当前等级
     local level = NetworkResData:getPlayerInfo().Lv
     local expY = self.mSplitStats and 594 or 320
-    local lvX = self.mSplitStats and 544 or 300
+    local lvX = self.mSplitStats and 40 or 300
     local labelCount = ui.newLabel({
         text = TR("等级.")..tostring(level),
         x = Adapter.SafePosX(lvX),
@@ -699,8 +699,8 @@ function BattleWinHintLayer:addCurExpProg()
         outlineColor = ColorList.ccBlack
     })
     if self.mSplitStats then
-        self.mProgressBar:setScale(0.76 * (Adapter.SafeMinScale or Adapter.MinScale))
-        self.mProgressBar:setPosition(Adapter.SafePos(902, expY))
+        self.mProgressBar:setScale(0.68 * (Adapter.SafeMinScale or Adapter.MinScale))
+        self.mProgressBar:setPosition(Adapter.SafePos(300, expY))
     else
         self.mProgressBar:setScale(Adapter.MinScale)
         self.mProgressBar:setPosition(Adapter.SafePos(568 + 25, expY))
