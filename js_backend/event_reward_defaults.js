@@ -1,3 +1,5 @@
+import { EXTRA_REWARD_TABLES_B } from "./event_reward_defaults_extra_b.js";
+
 export const EVENT_REWARD_TABLES = {
   "startwork.week": { group: "Đăng nhập", label: "Quà Khởi Công theo thứ", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ({
       1: { Diamond: 100, Multiple: 1, Resource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }, { ResourceTypeSub: 1112, ModelId: 0, Count: 50000 }] },
@@ -257,3 +259,5 @@ export const EVENT_REWARD_TABLES = {
       { Id: 7, Reward: "1111,0,300" },
     ]) },
 };
+
+Object.assign(EVENT_REWARD_TABLES, EXTRA_REWARD_TABLES_B);

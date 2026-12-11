@@ -141,6 +141,10 @@ function normalize(value, template, key, path, budget, runtime = template, field
     }
     const row = Object.fromEntries(fields.map((name) => {
       if (!Object.hasOwn(value, name)) throw new RangeError(`${path}.${name}: thiếu trường bắt buộc`);
+      if (key === "success.tasks" && /^success\.tasks\[\d+\]$/.test(path) &&
+          (name === "Num" || name === "Status")) {
+        return [name, runtime?.[name] ?? template[name]];
+      }
       const normalized = normalize(value[name], template[name], key, `${path}.${name}`, budget,
         runtime?.[name], name);
       return [name, RUNTIME_FIELDS.has(name) ? (runtime?.[name] ?? template[name]) : normalized];
