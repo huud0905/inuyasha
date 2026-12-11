@@ -29,6 +29,7 @@ import {
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as vietqr from "./vietqr_engine.js";
+import { vipProgressVnd } from "./first_charge.js";
 import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
@@ -419,7 +420,7 @@ export function listAccountCharacters(conn, accountIdOrIds) {
       serverName: serverNameMap.get(sid) || `S${sid}`,
       lv: mp.safeInt(p.lv, 1),
       vip: mp.safeInt(p.vip, 0),
-      vipExp: mp.safeInt(cs?.VipEXP, 0),
+      vipExp: vipProgressVnd(cs, p.vip),
       fap: mp.safeInt(p.fap, 0),
       diamond: mp.safeInt(p.diamond, 0),
       gold: mp.safeInt(p.gold, 0),

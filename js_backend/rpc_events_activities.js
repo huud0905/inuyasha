@@ -7,6 +7,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
+import { maxSinglePaidVnd, paidTotalVnd, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ok,
   err,
@@ -219,25 +220,10 @@ const _CARD_MODELS = {
   2: { CardId: 2, ProductId: "com.inuyasha.monthcard2", Price: 50, ContinueDays: 30, BuyDiamond: 6000 },
 };
 
-// Moderate friendly VIP progression synced with vietqr_engine.js & VipModel.lua:
-// 20k (60 EXP) -> VIP 2, 100k (980 EXP) -> VIP 6, 500k (3280 EXP) -> VIP 11, 2M (12960 EXP) -> VIP 15
-const _VIP_EXP_THRESHOLDS = [
-  0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800,
-  3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000,
-];
-
 const _DAYDAYFUND_VIP_MULT = [
   100, 105, 110, 114, 120, 125, 130, 135, 140, 145, 150,
   155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
 ];
-
-function _calc_vip_level(vipExp) {
-  let lv = 0;
-  for (let i = 1; i < _VIP_EXP_THRESHOLDS.length; i += 1) {
-    if (vipExp >= _VIP_EXP_THRESHOLDS[i]) lv = i;
-  }
-  return lv;
-}
 
 function _parse_res_triple_str(str) {
   const out = [];
@@ -1325,7 +1311,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key === "playercharge.checkorderstatus") {
     const codeOrId = String(item.OrderId ?? item.PayCode ?? _arg(args, 0, "")).trim();
     if (!codeOrId) return err("Thiếu mã đơn nạp!");
-    const info = vietqr.getPublicOrderStatus(conn, codeOrId);
+    const info = vietqr.getPublicOrderStatus(conn, codeOrId, { includePrivate: true, playerId: player_id });
     if (!info) return err("Không tìm thấy đơn nạp!");
     if (info.PlayerId && String(info.PlayerId) !== String(player_id)) {
       return err("Đơn nạp không thuộc tài khoản hiện tại!");
@@ -1425,13 +1411,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     // Idempotency guard: if this exact OrderId was already confirmed, return existing receipt without double-crediting
     const existingDone = state.OrderHistory.find((o) => rawStr && String(o.OrderId) === rawStr && _int(o.Status, 0) === 1);
     if (existingDone) {
+      const vip = mp.safeInt(mp.getPlayerRow(conn, player_id)?.vip, existingDone.VipAfter);
       return ok({
         OrderId: existingDone.OrderId,
         Status: 1,
         AlreadyConfirmed: true,
         TotalDiamond: existingDone.TotalDiamond,
-        Vip: existingDone.VipAfter,
-        VipEXP: existingDone.VipEXP,
+        Vip: vip,
+        VipEXP: vipProgressVnd(state, vip),
       });
     }
 
@@ -1517,8 +1504,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const curVip = mp.safeInt(pRow?.vip, 0);
     const nextDiamond = Math.min(Number.MAX_SAFE_INTEGER, curDiamond + totalDiamond);
     const nextVipExp = Math.min(Number.MAX_SAFE_INTEGER, _int(state.VipEXP, 0) + vipExpGain);
-    const calcVip = _calc_vip_level(nextVipExp);
-    const nextVip = Math.max(curVip, calcVip);
+    const orderPaidVnd = Math.max(0, _int(pending?.PaidVnd, 0));
+    const nextVip = Math.max(curVip, vipFromVnd(paidTotalVnd(state) + orderPaidVnd));
     conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, player_id]);
 
     // 2. Update FirstCharge (player_charge)
@@ -1617,6 +1604,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       IsMonthCard: isMonthCard,
       CardId: cardId,
       ChargePoint: chargePoint,
+      PaidVnd: orderPaidVnd,
       BaseDiamond: baseDiamond,
       BonusDiamond: bonusDiamond,
       TotalDiamond: totalDiamond,
@@ -1629,10 +1617,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       ConfirmedAt: now,
     };
     state.OrderHistory.unshift(orderRecord);
-    state.OrderHistory = state.OrderHistory.slice(0, 100);
+    trimFirstChargeOrderHistory(state);
     _save(conn, player_id, feature, state);
     _record_global_charge_order(conn, orderRecord);
 
+    const vipProgress = vipProgressVnd(state, nextVip);
     return ok(
       {
         OrderId: orderId,
@@ -1643,12 +1632,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         TotalDiamond: totalDiamond,
         IsFirstDouble: isFirstDouble,
         Vip: nextVip,
-        VipEXP: nextVipExp,
+        VipEXP: vipProgress,
       },
       {
         Diamond: nextDiamond,
         Vip: nextVip,
-        VipEXP: nextVipExp,
+        VipEXP: vipProgress,
       },
     );
   }
@@ -2113,7 +2102,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.DaysClaimed)) state.DaysClaimed = [];
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
-    // Aligned to ChargePoint (CP: 6/30/98/148/198/260/328/488/648/976/1296) with Equip, Gems/Runes, Pets & God Shards
+    const loadChargeEvents = () => _state(conn, player_id, "player_charge_events", {});
     const singleTiers = rewardTable(conn, "charge.single", {});
     // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
     const totalTiers = rewardTable(conn, "charge.total", {});
@@ -2178,11 +2167,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getchargesingleinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
-      const maxSingle = _int(state.MaxSingle, 0);
+      const maxSingle = maxSinglePaidVnd(loadChargeEvents());
       const list = singleTiers.map((t) => ({
         Id: t.Id,
-        NeedValue: t.Id,
-        Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= t.Id ? 1 : 0),
+        NeedValue: tierVnd(t.Id),
+        Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
         ResourceList: t.res,
       }));
       return ok({
@@ -2198,7 +2187,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (_eventClosed(singleEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = singleTiers.find((t) => t.Id === tierId);
-      if (!tier || state.SingleClaimedIds.includes(tier.Id) || _int(state.MaxSingle, 0) < tier.Id) {
+      if (!tier || state.SingleClaimedIds.includes(tier.Id) || maxSinglePaidVnd(loadChargeEvents()) < tierVnd(tier.Id)) {
         return err(_UNAVAILABLE);
       }
       state.SingleClaimedIds.push(tier.Id);
@@ -2207,11 +2196,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getchargetotalinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const totalEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4402, 6301, 6401] }, end_time);
-      const totalCharge = _int(state.ChargeNum, 0);
+      const totalCharge = paidTotalVnd(loadChargeEvents());
       const list = totalTiers.map((t) => ({
         Id: t.Id,
-        NeedValue: t.Id,
-        Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= t.Id ? 1 : 0),
+        NeedValue: tierVnd(t.Id),
+        Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
         ResourceList: t.res,
       }));
       return ok({
@@ -2227,7 +2216,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (_eventClosed(totalEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = totalTiers.find((t) => t.Id === tierId);
-      if (!tier || state.TotalClaimed.includes(tier.Id) || _int(state.ChargeNum, 0) < tier.Id) {
+      if (!tier || state.TotalClaimed.includes(tier.Id) || paidTotalVnd(loadChargeEvents()) < tierVnd(tier.Id)) {
         return err(_UNAVAILABLE);
       }
       state.TotalClaimed.push(tier.Id);
@@ -2326,8 +2315,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const totalEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4402, 6301, 6401] }, end_time);
       const singleEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4401, 6302, 6402] }, end_time);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4403, 6309, 6409] }, end_time);
-      const totalCharge = _int(state.ChargeNum, 0);
-      const maxSingle = _int(state.MaxSingle, 0);
+      const chargeEvents = loadChargeEvents();
+      const totalCharge = paidTotalVnd(chargeEvents);
+      const maxSingle = maxSinglePaidVnd(chargeEvents);
       const useTotal = _int(state.UseNum, 0);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       return ok({
@@ -2340,7 +2330,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ChargeMaxSingleReward: maxSingle,
         ChargeTotalDrawNums: totalTiers.map((t) => ({
           Id: t.Id,
-          Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= t.Id ? 1 : 0),
+          NeedValue: tierVnd(t.Id),
+          Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
           ResourceList: t.res,
         })),
         UseTotalDrawNums: useTiers.map((t) => ({
@@ -2350,7 +2341,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         })),
         ChargeSingleDrawNums: singleTiers.map((t) => ({
           Id: t.Id,
-          Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= t.Id ? 1 : 0),
+          NeedValue: tierVnd(t.Id),
+          Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
           ResourceList: t.res,
         })),
         TabCode: ["ChargeTotalReward", "UseTotalReward", "ChargeSingleReward"],

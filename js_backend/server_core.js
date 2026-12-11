@@ -6,6 +6,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
+import { paidTotalVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { nextSeqId, nextPlayerId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
 import { signStatelessSession, verifyStatelessSession } from "./player_snapshot_store.js";
 import {
@@ -263,21 +264,6 @@ function overlayPersistedPlayerExtras(conn, player_id, pinfo) {
       const gst = JSON.parse(gRow.data_json);
       if (gst && gst.Contribution !== undefined) {
         pinfo.Contribution = safeInt(gst.Contribution, pinfo.Contribution || 0);
-      }
-    }
-  } catch {
-    // ignore
-  }
-  try {
-    const cRow = queryOne(
-      conn,
-      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'player_charge_events'",
-      [player_id]
-    );
-    if (cRow?.data_json) {
-      const cst = JSON.parse(cRow.data_json);
-      if (cst && cst.VipEXP !== undefined) {
-        pinfo.VipEXP = safeInt(cst.VipEXP, pinfo.VipEXP || 0);
       }
     }
   } catch {
@@ -1333,6 +1319,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
       temp_unlimited_config.ensure_player_unlimited(conn, p_row.player_id);
       p_row = queryOne(conn, "SELECT * FROM players WHERE player_id = ?", [p_row.player_id]);
 
+      const chargeState = mp.loadSharedState(conn, p_row.player_id, "player_charge_events", () => ({}));
+      const v = vipFromVnd(paidTotalVnd(chargeState));
+      let vip = p_row.vip;
+      if (v > vip) {
+        runExec(conn, "UPDATE players SET vip = ? WHERE player_id = ? AND vip < ?", [v, p_row.player_id, v]);
+        vip = v;
+      }
+
       if (typeof conn.commit === "function") conn.commit();
 
       const resolvedLoginName = (!p_row.is_new_player && String(p_row.player_name || "").replace(/[\s\u200B-\u200F\uFEFF\u2060]+/g, "") === "")
@@ -1346,7 +1340,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
         IsNewPlayer: p_row.is_new_player,
         Lv: p_row.lv,
         PlayerName: resolvedLoginName,
-        Vip: p_row.vip,
+        Vip: vip,
+        VipEXP: vipProgressVnd(chargeState, vip),
         Gold: p_row.gold,
         Diamond: p_row.diamond,
         VIT: p_row.vit,

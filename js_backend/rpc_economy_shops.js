@@ -1136,6 +1136,23 @@ function handleShop(conn, player_id, key, data, ctx) {
         }
     }
 
+    const useDailyLimit = !isGift && !temp_unlimited_config.is_unlimited();
+    const hasDailyLimit = (id) => useDailyLimit && id >= 16030006 && id <= 16030009;
+    const purchaseDay = useDailyLimit
+        ? new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
+        : null;
+    let dailyMaxNum = 0;
+    if (useDailyLimit) {
+        const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+        const vip = Math.max(0, integer(player?.vip ?? player?.[0], 0));
+        dailyMaxNum = Math.min(50, 10 + 2 * vip);
+    }
+    const purchaseCount = (row) => (
+        hasDailyLimit(integer(row.GoodsModelId)) && row.PurchaseDay !== purchaseDay
+            ? 0
+            : integer(get(row, "Num", 0))
+    );
+
     if (key === "shopgoods.getshopgoodsinfo") {
         const requested = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
         const ids = requested.map((id) => (
@@ -1143,7 +1160,7 @@ function handleShop(conn, player_id, key, data, ctx) {
         ));
         if (ids.some((id) => id <= 0)) return err("Invalid goods model ID");
         const entries = new Map(defaultStock.map((row) => [integer(row.GoodsModelId), row]));
-        const counts = new Map(state.map((row) => [integer(row.GoodsModelId), integer(get(row, "Num", 0))]));
+        const counts = new Map(state.map((row) => [integer(row.GoodsModelId), purchaseCount(row)]));
         return ok(ids.map((id) => {
             const entry = entries.get(id);
             if (entry === undefined) {
@@ -1153,19 +1170,22 @@ function handleShop(conn, player_id, key, data, ctx) {
                     SellTypeId: 1111,
                     InitPrice: defaultPrice,
                     CurrPrice: defaultPrice,
-                    MaxNum: 99,
+                    MaxNum: hasDailyLimit(id) ? dailyMaxNum : 99,
                     Num: counts.get(id) ?? 0,
                     DynamicPrice: [{ Num: 1, NewPrice: defaultPrice, OldPrice: defaultPrice }],
                 };
             }
-            const count = counts.get(id) ?? entry.Num ?? 0;
-            const fallback = _round32g_int(entry.CurrPrice, 20);
+            const count = counts.get(id) ?? (hasDailyLimit(id) ? 0 : entry.Num ?? 0);
+            const fallback = hasDailyLimit(id)
+                ? integer(get(entry, "InitPrice", get(entry, "CurrPrice", 0)))
+                : _round32g_int(entry.CurrPrice, 20);
             const currPrice = apk_full_parity_engine.get_shop_goods_dynamic_price(id, count + 1, fallback);
             const dynList = Array.isArray(entry.DynamicPrice) && entry.DynamicPrice.length > 0
                 ? entry.DynamicPrice
                 : [{ Num: 1, NewPrice: currPrice, OldPrice: _round32g_int(entry.InitPrice, currPrice) }];
             return {
                 ...entry,
+                ...(hasDailyLimit(id) ? { MaxNum: dailyMaxNum } : {}),
                 Num: count,
                 CurrPrice: currPrice,
                 DynamicPrice: dynList,
@@ -1174,7 +1194,21 @@ function handleShop(conn, player_id, key, data, ctx) {
     }
 
     if (!key.includes("buy")) {
-        return ok(temp_unlimited_config.is_unlimited() ? state.map((row) => ({ ...row, MaxNum: -1 })) : state);
+        if (temp_unlimited_config.is_unlimited()) {
+            return ok(state.map((row) => ({ ...row, MaxNum: -1 })));
+        }
+        if (!useDailyLimit) return ok(state);
+        return ok(state.map((row) => {
+            const id = integer(row.GoodsModelId);
+            if (!hasDailyLimit(id)) return row;
+            const num = purchaseCount(row);
+            const item = { ...row, MaxNum: dailyMaxNum, Num: num };
+            if (Object.hasOwn(row, "CurrPrice")) {
+                const fallback = integer(get(row, "InitPrice", get(row, "CurrPrice", 0)));
+                item.CurrPrice = apk_full_parity_engine.get_shop_goods_dynamic_price(id, num + 1, fallback);
+            }
+            return item;
+        }));
     }
     if (data.length < 2) return err("Thiếu tham số mua hàng");
     const modelId = integer(data[0], 0);
@@ -1199,8 +1233,8 @@ function handleShop(conn, player_id, key, data, ctx) {
         state.push(row);
     }
     if (row === undefined) return err("Không tìm thấy vật phẩm trong cửa hàng");
-    const maxNum = integer(get(row, "MaxNum", -1));
-    const currentNum = integer(get(row, "Num", 0));
+    const maxNum = hasDailyLimit(modelId) ? dailyMaxNum : integer(get(row, "MaxNum", -1));
+    const currentNum = purchaseCount(row);
     if (!temp_unlimited_config.is_unlimited() && maxNum !== -1 && currentNum + count > maxNum) {
         return err("Đã đạt giới hạn mua");
     }
@@ -1248,6 +1282,7 @@ function handleShop(conn, player_id, key, data, ctx) {
     if (!success) return err("Kim cương không đủ", avatar);
 
     row.Num = currentNum + count;
+    if (hasDailyLimit(modelId)) row.PurchaseDay = purchaseDay;
     save_feature_state(conn, player_id, feature, state);
     const updateGoods = ctx.upsert_player_goods;
     const updated = updateGoods ? updateGoods(conn, player_id, "props", modelId, count) : [];
@@ -1255,7 +1290,12 @@ function handleShop(conn, player_id, key, data, ctx) {
     resultAvatar.GoodsInfo = { [modelId]: updated };
     const value = isGift
         ? { BuyGiftRecord: { GoodsModelId: modelId } }
-        : { GoodsModelId: modelId, Num: row.Num, CurrPrice: price };
+        : {
+            GoodsModelId: modelId,
+            Num: row.Num,
+            CurrPrice: price,
+            ...(hasDailyLimit(modelId) ? { MaxNum: maxNum } : {}),
+        };
     return ok(value, resultAvatar);
 }
 

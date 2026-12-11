@@ -8,6 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
+import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   MAX_ENTITIES_PER_KIND,
   check_bag_capacity_for_rewards,
@@ -2245,22 +2246,12 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   if (mp.isBotPlayerId(pid)) throw new Error("Không thể chỉnh VIP cho Bot hệ thống!");
   const pRow = mp.getPlayerRow(conn, pid);
   if (!pRow) throw new Error("Không tìm thấy người chơi!");
-  const maxVip = ADMIN_VIP_EXP_THRESHOLDS.length - 1;
+  const maxVip = VIP_VND.length - 1;
   const targetVip = Math.max(0, Math.min(maxVip, mp.safeInt(payload.vip, 0)));
   const vipBefore = mp.safeInt(pRow.vip, 0);
-  const targetExp = ADMIN_VIP_EXP_THRESHOLDS[targetVip] ?? 0;
 
   conn.execute("UPDATE players SET vip = ? WHERE player_id = ?", [targetVip, pid]);
-  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
-    Orders: [],
-    PendingOrders: {},
-    OrderHistory: [],
-    FirstUsedProducts: [],
-    VipEXP: 0,
-    TotalChargePoint: 0,
-  }));
-  chargeState.VipEXP = targetExp;
-  mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
+  const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({}));
 
   return {
     ok: true,
@@ -2268,7 +2259,7 @@ export function setPlayerVipAdmin(conn, payload = {}) {
     player_name: String(pRow.player_name || pid),
     vipBefore,
     vipAfter: targetVip,
-    vipExp: targetExp,
+    vipExp: vipProgressVnd(chargeState, targetVip),
   };
 }
 
@@ -2621,7 +2612,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     guild_name: guildName,
     lv: mp.safeInt(pRow.lv, 1),
     vip: mp.safeInt(pRow.vip, 0),
-    vip_exp: mp.safeInt(featMap.player_charge_events?.VipEXP, 0),
+    vip_exp: vipProgressVnd(featMap.player_charge_events, pRow.vip),
     fap: mp.safeInt(pRow.fap, 0),
     max_chapter: Math.max(1, mp.safeInt(maxChRow?.max_ch ?? maxChRow?.[0], 11) - 10),
     star_count: mp.safeInt(pRow.star_count, 0),
@@ -4785,19 +4776,6 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
 // 4b. PlayerCharge Order Audit & Reconciliation (admin_charge_orders)
 // ---------------------------------------------------------------------------
 
-const ADMIN_VIP_EXP_THRESHOLDS = [
-  0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800,
-  3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000,
-];
-
-function calcVipFromExpAdmin(vipExp) {
-  let lv = 0;
-  for (let i = 1; i < ADMIN_VIP_EXP_THRESHOLDS.length; i += 1) {
-    if (vipExp >= ADMIN_VIP_EXP_THRESHOLDS[i]) lv = i;
-  }
-  return lv;
-}
-
 function normalizeChargeOrderRow(o) {
   const createdAt = mp.safeInt(o?.CreatedAt ?? o?.ConfirmedAt, 0);
   const confirmedAt = mp.safeInt(o?.ConfirmedAt, 0);
@@ -4824,7 +4802,6 @@ function normalizeChargeOrderRow(o) {
     IsFirstDouble: Boolean(o?.IsFirstDouble),
     VipBefore: mp.safeInt(o?.VipBefore, 0),
     VipAfter: mp.safeInt(o?.VipAfter, 0),
-    VipEXP: mp.safeInt(o?.VipEXP, 0),
     Status: status, // 0 = pending, 1 = confirmed, -1 = rejected
     Reconciled: Boolean(o?.Reconciled),
     ReconciledAt: mp.safeInt(o?.ReconciledAt, 0),
@@ -4835,6 +4812,11 @@ function normalizeChargeOrderRow(o) {
     ConfirmedAtStr: confirmedAt > 0 ? formatVietnamTime(confirmedAt) : "",
     ManualGrant: Boolean(o?.ManualGrant),
   };
+}
+
+function getManualPackPrice(cfg, chargePoint) {
+  const prod = vietqr.CHARGE_PRODUCTS_BASE.find((p) => p.ChargePoint === chargePoint);
+  return prod ? vietqr.resolveProductSpec(cfg, { productId: prod.ProductId }).PriceVnd : 0;
 }
 
 export function getChargeOrdersAdmin(conn, opts = {}) {
@@ -4854,10 +4836,33 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
 
   const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
   const deletedIds = new Set(Array.isArray(ledger?.deletedOrderIds) ? ledger.deletedOrderIds : []);
+  const ledgerOrders = Array.isArray(ledger?.orders) ? ledger.orders : [];
+  let cfg;
+  const normalizeOrder = (raw) => {
+    const o = normalizeChargeOrderRow(raw);
+    if (!o.OrderId.startsWith("ADM-") || Object.hasOwn(raw, "PaidVnd")) return o;
+
+    const codes = new Set(o.ReconcileNote.toUpperCase().match(/\b(?:VQR-[A-Z0-9]+-\d+|[A-Z0-9]+)\b/g));
+    const linked = ledgerOrders.find((other) => {
+      const orderId = String(other?.OrderId || "");
+      const payCode = String(other?.PayCode || "").toUpperCase();
+      return orderId && orderId !== o.OrderId
+        && (codes.has(payCode) || (orderId.startsWith("VQR-") && codes.has(orderId.toUpperCase())));
+    });
+    if (linked) {
+      const order = normalizeChargeOrderRow(linked);
+      o.PaidVnd = order.Status === 1 ? 0 : order.AmountVnd;
+    } else if (!/\b(?:VQR-[A-Z0-9-]+|INU[A-Z0-9]{5,8})\b/i.test(o.ReconcileNote)) {
+      cfg ??= vietqr.getPaymentConfig(conn);
+      o.PaidVnd = getManualPackPrice(cfg, o.ChargePoint);
+    }
+    return o;
+  };
+
   const byId = new Map();
-  for (const raw of Array.isArray(ledger?.orders) ? ledger.orders : []) {
+  for (const raw of ledgerOrders) {
     if (!raw?.OrderId || deletedIds.has(String(raw.OrderId))) continue;
-    byId.set(String(raw.OrderId), normalizeChargeOrderRow(raw));
+    byId.set(String(raw.OrderId), normalizeOrder(raw));
   }
 
   // Merge any player_charge_events orders missing from global ledger
@@ -4876,13 +4881,13 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
       }
       for (const h of Array.isArray(st?.OrderHistory) ? st.OrderHistory : []) {
         if (h?.OrderId && !deletedIds.has(String(h.OrderId)) && !byId.has(String(h.OrderId))) {
-          byId.set(String(h.OrderId), normalizeChargeOrderRow({ ...h, PlayerId: h.PlayerId || pid }));
+          byId.set(String(h.OrderId), normalizeOrder({ ...h, PlayerId: h.PlayerId || pid }));
         }
       }
       if (st?.PendingOrders && typeof st.PendingOrders === "object") {
         for (const pOrder of Object.values(st.PendingOrders)) {
           if (pOrder?.OrderId && !deletedIds.has(String(pOrder.OrderId)) && !byId.has(String(pOrder.OrderId))) {
-            byId.set(String(pOrder.OrderId), normalizeChargeOrderRow({ ...pOrder, PlayerId: pOrder.PlayerId || pid, Status: Math.min(0, mp.safeInt(pOrder.Status, 0)) }));
+            byId.set(String(pOrder.OrderId), normalizeOrder({ ...pOrder, PlayerId: pOrder.PlayerId || pid, Status: Math.min(0, mp.safeInt(pOrder.Status, 0)) }));
           }
         }
       }
@@ -4910,7 +4915,7 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
       summary.confirmedCount += 1;
       summary.totalChargePoint += o.ChargePoint;
       summary.totalDiamondGranted += o.TotalDiamond;
-      summary.totalRevenueVnd += o.PaidVnd || o.AmountVnd || 0;
+      summary.totalRevenueVnd += o.OrderId.startsWith("ADM-") ? o.PaidVnd : (o.PaidVnd || o.AmountVnd || 0);
       if (o.Reconciled) summary.verifiedCount += 1;
     } else if (o.Status === 0) {
       summary.pendingCount += 1;
@@ -5080,15 +5085,16 @@ export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
       const diamondShortfall = totalDiamond - diamondRemoved;
       const vipBefore = subtract(pRow.vip, 0);
       const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({}));
-      const oldVipExp = subtract(chargeState.VipEXP, 0);
-      chargeState.VipEXP = subtract(oldVipExp, vipExpGain);
+      const paidVipBefore = vipFromVnd(paidTotalVnd(chargeState));
+      chargeState.VipEXP = subtract(chargeState.VipEXP, vipExpGain);
       chargeState.TotalChargePoint = subtract(chargeState.TotalChargePoint, chargePoint);
-      const vipAfter = vipBefore > calcVipFromExpAdmin(oldVipExp)
-        ? vipBefore
-        : Math.min(vipBefore, calcVipFromExpAdmin(chargeState.VipEXP));
 
       chargeState.OrderHistory = (Array.isArray(chargeState.OrderHistory) ? chargeState.OrderHistory : [])
         .filter((o) => !matchesOrder(o));
+      if (chargeState.ArchivedFirstChargePaidVnd) delete chargeState.ArchivedFirstChargePaidVnd[orderId];
+      const vipAfter = vipBefore > paidVipBefore
+        ? vipBefore
+        : Math.min(vipBefore, vipFromVnd(paidTotalVnd(chargeState)));
       chargeState.Orders = (Array.isArray(chargeState.Orders) ? chargeState.Orders : [])
         .filter((id) => String(id) !== orderId);
       if (chargeState.PendingOrders) delete chargeState.PendingOrders[orderId];
@@ -5103,6 +5109,7 @@ export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
       const fc = mp.loadSharedState(conn, pid, "player_charge", () => ({}));
       fc.ChargeNum = subtract(fc.ChargeNum, chargePoint);
       mp.saveSharedState(conn, pid, "player_charge", fc);
+      syncFirstChargeGifts(conn, pid, chargeState, vietqr.getPaymentConfig(conn).pricesVnd, true);
 
       const todayVn = Math.floor((now + 7 * 3600) / 86400);
       const confirmedAt = mp.safeInt(order.ConfirmedAt, 0);
@@ -5209,9 +5216,13 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
   const note = String(payload?.note || "").trim().slice(0, 200);
   const now = nowTs();
 
-  if (action === "grant_manual") {
+  if (action === "grant_manual") return withAdminSavepoint(conn, () => {
     const pid = String(payload?.playerId ?? payload?.player_id ?? "").trim();
     if (!pid) throw new Error("Thiếu playerId để nạp bù!");
+    const paidVnd = payload?.paidVnd;
+    if (paidVnd !== undefined && (!Number.isSafeInteger(paidVnd) || paidVnd < 0)) {
+      throw new Error("paidVnd phải là số nguyên an toàn không âm!");
+    }
     let requestId;
     if (payload.requestId !== undefined) {
       requestId = typeof payload.requestId === "string" ? payload.requestId.trim() : "";
@@ -5269,7 +5280,8 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       throw new Error("Giá trị nạp bù vượt giới hạn số nguyên an toàn!");
     }
     const addChargeCounter = (value, gain) => Math.min(Number.MAX_SAFE_INTEGER, mp.safeInt(value, 0) + gain);
-    const nextVip = Math.max(curVip, calcVipFromExpAdmin(nextVipExp));
+    const orderPaidVnd = paidVnd ?? 0;
+    const nextVip = Math.max(curVip, vipFromVnd(paidTotalVnd(chargeState) + orderPaidVnd));
     conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
 
     // Sync FirstCharge, TimedCharge, TimedChargeGift & TimedChargeScore
@@ -5371,6 +5383,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       IsMonthCard: false,
       CardId: 0,
       ChargePoint: chargePoint,
+      PaidVnd: orderPaidVnd,
       BaseDiamond: baseDiamond,
       BonusDiamond: bonusDiamond,
       TotalDiamond: totalDiamond,
@@ -5390,9 +5403,10 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     chargeState.TotalChargePoint = nextChargePoint;
     chargeState.Orders.push(orderId);
     chargeState.OrderHistory.unshift(rec);
-    chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
+    trimFirstChargeOrderHistory(chargeState);
     mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
     upsertGlobalChargeLedger(conn, rec);
+    syncFirstChargeGifts(conn, pid, chargeState, vietqr.getPaymentConfig(conn).pricesVnd);
 
     return {
       ok: true,
@@ -5405,7 +5419,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       vipAfter: nextVip,
       order: normalizeChargeOrderRow(rec),
     };
-  }
+  });
 
   const orderId = String(payload?.orderId ?? payload?.OrderId ?? "").trim();
   if (!orderId) throw new Error("Thiếu orderId để đối soát!");

@@ -190,6 +190,11 @@ function FirstRechargeLayer:baseUI()
     self.mImages[1]:setScale(0)
 end
 
+local function firstRechargePrice(prices, key)
+    local fallback = { [6] = 20000, [30] = 50000, [98] = 100000 }
+    return tonumber(prices and (prices[tostring(key)] or prices[key])) or fallback[key] or 0
+end
+
 function FirstRechargeLayer:setType(index)
     if self.mChargeNums == nil or not self.mChargeStatus or not self.mBtnGet then
         return
@@ -206,7 +211,7 @@ function FirstRechargeLayer:setType(index)
 
     -- 充值按钮显示
     if self.mChargeStatus[index] == 2 then
-        self.mBtnGet:setTitleText(TR("已领取"))
+        self.mBtnGet:setTitleText("Đã gửi quà")
     elseif self.mChargeStatus[index] == 0 then
         self.mBtnGet:setTitleText(TR("立即充值"))
     elseif self.mChargeStatus[index] == 1 then
@@ -221,18 +226,16 @@ function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo, chargeStatus)
     self.mBgSprite:setTexture(shareTextureCache:addImage(uiInfo.bg))
 
     -- label
-    local curCharge = tonumber(self.mChargeNums) or 0
-    local needCharge = tonumber(uiInfo.chargeNum) or 0
+    local curCharge = self.mChargeNums
+    local needCharge = firstRechargePrice(self.mTierPricesVnd, tonumber(uiInfo.chargeNum))
     local tempCount = needCharge - curCharge
-    local cpVndLabel = { [6] = "20.000đ", [30] = "50.000đ", [98] = "100.000đ" }
     if chargeStatus == 2 then
-        self.mLabels[2]:setString("Đã nhận gói quà mốc này trị giá")
-    elseif chargeStatus == 1 or tempCount <= 0 then
-        self.mLabels[2]:setString("Đã đạt mốc — Nhận ngay gói quà trị giá")
-    elseif curCharge <= 0 and cpVndLabel[needCharge] then
-        self.mLabels[2]:setString(string.format("Nạp %s nhận quà giá trị", cpVndLabel[needCharge]))
+        self.mLabels[2]:setString("Quà đã được gửi vào khu quà")
+    elseif tempCount <= 0 then
+        self.mLabels[2]:setString("Đã đạt mốc nạp")
     else
-        self.mLabels[2]:setString(string.format("Nạp thêm %d điểm (mốc %s) nhận quà", tempCount, cpVndLabel[needCharge] or (tostring(needCharge) .. "đ")))
+        local formatted = tostring(tempCount):reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", "")
+        self.mLabels[2]:setString(string.format("Nạp thêm %sđ nữa để nhận quà", formatted))
     end
     self.mLabels[3]:setString(string.format("%s%s", uiInfo.diamond, GetResourceName(ResourcetypeSub.eDiamond)))
 
@@ -470,13 +473,15 @@ function FirstRechargeLayer:responseInitData(result)
             else
                 local tempList = {}
                 for _, num in pairs(result.Value.DrawNums or {}) do -- 再遍历已领取的条目，状态标记为2
-                    tempList[num] = 2
+                    tempList[tonumber(num)] = 2
                 end
 
                 self.mChargeStatus = {}
                 local viewIndex
                 for i, item in ipairs(ChargeConfig.items) do
-                    local tempState = tempList[item.num] or (item.num > result.Value.ChargeNum) and 0 or 1
+                    local key = tonumber(item.num)
+                    local needCharge = firstRechargePrice(self.mTierPricesVnd, key)
+                    local tempState = tempList[key] or (self.mChargeNums < needCharge and 0 or 1)
                     self.mChargeStatus[i] = tempState
                     if tempState ~= 2 and not viewIndex then
                         viewIndex = i
@@ -485,7 +490,8 @@ function FirstRechargeLayer:responseInitData(result)
                 self:setType(viewIndex or 1)
             end
         end
-        self.mChargeNums = result.Value.ChargeNum
+        self.mChargeNums = tonumber(result.Value.PaidVnd) or 0
+        self.mTierPricesVnd = result.Value.TierPricesVnd
         tryRefreshView()
     end
 end

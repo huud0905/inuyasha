@@ -94,7 +94,7 @@ function ChargeSingleLayer:initUI()
     parent:addChild(topupSprite)
 
     local topupValue = ui.newLabel({
-        text        = self.model.value..TR("元"),
+        text        = FormatRechargeVnd(self.model.value),
         font        = _FONT_PANGWA,
         size        = fontSize,
         color       = timeTextColor,
@@ -105,7 +105,7 @@ function ChargeSingleLayer:initUI()
 
     -- 使用此函数设置当前充值最大数值
     self.handler.value = function(to, from)
-        topupValue:setString(to..TR("元"))
+        topupValue:setString(FormatRechargeVnd(to))
     end
 
     -- 充值按钮
@@ -168,11 +168,9 @@ function ChargeSingleLayer:newGiftView(listSize)
         title1Label:align(display.LEFT_CENTER, 5, 75)
         parent:addChild(title1Label)
 
-        -- 当前充值进度 (hiển thị kèm mệnh giá VND)
-        local cpToVnd = { [6] = "20k", [30] = "50k", [98] = "100k", [198] = "200k", [328] = "500k", [648] = "1Tr" }
-        local tierVnd = cpToVnd[tonumber(model["Id"])]
+        -- 当前充值进度 (hiển thị mệnh giá VND)
         local progressLabel = ui.newLabel({
-            text        = tierVnd and string.format("%s (%dđ)", tierVnd, model["Id"]) or string.format("%dđ", model["Id"]),
+            text        = FormatRechargeVnd(RechargeTierIdToVnd(model["Id"])),
             font        = _FONT_PANGWA,
             size        = 22,
             color       = model["Status"] == 0 and cc.c3b(250, 0, 0) or cc.c3b(0, 200, 60),

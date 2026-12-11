@@ -179,15 +179,13 @@
     const { diamonds, cards } = config.products;
     const thresholds = config.vipThresholds;
     $("nap-pricing-diamonds").innerHTML = diamonds.map((p) => {
-      const exp = p.ChargePoint * 10;
-      const vip = thresholds.reduce((level, threshold, index) => exp >= threshold ? index : level, 0);
+      const vip = thresholds.reduce((level, threshold, index) => Number(p.PriceVnd) >= Number(threshold) ? index : level, 0);
       return `
         <tr>
           <td>${escHtml(p.Label)}</td>
           <td>${fmtVnd(p.PriceVnd)}</td>
           <td>${fmtNum(p.GamePoint * p.FirstRatio)}</td>
           <td>${fmtNum(p.GamePoint + p.GiveGamePoint)}</td>
-          <td>${fmtNum(exp)}</td>
           <td>VIP ${fmtNum(vip)}</td>
         </tr>`;
     }).join("");
@@ -199,13 +197,12 @@
         <td>${fmtNum(c.GamePoint)}</td>
         <td>${fmtNum(c.DailyDiamond)}</td>
         <td>${fmtNum(c.GamePoint + c.DailyDiamond * c.ContinueDays)} (${fmtNum(c.ContinueDays)} ngày)</td>
-        <td>${fmtNum(c.ChargePoint * 10)}</td>
       </tr>`).join("");
 
-    $("nap-vip-thresholds").innerHTML = thresholds.slice(1).map((exp, index) => `
+    $("nap-vip-thresholds").innerHTML = thresholds.map((amount, index) => `
       <tr>
-        <td>VIP ${fmtNum(index + 1)}</td>
-        <td>${fmtNum(exp)}</td>
+        <td>VIP ${fmtNum(index)}</td>
+        <td>${fmtNum(amount)}đ</td>
       </tr>`).join("");
 
     $("nap-pricing-tables").classList.remove("hidden");
@@ -248,7 +245,6 @@
                         ? `Gốc ${fmtNum(p.GamePoint)} + Tặng ${fmtNum(bonus)} KC`
                         : "Gói khởi đầu Nạp Đầu"
                     }</div>
-                    <div class="pack-vip">+${fmtNum(p.ChargePoint * 10)} VIP EXP · +${fmtNum(p.ChargePoint)} Điểm Nạp</div>
                   </div>
                   <div>
                     <div class="pack-price">${fmtVnd(p.PriceVnd)}</div>
@@ -282,7 +278,7 @@
                     <div class="pack-name">${escHtml(c.Label)}</div>
                     <div class="pack-dia">Ngay +${fmtNum(c.GamePoint)} KC</div>
                     <div class="pack-bonus">Mỗi ngày nhận thêm +${fmtNum(c.DailyDiamond)} KC suốt 30 ngày</div>
-                    <div class="pack-vip">+${fmtNum(c.ChargePoint * 10)} VIP EXP · Tính mốc Nạp Đầu</div>
+                    <div class="pack-vip">Tính mốc Nạp Đầu</div>
                   </div>
                   <div>
                     <div class="pack-price">${fmtVnd(c.PriceVnd)}</div>

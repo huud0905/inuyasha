@@ -128,6 +128,7 @@ function VipPrivilegeScene:createVipProgressInfo(itemNode, itemIndex)
     local tempProg = require("Common.ProgressBar").new({
         bgImage      = "sc_11.png",
         barImage     = "sc_12.png",
+        showVnd      = true,
         contentSize  = cc.size(280 - offsetX, 22),
         currValue    = curExp,  -- 当前进度
         maxValue     = maxExp, -- 最大值

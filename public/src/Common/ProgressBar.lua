@@ -87,6 +87,7 @@ end
 -- 创建显示进度的label
 if (params.needLabel) then
     self.mPercentView = params.percentView
+    self.mShowVnd = params.showVnd
     local progStr = self:getProgressStr()
     self.mProgressLabel = ui.newLabel({
     text = progStr,
@@ -116,6 +117,9 @@ end
 function ProgressBar:getProgressStr()
     local currVal = tonumber(self.mCurrValue) or 0
     local maxVal = tonumber(self.mMaxValue) or 0
+    if self.mShowVnd then
+        return FormatRechargeVnd(currVal) .. " / " .. FormatRechargeVnd(maxVal)
+    end
     if self.mPercentView == true then
         local percent = maxVal > 0 and math.ceil(currVal / maxVal * 100) or 0
         return string.format("%d%%", percent)

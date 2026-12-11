@@ -4,10 +4,19 @@
   window.ErScenes = window.ErScenes || [];
 
   var tiers = {
-    6: "20k", 30: "50k", 98: "100k", 148: "150k", 198: "200k",
-    260: "300k", 328: "500k", 488: "700k", 648: "1Tr", 976: "1.5Tr", 1296: "2Tr"
+    6: 20000, 30: 50000, 98: 100000, 148: 150000, 198: 200000,
+    260: 300000, 328: 500000, 488: 700000, 648: 1000000, 976: 1500000, 1296: 2000000
   };
   var previews = new WeakMap();
+
+  function formatVnd(value) {
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "đ";
+  }
+
+  function tierVnd(value) {
+    var id = Number(value) || 0;
+    return id >= 10000 ? id : (tiers[id] || id * 2000);
+  }
 
   function sprite(kit, parent, ctx, file, x, y, width, height) {
     var image = kit.img(parent, ctx, file, x, y, width, height);
@@ -37,13 +46,12 @@
 
   function drawRow(kit, stage, list, ctx, scene, row, index) {
     var cell = kit.box(list, 671.5, 95 + 190 * index, 1343, 190);
-    var value = threshold(row);
-    var price = scene.selected === "use" ? "" : tiers[value];
+    var isUse = scene.selected === "use";
 
     kit.text(cell, scene.rowLabel, 130, 50, { size: 38, color: "#ffd45f" });
     var label = kit.numberLabel(stage, 130, 106, {
-      prefix: price ? price + " (" : "",
-      suffix: price ? "đ)" : "đ",
+      suffix: isUse ? " KC" : "",
+      format: isUse ? null : function (value) { return formatVnd(tierVnd(value)); },
       size: 32,
       get: function () { return threshold(row); },
       set: function (next) {
@@ -51,7 +59,7 @@
         row[key] = typeof row[key] === "string" ? String(next) : next;
       }
     });
-    label.title = "Sửa ngưỡng mốc";
+    label.title = isUse ? "Sửa ngưỡng mốc" : "Sửa mã mốc nạp";
     label.style.color = "#ff3b30";
     cell.appendChild(label);
 
@@ -72,7 +80,7 @@
       card.style.fontSize = "28px";
     });
 
-    gameButton(kit, cell, ctx, "Nạp", 1183, 75, 164, 86, 34);
+    gameButton(kit, cell, ctx, scene.selected === "use" ? "Chưa đạt" : "Nạp", 1183, 75, 164, 86, 34);
     sprite(kit, cell, ctx, "c_19.png", 671.5, 184, 1293, 12);
   }
 
@@ -80,9 +88,10 @@
     var rows = ctx.values[config.id];
     if (!Array.isArray(rows)) rows = ctx.values[config.id] = [];
 
+    var isUse = config.selected === "use";
     var preview = previews.get(rows);
     if (!preview) {
-      preview = { points: 50, scrollTop: 0 };
+      preview = { value: isUse ? 50 : 100000, scrollTop: 0 };
       previews.set(rows, preview);
     }
 
@@ -112,16 +121,17 @@
     sprite(kit, stage, ctx, "jchd_4.png", 545, 236, 24, 24);
     kit.text(stage, config.heading, 640, 236, { size: 36, color: "#ffd45f" });
     sprite(kit, stage, ctx, "jchd_5.png", 913, 236, 320, 58);
-    var points = kit.numberLabel(stage, 913, 236, {
-      suffix: " điểm",
+    var amount = kit.numberLabel(stage, 913, 236, {
+      suffix: isUse ? " KC" : "",
+      format: isUse ? null : formatVnd,
       size: 36,
-      get: function () { return preview.points; },
-      set: function (value) { preview.points = value; }
+      get: function () { return preview.value; },
+      set: function (value) { preview.value = value; }
     });
-    points.title = "Sửa số điểm xem trước";
-    points.style.color = "#5ae6e6";
-    points.style.textShadow = "none";
-    points.querySelector(".er-kit-number-value").style.color = "inherit";
+    amount.title = isUse ? "Sửa số KC xem trước" : "Sửa số tiền xem trước";
+    amount.style.color = "#5ae6e6";
+    amount.style.textShadow = "none";
+    amount.querySelector(".er-kit-number-value").style.color = "inherit";
 
     gameButton(kit, stage, ctx, "Nạp Ngay", 1708, 205, 270, 90, 38);
     sprite(kit, stage, ctx, "xshd_3.png", 1213.5, 656.5, 1343, 697);

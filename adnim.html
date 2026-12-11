@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.7</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.8</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4920,6 +4920,10 @@
                 <div class="field">
                   <label>Gói quy đổi (Điểm nạp / ChargePoint)</label>
                   <input type="number" id="charge-manual-point" value="30" min="1">
+                </div>
+                <div class="field">
+                  <label for="charge-manual-vnd">Số tiền thực nhận (đ)</label>
+                  <input type="number" id="charge-manual-vnd" min="0" max="9007199254740991" step="1" placeholder="0 = tặng, không tính doanh thu">
                 </div>
                 <div class="field">
                   <label>Kim Cương thực cộng</label>
@@ -13115,7 +13119,7 @@
 
         for (const o of allOrders) {
           if (o.Status !== 1) continue;
-          const vnd = Number(o.PaidVnd || o.AmountVnd || 0);
+          const vnd = Number(o.OrderId.startsWith("ADM-") ? o.PaidVnd : (o.PaidVnd || o.AmountVnd || 0));
           const ts = Number(o.ConfirmedAt || o.CreatedAt || 0);
           const dIdx = Math.floor((ts + vnOffset) / 86400);
           if (byDay.has(dIdx)) {
@@ -13277,8 +13281,10 @@
                 : o.IsMonthCard
                 ? `Thẻ Tháng #${o.CardId || 1}`
                 : `Gói ${o.ChargePoint} CP`;
-              const vndLine = (o.PaidVnd || o.AmountVnd)
-                ? `<div style="font-size:12px;color:#0284c7;font-weight:800;">${fmtNum(o.PaidVnd || o.AmountVnd)} đ${o.Provider ? ` · ${esc(o.Provider.toUpperCase())}` : ""}</div>`
+              const isManual = o.OrderId.startsWith("ADM-");
+              const vnd = isManual ? o.PaidVnd : (o.PaidVnd || o.AmountVnd);
+              const vndLine = (isManual || vnd)
+                ? `<div style="font-size:12px;color:#0284c7;font-weight:800;">${fmtNum(vnd)} đ${o.Provider ? ` · ${esc(o.Provider.toUpperCase())}` : ""}</div>`
                 : "";
               return `<tr>
                 <td>
@@ -13493,6 +13499,14 @@
       });
 
       // Manual grant presets + live VIP calculator
+      function fillManualVnd() {
+        const input = $("charge-manual-vnd");
+        if (!input || !_vqrConfigCache || input.dataset.edited) return;
+        const cp = Number($("charge-manual-point")?.value);
+        const pack = _vqrConfigCache.products?.diamonds?.find((p) => p.ChargePoint === cp);
+        input.value = String(pack?.PriceVnd ?? 0);
+      }
+
       function updateManualPreview() {
         const box = $("charge-manual-preview");
         if (!box) return;
@@ -13528,6 +13542,8 @@
         const mult = $("charge-manual-x2")?.checked ? 2 : 1;
         if ($("charge-manual-point")) $("charge-manual-point").value = String(cp);
         if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(baseDia * mult);
+        delete $("charge-manual-vnd").dataset.edited;
+        fillManualVnd();
         updateManualPreview();
       });
       $("charge-manual-x2")?.addEventListener("change", () => {
@@ -13538,7 +13554,12 @@
       $("charge-manual-point")?.addEventListener("input", () => {
         const pt = Math.max(1, Number($("charge-manual-point")?.value) || 0);
         if ($("charge-manual-diamond")) $("charge-manual-diamond").value = String(defaultDiaForCp(pt) * ($("charge-manual-x2")?.checked ? 2 : 1));
+        delete $("charge-manual-vnd").dataset.edited;
+        fillManualVnd();
         updateManualPreview();
+      });
+      $("charge-manual-vnd")?.addEventListener("input", (ev) => {
+        ev.currentTarget.dataset.edited = "1";
       });
       $("charge-manual-diamond")?.addEventListener("input", updateManualPreview);
       $("charge-manual-player")?.addEventListener("input", updateManualPreview);
@@ -13615,7 +13636,11 @@
         const diamond = Math.max(1, Number($("charge-manual-diamond")?.value) || chargePoint * 10);
         const note = ($("charge-manual-note")?.value || "").trim();
         if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
-        if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (${chargePoint} điểm nạp) cho ${playerId}?`)) return;
+        const paidVnd = $("charge-manual-vnd").valueAsNumber;
+        if (!Number.isSafeInteger(paidVnd) || paidVnd < 0) {
+          return toast("Vui lòng nhập số tiền thực nhận hợp lệ (0 nếu tặng)!", "err");
+        }
+        if (!confirm(`Xác nhận nạp bù +${fmtNum(diamond)} Kim Cương (gói ${chargePoint} CP) cho ${playerId}?\nSố tiền thực nhận: ${fmtNum(paidVnd)} đ${paidVnd === 0 ? " (tặng, không tính doanh thu)" : ""}`)) return;
         const requestId = "MG-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
         withBusyButton($("btn-charge-manual-grant"), "Đang nạp bù...", async () => {
           const hitPlayer = _allClusterChargePlayers.find((p) => String(p.player_id) === playerId)
@@ -13625,7 +13650,7 @@
           if (targetUrl) {
             res = await apiAt(targetUrl, "charges/reconcile", {
               method: "POST",
-              body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId },
+              body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd },
             });
           } else {
             const clusters = getKnownClusters();
@@ -13634,7 +13659,7 @@
               try {
                 res = await apiAt(cl.url, "charges/reconcile", {
                   method: "POST",
-                  body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId },
+                  body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd },
                 });
                 break;
               } catch (e) {
@@ -13675,6 +13700,7 @@
       function renderPaymentConfig(cfg) {
         if (!cfg) return;
         _vqrConfigCache = cfg;
+        fillManualVnd();
         const badges = $("vqr-status-badges");
         if (badges) {
           badges.innerHTML = [

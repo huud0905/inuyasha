@@ -19,44 +19,7 @@ end)
 
 local MODELID_VIP0 = 16010001
 
-local function formatVipExpDot(num)
-    local n = tonumber(num)
-    if not n or n ~= n then
-        return "0"
-    end
-    local s = string.format("%.0f", math.max(0, math.floor(n)))
-    while true do
-        local nextS, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1.%2")
-        s = nextS
-        if k == 0 then break end
-    end
-    return s
-end
-
-local function addVipExpTag(parent, points, x, y, anchorX)
-    local kind = type(points)
-    if kind ~= "number" and kind ~= "string" then
-        return
-    end
-    local value = tonumber(points)
-    if not value or value ~= value or value <= 0 or value == math.huge then
-        return
-    end
-    local exp = math.max(10, math.floor(value) * 10)
-    local label = ui.newLabel({
-        text = "+" .. formatVipExpDot(exp) .. " VIP EXP",
-        font = _FONT_TITLE,
-        size = 16,
-        color = ColorList.ccGold,
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
-        noAutoFormat = true,
-    })
-    local bounds = label:getContentSize()
-    label:setScale(math.min(1, 180 / math.max(1, bounds.width), 18 / math.max(1, bounds.height)))
-    label:setAnchorPoint(cc.p(anchorX, 0.5))
-    label:setPosition(cc.p(x, y))
-    parent:addChild(label)
+local function addVipExpTag()
 end
 
 function RechargeScene:initRechargeList()
@@ -401,6 +364,7 @@ function RechargeScene:createLeftVip(parent, parentSize)
     self.mVipExpProg = require("Common.ProgressBar").new({
         bgImage = "sc_11.png",
         barImage = "sc_12.png",
+        showVnd = true,
         currValue = 0,  -- 当前进度
         maxValue = 100, -- 最大值
         barType = ProgressBarType.eHorizontal, -- 进度条类型，水平进度／垂直进度条，取值为ProgressBarType的枚举值。
@@ -555,6 +519,7 @@ function RechargeScene:createLeftRechargeTotal(parent, parentSize, activityId)
     local tempProg = require("Common.ProgressBar").new({
         bgImage = "sc_11.png",
         barImage = "sc_12.png",
+        showVnd = true,
         currValue = 0,  -- 当前进度
         maxValue = 100, -- 最大值
         barType = ProgressBarType.eHorizontal, -- 进度条类型，水平进度／垂直进度条，取值为ProgressBarType的枚举值。
@@ -588,7 +553,7 @@ function RechargeScene:createLeftRechargeTotal(parent, parentSize, activityId)
         }
         timeOutSprite:runAction(cc.RepeatForever:create(cc.Sequence:create(array)))
         -- 设置领取奖励的默认进度
-        tempProg:setMaxValue(tempTotalInfo.ChargeTotalDrawNums[1].Id or 0)
+        tempProg:setMaxValue(RechargeTierIdToVnd(tempTotalInfo.ChargeTotalDrawNums[1].Id))
         tempProg:setCurrValue(tempTotalInfo.ChargeTotalReward or 0)
 
         -- 创建奖励列表
@@ -645,7 +610,7 @@ function RechargeScene:createLeftRechargeTotal(parent, parentSize, activityId)
                     clickAction = function()
                         if tempItem.Status ~= 1 then
                             if tempItem.Status == 0 then  -- 不可领取
-                                ui.showFlashView({parent = self, text = string.format(TR("累计充值满%d可以领取该奖励"), tempItem.NeedValue),})
+                                ui.showFlashView({parent = self, text = string.format("Tích nạp đủ %s để nhận quà.", FormatRechargeVnd(RechargeTierIdToVnd(tempItem.Id))),})
                             elseif tempItem.Status == 2 then  -- 以领取
                                 ui.showFlashView({parent = self, text = TR("该奖励已领取"),})
                             end
@@ -660,7 +625,7 @@ function RechargeScene:createLeftRechargeTotal(parent, parentSize, activityId)
             selectItemChanged = function(sender, index)
                 local tempItem = tempTotalInfo.ChargeTotalDrawNums[index + 1]
                 if tempItem then
-                    tempProg:setMaxValue(tempItem.Id or 0)
+                    tempProg:setMaxValue(RechargeTierIdToVnd(tempItem.Id))
                     tempProg:setCurrValue(tempTotalInfo.ChargeTotalReward or 0)
                 end
             end
@@ -720,7 +685,7 @@ function RechargeScene:createLeftSingleRecharge(parent, parentSize, activityId)
 
     -- 活动提示
     local maxSingleLabel = ui.newLabel({
-        text = string.format(TR("单笔充值{FBFE00}%d元{FFFFFF}即可领取"), 100000),
+        text = string.format("Nạp một lần {FBFE00}%s{FFFFFF} để nhận quà", FormatRechargeVnd(100000)),
         x = parentSize.width / 2,
         y = parentSize.height * 0.45,
         font = _FONT_DEFAULT,
@@ -748,7 +713,8 @@ function RechargeScene:createLeftSingleRecharge(parent, parentSize, activityId)
         -- 设置领取奖励的需要的钻石
         local tempItem = tempSingleInfo.ChargeSingleDrawNums[1]
         if tempItem then
-            maxSingleLabel:setString(string.format(TR("单笔充值{FBFE00}%d元{FFFFFF}即可领取"), tempItem.Id))
+            maxSingleLabel:setString(string.format("Nạp một lần {FBFE00}%s{FFFFFF} để nhận quà",
+                FormatRechargeVnd(RechargeTierIdToVnd(tempItem.Id))))
         end
 
         -- 创建奖励列表
@@ -805,7 +771,7 @@ function RechargeScene:createLeftSingleRecharge(parent, parentSize, activityId)
                     clickAction = function()
                         if tempItem.Status ~= 1 then
                             if tempItem.Status == 0 then  -- 不可领取
-                                ui.showFlashView({parent = self, text = string.format(TR("单笔充值%d可以领取该奖励"), tempItem.Id),})
+                                ui.showFlashView({parent = self, text = string.format("Nạp một lần %s để nhận quà.", FormatRechargeVnd(RechargeTierIdToVnd(tempItem.Id))),})
                             elseif tempItem.Status == 2 then  -- 以领取
                                 ui.showFlashView({parent = self, text = TR("该奖励已领取"),})
                             end
@@ -820,7 +786,8 @@ function RechargeScene:createLeftSingleRecharge(parent, parentSize, activityId)
             selectItemChanged = function(sender, index)
                 local tempItem = tempSingleInfo.ChargeSingleDrawNums[index + 1]
                 if tempItem then
-                    maxSingleLabel:setString(string.format(TR("单笔充值{FBFE00}%d元{FFFFFF}即可领取"), tempItem.Id))
+                    maxSingleLabel:setString(string.format("Nạp một lần {FBFE00}%s{FFFFFF} để nhận quà",
+                        FormatRechargeVnd(RechargeTierIdToVnd(tempItem.Id))))
                 end
             end
         })
@@ -1451,13 +1418,13 @@ function RechargeScene:updateLayer()
         local selVipLv = self.mCurSelVipLv ~= 0 and self.mCurSelVipLv or 1
         local needVipExp = calcReachVIPExp(selVipLv)
         if needVipExp > 0 then
-            local formattedExp = formatVipExpDot(needVipExp)
+            local formattedExp = FormatRechargeVnd(needVipExp)
             -- Vip11~20以及以上显示为SVIP1~10
             if selVipLv >= SUPER_VIP_LEVEL then
-                text = string.format("Cần thêm {06ff00}%s {e8ff2c}VIP EXP{ffffff} để lên {fbfe00}SVIP %d",
+                text = string.format("Cần nạp thêm {06ff00}%s{ffffff} để lên {fbfe00}SVIP %d",
                     formattedExp, selVipLv - SUPER_VIP_LEVEL + 1)
             else
-                text = string.format("Cần thêm {06ff00}%s {e8ff2c}VIP EXP{ffffff} để lên {fbfe00}VIP %d",
+                text = string.format("Cần nạp thêm {06ff00}%s{ffffff} để lên {fbfe00}VIP %d",
                     formattedExp, selVipLv)
             end
         end
@@ -1482,8 +1449,8 @@ function RechargeScene:updateLayer()
     if self.mPlayerVipLv < self.mMaxVip then
         curExp, maxExp = calcUpdataVipLvExp()
     else
-        curExp = 100
-        maxExp = 100
+        curExp = NetworkResData:getPlayerInfo().VipEXP
+        maxExp = VipModel.items[self.mMaxVip].expTotal
     end
     --- 计算经验值
     self.mVipExpProg:setMaxValue(maxExp)

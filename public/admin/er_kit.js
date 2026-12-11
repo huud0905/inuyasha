@@ -487,7 +487,8 @@
     }
 
     function display() {
-      draw("span", "er-kit-number-value", options.get() ?? 0);
+      var value = options.get() ?? 0;
+      draw("span", "er-kit-number-value", options.format ? options.format(value) : value);
     }
 
     display();

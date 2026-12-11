@@ -1,5 +1,6 @@
-import { rewardTable } from "./event_rewards.js";
+import { defaultRewardCenter, syncFirstChargeGifts } from "./first_charge.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
+import { getPaymentConfig } from "./vietqr_engine.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -21,7 +22,6 @@ const GOLD = 1112;
 const GOODS = 1605;
 const EXP = 1101;
 const GIFT_GOODS_ID = 16050001;
-const WELCOME_GIFT_ID = "10000000-0000-0000-0099-000000000001";
 const WELCOME_MAIL_ID = "10000000-0000-0000-0099-000000000002";
 const LEVEL_TASK_ID = 2623;
 
@@ -41,14 +41,6 @@ const UNAVAILABLE = "Phần thưởng chưa thể nhận";
 
 function _resource(resource_type, count, model_id = 0) {
   return { ResourceTypeSub: resource_type, ModelId: model_id, Count: count };
-}
-
-function _welcome_resources() {
-  return [
-    _resource(DIAMOND, 50),
-    _resource(GOLD, 10000),
-    _resource(GOODS, 5, GIFT_GOODS_ID),
-  ];
 }
 
 function _online_default(now) {
@@ -845,36 +837,15 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
   }
 
   if (module === "playercharge" && ["chargeinfo", "drawchargebox"].includes(method)) {
-    const feature = "player_charge";
-    let state = load_feature_state(
-      conn,
-      player_id,
-      feature,
-      () => ({ ChargeNum: 0, DrawNums: [] })
-    );
-    if (method === "chargeinfo") {
-      return ok({ ChargeNum: state.ChargeNum, DrawNums: state.DrawNums });
-    }
+    const chargeState = load_feature_state(conn, player_id, "player_charge_events", () => ({}));
+    const info = syncFirstChargeGifts(conn, player_id, chargeState, getPaymentConfig(conn).pricesVnd);
+    if (method === "chargeinfo") return ok(info);
+
     const amount = _integer(args, 0);
-    const tierRewards = rewardTable(conn, "playercharge.tiers", { _resource });
-    if (
-      amount === null ||
-      !Object.prototype.hasOwnProperty.call(tierRewards, amount) ||
-      !(amount <= state.ChargeNum) ||
-      state.DrawNums.includes(amount)
-    ) {
-      return err(UNAVAILABLE);
+    if (Object.hasOwn(info.TierPricesVnd, amount) && info.DrawNums.some((drawn) => Number(drawn) === amount)) {
+      return err("Mốc quà này đã được xử lý.");
     }
-    state.DrawNums.push(amount);
-    return _claim(
-      conn,
-      player_id,
-      feature,
-      state,
-      tierRewards[amount],
-      ctx,
-      { ChargeNum: state.ChargeNum, DrawNums: state.DrawNums }
-    );
+    return err(UNAVAILABLE);
   }
 
   if (module === "earlytaskfinishrecord" && ["getearlytasklist", "drawearlytaskgift"].includes(method)) {
@@ -953,20 +924,7 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
 
   if (module === "reward" && ["rewars", "drawgiftbags"].includes(method)) {
     const feature = "reward_center";
-    let rows = load_feature_state(
-      conn,
-      player_id,
-      feature,
-      () => [
-        {
-          Id: WELCOME_GIFT_ID,
-          Title: "Quà Tân Thủ",
-          Content: "Chào mừng đại hiệp gia nhập Khuyển Dạ Xoa!",
-          SendTime: now,
-          ResourceList: _welcome_resources(),
-        },
-      ]
-    );
+    let rows = load_feature_state(conn, player_id, feature, () => defaultRewardCenter(now));
     if (!Array.isArray(rows)) {
       rows = [];
     }

@@ -354,12 +354,11 @@ function VietQRPayLayer:ctor(params)
     panel:addChild(packLbl)
 
     local totalDia = tonumber(self.mOrder.TotalDiamond) or 0
-    local cp = tonumber(self.mOrder.ChargePoint) or 0
-    local rewardStr = string.format("Nhận: +%s Kim Cương  ·  +%s VIP EXP", fmtNum(totalDia), fmtNum(cp * 10))
+    local rewardStr = string.format("Nhận: +%s Kim Cương", fmtNum(totalDia))
     if self.mOrder.IsFirstDouble then
         rewardStr = rewardStr .. "  (x2 Lần Đầu!)"
     elseif self.mOrder.IsMonthCard then
-        rewardStr = string.format("Kích hoạt 30 ngày + Nhận ngay %s KC (+%s VIP EXP)", fmtNum(totalDia), fmtNum(cp * 10))
+        rewardStr = string.format("Kích hoạt 30 ngày + Nhận ngay %s KC", fmtNum(totalDia))
     end
     local rewLbl = ui.newLabel({
         text  = rewardStr,

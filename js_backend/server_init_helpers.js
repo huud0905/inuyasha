@@ -26,6 +26,8 @@ import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
+import { rewardTable } from "./event_rewards.js";
+import { maxSinglePaidVnd, paidTotalVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ensureStackNumColumns,
   normStackNum,
@@ -1694,18 +1696,15 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
           hasTimedChargeClaim = true;
         }
         if (!hasTimedChargeClaim) {
-          const singleProgress = Math.max(0, Number(tcState.MaxSingle ?? 0));
-          const singleClaimed = new Set(Array.isArray(tcState.SingleClaimedIds) ? tcState.SingleClaimedIds.map(Number) : []);
-          if ([6, 30, 98, 198, 328, 648].some((t) => singleProgress >= t && !singleClaimed.has(t))) {
-            hasTimedChargeClaim = true;
-          }
-        }
-        if (!hasTimedChargeClaim) {
-          const totalProgress = Math.max(0, Number(tcState.ChargeNum ?? 0));
-          const totalClaimed = new Set(Array.isArray(tcState.TotalClaimed) ? tcState.TotalClaimed.map(Number) : []);
-          if ([6, 30, 98, 148, 198, 260, 328, 488, 648, 976, 1296].some((t) => totalProgress >= t && !totalClaimed.has(t))) {
-            hasTimedChargeClaim = true;
-          }
+          const chargeEvents = getFeatState("player_charge_events");
+          const singleProgress = maxSinglePaidVnd(chargeEvents);
+          const singleClaimed = new Set(Array.isArray(tcState.SingleClaimedIds) ? tcState.SingleClaimedIds : []);
+          const totalProgress = paidTotalVnd(chargeEvents);
+          const totalClaimed = new Set(Array.isArray(tcState.TotalClaimed) ? tcState.TotalClaimed : []);
+          hasTimedChargeClaim = rewardTable(conn, "charge.single", {})
+            .some((t) => singleProgress >= tierVnd(t.Id) && !singleClaimed.has(t.Id))
+            || rewardTable(conn, "charge.total", {})
+              .some((t) => totalProgress >= tierVnd(t.Id) && !totalClaimed.has(t.Id));
         }
       }
       const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim || hasTimedChargeClaim;
@@ -1876,14 +1875,22 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     ? `Chiến Binh ${String(pDict.player_id || "").slice(-4) || "0001"}`
     : pDict.player_name;
 
+  const chargeState = mp.loadSharedState(conn, playerId, "player_charge_events", () => ({}));
+  const v = vipFromVnd(paidTotalVnd(chargeState));
+  let vip = pDict.vip;
+  if (v > vip) {
+    conn.execute("UPDATE players SET vip = ? WHERE player_id = ? AND vip < ?", [v, playerId, v]);
+    vip = v;
+  }
+
   const playerInfo = {
     PlayerId: pDict.player_id,
     PlayerName: resolvedPlayerName,
     Lv: pDict.lv,
     Exp: pDict.exp,
     EXP: pDict.exp,
-    Vip: pDict.vip,
-    VIP: pDict.vip,
+    Vip: vip,
+    VIP: vip,
     Gold: pDict.gold,
     Diamond: pDict.diamond,
     VIT: pDict.vit,
@@ -1920,7 +1927,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     Merit: unlimitedVal,
     VITNextRecoverTime: now + 360,
     STANextRecoverTime: now + 900,
-    VipEXP: 0,
+    VipEXP: vipProgressVnd(chargeState, vip),
     PVPInterLv: 0,
     IfDisableSendMsg: false,
     RedBagFund: 0,

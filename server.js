@@ -60,6 +60,7 @@ import {
 import { listRewardTables, saveRewardTable, resetRewardTable } from "./js_backend/event_rewards.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
+import { vipProgressVnd } from "./js_backend/first_charge.js";
 import * as portalApi from "./js_backend/portal_api.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
@@ -78,7 +79,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r505";
+const APP_VERSION = "r506";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6737,7 +6738,7 @@ async function main() {
                 playerId: pid,
                 diamond: Number(ownerRow.diamond || 0),
                 vip: Number(ownerRow.vip || 0),
-                vipExp: Number(cs?.VipEXP || 0),
+                vipExp: vipProgressVnd(cs, ownerRow.vip),
                 firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
               },
             }, 200);

@@ -179,6 +179,24 @@ function string.formatNumberThousands(num)
     return sign .. formatted
 end
 
+function FormatRechargeVnd(amount)
+    return string.formatNumberThousands(amount) .. "đ"
+end
+
+local rechargeTierVnd = {
+    [6] = 20000, [30] = 50000, [98] = 100000, [148] = 150000,
+    [198] = 200000, [260] = 300000, [328] = 500000, [488] = 700000,
+    [648] = 1000000, [976] = 1500000, [1296] = 2000000,
+}
+
+function RechargeTierIdToVnd(id)
+    id = tonumber(id) or 0
+    if id >= 10000 then
+        return id
+    end
+    return rechargeTierVnd[id] or id * 2000
+end
+
 -- Tự động chèn dấu chấm phân cách cho mọi số nguyên lớn (>= 10.000) còn ở dạng raw (vd: 1000000000 -> 1.000.000.000)
 -- Bỏ qua tag màu/ảnh {...}, mã màu #RRGGBB, URL và tên file ảnh.
 function FormatLargeNumbersWithDots(str)

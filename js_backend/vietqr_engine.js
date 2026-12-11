@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import os from "os";
 import * as mp from "./multiplayer_store.js";
+import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -75,21 +76,6 @@ export const CARD_MODELS_BASE = {
     PriceVndB: 60000,
   },
 };
-
-// Moderate friendly VIP progression:
-// 20k (60 EXP) -> VIP 2, 100k (980 EXP) -> VIP 6, 500k (3280 EXP) -> VIP 11, 2M (12960 EXP) -> VIP 15
-export const VIP_EXP_THRESHOLDS = [
-  0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800,
-  3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000,
-];
-
-export function calcVipLevel(vipExp) {
-  let lv = 0;
-  for (let i = 1; i < VIP_EXP_THRESHOLDS.length; i += 1) {
-    if (vipExp >= VIP_EXP_THRESHOLDS[i]) lv = i;
-  }
-  return lv;
-}
 
 const DEFAULT_PRICES_VND = Object.fromEntries([
   ...CHARGE_PRODUCTS_BASE.map((p) => [p.ProductId, p.PriceVndA]),
@@ -275,7 +261,7 @@ export function getPublicPaymentConfig(conn) {
     bonusPercent: cfg.bonusPercent,
     webTopupUrl: `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html`,
     products: getCatalogWithVnd(cfg),
-    vipThresholds: VIP_EXP_THRESHOLDS,
+    vipThresholds: VIP_VND,
   };
 }
 
@@ -1341,7 +1327,7 @@ export function getPublicOrderStatus(conn, codeOrId, opts = {}) {
   const raw = String(codeOrId || "").trim();
   if (!raw) return null;
   const order = findOrderByCodeOrId(conn, { orderId: raw, payCode: raw.toUpperCase() });
-  if (!order) return null;
+  if (!order || (opts?.playerId && String(order.PlayerId) !== String(opts.playerId))) return null;
 
   const now = nowSec();
   let status = safeInt(order.Status, 0);
@@ -1385,12 +1371,15 @@ export function getPublicOrderStatus(conn, codeOrId, opts = {}) {
     Provider: order.Provider || "",
     ReconcileNote: order.ReconcileNote || "",
     VipAfter: safeInt(order.VipAfter, 0),
-    VipEXP: safeInt(order.VipEXP, 0),
   };
   if (includePrivate) {
     out.PlayerId = order.PlayerId || "";
     out.CurrentDiamond = pRow ? safeInt(pRow.diamond, 0) : 0;
     out.CurrentVip = pRow ? safeInt(pRow.vip, 0) : safeInt(order.VipAfter, 0);
+    const chargeState = order.PlayerId
+      ? mp.loadSharedState(conn, order.PlayerId, "player_charge_events", () => ({}))
+      : {};
+    out.VipEXP = vipProgressVnd(chargeState, out.CurrentVip);
   }
   return out;
 }
@@ -1400,6 +1389,14 @@ export function fulfillChargeOrder(conn, options) {
     conn.execute("SAVEPOINT fulfill_charge_order");
     try {
       const res = fulfillChargeOrderInSavepoint(conn, options);
+      if (res.order?.PlayerId) {
+        const pid = res.order.PlayerId;
+        const pRow = mp.getPlayerRow(conn, pid);
+        const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({}));
+        const vipExp = vipProgressVnd(chargeState, pRow?.vip ?? res.order.VipAfter);
+        res.vipExp = vipExp;
+        res.order = { ...res.order, VipEXP: vipExp };
+      }
       conn.execute("RELEASE SAVEPOINT fulfill_charge_order");
       return res;
     } catch (err) {
@@ -1600,7 +1597,8 @@ function fulfillChargeOrderInSavepoint(
   const curVip = safeInt(pRow.vip, 0);
   const nextDiamond = curDiamond + totalDiamond;
   const nextVipExp = safeInt(chargeState.VipEXP, 0) + vipExpGain;
-  const nextVip = Math.max(curVip, calcVipLevel(nextVipExp));
+  const orderPaidVnd = receivedVnd > 0 ? receivedVnd : requiredVnd || spec.PriceVnd;
+  const nextVip = Math.max(curVip, vipFromVnd(paidTotalVnd(chargeState) + orderPaidVnd));
   conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [nextDiamond, nextVip, pid]);
 
   // 2. FirstRecharge (player_charge)
@@ -1722,7 +1720,7 @@ function fulfillChargeOrderInSavepoint(
     CardId: cardId,
     ChargePoint: chargePoint,
     AmountVnd: requiredVnd || spec.PriceVnd,
-    PaidVnd: receivedVnd > 0 ? receivedVnd : requiredVnd || spec.PriceVnd,
+    PaidVnd: orderPaidVnd,
     BaseDiamond: baseDiamond,
     BonusDiamond: bonusDiamond,
     TotalDiamond: totalDiamond,
@@ -1740,7 +1738,7 @@ function fulfillChargeOrderInSavepoint(
   };
 
   chargeState.OrderHistory.unshift(finalRecord);
-  chargeState.OrderHistory = chargeState.OrderHistory.slice(0, 100);
+  trimFirstChargeOrderHistory(chargeState);
   mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
 
   const latestLedger = loadGlobalLedger(conn);
@@ -1749,6 +1747,7 @@ function fulfillChargeOrderInSavepoint(
   if (idx >= 0) latestLedger.orders[idx] = { ...latestLedger.orders[idx], ...finalRecord };
   else latestLedger.orders.unshift(finalRecord);
   saveGlobalLedger(conn, latestLedger);
+  syncFirstChargeGifts(conn, pid, chargeState, getPaymentConfig(conn).pricesVnd);
 
   return {
     ok: true,
@@ -1759,7 +1758,6 @@ function fulfillChargeOrderInSavepoint(
     nextDiamond,
     vipBefore: curVip,
     vipAfter: nextVip,
-    vipExp: nextVipExp,
     isFirstDouble,
     isMonthCard,
     order: finalRecord,

@@ -56,7 +56,7 @@ VipModel = {
         },
         [1] = {
             LV = 1,
-            expTotal = 30,
+            expTotal = 10000,
             equipLvUpTypeID = 2,
             freeRefreshMysteryShopMaxNum = 2,
             ZCSFMaxNum = 8,
@@ -82,7 +82,7 @@ VipModel = {
         },
         [2] = {
             LV = 2,
-            expTotal = 60,
+            expTotal = 20000,
             equipLvUpTypeID = 3,
             freeRefreshMysteryShopMaxNum = 3,
             ZCSFMaxNum = 11,
@@ -108,7 +108,7 @@ VipModel = {
         },
         [3] = {
             LV = 3,
-            expTotal = 150,
+            expTotal = 35000,
             equipLvUpTypeID = 4,
             freeRefreshMysteryShopMaxNum = 3,
             ZCSFMaxNum = 15,
@@ -134,7 +134,7 @@ VipModel = {
         },
         [4] = {
             LV = 4,
-            expTotal = 300,
+            expTotal = 50000,
             equipLvUpTypeID = 5,
             freeRefreshMysteryShopMaxNum = 3,
             ZCSFMaxNum = 20,
@@ -160,7 +160,7 @@ VipModel = {
         },
         [5] = {
             LV = 5,
-            expTotal = 600,
+            expTotal = 70000,
             equipLvUpTypeID = 6,
             freeRefreshMysteryShopMaxNum = 3,
             ZCSFMaxNum = 25,
@@ -186,7 +186,7 @@ VipModel = {
         },
         [6] = {
             LV = 6,
-            expTotal = 980,
+            expTotal = 100000,
             equipLvUpTypeID = 7,
             freeRefreshMysteryShopMaxNum = 4,
             ZCSFMaxNum = 30,
@@ -212,7 +212,7 @@ VipModel = {
         },
         [7] = {
             LV = 7,
-            expTotal = 1400,
+            expTotal = 150000,
             equipLvUpTypeID = 7,
             freeRefreshMysteryShopMaxNum = 4,
             ZCSFMaxNum = 35,
@@ -238,7 +238,7 @@ VipModel = {
         },
         [8] = {
             LV = 8,
-            expTotal = 1980,
+            expTotal = 200000,
             equipLvUpTypeID = 8,
             freeRefreshMysteryShopMaxNum = 4,
             ZCSFMaxNum = 40,
@@ -264,7 +264,7 @@ VipModel = {
         },
         [9] = {
             LV = 9,
-            expTotal = 2400,
+            expTotal = 300000,
             equipLvUpTypeID = 8,
             freeRefreshMysteryShopMaxNum = 4,
             ZCSFMaxNum = 45,
@@ -290,7 +290,7 @@ VipModel = {
         },
         [10] = {
             LV = 10,
-            expTotal = 2800,
+            expTotal = 400000,
             equipLvUpTypeID = 8,
             freeRefreshMysteryShopMaxNum = 4,
             ZCSFMaxNum = 60,
@@ -316,7 +316,7 @@ VipModel = {
         },
         [11] = {
             LV = 11,
-            expTotal = 3280,
+            expTotal = 500000,
             equipLvUpTypeID = 8,
             freeRefreshMysteryShopMaxNum = 5,
             ZCSFMaxNum = 80,
@@ -342,7 +342,7 @@ VipModel = {
         },
         [12] = {
             LV = 12,
-            expTotal = 4800,
+            expTotal = 700000,
             equipLvUpTypeID = 9,
             freeRefreshMysteryShopMaxNum = 5,
             ZCSFMaxNum = 100,
@@ -368,7 +368,7 @@ VipModel = {
         },
         [13] = {
             LV = 13,
-            expTotal = 6480,
+            expTotal = 1000000,
             equipLvUpTypeID = 9,
             freeRefreshMysteryShopMaxNum = 5,
             ZCSFMaxNum = 120,
@@ -394,7 +394,7 @@ VipModel = {
         },
         [14] = {
             LV = 14,
-            expTotal = 9500,
+            expTotal = 1500000,
             equipLvUpTypeID = 9,
             freeRefreshMysteryShopMaxNum = 5,
             ZCSFMaxNum = 140,
@@ -420,7 +420,7 @@ VipModel = {
         },
         [15] = {
             LV = 15,
-            expTotal = 12500,
+            expTotal = 2000000,
             equipLvUpTypeID = 10,
             freeRefreshMysteryShopMaxNum = 6,
             ZCSFMaxNum = 160,
@@ -446,7 +446,7 @@ VipModel = {
         },
         [16] = {
             LV = 16,
-            expTotal = 18000,
+            expTotal = 3000000,
             equipLvUpTypeID = 10,
             freeRefreshMysteryShopMaxNum = 6,
             ZCSFMaxNum = 180,
@@ -472,7 +472,7 @@ VipModel = {
         },
         [17] = {
             LV = 17,
-            expTotal = 25000,
+            expTotal = 4000000,
             equipLvUpTypeID = 10,
             freeRefreshMysteryShopMaxNum = 6,
             ZCSFMaxNum = 200,
@@ -498,7 +498,7 @@ VipModel = {
         },
         [18] = {
             LV = 18,
-            expTotal = 35000,
+            expTotal = 5000000,
             equipLvUpTypeID = 11,
             freeRefreshMysteryShopMaxNum = 7,
             ZCSFMaxNum = 220,
@@ -524,7 +524,7 @@ VipModel = {
         },
         [19] = {
             LV = 19,
-            expTotal = 48000,
+            expTotal = 7000000,
             equipLvUpTypeID = 11,
             freeRefreshMysteryShopMaxNum = 7,
             ZCSFMaxNum = 240,
@@ -550,7 +550,7 @@ VipModel = {
         },
         [20] = {
             LV = 20,
-            expTotal = 65000,
+            expTotal = 10000000,
             equipLvUpTypeID = 11,
             freeRefreshMysteryShopMaxNum = 7,
             ZCSFMaxNum = 255,
