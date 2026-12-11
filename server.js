@@ -73,7 +73,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r494";
+const APP_VERSION = "r495";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4011,7 +4011,7 @@ async function main() {
                 data: {
                   ok: true,
                   server_now: presence.nowSec,
-                  players,
+                  players: players.filter((p) => !snapshotStore?.deletedPlayers.has(String(p.player_id))),
                 },
               };
             }
@@ -4121,9 +4121,15 @@ async function main() {
                 summary: `Xóa người chơi ${result.player_name} (${result.player_id}, S${result.server_id})${result.deleted_account ? " + xóa tài khoản" : ""}`,
                 detail: result,
               });
-              await flushWrites();
+              const deletedPlayerIds = result.deleted_players.map((p) => p.player_id);
+              const flushed = await reqDb.flushWrites({ deletedPlayerIds });
+              if (!flushed.ok || flushed.remaining) {
+                return { status: 503, data: { ok: false, error: "Đã xóa người chơi trên máy chủ nhưng chưa hoàn tất đồng bộ Turso." } };
+              }
               const presence = buildAdminPresenceSnapshot();
-              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
+              const players = admin_engine.listRealPlayers(conn, "", presence)
+                .filter((p) => !deletedPlayerIds.includes(p.player_id) && !snapshotStore?.deletedPlayers.has(String(p.player_id)));
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players } };
             }
             if (sub === "player/delete-batch" && req.method === "POST") {
               const result = admin_engine.deletePlayersBatchAdmin(conn, body);
@@ -4139,9 +4145,15 @@ async function main() {
                   deletedIds: result.deleted.map((d) => d.player_id),
                 },
               });
-              await flushWrites();
+              const deletedPlayerIds = result.deleted.flatMap((d) => d.deleted_players.map((p) => p.player_id));
+              const flushed = await reqDb.flushWrites({ deletedPlayerIds });
+              if (!flushed.ok || flushed.remaining) {
+                return { status: 503, data: { ok: false, error: "Đã xóa người chơi trên máy chủ nhưng chưa hoàn tất đồng bộ Turso." } };
+              }
               const presence = buildAdminPresenceSnapshot();
-              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players: admin_engine.listRealPlayers(conn, "", presence) } };
+              const players = admin_engine.listRealPlayers(conn, "", presence)
+                .filter((p) => !deletedPlayerIds.includes(p.player_id) && !snapshotStore?.deletedPlayers.has(String(p.player_id)));
+              return { status: 200, data: { ok: true, server_now: presence.nowSec, result, players } };
             }
             if (sub === "catalog" && req.method === "GET") {
               const kind = parsedUrl.searchParams.get("kind") || "all";

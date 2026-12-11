@@ -7059,6 +7059,119 @@
         $("login-screen").style.display = "flex";
       });
 
+      let _playersFetchSeq = 0;
+      const RECENTLY_DELETED_TTL_MS = 3 * 60 * 1000;
+      const _recentlyDeletedPlayers = new Map();
+
+      function getPlayerClusterUrl(p, fallbackClusterUrl = "") {
+        return normalizeClusterUrl(
+          p?._clusterUrl || fallbackClusterUrl || API_BASE || defaultApiBase || location.origin
+        );
+      }
+
+      function getPlayerDeleteKey(p, fallbackClusterUrl = "") {
+        const pid = String(p?.player_id || "").trim();
+        if (!pid) return "";
+        return `${getPlayerClusterUrl(p, fallbackClusterUrl)}|${pid}`;
+      }
+
+      function pruneRecentlyDeletedPlayers(nowMs = Date.now()) {
+        for (const [key, exp] of _recentlyDeletedPlayers.entries()) {
+          if (exp <= nowMs) _recentlyDeletedPlayers.delete(key);
+        }
+      }
+
+      function markPlayersRecentlyDeleted(items, fallbackClusterUrl = "") {
+        const nowMs = Date.now();
+        pruneRecentlyDeletedPlayers(nowMs);
+        const exp = nowMs + RECENTLY_DELETED_TTL_MS;
+        for (const item of items || []) {
+          const key = getPlayerDeleteKey(item, fallbackClusterUrl);
+          if (key) _recentlyDeletedPlayers.set(key, exp);
+        }
+      }
+
+      function filterRecentlyDeletedPlayers(players, fallbackClusterUrl = "") {
+        const list = Array.isArray(players) ? players : [];
+        if (_recentlyDeletedPlayers.size === 0) return list;
+        const nowMs = Date.now();
+        pruneRecentlyDeletedPlayers(nowMs);
+        if (_recentlyDeletedPlayers.size === 0) return list;
+        return list.filter((p) => {
+          const key = getPlayerDeleteKey(p, fallbackClusterUrl);
+          return !key || !_recentlyDeletedPlayers.has(key);
+        });
+      }
+
+      function syncAfterPlayerDelete() {
+        const q = ($("player-search")?.value || "").trim();
+        const nextVisible = q ? filterRecentlyDeletedPlayers(lastPlayersDataset) : null;
+        if (DASH && Array.isArray(DASH.players)) {
+          DASH.players = filterRecentlyDeletedPlayers(DASH.players);
+        }
+        renderAll();
+        if (nextVisible) {
+          renderPlayers(nextVisible);
+        } else if (DASH && Array.isArray(DASH.players)) {
+          renderPlayers(DASH.players);
+        }
+        silentRefreshPlayers(true);
+      }
+
+      function patchPlayersEmailLocally(target, oldKey, newEmail, primaryUrl, updatedClusterUrls) {
+        const oldLower = String(oldKey || "").trim().toLowerCase();
+        const targetPid = String(target?.playerId || "");
+        const targetAid = target?.accountId != null && target.accountId !== "" ? String(target.accountId) : "";
+        const cleanPrimaryUrl = normalizeClusterUrl(primaryUrl || API_BASE || defaultApiBase || location.origin);
+        const isEmailField = (k) =>
+          k === "account_key" || k === "email" || k.endsWith("_email") || k.endsWith("_account_key");
+        const patchList = (list) => {
+          if (!Array.isArray(list)) return list;
+          return list.map((p) => {
+            if (!p || typeof p !== "object") return p;
+            const pUrl = getPlayerClusterUrl(p, cleanPrimaryUrl);
+            if (ALL_CLUSTERS_MODE && updatedClusterUrls && !updatedClusterUrls.has(pUrl)) {
+              return p;
+            }
+            const isTargetPlayer = pUrl === cleanPrimaryUrl && Boolean(targetPid) && String(p.player_id) === targetPid;
+            const isSameAccountId =
+              pUrl === cleanPrimaryUrl && Boolean(targetAid) && p.account_id != null && String(p.account_id) === targetAid;
+            const matchesOldKey =
+              Boolean(oldLower) &&
+              Object.keys(p).some(
+                (k) => isEmailField(k) && typeof p[k] === "string" && p[k].trim().toLowerCase() === oldLower
+              );
+            if (!isTargetPlayer && !isSameAccountId && !matchesOldKey) return p;
+            const next = { ...p };
+            let patched = false;
+            for (const k of Object.keys(next)) {
+              if (!isEmailField(k)) continue;
+              if (
+                isTargetPlayer ||
+                isSameAccountId ||
+                (oldLower && typeof next[k] === "string" && next[k].trim().toLowerCase() === oldLower)
+              ) {
+                next[k] = newEmail;
+                patched = true;
+              }
+            }
+            if (!patched && (isTargetPlayer || isSameAccountId)) {
+              next.account_key = newEmail;
+            }
+            return next;
+          });
+        };
+        if (DASH && Array.isArray(DASH.players)) {
+          DASH.players = patchList(DASH.players);
+        }
+        if (Array.isArray(lastPlayersDataset) && lastPlayersDataset.length) {
+          lastPlayersDataset = patchList(lastPlayersDataset);
+          renderPlayers(lastPlayersDataset);
+        } else if (DASH && Array.isArray(DASH.players)) {
+          renderPlayers(DASH.players);
+        }
+      }
+
       function mergeAndSortPlayers(clusterDataList) {
         const mergedPlayers = [];
         const seenPids = new Set();
@@ -7088,7 +7201,7 @@
           _clusterLabel: cl?.label || p._clusterLabel || "",
         }));
         if (!ALL_CLUSTERS_MODE || !cleanUrl) {
-          return tagged;
+          return filterRecentlyDeletedPlayers(tagged, cleanUrl);
         }
         const targetSid = Number(cl?.serverId || 0);
         const kept = (Array.isArray(DASH?.players) ? DASH.players : []).filter((p) => {
@@ -7110,7 +7223,7 @@
         deduped.sort(
           (a, b) => Number(b.fap || 0) - Number(a.fap || 0) || Number(b.lv || 0) - Number(a.lv || 0)
         );
-        return deduped;
+        return filterRecentlyDeletedPlayers(deduped, cleanUrl);
       }
 
       function mergeSingleClusterGuilds(clusterUrl, updatedGuilds) {
@@ -7164,18 +7277,51 @@
       async function fetchPlayersAllClusters(q = "") {
         const path = `players?q=${encodeURIComponent(q)}`;
         if (!ALL_CLUSTERS_MODE) {
-          return await api(path);
+          const res = await api(path);
+          if (Array.isArray(res?.players)) {
+            res.players = filterRecentlyDeletedPlayers(res.players, res._clusterUrl);
+          }
+          return res;
         }
-        const { okList } = await fetchAllClusters(path);
-        if (okList.length === 0) return await api(path);
-        const players = mergeAndSortPlayers(
-          okList.map(({ cl, res }) => ({ cl, players: res.players || [] }))
-        );
+        const { okList, failedList } = await fetchAllClusters(path);
+        if (okList.length === 0) {
+          const res = await api(path);
+          if (Array.isArray(res?.players)) {
+            res.players = filterRecentlyDeletedPlayers(res.players, res._clusterUrl);
+          }
+          return res;
+        }
+        const clusterDataList = okList.map(({ cl, res }) => ({
+          cl,
+          players: filterRecentlyDeletedPlayers(res.players || [], cl.url),
+        }));
+        if (failedList.length > 0) {
+          const prevSource = q
+            ? (Array.isArray(lastPlayersDataset) ? lastPlayersDataset : [])
+            : (Array.isArray(DASH?.players) && DASH.players.length
+                ? DASH.players
+                : (Array.isArray(lastPlayersDataset) ? lastPlayersDataset : []));
+          const cleanedPrev = filterRecentlyDeletedPlayers(prevSource);
+          for (const { cl } of failedList) {
+            const failUrl = normalizeClusterUrl(cl?.url);
+            const failSid = Number(cl?.serverId || 0);
+            const prevClusterRows = cleanedPrev.filter((p) => {
+              const pUrl = normalizeClusterUrl(p._clusterUrl);
+              if (pUrl && failUrl) return pUrl === failUrl;
+              return failSid > 0 && Number(p.server_id) === failSid;
+            });
+            if (prevClusterRows.length > 0) {
+              clusterDataList.push({ cl, players: prevClusterRows });
+            }
+          }
+        }
+        const players = filterRecentlyDeletedPlayers(mergeAndSortPlayers(clusterDataList));
         const serverNow = okList.reduce((mx, x) => Math.max(mx, Number(x.res?.server_now || 0)), 0);
         return { ok: true, players, server_now: serverNow || undefined };
       }
 
       async function loadDashboard() {
+        const playersReqSeq = ++_playersFetchSeq;
         if (!ALL_CLUSTERS_MODE) {
           const res = await api("dashboard");
           DASH = res.data;
@@ -7247,10 +7393,14 @@
           mergedChat.sort((a, b) => Number(a.Timestamp || a.ts || 0) - Number(b.Timestamp || b.ts || 0));
           mergedChargeOrders.sort((a, b) => Number(b.CreatedAt || b.ConfirmedAt || 0) - Number(a.CreatedAt || a.ConfirmedAt || 0));
 
+          const nextPlayers =
+            playersReqSeq === _playersFetchSeq
+              ? filterRecentlyDeletedPlayers(mergedPlayers)
+              : filterRecentlyDeletedPlayers(Array.isArray(DASH?.players) ? DASH.players : []);
           DASH = {
             ...primary,
             giftcodes: mergedGiftcodes.length > 0 ? mergedGiftcodes : (primary.giftcodes || []),
-            players: mergedPlayers,
+            players: nextPlayers,
             guilds: mergedGuilds,
             chatHistory: mergedChat.slice(-100),
             chargeOrders: mergedChargeOrders.length > 0 ? mergedChargeOrders : (primary.chargeOrders || []),
@@ -7270,6 +7420,9 @@
       $("btn-refresh").addEventListener("click", () => {
         withBusyButton($("btn-refresh"), "Đang đồng bộ...", async () => {
           await loadDashboard();
+          if ($("tab-players")?.classList.contains("active")) {
+            await silentRefreshPlayers(true);
+          }
           toast("Đã đồng bộ dữ liệu mới nhất!");
         }, { errPrefix: "Lỗi tải dữ liệu: " });
       });
@@ -9072,7 +9225,7 @@
 
       function renderPlayers(players, opts = {}) {
         if (opts && opts.resetPage) playersCurrentPage = 1;
-        lastPlayersDataset = Array.isArray(players) ? players : [];
+        lastPlayersDataset = filterRecentlyDeletedPlayers(Array.isArray(players) ? players : []);
         autoSyncSsoAccountKeys(lastPlayersDataset);
         renderPlayersSummaryStrip(lastPlayersDataset);
         const filtered = applyPlayerFilterList(lastPlayersDataset);
@@ -9304,8 +9457,13 @@
                   method: "POST",
                   body: { player_ids: pids, delete_account: deleteAccount },
                 });
+                const effUrl = res._clusterUrl || clUrl;
+                markPlayersRecentlyDeleted(
+                  pids.map((pid) => ({ player_id: pid, _clusterUrl: effUrl })),
+                  effUrl
+                );
                 if (Array.isArray(res.players)) {
-                  DASH.players = mergeSingleClusterPlayers(res._clusterUrl || clUrl, res.players);
+                  DASH.players = mergeSingleClusterPlayers(effUrl, res.players);
                 }
                 deletedCount += Number(res.result?.deletedCount || pids.length);
                 deletedAccountsCount += Number(res.result?.deletedAccountsCount || 0);
@@ -9318,15 +9476,20 @@
                   delete_account: deleteAccount,
                 },
               });
+              const effUrl = res._clusterUrl || API_BASE || defaultApiBase || location.origin;
+              markPlayersRecentlyDeleted(
+                targets.map((t) => ({ player_id: t.player_id, _clusterUrl: t._clusterUrl || effUrl })),
+                effUrl
+              );
               if (Array.isArray(res.players)) {
-                DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+                DASH.players = mergeSingleClusterPlayers(effUrl, res.players);
               }
               deletedCount = Number(res.result?.deletedCount || targets.length);
               deletedAccountsCount = Number(res.result?.deletedAccountsCount || 0);
             }
             for (const t of targets) selectedPlayerIds.delete(String(t.player_id));
             closeDeletePlayerModal();
-            renderAll();
+            syncAfterPlayerDelete();
             if ($("tab-db")?.classList.contains("active")) loadDbInspector();
             toast(`Đã xóa ${deletedCount} người chơi${deletedAccountsCount ? ` (+${deletedAccountsCount} tài khoản)` : ""}!`);
           } else {
@@ -9339,12 +9502,21 @@
                 delete_all_account_chars: deleteAllChars,
               },
             });
+            const effUrl = normalizeClusterUrl(
+              res._clusterUrl ||
+              t._clusterUrl ||
+              resolveTargetClusterUrl("player/delete", { player_id: t.player_id }) ||
+              API_BASE ||
+              defaultApiBase ||
+              location.origin
+            );
+            markPlayersRecentlyDeleted([{ player_id: t.player_id, _clusterUrl: effUrl }], effUrl);
             selectedPlayerIds.delete(String(t.player_id));
             if (Array.isArray(res.players)) {
-              DASH.players = mergeSingleClusterPlayers(res._clusterUrl, res.players);
+              DASH.players = mergeSingleClusterPlayers(effUrl, res.players);
             }
             closeDeletePlayerModal();
-            renderAll();
+            syncAfterPlayerDelete();
             if ($("tab-db")?.classList.contains("active")) {
               if ($("db-inspect-query") && $("db-inspect-query").value.trim() === String(t.player_id)) {
                 $("db-inspect-query").value = "";
@@ -9679,15 +9851,17 @@
           const updatedLabels = [`S${ceAdminTarget.serverId}`];
           const skippedLabels = [];
           const failedNotes = [];
+          const primaryUrl = normalizeClusterUrl(
+            primaryRes._clusterUrl ||
+            ceAdminTarget.clusterUrl ||
+            resolveTargetClusterUrl("player/change-email", { player_id: ceAdminTarget.playerId }) ||
+            API_BASE ||
+            defaultApiBase ||
+            location.origin
+          );
+          const updatedClusterUrls = new Set([primaryUrl]);
 
           if (syncAll && oldKey) {
-            const primaryUrl = normalizeClusterUrl(
-              ceAdminTarget.clusterUrl ||
-              resolveTargetClusterUrl("player/change-email", { player_id: ceAdminTarget.playerId }) ||
-              API_BASE ||
-              defaultApiBase ||
-              location.origin
-            );
             const peers = getKnownClusters().filter((cl) => normalizeClusterUrl(cl.url) !== primaryUrl);
             if (peers.length > 0) {
               const peerResults = await Promise.all(
@@ -9714,6 +9888,7 @@
                   skippedLabels.push(tag);
                 } else if (pr.ok) {
                   updatedLabels.push(tag);
+                  updatedClusterUrls.add(normalizeClusterUrl(pr.cl.url));
                 } else {
                   failedNotes.push(`${tag}: ${pr.error}`);
                 }
@@ -9739,6 +9914,7 @@
               : `Đã đổi Email cho ${ceAdminTarget.playerName} sang ${newEmail} (${updatedLabels.join(", ")})!`,
             failedNotes.length ? "err" : "ok"
           );
+          patchPlayersEmailLocally(ceAdminTarget, oldKey, newEmail, primaryUrl, updatedClusterUrls);
           silentRefreshPlayers(true);
         }, { errPrefix: "Lỗi đổi Email: " });
       });
@@ -9753,54 +9929,83 @@
       });
 
       let _playersRefreshInFlight = false;
+      let _playersRefreshQueued = false;
+      let _playersRefreshPromise = null;
       let _lastPlayersRefreshAt = 0;
       async function silentRefreshPlayers(force = false) {
-        if (!ADMIN_KEY || _playersRefreshInFlight || document.hidden) return;
+        if (!ADMIN_KEY || (!force && document.hidden)) return;
+        if (_playersRefreshInFlight) {
+          if (force) {
+            _playersRefreshQueued = true;
+            _playersFetchSeq += 1;
+          }
+          return _playersRefreshPromise;
+        }
         const nowMs = Date.now();
         if (!force && nowMs - _lastPlayersRefreshAt < 8000) return;
         _playersRefreshInFlight = true;
-        try {
-          const q = ($("player-search")?.value || "").trim();
-          const res = await fetchPlayersAllClusters(q);
-          _lastPlayersRefreshAt = Date.now();
-          if (res.server_now) syncPlayersServerClock(res.server_now);
-          if (Array.isArray(res.players)) {
-            if (!q) {
-              DASH.players = res.players;
-              renderOverviewSummary();
-            }
-            renderPlayers(res.players);
+        _playersRefreshPromise = (async () => {
+          try {
+            do {
+              _playersRefreshQueued = false;
+              const reqSeq = ++_playersFetchSeq;
+              try {
+                const q = ($("player-search")?.value || "").trim();
+                const res = await fetchPlayersAllClusters(q);
+                if (reqSeq !== _playersFetchSeq) continue;
+                _lastPlayersRefreshAt = Date.now();
+                if (res.server_now) syncPlayersServerClock(res.server_now);
+                if (Array.isArray(res.players)) {
+                  const cleaned = filterRecentlyDeletedPlayers(res.players, res._clusterUrl);
+                  if (!q) {
+                    DASH.players = cleaned;
+                    renderOverviewSummary();
+                  }
+                  renderPlayers(cleaned);
+                }
+              } catch {
+                // ignore background poll errors
+              }
+            } while (_playersRefreshQueued && ADMIN_KEY);
+          } finally {
+            _playersRefreshInFlight = false;
+            _playersRefreshPromise = null;
           }
-        } catch {
-          // ignore background poll errors
-        } finally {
-          _playersRefreshInFlight = false;
-        }
+        })();
+        return _playersRefreshPromise;
       }
 
       async function searchPlayers() {
         await withBusyButton($("btn-search-players"), "Đang tìm...", async () => {
+          const reqSeq = ++_playersFetchSeq;
           const q = $("player-search").value.trim();
           const res = await fetchPlayersAllClusters(q);
+          if (reqSeq !== _playersFetchSeq) return;
+          _lastPlayersRefreshAt = Date.now();
           if (res.server_now) syncPlayersServerClock(res.server_now);
+          const cleaned = filterRecentlyDeletedPlayers(res.players || [], res._clusterUrl);
           if (!q && Array.isArray(res.players)) {
-            DASH.players = res.players;
+            DASH.players = cleaned;
             renderOverviewSummary();
           }
-          renderPlayers(res.players, { resetPage: true });
+          renderPlayers(Array.isArray(res.players) ? cleaned : res.players, { resetPage: true });
         });
       }
       $("btn-search-players").addEventListener("click", searchPlayers);
       $("btn-refresh-players")?.addEventListener("click", () => {
         withBusyButton($("btn-refresh-players"), "Đang tải...", async () => {
+          const reqSeq = ++_playersFetchSeq;
           const q = $("player-search").value.trim();
           const res = await fetchPlayersAllClusters(q);
+          if (reqSeq !== _playersFetchSeq) return;
+          _lastPlayersRefreshAt = Date.now();
           if (res.server_now) syncPlayersServerClock(res.server_now);
+          const cleaned = filterRecentlyDeletedPlayers(res.players || [], res._clusterUrl);
           if (!q && Array.isArray(res.players)) {
-            DASH.players = res.players;
+            DASH.players = cleaned;
             renderOverviewSummary();
           }
-          renderPlayers(res.players);
+          renderPlayers(Array.isArray(res.players) ? cleaned : res.players);
         });
       });
       $("players-sort-online")?.addEventListener("change", () => {
@@ -9813,7 +10018,7 @@
         if (!document.hidden && ADMIN_KEY && $("tab-players")?.classList.contains("active")) {
           silentRefreshPlayers();
         }
-      }, 30000);
+      }, 15000);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden || !ADMIN_KEY) return;
         if ($("tab-players")?.classList.contains("active")) {
