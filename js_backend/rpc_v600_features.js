@@ -3415,7 +3415,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const defaultPalaceCfg = () => [
       { ActivityId: 1, Id: 1, NeedCharge: 6, ChargeMoney: 6, BuyNum: 150, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060026,1||1112,0,1000000||1605,16050001,150", GetResource: "1606,16060026,1||1112,0,1000000||1605,16050001,150" },
       { ActivityId: 1, Id: 2, NeedCharge: 30, ChargeMoney: 30, BuyNum: 300, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060010,1||1112,0,2500000||1605,16050065,300", GetResource: "1606,16060010,1||1112,0,2500000||1605,16050065,300" },
-      { ActivityId: 1, Id: 3, NeedCharge: 98, ChargeMoney: 98, BuyNum: 600, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060008,1||1606,16060035,35||1605,16050065,600", GetResource: "1606,16060008,1||1606,16060035,35||1605,16050065,600" },
+      { ActivityId: 1, Id: 3, NeedCharge: 98, ChargeMoney: 98, BuyNum: 6000, EndDate: now + 7 * 86400, IsReceive: 0, Reward: "1606,16060008,1||1606,16060035,35||1605,16050065,600", GetResource: "1606,16060008,1||1606,16060035,35||1605,16050065,600" },
     ];
     const st = load_feature_state(conn, playerId, "v600_palace_treasures", () => ({
       ChargeMoney: 0,
@@ -3431,11 +3431,13 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       const prevClaimed = new Set((st.Config || []).filter((c) => toInt(c?.IsReceive, 0) === 2).map((c) => toInt(c?.Id, 0)));
       st.Config = defaultPalaceCfg().map((c) => ({ ...c, IsReceive: prevClaimed.has(c.Id) ? 2 : 0 }));
     }
+    const palaceCfg = defaultPalaceCfg();
     for (const cfg of st.Config) {
       const needVal = toInt(cfg.ChargeMoney ?? cfg.NeedCharge, 10);
       cfg.NeedCharge = needVal;
       cfg.ChargeMoney = needVal;
-      cfg.BuyNum = Math.max(0, toInt(cfg.BuyNum, needVal * 10));
+      cfg.BuyNum = palaceCfg.find((c) => c.Id === toInt(cfg.Id, 0))?.BuyNum
+        ?? Math.max(0, toInt(cfg.BuyNum, needVal * 10));
       const resStr = String(cfg.GetResource || cfg.Reward || "1111,0,200");
       cfg.Reward = resStr;
       cfg.GetResource = resStr;

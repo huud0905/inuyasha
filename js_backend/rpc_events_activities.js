@@ -3646,10 +3646,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Id: 2, ActivityId: 1, ChargeMoney: 6, BuyNum: 399, GetResource: "1402,14021304,3||1401,14011304,3||1606,16060014,1" },
       { Id: 3, ActivityId: 1, ChargeMoney: 30, BuyNum: 599, GetResource: "1606,16060019,1||1605,16050001,200" },
       { Id: 4, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1301,13010510,1||1304,13040510,1" },
-      { Id: 5, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060008,1||1605,16050001,300" },
+      { Id: 5, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060008,1||1605,16050001,300" },
       { Id: 6, ActivityId: 1, ChargeMoney: 98, BuyNum: 888, GetResource: "1602,16020023,1||1116,0,100||1605,16050010,5" },
-      { Id: 7, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060009,1||1603,16030008,3" },
-      { Id: 8, ActivityId: 1, ChargeMoney: 98, BuyNum: 999, GetResource: "1606,16060032,1||1602,16020039,3" },
+      { Id: 7, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060009,1||1603,16030008,3" },
+      { Id: 8, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060032,1||1602,16020039,3" },
     ];
     let state = _state(conn, player_id, feature, { Received: {} });
     if (!state.Received || typeof state.Received !== "object") state.Received = {};
