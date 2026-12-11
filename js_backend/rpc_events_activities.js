@@ -2106,23 +2106,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const singleTiers = rewardTable(conn, "charge.single", {});
     // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
     const totalTiers = rewardTable(conn, "charge.total", {});
-    // Upgraded 8-tier Tích Tiêu with Equip, Gems, Barriers, Pets, Heroes + auto-reset cycle every 100k KC!
-    const USE_CYCLE_CAP = 100000;
+    // 8-tier Tích Tiêu with Equip, Gems, Barriers, Pets, and Heroes.
     const useTiers = rewardTable(conn, "charge.use", {});
-    const normalizeUseCycle = () => {
-      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
-      let changed = false;
-      while (
-        _int(state.UseNum, 0) >= USE_CYCLE_CAP &&
-        useTiers.every((t) => state.UseClaimed.includes(t.Id))
-      ) {
-        state.UseNum = Math.max(0, _int(state.UseNum, 0) - USE_CYCLE_CAP);
-        state.UseClaimed = [];
-        state.UseCycle = _int(state.UseCycle, 0) + 1;
-        changed = true;
-      }
-      if (changed) _save(conn, player_id, feature, state);
-    };
     if (key.endsWith(".getchargedaysinfo")) {
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
       const todayVn = Math.floor((now + 7 * 3600) / 86400);
@@ -2225,7 +2210,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getusetotalinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4403, 6309, 6409] }, end_time);
-      normalizeUseCycle();
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       const useTotal = _int(state.UseNum, 0);
       const list = useTiers.map((t) => ({
         Id: t.Id,
@@ -2237,24 +2222,19 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         HLHKUse: useEnd,
         UseTotalReward: useTotal,
         UseTotalDrawNums: list,
-        UseCycle: _int(state.UseCycle, 0),
+        UseCycle: 0,
       });
     }
     if (key.endsWith(".drawusetotalreward")) {
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4403, 6309, 6409] }, end_time);
       if (_eventClosed(useEnd, now)) return err("Sự kiện đã kết thúc");
-      normalizeUseCycle();
+      if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = useTiers.find((t) => t.Id === tierId);
       if (!tier || state.UseClaimed.includes(tier.Id) || _int(state.UseNum, 0) < tier.Id) {
         return err(_UNAVAILABLE);
       }
       state.UseClaimed.push(tier.Id);
-      if (_int(state.UseNum, 0) >= USE_CYCLE_CAP && useTiers.every((t) => state.UseClaimed.includes(t.Id))) {
-        state.UseNum = Math.max(0, _int(state.UseNum, 0) - USE_CYCLE_CAP);
-        state.UseClaimed = [];
-        state.UseCycle = _int(state.UseCycle, 0) + 1;
-      }
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
