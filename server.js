@@ -78,7 +78,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r497";
+const APP_VERSION = "r498";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2054,9 +2054,17 @@ async function main() {
         conn: baseConn,
         dbManager: db,
         hasWrites: () => false,
-        flushWrites: async () => ({ ok: true, remaining: 0 }),
-        flushWritesFast: async () => ({ ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 }),
-        flushWritesAsync: () => {},
+        flushWrites: async () => {
+          baseConn.commit();
+          return { ok: true, remaining: 0 };
+        },
+        flushWritesFast: async () => {
+          baseConn.commit();
+          return { ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 };
+        },
+        flushWritesAsync: () => {
+          baseConn.commit();
+        },
         cleanup: () => baseConn.close(),
       };
     }
@@ -2077,6 +2085,7 @@ async function main() {
       dbManager: { getConnection: () => nonClosingConn },
       hasWrites: () => recConn.pendingCount() > 0,
       flushWrites: async (ctxOpts = null) => {
+        baseConn.commit();
         const writes = recConn.drainWrites();
         if (writes.length === 0) return { ok: true, remaining: 0 };
         if (ctxOpts?.deletedPlayerIds) {
@@ -2160,6 +2169,7 @@ async function main() {
         return await drainTursoQueue();
       },
       flushWritesFast: async (timeoutMs = 6000, ctxOpts = null) => {
+        baseConn.commit();
         const writes = recConn.drainWrites();
         if (writes.length === 0) {
           return { ok: true, flushed: true, timedOut: false, queuedForRetry: false, flushedCount: 0, remainingCount: 0 };
@@ -2223,6 +2233,7 @@ async function main() {
         return await flushAdminWritesFast(writes, timeoutMs);
       },
       flushWritesAsync: (ctxOpts = null) => {
+        baseConn.commit();
         const writes = recConn.drainWrites();
         if (writes.length === 0) return;
         if (snapshotStore && snapshotStore.isEnabled()) {
