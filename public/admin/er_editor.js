@@ -209,6 +209,7 @@
     const drafts = new Map();
     const origins = new WeakMap();
     const catalog = new Map();
+    const catalogItems = new Map();
     let tables;
     let selectedKey;
     let loading = false;
@@ -248,6 +249,30 @@
       }
     }
 
+    function lookupCatalogItem(type, model, key) {
+      if (!catalog.has(key)) {
+        const lookup = Promise.resolve().then(() => model
+          ? Promise.resolve(loadCatalogItemsByKind("all", String(model))).then((items) =>
+            items.find((item) => Number(item.id) === model && Number(item.rts) === type) ||
+            items.find((item) => Number(item.id) === model))
+          : getVisualCurrencies().find((item) => Number(item.rts) === type))
+          .catch(() => undefined)
+          .then((item) => {
+            if (catalog.get(key) !== lookup) return catalogItems.get(key);
+            if (item) catalogItems.set(key, item);
+            return item;
+          });
+        catalog.set(key, lookup);
+      }
+      return catalog.get(key);
+    }
+
+    function cachePickedItem(type, model, item) {
+      const key = `${Number(type)}:${Number(model)}`;
+      catalogItems.set(key, item);
+      catalog.set(key, Promise.resolve(item));
+    }
+
     function tile(reward, count, onClick) {
       const el = element(null, onClick ? "button" : "div", null, "er-tile");
       if (onClick) {
@@ -278,18 +303,13 @@
         el.setAttribute("aria-label", `${name.textContent}${count == null ? "" : `, ${format(count)}`}`);
       }
 
-      show();
-      if (!catalog.has(key)) {
-        const lookup = model
-          ? Promise.resolve(loadCatalogItemsByKind("all", String(model))).then((items) =>
-            items.find((item) => Number(item.id) === model && Number(item.rts) === type) ||
-            items.find((item) => Number(item.id) === model))
-          : Promise.resolve(getVisualCurrencies().find((item) => Number(item.rts) === type));
-        catalog.set(key, lookup.catch(() => {
-          catalog.delete(key);
-        }));
+      const item = catalogItems.get(key);
+      show(item);
+      if (!item) {
+        lookupCatalogItem(type, model, key).then((resolved) => {
+          if (resolved) show(resolved);
+        });
       }
-      catalog.get(key).then((item) => { if (item) show(item); });
       return el;
     }
 
@@ -322,7 +342,7 @@
             toast("Số lượng phải là số nguyên lớn hơn 0.", "err");
             return;
           }
-          catalog.set(`${item.ResourceTypeSub}:${item.ModelId}`, Promise.resolve(item));
+          cachePickedItem(item.ResourceTypeSub, item.ModelId, item);
           pickerDialog.close();
           apply(item);
           render();
@@ -387,7 +407,7 @@
               ResourceTypeSub: Number(item.ResourceTypeSub),
               ModelId: Number(item.ModelId),
             };
-            catalog.set(`${nextReward.ResourceTypeSub}:${nextReward.ModelId}`, Promise.resolve(item));
+            cachePickedItem(nextReward.ResourceTypeSub, nextReward.ModelId, item);
             dialog.querySelector(".er-large").replaceChildren(tile(nextReward, quantity.value));
             pickerDialog.close();
           },
@@ -971,11 +991,45 @@
 
       if (scene) {
         const board = element(editor, "div", null, "er-board");
+        const requested = new Set();
+        let refreshQueued = false;
+
+        function refreshScene() {
+          if (!board.isConnected) return;
+          const active = document.activeElement;
+          if (modal?.open || pickerDialog.open || document.querySelector("dialog[open]") ||
+              (board.contains(active) && active?.matches("input, textarea, select, [contenteditable]:not([contenteditable='false'])"))) {
+            setTimeout(refreshScene, 100);
+            return;
+          }
+          render();
+        }
+
+        function sceneReward(reward) {
+          const type = Number(reward.ResourceTypeSub);
+          const model = Number(reward.ModelId);
+          const key = `${type}:${model}`;
+          const item = catalogItems.get(key);
+          if (item) return { ...reward, ...item };
+          if (!requested.has(key)) {
+            requested.add(key);
+            lookupCatalogItem(type, model, key).then((resolved) => {
+              if (!resolved || refreshQueued || !board.isConnected) return;
+              refreshQueued = true;
+              setTimeout(refreshScene, 0);
+            });
+          }
+          return reward;
+        }
+
         scene.render(board, {
           values,
           tile,
           openItem,
           pickItem,
+          asset: (p) => resolveAssetUrl(p),
+          visual: (reward) => resolveRewardVisual(sceneReward(reward)),
+          name: (reward) => rewardDisplayName(sceneReward(reward)),
           changed: () => queueMicrotask(() => {
             if (board.isConnected) render();
           }),
