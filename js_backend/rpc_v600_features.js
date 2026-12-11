@@ -989,36 +989,54 @@ function handlePet2(conn, playerId, method, data, ctx) {
 function handlePetShop(conn, playerId, method, data, ctx) {
   const now = nowTs();
   const petCfg = getLuaSingleCfg("PetConfig.lua");
+  const freeRefreshCD = Math.max(1, toInt(petCfg.freeRefreshCD, 7200));
+  const freeRefreshMax = Math.max(0, toInt(petCfg.freeRefreshMax, 5));
+  const refreshDay = Math.floor((now + 25200) / 86400);
   const state = load_feature_state(conn, playerId, "v600_pet_shop", () => ({
-    FreeCount: 5,
+    FreeCount: freeRefreshMax,
     RefreshCount: 0,
+    RefreshDay: refreshDay,
     MaxRefreshCount: 20,
-    LastFreshDate: now + toInt(petCfg.freeRefreshCD, 7200),
+    LastFreshDate: now + freeRefreshCD,
     Revision: 0,
     PetShopGoodsList: buildPetShopList(0),
   }));
+  const refreshDayChanged = state.RefreshDay !== refreshDay;
+  if (refreshDayChanged) {
+    state.RefreshDay = refreshDay;
+    state.RefreshCount = 0;
+  }
+  state.SurplusRefreshNum = Math.max(0, toInt(state.MaxRefreshCount, 20) - toInt(state.RefreshCount, 0));
+
   if (temp_unlimited_config.is_unlimited()) {
     state.FreeCount = Math.max(99, toInt(state.FreeCount, 99));
   }
-  if (toInt(state.LastFreshDate, 0) <= now) {
+  const lastFreshDate = toInt(state.LastFreshDate, 0);
+  if (lastFreshDate <= now) {
+    const elapsedCycles = lastFreshDate > 0 ? Math.floor((now - lastFreshDate) / freeRefreshCD) + 1 : 0;
+    const freeCount = toInt(state.FreeCount, freeRefreshMax);
+    state.FreeCount = Math.max(freeCount, Math.min(freeRefreshMax, freeCount + elapsedCycles));
     state.Revision = toInt(state.Revision, 0) + 1;
     state.PetShopGoodsList = buildPetShopList(state.Revision);
-    state.LastFreshDate = now + toInt(petCfg.freeRefreshCD, 7200);
+    state.LastFreshDate = elapsedCycles > 0 ? lastFreshDate + elapsedCycles * freeRefreshCD : now + freeRefreshCD;
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     if (method === "petshopbuygoods") {
       return err("Cửa Hàng Sủng Vật đã làm mới, vui lòng tải lại danh sách!");
     }
-  } else if (
-    !Array.isArray(state.PetShopGoodsList) ||
-    state.PetShopGoodsList.length === 0 ||
-    !state.PetShopGoodsList[0]?.OutResourceStr ||
-    state.PetShopGoodsList.some((g) => toInt(g.SellTypeId, 0) === 1123) ||
-    !state.PetShopGoodsList.some((g) => toInt(g.GoodsModelId, 0) === 16050096)
-  ) {
-    state.PetShopGoodsList = buildPetShopList(toInt(state.Revision, 0));
+  } else {
+    if (refreshDayChanged) {
+      save_feature_state(conn, playerId, "v600_pet_shop", state);
+    }
+    if (
+      !Array.isArray(state.PetShopGoodsList) ||
+      state.PetShopGoodsList.length === 0 ||
+      !state.PetShopGoodsList[0]?.OutResourceStr ||
+      state.PetShopGoodsList.some((g) => toInt(g.SellTypeId, 0) === 1123) ||
+      !state.PetShopGoodsList.some((g) => toInt(g.GoodsModelId, 0) === 16050096)
+    ) {
+      state.PetShopGoodsList = buildPetShopList(toInt(state.Revision, 0));
+    }
   }
-
-  state.SurplusRefreshNum = Math.max(0, toInt(state.MaxRefreshCount, 20) - toInt(state.RefreshCount, 0));
 
   if (method === "getinfo") {
     save_feature_state(conn, playerId, "v600_pet_shop", state);

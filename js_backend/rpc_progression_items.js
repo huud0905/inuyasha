@@ -15,6 +15,7 @@ import {
   load_feature_state,
   save_feature_state,
   spend_currency,
+  spend_resource_str,
   grant_reward_list,
   hydrate_reward_groups,
   hydrateGemObject,
@@ -715,6 +716,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const item = _dict(value);
     let rewardList = [];
     const hasInvalidFallback = goods.some((g) => _int(g?.SellGoodsModelId, 0) === 27010201);
+    const rebornCfg = _dict(apk_config_engine._load_items("RebornConfig.json")?.[0]);
+    const freeRefreshMax = Math.max(0, _int(rebornCfg.freeRefreshMax, 2));
+    const freeRefreshCD = Math.max(1, _int(rebornCfg.freeRefreshCD, 7200));
     const lastFreshDate = _int(state.LastFreshDate, 0);
     const isExpired = lastFreshDate <= nowSec;
     const shouldRejectBuy = method === "rebornshopbuygoods" && isExpired && lastFreshDate > 0 && goods.length > 0;
@@ -725,10 +729,46 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         return err("Test RPC không được phép ở môi trường production!");
       }
     }
+
+    const elapsedCycles = isExpired && lastFreshDate > 0
+      ? Math.floor((nowSec - lastFreshDate) / freeRefreshCD) + 1
+      : 0;
+    const unlimited = temp_unlimited_config.is_unlimited();
+    let freeCount = unlimited
+      ? freeRefreshMax
+      : Math.min(freeRefreshMax, Math.max(0, _int(state.FreeCount, freeRefreshMax)) + elapsedCycles);
+
+    if (method === "refreshtgoodslist") {
+      const rawPayType = arg(data, 0, null);
+      if (![1, 2, 3, "1", "2", "3"].includes(rawPayType)) {
+        return err("Kiểu làm mới không hợp lệ");
+      }
+      if (!isExpired) {
+        const payType = Number(rawPayType);
+        if (payType === 1) {
+          if (freeCount <= 0 && !unlimited) return err("Đã hết lượt làm mới miễn phí");
+          if (!unlimited) freeCount -= 1;
+        } else if (payType === 2) {
+          const refreshRes = String(rebornCfg.refreshUseResource || "1605,16050010,1");
+          const [okSpend, spentAv, spendErr] = spend_resource_str(conn, player_id, refreshRes, ctx);
+          if (!okSpend) return err(spendErr || "Không đủ Lệnh Làm Mới");
+          Object.assign(avatar, spentAv);
+        } else {
+          const refreshDiamond = Math.max(1, _int(rebornCfg.refreshUseDiamond, 20));
+          const [okSpend, spentAv] = spend_currency(conn, player_id, "diamond", refreshDiamond);
+          if (!okSpend) return err("Kim Cương không đủ");
+          Object.assign(avatar, spentAv);
+        }
+      }
+    }
+
+    state.FreeCount = freeCount;
     if (isExpired || shouldRebuildGoods) {
       goods = buildShopGoods();
-      if (isExpired || method === "refreshtgoodslist") {
-        state.LastFreshDate = nowSec + 7200;
+      if (isExpired) {
+        state.LastFreshDate = elapsedCycles > 0
+          ? lastFreshDate + elapsedCycles * freeRefreshCD
+          : nowSec + freeRefreshCD;
       }
       if (isExpired && method === "rebornshopbuygoods") {
         state.RebornShopGoodsData = goods;
@@ -787,8 +827,8 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       RebornShopGoodsData: goods,
       GoodsList: goods,
       RebornCoin: coin,
-      FreeCount: 5,
-      FreeRefreshMax: 5,
+      FreeCount: state.FreeCount,
+      FreeRefreshMax: freeRefreshMax,
       DiamondCount: 0,
       LastRefreshTime: nowSec,
       LastFreshDate: state.LastFreshDate,
