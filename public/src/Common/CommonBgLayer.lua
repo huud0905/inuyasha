@@ -208,7 +208,7 @@ function CommonBgLayer:ctor(params)
         local isFullSceneBg = (bw >= 1000) and (bh > 0) and (not isBattleOverlay) and (not isPopupFrame) and (not params.bgScaleX) and (not params.bgScaleY)
         local isFramedShortBg = (params.bgSprite == "c_25.jpg")
         useSeparateBackdrop = isFullSceneBg and (display ~= nil) and (display.width ~= nil) and (display.height ~= nil)
-        if not useSeparateBackdrop and params.useBgAsParent and (not params.bgScaleX) and (not params.bgScaleY) and bw > 0 and bh > 0 then
+        if not useSeparateBackdrop and not isBattleOverlay and params.useBgAsParent and (not params.bgScaleX) and (not params.bgScaleY) and bw > 0 and bh > 0 then
             -- Popup/dialog frames keep full Adapter.MinScale (100% Web/APK size) whenever they fit inside Safe Area
             local popW = (scale9Info and scale9Info.originalSize and scale9Info.originalSize.width) or bw
             local popH = (scale9Info and scale9Info.originalSize and scale9Info.originalSize.height) or bh

@@ -84,7 +84,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 10901, OrderNum: 42, IfOpen: 0, Name: "CSKH Nội Địa CN (SDK CN)" },
   { SubModuleId: 4100, OrderNum: 43, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
   { SubModuleId: 5900, OrderNum: 44, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
-  { SubModuleId: 9600, OrderNum: 45, IfOpen: 0, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
+  { SubModuleId: 9600, OrderNum: 45, IfOpen: 1, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
 ];
 
 export const EVENT_PRESETS = [
@@ -727,8 +727,9 @@ export function getAdminModules(conn) {
         overrides: {},
         v600PetMigrated: true,
         cnSdkModulesMigrated: true,
+        cartoonEnabled: true,
       }))
-    : { overrides: {}, v600PetMigrated: true, cnSdkModulesMigrated: true };
+    : { overrides: {}, v600PetMigrated: true, cnSdkModulesMigrated: true, cartoonEnabled: true };
   const overrides = saved.overrides && typeof saved.overrides === "object" ? { ...saved.overrides } : {};
   let dirty = false;
   if (conn && !saved.v600PetMigrated) {
@@ -742,11 +743,16 @@ export function getAdminModules(conn) {
     }
     dirty = true;
   }
+  if (conn && !saved.cartoonEnabled) {
+    delete overrides["9600"];
+    dirty = true;
+  }
   if (dirty && conn) {
     mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", {
       overrides,
       v600PetMigrated: true,
       cnSdkModulesMigrated: true,
+      cartoonEnabled: true,
     });
   }
   const result = DEFAULT_MODULES.map((m) => ({
@@ -848,6 +854,7 @@ export function saveAdminModules(conn, modules) {
     overrides,
     v600PetMigrated: true,
     cnSdkModulesMigrated: true,
+    cartoonEnabled: true,
   });
   return getAdminModules(conn);
 }

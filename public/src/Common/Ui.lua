@@ -1861,7 +1861,6 @@ function ui.newScene(name)
         ["GameBootScene"] = "music_login.mp3",
         ["GameLoginScene"] = "music_login.mp3",
     }
-    local tempMusic = getCurrGameMusicName()
 
     local function onNodeEvent(event)
         if "enter" == event then
@@ -1886,6 +1885,7 @@ function ui.newScene(name)
                     cc.Director:getInstance():purgeCachedData()
                 end
             end
+            local tempMusic = getCurrGameMusicName()
             local tempStr = specialSceneMusic[scene.__cname]
             if tempStr then
                 if tempStr ~= tempMusic then
