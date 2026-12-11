@@ -389,7 +389,7 @@ export function _build_arena_view(conn, player_id, state, ctx) {
     mergedMap.set(pid, {
       ...peer,
       Rank: assigned,
-      IfAllowRank: assigned < my_rank ? 1 : 0,
+      IfAllowRank: my_rank === 1 || assigned < my_rank ? 1 : 0,
       IsSelf: 0,
     });
   }
@@ -400,7 +400,7 @@ export function _build_arena_view(conn, player_id, state, ctx) {
     const row = _round32g_rank_strings({ ...opp }, sid);
     const assigned = allocRank(_safe_int(row.Rank, 0));
     row.Rank = assigned;
-    row.IfAllowRank = assigned < my_rank ? 1 : 0;
+    row.IfAllowRank = my_rank === 1 || assigned < my_rank ? 1 : 0;
     row.IsSelf = 0;
     mergedMap.set(pid, row);
   }
@@ -569,7 +569,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         } else if (rpid === target_pid) {
           row.Rank = my_rank;
         }
-        row.IfAllowRank = rpid !== String(player_id) && _safe_int(row.Rank, 999999) < state.Rank ? 1 : 0;
+        row.IfAllowRank = rpid !== String(player_id) && (state.Rank === 1 || _safe_int(row.Rank, 999999) < state.Rank) ? 1 : 0;
       }
       arena_view.RankList.sort((a, b) => _safe_int(a.Rank, 999999) - _safe_int(b.Rank, 999999));
     }
