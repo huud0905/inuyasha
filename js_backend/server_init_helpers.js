@@ -4040,7 +4040,7 @@ function buildServerlistResponse(serverOrigin, accountId, handoffToken, history,
       Code: 0,
       Message: "Thành công",
       Data: {
-        ServerHistory: history,
+        ServerHistory: history.filter((sid) => serverRows.some((s) => s.ServerID === sid)),
         Server: serverRows.map((s) => {
           const effOrigin =
             s.ApiUrl && /^https?:\/\//i.test(s.ApiUrl) ? s.ApiUrl.replace(/\/+$/, "") : defaultOrigin;

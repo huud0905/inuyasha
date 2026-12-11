@@ -651,6 +651,7 @@
       background: var(--bg-table-head);
     }
     tr:hover td { background: var(--bg-row-hover); }
+    #servers-tbody tr.sv-row.is-hidden { opacity: 0.58; transition: opacity 0.15s ease; }
     .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-subtle); }
     @media (min-width: 901px) {
       .table-wrap {
@@ -4304,7 +4305,7 @@
             </div>
             <div class="callout callout-gold" style="margin-bottom:14px;">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
-              <div>Danh sách máy chủ đồng bộ trực tiếp tới màn hình chọn server trong game. Bật <strong>Bảo trì riêng</strong> sẽ chặn đăng nhập/RPC chỉ trên máy chủ đó mà không ảnh hưởng các máy chủ khác. Máy chủ <strong>S1</strong> luôn được bảo vệ và không thể xóa.</div>
+              <div>Danh sách máy chủ đồng bộ trực tiếp tới màn hình chọn server trong game. Bật <strong>Bảo trì riêng</strong> sẽ chặn đăng nhập/RPC chỉ trên máy chủ đó mà không ảnh hưởng các máy chủ khác. Bật <strong>Ẩn khỏi game</strong> sẽ ẩn máy chủ khỏi danh sách chọn server trong game (Admin vẫn quản lý &amp; mở lại bất cứ lúc nào) — nhớ bấm <strong>Lưu Máy Chủ</strong> để áp dụng. Máy chủ <strong>S1</strong> luôn được bảo vệ và không thể xóa.</div>
             </div>
             <div class="table-wrap">
               <table>
@@ -4314,6 +4315,7 @@
                     <th>Tên Máy Chủ</th>
                     <th>Trạng Thái</th>
                     <th>Bảo Trì</th>
+                    <th>Ẩn khỏi game</th>
                     <th>Lời Nhắn Bảo Trì</th>
                     <th>Backend URL (API riêng)</th>
                     <th>Ngày Mở</th>
@@ -10285,9 +10287,10 @@
             const id = Number(sv.id) || idx + 1;
             const status = sv.status || "normal";
             const maint = Boolean(sv.maintenance);
+            const hidden = Boolean(sv.hidden);
             const isS1 = id === 1;
-            return `<tr class="sv-row" data-idx="${idx}" data-id="${id}">
-              <td><span class="badge ${maint ? "err" : status === "hot" ? "warn" : "ok"}">S${id}</span></td>
+            return `<tr class="sv-row${hidden ? " is-hidden" : ""}" data-idx="${idx}" data-id="${id}">
+              <td style="white-space:nowrap;"><span style="display:inline-flex;align-items:center;gap:4px;"><span class="badge ${maint ? "err" : status === "hot" ? "warn" : "ok"}">S${id}</span><span class="badge warn sv-hidden-badge" style="${hidden ? "" : "display:none;"}">Đang ẩn</span></span></td>
               <td><input type="text" class="sv-name" value="${esc(sv.name || `S${id}`)}" style="min-width:190px;"></td>
               <td>
                 <select class="sv-status" style="width:140px;">
@@ -10298,6 +10301,7 @@
                 </select>
               </td>
               <td><label class="switch"><input type="checkbox" class="sv-maint" ${maint ? "checked" : ""}><span class="slider"></span></label></td>
+              <td><label class="switch" title="Ẩn máy chủ khỏi danh sách chọn server trong game"><input type="checkbox" class="sv-hidden" ${hidden ? "checked" : ""}><span class="slider"></span></label></td>
               <td><input type="text" class="sv-maint-msg" value="${esc(sv.maintenanceMsg || "")}" placeholder="Lời nhắn khi máy chủ bảo trì..." style="min-width:180px;"></td>
               <td><input type="text" class="sv-api-url" value="${esc(sv.apiUrl || "")}" placeholder="Trống = cụm hiện tại (hoặc https://inuyasha-server-s2.onrender.com)" style="min-width:220px;font-size:12px;"></td>
               <td><input type="text" class="sv-open-time" value="${esc(sv.openTime || "")}" placeholder="YYYY-MM-DD HH:mm:ss" style="width:155px;"></td>
@@ -10323,6 +10327,16 @@
             } else if (!chk.checked && sel && sel.value === "maintenance") {
               sel.value = "normal";
             }
+          });
+        });
+
+        tb.querySelectorAll(".sv-hidden").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const tr = chk.closest("tr.sv-row");
+            if (!tr) return;
+            tr.classList.toggle("is-hidden", chk.checked);
+            const badge = tr.querySelector(".sv-hidden-badge");
+            if (badge) badge.style.display = chk.checked ? "" : "none";
           });
         });
 
@@ -10764,6 +10778,7 @@
           name: tr.querySelector(".sv-name").value.trim() || `S${Number(tr.dataset.id) || i + 1}`,
           status: tr.querySelector(".sv-status").value || "normal",
           maintenance: tr.querySelector(".sv-maint").checked,
+          hidden: Boolean(tr.querySelector(".sv-hidden")?.checked),
           maintenanceMsg: tr.querySelector(".sv-maint-msg").value.trim(),
           apiUrl: (tr.querySelector(".sv-api-url")?.value || "").trim().replace(/\/+$/, ""),
           openTime: tr.querySelector(".sv-open-time").value.trim(),
@@ -10779,6 +10794,7 @@
           name: `S${nextId} - Máy Chủ Mới`,
           status: "new",
           maintenance: false,
+          hidden: false,
           maintenanceMsg: "",
           openTime: fmtDateLocal(new Date()),
         });
@@ -10789,6 +10805,9 @@
 
       $("btn-save-servers")?.addEventListener("click", () => {
         const list = collectServersFromDom();
+        if (list.length > 0 && list.every((s) => s.hidden)) {
+          return toast("Không thể ẩn tất cả máy chủ! Phải giữ ít nhất 1 máy chủ hiển thị trong game.", "err");
+        }
         withBusyButton($("btn-save-servers"), "Đang lưu...", async () => {
           const res = await api("servers", { method: "POST", body: { servers: list } });
           DASH.servers = res.servers || list;

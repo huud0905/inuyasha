@@ -71,9 +71,10 @@ export function getPortalOverview(conn, opts = {}) {
   const rawServerId = Math.max(0, mp.safeInt(opts.serverId, 0));
   const lbLimit = Math.max(1, Math.min(20, mp.safeInt(opts.limit, 10)));
   const rawServers = admin_engine.getAdminServers(conn) || [];
-  const validServerIds = new Set(rawServers.map((s) => mp.safeInt(s?.id, 0)).filter((id) => id > 0));
+  const hiddenServerIds = rawServers.filter((s) => s.hidden).map((s) => s.id);
+  const validServerIds = new Set(rawServers.filter((s) => !s.hidden).map((s) => mp.safeInt(s?.id, 0)).filter((id) => id > 0));
   const serverId = rawServerId > 0 && validServerIds.has(rawServerId) ? rawServerId : 0;
-  const cacheKey = `${serverId}:${lbLimit}:${version}`;
+  const cacheKey = `${serverId}:${lbLimit}:${hiddenServerIds.join(",")}:${version}`;
   const nowMs = Date.now();
   const hit = _overviewCache.get(cacheKey);
   if (hit && nowMs - hit.ts < OVERVIEW_CACHE_TTL_MS) {
@@ -81,7 +82,7 @@ export function getPortalOverview(conn, opts = {}) {
   }
 
   const nowSec = nowTs();
-  const servers = rawServers.map((s) => {
+  const servers = rawServers.filter((s) => !s.hidden).map((s) => {
     const maint = admin_engine.getServerMaintenanceInfo(conn, s.id);
     const rawStatus = String(s.status ?? "normal").trim().toLowerCase();
     let statusNum = 1;
@@ -115,8 +116,13 @@ export function getPortalOverview(conn, opts = {}) {
   const recentCutoff = nowSec - 1800; // active in last 30 mins
   const nonBotClause =
     "player_name IS NOT NULL AND TRIM(player_name) != '' AND LOWER(player_id) NOT LIKE 'bot%' AND LOWER(player_id) NOT LIKE 'guest%'";
-  const whereClause = serverId > 0 ? `WHERE server_id = ? AND ${nonBotClause}` : `WHERE ${nonBotClause}`;
-  const baseParams = serverId > 0 ? [serverId] : [];
+  const hiddenServerClause = hiddenServerIds.length
+    ? ` AND (server_id IS NULL OR server_id NOT IN (${hiddenServerIds.map(() => "?").join(",")}))`
+    : "";
+  const whereClause = serverId > 0
+    ? `WHERE server_id = ? AND ${nonBotClause}`
+    : `WHERE ${nonBotClause}${hiddenServerClause}`;
+  const baseParams = serverId > 0 ? [serverId] : hiddenServerIds;
   const fetchLimit = Math.min(200, lbLimit * 4 + 40);
 
   const countRow = conn

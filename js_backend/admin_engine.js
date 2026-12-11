@@ -3405,7 +3405,7 @@ export const DEFAULT_SERVERS = Object.freeze([
 const VALID_SERVER_STATUSES = new Set(["new", "hot", "normal", "maintenance"]);
 
 function cloneDefaultServers() {
-  return DEFAULT_SERVERS.map((s) => ({ ...s }));
+  return DEFAULT_SERVERS.map((s) => ({ ...s, hidden: false }));
 }
 
 function normalizeServerEntry(raw, fallbackId = 1) {
@@ -3446,6 +3446,7 @@ function normalizeServerEntry(raw, fallbackId = 1) {
     maintenanceMsg,
     openTime,
     apiUrl,
+    hidden: Boolean(raw?.hidden),
   };
 }
 
@@ -3467,7 +3468,9 @@ function normalizeServerList(rawList, fallbackList = null) {
       DEFAULT_SERVERS[0];
     byId.set(1, normalizeServerEntry(fallbackS1, 1));
   }
-  return Array.from(byId.values()).sort((a, b) => a.id - b.id);
+  const list = Array.from(byId.values()).sort((a, b) => a.id - b.id);
+  if (list.every((s) => s.hidden)) list[0].hidden = false;
+  return list;
 }
 
 export function getAdminServers(conn) {
@@ -3493,7 +3496,7 @@ export function saveAdminServers(conn, list) {
 }
 
 export function formatServersForClient(serverList) {
-  const list = normalizeServerList(serverList, DEFAULT_SERVERS);
+  const list = normalizeServerList(serverList, DEFAULT_SERVERS).filter((s) => !s.hidden);
   return list.map((s) => {
     const isMaint = Boolean(s.maintenance) || s.status === "maintenance";
     // StartGameScene.lua: ServerState (1: normal, 2: maintenance), ServerHeat (1: normal, 2: new, 3: hot/recommended)
