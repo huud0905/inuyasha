@@ -764,6 +764,9 @@ export async function rollbackAiBackup(conn, backupId, runtimeCtx = {}) {
     message: detailMsg,
     restoredAt: rec.restoredAt,
     restoredAtText: admin_engine.formatVietnamTime(rec.restoredAt),
+    ...(rec.scope === "event_gift" && {
+      eventGift: st.hasOverride ? { key: st.key, value: st.value } : { key: st.key, reset: true },
+    }),
   };
 }
 
@@ -1641,6 +1644,7 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
   // STEP 2: Execute the actual admin mutation
   const args = action.args || {};
   let execResult = null;
+  let eventGift;
   let refreshHint = "dashboard";
 
   if (action.actionType === "send_reward") {
@@ -1705,6 +1709,9 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
       ? saveRewardTable(conn, args.key, args.value)
       : resetRewardTable(conn, args.key);
     execResult = { label: table.label, group: table.group, overridden: table.overridden };
+    eventGift = action.actionType === "update_event_gift"
+      ? { key: table.key, value: table.value }
+      : { key: table.key, reset: true };
     refreshHint = "events";
   } else if (action.actionType === "toggle_event") {
     const list = admin_engine.getAdminEvents(conn);
@@ -1778,6 +1785,7 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
     canRollback: backup.canRollback,
     refreshHint,
     result: execResult,
+    ...(eventGift && { eventGift }),
   };
 }
 

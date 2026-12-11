@@ -1448,6 +1448,27 @@
       }
     }
 
-    return { load };
+    async function reload() {
+      if (!tables) return;
+      try {
+        const result = await api("events/rewards");
+        for (const table of tables) {
+          const draft = drafts.get(table.key);
+          if (!draft) continue;
+          if (equal(draft.value, table.value)) {
+            drafts.delete(table.key);
+          } else {
+            const fresh = result.tables.find((entry) => entry.key === table.key);
+            if (fresh && equal(fresh.value, table.value)) fresh.value = table.value;
+          }
+        }
+        tables = result.tables;
+        render();
+      } catch (error) {
+        toast(error.message, "err");
+      }
+    }
+
+    return { load, reload };
   };
 })();

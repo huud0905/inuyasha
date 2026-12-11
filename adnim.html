@@ -7357,6 +7357,21 @@
         pickerEl: $("er-picker"),
       });
 
+      async function syncAiEventGift(res) {
+        if (!res.eventGift) return "";
+        let message;
+        try {
+          const synced = await api("events/rewards", { method: "POST", body: res.eventGift });
+          message = `Đã đồng bộ ${synced._syncedClusters}/${synced._totalClusters} máy chủ`;
+          toast(message, synced._syncedClusters < synced._totalClusters ? "err" : undefined);
+        } catch (err) {
+          message = `Lỗi đồng bộ quà sự kiện: ${err.message}`;
+          toast(message, "err");
+        }
+        await eventRewardEditor.reload();
+        return message;
+      }
+
       // Tabs
       const MBN_PRIMARY_TABS = new Set(["overview", "players", "rewards", "events"]);
       function activateTab(tabName) {
@@ -15122,6 +15137,7 @@
                 try {
                   const rb = await apiAt(getActiveAiBaseUrl(), "ai/rollback", { method: "POST", body: { backupId: bid } });
                   toast(rb.message || `Đã khôi phục bản sao ${bid}!`);
+                  await syncAiEventGift(rb);
                   await loadAiBackups();
                   loadDashboard().catch(() => {});
                 } catch (err) {
@@ -15181,10 +15197,8 @@
                 ? `<button type="button" class="btn btn-sm ai-inline-rb" style="width:100%;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> Hoàn tác / Khôi phục bản sao ${esc(res.backupId)}</button>`
                 : "";
               statusEl.style.display = "block";
-              const staleNote = $("tab-eventrewards")?.classList.contains("active")
-                ? `<div class="ai-stale-note">Tải lại trang để thấy thay đổi</div>`
-                : "";
-              statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Thực thi thành công! Đã lưu bản sao <code>${esc(res.backupId)}</code> lúc ${esc(res.backupCreatedAtText || "")}.${staleNote}`;
+              const syncMessage = await syncAiEventGift(res);
+              statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"/></svg> Thực thi thành công! Đã lưu bản sao <code>${esc(res.backupId)}</code> lúc ${esc(res.backupCreatedAtText || "")}.${syncMessage ? `<div class="ai-stale-note">${esc(syncMessage)}</div>` : ""}`;
               toast(`AI đã tạo bản sao ${res.backupId} & thực thi xong!`);
               loadAiConfig().catch(() => {});
               loadDashboard().catch(() => {});
@@ -15196,10 +15210,8 @@
                 rbBtn.innerHTML = `${ico("hourglass", "ico-sm")} Đang khôi phục...`;
                 try {
                   const rb = await apiAt(base, "ai/rollback", { method: "POST", body: { backupId: res.backupId } });
-                  const rbStaleNote = $("tab-eventrewards")?.classList.contains("active")
-                    ? `<div class="ai-stale-note">Tải lại trang để thấy thay đổi</div>`
-                    : "";
-                  statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> <strong style="color:var(--green-text);">${esc(rb.message)}</strong>${rbStaleNote}`;
+                  const syncMessage = await syncAiEventGift(rb);
+                  statusEl.innerHTML = `<svg class="ico ico-sm" aria-hidden="true"><use href="#i-undo"/></svg> <strong style="color:var(--green-text);">${esc(rb.message)}</strong>${syncMessage ? `<div class="ai-stale-note">${esc(syncMessage)}</div>` : ""}`;
                   rbBtn.remove();
                   toast(rb.message || "Đã khôi phục bản sao!");
                   loadDashboard().catch(() => {});
