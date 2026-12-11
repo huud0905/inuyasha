@@ -78,7 +78,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r499";
+const APP_VERSION = "r500";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3584,6 +3584,14 @@ async function main() {
         const resetImport = sub === "server-reset/import" && req.method === "POST";
         const resetMutation = req.method === "POST" &&
           (sub === "server-reset/execute" || sub === "server-reset/restore");
+        const resetFailure = (message, error) => {
+          const detail = String(error?.message ?? error)
+            .replace(/\bBearer(?:['"]?\s*[:=]\s*['"]?|\s+)[^\s<>"',;]+/gi, "Bearer [đã ẩn]")
+            .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[token đã ẩn]")
+            .replace(/(?:\b[a-z][a-z\d+.-]*:\/\/|\/\/|\bwww\.)[^\s<>"']+/gi, "[URL đã ẩn]")
+            .slice(0, 300);
+          return `${message}: ${detail}`;
+        };
 
         if ((resetExport || resetImport || resetMutation) && (resetBusy || resetting || shuttingDown)) {
           const error = resetBusy
@@ -3639,7 +3647,7 @@ async function main() {
                 console.error("[ServerReset] Export flush failed", error);
                 return sendJson(res, {
                   ok: false,
-                  error: "Chưa ghi đầy đủ snapshot hoặc hàng đợi Turso, vui lòng thử lại",
+                  error: resetFailure("Chưa ghi đầy đủ snapshot hoặc hàng đợi Turso, vui lòng thử lại", error),
                 }, 503);
               }
             }
@@ -3679,7 +3687,7 @@ async function main() {
             }
             return sendJson(res, {
               ok: false,
-              error: error.status ? error.message : "Thao tác với file sao lưu thất bại",
+              error: resetFailure("Thao tác với file sao lưu thất bại", error),
             }, error.status || 500);
           } finally {
             try {
@@ -3803,7 +3811,7 @@ async function main() {
             console.error("[ServerReset] Operation failed", error);
             return sendJson(res, {
               ok: false,
-              error: error.status ? error.message : "Thao tác reset thất bại",
+              error: resetFailure("Thao tác reset thất bại", error),
             }, error.status || 500, { Connection: "close" });
           } finally {
             conn?.close();

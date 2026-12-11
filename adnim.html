@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.1</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.2</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4033,7 +4033,7 @@
           <div class="card sr-danger-card" id="server-reset-card" style="margin-top:16px;">
             <div class="card-header">
               <h2 style="color:var(--danger);"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Reset Toàn Bộ Máy Chủ</h2>
-              <span class="badge err"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> Áp dụng tất cả cụm máy chủ</span>
+              <span class="badge err"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> Áp dụng cho các cụm đã chọn</span>
             </div>
 
             <div class="grid-2" style="gap:12px;margin-bottom:14px;">
@@ -4047,8 +4047,8 @@
               <div class="callout callout-danger">
                 <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>
                 <div>
-                  <strong style="color:var(--danger);">Sẽ bị xóa sạch trên mọi cụm máy chủ:</strong>
-                  Nhân vật, tiến trình chơi, VIP, đơn nạp, bang hội, bảng xếp hạng, chat và thư cũ. Hệ thống luôn tạo bản sao trước khi xóa và tự khởi động lại tất cả máy chủ.
+                  <strong style="color:var(--danger);">Sẽ bị xóa sạch trên các cụm đã chọn:</strong>
+                  Nhân vật, tiến trình chơi, VIP, đơn nạp, bang hội, bảng xếp hạng, chat và thư cũ. Mỗi cụm đã chọn sẽ tạo bản sao trước khi xóa và tự khởi động lại.
                 </div>
               </div>
             </div>
@@ -10421,6 +10421,7 @@
         previewOkAll: false,
         clusters: [],
         previewRows: [],
+        clusterSelection: new Map(),
         backups: [],
         extraItems: [],
         nextRowId: 1,
@@ -10437,11 +10438,20 @@
         const btn = $("btn-sr-execute");
         if (!btn) return;
         const typed = ($("sr-confirm-input")?.value || "").trim();
-        const canExec = Boolean(srState.previewOkAll && srState.clusters.length > 0 && typed === "RESET");
+        const selected = document.querySelector("#sr-preview-tbody .sr-cluster-check:checked");
+        const canExec = Boolean(srState.previewOkAll && selected && typed === "RESET" && !activeBusyButtons.has(btn));
         btn.disabled = !canExec;
         if (canExec) delete btn.dataset.keepDisabled;
         else btn.dataset.keepDisabled = "true";
       }
+
+      $("sr-preview-tbody")?.addEventListener("change", (ev) => {
+        const checkbox = ev.target.closest(".sr-cluster-check");
+        if (!checkbox) return;
+        const cluster = srState.clusters[Number(checkbox.dataset.index)];
+        if (cluster) srState.clusterSelection.set(cluster.url, checkbox.checked);
+        updateServerResetBtnState();
+      });
 
       function updateSrRestoreBtnStates() {
         const unlocked = ($("sr-restore-confirm")?.value || "").trim() === "KHOIPHUC";
@@ -10663,9 +10673,11 @@
                   players: Number(b.players || 0),
                 });
               }
+              const alreadyReset = c.chargeOrders === 0 && Number.isFinite(c.players) && c.players <= 15;
+              const checked = srState.clusterSelection.get(cl.url) ?? !alreadyReset;
               return `<tr>
-                <td><strong>${esc(cl.label)}</strong></td>
-                <td><span class="badge ok">Sẵn sàng</span></td>
+                <td><label><input type="checkbox" class="sr-cluster-check" data-index="${i}" ${checked ? "checked" : ""}> <strong>${esc(cl.label)}</strong></label></td>
+                <td><span class="badge ok">${alreadyReset ? "đã reset rồi" : "Sẵn sàng"}</span></td>
                 <td>${fmtNum(acc)}</td>
                 <td><strong style="color:var(--danger);">${fmtNum(pl)}</strong></td>
                 <td>${fmtNum(ord)}</td>
@@ -10675,7 +10687,7 @@
             const errMsg = r.reason?.message || String(r.reason || "Lỗi kết nối");
             failed.push({ cl, errMsg });
             return `<tr>
-              <td><strong>${esc(cl.label)}</strong></td>
+              <td><label><input type="checkbox" class="sr-cluster-check" data-index="${i}" ${(srState.clusterSelection.get(cl.url) ?? true) ? "checked" : ""}> <strong>${esc(cl.label)}</strong></label></td>
               <td><span class="badge err">Lỗi</span></td>
               <td colspan="4" style="color:var(--danger);font-size:12px;">${esc(errMsg)}</td>
             </tr>`;
@@ -10930,7 +10942,7 @@
         }, { errPrefix: `Lỗi nạp file .db (${cl.label}): ` });
       });
 
-      $("btn-sr-execute")?.addEventListener("click", () => {
+      $("btn-sr-execute")?.addEventListener("click", async () => {
         if (!srState.previewOkAll || srState.clusters.length === 0) {
           return toast("Vui lòng bấm Xem trước thành công trên tất cả các cụm máy chủ trước!", "err");
         }
@@ -10943,14 +10955,18 @@
         } catch (e) {
           return toast(e.message, "err");
         }
-        const targetClusters = srState.clusters.slice();
+        const targetClusters = Array.from(
+          document.querySelectorAll("#sr-preview-tbody .sr-cluster-check:checked"),
+          (checkbox) => srState.clusters[Number(checkbox.dataset.index)]
+        ).filter(Boolean);
+        if (targetClusters.length === 0) return;
         const clusterNames = targetClusters.map((c) => `• ${c.label}`).join("\n");
         const giftSummary = giftData.resources.length
           ? `${giftData.resources.length} mục (KC: ${fmtNum(giftData.diamond)}, Vàng: ${fmtNum(giftData.gold)}, Vật phẩm thêm: ${srState.extraItems.length})`
           : "Không gửi quà";
         if (
           !confirm(
-            `XÁC NHẬN LẦN CUỐI — RESET TOÀN BỘ ${targetClusters.length} CỤM MÁY CHỦ?\n\n${clusterNames}\n\n• Sẽ xóa sạch nhân vật (${fmtNum(srState.previewRows.totPlayers || 0)}), tiến trình, VIP, đơn nạp (${fmtNum(srState.previewRows.totOrders || 0)}), bang hội, xếp hạng, chat và thư.\n• Giữ nguyên tài khoản, mật khẩu và cấu hình admin.\n• Quà sau reset: ${giftSummary}\n\nMỗi cụm sẽ tự tạo bản sao và tự khởi động lại ngay sau khi Reset!`
+            `XÁC NHẬN LẦN CUỐI — RESET ${targetClusters.length} CỤM MÁY CHỦ ĐÃ CHỌN?\n\n${clusterNames}\n\n• Sẽ xóa sạch nhân vật, tiến trình, VIP, đơn nạp, bang hội, xếp hạng, chat và thư.\n• Giữ nguyên tài khoản, mật khẩu và cấu hình admin.\n• Quà sau reset: ${giftSummary}\n\nMỗi cụm sẽ tự tạo bản sao và tự khởi động lại ngay sau khi Reset!`
           )
         ) {
           return;
@@ -10958,14 +10974,16 @@
 
         const btn = $("btn-sr-execute");
         const giftPayload = { title: giftData.title, content: giftData.content, resources: giftData.resources };
-        withBusyButton(btn, "Đang Reset toàn bộ...", async () => {
+        await withBusyButton(btn, "Đang Reset các cụm đã chọn...", async () => {
+          const checkboxes = document.querySelectorAll("#sr-preview-tbody .sr-cluster-check");
+          checkboxes.forEach((checkbox) => { checkbox.disabled = true; });
           try {
             const settled = await Promise.allSettled(
               targetClusters.map((cl) =>
                 apiAt(cl.url, "server-reset/execute", {
                   method: "POST",
                   body: { confirm: "RESET", gift: giftPayload },
-                  timeoutMs: 120000,
+                  timeoutMs: 300000,
                 })
               )
             );
@@ -10974,6 +10992,12 @@
             const rowsHtml = settled.map((r, i) => {
               const cl = targetClusters[i];
               if (r.status === "fulfilled") {
+                srState.clusterSelection.set(cl.url, false);
+                document.querySelectorAll("#sr-preview-tbody .sr-cluster-check").forEach((checkbox) => {
+                  if (srState.clusters[Number(checkbox.dataset.index)]?.url === cl.url) {
+                    checkbox.checked = false;
+                  }
+                });
                 const res = r.value || {};
                 okList.push(cl.label);
                 return `<tr>
@@ -11029,12 +11053,14 @@
               toast(`Đã Reset thành công toàn bộ ${okList.length} cụm máy chủ! Server đang tự khởi động lại...`);
             }
           } finally {
-            srState.previewOkAll = false;
-            if ($("sr-confirm-input")) $("sr-confirm-input").value = "";
-            if (btn) btn.dataset.keepDisabled = "true";
-            updateServerResetBtnState();
+            checkboxes.forEach((checkbox) => { checkbox.disabled = false; });
+            if (!document.querySelector("#sr-preview-tbody .sr-cluster-check:checked")) {
+              if ($("sr-confirm-input")) $("sr-confirm-input").value = "";
+              btn.dataset.keepDisabled = "true";
+            }
           }
         }, { errPrefix: "Lỗi Reset máy chủ: " });
+        updateServerResetBtnState();
       });
 
       $("sr-backups-list")?.addEventListener("click", (ev) => {
@@ -11061,7 +11087,7 @@
             const res = await apiAt(clUrl, "server-reset/restore", {
               method: "POST",
               body: { confirm: "KHOIPHUC", backupId },
-              timeoutMs: 120000,
+              timeoutMs: 300000,
             });
             if (box) {
               box.style.display = "block";

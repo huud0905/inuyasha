@@ -43,11 +43,11 @@ function database(conn, turso, readAttempts = 1) {
       if (!result) throw new Error("Missing Turso query result");
       return result.rows;
     },
-    async write(statements) {
+    async write(statements, timeoutMs = 60_000) {
       if (statements.length === 0) return;
       if (turso) {
         const results = await turso.executeBatch(statements, {
-          timeoutMs: 60_000,
+          timeoutMs,
           retries: 1,
         });
         if (results.length !== statements.length) throw new Error("Incomplete Turso batch");
@@ -101,6 +101,13 @@ async function readIndex(db) {
     !entry.counts || typeof entry.counts !== "object"
   )) throw new Error("Invalid reset backup index");
   return index;
+}
+
+function keepResetBackups(index) {
+  const newest = index.slice(0, 3);
+  const largest = index.reduce((best, entry) => entry.players > best.players ? entry : best);
+  if (!newest.some((entry) => entry.id === largest.id)) newest.push(largest);
+  return newest;
 }
 
 async function listTables(db) {
@@ -187,12 +194,16 @@ async function restoreStatements(db, tables, entry) {
 }
 
 export async function exportServerReset(conn, turso, file, host, createdAt, isCancelled = () => false) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = database(conn, turso, 4);
-  if (isCancelled()) throw new Error("Export cancelled");
-  const tables = (await listTables(db)).filter((table) => table !== "sessions");
-  const output = new DatabaseSync(file);
+  let stage = "mở SQLite";
+  let output;
   try {
+    const { DatabaseSync } = await import("node:sqlite");
+    const db = database(conn, turso, 4);
+    stage = "đọc danh sách bảng";
+    if (isCancelled()) throw new Error("Export cancelled");
+    const tables = (await listTables(db)).filter((table) => table !== "sessions");
+    stage = "tạo file sao lưu";
+    output = new DatabaseSync(file);
     output.exec("BEGIN");
     output.exec("CREATE TABLE inu_export_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     const meta = output.prepare("INSERT INTO inu_export_meta (key, value) VALUES (?, ?)");
@@ -201,6 +212,7 @@ export async function exportServerReset(conn, turso, file, host, createdAt, isCa
     meta.run("createdAt", String(createdAt));
 
     for (const table of tables) {
+      stage = `xuất bảng ${table}`;
       if (isCancelled()) throw new Error("Export cancelled");
       const pageSize = table === SNAPSHOTS ? 50 : 1000;
       const columns = (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name);
@@ -248,9 +260,13 @@ export async function exportServerReset(conn, turso, file, host, createdAt, isCa
         cursor = rows[rows.length - 1].cursor;
       }
     }
+    stage = "ghi file sao lưu";
     output.exec("COMMIT");
+  } catch (error) {
+    error.message = `${stage}: ${error.message}`;
+    throw error;
   } finally {
-    output.close();
+    output?.close();
   }
 }
 
@@ -273,21 +289,28 @@ function importedRow(backup, columns, row, turso) {
 }
 
 export async function importServerReset(conn, turso, file, host, formatVietnamTime) {
-  const { DatabaseSync } = await import("node:sqlite");
   const db = database(conn, turso);
-  const tables = (await listTables(db)).filter((table) => table !== "sessions");
-  const columns = new Map();
-  for (const table of tables) {
-    columns.set(table, (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name));
-  }
-  const index = await readIndex(db);
   const id = randomUUID().replaceAll("-", "");
   const copied = [];
   let input;
   let localTransaction = false;
   let publishing = false;
+  let index;
+  let stage = "mở SQLite";
 
   try {
+    const { DatabaseSync } = await import("node:sqlite");
+    stage = "đọc danh sách bảng";
+    const tables = (await listTables(db)).filter((table) => table !== "sessions");
+    const columns = new Map();
+    for (const table of tables) {
+      stage = `đọc cấu trúc bảng ${table}`;
+      columns.set(table, (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name));
+    }
+    stage = "đọc danh sách bản sao";
+    index = await readIndex(db);
+
+    stage = "kiểm tra file sao lưu";
     const tableNames = new Set();
     let meta;
     try {
@@ -336,6 +359,7 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
 
     const counts = {};
     for (const table of tables) {
+      stage = `nạp bảng ${table}`;
       const backup = backupName(id, table);
       const target = columns.get(table);
       copied.push(backup);
@@ -361,10 +385,12 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
     input.close();
     input = null;
 
+    stage = "đếm người chơi trong bản sao";
     const players = await countPlayers(db, backupName(id, "players"), backupName(id, SNAPSHOTS));
     const accounts = counts.accounts;
     const createdAtText = formatVietnamTime(nowTs());
-    const nextIndex = [{ id, createdAtText, players, counts }, ...index].slice(0, 3);
+    const nextIndex = keepResetBackups([{ id, createdAtText, players, counts }, ...index]);
+    stage = "ghi danh sách bản sao";
     publishing = true;
     await db.write([putFeature(INDEX, nextIndex)]);
     if (localTransaction) {
@@ -372,7 +398,7 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
       localTransaction = false;
     }
 
-    for (const old of index.slice(2)) {
+    for (const old of index.filter((item) => !nextIndex.some((kept) => kept.id === item.id))) {
       try {
         await db.write(Object.keys(old.counts).map((table) =>
           statement(`DROP TABLE IF EXISTS ${backupName(old.id, table)}`)
@@ -384,12 +410,17 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
     }
     return { ok: true, backupId: id, players, accounts, createdAtText };
   } catch (error) {
-    if (localTransaction) conn.exec("ROLLBACK");
-    if (turso && copied.length > 0) {
-      // A lost response may mean the index write committed; restore it before removing its tables.
-      if (publishing) await db.write([putFeature(INDEX, index)]);
-      await db.write(copied.map((table) => statement(`DROP TABLE IF EXISTS ${table}`)));
+    try {
+      if (localTransaction) conn.exec("ROLLBACK");
+      if (turso && copied.length > 0) {
+        // A lost response may mean the index write committed; restore it before removing its tables.
+        if (publishing) await db.write([putFeature(INDEX, index)]);
+        await db.write(copied.map((table) => statement(`DROP TABLE IF EXISTS ${table}`)));
+      }
+    } catch (cleanupError) {
+      console.error("[ServerReset] Import cleanup failed", cleanupError);
     }
+    error.message = `${stage}: ${error.message}`;
     throw error;
   } finally {
     input?.close();
@@ -439,18 +470,22 @@ export async function applyServerReset(conn, turso, action, body, {
 }) {
   const local = database(conn, null);
   const db = turso ? database(null, turso) : local;
-  const tables = await listTables(db);
-  const localTables = turso ? await listTables(local) : tables;
-  const index = await readIndex(db);
-  const entry = index.find((item) => item.id === body.backupId);
-  if (action === "restore" && !entry) throw new ResetError(404, "Không tìm thấy bản sao lưu");
-
   const id = randomUUID().replaceAll("-", "");
   const copied = [];
   let destructiveAttempted = false;
   let localTransaction = false;
-  let nextIndex = index;
+  let index;
+  let stage = "đọc danh sách bảng";
   try {
+    const tables = await listTables(db);
+    const localTables = turso ? await listTables(local) : tables;
+    stage = "đọc danh sách bản sao";
+    index = await readIndex(db);
+    const entry = index.find((item) => item.id === body.backupId);
+    if (action === "restore" && !entry) throw new ResetError(404, "Không tìm thấy bản sao lưu");
+    let nextIndex = index;
+
+    stage = "mở giao dịch";
     if (!turso) {
       conn.exec("BEGIN IMMEDIATE");
       localTransaction = true;
@@ -461,6 +496,7 @@ export async function applyServerReset(conn, turso, action, body, {
     if (action === "execute") {
       const counts = {};
       for (const table of tables.filter((table) => table !== "sessions")) {
+        stage = `sao lưu bảng ${table}`;
         const backup = backupName(id, table);
         copied.push(backup);
         await db.write([statement(`CREATE TABLE ${backup} AS SELECT * FROM ${name(table)}`)]);
@@ -469,9 +505,11 @@ export async function applyServerReset(conn, turso, action, body, {
           throw new Error(`Backup verification failed: ${table}`);
         }
       }
+      stage = "đếm người chơi trong bản sao";
       const players = await countPlayers(db, backupName(id, "players"), backupName(id, SNAPSHOTS));
       const at = nowTs();
-      nextIndex = [{ id, createdAtText: formatVietnamTime(at), players, counts }, ...index].slice(0, 3);
+      nextIndex = keepResetBackups([{ id, createdAtText: formatVietnamTime(at), players, counts }, ...index]);
+      stage = "chuẩn bị xoá dữ liệu";
       const giftcodes = await readFeature(db, "admin_giftcodes", null);
       if (giftcodes !== null && !Array.isArray(giftcodes)) throw new Error("Invalid giftcode data");
       writes = clearPlayers(tables);
@@ -486,10 +524,12 @@ export async function applyServerReset(conn, turso, action, body, {
       }));
       result = { ok: true, backupId: id, deletedPlayers: players, restarting: true };
     } else {
+      stage = "kiểm tra bản sao";
       writes = await restoreStatements(db, tables, entry);
       result = { ok: true, restoredPlayers: entry.players, restarting: true };
     }
 
+    stage = "chuẩn bị nhật ký";
     const audit = await readFeature(db, AUDIT, { list: [] });
     const previous = Array.isArray(audit) ? audit : audit.list;
     const auditEntry = appendAuditLog(null, {
@@ -501,19 +541,23 @@ export async function applyServerReset(conn, turso, action, body, {
     writes.push(putFeature(AUDIT, { list: [auditEntry, ...(previous ?? [])].slice(0, 200) }));
 
     if (turso && action === "execute") {
+      stage = "ghi danh sách bản sao";
       // Keep the verified copy discoverable even if the destructive commit has an ambiguous result.
       await db.write([putFeature(INDEX, [nextIndex[0], ...index])]);
     }
     writes.push(putFeature(INDEX, nextIndex));
 
     if (turso) {
+      stage = "xoá dữ liệu SQLite cục bộ";
       conn.exec("BEGIN IMMEDIATE");
       localTransaction = true;
       await local.write(clearPlayers(localTables));
       destructiveAttempted = true;
       requireRestart();
     }
-    await db.write(writes);
+    stage = action === "execute" ? "xoá dữ liệu" : "khôi phục dữ liệu";
+    await db.write(writes, 180_000);
+    stage = "commit SQLite cục bộ";
     conn.exec("COMMIT");
     localTransaction = false;
     requireRestart();
@@ -532,13 +576,16 @@ export async function applyServerReset(conn, turso, action, body, {
     }
     return result;
   } catch (error) {
-    if (localTransaction) conn.exec("ROLLBACK");
-    if (turso && !destructiveAttempted) {
-      if (action === "execute" && copied.length > 0) {
+    try {
+      if (localTransaction) conn.exec("ROLLBACK");
+      if (turso && !destructiveAttempted && action === "execute" && copied.length > 0) {
         await db.write([putFeature(INDEX, index)]);
         await db.write(copied.map((table) => statement(`DROP TABLE IF EXISTS ${table}`)));
       }
+    } catch (cleanupError) {
+      console.error("[ServerReset] Reset cleanup failed", cleanupError);
     }
+    error.message = `${stage}: ${error.message}`;
     throw error;
   }
 }
