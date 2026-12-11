@@ -78,7 +78,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r498";
+const APP_VERSION = "r499";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -899,7 +899,8 @@ async function main() {
   let tursoRehydrateAttempts = 0;
   let shuttingDown = false;
   let resetting = false;
-  let resetBusy = false;
+  let resetBusy = "";
+  let resetBusySince = 0;
   let shutdownAcceptingWrites = true;
   let shutdownPromise = null;
   let inFlightOps = 0;
@@ -3585,11 +3586,16 @@ async function main() {
           (sub === "server-reset/execute" || sub === "server-reset/restore");
 
         if ((resetExport || resetImport || resetMutation) && (resetBusy || resetting || shuttingDown)) {
-          return sendJson(res, { ok: false, error: "Máy chủ đang xử lý thao tác sao lưu hoặc reset" }, 503);
+          const error = resetBusy
+            ? `Máy chủ đang ${resetBusy} (đã ${Math.floor((Date.now() - resetBusySince) / 1000)} giây), đợi xong rồi thử lại`
+            : "Máy chủ đang tắt, vui lòng thử lại sau";
+          return sendJson(res, { ok: false, error }, 503);
         }
 
         if (resetExport || resetImport) {
-          resetBusy = true;
+          resetBusy = resetExport ? "tải file .db" : "nạp file .db";
+          resetBusySince = Date.now();
+          const isCancelled = () => resetExport && (res.closed || res.destroyed);
           let tempDir;
           let conn;
           try {
@@ -3613,18 +3619,23 @@ async function main() {
               try {
                 const deadline = Date.now() + 30_000;
                 while (snapshotStore?.flushing || snapshotStore?.inFlightFlushByPlayer.size) {
+                  if (isCancelled()) return;
                   if (Date.now() >= deadline) throw new Error("Snapshot flush timed out");
                   await new Promise((resolve) => setTimeout(resolve, 50));
                 }
+                if (isCancelled()) return;
                 const snapshots = await snapshotStore?.flushDue({ force: true });
+                if (isCancelled()) return;
                 if (snapshots && !snapshots.ok) throw new Error("Snapshot flush failed");
 
                 const drained = await drainTursoQueue({ requireComplete: true });
                 await tursoWriteLockTail;
+                if (isCancelled()) return;
                 if (!drained.ok || tursoWriteQueue.length || tursoStats.droppedErrors) {
                   throw new Error("Turso write queue is incomplete");
                 }
               } catch (error) {
+                if (isCancelled()) return;
                 console.error("[ServerReset] Export flush failed", error);
                 return sendJson(res, {
                   ok: false,
@@ -3644,7 +3655,8 @@ async function main() {
             }
 
             const createdAt = Math.floor(Date.now() / 1000);
-            await exportServerReset(conn, turso, file, host, createdAt);
+            await exportServerReset(conn, turso, file, host, createdAt, isCancelled);
+            if (isCancelled()) return;
             const stamp = admin_engine.formatVietnamTime(createdAt).slice(0, 16)
               .replace(/[-:]/g, "").replace(" ", "-");
             const filename = `inuyasha-${host.replace(/[^a-z0-9.-]/g, "_")}-${stamp}.db`;
@@ -3659,6 +3671,7 @@ async function main() {
             await pipeline(fs.createReadStream(file), res);
             return;
           } catch (error) {
+            if (isCancelled()) return;
             console.error("[ServerReset] Backup transfer failed", error);
             if (res.headersSent || res.destroyed) {
               if (!res.destroyed) res.destroy(error);
@@ -3677,7 +3690,7 @@ async function main() {
               } catch (error) {
                 console.error("[ServerReset] Could not remove temporary backup", error);
               } finally {
-                resetBusy = false;
+                resetBusy = "";
               }
             }
           }
@@ -3688,11 +3701,14 @@ async function main() {
         if (req.method === "POST") {
           const maxAdminBytes =
             sub === "servers/import" || sub === "backup/restore" || sub === "backup/import" ? 25 * 1024 * 1024 : 2 * 1024 * 1024;
-          if (resetMutation) resetBusy = true;
+          if (resetMutation) {
+            resetBusy = "reset/khôi phục";
+            resetBusySince = Date.now();
+          }
           try {
             bodyStr = await readBody(req, maxAdminBytes);
           } finally {
-            if (resetMutation) resetBusy = false;
+            if (resetMutation) resetBusy = "";
           }
           if (bodyStr) {
             try { body = JSON.parse(bodyStr); } catch {
@@ -3732,6 +3748,7 @@ async function main() {
             return sendJson(res, { ok: false, error: "Cần SQLite trên đĩa để giữ backup sau khi khởi động lại" }, 503);
           }
 
+          resetBusy = "reset/khôi phục";
           resetting = true;
           shuttingDown = true;
           const dropped = tursoStats.droppedErrors;
@@ -3824,6 +3841,7 @@ async function main() {
                 res.once("close", exitAfterResponse);
               }
             } else {
+              resetBusy = "";
               resetting = false;
               shuttingDown = false;
               if (snapshotStore) {

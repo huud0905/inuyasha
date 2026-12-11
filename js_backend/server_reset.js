@@ -35,11 +35,11 @@ const statement = (sql, params = []) => ({ sql, params });
 const name = (identifier) => `"${String(identifier).replaceAll('"', '""')}"`;
 const backupName = (id, table) => name(`zz_reset_${id}_${table}`);
 
-function database(conn, turso) {
+function database(conn, turso, readAttempts = 1) {
   return {
     async read(sql, params = []) {
       if (!turso) return conn.execute(sql, params).fetchall();
-      const [result] = await turso.executeBatch([statement(sql, params)], { retries: 1 });
+      const [result] = await turso.executeBatch([statement(sql, params)], { retries: readAttempts });
       if (!result) throw new Error("Missing Turso query result");
       return result.rows;
     },
@@ -186,9 +186,10 @@ async function restoreStatements(db, tables, entry) {
   return writes;
 }
 
-export async function exportServerReset(conn, turso, file, host, createdAt) {
+export async function exportServerReset(conn, turso, file, host, createdAt, isCancelled = () => false) {
   const { DatabaseSync } = await import("node:sqlite");
-  const db = database(conn, turso);
+  const db = database(conn, turso, 4);
+  if (isCancelled()) throw new Error("Export cancelled");
   const tables = (await listTables(db)).filter((table) => table !== "sessions");
   const output = new DatabaseSync(file);
   try {
@@ -200,6 +201,8 @@ export async function exportServerReset(conn, turso, file, host, createdAt) {
     meta.run("createdAt", String(createdAt));
 
     for (const table of tables) {
+      if (isCancelled()) throw new Error("Export cancelled");
+      const pageSize = table === SNAPSHOTS ? 50 : 1000;
       const columns = (await db.read(`PRAGMA table_info(${name(table)})`)).map((row) => row.name);
       const rowid = ["_rowid_", "rowid", "oid"].find((alias) =>
         !columns.some((column) => column.toLowerCase() === alias)
@@ -222,13 +225,16 @@ export async function exportServerReset(conn, turso, file, host, createdAt) {
       const key = `src.${name(rowid)}`;
       let cursor = null;
       for (;;) {
+        if (!turso) await new Promise((resolve) => setImmediate(resolve));
+        if (isCancelled()) throw new Error("Export cancelled");
         const rows = await db.read(
           `SELECT CAST(${key} AS TEXT) AS cursor, ${projection}
              FROM ${name(table)} AS src
              ${cursor === null ? "" : `WHERE ${key} > CAST(? AS INTEGER)`}
-            ORDER BY ${key} LIMIT 32`,
+            ORDER BY ${key} LIMIT ${pageSize}`,
           cursor === null ? [] : [cursor]
         );
+        if (isCancelled()) throw new Error("Export cancelled");
         for (const row of rows) {
           insert.run(...columns.map((_, i) => {
             const value = row[`v${i}`];
@@ -238,7 +244,7 @@ export async function exportServerReset(conn, turso, file, host, createdAt) {
             return value;
           }));
         }
-        if (rows.length < 32) break;
+        if (rows.length < pageSize) break;
         cursor = rows[rows.length - 1].cursor;
       }
     }
@@ -338,10 +344,11 @@ export async function importServerReset(conn, turso, file, host, formatVietnamTi
       counts[table] = verifiedCount(input.prepare(`SELECT COUNT(*) AS n FROM ${source}`).get());
       const scan = input.prepare(`SELECT ${target.map(name).join(", ")} FROM ${source}`);
       scan.setReadBigInts(true);
+      const batchSize = table === SNAPSHOTS ? 20 : 200;
       let batch = [];
       for (const row of scan.iterate()) {
         batch.push(importedRow(backup, target, row, turso));
-        if (batch.length === 32) {
+        if (batch.length === batchSize) {
           await db.write(batch);
           batch = [];
         }
