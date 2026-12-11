@@ -40,38 +40,23 @@
       }
       .er-tree-mile-plus:hover { opacity: 1; border-color: #ffe46b; background: rgba(0,0,0,.85); }
       .er-tree-bar-row {
-        display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 10px;
-        margin-bottom: 10px; border-bottom: 1px solid #252b35; font-size: 13px;
+        display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 8px;
+        margin-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 13px;
       }
-      .er-tree-bar-label { color: #b7c0ce; font-weight: 600; }
-      .er-tree-page-sep { color: #5d6675; }
-      .er-tree-page-link {
-        background: transparent; border: 1px solid #343c4a; color: #c8d0dc; border-radius: 4px;
-        padding: 2px 9px; font-size: 13px; cursor: pointer;
+      .er-tree-bar-label,.er-tree-page-sep { color: var(--muted); }
+      .er-tree-bar-label { font-weight: 600; }
+      .er-tree-page-link,.er-tree-pool-add {
+        background: var(--bg-chip); border: 1px solid var(--border-chip);
+        color: var(--text); border-radius: 8px; padding: 3px 9px;
+        font-size: 13px; cursor: pointer;
       }
-      .er-tree-page-link:hover { border-color: #ffd84a; color: #fff; }
-      .er-tree-page-link.active { background: #8a6518; border-color: #ffd84a; color: #fff; font-weight: 700; }
-      .er-tree-pool-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-      .er-tree-pool-title { font-size: 13px; font-weight: 700; color: #ffd84a; }
-      .er-tree-pool-add {
-        background: #232a36; border: 1px solid #445066; color: #ffe46b; border-radius: 4px;
-        width: 26px; height: 24px; font-size: 16px; font-weight: bold; line-height: 1; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center; padding: 0;
+      .er-tree-page-link:hover,.er-tree-pool-add:hover { border-color: var(--gold); }
+      .er-tree-page-link.active {
+        background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700;
       }
-      .er-tree-pool-add:hover { background: #303a4a; border-color: #ffd84a; }
-      .er-tree-pool-list { display: flex; flex-wrap: wrap; gap: 10px; }
-      .er-tree-pool-item {
-        background: #1b2028; border: 1px solid #2b3340; border-radius: 6px; padding: 6px;
-        display: flex; flex-direction: column; align-items: center; gap: 4px;
-      }
-      .er-tree-pool-pct { font-size: 11px; font-weight: 700; color: #9ee089; }
-      .er-tree-pool-w {
-        width: 62px; box-sizing: border-box; background: #101318; border: 1px solid #394354;
-        border-radius: 3px; color: #eef2f7; font-size: 11px; text-align: center;
-        padding: 2px 4px; appearance: textfield;
-      }
-      .er-tree-pool-w::-webkit-inner-spin-button,
-      .er-tree-pool-w::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      .er-tree-pool-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .er-tree-pool-title,.er-tree-pool-add { font-weight: 700; color: var(--gold); }
+      .er-tree-pool-title { font-size: 13px; }
     `;
   }
 
@@ -183,44 +168,35 @@
       });
     }).title = "Thêm vật phẩm rung cây";
 
-    var total = poolList.reduce(function (sum, item) {
-      return sum + (Number(item.weight) || 0);
-    }, 0);
-    var grid = element(bar, "div", "er-tree-pool-list");
-
-    poolList.forEach(function (item, index) {
-      var wrap = element(grid, "div", "er-tree-pool-item");
+    kit.weightGrid(bar, poolList.map(function (item, index) {
       var initial = { ResourceTypeSub: item.type, ModelId: item.modelId };
-      kit.itemCard(wrap, ctx, initial, item.count || 1, null, null, 82, function () {
-        ctx.openItem({
-          reward: initial,
-          count: item.count || 1,
-          apply: function (reward, count) {
-            item.type = reward.ResourceTypeSub;
-            item.modelId = reward.ModelId;
-            item.count = count;
-            ctx.changed();
-          },
-          remove: function () {
-            poolList.splice(index, 1);
-            ctx.values["tree.pool"] = poolList;
-            ctx.changed();
-          }
-        });
-      });
-
-      var weight = Number(item.weight) || 0;
-      var percent = total > 0 ? (weight / total * 100).toFixed(1) : "0.0";
-      element(wrap, "div", "er-tree-pool-pct", percent + "%");
-      var input = element(wrap, "input", "er-tree-pool-w");
-      input.type = "number";
-      input.title = "Tỉ trọng";
-      input.value = weight;
-      input.onchange = function () {
-        item.weight = Math.max(1, parseInt(input.value, 10) || 1);
-        ctx.changed();
+      return {
+        reward: initial,
+        count: item.count || 1,
+        weight: Number(item.weight) || 0,
+        min: 1,
+        edit: function () {
+          ctx.openItem({
+            reward: initial,
+            count: item.count || 1,
+            apply: function (reward, count) {
+              item.type = reward.ResourceTypeSub;
+              item.modelId = reward.ModelId;
+              item.count = count;
+              ctx.changed();
+            },
+            remove: function () {
+              poolList.splice(index, 1);
+              ctx.values["tree.pool"] = poolList;
+              ctx.changed();
+            }
+          });
+        },
+        setWeight: function (value) {
+          item.weight = value;
+        }
       };
-    });
+    }));
   }
 
   function render(container, ctx) {

@@ -93,17 +93,18 @@
     });
   }
 
-  function drawDrops(kit, stage, container, ctx, rows) {
-    var strip = kit.box(stage, 966.5, 877.5, 863, 175);
+  function drawDrops(kit, stage, ctx, rows) {
+    var strip = kit.box(stage, 966.5, 877.5, 763, 175);
     Object.assign(strip.style, {
       display: "flex",
       alignItems: "flex-start",
       boxSizing: "border-box",
-      padding: "0 41px",
+      padding: "0 16px",
       gap: "54px",
       overflowX: "auto",
       overflowY: "hidden",
       scrollbarWidth: "none",
+      touchAction: "pan-y",
       zIndex: "8"
     });
     strip.tabIndex = 0;
@@ -150,55 +151,94 @@
         list.add(reward);
         rows.push({ Id: id, OutResource: list.commit(), weight: 10 });
         ctx.values["egg.pool"] = rows;
-        scrollPositions.set(container, Infinity);
+        scrollPositions.set(rows, Infinity);
       });
     };
     strip.appendChild(add);
 
-    var position = scrollPositions.get(container) || 0;
+    var position = scrollPositions.get(rows) || 0;
     strip.scrollLeft = position === Infinity ? strip.scrollWidth : position;
     strip.onscroll = function () {
-      scrollPositions.set(container, strip.scrollLeft);
+      scrollPositions.set(rows, strip.scrollLeft);
     };
     strip.addEventListener("wheel", function (event) {
       var previous = strip.scrollLeft;
-      if (!event.deltaX) strip.scrollLeft += event.deltaY;
+      var delta = event.deltaX || event.deltaY;
+      var unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? strip.clientWidth : 1;
+      strip.scrollLeft += delta * unit;
       if (strip.scrollLeft !== previous) event.preventDefault();
     }, { passive: false });
+
+    var drag;
+    var suppressClick = false;
+    strip.addEventListener("pointerdown", function (event) {
+      if (!event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: strip.scrollLeft,
+        scale: stage.getBoundingClientRect().width / stage.offsetWidth || 1
+      };
+    });
+    strip.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var dx = event.clientX - drag.x;
+      if (!suppressClick) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(event.clientY - drag.y)) return;
+        suppressClick = true;
+        strip.setPointerCapture(event.pointerId);
+      }
+      strip.scrollLeft = drag.left - dx / drag.scale;
+    });
+    function finishDrag(event) {
+      if (drag && event.pointerId === drag.id) drag = null;
+    }
+    strip.addEventListener("pointerup", finishDrag);
+    strip.addEventListener("pointercancel", finishDrag);
+    strip.addEventListener("lostpointercapture", finishDrag);
+    strip.addEventListener("pointerleave", function (event) {
+      if (!strip.hasPointerCapture(event.pointerId)) finishDrag(event);
+    });
+    strip.addEventListener("click", function (event) {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    [-1, 1].forEach(function (direction) {
+      var arrow = document.createElement("button");
+      arrow.type = "button";
+      arrow.className = "er-kit-stage-button er-kit-outline";
+      arrow.textContent = direction < 0 ? "‹" : "›";
+      arrow.setAttribute("aria-label", direction < 0 ? "Cuộn sang trái" : "Cuộn sang phải");
+      var slot = kit.box(stage, direction < 0 ? 560 : 1373, 851, 44, 72, { zIndex: "9" });
+      Object.assign(arrow.style, { width: "100%", height: "100%", fontSize: "52px" });
+      arrow.onclick = function () {
+        strip.scrollBy({ left: direction * 182, behavior: "smooth" });
+      };
+      slot.appendChild(arrow);
+    });
   }
 
   function drawWeights(kit, wrapper, ctx, rows) {
     var section = kit.below(wrapper, "Tỷ lệ rơi và trọng số");
-    var total = rows.reduce(function (sum, row) {
-      return sum + (Number(row.weight) || 0);
-    }, 0);
-
-    rows.forEach(function (row) {
-      var item = kit.rewardList(row.OutResource || "").items[0];
-      var weight = Number(row.weight) || 0;
-      var percent = (total > 0 ? weight / total * 100 : 0).toFixed(1);
-      var label = document.createElement("label");
-      label.style.display = "block";
-      var name = item && ctx.name && ctx.name(item);
-      label.textContent = (name || "Vật phẩm") + " · " + percent + "% · Trọng số ";
-      section.appendChild(label);
-
-      var input = document.createElement("input");
-      input.type = "number";
-      input.min = "0";
-      input.step = "1";
-      input.value = weight;
-      input.style.width = "6em";
-      input.onchange = function () {
-        if (input.value === "" || !input.validity.valid) {
-          input.value = weight;
-          return;
+    kit.weightGrid(section, rows.map(function (row) {
+      var list = kit.rewardList(row.OutResource || "");
+      var item = list.items[0];
+      return {
+        reward: item,
+        count: item && item.Count,
+        weight: Number(row.weight) || 0,
+        min: 0,
+        edit: item ? function () { editDrop(ctx, rows, row, list); } : null,
+        setWeight: function (value) {
+          row.weight = typeof row.weight === "string" ? String(value) : value;
         }
-        row.weight = typeof row.weight === "string" ? input.value : input.valueAsNumber;
-        ctx.changed();
       };
-      label.appendChild(input);
-    });
+    }));
   }
 
   function render(container, ctx) {
@@ -214,7 +254,7 @@
 
     drawGame(kit, scene.el, ctx);
     drawHammer(kit, scene, container, ctx);
-    drawDrops(kit, scene.el, container, ctx, rows);
+    drawDrops(kit, scene.el, ctx, rows);
     drawWeights(kit, scene.wrapper, ctx, rows);
   }
 

@@ -140,23 +140,46 @@
   function installStyles() {
     if (document.getElementById("er-visual-style")) return;
     element(document.head, "style", `
-      .er-visual,.er-modal{color:var(--text,#f2e1c4);color-scheme:dark}
-      .er-visual .er-bar,.er-modal .er-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+      .er-visual,.er-modal,.er-editor-list{color:var(--text)}
+      .er-visual .er-bar,.er-modal .er-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
       .er-visual .er-bar h2,.er-visual .er-bar h3,.er-modal h3{margin:0}
       .er-visual .er-bar h2,.er-visual .er-bar h3{flex:1;min-width:min(100%,12rem)}
-      .er-visual .er-board{display:grid;gap:.75rem;margin-top:.85rem}
-      .er-visual .er-card{
-        min-width:0;padding:.85rem;border:1px solid #715334;border-radius:10px;
-        background:radial-gradient(ellipse at 14% 0%,#513524 0%,transparent 68%),
-          linear-gradient(145deg,#352519,#211915 78%);
-        box-shadow:inset 0 0 0 2px #241910,0 2px 7px #0005
+      .er-visual .er-header{
+        position:sticky;top:0;z-index:30;padding:.65rem .75rem;
+        background:var(--bg-modal);border:1px solid var(--border);border-radius:var(--radius)
       }
-      .er-visual .er-card h3,.er-modal h3{color:var(--gold,#edc577)}
+      .er-visual .er-header .btn,.er-editor-list .nav-btn,.er-visual .er-overview .btn{
+        padding:.4rem .65rem;border:1px solid var(--border-chip);border-radius:8px;
+        background:var(--bg-chip);color:var(--text)
+      }
+      .er-visual .er-header .btn-primary{
+        background:var(--gold-soft);border-color:var(--gold);color:var(--gold);font-weight:700
+      }
+      .er-visual .er-header .btn:enabled:hover,.er-editor-list .nav-btn:hover,
+      .er-visual .er-overview .btn:hover{border-color:var(--gold)}
+      .er-editor-list .nav-btn,.er-visual .er-overview .btn{
+        display:flex;align-items:center;justify-content:space-between;gap:.4rem;
+        width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere
+      }
+      .er-editor-list .nav-btn{margin-bottom:.3rem}
+      .er-editor-list .nav-btn.active{
+        background:var(--nav-active-bg);border-color:var(--gold);color:var(--gold);font-weight:700
+      }
+      .er-editor-list .er-group,.er-overview .er-group{margin:.5rem 0;color:var(--muted);font-size:.85rem}
+      .er-visual .er-overview-grid{
+        display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem
+      }
+      .er-visual .er-board{display:grid;gap:.75rem;margin-top:.75rem}
+      .er-visual .er-card{
+        min-width:0;padding:.75rem;border:1px solid var(--border);border-radius:var(--radius);
+        background:var(--bg-card)
+      }
+      .er-visual .er-card h3,.er-modal h3{color:var(--gold)}
       .er-visual .er-page{display:grid;gap:.65rem}
       .er-visual .er-items,.er-modal .er-items{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.6rem}
       .er-visual .er-items{margin-top:.55rem}
       .er-visual .er-fields{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
-      .er-visual .er-section{display:block;margin-top:.7rem;color:#e7ca99}
+      .er-visual .er-section{display:block;margin-top:.7rem;color:var(--gold)}
       .er-visual .er-tile,.er-modal .er-tile{
         display:inline-flex;flex-direction:column;align-items:center;gap:.25rem;width:5.1rem;
         padding:.2rem;border:1px solid transparent;border-radius:7px;background:transparent;
@@ -166,37 +189,98 @@
       button.er-tile:hover .er-slot,button.er-tile:focus-visible .er-slot{filter:brightness(1.25)}
       .er-tile .er-slot{
         width:3.6rem;height:3.6rem;box-sizing:border-box;position:relative;display:grid;place-items:center;
-        border:2px solid var(--er-quality,#bfb8ad);border-radius:8px;
-        background:radial-gradient(#5d4b34,#211a17);box-shadow:inset 0 0 8px #0009,0 2px 4px #0008
+        border:2px solid var(--er-quality,var(--border-chip));border-radius:8px;
+        background:var(--bg-chip)
       }
       .er-slot.q-gold{--er-quality:#ffd66b}.er-slot.q-red{--er-quality:#ed6065}
       .er-slot.q-orange{--er-quality:#f3a64c}.er-slot.q-purple{--er-quality:#c681f6}
       .er-slot.q-blue{--er-quality:#69bafa}.er-slot.q-green{--er-quality:#78ca64}
       .er-slot img{width:88%;height:88%;object-fit:contain}
       .er-count{position:absolute;right:1px;bottom:1px;max-width:100%;padding:0 .18rem;
-        border-radius:3px;background:#17100ed9;color:#fff;font-size:.72rem;font-weight:700}
+        border-radius:3px;background:var(--bg-modal);color:var(--text);font-size:.72rem;font-weight:700}
       .er-item-name{font-size:.78rem;line-height:1.2;overflow-wrap:anywhere}
       .er-visual .er-add{width:3.6rem;height:3.6rem;margin:.2rem 0;
-        border:1px dashed #bd955b;border-radius:8px;background:#251d19;color:#edc577;font-size:1.65rem}
-      .er-visual .er-field{padding:.2rem .4rem;border:1px solid #84633d;border-radius:5px;
-        background:var(--bg-chip,#32261c);color:inherit;font:inherit}
-      .er-before{display:block;color:#ffd391;font-size:.75rem;font-weight:400;overflow-wrap:anywhere}
-      .er-visual .er-edited,.er-modal .er-edited{border-color:#ffc56e;background:#70472255}
-      .er-visual .er-danger,.er-modal .er-danger{color:#ffc2ba;background:var(--danger-soft,#542d29)}
+        border:1px dashed var(--border-strong);border-radius:8px;background:var(--bg-chip);color:var(--gold);font-size:1.65rem}
+      .er-visual .er-field{padding:.2rem .4rem;border:1px solid var(--border-chip);border-radius:8px;
+        background:var(--bg-chip);color:inherit;font:inherit}
+      .er-before{display:block;color:var(--muted);font-size:.75rem;font-weight:400;overflow-wrap:anywhere}
+      .er-visual .er-edited,.er-modal .er-edited{border-color:var(--border-strong);background:var(--gold-soft)}
+      .er-visual .er-danger,.er-modal .er-danger{
+        color:var(--danger-btn-text);background:var(--danger-btn-bg);border-color:var(--danger-btn-border)
+      }
       dialog.er-modal{box-sizing:border-box;width:min(37rem,calc(100% - 1.5rem));max-height:85vh;
-        overflow:auto;padding:1rem;border:1px solid var(--border,#715334);border-radius:12px;
-        background:var(--bg-modal,#2c221b)}
+        overflow:auto;padding:1rem;border:1px solid var(--border);border-radius:var(--radius);
+        background:var(--bg-modal)}
       dialog.er-modal::backdrop{background:#0009}
       .er-modal form,.er-modal .er-summary{display:grid;gap:.65rem;margin:.65rem 0}
       .er-modal label{display:grid;gap:.25rem}
-      .er-modal input{box-sizing:border-box;width:100%;padding:.5rem;border:1px solid var(--border,#715334);
-        border-radius:6px;background:var(--bg-chip,#32261c);color:inherit}
+      .er-modal input{box-sizing:border-box;width:100%;padding:.5rem;border:1px solid var(--border);
+        border-radius:8px;background:var(--bg-input);color:inherit}
       .er-modal .er-large{align-items:center;margin:.7rem 0}
       .er-modal .er-large .er-tile{width:8rem}
       .er-modal .er-large .er-slot{width:6rem;height:6rem}
       .er-modal .er-change{padding:.55rem;border-bottom:1px solid var(--border,#715334)}
       .er-modal .er-change strong{display:block;margin-bottom:.35rem}
       .er-modal .er-arrow{color:var(--gold,#edc577)}
+      .er-visual .er-game{
+        min-width:0;margin-top:.75rem;padding:clamp(.4rem,2vw,1rem);
+        background:#302116 var(--er-game-bg) center/cover no-repeat;
+        color:#fff6d2;font-family:InuPangwa,sans-serif;overflow-wrap:anywhere
+      }
+      .er-game .er-game-title,.er-game .er-game-row-title,.er-game .er-section,
+      .er-game .er-field,.er-game .btn{
+        text-shadow:-1px -1px #160a03,1px -1px #160a03,-1px 1px #160a03,1px 1px #160a03
+      }
+      .er-game .er-game-bar{
+        display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+        padding:.35rem .6rem;background:linear-gradient(90deg,#140d09cc,#050302eb)
+      }
+      .er-game .er-game-title{margin:0;min-width:0;color:#ffd84a;font:inherit;font-size:clamp(1.2rem,3vw,2rem)}
+      .er-visual .er-game .er-game-close{
+        flex:0 0 2.75rem;width:2.75rem;height:2.75rem;padding:0;border:0;
+        background:transparent var(--er-game-close) center/contain no-repeat;cursor:pointer
+      }
+      .er-game .er-game-help{margin:.5rem 0;color:#fff6d2}
+      .er-visual .er-game .er-board{
+        min-width:0;gap:0;padding:clamp(.4rem,2vw,1rem);
+        background:#f5e4bf var(--er-game-panel) center/100% 100% no-repeat
+      }
+      .er-game .er-game-row{
+        display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5rem 1rem;
+        min-width:0;padding:.7rem .3rem
+      }
+      .er-game .er-game-row + .er-game-row{
+        background:var(--er-game-line) top center/100% .35rem no-repeat
+      }
+      .er-game .er-game-row-head{flex:1 1 9rem;min-width:0;max-width:12rem}
+      .er-game .er-game-row-title{margin:0;color:#ffd45f;font-size:1.25rem}
+      .er-game .er-game-rewards{flex:4 1 15rem;min-width:0}
+      .er-game .er-game-actions{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem}
+      .er-game .er-section{color:#ffe29a}
+      .er-visual .er-game .er-field{
+        max-width:100%;border-color:#8d5b2d;background:#53351fe6;color:#fff1c2;white-space:normal
+      }
+      .er-visual .er-game .er-game-row-title .er-field{color:inherit;font-size:inherit}
+      .er-visual .er-game .er-game-button,.er-visual .er-game .er-add{
+        min-height:2.25rem;padding:.3rem .7rem;border:0;background:transparent var(--er-game-button) center/100% 100% no-repeat;
+        color:#fff6d2;font-family:inherit;white-space:normal;cursor:pointer
+      }
+      .er-visual .er-game .er-game-button:active,.er-visual .er-game .er-add:active{
+        background-image:var(--er-game-button-active)
+      }
+      .er-game .er-kit-item-name{
+        position:static;display:block;width:100%;transform:none;white-space:normal;
+        font-size:.9rem;line-height:1.15
+      }
+      .er-game .er-kit-item-count{font-weight:400}
+      .er-game .er-before{color:#53351f;text-shadow:none}
+      .er-game .er-field .er-before{color:#ffe0a6}
+      .er-visual .er-game .er-edited{box-shadow:inset 0 0 0 1px #a96722}
+      .er-game .er-tile.er-edited{background:#fff0bd}
+      .er-game .er-danger{font-family:inherit;white-space:normal}
+      @media (max-width:32rem){
+        .er-game .er-game-row-head{flex-basis:100%;max-width:none}
+      }
     `, null).id = "er-visual-style";
   }
 
@@ -234,8 +318,8 @@
       try {
         const result = await api("events/rewards");
         tables = result.tables;
-        selectedKey = tables[0]?.key;
         installStyles();
+        list.classList.add("er-editor-list");
         editor.classList.add("er-visual");
         render();
       } catch (error) {
@@ -273,11 +357,43 @@
       catalog.set(key, Promise.resolve(item));
     }
 
-    function tile(reward, count, onClick) {
+    function tile(reward, count, onClick, game = false) {
       const el = element(null, onClick ? "button" : "div", null, "er-tile");
       if (onClick) {
         el.type = "button";
         el.addEventListener("click", onClick);
+      }
+      if (game) {
+        const type = Number(reward.ResourceTypeSub);
+        const model = Number(reward.ModelId);
+        const key = `${type}:${model}`;
+        function draw(item) {
+          const display = { ...reward, ...item };
+          const visual = resolveRewardVisual(display);
+          const label = rewardDisplayName(display);
+          const name = label && !/#|\b\d{4,}\b/.test(label) ? label :
+            type === 1111 ? "Kim cương" : "Vật phẩm";
+          const content = element(null, "span");
+          const card = window.ErKit.itemCard(content, {
+            asset: resolveAssetUrl,
+            visual: () => ({
+              ...visual,
+              iconUrl: visual.iconUrl || resolveAssetUrl("/public/res/ui/dj_50001.png"),
+            }),
+            name: () => name,
+          }, reward, count, null, null, 58, null, { inline: true });
+          element(content, "span", name, "er-kit-item-name er-kit-outline").style.color =
+            card.style.color;
+          el.firstElementChild?.remove();
+          el.prepend(content);
+          el.setAttribute("aria-label", `${name}${count == null ? "" : `, ${format(count)}`}`);
+        }
+        const item = catalogItems.get(key);
+        draw(item);
+        if (!item) lookupCatalogItem(type, model, key).then((resolved) => {
+          if (resolved) draw(resolved);
+        });
+        return el;
       }
       const slot = element(el, "span", null, "er-slot");
       const img = element(slot, "img");
@@ -536,8 +652,12 @@
     }
 
     function itemTile(parent, item, previous, popup, odds) {
-      const el = tile(item.reward, item.count, () => openItem({ ...item, ...popup, odds }));
-      if (odds) element(el, "span", `Tỉ lệ ${odds.percent}%`, "er-item-name");
+      const edit = () => openItem({ ...item, ...popup, odds });
+      const el = tile(item.reward, item.count, edit, true);
+      if (odds) {
+        element(el, "span", `Tỉ lệ ${odds.percent}%`, "er-item-name");
+        odds.gridItem ??= { ...item, edit, weight: odds.value, min: 0, step: "any", setWeight: odds.apply };
+      }
       if (!previous) mark(el, undefined);
       else if (!sameItem(item, previous)) {
         const old = tile(previous.reward, previous.count);
@@ -560,6 +680,7 @@
       const board = element(parent, "div", null, "er-board");
       const root = { value: drafts.get(table.key).value };
       const tableKey = table.key;
+      const weightGroups = [];
 
       function oddsFor(row, previous, total) {
         const key = weightKey(row);
@@ -619,14 +740,22 @@
         if (isItemList(value, key, fallback, tableKey)) {
           section();
           const sample = value[0] ?? fallback?.[0];
-          const tiles = element(parent, "div", null, "er-items");
+          const rootList = parent === board;
+          const tiles = rootList ? null : element(parent, "div", null, "er-items");
           value.forEach((row, i) => {
-            itemTile(tiles, entry(row), entry(origins.get(row)), {
+            let rowTiles = tiles;
+            if (rootList) {
+              const line = element(parent, "article", null, "er-game-row");
+              const head = element(line, "div", null, "er-game-row-head");
+              element(head, "h3", heading(tableKey, row, String(i), false)[0], "er-game-row-title");
+              rowTiles = element(line, "div", null, "er-items er-game-rewards");
+            }
+            itemTile(rowTiles, entry(row), entry(origins.get(row)), {
               apply: (reward, count) => writeEntry(row, reward, count),
               remove: () => value.splice(i, 1),
             });
           });
-          addTile(tiles, () => pickItem((item) => {
+          addTile(tiles ?? element(parent, "div", null, "er-items"), () => pickItem((item) => {
             const useNum = sample ? has(sample, "Num") : key === "grant" || tableKey === "charge.accumdays";
             value.push(newEntry(item, sample, useNum));
           }));
@@ -669,7 +798,7 @@
                     value[child] = parts.join("||");
                   },
                 }));
-              el.prepend(tile(cost.reward, null));
+              el.prepend(tile(cost.reward, null, null, true));
             } else if (childLabel && typeof childValue !== "object" &&
                 !isRewardText(childValue, child, fallback?.[child])) {
               showValue(fields, value, child, before?.[child], fallback?.[child], { label: childLabel });
@@ -708,11 +837,13 @@
         const oldRows = map ? null : previousRows(before, rows, (old, next) =>
           object(next) ? origins.get(next) === old : equal(old, next));
         const total = keys.reduce((sum, key) => sum + weight(rows[key]), 0);
+        const weighted = [];
+        weightGroups.push(weighted);
         if (!keys.length && !map && fallback?.[0] !== undefined) {
-          button(parent, "+ Thêm bậc", () => {
+          button(element(parent, "div"), "Thêm mốc", () => {
             rows.push(structuredClone(fallback[0]));
             render();
-          });
+          }, "er-game-button");
         }
         for (const key of keys) {
           const row = rows[key];
@@ -720,11 +851,12 @@
           const previous = object(row) ? origins.get(row) : map ? before?.[key] : oldRows.get(Number(key));
           const canDelete = !map && !isPool(row);
           const remove = canDelete ? () => rows.splice(Number(key), 1) : null;
-          const card = element(parent, "article", null, "er-card");
-          const header = element(card, "div", null, "er-bar");
+          const card = element(parent, "article", null, "er-game-row");
+          const header = element(card, "div", null, "er-game-row-head");
           const page = Array.isArray(row) && !isItemList(row, key, fallback?.[key], tableKey);
-          const [title, ...titleKeys] = page ? [`Trang ${Number(key) + 1}`] : heading(tableKey, row, key, map);
-          const h3 = element(header, "h3");
+          const [title, ...titleKeys] = page ? [`Trang ${Number(key) + 1}`] :
+            map && !/^\d+(?::\d+)?$/.test(key) ? [labels[key] ?? key] : heading(tableKey, row, key, map);
+          const h3 = element(header, "h3", null, "er-game-row-title");
           const titleValues = (source) => titleKeys.map((fieldKey) => source?.[fieldKey]);
           if (titleKeys.length) {
             field(h3, title, previous == null ? undefined : heading(tableKey, previous, key, map)[0],
@@ -747,34 +879,64 @@
             h3.append(` → ${format(row)} kim cương`);
           }
           if (!map) {
-            button(header, "Thêm bậc", () => {
+            const actions = element(header, "div", null, "er-game-actions");
+            button(actions, "Thêm mốc", () => {
               rows.splice(Number(key) + 1, 0, structuredClone(row));
               render();
-            });
+            }, "er-game-button");
             if (remove && !(typeof row === "string" && wheel(tableKey))) {
-              button(header, "Xóa bậc", () => {
+              button(actions, "Xóa bậc", () => {
                 remove();
                 render();
               }, "er-danger");
             }
           }
-          const content = page ? element(card, "div", null, "er-page") : card;
+          const content = element(card, "div", null, page ? "er-game-rewards er-page" : "er-game-rewards");
+          const odds = oddsFor(row, previous, total);
           showValue(content, rows, key, previous, fallback?.[key] ?? (!map ? fallback?.[0] : undefined), {
             skip: titleKeys,
             remove,
-            odds: oddsFor(row, previous, total),
+            odds,
             mapRow: map,
           });
+          if (odds?.gridItem) weighted.push(odds.gridItem);
         }
       }
 
-      if (Array.isArray(root.value) && !isItemList(root.value, "value", table.defaultValue, tableKey)) {
+      const rootItems = isItemList(root.value, "value", table.defaultValue, tableKey);
+      const keys = object(root.value) && !Array.isArray(root.value) ? Object.keys(root.value) : [];
+      const namedRewards = keys.length && keys.every((key) =>
+        isItemList(root.value[key], key, table.defaultValue?.[key], tableKey) ||
+        isRewardText(root.value[key], key, table.defaultValue?.[key]));
+      if (Array.isArray(root.value) && !rootItems) {
         showRows(board, root.value, table.value, table.defaultValue, false);
-      } else if (object(root.value) && !Array.isArray(root.value) && !isEntry(root.value) &&
-          !isPool(root.value) && Object.keys(root.value).some((key) => /^\d+(?::\d+)?$/.test(key))) {
+      } else if (!isEntry(root.value) && !isPool(root.value) &&
+          (namedRewards || keys.some((key) => /^\d+(?::\d+)?$/.test(key)))) {
         showRows(board, root.value, table.value, table.defaultValue, true);
       } else {
-        showValue(element(board, "article", null, "er-card"), root, "value", table.value, table.defaultValue);
+        const content = rootItems ? board :
+          element(element(board, "article", null, "er-game-row"), "div", null, "er-game-rewards");
+        showValue(content, root, "value", table.value, table.defaultValue);
+      }
+
+      for (const items of weightGroups) {
+        if (!items.length) continue;
+        const section = element(parent.parentElement, "div", null, "er-kit-below");
+        element(section, "h3", "Trọng số", "er-kit-below-title");
+        const pending = items.map(({ reward }) => {
+          const { ResourceTypeSub: type, ModelId: model } = reward;
+          return lookupCatalogItem(type, model, `${type}:${model}`);
+        });
+        Promise.all(pending).then((resolved) => {
+          if (!section.isConnected) return;
+          const display = new Map(items.map(({ reward }, i) => [reward, { ...reward, ...resolved[i] }]));
+          window.ErKit.weightGrid(section, items, {
+            asset: resolveAssetUrl,
+            visual: (reward) => resolveRewardVisual(display.get(reward)),
+            name: (reward) => rewardDisplayName(display.get(reward)),
+            changed: render,
+          });
+        });
       }
     }
 
@@ -941,7 +1103,7 @@
         });
       }
       const section = sections.find(({ entries }) => entries.some((table) => table.key === selectedKey));
-      if (!section) {
+      if (!sections.length) {
         editor.textContent = "Chưa có bảng quà sự kiện.";
         return;
       }
@@ -950,22 +1112,42 @@
         if (!groups.has(item.group)) groups.set(item.group, []);
         groups.get(item.group).push(item);
       }
-      for (const [group, items] of groups) {
-        element(list, "h3", group, "er-group");
-        for (const item of items) {
-          const tab = button(list, item.title, () => {
-            selectedKey = item.entries[0].key;
-            render();
-          });
+
+      function sectionButton(parent, item, inList) {
+        const tab = button(parent, item.title, () => {
+          selectedKey = item.entries[0].key;
+          render();
+        });
+        if (inList) {
           tab.className = `nav-btn${item === section ? " active" : ""}`;
           tab.setAttribute("aria-pressed", String(item === section));
-          if (item.help) tab.title = item.help;
-          const dirty = item.entries.some((table) => drafts.has(table.key) &&
-            !equal(drafts.get(table.key).value, table.value));
-          if (dirty || item.entries.some((table) => table.overridden)) {
-            element(tab, "span", dirty ? "Chưa lưu" : "Đã sửa", "badge warn");
-          }
         }
+        if (item.help) tab.title = item.help;
+        const dirty = item.entries.some((table) => drafts.has(table.key) &&
+          !equal(drafts.get(table.key).value, table.value));
+        if (dirty || item.entries.some((table) => table.overridden)) {
+          element(tab, "span", dirty ? "Chưa lưu" : "Đã sửa", "badge warn");
+        }
+      }
+
+      const overview = section ? null : element(editor, "div", null, "er-overview");
+      if (overview) element(overview, "h2", "Quà Sự Kiện").tabIndex = -1;
+      for (const [group, items] of groups) {
+        element(list, "h3", group, "er-group");
+        const overviewGroup = overview ? element(overview, "section", null, "er-card") : null;
+        if (overviewGroup) element(overviewGroup, "h3", group, "er-group");
+        const grid = overviewGroup ? element(overviewGroup, "div", null, "er-overview-grid") : null;
+        for (const item of items) {
+          sectionButton(list, item, true);
+          if (grid) sectionButton(grid, item, false);
+        }
+      }
+      if (!section) return;
+
+      function close() {
+        selectedKey = undefined;
+        render();
+        editor.querySelector(".er-overview h2")?.focus();
       }
 
       const { entries, scene, title } = section;
@@ -979,15 +1161,14 @@
         });
       }
       const dirty = entries.some((table) => !equal(table.value, values[table.key]));
-      const header = element(editor, "div", null, "er-bar");
-      element(header, "h2", title);
+      const header = element(editor, "div", null, "er-bar er-header");
+      if (scene) element(header, "h2", title);
       button(header, "Lưu", () => confirmChanges(entries, false), "btn-primary").disabled = !dirty;
       button(header, "Hoàn tác", () => {
         entries.forEach((table) => drafts.delete(table.key));
         render();
       }).disabled = !dirty;
       button(header, "Về mặc định", () => confirmChanges(entries, true));
-      if (section.help) element(editor, "p", section.help);
 
       if (scene) {
         const board = element(editor, "div", null, "er-board");
@@ -1027,6 +1208,7 @@
           tile,
           openItem,
           pickItem,
+          close,
           asset: (p) => resolveAssetUrl(p),
           visual: (reward) => resolveRewardVisual(sceneReward(reward)),
           name: (reward) => rewardDisplayName(sceneReward(reward)),
@@ -1035,7 +1217,21 @@
           }),
         });
       } else {
-        renderTable(editor, entries[0]);
+        window.ErKit.installStyles({ asset: resolveAssetUrl });
+        const game = element(editor, "section", null, "er-game");
+        const background = section.group === "Đăng nhập" ? "xshd_28.jpg" :
+          section.group === "Quay thưởng" ? "xshd_111.jpg" : "xshd_37.jpg";
+        for (const [name, file] of [
+          ["bg", background], ["panel", "xshd_3.png"], ["line", "c_19.png"],
+          ["close", "c_15.png"], ["button", "c_78.png"], ["button-active", "c_76.png"],
+        ]) {
+          game.style.setProperty(`--er-game-${name}`, `url("${resolveAssetUrl(`/public/res/ui/${file}`)}")`);
+        }
+        const bar = element(game, "div", null, "er-game-bar");
+        element(bar, "h2", `Sự Kiện Chung - ${title}`, "er-game-title");
+        button(bar, null, close, "er-game-close").setAttribute("aria-label", "Đóng và về tổng quan");
+        if (section.help) element(game, "p", section.help, "er-game-help er-kit-outline");
+        renderTable(game, entries[0]);
       }
     }
 

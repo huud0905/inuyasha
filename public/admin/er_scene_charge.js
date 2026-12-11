@@ -141,6 +141,7 @@
     list.onscroll = function () { preview.scrollTop = list.scrollTop; };
 
     var controls = kit.below(scene.wrapper);
+    controls.classList.add("er-kit-charge-controls");
     editButton(controls, "Thêm mốc", "Thêm mốc", function () {
       var next = rows.reduce(function (max, row) {
         return Math.max(max, Number(row.Id) || 0);
@@ -151,6 +152,7 @@
     });
     rows.forEach(function (row, index) {
       var group = document.createElement("div");
+      group.className = "er-kit-charge-row";
       var description = "mốc thứ " + (index + 1);
       group.textContent = "Mốc thứ " + (index + 1) + " ";
       controls.appendChild(group);
@@ -163,7 +165,7 @@
       editButton(group, "✕", "Xóa " + description, function () {
         rows.splice(index, 1);
         ctx.changed();
-      });
+      }).className = "er-kit-charge-remove";
     });
   }
 

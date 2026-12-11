@@ -78,25 +78,6 @@
       .er-wheel-rank-num { color: #ffd84a; flex: 0 0 auto; }
       .er-wheel-rank-name { color: #fff; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .er-wheel-rank-score { color: #fff; flex: 0 0 auto; }
-      .er-wheel-below-note { margin: 0 0 8px; font-size: 12px; color: #9ea7b6; }
-      .er-wheel-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      .er-wheel-table th, .er-wheel-table td {
-        padding: 6px 8px; border-bottom: 1px solid #252b35; text-align: left; vertical-align: middle;
-      }
-      .er-wheel-table th { color: #b7c0ce; font-weight: 600; font-size: 12px; }
-      .er-wheel-table tr:hover td { background: rgba(255, 255, 255, .03); }
-      .er-wheel-cell-item { display: flex; align-items: center; gap: 10px; }
-      .er-wheel-item-label { color: #eef2f7; }
-      .er-wheel-pct { font-weight: 700; color: #9ee089; }
-      .er-wheel-input {
-        width: 96px; box-sizing: border-box; background: #101318; border: 1px solid #394354;
-        border-radius: 4px; color: #eef2f7; font-size: 12px; text-align: center;
-        padding: 4px 6px; appearance: textfield;
-      }
-      .er-wheel-input:focus { border-color: #ffd84a; outline: none; }
-      .er-wheel-input::-webkit-inner-spin-button,
-      .er-wheel-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      .er-wheel-uniform { color: #9ea7b6; font-size: 12px; }
     `;
   }
 
@@ -335,76 +316,22 @@
 
   function drawBelow(kit, wrapper, ctx, list, cfg) {
     var section = kit.below(wrapper, "Danh sách ô thưởng — " + cfg.title);
-    var parsedRows = list.map(parseEntry);
-    var hasWeights = parsedRows.some(function (row) { return Boolean(row.weightKey); });
-    var totalWeight = parsedRows.reduce(function (sum, row) {
-      return sum + (hasWeights ? row.weight : 1);
-    }, 0);
-
-    element(
-      section,
-      "p",
-      "er-wheel-below-note",
-      hasWeights
-        ? "Nhấp vật phẩm để đổi quà hoặc chỉnh trọng số từng ô để thay đổi tỉ lệ trúng."
-        : "Các ô hiện quay đều nhau (" + (list.length ? (100 / list.length).toFixed(2) : "0.00") + "% mỗi ô). Nhấp vào ô trên vòng quay hoặc trong bảng để đổi vật phẩm và số lượng."
-    );
-
-    var table = element(section, "table", "er-wheel-table");
-    var thead = element(table, "thead");
-    var headRow = element(thead, "tr");
-    ["Ô", "Vật phẩm", "Số lượng", "Trọng số", "Tỉ lệ"].forEach(function (label) {
-      element(headRow, "th", "", label);
-    });
-
-    var tbody = element(table, "tbody");
-    list.forEach(function (entry, index) {
-      var parsed = parsedRows[index];
+    kit.weightGrid(section, list.map(function (entry, index) {
+      var parsed = parseEntry(entry);
       var reward = { ResourceTypeSub: parsed.ResourceTypeSub, ModelId: parsed.ModelId };
-      var tr = element(tbody, "tr");
-
-      element(tr, "td", "", "Ô " + (index + 1));
-
-      var itemTd = element(tr, "td");
-      var itemWrap = element(itemTd, "div", "er-wheel-cell-item");
-      kit.itemCard(itemWrap, ctx, reward, parsed.Count, null, null, 48, function () {
-        editSlot(ctx, list, cfg.key, index);
-      });
-      element(itemWrap, "span", "er-wheel-item-label", itemLabel(ctx, reward));
-
-      var countTd = element(tr, "td");
-      var countInput = element(countTd, "input", "er-wheel-input");
-      countInput.type = "number";
-      countInput.min = "1";
-      countInput.title = "Số lượng";
-      countInput.value = parsed.Count;
-      countInput.onchange = function () {
-        var next = Math.max(1, parseInt(countInput.value, 10) || 1);
-        writeEntry(list, index, reward, next);
-        ctx.values[cfg.key] = list;
-        ctx.changed();
-      };
-
-      var weightTd = element(tr, "td");
-      if (parsed.weightKey) {
-        var wInput = element(weightTd, "input", "er-wheel-input");
-        wInput.type = "number";
-        wInput.min = "1";
-        wInput.title = "Trọng số";
-        wInput.value = parsed.weight;
-        wInput.onchange = function () {
-          var nextW = Math.max(1, parseInt(wInput.value, 10) || 1);
-          entry[parsed.weightKey] = typeof entry[parsed.weightKey] === "string" ? String(nextW) : nextW;
+      return {
+        reward: reward,
+        name: "Ô " + (index + 1) + " · " + itemLabel(ctx, reward),
+        count: parsed.Count,
+        weight: parsed.weight,
+        min: 1,
+        edit: function () { editSlot(ctx, list, cfg.key, index); },
+        setWeight: parsed.weightKey ? function (value) {
+          entry[parsed.weightKey] = typeof entry[parsed.weightKey] === "string" ? String(value) : value;
           ctx.values[cfg.key] = list;
-          ctx.changed();
-        };
-      } else {
-        element(weightTd, "span", "er-wheel-uniform", "1 (đều)");
-      }
-
-      var pct = totalWeight > 0 ? ((hasWeights ? parsed.weight : 1) / totalWeight * 100).toFixed(2) : "0.00";
-      element(tr, "td", "er-wheel-pct", pct + "%");
-    });
+        } : null
+      };
+    }));
   }
 
   function render(container, ctx) {

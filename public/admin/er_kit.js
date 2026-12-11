@@ -115,11 +115,62 @@
       }
       .er-kit-number-input::-webkit-inner-spin-button,
       .er-kit-number-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      .er-kit-below {
-        background: #14171d; border: 1px solid #2b313c; border-top: none;
-        padding: 10px 14px 12px; color: #e4e7ec; font-family: sans-serif;
+      .er-kit-stage .er-kit-stage-button {
+        display: grid; place-items: center; padding: 0; border: 0;
+        background: transparent; color: inherit; font: inherit; cursor: pointer;
       }
-      .er-kit-below-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #ffd84a; }
+      .er-kit-stage .er-kit-stage-button img { width: 100%; height: 100%; }
+      .er-kit-below {
+        margin-top: 8px; padding: 10px 12px; background: var(--bg-card);
+        border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);
+      }
+      .er-kit-below-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--gold); }
+      .er-kit-charge-controls,.er-kit-charge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .er-kit-charge-row {
+        padding: 3px 6px; border: 1px solid var(--border); border-radius: 8px;
+        background: var(--bg-chip); font-size: 13px;
+      }
+      .er-kit-charge-controls button {
+        padding: 3px 8px; border: 1px solid var(--border-chip); border-radius: 8px;
+        background: var(--bg-modal); color: var(--text); cursor: pointer;
+      }
+      .er-kit-charge-controls button:hover { border-color: var(--gold); }
+      .er-kit-charge-controls .er-kit-charge-remove {
+        background: var(--danger-btn-bg); color: var(--danger-btn-text); border-color: var(--danger-btn-border);
+      }
+      .er-kit-weight-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px;
+      }
+      .er-kit-weight-card {
+        display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center;
+        gap: 6px 8px; padding: 8px; border: 1px solid var(--border); border-radius: 8px;
+        background: var(--bg-chip); color: var(--text); font-size: 13px;
+      }
+      .er-kit-weight-name { font-weight: 600; overflow-wrap: anywhere; }
+      .er-kit-weight-count,.er-kit-weight-fixed { color: var(--muted); font-size: 12px; }
+      .er-kit-weight-card .er-kit-item-count { display: none; }
+      .er-kit-weight-card .er-kit-item:hover,
+      .er-kit-weight-card .er-kit-item:focus-visible {
+        outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: none;
+      }
+      .er-kit-weight-controls {
+        grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px;
+        justify-content: space-between; align-items: center;
+      }
+      .er-kit-weight-controls label { display: flex; align-items: center; gap: 6px; }
+      .er-kit-weight-card input.er-kit-weight-input {
+        width: 72px; max-width: 100%; padding: 4px 6px; border-radius: 6px;
+        border: 1px solid var(--border-chip); background: var(--bg-input); color: var(--text);
+      }
+      .er-kit-weight-card input.er-kit-weight-input:focus {
+        border-color: var(--gold); background: var(--bg-input-focus);
+      }
+      .er-kit-weight-pct { color: var(--green-text); font-weight: 700; }
+      .er-kit-weight-track {
+        grid-column: 1 / -1; height: 4px; border-radius: 99px;
+        overflow: hidden; background: var(--slider-track);
+      }
+      .er-kit-weight-fill { height: 100%; background: var(--green); }
     `;
   }
 
@@ -167,7 +218,12 @@
       element(label, "span", "", currency[1]);
     });
 
-    img(el, ctx, "c_15.png", 1834, 78, 110, 110).style.zIndex = "12";
+    var close = center(element(el, "button", "er-kit-stage-button"), 1834, 78, 110, 110);
+    close.type = "button";
+    close.style.zIndex = "12";
+    close.setAttribute("aria-label", "Đóng và về tổng quan");
+    image(close, uiAsset(ctx, "c_15.png"), "er-kit-img");
+    close.onclick = ctx.close;
     events.forEach(function (entry) {
       var id = entry[0];
       var label = entry[1];
@@ -242,13 +298,15 @@
       if (Number(reward.ResourceTypeSub) === 1111) quality = 4;
       else if (Number(reward.ResourceTypeSub) === 1112) quality = 3;
     }
-    var card = element(parent, "div", "er-kit-item");
+    var tag = options.inline ? "span" : "div";
+    var card = element(parent, tag, "er-kit-item");
     if (x != null && y != null) {
       center(card, x, y);
       card.style.zIndex = "8";
     }
     card.style.width = size + "px";
     card.style.height = size + "px";
+    if (options.inline) card.style.color = qualityColors[quality];
 
     var title = [name, options.tooltip].filter(Boolean).join(" — ");
     if (title) card.title = title;
@@ -257,11 +315,11 @@
 
     var countText = formatCount(count);
     if (countText) {
-      element(card, "div", "er-kit-item-count", countText).style.fontSize =
+      element(card, tag, "er-kit-item-count", countText).style.fontSize =
         Math.max(12, Math.round(size * 0.21)) + "px";
     }
     if (options.name && name) {
-      element(card, "div", "er-kit-item-name er-kit-outline", name).style.color = qualityColors[quality];
+      element(card, tag, "er-kit-item-name er-kit-outline", name).style.color = qualityColors[quality];
     }
     if (onClick) {
       card.onclick = function (event) {
@@ -470,10 +528,68 @@
   function below(wrapper, title) {
     var section = element(wrapper, "div", "er-kit-below");
     if (title) element(section, "h3", "er-kit-below-title", title);
+    stageContexts.set(section, stageContexts.get(wrapper.querySelector(".er-kit-stage")));
     return section;
   }
 
+  function weightGrid(section, items, ctx = stageContexts.get(section)) {
+    installStyles(ctx);
+    var grid = element(section, "div", "er-kit-weight-grid");
+    var total = items.reduce(function (sum, item) {
+      return sum + Math.max(0, Number(item.weight) || 0);
+    }, 0);
+    items.forEach(function (item) {
+      var card = element(grid, "div", "er-kit-weight-card");
+      var name = item.name || (item.reward && ctx.name && ctx.name(item.reward)) || "Vật phẩm";
+      var icon = itemCard(card, ctx, item.reward, item.count, null, null, 44, item.edit);
+      if (item.edit) {
+        icon.tabIndex = 0;
+        icon.setAttribute("role", "button");
+        icon.setAttribute("aria-label", "Sửa " + name);
+        icon.onkeydown = function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            icon.click();
+          }
+        };
+      }
+      var info = element(card, "div");
+      element(info, "div", "er-kit-weight-name", name);
+      element(info, "div", "er-kit-weight-count", "Số lượng " + (item.count == null ? "—" : item.count));
+
+      var controls = element(card, "div", "er-kit-weight-controls");
+      if (item.setWeight) {
+        var label = element(controls, "label", "", "Trọng số");
+        var input = element(label, "input", "er-kit-weight-input");
+        input.type = "number";
+        input.required = true;
+        input.min = String(item.min);
+        input.step = item.step || "1";
+        input.value = item.weight;
+        input.setAttribute("aria-label", "Trọng số " + name);
+        input.onchange = function () {
+          if (!input.validity.valid || !Number.isFinite(input.valueAsNumber)) {
+            input.value = item.weight;
+            return;
+          }
+          if (input.valueAsNumber === Number(item.weight)) return;
+          item.setWeight(input.valueAsNumber);
+          ctx.changed();
+        };
+      } else {
+        element(controls, "span", "er-kit-weight-fixed", "Trọng số " + item.weight + " (cố định)");
+      }
+
+      var percent = total > 0 ? Math.max(0, Number(item.weight) || 0) / total * 100 : 0;
+      element(controls, "span", "er-kit-weight-pct", percent.toFixed(2) + "%");
+      var track = element(card, "div", "er-kit-weight-track");
+      track.setAttribute("aria-hidden", "true");
+      element(track, "div", "er-kit-weight-fill").style.width = percent + "%";
+    });
+  }
+
   window.ErKit = {
+    installStyles: installStyles,
     stage: stage,
     img: img,
     text: text,
@@ -483,6 +599,7 @@
     addReward: addReward,
     rewardList: rewardList,
     numberLabel: numberLabel,
-    below: below
+    below: below,
+    weightGrid: weightGrid
   };
 })();
