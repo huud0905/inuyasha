@@ -787,8 +787,6 @@ local function installLuaRuntimeShims(onlyOtaBridges)
             end
         end
 
-        -- Trigger crash-free in-app soft-reboot (prefers C++ frame-boundary InuOta.softRestartGame,
-        -- with a 100% Metal-safe pure-Lua 8-frame fallback for already-installed IPA/APK/EXE binaries).
         _G.__INU_TRIGGER_SOFT_REBOOT__ = function(targetVer, reasonText)
             if _G.__INU_SOFT_REBOOT_IN_PROGRESS__ then
                 return true
@@ -798,134 +796,57 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 local okV, cv = pcall(_G.InuOta.getCurrentVersion)
                 if okV and type(cv) == "string" then ver = cv end
             end
+
+            local ok, added = pcall(function()
+                local cc = _G.cc
+                local dir = cc and cc.Director and cc.Director:getInstance()
+                local scene = dir and dir:getRunningScene()
+                if not scene or (_G.tolua and type(_G.tolua.isnull) == "function" and _G.tolua.isnull(scene)) then
+                    return false
+                end
+
+                local ws = dir:getWinSize()
+                local bg = cc.LayerColor:create(cc.c4b(10, 12, 20, 220), ws.width, ws.height)
+                if not bg then return false end
+
+                local fontFile = (type(_G.__inuResolveVietnameseFont) == "function" and _G.__inuResolveVietnameseFont(DEFAULT_FONT_FILE))
+                    or DEFAULT_FONT_FILE
+                local verLabel = ver ~= "" and (" " .. ver) or ""
+                local title = cc.Label:createWithTTF("Đã tải xong bản cập nhật" .. verLabel .. ".", fontFile, 26)
+                local instruction = cc.Label:createWithTTF("Chạm vào màn hình để đóng game, sau đó mở lại.", fontFile, 26)
+                if not (title and instruction) then return false end
+                title:setPosition(cc.p(ws.width * 0.5, ws.height * 0.5 + 20))
+                instruction:setPosition(cc.p(ws.width * 0.5, ws.height * 0.5 - 20))
+                bg:addChild(title)
+                bg:addChild(instruction)
+
+                local listener = cc.EventListenerTouchOneByOne:create()
+                if not listener then return false end
+                listener:setSwallowTouches(true)
+                listener:registerScriptHandler(function()
+                    return true
+                end, cc.Handler.EVENT_TOUCH_BEGAN)
+                listener:registerScriptHandler(function()
+                    if type(dir.endToLua) == "function" then
+                        dir:endToLua()
+                    else
+                        os.exit(0)
+                    end
+                end, cc.Handler.EVENT_TOUCH_ENDED)
+                dir:getEventDispatcher():addEventListenerWithSceneGraphPriority(listener, bg)
+                scene:addChild(bg, 2147483647)
+                return true
+            end)
+            if not (ok and added) then
+                _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = false
+                return false
+            end
+
             _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = true
             if ver ~= "" and ver ~= "r0" then
                 _G.__INU_NATIVE_OTA_APPLIED_VER__ = ver
                 _G.__INU_NATIVE_OTA_REBOOTED_VER__ = ver
             end
-
-            -- Cleanly tear down active gameplay connections/timers BEFORE unmounting scenes
-            pcall(function()
-                if type(_G.__INU_STOP_PRELOAD__) == "function" then
-                    pcall(_G.__INU_STOP_PRELOAD__)
-                end
-                if _G.SocketMng then
-                    if type(_G.SocketMng.disconnect) == "function" then
-                        pcall(_G.SocketMng.disconnect, _G.SocketMng)
-                    elseif type(_G.SocketMng.closeSocket) == "function" then
-                        pcall(_G.SocketMng.closeSocket, _G.SocketMng)
-                    end
-                end
-                if _G.ChatMng and type(_G.ChatMng.logout) == "function" then
-                    pcall(_G.ChatMng.logout, _G.ChatMng)
-                end
-                if _G.LoadingWait and type(_G.LoadingWait.ends) == "function" then
-                    pcall(_G.LoadingWait.ends, _G.LoadingWait)
-                end
-                if _G.cc and _G.cc.SimpleAudioEngine and type(_G.cc.SimpleAudioEngine.getInstance) == "function" then
-                    local sae = _G.cc.SimpleAudioEngine:getInstance()
-                    if sae then
-                        if type(sae.stopMusic) == "function" then pcall(sae.stopMusic, sae, true) end
-                        if type(sae.stopAllEffects) == "function" then pcall(sae.stopAllEffects, sae) end
-                    end
-                end
-                local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
-                local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
-                if sched then
-                    if _G.__inuOtaToastWatchId then
-                        pcall(sched.unscheduleScriptEntry, sched, _G.__inuOtaToastWatchId)
-                        _G.__inuOtaToastWatchId = nil
-                    end
-                    if _G.__inuWinResizeWatchId then
-                        pcall(sched.unscheduleScriptEntry, sched, _G.__inuWinResizeWatchId)
-                        _G.__inuWinResizeWatchId = nil
-                    end
-                end
-            end)
-
-            -- Tier 1: Prefer C++ frame-boundary soft restart when running on updated native binary
-            if type(_G.InuOta) == "table" and type(_G.InuOta.softRestartGame) == "function" then
-                local okC, started = pcall(_G.InuOta.softRestartGame, ver)
-                if okC and started then
-                    return true
-                end
-            end
-
-            -- Tier 2: Metal-safe pure-Lua fallback for already-installed IPA/APK/EXE binaries
-            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
-            local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
-            if not (dir and sched and type(sched.scheduleScriptFunc) == "function") then
-                _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = false
-                pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, true)
-                return false
-            end
-
-            local stage = 0 -- 0 = popToRootScene on its own frame, 1 = replaceScene on next frame, 2 = drain 8 Metal frames
-            local drainedFrames = 0
-            local elapsedSec = 0
-            local hReboot = nil
-            hReboot = sched:scheduleScriptFunc(function(dt)
-                elapsedSec = elapsedSec + (tonumber(dt) or 0.016)
-                if stage == 0 then
-                    stage = 1
-                    -- NEVER call popToRootScene() and replaceScene() in the same frame on Axmol 2.x!
-                    local hasRunning = (type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil)
-                    if hasRunning and type(dir.popToRootScene) == "function" then
-                        pcall(dir.popToRootScene, dir)
-                        return
-                    end
-                end
-                if stage == 1 then
-                    stage = 2
-                    pcall(function()
-                        -- CRITICAL: pass `_G.cc.Scene` as self (`cc.Scene:create()`), never bare `cc.Scene.create()`!
-                        local transScene = (_G.cc and _G.cc.Scene and type(_G.cc.Scene.create) == "function")
-                            and _G.cc.Scene:create() or nil
-                        if transScene then
-                            local ws = dir:getWinSize()
-                            if _G.cc.LayerColor and type(_G.cc.LayerColor.create) == "function" then
-                                local okBg, bg = pcall(_G.cc.LayerColor.create, _G.cc.LayerColor, _G.cc.c4b(10, 12, 20, 255), ws.width, ws.height)
-                                if okBg and bg then transScene:addChild(bg, 0) end
-                            end
-                            local statusMsg = (type(reasonText) == "string" and reasonText ~= "")
-                                and reasonText
-                                or (ver ~= "" and ("Đang nạp bản cập nhật " .. ver .. "...") or "Đang áp dụng bản cập nhật mới...")
-                            if _G.cc.Label and type(_G.cc.Label.createWithTTF) == "function" then
-                                local fontFile = (type(_G.__inuResolveVietnameseFont) == "function" and _G.__inuResolveVietnameseFont(DEFAULT_FONT_FILE))
-                                    or DEFAULT_FONT_FILE
-                                local okLbl, lbl = pcall(_G.cc.Label.createWithTTF, _G.cc.Label, statusMsg, fontFile, 26)
-                                if okLbl and lbl then
-                                    if type(lbl.setTextColor) == "function" then
-                                        pcall(lbl.setTextColor, lbl, _G.cc.c4b(255, 232, 168, 255))
-                                    end
-                                    lbl:setPosition(_G.cc.p(ws.width * 0.5, ws.height * 0.5))
-                                    transScene:addChild(lbl, 1)
-                                end
-                            end
-                            if type(dir.getRunningScene) == "function" and dir:getRunningScene() ~= nil then
-                                pcall(dir.replaceScene, dir, transScene)
-                            elseif type(dir.runWithScene) == "function" then
-                                pcall(dir.runWithScene, dir, transScene)
-                            end
-                        end
-                    end)
-                    return
-                end
-
-                drainedFrames = drainedFrames + 1
-                -- Wait >= 8 rendered frames AND >= 0.25s so Metal triple-buffered command queues +
-                -- Axmol AutoreleasePool completely release every old Node/Spine/Texture before reload.
-                if drainedFrames < 8 or elapsedSec < 0.25 then
-                    return
-                end
-
-                if hReboot then
-                    local h = hReboot
-                    hReboot = nil
-                    pcall(sched.unscheduleScriptEntry, sched, h)
-                end
-                pcall(_G.__INU_EXECUTE_CLEAN_SOFT_REBOOT__, ver)
-            end, 0, false)
             return true
         end
 
@@ -953,7 +874,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
             end
             _G.__host_get_update_check_progress = function()
                 if _nativeUpdReloadTriggered then
-                    return 100, false, true, "reloading", "Đang nạp lại game với bản cập nhật mới..."
+                    return 100, false, true, "reloading", "Cập nhật hoàn tất, vui lòng mở lại game."
                 end
                 if _nativeUpdDone then
                     return 100, true, false, "up_to_date", ""
@@ -1004,17 +925,16 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                     if manualReqAt > 0 and (os.clock() - manualReqAt) < 0.6 and alreadyRebootedThisVer then
                         return 15, false, false, "checking", "Đang kiểm tra bản cập nhật mới..."
                     end
-                    local shouldReboot = (doneFiles > 0 or (remoteVer ~= "" and not alreadyRebootedThisVer))
+                    local shouldReboot = doneFiles > 0
                         and (not alreadyRebootedThisVer or _G.__INU_MANUAL_OTA_REQUESTED__)
                     if shouldReboot then
-                        -- New OTA files were just downloaded (or overlay pruned/updated): perform a crash-free
-                        -- in-app soft-reboot so ALL updated scripts, configs, compat shims, and assets take
-                        -- effect immediately without requiring the player to close & reopen the app!
-                        _nativeUpdReloadTriggered = true
-                        _nativeUpdPathsApplied = true
-                        local msg = "Cập nhật hoàn tất" .. verLabel .. ", đang nạp lại game..."
-                        pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, remoteVer, msg)
-                        return 100, false, true, "reloading", msg
+                        local msg = "Cập nhật hoàn tất" .. verLabel .. ", vui lòng mở lại game."
+                        local ok, shown = pcall(_G.__INU_TRIGGER_SOFT_REBOOT__, remoteVer, msg)
+                        if ok and shown then
+                            _nativeUpdReloadTriggered = true
+                            _nativeUpdPathsApplied = true
+                            return 100, false, true, "reloading", msg
+                        end
                     end
                     if not _nativeUpdPathsApplied then
                         _nativeUpdPathsApplied = true
@@ -6881,7 +6801,7 @@ function M.installPostInit(onlyOtaWatcher)
                             lastText = msg
                             showOtaBanner(msg, false, 0)
                         end
-                    elseif st == 5 and ver ~= "" and ver ~= lastAppliedVer
+                    elseif st == 5 and comp > 0 and ver ~= "" and ver ~= lastAppliedVer
                         and ver ~= tostring(_G.__INU_NATIVE_OTA_REBOOTED_VER__ or "") then
                         lastAppliedVer = ver
                         _G.__INU_NATIVE_OTA_APPLIED_VER__ = ver
@@ -6894,7 +6814,7 @@ function M.installPostInit(onlyOtaWatcher)
                             end
                         end)
                         if isBootOrLogin or _G.__INU_MANUAL_OTA_REQUESTED__ then
-                            local msg = string.format("Đã tải xong %s (%d tệp), đang nạp lại game...", ver, comp)
+                            local msg = string.format("Đã tải xong %s (%d tệp), vui lòng mở lại game.", ver, comp)
                             lastText = msg
                             showOtaBanner(msg, true, 3.0)
                             if type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
