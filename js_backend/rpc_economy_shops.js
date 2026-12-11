@@ -1635,10 +1635,21 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
         Revision: 0,
         MysteryShopGoodsList: mystery_stock(tier, level, 0),
     }));
+    if (tier !== "svip") state.FreeCount = integer(get(state, "FreeCount", 0));
     const lastFreshDate = integer(get(state, "LastFreshDate", 0));
     if (lastFreshDate <= now) {
         state.Revision = integer(get(state, "Revision", 0)) + 1;
         state.MysteryShopGoodsList = mystery_stock(tier, level, state.Revision);
+        if (tier !== "svip") {
+            // Tính FreeCount thiếu hoặc NaN là 0 và cộng một lượt mỗi chu kỳ, tối đa theo VIP.
+            const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+            const vip = integer(player?.vip ?? player?.[0]);
+            const vipRow = Object.values(apk_config_engine._load_items("VipModel.json") || {})
+                .find((row) => integer(row?.LV, -1) === vip);
+            const cap = Math.max(1, integer(vipRow?.freeRefreshMysteryShopMaxNum, 1));
+            const elapsed = Math.floor((now - lastFreshDate) / 7200) + 1;
+            state.FreeCount = Math.min(cap, state.FreeCount + elapsed);
+        }
         state.LastFreshDate = nextFreshDate;
         save_feature_state(conn, player_id, feature, state);
         if (key.includes("buygoods")) return err("Shop Bí Ẩn đã làm mới. Vui lòng tải lại danh sách vật phẩm.");
@@ -1652,24 +1663,28 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
     if (key.includes("getinfo")) return ok(state);
 
     if (key.includes("refreshtgoodslist")) {
-        const payment = data.length > 0 ? Number(data[0]) : 1;
+        let payment = data.length > 0 ? Number(data[0]) : 1;
         if (![1, 2, 3].includes(payment)) return err("Phương thức làm mới không hợp lệ");
+        const free = integer(get(state, "FreeCount", 0));
+        const useFallback = tier !== "svip" && payment === 1 && free <= 0;
+        if ((payment === 2 || useFallback) && !temp_unlimited_config.is_unlimited()) {
+            const owned = conn.execute(
+                "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
+                [player_id, 16050010],
+            ).fetchone();
+            // Khi client gửi lượt miễn phí đã hết, ưu tiên dùng lệnh rồi mới dùng kim cương.
+            if (useFallback) {
+                payment = integer(owned?.total ?? owned?.[0], 0) >= 1 ? 2 : 3;
+            } else if (integer(owned?.total ?? owned?.[0], 0) < 1) {
+                return err("Không đủ Lệnh Làm Mới");
+            }
+        }
         const revision = integer(get(state, "Revision", 0));
         let avatar = null;
         if (payment === 1) {
-            const free = integer(get(state, "FreeCount", 0));
             if (free <= 0) return err("Hết lượt làm mới miễn phí");
             state.FreeCount = free - 1;
         } else if (payment === 2) {
-            if (!temp_unlimited_config.is_unlimited()) {
-                const owned = conn.execute(
-                    "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
-                    [player_id, 16050010],
-                ).fetchone();
-                if (integer(owned?.total ?? owned?.[0], 0) < 1) {
-                    return err("Không đủ Lệnh Làm Mới");
-                }
-            }
             const updated = deductPlayerGoodsAcrossCategories(conn, player_id, 16050010, 1, "", ctx.upsert_player_goods);
             avatar = { GoodsInfo: { 16050010: updated } };
         } else if (payment === 3) {
