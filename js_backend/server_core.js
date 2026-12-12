@@ -2169,6 +2169,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         let validMaterials = true;
         let color_lv = null;
         const type_ids = new Set();
+        const unitTypeIds = [];
         let refundGold = 0;
 
         for (const [midStr, qty] of qtyById.entries()) {
@@ -2198,7 +2199,12 @@ export function handleRpcRequest(conn, rawBodyStr) {
             validMaterials = false;
             break;
           }
-          if (em.typeID) type_ids.add(Number(em.typeID));
+          if (em.typeID) {
+            type_ids.add(Number(em.typeID));
+            for (let i = 0; i < qty; i++) {
+              unitTypeIds.push(Number(em.typeID));
+            }
+          }
           refundGold += Math.max(0, Number(eqRow.gold || 0)) * qty;
         }
 
@@ -2210,7 +2216,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const target_type =
             typeArr.length === 1
               ? typeArr[0]
-              : [1301, 1302, 1303, 1304][Math.floor(Math.random() * 4)];
+              : unitTypeIds.length > 0
+                ? unitTypeIds[Math.floor(Math.random() * unitTypeIds.length)]
+                : [1301, 1302, 1303, 1304][Math.floor(Math.random() * 4)];
 
           let cands = Object.keys(EQUIP_MODELS)
             .map(Number)
