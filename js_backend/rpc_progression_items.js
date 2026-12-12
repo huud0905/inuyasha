@@ -269,6 +269,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     }
     const step = method === "onekeyfivelvlianti" ? 5 : 1;
     const reqGoodsMid = _int(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "GoodsModelId", 0), 0);
+    if (!temp_unlimited_config.is_unlimited() && (method !== "onekeyfivelvlianti" || reqGoodsMid > 0)) {
+      const rows = apk_config_engine._load_items("LiantiLiantishiexpRelation.json");
+      const allowedSet = new Set(Object.values(rows || {}).map((row) => _int(row.goodsModelId, 0)));
+      if (reqGoodsMid <= 0 || !allowedSet.has(reqGoodsMid)) {
+        return err("Nguyên liệu Luyện Thể không hợp lệ");
+      }
+    }
     const expList = Array.isArray(data) && Array.isArray(data[2]) ? data[2] : null;
     const pillNeed = method === "onekeylianti" && expList ? Math.max(1, Math.min(500, expList.length)) : step;
     let goodsSpent = 0;
@@ -1662,6 +1669,41 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       if (!isUnlimStep && cur_gold_tstep < cost_gold) {
         return err("Không đủ Vàng để tiến bậc Bảo Vật!");
       }
+      const validated_material_ids = [];
+      if (!isUnlimStep) {
+        const ifSub = arg(data, 2, false) === true || _int(arg(data, 2, 0)) === 1;
+        if (ifSub) {
+          for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
+            const fields = part.split(",").map((field) => field.trim());
+            if (fields.length >= 3 && fields[0] === "1605") {
+              const pmid = _int(fields[1]);
+              const amt = Math.max(0, _int(fields[2]));
+              if (pmid > 0 && amt > 0) req_props_single.set(pmid, (req_props_single.get(pmid) || 0) + amt);
+            }
+          }
+        } else {
+          const needCards = _int(relation.upUseBaseCardNum, 0);
+          const equippedIds = new Set();
+          for (const slot of conn.execute("SELECT book_id, horse_id FROM player_slots WHERE player_id=?", [player_id]).fetchall()) {
+            equippedIds.add(asString(slot.book_id ?? slot[0] ?? ""));
+            equippedIds.add(asString(slot.horse_id ?? slot[1] ?? ""));
+          }
+          for (const id of material_ids) {
+            if (!id || id === treasure_id || equippedIds.has(asString(id))) continue;
+            const row = conn.execute(
+              "SELECT id, treasure_model_id, lv, step FROM player_treasures WHERE id=? AND player_id=?",
+              [id, player_id],
+            ).fetchone();
+            if (row && _int(row.treasure_model_id ?? row[1]) === model_id
+              && _int(row.lv ?? row[2], -1) === 0 && _int(row.step ?? row[3], -1) === 0) {
+              validated_material_ids.push(id);
+            }
+          }
+          if (validated_material_ids.length < needCards) {
+            return err("Không đủ nguyên liệu để tiến bậc Bảo Vật!");
+          }
+        }
+      }
       if (!isUnlimStep && req_props_single.size > 0) {
         for (const [pmid, needQty] of req_props_single.entries()) {
           const gr = conn.execute(
@@ -1673,7 +1715,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           }
         }
       }
-      for (const id of material_ids) {
+      for (const id of isUnlimStep ? material_ids : validated_material_ids) {
         if (id && id !== treasure_id) consume_material_one(id);
       }
       splitStackForSingleUse(conn, player_id, "Treasure", treasure_id, { avatar, emitTarget: false });
@@ -1733,7 +1775,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const shards = bot_players_engine.resolve_treasure_debris_shards(model_id)
       .map((shard) => _int(get(_dict(shard), "ID", shard)))
       .filter((id) => id > 0);
-    if (shards.length === 0 && debris_id > 0) shards.push(debris_id);
 
     const owned = new Map();
     for (const shard of bot_players_engine.get_treasure_debris_list(conn, player_id)) {

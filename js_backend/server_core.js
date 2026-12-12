@@ -2428,6 +2428,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
           const unlimitedEquipLv = temp_unlimited_config.is_unlimited();
           while (cur_lv < cap_lv) {
+            if (!unlimitedEquipLv && cur_lv >= max_tbl_lv) break;
             if (cur_lv > max_tbl_lv) {
               cur_lv = cap_lv;
               break;
@@ -2505,6 +2506,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
           const unlimitedEquipLvSingle = temp_unlimited_config.is_unlimited();
           while (cur_lv < target_lv) {
+            if (!unlimitedEquipLvSingle && cur_lv >= max_tbl_lv) break;
             if (cur_lv > max_tbl_lv) {
               cur_lv = target_lv;
               break;
@@ -2587,11 +2589,43 @@ export function handleRpcRequest(conn, rawBodyStr) {
         let new_emid = emid;
         let new_step = Number(er.step);
         let cost_gold = 0;
+        const unlimited = temp_unlimited_config.is_unlimited();
 
         if (key === "equip.equipstepup") {
           const step_rows = apk_config_engine._load_items("EquipStepRelation.json") || {};
           const step_map = step_rows[String(emid)] || {};
           const step_cfg = step_map[String(new_step)] || {};
+          if (!unlimited) {
+            if (!step_map[String(new_step)] || !step_map[String(new_step + 1)]) {
+              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị đã đạt bậc tối đa") };
+            }
+            const equip_lv = Number(er.lv || 0);
+            const req_lv = Math.max(0, Number(step_cfg.needLV ?? step_cfg.needLv ?? 0));
+            if (equip_lv < req_lv) {
+              return {
+                statusCode: 200,
+                data: formatRpcResponse({
+                  EquipInfo: {
+                    Id: er.id,
+                    EquipModelId: emid,
+                    Lv: equip_lv,
+                    Step: new_step,
+                    Gold: Number(er.gold),
+                    APExtra: Number(er.ap_extra),
+                    HPExtra: Number(er.hp_extra),
+                    DEFExtra: Number(er.def_extra),
+                    Num: normStackNum(er.stack_num, 1),
+                  },
+                  StepsDone: 0,
+                  OldStep: new_step,
+                  Reason: "need_lv",
+                  NeedLv: req_lv,
+                  ConsumedEquipIds: [],
+                  BaseGetGameResourceList: [],
+                }),
+              };
+            }
+          }
           cost_gold = Math.max(0, Number(step_cfg.stepUpUseNum || 0));
           new_step += 1;
         } else {
@@ -2618,11 +2652,25 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const refund_list = [];
         const stepAvatar = {};
         let matBlocked = false;
+        if (!mat_id && !unlimited && gold < cost_gold) {
+          return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
+        }
         if (mat_id) {
           const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
           if (equippedEquipIds.has(String(mat_id)) || String(mat_id) === String(eq_id)) {
             matBlocked = true;
           } else {
+            if (!unlimited && gold < cost_gold) {
+              const mat_row = queryOne(
+                conn,
+                "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
+                [mat_id, player_id]
+              );
+              const mat_gold = Math.max(0, Number(mat_row?.gold || 0));
+              if (!(mat_gold > 0) || gold + mat_gold < cost_gold) {
+                return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
+              }
+            }
             const cRes = consumeStackedEntity(conn, player_id, "Equip", mat_id, 1, { avatar: stepAvatar });
             if (cRes.ok && cRes.consumed > 0 && cRes.row) {
               const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
@@ -2964,10 +3012,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const class_id = Number(hm.stepUpClassID || 10);
           const hstep_rows = apk_config_engine._load_items("HeroStepRelation.json") || {};
           const step_cfg = hstep_rows[String(class_id * 1000 + old_step)] || {};
+          if (!unlimitedStep && !hstep_rows[String(class_id * 1000 + old_step)]) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Tướng đã đạt bậc đột phá tối đa") };
+          }
 
           let cost_gold = 20000;
           const req_props_step = new Map();
           const up_use = String(step_cfg.upUse || "");
+          let requiredMatCount = unlimitedStep ? 0 : Number(step_cfg.useNum) || 0;
 
           if (up_use) {
             cost_gold = 0;
@@ -2981,6 +3033,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
                 if (rtype === 1112) cost_gold += amt;
                 else if (rtype === 1605 && rmid > 0) {
                   req_props_step.set(rmid, (req_props_step.get(rmid) || 0) + amt);
+                } else if (!unlimitedStep && rtype !== 1605) {
+                  requiredMatCount += amt;
                 }
               }
             }
@@ -3005,6 +3059,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
 
           const rawMats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
+          if (!unlimitedStep) {
+            if (Number(h_row.lv) < (Number(step_cfg.needLv) || 0)) {
+              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Tướng chưa đủ cấp để đột phá") };
+            }
+            if (rawMats.length < requiredMatCount) {
+              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
+            }
+          }
           if (rawMats.length > 0) {
             const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
             const safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
