@@ -7,6 +7,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
+import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import {
     err,
     grant_reward_list,
@@ -677,6 +678,22 @@ export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
     return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, ctx) });
 }
 
+function _bdd_take_feats(state, reward_groups) {
+    let feats = 0;
+    const grantGroups = structuredClone(reward_groups).filter((group) => {
+        if (Array.isArray(group.PlayerAttr)) {
+            group.PlayerAttr = group.PlayerAttr.filter((entry) => {
+                if (entry?.ResourceTypeSub !== 1124) return true;
+                feats += _as_int(entry.Num, _as_int(entry.Count));
+                return false;
+            });
+            if (group.PlayerAttr.length === 0) delete group.PlayerAttr;
+        }
+        return Object.keys(group).length > 0;
+    });
+    return { grantGroups, feats };
+}
+
 export function _bddinfo_fight(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
@@ -726,7 +743,12 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     }
     let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(reward_flat);
     if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(5000, 0, 250);
-    const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+    const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
+    const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
+        ? _safe_grant(conn, player_id, grantGroups, ctx)
+        : {};
+    state.Feats += feats;
+    info.Feats = state.Feats;
     state.BaseGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
 
@@ -797,7 +819,12 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
             }
         }
     }
-    const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+    const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
+    const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
+        ? _safe_grant(conn, player_id, grantGroups, ctx)
+        : {};
+    state.Feats += feats;
+    info.Feats = state.Feats;
     state.BoxGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({
@@ -845,7 +872,12 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     info.NeedDrawReward = false;
     if (!info.NeedSelectBuff) advanceBddAfterClaim(state);
 
-    const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+    const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
+    const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
+        ? _safe_grant(conn, player_id, grantGroups, ctx)
+        : {};
+    state.Feats += feats;
+    info.Feats = state.Feats;
     state.BoxGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({
@@ -856,18 +888,40 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     }, avatar);
 }
 
+let _bddRankCache = { at: 0, rows: [] };
+
 export function _bddinfo_ranking(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    const ranks = rank_fixtures().map((row) => {
-        const star = Math.max(3, 36 - row.Rank * 3);
-        return { ...row, Star: star, TotalStar: star, Score: star * 100 };
-    });
-    return ok({
-        RankList: ranks,
-        List: ranks,
-        MyRank: 1,
-        MyStar: state.Info.StarCount,
-    });
+    const now = nowTs();
+    if (_bddRankCache.at === 0 || now - _bddRankCache.at >= 20) {
+        const results = conn.execute(
+            `SELECT player_id, data_json,
+                    CAST(json_extract(data_json, '$.Info.MaxStarCount') AS INTEGER) AS maxStar
+             FROM player_feature_state
+             WHERE feature = 'bddinfo'
+               AND CAST(json_extract(data_json, '$.Info.MaxStarCount') AS INTEGER) > 0
+             ORDER BY maxStar DESC, player_id ASC LIMIT 50`,
+        ).fetchall();
+        const rows = [];
+        for (const { player_id: rowPlayerId, maxStar } of results) {
+            const i = rows.length + 1;
+            try {
+                const row = rpc_pvp_social._build_self_rank_row(conn, rowPlayerId, i, ctx);
+                rows.push({ ...row, Rank: i, Star: maxStar, TotalStar: maxStar, Score: maxStar * 100, WeekStarCount: maxStar });
+            } catch {
+                continue;
+            }
+        }
+        _bddRankCache = { at: now, rows };
+    }
+
+    let ranks = _bddRankCache.rows;
+    if (ranks.length === 0) {
+        const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
+        const maxStar = _as_int(state.Info.MaxStarCount);
+        ranks = [{ ...row, Rank: 1, Star: maxStar, TotalStar: maxStar, Score: maxStar * 100, WeekStarCount: maxStar }];
+    }
+    return ok(ranks);
 }
 
 function findBddShopItem(catalog, goods_id) {

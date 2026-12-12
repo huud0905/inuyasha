@@ -578,6 +578,7 @@ export function _round32g_config(name) {
 }
 
 let _yvRankCache = { at: 0, rows: [] };
+let _nmRankCache = { at: 0, rows: [] };
 
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
@@ -951,9 +952,45 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         case "allchapterinfo":
             return ok(chapters);
         case "ranklist": {
-            const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
-            row.StarCount = chapters.reduce((sum, chapter) => sum + chapter.StarCount, 0);
-            return ok({ RankList: [row] });
+            const now = Math.floor(Date.now() / 1000);
+            if (_nmRankCache.rows.length === 0 || now - _nmRankCache.at >= 20) {
+                const results = conn.execute(
+                    "SELECT player_id, data_json FROM player_feature_state WHERE feature = 'nightmare' LIMIT 2000",
+                ).fetchall();
+                const scores = [];
+                for (const { player_id: pid, data_json } of results) {
+                    try {
+                        const stars = JSON.parse(data_json).ChapterList.reduce(
+                            (sum, chapter) => sum + Number(chapter.StarCount || 0),
+                            0,
+                        );
+                        if (stars > 0) scores.push({ pid, stars });
+                    } catch {
+                        continue;
+                    }
+                }
+                scores.sort((a, b) => b.stars - a.stars || a.pid.localeCompare(b.pid));
+
+                const rows = [];
+                for (const [index, { pid, stars }] of scores.slice(0, 50).entries()) {
+                    const rank = index + 1;
+                    try {
+                        const row = rpc_pvp_social._build_self_rank_row(conn, pid, rank, ctx);
+                        rows.push(Object.assign(row, { StarCount: stars, Rank: rank }));
+                    } catch {
+                        continue;
+                    }
+                }
+                _nmRankCache = { at: now, rows };
+            }
+
+            let rows = _nmRankCache.rows;
+            if (rows.length === 0) {
+                const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
+                row.StarCount = chapters.reduce((sum, chapter) => sum + chapter.StarCount, 0);
+                rows = [row];
+            }
+            return ok({ RankList: rows });
         }
         case "formation": {
             const rank = _round32g_int(_round32g_arg(data, 0, 1), 1);
