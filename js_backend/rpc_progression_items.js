@@ -624,13 +624,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
             const cat = (rts === 2701 || (mId >= 27010000 && mId < 27020000)) ? "reborn_goods" : "props";
             const rem = _goods_change(conn, player_id, ctx, mId, -cnt, cat);
             if (Array.isArray(rem)) {
-              if (cat === "reborn_goods") changedRebornGoods[mId] = rem;
+              if (cat === "reborn_goods") changedRebornGoods[mId] = rem.map((r) => ({ ...r, ModelId: mId, GoodsModelId: mId }));
               else changedPropGoods[mId] = rem;
             }
           }
         }
         if (Object.keys(changedRebornGoods).length > 0) {
-          avatar.RebornGoodsInfo = Object.assign(avatar.RebornGoodsInfo || {}, changedRebornGoods);
+          avatar.RebornGoodsList = Object.assign(avatar.RebornGoodsList || {}, changedRebornGoods);
         }
         if (Object.keys(changedPropGoods).length > 0) {
           avatar.GoodsInfo = Object.assign(avatar.GoodsInfo || {}, changedPropGoods);
@@ -652,7 +652,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         const rem = _goods_change(conn, player_id, ctx, modelId, -num, cat);
         if (Array.isArray(rem)) {
           if (cat === "reborn_goods") {
-            avatar.RebornGoodsInfo = Object.assign(avatar.RebornGoodsInfo || {}, { [modelId]: rem });
+            avatar.RebornGoodsList = Object.assign(avatar.RebornGoodsList || {}, {
+              [modelId]: rem.map((r) => ({ ...r, ModelId: modelId, GoodsModelId: modelId })),
+            });
           } else {
             avatar.GoodsInfo = Object.assign(avatar.GoodsInfo || {}, { [modelId]: rem });
           }
@@ -670,15 +672,15 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
     const grantedAvatar = Object.keys(reward).length > 0 ? grant_reward_list(conn, player_id, [reward], ctx) : {};
     const mergedRebornGoods = {
-      ...(isDict(avatar.RebornGoodsInfo) ? avatar.RebornGoodsInfo : {}),
-      ...(isDict(grantedAvatar?.RebornGoodsInfo) ? grantedAvatar.RebornGoodsInfo : {}),
+      ...(isDict(avatar.RebornGoodsList) ? avatar.RebornGoodsList : {}),
+      ...(isDict(grantedAvatar?.RebornGoodsList) ? grantedAvatar.RebornGoodsList : {}),
     };
     const mergedGoodsInfo = {
       ...(isDict(avatar.GoodsInfo) ? avatar.GoodsInfo : {}),
       ...(isDict(grantedAvatar?.GoodsInfo) ? grantedAvatar.GoodsInfo : {}),
     };
     Object.assign(avatar, grantedAvatar || {});
-    if (Object.keys(mergedRebornGoods).length > 0) avatar.RebornGoodsInfo = mergedRebornGoods;
+    if (Object.keys(mergedRebornGoods).length > 0) avatar.RebornGoodsList = mergedRebornGoods;
     if (Object.keys(mergedGoodsInfo).length > 0) avatar.GoodsInfo = mergedGoodsInfo;
     return ok({
       BaseGetGameResourceList: Object.keys(reward).length > 0 ? [reward] : [],
