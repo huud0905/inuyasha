@@ -873,6 +873,12 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
     return slotId >= 1 && slotId <= 6 && modelId > 0;
   });
 
+  const realOwn = _read_target_slots(conn, playerId);
+  const realBySlot = new Map(realOwn.map(r => [Number(r.slot_id), r]));
+  if (ownSlots.length === 0) {
+    ownSlots = realOwn.filter((slot) => Number(slot.hero_model_id) > 0);
+  }
+
   const ownHeroes = [];
   for (let idx = 0; idx < ownSlots.length; idx += 1) {
     const slot = ownSlots[idx];
@@ -883,8 +889,21 @@ export function build_treasure_loot_fight_info(conn, playerId, targetId, ctx) {
     slot.hero_model_id = modelId;
     const rawSlotId = slot.slot_id !== undefined
       ? slot.slot_id
-      : (slot.SlotId !== undefined ? slot.SlotId : (slot.Slot !== undefined ? slot.Slot : idx + 1));
-    const slotId = Number(rawSlotId || idx + 1);
+      : (slot.SlotId !== undefined ? slot.SlotId : (slot.Slot !== undefined ? slot.Slot : 0));
+    const slotId = Number(rawSlotId || 0);
+    const real = realBySlot.get(slotId);
+    if (real && Number.isFinite(real.step) && Number.isFinite(real.lv)) {
+      Object.assign(slot, {
+        step: real.step,
+        lv: real.lv,
+        skills_json: real.skills_json,
+      });
+      for (const stat of ["hp", "ap", "def", "fsp"]) {
+        if (real[stat] > 0 && Number(slot[stat] ?? 0) === 0) {
+          slot[stat] = real[stat];
+        }
+      }
+    }
     ownHeroes.push(_build_hero_fight_object(slot, models[modelId] || {}, slotId, 0));
   }
 
