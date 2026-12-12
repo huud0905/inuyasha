@@ -50,6 +50,10 @@
           <span class="fb-rail-ico is-amber"><svg class="ico"><use href="#i-trophy"/></svg></span>
           <span>Bảng Xếp Hạng</span>
         </a>
+        <a class="fb-rail-item" href="#home-guide">
+          <span class="fb-rail-ico is-sky"><svg class="ico"><use href="#i-calendar"/></svg></span>
+          <span>Hướng Dẫn Chơi</span>
+        </a>
         <a class="fb-rail-item" href="/tai-game">
           <span class="fb-rail-ico is-emerald"><svg class="ico"><use href="#i-download"/></svg></span>
           <span id="rail-dl-label">Tải Game (PC / Mobile)</span>
@@ -107,6 +111,129 @@
         <div class="skeleton fb-story-sk"></div>
         <div class="skeleton fb-story-sk"></div>
         <div class="skeleton fb-story-sk"></div>
+      </div>
+
+      <div class="fb-card" id="home-guide">
+        <style>
+          #home-guide {
+            padding: clamp(12px, 3vw, 20px);
+            scroll-margin-top: 5rem;
+            overflow-wrap: anywhere;
+          }
+          #home-guide .hg-title {
+            margin: 0 0 12px;
+            color: var(--gold);
+            font-size: 1.15rem;
+          }
+          #home-guide .hg-section {
+            margin-top: 8px;
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, .2);
+          }
+          #home-guide .hg-summary {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 700;
+          }
+          #home-guide .hg-summary:hover {
+            color: var(--gold);
+          }
+          #home-guide .hg-summary:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: -2px;
+            border-radius: 8px;
+          }
+          #home-guide .hg-content {
+            padding: 0 12px 12px;
+            line-height: 1.55;
+          }
+          #home-guide .hg-content p,
+          #home-guide .hg-content ul,
+          #home-guide .hg-content ol {
+            margin: 0 0 8px;
+          }
+          #home-guide .hg-content ul,
+          #home-guide .hg-content ol {
+            padding-inline-start: 1.35em;
+          }
+          #home-guide .hg-content li + li {
+            margin-top: 4px;
+          }
+          #home-guide .hg-content li > ul {
+            margin-top: 4px;
+          }
+          #home-guide .hg-content > :last-child {
+            margin-bottom: 0;
+          }
+          #home-guide .hg-note {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: .875rem;
+          }
+        </style>
+
+        <h2 class="hg-title">Hướng Dẫn Chơi — Đội Hình &amp; Trang Bị</h2>
+
+        <details class="hg-section" open>
+          <summary class="hg-summary">Bắt đầu nhanh (tân thủ)</summary>
+          <div class="hg-content">
+            <ol>
+              <li>Đánh Chương (Chiến Dịch) để lên cấp, nhận tướng và trang bị.</li>
+              <li>Mở Đội Hình, xếp tối đa 6 tướng rồi bấm “Chọn Nhanh” ở các tab Trang Bị và Đá để tự lắp đồ tốt nhất.</li>
+              <li>Tập trung nâng cấp tướng chính bằng Tăng Lv và Đột Phá/Tiến Giai.</li>
+              <li>Làm nhiệm vụ ngày và tham gia Mộ Thần Binh, Tầm Ngọc/Đoạt Bảo để lấy tài nguyên.</li>
+              <li>Vào Công Hội để dùng Shop và tham gia hoạt động công hội.</li>
+              <li>Theo dõi mục Sự Kiện trên trang web này.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="hg-section">
+          <summary class="hg-summary">Chọn đội hình theo sức mạnh &amp; sở thích</summary>
+          <div class="hg-content">
+            <p><strong>Game có 3 phe:</strong></p>
+            <ul>
+              <li><strong>Phe 1 — nhóm InuYasha:</strong> InuYasha, Kikyo, Kagome, Miroku, Sango, Kouga, Shippo, Kirara, Inu no Taishou…</li>
+              <li><strong>Phe 2 — nhóm Sesshomaru:</strong> Sesshomaru, Midoriko, Kanade Hime, Rin, Jaken, Kohaku, Sara, A-Un…</li>
+              <li><strong>Phe 3 — nhóm Naraku:</strong> Naraku, Kaguya, Takemaru, Kagura, Kanna, Hakudoshi, Byakuya, Moryomaru…</li>
+            </ul>
+            <p><strong>Các tướng 6★ mạnh nhất:</strong></p>
+            <ul>
+              <li><strong>Công (tấn công cao, máu vừa):</strong> InuYasha (Phe 1), Midoriko (Phe 2), Sesshomaru (Phe 2), Naraku (Phe 3) và Tứ Đấu Thần (hợp thể từ Tứ Thần).</li>
+              <li><strong>Trụ (máu cao, tấn công thấp hơn):</strong> Kikyo (Phe 1), Kanade Hime (Phe 2), Kaguya (Phe 3) và Inu Kimi.</li>
+            </ul>
+            <p><strong>Ba kiểu đội hình gợi ý:</strong></p>
+            <ol>
+              <li><strong>Đội mới / tiết kiệm:</strong> Dùng 1–2 tướng Công 6★ làm chủ lực, đặt 2 tướng Trụ phía trước và bổ sung tướng 5★ cùng phe để lên sức mạnh nhanh.</li>
+              <li>
+                <strong>Đội cùng phe:</strong> Xếp tướng theo phe, dễ nhớ và hợp với người muốn chơi các nhân vật yêu thích.
+                <ul>
+                  <li><strong>Phe InuYasha:</strong> InuYasha + Kikyo + Kagome + Miroku + Sango + Kirara.</li>
+                  <li><strong>Phe Sesshomaru:</strong> Sesshomaru + Midoriko + Kanade Hime + Rin + Jaken + Kohaku.</li>
+                  <li><strong>Phe Naraku:</strong> Naraku + Kaguya + Kagura + Kanna + Hakudoshi + Byakuya.</li>
+                </ul>
+              </li>
+              <li><strong>Đội hỗn hợp theo sức mạnh:</strong> Dùng 3 tướng Công 6★ khác phe, 2 tướng Trụ và 1 tướng hỗ trợ.</li>
+            </ol>
+            <p>Hãy thử các đội gợi ý và xem “Lực Chiến” trong Đội Hình. <strong>Chọn theo sở thích cũng được.</strong></p>
+          </div>
+        </details>
+
+        <details class="hg-section">
+          <summary class="hg-summary">Trang bị &amp; Đá tốt nhất</summary>
+          <div class="hg-content">
+            <ul>
+              <li>Ưu tiên phẩm cao nhất (màu phẩm càng cao càng mạnh) và bậc tiến giai cao.</li>
+              <li>Mỗi tướng có 4 ô Trang Bị và 6 ô Đá. Dùng Đá cùng loại để ghép lên cấp (Tăng Lv / ghép).</li>
+              <li>Dùng “Chọn Nhanh” để tự lắp đồ tốt nhất. Dùng “Gỡ Hết” để gỡ toàn bộ Đá của đội hình đang chọn rồi lắp lại.</li>
+              <li>Khi ghép trang bị, dùng đá nhân đôi để ghép ra 2 món. Ưu tiên dồn trang bị tốt cho 3 tướng chủ lực trước.</li>
+              <li>Có thể tìm đồ tốt ở Shop Bí Ẩn và Đấu Giá.</li>
+            </ul>
+          </div>
+        </details>
+
+        <p class="hg-note">Nội dung là gợi ý của quản trị viên, sẽ cập nhật theo bản mới.</p>
       </div>
 
       <!-- Feed Filter Bar (includes Mobile Leaderboard/Servers tabs when right rail collapses) -->
