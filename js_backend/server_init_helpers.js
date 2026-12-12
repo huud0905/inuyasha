@@ -1724,10 +1724,73 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
   return red;
 }
 
+const VIT_CD = 360;
+const STA_CD = 900;
+
+export function applyVitStaRegen(conn, playerId, nowSec) {
+  let changed = false;
+  try {
+    if (temp_unlimited_config.is_unlimited()) return;
+    const row = conn.execute(
+      "SELECT vit, vit_max, sta, sta_max FROM players WHERE player_id = ?",
+      [playerId]
+    ).fetchone();
+    if (!row) return;
+
+    const maxVit = row.vit_max >= 99999 ? 200 : Number(row.vit_max);
+    const maxSta = row.sta_max >= 99999 ? 20 : Number(row.sta_max);
+    const state = mp.loadSharedState(conn, playerId, "vit_regen", () => ({}));
+    const nextState = { ...state };
+    const updates = [];
+    const values = [];
+
+    // Mỗi chỉ số được hồi theo số chu kỳ đã trôi qua, với mốc riêng và giới hạn tối đa.
+    for (const [column, field, max, cd] of [
+      ["vit", "VitAt", maxVit, VIT_CD],
+      ["sta", "StaAt", maxSta, STA_CD],
+    ]) {
+      const current = Number(row[column]);
+      const at = Number(state[field]);
+      if (!at || at > nowSec || current >= max) {
+        nextState[field] = nowSec;
+        continue;
+      }
+
+      const gained = Math.floor((nowSec - at) / cd);
+      if (gained > 0) {
+        const next = Math.min(max, current + gained);
+        updates.push(`${column} = ?`);
+        values.push(next);
+        nextState[field] = next >= max ? nowSec : at + gained * cd;
+      }
+    }
+
+    if (updates.length > 0) {
+      conn.execute(`UPDATE players SET ${updates.join(", ")} WHERE player_id = ?`, [
+        ...values,
+        playerId,
+      ]);
+      changed = true;
+    }
+    if (nextState.VitAt !== state.VitAt || nextState.StaAt !== state.StaAt) {
+      mp.saveSharedState(conn, playerId, "vit_regen", nextState);
+    }
+    return { changed, vitNextRecoverTime: nextState.VitAt + VIT_CD };
+  } catch {
+    return { changed };
+  }
+}
+
 export function getPlayerFullInit(conn, playerId, opts = {}) {
   const cur = conn.cursor();
   let pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
   if (!pRow) return {};
+
+  // Hồi VIT và STA trước khi dùng dữ liệu người chơi, rồi đọc lại nếu chỉ số đã tăng.
+  const regen = applyVitStaRegen(conn, playerId, Math.floor(Date.now() / 1000));
+  if (regen?.changed) {
+    pRow = cur.execute("SELECT * FROM players WHERE player_id = ?", [playerId]).fetchone();
+  }
 
   temp_unlimited_config.ensure_player_unlimited(conn, playerId);
   if (opts.compact === true) {
@@ -1925,7 +1988,8 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     IsZhiZunFirstCharge: 0,
     OpencontestState: 0,
     Merit: unlimitedVal,
-    VITNextRecoverTime: now + 360,
+    // Dùng mốc VIT vừa tính để trả về thời điểm hồi tiếp theo mà không cần đọc thêm.
+    VITNextRecoverTime: regen?.vitNextRecoverTime ?? (now + VIT_CD),
     STANextRecoverTime: now + 900,
     VipEXP: vipProgressVnd(chargeState, vip),
     PVPInterLv: 0,

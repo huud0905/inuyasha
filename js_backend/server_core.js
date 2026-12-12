@@ -12,6 +12,7 @@ import { signStatelessSession, verifyStatelessSession } from "./player_snapshot_
 import {
   saveGuideInfo,
   getPlayerFullInit,
+  applyVitStaRegen,
   emptyEquipSlot,
   emptyTreasureSlot,
   buildSlotInfo,
@@ -3816,6 +3817,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
         EQUIP_MODELS: EQUIP_MODELS,
       };
 
+      // Gọi hàm hồi đã import trước khi chuyển yêu cầu đến các handler RPC.
+      if (player_id) applyVitStaRegen(conn, player_id, Math.floor(Date.now() / 1000));
       const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
       const domain_handlers = [
         handle_guild_pvp_team_rpc,
