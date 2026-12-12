@@ -550,7 +550,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     let totalBatches = 0;
     let insufficientGold = false;
 
-    const takeUnits = (pool, needCount) => {
+    const takeUnits = (pool, needCount, recordTypes = false) => {
+      const takenTypeIds = recordTypes ? [] : undefined;
       let need = needCount;
       for (const entry of pool) {
         if (need <= 0) break;
@@ -559,7 +560,11 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         entry.rem -= take;
         need -= take;
         consumeQtyById.set(entry.id, (consumeQtyById.get(entry.id) || 0) + take);
+        if (takenTypeIds) {
+          for (let i = 0; i < take; i++) takenTypeIds.push(entry.typeId);
+        }
       }
+      return takenTypeIds;
     };
 
     const sortedColorLvs = Object.keys(byColor).map((x) => _int(x)).sort((a, b) => a - b);
@@ -625,22 +630,20 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       // 2) Mixed leftover batches
       const leftovers = items.filter((x) => x.rem > 0).sort((a, b) => (a.lv - b.lv) || (a.typeId - b.typeId));
       const leftoverUnits = leftovers.reduce((s, x) => s + x.rem, 0);
-      let mixedPossible = Math.floor(leftoverUnits / 5);
-      const mixedOutEmid = mixedPossible > 0 ? resolveOutEmid(1304) : null;
-      if (mixedPossible > 0 && mixedOutEmid) {
+      const mixedPossible = bestModelByType.size > 0 ? Math.floor(leftoverUnits / 5) : 0;
+      for (let b = 0; b < mixedPossible; b++) {
         if (!isUnlimitedCompose && cost > 0) {
-          const affordable = Math.floor(gold / cost);
-          if (affordable < mixedPossible) {
-            mixedPossible = affordable;
+          if (gold < cost) {
             insufficientGold = true;
+            break;
           }
-          gold -= mixedPossible * cost;
+          gold -= cost;
         }
-        if (mixedPossible > 0) {
-          takeUnits(leftovers, mixedPossible * 5);
-          outCountsByEmid.set(mixedOutEmid, (outCountsByEmid.get(mixedOutEmid) || 0) + mixedPossible);
-          totalBatches += mixedPossible;
-        }
+        const takenTypeIds = takeUnits(leftovers, 5, true);
+        const chosenType = takenTypeIds[Math.floor(Math.random() * takenTypeIds.length)];
+        const outEmid = resolveOutEmid(chosenType);
+        outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + 1);
+        totalBatches += 1;
       }
       if (insufficientGold) break;
     }
