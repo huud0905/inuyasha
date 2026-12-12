@@ -2249,38 +2249,64 @@ export function handleRpcRequest(conn, rawBodyStr) {
             const gold_cost = gold_cost_map[color_lv] ?? 1000;
             const g_row = queryOne(conn, "SELECT gold FROM players WHERE player_id = ?", [player_id]);
             const cur_gold_compose = g_row ? Number(g_row.gold) : 0;
-            if (!temp_unlimited_config.is_unlimited() && cur_gold_compose < gold_cost) {
+            const unlimited = temp_unlimited_config.is_unlimited();
+            if (!unlimited && cur_gold_compose < gold_cost) {
               rpcResponseObj = formatRpcResponse({}, null, -1, "Không đủ Vàng để hợp thành!");
             } else {
               const composeAvatar = {};
+              const stoneModelId = { 4: 16050066, 5: 16050067, 6: 16050068, 7: 16050079 }[color_lv];
+              let outputQty = unlimited ? 2 : 1;
+              if (!unlimited && stoneModelId) {
+                const stoneCount = queryOne(
+                  conn,
+                  "SELECT COALESCE(SUM(num), 0) AS total FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0",
+                  [player_id, stoneModelId]
+                );
+                if (Number(stoneCount?.total) >= 1) {
+                  const stoneRow = queryOne(
+                    conn,
+                    "SELECT category FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0 ORDER BY num DESC LIMIT 1",
+                    [player_id, stoneModelId]
+                  );
+                  if (stoneRow) {
+                    const updatedEntries = upsertPlayerGoods(conn, player_id, stoneRow.category, stoneModelId, -1);
+                    composeAvatar.GoodsInfo = { ...(composeAvatar.GoodsInfo || {}), [stoneModelId]: updatedEntries };
+                    outputQty = 2;
+                  }
+                }
+              }
+
               for (const [midStr, qty] of qtyById.entries()) {
                 consumeStackedEntity(conn, player_id, "Equip", midStr, qty, { avatar: composeAvatar });
               }
 
-              const new_gold = temp_unlimited_config.is_unlimited()
+              const new_gold = unlimited
                 ? Math.max(cur_gold_compose, temp_unlimited_config.UNLIMITED_CURRENCY)
                 : Math.max(0, cur_gold_compose - gold_cost + refundGold);
 
               runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [new_gold, player_id]);
 
-              const grantedEq = grantStackedEntity(conn, player_id, "Equip", out_emid, 1, { avatar: composeAvatar });
-              const new_eq = grantedEq.item ? { ...grantedEq.item, Num: 1 } : {
-                Id: nextSeqId(conn, "equip"),
-                EquipModelId: out_emid,
-                Lv: 0,
-                Step: 0,
-                Gold: 0,
-                APExtra: 0,
-                HPExtra: 0,
-                DEFExtra: 0,
-                Num: 1,
-              };
+              const resGroup = { Equip: [] };
+              for (let i = 0; i < outputQty; i++) {
+                const grantedEq = grantStackedEntity(conn, player_id, "Equip", out_emid, 1, { avatar: composeAvatar });
+                const new_eq = grantedEq.item ? { ...grantedEq.item, Num: 1 } : {
+                  Id: nextSeqId(conn, "equip"),
+                  EquipModelId: out_emid,
+                  Lv: 0,
+                  Step: 0,
+                  Gold: 0,
+                  APExtra: 0,
+                  HPExtra: 0,
+                  DEFExtra: 0,
+                  Num: 1,
+                };
+                resGroup.Equip.push(new_eq);
+              }
 
               const red_dots = computeRedDotInfo(conn, player_id);
               if (!("1400" in red_dots)) red_dots["1400"] = 0;
 
               if (typeof conn.commit === "function") conn.commit();
-              const resGroup = { Equip: [new_eq] };
               if (refundGold > 0) {
                 resGroup.PlayerAttr = [{ ResourceTypeSub: 1112, Num: refundGold }];
               }

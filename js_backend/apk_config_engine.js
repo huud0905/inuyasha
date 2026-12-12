@@ -2041,18 +2041,25 @@ export function build_mystery_shop_stock(tier, level, revision = 0) {
     ? fixed_rows
     : Object.values(fixed_rows);
 
+  // Giữ vị trí đầu tiên của mỗi nhóm và chọn dòng đủ điều kiện có needLv cao nhất, ưu tiên dòng sau khi bằng nhau.
+  const fixedByKey = new Map();
   for (const row of fixedList) {
+    const needLv = parseInt(row.needLv || 1, 10);
     if (
-      parseInt(row.needLv || 1, 10) <= parseInt(level, 10) &&
+      needLv <= parseInt(level, 10) &&
       parseInt(row.shopType || 0, 10) === shop_type
     ) {
       const values = slot(row);
       const key = `${values[0]}_${values[1]}_${values[3]}_${values[4]}`;
-      if (!seen.has(key)) {
-        selected.push(values);
-        seen.add(key);
+      const previous = fixedByKey.get(key);
+      if (!previous || needLv >= previous.needLv) {
+        fixedByKey.set(key, { needLv, values });
       }
+      seen.add(key);
     }
+  }
+  for (const { values } of fixedByKey.values()) {
+    selected.push(values);
   }
 
   const eligible = [];
