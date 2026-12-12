@@ -1649,6 +1649,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const chItems = loadItems("BattleChapterModel.json") || {};
         chCfg = chItems[String(ch_id)] || chItems[ch_id] || null;
       } catch {}
+      if (!chCfg && Math.trunc(Number(ch_id)) >= 91) chCfg = { ID: ch_id, boxANeedStar: 10, boxBNeedStar: 20, boxCNeedStar: 30 };
       if (!chCfg) {
         rpcResponseObj = formatRpcResponse({}, null, -1, "Chương không tồn tại trong cấu hình!");
       } else {
@@ -1749,6 +1750,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const chItems = loadItems("BattleChapterModel.json") || {};
         chCfgOneKey = chItems[String(ch_id)] || chItems[ch_id] || null;
       } catch {}
+      if (!chCfgOneKey && Math.trunc(Number(ch_id)) >= 91) chCfgOneKey = { ID: ch_id, boxANeedStar: 10, boxBNeedStar: 20, boxCNeedStar: 30 };
       if (!chCfgOneKey) {
         return {
           statusCode: 200,
