@@ -135,6 +135,8 @@ function timingSafeStrEq(a, b) {
 
 const CONFIG_FEATURE = "admin_payment_config";
 const LEDGER_FEATURE = "admin_charge_orders";
+const SEPAY_MONTH_LIMIT = 45;
+let sepayMonthCache;
 
 function defaultConfig() {
   return {
@@ -210,9 +212,13 @@ export function getPaymentConfig(conn) {
 
 export function getAdminPaymentConfig(conn) {
   const cfg = getPaymentConfig(conn);
+  const sepayMonthStats = getSepayMonthStats(conn);
   return {
     enabled: Boolean(cfg.enabled),
     provider: cfg.provider,
+    sepayMonthCount: sepayMonthStats.count,
+    sepayMonthLimit: sepayMonthStats.limit,
+    sepayAutoSwitched: isSepayExhausted(conn, cfg),
     bankCode: cfg.bankCode,
     bankBin: cfg.bankBin,
     bankName: cfg.bankName,
@@ -917,7 +923,7 @@ function signPayOSData(dataObj, checksumKey) {
 }
 
 async function createPayOSLinkIfConfigured(cfg, order) {
-  if (!(cfg.provider === "payos" || cfg.provider === "both")) return null;
+  if (!(cfg.provider === "payos" || cfg.provider === "both" || order.SepayBlocked)) return null;
   if (!cfg.payosClientId || !cfg.payosApiKey || !cfg.payosChecksumKey) return null;
   try {
     const returnUrl = `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html?order=${encodeURIComponent(order.PayCode)}&paid=1`;
@@ -995,6 +1001,41 @@ function loadGlobalLedger(conn) {
   if (!Array.isArray(ledger.orders)) ledger.orders = [];
   if (!ledger.processedTxIds || typeof ledger.processedTxIds !== "object") ledger.processedTxIds = {};
   return ledger;
+}
+
+export function getSepayMonthStats(conn) {
+  const now = nowSec();
+  const current = new Date((now + 7 * 3600) * 1000);
+  const year = current.getUTCFullYear();
+  const monthIndex = current.getUTCMonth();
+  const month = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  const stats = { count: 0, limit: SEPAY_MONTH_LIMIT, month };
+
+  try {
+    if (sepayMonthCache?.month === month && now < sepayMonthCache.expiresAt) {
+      stats.count = sepayMonthCache.count;
+      return stats;
+    }
+
+    stats.count = loadGlobalLedger(conn).orders.filter((o) => {
+      if (!o || o.RevokedAt || String(o.Provider || "").toLowerCase() !== "sepay") return false;
+      if (o.Status !== 1 && o.ProductId !== "unmatched") return false;
+      const t = safeInt(o.ConfirmedAt) || safeInt(o.CreatedAt);
+      const date = new Date((t + 7 * 3600) * 1000);
+      return date.getUTCFullYear() === year && date.getUTCMonth() === monthIndex;
+    }).length;
+    sepayMonthCache = { month, count: stats.count, expiresAt: now + 20 };
+  } catch {
+    stats.count = 0;
+  }
+
+  return stats;
+}
+
+function isSepayExhausted(conn, cfg) {
+  return cfg.provider !== "payos" &&
+    Boolean(cfg.payosClientId && cfg.payosApiKey && cfg.payosChecksumKey) &&
+    getSepayMonthStats(conn).count >= SEPAY_MONTH_LIMIT;
 }
 
 export function listMonthCardOrders(conn) {
@@ -1128,6 +1169,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   if (!cfg.enabled) {
     throw new Error("Hệ thống nạp VietQR đang tạm bảo trì. Vui lòng thử lại sau!");
   }
+  const sepayBlocked = isSepayExhausted(conn, cfg);
   const pid = String(playerId || "").trim();
   if (!pid) throw new Error("Thiếu thông tin nhân vật!");
   const pRow = mp.getPlayerRow(conn, pid);
@@ -1164,7 +1206,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   const bankName = cfg.bankName;
   const accountNo = cfg.accountNo;
   const accountName = cfg.accountName;
-  const qrPayload = bankBin && accountNo
+  let qrPayload = bankBin && accountNo
     ? buildVietQRPayload({
         bankBin,
         accountNo,
@@ -1173,8 +1215,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
       })
     : "";
 
-  const qrMatrix = qrPayload ? encodeQrMatrix(qrPayload) : null;
-  const imgUrls = accountNo
+  let imgUrls = accountNo
     ? buildQrImageUrls({
         bankCode,
         bankBin,
@@ -1184,6 +1225,24 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
         description: payCode,
       })
     : { vietqrIoUrl: "", sepayQrUrl: "" };
+
+  const fallbackBank = sepayBlocked
+    ? {
+        AccountNo: accountNo,
+        AccountName: accountName,
+        BankBin: bankBin,
+        BankCode: bankCode,
+        BankName: bankName,
+        QrPayload: qrPayload,
+        QrImageUrl: imgUrls.vietqrIoUrl,
+        SepayQrUrl: imgUrls.sepayQrUrl,
+      }
+    : null;
+  if (sepayBlocked) {
+    qrPayload = "";
+    imgUrls = { vietqrIoUrl: "", sepayQrUrl: "" };
+  }
+  const qrMatrix = qrPayload ? encodeQrMatrix(qrPayload) : null;
 
   const webPayUrl = `${cfg.frontendBaseUrl.replace(/\/+$/, "")}/nap.html?order=${encodeURIComponent(payCode)}`;
 
@@ -1206,7 +1265,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     TotalDiamond: previewTotalDiamond,
     PromoBonus: spec.IsMonthCard ? 0 : promoBonus,
     IsFirstDouble: isFirstDouble,
-    Provider: cfg.provider,
+    Provider: sepayBlocked ? "payos" : cfg.provider,
     Source: source,
     Status: 0,
     CreatedAt: now,
@@ -1214,11 +1273,12 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     BankCode: bankCode,
     BankBin: bankBin,
     BankName: bankName,
-    AccountNo: accountNo,
-    AccountName: accountName,
+    AccountNo: sepayBlocked ? "" : accountNo,
+    AccountName: sepayBlocked ? "" : accountName,
     QrPayload: qrPayload,
     QrImageUrl: imgUrls.vietqrIoUrl,
     SepayQrUrl: imgUrls.sepayQrUrl,
+    ...(sepayBlocked ? { SepayBlocked: true, SepayFallback: fallbackBank } : {}),
     CheckoutUrl: "",
     WebPayUrl: webPayUrl,
   };
@@ -1242,58 +1302,64 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
   upsertGlobalOrder(conn, pendingRecord);
 
+  const { SepayFallback, ...created } = pendingRecord;
   return {
-    ...pendingRecord,
-    BankConfigured: Boolean(accountNo && bankBin),
+    ...created,
+    BankConfigured: Boolean(created.AccountNo && created.BankBin),
     QrMatrix: qrMatrix,
   };
 }
 
 export async function attachPayOSLinkToOrder(conn, orderId) {
   const cfg = getPaymentConfig(conn);
-  if (!(cfg.provider === "payos" || cfg.provider === "both")) return null;
   if (!cfg.payosClientId || !cfg.payosApiKey || !cfg.payosChecksumKey) return null;
 
   const order = findOrderByCodeOrId(conn, { orderId });
   if (!order || safeInt(order.Status, 0) !== 0) return null;
+  if (!(cfg.provider === "payos" || cfg.provider === "both" || order.SepayBlocked)) return null;
 
   const payosRes = await createPayOSLinkIfConfigured(cfg, order);
-  if (!payosRes) return null;
+  if (!payosRes && !(order.SepayBlocked && order.SepayFallback)) return null;
 
   // Re-read fresh order after async PayOS call so a fast webhook confirmation is never reverted to pending
   const freshOrder = findOrderByCodeOrId(conn, { orderId });
   if (!freshOrder || safeInt(freshOrder.Status, 0) !== 0) {
-    return freshOrder
-      ? {
-          ...freshOrder,
-          BankConfigured: Boolean(freshOrder.AccountNo && freshOrder.BankBin),
-          QrMatrix: null,
-        }
-      : null;
+    if (!freshOrder || !payosRes) return null;
+    const { SepayFallback, ...confirmed } = freshOrder;
+    return {
+      ...confirmed,
+      BankConfigured: Boolean(confirmed.AccountNo && confirmed.BankBin),
+      QrMatrix: null,
+    };
   }
 
   const next = { ...freshOrder };
-  if (payosRes.checkoutUrl) next.CheckoutUrl = payosRes.checkoutUrl;
-  if (payosRes.qrCode) next.QrPayload = payosRes.qrCode;
-  if (payosRes.accountNumber) next.AccountNo = payosRes.accountNumber;
-  if (payosRes.accountName) next.AccountName = payosRes.accountName;
-  if (payosRes.bin) {
-    next.BankBin = payosRes.bin;
-    const b = findBankInfo(payosRes.bin);
-    next.BankCode = b.code;
-    next.BankName = b.name;
-  }
-  if (next.AccountNo) {
-    const imgUrls = buildQrImageUrls({
-      bankCode: next.BankCode,
-      bankBin: next.BankBin,
-      accountNo: next.AccountNo,
-      accountName: next.AccountName,
-      amountVnd: next.AmountVnd,
-      description: next.PayCode,
-    });
-    next.QrImageUrl = imgUrls.vietqrIoUrl;
-    next.SepayQrUrl = imgUrls.sepayQrUrl;
+  if (!payosRes) {
+    if (!next.SepayBlocked || !next.SepayFallback || next.CheckoutUrl) return null;
+    Object.assign(next, next.SepayFallback, { SepayBlocked: false });
+  } else {
+    if (payosRes.checkoutUrl) next.CheckoutUrl = payosRes.checkoutUrl;
+    if (payosRes.qrCode) next.QrPayload = payosRes.qrCode;
+    if (payosRes.accountNumber) next.AccountNo = payosRes.accountNumber;
+    if (payosRes.accountName) next.AccountName = payosRes.accountName;
+    if (payosRes.bin) {
+      next.BankBin = payosRes.bin;
+      const b = findBankInfo(payosRes.bin);
+      next.BankCode = b.code;
+      next.BankName = b.name;
+    }
+    if (!next.SepayBlocked && next.AccountNo) {
+      const imgUrls = buildQrImageUrls({
+        bankCode: next.BankCode,
+        bankBin: next.BankBin,
+        accountNo: next.AccountNo,
+        accountName: next.AccountName,
+        amountVnd: next.AmountVnd,
+        description: next.PayCode,
+      });
+      next.QrImageUrl = imgUrls.vietqrIoUrl;
+      next.SepayQrUrl = imgUrls.sepayQrUrl;
+    }
   }
 
   const pid = String(next.PlayerId || "").trim();
@@ -1306,10 +1372,11 @@ export async function attachPayOSLinkToOrder(conn, orderId) {
   }
   upsertGlobalOrder(conn, next);
 
+  const { SepayFallback, ...result } = next;
   return {
-    ...next,
-    BankConfigured: Boolean(next.AccountNo && next.BankBin),
-    QrMatrix: next.QrPayload ? encodeQrMatrix(next.QrPayload) : null,
+    ...result,
+    BankConfigured: Boolean(result.AccountNo && result.BankBin),
+    QrMatrix: result.QrPayload ? encodeQrMatrix(result.QrPayload) : null,
   };
 }
 
