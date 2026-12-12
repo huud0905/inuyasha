@@ -359,149 +359,40 @@ export function _debris_model_ids() {
   return Array.from(ids).sort((a, b) => a - b);
 }
 
+let _botsPurged = false;
+
 export function ensure_bot_players(conn) {
-  const rosterKeys = BOT_ROSTER.map((entry) => entry.account_key);
-  if (rosterKeys.length === 0) {
+  if (_botsPurged) {
     return;
   }
 
-  const placeholders = rosterKeys.map(() => "?").join(",");
-  let count = 0;
-  let playerCount = 0;
-  let heroPlayers = 0;
-  let slotPlayers = 0;
-  const botPids = BOT_ROSTER.map((entry) => entry.player_id);
   try {
-    const row = conn
-      .execute(`SELECT COUNT(*) FROM accounts WHERE account_key IN (${placeholders})`, rosterKeys)
-      .fetchone();
-    count = Number(row ? (row[0] !== undefined ? row[0] : Object.values(row)[0]) : 0);
-    const pRow = conn
-      .execute(`SELECT COUNT(*) FROM players WHERE player_id IN (${placeholders})`, botPids)
-      .fetchone();
-    playerCount = Number(pRow ? (pRow[0] !== undefined ? pRow[0] : Object.values(pRow)[0]) : 0);
-    const hRow = conn
-      .execute(`SELECT COUNT(DISTINCT player_id) FROM player_heroes WHERE player_id IN (${placeholders})`, botPids)
-      .fetchone();
-    heroPlayers = Number(hRow ? (hRow[0] !== undefined ? hRow[0] : Object.values(hRow)[0]) : 0);
-    const sRow = conn
-      .execute(`SELECT COUNT(DISTINCT player_id) FROM player_slots WHERE player_id IN (${placeholders})`, botPids)
-      .fetchone();
-    slotPlayers = Number(sRow ? (sRow[0] !== undefined ? sRow[0] : Object.values(sRow)[0]) : 0);
-  } catch (_) {
-    return;
-  }
-  if (
-    count === rosterKeys.length &&
-    playerCount === botPids.length &&
-    heroPlayers === botPids.length &&
-    slotPlayers === botPids.length
-  ) {
-    return;
-  }
+    const botPids = BOT_ROSTER.map((entry) => entry.player_id);
+    const botAccountIds = BOT_ROSTER.map((entry) => entry.account_id);
+    const rosterKeys = BOT_ROSTER.map((entry) => entry.account_key);
+    const placeholders = botPids.map(() => "?").join(",");
+    const tables = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall();
 
-  const models = _hero_models();
-  const teams = _valid_bot_teams(models);
-  const debrisIds = _debris_model_ids();
-  const now = _now();
-
-  for (let i = 0; i < BOT_ROSTER.length; i += 1) {
-    const entry = BOT_ROSTER[i];
-    const team = teams[i] || [];
-    const index = entry.index;
-    const [salt, passwordHash] = _make_password(index);
-
-    _insert_ignore(conn, "accounts", {
-      account_id: entry.account_id,
-      account_key: entry.account_key,
-      pw_salt: salt,
-      pw_hash: passwordHash,
-      phone: "",
-      handoff_token: "",
-      udid: `bot-device-${String(index).padStart(4, "0")}`,
-      created_at: now,
-      last_login_at: now,
-    });
-
-    _insert_ignore(conn, "players", {
-      player_id: entry.player_id,
-      account_id: entry.account_id,
-      server_id: 1,
-      player_name: entry.player_name,
-      gender: 1,
-      is_new_player: 0,
-      lv: entry.lv,
-      exp: 0,
-      vip: entry.vip,
-      gold: 250000 + entry.lv * 1200,
-      diamond: 1000 + entry.vip * 100,
-      vit: 200,
-      vit_max: 200,
-      sta: 100,
-      sta_max: 100,
-      fap: entry.fap,
-      hero_exp: 10000 + entry.lv * 300,
-      hero_coin: 50000 + entry.lv * 1000,
-      pvp_coin: 3000 + entry.lv * 40,
-      credit: 500 + entry.lv * 10,
-      head_image_id: entry.head_image_id,
-      last_login_time: now,
-    });
-
-    for (let sIdx = 0; sIdx < team.length; sIdx += 1) {
-      const slot = sIdx + 1;
-      const heroModelId = team[sIdx];
-      const model = models[heroModelId] || {};
-      const level = entry.lv;
-      const hp = _model_value(model, "HPBase") + _model_value(model, "HPUp") * Math.max(0, level - 1);
-      const ap = _model_value(model, "APBase") + _model_value(model, "APUp") * Math.max(0, level - 1);
-      const defense = _model_value(model, "DEFBase") + _model_value(model, "DEFUp") * Math.max(0, level - 1);
-      const heroId = `91${String(index).padStart(2, "0")}${String(slot).padStart(4, "0")}`;
-      const skills = model.SkillList !== undefined ? model.SkillList : (model.Skills !== undefined ? model.Skills : []);
-      let skillsJson = "[]";
-      try {
-        skillsJson = JSON.stringify(skills);
-      } catch (_) {
-        skillsJson = "[]";
+    for (const table of tables) {
+      const name = table.name ?? table[0];
+      if (!/^[A-Za-z0-9_]+$/.test(name)) {
+        continue;
       }
 
-      _insert_ignore(conn, "player_heroes", {
-        id: heroId,
-        player_id: entry.player_id,
-        hero_model_id: heroModelId,
-        lv: level,
-        step: Math.max(1, Math.floor(level / 10)),
-        hp,
-        ap,
-        def: defense,
-        skills_json: skillsJson,
-      });
-
-      _insert_ignore(conn, "player_slots", {
-        player_id: entry.player_id,
-        slot_id: slot,
-        hero_id: heroId,
-        hero_model_id: heroModelId,
-        fsp: slot,
-        hp,
-        ap,
-        def: defense,
-        fap: ap + defense + Math.floor(hp / 10),
-      });
+      const columns = conn.execute(`PRAGMA table_info("${name}")`).fetchall();
+      if (columns.some((column) => (column.name ?? column[1]) === "player_id")) {
+        conn.execute(`DELETE FROM "${name}" WHERE player_id IN (${placeholders})`, botPids);
+      }
     }
 
-    const chosenDebris = debrisIds.length > 0 ? debrisIds : [15040101];
-    const seedCount = 2 + ((index - 1) % 3);
-    for (let offset = 0; offset < seedCount; offset += 1) {
-      const modelId = chosenDebris[(index + offset) % chosenDebris.length];
-      _insert_ignore(conn, "player_goods", {
-        id: _debris_entity_uuid(`bot-debris-${String(index).padStart(2, "0")}-${modelId}`),
-        player_id: entry.player_id,
-        category: "treasure_debris",
-        goods_model_id: modelId,
-        num: 1 + ((index + offset) % 3),
-      });
-    }
+    conn.execute(
+      `DELETE FROM accounts WHERE account_id IN (${placeholders}) OR account_key IN (${placeholders})`,
+      [...botAccountIds, ...rosterKeys],
+    );
+    conn.commit?.();
+    _botsPurged = true;
+  } catch (_) {
+    return;
   }
 }
 
@@ -658,7 +549,6 @@ export function resolve_treasure_debris_shards(treasureModelId) {
 }
 
 export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debrisId = 0) {
-  ensure_bot_players(conn);
   const row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [playerId]).fetchone();
   const playerLv = Number(row ? (row.lv !== undefined ? row.lv : row[0]) : 20);
   const candidates = conn
@@ -667,6 +557,7 @@ export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debris
       SELECT player_id, player_name, lv, fap, head_image_id
       FROM players
       WHERE player_id != ? AND is_new_player = 0
+        AND player_id NOT GLOB '9[0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
       ORDER BY ABS(lv - ?), player_id
       LIMIT 12
       `,
