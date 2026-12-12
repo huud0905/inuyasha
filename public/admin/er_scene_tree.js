@@ -158,6 +158,28 @@
         render(container, ctx);
       });
     });
+    button(pages, "er-tree-page-link", "+", function () {
+      var lastNum = (milePages[milePages.length - 1] || []).reduce(function (max, row) {
+        return Math.max(max, Number(row.Num) || 0);
+      }, 0);
+      var nums = lastNum ? [lastNum + 100, lastNum + 200, lastNum + 300, lastNum + 400] : [50, 100, 200, 300];
+      milePages.push(nums.map(function (num) {
+        return { Num: num, Reward: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 100 }] };
+      }));
+      activePage = milePages.length - 1;
+      ctx.values["tree.milestones"] = milePages;
+      ctx.changed();
+      render(container, ctx);
+    }).title = "Thêm trang mốc mới";
+    if (milePages.length > 1) {
+      button(pages, "er-tree-page-link", "−", function () {
+        milePages.pop();
+        activePage = Math.min(activePage, milePages.length - 1);
+        ctx.values["tree.milestones"] = milePages;
+        ctx.changed();
+        render(container, ctx);
+      }).title = "Xóa trang cuối";
+    }
 
     var head = element(bar, "div", "er-tree-pool-head");
     element(head, "span", "er-tree-pool-title", "Rung cây có thể ra");
