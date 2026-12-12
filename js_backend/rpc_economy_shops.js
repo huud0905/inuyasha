@@ -577,6 +577,8 @@ export function _round32g_config(name) {
     return configCache.get(name);
 }
 
+let _yvRankCache = { at: 0, rows: [] };
+
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
     const BOSS_POOL = [
@@ -666,8 +668,33 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             return ok({ BossInfo: boss, BattleInfo: info });
         }
         case "jifenranking": {
-            const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
-            return ok([Object.assign(row, { Id: player_id, JiFen: info.JiFen })]);
+            if (_yvRankCache.at === 0 || now - _yvRankCache.at >= 20) {
+                const results = conn.execute(
+                    `SELECT player_id, CAST(json_extract(data_json, '$.BattleInfo.JiFen') AS INTEGER) AS jifen
+                     FROM player_feature_state
+                     WHERE feature = 'boss_battle'
+                       AND CAST(json_extract(data_json, '$.BattleInfo.JiFen') AS INTEGER) > 0
+                     ORDER BY jifen DESC, player_id ASC LIMIT 50`,
+                ).fetchall();
+                const rows = [];
+                for (const [index, { player_id: rowPlayerId, jifen }] of results.entries()) {
+                    const i = index + 1;
+                    try {
+                        const row = rpc_pvp_social._build_self_rank_row(conn, rowPlayerId, i, ctx);
+                        rows.push(Object.assign(row, { Id: i, JiFen: jifen }));
+                    } catch {
+                        continue;
+                    }
+                }
+                _yvRankCache = { at: now, rows };
+            }
+            if (_yvRankCache.rows.length === 0) {
+                const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
+                return ok([Object.assign(row, { Id: 1, JiFen: info.JiFen, IsSelf: 1 })]);
+            }
+            return ok(_yvRankCache.rows.map((row) => Object.assign({}, row, {
+                IsSelf: String(row.PlayerId) === String(player_id) ? 1 : 0,
+            })));
         }
         case "getfightinfo": {
             const reqId = String(_round32g_arg(data, 0, "") || "").trim();
