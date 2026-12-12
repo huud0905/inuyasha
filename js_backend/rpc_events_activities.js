@@ -3104,15 +3104,19 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       // Strictly verify an active 9300 Timed Recruit banner is live right now
       const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn, now);
       const active9300 = Array.isArray(activeOpen?.["9300"]) ? activeOpen["9300"] : [];
+      const liveId = (requestedEnumId >= 81 && requestedEnumId <= 86) ? requestedEnumId : activeEnumId;
       const bannerLive = active9300.some(
-        (it) => _int(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === activeEnumId
+        (it) => _int(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === liveId
       );
       const recruitEnd = admin_engine.getActiveEventEndTime(
         conn,
         { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
         end_time
       );
-      if (active9300.length === 0 || (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive) || _eventClosed(recruitEnd, now)) {
+      if (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive) {
+        return err("Banner chiêu mộ này đã kết thúc hoặc đã đổi, vui lòng thoát ra và vào lại!");
+      }
+      if (active9300.length === 0 || _eventClosed(recruitEnd, now)) {
         return err("Sự kiện Chiêu Mộ Hạn Giờ hiện không mở hoặc đã kết thúc!");
       }
       if (_int(state.DrawGoldHero, 1) === 0) {
