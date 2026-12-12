@@ -1842,6 +1842,37 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
   );
 
   const reward = _equip_refund(emid, lv, step);
+  let restored_emid = emid;
+  let merge_entries = [];
+  try {
+    const merge_log = load_feature_state(conn, player_id, "equip_merge_log", () => ({}));
+    const entries = merge_log[item_id];
+    if (Array.isArray(entries) && entries.length > 0) {
+      delete merge_log[item_id];
+      save_feature_state(conn, player_id, "equip_merge_log", merge_log);
+      merge_entries = entries;
+    }
+  } catch {
+    // Lỗi lịch sử không chặn hoàn trả cấp và bậc.
+  }
+
+  if (merge_entries.length > 0) {
+    const total_gold = merge_entries.reduce((sum, entry) => sum + entry.gold, 0);
+    if (total_gold > 0) {
+      merge_reward_dict(reward, parse_resource_str(`1112,0,${total_gold}`));
+    }
+    for (const { mat } of merge_entries) {
+      if (mat) {
+        (reward.Equip ??= []).push({ EquipModelId: mat.model, ModelId: mat.model, Num: 1 });
+      }
+    }
+    restored_emid = merge_entries[0].from;
+    conn.execute(
+      "UPDATE player_equips SET equip_model_id = ? WHERE id = ? AND player_id = ?",
+      [restored_emid, item_id, player_id]
+    );
+  }
+
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   const prevEqInfo = Array.isArray(avatar.EquipInfo) ? [...avatar.EquipInfo] : [];
   Object.assign(avatar, grant_avatar);
@@ -1856,7 +1887,7 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
   const updatedRow = _get_owned_row(conn, "player_equips", player_id, item_id, ["stack_num"]);
   const updated = {
     Id: item_id,
-    EquipModelId: emid,
+    EquipModelId: restored_emid,
     Lv: 0,
     Step: 0,
     Gold: 0,

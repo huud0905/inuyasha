@@ -42,7 +42,7 @@ import { FIGHT_VERIFY_TOLERANCE, handle_pve_dungeons_rpc } from "./rpc_pve_dunge
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
-import { grant_reward_list, spend_currency } from "./rpc_common.js";
+import { grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
   normStackNum,
   grantStackedEntity,
@@ -2652,6 +2652,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const refund_list = [];
         const stepAvatar = {};
         let matBlocked = false;
+        let merge_mat = null;
         if (!mat_id && !unlimited && gold < cost_gold) {
           return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
         }
@@ -2673,6 +2674,13 @@ export function handleRpcRequest(conn, rawBodyStr) {
             }
             const cRes = consumeStackedEntity(conn, player_id, "Equip", mat_id, 1, { avatar: stepAvatar });
             if (cRes.ok && cRes.consumed > 0 && cRes.row) {
+              if (key === "equip.equipcolorleadup") {
+                merge_mat = {
+                  model: Number(cRes.row.equip_model_id),
+                  lv: Number(cRes.row.lv),
+                  step: Number(cRes.row.step),
+                };
+              }
               const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
               if (mat_gold > 0) {
                 gold += mat_gold;
@@ -2691,9 +2699,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
             emitTarget: false,
             excludeIds: mat_id ? new Set([String(mat_id)]) : undefined,
           });
+          let spent_gold = 0;
           if (temp_unlimited_config.is_unlimited()) {
             gold = Math.max(gold, temp_unlimited_config.UNLIMITED_CURRENCY);
           } else {
+            spent_gold = Math.max(0, Math.min(gold, cost_gold));
             gold = Math.max(0, gold - cost_gold);
           }
           runExec(conn, "UPDATE players SET gold = ? WHERE player_id = ?", [gold, player_id]);
@@ -2702,6 +2712,19 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "UPDATE player_equips SET equip_model_id = ?, step = ? WHERE id = ? AND player_id = ?",
             [new_emid, new_step, eq_id, player_id]
           );
+
+          if (key === "equip.equipcolorleadup" && (spent_gold > 0 || merge_mat)) {
+            try {
+              const merge_log = load_feature_state(conn, player_id, "equip_merge_log", () => ({}));
+              const entries = Array.isArray(merge_log[eq_id]) ? merge_log[eq_id] : [];
+              entries.push({ from: emid, to: new_emid, gold: spent_gold, mat: merge_mat });
+              if (entries.length > 20) entries.splice(1, entries.length - 20);
+              merge_log[eq_id] = entries;
+              save_feature_state(conn, player_id, "equip_merge_log", merge_log);
+            } catch {
+              // Lỗi lịch sử không chặn nâng màu.
+            }
+          }
 
           const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {
             onlyChanged: true,
