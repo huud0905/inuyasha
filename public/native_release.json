@@ -21,5 +21,13 @@
     "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r560-b29951360.apk",
     "apkSha256": "add00017cf2083842b7c7bcf329c4410d02ea8815d59e22adaf3a4e8262554be",
     "notes": "r560: Sửa build Windows, link tải bản cài, đồng bộ Thẻ Tháng web/game, chặn lỗi màn đã đóng"
+  },
+  "ios": {
+    "version": "1.3.6",
+    "displayVersion": "1.3.6",
+    "serverVersion": "r560",
+    "releaseTag": "ios-v1.3.6-r560",
+    "ipaUrl": "https://github.com/huud0905/inuyasha/releases/download/ios-v1.3.6-r560/InuYasha-iOS-v1.3.6-r560.ipa",
+    "ipaSha256": "fc4a7a1ea2057ffb9a4aa71123928fb3287a6091ca804a3a08d19cd90267f0f0"
   }
 }

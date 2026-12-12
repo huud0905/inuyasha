@@ -663,7 +663,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.62</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.63</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1076,9 +1076,9 @@
       };
 
       var DOWNLOAD_URLS = {
-        android_apk: "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r462-b29947944.apk",
-        windows: "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r458-b1796865195.exe",
-        ios_ipa: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-iOS-v1.3.5-r418.ipa",
+        android_apk: "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r560-b29951360.apk",
+        windows: "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r560-b1797081640.exe",
+        ios_ipa: "https://github.com/huud0905/inuyasha/releases/download/ios-v1.3.6-r560/InuYasha-iOS-v1.3.6-r560.ipa",
       };
 
       (function () {
@@ -1096,6 +1096,9 @@
               }
               if (data.android && typeof data.android.apkUrl === "string" && data.android.apkUrl.indexOf(allowedPrefix) === 0) {
                 DOWNLOAD_URLS.android_apk = data.android.apkUrl;
+              }
+              if (data.ios && typeof data.ios.ipaUrl === "string" && data.ios.ipaUrl.indexOf(allowedPrefix) === 0) {
+                DOWNLOAD_URLS.ios_ipa = data.ios.ipaUrl;
               }
             })
             .catch(function () {});
@@ -1381,7 +1384,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r560";
+    const defaultVer = "r561";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
