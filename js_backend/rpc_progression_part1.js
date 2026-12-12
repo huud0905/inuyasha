@@ -395,7 +395,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   if (key === "bag.bagexpand") {
     const rawBagId = arg(dataList, 0, 5);
     const bagId = typeof rawBagId === "number" || typeof rawBagId === "string" ? Number(rawBagId) : NaN;
-    const baseSizes = { 1: 40, 2: 200, 3: 200, 4: 100, 5: 100, 6: 100, 7: 20, 8: 30 };
+    const baseSizes = { 1: 200, 2: 200, 3: 200, 4: 100, 5: 100, 6: 100, 7: 20, 8: 30 };
     if (!Number.isInteger(bagId) || !Object.hasOwn(baseSizes, bagId)) {
       return err("ID túi đồ không hợp lệ");
     }

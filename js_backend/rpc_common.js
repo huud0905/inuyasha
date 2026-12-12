@@ -585,7 +585,7 @@ export function isExpTreasureModel(modelId) {
 }
 
 export const BAG_BASE_SIZES = Object.freeze({
-  1: 40,  // VP (Props)
+  1: 200, // VP (Props)
   2: 200, // Mảnh Tướng
   3: 200, // Mảnh Trang Bị
   4: 500, // Trang Bị & Bảo Vật

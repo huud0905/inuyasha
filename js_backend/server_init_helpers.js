@@ -2448,7 +2448,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   }
 
   const bagSizes = [
-    [1, 40], [2, 200], [3, 200], [4, 500], [5, 500], [6, 200], [7, 100], [8, 100], [9, 200],
+    [1, 200], [2, 200], [3, 200], [4, 500], [5, 500], [6, 200], [7, 100], [8, 100], [9, 200],
   ];
   let bagExpands = {};
   const bagRaw = readFeatureJson("bag", null);
