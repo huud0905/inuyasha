@@ -2564,6 +2564,34 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
         mismatch: chapter_stars !== node_stars,
       };
     });
+  const battleNodes = conn
+    .execute(
+      "SELECT chapter_id, node_id, flag, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' ORDER BY chapter_id, node_id",
+      [pid]
+    )
+    .fetchall();
+  const nodesByChapter = new Map();
+  for (const row of battleNodes) {
+    const chapterId = mp.safeInt(row.chapter_id, 0);
+    if (!nodesByChapter.has(chapterId)) {
+      nodesByChapter.set(chapterId, { nodes: [], total_nodes: 0 });
+    }
+    const chapter = nodesByChapter.get(chapterId);
+    chapter.total_nodes += 1;
+    if (row.flag === 2 && row.star_count < 3) {
+      chapter.nodes.push({
+        idx: chapter.total_nodes,
+        node_id: row.node_id,
+        flag: row.flag,
+        stars: row.star_count,
+      });
+    }
+  }
+  for (const c of chapter_stars) {
+    const chapter = nodesByChapter.get(c.chapter_id);
+    c.nodes = chapter ? chapter.nodes : [];
+    c.total_nodes = chapter ? chapter.total_nodes : 0;
+  }
   const heroCntRow = conn
     .execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ?", [pid])
     .fetchone();
