@@ -1036,6 +1036,17 @@ export function _bddinfo_buyshop(conn, player_id, data, ctx) {
     if (!item) return err("Vật phẩm không tồn tại");
 
     const shop_id = _as_int(item.Id, goods_id);
+    let daily_buy;
+    if (!temp_unlimited_config.is_unlimited()) {
+        const row = configRows("BddWraithShopRelation.json").find(r => _as_int(r?.ID) === shop_id);
+        if (row && _as_int(row.perMaxNum) === 0 && _as_int(row.totalMaxNum) === 0) {
+            const day = Math.floor((_now_ts() + 7 * 3600) / 86400);
+            const d = state._DailyBuy && state._DailyBuy.Day === day ? state._DailyBuy : { Day: day, Count: 0 };
+            if (count > 1 || d.Count + count > 1) return err("Mỗi ngày chỉ được đổi 1 món trong cửa hàng này!");
+            daily_buy = d;
+        }
+    }
+
     let record = state.BuyShopInfo.find((entry) => _as_int(entry.ShopId) === shop_id);
     if (!record) {
         record = { ShopId: shop_id, TodayBuyCount: 0, TotalBuyCount: 0 };
@@ -1053,6 +1064,10 @@ export function _bddinfo_buyshop(conn, player_id, data, ctx) {
     state.Info.Feats = state.Feats;
     record.TodayBuyCount += count;
     record.TotalBuyCount += count;
+    if (daily_buy) {
+        daily_buy.Count += count;
+        state._DailyBuy = daily_buy;
+    }
 
     const reward_groups = apk_full_parity_engine.build_shop_item_grant_groups(item, count);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
