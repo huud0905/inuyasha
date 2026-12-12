@@ -382,27 +382,74 @@ export function _build_arena_view(conn, player_id, state, ctx) {
     } catch {}
   }
 
+  const pool = [];
   for (const peer of realPeers) {
     const pid = String(peer.PlayerId);
     const preferredRank = peerPvpRanks.get(pid) || 0;
-    const assigned = allocRank(preferredRank);
-    mergedMap.set(pid, {
-      ...peer,
-      Rank: assigned,
-      IfAllowRank: my_rank === 1 || assigned < my_rank ? 1 : 0,
-      IsSelf: 0,
-    });
+    if (preferredRank > 0 && !usedRanks.has(preferredRank)) {
+      usedRanks.add(preferredRank);
+      mergedMap.set(pid, {
+        ...peer,
+        Rank: preferredRank,
+        IfAllowRank: my_rank === 1 || preferredRank < my_rank ? 1 : 0,
+        IsSelf: 0,
+      });
+    } else {
+      pool.push({
+        pid,
+        fap: _safe_int(peer.FAP, 1),
+        make: (r) => ({
+          ...peer,
+          Rank: r,
+          IfAllowRank: my_rank === 1 || r < my_rank ? 1 : 0,
+          IsSelf: 0,
+        }),
+      });
+    }
   }
 
   for (const opp of state.opponents || []) {
     const pid = String(opp.PlayerId || "");
-    if (!pid || pid === String(player_id) || mergedMap.has(pid)) continue;
+    if (!pid || pid === String(player_id) || mergedMap.has(pid) || pool.some((entry) => entry.pid === pid)) continue;
     const row = _round32g_rank_strings({ ...opp }, sid);
-    const assigned = allocRank(_safe_int(row.Rank, 0));
-    row.Rank = assigned;
-    row.IfAllowRank = my_rank === 1 || assigned < my_rank ? 1 : 0;
-    row.IsSelf = 0;
-    mergedMap.set(pid, row);
+    pool.push({
+      pid,
+      fap: _safe_int(row.FAP, 1),
+      make: (r) => {
+        row.Rank = r;
+        row.IfAllowRank = my_rank === 1 || r < my_rank ? 1 : 0;
+        row.IsSelf = 0;
+        return row;
+      },
+    });
+  }
+
+  const myFap = Math.max(1, _safe_int(self_row.FAP, 1));
+  const freeAbove = [];
+  for (let r = 1; r < my_rank; r += 1) {
+    if (!usedRanks.has(r)) freeAbove.push(r);
+  }
+
+  const chosen = [...pool]
+    .sort((a, b) =>
+      Math.abs(Math.log(Math.max(1, a.fap) / myFap)) -
+      Math.abs(Math.log(Math.max(1, b.fap) / myFap))
+    )
+    .slice(0, freeAbove.length)
+    .sort((a, b) => b.fap - a.fap);
+
+  for (let i = 0; i < chosen.length; i += 1) {
+    const { pid, make } = chosen[i];
+    const r = freeAbove[i];
+    usedRanks.add(r);
+    mergedMap.set(pid, make(r));
+  }
+
+  const chosenEntries = new Set(chosen);
+  const remaining = pool.filter((entry) => !chosenEntries.has(entry)).sort((a, b) => b.fap - a.fap);
+  for (const { pid, make } of remaining) {
+    const r = allocRank(0);
+    mergedMap.set(pid, make(r));
   }
 
   const rank_list = Array.from(mergedMap.values());
