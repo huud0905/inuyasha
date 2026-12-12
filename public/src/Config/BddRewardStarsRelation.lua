@@ -5,7 +5,7 @@ BddRewardStarsRelation = {
         reward = "宝箱内容"
     },
     key = nil,
-    items_count = 120,
+    items_count = 150,
     items = {
         {
             floorModelID = 11,
@@ -604,6 +604,156 @@ BddRewardStarsRelation = {
         },
         {
             floorModelID = 50,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,3"
+        },
+        {
+            floorModelID = 51,
+            stars = 3,
+            reward = "1124,0,175"
+        },
+        {
+            floorModelID = 51,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,1"
+        },
+        {
+            floorModelID = 51,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,2"
+        },
+        {
+            floorModelID = 52,
+            stars = 3,
+            reward = "1124,0,175"
+        },
+        {
+            floorModelID = 52,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,1"
+        },
+        {
+            floorModelID = 52,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,2"
+        },
+        {
+            floorModelID = 53,
+            stars = 3,
+            reward = "1124,0,175"
+        },
+        {
+            floorModelID = 53,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,1"
+        },
+        {
+            floorModelID = 53,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,2"
+        },
+        {
+            floorModelID = 54,
+            stars = 3,
+            reward = "1124,0,175"
+        },
+        {
+            floorModelID = 54,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,1"
+        },
+        {
+            floorModelID = 54,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,2"
+        },
+        {
+            floorModelID = 55,
+            stars = 3,
+            reward = "1124,0,175"
+        },
+        {
+            floorModelID = 55,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,1"
+        },
+        {
+            floorModelID = 55,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,2"
+        },
+        {
+            floorModelID = 56,
+            stars = 3,
+            reward = "1124,0,175||1602,16020032,1"
+        },
+        {
+            floorModelID = 56,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,2"
+        },
+        {
+            floorModelID = 56,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,3"
+        },
+        {
+            floorModelID = 57,
+            stars = 3,
+            reward = "1124,0,175||1602,16020032,1"
+        },
+        {
+            floorModelID = 57,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,2"
+        },
+        {
+            floorModelID = 57,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,3"
+        },
+        {
+            floorModelID = 58,
+            stars = 3,
+            reward = "1124,0,175||1602,16020032,1"
+        },
+        {
+            floorModelID = 58,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,2"
+        },
+        {
+            floorModelID = 58,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,3"
+        },
+        {
+            floorModelID = 59,
+            stars = 3,
+            reward = "1124,0,175||1602,16020032,1"
+        },
+        {
+            floorModelID = 59,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,2"
+        },
+        {
+            floorModelID = 59,
+            stars = 9,
+            reward = "1124,0,450||1602,16020032,3"
+        },
+        {
+            floorModelID = 60,
+            stars = 3,
+            reward = "1124,0,175||1602,16020032,1"
+        },
+        {
+            floorModelID = 60,
+            stars = 6,
+            reward = "1124,0,275||1602,16020032,2"
+        },
+        {
+            floorModelID = 60,
             stars = 9,
             reward = "1124,0,450||1602,16020032,3"
         }

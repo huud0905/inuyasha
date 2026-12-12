@@ -8,7 +8,7 @@ BddNodeModel = {
         pic = "boss形象ID"
     },
     key = {"ID"},
-    items_count = 120,
+    items_count = 150,
     items = {
         [1111] = {
             clearanceID = 4,
@@ -966,6 +966,246 @@ BddNodeModel = {
             clearanceID = 1,
             floorModelID = 50,
             ID = 5013,
+            name = "Inuyasha",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12011004"
+        },
+        [5111] = {
+            clearanceID = 1,
+            floorModelID = 51,
+            ID = 5111,
+            name = "Răng Thép",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12011008"
+        },
+        [5112] = {
+            clearanceID = 1,
+            floorModelID = 51,
+            ID = 5112,
+            name = "Shishinki",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12013023"
+        },
+        [5113] = {
+            clearanceID = 1,
+            floorModelID = 51,
+            ID = 5113,
+            name = "Sesshoumaru",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12012005"
+        },
+        [5211] = {
+            clearanceID = 5,
+            floorModelID = 52,
+            ID = 5211,
+            name = "Xương Man",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12013016"
+        },
+        [5212] = {
+            clearanceID = 5,
+            floorModelID = 52,
+            ID = 5212,
+            name = "Kohaku",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12012008"
+        },
+        [5213] = {
+            clearanceID = 5,
+            floorModelID = 52,
+            ID = 5213,
+            name = "Jaken",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12012006"
+        },
+        [5311] = {
+            clearanceID = 3,
+            floorModelID = 53,
+            ID = 5311,
+            name = "Bà Kaede",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12011012"
+        },
+        [5312] = {
+            clearanceID = 3,
+            floorModelID = 53,
+            ID = 5312,
+            name = "Ngộ tâm quỷ",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12013011"
+        },
+        [5313] = {
+            clearanceID = 3,
+            floorModelID = 53,
+            ID = 5313,
+            name = "Kagome Higurashi",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12011005"
+        },
+        [5411] = {
+            clearanceID = 1,
+            floorModelID = 54,
+            ID = 5411,
+            name = "Setsuna no Takemaru",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12013003"
+        },
+        [5412] = {
+            clearanceID = 1,
+            floorModelID = 54,
+            ID = 5412,
+            name = "Inuyasha",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12011004"
+        },
+        [5413] = {
+            clearanceID = 1,
+            floorModelID = 54,
+            ID = 5413,
+            name = "Thúy Tử",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12012004"
+        },
+        [5511] = {
+            clearanceID = 5,
+            floorModelID = 55,
+            ID = 5511,
+            name = "Bà Kaede",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12011012"
+        },
+        [5512] = {
+            clearanceID = 5,
+            floorModelID = 55,
+            ID = 5512,
+            name = "Sango",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12011007"
+        },
+        [5513] = {
+            clearanceID = 5,
+            floorModelID = 55,
+            ID = 5513,
+            name = "Long La",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12012020"
+        },
+        [5611] = {
+            clearanceID = 3,
+            floorModelID = 56,
+            ID = 5611,
+            name = "Yêu Linh Đại Thánh",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12011018"
+        },
+        [5612] = {
+            clearanceID = 3,
+            floorModelID = 56,
+            ID = 5612,
+            name = "Menōmaru",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12013022"
+        },
+        [5613] = {
+            clearanceID = 3,
+            floorModelID = 56,
+            ID = 5613,
+            name = "Oyakata",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12013019"
+        },
+        [5711] = {
+            clearanceID = 1,
+            floorModelID = 57,
+            ID = 5711,
+            name = "Kagome Higurashi",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12011005"
+        },
+        [5712] = {
+            clearanceID = 1,
+            floorModelID = 57,
+            ID = 5712,
+            name = "Rin",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12012010"
+        },
+        [5713] = {
+            clearanceID = 1,
+            floorModelID = 57,
+            ID = 5713,
+            name = "Xương Rắn",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12013017"
+        },
+        [5811] = {
+            clearanceID = 5,
+            floorModelID = 58,
+            ID = 5811,
+            name = "Jūra",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12012022"
+        },
+        [5812] = {
+            clearanceID = 5,
+            floorModelID = 58,
+            ID = 5812,
+            name = "Sói Hoang",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12012011"
+        },
+        [5813] = {
+            clearanceID = 5,
+            floorModelID = 58,
+            ID = 5813,
+            name = "Tōtōsai",
+            NPCWords = "Kết thúc trong 3 lượt mới tính là thắng.",
+            pic = "12011019"
+        },
+        [5911] = {
+            clearanceID = 3,
+            floorModelID = 59,
+            ID = 5911,
+            name = "Kaguya",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12013004"
+        },
+        [5912] = {
+            clearanceID = 3,
+            floorModelID = 59,
+            ID = 5912,
+            name = "Ayame",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12011014"
+        },
+        [5913] = {
+            clearanceID = 3,
+            floorModelID = 59,
+            ID = 5913,
+            name = "Sara",
+            NPCWords = "Tổng máu còn lại không được dưới 70%, hiểu chưa",
+            pic = "12012007"
+        },
+        [6011] = {
+            clearanceID = 1,
+            floorModelID = 60,
+            ID = 6011,
+            name = "Naraku",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12013005"
+        },
+        [6012] = {
+            clearanceID = 1,
+            floorModelID = 60,
+            ID = 6012,
+            name = "Hakudoshi",
+            NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
+            pic = "12013009"
+        },
+        [6013] = {
+            clearanceID = 1,
+            floorModelID = 60,
+            ID = 6013,
             name = "Inuyasha",
             NPCWords = "Tất cả các ngươi phải sống sót thì mới thực sự thắng.",
             pic = "12011004"

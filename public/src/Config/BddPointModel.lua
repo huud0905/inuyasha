@@ -9,7 +9,7 @@ BddPointModel = {
         type = "难度标识"
     },
     key = {"ID"},
-    items_count = 360,
+    items_count = 450,
     items = {
         [111111] = {
             drop = 10,
@@ -3249,6 +3249,816 @@ BddPointModel = {
             nationalDrop = "1124,0,30",
             nodeModelID = 5013,
             proposeFAP = "39166 Vạn",
+            type = 3
+        },
+        [511111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 511111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5111,
+            proposeFAP = "14801 Vạn",
+            type = 1
+        },
+        [511112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 511112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5111,
+            proposeFAP = "16136 Vạn",
+            type = 2
+        },
+        [511113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 511113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5111,
+            proposeFAP = "18271 Vạn",
+            type = 3
+        },
+        [511211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 511211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5112,
+            proposeFAP = "15304 Vạn",
+            type = 1
+        },
+        [511212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 511212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5112,
+            proposeFAP = "16685 Vạn",
+            type = 2
+        },
+        [511213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 511213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5112,
+            proposeFAP = "18894 Vạn",
+            type = 3
+        },
+        [511311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 511311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5113,
+            proposeFAP = "16155 Vạn",
+            type = 1
+        },
+        [511312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 511312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5113,
+            proposeFAP = "17613 Vạn",
+            type = 2
+        },
+        [511313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 511313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5113,
+            proposeFAP = "19944 Vạn",
+            type = 3
+        },
+        [521111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 521111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5211,
+            proposeFAP = "17791 Vạn",
+            type = 1
+        },
+        [521112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 521112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5211,
+            proposeFAP = "19396 Vạn",
+            type = 2
+        },
+        [521113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 521113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5211,
+            proposeFAP = "21964 Vạn",
+            type = 3
+        },
+        [521211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 521211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5212,
+            proposeFAP = "18479 Vạn",
+            type = 1
+        },
+        [521212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 521212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5212,
+            proposeFAP = "20145 Vạn",
+            type = 2
+        },
+        [521213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 521213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5212,
+            proposeFAP = "22811 Vạn",
+            type = 3
+        },
+        [521311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 521311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5213,
+            proposeFAP = "18854 Vạn",
+            type = 1
+        },
+        [521312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 521312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5213,
+            proposeFAP = "20554 Vạn",
+            type = 2
+        },
+        [521313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 521313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5213,
+            proposeFAP = "23275 Vạn",
+            type = 3
+        },
+        [531111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 531111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5311,
+            proposeFAP = "19900 Vạn",
+            type = 1
+        },
+        [531112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 531112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5311,
+            proposeFAP = "21695 Vạn",
+            type = 2
+        },
+        [531113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 531113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5311,
+            proposeFAP = "24566 Vạn",
+            type = 3
+        },
+        [531211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 531211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5312,
+            proposeFAP = "20648 Vạn",
+            type = 1
+        },
+        [531212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 531212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5312,
+            proposeFAP = "22509 Vạn",
+            type = 2
+        },
+        [531213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 531213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5312,
+            proposeFAP = "25489 Vạn",
+            type = 3
+        },
+        [531311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 531311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5313,
+            proposeFAP = "21040 Vạn",
+            type = 1
+        },
+        [531312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 531312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5313,
+            proposeFAP = "22938 Vạn",
+            type = 2
+        },
+        [531313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 531313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5313,
+            proposeFAP = "25974 Vạn",
+            type = 3
+        },
+        [541111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 541111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5411,
+            proposeFAP = "20390 Vạn",
+            type = 1
+        },
+        [541112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 541112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5411,
+            proposeFAP = "22229 Vạn",
+            type = 2
+        },
+        [541113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 541113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5411,
+            proposeFAP = "25171 Vạn",
+            type = 3
+        },
+        [541211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 541211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5412,
+            proposeFAP = "20779 Vạn",
+            type = 1
+        },
+        [541212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 541212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5412,
+            proposeFAP = "22654 Vạn",
+            type = 2
+        },
+        [541213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 541213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5412,
+            proposeFAP = "25653 Vạn",
+            type = 3
+        },
+        [541311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 541311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5413,
+            proposeFAP = "21326 Vạn",
+            type = 1
+        },
+        [541312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 541312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5413,
+            proposeFAP = "23250 Vạn",
+            type = 2
+        },
+        [541313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 541313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5413,
+            proposeFAP = "26328 Vạn",
+            type = 3
+        },
+        [551111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 551111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5511,
+            proposeFAP = "24111 Vạn",
+            type = 1
+        },
+        [551112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 551112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5511,
+            proposeFAP = "26285 Vạn",
+            type = 2
+        },
+        [551113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 551113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5511,
+            proposeFAP = "29765 Vạn",
+            type = 3
+        },
+        [551211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 551211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5512,
+            proposeFAP = "24995 Vạn",
+            type = 1
+        },
+        [551212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 551212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5512,
+            proposeFAP = "27250 Vạn",
+            type = 2
+        },
+        [551213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 551213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5512,
+            proposeFAP = "30856 Vạn",
+            type = 3
+        },
+        [551311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 551311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5513,
+            proposeFAP = "25824 Vạn",
+            type = 1
+        },
+        [551312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 551312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5513,
+            proposeFAP = "28153 Vạn",
+            type = 2
+        },
+        [551313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 551313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5513,
+            proposeFAP = "31880 Vạn",
+            type = 3
+        },
+        [561111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 561111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5611,
+            proposeFAP = "26551 Vạn",
+            type = 1
+        },
+        [561112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 561112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5611,
+            proposeFAP = "28946 Vạn",
+            type = 2
+        },
+        [561113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 561113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5611,
+            proposeFAP = "32778 Vạn",
+            type = 3
+        },
+        [561211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 561211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5612,
+            proposeFAP = "27868 Vạn",
+            type = 1
+        },
+        [561212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 561212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5612,
+            proposeFAP = "30381 Vạn",
+            type = 2
+        },
+        [561213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 561213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5612,
+            proposeFAP = "34403 Vạn",
+            type = 3
+        },
+        [561311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 561311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5613,
+            proposeFAP = "28798 Vạn",
+            type = 1
+        },
+        [561312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 561312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5613,
+            proposeFAP = "31396 Vạn",
+            type = 2
+        },
+        [561313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 561313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5613,
+            proposeFAP = "35551 Vạn",
+            type = 3
+        },
+        [571111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 571111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5711,
+            proposeFAP = "27089 Vạn",
+            type = 1
+        },
+        [571112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 571112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5711,
+            proposeFAP = "29531 Vạn",
+            type = 2
+        },
+        [571113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 571113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5711,
+            proposeFAP = "33441 Vạn",
+            type = 3
+        },
+        [571211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 571211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5712,
+            proposeFAP = "28215 Vạn",
+            type = 1
+        },
+        [571212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 571212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5712,
+            proposeFAP = "30760 Vạn",
+            type = 2
+        },
+        [571213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 571213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5712,
+            proposeFAP = "34833 Vạn",
+            type = 3
+        },
+        [571311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 571311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5713,
+            proposeFAP = "29061 Vạn",
+            type = 1
+        },
+        [571312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 571312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5713,
+            proposeFAP = "31684 Vạn",
+            type = 2
+        },
+        [571313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 571313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5713,
+            proposeFAP = "35878 Vạn",
+            type = 3
+        },
+        [581111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 581111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5811,
+            proposeFAP = "32399 Vạn",
+            type = 1
+        },
+        [581112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 581112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5811,
+            proposeFAP = "35321 Vạn",
+            type = 2
+        },
+        [581113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 581113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5811,
+            proposeFAP = "39996 Vạn",
+            type = 3
+        },
+        [581211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 581211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5812,
+            proposeFAP = "33958 Vạn",
+            type = 1
+        },
+        [581212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 581212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5812,
+            proposeFAP = "37020 Vạn",
+            type = 2
+        },
+        [581213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 581213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5812,
+            proposeFAP = "41920 Vạn",
+            type = 3
+        },
+        [581311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 581311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5813,
+            proposeFAP = "34829 Vạn",
+            type = 1
+        },
+        [581312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 581312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5813,
+            proposeFAP = "37970 Vạn",
+            type = 2
+        },
+        [581313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 581313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5813,
+            proposeFAP = "42996 Vạn",
+            type = 3
+        },
+        [591111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 591111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5911,
+            proposeFAP = "35724 Vạn",
+            type = 1
+        },
+        [591112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 591112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5911,
+            proposeFAP = "38946 Vạn",
+            type = 2
+        },
+        [591113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 591113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5911,
+            proposeFAP = "44101 Vạn",
+            type = 3
+        },
+        [591211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 591211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5912,
+            proposeFAP = "37174 Vạn",
+            type = 1
+        },
+        [591212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 591212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5912,
+            proposeFAP = "40526 Vạn",
+            type = 2
+        },
+        [591213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 591213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5912,
+            proposeFAP = "45890 Vạn",
+            type = 3
+        },
+        [591311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 591311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 5913,
+            proposeFAP = "38311 Vạn",
+            type = 1
+        },
+        [591312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 591312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 5913,
+            proposeFAP = "41766 Vạn",
+            type = 2
+        },
+        [591313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 591313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 5913,
+            proposeFAP = "47295 Vạn",
+            type = 3
+        },
+        [601111] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 601111,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 6011,
+            proposeFAP = "37136 Vạn",
+            type = 1
+        },
+        [601112] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 601112,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 6011,
+            proposeFAP = "40486 Vạn",
+            type = 2
+        },
+        [601113] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 601113,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 6011,
+            proposeFAP = "45845 Vạn",
+            type = 3
+        },
+        [601211] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 601211,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 6012,
+            proposeFAP = "37538 Vạn",
+            type = 1
+        },
+        [601212] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 601212,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 6012,
+            proposeFAP = "40924 Vạn",
+            type = 2
+        },
+        [601213] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 601213,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 6012,
+            proposeFAP = "46340 Vạn",
+            type = 3
+        },
+        [601311] = {
+            drop = 10,
+            firstPassDrop = "",
+            ID = 601311,
+            nationalDrop = "1124,0,10",
+            nodeModelID = 6013,
+            proposeFAP = "39658 Vạn",
+            type = 1
+        },
+        [601312] = {
+            drop = 20,
+            firstPassDrop = "",
+            ID = 601312,
+            nationalDrop = "1124,0,20",
+            nodeModelID = 6013,
+            proposeFAP = "43235 Vạn",
+            type = 2
+        },
+        [601313] = {
+            drop = 30,
+            firstPassDrop = "1111,0,50",
+            ID = 601313,
+            nationalDrop = "1124,0,30",
+            nodeModelID = 6013,
+            proposeFAP = "48958 Vạn",
             type = 3
         }
     }
