@@ -1139,17 +1139,56 @@ function makeTeamHuntMember(conn, playerId, order = 1, isLeader = 1) {
 // 2. ZHENJUE (YÊU HỒN) EXPANSION
 // ============================================================================
 
+function zhenjueModel(modelId) {
+  const models = getLuaItems("ZhenjueModel.lua");
+  return Array.isArray(models)
+    ? Object.values(models).find((row) => String(row?.ID) === String(modelId))
+    : models[modelId];
+}
+
+function zhenjueRefineSpec(modelId) {
+  const model = zhenjueModel(modelId);
+  const parsePairs = (value) => String(value || "").split(",").filter(Boolean).map((pair) => pair.split("|"));
+  const perUpByAttr = Object.fromEntries(parsePairs(model?.perUpUnitAttrStr));
+  return parsePairs(model?.upUnitAttrStr).map(([attr, upUnit]) => ({
+    attr,
+    upUnit: toInt(upUnit, 0),
+    perUp: toInt(perUpByAttr[attr], 0),
+  }));
+}
+
+function zhenjueMaxK(conn, playerId) {
+  const player = conn.execute("SELECT lv FROM players WHERE player_id = ?", [playerId]).fetchone();
+  const level = toInt(player?.lv, 1);
+  let bestLevel = -Infinity;
+  let maxK = 0;
+  for (const row of Object.values(getLuaItems("ZhenjueUpmaxLvRelation.lua"))) {
+    const rowLevel = toInt(row?.playerLv, -Infinity);
+    if (rowLevel > bestLevel && rowLevel <= level) {
+      bestLevel = rowLevel;
+      maxK = toInt(row.upAttrR, 0);
+    }
+  }
+  return maxK;
+}
+
 function loadZhenjueState(conn, playerId) {
   const st = load_feature_state(conn, playerId, "v600_zhenjue", () => ({ Items: [], SlotZhenjue: {} }));
   if (!Array.isArray(st.Items)) st.Items = [];
-  st.Items = st.Items.map((z) => ({
-    ...z,
-    Step: toInt(z?.Step, 0),
-    UpAttrRecord: toInt(z?.UpAttrRecord, 0),
-    UpAttrData: z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {},
-    UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
-    Num: normStackNum(z?.Num, 1),
-  }));
+  st.Items = st.Items.map((z) => {
+    let upAttrData = z?.UpAttrData && typeof z.UpAttrData === "object" ? z.UpAttrData : {};
+    if (Object.keys(upAttrData).length === 0) {
+      upAttrData = Object.fromEntries(zhenjueRefineSpec(z?.ModelId).map(({ attr }) => [attr, 0]));
+    }
+    return {
+      ...z,
+      Step: toInt(z?.Step, 0),
+      UpAttrRecord: toInt(z?.UpAttrRecord, 0),
+      UpAttrData: upAttrData,
+      UpAttrDataTemp: z?.UpAttrDataTemp && typeof z.UpAttrDataTemp === "object" ? z.UpAttrDataTemp : {},
+      Num: normStackNum(z?.Num, 1),
+    };
+  });
   if (!st.SlotZhenjue || typeof st.SlotZhenjue !== "object") st.SlotZhenjue = {};
   return st;
 }
@@ -1165,8 +1204,9 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
     let created = null;
     const createdList = [];
+    const refineSpec = zhenjueRefineSpec(modelId);
     for (let i = 0; i < count; i++) {
-      created = { Id: nextNumericEntityId("7"), ModelId: modelId, Step: 0, UpAttrRecord: 0, UpAttrData: {}, TempUpAttrData: {} };
+      created = { Id: nextNumericEntityId("7"), ModelId: modelId, Step: 0, UpAttrRecord: 0, UpAttrData: Object.fromEntries(refineSpec.map(({ attr }) => [attr, 0])), TempUpAttrData: {} };
       st.Items.push(created);
       createdList.push(created);
     }
@@ -1312,6 +1352,10 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     if (!target) {
       return err("Không tìm thấy Yêu Hồn");
     }
+    const refineSpec = method === "extra" || method === "save" ? zhenjueRefineSpec(target.ModelId) : [];
+    if (method === "extra" && refineSpec.length === 0) {
+      return err("Yêu Hồn này không thể tẩy luyện");
+    }
     if (!target.UpAttrData || typeof target.UpAttrData !== "object") target.UpAttrData = {};
     if (!target.TempUpAttrData || typeof target.TempUpAttrData !== "object") target.TempUpAttrData = {};
 
@@ -1334,11 +1378,32 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       const zjAvatar = {};
       splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
       target.Num = 1;
-      target.TempUpAttrData = {
-        "201": toInt(target.UpAttrData["201"], 0) + 120 * times, // HP
-        "202": toInt(target.UpAttrData["202"], 0) + 30 * times,  // AP
-        "203": toInt(target.UpAttrData["203"], 0) + 15 * times,  // DEF
-      };
+      const maxK = zhenjueMaxK(conn, playerId);
+      const oddsClass = toInt(zhenjueModel(target.ModelId)?.upOddsClass, 0);
+      const oddsRows = Object.values(getLuaItems("ZhenjueUpoddsRelation.lua"))
+        .filter((row) => toInt(row?.upOddsClass, -1) === oddsClass);
+      target.TempUpAttrData = {};
+      for (const { attr, upUnit, perUp } of refineSpec) {
+        const max = upUnit * maxK;
+        const orig = toInt(target.UpAttrData[attr], 0);
+        let cur = orig;
+        for (let i = 0; i < times; i++) {
+          const ratio = max > 0 ? Math.floor(Math.min(1, Math.max(0, cur / max)) * 10000) : 0;
+          const roll = Math.floor(Math.random() * 10000) + 1;
+          const row = oddsRows.find((row) =>
+            row.curAttrRatioMin <= ratio && ratio <= row.curAttrRatioMax &&
+            row.oddsValMin <= roll && roll <= row.oddsValMax);
+          let delta = 0;
+          if (row) {
+            const minRatioDelta = toInt(row.upAttrRatioMin, 0);
+            const maxRatioDelta = toInt(row.upAttrRatioMax, 0);
+            const ratioDelta = minRatioDelta + Math.floor(Math.random() * (maxRatioDelta - minRatioDelta + 1));
+            delta = Math.round(perUp * ratioDelta / 10000);
+          }
+          cur = Math.min(max, Math.max(0, cur + delta));
+        }
+        target.TempUpAttrData[attr] = cur - orig;
+      }
       mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       save_feature_state(conn, playerId, "v600_zhenjue", st);
       return ok({ Zhenjue: target }, mergeAvatarDiff(zjAvatar, spendAv));
@@ -1348,7 +1413,13 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       if (Object.keys(target.TempUpAttrData).length > 0) {
         splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
         target.Num = 1;
-        target.UpAttrData = { ...target.TempUpAttrData };
+        const maxK = zhenjueMaxK(conn, playerId);
+        for (const { attr, upUnit } of refineSpec) {
+          const max = upUnit * maxK;
+          const current = toInt(target.UpAttrData[attr], 0);
+          const delta = toInt(target.TempUpAttrData[attr], 0);
+          target.UpAttrData[attr] = Math.min(max, Math.max(0, current + delta));
+        }
         target.TempUpAttrData = {};
         mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       }
