@@ -2504,6 +2504,11 @@ function HeroUpdateScene:responseHeroStepUp(event)
         --修改缓存
         NetworkResData:modifyHeroItem(updatedHero)
 
+        if not tolua.isnull(self) then
+            self.mHero = updatedHero
+            self:createHeroBreakthrough(updatedHero.Step)
+        end
+
         --播放音效
         playEffect("sound_rw_tupo.mp3")
 
@@ -2515,8 +2520,6 @@ function HeroUpdateScene:responseHeroStepUp(event)
                 self.mBreakThroughBtn:setTouchEnabled(true)
             end
             self.mHero = updatedHero
-            --刷新界面
-            self:createHeroBreakthrough(updatedHero.Step)
 
             local lastHeroLvInfor = GetHeroAttribute:getHeroTotalInfor(self.mHero.Id, self.mHero.HeroModelId, self.mHero.Lv, self.mHero.Step - 1, self.mHero.DemonLv)
             lastHeroLvInfor.Lv = updatedHero.Step - 1
