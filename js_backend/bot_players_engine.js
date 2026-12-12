@@ -1385,6 +1385,14 @@ export function _grant_loot_treasure(conn, playerId, treasureModelId) {
   };
 }
 
+function _loot_win_chance(myFap, targetFap) {
+  if (targetFap <= 0 || myFap >= targetFap) {
+    return 1;
+  }
+  const ratio = myFap / targetFap;
+  return Math.max(0.02, ratio * ratio);
+}
+
 export function perform_treasure_loot(
   conn,
   playerId,
@@ -1430,6 +1438,14 @@ export function perform_treasure_loot(
     return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
   }
 
+  const myFap = unlimited ? 0 : _player_value(conn, playerId, "fap");
+  let winChance = 1;
+  if (!unlimited && modeNorm !== "onekey" && targetId) {
+    const targetRow = conn.execute("SELECT fap FROM players WHERE player_id = ?", [targetId]).fetchone();
+    const targetFap = Number(targetRow ? (targetRow.fap ?? targetRow[0] ?? 0) : 0);
+    winChance = _loot_win_chance(myFap, targetFap);
+  }
+
   const debrisRts = _debris_rts(selectedDebris);
   const bonusGoods = {};
   const bonusTreasures = [];
@@ -1442,13 +1458,30 @@ export function perform_treasure_loot(
   }
 
   let actualRuns = runs;
+  let wonRuns = 0;
   let extraGoldFromFlips = 0;
   let extraHeroExpFromFlips = 0;
   let updated;
   let value;
 
-  if (modeNorm === "single") {
+  if (modeNorm === "single" && !unlimited && targetId && !(Math.random() < winChance)) {
     actualRuns = 1;
+    updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
+    const fightInfo = build_treasure_loot_fight_info(conn, playerId, targetId, ctx || {});
+    if (fightInfo?.IsWinFight !== undefined) {
+      fightInfo.IsWinFight = 0;
+    }
+    value = {
+      IfTargetCanLoot: 1,
+      IsWinFight: 0,
+      IsWinLootSuccess: 0,
+      BaseGetGameResourceList: [],
+      ChoiceGetGameResource: [],
+      FightInfo: fightInfo,
+    };
+  } else if (modeNorm === "single") {
+    actualRuns = 1;
+    wonRuns = 1;
     // Diminishing drop rate as player already owns more of this rare shard
     const dropProb = Math.max(0.15, 0.75 / (1.0 + ownedQty));
     const lootSuccess = Math.random() < dropProb ? 1 : 0;
@@ -1512,15 +1545,20 @@ export function perform_treasure_loot(
       dropProb10x = Math.max(0.15, 0.70 / (1.0 + ownedQty));
     }
 
-    const gotDebris = Math.random() < dropProb10x;
-    const debrisSlot = gotDebris ? Math.floor(Math.random() * runs) : -1;
+    for (let idx = 0; idx < runs; idx += 1) {
+      if (unlimited || !targetId || Math.random() < winChance) {
+        wonRuns += 1;
+      }
+    }
+    const gotDebris = wonRuns > 0 && Math.random() < dropProb10x;
+    const debrisSlot = gotDebris ? Math.floor(Math.random() * wonRuns) : -1;
     if (gotDebris) {
       grant_treasure_debris(conn, playerId, selectedDebris, 1);
     }
     updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
     const countChoices = [];
     const totals = new Map();
-    for (let idx = 0; idx < runs; idx += 1) {
+    for (let idx = 0; idx < wonRuns; idx += 1) {
       if (idx === debrisSlot) {
         countChoices.push({ ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1 });
       } else {
@@ -1538,16 +1576,14 @@ export function perform_treasure_loot(
       BaseGameResource: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: goldPerRun },
-            { ResourceTypeSub: 1101, Num: expPerRun },
+            { ResourceTypeSub: 1112, Num: wonRuns > 0 ? goldPerRun : 0 },
+            { ResourceTypeSub: 1101, Num: wonRuns > 0 ? expPerRun : 0 },
           ],
         },
       ],
     };
   } else {
-    // One-Key Treasure Loot: probabilistic drops with progressive pity so it is NOT 100%
-    // per attempt (mixes realistic Thành công & Thất bại rows with card-flip rewards),
-    // yet guaranteed to finish collecting every missing shard while STA permits.
+    const targets = unlimited ? [] : get_treasure_loot_targets(conn, playerId, treasureId, 0);
     const owned = new Set(
       get_treasure_debris_list(conn, playerId)
         .filter((item) => Number(item.Num || 0) > 0)
@@ -1579,9 +1615,7 @@ export function perform_treasure_loot(
       return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
     }
 
-    // Progressive pity curve per shard: 1st try 45%, 2nd try 70%, 3rd try 100% guaranteed.
-    // On multi-shard runs with enough STA, ensure at least 1 realistic miss so it never looks
-    // artificially locked to 100% every run while still guaranteeing all missing shards drop.
+    // After a fight is won, the first three shard rolls have a 45%, 70%, and 100% drop chance.
     const PITY_PROBS = [0.45, 0.70, 1.0];
     const onekeyChoices = [];
     const lootInfo = {};
@@ -1600,8 +1634,17 @@ export function perform_treasure_loot(
 
       while (!obtained && totalAttempts < maxAttemptsBySta) {
         totalAttempts += 1;
-        triesForShard += 1;
         lastAttemptedShard = sid;
+
+        if (targets.length > 0) {
+          const target = targets[Math.floor(Math.random() * targets.length)];
+          if (!(Math.random() < _loot_win_chance(myFap, target.FAP))) {
+            missCount += 1;
+            continue;
+          }
+        }
+        wonRuns += 1;
+        triesForShard += 1;
 
         const remainingStaAttemptsAfterThis = maxAttemptsBySta - totalAttempts;
         const mustSucceedNow = remainingStaAttemptsAfterThis <= remainingShardsAfter;
@@ -1668,16 +1711,16 @@ export function perform_treasure_loot(
       BaseGameResource: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: goldPerRun },
-            { ResourceTypeSub: 1101, Num: expPerRun },
+            { ResourceTypeSub: 1112, Num: wonRuns > 0 ? goldPerRun : 0 },
+            { ResourceTypeSub: 1101, Num: wonRuns > 0 ? expPerRun : 0 },
           ],
         },
       ],
     };
   }
 
-  const goldGain = goldPerRun * actualRuns + extraGoldFromFlips;
-  const expGain = expPerRun * actualRuns + extraHeroExpFromFlips;
+  const goldGain = goldPerRun * wonRuns + extraGoldFromFlips;
+  const expGain = expPerRun * wonRuns + extraHeroExpFromFlips;
   const newGold = _player_value(conn, playerId, "gold") + goldGain;
   const newHexp = _player_value(conn, playerId, "hero_exp") + expGain;
   _player_update(conn, playerId, "gold", newGold);
@@ -1685,7 +1728,7 @@ export function perform_treasure_loot(
 
   const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * actualRuns);
   _player_update(conn, playerId, "sta", newSta);
-  const lvAv = _level_up(conn, playerId, 25 * actualRuns, ctx || {});
+  const lvAv = wonRuns > 0 ? _level_up(conn, playerId, 25 * wonRuns, ctx || {}) : {};
 
   const avatar = {
     TreasureDebrisInfo: updated,
