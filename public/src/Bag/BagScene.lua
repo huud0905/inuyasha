@@ -3031,6 +3031,33 @@ function BagScene:responseUseGood(result, id, title)
         else
             ui.showFlashView{parent = self, text = TR("使用成功"),}
         end
+        local value = type(result) == "table" and result.Value
+        local resourceList = type(value) == "table" and value.BaseGetGameResourceList
+        if type(resourceList) == "table" then
+            local hasPetShard = false
+            for _, group in pairs(resourceList) do
+                if type(group) == "table" and type(group.Goods) == "table" then
+                    for _, good in pairs(group.Goods) do
+                        if type(good) == "table" then
+                            local modelId = good.GoodsModelId or good.ModelId
+                            if type(modelId) == "string" then
+                                modelId = tonumber(modelId)
+                            end
+                            if type(modelId) == "number" and math.floor(modelId / 10000) == 1507 then
+                                hasPetShard = true
+                                break
+                            end
+                        end
+                    end
+                end
+                if hasPetShard then
+                    break
+                end
+            end
+            if hasPetShard then
+                ui.showFlashView{parent = self, text = "Mảnh Sủng Vật đã vào Túi Sủng Vật > Mảnh Sủng Vật"}
+            end
+        end
         if result.Value.UsedCount and result.Value.RequestedCount and result.Value.UsedCount < result.Value.RequestedCount then
             ui.showFlashView({
                 parent = self,
