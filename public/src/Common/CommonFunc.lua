@@ -3854,6 +3854,9 @@ function analysisGameResoureList( baseGetResource, extraResource )
                     tempData.instanceData = v2
                     tempData.isTouch = true
                     tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName}
+                    if tonumber(v2.Num) and tonumber(v2.Num) > 1 then
+                        tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
+                    end
                     table.insert(goodCardInforlist, tempData)
                 end
             end
@@ -3864,6 +3867,9 @@ function analysisGameResoureList( baseGetResource, extraResource )
                     tempData.resourceTypeSub = ResourcetypeSub.eBook
                     tempData.instanceData = v2
                     tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName}
+                    if tonumber(v2.Num) and tonumber(v2.Num) > 1 then
+                        tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
+                    end
                     tempData.isTouch = true
                     table.insert(goodCardInforlist, tempData)
                 end
@@ -3875,6 +3881,9 @@ function analysisGameResoureList( baseGetResource, extraResource )
                     tempData.resourceTypeSub = ResourcetypeSub.eGem
                     tempData.instanceData = v2
                     tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName}
+                    if tonumber(v2.Num) and tonumber(v2.Num) > 1 then
+                        tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
+                    end
                     tempData.isTouch = true
                     table.insert(goodCardInforlist, tempData)
                 end
@@ -3928,6 +3937,9 @@ function analysisGameResoureList( baseGetResource, extraResource )
                     tempData.resourceTypeSub = ResourcetypeSub.ePet
                     tempData.instanceData = v2
                     tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName}
+                    if tonumber(v2.Num) and tonumber(v2.Num) > 1 then
+                        tempData.cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}
+                    end
                     tempData.isTouch = true
                     table.insert(goodCardInforlist, tempData)
                 end
