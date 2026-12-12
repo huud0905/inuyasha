@@ -7,7 +7,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
-import { maxSinglePaidVnd, paidTotalVnd, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ok,
   err,
@@ -204,6 +204,8 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
     _save(conn, player_id, "v600_mount_exchange", me);
   }
 }
+
+const _STRICT_CHARGE_CUTOFF = 1797094800;
 
 const _CHARGE_PRODUCTS = [
   { ProductId: "com.inuyasha.tier3", ChargePoint: 3, GamePoint: 340, GiveGamePoint: 51, FirstRatio: 2 },
@@ -2103,6 +2105,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
     const loadChargeEvents = () => _state(conn, player_id, "player_charge_events", {});
+    const strictCtx = (moduleSubs, reqActId) => {
+      const window = admin_engine.getActiveEventWindow(conn, { activityId: reqActId, moduleSubs }, end_time);
+      return { strict: window.start >= _STRICT_CHARGE_CUTOFF, start: window.start, end: window.end };
+    };
     const singleTiers = rewardTable(conn, "charge.single", {});
     // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
     const totalTiers = rewardTable(conn, "charge.total", {});
@@ -2151,12 +2157,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key.endsWith(".getchargesingleinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
-      const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
-      const maxSingle = maxSinglePaidVnd(loadChargeEvents());
+      const window = strictCtx([4401, 6302, 6402], reqActId);
+      const singleEnd = window.strict ? window.end : admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
+      const maxSingle = window.strict
+        ? maxSinglePaidVndInWindow(loadChargeEvents(), window.start, window.end)
+        : maxSinglePaidVnd(loadChargeEvents());
+      const claimed = window.strict && state.SingleEventStart !== window.start ? [] : state.SingleClaimedIds;
       const list = singleTiers.map((t) => ({
         Id: t.Id,
         NeedValue: tierVnd(t.Id),
-        Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
+        Status: claimed.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
         ResourceList: t.res,
       }));
       return ok({
@@ -2168,24 +2178,38 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawsinglechargereward")) {
-      const singleEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4401, 6302, 6402] }, end_time);
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const window = strictCtx([4401, 6302, 6402], reqActId);
+      const singleEnd = window.strict ? window.end : admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4401, 6302, 6402] }, end_time);
       if (_eventClosed(singleEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = singleTiers.find((t) => t.Id === tierId);
-      if (!tier || state.SingleClaimedIds.includes(tier.Id) || maxSinglePaidVnd(loadChargeEvents()) < tierVnd(tier.Id)) {
+      const resetClaimed = window.strict && state.SingleEventStart !== window.start;
+      const claimed = resetClaimed ? [] : state.SingleClaimedIds;
+      if (!tier || claimed.includes(tier.Id) || (window.strict
+        ? maxSinglePaidVndInWindow(loadChargeEvents(), window.start, window.end)
+        : maxSinglePaidVnd(loadChargeEvents())) < tierVnd(tier.Id)) {
         return err(_UNAVAILABLE);
+      }
+      if (resetClaimed) {
+        state.SingleClaimedIds = claimed;
+        state.SingleEventStart = window.start;
       }
       state.SingleClaimedIds.push(tier.Id);
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getchargetotalinfo")) {
       const reqActId = _int(_arg(args, 0, 0), 0);
-      const totalEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4402, 6301, 6401] }, end_time);
-      const totalCharge = paidTotalVnd(loadChargeEvents());
+      const window = strictCtx([4402, 6301, 6401], reqActId);
+      const totalEnd = window.strict ? window.end : admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4402, 6301, 6401] }, end_time);
+      const totalCharge = window.strict
+        ? paidTotalVndInWindow(loadChargeEvents(), window.start, window.end)
+        : paidTotalVnd(loadChargeEvents());
+      const claimed = window.strict && state.TotalEventStart !== window.start ? [] : state.TotalClaimed;
       const list = totalTiers.map((t) => ({
         Id: t.Id,
         NeedValue: tierVnd(t.Id),
-        Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
+        Status: claimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
         ResourceList: t.res,
       }));
       return ok({
@@ -2197,12 +2221,22 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawchargetotalreward")) {
-      const totalEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4402, 6301, 6401] }, end_time);
+      const reqActId = _int(_arg(args, 0, 0), 0);
+      const window = strictCtx([4402, 6301, 6401], reqActId);
+      const totalEnd = window.strict ? window.end : admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4402, 6301, 6401] }, end_time);
       if (_eventClosed(totalEnd, now)) return err("Sự kiện đã kết thúc");
       const tierId = _int(item.Id ?? _arg(args, 1, _arg(args, 0, 0)), 0);
       const tier = totalTiers.find((t) => t.Id === tierId);
-      if (!tier || state.TotalClaimed.includes(tier.Id) || paidTotalVnd(loadChargeEvents()) < tierVnd(tier.Id)) {
+      const resetClaimed = window.strict && state.TotalEventStart !== window.start;
+      const claimed = resetClaimed ? [] : state.TotalClaimed;
+      if (!tier || claimed.includes(tier.Id) || (window.strict
+        ? paidTotalVndInWindow(loadChargeEvents(), window.start, window.end)
+        : paidTotalVnd(loadChargeEvents())) < tierVnd(tier.Id)) {
         return err(_UNAVAILABLE);
+      }
+      if (resetClaimed) {
+        state.TotalClaimed = claimed;
+        state.TotalEventStart = window.start;
       }
       state.TotalClaimed.push(tier.Id);
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
@@ -2292,12 +2326,20 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key === "timedinfo.gettimelimitinfo") {
-      const totalEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4402, 6301, 6401] }, end_time);
-      const singleEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4401, 6302, 6402] }, end_time);
+      const totalWindow = strictCtx([4402, 6301, 6401]);
+      const singleWindow = strictCtx([4401, 6302, 6402]);
+      const totalEnd = totalWindow.strict ? totalWindow.end : admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4402, 6301, 6401] }, end_time);
+      const singleEnd = singleWindow.strict ? singleWindow.end : admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4401, 6302, 6402] }, end_time);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4403, 6309, 6409] }, end_time);
       const chargeEvents = loadChargeEvents();
-      const totalCharge = paidTotalVnd(chargeEvents);
-      const maxSingle = maxSinglePaidVnd(chargeEvents);
+      const totalCharge = totalWindow.strict
+        ? paidTotalVndInWindow(chargeEvents, totalWindow.start, totalWindow.end)
+        : paidTotalVnd(chargeEvents);
+      const maxSingle = singleWindow.strict
+        ? maxSinglePaidVndInWindow(chargeEvents, singleWindow.start, singleWindow.end)
+        : maxSinglePaidVnd(chargeEvents);
+      const totalClaimed = totalWindow.strict && state.TotalEventStart !== totalWindow.start ? [] : state.TotalClaimed;
+      const singleClaimed = singleWindow.strict && state.SingleEventStart !== singleWindow.start ? [] : state.SingleClaimedIds;
       const useTotal = _int(state.UseNum, 0);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       return ok({
@@ -2311,7 +2353,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ChargeTotalDrawNums: totalTiers.map((t) => ({
           Id: t.Id,
           NeedValue: tierVnd(t.Id),
-          Status: state.TotalClaimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
+          Status: totalClaimed.includes(t.Id) ? 2 : (totalCharge >= tierVnd(t.Id) ? 1 : 0),
           ResourceList: t.res,
         })),
         UseTotalDrawNums: useTiers.map((t) => ({
@@ -2322,7 +2364,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ChargeSingleDrawNums: singleTiers.map((t) => ({
           Id: t.Id,
           NeedValue: tierVnd(t.Id),
-          Status: state.SingleClaimedIds.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
+          Status: singleClaimed.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
           ResourceList: t.res,
         })),
         TabCode: ["ChargeTotalReward", "UseTotalReward", "ChargeSingleReward"],

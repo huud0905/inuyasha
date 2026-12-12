@@ -664,6 +664,45 @@ export function getActiveTimedRecruitEnumId(conn, preferredEnumId = 0) {
   return pref >= 81 && pref <= 86 ? pref : 81;
 }
 
+export function getActiveEventWindow(conn, opts = {}, fallbackEnd = null) {
+  const now = nowTs();
+  const fallback = fallbackEnd ?? (now + 30 * 86400);
+  const reqActId = mp.safeInt(opts?.activityId, 0);
+  const reqEnumId = mp.safeInt(opts?.activityEnumId, 0);
+  const moduleSubs = Array.isArray(opts?.moduleSubs) ? opts.moduleSubs.map((m) => String(m)) : [];
+  const active = getActiveTimedActivityOpenInfo(conn, now);
+  const entries = Object.entries(active ?? {});
+  const moduleItems = entries
+    .filter(([mKey, arr]) => Array.isArray(arr) && (moduleSubs.length === 0 || moduleSubs.includes(mKey)))
+    .flatMap(([, arr]) => arr)
+    .filter((item) => mp.safeInt(item?.EndDate, 0) > 0);
+
+  let item;
+  if (reqEnumId > 0) {
+    item = moduleItems.find((entry) =>
+      mp.safeInt(entry?.ExtraInfo?.ActivityEnumId ?? entry?.ActivityId, 0) === reqEnumId);
+  }
+  if (!item && reqActId > 0) {
+    item = moduleItems.find((entry) => mp.safeInt(entry?.ActivityId, 0) === reqActId);
+    item ??= entries.flatMap(([, arr]) => Array.isArray(arr) ? arr : []).find((entry) =>
+      mp.safeInt(entry?.ActivityId, 0) === reqActId && mp.safeInt(entry?.EndDate, 0) > 0);
+  }
+  if (!item) {
+    for (const mKey of moduleSubs) {
+      const arr = active?.[mKey];
+      if (!Array.isArray(arr)) continue;
+      item = arr.find((entry) => mp.safeInt(entry?.EndDate, 0) > 0);
+      if (item) break;
+    }
+  }
+
+  return {
+    start: mp.safeInt(item?.StartDate, 0),
+    end: item ? mp.safeInt(item.EndDate, fallback) : fallback,
+    activityId: mp.safeInt(item?.ActivityId, 0),
+  };
+}
+
 export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
   const now = nowTs();
   const fallback = fallbackTs ?? (now + 30 * 86400);

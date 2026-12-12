@@ -58,6 +58,25 @@ export function paidTotalVnd(state) {
   return paidAmountsVnd(state).reduce((total, paid) => total + paid, 0);
 }
 
+function paidAmountsVndInWindow(state, startTs, endTs) {
+  const history = Array.isArray(state?.OrderHistory) ? state.OrderHistory : [];
+  const amounts = [];
+  for (const order of history) {
+    if (order?.Status !== 1) continue;
+    const time = mp.safeInt(order.ConfirmedAt, 0) || mp.safeInt(order.CreatedAt, 0);
+    if (startTs <= time && time <= endTs) amounts.push(confirmedPaidVnd(order));
+  }
+  return amounts;
+}
+
+export function paidTotalVndInWindow(state, startTs, endTs) {
+  return paidAmountsVndInWindow(state, startTs, endTs).reduce((total, paid) => total + paid, 0);
+}
+
+export function maxSinglePaidVndInWindow(state, startTs, endTs) {
+  return paidAmountsVndInWindow(state, startTs, endTs).reduce((max, paid) => Math.max(max, paid), 0);
+}
+
 export function maxSinglePaidVnd(state) {
   return paidAmountsVnd(state).reduce((max, paid) => Math.max(max, paid), 0);
 }
