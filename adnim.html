@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.20</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.21</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9047,6 +9047,7 @@
             <div style="font-weight:700;font-size:14px;line-height:1.35;">${esc(m.Name || "Module " + m.SubModuleId)}</div>
             <div class="row-flex" style="gap:6px;margin-top:6px;">
               <span class="badge ${on ? "ok" : ""}">${on ? "Đang bật" : "Đang tắt"}</span>
+              <span class="badge" title="Cấp người chơi cần để mở tính năng này">${m.OpenLv > 0 ? "Mở ở Lv " + m.OpenLv : "Mở từ đầu"}</span>
               <span class="adv-only" style="font-size:11px;color:var(--muted);">ID: ${m.SubModuleId}</span>
             </div>
           </div>
@@ -9062,7 +9063,7 @@
         const matches = (m) => {
           if (flt === "on" && !m.IfOpen) return false;
           if (flt === "off" && m.IfOpen) return false;
-          if (q && !String(m.Name || "").toLowerCase().includes(q) && !String(m.SubModuleId).includes(q)) return false;
+          if (q && !String(m.Name || "").toLowerCase().includes(q) && !String(m.SubModuleId).includes(q) && !(m.OpenLv > 0 && `lv ${m.OpenLv}`.includes(q))) return false;
           return true;
         };
 

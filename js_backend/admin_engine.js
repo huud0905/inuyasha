@@ -17,6 +17,23 @@ import {
   maxNonStackableEntitiesInReward,
 } from "./rpc_common.js";
 import { nextNumericEntityId } from "./seq_id.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+
+let _moduleOpenLvCache;
+
+function _moduleOpenLvMap() {
+  if (!_moduleOpenLvCache) {
+    try {
+      const rows = apk_config_engine._load_items("ModuleSubModel.json");
+      _moduleOpenLvCache = new Map(
+        Object.values(rows).map((row) => [Number(row.Id), Number(row.openLv) || 0]),
+      );
+    } catch {
+      _moduleOpenLvCache = new Map();
+    }
+  }
+  return _moduleOpenLvCache;
+}
 
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   unlimitedMode: getEnvVar("INU_UNLIMITED_MODE", "0") !== "0",
@@ -756,9 +773,11 @@ export function getAdminModules(conn) {
       cartoonEnabled: true,
     });
   }
+  const openLvById = _moduleOpenLvMap();
   const result = DEFAULT_MODULES.map((m) => ({
     ...m,
     IfOpen: overrides[String(m.SubModuleId)] !== undefined ? (overrides[String(m.SubModuleId)] ? 1 : 0) : m.IfOpen,
+    OpenLv: openLvById.get(m.SubModuleId) ?? 0,
   }));
   // Include any custom added module IDs
   const known = new Set(DEFAULT_MODULES.map((m) => String(m.SubModuleId)));
@@ -767,7 +786,7 @@ export function getAdminModules(conn) {
     if (known.has(k)) continue;
     const id = mp.safeInt(k, 0);
     if (id > 0) {
-      result.push({ SubModuleId: id, OrderNum: order++, IfOpen: v ? 1 : 0, Name: `Module ${id}` });
+      result.push({ SubModuleId: id, OrderNum: order++, IfOpen: v ? 1 : 0, Name: `Module ${id}`, OpenLv: openLvById.get(id) ?? 0 });
     }
   }
   if (conn) {
