@@ -20,6 +20,7 @@ import { nowTs, uuid4, HERO_MODELS, EQUIP_MODELS, loadCfg, normalizeHeroRebornId
 import { compute_hero_base_stats } from "./apk_story_fap_engine.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import * as mp from "./multiplayer_store.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
@@ -1360,7 +1361,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     if (!target.TempUpAttrData || typeof target.TempUpAttrData !== "object") target.TempUpAttrData = {};
 
     if (method === "getextrainfo") {
-      return ok({ Zhenjue: target, ExtraCount: 0 });
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target), ExtraCount: 0 });
     }
     if (method === "extra") {
       const washType = Math.max(1, Math.min(3, toInt(arg(data, 1, 1), 1)));
@@ -1406,7 +1407,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       }
       mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       save_feature_state(conn, playerId, "v600_zhenjue", st);
-      return ok({ Zhenjue: target }, mergeAvatarDiff(zjAvatar, spendAv));
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target) }, mergeAvatarDiff(zjAvatar, spendAv));
     }
     if (method === "save") {
       const zjAvatar = {};
@@ -1427,7 +1428,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
         ? ctx.recalc_player_slots(conn, playerId)
         : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-      return ok({ Zhenjue: target }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target) }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
     }
   }
 

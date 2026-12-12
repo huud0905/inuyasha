@@ -29,6 +29,7 @@ import { HERO_MODELS, normalizeHeroRebornId } from "./runtime_env.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import { clearLocalTableColumnsCache } from "./player_snapshot_store.js";
+import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 
 export const MAX_STACK_NUM = 9_000_000_000_000_000; // Safe below Number.MAX_SAFE_INTEGER (9.007e15)
 
@@ -907,7 +908,7 @@ export function grantStackedEntity(conn, playerId, kind, modelId, qty = 1, opts 
         if (existing) {
           existing.Num = safeAddStack(normStackNum(existing.Num, 1), amount);
           saveFeatureJson(conn, pid, "v600_zhenjue", zjState, { stateCache, dirtyStates });
-          emitAvatarEntityDelta(avatar, "Zhenjue", existing, { isNew: false });
+          emitAvatarEntityDelta(avatar, "Zhenjue", withZhenjueRefineDefaults(existing), { isNew: false });
           return { item: existing, isNew: false, id: String(existing.Id), num: existing.Num, avatarKey: "ZhenjueInfo" };
         }
       }
@@ -922,7 +923,7 @@ export function grantStackedEntity(conn, playerId, kind, modelId, qty = 1, opts 
       };
       zjState.Items.push(zjObj);
       saveFeatureJson(conn, pid, "v600_zhenjue", zjState, { stateCache, dirtyStates });
-      emitAvatarEntityDelta(avatar, "Zhenjue", zjObj, { isNew: true });
+      emitAvatarEntityDelta(avatar, "Zhenjue", withZhenjueRefineDefaults(zjObj), { isNew: true });
       return { item: zjObj, isNew: true, id: String(zjObj.Id), num: amount, avatarKey: "ZhenjueInfo" };
     }
 

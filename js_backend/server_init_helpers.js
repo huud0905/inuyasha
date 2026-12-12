@@ -28,6 +28,7 @@ import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import { rewardTable } from "./event_rewards.js";
 import { maxSinglePaidVnd, paidTotalVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import {
   ensureStackNumColumns,
   normStackNum,
@@ -866,7 +867,7 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
 
   const zjState = readSlotFeature("v600_zhenjue", {});
   const zjById = Object.fromEntries(
-    (Array.isArray(zjState.Items) ? zjState.Items : []).map((z) => [String(z.Id), z])
+    (Array.isArray(zjState.Items) ? zjState.Items : []).map((z) => [String(z.Id), withZhenjueRefineDefaults(z)])
   );
   const slotZhenjue = zjState.SlotZhenjue && typeof zjState.SlotZhenjue === "object" ? zjState.SlotZhenjue : {};
 
@@ -2494,7 +2495,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       : [],
     PetFormationInfo: petStateV2.PetFormationInfo || { FormationStr: "" },
     ZhenjueInfo: Array.isArray(zhenjueState.Items)
-      ? zhenjueState.Items.map((z) => ({
+      ? zhenjueState.Items.map((z) => withZhenjueRefineDefaults({
           ...z,
           Step: Math.trunc(Number(z?.Step ?? 0)),
           UpAttrRecord: Math.trunc(Number(z?.UpAttrRecord ?? 0)),
