@@ -874,21 +874,27 @@ export function get_bdd_equip_shop_catalog() {
 
 export function get_shop_goods_catalog() {
     const rows = _list_rows("ShopGoodsModel.json");
-    return rows.map(row => ({
-        GoodsModelId: _int(row.goodsModelID),
-        SellTypeId: _int(row.sellTypeID, 1111),
-        CurrPrice: _int(row.currPrice, 20),
-        InitPrice: _int(row.initPrice, 20),
-        MaxNum: 99,
-        Num: 0,
-        NeedLv: _int(row.needLV, 1),
-        IfDynamicPrice: Boolean(row.ifDynamicPrice),
-    }));
+    return rows.map(row => {
+        const goods_model_id = _int(row.goodsModelID);
+        const fixedPrice = goods_model_id >= 16030006 && goods_model_id <= 16030009;
+        return {
+            GoodsModelId: goods_model_id,
+            SellTypeId: _int(row.sellTypeID, 1111),
+            CurrPrice: fixedPrice ? 150 : _int(row.currPrice, 20),
+            InitPrice: fixedPrice ? 150 : _int(row.initPrice, 20),
+            MaxNum: 99,
+            Num: 0,
+            NeedLv: _int(row.needLV, 1),
+            IfDynamicPrice: fixedPrice ? false : Boolean(row.ifDynamicPrice),
+        };
+    });
 }
 
 export function get_shop_goods_dynamic_price(goods_model_id, next_buy_num, fallback_price = 20) {
+    goods_model_id = _int(goods_model_id);
+    if (goods_model_id >= 16030006 && goods_model_id <= 16030009) return 150;
     const relations_map = _dict_rows("ShopGoodsPriceRelation.json");
-    const relations = relations_map[String(_int(goods_model_id))] ?? [];
+    const relations = relations_map[String(goods_model_id)] ?? [];
     const rel_list = Array.isArray(relations) ? relations : Object.values(relations);
     const candidates = rel_list.filter(row => row && typeof row === "object" && _int(row.buyNum, -1) <= _int(next_buy_num));
     if (candidates.length === 0) return _int(fallback_price, 20);

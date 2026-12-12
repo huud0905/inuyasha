@@ -1186,10 +1186,16 @@ function handleShop(conn, player_id, key, data, ctx) {
                 : [{ Num: 1, NewPrice: currPrice, OldPrice: _round32g_int(entry.InitPrice, currPrice) }];
             return {
                 ...entry,
-                ...(hasDailyLimit(id) ? { MaxNum: dailyMaxNum } : {}),
                 Num: count,
                 CurrPrice: currPrice,
                 DynamicPrice: dynList,
+                ...(hasDailyLimit(id) ? {
+                    MaxNum: dailyMaxNum,
+                    IfDynamicPrice: false,
+                    InitPrice: 150,
+                    CurrPrice: 150,
+                    DynamicPrice: [{ Num: 1, NewPrice: 150, OldPrice: 150 }],
+                } : {}),
             };
         }));
     }
@@ -1204,10 +1210,9 @@ function handleShop(conn, player_id, key, data, ctx) {
             if (!hasDailyLimit(id)) return row;
             const num = purchaseCount(row);
             const item = { ...row, MaxNum: dailyMaxNum, Num: num };
-            if (Object.hasOwn(row, "CurrPrice")) {
-                const fallback = integer(get(row, "InitPrice", get(row, "CurrPrice", 0)));
-                item.CurrPrice = apk_full_parity_engine.get_shop_goods_dynamic_price(id, num + 1, fallback);
-            }
+            item.IfDynamicPrice = false;
+            item.InitPrice = 150;
+            item.CurrPrice = 150;
             return item;
         }));
     }
