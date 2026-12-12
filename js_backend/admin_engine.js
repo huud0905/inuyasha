@@ -2505,6 +2505,26 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const maxChRow = conn
     .execute("SELECT MAX(chapter_id) AS max_ch FROM player_chapters WHERE player_id = ?", [pid])
     .fetchone();
+  const chapter_stars = conn
+    .execute(
+      `SELECT c.chapter_id, c.star_count AS chapter_stars,
+              COALESCE((SELECT SUM(n.star_count) FROM player_battle_nodes n WHERE n.player_id = c.player_id AND n.mode = 'battle' AND n.chapter_id = c.chapter_id), 0) AS node_stars,
+              (SELECT COUNT(*) FROM player_battle_nodes n WHERE n.player_id = c.player_id AND n.mode = 'battle' AND n.chapter_id = c.chapter_id AND n.flag = 2) AS cleared_nodes
+       FROM player_chapters c WHERE c.player_id = ? ORDER BY c.chapter_id`,
+      [pid]
+    )
+    .fetchall()
+    .map((row) => {
+      const chapter_stars = mp.safeInt(row.chapter_stars, 0);
+      const node_stars = mp.safeInt(row.node_stars, 0);
+      return {
+        chapter_id: mp.safeInt(row.chapter_id, 0),
+        chapter_stars,
+        node_stars,
+        cleared_nodes: mp.safeInt(row.cleared_nodes, 0),
+        mismatch: chapter_stars !== node_stars,
+      };
+    });
   const heroCntRow = conn
     .execute("SELECT COUNT(*) AS cnt FROM player_heroes WHERE player_id = ?", [pid])
     .fetchone();
@@ -2635,6 +2655,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     fap: mp.safeInt(pRow.fap, 0),
     max_chapter: Math.max(1, mp.safeInt(maxChRow?.max_ch ?? maxChRow?.[0], 11) - 10),
     star_count: mp.safeInt(pRow.star_count, 0),
+    chapter_stars,
     diamond: mp.safeInt(pRow.diamond, 0),
     gold: mp.safeInt(pRow.gold, 0),
     hero_exp: mp.safeInt(pRow.hero_exp, 0),

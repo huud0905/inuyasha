@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.27</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.28</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9825,6 +9825,10 @@
                 <div class="ps-kv"><span>Lực Chiến</span><strong style="color:var(--gold);">${fmtNum(s.fap)}</strong></div>
                 <div class="ps-kv"><span>Công Hội</span><strong>${esc(s.guild_name || "Chưa vào công hội")}</strong></div>
                 <div class="ps-kv"><span>Chương / Sao</span><strong>Ch.${s.max_chapter} • ${fmtNum(s.star_count)} ★</strong></div>
+                <details style="margin-top:6px;">
+                  <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Sao từng chương${(s.chapter_stars || []).some(c => c.mismatch) ? ' ⚠ có lệch' : ''}</summary>
+                  ${(s.chapter_stars || []).map(c => `<div class="ps-kv"><span>Ch.${c.chapter_id}</span><strong style="${c.mismatch ? 'color:#ff7a7a;' : ''}">${fmtNum(c.chapter_stars)} (ải: ${fmtNum(c.node_stars)}, qua ${fmtNum(c.cleared_nodes)} ải)</strong></div>`).join('')}
+                </details>
                 <div class="ps-kv"><span>Thể lực / Hoạt lực</span><strong>${fmtNum(s.vit)} / ${fmtNum(s.sta)}</strong></div>
               </div>
               <div class="ps-box">
