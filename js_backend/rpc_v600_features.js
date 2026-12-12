@@ -1361,24 +1361,38 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     if (!target.TempUpAttrData || typeof target.TempUpAttrData !== "object") target.TempUpAttrData = {};
 
     if (method === "getextrainfo") {
-      return ok({ Zhenjue: withZhenjueRefineDefaults(target), ExtraCount: 0 });
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target), ExtraCount: 0, ExtraNum: toInt(target.UpAttrRecord, 0) });
     }
     if (method === "extra") {
       const washType = Math.max(1, Math.min(3, toInt(arg(data, 1, 1), 1)));
       const times = Math.max(1, Math.min(20, toInt(arg(data, 2, 1), 1)));
       const zjCfg = getLuaSingleCfg("ZhenjueConfig.lua");
-      const costStr =
+      let costStr =
         washType === 3
           ? String(zjCfg.upAttrUse3 || "1605,16050094,1")
           : washType === 2
             ? String(zjCfg.upAttrUse2 || "1605,16050034,1||1111,0,5")
             : String(zjCfg.upAttrUse1 || "1605,16050034,1||1112,0,3000");
-      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx, times);
+      if (washType === 1) {
+        const rows = Object.values(getLuaItems("ZhenjueUpattruse1Relation.lua"));
+        const rowCount = rows.length;
+        const upAttrRecord = toInt(target.UpAttrRecord, 0);
+        const costs = [];
+        for (let i = 1; i <= times; i++) {
+          const row = rows.find((row) => toInt(row?.upAttr1Nums, -1) === Math.min(upAttrRecord + i, rowCount));
+          costs.push(row?.upAttrUse1 || costStr);
+        }
+        costStr = costs.join("||");
+      }
+      const [okSpend, spendAv, spendErr] = washType === 1
+        ? spend_resource_str(conn, playerId, costStr, ctx)
+        : spend_resource_str(conn, playerId, costStr, ctx, times);
       if (!okSpend) return err(spendErr || "Không đủ nguyên liệu tẩy luyện Yêu Hồn");
 
       const zjAvatar = {};
       splitStackForSingleUse(conn, playerId, "Zhenjue", target.Id, { stateObj: st, autoSave: false, avatar: zjAvatar, emitTarget: false });
       target.Num = 1;
+      if (washType === 1) target.UpAttrRecord = toInt(target.UpAttrRecord, 0) + times;
       const maxK = zhenjueMaxK(conn, playerId);
       const oddsClass = toInt(zhenjueModel(target.ModelId)?.upOddsClass, 0);
       const oddsRows = Object.values(getLuaItems("ZhenjueUpoddsRelation.lua"))
@@ -1407,7 +1421,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       }
       mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
       save_feature_state(conn, playerId, "v600_zhenjue", st);
-      return ok({ Zhenjue: withZhenjueRefineDefaults(target) }, mergeAvatarDiff(zjAvatar, spendAv));
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target), ExtraCount: 0, ExtraNum: toInt(target.UpAttrRecord, 0) }, mergeAvatarDiff(zjAvatar, spendAv));
     }
     if (method === "save") {
       const zjAvatar = {};
@@ -1428,7 +1442,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       const [slots, totalFap] = typeof ctx.recalc_player_slots === "function"
         ? ctx.recalc_player_slots(conn, playerId)
         : [typeof ctx.build_slot_info === "function" ? ctx.build_slot_info(conn, playerId) : [], 0];
-      return ok({ Zhenjue: withZhenjueRefineDefaults(target) }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
+      return ok({ Zhenjue: withZhenjueRefineDefaults(target), ExtraCount: 0, ExtraNum: toInt(target.UpAttrRecord, 0) }, { ...zjAvatar, SlotInfo: slots, FAP: totalFap });
     }
   }
 
