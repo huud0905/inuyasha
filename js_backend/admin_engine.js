@@ -2684,6 +2684,33 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     };
   });
 
+  const treasureModels = loadItems("TreasureModel.json") || {};
+  const equippedTreasureIds = new Set(conn
+    .execute("SELECT book_id, horse_id FROM player_slots WHERE player_id=?", [pid])
+    .fetchall()
+    .flatMap(({ book_id, horse_id }) => [book_id, horse_id])
+    .filter((id) => id != null && id !== "")
+    .map(String));
+  const treasureList = conn
+    .execute(
+      "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id=? ORDER BY lv DESC, step DESC LIMIT 60",
+      [pid]
+    )
+    .fetchall()
+    .map((row) => {
+      const modelId = mp.safeInt(row.treasure_model_id, 0);
+      const model = treasureModels[modelId];
+      return {
+        id: row.id,
+        model_id: modelId,
+        name: String(model?.name || model?.Name || `#${modelId}`),
+        lv: mp.safeInt(row.lv, 1),
+        step: mp.safeInt(row.step, 0),
+        stack: mp.safeInt(row.stack_num, 1),
+        equipped: equippedTreasureIds.has(String(row.id)),
+      };
+    });
+
   const gemArr = Array.isArray(featMap.gems?.GemInfo) ? featMap.gems.GemInfo : [];
   const petArr = Array.isArray(featMap.pet?.Pets) ? featMap.pet.Pets : [];
   const zhenjueArr = Array.isArray(featMap.zhenjue?.Items) ? featMap.zhenjue.Items : [];
@@ -2741,6 +2768,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
       warfarespirit: wsArr.length,
     },
     formation_heroes: formationHeroes,
+    treasure_list: treasureList,
     banned: Boolean(ban),
     ban_reason: ban?.reason || "",
     chat_muted: Boolean(mute),

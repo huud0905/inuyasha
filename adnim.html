@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.49</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.50</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9852,6 +9852,12 @@
                   <span class="ps-chip"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-flame'/></svg> Chiến hồn: <strong>${fmtNum(counts.warfarespirit)}</strong></span>
                 </div>
               </div>
+            </div>
+            <div class="ps-box" style="margin-top:12px;">
+              <details>
+                <summary class="ps-box-title">Bảo Vật</summary>
+                <div class="ps-mini-chips">${(s.treasure_list||[]).map(({ name, lv, step, stack, equipped }) => `<span class="ps-mini-chip">${esc(`${name} • Lv.${lv} +${step}${stack>1?' x'+stack:''}${equipped?' ★':''}`)}</span>`).join("")}</div>
+              </details>
             </div>
             <div class="ps-box" style="margin-top:12px;">
               <div class="ps-box-title"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-shield'/></svg> Đội Hình Ra Trận (Top 6)</div>
