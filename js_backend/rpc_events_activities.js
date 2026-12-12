@@ -2907,7 +2907,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!isActive) return err(_UNAVAILABLE);
     }
     const feature = `timed_money_tree_${enumId}`;
-    const RELATION_COSTS = [20, 30, 40, 50, 60];
+    const RELATION_COSTS = [50, 75, 100, 125, 150];
     const RELATION = RELATION_COSTS.map((c) => ({ Use: `1111,0,${c}` }));
     const SHOW_REWARDS = rewardTable(conn, "tree.show", {});
     // 3 progressive milestone pages (5..50 -> 80..200 -> 250..500) so players shaking > 50 times keep unlocking Equip/Gems/Pets/Red Hero!
