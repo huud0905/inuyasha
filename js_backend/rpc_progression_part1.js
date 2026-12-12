@@ -640,7 +640,10 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           gold -= cost;
         }
         const takenTypeIds = takeUnits(leftovers, 5, true);
-        const chosenType = takenTypeIds[Math.floor(Math.random() * takenTypeIds.length)];
+        const eligibleTypeIds = [1301, 1302, 1303, 1304].filter((typeId) => bestModelByType.has(typeId));
+        const chosenType = eligibleTypeIds.length
+          ? eligibleTypeIds[Math.floor(Math.random() * eligibleTypeIds.length)]
+          : takenTypeIds[Math.floor(Math.random() * takenTypeIds.length)];
         const outEmid = resolveOutEmid(chosenType);
         outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + 1);
         totalBatches += 1;

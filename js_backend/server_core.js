@@ -2210,9 +2210,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const target_type =
             typeArr.length === 1
               ? typeArr[0]
-              : (typeArr.length > 1
-                  ? typeArr[Math.floor(Math.random() * typeArr.length)]
-                  : [1301, 1302, 1303, 1304][Math.floor(Math.random() * 4)]);
+              : [1301, 1302, 1303, 1304][Math.floor(Math.random() * 4)];
 
           let cands = Object.keys(EQUIP_MODELS)
             .map(Number)
