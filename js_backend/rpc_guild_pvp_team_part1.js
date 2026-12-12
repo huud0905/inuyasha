@@ -1014,8 +1014,13 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     let foundingGoods = null;
     if (!temp_unlimited_config.is_unlimited() && typeof ctx?.upsert_player_goods === "function") {
       try {
-        const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
-        if (Array.isArray(gArr) && gArr.length) foundingGoods = { "16050018": gArr };
+        const foundingGiftSt = load_feature_state(conn, player_id, "guild_founding_gift", () => ({ Granted: false }));
+        if (!foundingGiftSt.Granted) {
+          const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
+          if (Array.isArray(gArr) && gArr.length) foundingGoods = { "16050018": gArr };
+          foundingGiftSt.Granted = true;
+          save_feature_state(conn, player_id, "guild_founding_gift", foundingGiftSt);
+        }
         newGuild.FoundingDonateGranted = true;
         mp.saveGuildRegistry(conn, sid, reg);
       } catch {
@@ -1091,7 +1096,12 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     typeof ctx?.upsert_player_goods === "function"
   ) {
     try {
-      ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
+      const foundingGiftSt = load_feature_state(conn, player_id, "guild_founding_gift", () => ({ Granted: false }));
+      if (!foundingGiftSt.Granted) {
+        ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
+        foundingGiftSt.Granted = true;
+        save_feature_state(conn, player_id, "guild_founding_gift", foundingGiftSt);
+      }
       guild.FoundingDonateGranted = true;
       mp.saveGuildRegistry(conn, sid, reg);
     } catch {
@@ -1168,6 +1178,17 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     }
     if (guild.Lv > 5 && guild.Members.length > 1) {
       return err("Công Hội vượt quá cấp 5 không thể giải tán trực tiếp");
+    }
+    if (guild.FoundingDonateGranted === true && callerRank === 1 && !temp_unlimited_config.is_unlimited()) {
+      try {
+        const foundingGiftSt = load_feature_state(conn, player_id, "guild_founding_gift", () => ({ Granted: false }));
+        if (!foundingGiftSt.Granted) {
+          foundingGiftSt.Granted = true;
+          save_feature_state(conn, player_id, "guild_founding_gift", foundingGiftSt);
+        }
+      } catch {
+        // ignore
+      }
     }
     const affected = new Set([pidStr]);
     for (const m of guild.Members) {

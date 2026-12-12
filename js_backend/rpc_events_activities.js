@@ -430,6 +430,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     // A legacy UTC bucket can include part of the following VN day or week.
     const dailyDay = (c) => _int(c.DailyVnDay, _int(c.DailyDay, -2) + 1);
     const weeklyWeek = (c) => _int(c.WeeklyVnWeek, _int(c.WeeklyWeek, -2) + 1);
+    const streakDays = (c) => (dailyDay(c) < today - 1 ? 0 : _int(c.ContinuousDays, 0));
+    const canDrawWeekly = (c) =>
+      streakDays(c) >= 6 &&
+      (c.WeeklyVnDay != null ? true : weeklyWeek(c) < thisWeek);
     let state = _state(conn, player_id, feature, {
       Cards: {
         "1": { CardId: 1, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
@@ -452,8 +456,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           ExpireTime: exp,
           CanDrawBuyReward: active && !Boolean(c.BuyClaimed),
           CanDrawTodayReward: active && dailyDay(c) < today,
-          CanDrawWeekReward: active && weeklyWeek(c) < thisWeek,
-          ContinuousReceiveDays: _int(c.ContinuousDays, 0),
+          CanDrawWeekReward: active && canDrawWeekly(c),
+          ContinuousReceiveDays: streakDays(c),
         };
       });
 
@@ -522,18 +526,23 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, rewardTable(conn, "card.buy", { _reward_entry })[cardId], { CardInfo: buildCardList() });
     }
     if (key === "cardinfo.drawweeklyreward") {
-      if (_int(card.ExpireTime, 0) <= now || weeklyWeek(card) >= thisWeek) {
-        return err("Chưa kích hoạt hoặc tuần này đã nhận thưởng thẻ tháng");
+      if (_int(card.ExpireTime, 0) <= now) {
+        return err("Chưa kích hoạt thẻ tháng");
       }
+      if (!canDrawWeekly(card)) {
+        return err("Cần nhận Rương Nhỏ 6 ngày liên tục để nhận Rương Lớn");
+      }
+      card.WeeklyVnDay = today;
       card.WeeklyVnWeek = thisWeek;
+      card.ContinuousDays = 0;
       const weeklyRes = rewardTable(conn, "card.weekly", { _reward_entry })[cardId];
       return _claim_res(feature, state, weeklyRes, { CardInfo: buildCardList() });
     }
     if (_int(card.ExpireTime, 0) <= now || dailyDay(card) >= today) {
       return err("Chưa kích hoạt hoặc hôm nay đã nhận thưởng thẻ tháng");
     }
+    card.ContinuousDays = streakDays(card) + 1;
     card.DailyVnDay = today;
-    card.ContinuousDays = _int(card.ContinuousDays, 0) + 1;
     return _claim_res(
       feature,
       state,

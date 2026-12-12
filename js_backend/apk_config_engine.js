@@ -1871,45 +1871,6 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
       "UPDATE player_equips SET equip_model_id = ? WHERE id = ? AND player_id = ?",
       [restored_emid, item_id, player_id]
     );
-  } else {
-    try {
-      const color_lv = Number(model?.colorLV);
-      if (Number(model?.ifLead) === 1 && color_lv > 1) {
-        const models = _load_items("EquipModel.json");
-        const prior_color_lv = color_lv - 1;
-        let base_id = Infinity;
-        for (const candidate of Array.isArray(models) ? models : Object.values(models)) {
-          const id = Number(candidate.ID);
-          if (
-            String(candidate.typeID) === String(model.typeID) &&
-            Number(candidate.colorLV) === prior_color_lv &&
-            Number(candidate.ifLead) !== 1 &&
-            id > 0 &&
-            id < base_id
-          ) {
-            base_id = id;
-          }
-        }
-
-        if (Number.isFinite(base_id)) {
-          const color_row = _load_items("EquipColorRelation.json").find(
-            (entry) => Number(entry.colorLV) === prior_color_lv
-          );
-          const n = Number(color_row?.colorUpUseNum);
-          conn.execute(
-            "UPDATE player_equips SET equip_model_id = ? WHERE id = ? AND player_id = ?",
-            [base_id, item_id, player_id]
-          );
-          restored_emid = base_id;
-          if (n > 0) {
-            merge_reward_dict(reward, parse_resource_str(`1112,0,${n}`));
-          }
-          (reward.Equip ??= []).push({ EquipModelId: base_id, ModelId: base_id, Num: 1 });
-        }
-      }
-    } catch {
-      // Lỗi hoàn trả nâng màu không chặn hoàn trả cấp và bậc.
-    }
   }
 
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);

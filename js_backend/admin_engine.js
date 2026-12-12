@@ -5543,7 +5543,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
 
     if (payload?.firstDouble === true) {
       const doubleProductId = `com.inuyasha.tier${chargePoint}`;
-      if (![6, 30, 98, 198, 328, 648].includes(chargePoint)) {
+      if (![3, 6, 30, 98, 198, 328, 648].includes(chargePoint)) {
         throw new Error("Gói này không có ưu đãi x2 nạp đầu!");
       }
       if (chargeState.FirstUsedProducts.includes(doubleProductId)) {

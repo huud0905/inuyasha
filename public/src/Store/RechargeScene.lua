@@ -1031,7 +1031,7 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     desBgSprite:setPosition(parentSize.width / 2, 490)
     parent:addChild(desBgSprite)
     --月卡标题（越南语）
-    local cardTitles = { "Thẻ Tháng Nhỏ", "Thẻ Tháng Lớn" }
+    local cardTitles = { "Thẻ Tháng Thường", "Thẻ Tháng Chí Tôn" }
     local valueLabel = ui.newLabel({
         text        = cardTitles[index] or "Thẻ Tháng",
         font        = _FONT_PANGWA,
@@ -1205,7 +1205,7 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
 
     -- 月卡剩余天数
     if isBuyed then 
-        local leftDays = getDateFromSeconds(monthCardInfo.ExpireTime - currTime)
+        local leftDays = math.ceil((monthCardInfo.ExpireTime - currTime) / 86400)
         local leftDaysLabel = ui.newLabel({
             text = string.format(TR("剩余%d天"), leftDays),
             x = parentSize.width / 2 + 60,

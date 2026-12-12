@@ -584,6 +584,23 @@ export function isExpTreasureModel(modelId) {
   return Object.prototype.hasOwnProperty.call(EXP_TREASURE_BASE_EXP, mid);
 }
 
+export function get_month_card_bonus(conn, player_id) {
+  try {
+    const state = load_feature_state(conn, player_id, "event_card", () => ({}));
+    const cards = state && typeof state === "object" && state.Cards && typeof state.Cards === "object"
+      ? state.Cards
+      : {};
+    const now = Math.floor(Date.now() / 1000);
+    const c1 = cards["1"];
+    const c2 = cards["2"];
+    const gold = c1 && Number(c1.ExpireTime) > now ? 1.25 : 1;
+    const exp = c2 && Number(c2.ExpireTime) > now ? 1.1 : 1;
+    return { gold, exp };
+  } catch {
+    return { gold: 1, exp: 1 };
+  }
+}
+
 export const BAG_BASE_SIZES = Object.freeze({
   1: 200, // VP (Props)
   2: 200, // Mảnh Tướng

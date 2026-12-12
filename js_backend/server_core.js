@@ -42,7 +42,7 @@ import { FIGHT_VERIFY_TOLERANCE, handle_pve_dungeons_rpc } from "./rpc_pve_dunge
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
-import { grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
+import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
   normStackNum,
   grantStackedEntity,
@@ -647,8 +647,10 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const new_star_count = cur_star_count + star_gain;
   const is_first_clear = prev_flag < 2;
 
-  const gained_exp = 10 * Math.max(1, cur_lv);
-  const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, is_first_clear);
+  const mc_bonus = get_month_card_bonus(conn, player_id);
+  const gained_exp = Math.trunc(10 * Math.max(1, cur_lv) * mc_bonus.exp);
+  const [raw_gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, is_first_clear);
+  const gained_gold = Math.trunc(raw_gained_gold * mc_bonus.gold);
 
   runExec(
     conn,
@@ -2018,9 +2020,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
           Treasure: "TreasureInfo",
         };
 
+        const mc_bonus = get_month_card_bonus(conn, player_id);
         for (let i = 0; i < fight_count; i++) {
-          const [gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
-          const gained_exp = 10 * cur_lv;
+          const [raw_gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
+          const gained_gold = Math.trunc(raw_gained_gold * mc_bonus.gold);
+          const gained_exp = Math.trunc(10 * cur_lv * mc_bonus.exp);
           total_gold += gained_gold;
           total_hexp += gained_hexp;
           total_exp += gained_exp;
@@ -2647,31 +2651,70 @@ export function handleRpcRequest(conn, rawBodyStr) {
               );
             if (cand) new_emid = cand;
           }
+          if (!unlimited && new_emid === emid) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị đã đạt phẩm chất tối đa") };
+          }
         }
 
         const refund_list = [];
         const stepAvatar = {};
         let matBlocked = false;
         let merge_mat = null;
-        if (!mat_id && !unlimited && gold < cost_gold) {
-          return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
-        }
-        if (mat_id) {
+        if (!unlimited) {
+          if (!mat_id) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Thiếu trang bị nguyên liệu để nâng cấp!") };
+          }
+          const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
+          if (equippedEquipIds.has(String(mat_id))) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị đang mặc không thể dùng làm nguyên liệu") };
+          }
+          if (String(mat_id) === String(eq_id)) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không thể dùng chính trang bị này làm nguyên liệu!") };
+          }
+          const mat_row = queryOne(
+            conn,
+            "SELECT * FROM player_equips WHERE id = ? AND player_id = ?",
+            [mat_id, player_id]
+          );
+          if (!mat_row) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị nguyên liệu không tồn tại!") };
+          }
+          if (Number(mat_row.step || 0) !== 0) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị nguyên liệu đã tinh luyện, không thể dùng!") };
+          }
+          const mat_em = EQUIP_MODELS[Number(mat_row.equip_model_id)];
+          if (
+            !mat_em ||
+            Number(mat_em.typeID || 0) !== Number(em.typeID || 0) ||
+            Number(mat_em.colorLV || 0) !== Number(em.colorLV || 0)
+          ) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị nguyên liệu không cùng loại hoặc phẩm chất!") };
+          }
+          const mat_gold_check = Math.max(0, Number(mat_row.gold || 0));
+          if (gold + mat_gold_check < cost_gold) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
+          }
+          const cRes = consumeStackedEntity(conn, player_id, "Equip", mat_id, 1, { avatar: stepAvatar });
+          if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) {
+            return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Trang bị nguyên liệu không tồn tại!") };
+          }
+          if (key === "equip.equipcolorleadup") {
+            merge_mat = {
+              model: Number(cRes.row.equip_model_id),
+              lv: Number(cRes.row.lv),
+              step: Number(cRes.row.step),
+            };
+          }
+          const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
+          if (mat_gold > 0) {
+            gold += mat_gold;
+            refund_list.push({ ResourceTypeSub: 1112, ModelId: 0, Num: mat_gold });
+          }
+        } else if (mat_id) {
           const { equipIds: equippedEquipIds } = getEquippedSlotEntityIds(conn, player_id);
           if (equippedEquipIds.has(String(mat_id)) || String(mat_id) === String(eq_id)) {
             matBlocked = true;
           } else {
-            if (!unlimited && gold < cost_gold) {
-              const mat_row = queryOne(
-                conn,
-                "SELECT gold FROM player_equips WHERE id = ? AND player_id = ?",
-                [mat_id, player_id]
-              );
-              const mat_gold = Math.max(0, Number(mat_row?.gold || 0));
-              if (!(mat_gold > 0) || gold + mat_gold < cost_gold) {
-                return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ Vàng để nâng cấp Trang bị!") };
-              }
-            }
             const cRes = consumeStackedEntity(conn, player_id, "Equip", mat_id, 1, { avatar: stepAvatar });
             if (cRes.ok && cRes.consumed > 0 && cRes.row) {
               if (key === "equip.equipcolorleadup") {
@@ -3041,8 +3084,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
           let cost_gold = 20000;
           const req_props_step = new Map();
+          const req_equips_step = new Map();
+          const req_treasures_step = new Map();
           const up_use = String(step_cfg.upUse || "");
-          let requiredMatCount = unlimitedStep ? 0 : Number(step_cfg.useNum) || 0;
+          const req_hero_count = unlimitedStep ? 0 : Math.max(0, Number(step_cfg.useNum) || 0);
 
           if (up_use) {
             cost_gold = 0;
@@ -3056,8 +3101,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
                 if (rtype === 1112) cost_gold += amt;
                 else if (rtype === 1605 && rmid > 0) {
                   req_props_step.set(rmid, (req_props_step.get(rmid) || 0) + amt);
-                } else if (!unlimitedStep && rtype !== 1605) {
-                  requiredMatCount += amt;
+                } else if (!unlimitedStep && rtype >= 1301 && rtype <= 1304 && rmid > 0) {
+                  req_equips_step.set(rmid, (req_equips_step.get(rmid) || 0) + amt);
+                } else if (!unlimitedStep && (rtype === 1401 || rtype === 1402) && rmid > 0) {
+                  req_treasures_step.set(rmid, (req_treasures_step.get(rmid) || 0) + amt);
                 }
               }
             }
@@ -3082,34 +3129,119 @@ export function handleRpcRequest(conn, rawBodyStr) {
           }
 
           const rawMats = data.length > 1 && Array.isArray(data[1]) ? data[1].filter(Boolean).map(String) : [];
+          let safeHeroMats = [];
+          let safeEquipMats = [];
+          let safeTreasureMats = [];
           if (!unlimitedStep) {
             if (Number(h_row.lv) < (Number(step_cfg.needLv) || 0)) {
               return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Tướng chưa đủ cấp để đột phá") };
             }
-            if (rawMats.length < requiredMatCount) {
+            const matCounts = new Map();
+            for (const id of rawMats) {
+              matCounts.set(id, (matCounts.get(id) || 0) + 1);
+            }
+            let remHero = req_hero_count;
+            const remEquips = new Map(req_equips_step);
+            const remTreasures = new Map(req_treasures_step);
+            if (matCounts.size > 0) {
+              const targetHmid = Number(h_row.hero_model_id);
+              const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
+              for (const [id, qty] of matCounts.entries()) {
+                let matched = false;
+                if (remHero > 0 && id !== hid && !eqHeroIds.has(id)) {
+                  const row = queryOne(
+                    conn,
+                    "SELECT id, hero_model_id, lv, step, lianti_lv, warfare_color_lv, stack_num FROM player_heroes WHERE id = ? AND player_id = ?",
+                    [id, player_id]
+                  );
+                  if (
+                    row &&
+                    Number(row.hero_model_id) === targetHmid &&
+                    qty <= normStackNum(row.stack_num, 1) &&
+                    qty <= remHero &&
+                    Number(row.lv ?? 1) <= 1 &&
+                    Number(row.step || 0) === 0 &&
+                    Number(row.lianti_lv || 0) === 0 &&
+                    Number(row.warfare_color_lv || 0) === 0
+                  ) {
+                    remHero -= qty;
+                    for (let k = 0; k < qty; k++) safeHeroMats.push(id);
+                    matched = true;
+                  }
+                }
+                if (!matched && remEquips.size > 0 && !eqEquipIds.has(id)) {
+                  const row = queryOne(
+                    conn,
+                    "SELECT id, equip_model_id, lv, step, stack_num FROM player_equips WHERE id = ? AND player_id = ?",
+                    [id, player_id]
+                  );
+                  if (row) {
+                    const mid = Number(row.equip_model_id);
+                    const need = remEquips.get(mid) || 0;
+                    if (
+                      need >= qty &&
+                      qty <= normStackNum(row.stack_num, 1) &&
+                      Number(row.lv || 0) === 0 &&
+                      Number(row.step || 0) === 0
+                    ) {
+                      if (need === qty) remEquips.delete(mid);
+                      else remEquips.set(mid, need - qty);
+                      for (let k = 0; k < qty; k++) safeEquipMats.push(id);
+                      matched = true;
+                    }
+                  }
+                }
+                if (!matched && remTreasures.size > 0 && !eqTreasureIds.has(id)) {
+                  const row = queryOne(
+                    conn,
+                    "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE id = ? AND player_id = ?",
+                    [id, player_id]
+                  );
+                  if (row) {
+                    const mid = Number(row.treasure_model_id);
+                    const need = remTreasures.get(mid) || 0;
+                    if (
+                      need >= qty &&
+                      qty <= normStackNum(row.stack_num, 1) &&
+                      Number(row.lv || 0) === 0 &&
+                      Number(row.step || 0) === 0 &&
+                      Number(row.exp || 0) === 0
+                    ) {
+                      if (need === qty) remTreasures.delete(mid);
+                      else remTreasures.set(mid, need - qty);
+                      for (let k = 0; k < qty; k++) safeTreasureMats.push(id);
+                      matched = true;
+                    }
+                  }
+                }
+                if (!matched) {
+                  return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
+                }
+              }
+            }
+            if (remHero > 0 || remEquips.size > 0 || remTreasures.size > 0) {
               return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
             }
-          }
-          if (rawMats.length > 0) {
+          } else if (rawMats.length > 0) {
             const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
-            const safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
-            const safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
-            const safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
-            if (safeHeroMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Hero", safeHeroMats, { avatar });
-            }
-            if (safeEquipMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Equip", safeEquipMats, { avatar });
-            }
-            if (safeTreasureMats.length > 0) {
-              consumeStackedEntityBatch(conn, player_id, "Treasure", safeTreasureMats, { avatar });
-            }
+            safeHeroMats = rawMats.filter((id) => id !== hid && !eqHeroIds.has(id));
+            safeEquipMats = rawMats.filter((id) => !eqEquipIds.has(id));
+            safeTreasureMats = rawMats.filter((id) => !eqTreasureIds.has(id));
+          }
+          if (safeHeroMats.length > 0) {
+            consumeStackedEntityBatch(conn, player_id, "Hero", safeHeroMats, { avatar });
+          }
+          if (safeEquipMats.length > 0) {
+            consumeStackedEntityBatch(conn, player_id, "Equip", safeEquipMats, { avatar });
+          }
+          if (safeTreasureMats.length > 0) {
+            consumeStackedEntityBatch(conn, player_id, "Treasure", safeTreasureMats, { avatar });
           }
 
           splitStackForSingleUse(conn, player_id, "Hero", hid, {
             avatar,
             emitTarget: false,
-            excludeIds: new Set(rawMats),
+            excludeIds: new Set(safeHeroMats),
           });
 
           if (unlimitedStep) {
@@ -3789,7 +3921,17 @@ export function handleRpcRequest(conn, rawBodyStr) {
         const hero_exp = ps ? Number(ps.hero_exp) : 0;
         const xy_cur_count = ps ? Number(ps.xy_cur_count) : 0;
 
-        const [exp_reward, exp_rmid, exp_dtid, g_gain, hexp_gain, exp_gain] = apk_config_engine.roll_explore_rewards(p_lv, runs);
+        const [exp_reward, exp_rmid, exp_dtid, raw_g_gain, hexp_gain, raw_exp_gain] = apk_config_engine.roll_explore_rewards(p_lv, runs);
+        const mc_bonus = get_month_card_bonus(conn, player_id);
+        const g_gain = Math.trunc(raw_g_gain * mc_bonus.gold);
+        const exp_gain = Math.trunc(raw_exp_gain * mc_bonus.exp);
+        if (Array.isArray(exp_reward?.PlayerAttr)) {
+          for (const item of exp_reward.PlayerAttr) {
+            const sub = Number(item.ResourceTypeSub || 0);
+            if (sub === 1112) item.Num = g_gain;
+            else if (sub === 1101) item.Num = exp_gain;
+          }
+        }
 
         const new_gold = addSafeCurrency(gold, g_gain);
         const new_hexp = addSafeCurrency(hero_exp, hexp_gain);
