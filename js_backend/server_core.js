@@ -2597,13 +2597,11 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
           if (next_color > 0) {
             const type_id = Number(em.typeID || 0);
-            const grp_id = Number(em.equipGroupID || 0);
             const cand = Object.keys(EQUIP_MODELS)
               .map(Number)
               .find(
                 (cid) =>
                   Number(EQUIP_MODELS[cid]?.typeID || 0) === type_id &&
-                  Number(EQUIP_MODELS[cid]?.equipGroupID || 0) === grp_id &&
                   Number(EQUIP_MODELS[cid]?.ifLead || 0) === 1 &&
                   Number(EQUIP_MODELS[cid]?.colorLV || 0) === next_color
               );
