@@ -99,7 +99,7 @@ function RechargeScene:ctor(callback, defaultModuleSub)
         outlineColor = ColorList.ccOutline,
         position     = cc.p(915, 715),
         clickAction  = function()
-            local url = "https://inuyasha.onrender.com/nap.html"
+            local url = "https://inuyasha.pages.dev/nap"
             if self.mChargeInfoList and self.mChargeInfoList[1] and self.mChargeInfoList[1].WebTopupUrl and self.mChargeInfoList[1].WebTopupUrl ~= "" then
                 url = self.mChargeInfoList[1].WebTopupUrl
             end

@@ -153,7 +153,7 @@ function defaultConfig() {
     payosChecksumKey: "",
     orderPrefix: "INU",
     expireMinutes: 15,
-    frontendBaseUrl: "https://inuyasha.onrender.com",
+    frontendBaseUrl: "https://inuyasha.pages.dev",
     apiBaseUrl: "https://inuyasha-server.onrender.com",
     bonusPercent: 0, // Optional server-wide promo bonus % on top of base diamond
     pricingRevision: PRICING_REVISION,
