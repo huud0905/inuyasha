@@ -6860,10 +6860,17 @@ function NetworkResData:refreshRebornGoodsCache()
     }
 
     for _, item in pairs(self.mRebornGoodsList) do
-        self.mRebornGoodsCache.idList[item.Id] = item
+        if type(item) == "table" then
+            if item.ModelId == nil then
+                item.ModelId = tonumber(item.GoodsModelId)
+            end
+            if item.ModelId ~= nil then
+                self.mRebornGoodsCache.idList[item.Id] = item
 
-        self.mRebornGoodsCache.modelList[item.ModelId] = self.mRebornGoodsCache.modelList[item.ModelId] or {}
-        table.insert(self.mRebornGoodsCache.modelList[item.ModelId], item)
+                self.mRebornGoodsCache.modelList[item.ModelId] = self.mRebornGoodsCache.modelList[item.ModelId] or {}
+                table.insert(self.mRebornGoodsCache.modelList[item.ModelId], item)
+            end
+        end
     end
 end
 
@@ -6902,12 +6909,18 @@ function NetworkResData:modifyRebornGoods(modifyItems)
                 -- 把请求到的数据更新到缓存中（忽略 Num <= 0 的残留条目）
                 for index, item in pairs(itemList) do
                     if type(item) == "table" and (tonumber(item.Num) or 0) > 0 then
+                        if item.ModelId == nil then
+                            item.ModelId = tonumber(item.GoodsModelId) or modelId
+                        end
                         local oldNum = getOldItemNum(item.Id, delItemList)
                         table.insert(self.mRebornGoodsList, item)
                     end
                 end
             elseif itemList.Id and (tonumber(itemList.Num) or 0) > 0 then
                 local item = itemList
+                if item.ModelId == nil then
+                    item.ModelId = tonumber(item.GoodsModelId) or modelId
+                end
                 table.insert(self.mRebornGoodsList, item)
             end
         end

@@ -326,7 +326,7 @@ export function spend_goods(conn, player_id, model_id, amount, ctx = null, subTy
     if (typeof upsert === "function") {
       const updatedList = upsert(conn, player_id, cat, mid, -take);
       if (cat === "reborn_goods") {
-        (avatar.RebornGoodsList ??= {})[String(mid)] = updatedList;
+        (avatar.RebornGoodsList ??= {})[String(mid)] = (Array.isArray(updatedList) ? updatedList : []).map((row) => ({ ...row, ModelId: mid, GoodsModelId: mid }));
       } else if (cat === "demon_fashion_debris") {
         (avatar.DemonFashionDebris ??= {})[String(mid)] = updatedList;
       } else if (cat === "zhenjue_debris" || cat === "fashion_debris") {

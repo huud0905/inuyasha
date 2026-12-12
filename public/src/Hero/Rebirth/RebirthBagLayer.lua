@@ -27,7 +27,13 @@ function RebirthBagLayer:ctor()
 end
 
 function RebirthBagLayer:loadData( ... )
-    self.mRebirthGoods = NetworkResData:getRebornGoodsList()
+    self.mRebirthGoods = {}
+    for _, item in pairs(NetworkResData:getRebornGoodsList()) do
+        if type(item) == "table" and item.ModelId ~= nil
+            and RebornGoodsModel.items[item.ModelId] and (tonumber(item.Num) or 0) > 0 then
+            table.insert(self.mRebirthGoods, item)
+        end
+    end
 
     table.sort(self.mRebirthGoods,function ( l,r )
     local leftModel = RebornGoodsModel.items[l.ModelId]
