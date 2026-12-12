@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.71</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.72</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4907,6 +4907,8 @@
                 <button class="btn btn-sm" type="button" data-mp-cp="198" data-mp-dia="9000">Gói 200k (9.000 KC)</button>
                 <button class="btn btn-sm" type="button" data-mp-cp="328" data-mp-dia="25000">Gói 500k (25.000 KC)</button>
                 <button class="btn btn-sm" type="button" data-mp-cp="648" data-mp-dia="60000">Gói 1tr (60.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="1296" data-mp-dia="140000">Gói 2tr (140.000 KC)</button>
+                <button class="btn btn-sm" type="button" data-mp-cp="3240" data-mp-dia="400000">Gói 5tr (400.000 KC)</button>
                 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;margin-left:8px;cursor:pointer;font-weight:700;">
                   <input type="checkbox" id="charge-manual-x2"> Nhân đôi KC (x2 nạp đầu)
                 </label>
@@ -13072,7 +13074,7 @@
       let _vqrClusterSnapshots = [];
       let _chgAutoTimer = null;
       const _ADMIN_VIP_TH = [0, 30, 60, 150, 300, 600, 980, 1400, 1980, 2400, 2800, 3280, 4800, 6480, 9500, 12500, 18000, 25000, 35000, 48000, 65000];
-      const _ADMIN_CP_TO_DIA = { 3: 340, 6: 600, 30: 1800, 98: 4000, 198: 9000, 328: 25000, 648: 60000 };
+      const _ADMIN_CP_TO_DIA = { 3: 340, 6: 600, 30: 1800, 98: 4000, 198: 9000, 328: 25000, 648: 60000, 1296: 140000, 3240: 400000 };
       function defaultDiaForCp(cp) {
         return _ADMIN_CP_TO_DIA[cp] || Math.round(cp * 60);
       }

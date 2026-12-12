@@ -44,6 +44,8 @@ export const CHARGE_PRODUCTS_BASE = [
   { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 9000, GiveGamePoint: 1350, FirstRatio: 2, Label: "Gói 9.000 Kim Cương", PriceVndA: 200000, PriceVndB: 120000 },
   { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 25000, GiveGamePoint: 3750, FirstRatio: 2, Label: "Gói 25.000 Kim Cương", PriceVndA: 500000, PriceVndB: 300000 },
   { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 60000, GiveGamePoint: 9000, FirstRatio: 2, Label: "Gói 60.000 Kim Cương", PriceVndA: 1000000, PriceVndB: 500000 },
+  { ProductId: "com.inuyasha.tier1296", ChargePoint: 1296, GamePoint: 140000, GiveGamePoint: 21000, FirstRatio: 2, Label: "Gói 140.000 Kim Cương", PriceVndA: 2000000, PriceVndB: 1000000 },
+  { ProductId: "com.inuyasha.tier3240", ChargePoint: 3240, GamePoint: 400000, GiveGamePoint: 60000, FirstRatio: 2, Label: "Gói 400.000 Kim Cương", PriceVndA: 5000000, PriceVndB: 2500000 },
 ];
 
 export const CARD_MODELS_BASE = {

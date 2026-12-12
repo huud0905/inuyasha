@@ -215,6 +215,8 @@ const _CHARGE_PRODUCTS = [
   { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 9000, GiveGamePoint: 1350, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier328", ChargePoint: 328, GamePoint: 25000, GiveGamePoint: 3750, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier648", ChargePoint: 648, GamePoint: 60000, GiveGamePoint: 9000, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier1296", ChargePoint: 1296, GamePoint: 140000, GiveGamePoint: 21000, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier3240", ChargePoint: 3240, GamePoint: 400000, GiveGamePoint: 60000, FirstRatio: 2 },
 ];
 
 const _CARD_MODELS = {
