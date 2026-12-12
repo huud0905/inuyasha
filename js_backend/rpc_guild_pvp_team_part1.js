@@ -1011,6 +1011,17 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     } catch {
       // ignore
     }
+    let foundingGoods = null;
+    if (!temp_unlimited_config.is_unlimited() && typeof ctx?.upsert_player_goods === "function") {
+      try {
+        const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
+        if (Array.isArray(gArr) && gArr.length) foundingGoods = { "16050018": gArr };
+        newGuild.FoundingDonateGranted = true;
+        mp.saveGuildRegistry(conn, sid, reg);
+      } catch {
+        // ignore
+      }
+    }
     return ok(
       {
         GuildInfo: newGuild,
@@ -1025,7 +1036,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
           BuildReward: [],
         },
       },
-      { ...createSpendAv, GuildId: newId, GuildName: name, IsEnterGuild: 1 },
+      { ...createSpendAv, ...(foundingGoods ? { GoodsInfo: { ...(createSpendAv?.GoodsInfo ?? {}), ...foundingGoods } } : {}), GuildId: newId, GuildName: name, IsEnterGuild: 1 },
     );
   }
 
@@ -1072,6 +1083,21 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   const callerMember = guild.Members.find((m) => String(m.PlayerId || m.Id) === pidStr) || null;
   const callerPostId = callerMember ? _post_to_post_id(callerMember.PostId ?? callerMember.Post) : (String(guild.LeaderId) === pidStr ? 34001001 : 34001004);
   const callerRank = _post_id_to_rank(callerPostId);
+  if (
+    callerRank === 1 &&
+    !guild.FoundingDonateGranted &&
+    integer(guild.Lv, 1) <= 2 &&
+    !temp_unlimited_config.is_unlimited() &&
+    typeof ctx?.upsert_player_goods === "function"
+  ) {
+    try {
+      ctx.upsert_player_goods(conn, player_id, "props", 16050018, 20);
+      guild.FoundingDonateGranted = true;
+      mp.saveGuildRegistry(conn, sid, reg);
+    } catch {
+      // Tiếp tục xử lý RPC nếu bước cấp quà hoặc lưu thất bại.
+    }
+  }
 
   if (method === "getguildmembers") {
     return ok({ GuildMembersInfo: _build_guild_members_view(conn, guild, player_id) });
