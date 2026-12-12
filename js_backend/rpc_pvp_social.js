@@ -560,6 +560,8 @@ function _reborn_recalc_avatar(conn, player_id, ctx) {
 }
 
 export function _handle_reborninfo(conn, player_id, key, data, ctx) {
+  // Hợp thành/tinh luyện vật phẩm chuyển sinh có tham số đầu là modelId, không phải ID tướng: để handler tiến trình xử lý.
+  if (key === "reborninfo.reborngoodscompose" || key === "reborninfo.reborngoodsrefine") return null;
   const hero_id = _arg(data, 0, "");
   if (
     !((typeof hero_id === "string" && hero_id.trim()) || (typeof hero_id === "number" && Number.isFinite(hero_id))) ||
