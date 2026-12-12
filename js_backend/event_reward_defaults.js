@@ -173,7 +173,7 @@ export const EVENT_REWARD_TABLES = {
     ]) },
   "playercharge.tiers": { group: "Nạp", label: "Quà gói nạp (uses _resource())", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ({
       6: [
-        _resource(1111, 200),
+        _resource(1111, 8888),
         _resource(1606, 1, 16060019),
         _resource(1301, 1, 13010509),
         _resource(1304, 1, 13040509),
@@ -183,7 +183,7 @@ export const EVENT_REWARD_TABLES = {
         _resource(1112, 2000000),
       ],
       30: [
-        _resource(1111, 500),
+        _resource(1111, 22222),
         _resource(1606, 1, 16060008),
         _resource(1301, 1, 13010507),
         _resource(1302, 1, 13020507),
@@ -194,7 +194,7 @@ export const EVENT_REWARD_TABLES = {
         _resource(1112, 5000000),
       ],
       98: [
-        _resource(1111, 1200),
+        _resource(1111, 66666),
         _resource(1606, 1, 16060008),
         _resource(1606, 1, 16060009),
         _resource(1304, 1, 13040608),
