@@ -835,6 +835,102 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
     }, avatar);
 }
 
+export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
+    const state = loadBdd(conn, player_id, ctx);
+    const info = state.Info;
+    if (info.NeedDrawReward || info.NeedSelectBuff) {
+        return err("Hãy xử lý phần thưởng và buff của tầng trước!");
+    }
+    if (info.CurrFloor > info.MaxThreeFloor) {
+        return err("Chưa từng hoàn thành tầng này với 3 sao!");
+    }
+
+    let swept = 0;
+    const first_pass_flat = [];
+    const box_groups = [];
+    const floors = _bdd_floor_nodes_map();
+    const tiers = configRows("BddRewardStarsRelation.json");
+    const claims = state._BoxClaims ?? {};
+    const legacy_ids = state._LegacyBoxRewardIds ?? info.BoxRewardIds.slice();
+
+    while (
+        swept < 200
+        && info.CurrFloor <= info.MaxThreeFloor
+        && Object.hasOwn(floors, info.CurrFloor)
+        && state.NodeInfo.some((node) => _as_int(node.StarCount) < 3 || !node.Passed)
+    ) {
+        const floor_id = info.CurrFloor;
+        for (const node of state.NodeInfo) {
+            const prev_star = Math.max(0, Math.min(3, _as_int(node.StarCount)));
+            const delta = 3 - prev_star;
+            node.StarCount = 3;
+            node.Passed = true;
+            info.StarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.StarCount) + delta);
+            info.CanUseStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.CanUseStarCount) + delta);
+            const node_id = _as_int(node.Id);
+            for (let d = prev_star + 1; d <= 3; d += 1) {
+                first_pass_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+            }
+        }
+
+        info.BeforeFloorStarCount = 9;
+        const claim_key = `${floor_id}:3`;
+        const tier = tiers.find((row) =>
+            _as_int(row?.floorModelID) === floor_id && _as_int(row?.stars) === 3,
+        );
+        if (tier?.reward && !claims[claim_key] && !legacy_ids.some((id) =>
+            id >= 11 ? Number(id) === floor_id : id > 0 && 11 + Math.floor((id - 1) / 3) === floor_id,
+        )) {
+            const groups = apk_full_parity_engine.flat_list_to_grant_groups(
+                apk_full_parity_engine.resolve_bdd_star_box_reward(floor_id, 3),
+            );
+            if (groups.length > 0) {
+                box_groups.push(...groups);
+                state._LegacyBoxRewardIds = legacy_ids;
+                state._BoxClaims = claims;
+                claims[claim_key] = true;
+                if (!info.BoxRewardIds.includes(floor_id)) info.BoxRewardIds.push(floor_id);
+            }
+        }
+
+        _bdd_advance_floor(state);
+        swept += 1;
+    }
+
+    info.NeedDrawReward = false;
+    info.NeedSelectBuff = false;
+    if (swept === 0) return err("Không có tầng nào để vượt nhanh!");
+
+    info.MaxStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(info.MaxStarCount, info.StarCount));
+    const [reward_groups] = _make_reward_groups(5000 * swept, 0, 200 * swept);
+    const first_pass_groups = apk_full_parity_engine.flat_list_to_grant_groups(first_pass_flat);
+    for (const group of [...first_pass_groups, ...box_groups]) {
+        if (reward_groups.length === 0) {
+            reward_groups.push(group);
+        } else {
+            for (const [kind, entries] of Object.entries(group)) {
+                (reward_groups[0][kind] ??= []).push(...entries);
+            }
+        }
+    }
+
+    const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
+    const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
+        ? _safe_grant(conn, player_id, grantGroups, ctx)
+        : {};
+    state.Feats = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, state.Feats + 50 * swept + feats));
+    info.Feats = state.Feats;
+    state.BoxGetGameResourceList = reward_groups;
+    save_feature_state(conn, player_id, "bddinfo", state);
+    return ok({
+        Info: info,
+        NodeInfo: state.NodeInfo,
+        BuffInfo: state.BuffInfo,
+        BoxGetGameResourceList: reward_groups,
+        BaseGetGameResourceList: reward_groups,
+    }, avatar);
+}
+
 export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;

@@ -3603,39 +3603,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     return ok({ GoodsModelId: modelId, Status: 2, Crdate: now, Value: 100 });
   }
 
-  if (key === "bddinfo.onekeymax") {
-    const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
-    const bddSt = load_feature_state(conn, playerId, "v600_bddinfo_onekey", () => ({ Day: 0, Count: 0 }));
-    const bddUsedToday = toInt(bddSt.Day, 0) === vnDay ? toInt(bddSt.Count, 0) : 0;
-    if (bddUsedToday >= 1) {
-      return err("Hôm nay đã hoàn thành càn quét Bát Đồ Đồ rồi");
-    }
-    bddSt.Day = vnDay;
-    bddSt.Count = bddUsedToday + 1;
-    save_feature_state(conn, playerId, "v600_bddinfo_onekey", bddSt);
-    const p = getPlayerRow(conn, playerId);
-    const reward = buildBasicReward(50000, 16050002, 10, 1605);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({
-      Info: {
-        StarCount: 30,
-        MaxStarCount: 30,
-        FAP: toInt(p.fap, 50000),
-        MaxThreeFloor: 10,
-        NodeInfo: [],
-        ResetCount: 1,
-        NeedReset: false,
-        NeedDrawReward: false,
-        NeedSelectBuff: false,
-        BeforeFloorStarCount: 3,
-        Feats: 500,
-        CanUseStarCount: 10,
-      },
-      BuffInfo: [],
-      BaseGetGameResourceList: [reward],
-      BoxGetGameResourceList: [],
-    }, av);
-  }
+
 
   if (key === "gddh.onekeychallenge") {
     const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
