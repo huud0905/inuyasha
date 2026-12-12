@@ -2629,7 +2629,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   const featMap = {};
   for (const r of conn
     .execute(
-      "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('gems','pet','zhenjue','warfarespirit','player_charge_events')",
+      "SELECT feature, data_json FROM player_feature_state WHERE player_id = ? AND feature IN ('gems','pet','zhenjue','v600_zhenjue','warfarespirit','player_charge_events')",
       [pid]
     )
     .fetchall()) {
@@ -2693,7 +2693,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     .map(String));
   const treasureList = conn
     .execute(
-      "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id=? ORDER BY lv DESC, step DESC LIMIT 60",
+      "SELECT id, treasure_model_id, lv, step, exp, stack_num FROM player_treasures WHERE player_id=? ORDER BY lv DESC, step DESC LIMIT 400",
       [pid]
     )
     .fetchall()
@@ -2713,7 +2713,23 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
 
   const gemArr = Array.isArray(featMap.gems?.GemInfo) ? featMap.gems.GemInfo : [];
   const petArr = Array.isArray(featMap.pet?.Pets) ? featMap.pet.Pets : [];
-  const zhenjueArr = Array.isArray(featMap.zhenjue?.Items) ? featMap.zhenjue.Items : [];
+  const zhenjueArr = Array.isArray(featMap.v600_zhenjue?.Items)
+    ? featMap.v600_zhenjue.Items
+    : Array.isArray(featMap.zhenjue?.Items) ? featMap.zhenjue.Items : [];
+
+  function nameOfModel(file, id) {
+    return String(loadItems(file)?.[id]?.name || `#${id}`);
+  }
+
+  const mapFeatureInventory = (items, file) => items.slice(0, 300).map((item) => {
+    const modelId = item?.ModelId ?? item?.GemModelId ?? item?.PetModelId ?? item?.WarfarespiritModelId ?? 0;
+    return {
+      model_id: modelId,
+      name: nameOfModel(file, modelId),
+      lv: item?.Lv ?? 0,
+      num: item?.Num ?? 1,
+    };
+  });
   const wsArr = Array.isArray(featMap.warfarespirit?.Items) ? featMap.warfarespirit.Items : [];
 
   const onlineSet = runtimeInfo?.onlinePlayerIds instanceof Set ? runtimeInfo.onlinePlayerIds : null;
@@ -2769,6 +2785,38 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     },
     formation_heroes: formationHeroes,
     treasure_list: treasureList,
+    inventory_lists: {
+      heroes: conn
+        .execute("SELECT hero_model_id, lv, step, stack_num FROM player_heroes WHERE player_id=? ORDER BY lv DESC, step DESC LIMIT 400", [pid])
+        .fetchall()
+        .map(({ hero_model_id, lv, step, stack_num }) => ({
+          name: nameOfModel("HeroModel.json", hero_model_id),
+          lv,
+          step,
+          stack: stack_num,
+        })),
+      equips: conn
+        .execute("SELECT equip_model_id, lv, step, stack_num FROM player_equips WHERE player_id=? ORDER BY lv DESC LIMIT 400", [pid])
+        .fetchall()
+        .map(({ equip_model_id, lv, step, stack_num }) => ({
+          name: nameOfModel("EquipModel.json", equip_model_id),
+          lv,
+          step,
+          stack: stack_num,
+        })),
+      goods: conn
+        .execute("SELECT goods_model_id, category, num FROM player_goods WHERE player_id=? AND num>0 ORDER BY category, goods_model_id LIMIT 600", [pid])
+        .fetchall()
+        .map(({ goods_model_id, category, num }) => ({
+          name: nameOfModel("GoodsModel.json", goods_model_id),
+          category,
+          num,
+        })),
+      gems: mapFeatureInventory(gemArr, "GoodsModel.json"),
+      pets: mapFeatureInventory(petArr, "PetModel.json"),
+      zhenjues: mapFeatureInventory(zhenjueArr, "ZhenjueModel.json"),
+      warfare: mapFeatureInventory(wsArr, "WarfarespiritModel.json"),
+    },
     banned: Boolean(ban),
     ban_reason: ban?.reason || "",
     chat_muted: Boolean(mute),

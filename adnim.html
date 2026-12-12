@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.50</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.51</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9859,6 +9859,33 @@
                 <div class="ps-mini-chips">${(s.treasure_list||[]).map(({ name, lv, step, stack, equipped }) => `<span class="ps-mini-chip">${esc(`${name} • Lv.${lv} +${step}${stack>1?' x'+stack:''}${equipped?' ★':''}`)}</span>`).join("")}</div>
               </details>
             </div>
+            ${[
+              ["heroes", "Tướng"],
+              ["equips", "Trang Bị"],
+              ["goods", "Vật Phẩm"],
+              ["gems", "Đá"],
+              ["pets", "Sủng Vật"],
+              ["zhenjues", "Yêu Hồn"],
+              ["warfare", "Chiến Hồn"],
+            ].map(([key, title]) => {
+              const items = s.inventory_lists?.[key];
+              if (!items?.length) return "";
+              const chips = items.map(({ name, lv, step, stack, category, num }) => {
+                if (key === "goods") {
+                  return `<span class="ps-mini-chip" title="${esc(category)}">${esc(`${name} x ${num}`)}</span>`;
+                }
+                const text = key === "heroes" || key === "equips"
+                  ? `${name} • Lv.${lv} +${step} x${stack}`
+                  : `${name} • Lv.${lv} x${num}`;
+                return `<span class="ps-mini-chip">${esc(text)}</span>`;
+              }).join("");
+              return `<div class="ps-box" style="margin-top:12px;">
+                <details>
+                  <summary class="ps-box-title">${esc(`${title} (${items.length})`)}</summary>
+                  <div class="ps-mini-chips" style="max-height:260px;overflow:auto;">${chips}</div>
+                </details>
+              </div>`;
+            }).join("")}
             <div class="ps-box" style="margin-top:12px;">
               <div class="ps-box-title"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-shield'/></svg> Đội Hình Ra Trận (Top 6)</div>
               <div class="ps-mini-chips">${lineupHtml}</div>
