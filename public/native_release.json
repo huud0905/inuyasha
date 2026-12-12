@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T13:32:04.845Z",
+  "updatedAt": "2026-12-12T13:34:50Z",
   "win32": {
-    "version": "1.3.6.1796865195",
+    "version": "1.3.6.1797081640",
     "displayVersion": "1.3.6",
-    "serverVersion": "r458",
+    "serverVersion": "r560",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r458-b1796865195.exe",
-    "setupSha256": "a0a54113c2a85d3a338e634cc1369c89b59a0e3d8c923396753e9c3b06fe9056",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r458-b1796865195.zip",
-    "portableSha256": "edda7784d1dd4e3c26f696324c64612d0d9ee1f8f7d902f0c6e39fe8cd491ca5",
-    "notes": "fix(audit-p3,r458): patch all 18 verified bugs across cluster LB, reborn/rename/PVP exploits, Web PIXI/setfenv, Lua UI, and Native C++ OTA"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r560-b1797081640.exe",
+    "setupSha256": "55dacb665d8543e940da049619a561e8180c95eb42a0c352a6a2683b561b3132",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r560-b1797081640.zip",
+    "portableSha256": "27e74cad3fdef01c9b9c5f6e04ff5a85fca6cbfcc16eb9d0cc125f2caf69ca9f",
+    "notes": "r560: Sửa build Windows, link tải bản cài, đồng bộ Thẻ Tháng web/game, chặn lỗi màn đã đóng"
   },
   "android": {
     "version": "1.3.6.29951360",
