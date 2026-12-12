@@ -488,6 +488,16 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         NodeList: apk_full_parity_engine.get_elite_node_list(),
     }));
     const info = state.BattleInfo;
+    const vnNow = Math.floor(Date.now() / 1000) + 7 * 3600;
+    const resetSlot = Math.floor(vnNow / 86400) * 2 + (Math.floor((vnNow % 86400) / 3600) >= 18 ? 1 : 0);
+    if (info.ResetSlot !== resetSlot) {
+        const maxFightNum = _round32g_int(Object.values(loadCfg("ElitebattleConfig.json").items || {})[0]?.maxFightNum, 3);
+        info.FightCount = Math.max(_round32g_int(info.FightCount, 0), maxFightNum);
+        info.BuyCount = 0;
+        info.ConsumeBuyCount = 0;
+        info.ResetSlot = resetSlot;
+        save_feature_state(conn, player_id, feature, state);
+    }
     if (!state.NodeList?.length) {
         state.NodeList = apk_full_parity_engine.get_elite_node_list();
     } else {
