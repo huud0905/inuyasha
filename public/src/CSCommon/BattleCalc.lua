@@ -181,10 +181,12 @@ function BattleCalc:init(heros, teamData, petsData, maxRoundCount, randomKey, bP
     --检测是PVP还是PVE
     if bPvpOrPve then
         --PVP
+        self.mIsPvp = true
         self.mHeroAttackFriendsOrder = self.mPVPHeroAttackFriendsOrder
         self.mHeroAttackEnemyOrder = self.mPVPHeroAttackEnemyOrder
     else
         --PVE
+        self.mIsPvp = false
         self.mHeroAttackFriendsOrder = self.mPVEHeroAttackFriendsOrder
         self.mHeroAttackEnemyOrder = self.mPVEHeroAttackEnemyOrder
     end
@@ -337,13 +339,13 @@ function BattleCalc:fightATimes(param)
         --已经达到最大战斗回合数，并且还没有结果
         local isWinMaxRoundCount = false --默认初始化为战斗失败
 
-        --存活人数多的获胜;若存活人数相同，则友方战斗失败
+        -- Hết hiệp, PvE xử thua; PvP chỉ thắng nếu phe mình còn nhiều tướng hơn.
         local friendsHeros = self.mBattleMatrix:getAllAliveHeros(1) --友方存活英雄
         local friendsHerosCount = #friendsHeros --友方存活英雄数
         local enemyHeros = self.mBattleMatrix:getAllAliveHeros(-1) --敌方存活英雄
         local enemyHerosCount = #enemyHeros --敌方存活英雄数
         
-        if friendsHerosCount > enemyHerosCount then
+        if self.mIsPvp and friendsHerosCount > enemyHerosCount then
             isWinMaxRoundCount = true --战斗胜利
         end
 
