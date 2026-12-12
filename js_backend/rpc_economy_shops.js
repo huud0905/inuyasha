@@ -1145,7 +1145,7 @@ function handleShop(conn, player_id, key, data, ctx) {
     if (useDailyLimit) {
         const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
         const vip = Math.max(0, integer(player?.vip ?? player?.[0], 0));
-        dailyMaxNum = Math.min(50, 10 + 2 * vip);
+        dailyMaxNum = Math.min(50, 20 + Math.floor(vip * 1.5));
     }
     const purchaseCount = (row) => (
         hasDailyLimit(integer(row.GoodsModelId)) && row.PurchaseDay !== purchaseDay
