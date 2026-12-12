@@ -1145,7 +1145,8 @@ function handleShop(conn, player_id, key, data, ctx) {
     if (useDailyLimit) {
         const player = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
         const vip = Math.max(0, integer(player?.vip ?? player?.[0], 0));
-        dailyMaxNum = Math.min(150, 20 + Math.floor(vip * 6.5));
+        // VIP 10 trở lên mua không giới hạn
+        dailyMaxNum = vip >= 10 ? 99999 : Math.min(150, 20 + Math.floor((vip * 130) / 9));
     }
     const purchaseCount = (row) => (
         hasDailyLimit(integer(row.GoodsModelId)) && row.PurchaseDay !== purchaseDay
