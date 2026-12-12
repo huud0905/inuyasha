@@ -1947,6 +1947,15 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     vip = v;
   }
 
+  const cardState = readFeatureJson("event_card", {});
+  const cardsObj = (cardState && cardState.Cards && typeof cardState.Cards === "object") ? cardState.Cards : {};
+  let maxCardExpire = 0;
+  for (const c of Object.values(cardsObj)) {
+    const exp = Number(c && c.ExpireTime) || 0;
+    if (exp > maxCardExpire) maxCardExpire = exp;
+  }
+  const monthCardDays = maxCardExpire > now ? Math.ceil((maxCardExpire - now) / 86400) : 0;
+
   const playerInfo = {
     PlayerId: pDict.player_id,
     PlayerName: resolvedPlayerName,
@@ -1987,6 +1996,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     HasDrawSuccessReward: 0,
     IfCharge: 0,
     IsZhiZunFirstCharge: 0,
+    MonthCardExpireTime: monthCardDays,
     OpencontestState: 0,
     Merit: unlimitedVal,
     // Dùng mốc VIT vừa tính để trả về thời điểm hồi tiếp theo mà không cần đọc thêm.

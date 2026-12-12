@@ -22,7 +22,6 @@
   <link rel="dns-prefetch" href="https://inuyasha-web.huud09052009.workers.dev">
   <link rel="preconnect" href="https://inuyasha-web.huud09052009.workers.dev" crossorigin>
   <link rel="preload" href="./public/libs/lua54.wasm?v=20261202r172" as="fetch" crossorigin>
-  <link rel="preload" href="https://inuyasha.pages.dev/public/src/lua_boot_bundle.json?v=20261210r509" as="fetch" crossorigin>
   <link rel="manifest" href="manifest.json?v=20261210r509">
   <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
   <link rel="apple-touch-icon" sizes="512x512" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
@@ -664,7 +663,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.61</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.62</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1077,9 +1076,37 @@
       };
 
       var DOWNLOAD_URLS = {
-        android_apk: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Android-v1.3.6-r435-b29947086.apk",
-        windows: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-Windows-v1.3.6-r436-b1796826435.exe",
+        android_apk: "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r462-b29947944.apk",
+        windows: "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r458-b1796865195.exe",
         ios_ipa: "https://pub-f6fe56e7b6e44a7a9075de63c01de4a0.r2.dev/InuYasha-iOS-v1.3.5-r418.ipa",
+      };
+
+      (function () {
+        var allowedPrefix = "https://github.com/huud0905/inuyasha/releases/download/";
+        try {
+          if (typeof fetch !== "function") return;
+          fetch((window.__INU_API_BASE__ || "") + "/public/native_release.json", { cache: "no-cache" })
+            .then(function (res) {
+              return (res && res.ok) ? res.json() : null;
+            })
+            .then(function (data) {
+              if (!data || typeof data !== "object") return;
+              if (data.win32 && typeof data.win32.setupUrl === "string" && data.win32.setupUrl.indexOf(allowedPrefix) === 0) {
+                DOWNLOAD_URLS.windows = data.win32.setupUrl;
+              }
+              if (data.android && typeof data.android.apkUrl === "string" && data.android.apkUrl.indexOf(allowedPrefix) === 0) {
+                DOWNLOAD_URLS.android_apk = data.android.apkUrl;
+              }
+            })
+            .catch(function () {});
+        } catch (e) {}
+      })();
+
+      var fileNameOf = function (url) {
+        if (typeof url !== "string" || !url) return "";
+        var clean = url.split("?")[0].split("#")[0];
+        var parts = clean.split("/");
+        return parts[parts.length - 1] || "";
       };
 
       var startDirectDownload = function (url, label) {
@@ -1102,15 +1129,15 @@
       var triggerInstall = async function (platform) {
         var target = typeof platform === "string" ? platform.toLowerCase() : "auto";
         if (target === "android_apk" || target === "apk") {
-          startDirectDownload(DOWNLOAD_URLS.android_apk, "InuYasha-Android-v1.3.6-r435-b29947086.apk");
+          startDirectDownload(DOWNLOAD_URLS.android_apk, fileNameOf(DOWNLOAD_URLS.android_apk));
           return;
         }
         if (target === "windows" || target === "win" || target === "exe") {
-          startDirectDownload(DOWNLOAD_URLS.windows, "InuYasha-Windows-v1.3.6-r436-b1796826435.exe");
+          startDirectDownload(DOWNLOAD_URLS.windows, fileNameOf(DOWNLOAD_URLS.windows));
           return;
         }
         if (target === "ios_ipa" || target === "ipa") {
-          startDirectDownload(DOWNLOAD_URLS.ios_ipa, "InuYasha-iOS-v1.3.5-r418.ipa");
+          startDirectDownload(DOWNLOAD_URLS.ios_ipa, fileNameOf(DOWNLOAD_URLS.ios_ipa));
           return;
         }
         if (isStandalone()) {
@@ -1354,7 +1381,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r559";
+    const defaultVer = "r560";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {

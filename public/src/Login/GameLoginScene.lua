@@ -412,14 +412,14 @@ display.cy + 170 * Adapter.MinScale,
 self.mAndroidInstallCard = createInstallCard(
 display.cy,
 "Tải APK Android",
-"Bản Android v1.3.5 (r418)\n~233 MB • Tải trực tiếp",
+"Bản Android mới nhất\n~233 MB • Tải trực tiếp",
 "Tải APK Android",
 "android_apk"
 )
 self.mWindowsInstallCard = createInstallCard(
 display.cy - 170 * Adapter.MinScale,
 "Tải Game Windows",
-"Bản Windows v1.3.5 (r418)\n~217 MB • Tải trực tiếp",
+"Bản Windows mới nhất\n~217 MB • Tải trực tiếp",
 "Tải bản Windows",
 "windows"
 )

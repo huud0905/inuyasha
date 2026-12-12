@@ -582,7 +582,7 @@ public:
         }
 
         auto alive = m_alive;
-        std::thread([alive, backend, orderId, productId, price, buyNum, presentNum, isMonthCard,
+        std::thread([this, alive, backend, orderId, productId, price, buyNum, presentNum, isMonthCard,
                      playerId, sessionToken, callback = std::move(callback)]() {
             std::ostringstream rpc;
             rpc << "{"

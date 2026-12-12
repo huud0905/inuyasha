@@ -97,8 +97,9 @@ function RoleInforLayer:ctor(alterInforCallBack)
     monthDay:setAnchorPoint(cc.p(0,0.5))
     self.mBgSprite:addChild(monthDay)
 
-    if  roleInforData.MonthCardExpireTime then
-        monthDay:setString(string.format(TR("{fbfe00}月卡所剩天数: {ffffff}%d{fbfe00} 天"), roleInforData.MonthCardExpireTime))
+    local monthCardDays = tonumber(roleInforData.MonthCardExpireTime) or 0
+    if monthCardDays > 0 then
+        monthDay:setString(string.format(TR("{fbfe00}月卡所剩天数: {ffffff}%d{fbfe00} 天"), monthCardDays))
     end
 
     local pInfo = NetworkResData:getPlayerInfo() or {}

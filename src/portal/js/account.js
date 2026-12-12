@@ -121,7 +121,7 @@
     if (!chars.length) {
       grid.innerHTML = `
         <div class="empty-state" style="grid-column:1/-1;">
-          Tài khoản <strong>${escHtml(state.sess.account)}</strong> chưa tạo nhân vật trên cụm S1/S2/S3.<br>
+          Tài khoản <strong>${escHtml(state.sess.account)}</strong> chưa tạo nhân vật trên máy chủ nào.<br>
           <a class="btn btn-crimson btn-sm" href="/play.html" style="margin-top:12px;">Vào Game Tạo Nhân Vật Ngay</a>
         </div>`;
       return;

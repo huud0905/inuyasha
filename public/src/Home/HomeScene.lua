@@ -711,10 +711,10 @@ end
 
 -- 删除在本页面打开的模态layer
 function HomeScene:removeModalLayer()
-    if (self.mModalLayer) then
+    if self.mModalLayer and not tolua.isnull(self.mModalLayer) then
         self:removeChild(self.mModalLayer)
-        self.mModalLayer = nil
     end
+    self.mModalLayer = nil
 end
 
 --- 设置背景的位置

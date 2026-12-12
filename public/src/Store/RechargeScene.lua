@@ -177,14 +177,14 @@ function RechargeScene:createLeftView()
 
     -- 是否有30元月卡
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard30) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard30, Name = TR("小月卡"), Type = leftTabType.eMonthCard30})
+        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard30, Name = "Thẻ Thường", Type = leftTabType.eMonthCard30})
         if self.mDefaultModuleSub == ModuleSub.eMonthCard30 then
             defaultIndex = #self.mLeftTabInfoList
         end
     end
     -- 是否有30元月卡
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard50) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard50, Name = TR("大月卡"), Type = leftTabType.eMonthCard50})
+        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard50, Name = "Thẻ Chí Tôn", Type = leftTabType.eMonthCard50})
         if self.mDefaultModuleSub == ModuleSub.eMonthCard50 then
             defaultIndex = #self.mLeftTabInfoList
         end
@@ -1045,16 +1045,16 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     local desTextList = 
     {   
         { 
-            string.format(TR("特权一：购买即得%s6000%s钻石"), ColorList.gold, ColorList.white),
-            string.format(TR("特权二：每日金币收益提升%s25%%"), ColorList.gold, ColorList.white), 
-            string.format(TR("特权三：每日领取%s月卡小宝箱"), ColorList.gold),
-            string.format(TR("特权四：连续领取%s6%s天月卡小宝箱，可额外领取月卡大宝箱"), ColorList.gold, ColorList.white)
+            "Nhận ngay " .. ColorList.gold .. "3.000" .. ColorList.white .. " Kim Cương",
+            "Vàng nhận được " .. ColorList.gold .. "+25%",
+            "Mỗi ngày nhận " .. ColorList.gold .. "Rương Nhỏ",
+            "Nhận " .. ColorList.gold .. "6" .. ColorList.white .. " ngày liền: mở " .. ColorList.gold .. "Rương Lớn"
         },
         {
-            string.format(TR("特权一：购买即得%s10000%s钻石"), ColorList.gold, ColorList.white),
-            string.format(TR("特权二：每日经验收益增加%s10%%"), ColorList.gold), 
-            string.format(TR("特权三：每日领取%s月卡小宝箱"), ColorList.gold),
-            string.format(TR("特权四：连续领取%s6%s天月卡小宝箱，可额外领取月卡大宝箱"), ColorList.gold, ColorList.white)
+            "Nhận ngay " .. ColorList.gold .. "6.000" .. ColorList.white .. " Kim Cương",
+            "EXP nhận được " .. ColorList.gold .. "+10%",
+            "Mỗi ngày nhận " .. ColorList.gold .. "Rương Nhỏ",
+            "Nhận " .. ColorList.gold .. "6" .. ColorList.white .. " ngày liền: mở " .. ColorList.gold .. "Rương Lớn"
         }
     }
     --描述标签
@@ -1176,26 +1176,21 @@ function RechargeScene:createLeftMonthCard(parent, parentSize , index)
     local buyBtn = ui.newButton({
         normalImage = "c_77.png",
         position = cc.p(parentSize.width / 2 - 30, 65),
-        text = isBuyed and TR("已购买") or TR("购买"),
+        text = isBuyed and "Gia Hạn" or TR("购买"),
         fontSize = 22,
         textColor = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         clickAction = function()
-            if isBuyed then
-                ui.showFlashView({parent = self, text = TR("已经购买了哟")})
-            else
-                if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
-                    ui.showFlashView({parent = self, text = TR("暂未开放充值")})
-                    return
-                end
-
-
-                self:openVietQRCheckout({
-                    CardId      = cardModel.ID,
-                    IsMonthCard = true,
-                    ChargePoint = cardModel.price,
-                })
+            if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
+                ui.showFlashView({parent = self, text = TR("暂未开放充值")})
+                return
             end
+
+            self:openVietQRCheckout({
+                CardId      = cardModel.ID,
+                IsMonthCard = true,
+                ChargePoint = cardModel.price,
+            })
         end
     })
     parent:addChild(buyBtn)
@@ -1860,6 +1855,16 @@ function RechargeScene:requestMonthCardInfo()
                 self.mMonthCardInfo[item.CardId] = item
             end
         end
+        local maxExpire = 0
+        for _, item in pairs(self.mMonthCardInfo) do
+            local exp = tonumber(item.ExpireTime) or 0
+            if exp > maxExpire then
+                maxExpire = exp
+            end
+        end
+        local now = tonumber(NetworkResData:getCurrentTime()) or 0
+        local days = maxExpire > now and math.ceil((maxExpire - now) / 86400) or 0
+        NetworkResData:updateAvatar({MonthCardExpireTime = days})
         -- 刷新页面左边部分
         self.mLeftTabLayer:reloadPage()
     end)

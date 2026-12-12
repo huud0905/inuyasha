@@ -267,6 +267,12 @@
             .map((c) => {
               const mcState = cur?.monthCards?.[String(c.CardId)];
               const leftDays = mcState && mcState.ExpireTime > now ? Math.ceil((mcState.ExpireTime - now) / 86400) : 0;
+              const cardPerk =
+                Number(c.CardId) === 1
+                  ? "Đặc quyền: +25% Vàng khi đánh ải, càn quét, thám hiểm"
+                  : Number(c.CardId) === 2
+                    ? "Đặc quyền: +10% EXP khi đánh ải, càn quét, thám hiểm"
+                    : "";
               return `
                 <article class="pack-card">
                   ${
@@ -278,6 +284,8 @@
                     <div class="pack-name">${escHtml(c.Label)}</div>
                     <div class="pack-dia">Ngay +${fmtNum(c.GamePoint)} KC</div>
                     <div class="pack-bonus">Mỗi ngày nhận thêm +${fmtNum(c.DailyDiamond)} KC suốt 30 ngày</div>
+                    ${cardPerk ? `<div class="pack-bonus">${cardPerk}</div>` : ""}
+                    <div class="pack-bonus">Nhận Rương Nhỏ 6 ngày liên tục: mở thêm Rương Lớn</div>
                     <div class="pack-vip">Tính mốc Nạp Đầu</div>
                   </div>
                   <div>

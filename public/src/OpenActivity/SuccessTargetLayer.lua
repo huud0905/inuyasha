@@ -2179,6 +2179,9 @@ function SuccessTargetLayer:createHintLayer( jumpFunc )
             HttpRequest("SuccessTargetInfo", "GetInfo", {}, function( response )
                 -- body
                 LoadingWait:ends()
+                if tolua.isnull(BgSprite) then
+                    return
+                end
                 if response and response.Status == 0 then
                     serverInfo = response.Value
 
