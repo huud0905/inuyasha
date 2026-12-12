@@ -22,7 +22,7 @@ CRID = "必杀(CRID)",
 TEND = "守护(TEND)"
 },
 key = {"equipGroupID", "needNum"},
-items_count = 24,
+items_count = 25,
 items = {
 [1] = {
 [2] = {
@@ -862,6 +862,74 @@ BLO = 0,
 BOG = 0,
 CRID = 0,
 TEND = 0
+}
+},
+[28] = {
+[2] = {
+equipGroupID = 28,
+needNum = 2,
+HP = 0,
+AP = 0,
+DEF = 0,
+APR = 800,
+HPR = 800,
+DEFR = 800,
+RP = 0,
+FSP = 0,
+DAMADD = 0,
+DAMCUT = 0,
+HIT = 0,
+DOD = 0,
+CRI = 2000,
+TEN = 0,
+BLO = 0,
+BOG = 0,
+CRID = 0,
+TEND = 0
+},
+[3] = {
+equipGroupID = 28,
+needNum = 3,
+HP = 0,
+AP = 0,
+DEF = 0,
+APR = 800,
+HPR = 800,
+DEFR = 800,
+RP = 0,
+FSP = 0,
+DAMADD = 0,
+DAMCUT = 0,
+HIT = 2000,
+DOD = 0,
+CRI = 0,
+TEN = 0,
+BLO = 0,
+BOG = 0,
+CRID = 2500,
+TEND = 0
+},
+[4] = {
+equipGroupID = 28,
+needNum = 4,
+HP = 0,
+AP = 0,
+DEF = 0,
+APR = 800,
+HPR = 800,
+DEFR = 800,
+RP = 0,
+FSP = 0,
+DAMADD = 0,
+DAMCUT = 0,
+HIT = 0,
+DOD = 0,
+CRI = 0,
+TEN = 0,
+BLO = 2000,
+BOG = 0,
+CRID = 0,
+TEND = 3000
 }
 }
 }
