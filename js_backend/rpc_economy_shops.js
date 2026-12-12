@@ -1768,10 +1768,21 @@ function drawExploreDailyReward(conn, player_id, data, ctx) {
         if (!Object.hasOwn(state, field)) state[field] = value;
     }
 
+    const nowSec = Math.floor(Date.now() / 1000);
+    const today = Math.floor((nowSec + 7 * 3600) / 86400);
+    const isNewDay = state.LastDay !== today;
+    if (isNewDay) {
+        state.DailyNum = 0;
+        state.DrawnNums = "";
+        state.ResetNum = 0;
+        state.LastDay = today;
+    }
+
     const drawn = Array.isArray(state.DrawnNums) ? state.DrawnNums : String(state.DrawnNums).split(",");
     const values = new Set(drawn.map((value) => _round32g_int(value, -1)));
     if (![50, 75, 100].includes(milestone) || values.has(milestone) ||
         (!temp_unlimited_config.is_unlimited() && integer(state.DailyNum, 0) < milestone)) {
+        if (isNewDay) save_feature_state(conn, player_id, "explore", state);
         return err("Reward unavailable");
     }
 

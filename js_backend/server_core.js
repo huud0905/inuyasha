@@ -3573,6 +3573,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
       }
 
       const now_ts = nowTs();
+      const today = Math.floor((now_ts + 7 * 3600) / 86400);
+      if (exp_state.LastDay !== today) {
+        exp_state.DailyNum = 0;
+        exp_state.DrawnNums = "";
+        exp_state.ResetNum = 0;
+        exp_state.LastDay = today;
+      }
+
       const raw_drawn = exp_state.DrawnNums;
       if (Array.isArray(raw_drawn)) {
         exp_state.DrawnNums = raw_drawn
