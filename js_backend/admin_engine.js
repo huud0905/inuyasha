@@ -5422,7 +5422,8 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     const bonusDiamond = Math.max(0, mp.safeInt(payload?.bonusDiamond, 0));
     const totalDiamond = baseDiamond + bonusDiamond;
     const vipExpGain = chargePoint * 10;
-    const productId = String(payload?.productId || `manual_${chargePoint}`);
+    let productId = String(payload?.productId || `manual_${chargePoint}`);
+    let isFirstDoubleManual = false;
 
     const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({
       Orders: [],
@@ -5434,6 +5435,20 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     }));
     if (!Array.isArray(chargeState.Orders)) chargeState.Orders = [];
     if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
+    if (!Array.isArray(chargeState.FirstUsedProducts)) chargeState.FirstUsedProducts = [];
+
+    if (payload?.firstDouble === true) {
+      const doubleProductId = `com.inuyasha.tier${chargePoint}`;
+      if (![6, 30, 98, 198, 328, 648].includes(chargePoint)) {
+        throw new Error("Gói này không có ưu đãi x2 nạp đầu!");
+      }
+      if (chargeState.FirstUsedProducts.includes(doubleProductId)) {
+        throw new Error("Gói này đã dùng ưu đãi x2 nạp đầu rồi!");
+      }
+      chargeState.FirstUsedProducts.push(doubleProductId);
+      productId = doubleProductId;
+      isFirstDoubleManual = true;
+    }
 
     const curDiamond = mp.safeInt(pRow.diamond, 0);
     const curVip = mp.safeInt(pRow.vip, 0);
@@ -5554,7 +5569,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       BaseDiamond: baseDiamond,
       BonusDiamond: bonusDiamond,
       TotalDiamond: totalDiamond,
-      IsFirstDouble: false,
+      IsFirstDouble: isFirstDoubleManual,
       VipBefore: curVip,
       VipAfter: nextVip,
       VipEXP: nextVipExp,

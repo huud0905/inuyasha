@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.31</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.32</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -13663,6 +13663,7 @@
         const playerId = ($("charge-manual-player")?.value || "").trim();
         const chargePoint = Math.max(1, Number($("charge-manual-point")?.value) || 0);
         const diamond = Math.max(1, Number($("charge-manual-diamond")?.value) || chargePoint * 10);
+        const firstDouble = Boolean($("charge-manual-x2")?.checked);
         const note = ($("charge-manual-note")?.value || "").trim();
         if (!playerId) return toast("Vui lòng chọn hoặc nhập Player ID!", "err");
         const paidVnd = $("charge-manual-vnd").valueAsNumber;
@@ -13679,7 +13680,7 @@
           if (targetUrl) {
             res = await apiAt(targetUrl, "charges/reconcile", {
               method: "POST",
-              body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd },
+              body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd, firstDouble },
             });
           } else {
             const clusters = getKnownClusters();
@@ -13688,7 +13689,7 @@
               try {
                 res = await apiAt(cl.url, "charges/reconcile", {
                   method: "POST",
-                  body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd },
+                  body: { action: "grant_manual", playerId, chargePoint, diamond, note, requestId, paidVnd, firstDouble },
                 });
                 break;
               } catch (e) {
