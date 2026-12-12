@@ -691,6 +691,15 @@ function MyFormationLayer:createGemOptBtn(parent, parentSize)
         end
     })
 
+    table.insert(optBtnInfo,{
+        normalImage = "c_150.png",
+        text = TR("Gỡ\nHết"),
+        position = cc.p(parentSize.width * 0.9, 340),
+        clickAction = function()
+            self:oneKeyGemUnloadRequest()
+        end
+    })
+
     for index, item in pairs(optBtnInfo) do
         item.fontSize = 24
         item.fontName = _FONT_BUTTON
@@ -1747,6 +1756,32 @@ function MyFormationLayer:oneKeyGemCombatRequest( ... )
             -- 刷新页面
             self:refreshOnSelItemChanged()
             --
+            local tempList = self:getAttrChangeHintList(oldAtrrs, self:getShowChangeAttr())
+            self:showAttrChangeEffect(tempList)
+        end
+    end)
+end
+
+function MyFormationLayer:oneKeyGemUnloadRequest()
+    local slotInfo = self.mFormationInfo.SlotInfos[self.mSelectedIndex]
+    local hasGem = false
+    for _, g in pairs(slotInfo.Gem or {}) do
+        if IdIsValid(g.Id) then
+            hasGem = true
+            break
+        end
+    end
+    if not hasGem then
+        ui.showFlashView({parent = self, text = TR("Chưa có đá nào đang trang bị!")})
+        return
+    end
+
+    local oldAtrrs = self:getShowChangeAttr()
+    LoadingWait:begin(self)
+    HttpRequest("Slot", "GemOneKeyUnload", {self.mSelectedIndex},function(retVal)
+        LoadingWait:ends()
+        if retVal and retVal.Status == 0 then
+            self:refreshOnSelItemChanged()
             local tempList = self:getAttrChangeHintList(oldAtrrs, self:getShowChangeAttr())
             self:showAttrChangeEffect(tempList)
         end

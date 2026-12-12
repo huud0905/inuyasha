@@ -892,7 +892,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     return ok({ MateInfo: mates }, avatar);
   }
 
-  if (module === "slot" && ["gemcombat", "gemonekeycombat"].includes(method)) {
+  if (module === "slot" && ["gemcombat", "gemonekeycombat", "gemonekeyunload"].includes(method)) {
     const slot_id = _int(arg(data, 0, 1), 1);
     const gems_state = _state(conn, player_id, "gems", () => ({ GemInfo: [] }));
     const gem_list = _list(gems_state.GemInfo);
@@ -935,6 +935,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         current[position] = hydrateGemObject(_int(gem_by_id.get(gem_id).ModelId), gem_id, 1);
       } else {
         return err("Không tìm thấy Đá trong kho — hãy tải lại game hoặc mở túi Đá mới");
+      }
+    } else if (method === "gemonekeyunload") {
+      for (let index = 0; index < current.length; index += 1) {
+        current[index] = emptyGem();
       }
     } else {
       for (let type = 1; type <= 6; type += 1) {
