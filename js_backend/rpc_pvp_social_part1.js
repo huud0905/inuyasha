@@ -22,6 +22,7 @@ import {
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import * as admin_engine from "./admin_engine.js";
 
 function _isPlainObject(val) {
   return val !== null && typeof val === "object" && !Array.isArray(val);
@@ -474,8 +475,52 @@ export function _build_arena_view(conn, player_id, state, ctx) {
   };
 }
 
+function settleArenaDaily(conn, now) {
+  const slot = Math.floor((now + 9 * 3600) / 86400);
+  const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "arena_rank_settled", () => ({ Slot: 0 }));
+  if (Number(st.Slot) >= slot) return;
+  st.Slot = slot;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "arena_rank_settled", st);
+
+  const rows = conn.execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'pvp'").fetchall();
+  let attempted = 0;
+  for (const { player_id, data_json } of rows) {
+    if (attempted >= 500) break;
+    try {
+      const state = JSON.parse(data_json);
+      if (!state || state.RankAssigned === false) continue;
+      const rank = typeof state.Rank === "string" ? Number(state.Rank) : state.Rank;
+      if (!Number.isSafeInteger(rank) || rank <= 0) continue;
+
+      const player = conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone();
+      if (!player) continue;
+
+      const step = Math.max(1, Math.min(5, _safe_int(state.HistoryMaxStep, 1)));
+      const resources = _build_arena_current_reward(step, rank, player.lv)
+        .filter(({ Num }) => Num > 0)
+        .map(({ ResourceTypeSub, Num }) => ({ ResourceTypeSub, ModelId: 0, Count: Num }));
+      if (resources.length === 0) continue;
+
+      attempted += 1;
+      admin_engine.sendRewardMail(conn, {
+        target: String(player_id),
+        title: "Quà Xếp Hạng Đấu Trường",
+        content: `Phần thưởng xếp hạng đấu trường hôm nay (hạng ${rank}).`,
+        resources,
+      });
+    } catch (error) {
+      console.error("settleArenaDaily player failed", player_id, error);
+    }
+  }
+}
+
 export function _handle_pvp(conn, player_id, key, data, ctx) {
   const now = nowTs();
+  try {
+    settleArenaDaily(conn, now);
+  } catch (error) {
+    console.error("settleArenaDaily failed", error);
+  }
   const state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
   if (state.RankAssigned === false) {
     try {
