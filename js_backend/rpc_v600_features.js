@@ -3983,6 +3983,11 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
   st.Info.FightCount = Math.max(0, toInt(st.Info.FightCount, 10));
   st.Info.MaxFightCount = Math.max(1, toInt(st.Info.MaxFightCount, 10));
   st.Info.EndTime = toInt(st.Info.EndTime, 0) > now ? toInt(st.Info.EndTime, now + 7 * 86400) : now + 7 * 86400;
+  const fightDay = Math.floor((now + 7 * 3600) / 86400);
+  if (st.Info.FightDay !== fightDay) {
+    st.Info.FightDay = fightDay;
+    st.Info.FightCount = st.Info.MaxFightCount;
+  }
   if (!st.Formation || typeof st.Formation !== "object") {
     st.Formation = {
       Formation1: 1, Formation2: 2, Formation3: 3,
@@ -4092,6 +4097,10 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       return ok({ Formation: st.Formation, Attribute: st.Attribute });
     }
     if (method === "match") {
+      if (!temp_unlimited_config.is_unlimited()) {
+        if (st.Info.FightCount <= 0) return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
+        st.Info.FightCount -= 1;
+      }
       const mapId = mapItems[String(toInt(arg(data, 0, st.Info.MapId || 1), 1))]
         ? toInt(arg(data, 0, st.Info.MapId || 1), 1)
         : st.Info.MapId;
@@ -4165,6 +4174,10 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
         toInt(pt.ProtectEndTime, 0) > now
       ) {
         return err("Lãnh địa đang trong thời gian bảo hộ");
+      }
+      if (!temp_unlimited_config.is_unlimited()) {
+        if (st.Info.FightCount <= 0) return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
+        st.Info.FightCount -= 1;
       }
       // Release any other point previously held by this player on this map
       for (const other of list) {

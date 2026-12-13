@@ -593,9 +593,18 @@ function repairChapterStarCounts(conn, player_id) {
   }
 }
 
+function getNodeMaxAttempts(node_id) {
+  const row = getStoryNodeRow(Number(node_id));
+  const n = Number(row && row.fightNumMax);
+  return Number.isFinite(n) && n > 0 ? n : 10;
+}
+
 export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
   const node_id = data && data.length > 1 ? safeInt(data[1], 1111) : 1111;
+  if (!temp_unlimited_config.is_unlimited()) {
+    dailyResetBattleNodes(conn, player_id);
+  }
   const raw_star = data && data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 0) : 0;
   const raw_win = data && data.length > 3 ? data[3] : true;
   let is_win = true;
@@ -625,6 +634,12 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     "SELECT flag, fight_count, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
     [player_id, node_id]
   );
+  if (prev_nd && !temp_unlimited_config.is_unlimited()) {
+    const maxNodeAttempts = getNodeMaxAttempts(node_id);
+    if (maxNodeAttempts < 99 && Number(prev_nd.fight_count || 0) >= maxNodeAttempts) {
+      return formatRpcResponse({}, null, -1, "Đã hết lượt khiêu chiến ải này hôm nay!");
+    }
+  }
   const prev_flag = prev_nd ? Number(prev_nd.flag) : 0;
   const prev_star = prev_nd && prev_nd.star_count !== null && prev_nd.star_count !== undefined ? Number(prev_nd.star_count) : 0;
 
@@ -2044,7 +2059,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
           vitErr = true;
         } else {
           const curFightCnt = Math.max(0, Number(nodeRow.fight_count || 0));
-          const maxNodeAttempts = Math.max(10, safeInt(apk_story_fap_engine.get_node_max_attempts?.(node_id), 10));
+          const maxNodeAttempts = getNodeMaxAttempts(node_id);
           const remAttempts = Math.max(0, maxNodeAttempts - curFightCnt);
           if (remAttempts <= 0) {
             rpcResponseObj = formatRpcResponse({}, null, -1, "Đã hết lượt khiêu chiến ải này hôm nay!");

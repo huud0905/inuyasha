@@ -1899,7 +1899,14 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
   }
 
   if (key === "leaderboard.praise") {
-    const rank_type = _safe_int(_arg(data, 0), 1);
+    const rawRankType = _arg(data, 0);
+    const rank_type = _safe_int(rawRankType, 0);
+    if (
+      rank_type < 1 || rank_type > 10 ||
+      (typeof rawRankType !== "string" && !Number.isInteger(rawRankType))
+    ) {
+      return err("Loại bảng xếp hạng không hợp lệ");
+    }
     const rank = Math.max(1, _safe_int(_arg(data, 1), 1));
     const explicitTarget = String(_arg(data, 2, "") || "").trim();
     const scopeStr = _normalize_leaderboard_scope(rank_type, _arg(data, 3, ""));
@@ -1920,6 +1927,9 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
       const rows = _build_leaderboard_rows(conn, player_id, rank_type, ctx, { crossServer, friendsOnly });
       const targetRow = rows[rank - 1] || rows[0];
       targetKey = String(targetRow?.PraiseKey || targetRow?.PlayerId || "");
+    }
+    if (!targetKey && !temp_unlimited_config.is_unlimited()) {
+      return err("Không tìm thấy đối tượng chúc phúc");
     }
     let nextPraiseNum = 1;
     if (targetKey) {

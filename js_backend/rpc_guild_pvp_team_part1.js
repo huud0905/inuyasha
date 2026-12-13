@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { nowTs, uuid4 } from "./runtime_env.js";
+import { nowTs, uuid4, loadCfg } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -522,7 +522,15 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
   const boughtDaily = integer(get(state.purchased_daily, key, 0));
   const boughtSeason = integer(get(state.purchased_season, key, get(state.purchased, key, 0)));
   const boughtTotal = integer(get(state.purchased, key, 0));
+  const gddh_state = load_feature_state(conn, player_id, "gddh", () => ({}));
   if (!temp_unlimited_config.is_unlimited()) {
+    const cfg = loadCfg("GddhShopModel.json");
+    const row = Object.values(cfg.items || {}).find((row) => Number(row.ID) === shop_id);
+    const needRank = Number(row?.needRank || 0);
+    const histRank = Number(gddh_state.HistortRank ?? gddh_state.Rank ?? 7);
+    if (needRank > 0 && histRank > needRank) {
+      return err(`Cần đạt hạng ${needRank} trở lên để đổi vật phẩm này`);
+    }
     if (per_max > 0 && boughtDaily + count > per_max) {
       return err("Đã đạt giới hạn đổi hôm nay");
     }
@@ -534,7 +542,6 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
     }
   }
 
-  const gddh_state = load_feature_state(conn, player_id, "gddh", () => ({}));
   let cur_coin = integer(gddh_state.GDDHCoin || 0);
   const total_cost = cost * count;
   if (temp_unlimited_config.is_unlimited()) {
