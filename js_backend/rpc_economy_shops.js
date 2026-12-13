@@ -715,6 +715,14 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         stateMutated = true;
     }
 
+    const jifenDay = Math.floor((now + 7 * 3600) / 86400);
+    if (state.JifenDay !== jifenDay) {
+        state.JifenDay = jifenDay;
+        info.JiFen = 0;
+        state.Drawn = [];
+        stateMutated = true;
+    }
+
     // Auto-recover AttackNum over time (1 per 30min up to 10)
     if (info.AttackNum < 10 && !(info.RecoverTime > 0)) {
         info.RecoverTime = now + 1800;

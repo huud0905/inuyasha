@@ -3169,9 +3169,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
             let remHero = req_hero_count;
             const remEquips = new Map(req_equips_step);
             const remTreasures = new Map(req_treasures_step);
+            const targetHmid = Number(h_row.hero_model_id);
+            const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
             if (matCounts.size > 0) {
-              const targetHmid = Number(h_row.hero_model_id);
-              const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
               for (const [id, qty] of matCounts.entries()) {
                 let matched = false;
                 if (remHero > 0 && id !== hid && !eqHeroIds.has(id)) {
@@ -3240,13 +3240,68 @@ export function handleRpcRequest(conn, rawBodyStr) {
                     }
                   }
                 }
-                if (!matched) {
-                  return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
-                }
               }
             }
             if (remHero > 0 || remEquips.size > 0 || remTreasures.size > 0) {
-              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Không đủ nguyên liệu để đột phá Tướng!") };
+              const fillMissing = (remaining, safeMats, equippedIds, sql, isEligible) => {
+                const usedQty = new Map();
+                for (const id of safeMats) {
+                  usedQty.set(id, (usedQty.get(id) || 0) + 1);
+                }
+                for (const [mid, needed] of remaining) {
+                  let need = needed;
+                  for (const row of queryAll(conn, sql, [player_id, mid])) {
+                    const id = String(row.id);
+                    if (id === hid || equippedIds.has(id) || !isEligible(row)) continue;
+                    const used = usedQty.get(id) || 0;
+                    const qty = Math.min(need, normStackNum(row.stack_num, 1) - used);
+                    if (qty <= 0) continue;
+                    for (let k = 0; k < qty; k++) safeMats.push(id);
+                    usedQty.set(id, used + qty);
+                    need -= qty;
+                    if (need === 0) break;
+                  }
+                  if (need === 0) remaining.delete(mid);
+                  else remaining.set(mid, need);
+                }
+              };
+
+              if (remHero > 0) {
+                const remHeroes = new Map([[targetHmid, remHero]]);
+                fillMissing(
+                  remHeroes, safeHeroMats, eqHeroIds,
+                  "SELECT id, lv, step, lianti_lv, warfare_color_lv, stack_num FROM player_heroes WHERE player_id = ? AND hero_model_id = ?",
+                  (row) => Number(row.lv ?? 1) <= 1 &&
+                    Number(row.step || 0) === 0 &&
+                    Number(row.lianti_lv || 0) === 0 &&
+                    Number(row.warfare_color_lv || 0) === 0
+                );
+                remHero = remHeroes.get(targetHmid) || 0;
+              }
+              if (remEquips.size > 0) {
+                fillMissing(
+                  remEquips, safeEquipMats, eqEquipIds,
+                  "SELECT id, lv, step, stack_num FROM player_equips WHERE player_id = ? AND equip_model_id = ?",
+                  (row) => Number(row.lv || 0) === 0 && Number(row.step || 0) === 0
+                );
+              }
+              if (remTreasures.size > 0) {
+                fillMissing(
+                  remTreasures, safeTreasureMats, eqTreasureIds,
+                  "SELECT id, lv, step, exp, stack_num FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?",
+                  (row) => Number(row.lv || 0) === 0 &&
+                    Number(row.step || 0) === 0 &&
+                    Number(row.exp || 0) === 0
+                );
+              }
+
+              const missing = [];
+              if (remHero > 0) missing.push(`thiếu ${remHero} thẻ tướng cùng tên`);
+              for (const [mid, need] of remEquips) missing.push(`thiếu ${need} vật phẩm mã ${mid}`);
+              for (const [mid, need] of remTreasures) missing.push(`thiếu ${need} vật phẩm mã ${mid}`);
+              if (missing.length > 0) {
+                return { statusCode: 200, data: formatRpcResponse({}, null, -1, `Không đủ nguyên liệu để đột phá Tướng: ${missing.join(", ")}`) };
+              }
             }
           } else if (rawMats.length > 0) {
             const { heroIds: eqHeroIds, equipIds: eqEquipIds, treasureIds: eqTreasureIds } = getEquippedSlotEntityIds(conn, player_id);
