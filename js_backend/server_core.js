@@ -2248,6 +2248,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         let validMaterials = true;
+        let invalidReason = "";
         let color_lv = null;
         const type_ids = new Set();
         const unitTypeIds = [];
@@ -2255,6 +2256,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
         for (const [midStr, qty] of qtyById.entries()) {
           if (equippedEquipIds.has(midStr)) {
+            invalidReason = "Có trang bị đang được mặc, hãy tháo ra trước khi hợp thành!";
             validMaterials = false;
             break;
           }
@@ -2263,20 +2265,43 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "SELECT id, equip_model_id, lv, step, gold, stack_num FROM player_equips WHERE id = ? AND player_id = ?",
             [midStr, player_id]
           );
-          if (!eqRow || Number(eqRow.step || 0) > 0 || normStackNum(eqRow.stack_num, 1) < qty) {
+          if (!eqRow) {
+            invalidReason = "Không tìm thấy trang bị nguyên liệu (đã bị dùng hoặc bán?)";
+            validMaterials = false;
+            break;
+          }
+          if (Number(eqRow.step || 0) > 0) {
+            invalidReason = "Trang bị đã tiến bậc (+) không thể dùng làm nguyên liệu hợp thành!";
+            validMaterials = false;
+            break;
+          }
+          if (normStackNum(eqRow.stack_num, 1) < qty) {
+            invalidReason = "Số lượng trang bị trong chồng không đủ!";
             validMaterials = false;
             break;
           }
           const emid = Number(eqRow.equip_model_id || 0);
           const em = EQUIP_MODELS[emid] || EQUIP_MODELS[String(emid)];
           const rowColor = Number(em?.colorLV || 0);
-          if (!em || rowColor < 1 || rowColor >= 8) {
+          if (!em) {
+            invalidReason = "Trang bị không có trong dữ liệu!";
+            validMaterials = false;
+            break;
+          }
+          if (rowColor < 1) {
+            invalidReason = "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!";
+            validMaterials = false;
+            break;
+          }
+          if (rowColor >= 8) {
+            invalidReason = "Trang bị phẩm chất Vàng đã đạt tối đa, không thể hợp thành!";
             validMaterials = false;
             break;
           }
           if (color_lv === null) {
             color_lv = rowColor;
           } else if (color_lv !== rowColor) {
+            invalidReason = "5 trang bị phải cùng phẩm chất!";
             validMaterials = false;
             break;
           }
@@ -2290,7 +2315,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }
 
         if (!validMaterials || color_lv === null) {
-          rpcResponseObj = formatRpcResponse({}, null, -1, "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!");
+          rpcResponseObj = formatRpcResponse({}, null, -1, invalidReason || "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!");
         } else {
           const target_color = color_lv + 1;
           const typeArr = Array.from(type_ids);
@@ -4042,6 +4067,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         runs = Math.min(runs, remain_num);
         exp_state.RemainNum = Math.max(0, remain_num - runs);
         exp_state.DailyNum = Number(exp_state.DailyNum || 0) + runs;
+        exp_state.TotalExplore = Number(exp_state.TotalExplore || 0) + runs;
 
         const ps = queryOne(
           conn,

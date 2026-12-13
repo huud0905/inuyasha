@@ -1900,19 +1900,20 @@ function _round32g_gddh_default(now) {
   };
 }
 
-function _round32g_gddh_rows(conn, player_id, state, ctx) {
+function _round32g_gddh_rows(conn, player_id, state, ctx, shuffle = false) {
   // Cross-server GDDH: pull REAL players across ALL servers (S1 + S2) first, then pad with bots
-  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 15 });
+  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: shuffle ? 40 : 15 });
   const fixtures = _normalize_fixtures();
   const seen = new Set([String(player_id)]);
   const pool = [];
-  for (const p of realPeers) {
+  const shuf = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  for (const p of (shuffle ? shuf(realPeers) : realPeers)) {
     const pid = String(p.PlayerId);
     if (seen.has(pid)) continue;
     seen.add(pid);
     pool.push({ ...p });
   }
-  for (const fx of fixtures) {
+  for (const fx of (shuffle ? shuf(fixtures) : fixtures)) {
     const pid = String(fx.PlayerId);
     if (seen.has(pid)) continue;
     seen.add(pid);
@@ -2280,7 +2281,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     });
   }
 
-  const [targets, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx);
+  const [targets, ranks] = _round32g_gddh_rows(conn, player_id, state, ctx, key === "gddh.refreshwrestleraceranklist");
   if (key === "gddh.getwrestleraceinfo") {
     return ok({
       ...state,

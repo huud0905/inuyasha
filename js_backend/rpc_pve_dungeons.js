@@ -1593,6 +1593,8 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     box.Status = 1;
     box.IsPass = 1;
     box.HighestHurt = Math.max(_as_int(box.HighestHurt, 0), hurt);
+    state.TotalFights = (Number(state.TotalFights) || 0) + 1;
+    state.MaxHurt = Math.max(Number(state.MaxHurt) || 0, hurt);
     box.RemainCount = Math.max(is_unlimited ? 5 : 0, _as_int(box.RemainCount, 5) - 1);
     state.RemainNum = state.XxbzInfo.RemainNum = Math.max(
         is_unlimited ? 5 : 0,

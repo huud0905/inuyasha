@@ -1722,21 +1722,23 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const pvpFightCount = Math.max(_int(pvpJson.FightCount, 0), _int(pvpJson.TotalFights, 0), _int(pvpJson.WinCount, 0));
     const pvpWinCount = Math.max(_int(pvpJson.WinCount, 0), _int(pvpJson.TotalWins, 0));
     const bddJson = readFeatJson("bddinfo");
-    const bddStars = Math.max(_int(bddJson.TotalStar, 0), _int(bddJson.HistoryMaxStar, 0), _int(bddJson.StarCount, 0));
+    const bddInfoJ = (bddJson.Info && typeof bddJson.Info === "object") ? bddJson.Info : {};
+    const bddStars = Math.max(_int(bddJson.TotalStar, 0), _int(bddJson.HistoryMaxStar, 0), _int(bddJson.StarCount, 0), _int(bddInfoJ.MaxStarCount, 0), _int(bddInfoJ.StarCount, 0), _int(bddJson._WeekStars, 0));
     const zcsfJson = readFeatJson("zcsf");
     const zcsfTotal = Math.max(_int(zcsfJson.TotalZcNum, 0), _int(zcsfJson.ZcNum, 0));
-    const bossJson = readFeatJson("boss");
+    const bossJson = { ...readFeatJson("boss"), ...readFeatJson("boss_battle") };
     const bossFights = Math.max(_int(bossJson.FightCount, 0), _int(bossJson.TotalFights, 0));
-    const bossScore = Math.max(_int(bossJson.Score, 0), _int(bossJson.TotalScore, 0));
+    const bossScore = Math.max(_int(bossJson.Score, 0), _int(bossJson.TotalScore, 0), _int(bossJson.BattleInfo?.JiFen, 0));
     const exploreJson = readFeatJson("explore");
-    const exploreCount = Math.max(_int(exploreJson.TotalCount, 0), _int(exploreJson.ExploreCount, 0));
-    const mystJson = readFeatJson("mystery_shop");
-    const mystRefreshCount = Math.max(_int(mystJson.TotalRefresh, 0), _int(mystJson.RefreshCount, 0));
+    const exploreCount = Math.max(_int(exploreJson.TotalCount, 0), _int(exploreJson.ExploreCount, 0), _int(exploreJson.TotalExplore, 0));
+    const mystRefreshCount = (conn.execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature LIKE 'mystery!_%' ESCAPE '!'", [player_id]).fetchall() || []).reduce((sum, r) => { try { return sum + Math.max(0, _int((JSON.parse(r.data_json ?? r[0]) || {}).Revision, 0)); } catch { return sum; } }, 0);
     const dailyJson = readFeatJson("daily_tasks");
     const dailyProg = dailyJson.Progress || {};
-    const teamDungeonCount = Math.max(_int(dailyProg["18"], 0), _int(readFeatJson("team_battle").FightCount, 0));
-    const secretTreasureFights = Math.max(_int(readFeatJson("secret_treasure").FightCount, 0), _int(dailyProg["20"], 0));
-    const secretTreasureMaxDmg = Math.max(_int(readFeatJson("secret_treasure").MaxDamage, 0), pFap);
+    const teamDungeonCount = Math.max(_int(dailyProg["18"], 0), _int(readFeatJson("teambattle").TotalFights, 0), _int(readFeatJson("team_battle").FightCount, 0));
+    const xxbzJson = readFeatJson("xxbz");
+    const xxbzMaxHurt = Math.max(_int(xxbzJson.MaxHurt, 0), ...(Array.isArray(xxbzJson.XxbzList) ? xxbzJson.XxbzList.map((b) => _int(b?.HighestHurt, 0)) : [0]));
+    const secretTreasureFights = Math.max(_int(xxbzJson.TotalFights, 0), _int(readFeatJson("secret_treasure").FightCount, 0), _int(dailyProg["20"], 0));
+    const secretTreasureMaxDmg = Math.max(xxbzMaxHurt, _int(readFeatJson("secret_treasure").MaxDamage, 0));
 
     const computeProgress = (tid, taskObj) => {
       const conds = apk_full_parity_engine.get_success_target_conditions(tid);

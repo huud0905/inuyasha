@@ -1162,6 +1162,7 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
                 }
             }
             if (fi.FightCount > 0) fi.FightCount -= 1;
+            state.TotalFights = (Number(state.TotalFights) || 0) + 1;
             if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);
             const teams_snapshot = (state.TeamsInfo ?? []).map((member) => ({
                 ...member,

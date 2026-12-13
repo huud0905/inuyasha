@@ -644,6 +644,8 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       ts: now,
     };
 
+    state.TotalFights = (Number(state.TotalFights) || 0) + 1;
+    if (isWin) state.WinCount = (Number(state.WinCount) || 0) + 1;
     save_feature_state(conn, player_id, "pvp", state);
 
     const playerAttrs = [
