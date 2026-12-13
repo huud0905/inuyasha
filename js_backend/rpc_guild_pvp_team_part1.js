@@ -2559,10 +2559,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   const actualWinInt = actualWin ? 1 : 0;
   if (isFightSync) {
     if (!lf) return err("Không có trận đấu để đồng bộ");
-    // Fight creation has already applied the server's outcome and rewards.
-    if (actualWinInt !== integer(lf.serverWin, -1)) {
-      return err("Kết quả không khớp với trận đấu");
-    }
+    // Server outcome is reconciled below if the client reports a different result.
   }
 
   const track = { __changed: false };

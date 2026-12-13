@@ -224,9 +224,18 @@ export function getEventConflictInfo(ev) {
 
 // In-memory fast cache synchronized per-process/DO when config is loaded or updated
 let _liveSysConfig = { ...DEFAULT_SYSTEM_CONFIG };
-let _liveTimedActivities = null;
-let _liveModulesInfo = null;
+let _eventServerCtx = 0;
+const _liveTimedBySid = new Map();
+const _liveModulesBySid = new Map();
 let _liveSyncVersion = Math.floor(Date.now() / 1000);
+
+export function setEventServerContext(id) {
+  _eventServerCtx = mp.safeInt(id, 0);
+}
+
+export function getEventServerContext() {
+  return _eventServerCtx;
+}
 
 export function bumpLiveSyncVersion() {
   _liveSyncVersion = Math.max(_liveSyncVersion + 1, Math.floor(Date.now() / 1000));
@@ -238,7 +247,7 @@ export function getLiveSyncVersion() {
 }
 
 export function getCachedModulesInfo() {
-  return _liveModulesInfo;
+  return _liveModulesBySid.get(_eventServerCtx) ?? null;
 }
 
 function defaultEventsList() {
@@ -562,6 +571,10 @@ function eventTimeRangesOverlap(a, b) {
   return aStart <= bEnd && bStart <= aEnd;
 }
 
+function eventServersOverlap(a, b) {
+  return !a.serverId || !b.serverId || a.serverId === b.serverId;
+}
+
 export function saveAdminEvents(conn, list) {
   const rawList = Array.isArray(list) ? list : [];
   for (let i = 0; i < rawList.length; i += 1) {
@@ -573,6 +586,7 @@ export function saveAdminEvents(conn, list) {
   const clean = rawList
     .map((e, idx) => ({
       id: String(e.id || `evt-${Date.now()}-${idx}`),
+      serverId: Math.max(0, mp.safeInt(e.serverId, 0)),
       moduleSub: mp.safeInt(e.moduleSub, 9300),
       activityId: mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81)),
       activityEnumId: mp.safeInt(e.activityEnumId, mp.safeInt(e.activityId, 81)),
@@ -599,10 +613,11 @@ export function saveAdminEvents(conn, list) {
     }
     const info = getEventConflictInfo(ev);
     const prevList = seenEnabledByKey.get(info.key) || [];
-    const overlapping = prevList.find((prev) => eventTimeRangesOverlap(prev, ev));
+    const overlapping = prevList.find((prev) => eventServersOverlap(prev, ev) && eventTimeRangesOverlap(prev, ev));
     if (overlapping) {
+      const conflictServerId = ev.serverId || overlapping.serverId;
       throw new Error(
-        `Chỉ được bật tối đa 1 sự kiện "${info.label}" trùng khung giờ! Đang xung đột giữa "${overlapping.name}" (${overlapping.startDate} → ${overlapping.endDate}) và "${ev.name}" (${ev.startDate} → ${ev.endDate}). Vui lòng chỉnh lại thời gian không trùng hoặc tắt bớt 1 sự kiện.`
+        `Chỉ được bật tối đa 1 sự kiện "${info.label}" trùng khung giờ! Đang xung đột giữa "${overlapping.name}" (${overlapping.startDate} → ${overlapping.endDate}) và "${ev.name}" (${ev.startDate} → ${ev.endDate}). Vui lòng chỉnh lại thời gian không trùng hoặc tắt bớt 1 sự kiện.${conflictServerId ? ` [Server ${conflictServerId}]` : ""}`
       );
     }
     prevList.push(ev);
@@ -613,10 +628,11 @@ export function saveAdminEvents(conn, list) {
   return clean;
 }
 
-export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
+export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = null) {
+  const sid = serverId == null ? _eventServerCtx : mp.safeInt(serverId, 0);
   const now = nowSec ?? nowTs();
   const cacheable = conn && nowSec === null;
-  const cKey = cacheable ? `${_globalFeatureCacheKey("admin_events")}:${Math.floor(now / 15)}` : "";
+  const cKey = cacheable ? `${_globalFeatureCacheKey("admin_events")}:${Math.floor(now / 15)}:s${sid}` : "";
   if (cacheable && _adminReadCache.activeEvents.key === cKey && _adminReadCache.activeEvents.value) {
     return _adminReadCache.activeEvents.value;
   }
@@ -625,6 +641,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
   const seenConflictKeys = new Set();
   for (const ev of events) {
     if (!ev.enabled) continue;
+    if (sid > 0 && mp.safeInt(ev.serverId, 0) > 0 && mp.safeInt(ev.serverId, 0) !== sid) continue;
     const startTs = parseDateTimeToSec(ev.startDate);
     const endTs = parseDateTimeToSec(ev.endDate);
     if (startTs > 0 && now < startTs) continue;
@@ -669,14 +686,15 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null) {
     }
   }
   if (cacheable) {
-    _liveTimedActivities = out;
+    _liveTimedBySid.set(sid, out);
     _adminReadCache.activeEvents = { key: cKey, value: out };
   }
   return out;
 }
 
 export function getCachedTimedActivityOpenInfo() {
-  if (_liveTimedActivities) return _liveTimedActivities;
+  const cached = _liveTimedBySid.get(_eventServerCtx);
+  if (cached) return cached;
   return getActiveTimedActivityOpenInfo(null);
 }
 
@@ -868,14 +886,15 @@ export function getAdminModules(conn) {
   return result;
 }
 
-export function getEffectiveModulesInfo(conn) {
+export function getEffectiveModulesInfo(conn, serverId = null) {
+  const sid = serverId == null ? _eventServerCtx : mp.safeInt(serverId, 0);
   const cKey = conn
-    ? `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}`
+    ? `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}:s${sid}`
     : "";
   if (conn && _adminReadCache.effectiveModules.key === cKey && Array.isArray(_adminReadCache.effectiveModules.value)) {
     return _adminReadCache.effectiveModules.value;
   }
-  const active = getActiveTimedActivityOpenInfo(conn);
+  const active = getActiveTimedActivityOpenInfo(conn, null, sid);
   const activeKeys = active && typeof active === "object"
     ? Object.keys(active).filter((k) => Array.isArray(active[k]) && active[k].length > 0)
     : [];
@@ -914,17 +933,17 @@ export function getEffectiveModulesInfo(conn) {
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
 
-  _liveModulesInfo = list;
+  _liveModulesBySid.set(sid, list);
   if (conn) {
-    const postKey = `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}`;
+    const postKey = `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}:s${sid}`;
     _adminReadCache.effectiveModules = { key: postKey, value: list };
   }
   return list;
 }
 
-export function getLiveSyncPayload(conn, reason = "sync") {
-  const TimedActivityOpenInfo = getActiveTimedActivityOpenInfo(conn);
-  const ModulesInfo = getEffectiveModulesInfo(conn);
+export function getLiveSyncPayload(conn, reason = "sync", serverId = null) {
+  const TimedActivityOpenInfo = getActiveTimedActivityOpenInfo(conn, null, serverId);
+  const ModulesInfo = getEffectiveModulesInfo(conn, serverId);
   const SystemConfig = getSystemConfig(conn);
   return {
     Version: _liveSyncVersion,

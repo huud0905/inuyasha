@@ -1125,6 +1125,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
     }
 
     // Refresh live admin config, active timed events & modules per RPC from DB RAM
+    const evtSid = session_server_id > 0 ? session_server_id : (player_id ? safeInt(queryOne(conn, "SELECT server_id FROM players WHERE player_id = ?", [player_id])?.server_id, 0) : 0);
+    admin_engine.setEventServerContext(evtSid);
     const liveSysCfg = admin_engine.getSystemConfig(conn);
     admin_engine.getActiveTimedActivityOpenInfo(conn);
     admin_engine.getEffectiveModulesInfo(conn);
@@ -4367,5 +4369,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       statusCode: 500,
       data: formatRpcResponse({}, null, -1, err.message || "Internal Server Error"),
     };
+  } finally {
+    admin_engine.setEventServerContext(0);
   }
 }

@@ -83,7 +83,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r601";
+const APP_VERSION = "r603";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1221,12 +1221,19 @@ async function main() {
 
   function broadcastLiveUpdate(conn, reason = "update") {
     admin_engine.bumpLiveSyncVersion();
-    const payload = admin_engine.getLiveSyncPayload(conn, reason);
-    const encoded = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 99, Data: payload }));
+    const payloadBySid = new Map();
+    const encFor = (sid) => {
+      let e = payloadBySid.get(sid);
+      if (!e) {
+        e = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 99, Data: admin_engine.getLiveSyncPayload(conn, reason, sid) }));
+        payloadBySid.set(sid, e);
+      }
+      return e;
+    };
     let sent = 0;
-    for (const [sock] of chatClients.entries()) {
+    for (const [sock, meta] of chatClients.entries()) {
       try {
-        sock.write(encoded);
+        sock.write(encFor(mp.safeInt(meta?.serverId, 1)));
         sent++;
       } catch {
         chatClients.delete(sock);
@@ -6867,7 +6874,12 @@ async function main() {
         if (pathLower === "/api/live-sync") {
           const syncConn = db.getConnection();
           try {
-            const payload = admin_engine.getLiveSyncPayload(syncConn, "poll");
+            const pidQ = String(parsedUrl.searchParams.get("pid") || "").trim();
+            let sidQ = 0;
+            if (pidQ) {
+              sidQ = mp.safeInt(mp.getPlayerServerId(syncConn, pidQ), 0);
+            }
+            const payload = admin_engine.getLiveSyncPayload(syncConn, "poll", sidQ);
             return sendJson(res, { ok: true, ...payload });
           } finally {
             syncConn.close();

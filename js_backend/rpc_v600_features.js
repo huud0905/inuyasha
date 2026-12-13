@@ -4348,7 +4348,7 @@ function rollGodDomainShopGoods() {
     candidates.push({
       weight,
       Goods: [{ ResourceTypeSub: sub, ModelId: modelId, Count: count }],
-      Consume: [{ ResourceTypeSub: csub, ModelId: cmodel, Count: ccount }],
+      Consume: [{ ResourceTypeSub: csub, ModelId: cmodel, Count: Math.max(1, Math.round(ccount * 0.1)) }],
     });
   }
   if (candidates.length === 0) return buildDefaultGodDomainShopGoods();
@@ -4411,9 +4411,9 @@ function loadGodDomainState(conn, playerId) {
   if (!Array.isArray(st.ShopGoods) || st.ShopGoods.length === 0 || !Array.isArray(st.ShopGoods[0]?.Goods)) {
     st.ShopGoods = buildDefaultGodDomainShopGoods();
   }
-  if (!st.ShopRolled) {
+  if (toInt(st.ShopRolled, 0) < 2) {
     st.ShopGoods = rollGodDomainShopGoods();
-    st.ShopRolled = 1;
+    st.ShopRolled = 2;
     save_feature_state(conn, playerId, "v600_goddomain", st);
   }
   if (st.TeamInfo && typeof st.TeamInfo === "object") {
@@ -5072,7 +5072,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       }
       if (!okSpend) return err(spendErr || "Không đủ tài nguyên làm mới Cửa Hàng Thần Vực");
       st.ShopGoods = rollGodDomainShopGoods();
-      st.ShopRolled = 1;
+      st.ShopRolled = 2;
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok(shopPayload(), spendAv);
     }
