@@ -83,7 +83,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r613";
+const APP_VERSION = "r614";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4494,6 +4494,44 @@ async function main() {
               const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
               const items = admin_engine.searchCatalog(kind, q, lim);
               return { status: 200, data: { ok: true, total: items.length, items } };
+            }
+            if (sub === "events/restore-use" && req.method === "POST") {
+              const rows = Array.isArray(body?.rows) ? body.rows : [];
+              if (!rows.length || rows.length > 5000) {
+                return { status: 400, data: { ok: false, error: "Danh sách rows phải từ 1 đến 5000 dòng" } };
+              }
+              let updated = 0;
+              const skipped = [];
+              for (const r of rows) {
+                const pid = String(r?.playerId ?? "").trim();
+                const useNum = Math.trunc(Number(r?.UseNum));
+                const claimed = Array.isArray(r?.UseClaimed) ? r.UseClaimed.map((x) => Math.trunc(Number(x))).filter((x) => Number.isFinite(x)) : [];
+                if (!pid || !Number.isFinite(useNum) || useNum < 0 || useNum > 9e15) {
+                  skipped.push(pid || "?");
+                  continue;
+                }
+                const row = conn.execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'timed_charge'", [pid]).fetchone();
+                const exists = conn.execute("SELECT 1 FROM players WHERE player_id = ?", [pid]).fetchone();
+                if (!exists) {
+                  skipped.push(pid);
+                  continue;
+                }
+                let st = {};
+                try { st = row ? JSON.parse(row[0] ?? row.data_json) : {}; } catch { st = {}; }
+                // chỉ nâng lên, không bao giờ hạ tiến độ hiện có; hợp nhất cờ đã nhận
+                st.UseNum = Math.max(Math.trunc(Number(st.UseNum) || 0), useNum);
+                st.UseClaimed = [...new Set([...(Array.isArray(st.UseClaimed) ? st.UseClaimed : []), ...claimed])];
+                conn.execute("INSERT INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'timed_charge', ?) ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json", [pid, JSON.stringify(st)]);
+                updated += 1;
+              }
+              admin_engine.appendAuditLog(conn, {
+                action: "events.restore_use",
+                category: "events",
+                summary: `Khôi phục tiến độ Tích Tiêu cho ${updated} người chơi`,
+                detail: { updated, skipped: skipped.length },
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, updated, skipped } };
             }
             if (sub === "events/rewards" && req.method === "GET") {
               const sid = Math.max(0, Math.min(3, Number(parsedUrl.searchParams.get("serverId")) || 0));
