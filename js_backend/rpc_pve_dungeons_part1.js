@@ -1,6 +1,8 @@
 /** Shared PvE helpers and RPC handlers for battle chat, BddInfo, and CrusadeInfo. */
 
 import { nowTs, uuid4 } from "./runtime_env.js";
+import * as admin_engine from "./admin_engine.js";
+import * as mp from "./multiplayer_store.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -557,9 +559,75 @@ export function _normalize_bdd_state(conn, player_id, state, ctx) {
     return state;
 }
 
+function bddWeekKey(nowSec) {
+    const day = Math.floor((Math.floor(nowSec) + 25200) / 86400);
+    return Math.floor((day + 3) / 7);
+}
+
+function bddTrackWeek(state, delta) {
+    const d = Math.max(0, Math.trunc(Number(delta) || 0));
+    if (d <= 0) return;
+    state._WeekStars = (Number(state._WeekStars) || 0) + d;
+    state._WeekAt = nowTs();
+}
+
+function settleBddWeek(conn, wk) {
+    const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "bdd_rank_settled", () => ({ Week: 0 }));
+    const last = Number(st.Week) || 0;
+    if (last >= wk) return;
+    st.Week = wk;
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "bdd_rank_settled", st);
+    if (last <= 0) return;
+
+    const rows = conn.execute(
+        `SELECT player_id
+         FROM player_feature_state
+         WHERE feature='bddinfo'
+           AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
+           AND CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) > 0
+         ORDER BY CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) DESC,
+                  CAST(json_extract(data_json,'$._WeekAt') AS INTEGER) ASC,
+                  player_id ASC
+         LIMIT 10`,
+        [wk - 1],
+    ).fetchall();
+
+    for (const [index, { player_id }] of rows.entries()) {
+        const rank = index + 1;
+        const kc = rank === 1 ? 800 : rank <= 3 ? 500 : 250;
+        const gold = rank === 1 ? 20000000 : rank <= 3 ? 10000000 : 5000000;
+        try {
+            admin_engine.sendRewardMail(conn, {
+                target: String(player_id),
+                title: "Quà Xếp Hạng Mộ Thần Binh Tuần",
+                content: `Chúc mừng! Bạn đạt hạng ${rank} Xếp hạng sao Mộ Thần Binh tuần trước.`,
+                resources: [
+                    { ResourceTypeSub: 1111, ModelId: 0, Count: kc },
+                    { ResourceTypeSub: 1112, ModelId: 0, Count: gold },
+                ],
+            });
+        } catch {
+            continue;
+        }
+    }
+}
+
 function loadBdd(conn, player_id, ctx) {
     const state = load_feature_state(conn, player_id, "bddinfo", _default_bdd_state);
-    return _normalize_bdd_state(conn, player_id, state, ctx);
+    const st = _normalize_bdd_state(conn, player_id, state, ctx);
+    const wk = bddWeekKey(nowTs());
+    try {
+        settleBddWeek(conn, wk);
+    } catch (e) {
+        console.error("settleBddWeek:", e?.message);
+    }
+    if (Number(st._WeekKey) !== wk) {
+        st._WeekKey = wk;
+        st._WeekStars = 0;
+        st._WeekAt = 0;
+        save_feature_state(conn, player_id, "bddinfo", st);
+    }
+    return st;
 }
 
 export function _bdd_response(state) {
@@ -600,6 +668,9 @@ export function _bddinfo_reset(conn, player_id, data, ctx) {
     fresh.Info.MaxThreeFloor = old_info.MaxThreeFloor;
     fresh.Info.ResetCount = reset_count;
     fresh._ResetDay = Math.floor((_now_ts() + 7 * 3600) / 86400);
+    fresh._WeekKey = old_state._WeekKey;
+    fresh._WeekStars = old_state._WeekStars;
+    fresh._WeekAt = old_state._WeekAt;
     fresh.BuyShopInfo = old_state.BuyShopInfo;
     fresh.EquipShopInfo = old_state.EquipShopInfo;
     _normalize_bdd_state(conn, player_id, fresh, ctx);
@@ -722,6 +793,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 
     const info = state.Info;
     info.StarCount += delta_star;
+    bddTrackWeek(state, delta_star);
     info.CanUseStarCount += delta_star;
     info.MaxStarCount = Math.max(info.MaxStarCount, info.StarCount);
     state.Feats += 50;
@@ -788,6 +860,7 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
             const delta = 3 - prev_star;
             node.StarCount = 3;
             info.StarCount += delta;
+            bddTrackWeek(state, delta);
             info.CanUseStarCount += delta;
             swept += 1;
             const node_id = _as_int(node.Id);
@@ -867,6 +940,7 @@ export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
             node.StarCount = 3;
             node.Passed = true;
             info.StarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.StarCount) + delta);
+            bddTrackWeek(state, delta);
             info.CanUseStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.CanUseStarCount) + delta);
             const node_id = _as_int(node.Id);
             for (let d = prev_star + 1; d <= 3; d += 1) {
@@ -985,19 +1059,21 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     }, avatar);
 }
 
-let _bddRankCache = { at: 0, rows: [] };
+let _bddRankCache = { at: 0, week: 0, rows: [] };
 
 export function _bddinfo_ranking(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const now = nowTs();
-    if (_bddRankCache.at === 0 || now - _bddRankCache.at >= 20) {
+    const wk = bddWeekKey(now);
+    if (_bddRankCache.at === 0 || _bddRankCache.week !== wk || now - _bddRankCache.at >= 20) {
         const results = conn.execute(
-            `SELECT player_id, data_json,
-                    CAST(json_extract(data_json, '$.Info.MaxStarCount') AS INTEGER) AS maxStar
+            `SELECT player_id, CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) AS maxStar
              FROM player_feature_state
              WHERE feature = 'bddinfo'
-               AND CAST(json_extract(data_json, '$.Info.MaxStarCount') AS INTEGER) > 0
-             ORDER BY maxStar DESC, player_id ASC LIMIT 50`,
+               AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
+               AND CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) > 0
+             ORDER BY maxStar DESC, CAST(json_extract(data_json,'$._WeekAt') AS INTEGER) ASC, player_id ASC LIMIT 50`,
+            [wk],
         ).fetchall();
         const rows = [];
         for (const { player_id: rowPlayerId, maxStar } of results) {
@@ -1009,13 +1085,13 @@ export function _bddinfo_ranking(conn, player_id, data, ctx) {
                 continue;
             }
         }
-        _bddRankCache = { at: now, rows };
+        _bddRankCache = { at: now, week: wk, rows };
     }
 
     let ranks = _bddRankCache.rows;
     if (ranks.length === 0) {
         const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
-        const maxStar = _as_int(state.Info.MaxStarCount);
+        const maxStar = Number(state._WeekStars) || 0;
         ranks = [{ ...row, Rank: 1, Star: maxStar, TotalStar: maxStar, Score: maxStar * 100, WeekStarCount: maxStar }];
     }
     return ok(ranks);
