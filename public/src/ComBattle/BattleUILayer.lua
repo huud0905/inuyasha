@@ -409,6 +409,16 @@ function BattleUILayer:getCoinReward()
             total = total + math.max(0, (tonumber(v.config.mHP) or 0) - (tonumber(v.config.cHP) or 0))
         end
     end
+    if total <= 0 then
+        local stats = BattleData.game and BattleData.game.lastBattleStats
+        if type(stats) == "table" and type(stats.ally) == "table" then
+            local sum = 0
+            for _, e in pairs(stats.ally) do
+                if type(e) == "table" then sum = sum + math.max(0, tonumber(e.dmg) or 0) end
+            end
+            total = sum
+        end
+    end
     if BattleData.stage.treasureId and BattleData.stage.treasureId ~= 0 then
         --基础奖励
         local baseReward = 0
