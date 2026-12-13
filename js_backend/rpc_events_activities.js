@@ -2122,11 +2122,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const window = admin_engine.getActiveEventWindow(conn, { activityId: reqActId, moduleSubs }, end_time);
       return { strict: window.start >= _STRICT_CHARGE_CUTOFF, start: window.start, end: window.end };
     };
-    const singleTiers = rewardTable(conn, "charge.single", {});
+    const singleTiers = rewardTable(conn, "charge.single", {}, admin_engine.getEventServerContext());
     // 11 split tiers (20k / 50k / 100k / 150k / 200k / 300k / 500k / 700k / 1Tr / 1.5Tr / 2Tr) with Equip, Gems, Barriers & Pets
-    const totalTiers = rewardTable(conn, "charge.total", {});
+    const totalTiers = rewardTable(conn, "charge.total", {}, admin_engine.getEventServerContext());
     // 8-tier Tích Tiêu with Equip, Gems, Barriers, Pets, and Heroes.
-    const useTiers = rewardTable(conn, "charge.use", {});
+    const useTiers = rewardTable(conn, "charge.use", {}, admin_engine.getEventServerContext());
     if (key.endsWith(".getchargedaysinfo")) {
       const daysEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4405, 6305, 6405] }, end_time);
       const todayVn = Math.floor((now + 7 * 3600) / 86400);

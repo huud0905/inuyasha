@@ -1,5 +1,6 @@
 import * as mp from "./multiplayer_store.js";
 import { EVENT_REWARD_TABLES } from "./event_reward_defaults.js";
+import { SERVER_REWARD_DEFAULTS } from "./event_reward_server_defaults.js";
 
 const STATE_KEY = "event_reward_overrides";
 const SCHEDULE_KEY = "event_reward_schedule";
@@ -284,7 +285,9 @@ function describe(key, spec, overrides, helpers) {
   };
 }
 
-export function rewardTable(conn, key, helpers) {
+export function rewardTable(conn, key, helpers, serverId = 0) {
+  const serverTable = SERVER_REWARD_DEFAULTS[String(Number(serverId) || 0)]?.[key];
+  if (serverTable) return structuredClone(serverTable);
   const defaults = tableSpec(key).build(helpers);
   const value = currentValue(key, loadOverrides(conn), adminValue(key, defaults)).value;
   if (key !== "hopetree.days") return value;
