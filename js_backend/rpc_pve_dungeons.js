@@ -1379,7 +1379,7 @@ function _normalize_xxbz_state(state) {
         if (entry.StageId === undefined) entry.StageId = tid;
         if (entry.DrawnMaxNum === undefined) entry.DrawnMaxNum = 0;
         if (entry.HighestHurt === undefined) entry.HighestHurt = 0;
-        if (entry.RemainCount === undefined) entry.RemainCount = Math.max(0, _as_int(state.RemainNum, 5));
+        if (entry.RemainCount === undefined) entry.RemainCount = 5;
         const emid = _as_int(entry.EnemyModelId, 0);
         if (_BDD_PROTAGONIST_AND_CN_MODELS.has(emid) || emid <= 0) {
             entry.EnemyModelId = apk_full_parity_engine.pick_authentic_enemy_model("xxbz", tid, {});
@@ -1398,7 +1398,7 @@ function _normalize_xxbz_state(state) {
                 IsDraw: 0,
                 DrawnMaxNum: 0,
                 HighestHurt: 0,
-                RemainCount: Math.max(0, _as_int(state.RemainNum, 5)),
+                RemainCount: 5,
                 EnemyModelId: apk_full_parity_engine.pick_authentic_enemy_model("xxbz", tid, {}),
                 EnemyLv: 20 + tid * 5,
             });
@@ -1406,11 +1406,42 @@ function _normalize_xxbz_state(state) {
     }
     normalized.sort((a, b) => _as_int(a.TreasureId, 0) - _as_int(b.TreasureId, 0));
     state.XxbzList = normalized;
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const day = Math.floor((nowSec + 7 * 3600) / 86400);
+    if (state.ResetDay !== day) {
+        state.ResetDay = day;
+        state.BuyCount = 0;
+        if (state.XxbzInfo) {
+            state.XxbzInfo.BuyCount = 0;
+        }
+        for (const box of state.XxbzList) {
+            box.RemainCount = 5;
+            box.HighestHurt = 0;
+            box.DrawnMaxNum = 0;
+            box.IsPass = 0;
+            box.IsDraw = 0;
+            box.Status = 0;
+        }
+    }
+
+    state.RemainNum = Math.max(
+        temp_unlimited_config.is_unlimited() ? 5 : 0,
+        ...state.XxbzList.map((b) => Math.max(0, _as_int(b.RemainCount, 0))),
+    );
+    if (state.XxbzInfo) {
+        state.XxbzInfo.RemainNum = state.RemainNum;
+    }
     return state;
 }
 
 function _xxbz_getinfo(conn, player_id, data, ctx) {
-    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
+    const state = load_feature_state(conn, player_id, "xxbz", _default_xxbz_state);
+    const reset_day = state.ResetDay;
+    _normalize_xxbz_state(state);
+    if (state.ResetDay !== reset_day) {
+        save_feature_state(conn, player_id, "xxbz", state);
+    }
     return ok({
         CooledTime: state.CooledTime,
         RemainNum: state.RemainNum,
@@ -1499,7 +1530,12 @@ function _build_xxbz_boss_fight_info(conn, player_id, box_id, box, ctx) {
 }
 
 function _xxbz_getfightinfo(conn, player_id, data, ctx) {
-    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
+    const state = load_feature_state(conn, player_id, "xxbz", _default_xxbz_state);
+    const reset_day = state.ResetDay;
+    _normalize_xxbz_state(state);
+    if (state.ResetDay !== reset_day) {
+        save_feature_state(conn, player_id, "xxbz", state);
+    }
     const box_id = _as_int(_arg(data, 0), 1);
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
@@ -1513,15 +1549,16 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
 
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
-    if (!temp_unlimited_config.is_unlimited() && _as_int(state.RemainNum, 0) <= 0) {
-        return err("Đã hết lượt khiêu chiến hôm nay!");
-    }
+    const is_unlimited = temp_unlimited_config.is_unlimited();
     let hurt = Math.max(0, _as_int(_arg(data, 3), 0));
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
         return err("Không tìm thấy rương tương ứng!");
     }
-    if (!temp_unlimited_config.is_unlimited()) {
+    if (!is_unlimited && _as_int(box.RemainCount, 0) <= 0) {
+        return err("Đã hết lượt khiêu chiến hôm nay!");
+    }
+    if (!is_unlimited) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
         const damagePerRound = fighters.reduce((sum, fighter) => sum + fighter.AP * 1.55 * 1.5, 0);
         const maxPlausible = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
@@ -1533,13 +1570,11 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     box.Status = 1;
     box.IsPass = 1;
     box.HighestHurt = Math.max(_as_int(box.HighestHurt, 0), hurt);
-    box.RemainCount = Math.max(0, _as_int(box.RemainCount, 5) - 1);
-    if (temp_unlimited_config.is_unlimited()) {
-        state.RemainNum = Math.max(5, _as_int(state.RemainNum, 5));
-    } else {
-        state.RemainNum = Math.max(0, _as_int(state.RemainNum, 0) - 1);
-    }
-    state.XxbzInfo.RemainNum = state.RemainNum;
+    box.RemainCount = Math.max(is_unlimited ? 5 : 0, _as_int(box.RemainCount, 5) - 1);
+    state.RemainNum = state.XxbzInfo.RemainNum = Math.max(
+        is_unlimited ? 5 : 0,
+        ...state.XxbzList.map((b) => Math.max(0, _as_int(b.RemainCount, 0))),
+    );
     state.XxbzInfo.CurrBoxId = box.Id;
 
     const reward_groups = _xxbz_hurt_rewards(_as_int(box.TreasureId, 1), hurt);
@@ -1629,14 +1664,16 @@ function _xxbzinfo_buycount(conn, player_id, data, ctx) {
     }
 
     state.BuyCount = _as_int(state.BuyCount, 0) + 1;
-    state.RemainNum = _as_int(state.RemainNum, 0) + 1;
     state.XxbzInfo.BuyCount = state.BuyCount;
-    state.XxbzInfo.RemainNum = state.RemainNum;
     for (const b of state.XxbzList) {
         if (tid === 0 || _as_int(b.TreasureId ?? b.Id) === tid) {
             b.RemainCount = _as_int(b.RemainCount, 0) + 1;
         }
     }
+    state.RemainNum = state.XxbzInfo.RemainNum = Math.max(
+        temp_unlimited_config.is_unlimited() ? 5 : 0,
+        ...state.XxbzList.map((b) => Math.max(0, _as_int(b.RemainCount, 0))),
+    );
     save_feature_state(conn, player_id, "xxbz", state);
     return ok(
         {
