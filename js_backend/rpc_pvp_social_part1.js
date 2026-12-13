@@ -328,6 +328,7 @@ export function _default_pvp_state() {
   }
   return {
     Rank: 7,
+    RankAssigned: false,
     HistoryMaxRank: 7,
     HistoryMaxStep: 1,
     RefreshDate: now,
@@ -476,6 +477,18 @@ export function _build_arena_view(conn, player_id, state, ctx) {
 export function _handle_pvp(conn, player_id, key, data, ctx) {
   const now = nowTs();
   const state = load_feature_state(conn, player_id, "pvp", _default_pvp_state);
+  if (state.RankAssigned === false) {
+    try {
+      const agg = conn.execute("SELECT MAX(CAST(json_extract(data_json,'$.Rank') AS INTEGER)) AS m, COUNT(*) AS c FROM player_feature_state WHERE feature = 'pvp' AND player_id != ?", [player_id]).fetchone();
+      const m = _safe_int(agg?.m, 0);
+      const c = _safe_int(agg?.c, 0);
+      const newRank = Math.max(m, c) + 1;
+      state.Rank = newRank;
+      state.HistoryMaxRank = newRank;
+    } catch {}
+    state.RankAssigned = true;
+    save_feature_state(conn, player_id, "pvp", state);
+  }
   const shopNorm = _normalize_pvp_shop_info(state.PVPShopInfo, now);
   if (shopNorm.changed) {
     state.PVPShopInfo = shopNorm.list;
