@@ -5019,13 +5019,17 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok(shopPayload());
     }
     if (method === "refreshgoddomainshop") {
-      const payType = toInt(arg(data, 0, 1), 1);
+      const rawPay = arg(data, 0, undefined);
+      const payType = toInt(rawPay, 1);
       const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
-      const costStr =
-        payType === 2
-          ? String(gdCfg.refreshUseDiamond || "1111,0,20")
-          : String(gdCfg.refreshUseResource || "1605,16050010,1");
-      const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx);
+      const resourceCost = String(gdCfg.refreshUseResource || "1605,16050010,1");
+      const diamondCost = String(gdCfg.refreshUseDiamond || "1111,0,20");
+      let [okSpend, spendAv, spendErr] = spend_resource_str(
+        conn, playerId, rawPay !== undefined && payType === 2 ? diamondCost : resourceCost, ctx
+      );
+      if (rawPay === undefined && !okSpend) {
+        [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diamondCost, ctx);
+      }
       if (!okSpend) return err(spendErr || "Không đủ tài nguyên làm mới Cửa Hàng Thần Vực");
       st.ShopGoods = st.ShopGoods.map((g) => ({ ...g, IfCanBuy: 1 }));
       save_feature_state(conn, playerId, "v600_goddomain", st);
