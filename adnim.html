@@ -3399,12 +3399,12 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.109</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.110</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
         <span class="badge ok" id="hdr-global-scope-badge" style="display:none;white-space:nowrap;flex-shrink:0;" title="Mục này luôn áp dụng đồng bộ cho TẤT CẢ máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> Áp dụng tất cả Server</span>
-        <button class="btn btn-sm btn-gold topbar-icon-btn topbar-desktop-only" id="btn-sync-all-clusters" type="button" title="Lưu & đồng bộ toàn bộ cấu hình (Máy chủ, Sự kiện, Giftcode, Thông báo, Tính năng, Hệ thống) sang TẤT CẢ máy chủ" aria-label="Lưu & đồng bộ toàn bộ máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg></button>
+
         <button class="btn btn-sm btn-danger topbar-icon-btn topbar-desktop-only" id="btn-restart-topbar" type="button" title="Khởi động lại máy chủ đang chọn (hoặc toàn bộ nếu đang chọn Tất cả máy chủ)" aria-label="Khởi động lại máy chủ"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <label class="adv-toggle-pill topbar-icon-btn topbar-desktop-only" title="Bật/Tắt hiện mã kỹ thuật (Nâng cao)" aria-label="Hiện mã kỹ thuật (Nâng cao)">
           <input type="checkbox" id="toggle-adv-global" style="display:none;">
@@ -5866,7 +5866,8 @@
       let savedApi = sessionStorage.getItem("inu_admin_api");
       if (savedApi && savedApi.includes("workers.dev")) savedApi = null;
       let API_BASE = savedApi ?? defaultApiBase;
-      let ALL_CLUSTERS_MODE = sessionStorage.getItem("inu_admin_all_clusters") === "1";
+      let ALL_CLUSTERS_MODE = false;
+      try { sessionStorage.removeItem("inu_admin_all_clusters"); } catch {}
       let ADMIN_KEY = sessionStorage.getItem("inu_admin_key") || "";
       let DASH = null;
       let rwCart = [];
@@ -7071,7 +7072,7 @@
 
         try {
           const pathOnly = String(path || "").split("?")[0].replace(/^\/+/, "");
-          const alwaysGlobalPrefixes = ["events", "giftcodes", "modules"];
+          const alwaysGlobalPrefixes = [];
           const isAlwaysGlobalMutation =
             isMutation &&
             alwaysGlobalPrefixes.some((pf) => pathOnly === pf || pathOnly.startsWith(pf + "/"));
@@ -7743,7 +7744,7 @@
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         targetPane.classList.add("active");
         if (tabName === "eventrewards") eventRewardEditor.load();
-        const isGlobalAllTab = tabName === "events" || tabName === "eventrewards" || tabName === "giftcodes" || tabName === "modules" || tabName === "charges";
+        const isGlobalAllTab = false;
         const hdrClusterSel = $("hdr-cluster-select");
         const hdrGlobalBadge = $("hdr-global-scope-badge");
         if (hdrClusterSel) hdrClusterSel.style.display = isGlobalAllTab ? "none" : "";
@@ -11675,7 +11676,7 @@
       if (!sel) return;
       const curBase = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
       const clusters = getKnownClusters();
- const allOpt = `<option value="__all__"${ALL_CLUSTERS_MODE ? "selected": ""}>Tất cả máy chủ</option>`;
+ const allOpt = "";
       const clusterOpts = clusters
  .map((c) =>`<option value="${esc(c.url)}"${!ALL_CLUSTERS_MODE && c.url === curBase ? "selected": ""}>${esc(c.label)}</option>`)
         .join("");

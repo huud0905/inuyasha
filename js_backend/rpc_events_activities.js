@@ -166,15 +166,18 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
     ChargeDays: 0, ChargeNum: 0, MaxSingle: 0, LastChargeDay: -1,
     UseNum: 0, AccumDays: 1, DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
   });
-  tc.UseNum = _int(tc.UseNum, 0) + amt;
+  const useEp = _eventEpoch(conn, player_id, "use", [4403, 6309, 6409], () => { tc.UseNum = 0; tc.UseClaimed = []; });
+  if (useEp.active) tc.UseNum = _int(tc.UseNum, 0) + amt;
   _save(conn, player_id, "timed_charge", tc);
 
   // 2. HopeTree (Cây Nguyện Ước) cumulative diamond spend
+  _eventEpoch(conn, player_id, "hope_tree", [4409], () => _epochResetFeature(conn, player_id, "hope_tree"));
   const ht = _state(conn, player_id, "hope_tree", { Num: 0, ClaimedDays: [] });
   ht.Num = _int(ht.Num, 0) + amt;
   _save(conn, player_id, "hope_tree", ht);
 
   // 3. TimedCriticalInfo (Nhiệm vụ giới hạn) spend tracking
+  _eventEpoch(conn, player_id, "timed_critical", [4700], () => _epochResetFeature(conn, player_id, "timed_critical"));
   const crit = _state(conn, player_id, "timed_critical", { SpendAccum: 0, Tasks: null, ClaimedIds: [] });
   crit.SpendAccum = _int(crit.SpendAccum, 0) + amt;
   if (Array.isArray(crit.Tasks)) {
@@ -296,6 +299,23 @@ function _state(conn, player_id, feature, initial = null) {
 
 function _save(conn, player_id, feature, state) {
   save_feature_state(conn, player_id, feature, state);
+}
+
+function _eventEpoch(conn, player_id, group, moduleSubs, resetFn) {
+  const win = admin_engine.getActiveEventWindow(conn, { moduleSubs }, null);
+  if (!win || !win.start) return { active: false, reset: false };
+  const ep = _state(conn, player_id, "event_epochs", {});
+  const prev = ep[group];
+  if (prev === win.start) return { active: true, reset: false };
+  ep[group] = win.start;
+  _save(conn, player_id, "event_epochs", ep);
+  if (prev === undefined) return { active: true, reset: false };
+  resetFn();
+  return { active: true, reset: true };
+}
+
+function _epochResetFeature(conn, player_id, feature) {
+  conn.execute("DELETE FROM player_feature_state WHERE player_id = ? AND feature = ?", [player_id, feature]);
 }
 
 function _player_level(conn, player_id) {
@@ -2006,6 +2026,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Timed critical tasks.
   if (key.startsWith("timedcriticalinfo.")) {
     const feature = "timed_critical";
+    _eventEpoch(conn, player_id, "timed_critical", [4700], () => _epochResetFeature(conn, player_id, feature));
     const critRewards = rewardTable(conn, "critical.tasks", { _reward_entry });
     const defaultCritTasks = () => [
       {
@@ -2074,6 +2095,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Prayer tree.
   if (key.startsWith("timedhopetreeinfo.")) {
     const feature = "hope_tree";
+    _eventEpoch(conn, player_id, "hope_tree", [4409], () => _epochResetFeature(conn, player_id, feature));
     let state = _state(conn, player_id, feature, { Num: 0, ClaimedDays: [] });
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
     const needPerStep = 500;
@@ -2256,6 +2278,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return _claim_res(feature, state, tier.res.map((r) => _reward_entry(r.ResourceTypeSub, r.Count, r.ModelId)), { Id: tier.Id });
     }
     if (key.endsWith(".getusetotalinfo")) {
+      _eventEpoch(conn, player_id, "use", [4403, 6309, 6409], () => {
+        state.UseNum = 0;
+        state.UseClaimed = [];
+        _save(conn, player_id, feature, state);
+      });
       const reqActId = _int(_arg(args, 0, 0), 0);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4403, 6309, 6409] }, end_time);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
@@ -2274,6 +2301,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       });
     }
     if (key.endsWith(".drawusetotalreward")) {
+      _eventEpoch(conn, player_id, "use", [4403, 6309, 6409], () => {
+        state.UseNum = 0;
+        state.UseClaimed = [];
+        _save(conn, player_id, feature, state);
+      });
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4403, 6309, 6409] }, end_time);
       if (_eventClosed(useEnd, now)) return err("Sự kiện đã kết thúc");
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
@@ -2389,6 +2421,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // TimedChargeGift (TimedChargeGiftLayer -> GetChargeGiftInfo / ReceiveChargeGift).
   if (key.startsWith("timedchargegift.")) {
     const feature = "timed_charge_gift";
+    _eventEpoch(conn, player_id, "timed_charge_gift", [4429, 6314, 6414], () => _epochResetFeature(conn, player_id, feature));
     const todayVn = Math.floor((now + 7 * 3600) / 86400);
     let state = _state(conn, player_id, feature, { QualCounts: {}, ClaimedIds: [], LastResetDay: todayVn });
     if (_int(state.LastResetDay, -1) !== todayVn) {
@@ -2492,6 +2525,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // TimedLimitExchange (TimedExchange.lua -> GetInfo / Exchange).
   if (key.startsWith("timedlimitexchange.")) {
     const feature = "timed_limit_exchange";
+    _eventEpoch(conn, player_id, "timed_limit_exchange", [4406, 6303, 6403], () => _epochResetFeature(conn, player_id, feature));
     const sid = mp.getPlayerServerId(conn, player_id);
     const sharedEx = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_exchange", () => ({ globalUsed: {} }));
     if (!sharedEx.globalUsed || typeof sharedEx.globalUsed !== "object") sharedEx.globalUsed = {};
@@ -2609,6 +2643,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // TimedChargeScore (TimedPointsMallLayer -> GetRewardList / BuyGoods).
   if (key.startsWith("timedchargescore.")) {
     const feature = "timed_charge_score";
+    _eventEpoch(conn, player_id, "timed_charge_score", [4428, 6311, 6411], () => _epochResetFeature(conn, player_id, feature));
     let state = _state(conn, player_id, feature, { Score: 0, Bought: {}, RankRewardClaimed: false });
     if (!state.Bought || typeof state.Bought !== "object") state.Bought = {};
     // Expanded 11-item Points Mall (includes Red Equip, Red Gem/Rune, 6-Star Pet & Red God Hero)
@@ -2788,6 +2823,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
   if (key.startsWith("timedluckdrawinfo.")) {
     const feature = "timed_luck_draw";
+    _eventEpoch(conn, player_id, "timed_luck_draw", [4412, 6304, 6404], () => _epochResetFeature(conn, player_id, feature));
     let state = _state(conn, player_id, feature, { Draws: 0, Integral: 0 });
     const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
     const playerName = pRow?.[0] || "Người Chơi";
@@ -2921,6 +2957,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (!isActive) return err(_UNAVAILABLE);
     }
     const feature = `timed_money_tree_${enumId}`;
+    _eventEpoch(conn, player_id, feature, [4432, 6305, 6405], () => _epochResetFeature(conn, player_id, feature));
     const RELATION_COSTS = [50, 75, 100, 125, 150];
     const RELATION = RELATION_COSTS.map((c) => ({ Use: `1111,0,${c}` }));
     const SHOW_REWARDS = rewardTable(conn, "tree.show", {});
@@ -3373,6 +3410,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Smash eggs.
   if (key.startsWith("timedsmashingeggsinfo.")) {
     const feature = "smashing_eggs";
+    _eventEpoch(conn, player_id, "smashing_eggs", [4426, 6306, 6406], () => _epochResetFeature(conn, player_id, feature));
     const eggEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4426, 6306, 6406] }, end_time);
     const eggPool = rewardTable(conn, "egg.pool", {});
     let state = _state(conn, player_id, feature, { Draws: 0, Records: [] });
@@ -3428,6 +3466,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Timed equipment recruitment (Thần Binh Giới Hạn — TimedRecruitEquipLayer).
   if (key.startsWith("timedxssbinfo.")) {
     const feature = "timed_xssb";
+    _eventEpoch(conn, player_id, "timed_xssb", [4410], () => _epochResetFeature(conn, player_id, feature));
     const xssbEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4410] }, end_time);
     const creditTiers = rewardTable(conn, "xssb.credit", {});
     const rankRewards = rewardTable(conn, "xssb.rank", {});
@@ -3527,6 +3566,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Limited-time purchase activities (TimeSpikeKingLayer).
   if (key.startsWith("timesmiaosha.")) {
     const feature = "times_miaosha";
+    _eventEpoch(conn, player_id, "times_miaosha", [4431, 6314, 6414], () => _epochResetFeature(conn, player_id, feature));
     const spikeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4431, 6314, 6414] }, end_time);
     const spikeCatalog = rewardTable(conn, "spike.shop", {});
     let state = _state(conn, player_id, feature, { Received: {} });
