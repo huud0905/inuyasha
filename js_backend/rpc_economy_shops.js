@@ -1,4 +1,6 @@
 import { nowTs, uuid4, getR25Config, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
+import * as admin_engine from "./admin_engine.js";
+import * as mp from "./multiplayer_store.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -608,6 +610,49 @@ function orangeTreasureDebrisIds() {
     return _orangeTreasureDebrisIds;
 }
 
+function bossWeekKey(nowSec) {
+    const day = Math.floor((Math.floor(nowSec) + 25200) / 86400);
+    return Math.floor((day + 3) / 7);
+}
+
+function settleBossWeek(conn, wk) {
+    const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "boss_rank_settled", () => ({ Week: 0 }));
+    const last = Number(st.Week) || 0;
+    if (last >= wk) return;
+    st.Week = wk;
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "boss_rank_settled", st);
+    if (last <= 0) return;
+
+    const prev = wk - 1;
+    const results = conn.execute(
+        `SELECT player_id, CAST(json_extract(data_json,'$.BattleInfo.WeekJiFen') AS INTEGER) AS jifen
+         FROM player_feature_state
+         WHERE feature='boss_battle'
+           AND CAST(json_extract(data_json,'$.BattleInfo.WeekKey') AS INTEGER) = ?
+           AND CAST(json_extract(data_json,'$.BattleInfo.WeekJiFen') AS INTEGER) > 0
+         ORDER BY jifen DESC, player_id ASC LIMIT 10`,
+        [prev],
+    ).fetchall();
+    const debrisIds = orangeTreasureDebrisIds();
+    if (debrisIds.length === 0) return;
+
+    for (const [index, { player_id }] of results.entries()) {
+        const rank = index + 1;
+        const qty = rank === 1 ? 10 : rank <= 3 ? 6 : 3;
+        const id = debrisIds[Math.floor(Math.random() * debrisIds.length)];
+        try {
+            admin_engine.sendRewardMail(conn, {
+                target: String(player_id),
+                title: "Quà Xếp Hạng Yêu Vương Tuần",
+                content: `Chúc mừng! Bạn đạt hạng ${rank} Xếp hạng Yêu Vương tuần trước.`,
+                resources: [{ ResourceTypeSub: 1503, ModelId: id, Count: qty }],
+            });
+        } catch {
+            continue;
+        }
+    }
+}
+
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
     const BOSS_POOL = [
@@ -651,6 +696,17 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         info.NextBoss = { NCount: 5, BossModelId: 12010055 };
     }
     let stateMutated = false;
+    const wkNow = bossWeekKey(now);
+    try {
+        settleBossWeek(conn, wkNow);
+    } catch (e) {
+        console.error("settleBossWeek:", e?.message);
+    }
+    if (Number(info.WeekKey) !== wkNow) {
+        info.WeekKey = wkNow;
+        info.WeekJiFen = 0;
+        stateMutated = true;
+    }
 
     const buyDay = Math.floor((now + 7 * 3600) / 86400);
     if (!temp_unlimited_config.is_unlimited() && state.BuyDay !== buyDay) {
@@ -699,11 +755,13 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         case "jifenranking": {
             if (_yvRankCache.at === 0 || now - _yvRankCache.at >= 20) {
                 const results = conn.execute(
-                    `SELECT player_id, CAST(json_extract(data_json, '$.BattleInfo.JiFen') AS INTEGER) AS jifen
+                    `SELECT player_id, CAST(json_extract(data_json, '$.BattleInfo.WeekJiFen') AS INTEGER) AS jifen
                      FROM player_feature_state
                      WHERE feature = 'boss_battle'
-                       AND CAST(json_extract(data_json, '$.BattleInfo.JiFen') AS INTEGER) > 0
+                       AND CAST(json_extract(data_json, '$.BattleInfo.WeekKey') AS INTEGER) = ?
+                       AND CAST(json_extract(data_json, '$.BattleInfo.WeekJiFen') AS INTEGER) > 0
                      ORDER BY jifen DESC, player_id ASC LIMIT 50`,
+                    [wkNow],
                 ).fetchall();
                 const rows = [];
                 for (const [index, { player_id: rowPlayerId, jifen }] of results.entries()) {
@@ -719,7 +777,11 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             }
             if (_yvRankCache.rows.length === 0) {
                 const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
-                return ok([Object.assign(row, { Id: 1, JiFen: info.JiFen, IsSelf: 1 })]);
+                return ok([Object.assign(row, {
+                    Id: 1,
+                    JiFen: Number(info.WeekKey) === wkNow ? (Number(info.WeekJiFen) || 0) : 0,
+                    IsSelf: 1,
+                })]);
             }
             return ok(_yvRankCache.rows.map((row) => Object.assign({}, row, {
                 IsSelf: String(row.PlayerId) === String(player_id) ? 1 : 0,
@@ -849,6 +911,7 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             const baseJifen = (isFullFight ? 250 : 100) + (bossAlive ? 0 : 200);
             const jifenGain = baseJifen * doubleMult;
             info.JiFen += jifenGain;
+            info.WeekJiFen = (Number(info.WeekJiFen) || 0) + jifenGain;
 
             const rewards = [_round32g_reward()];
             if (!bossAlive) {
