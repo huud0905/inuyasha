@@ -3621,16 +3621,56 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
 
   if (key === "gddh.onekeychallenge") {
+    const state = load_feature_state(conn, playerId, "gddh", () => ({}));
+    const unlimited = temp_unlimited_config.is_unlimited();
+    let n = unlimited ? 5 : Math.max(0, toInt(state.RankCount, 10));
+    if (n <= 0) return err("Không đủ lượt khiêu chiến Võ Đấu");
+
+    let staAv = {};
+    if (!unlimited) {
+      const row = conn.execute("SELECT sta FROM players WHERE player_id = ?", [playerId]).fetchone();
+      n = Math.min(n, Math.floor(toInt(row?.sta, 0) / 2));
+      if (n <= 0) return err("Không đủ Tinh lực để khiêu chiến Võ Đấu");
+      const [okSta, spentAv] = spend_currency(conn, playerId, "sta", 2 * n);
+      if (!okSta) return err("Không đủ Tinh lực để khiêu chiến Võ Đấu");
+      staAv = spentAv;
+    }
+
+    const addIntegral = 10 * n;
+    state.Integral = toInt(state.Integral, 100) + addIntegral;
+    state.GDDHCoin = toInt(state.GDDHCoin, 500) + 2 * n;
+    if (!unlimited) state.RankCount = toInt(state.RankCount, 10) - n;
+
     const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
-    const gddhSt = load_feature_state(conn, playerId, "v600_gddh_onekey", () => ({ Day: 0, Count: 0 }));
-    const usedToday = toInt(gddhSt.Day, 0) === vnDay ? toInt(gddhSt.Count, 0) : 0;
-    if (usedToday >= 5) return err("Đã hết lượt khiêu chiến nhanh hôm nay");
-    gddhSt.Day = vnDay;
-    gddhSt.Count = usedToday + 1;
-    save_feature_state(conn, playerId, "v600_gddh_onekey", gddhSt);
-    const reward = buildBasicReward(25000, 16050001, 5, 1605);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
-    return ok({ IntervalNum: 150, BaseGetGameResourceList: [reward] }, av);
+    if (toInt(state.DailyAttackDay, 0) !== vnDay) {
+      state.DailyAttackDay = vnDay;
+      state.DailyAttackCount = 0;
+      state.DailyAttackRewarded = [];
+      state.ClaimedRewardIds = [];
+    }
+
+    state.DailyAttackCount = toInt(state.DailyAttackCount, 0) + n;
+    state.PerRankCount = state.DailyAttackCount;
+    if (!Array.isArray(state.DailyAttackRewarded)) state.DailyAttackRewarded = [];
+    if (!Array.isArray(state.ClaimedRewardIds)) state.ClaimedRewardIds = [];
+    const milestones = [5, 15, 25];
+    for (const id of milestones) {
+      if (state.DailyAttackCount >= id && !state.DailyAttackRewarded.includes(id)) {
+        state.DailyAttackRewarded.push(id);
+      }
+    }
+    state.ReceiveIdList = milestones.filter(
+      (id) => state.DailyAttackCount >= id && !state.ClaimedRewardIds.includes(id)
+    );
+    save_feature_state(conn, playerId, "gddh", state);
+
+    return ok({
+      IntervalNum: addIntegral,
+      AddIntegral: addIntegral,
+      RankCount: state.RankCount,
+      ReceiveIdList: state.ReceiveIdList,
+      BaseGetGameResourceList: [],
+    }, { ...(staAv || {}), GDDHCoin: state.GDDHCoin });
   }
 
   if (key === "pvpinter.getslotformations" || key === "pvpinter.formation" || key === "slot.getslotformations") {
