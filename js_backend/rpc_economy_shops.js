@@ -591,6 +591,23 @@ export function _round32g_config(name) {
 let _yvRankCache = { at: 0, rows: [] };
 let _nmRankCache = { at: 0, rows: [] };
 
+let _orangeTreasureDebrisIds = null;
+
+function orangeTreasureDebrisIds() {
+    if (_orangeTreasureDebrisIds !== null) return _orangeTreasureDebrisIds;
+    try {
+        _orangeTreasureDebrisIds = [...new Set(
+            Object.values(loadCfg("TreasureModel.json").items || {})
+                .filter(row => Number(row.quality) === 16)
+                .flatMap(row => row.debrisModelIds)
+                .filter(id => Number.isInteger(id) && id > 0)
+        )];
+    } catch {
+        _orangeTreasureDebrisIds = [];
+    }
+    return _orangeTreasureDebrisIds;
+}
+
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
     const BOSS_POOL = [
@@ -838,6 +855,11 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 info.NextBoss.NCount = Math.max(0, (Number(info.NextBoss.NCount) || 5) - 1);
                 const killGold = Math.max(2000, Number(boss.DropResource?.Num || 2000));
                 rewards.push(_round32g_reward(killGold, 1, 16050065));
+                const debrisIds = orangeTreasureDebrisIds();
+                if (debrisIds.length > 0 && Math.random() < 0.35) {
+                    const id = debrisIds[Math.floor(Math.random() * debrisIds.length)];
+                    rewards.push({ TreasureDebris: [{ ResourceTypeSub: 1503, ModelId: id, GoodsModelId: id, TreasureDebrisModelId: id, Num: 1, Count: 1 }] });
+                }
             }
             return _round32g_claim(conn, player_id, ctx, feature, state, {
                 HurtValue: reportedDamage,
