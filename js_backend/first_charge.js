@@ -81,6 +81,14 @@ export function maxSinglePaidVnd(state) {
   return paidAmountsVnd(state).reduce((max, paid) => Math.max(max, paid), 0);
 }
 
+export function singlePaidAmountsVnd(state) {
+  return paidAmountsVnd(state);
+}
+
+export function singlePaidAmountsVndInWindow(state, startTs, endTs) {
+  return paidAmountsVndInWindow(state, startTs, endTs);
+}
+
 export function vipFromVnd(vnd) {
   let vip = 0;
   while (vip + 1 < VIP_VND.length && vnd >= VIP_VND[vip + 1]) vip += 1;

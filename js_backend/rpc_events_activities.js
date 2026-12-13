@@ -7,7 +7,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
-import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ok,
   err,
@@ -2175,11 +2175,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const maxSingle = window.strict
         ? maxSinglePaidVndInWindow(loadChargeEvents(), window.start, window.end)
         : maxSinglePaidVnd(loadChargeEvents());
+      const singleAmounts = window.strict ? singlePaidAmountsVndInWindow(loadChargeEvents(), window.start, window.end) : singlePaidAmountsVnd(loadChargeEvents());
       const claimed = window.strict && state.SingleEventStart !== window.start ? [] : state.SingleClaimedIds;
       const list = singleTiers.map((t) => ({
         Id: t.Id,
         NeedValue: tierVnd(t.Id),
-        Status: claimed.includes(t.Id) ? 2 : (maxSingle >= tierVnd(t.Id) ? 1 : 0),
+        Status: claimed.includes(t.Id) ? 2 : (singleAmounts.includes(tierVnd(t.Id)) ? 1 : 0),
         ResourceList: t.res,
       }));
       return ok({
@@ -2199,9 +2200,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const tier = singleTiers.find((t) => t.Id === tierId);
       const resetClaimed = window.strict && state.SingleEventStart !== window.start;
       const claimed = resetClaimed ? [] : state.SingleClaimedIds;
-      if (!tier || claimed.includes(tier.Id) || (window.strict
-        ? maxSinglePaidVndInWindow(loadChargeEvents(), window.start, window.end)
-        : maxSinglePaidVnd(loadChargeEvents())) < tierVnd(tier.Id)) {
+      if (!tier || claimed.includes(tier.Id) || !(window.strict
+        ? singlePaidAmountsVndInWindow(loadChargeEvents(), window.start, window.end)
+        : singlePaidAmountsVnd(loadChargeEvents())).includes(tierVnd(tier.Id))) {
         return err(_UNAVAILABLE);
       }
       if (resetClaimed) {

@@ -27,7 +27,7 @@ import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import { rewardTable } from "./event_rewards.js";
-import { maxSinglePaidVnd, paidTotalVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import {
   ensureStackNumColumns,
@@ -1698,12 +1698,12 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         }
         if (!hasTimedChargeClaim) {
           const chargeEvents = getFeatState("player_charge_events");
-          const singleProgress = maxSinglePaidVnd(chargeEvents);
+          const singleAmounts = singlePaidAmountsVnd(chargeEvents);
           const singleClaimed = new Set(Array.isArray(tcState.SingleClaimedIds) ? tcState.SingleClaimedIds : []);
           const totalProgress = paidTotalVnd(chargeEvents);
           const totalClaimed = new Set(Array.isArray(tcState.TotalClaimed) ? tcState.TotalClaimed : []);
           hasTimedChargeClaim = rewardTable(conn, "charge.single", {})
-            .some((t) => singleProgress >= tierVnd(t.Id) && !singleClaimed.has(t.Id))
+            .some((t) => singleAmounts.includes(tierVnd(t.Id)) && !singleClaimed.has(t.Id))
             || rewardTable(conn, "charge.total", {})
               .some((t) => totalProgress >= tierVnd(t.Id) && !totalClaimed.has(t.Id));
         }
