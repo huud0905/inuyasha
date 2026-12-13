@@ -687,6 +687,22 @@ function settleBossWeek(conn, wk) {
     }
 }
 
+function _yvBoxReward(row) {
+    const typeID = Number(row.typeID);
+    const id = Number(row.modelID);
+    const n = Math.max(1, Number(row.num) || 1);
+
+    if (typeID === 1112) {
+        return { PlayerAttr: [{ ResourceTypeSub: 1112, ModelId: 0, Num: n, Count: n }] };
+    }
+    if (typeID === 1503 || typeID === 1504) {
+        return { TreasureDebris: [{
+            ResourceTypeSub: typeID, ModelId: id, GoodsModelId: id, TreasureDebrisModelId: id, Num: n, Count: n,
+        }] };
+    }
+    return { Goods: [{ ResourceTypeSub: typeID, ModelId: id, GoodsModelId: id, Num: n, Count: n }] };
+}
+
 export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const feature = "boss_battle";
     const BOSS_POOL = [
@@ -1009,10 +1025,18 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
     const requested = _round32g_int(_round32g_arg(data, 0));
     const claims = thresholds.filter((value) =>
         value <= info.JiFen && !drawn.includes(value) && (method === "onekeydrawbox" || value === requested));
+    const rowsByThreshold = new Map();
+    for (const row of _round32g_config("LuckbossValueShopModel").values()) {
+        if (!rowsByThreshold.has(row.needValue)) rowsByThreshold.set(row.needValue, []);
+        rowsByThreshold.get(row.needValue).push(row);
+    }
     drawn.push(...claims);
     return _round32g_claim(
         conn, player_id, ctx, feature, state, {},
-        claims.map(() => _round32g_reward(2000, 1, 16050065)),
+        claims.flatMap((value) => {
+            const rows = rowsByThreshold.get(value);
+            return rows ? rows.map(_yvBoxReward) : [_round32g_reward(2000, 1, 16050065)];
+        }),
     );
 }
 
