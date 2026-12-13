@@ -286,9 +286,8 @@ function describe(key, spec, overrides, helpers) {
 }
 
 export function rewardTable(conn, key, helpers, serverId = 0) {
-  const overrides = loadOverrides(conn);
   const serverTable = SERVER_REWARD_DEFAULTS[String(Number(serverId) || 0)]?.[key];
-  if (serverTable && !Object.hasOwn(overrides, key)) return structuredClone(serverTable);
+  if (serverTable) return structuredClone(serverTable);
   const defaults = tableSpec(key).build(helpers);
   const value = currentValue(key, loadOverrides(conn), adminValue(key, defaults)).value;
   if (key !== "hopetree.days") return value;
