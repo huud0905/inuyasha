@@ -387,12 +387,13 @@ local function retryOnHome()
 end
 
 local function scheduleTransientRetry(reasonTag)
-    if isLogin or retryNetCount >= 3 or reqEpoch ~= authEpoch then
+    if isLogin or retryNetCount >= 8 or reqEpoch ~= authEpoch then
         return false
     end
+    local RETRY_DELAYS = {1.5, 3, 5, 8, 10, 10, 10, 10}
     local nextAttempt = retryNetCount + 1
-    local delaySec = (nextAttempt == 1) and 1.5 or ((nextAttempt == 2) and 3.0 or 5.0)
-    print(string.format("[HttpClient] Transient %s on %s.%s -> retry %d/3 in %.1fs",
+    local delaySec = RETRY_DELAYS[nextAttempt] or 10
+    print(string.format("[HttpClient] Transient %s on %s.%s -> retry %d/8 in %.1fs",
         tostring(reasonTag), tostring(moduleName), tostring(methodName), nextAttempt, delaySec))
     local okSched = pcall(function()
         local sched = cc.Director:getInstance():getScheduler()

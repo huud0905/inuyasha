@@ -565,6 +565,34 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
   };
 }
 
+function repairChapterStarCounts(conn, player_id) {
+  const rows = queryAll(
+    conn,
+    `SELECT node_id, MAX(star_count) AS star_count
+     FROM player_battle_nodes
+     WHERE player_id = ? AND mode = 'battle' AND star_count > 0
+     GROUP BY node_id`,
+    [player_id]
+  );
+
+  const starsByChapter = new Map();
+  for (const row of rows) {
+    const nodeRow = getStoryNodeRow(Number(row.node_id));
+    if (!nodeRow) continue;
+    const chapterId = Number(nodeRow.chapterModelID);
+    starsByChapter.set(chapterId, (starsByChapter.get(chapterId) || 0) + Number(row.star_count));
+  }
+
+  for (const [chapterId, stars] of starsByChapter) {
+    runExec(
+      conn,
+      `UPDATE player_chapters SET star_count = ?
+       WHERE player_id = ? AND chapter_id = ? AND COALESCE(star_count, 0) < ?`,
+      [stars, player_id, chapterId, stars]
+    );
+  }
+}
+
 export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
   const node_id = data && data.length > 1 ? safeInt(data[1], 1111) : 1111;
@@ -1491,6 +1519,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       );
       const max_nd = max_nd_row && max_nd_row.max_node ? Number(max_nd_row.max_node) : 1111;
 
+      repairChapterStarCounts(conn, player_id);
       const ch_rows = queryAll(
         conn,
         "SELECT * FROM player_chapters WHERE player_id = ? ORDER BY chapter_id ASC",
@@ -1867,6 +1896,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
         av
       );
     } else if (key === "battle.allchapterinfo") {
+      repairChapterStarCounts(conn, player_id);
+      if (typeof conn.commit === "function") conn.commit();
       const ch_rows = queryAll(
         conn,
         "SELECT chapter_id FROM player_chapters WHERE player_id = ? ORDER BY chapter_id",

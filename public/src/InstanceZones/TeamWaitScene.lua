@@ -32,7 +32,10 @@ function TeamWaitScene:ctor(pargrams)
     self.mFastSkip = pargrams.fastSkip
     dump(self.mFastSkip,"AAAAAAAA")
 
-   BattleDataCache:setTeamData(TeambattleNodeModel.items[self.mInstanceId].chapterModelID - 10)
+    local node = TeambattleNodeModel.items[self.mInstanceId]
+    if node then
+        BattleDataCache:setTeamData(node.chapterModelID - 10)
+    end
 
     --判断自己是否为队长
     self.mIsLeader = false
@@ -97,12 +100,12 @@ function TeamWaitScene:ctor(pargrams)
 --        titleLable:setPosition(cc.p(titleSprite:getContentSize().width * 0.5, titleSprite:getContentSize().height * 0.5))
 
         self:createAction1()
-    else
+    elseif node then
 
 
         --最低战斗力
         local FAP = ui.newLabel({
-            text = string.format(TR("建议最低战斗力:%d"), TeambattleNodeModel.items[self.mInstanceId].proposeFAP),
+            text = string.format(TR("建议最低战斗力:%d"), node.proposeFAP),
             size = 24,
             needOutLine = true
         })
@@ -598,17 +601,19 @@ function TeamWaitScene:responseTeamInfor(event)
             return
         end
         local index = #self.mTeamInfor
+        local fightInfor = event.Value.FightInfo
+        local hasFight = fightInfor and fightInfor.IsWinFight ~= nil
         if event.Value.TeamsInfo then
             if #self.mTeamInfor ~= #event.Value.TeamsInfo then
                 self.mTeamInfor = event.Value.TeamsInfo
-                if not event.Value.FightInfo then
+                if not hasFight then
                     self:createTeamInfor()
                 end
             end
         end
 
-        if event.Value.FightInfo then
-            self.mFightInfor = event.Value.FightInfo
+        if hasFight and TeambattleNodeModel.items[self.mInstanceId] then
+            self.mFightInfor = fightInfor
             if index == 1 then
                 self:createAction1()
             elseif index == 2 then
@@ -650,6 +655,9 @@ end
 
 
 function TeamWaitScene:requestBeginFight()
+  if not TeambattleNodeModel.items[self.mInstanceId] then
+     return
+  end
   if not self.mTeamInfor or #self.mTeamInfor < 3 then
      ui.showFlashView({text = TR("满3人才能开战")})
      return

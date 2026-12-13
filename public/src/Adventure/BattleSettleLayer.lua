@@ -212,6 +212,21 @@ function BattleSettleLayer:retryGetFightResult()
     if self.mLayerHint and not tolua.isnull(self.mLayerHint) then
         return
     end
+    local okAuto, isAuto = pcall(function()
+        return require("Adventure.AutoAdventure"):isAutoAdventure()
+    end)
+    if okAuto and isAuto and (self.mAutoRetryCount or 0) < 12 then
+        self.mAutoRetryCount = (self.mAutoRetryCount or 0) + 1
+        self:runAction(cc.Sequence:create(
+            cc.DelayTime:create(5),
+            cc.CallFunc:create(function()
+                if not tolua.isnull(self) then
+                    self:doRequestFightResult()
+                end
+            end)
+        ))
+        return
+    end
     local retryCount = self.mBattleDataCache:getFightRetryCount()
     print("retryCount = ", retryCount)
     if retryCount == -1 then

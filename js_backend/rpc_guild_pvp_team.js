@@ -1037,11 +1037,7 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
 
     switch (method) {
         case "getmyteaminfo":
-            return ok(
-                state.TeamsInfo.length > 0 && state.FightInfo
-                    ? { IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo, FightInfo: state.FightInfo }
-                    : { IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo }
-            );
+            return ok({ IsInTeam: state.IsInTeam, TeamsInfo: state.TeamsInfo });
 
         case "creatteams": {
             const node_id = _int_arg(args, 0, 1111);

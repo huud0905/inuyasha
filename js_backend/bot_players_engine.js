@@ -1421,8 +1421,8 @@ export function perform_treasure_loot(
       BaseGetGameResourceList: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: goldPerRun },
-            { ResourceTypeSub: 1101, Num: expPerRun },
+            { ResourceTypeSub: 1112, Num: goldPerRun * wonRuns },
+            { ResourceTypeSub: 1101, Num: expPerRun * wonRuns },
             { ResourceTypeSub: 1103, Num: 0 },
           ],
         },
@@ -1486,8 +1486,8 @@ export function perform_treasure_loot(
       BaseGameResource: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: wonRuns > 0 ? goldPerRun : 0 },
-            { ResourceTypeSub: 1101, Num: wonRuns > 0 ? expPerRun : 0 },
+            { ResourceTypeSub: 1112, Num: goldPerRun * wonRuns },
+            { ResourceTypeSub: 1101, Num: expPerRun * wonRuns },
           ],
         },
       ],
@@ -1520,7 +1520,7 @@ export function perform_treasure_loot(
 
     const maxAttemptsBySta = unlimited
       ? Math.max(targetShards.length * 4, 20)
-      : Math.floor(Math.max(0, stamina) / STA_COST_PER_RUN);
+      : Math.min(15, Math.floor(Math.max(0, stamina) / STA_COST_PER_RUN));
     if (!unlimited && maxAttemptsBySta <= 0) {
       return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
     }
@@ -1621,8 +1621,8 @@ export function perform_treasure_loot(
       BaseGameResource: [
         {
           PlayerAttr: [
-            { ResourceTypeSub: 1112, Num: wonRuns > 0 ? goldPerRun : 0 },
-            { ResourceTypeSub: 1101, Num: wonRuns > 0 ? expPerRun : 0 },
+            { ResourceTypeSub: 1112, Num: goldPerRun * wonRuns },
+            { ResourceTypeSub: 1101, Num: expPerRun * wonRuns },
           ],
         },
       ],
@@ -1630,15 +1630,15 @@ export function perform_treasure_loot(
   }
 
   const goldGain = goldPerRun * wonRuns + extraGoldFromFlips;
-  const expGain = expPerRun * wonRuns + extraHeroExpFromFlips;
+  const expGain = expPerRun * wonRuns;
   const newGold = _player_value(conn, playerId, "gold") + goldGain;
-  const newHexp = _player_value(conn, playerId, "hero_exp") + expGain;
+  const newHexp = _player_value(conn, playerId, "hero_exp") + extraHeroExpFromFlips;
   _player_update(conn, playerId, "gold", newGold);
   _player_update(conn, playerId, "hero_exp", newHexp);
 
   const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * actualRuns);
   _player_update(conn, playerId, "sta", newSta);
-  const lvAv = wonRuns > 0 ? _level_up(conn, playerId, 25 * wonRuns, ctx || {}) : {};
+  const lvAv = wonRuns > 0 ? _level_up(conn, playerId, expGain, ctx || {}) : {};
 
   const avatar = {
     TreasureDebrisInfo: updated,

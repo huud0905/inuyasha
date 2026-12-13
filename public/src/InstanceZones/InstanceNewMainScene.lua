@@ -1008,8 +1008,10 @@ function InstanceNewMainScene:requestFastFight(Id)
     LoadingWait:begin(self)
     HttpRequest("TeambattleInfo","FightForMatch", {Id}, function(event)
         LoadingWait:ends()
-        if event.Value and event.Value.TeamsInfo then
-            game.replaceScene(require("InstanceZones.TeamWaitScene").new({selectType = 2, teamInfor = event.Value.TeamsInfo, fightInfor = event.Value.FightInfo, instanceId = Id, fastSkip = self.mSeverInstanceData[self.mSelectId][self.mSelectNandu].SuccessFightCount > 0 }), "CCtransitionCrossFade", 0.15)
+        if event and event.Status == 0 and type(event.Value) == "table" and type(event.Value.TeamsInfo) == "table" then
+            local chapter = self.mSeverInstanceData[math.floor(Id / 100 - 10)]
+            local node = chapter and chapter[Id % 10]
+            game.replaceScene(require("InstanceZones.TeamWaitScene").new({selectType = 2, teamInfor = event.Value.TeamsInfo, fightInfor = event.Value.FightInfo, instanceId = Id, fastSkip = ((node and node.SuccessFightCount) or 0) > 0 }), "CCtransitionCrossFade", 0.15)
         end
         end)
 
@@ -1022,8 +1024,14 @@ function InstanceNewMainScene:requestFreeFight(Id)
     LoadingWait:begin(self)
     HttpRequest("TeambattleInfo","CreatTeams", {Id}, function(event)
         LoadingWait:ends()
-        if event.Value then
-        game.replaceScene(require("InstanceZones.TeamWaitScene").new({selectType = 1, teamInfor = event.Value.TeamsInfo or event.Value, instanceId = Id, fastSkip = self.mSeverInstanceData[self.mSelectId][self.mSelectNandu].SuccessFightCount > 0}), "CCtransitionCrossFade", 0.15)
+        if event and event.Status == 0 and type(event.Value) == "table" then
+            local teamInfor = event.Value.TeamsInfo or event.Value
+            if type(teamInfor) ~= "table" or type(teamInfor[1]) ~= "table" then
+                return
+            end
+            local chapter = self.mSeverInstanceData[math.floor(Id / 100 - 10)]
+            local node = chapter and chapter[Id % 10]
+            game.replaceScene(require("InstanceZones.TeamWaitScene").new({selectType = 1, teamInfor = teamInfor, instanceId = Id, fastSkip = ((node and node.SuccessFightCount) or 0) > 0}), "CCtransitionCrossFade", 0.15)
         end
     end)
 

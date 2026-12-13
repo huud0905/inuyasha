@@ -20,7 +20,7 @@ SocketMng.MSG_TYPE_SOCKET_RECONNECT_OPEN    = 6
 SocketMng.MSG_TYPE_SOCKET_RECONNECT_ERROR   = 7
 SocketMng.MSG_TYPE_RECEIVE_HEART_BEAT       = 100
 SocketMng.MSG_TYPE_SEND_HEART_BEAT          = 101
-SocketMng.MAX_RECONNECT_COUNT               = 5
+SocketMng.MAX_RECONNECT_COUNT               = 30
 
 -- socket 创建和初始化
 --[[
@@ -128,7 +128,7 @@ function SocketMng:onRecvMessage(event, id, value)
                     -- 关闭定时器
                     cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.socketSheduler)
                     self.socketSheduler = nil
-                end, 1, false)
+                end, 2, false)
             end
         else
             -- 提示服务器断开
