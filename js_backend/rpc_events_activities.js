@@ -1698,10 +1698,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!state.ClaimedMap || typeof state.ClaimedMap !== "object") {
       state.ClaimedMap = {};
     }
-    const pRowSt = conn.execute("SELECT lv, fap, star_count, tower_count FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const pRowSt = conn.execute("SELECT lv, fap, star_count, tower_count, star_id FROM players WHERE player_id = ?", [player_id]).fetchone();
     const pLv = Math.max(1, _int(pRowSt?.lv ?? pRowSt?.[0], _player_level(conn, player_id)));
     const pFap = Math.max(0, _int(pRowSt?.fap ?? pRowSt?.[1], 0));
     const pStars = Math.max(0, _int(pRowSt?.star_count ?? pRowSt?.[2], 0));
+    // Ngộ Đạo (target 9): số lần đã Ngộ Đạo = star_id (star_count là điểm sao còn lại, bị trừ khi tiêu)
+    const pLightenCount = Math.max(0, _int(pRowSt?.star_id ?? pRowSt?.[4], 0));
     const loginTracker = record_daily_login_progress(conn, player_id, now);
     const loginDays = Math.max(1, _int(loginTracker?.TotalDays, 1));
     const openDay = Math.min(7, Math.max(1, loginDays));
@@ -1820,7 +1822,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       else if (tid === 3) reachedNum = Math.max(reachedNum, loginDays);
       else if (tid === 4) reachedNum = Math.max(reachedNum, totalRecruitPulls);
       else if (tid === 7 || tid === 8) reachedNum = Math.max(reachedNum, slottedHeroes.length);
-      else if (tid === 9) reachedNum = Math.max(reachedNum, pStars);
+      else if (tid === 9) reachedNum = Math.max(reachedNum, pLightenCount);
       else if (tid === 10) reachedNum = Math.max(reachedNum, treasureCount);
       else if (tid === 11) reachedNum = Math.max(reachedNum, pvpFightCount);
       else if (tid === 13) reachedNum = Math.max(reachedNum, pvpWinCount);
