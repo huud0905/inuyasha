@@ -3743,6 +3743,19 @@ function cacheFairPvpReplay(fightId, fightJson) {
   }
 }
 
+function fairPvpSyncRewardState(st) {
+  if (!Array.isArray(st.ClaimedBoxes)) {
+    st.ClaimedBoxes = String(st.RewardState || "").split(",").map((s) => toInt(s, 0)).filter((n) => n > 0);
+  }
+  const boxTbl = getLuaItems("FairpvpBoxRelation.lua");
+  const winNum = toInt(st.WinNum, 0);
+  const avail = Object.keys(boxTbl || {})
+    .map((k) => toInt(boxTbl[k]?.winNum ?? k, 0))
+    .filter((n) => n > 0 && n <= winNum && !st.ClaimedBoxes.includes(n))
+    .sort((a, b) => a - b);
+  st.RewardState = avail.join(",");
+}
+
 function handleFairPvp(conn, playerId, module, method, data, ctx) {
   const now = nowTs();
   const defaultHeroPool = [
@@ -3780,9 +3793,11 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     st.BuyCount = 0;
     st.WinNum = 0;
     st.RewardState = "";
+    st.ClaimedBoxes = [];
     st.State = 0;
     save_feature_state(conn, playerId, "v600_fairpvp", st);
   }
+  fairPvpSyncRewardState(st);
   const _fpCfg0 = getLuaSingleCfg("FairpvpConfig.lua");
   const _fpDefaultCnt = Math.max(1, toInt(_fpCfg0.challengeNum, 10));
   st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
@@ -3833,6 +3848,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const scoreChange = isWin ? winPts : -losePts;
       st.State = 0;
       if (isWin) st.WinNum = toInt(st.WinNum, 0) + 1;
+      fairPvpSyncRewardState(st);
       st.Point = Math.max(0, toInt(st.Point, 1000) + scoreChange);
       st.SeasonFightScore = st.Point;
       st.ChallengeNum = toInt(st.ChallengeNum, 0) + 1;
@@ -3920,18 +3936,17 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     }
     if (method === "drawchallengereward") {
       const winNum = toInt(arg(data, 0, 1), 1);
-      const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
-      if (claimed.has(String(winNum))) return err("Rương thưởng thắng Vạn Cổ Đại Hội này đã nhận");
+      if (st.ClaimedBoxes.includes(winNum)) return err("Rương thưởng thắng Vạn Cổ Đại Hội này đã nhận");
       const boxTbl = getLuaItems("FairpvpBoxRelation.lua");
       const boxRow = boxTbl[String(winNum)] || null;
       if (!boxRow || !boxRow.reward) return err("Mốc phần thưởng không tồn tại");
       const needWins = toInt(boxRow.winNum ?? boxRow.ID ?? winNum, winNum);
       if (toInt(st.WinNum, 0) < needWins) return err("Chưa đạt đủ số trận thắng để nhận rương này");
-      claimed.add(String(winNum));
-      st.RewardState = [...claimed].join(",");
       const reward = rewardOrFallback(boxRow.reward, null);
       if (!reward) return err("Phần thưởng cấu hình không hợp lệ");
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      st.ClaimedBoxes.push(winNum);
+      fairPvpSyncRewardState(st);
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
     }
