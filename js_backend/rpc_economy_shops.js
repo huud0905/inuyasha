@@ -9,6 +9,7 @@ import {
     spend_currency,
     spend_resource_str,
     grant_reward_list,
+    get_month_card_bonus,
     hydrate_reward_groups,
     MAX_ENTITIES_PER_KIND,
     maxNonStackableEntitiesInReward,
@@ -1088,6 +1089,10 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         for (let fight = 0; fight < fightCount; fight += 1) {
             rewards.push(...adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)));
         }
+        const lv = Math.max(1, Number(conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone()?.lv) || 1);
+        const mc = get_month_card_bonus(conn, player_id);
+        const exp = Math.trunc(10 * lv * (mc?.exp || 1));
+        rewards.push({ PlayerAttr: [{ ResourceTypeSub: 1101, ModelId: 0, Num: exp * fightCount, Count: exp * fightCount }] });
         // Omit BossId (never send BossId: 0) because NightmareDataCache treats any present BossId as a boss!
         const resp = _round32g_claim(
             conn, player_id, ctx, feature, state, { IsTriggerTrader: false }, rewards,
@@ -1147,9 +1152,15 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         }
     }
 
+    const lv = Math.max(1, Number(conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone()?.lv) || 1);
+    const mc = get_month_card_bonus(conn, player_id);
+    const exp = Math.trunc(10 * lv * (mc?.exp || 1));
     const nmResp = _round32g_claim(
         conn, player_id, ctx, feature, state, value,
-        adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)),
+        [
+            ...adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)),
+            { PlayerAttr: [{ ResourceTypeSub: 1101, ModelId: 0, Num: exp, Count: exp }] },
+        ],
     );
     if (nmResp?.Avatar && Object.keys(fightVitAvatar).length > 0) Object.assign(nmResp.Avatar, fightVitAvatar);
     return nmResp;
