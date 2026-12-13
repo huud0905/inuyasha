@@ -1055,6 +1055,26 @@ export function _round32g_nightmare_node(nodeId) {
     };
 }
 
+function _nmMergeExp(rewards, expNum) {
+    const entry = { ResourceTypeSub: 1101, ModelId: 0, Num: expNum, Count: expNum };
+    const first = rewards[0];
+    if (first && typeof first === "object") {
+        if (!Array.isArray(first.PlayerAttr)) first.PlayerAttr = [];
+        const existing = first.PlayerAttr.find((attr) => attr?.ResourceTypeSub === 1101);
+        if (existing) {
+            const num = Number(existing.Num ?? existing.Count ?? 0);
+            const count = Number(existing.Count ?? existing.Num ?? 0);
+            existing.Num = num + expNum;
+            existing.Count = count + expNum;
+        } else {
+            first.PlayerAttr.push(entry);
+        }
+    } else if (rewards.length === 0) {
+        rewards.push({ PlayerAttr: [entry] });
+    }
+    return rewards;
+}
+
 export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const feature = "nightmare";
     const state = _round32g_state(conn, player_id, feature, () => ({
@@ -1245,7 +1265,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         const lv = Math.max(1, Number(conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone()?.lv) || 1);
         const mc = get_month_card_bonus(conn, player_id);
         const exp = Math.trunc(10 * lv * (mc?.exp || 1));
-        rewards.push({ PlayerAttr: [{ ResourceTypeSub: 1101, ModelId: 0, Num: exp * fightCount, Count: exp * fightCount }] });
+        _nmMergeExp(rewards, exp * fightCount);
         // Omit BossId (never send BossId: 0) because NightmareDataCache treats any present BossId as a boss!
         const resp = _round32g_claim(
             conn, player_id, ctx, feature, state, { IsTriggerTrader: false }, rewards,
@@ -1310,10 +1330,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const exp = Math.trunc(10 * lv * (mc?.exp || 1));
     const nmResp = _round32g_claim(
         conn, player_id, ctx, feature, state, value,
-        [
-            ...adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)),
-            { PlayerAttr: [{ ResourceTypeSub: 1101, ModelId: 0, Num: exp, Count: exp }] },
-        ],
+        _nmMergeExp(adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)), exp),
     );
     if (nmResp?.Avatar && Object.keys(fightVitAvatar).length > 0) Object.assign(nmResp.Avatar, fightVitAvatar);
     return nmResp;

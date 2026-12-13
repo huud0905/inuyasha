@@ -3717,6 +3717,16 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
   }));
   if (st.ChallengeNum === undefined || st.ChallengeNum === null) st.ChallengeNum = 0;
   if (st.BuyCount === undefined || st.BuyCount === null) st.BuyCount = 0;
+  const _fpDay = Math.floor((now + 7 * 3600) / 86400);
+  if (st.DayKey !== _fpDay) {
+    st.DayKey = _fpDay;
+    st.ChallengeNum = 0;
+    st.BuyCount = 0;
+    st.WinNum = 0;
+    st.RewardState = "";
+    st.State = 0;
+    save_feature_state(conn, playerId, "v600_fairpvp", st);
+  }
   const _fpCfg0 = getLuaSingleCfg("FairpvpConfig.lua");
   const _fpDefaultCnt = Math.max(1, toInt(_fpCfg0.challengeNum, 10));
   st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
