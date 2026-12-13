@@ -971,7 +971,11 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             info.JiFen += jifenGain;
             info.WeekJiFen = (Number(info.WeekJiFen) || 0) + jifenGain;
 
-            const rewards = [_round32g_reward()];
+            const advancedBoss = boss.BossModelId !== 12010050;
+            let stones = isFullFight ? 15 : 5;
+            if (!bossAlive) stones += 10;
+            if (advancedBoss) stones *= 2;
+            const rewards = [_round32g_reward(2000, stones)];
             if (!bossAlive) {
                 info.NextBoss.NCount = Math.max(0, (Number(info.NextBoss.NCount) || 5) - 1);
                 const killGold = Math.max(2000, Number(boss.DropResource?.Num || 2000));
