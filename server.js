@@ -83,7 +83,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r584";
+const APP_VERSION = "r585";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2947,6 +2947,28 @@ async function main() {
   }, 30 * 60_000);
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
+  let _expiredEventsPruneInFlight = false;
+  const _expiredEventsPruneTimer = setInterval(async () => {
+    if (_expiredEventsPruneInFlight || shuttingDown || resetting) return;
+    if (turso && !tursoHydrated) return;
+    _expiredEventsPruneInFlight = true;
+    const reqDb = makeRequestDb(db.getConnection());
+    try {
+      const conn = reqDb.conn;
+      const pruned = admin_engine.pruneExpiredAdminEvents(conn);
+      if (pruned.removed > 0) {
+        await reqDb.flushWritesFast();
+        broadcastLiveUpdate(conn, "events");
+      }
+    } catch (err) {
+      console.warn("[AdminEvents] Auto-prune error:", err?.message || err);
+    } finally {
+      reqDb.cleanup();
+      _expiredEventsPruneInFlight = false;
+    }
+  }, 60_000);
+  if (typeof _expiredEventsPruneTimer.unref === "function") _expiredEventsPruneTimer.unref();
+
   const TURSO_CLOUD_TTL_MS = 60_000;
   const TURSO_CLOUD_ERR_TTL_MS = 15_000;
   const tursoCloudState = {
@@ -3902,6 +3924,11 @@ async function main() {
             const conn = reqDb.conn;
             const flushWrites = reqDb.flushWritesFast;
             if (sub === "dashboard" && req.method === "GET") {
+              const prunedEvents = admin_engine.pruneExpiredAdminEvents(conn);
+              if (prunedEvents.removed > 0) {
+                await flushWrites();
+                broadcastLiveUpdate(conn, "events");
+              }
               const presence = buildAdminPresenceSnapshot();
               const dash = admin_engine.getAdminDashboard(conn, {
                 chatOnline: chatClients.size,
@@ -7403,6 +7430,7 @@ async function main() {
         if (godDomainWs) godDomainWs.shutdown();
         clearInterval(_idemPruneTimer);
         clearInterval(tursoUsageCkptTimer);
+        clearInterval(_expiredEventsPruneTimer);
         if (_autoUpdateTimer) {
           clearInterval(_autoUpdateTimer);
           _autoUpdateTimer = null;

@@ -521,6 +521,34 @@ export function getAdminEvents(conn) {
   return list;
 }
 
+export function pruneExpiredAdminEvents(conn, nowSec = nowTs()) {
+  if (!conn) return { removed: 0, list: [] };
+  try {
+    const now = Number.isFinite(Number(nowSec)) ? Math.floor(Number(nowSec)) : nowTs();
+    const current = getAdminEvents(conn);
+    const kept = [];
+    let removed = 0;
+    for (const ev of current) {
+      const endTs = parseDateTimeToSec(ev?.endDate);
+      if (endTs > 0 && now > endTs) {
+        removed += 1;
+        continue;
+      }
+      kept.push(ev);
+    }
+    if (removed > 0) {
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: kept });
+      _adminReadCache.events = { key: _globalFeatureCacheKey("admin_events"), value: kept };
+      _adminReadCache.activeEvents = { key: "", value: null };
+      _adminReadCache.effectiveModules = { key: "", value: null };
+      getEffectiveModulesInfo(conn);
+    }
+    return { removed, list: kept };
+  } catch {
+    return { removed: 0, list: [] };
+  }
+}
+
 function eventTimeRangesOverlap(a, b) {
   const aStartRaw = parseDateTimeToSec(a?.startDate);
   const aEndRaw = parseDateTimeToSec(a?.endDate);
@@ -541,17 +569,23 @@ export function saveAdminEvents(conn, list) {
       throw new Error(`Mục sự kiện #${i + 1} không hợp lệ (phải là object).`);
     }
   }
-  const clean = rawList.map((e, idx) => ({
-    id: String(e.id || `evt-${Date.now()}-${idx}`),
-    moduleSub: mp.safeInt(e.moduleSub, 9300),
-    activityId: mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81)),
-    activityEnumId: mp.safeInt(e.activityEnumId, mp.safeInt(e.activityId, 81)),
-    name: String(e.name || "Sự Kiện").trim().slice(0, 80),
-    startDate: String(e.startDate || "2025-01-01 00:00:00").trim(),
-    endDate: String(e.endDate || "2099-12-31 23:59:59").trim(),
-    xssx: mp.safeInt(e.xssx, idx + 1),
-    enabled: Boolean(e.enabled),
-  }));
+  const now = nowTs();
+  const clean = rawList
+    .map((e, idx) => ({
+      id: String(e.id || `evt-${Date.now()}-${idx}`),
+      moduleSub: mp.safeInt(e.moduleSub, 9300),
+      activityId: mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81)),
+      activityEnumId: mp.safeInt(e.activityEnumId, mp.safeInt(e.activityId, 81)),
+      name: String(e.name || "Sự Kiện").trim().slice(0, 80),
+      startDate: String(e.startDate || "2025-01-01 00:00:00").trim(),
+      endDate: String(e.endDate || "2099-12-31 23:59:59").trim(),
+      xssx: mp.safeInt(e.xssx, idx + 1),
+      enabled: Boolean(e.enabled),
+    }))
+    .filter((ev) => {
+      const eTs = parseDateTimeToSec(ev.endDate);
+      return !(eTs > 0 && now > eTs);
+    });
   const seenEnabledByKey = new Map();
   for (const ev of clean) {
     if (ev.moduleSub === 9300 && (ev.activityEnumId < 81 || ev.activityEnumId > 86)) {

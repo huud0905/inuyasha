@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.86</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.87</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7904,9 +7904,7 @@
         if (!ev.enabled) return '<span class="badge">Đang tắt</span>';
         const now = Date.now();
         const st = parseVnDateMs(ev.startDate);
-        const en = parseVnDateMs(ev.endDate);
         if (st > 0 && now < st) return '<span class="badge warn">Sắp mở</span>';
-        if (en > 0 && now > en) return '<span class="badge err">Hết hạn</span>';
         return '<span class="badge ok">Đang chạy</span>';
       }
 
@@ -8020,7 +8018,16 @@
       function renderEvents() {
         const presets = DASH.eventPresets || [];
         const showAdv = document.body.classList.contains("adv-mode");
-        const list = DASH.events || [];
+        const nowMs = Date.now();
+        const rawList = Array.isArray(DASH.events) ? DASH.events : [];
+        const list = rawList.filter((ev) => {
+          if (!ev) return false;
+          const en = parseVnDateMs(ev.endDate);
+          return !(en > 0 && nowMs > en);
+        });
+        if (list.length !== rawList.length) {
+          DASH.events = list;
+        }
         const container = $("event-icon-groups");
         if (!container) return;
 
