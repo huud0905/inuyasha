@@ -610,6 +610,40 @@ function orangeTreasureDebrisIds() {
     return _orangeTreasureDebrisIds;
 }
 
+let _purpleTreasureDebrisIds = null;
+
+function purpleTreasureDebrisIds() {
+    if (_purpleTreasureDebrisIds !== null) return _purpleTreasureDebrisIds;
+    try {
+        _purpleTreasureDebrisIds = [...new Set(
+            Object.values(loadCfg("TreasureModel.json").items || {})
+                .filter(row => [8, 10, 11].includes(Number(row.quality)))
+                .flatMap(row => row.debrisModelIds)
+                .filter(id => Number.isInteger(id) && id > 0)
+        )];
+    } catch {
+        _purpleTreasureDebrisIds = [];
+    }
+    return _purpleTreasureDebrisIds;
+}
+
+let _orangeKillDebrisIds = null;
+
+function orangeKillDebrisIds() {
+    if (_orangeKillDebrisIds !== null) return _orangeKillDebrisIds;
+    try {
+        _orangeKillDebrisIds = [...new Set(
+            Object.values(loadCfg("TreasureModel.json").items || {})
+                .filter(row => [13, 16].includes(Number(row.quality)))
+                .flatMap(row => row.debrisModelIds)
+                .filter(id => Number.isInteger(id) && id > 0)
+        )];
+    } catch {
+        _orangeKillDebrisIds = [];
+    }
+    return _orangeKillDebrisIds;
+}
+
 function bossWeekKey(nowSec) {
     const day = Math.floor((Math.floor(nowSec) + 25200) / 86400);
     return Math.floor((day + 3) / 7);
@@ -926,7 +960,9 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 info.NextBoss.NCount = Math.max(0, (Number(info.NextBoss.NCount) || 5) - 1);
                 const killGold = Math.max(2000, Number(boss.DropResource?.Num || 2000));
                 rewards.push(_round32g_reward(killGold, 1, 16050065));
-                const debrisIds = orangeTreasureDebrisIds();
+                const debrisIds = boss.BossModelId === 12010050
+                    ? purpleTreasureDebrisIds()
+                    : orangeKillDebrisIds();
                 if (debrisIds.length > 0 && Math.random() < 0.35) {
                     const id = debrisIds[Math.floor(Math.random() * debrisIds.length)];
                     rewards.push({ TreasureDebris: [{ ResourceTypeSub: 1503, ModelId: id, GoodsModelId: id, TreasureDebrisModelId: id, Num: 1, Count: 1 }] });
