@@ -5020,14 +5020,14 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     }
     if (method === "refreshgoddomainshop") {
       const rawPay = arg(data, 0, undefined);
-      const payType = toInt(rawPay, 1);
+      const payType = toInt(rawPay, 0);
       const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
       const resourceCost = String(gdCfg.refreshUseResource || "1605,16050010,1");
       const diamondCost = String(gdCfg.refreshUseDiamond || "1111,0,20");
       let [okSpend, spendAv, spendErr] = spend_resource_str(
-        conn, playerId, rawPay !== undefined && payType === 2 ? diamondCost : resourceCost, ctx
+        conn, playerId, payType === 2 ? diamondCost : resourceCost, ctx
       );
-      if (rawPay === undefined && !okSpend) {
+      if (payType !== 2 && !okSpend) {
         [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diamondCost, ctx);
       }
       if (!okSpend) return err(spendErr || "Không đủ tài nguyên làm mới Cửa Hàng Thần Vực");
