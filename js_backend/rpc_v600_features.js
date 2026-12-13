@@ -4333,6 +4333,41 @@ function buildDefaultGodDomainShopGoods() {
   ];
 }
 
+function rollGodDomainShopGoods() {
+  const candidates = [];
+  for (const row of Object.values(getLuaItems("GoddomainShopModel.lua") || {})) {
+    if (typeof row?.goods !== "string" || typeof row.needCoin !== "string") continue;
+    const goods = row.goods.split(",");
+    const consume = row.needCoin.split(",");
+    if (goods.length !== 3 || consume.length !== 3 ||
+        [...goods, ...consume].some((value) => !value.trim() || !Number.isFinite(Number(value)))) continue;
+
+    const [sub, modelId, count] = goods.map(Number);
+    const [csub, cmodel, ccount] = consume.map(Number);
+    const weight = Math.max(1, (Number(row.oddsMax) - Number(row.oddsMin) + 1) || 1);
+    candidates.push({
+      weight,
+      Goods: [{ ResourceTypeSub: sub, ModelId: modelId, Count: count }],
+      Consume: [{ ResourceTypeSub: csub, ModelId: cmodel, Count: ccount }],
+    });
+  }
+  if (candidates.length === 0) return buildDefaultGodDomainShopGoods();
+
+  const shopGoods = [];
+  while (candidates.length > 0 && shopGoods.length < 8) {
+    const totalWeight = candidates.reduce((total, item) => total + item.weight, 0);
+    let roll = Math.random() * totalWeight;
+    let index = 0;
+    while (index < candidates.length - 1 && roll >= candidates[index].weight) {
+      roll -= candidates[index].weight;
+      index += 1;
+    }
+    const [{ Goods, Consume }] = candidates.splice(index, 1);
+    shopGoods.push({ Index: shopGoods.length + 1, Goods, Consume, IfCanBuy: 1 });
+  }
+  return shopGoods;
+}
+
 function loadGodDomainState(conn, playerId) {
   const now = nowTs();
   const st = load_feature_state(conn, playerId, "v600_goddomain", () => ({
@@ -4375,6 +4410,11 @@ function loadGodDomainState(conn, playerId) {
   }
   if (!Array.isArray(st.ShopGoods) || st.ShopGoods.length === 0 || !Array.isArray(st.ShopGoods[0]?.Goods)) {
     st.ShopGoods = buildDefaultGodDomainShopGoods();
+  }
+  if (!st.ShopRolled) {
+    st.ShopGoods = rollGodDomainShopGoods();
+    st.ShopRolled = 1;
+    save_feature_state(conn, playerId, "v600_goddomain", st);
   }
   if (st.TeamInfo && typeof st.TeamInfo === "object") {
     const members = Array.isArray(st.TeamInfo.TeamMember) ? st.TeamInfo.TeamMember
@@ -5031,7 +5071,8 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diamondCost, ctx);
       }
       if (!okSpend) return err(spendErr || "Không đủ tài nguyên làm mới Cửa Hàng Thần Vực");
-      st.ShopGoods = st.ShopGoods.map((g) => ({ ...g, IfCanBuy: 1 }));
+      st.ShopGoods = rollGodDomainShopGoods();
+      st.ShopRolled = 1;
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok(shopPayload(), spendAv);
     }

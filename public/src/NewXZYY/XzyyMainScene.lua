@@ -221,7 +221,43 @@ function XzyyMainScene:createUi()
                 self:addChild(messageBoxLayer,1)
             end,
             position = cc.p(960 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
-        }
+        },
+        {
+            --重置 (luôn có thể đặt lại)
+            normalImage   = "c_77.png",
+            text = TR("重置"),
+            fontSize = 28,
+            clickAction = function()
+                local MessageBoxLayer = require("Common.MessageBoxLayer")
+                local costDiamond = 0
+                pcall(function()
+                    require("Config.BddResetUseRelation")
+                    local row = BddResetUseRelation.items[(self.mResetCount or 0) + 1]
+                    costDiamond = row and row.useDiamond or 0
+                end)
+                local content = costDiamond > 0
+                    and string.format("Đặt lại sẽ xóa tiến độ hiện tại và tốn %d Kim Cương. Bạn chắc chắn?", costDiamond)
+                    or "Đặt lại sẽ xóa tiến độ hiện tại (miễn phí lần này). Bạn chắc chắn?"
+                local layer
+                layer = MessageBoxLayer.new({
+                    bgImage = "c_43.png",
+                    title = TR("重置"),
+                    closeBtnImage = "",
+                    content = content,
+                    leftBtnTitle = TR("取消"),
+                    rightBtnTitle = TR("确定"),
+                    leftBtnCallback = function()
+                        if layer and not tolua.isnull(layer) then layer:removeFromParent() end
+                    end,
+                    rightBtnCallback = function()
+                        if layer and not tolua.isnull(layer) then layer:removeFromParent() end
+                        self:requestReset()
+                    end,
+                })
+                self:addChild(layer, 1)
+            end,
+            position = cc.p(330 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
+        },
     }
 
     table.foreach(self.mButtonInfo, function(i, var)

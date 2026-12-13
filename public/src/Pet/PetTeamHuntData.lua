@@ -12,6 +12,7 @@ local PetTeamHuntData = {
 }
 
 function PetTeamHuntData:init( callback )
+	self.mFightInfo = {}
 	self:_newRequest("GetInfo", {}, function ( response )
 		self:setBaseInfo(response.Info)
 
