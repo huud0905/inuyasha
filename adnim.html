@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.119</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.120</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3541,7 +3541,6 @@
 
         <section class="tab-pane" id="tab-eventrewards">
           <div class="card" style="padding:12px 14px;margin-bottom:10px;"><b>Khôi phục Tích Tiêu từ dữ liệu cũ</b><div class="muted" style="font-size:12px;margin:4px 0;">Dán JSON dạng [{"playerId":"...","UseNum":12345,"UseClaimed":[5000,10000]}] (lấy từ bản khôi phục Turso). Chỉ nâng tiến độ lên, không hạ.</div><textarea id="er-restore-use-json" rows="5" style="width:100%;font-family:monospace;"></textarea><button class="btn btn-sm btn-gold" id="er-restore-use-btn" type="button" style="margin-top:6px;">Khôi phục Tích Tiêu</button></div>
-          <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:10px;"><b>Áp dụng cho:</b><select id="er-server-select"><option value="0">Bảng chung (S2/S3 & mặc định)</option><option value="1">Server 1</option><option value="2">Server 2</option><option value="3">Server 3</option></select><span class="muted" style="font-size:12px;">Mỗi server chỉnh riêng, không ảnh hưởng server khác.</span></div>
           <div class="er-layout">
             <aside class="card er-list" id="er-table-list" aria-label="Danh sách bảng quà"></aside>
             <div class="card" id="er-editor"></div>
@@ -7705,11 +7704,13 @@
         dialogEl: $("er-picker-dialog"),
         pickerEl: $("er-picker"),
       });
-      window.__erServerId = 0;
-      $("er-server-select")?.addEventListener("change", (e) => {
-        window.__erServerId = Number(e.target.value) || 0;
-        eventRewardEditor.reload();
-      });
+      // Bảng quà theo máy chủ đang chọn ở ô chọn máy chủ trên cùng
+      window.__erCurrentServerId = () => {
+        const cur = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
+        const c = getKnownClusters().find((x) => x.url === cur);
+        return Number(c?.serverId) || inferServerIdFromUrl(cur) || 1;
+      };
+      window.__erReload = () => eventRewardEditor.reload();
       $("er-restore-use-btn")?.addEventListener("click", async () => {
         let rows;
         try { rows = JSON.parse($("er-restore-use-json").value || "[]"); } catch { toast("JSON không hợp lệ", "err"); return; }
@@ -11751,6 +11752,7 @@
           loadServerMetrics(true);
         }
         toast(`Đã kết nối ${targetName}!`);
+        if ($("tab-eventrewards")?.classList.contains("active") && typeof window.__erReload === "function") window.__erReload();
       } catch (err) {
         API_BASE = prevBase;
         ALL_CLUSTERS_MODE = prevAll;

@@ -358,7 +358,7 @@
     let loadedServerId = 0;
 
     function erSrv() {
-      return Math.max(0, Number(window.__erServerId) || 0);
+      return typeof window.__erCurrentServerId === "function" ? Math.max(0, Number(window.__erCurrentServerId()) || 0) : 0;
     }
 
     async function reloadSchedules() {
