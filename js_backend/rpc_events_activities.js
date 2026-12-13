@@ -209,7 +209,7 @@ const _STRICT_CHARGE_CUTOFF = 1797094800;
 
 const _CHARGE_PRODUCTS = [
   { ProductId: "com.inuyasha.tier3", ChargePoint: 3, GamePoint: 340, GiveGamePoint: 51, FirstRatio: 2 },
-  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 600, GiveGamePoint: 90, FirstRatio: 2 },
+  { ProductId: "com.inuyasha.tier6", ChargePoint: 6, GamePoint: 700, GiveGamePoint: 105, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier30", ChargePoint: 30, GamePoint: 1800, GiveGamePoint: 270, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier98", ChargePoint: 98, GamePoint: 4000, GiveGamePoint: 600, FirstRatio: 2 },
   { ProductId: "com.inuyasha.tier198", ChargePoint: 198, GamePoint: 9000, GiveGamePoint: 1350, FirstRatio: 2 },
