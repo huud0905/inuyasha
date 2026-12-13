@@ -1839,8 +1839,25 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
   ].includes(key)) {
     const state = _state(conn, player_id, "treasurelootprotect", emptyState);
     if (key.endsWith("treasurelootprotect")) {
-      state.EndTime = nowTs() + 3600;
+      const cfg = Object.values(apk_config_engine._load_items("TreasureLootConfig.json") || {})[0] || {};
+      let avatar = {};
+      if (!temp_unlimited_config.is_unlimited()) {
+        const [paidResource, resourceAvatar] = spend_resource_str(
+          conn, player_id, String(cfg.protectUseResource || "1605,16050004,1"), ctx
+        );
+        if (paidResource) {
+          avatar = resourceAvatar;
+        } else {
+          const [paidDiamond, diamondAvatar] = spend_currency(
+            conn, player_id, "diamond", Number(cfg.protectUseDiamond) || 20
+          );
+          if (!paidDiamond) return err("Không đủ vật phẩm hoặc Kim Cương để bật miễn chiến");
+          avatar = diamondAvatar;
+        }
+      }
+      state.EndTime = Math.max(nowTs(), _int(state.EndTime)) + (Number(cfg.perProtectTime) || 7200);
       _save(conn, player_id, "treasurelootprotect", state);
+      return ok({ EndTime: _int(state.EndTime) }, avatar);
     }
     return ok({ EndTime: _int(state.EndTime) });
   }

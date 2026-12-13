@@ -1772,8 +1772,22 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     return ok({ Id: msg_id });
   }
 
-  if (key === "friendmessage.onekeyagree" || key === "friendmessage.onekeyrefuse" ||
-      key === "friend.batchfriendapply" || key === "friendmessage.batchfriendapply") {
+  if (key === "friend.batchfriendapply" || key === "friendmessage.batchfriendapply") {
+    const rawList = _arg(data, 0, []);
+    const list = (Array.isArray(rawList) ? rawList : [rawList]).map((x) => String(x || "")).filter(Boolean).slice(0, 50);
+    const applied = state.applied || (state.applied = []);
+    let sentCount = 0;
+    for (const target_id of list) {
+      if (target_id === String(player_id)) continue;
+      if (!applied.includes(target_id)) applied.push(target_id);
+      mp.deliverFriendApply(conn, player_id, target_id, "");
+      sentCount += 1;
+    }
+    save_feature_state(conn, player_id, "social", state);
+    return ok({ SentCount: sentCount });
+  }
+
+  if (key === "friendmessage.onekeyagree" || key === "friendmessage.onekeyrefuse") {
     const agree = key !== "friendmessage.onekeyrefuse";
     const allApplies = [
       ...inbox.applies,

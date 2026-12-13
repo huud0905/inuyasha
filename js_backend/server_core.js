@@ -606,7 +606,10 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     dailyResetBattleNodes(conn, player_id);
   }
   const raw_star = data && data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 0) : 0;
-  const raw_win = data && data.length > 3 ? data[3] : true;
+  let raw_win = data && data.length > 3 ? data[3] : true;
+  if (raw_win !== null && typeof raw_win === "object") {
+    raw_win = raw_win.value;
+  }
   let is_win = true;
   if (typeof raw_win === "string") {
     const s = raw_win.trim().toLowerCase();

@@ -763,6 +763,11 @@ function _default_monstertower_state() {
     };
 }
 
+function _clientWin(v) {
+    if (v !== null && typeof v === "object") v = v.value;
+    return v !== false && v !== 0 && v !== "false" && v !== "0";
+}
+
 function _monstertowerinfo_fight(conn, player_id, data, ctx) {
     const state = load_feature_state(conn, player_id, "monstertower", _default_monstertower_state);
     const cur_floor = Math.max(1, _as_int(state.Floor, 1));
@@ -772,6 +777,19 @@ function _monstertowerinfo_fight(conn, player_id, data, ctx) {
     const req_floor = _as_int(_arg(data, 0), cur_floor);
     if (req_floor !== cur_floor) {
         return err("Tầng tháp không hợp lệ!");
+    }
+    if (!_clientWin(_arg(data, 1))) {
+        return ok({
+            IsSuccess: "False",
+            Statu: 0,
+            TargetCsHp: [],
+            IsTriggerTrader: 0,
+            BossInfo: { Floor: cur_floor },
+            BaseGetGameResourceList: [],
+            ExtraGetGameResource: [],
+            Floor: state.Floor,
+            MaxFloor: state.MaxFloor,
+        }, {});
     }
     const floor = cur_floor;
     state.Floor = floor + 1;

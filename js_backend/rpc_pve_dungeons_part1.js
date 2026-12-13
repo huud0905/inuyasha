@@ -766,6 +766,11 @@ function _bdd_take_feats(state, reward_groups) {
     return { grantGroups, feats };
 }
 
+function _clientWin(v) {
+    if (v !== null && typeof v === "object") v = v.value;
+    return v !== false && v !== 0 && v !== "false" && v !== "0";
+}
+
 export function _bddinfo_fight(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
@@ -773,6 +778,15 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     const target_node = state.NodeInfo.find((node) => _as_int(node.Id) === node_id);
     if (!target_node) {
         return err("Ải không tồn tại!");
+    }
+    if (!_clientWin(_arg(data, 2))) {
+        return ok({
+            IsSuccess: false,
+            Statu: 0,
+            BossInfo: { NodeId: node_id, Star: _as_int(target_node.StarCount) },
+            Info: state.Info,
+            NodeInfo: state.NodeInfo,
+        });
     }
     if (Boolean(target_node.Passed) && _as_int(target_node.StarCount) >= star) {
         return ok({

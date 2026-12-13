@@ -485,6 +485,11 @@ function _build_win_target_cs_hp(conn, player_id) {
 }
 
 export function _round32g_elite(conn, player_id, method, data, ctx) {
+    function _clientWin(v) {
+        const value = v !== null && typeof v === "object" ? v.value : v;
+        return value !== false && value !== 0 && value !== "false" && value !== "0";
+    }
+
     const feature = "elite_battle";
     const state = _round32g_state(conn, player_id, feature, () => ({
         BattleInfo: { FightCount: 5, BuyCount: 0, ConsumeBuyCount: 0, RefreshCount: 1, CanFightTime: 0 },
@@ -567,7 +572,20 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     }
 
     if (info.FightCount < 1 || node.Flag === 0) return err("Elite fight unavailable");
+    let avatar = {};
+    if (!temp_unlimited_config.is_unlimited()) {
+        const cfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
+        const vitCost = _round32g_int(cfg.fightVITSuccessful, 10);
+        const [okVit, vitAv] = spend_currency(conn, player_id, "vit", vitCost);
+        if (!okVit) return err("Không đủ Thể Lực");
+        avatar = vitAv || {};
+    }
+    const win = _clientWin(_round32g_arg(data, 1, true));
     info.FightCount -= 1;
+    if (!win) {
+        save_feature_state(conn, player_id, feature, state);
+        return ok({ IsSuccess: "False", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 }, avatar);
+    }
     if (node.Flag === 1) {
         Object.assign(node, { Flag: 2, CanDraw: "True" });
     }
@@ -577,6 +595,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     return _round32g_claim(
         conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 },
         adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId)),
+        avatar,
     );
 }
 

@@ -1,5 +1,5 @@
 import * as part1 from "./rpc_guild_pvp_team_part1.js";
-import { nowTs, uuid4 } from "./runtime_env.js";
+import { nowTs, uuid4, loadCfg } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -924,6 +924,14 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
         if (Number(slot?.Status) === 1 || (Number(slot?.Status) === 2 && Number(slot.EndTime) > now_ts)) {
             return err("Chưa thể trấn giữ lại ải này");
         }
+        let avatar = null;
+        if (!temp_unlimited_config.is_unlimited()) {
+            const cfg = loadCfg("TeambattleConfig.json") || {};
+            const needVIT = Number(Object.values(cfg.items || {})[0]?.needVIT ?? 20);
+            const [paid, av] = spend_currency(conn, player_id, "vit", needVIT);
+            if (!paid) return err("Không đủ Thể Lực");
+            avatar = av;
+        }
         const fields = {
             NodeId: hold_id,
             HeroId: hero_id,
@@ -949,7 +957,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
                 HoldEndTime: end_ts,
                 Status: 1,
             },
-        });
+        }, avatar);
     }
 
     if (["drawholdreward", "quickdrawholdreward", "drawfirstreward"].includes(method)) {
@@ -974,6 +982,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
         if (method === "drawfirstreward" && endTime > nowTs()) {
             return err("Chưa kết thúc thời gian trấn giữ");
         }
+        let cost_avatar = null;
         if (method === "drawfirstreward") {
             if (Number(slot.FirstRewardDrawn || 0) === 1) {
                 return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
@@ -985,6 +994,14 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
             }
             if (status === 2) {
                 return ok({ HoldId: hold_id, HoldInfo: holds, BaseGetGameResourceList: [] });
+            }
+            if (method === "quickdrawholdreward" && status === 1 && endTime > nowTs() &&
+                !temp_unlimited_config.is_unlimited()) {
+                const cfg = loadCfg("TeambattleConfig.json") || {};
+                const holdTimeOver = Number(Object.values(cfg.items || {})[0]?.holdTimeOver ?? 10);
+                const [paid, av] = spend_currency(conn, player_id, "diamond", holdTimeOver);
+                if (!paid) return err("Không đủ Kim Cương");
+                cost_avatar = av;
             }
             slot.Status = 2;
         }
@@ -1001,7 +1018,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
             HoldId: hold_id,
             HoldInfo: holds,
             BaseGetGameResourceList: reward_groups,
-        }, avatar);
+        }, { ...cost_avatar, ...avatar });
     }
     return null;
 }
@@ -1133,8 +1150,16 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
             if (!_build_teambattle_nodes(state).some((node) => node.NodeModelID === node_id)) {
                 return err("Ải Tổ Đội không hợp lệ");
             }
-            if (!temp_unlimited_config.is_unlimited() && Number(fi.FightCount || 0) <= 0) {
-                return err("Đã hết lượt khiêu chiến Tổ Đội hôm nay!");
+            if (!temp_unlimited_config.is_unlimited()) {
+                const cfg = loadCfg("TeambattleNodeModel.json") || {};
+                const node = Object.values(cfg.items || {}).find((item) => Number(item.ID) === Number(node_id));
+                const needLV = Number(node?.needLV ?? 0);
+                if (player.Lv < needLV) {
+                    return err(`Cần đạt cấp ${needLV} để khiêu chiến ải này`);
+                }
+                if (Number(fi.FightCount || 0) <= 0) {
+                    return err("Đã hết lượt khiêu chiến Tổ Đội hôm nay!");
+                }
             }
             if (fi.FightCount > 0) fi.FightCount -= 1;
             if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);
