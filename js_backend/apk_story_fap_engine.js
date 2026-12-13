@@ -687,6 +687,10 @@ export function compute_chapter_baseline_fap(ch_num, is_nightmare = false) {
         const val = 220000 * Math.pow(1.052, Math.min(700, c - 1));
         return Math.min(MAX_SAFE_CHAPTER_FAP, Math.trunc(val));
     }
+    if (c >= 90) {
+        const rebase = compute_chapter_baseline_fap(75, false);
+        return Math.min(MAX_SAFE_CHAPTER_FAP, Math.trunc(rebase * Math.pow(1.02, Math.min(1200, c - 90))));
+    }
     const last = _STORY_FAP_ANCHORS[_STORY_FAP_ANCHORS.length - 1];
     if (c >= last[0]) {
         const over = c - last[0];
