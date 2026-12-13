@@ -2155,6 +2155,13 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
 // 4. GODWEAPON (THẦN KHÍ)
 // ============================================================================
 
+function godweaponExpMultiple(upNum) {
+  const tbl = getLuaItems("GodweaponExpMultipleRelation.lua");
+  const rows = Array.isArray(tbl) ? tbl : Object.values(tbl || {});
+  const row = rows.find(r => toInt(r.lvUpTimes, 0) === upNum + 1);
+  return Math.max(1, toInt(row?.multiple, 1));
+}
+
 function handleGodWeapon(conn, playerId, method, data, ctx) {
   const slotId = Math.max(1, Math.min(6, toInt(arg(data, 0, 1), 1)));
   const state = load_feature_state(conn, playerId, "v600_godweapon", () => ({ Slots: {} }));
@@ -2217,6 +2224,13 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
         }
       }
     }
+    while (totalUnits > 4) {
+      const row = foundEquips[foundEquips.length - 1];
+      const excess = Math.min(row.qty, totalUnits - 4);
+      row.qty -= excess;
+      totalUnits -= excess;
+      if (row.qty === 0) foundEquips.pop();
+    }
     if (!temp_unlimited_config.is_unlimited() && totalUnits === 0) {
       return err("Vui lòng chọn Trang Bị hợp lệ để nâng cấp Thần Khí");
     }
@@ -2225,6 +2239,7 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
       const em = equipExpTbl[String(row.equip_model_id)] || {};
       expGain += Math.max(20, toInt(em.expMax ?? em.expMin, 30)) * row.qty;
     }
+    expGain *= godweaponExpMultiple(toInt(gw.UpNum, 0));
     if (expGain <= 0) expGain = Math.max(100, consumeIds.length * 30);
 
     const prevLv = Math.max(0, toInt(gw.Lv, 0));
@@ -2247,7 +2262,7 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
     consumeStackedEntityBatch(conn, playerId, "Equip", qtyMap, { avatar: gwConsumeAv });
     gw.IsActive = 1;
     gw.TotalExp = nextTotalExp;
-    gw.UpNum = toInt(gw.UpNum, 0) + Math.max(1, totalUnits || consumeIds.length);
+    gw.UpNum = toInt(gw.UpNum, 0) + 1;
     gw.Lv = Math.max(1, nextLv);
     state.Slots[String(slotId)] = gw;
     save_feature_state(conn, playerId, "v600_godweapon", state);
