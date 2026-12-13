@@ -306,10 +306,19 @@ function _eventEpoch(conn, player_id, group, moduleSubs, resetFn) {
   if (!win || !win.start) return { active: false, reset: false };
   const ep = _state(conn, player_id, "event_epochs", {});
   const prev = ep[group];
-  if (prev === win.start) return { active: true, reset: false };
+  const endKey = `${group}#end`;
+  const prevEnd = ep[endKey];
+  const curEnd = Number(win.end) || 0;
+  if (prev === win.start) {
+    if (curEnd && prevEnd !== curEnd) { ep[endKey] = curEnd; _save(conn, player_id, "event_epochs", ep); }
+    return { active: true, reset: false };
+  }
   ep[group] = win.start;
+  if (curEnd) ep[endKey] = curEnd;
   _save(conn, player_id, "event_epochs", ep);
   if (prev === undefined) return { active: true, reset: false };
+  // Chỉ reset khi sự kiện mới bắt đầu SAU khi kỳ trước kết thúc; sửa/mở lại trong cùng kỳ không xóa tiến độ
+  if (!Number(prevEnd) || win.start < Number(prevEnd)) return { active: true, reset: false };
   resetFn();
   return { active: true, reset: true };
 }
