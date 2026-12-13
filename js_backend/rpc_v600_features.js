@@ -407,7 +407,8 @@ function buildSharedRankList(conn, featureKey, playerId, myScore, extra = {}) {
   const realEntries = Object.values(board.Entries || {}).filter((e) => e && e.PlayerId);
   const seenIds = new Set(realEntries.map((e) => String(e.PlayerId)));
   const botBaseScore = Math.max(600, toInt(myScore, 1000) - 100);
-  const botEntries = rank_fixtures()
+  const includeBots = false;
+  const botEntries = (includeBots ? rank_fixtures() : [])
     .filter((b) => !seenIds.has(String(b.PlayerId)))
     .map((b, i) => {
       const s = Math.max(100, botBaseScore - (i + 1) * 110);

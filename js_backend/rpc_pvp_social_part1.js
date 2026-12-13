@@ -1173,7 +1173,8 @@ export function _build_leaderboard_rows(
     combined.push(r);
   }
   // Only append fallback NPC fixtures on normal server/cross boards if fewer than 10 players (never on Friends or Peer snapshot queries)
-  if (!isFriends && !noFallbackBots && combined.length < 10) {
+  const PAD_LEADERBOARD_WITH_BOTS = false;
+  if (PAD_LEADERBOARD_WITH_BOTS && !isFriends && !noFallbackBots && combined.length < 10) {
     const viewSrvMeta = mp.getLiveServerMeta(conn, viewSid);
     for (const fx of _normalize_fixtures()) {
       if (combined.length >= 15) break;
