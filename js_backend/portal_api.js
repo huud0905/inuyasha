@@ -33,6 +33,35 @@ import { vipProgressVnd } from "./first_charge.js";
 import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
+const _PORTAL_CURRENCY_NAMES = {
+  1101: "EXP Nhân Vật",
+  1102: "Thể Lực",
+  1103: "Hoạt Lực",
+  1111: "Kim Cương",
+  1112: "Vàng",
+  1115: "Danh Vọng",
+  1116: "Mảnh Hồn",
+  1117: "Đá Hồn (EXP Tướng)",
+};
+const _portalRewardNameCache = new Map();
+
+function portalRewardName(rts, modelId) {
+  if (modelId <= 0) return _PORTAL_CURRENCY_NAMES[rts] || `Tài nguyên #${rts}`;
+
+  const key = `${rts}:${modelId}`;
+  if (_portalRewardNameCache.has(key)) return _portalRewardNameCache.get(key);
+
+  const fallback = `Vật phẩm #${modelId}`;
+  try {
+    const hit = (admin_engine.getAdminCatalog("all", String(modelId), 10) || []).find((x) => Number(x.id) === Number(modelId));
+    const name = hit?.name || fallback;
+    _portalRewardNameCache.set(key, name);
+    return name;
+  } catch {
+    return fallback;
+  }
+}
+
 const _overviewCache = new Map();
 const _emailChangeOtpInFlight = new Set();
 const _deleteAccountInFlight = new Set();
@@ -231,6 +260,7 @@ export function getPortalOverview(conn, opts = {}) {
           ResourceTypeSub: r.ResourceTypeSub,
           ModelId: r.ModelId,
           Num: r.Num ?? r.Count ?? 1,
+          name: portalRewardName(r.ResourceTypeSub, r.ModelId),
         })),
         endDate: g.endDate,
         remaining: g.maxUses > 0 ? g.maxUses - g.usedCount : -1,
