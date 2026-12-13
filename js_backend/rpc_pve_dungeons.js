@@ -233,6 +233,31 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
     let changed = !_isPlainObject(state);
     const s = _isPlainObject(state) ? { ...state } : {};
 
+    // Daily reset (UTC+7): Quá Quan Trảm Tướng / Kho Vàng progress restarts every day
+    const _ggzjDay = Math.floor((Math.floor(Date.now() / 1000) + 7 * 3600) / 86400);
+    if (s.ResetDay !== _ggzjDay) {
+        s.ResetDay = _ggzjDay;
+        changed = true;
+        if ("NodeId" in s || "CurrStage" in s) {
+            s.NodeId = 1;
+            s.CurrStage = 1;
+            s.BoxProcess = 0;
+            s.FightCount = 0;
+            s.ShareType = 0;
+            s.HeroModelId = 0;
+            s.HeroLv = 0;
+            s.ReceivedBoxes = [];
+            s.ClearanceRewardFlag = 0;
+            s.IsReceiveClearanceRewards = false;
+            s.ResetCount = 1;
+            s.LeftResetCount = 1;
+            s.HeroHpList = [];
+            s.NpcInfo = _default_ggzj_npcs();
+            s.HireHeroList = _default_ggzj_hire_list();
+            delete s.Target;
+        }
+    }
+
     if (!("NodeId" in s)) {
         s.NodeId = _as_int(s.CurrStage, 1);
         changed = true;

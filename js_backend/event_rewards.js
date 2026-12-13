@@ -263,10 +263,15 @@ function normalizeOverride(key, value, defaultValue) {
   return normalized;
 }
 
-function currentValue(key, overrides, defaultValue) {
-  if (Object.hasOwn(overrides, key)) {
+function ovKey(key, sid) {
+  const n = Math.trunc(Number(sid) || 0);
+  return n > 0 ? `${key}@s${n}` : key;
+}
+
+function currentValue(key, overrides, defaultValue, storedKey = key) {
+  if (Object.hasOwn(overrides, storedKey)) {
     try {
-      return { overridden: true, value: normalizeOverride(key, overrides[key], defaultValue) };
+      return { overridden: true, value: normalizeOverride(key, overrides[storedKey], defaultValue) };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
     }
@@ -274,22 +279,28 @@ function currentValue(key, overrides, defaultValue) {
   return { overridden: false, value: structuredClone(defaultValue) };
 }
 
-function describe(key, spec, overrides, helpers) {
-  const defaultValue = adminValue(key, spec.build(helpers));
+function describe(key, spec, overrides, helpers, serverId = 0) {
+  const serverTable = serverId > 0 ? SERVER_REWARD_DEFAULTS[String(serverId)]?.[key] : undefined;
+  const defaultValue = serverTable === undefined
+    ? adminValue(key, spec.build(helpers))
+    : structuredClone(serverTable);
   return {
     key,
     label: spec.label,
     group: spec.group,
-    ...currentValue(key, overrides, defaultValue),
+    ...currentValue(key, overrides, defaultValue, ovKey(key, serverId)),
     defaultValue,
   };
 }
 
 export function rewardTable(conn, key, helpers, serverId = 0) {
+  const overrides = loadOverrides(conn);
+  const storedKey = ovKey(key, serverId);
   const serverTable = SERVER_REWARD_DEFAULTS[String(Number(serverId) || 0)]?.[key];
-  if (serverTable) return structuredClone(serverTable);
-  const defaults = tableSpec(key).build(helpers);
-  const value = currentValue(key, loadOverrides(conn), adminValue(key, defaults)).value;
+  const hasServerOverride = serverId > 0 && Object.hasOwn(overrides, storedKey);
+  if (!hasServerOverride && serverTable) return structuredClone(serverTable);
+  const defaultValue = serverTable ?? adminValue(key, tableSpec(key).build(helpers));
+  const value = currentValue(key, overrides, defaultValue, hasServerOverride ? storedKey : key).value;
   if (key !== "hopetree.days") return value;
   return value.map((row) => ({
     ...row,
@@ -297,25 +308,28 @@ export function rewardTable(conn, key, helpers, serverId = 0) {
   }));
 }
 
-export function listRewardTables(conn) {
+export function listRewardTables(conn, serverId = 0) {
   const overrides = loadOverrides(conn);
   const helpers = adminHelpers();
-  return Object.entries(EVENT_REWARD_TABLES).map(([key, spec]) => describe(key, spec, overrides, helpers));
+  return Object.entries(EVENT_REWARD_TABLES).map(([key, spec]) => describe(key, spec, overrides, helpers, serverId));
 }
 
-export function saveRewardTable(conn, key, value) {
+export function saveRewardTable(conn, key, value, serverId = 0) {
   const spec = tableSpec(key);
-  const defaultValue = adminValue(key, spec.build(adminHelpers()));
+  const serverTable = serverId > 0 ? SERVER_REWARD_DEFAULTS[String(serverId)]?.[key] : undefined;
+  const defaultValue = serverTable === undefined
+    ? adminValue(key, spec.build(adminHelpers()))
+    : structuredClone(serverTable);
   const normalized = normalizeOverride(key, value, defaultValue);
-  const overrides = { ...loadOverrides(conn), [key]: normalized };
+  const overrides = { ...loadOverrides(conn), [ovKey(key, serverId)]: normalized };
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, overrides);
-  return { key, label: spec.label, group: spec.group, overridden: true, value: normalized, defaultValue };
+  return { key, label: spec.label, group: spec.group, overridden: true, value: normalized, defaultValue, serverId };
 }
 
-export function resetRewardTable(conn, key) {
+export function resetRewardTable(conn, key, serverId = 0) {
   const spec = tableSpec(key);
   const overrides = { ...loadOverrides(conn) };
-  delete overrides[key];
+  delete overrides[ovKey(key, serverId)];
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, overrides);
-  return describe(key, spec, overrides, adminHelpers());
+  return describe(key, spec, overrides, adminHelpers(), serverId);
 }

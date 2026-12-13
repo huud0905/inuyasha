@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.112</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.113</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3541,6 +3541,7 @@
         </section>
 
         <section class="tab-pane" id="tab-eventrewards">
+          <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin-bottom:10px;"><b>Áp dụng cho:</b><select id="er-server-select"><option value="0">Bảng chung (S2/S3 & mặc định)</option><option value="1">Server 1</option><option value="2">Server 2</option><option value="3">Server 3</option></select><span class="muted" style="font-size:12px;">Mỗi server chỉnh riêng, không ảnh hưởng server khác.</span></div>
           <div class="er-layout">
             <aside class="card er-list" id="er-table-list" aria-label="Danh sách bảng quà"></aside>
             <div class="card" id="er-editor"></div>
@@ -7703,6 +7704,11 @@
         editorEl: $("er-editor"),
         dialogEl: $("er-picker-dialog"),
         pickerEl: $("er-picker"),
+      });
+      window.__erServerId = 0;
+      $("er-server-select")?.addEventListener("change", (e) => {
+        window.__erServerId = Number(e.target.value) || 0;
+        eventRewardEditor.reload();
       });
 
       async function syncAiEventGift(res) {

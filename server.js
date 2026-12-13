@@ -83,7 +83,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r611";
+const APP_VERSION = "r612";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4496,12 +4496,17 @@ async function main() {
               return { status: 200, data: { ok: true, total: items.length, items } };
             }
             if (sub === "events/rewards" && req.method === "GET") {
+              const sid = Math.max(0, Math.min(3, Number(parsedUrl.searchParams.get("serverId")) || 0));
               return { status: 200, data: {
-                ok: true, tables: listRewardTables(conn), schedules: listRewardSchedules(conn),
+                ok: true, tables: listRewardTables(conn, sid), schedules: listRewardSchedules(conn),
               } };
             }
             if (sub === "events/rewards" && req.method === "POST") {
-              const { key, value, reset, at, cancelSchedule } = body ?? {};
+              const { key, value, reset, at, cancelSchedule, serverId } = body ?? {};
+              const sid = Math.max(0, Math.min(3, Number(serverId) || 0));
+              if (at !== undefined && sid > 0) {
+                return { status: 400, data: { ok: false, error: "Hẹn giờ chỉ áp dụng cho bảng chung (không chọn server riêng)" } };
+              }
               let table;
               try {
                 if (cancelSchedule !== undefined) {
@@ -4531,8 +4536,8 @@ async function main() {
                   return { status: 200, data: { ok: true, scheduled: entry } };
                 }
                 table = reset === true
-                  ? resetRewardTable(conn, key)
-                  : saveRewardTable(conn, key, value);
+                  ? resetRewardTable(conn, key, sid)
+                  : saveRewardTable(conn, key, value, sid);
               } catch (error) {
                 if (!(error instanceof RangeError)) throw error;
                 return { status: 400, data: { ok: false, error: error.message } };
@@ -4541,7 +4546,7 @@ async function main() {
                 action: reset === true ? "events.rewards.reset" : "events.rewards.save",
                 category: "events",
                 summary: `${reset === true ? "Đặt lại" : "Cập nhật"} bảng thưởng ${table.label}`,
-                detail: { key: table.key },
+                detail: { key: table.key, serverId: sid },
               });
               await flushWrites();
               return { status: 200, data: { ok: true, table } };

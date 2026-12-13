@@ -355,8 +355,14 @@
       return new Date(at * 1000).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
     }
 
+    let loadedServerId = 0;
+
+    function erSrv() {
+      return Math.max(0, Number(window.__erServerId) || 0);
+    }
+
     async function reloadSchedules() {
-      const result = await api("events/rewards");
+      const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
       schedules = result.schedules ?? [];
     }
 
@@ -365,7 +371,8 @@
       loading = true;
       list.textContent = "Đang tải quà sự kiện…";
       try {
-        const result = await api("events/rewards");
+        loadedServerId = erSrv();
+        const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
         tables = result.tables;
         schedules = result.schedules ?? [];
         installStyles();
@@ -384,6 +391,7 @@
           observer.observe(list);
           if (topbar) observer.observe(topbar);
         }
+        if (loadedServerId !== erSrv()) await reload();
       } catch (error) {
         tables = undefined;
         list.replaceChildren();
@@ -1106,6 +1114,10 @@
       const actions = element(dialog, "div", null, "er-bar");
       const confirm = button(actions, reset ? "Xác nhận về mặc định" : "Xác nhận lưu", () => {
         if (saving) return;
+        if (loadedServerId !== erSrv()) {
+          toast("Bảng quà của server đã chọn chưa tải xong.", "err");
+          return;
+        }
         const at = scheduleInput.value ? Date.parse(scheduleInput.value + ":00+07:00") / 1000 : undefined;
         if (at !== undefined && !Number.isInteger(at)) {
           toast("Thời điểm áp dụng không hợp lệ.", "err");
@@ -1126,8 +1138,8 @@
           let scheduled = false;
           for (const table of targets) {
             try {
-              const body = reset ? { key: table.key, reset: true } :
-                { key: table.key, value: drafts.get(table.key).value };
+              const body = reset ? { key: table.key, reset: true, serverId: erSrv() } :
+                { key: table.key, value: drafts.get(table.key).value, serverId: erSrv() };
               if (at !== undefined) body.at = at;
               const result = await api("events/rewards", { method: "POST", body });
               if (at !== undefined) {
@@ -1509,7 +1521,13 @@
     async function reload() {
       if (!tables) return;
       try {
-        const result = await api("events/rewards");
+        const serverId = erSrv();
+        const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
+        if (serverId !== erSrv()) return;
+        if (serverId !== loadedServerId) {
+          drafts.clear();
+          loadedServerId = serverId;
+        }
         for (const table of tables) {
           const draft = drafts.get(table.key);
           if (!draft) continue;
