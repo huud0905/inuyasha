@@ -120,9 +120,10 @@ function ChoiceEquipmentLayer:initEnhance()
     for _, selected in ipairs(selectedList) do
         for _, item in ipairs(dataset) do
             if item.Id == selected.Id then
+                item.SelCount = (item.SelCount or 0) + 1
                 item.Selected = true
                 self.mCurrSelCount = self.mCurrSelCount + 1
-                self.mTotalExp = self.mTotalExp + (selected.baseExp + selected.EXP)
+                self.mTotalExp = self.mTotalExp + ((tonumber(selected.baseExp) or 0) + (tonumber(selected.EXP) or 0))
                 break
             end
         end
@@ -517,30 +518,34 @@ function ChoiceEquipmentLayer:createActionButton(infoObj, nodeSize)
         local function clickhandler(sender, event)
             local tmpChoiceNum = self._chooseValue
             local tmpTotalExp = self._expValue
+            local unitExp = (tonumber(infoObj.baseExp) or 0) + (tonumber(infoObj.EXP) or 0)
 
             if infoObj.Selected then
+                local c = infoObj.SelCount or 1
+                infoObj.SelCount = 0
                 infoObj.Selected = false
 
-                self.mCurrSelCount = self.mCurrSelCount - 1
-                self.mTotalExp = self.mTotalExp - (infoObj.baseExp + infoObj.EXP)
-
-                tmpChoiceNum:setString(self.mCurrSelCount)
-                tmpTotalExp:setString(self.mTotalExp)
+                self.mCurrSelCount = self.mCurrSelCount - c
+                self.mTotalExp = self.mTotalExp - c * unitExp
             else
-                if self.mChoiceMax == self.mCurrSelCount then
+                local room = self.mChoiceMax - self.mCurrSelCount
+                if room <= 0 then
                     sender:setSelectedState(false)
                     ui.showFlashView(string.format(TR("不能超过%d个"), self.mChoiceMax))
                     return
-                else
-                    infoObj.Selected = true
-
-                    self.mCurrSelCount = self.mCurrSelCount + 1
-                    self.mTotalExp = self.mTotalExp + (infoObj.baseExp + infoObj.EXP)
-
-                    tmpChoiceNum:setString(self.mCurrSelCount)
-                    tmpTotalExp:setString(self.mTotalExp)
                 end
+
+                local stack = math.max(1, tonumber(infoObj.Num) or 1)
+                local take = math.min(room, stack)
+                infoObj.SelCount = take
+                infoObj.Selected = true
+
+                self.mCurrSelCount = self.mCurrSelCount + take
+                self.mTotalExp = self.mTotalExp + take * unitExp
             end
+
+            tmpChoiceNum:setString(self.mCurrSelCount)
+            tmpTotalExp:setString(self.mTotalExp)
         end
 
         actionButton = Ctrl.newToggleButton({
@@ -684,7 +689,12 @@ function ChoiceEquipmentLayer:loadStateView(parent, parentSize)
 
                 for _, sublist in ipairs(self.mItemList) do
                     for _, v in ipairs(sublist) do
-                        if v.Selected then table.insert(retList, v) end
+                        if v.Selected then
+                            local count = self.mParams.choice == "enhance" and (v.SelCount or 1) or 1
+                            for _ = 1, count do
+                                table.insert(retList, v)
+                            end
+                        end
                     end
                 end
 

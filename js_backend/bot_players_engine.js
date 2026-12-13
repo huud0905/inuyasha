@@ -1402,18 +1402,17 @@ export function perform_treasure_loot(
       cards = [
         { ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1, IsDrop: 1 },
         { ResourceTypeSub: 1605, ModelId: 16050001, Num: 20, IsDrop: 0 },
-        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 10, IsDrop: 0 },
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 10, IsDrop: 0 },
       ];
     } else {
       updated = get_treasure_debris_avatar_map(conn, playerId, [selectedDebris]);
       cards = [
         { ResourceTypeSub: debrisRts, ModelId: selectedDebris, Num: 1, IsDrop: 0 },
         { ResourceTypeSub: 1605, ModelId: 16050001, Num: 20, IsDrop: 1 },
-        { ResourceTypeSub: 1605, ModelId: 16050020, Num: 10, IsDrop: 0 },
+        { ResourceTypeSub: 1605, ModelId: 16050001, Num: 10, IsDrop: 0 },
       ];
     }
     bonusGoods["16050001"] = _grant_loot_bonus_goods(conn, playerId, 16050001, !lootSuccess ? 20 : 5, ctx);
-    bonusGoods["16050020"] = _grant_loot_bonus_goods(conn, playerId, 16050020, 2, ctx);
     value = {
       IfTargetCanLoot: 1,
       IsWinFight: 1,
@@ -1439,9 +1438,7 @@ export function perform_treasure_loot(
     actualRuns = runs;
     const rollDrops = [
       [16050001, 10],
-      [16050020, 5],
       [16050001, 15],
-      [16050020, 8],
     ];
     // Rare item: at most 1 shard per 10x loot; chance decreases if already owned
     let dropProb10x;
@@ -1509,12 +1506,10 @@ export function perform_treasure_loot(
     const expTrts = Math.trunc(expTmid / 10000);
     const flipPool = [
       { kind: "goods", rts: 1605, mid: 16050001, num: 10 },
-      { kind: "goods", rts: 1605, mid: 16050020, num: 5 },
       { kind: "gold", rts: 1112, mid: 0, num: 15000 },
       { kind: "hero_exp", rts: 1117, mid: 0, num: 1000 },
       { kind: "treasure", rts: expTrts, mid: expTmid, num: 1 },
       { kind: "goods", rts: 1605, mid: 16050001, num: 15 },
-      { kind: "goods", rts: 1605, mid: 16050020, num: 8 },
     ];
     const rollFlipReward = () => flipPool[Math.floor(Math.random() * flipPool.length)];
 
