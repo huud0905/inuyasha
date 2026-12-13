@@ -57,7 +57,11 @@ import {
   applyServerReset, exportServerReset, importServerReset,
   pendingServerResetGift, previewServerReset, validateServerReset,
 } from "./js_backend/server_reset.js";
-import { listRewardTables, saveRewardTable, resetRewardTable } from "./js_backend/event_rewards.js";
+import {
+  listRewardTables, saveRewardTable, resetRewardTable,
+  listRewardSchedules, scheduleRewardTable, cancelRewardSchedule,
+} from "./js_backend/event_rewards.js";
+import { EVENT_REWARD_TABLES } from "./js_backend/event_reward_defaults.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import { vipProgressVnd } from "./js_backend/first_charge.js";
@@ -79,7 +83,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r579";
+const APP_VERSION = "r580";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4458,12 +4462,40 @@ async function main() {
               return { status: 200, data: { ok: true, total: items.length, items } };
             }
             if (sub === "events/rewards" && req.method === "GET") {
-              return { status: 200, data: { ok: true, tables: listRewardTables(conn) } };
+              return { status: 200, data: {
+                ok: true, tables: listRewardTables(conn), schedules: listRewardSchedules(conn),
+              } };
             }
             if (sub === "events/rewards" && req.method === "POST") {
-              const { key, value, reset } = body ?? {};
+              const { key, value, reset, at, cancelSchedule } = body ?? {};
               let table;
               try {
+                if (cancelSchedule !== undefined) {
+                  const cancelled = cancelRewardSchedule(conn, cancelSchedule);
+                  admin_engine.appendAuditLog(conn, {
+                    action: "events.rewards.cancel_schedule",
+                    category: "events",
+                    summary: cancelled ? "Hủy hẹn áp dụng bảng thưởng" : "Lịch hẹn bảng thưởng không còn trong danh sách chờ",
+                    detail: { id: cancelSchedule, cancelled },
+                  });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true } };
+                }
+                if (at !== undefined) {
+                  const entry = scheduleRewardTable(conn, key, value, at, reset === true);
+                  const label = EVENT_REWARD_TABLES[entry.key].label;
+                  const time = new Date(entry.at * 1000).toLocaleString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  });
+                  admin_engine.appendAuditLog(conn, {
+                    action: "events.rewards.schedule",
+                    category: "events",
+                    summary: `Hẹn giờ áp dụng bảng thưởng ${label} lúc ${time} (giờ VN)`,
+                    detail: { id: entry.id, key: entry.key, at: entry.at, reset: reset === true },
+                  });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true, scheduled: entry } };
+                }
                 table = reset === true
                   ? resetRewardTable(conn, key)
                   : saveRewardTable(conn, key, value);

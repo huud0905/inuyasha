@@ -2,6 +2,7 @@ import * as mp from "./multiplayer_store.js";
 import { EVENT_REWARD_TABLES } from "./event_reward_defaults.js";
 
 const STATE_KEY = "event_reward_overrides";
+const SCHEDULE_KEY = "event_reward_schedule";
 const MAX_ROWS = 200;
 const MAX_BYTES = 100_000;
 const REWARD_STRING = /^\d{3,5},\d+,\d+(?:\|\|\d{3,5},\d+,\d+)*(?![\s\S])/;
@@ -47,8 +48,74 @@ function tableSpec(key) {
   return EVENT_REWARD_TABLES[key];
 }
 
-function loadOverrides(conn) {
+function loadRawOverrides(conn) {
   return mp.loadSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, () => ({}));
+}
+
+function loadOverrides(conn) {
+  applyDueRewardSchedules(conn);
+  return loadRawOverrides(conn);
+}
+
+export function listRewardSchedules(conn) {
+  return mp.loadSharedState(conn, mp.GLOBAL_SCOPE, SCHEDULE_KEY, () => []);
+}
+
+export function scheduleRewardTable(conn, key, value, atSec, reset = false) {
+  const spec = tableSpec(key);
+  const created = Math.floor(Date.now() / 1000);
+  if (!Number.isInteger(atSec) || atSec <= created + 30 || atSec >= created + 90 * 86400) {
+    throw new RangeError("Thời điểm áp dụng phải cách hiện tại hơn 30 giây và dưới 90 ngày");
+  }
+
+  const schedules = listRewardSchedules(conn).filter((item) => item.id !== `${key}@${atSec}`);
+  if (schedules.length >= 50) throw new RangeError("Chỉ được có tối đa 50 lịch chờ áp dụng");
+
+  const entry = { id: `${key}@${atSec}`, key, at: atSec, created };
+  if (reset) {
+    entry.reset = true;
+  } else {
+    const defaultValue = adminValue(key, spec.build(adminHelpers()));
+    entry.value = normalizeOverride(key, value, defaultValue);
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, SCHEDULE_KEY, [...schedules, entry]);
+  return entry;
+}
+
+export function cancelRewardSchedule(conn, id) {
+  const schedules = listRewardSchedules(conn);
+  const remaining = schedules.filter((entry) => entry.id !== id);
+  if (remaining.length === schedules.length) return false;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, SCHEDULE_KEY, remaining);
+  return true;
+}
+
+export function applyDueRewardSchedules(conn) {
+  const schedules = listRewardSchedules(conn);
+  if (!schedules.length) return;
+  const now = Math.floor(Date.now() / 1000);
+  const due = schedules.filter((entry) => entry.at <= now).sort((a, b) => a.at - b.at);
+  if (!due.length) return;
+
+  const overrides = loadRawOverrides(conn);
+  let applied = false;
+  for (const entry of due) {
+    try {
+      const spec = tableSpec(entry.key);
+      if (entry.reset === true) {
+        delete overrides[entry.key];
+      } else {
+        const defaultValue = adminValue(entry.key, spec.build(adminHelpers()));
+        overrides[entry.key] = normalizeOverride(entry.key, entry.value, defaultValue);
+      }
+      applied = true;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+
+  if (applied) mp.saveSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, overrides);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, SCHEDULE_KEY, schedules.filter((entry) => entry.at > now));
 }
 
 function plainObject(value) {

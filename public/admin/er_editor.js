@@ -332,6 +332,7 @@
     const catalog = new Map();
     const catalogItems = new Map();
     let tables;
+    let schedules = [];
     let selectedKey;
     let selectedGroup;
     let searchText = "";
@@ -350,6 +351,15 @@
       return copy;
     }
 
+    function scheduleTime(at) {
+      return new Date(at * 1000).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    }
+
+    async function reloadSchedules() {
+      const result = await api("events/rewards");
+      schedules = result.schedules ?? [];
+    }
+
     async function load() {
       if (tables || loading) return;
       loading = true;
@@ -357,6 +367,7 @@
       try {
         const result = await api("events/rewards");
         tables = result.tables;
+        schedules = result.schedules ?? [];
         installStyles();
         list.classList.add("er-editor-list");
         editor.classList.add("er-visual");
@@ -1089,10 +1100,19 @@
           side(pair, change.next);
         }
       }
+      const scheduleLabel = element(dialog, "label", "Hẹn giờ áp dụng (giờ VN, để trống = áp dụng ngay)");
+      const scheduleInput = element(scheduleLabel, "input");
+      scheduleInput.type = "datetime-local";
       const actions = element(dialog, "div", null, "er-bar");
       const confirm = button(actions, reset ? "Xác nhận về mặc định" : "Xác nhận lưu", () => {
         if (saving) return;
-        if (!pending.length) {
+        const at = scheduleInput.value ? Date.parse(scheduleInput.value + ":00+07:00") / 1000 : undefined;
+        if (at !== undefined && !Number.isInteger(at)) {
+          toast("Thời điểm áp dụng không hợp lệ.", "err");
+          return;
+        }
+        const targets = reset && at !== undefined ? entries : pending;
+        if (!targets.length) {
           entries.forEach((table) => drafts.delete(table.key));
           dialog.close();
           render();
@@ -1101,15 +1121,22 @@
 
         saving = true;
         dialog.addEventListener("cancel", preventCancel);
-        withBusyButton(confirm, reset ? "Đang khôi phục…" : "Đang lưu…", async () => {
+        withBusyButton(confirm, at !== undefined ? "Đang hẹn giờ…" : reset ? "Đang khôi phục…" : "Đang lưu…", async () => {
           const errors = [];
-          for (const table of pending) {
+          let scheduled = false;
+          for (const table of targets) {
             try {
               const body = reset ? { key: table.key, reset: true } :
                 { key: table.key, value: drafts.get(table.key).value };
+              if (at !== undefined) body.at = at;
               const result = await api("events/rewards", { method: "POST", body });
-              if (!result.table) throw new Error("Chưa nhận được bảng quà.");
-              tables[tables.findIndex((entry) => entry.key === table.key)] = result.table;
+              if (at !== undefined) {
+                if (!result.scheduled) throw new Error("Chưa nhận được lịch áp dụng.");
+                scheduled = true;
+              } else {
+                if (!result.table) throw new Error("Chưa nhận được bảng quà.");
+                tables[tables.findIndex((entry) => entry.key === table.key)] = result.table;
+              }
               drafts.delete(table.key);
               if (result._syncedClusters < result._totalClusters) {
                 errors.push(`${titleText(table.label)} đã đồng bộ ${result._syncedClusters}/${result._totalClusters} cụm.`);
@@ -1118,13 +1145,21 @@
               errors.push(`${titleText(table.label)}: ${error.message}`);
             }
           }
-          if (reset) entries.filter((table) => !pending.includes(table)).forEach((table) => drafts.delete(table.key));
+          if (reset) entries.filter((table) => !targets.includes(table)).forEach((table) => drafts.delete(table.key));
+          if (scheduled) {
+            try {
+              await reloadSchedules();
+            } catch (error) {
+              errors.push(`Không tải lại được lịch áp dụng: ${error.message}`);
+            }
+          }
           saving = false;
           dialog.removeEventListener("cancel", preventCancel);
           dialog.close();
           render();
+          if (scheduled) toast(`Đã hẹn giờ áp dụng lúc ${scheduleTime(at)} (giờ VN).`);
           if (errors.length) errors.forEach((message) => toast(message, "err"));
-          else toast(reset ? "Đã khôi phục quà mặc định." : "Đã lưu quà sự kiện.");
+          else if (at === undefined) toast(reset ? "Đã khôi phục quà mặc định." : "Đã lưu quà sự kiện.");
         });
       }, "btn-primary");
       button(actions, "Đóng", () => { if (!saving) dialog.close(); });
@@ -1139,6 +1174,29 @@
     function render() {
       list.replaceChildren();
       editor.replaceChildren();
+      if (schedules.length) {
+        const panel = element(editor, "section");
+        element(panel, "h3", "Lịch áp dụng đang chờ");
+        for (const entry of [...schedules].sort((a, b) => a.at - b.at)) {
+          const table = tables.find((item) => item.key === entry.key);
+          const row = element(panel, "div", null, "er-bar");
+          const label = titleText(table?.label ?? entry.key);
+          element(row, "span", `${label} · ${entry.reset ? "Về mặc định" : "Cập nhật"} · ${scheduleTime(entry.at)} (giờ VN)`);
+          button(row, "Hủy hẹn", async () => {
+            if (saving) return;
+            saving = true;
+            try {
+              await api("events/rewards", { method: "POST", body: { cancelSchedule: entry.id } });
+              await reloadSchedules();
+              render();
+            } catch (error) {
+              toast(error.message, "err");
+            } finally {
+              saving = false;
+            }
+          });
+        }
+      }
       const sections = [];
       const seen = new Set();
       for (const table of tables) {
