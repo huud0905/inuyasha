@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.74</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.75</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4190,6 +4190,10 @@
               <div class="field">
                 <label>Hạn sử dụng (UTC+7)</label>
                 <input type="text" id="gc-end" value="2099-12-31 23:59:59">
+              </div>
+              <div class="field">
+                <label for="gc-showhome">Hiện trên trang chủ</label>
+                <input type="checkbox" id="gc-showhome">
               </div>
             </div>
 
@@ -11304,6 +11308,7 @@
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
               <td style="white-space:nowrap;">
+                <button class="btn btn-sm gc-home" data-i="${i}">${g.showHome ? "Trang chủ: BẬT" : "Trang chủ: TẮT"}</button>
                 <button class="btn btn-sm gc-reset-usage" data-i="${i}" title="Đặt lại danh sách đã nhận trên TẤT CẢ máy chủ"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-refresh'/></svg> Reset lượt</button>
                 <button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button>
               </td>
@@ -11313,6 +11318,16 @@
 
         tb.querySelectorAll(".gc-en").forEach((el) => {
           el.addEventListener("change", () => { DASH.giftcodes[Number(el.dataset.i)].enabled = el.checked; });
+        });
+        tb.querySelectorAll(".gc-home").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.i);
+            if (!DASH.giftcodes?.[idx]) return;
+            withBusyButton(el, "Đang cập nhật...", async () => {
+              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, showHome: !g.showHome } : g);
+              await saveGiftcodesToServer(nextList);
+            }, { errPrefix: "Lỗi cập nhật Giftcode: " });
+          });
         });
         tb.querySelectorAll(".gc-reset-usage").forEach((el) => {
           el.addEventListener("click", () => {
@@ -11376,6 +11391,7 @@
           usedBy: [],
           endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
           enabled: true,
+          showHome: $("gc-showhome").checked,
         };
         withBusyButton($("btn-gc-create"), "Đang tạo Code...", async () => {
           await saveGiftcodesToServer([newGc, ...curList]);

@@ -3351,6 +3351,7 @@ function normalizeGiftCodeItem(g, idx = 0) {
     usedBy: Array.isArray(g?.usedBy) ? g.usedBy.map((x) => String(x)) : [],
     endDate: String(g?.endDate || "2099-12-31 23:59:59").trim(),
     enabled: g?.enabled !== false,
+    showHome: g?.showHome === true,
   };
 }
 

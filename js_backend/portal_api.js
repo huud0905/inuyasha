@@ -217,6 +217,24 @@ export function getPortalOverview(conn, opts = {}) {
     servers,
     events: events.slice(0, 12),
     notices,
+    giftcodes: admin_engine.getGiftCodes(conn)
+      .filter((g) => {
+        if (!g.enabled || !g.showHome || (g.maxUses > 0 && g.usedCount >= g.maxUses)) return false;
+        const expiresAt = new Date(g.endDate.replace(" ", "T") + "+07:00").getTime();
+        return Number.isNaN(expiresAt) || expiresAt > nowMs;
+      })
+      .slice(0, 6)
+      .map((g) => ({
+        code: g.code,
+        name: g.name,
+        rewards: g.rewards.map((r) => ({
+          ResourceTypeSub: r.ResourceTypeSub,
+          ModelId: r.ModelId,
+          Num: r.Num ?? r.Count ?? 1,
+        })),
+        endDate: g.endDate,
+        remaining: g.maxUses > 0 ? g.maxUses - g.usedCount : -1,
+      })),
     leaderboard: {
       fap: byFap,
       lv: byLv,

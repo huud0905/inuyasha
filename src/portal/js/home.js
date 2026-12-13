@@ -162,6 +162,9 @@
 
     const items = [];
     if (_feedTab === "all" || _feedTab === "notices") {
+      if (_overview.giftcodes?.length > 0) {
+        items.push({ kind: "giftcodes", data: _overview.giftcodes });
+      }
       (_overview.notices || []).slice(0, _feedTab === "notices" ? 10 : 4).forEach((nt, idx) => {
         items.push({ kind: "notice", idx, data: nt });
       });
@@ -179,6 +182,21 @@
 
     host.innerHTML = items
       .map((item) => {
+        if (item.kind === "giftcodes") {
+          return `
+            <div class="fb-card fb-post">
+              <h3 class="fb-post-title">🎁 Giftcode</h3>
+              <ul>
+                ${item.data.map((g) => `
+                  <li>
+                    <strong>${escHtml(g.code)}</strong> · ${escHtml(g.name)}
+                    <button type="button" class="fb-post-btn" data-copy-gc="${escHtml(g.code)}">Sao chép</button>
+                    <div>Hạn dùng: ${escHtml(g.endDate)} (UTC+7)${g.remaining >= 0 ? ` · Còn ${fmtNum(g.remaining)} lượt` : ""}</div>
+                    <div>${g.rewards.map((r) => `${escHtml(r.ResourceTypeSub)}:${escHtml(r.ModelId)} ×${fmtNum(r.Num)}`).join(", ")}</div>
+                  </li>`).join("")}
+              </ul>
+            </div>`;
+        }
         if (item.kind === "notice") {
           const nt = item.data;
           const body = String(nt.content || "").trim();
@@ -227,6 +245,35 @@
           </article>`;
       })
       .join("");
+
+    host.querySelectorAll("[data-copy-gc]").forEach((btn) => {
+      let resetTimer;
+      btn.addEventListener("click", async () => {
+        const code = btn.dataset.copyGc;
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          const textarea = document.createElement("textarea");
+          textarea.value = code;
+          textarea.readOnly = true;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          try {
+            textarea.select();
+            if (!document.execCommand("copy")) return;
+          } catch {
+            return;
+          } finally {
+            textarea.remove();
+            btn.focus();
+          }
+        }
+        btn.textContent = "Đã chép";
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { btn.textContent = "Sao chép"; }, 1500);
+      });
+    });
 
     host.querySelectorAll("[data-open-notice]").forEach((btn) => {
       btn.addEventListener("click", () => {

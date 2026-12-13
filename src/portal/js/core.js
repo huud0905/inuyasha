@@ -270,6 +270,7 @@
       servers,
       events,
       notices,
+      giftcodes: Array.isArray(primaryHit.res.data.giftcodes) ? primaryHit.res.data.giftcodes : [],
       leaderboard: {
         fap: fapRows.sort((a, b) => (b.fap - a.fap) || (b.lv - a.lv)),
         lv: lvRows.sort((a, b) => (b.lv - a.lv) || (b.fap - a.fap)),

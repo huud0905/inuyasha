@@ -42,6 +42,24 @@ import { FIGHT_VERIFY_TOLERANCE, handle_pve_dungeons_rpc } from "./rpc_pve_dunge
 import { handle_guild_pvp_team_rpc } from "./rpc_guild_pvp_team.js";
 import { handle_events_activities_rpc, record_daily_login_progress, record_timed_diamond_spend } from "./rpc_events_activities.js";
 import { handle_v600_features_rpc, buildBattlePetsArray } from "./rpc_v600_features.js";
+function dailyResetBattleNodes(conn, player_id) {
+  try {
+    const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
+    const state = load_feature_state(conn, player_id, "battle_daily_reset", () => ({ Day: 0 }));
+    if (Number(state.Day) !== vnDay) {
+      runExec(
+        conn,
+        "UPDATE player_battle_nodes SET fight_count = 0, reset_fight_count = 0 WHERE player_id = ? AND mode = 'battle'",
+        [player_id]
+      );
+      state.Day = vnDay;
+      save_feature_state(conn, player_id, "battle_daily_reset", state);
+    }
+  } catch (err) {
+    console.error("dailyResetBattleNodes:", err.message);
+  }
+}
+
 import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
   normStackNum,
@@ -1457,6 +1475,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
       if (typeof conn.commit === "function") conn.commit();
       rpcResponseObj = formatRpcResponse({});
     } else if (key === "battle.getbattleinfo") {
+      dailyResetBattleNodes(conn, player_id);
       repairPlayerBattleProgress(conn, player_id);
       const max_ch_row = queryOne(
         conn,
@@ -1517,6 +1536,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         ChapterList: ch_list,
       });
     } else if (key === "battle.getnodelist") {
+      dailyResetBattleNodes(conn, player_id);
       repairPlayerBattleProgress(conn, player_id);
       const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
 
@@ -1966,6 +1986,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
         }, Object.keys(resetAvatar).length > 0 ? resetAvatar : null);
       }
     } else if (key === "battle.confight") {
+      dailyResetBattleNodes(conn, player_id);
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
       let fight_count = Math.max(1, Math.min(10, data.length > 3 ? safeInt(data[3], 1) : 1));
