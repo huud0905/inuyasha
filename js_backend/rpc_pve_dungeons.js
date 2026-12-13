@@ -1569,12 +1569,17 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
     const is_unlimited = temp_unlimited_config.is_unlimited();
     let hurt = Math.max(0, _as_int(_arg(data, 3), 0));
+    const skipRaw = _arg(data, 5);
+    const isSkip = skipRaw === true || skipRaw === 1 || String(skipRaw).toLowerCase() === "true" || String(skipRaw) === "1";
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
         return err("Không tìm thấy rương tương ứng!");
     }
     if (!is_unlimited && _as_int(box.RemainCount, 0) <= 0) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
+    }
+    if (isSkip) {
+        hurt = Math.max(0, _as_int(box.HighestHurt, 0));
     }
     if (!is_unlimited) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
@@ -1608,6 +1613,7 @@ function _xxbz_fight(conn, player_id, data, ctx) {
             IsTriggerTrader: 0,
             BossInfo: { BoxId: box.Id },
             FightInfo: fight_info,
+            HurtValue: hurt,
             BaseGetGameResourceList: reward_groups,
             ExtraGetGameResource: [],
             RemainNum: state.RemainNum,
