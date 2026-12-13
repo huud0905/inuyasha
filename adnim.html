@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.105</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.106</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8040,7 +8040,14 @@
           list.filter((e) => e && e.enabled).map((e) => getEventConflictInfo(e).key)
         );
 
-        container.innerHTML = EVENT_ICON_GROUPS.map((grp) => {
+        const curTab = Number(DASH.eventSrvTab) || 0;
+        const tabsHtml = `<div class="row-flex" id="event-srv-tabs" style="margin:0 0 12px;gap:8px;flex-wrap:wrap;align-items:center;"><span style="font-size:13px;color:var(--muted);">Xem sự kiện của:</span>` +
+          `<button class="btn btn-sm ev-srv-tab ${curTab === 0 ? "btn-gold" : ""}" data-tab="0">Tất cả server</button>` +
+          `<button class="btn btn-sm ev-srv-tab ${curTab === 1 ? "btn-gold" : ""}" data-tab="1">Server 1</button>` +
+          `<button class="btn btn-sm ev-srv-tab ${curTab === 2 ? "btn-gold" : ""}" data-tab="2">Server 2</button>` +
+          `<button class="btn btn-sm ev-srv-tab ${curTab === 3 ? "btn-gold" : ""}" data-tab="3">Server 3</button>` +
+          `<span style="font-size:12px;color:var(--muted);">Sự kiện "Mọi server" hiện ở mọi tab. Thêm sự kiện khi đang ở tab Server N thì sự kiện chỉ chạy ở Server N.</span></div>`;
+        container.innerHTML = tabsHtml + EVENT_ICON_GROUPS.map((grp) => {
           const grpPresets = presets
             .map((p, pIdx) => ({ p, pIdx }))
             .filter(({ p }) => grp.match(p.moduleSub));
@@ -8076,14 +8083,15 @@
 
           const rowsHtml = grpEvents
             .map(
-              ({ ev, idx }) => `<tr class="ev-row" data-idx="${idx}">
+              ({ ev, idx }) => `<tr class="ev-row" data-idx="${idx}" data-srv="${Number(ev.serverId) || 0}">
                 <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
                 <td>${eventStatusBadge(ev)}</td>
                 <td>
                   <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
+                  <span class="badge ${Number(ev.serverId) ? "ok" : ""}" style="margin-left:6px;">${Number(ev.serverId) ? "Chỉ Server " + Number(ev.serverId) : "Mọi server"}</span>
                   <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
                 </td>
-                <td><select class="ev-srv"><option value="0" ${!Number(ev.serverId) ? "selected" : ""}>Tất cả</option><option value="1" ${Number(ev.serverId) === 1 ? "selected" : ""}>S1</option><option value="2" ${Number(ev.serverId) === 2 ? "selected" : ""}>S2</option><option value="3" ${Number(ev.serverId) === 3 ? "selected" : ""}>S3</option></select></td>
+                <td><select class="ev-srv" style="width:92px;"><option value="0" ${!Number(ev.serverId) ? "selected" : ""}>Tất cả</option><option value="1" ${Number(ev.serverId) === 1 ? "selected" : ""}>S1</option><option value="2" ${Number(ev.serverId) === 2 ? "selected" : ""}>S2</option><option value="3" ${Number(ev.serverId) === 3 ? "selected" : ""}>S3</option></select></td>
                 <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
                 <td class="adv-only"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
                 <td class="adv-only"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
@@ -8141,6 +8149,26 @@
 
         $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
 
+        const applyTab = () => {
+          const t = Number(DASH.eventSrvTab) || 0;
+          container.querySelectorAll("tr.ev-row").forEach((tr) => {
+            const s = Number(tr.dataset.srv) || 0;
+            tr.style.display = (t === 0 || s === 0 || s === t) ? "" : "none";
+          });
+          container.querySelectorAll(".ev-srv-tab").forEach((b) => {
+            b.classList.toggle("btn-gold", Number(b.dataset.tab) === t);
+          });
+        };
+        applyTab();
+        container.querySelectorAll(".ev-srv-tab").forEach((b) => b.addEventListener("click", () => {
+          DASH.eventSrvTab = Number(b.dataset.tab) || 0;
+          applyTab();
+        }));
+        container.querySelectorAll(".ev-srv").forEach((sel) => sel.addEventListener("change", () => {
+          DASH.events = collectEventsFromDom();
+          renderEvents();
+        }));
+
         container.querySelectorAll(".ev-en").forEach((chk) => {
           chk.addEventListener("change", () => {
             const tr = chk.closest("tr.ev-row");
@@ -8184,6 +8212,7 @@
               name: preset.name,
               startDate,
               endDate,
+              serverId: Number(DASH.eventSrvTab) || 0,
             };
             const exactDup = DASH.events.find(
               (e) =>
@@ -8206,6 +8235,7 @@
               startDate,
               endDate,
               xssx: DASH.events.length + 1,
+              serverId: Number(DASH.eventSrvTab) || 0,
               enabled: !hit,
             });
             renderEvents();

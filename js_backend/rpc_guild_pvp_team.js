@@ -765,6 +765,29 @@ function _default_teambattle_state() {
     };
 }
 
+function _teambattle_daily_reset(state) {
+    const day = Math.floor((nowTs() + 7 * 3600) / 86400);
+    if (Number(state.ResetDay) === day) return false;
+    state.ResetDay = day;
+    const fi = state.FightInfo;
+    if (fi && typeof fi === "object") {
+        fi.FightCount = Math.max(Number(fi.FightCount) || 0, Number(fi.MaxFightCount) || 3);
+    }
+    const tc = state.TeamcopyInfo;
+    if (tc && typeof tc === "object") {
+        tc.FightCount = Math.max(Number(tc.FightCount) || 0, Number(tc.MaxFightCount) || 3);
+    }
+    if (Array.isArray(state.HoldInfo)) {
+        for (const h of state.HoldInfo) {
+            if (h && Number(h.Status) === 2) {
+                h.Status = 0;
+                h.HeroId = "";
+            }
+        }
+    }
+    return true;
+}
+
 function _make_team_member(player, is_leader = 1) {
     return {
         Id: player.PlayerId,
@@ -823,6 +846,7 @@ function _build_teambattle_nodes(state) {
 
 function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "teambattle", _default_teambattle_state);
+    if (_teambattle_daily_reset(state)) save_feature_state(conn, player_id, "teambattle", state);
     if (method === "getinfo") {
         return ok({
             FightInfo: state.FightInfo,
@@ -860,6 +884,7 @@ function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
 
 function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "teambattle", _default_teambattle_state);
+    if (_teambattle_daily_reset(state)) save_feature_state(conn, player_id, "teambattle", state);
     const holds = state.HoldInfo;
     const find_hold = (node_id) => holds.find(
         (hold) => Number(hold.NodeId || hold.HoldId || 0) === node_id,
@@ -1049,6 +1074,7 @@ function _teambattle_fight_rewards() {
 
 function _handle_teambattle_info(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "teambattle", _default_teambattle_state);
+    if (_teambattle_daily_reset(state)) save_feature_state(conn, player_id, "teambattle", state);
     const player = _get_player_snapshot(conn, player_id);
     const fixtures = rank_fixtures();
 
@@ -1287,6 +1313,7 @@ function _handle_teambattle_shop(conn, player_id, method, args, ctx) {
 
 function _handle_teamcopy(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "teambattle", _default_teambattle_state);
+    if (_teambattle_daily_reset(state)) save_feature_state(conn, player_id, "teambattle", state);
     const player = _get_player_snapshot(conn, player_id);
     const fixtures = rank_fixtures();
 

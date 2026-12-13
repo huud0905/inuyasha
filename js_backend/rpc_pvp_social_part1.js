@@ -740,9 +740,14 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const myRank = Math.max(1, _safe_int(state.Rank, 7));
     const arenaCheck = _build_arena_view(conn, player_id, state, ctx);
     const validList = Array.isArray(arenaCheck?.RankList) ? arenaCheck.RankList : [];
-    const matchedTarget = validList.find(
+    let matchedTarget = validList.find(
       (r) => (targetId && String(r.PlayerId) === targetId) || (targetRank > 0 && _safe_int(r.Rank, 0) === targetRank)
     );
+    if (!matchedTarget && !targetId && targetRank <= 0) {
+      const others = validList.filter((r) => String(r.PlayerId) !== String(player_id));
+      const lower = others.filter((r) => _safe_int(r.Rank, 0) > myRank).sort((a, b) => _safe_int(a.Rank, 0) - _safe_int(b.Rank, 0));
+      matchedTarget = lower[0] || others[0] || null;
+    }
     if (!matchedTarget || String(matchedTarget.PlayerId) === String(player_id)) {
       return err("Đối thủ không tồn tại hoặc không hợp lệ!");
     }

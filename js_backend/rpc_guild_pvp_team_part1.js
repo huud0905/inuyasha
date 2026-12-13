@@ -2252,7 +2252,9 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
       fi.FightCount = Math.min(fi.MaxFightCount, integer(fi.FightCount, 0) + 1);
     }
     const maxSaneDamage = Math.max(50000, Math.min(20000000, Math.floor(integer(player.FAP, 50000) * (truthy(fi.InspireBuffOpenState) ? 3.5 : 2.5))));
-    let damage = Math.max(10000, Math.min(maxSaneDamage, _int_arg(args, 0, Math.floor(maxSaneDamage * 0.5))));
+    const clientDmgRaw = Number(args?.[2]);
+    const reportedDmg = Number.isFinite(clientDmgRaw) && clientDmgRaw > 0 ? Math.trunc(clientDmgRaw) : Math.floor(maxSaneDamage * 0.5);
+    let damage = Math.max(10000, Math.min(9e12, reportedDmg));
     if (truthy(fi.InspireBuffOpenState)) damage = Math.min(maxSaneDamage, Math.trunc(damage * 1.2));
 
     fi.BossHp = Math.max(0, integer(fi.BossHp) - damage);
@@ -2282,6 +2284,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
         BossMaxHp: fi.BossMaxHp,
       },
       HurtValue: damage,
+      Damage: damage,
       ExtraGetGameResource: { PlayerAttr: extra_res },
       BaseGetGameResourceList: [{ PlayerAttr: extra_res }],
       IsSuccess: "True",

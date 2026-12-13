@@ -5100,7 +5100,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       }
       item.IfCanBuy = 0;
       const g0 = Array.isArray(item?.Goods) && item.Goods[0] ? item.Goods[0] : { ResourceTypeSub: 1605, ModelId: 16050001, Count: 5 };
-      const reward = { Goods: [{ ResourceTypeSub: toInt(g0.ResourceTypeSub, 1605), GoodsModelId: toInt(g0.ModelId, 16050001), ModelId: toInt(g0.ModelId, 16050001), Num: toInt(g0.Count, 5), Count: toInt(g0.Count, 5) }] };
+      const reward = parse_resource_str_to_reward(`${toInt(g0.ResourceTypeSub, 1605)},${toInt(g0.ModelId, 16050001)},${Math.max(1, toInt(g0.Count, 5))}`);
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_goddomain", st);
