@@ -503,7 +503,7 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
         lv = Math.min(90, 25 + floorIdx * 3);
         const baseFap = Math.trunc(35000 * Math.pow(1.16, floorIdx));
         if (safeAlly > 0) {
-            const ratio = 0.48 + floorIdx * 0.035;
+            const ratio = 0.60 + floorIdx * 0.04;
             targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.45), Math.trunc(safeAlly * ratio)));
         } else {
             targetTeamFap = baseFap;

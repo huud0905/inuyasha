@@ -666,6 +666,7 @@ function buildBddFightInfo(conn, player_id, node_id, ctx) {
         10,
         node_id,
         ctx,
+        {},
     );
 }
 
