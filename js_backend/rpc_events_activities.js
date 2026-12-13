@@ -167,10 +167,7 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
     UseNum: 0, AccumDays: 1, DaysClaimed: [], SingleClaimedIds: [], TotalClaimed: [],
   });
   const useEp = _eventEpoch(conn, player_id, "use", [4403, 6309, 6409], () => { tc.UseNum = 0; tc.UseClaimed = []; });
-  if (useEp.active) {
-    _useDailyReset(tc, now);
-    tc.UseNum = _int(tc.UseNum, 0) + amt;
-  }
+  if (useEp.active) tc.UseNum = _int(tc.UseNum, 0) + amt;
   _save(conn, player_id, "timed_charge", tc);
 
   // 2. HopeTree (Cây Nguyện Ước) cumulative diamond spend
@@ -320,20 +317,10 @@ function _eventEpoch(conn, player_id, group, moduleSubs, resetFn) {
   if (curEnd) ep[endKey] = curEnd;
   _save(conn, player_id, "event_epochs", ep);
   if (prev === undefined) return { active: true, reset: false };
-  // Reset khi ngày bắt đầu (giờ VN) đổi sang ngày khác; chỉ sửa giờ trong cùng ngày thì giữ tiến độ
-  if (Math.floor((Number(prev) + 25200) / 86400) === Math.floor((win.start + 25200) / 86400)) return { active: true, reset: false };
+  // Chỉ reset khi sự kiện mới bắt đầu SAU khi kỳ trước kết thúc; sửa/mở lại trong cùng kỳ không xóa tiến độ
+  if (!Number(prevEnd) || win.start < Number(prevEnd)) return { active: true, reset: false };
   resetFn();
   return { active: true, reset: true };
-}
-
-// Tích Tiêu reset mỗi ngày (0h giờ VN): tiến độ tiêu KC và các mốc đã nhận
-function _useDailyReset(state, now = nowTs()) {
-  const today = Math.floor((now + 7 * 3600) / 86400);
-  if (state.UseDay === today) return false;
-  state.UseDay = today;
-  state.UseNum = 0;
-  state.UseClaimed = [];
-  return true;
 }
 
 function _epochResetFeature(conn, player_id, feature) {
@@ -2305,7 +2292,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         state.UseClaimed = [];
         _save(conn, player_id, feature, state);
       });
-      if (_useDailyReset(state, now)) _save(conn, player_id, feature, state);
       const reqActId = _int(_arg(args, 0, 0), 0);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4403, 6309, 6409] }, end_time);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
@@ -2329,7 +2315,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         state.UseClaimed = [];
         _save(conn, player_id, feature, state);
       });
-      if (_useDailyReset(state, now)) _save(conn, player_id, feature, state);
       const useEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 0, 0), 0), moduleSubs: [4403, 6309, 6409] }, end_time);
       if (_eventClosed(useEnd, now)) return err("Sự kiện đã kết thúc");
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
@@ -2410,7 +2395,6 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         : maxSinglePaidVnd(chargeEvents);
       const totalClaimed = totalWindow.strict && state.TotalEventStart !== totalWindow.start ? [] : state.TotalClaimed;
       const singleClaimed = singleWindow.strict && state.SingleEventStart !== singleWindow.start ? [] : state.SingleClaimedIds;
-      if (_useDailyReset(state, now)) _save(conn, player_id, feature, state);
       const useTotal = _int(state.UseNum, 0);
       if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
       return ok({
