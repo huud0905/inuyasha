@@ -3608,7 +3608,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.154</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.155</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8276,6 +8276,39 @@
         });
       });
 
+      // Sửa quà chiến dịch đang chờ kết toán (giữ nguyên chiến dịch, chỉ đổi nội dung)
+      let trEditing = null;
+      function trUpdateEditUi() {
+        const btn = $("tr-save-btn");
+        if (btn) btn.textContent = trEditing ? "Cập nhật chiến dịch" : "Tạo chiến dịch";
+        let bar = $("tr-edit-bar");
+        if (trEditing && !bar) {
+          bar = document.createElement("div");
+          bar.id = "tr-edit-bar";
+          bar.style.cssText = "margin:8px 0;padding:8px 12px;border:1px solid var(--border-gold,#c9a227);border-radius:10px;background:rgba(245,200,91,.08);display:flex;gap:10px;align-items:center;flex-wrap:wrap;";
+          bar.innerHTML = '<span class="tr-edit-text"></span><button type="button" class="btn btn-sm tr-secondary" id="tr-edit-cancel">Hủy sửa</button>';
+          const board = $("tr-tiers-level").closest(".tr-grid");
+          board.parentElement.insertBefore(bar, board);
+          bar.querySelector("#tr-edit-cancel").addEventListener("click", () => { trEditing = null; trUpdateEditUi(); toast("Đã thoát chế độ sửa. Nhấn Tạo chiến dịch sẽ tạo mới."); });
+        }
+        if (bar) {
+          if (trEditing) bar.querySelector(".tr-edit-text").textContent = `Đang sửa chiến dịch "${trEditing.name}" — chỉnh quà rồi bấm "Cập nhật chiến dịch" (không cần xóa/tạo lại).`;
+          else bar.remove();
+        }
+      }
+      function trStartEditing(ref) {
+        trEditing = { id: ref.id, name: ref.name, startSec: ref.startSec };
+        $("tr-name").value = ref.name || "";
+        $("tr-start").value = trFormatInputTime(ref.startSec * 1000);
+        $("tr-end").value = trFormatInputTime(ref.endSec * 1000);
+        if ($("tr-minc")) $("tr-minc").value = ref.minChargeVnd ?? 1;
+        if ($("tr-repeat")) $("tr-repeat").checked = Number(ref.repeatDays) > 0;
+        trApplyTiersRaw(ref.tiers || {});
+        trUpdateEditUi();
+        $("tr-name").scrollIntoView({ behavior: "smooth", block: "center" });
+        toast("Đã nạp chiến dịch vào form. Chỉnh quà rồi bấm \"Cập nhật chiến dịch\".");
+      }
+
       function trGetCollapsed() {
         try { const m = JSON.parse(localStorage.getItem("inu_tr_collapsed") || "{}"); return m && typeof m === "object" ? m : {}; }
         catch { return {}; }
@@ -8360,6 +8393,7 @@
 
             const actions = pending ? `
               <div class="tr-actions">
+                <button class="btn btn-sm tr-secondary" type="button" data-tr-action="edit" data-tr-index="${esc(index)}">Sửa quà</button>
                 <button class="btn btn-sm btn-gold" type="button" data-tr-action="settle" data-tr-index="${esc(index)}">Kết toán &amp; gửi quà</button>
                 <button class="btn btn-sm tr-secondary" type="button" data-tr-action="delete" data-tr-index="${esc(index)}">Xóa</button>
               </div>
@@ -8404,6 +8438,11 @@
             button.addEventListener("click", async () => {
               const { id, name } = res.campaigns[Number(button.dataset.trIndex)];
               const action = button.dataset.trAction;
+              if (action === "edit") {
+                const ref = res.campaigns[Number(button.dataset.trIndex)];
+                trStartEditing(ref);
+                return;
+              }
               const settling = action === "settle";
               if (!confirm(settling ? `Kết toán chiến dịch "${name}" và gửi quà vào Khu Quà ngay bây giờ?\nSau khi kết toán chiến dịch bị KHÓA, không thể gửi lại.` : `Xóa chiến dịch "${name}"?`)) return;
               try {
@@ -8552,11 +8591,32 @@
           return;
         }
         try {
-          const saved = await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
+          let saved;
+          if (trEditing && ALL_CLUSTERS_MODE && getKnownClusters().length > 1) {
+            // Mã chiến dịch mỗi máy chủ khác nhau: tìm chiến dịch cùng tên + giờ bắt đầu ở từng máy chủ
+            const clusters = getKnownClusters();
+            let okCount = 0;
+            for (const cl of clusters) {
+              try {
+                const lst = await apiAt(cl.url, "events/toprank");
+                const match = (lst.campaigns || []).find(c => c.status === "pending" && c.name === trEditing.name && c.startSec === trEditing.startSec);
+                if (!match) continue;
+                await apiAt(cl.url, "events/toprank", { method: "POST", body: { action: "save", campaign: { ...campaign, id: match.id } } });
+                okCount++;
+              } catch {}
+            }
+            if (!okCount) throw new Error("Không cập nhật được máy chủ nào (không tìm thấy chiến dịch cùng tên/giờ).");
+            saved = { _syncedClusters: okCount, _totalClusters: clusters.length };
+          } else {
+            if (trEditing) campaign.id = trEditing.id;
+            saved = await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
+          }
+          const wasEditing = Boolean(trEditing);
+          trEditing = null; trUpdateEditUi();
           try { localStorage.removeItem(TR_DRAFT_KEY); } catch {}
           toast(ALL_CLUSTERS_MODE && saved?._totalClusters > 1
-            ? `Đã tạo chiến dịch Đua Top trên ${saved._syncedClusters}/${saved._totalClusters} máy chủ`
-            : "Đã tạo chiến dịch Đua Top");
+            ? `Đã ${wasEditing ? "cập nhật" : "tạo"} chiến dịch Đua Top trên ${saved._syncedClusters}/${saved._totalClusters} máy chủ`
+            : (wasEditing ? "Đã cập nhật chiến dịch Đua Top" : "Đã tạo chiến dịch Đua Top"));
           await trLoad();
         } catch (err) { toast("Lỗi: " + err.message, "err"); }
       });
