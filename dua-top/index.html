@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <script>
+    if (location.hostname === "inuyasha.onrender.com" || location.hostname === "inuyasha-game.pages.dev") {
+      location.replace("https://inuyasha.pages.dev" + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <meta charset="utf-8">
+  <meta name="inu-entry" content="portal">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090507">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Xem hạng và quà Đua Top Server InuYasha theo Cấp Độ, Lực Chiến và Nạp.">
+  <title>InuYasha — Đua Top Server</title>
+  <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
+  <link rel="manifest" href="/manifest.json?v=20261210r460">
+  <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261209r433">
+  <style>
+    #duatop-content:not([hidden]) { display: grid; gap: 16px; }
+    .duatop-panel { padding: 16px; }
+    .duatop-panel h2 { margin: 0 0 8px; }
+    .duatop-panel p { margin: 4px 0; }
+    .duatop-panel ul { margin: 8px 0 0; padding-inline-start: 24px; }
+    .duatop-panel li + li { margin-top: 8px; }
+    .duatop-muted { color: var(--text-muted); }
+    .duatop-kc {
+      display: inline-block;
+      padding: 3px 8px;
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      color: var(--gold-soft);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .duatop-extra { display: block; margin-top: 4px; color: var(--text-muted); }
+    .data-table .duatop-own td { background: rgba(245, 200, 91, 0.12); }
+  </style>
+</head>
+<body data-page="dua-top">
+  <div id="portal-header"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container page-banner-inner">
+        <div>
+          <div class="breadcrumb"><a href="/trang-chu">Trang Chủ</a> <span>/</span> <span>Đua Top SV</span></div>
+          <h1 class="page-title">Đua Top Server</h1>
+          <p class="page-sub">Cấp Độ · Lực Chiến · Nạp — chốt mỗi tuần, quà gửi vào Khu Quà</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <p id="duatop-status" role="status">Đang tải chiến dịch Đua Top...</p>
+        <div id="duatop-content" hidden>
+          <section class="card duatop-panel" aria-labelledby="duatop-campaign">
+            <h2 id="duatop-campaign"></h2>
+            <p id="duatop-dates" class="duatop-muted"></p>
+            <p id="duatop-countdown"></p>
+          </section>
+
+          <div class="card filter-row">
+            <div id="duatop-clusters" class="pill-group" role="group" aria-label="Chọn máy chủ"></div>
+            <div id="duatop-kinds" class="pill-group" role="group" aria-label="Loại bảng xếp hạng">
+              <button type="button" class="pill-btn active" data-duatop-kind="level" aria-pressed="true">Top Cấp Độ</button>
+              <button type="button" class="pill-btn" data-duatop-kind="fap" aria-pressed="false">Top Lực Chiến</button>
+              <button type="button" class="pill-btn" data-duatop-kind="charge" aria-pressed="false">Top Nạp</button>
+            </div>
+          </div>
+
+          <section id="duatop-mine" class="card duatop-panel" hidden aria-labelledby="duatop-mine-title">
+            <h2 id="duatop-mine-title">Vị trí của bạn</h2>
+            <div id="duatop-characters"></div>
+          </section>
+          <div id="duatop-login" class="card duatop-panel" hidden>
+            <a class="btn btn-crimson btn-sm" href="/tai-khoan">Đăng nhập để xem hạng của bạn</a>
+          </div>
+
+          <div class="card table-wrap">
+            <table class="data-table" aria-label="Bảng Đua Top Server">
+              <thead>
+                <tr>
+                  <th scope="col">Hạng</th>
+                  <th scope="col">Chiến binh</th>
+                  <th scope="col">Giá trị</th>
+                  <th scope="col">Quà</th>
+                </tr>
+              </thead>
+              <tbody id="duatop-standings"></tbody>
+            </table>
+          </div>
+
+          <section class="card duatop-panel" aria-labelledby="duatop-tiers-title">
+            <h2 id="duatop-tiers-title">Quà theo hạng</h2>
+            <div id="duatop-tiers"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="portal-footer"></div>
+
+  <script src="/src/portal/js/core.js?v=20261210r460" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261214r629" defer></script>
+  <script src="/src/portal/js/duatop.js?v=20261214r629" defer></script>
+</body>
+</html>

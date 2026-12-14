@@ -35,6 +35,7 @@
     { key: "trang-chu", href: "/trang-chu", icon: "i-home", label: "Trang Chủ" },
     { key: "su-kien", href: "/su-kien", icon: "i-calendar", label: "Sự Kiện" },
     { key: "bang-xep-hang", href: "/bang-xep-hang", icon: "i-trophy", label: "Xếp Hạng" },
+    { key: "dua-top", href: "/dua-top", icon: "i-trophy", label: "Đua Top SV" },
     { key: "nap", href: "/nap.html", icon: "i-gem", label: "Nạp VietQR" },
     { key: "tai-game", href: "/tai-game", icon: "i-download", label: "Tải Game" },
   ];
@@ -43,6 +44,7 @@
     { key: "trang-chu", href: "/trang-chu", icon: "i-home", label: "Trang Chủ" },
     { key: "su-kien", href: "/su-kien", icon: "i-calendar", label: "Sự Kiện & Thông Báo" },
     { key: "bang-xep-hang", href: "/bang-xep-hang", icon: "i-trophy", label: "Bảng Xếp Hạng" },
+    { key: "dua-top", href: "/dua-top", icon: "i-trophy", label: "Đua Top Server" },
     { key: "nap", href: "/nap.html", icon: "i-gem", label: "Nạp Kim Cương VietQR" },
     { key: "tai-game", href: "/tai-game", icon: "i-download", label: "Tải Game (PC / Mobile)" },
   ];

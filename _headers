@@ -64,6 +64,12 @@
 /bang-xep-hang/*
   Cache-Control: no-cache, no-store, must-revalidate
 
+/dua-top
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/dua-top/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /tai-game
   Cache-Control: no-cache, no-store, must-revalidate
 

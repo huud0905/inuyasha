@@ -84,7 +84,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r628";
+const APP_VERSION = "r629";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -732,6 +732,10 @@ async function handleStatic(req, res, urlPath) {
     cleanPath = decodeURIComponent(cleanPath);
   } catch {
     // keep raw
+  }
+
+  if (cleanPath === "/dua-top" || cleanPath === "/dua-top/") {
+    cleanPath = "/dua-top/index.html";
   }
 
   const isMobileConfig = cleanPath.toLowerCase() === "/inuyasha.mobileconfig"
@@ -6965,8 +6969,24 @@ async function main() {
         }
 
         if (pathLower === "/api/portal/toprank") {
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = vietqr.verifyPayToken(tokenStr);
+          if (tok?.accountId && turso && tursoHydrated) {
+            const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
+            if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
+          }
+
           const pConn = db.getConnection();
           try {
+            if (tok?.accountId) {
+              const out = portalApi.portalGetMe(pConn, tok);
+              const characters = out.data?.characters;
+              if (out.status === 200 && Array.isArray(characters) && characters.length) {
+                const playerIds = characters.map((c) => ({ playerId: c.playerId, name: c.playerName }));
+                return sendJson(res, toprank.getPublicTopRank(pConn, 10, playerIds), 200);
+              }
+            }
             return sendJson(res, toprank.getPublicTopRank(pConn, 10), 200);
           } finally {
             pConn.close();

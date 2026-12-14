@@ -118,7 +118,7 @@ export function getTopRankCampaigns(conn) {
   return Array.isArray(state?.list) ? state.list : [];
 }
 
-export function getPublicTopRank(conn, limit = 10) {
+export function getPublicTopRank(conn, limit = 10, playerIds = []) {
   let campaign = null;
   for (const entry of getTopRankCampaigns(conn)) {
     if (entry.status === "pending" && (!campaign || entry.endSec > campaign.endSec)) {
@@ -127,7 +127,8 @@ export function getPublicTopRank(conn, limit = 10) {
   }
   if (!campaign) return { ok: true, campaign: null };
 
-  const rankings = computeTopRankings(conn, campaign, limit);
+  const rankings = computeTopRankings(conn, campaign, playerIds.length ? 100000 : limit);
+  const publicLimit = Math.max(0, readInt(limit, 20));
   const tiers = {};
   for (const key of Object.keys(CATEGORIES)) {
     tiers[key] = [];
@@ -147,19 +148,42 @@ export function getPublicTopRank(conn, limit = 10) {
     }
   }
 
-  // Chỉ trả các trường dùng trên trang chủ.
+  let mine;
+  if (playerIds.length) {
+    const characters = playerIds.map((player) => ({
+      playerId: String(player?.playerId ?? player),
+      name: player?.name ?? "",
+      level: null,
+      fap: null,
+      charge: null,
+    }));
+    const byId = new Map(characters.map((character) => [character.playerId, character]));
+
+    // Chỉ giữ hạng và giá trị của nhân vật thuộc tài khoản.
+    for (const [key, entries] of Object.entries(rankings)) {
+      for (const { playerId, rank, name, value } of entries) {
+        const character = byId.get(playerId);
+        if (!character) continue;
+        character.name = name || character.name;
+        character[key] = { rank, value };
+      }
+    }
+    mine = characters.map(({ playerId }) => byId.get(playerId));
+  }
+
   return {
     ok: true,
     serverId: currentServerId(),
+    ...(mine ? { mine } : {}),
     campaign: {
       name: campaign.name,
       startSec: campaign.startSec,
       endSec: campaign.endSec,
       tiers,
       standings: {
-        level: rankings.level.map(({ rank, name, value }) => ({ rank, name, value })),
-        fap: rankings.fap.map(({ rank, name, value }) => ({ rank, name, value })),
-        charge: rankings.charge.map(({ rank, name }) => ({ rank, name })),
+        level: rankings.level.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
+        fap: rankings.fap.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
+        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name }) => ({ rank, name })),
       },
     },
   };
