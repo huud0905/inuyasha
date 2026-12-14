@@ -19,7 +19,7 @@ export function defaultRewardCenter(now) {
   }];
 }
 
-function confirmedPaidVnd(order) {
+export function confirmedPaidVnd(order) {
   if (order?.Status !== 1) return 0;
   const manual = order.ManualGrant || String(order.OrderId ?? "").startsWith("ADM-");
   const paid = manual ? order.PaidVnd : order.PaidVnd ?? order.AmountVnd;

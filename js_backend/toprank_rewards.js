@@ -1,6 +1,9 @@
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
-import { paidTotalVndInWindow } from "./first_charge.js";
+import { confirmedPaidVnd } from "./first_charge.js";
+
+// Top Nạp chỉ tính các đơn nạp thật từ mức này trở lên (đơn nhỏ hơn và quà admin tặng không tính)
+const TOPRANK_MIN_ORDER_VND = 10000;
 import { nowTs } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
 
@@ -118,6 +121,25 @@ export function getTopRankCampaigns(conn) {
   return Array.isArray(state?.list) ? state.list : [];
 }
 
+const _rewardMetaCache = new Map();
+function lookupRewardMeta(rts, id) {
+  const cacheKey = `${rts}:${id}`;
+  if (_rewardMetaCache.has(cacheKey)) return _rewardMetaCache.get(cacheKey);
+  let meta = { name: id > 0 ? `Vật phẩm #${id}` : `Tài nguyên #${rts}`, iconUrl: "/public/res/ui/dj_50001.png" };
+  try {
+    const rows = admin_engine.searchCatalog("all", id > 0 ? String(id) : "", 600) || [];
+    const hit = rows.find((x) => Number(x.id) === id && Number(x.rts) === rts)
+      || (id > 0 ? rows.find((x) => Number(x.id) === id) : null);
+    if (hit) meta = { name: String(hit.name || meta.name), iconUrl: String(hit.iconUrl || meta.iconUrl) };
+  } catch {}
+  if (id === 0) {
+    const names = { 1111: "Kim Cương", 1112: "Vàng" };
+    meta = { name: names[rts] || meta.name, iconUrl: `/public/res/ui/db_${rts}.png` };
+  }
+  _rewardMetaCache.set(cacheKey, meta);
+  return meta;
+}
+
 export function getPublicTopRank(conn, limit = 10, playerIds = []) {
   let campaign = null;
   for (const entry of getTopRankCampaigns(conn)) {
@@ -142,8 +164,15 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
         if (Number(r.ModelId) === DA_DOT_PHA) return `${n} Đá Đột Phá`;
         return `${n} vật phẩm`;
       });
+      // Danh sách quà có tên + icon để trang chủ hiển thị dạng ô vật phẩm
+      const items = (tier.resources || []).map((r) => {
+        const rts = Number(r.ResourceTypeSub) || 0;
+        const id = Number(r.ModelId) || 0;
+        const meta = lookupRewardMeta(rts, id);
+        return { rts, id, count: Number(r.Count ?? r.Num ?? 0), name: meta.name, iconUrl: meta.iconUrl };
+      });
       if (resource || extra.length) {
-        tiers[key].push({ from: tier.from, to: tier.to, kc: resource?.Count ?? 0, extra });
+        tiers[key].push({ from: tier.from, to: tier.to, kc: resource?.Count ?? 0, extra, items });
       }
     }
   }
@@ -367,14 +396,22 @@ export function computeTopRankings(conn, campaign, limit = 20) {
       }
     }
 
-    const value = readInt(paidTotalVndInWindow(state, campaign.startSec, campaign.endSec), 0);
-    if (value >= minChargeVnd) {
+    let value = 0;
+    for (const order of Array.isArray(state.OrderHistory) ? state.OrderHistory : []) {
+      if (order?.Status !== 1) continue;
+      const time = readInt(order.ConfirmedAt, 0) || readInt(order.CreatedAt, 0);
+      if (time < campaign.startSec || time > campaign.endSec) continue;
+      const paid = confirmedPaidVnd(order);
+      if (paid >= TOPRANK_MIN_ORDER_VND) value += paid;
+    }
+    if (value > 0 && value >= minChargeVnd) {
       // Số KC đã nạp trong kỳ (tổng KC các đơn đã xác nhận), chỉ để hiển thị
       let diamonds = 0;
       for (const order of Array.isArray(state.OrderHistory) ? state.OrderHistory : []) {
         if (order?.Status !== 1) continue;
         const time = readInt(order.ConfirmedAt, 0) || readInt(order.CreatedAt, 0);
         if (time < campaign.startSec || time > campaign.endSec) continue;
+        if (confirmedPaidVnd(order) < TOPRANK_MIN_ORDER_VND) continue;
         diamonds += readInt(order.TotalDiamond, readInt(order.BaseDiamond, 0) + readInt(order.BonusDiamond, 0));
       }
       chargedPlayers.push({

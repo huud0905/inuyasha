@@ -113,10 +113,33 @@
     }
   }
 
+  const ASSET_BASE = "https://inuyasha-web.huud09052009.workers.dev";
+
+  function shortCount(n) {
+    if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace(/\.0$/, "")}B`;
+    if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+    if (n >= 1e4) return `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
+    return fmtNum(n);
+  }
+
+  function renderItemTiles(tier) {
+    if (!Array.isArray(tier.items) || !tier.items.length) {
+      return `<div>${escHtml(rewardParts(tier).join(" + "))}</div>`;
+    }
+    return `<div class="duatop-tiles">${tier.items.map((item) => `
+      <div class="duatop-tile" title="${escHtml(item.name)} ×${escHtml(fmtNum(item.count))}">
+        <div class="duatop-tile-box">
+          <img src="${escHtml(ASSET_BASE + item.iconUrl)}" alt="${escHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='${ASSET_BASE}/public/res/ui/dj_50001.png'">
+          <span class="duatop-tile-qty">${escHtml(shortCount(item.count))}</span>
+        </div>
+        <div class="duatop-tile-name">${escHtml(item.name)}</div>
+      </div>`).join("")}</div>`;
+  }
+
   function renderTiers(tiers) {
-    tierList.innerHTML = tiers.length ? `<ul>${tiers.map((tier) => {
+    tierList.innerHTML = tiers.length ? `<ul class="duatop-tier-list">${tiers.map((tier) => {
       const rank = tier.from === tier.to ? fmtNum(tier.from) : `${fmtNum(tier.from)}–${fmtNum(tier.to)}`;
-      return `<li><strong>Hạng ${escHtml(rank)}</strong>: ${escHtml(rewardParts(tier).join(" + "))}</li>`;
+      return `<li><strong>Hạng ${escHtml(rank)}</strong>${renderItemTiles(tier)}</li>`;
     }).join("")}</ul>` : '<p class="duatop-muted">Chưa có mốc quà cho bảng này.</p>';
   }
 
