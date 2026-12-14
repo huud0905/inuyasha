@@ -52,6 +52,14 @@ function currentServerId() {
   return Math.max(0, readInt(admin_engine.getEventServerContext(), 0));
 }
 
+function mondayStartVn(sec) {
+  const vn = sec + 7 * 3600;
+  const day = Math.floor(vn / 86400);
+  const weekday = ((day + 4) % 7 + 7) % 7;
+  const daysSinceMonday = (weekday + 6) % 7;
+  return (day - daysSinceMonday) * 86400 - 7 * 3600;
+}
+
 function normalizeTiers(tiers) {
   if (!tiers || typeof tiers !== "object" || Array.isArray(tiers)) {
     throw new Error("Các mốc quà Đua Top không hợp lệ.");
@@ -295,7 +303,9 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
   const list = getTopRankCampaigns(conn).slice();
   const index = findCampaignIndex(list, id);
   const campaign = list[index];
-  if (campaign.status !== "pending") return campaign;
+  if (campaign.status !== "pending") {
+    throw new Error("Chiến dịch Đua Top đã kết toán và bị khóa, không thể gửi quà lần nữa.");
+  }
 
   const settledAt = readInt(nowSec);
   if (!Number.isFinite(settledAt)) throw new Error("Thời điểm kết toán không hợp lệ.");
@@ -349,22 +359,30 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
         endSec += skippedPeriods * periodSec;
       }
 
-      const nextCampaign = {
-        id: String(nextNumericEntityId("88")),
-        name: completed.name,
-        serverId: completed.serverId,
-        tiers: JSON.parse(JSON.stringify(completed.tiers)),
-        minChargeVnd: completed.minChargeVnd,
-        repeatDays: completed.repeatDays,
-        status: "pending",
-        settledAt: null,
-        result: null,
-        startSec: endSec - periodSec,
-        endSec,
-      };
+      const startSec = endSec - periodSec;
       const campaigns = getTopRankCampaigns(conn).slice();
-      campaigns.push(nextCampaign);
-      saveCampaigns(conn, campaigns);
+      const alreadyScheduled = campaigns.some((campaign) => (
+        campaign.status === "pending"
+        && campaign.serverId === completed.serverId
+        && campaign.startSec === startSec
+        && campaign.endSec === endSec
+      ));
+      if (!alreadyScheduled) {
+        campaigns.push({
+          id: String(nextNumericEntityId("88")),
+          name: completed.name,
+          serverId: completed.serverId,
+          tiers: JSON.parse(JSON.stringify(completed.tiers)),
+          minChargeVnd: completed.minChargeVnd,
+          repeatDays: completed.repeatDays,
+          status: "pending",
+          settledAt: null,
+          result: null,
+          startSec,
+          endSec,
+        });
+        saveCampaigns(conn, campaigns);
+      }
     } catch (error) {
       console.warn(`Lỗi tạo kỳ Đua Top kế tiếp cho chiến dịch ${id}:`, error);
     }
@@ -387,12 +405,8 @@ export function bootstrapWeeklyTopRank(conn, nowSec = nowTs()) {
   const timestamp = readInt(nowSec);
   if (!Number.isFinite(timestamp)) throw new Error("Thời điểm khởi tạo Đua Top không hợp lệ.");
 
-  const daySec = 86400;
-  const vnOffsetSec = 7 * 3600;
-  const vnDay = Math.floor((timestamp + vnOffsetSec) / daySec);
-  const weekday = ((vnDay + 4) % 7 + 7) % 7;
-  const daysUntilTuesday = (2 - weekday + 7) % 7 || 7;
-  const endSec = (vnDay + daysUntilTuesday) * daySec - vnOffsetSec;
+  const startSec = mondayStartVn(timestamp);
+  const endSec = startSec + 7 * 86400;
 
   const campaign = {
     id: String(nextNumericEntityId("88")),
@@ -404,7 +418,7 @@ export function bootstrapWeeklyTopRank(conn, nowSec = nowTs()) {
     status: "pending",
     settledAt: null,
     result: null,
-    startSec: endSec - 7 * daySec,
+    startSec,
     endSec,
   };
 
@@ -413,34 +427,45 @@ export function bootstrapWeeklyTopRank(conn, nowSec = nowTs()) {
   return campaign;
 }
 
-export function settleDueTopRankCampaigns(conn, nowSec) {
-  const settled = [];
+export function alignWeeklyTopRankToMonday(conn, nowSec = nowTs()) {
+  const feature = "toprank_monday_aligned";
+  const state = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, feature, () => ({ done: false }));
+  if (state.done) return 0;
+
+  const timestamp = readInt(nowSec);
+  if (!Number.isFinite(timestamp)) throw new Error("Thời điểm chỉnh lịch Đua Top không hợp lệ.");
+
+  const startSec = mondayStartVn(timestamp);
+  const endSec = startSec + 7 * 86400;
+  const serverId = currentServerId();
+  let changed = 0;
+  const campaigns = getTopRankCampaigns(conn).map((campaign) => {
+    if (campaign.status !== "pending" || campaign.repeatDays !== 7
+        || (campaign.serverId !== 0 && campaign.serverId !== serverId)
+        || (campaign.startSec === startSec && campaign.endSec === endSec)) {
+      return campaign;
+    }
+    changed += 1;
+    return { ...campaign, startSec, endSec };
+  });
+
+  if (changed > 0) saveCampaigns(conn, campaigns);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, feature, { done: true });
+  return changed;
+}
+
+// không tự kết toán; chỉ admin kết toán
+export function settleDueTopRankCampaigns(conn, nowSec = nowTs()) {
+  const timestamp = readInt(nowSec);
   try {
-    const timestamp = readInt(nowSec === undefined ? nowTs() : nowSec);
-    if (!Number.isFinite(timestamp)) throw new Error("Thời điểm kết toán không hợp lệ.");
-
-    try {
-      bootstrapWeeklyTopRank(conn, timestamp);
-    } catch (error) {
-      console.warn("Lỗi khởi tạo chiến dịch Đua Top Tuần:", error);
-    }
-
-    const serverId = currentServerId();
-    for (const campaign of getTopRankCampaigns(conn)) {
-      if (campaign.status !== "pending" || !(campaign.endSec <= timestamp)
-          || (campaign.serverId !== 0 && campaign.serverId !== serverId)) {
-        continue;
-      }
-
-      try {
-        const result = settleTopRankCampaign(conn, campaign.id, timestamp);
-        if (result.status === "settled") settled.push(result.id);
-      } catch (error) {
-        console.warn(`Lỗi kết toán chiến dịch Đua Top ${campaign.id}:`, error);
-      }
-    }
+    alignWeeklyTopRankToMonday(conn, timestamp);
   } catch (error) {
-    console.warn("Lỗi kiểm tra chiến dịch Đua Top đến hạn:", error);
+    console.warn("Lỗi chỉnh lịch Đua Top Tuần về thứ hai:", error);
   }
-  return { settled };
+  try {
+    bootstrapWeeklyTopRank(conn, timestamp);
+  } catch (error) {
+    console.warn("Lỗi khởi tạo chiến dịch Đua Top Tuần:", error);
+  }
+  return { settled: [] };
 }

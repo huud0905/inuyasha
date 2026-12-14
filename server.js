@@ -84,7 +84,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r625";
+const APP_VERSION = "r626";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2978,8 +2978,6 @@ async function main() {
   if (typeof _expiredEventsPruneTimer.unref === "function") _expiredEventsPruneTimer.unref();
 
   let _toprankInFlight = false;
-  let _toprankExactTimer = null;
-  let _toprankExactAt = 0;
   async function runTopRankTick() {
     if (_toprankInFlight || shuttingDown || resetting) return;
     if (turso && !tursoHydrated) return;
@@ -2988,30 +2986,16 @@ async function main() {
     try {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
-      const result = toprank.settleDueTopRankCampaigns(conn);
-      if (result.settled.length > 0) await reqDb.flushWritesFast();
-      // Hẹn kết toán đúng giây cho chiến dịch sắp hết giờ (trong 70 giây tới) để quà chốt đúng 0h00
-      const nowSec = Date.now() / 1000;
-      const nextEnd = toprank.getTopRankCampaigns(conn)
-        .filter((c) => c.status === "pending" && c.endSec > nowSec && c.endSec - nowSec <= 70)
-        .reduce((min, c) => Math.min(min, c.endSec), Infinity);
-      if (Number.isFinite(nextEnd) && nextEnd !== _toprankExactAt) {
-        if (_toprankExactTimer) clearTimeout(_toprankExactTimer);
-        _toprankExactAt = nextEnd;
-        _toprankExactTimer = setTimeout(() => {
-          _toprankExactTimer = null;
-          void runTopRankTick();
-        }, Math.max(0, nextEnd * 1000 - Date.now()) + 300);
-        if (typeof _toprankExactTimer.unref === "function") _toprankExactTimer.unref();
-      }
+      toprank.settleDueTopRankCampaigns(conn);
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
     } catch (err) {
-      console.warn("[TopRank] Auto-settle error:", err?.message || err);
+      console.warn("[TopRank] Weekly setup error:", err?.message || err);
     } finally {
       _toprankInFlight = false;
       reqDb?.cleanup();
     }
   }
-  const _toprankTimer = setInterval(runTopRankTick, 30_000);
+  const _toprankTimer = setInterval(runTopRankTick, 60_000);
   if (typeof _toprankTimer.unref === "function") _toprankTimer.unref();
 
   const TURSO_CLOUD_TTL_MS = 60_000;

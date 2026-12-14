@@ -3269,6 +3269,214 @@
     #sr-export-note { display: none; flex-basis: 100%; }
     #btn-sr-export.is-busy ~ #sr-export-note { display: block; }
   </style>
+  <style>
+    /* Bố cục và điều khiển Quà Đua Top */
+    .tr-card {
+      display: grid;
+      gap: 14px;
+      padding: clamp(12px, 2vw, 20px);
+      margin-bottom: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      background: var(--bg-card-2);
+      color: var(--text);
+    }
+    .tr-header, .tr-campaign-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .tr-header { justify-content: space-between; }
+    .tr-title, .tr-campaign-name, .tr-panel-title { margin: 0; overflow-wrap: anywhere; }
+    .tr-title { font-size: 1.3rem; color: var(--gold); }
+    .tr-subtitle, .tr-meta { margin: 4px 0 0; }
+    .tr-subtitle, .tr-meta, .tr-note, .tr-empty { font-size: 12px; }
+    .tr-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      align-items: start;
+    }
+    .tr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      align-items: start;
+    }
+    .tr-field { display: grid; gap: 5px; min-width: 0; }
+    .tr-field label { display: block; font-size: 12px; font-weight: 600; }
+    .tr-card .tr-input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 36px;
+      margin: 0;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-input);
+      color: var(--text);
+    }
+    .tr-card .tr-input:focus {
+      border-color: var(--gold);
+      outline: 1px solid var(--gold);
+      outline-offset: 0;
+    }
+    .tr-quick, .tr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .tr-card .tr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border: 1px solid var(--border-chip);
+      border-radius: 999px;
+      background: var(--bg-chip);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .tr-card .tr-chip-gold {
+      border-color: var(--border-strong);
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .tr-card .tr-chip-done {
+      border-color: rgba(74, 222, 128, .3);
+      background: rgba(74, 222, 128, .13);
+      color: #4ade80;
+    }
+    .tr-card button.tr-chip:hover, .tr-card .tr-remove:hover { border-color: var(--gold); }
+    .tr-panel, .tr-standing {
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-row-subtle);
+    }
+    .tr-panel { border-left: 3px solid var(--tr-panel-color); }
+    .tr-panel-level { --tr-panel-color: #7aa2ff; }
+    .tr-panel-fap { --tr-panel-color: #ff7a7a; }
+    .tr-panel-charge { --tr-panel-color: #f5c451; }
+    .tr-panel-title { font-size: 14px; }
+    .tr-panel-icon { margin-right: 4px; }
+    .tr-table-wrap { overflow-x: auto; }
+    .tr-card .tr-table { width: 100%; margin: 4px 0; border-collapse: collapse; }
+    .tr-card .tr-table :is(th, td) {
+      padding: 4px 2px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .tr-card .tr-table th { font-size: 11px; white-space: nowrap; }
+    .tr-rank-range { display: flex; align-items: center; gap: 3px; }
+    .tr-card .tr-tier-input {
+      width: clamp(48px, 10vw, 64px);
+      min-height: 30px;
+      padding: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tr-card .tr-remove {
+      display: inline-grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      padding: 0;
+      border: 1px solid var(--border-chip);
+      border-radius: 8px;
+      background: var(--bg-chip);
+      color: var(--accent);
+    }
+    .tr-card .tr-add { margin-top: 6px; border-style: dashed; }
+    .tr-repeat {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-row-subtle);
+      cursor: pointer;
+    }
+    .tr-repeat-copy { display: grid; gap: 2px; }
+    .tr-repeat .tr-switch {
+      appearance: none;
+      flex: 0 0 36px;
+      width: 36px;
+      height: 21px;
+      margin: 0;
+      padding: 2px;
+      border: 1px solid var(--border-chip);
+      border-radius: 999px;
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+    .tr-switch::before {
+      display: block;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--text);
+      content: "";
+    }
+    .tr-repeat .tr-switch:checked { border-color: var(--gold); background: var(--gold); }
+    .tr-switch:checked::before { transform: translateX(15px); background: #21172b; }
+    .tr-card :is(button, .tr-switch):focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+    .tr-card .tr-save { min-height: 42px; padding-inline: 18px; }
+    .tr-card .tr-secondary { border-color: var(--border-chip); background: var(--bg-chip); }
+    .tr-campaigns { display: grid; gap: 10px; min-width: 0; }
+    .tr-campaign {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg-input);
+    }
+    .tr-campaign-name { min-width: 0; font-size: 1rem; }
+    .tr-delivered { color: var(--accent-2); }
+    .tr-standings-list { display: grid; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
+    .tr-standing-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 3px 7px;
+      padding: 4px 5px;
+      border-radius: 8px;
+      background: var(--bg-chip);
+      font-size: 12px;
+    }
+    .tr-rank {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border-chip);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .tr-rank-1 { background: #f5c451; color: #21172b; }
+    .tr-rank-2 { background: #cfd6e4; color: #21172b; }
+    .tr-rank-3 { background: #d9915b; color: #21172b; }
+    .tr-player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tr-value { text-align: right; font-variant-numeric: tabular-nums; }
+    .tr-reward { grid-column: 2 / -1; justify-self: end; }
+    .tr-empty { margin: 8px 0 0; }
+    @media (max-width: 420px) {
+      .tr-form, .tr-grid { grid-template-columns: minmax(0, 1fr); }
+      .tr-card .tr-save { flex: 1 1 auto; }
+    }
+  </style>
   <link rel="stylesheet" href="public/admin/theme.css">
 </head>
 <body>
@@ -3399,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.126</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.127</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3541,52 +3749,89 @@
 
         <section class="tab-pane" id="tab-eventrewards">
           <div class="card" style="padding:12px 14px;margin-bottom:10px;"><b>Khôi phục Tích Tiêu từ dữ liệu cũ</b><div class="muted" style="font-size:12px;margin:4px 0;">Dán JSON dạng [{"playerId":"...","UseNum":12345,"UseClaimed":[5000,10000]}] (lấy từ bản khôi phục Turso). Chỉ nâng tiến độ lên, không hạ.</div><textarea id="er-restore-use-json" rows="5" style="width:100%;font-family:monospace;"></textarea><button class="btn btn-sm btn-gold" id="er-restore-use-btn" type="button" style="margin-top:6px;">Khôi phục Tích Tiêu</button></div>
-          <div class="card" style="padding:12px 14px;margin-bottom:10px;">
-            <b>Quà Đua Top (Top Cấp / Lực Chiến / Nạp) — theo máy chủ đang chọn</b>
-            <div class="muted" style="font-size:12px;margin:4px 0;">Nạp tính theo tổng nạp trong kỳ.</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
-              <label>Tên chiến dịch <input id="tr-name" type="text" value="Đua Top"></label>
-              <label>Bắt đầu (giờ VN) <input id="tr-start" type="datetime-local"></label>
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
-                <label>Kết thúc (giờ VN) <input id="tr-end" type="datetime-local"></label>
-                <button class="btn btn-sm" type="button" data-tr-days="3">+3 ngày</button>
-                <button class="btn btn-sm" type="button" data-tr-days="7">+7 ngày</button>
-                <button class="btn btn-sm" type="button" data-tr-days="14">+14 ngày</button>
+          <section class="card tr-card" aria-labelledby="tr-title">
+            <header class="tr-header">
+              <div>
+                <h2 class="tr-title" id="tr-title">Quà Đua Top</h2>
+                <p class="muted tr-subtitle">Top Cấp · Lực Chiến · Nạp — theo máy chủ đang chọn</p>
               </div>
-              <label>Nạp tối thiểu (VND) <input id="tr-minc" type="number" value="1" min="0" step="1"></label>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0;">
-              <div style="max-width:100%;overflow-x:auto;">
-                <table aria-label="Top Cấp Độ">
-                  <caption>Top Cấp Độ</caption>
-                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
-                  <tbody id="tr-tiers-level"></tbody>
-                </table>
-                <button class="btn btn-sm" type="button" data-tr-add="level">+ Thêm mốc</button>
+              <span class="tr-chip tr-chip-gold">Kết toán thủ công · mốc tuần 0h thứ 2</span>
+            </header>
+
+            <div class="tr-form">
+              <div class="tr-field">
+                <label for="tr-name">Tên chiến dịch</label>
+                <input class="tr-input" id="tr-name" type="text" value="Đua Top">
               </div>
-              <div style="max-width:100%;overflow-x:auto;">
-                <table aria-label="Top Lực Chiến">
-                  <caption>Top Lực Chiến</caption>
-                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
-                  <tbody id="tr-tiers-fap"></tbody>
-                </table>
-                <button class="btn btn-sm" type="button" data-tr-add="fap">+ Thêm mốc</button>
+              <div class="tr-field">
+                <label for="tr-start">Bắt đầu (giờ VN)</label>
+                <input class="tr-input" id="tr-start" type="datetime-local">
               </div>
-              <div style="max-width:100%;overflow-x:auto;">
-                <table aria-label="Top Nạp">
-                  <caption>Top Nạp</caption>
-                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
-                  <tbody id="tr-tiers-charge"></tbody>
-                </table>
-                <button class="btn btn-sm" type="button" data-tr-add="charge">+ Thêm mốc</button>
+              <div class="tr-field">
+                <label for="tr-end">Kết thúc (giờ VN)</label>
+                <input class="tr-input" id="tr-end" type="datetime-local">
+                <div class="tr-quick" role="group" aria-label="Đặt nhanh ngày kết thúc">
+                  <button class="btn btn-sm tr-chip" type="button" data-tr-days="3">+3 ngày</button>
+                  <button class="btn btn-sm tr-chip" type="button" data-tr-days="7">+7 ngày</button>
+                  <button class="btn btn-sm tr-chip" type="button" data-tr-days="14">+14 ngày</button>
+                </div>
+              </div>
+              <div class="tr-field">
+                <label for="tr-minc">Nạp tối thiểu (VND)</label>
+                <input class="tr-input" id="tr-minc" type="number" value="1" min="0" step="1" aria-describedby="tr-minc-note">
+                <small class="muted tr-note" id="tr-minc-note">Tính theo tổng nạp trong kỳ.</small>
               </div>
             </div>
-            <div class="muted" style="font-size:12px;margin:4px 0;">Không cần làm gì thêm: hết giờ hệ thống tự xếp hạng và gửi Kim Cương vào Khu Quà.</div>
-            <label><input type="checkbox" id="tr-repeat" checked> Lặp lại hằng tuần (kỳ kế tiếp tự tạo sau khi kết toán)</label>
-            <button class="btn btn-sm btn-gold" id="tr-save-btn" type="button">Tạo chiến dịch (tự gửi quà khi hết giờ)</button>
-            <button class="btn btn-sm" id="tr-reload-btn" type="button">Tải lại</button>
-            <div id="tr-list" style="margin-top:8px;"></div>
-          </div>
+
+            <div class="tr-grid">
+              <section class="tr-panel tr-panel-level">
+                <h3 class="tr-panel-title" id="tr-level-title"><span class="tr-panel-icon" aria-hidden="true">🏆</span>Top Cấp</h3>
+                <div class="tr-table-wrap">
+                  <table class="tr-table" aria-labelledby="tr-level-title">
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <tbody id="tr-tiers-level"></tbody>
+                  </table>
+                </div>
+                <button class="btn btn-sm tr-chip tr-add" type="button" data-tr-add="level">+ Thêm mốc</button>
+              </section>
+
+              <section class="tr-panel tr-panel-fap">
+                <h3 class="tr-panel-title" id="tr-fap-title"><span class="tr-panel-icon" aria-hidden="true">⚔️</span>Top Lực Chiến</h3>
+                <div class="tr-table-wrap">
+                  <table class="tr-table" aria-labelledby="tr-fap-title">
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <tbody id="tr-tiers-fap"></tbody>
+                  </table>
+                </div>
+                <button class="btn btn-sm tr-chip tr-add" type="button" data-tr-add="fap">+ Thêm mốc</button>
+              </section>
+
+              <section class="tr-panel tr-panel-charge">
+                <h3 class="tr-panel-title" id="tr-charge-title"><span class="tr-panel-icon" aria-hidden="true">💎</span>Top Nạp</h3>
+                <div class="tr-table-wrap">
+                  <table class="tr-table" aria-labelledby="tr-charge-title">
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <tbody id="tr-tiers-charge"></tbody>
+                  </table>
+                </div>
+                <button class="btn btn-sm tr-chip tr-add" type="button" data-tr-add="charge">+ Thêm mốc</button>
+              </section>
+            </div>
+
+            <label class="tr-repeat" for="tr-repeat">
+              <input class="tr-switch" type="checkbox" id="tr-repeat" role="switch" aria-labelledby="tr-repeat-title" aria-describedby="tr-repeat-note" checked>
+              <span class="tr-repeat-copy">
+                <strong id="tr-repeat-title">Lặp lại hằng tuần</strong>
+                <small class="muted tr-note" id="tr-repeat-note">Sau khi bạn kết toán, kỳ tuần kế tiếp tự tạo (0h thứ 2 đến 0h thứ 2).</small>
+              </span>
+            </label>
+
+            <div class="tr-actions">
+              <button class="btn btn-gold tr-save" id="tr-save-btn" type="button">Tạo chiến dịch</button>
+              <button class="btn btn-sm tr-secondary" id="tr-reload-btn" type="button">Tải lại</button>
+            </div>
+            <div class="tr-campaigns" id="tr-list"></div>
+          </section>
           <div class="er-layout">
             <aside class="card er-list" id="er-table-list" aria-label="Danh sách bảng quà"></aside>
             <div class="card" id="er-editor"></div>
@@ -7780,11 +8025,17 @@
 
       function trAddTier(key, { from = "", to = "", count = "" } = {}) {
         const row = $(`tr-tiers-${key}`).insertRow();
+        // Phần lưu đọc input theo thứ tự: từ, đến, Kim Cương.
         row.innerHTML = `
-          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Hạng từ" value="${esc(from)}"></td>
-          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Đến hạng" value="${esc(to)}"></td>
-          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Kim Cương" value="${esc(count)}"></td>
-          <td><button class="btn btn-sm" type="button" aria-label="Xóa dòng">Xóa</button></td>
+          <td>
+            <div class="tr-rank-range">
+              <input class="tr-input tr-tier-input" type="number" min="1" step="1" placeholder="Từ" aria-label="Hạng từ" value="${esc(from)}">
+              <span aria-hidden="true">–</span>
+              <input class="tr-input tr-tier-input" type="number" min="1" step="1" placeholder="Đến" aria-label="Đến hạng" value="${esc(to)}">
+            </div>
+          </td>
+          <td><input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}"></td>
+          <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
         row.querySelector("button").addEventListener("click", () => row.remove());
         return row;
@@ -7836,37 +8087,79 @@
           }
 
           const formatTime = sec => new Date((sec + 7 * 3600) * 1000)
-            .toISOString().slice(0, 16).replace("T", " ");
+            .toISOString().slice(0, 16).replace(/^(\d{4})-(\d{2})-(\d{2})T/, "$3/$2 ");
           const labels = { level: "Top Cấp", fap: "Top Lực Chiến", charge: "Top Nạp" };
           list.innerHTML = res.campaigns.map((campaign, index) => {
             const pending = campaign.status === "pending";
-            const status = pending
-              ? "Chờ kết toán"
-              : `Đã kết toán · Đã gửi ${esc(campaign.result?.delivered ?? 0)} quà`;
-            const preview = campaign.preview ? Object.entries(labels).map(([key, label]) => {
-              const rows = campaign.preview[key].map(entry =>
-                `#${esc(entry.rank)} ${esc(entry.name)} (${esc(entry.value)})`
-              );
-              return `<div><b>${label}</b> · ${rows.join(" · ") || "Chưa có dữ liệu"}</div>`;
-            }).join("") : "";
+            const status = pending ? "Chờ bạn kết toán" : "🔒 Đã kết toán · đã khóa";
+            const statusClass = pending ? "tr-chip-gold" : "tr-chip-done";
+            const repeat = campaign.repeatDays > 0
+              ? `<span class="tr-chip">↻ lặp mỗi ${esc(campaign.repeatDays)} ngày</span>`
+              : "";
+            const delivered = pending ? "" : `
+              <span class="tr-delivered">· Đã gửi ${esc(Number(campaign.result?.delivered ?? 0).toLocaleString("vi-VN"))} quà</span>
+            `;
+
+            // Ưu tiên bảng xem trước, sau đó dùng kết quả đã lưu.
+            const useResult = !pending && !campaign.preview;
+            const columns = Object.entries(labels).map(([key, label]) => {
+              const entries = useResult ? campaign.result?.[key] : campaign.preview?.[key];
+              if (useResult && !Array.isArray(entries)) return "";
+
+              const rows = (Array.isArray(entries) ? entries : []).slice(0, 10).map(entry => {
+                const rank = Number(entry.rank);
+                const rankClass = [1, 2, 3].includes(rank) ? ` tr-rank-${rank}` : "";
+                const number = Number(entry.value).toLocaleString("vi-VN");
+                const value = key === "level" ? `Lv ${number}` : key === "charge" ? `${number} ₫` : number;
+                const tier = campaign.tiers?.[key]?.find(tier => tier.from <= rank && rank <= tier.to);
+                const diamonds = tier?.resources?.find(resource => Number(resource.ResourceTypeSub) === 1111);
+                const reward = diamonds?.Count == null ? "" : `
+                  <span class="tr-chip tr-chip-gold tr-reward">+${esc(Number(diamonds.Count).toLocaleString("vi-VN"))} KC</span>
+                `;
+                return `<li class="tr-standing-row">
+                  <span class="tr-rank${esc(rankClass)}">${esc(rank)}</span>
+                  <span class="tr-player" title="${esc(entry.name)}">${esc(entry.name)}</span>
+                  <strong class="tr-value">${esc(value)}</strong>
+                  ${reward}
+                </li>`;
+              }).join("");
+
+              return `<section class="tr-standing">
+                <h4 class="tr-panel-title">${esc(label)}</h4>
+                ${rows ? `<ul class="tr-standings-list">${rows}</ul>` : '<p class="muted tr-empty">Chưa có dữ liệu</p>'}
+              </section>`;
+            }).join("");
+
             const actions = pending ? `
-              <button class="btn btn-sm btn-gold" type="button" data-tr-action="settle" data-tr-index="${index}">Kết toán ngay</button>
-              <button class="btn btn-sm" type="button" data-tr-action="delete" data-tr-index="${index}">Xóa</button>
+              <div class="tr-actions">
+                <button class="btn btn-sm btn-gold" type="button" data-tr-action="settle" data-tr-index="${esc(index)}">Kết toán &amp; gửi quà</button>
+                <button class="btn btn-sm tr-secondary" type="button" data-tr-action="delete" data-tr-index="${esc(index)}">Xóa</button>
+              </div>
             ` : "";
-            return `<div class="card" style="padding:8px;margin-top:6px;">
-              <b>${esc(campaign.name)}</b>${campaign.repeatDays > 0 ? esc(" · lặp mỗi " + campaign.repeatDays + " ngày") : ""}
-              <div class="muted">${formatTime(campaign.startSec)} – ${formatTime(campaign.endSec)} (giờ VN) · ${status}</div>
-              ${preview}
+
+            return `<article class="tr-campaign">
+              <header>
+                <div class="tr-campaign-heading">
+                  <h3 class="tr-campaign-name">${esc(campaign.name)}</h3>
+                  <span class="tr-chip ${esc(statusClass)}">${esc(status)}</span>
+                  ${repeat}
+                </div>
+                <p class="muted tr-meta">
+                  ${esc(formatTime(campaign.startSec))} → ${esc(formatTime(campaign.endSec))} (giờ VN)
+                  ${delivered}
+                </p>
+              </header>
+              ${columns ? `<div class="tr-grid">${columns}</div>` : ""}
               ${actions}
-            </div>`;
-          }).join("") || "Chưa có chiến dịch Đua Top.";
+            </article>`;
+          }).join("") || '<p class="muted tr-empty">Chưa có chiến dịch Đua Top.</p>';
 
           list.querySelectorAll("[data-tr-action]").forEach(button => {
             button.addEventListener("click", async () => {
               const { id, name } = res.campaigns[Number(button.dataset.trIndex)];
               const action = button.dataset.trAction;
               const settling = action === "settle";
-              if (!confirm(`${settling ? "Kết toán ngay" : "Xóa"} chiến dịch "${name}"?`)) return;
+              if (!confirm(settling ? `Kết toán chiến dịch "${name}" và gửi quà vào Khu Quà ngay bây giờ?\nSau khi kết toán chiến dịch bị KHÓA, không thể gửi lại.` : `Xóa chiến dịch "${name}"?`)) return;
               try {
                 await api("events/toprank", { method: "POST", body: { action, id } });
                 toast(settling ? "Đã kết toán chiến dịch" : "Đã xóa chiến dịch");
