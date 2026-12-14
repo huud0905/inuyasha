@@ -567,8 +567,12 @@ function bddWeekKey(nowSec) {
 function bddTrackWeek(state, delta) {
     const d = Math.max(0, Math.trunc(Number(delta) || 0));
     if (d <= 0) return;
-    state._WeekStars = (Number(state._WeekStars) || 0) + d;
-    state._WeekAt = nowTs();
+    // Xếp hạng sao tuần = số sao CAO NHẤT trong một lượt (không cộng dồn qua các lần reset)
+    const best = Math.max(Number(state._WeekStars) || 0, Math.trunc(Number(state.Info?.StarCount) || 0));
+    if (best > (Number(state._WeekStars) || 0)) {
+        state._WeekStars = best;
+        state._WeekAt = nowTs();
+    }
 }
 
 function settleBddWeek(conn, wk) {
@@ -585,7 +589,7 @@ function settleBddWeek(conn, wk) {
          WHERE feature='bddinfo'
            AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
            AND CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) > 0
-         ORDER BY CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) DESC,
+         ORDER BY MIN(CAST(json_extract(data_json,'$._WeekStars') AS INTEGER), MAX(COALESCE(CAST(json_extract(data_json,'$.Info.MaxStarCount') AS INTEGER),0), COALESCE(CAST(json_extract(data_json,'$.Info.StarCount') AS INTEGER),0))) DESC,
                   CAST(json_extract(data_json,'$._WeekAt') AS INTEGER) ASC,
                   player_id ASC
          LIMIT 10`,
@@ -1081,7 +1085,7 @@ export function _bddinfo_ranking(conn, player_id, data, ctx) {
     const wk = bddWeekKey(now);
     if (_bddRankCache.at === 0 || _bddRankCache.week !== wk || now - _bddRankCache.at >= 20) {
         const results = conn.execute(
-            `SELECT player_id, CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) AS maxStar
+            `SELECT player_id, MIN(CAST(json_extract(data_json,'$._WeekStars') AS INTEGER), MAX(COALESCE(CAST(json_extract(data_json,'$.Info.MaxStarCount') AS INTEGER),0), COALESCE(CAST(json_extract(data_json,'$.Info.StarCount') AS INTEGER),0))) AS maxStar
              FROM player_feature_state
              WHERE feature = 'bddinfo'
                AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
