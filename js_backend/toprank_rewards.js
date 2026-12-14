@@ -139,6 +139,13 @@ export function saveTopRankCampaign(conn, body) {
     throw new Error("Mức nạp tối thiểu phải là số nguyên không âm.");
   }
 
+  const repeatDays = body.repeatDays === undefined
+    ? (previous?.repeatDays ?? 0)
+    : body.repeatDays;
+  if (!Number.isInteger(repeatDays) || repeatDays < 0 || repeatDays > 30) {
+    throw new Error("Số ngày lặp phải là số nguyên từ 0 đến 30.");
+  }
+
   const serverId = previous?.serverId ?? currentServerId();
   const overlaps = list.some((campaign, otherIndex) => (
     otherIndex !== index
@@ -162,6 +169,7 @@ export function saveTopRankCampaign(conn, body) {
     serverId,
     tiers,
     minChargeVnd,
+    repeatDays,
     status: "pending",
     settledAt: null,
     result: null,
@@ -331,7 +339,78 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
   const latest = getTopRankCampaigns(conn).slice();
   latest[findCampaignIndex(latest, id)] = completed;
   saveCampaigns(conn, latest);
+
+  if (completed.repeatDays > 0) {
+    try {
+      const periodSec = completed.repeatDays * 86400;
+      let endSec = completed.endSec + periodSec;
+      if (endSec <= settledAt) {
+        const skippedPeriods = Math.floor((settledAt - endSec) / periodSec) + 1;
+        endSec += skippedPeriods * periodSec;
+      }
+
+      const nextCampaign = {
+        id: String(nextNumericEntityId("88")),
+        name: completed.name,
+        serverId: completed.serverId,
+        tiers: JSON.parse(JSON.stringify(completed.tiers)),
+        minChargeVnd: completed.minChargeVnd,
+        repeatDays: completed.repeatDays,
+        status: "pending",
+        settledAt: null,
+        result: null,
+        startSec: endSec - periodSec,
+        endSec,
+      };
+      const campaigns = getTopRankCampaigns(conn).slice();
+      campaigns.push(nextCampaign);
+      saveCampaigns(conn, campaigns);
+    } catch (error) {
+      console.warn(`Lỗi tạo kỳ Đua Top kế tiếp cho chiến dịch ${id}:`, error);
+    }
+  }
+
   return completed;
+}
+
+export function bootstrapWeeklyTopRank(conn, nowSec = nowTs()) {
+  const feature = "toprank_bootstrap";
+  const state = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, feature, () => ({ done: false }));
+  if (state.done) return null;
+
+  const campaigns = getTopRankCampaigns(conn);
+  if (campaigns.length > 0) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, feature, { done: true });
+    return null;
+  }
+
+  const timestamp = readInt(nowSec);
+  if (!Number.isFinite(timestamp)) throw new Error("Thời điểm khởi tạo Đua Top không hợp lệ.");
+
+  const daySec = 86400;
+  const vnOffsetSec = 7 * 3600;
+  const vnDay = Math.floor((timestamp + vnOffsetSec) / daySec);
+  const weekday = ((vnDay + 4) % 7 + 7) % 7;
+  const daysUntilTuesday = (2 - weekday + 7) % 7 || 7;
+  const endSec = (vnDay + daysUntilTuesday) * daySec - vnOffsetSec;
+
+  const campaign = {
+    id: String(nextNumericEntityId("88")),
+    name: "Đua Top Tuần",
+    serverId: currentServerId(),
+    tiers: normalizeTiers(DEFAULT_TIERS),
+    minChargeVnd: 1,
+    repeatDays: 7,
+    status: "pending",
+    settledAt: null,
+    result: null,
+    startSec: endSec - 7 * daySec,
+    endSec,
+  };
+
+  saveCampaigns(conn, [campaign]);
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, feature, { done: true });
+  return campaign;
 }
 
 export function settleDueTopRankCampaigns(conn, nowSec) {
@@ -339,6 +418,12 @@ export function settleDueTopRankCampaigns(conn, nowSec) {
   try {
     const timestamp = readInt(nowSec === undefined ? nowTs() : nowSec);
     if (!Number.isFinite(timestamp)) throw new Error("Thời điểm kết toán không hợp lệ.");
+
+    try {
+      bootstrapWeeklyTopRank(conn, timestamp);
+    } catch (error) {
+      console.warn("Lỗi khởi tạo chiến dịch Đua Top Tuần:", error);
+    }
 
     const serverId = currentServerId();
     for (const campaign of getTopRankCampaigns(conn)) {

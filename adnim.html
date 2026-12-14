@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.124</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.125</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3543,16 +3543,47 @@
           <div class="card" style="padding:12px 14px;margin-bottom:10px;"><b>Khôi phục Tích Tiêu từ dữ liệu cũ</b><div class="muted" style="font-size:12px;margin:4px 0;">Dán JSON dạng [{"playerId":"...","UseNum":12345,"UseClaimed":[5000,10000]}] (lấy từ bản khôi phục Turso). Chỉ nâng tiến độ lên, không hạ.</div><textarea id="er-restore-use-json" rows="5" style="width:100%;font-family:monospace;"></textarea><button class="btn btn-sm btn-gold" id="er-restore-use-btn" type="button" style="margin-top:6px;">Khôi phục Tích Tiêu</button></div>
           <div class="card" style="padding:12px 14px;margin-bottom:10px;">
             <b>Quà Đua Top (Top Cấp / Lực Chiến / Nạp) — theo máy chủ đang chọn</b>
-            <div class="muted" style="font-size:12px;margin:4px 0;">Cuối kỳ tự phát quà vào Khu Quà theo hạng. Nạp tính theo tổng nạp trong kỳ.</div>
+            <div class="muted" style="font-size:12px;margin:4px 0;">Nạp tính theo tổng nạp trong kỳ.</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
-              <label>Tên chiến dịch <input id="tr-name" type="text"></label>
+              <label>Tên chiến dịch <input id="tr-name" type="text" value="Đua Top"></label>
               <label>Bắt đầu (giờ VN) <input id="tr-start" type="datetime-local"></label>
-              <label>Kết thúc (giờ VN) <input id="tr-end" type="datetime-local"></label>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
+                <label>Kết thúc (giờ VN) <input id="tr-end" type="datetime-local"></label>
+                <button class="btn btn-sm" type="button" data-tr-days="3">+3 ngày</button>
+                <button class="btn btn-sm" type="button" data-tr-days="7">+7 ngày</button>
+                <button class="btn btn-sm" type="button" data-tr-days="14">+14 ngày</button>
+              </div>
               <label>Nạp tối thiểu (VND) <input id="tr-minc" type="number" value="1" min="0" step="1"></label>
             </div>
-            <label for="tr-tiers">Bảng quà JSON (level, fap, charge)</label>
-            <textarea id="tr-tiers" rows="10" style="width:100%;font-family:monospace;"></textarea>
-            <button class="btn btn-sm btn-gold" id="tr-save-btn" type="button">Tạo chiến dịch</button>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0;">
+              <div style="max-width:100%;overflow-x:auto;">
+                <table aria-label="Top Cấp Độ">
+                  <caption>Top Cấp Độ</caption>
+                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
+                  <tbody id="tr-tiers-level"></tbody>
+                </table>
+                <button class="btn btn-sm" type="button" data-tr-add="level">+ Thêm mốc</button>
+              </div>
+              <div style="max-width:100%;overflow-x:auto;">
+                <table aria-label="Top Lực Chiến">
+                  <caption>Top Lực Chiến</caption>
+                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
+                  <tbody id="tr-tiers-fap"></tbody>
+                </table>
+                <button class="btn btn-sm" type="button" data-tr-add="fap">+ Thêm mốc</button>
+              </div>
+              <div style="max-width:100%;overflow-x:auto;">
+                <table aria-label="Top Nạp">
+                  <caption>Top Nạp</caption>
+                  <thead><tr><th scope="col">Hạng từ</th><th scope="col">Đến</th><th scope="col">Kim Cương</th><th scope="col">Thao tác</th></tr></thead>
+                  <tbody id="tr-tiers-charge"></tbody>
+                </table>
+                <button class="btn btn-sm" type="button" data-tr-add="charge">+ Thêm mốc</button>
+              </div>
+            </div>
+            <div class="muted" style="font-size:12px;margin:4px 0;">Không cần làm gì thêm: hết giờ hệ thống tự xếp hạng và gửi Kim Cương vào Khu Quà.</div>
+            <label><input type="checkbox" id="tr-repeat" checked> Lặp lại hằng tuần (kỳ kế tiếp tự tạo sau khi kết toán)</label>
+            <button class="btn btn-sm btn-gold" id="tr-save-btn" type="button">Tạo chiến dịch (tự gửi quà khi hết giờ)</button>
             <button class="btn btn-sm" id="tr-reload-btn" type="button">Tải lại</button>
             <div id="tr-list" style="margin-top:8px;"></div>
           </div>
@@ -7741,7 +7772,49 @@
         } catch (err) { toast("Lỗi: " + err.message, "err"); }
       });
 
+      const trTierLabels = { level: "Top Cấp Độ", fap: "Top Lực Chiến", charge: "Top Nạp" };
+      const trVietnamOffsetMs = 7 * 60 * 60 * 1000;
+      const trDayMs = 24 * 60 * 60 * 1000;
+      const trFormatInputTime = ms => new Date(ms + trVietnamOffsetMs).toISOString().slice(0, 16);
+      const trParseInputTime = value => Date.parse(value + "+07:00");
+
+      function trAddTier(key, { from = "", to = "", count = "" } = {}) {
+        const row = $(`tr-tiers-${key}`).insertRow();
+        row.innerHTML = `
+          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Hạng từ" value="${esc(from)}"></td>
+          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Đến hạng" value="${esc(to)}"></td>
+          <td><input type="number" min="1" step="1" style="width:90px;" aria-label="Kim Cương" value="${esc(count)}"></td>
+          <td><button class="btn btn-sm" type="button" aria-label="Xóa dòng">Xóa</button></td>
+        `;
+        row.querySelector("button").addEventListener("click", () => row.remove());
+        return row;
+      }
+
+      function trSetEndAfter(days) {
+        const startMs = trParseInputTime($("tr-start").value);
+        if (!Number.isFinite(startMs)) {
+          toast("Nhập giờ bắt đầu hợp lệ trước khi chọn thời hạn", "err");
+          return;
+        }
+        $("tr-end").value = trFormatInputTime(startMs + days * trDayMs);
+      }
+
+      const trStartInput = $("tr-start");
+      if (trStartInput) {
+        trStartInput.value = trFormatInputTime(Math.floor(Date.now() / 60000) * 60000);
+        trSetEndAfter(7);
+      }
+      document.querySelectorAll("[data-tr-days]").forEach(button => {
+        button.addEventListener("click", () => trSetEndAfter(Number(button.dataset.trDays)));
+      });
+      document.querySelectorAll("[data-tr-add]").forEach(button => {
+        button.addEventListener("click", () => {
+          trAddTier(button.dataset.trAdd).querySelector("input").focus();
+        });
+      });
+
       let trLoadVersion = 0;
+      let trTiersInitialized = false;
       async function trLoad() {
         const version = ++trLoadVersion;
         const list = $("tr-list");
@@ -7749,8 +7822,17 @@
         try {
           const res = await api("events/toprank");
           if (version !== trLoadVersion) return;
-          if (!$("tr-tiers").value.trim()) {
-            $("tr-tiers").value = JSON.stringify(res.defaultTiers, null, 1);
+          if (!trTiersInitialized) {
+            for (const key of Object.keys(trTierLabels)) {
+              if ($(`tr-tiers-${key}`).rows.length) continue;
+              for (const tier of res.defaultTiers?.[key] ?? []) {
+                const diamonds = tier.resources?.find(resource => Number(resource.ResourceTypeSub) === 1111);
+                if (diamonds) {
+                  trAddTier(key, { from: tier.from, to: tier.to, count: diamonds.Count });
+                }
+              }
+            }
+            trTiersInitialized = true;
           }
 
           const formatTime = sec => new Date((sec + 7 * 3600) * 1000)
@@ -7772,7 +7854,7 @@
               <button class="btn btn-sm" type="button" data-tr-action="delete" data-tr-index="${index}">Xóa</button>
             ` : "";
             return `<div class="card" style="padding:8px;margin-top:6px;">
-              <b>${esc(campaign.name)}</b>
+              <b>${esc(campaign.name)}</b>${campaign.repeatDays > 0 ? esc(" · lặp mỗi " + campaign.repeatDays + " ngày") : ""}
               <div class="muted">${formatTime(campaign.startSec)} – ${formatTime(campaign.endSec)} (giờ VN) · ${status}</div>
               ${preview}
               ${actions}
@@ -7801,16 +7883,37 @@
 
       $("tr-reload-btn")?.addEventListener("click", trLoad);
       $("tr-save-btn")?.addEventListener("click", async () => {
-        let tiers;
-        try { tiers = JSON.parse($("tr-tiers").value); }
-        catch { toast("JSON bảng quà không hợp lệ", "err"); return; }
+        const tiers = { level: [], fap: [], charge: [] };
+        for (const [key, label] of Object.entries(trTierLabels)) {
+          for (const [index, row] of Array.from($(`tr-tiers-${key}`).rows).entries()) {
+            const [from, to, count] = Array.from(row.querySelectorAll("input"), input => input.valueAsNumber);
+            if (!Number.isSafeInteger(from) || from < 1 || !Number.isSafeInteger(to) || to < from) {
+              toast(`${label}, dòng ${index + 1}: nhập hạng nguyên từ 1 và hạng đến phải lớn hơn hoặc bằng hạng từ`, "err");
+              return;
+            }
+            if (!Number.isSafeInteger(count) || count <= 0) {
+              toast(`${label}, dòng ${index + 1}: số Kim Cương phải là số nguyên lớn hơn 0`, "err");
+              return;
+            }
+            if (tiers[key].some(tier => from <= tier.to && to >= tier.from)) {
+              toast(`${label}, dòng ${index + 1}: khoảng hạng chồng lấn với một mốc phía trên`, "err");
+              return;
+            }
+            tiers[key].push({
+              from,
+              to,
+              resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: count }],
+            });
+          }
+        }
 
-        const toSeconds = value => Math.floor(Date.parse(value + ":00+07:00") / 1000);
+        const toSeconds = value => Math.floor(trParseInputTime(value) / 1000);
         const campaign = {
           name: $("tr-name").value.trim(),
           startSec: toSeconds($("tr-start").value),
           endSec: toSeconds($("tr-end").value),
           minChargeVnd: $("tr-minc").valueAsNumber,
+          repeatDays: $("tr-repeat")?.checked ? 7 : 0,
           tiers,
         };
         if (!campaign.name || !Number.isFinite(campaign.startSec) ||
