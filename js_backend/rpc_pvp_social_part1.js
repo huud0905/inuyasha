@@ -748,12 +748,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       const lower = others.filter((r) => _safe_int(r.Rank, 0) > myRank).sort((a, b) => _safe_int(a.Rank, 0) - _safe_int(b.Rank, 0));
       matchedTarget = lower[0] || others[0] || null;
     }
-    if (!matchedTarget || String(matchedTarget.PlayerId) === String(player_id)) {
+    // Client (ArenaHomeScene:requestOneKeyChallenge) gửi {} và danh sách chỉ chứa đối thủ hạng cao hơn,
+    // nên không bắt buộc có mục tiêu: nếu client chỉ định mục tiêu thì mới kiểm tra nó không phải chính mình.
+    if (matchedTarget && String(matchedTarget.PlayerId) === String(player_id)) {
       return err("Đối thủ không tồn tại hoặc không hợp lệ!");
-    }
-    const effRank = _safe_int(matchedTarget.Rank, targetRank);
-    if (effRank > 0 && effRank < myRank) {
-      return err("Chỉ có thể càn quét đối thủ xếp hạng thấp hơn bạn");
     }
     const staCost = apk_full_parity_engine.get_pvp_sta_cost() * 5;
     const [staOk, staAv] = spend_currency(conn, player_id, "sta", staCost);
