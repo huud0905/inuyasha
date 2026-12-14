@@ -84,7 +84,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r627";
+const APP_VERSION = "r628";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6959,6 +6959,15 @@ async function main() {
               limit,
             });
             return sendJson(res, overview, 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower === "/api/portal/toprank") {
+          const pConn = db.getConnection();
+          try {
+            return sendJson(res, toprank.getPublicTopRank(pConn, 10), 200);
           } finally {
             pConn.close();
           }

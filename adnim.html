@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.128</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.129</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8027,7 +8027,16 @@
       const trFormatInputTime = ms => new Date(ms + trVietnamOffsetMs).toISOString().slice(0, 16);
       const trParseInputTime = value => Date.parse(value + "+07:00");
 
-      function trAddTier(key, { from = "", to = "", count = "" } = {}) {
+      // Tên hiển thị cho quà ngoài KC (Vàng, vật phẩm) được giữ nguyên khi lưu
+      const trExtraLabel = r => {
+        const n = Number(r.Count ?? r.Num ?? 0).toLocaleString("vi-VN");
+        if (Number(r.ResourceTypeSub) === 1112) return `${n} Vàng`;
+        if (Number(r.ModelId) === 16050065) return `${n} Đan Chuyển Sinh`;
+        if (Number(r.ModelId) === 16050001) return `${n} Đá Đột Phá`;
+        return `${n} × ${r.Name || r.ModelId || r.ResourceTypeSub}`;
+      };
+
+      function trAddTier(key, { from = "", to = "", count = "", extra = [] } = {}) {
         const row = $(`tr-tiers-${key}`).insertRow();
         // Phần lưu đọc input theo thứ tự: từ, đến, Kim Cương.
         row.innerHTML = `
@@ -8041,6 +8050,13 @@
           <td><input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}"></td>
           <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
+        row.dataset.extra = JSON.stringify(extra);
+        if (extra.length) {
+          const note = document.createElement("small");
+          note.className = "muted";
+          note.textContent = "+ " + extra.map(trExtraLabel).join(", ");
+          row.cells[1].appendChild(note);
+        }
         row.querySelector("button").addEventListener("click", () => row.remove());
         return row;
       }
@@ -8092,8 +8108,9 @@
               if ($(`tr-tiers-${key}`).rows.length) continue;
               for (const tier of res.defaultTiers?.[key] ?? []) {
                 const diamonds = tier.resources?.find(resource => Number(resource.ResourceTypeSub) === 1111);
-                if (diamonds) {
-                  trAddTier(key, { from: tier.from, to: tier.to, count: diamonds.Count });
+                const extra = (tier.resources ?? []).filter(resource => Number(resource.ResourceTypeSub) !== 1111);
+                if (diamonds || extra.length) {
+                  trAddTier(key, { from: tier.from, to: tier.to, count: diamonds?.Count ?? 0, extra });
                 }
               }
             }
@@ -8198,8 +8215,11 @@
               toast(`${label}, dòng ${index + 1}: nhập hạng nguyên từ 1 và hạng đến phải lớn hơn hoặc bằng hạng từ`, "err");
               return;
             }
-            if (!Number.isSafeInteger(count) || count <= 0) {
-              toast(`${label}, dòng ${index + 1}: số Kim Cương phải là số nguyên lớn hơn 0`, "err");
+            let extra = [];
+            try { extra = JSON.parse(row.dataset.extra || "[]"); } catch { extra = []; }
+            const kcCount = Number.isNaN(count) ? 0 : count;
+            if (!Number.isSafeInteger(kcCount) || kcCount < 0 || (kcCount === 0 && !extra.length)) {
+              toast(`${label}, dòng ${index + 1}: số Kim Cương phải là số nguyên lớn hơn 0 (hoặc có quà khác đi kèm)`, "err");
               return;
             }
             if (tiers[key].some(tier => from <= tier.to && to >= tier.from)) {
@@ -8209,7 +8229,10 @@
             tiers[key].push({
               from,
               to,
-              resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: count }],
+              resources: [
+                ...(kcCount > 0 ? [{ ResourceTypeSub: 1111, ModelId: 0, Count: kcCount }] : []),
+                ...extra,
+              ],
             });
           }
         }

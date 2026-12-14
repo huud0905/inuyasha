@@ -12,32 +12,43 @@ const CATEGORIES = {
   charge: "Nạp",
 };
 
-function makeTier(from, to, diamonds) {
-  return { from, to, resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: diamonds }] };
+const GOLD = 1112;       // Vàng
+const ITEM = 1605;       // Vật phẩm (ModelId = ID vật phẩm)
+const DAN_CHUYEN_SINH = 16050065;
+const DA_DOT_PHA = 16050001;
+
+function makeTier(from, to, diamonds, gold = 0, itemId = 0, itemCount = 0) {
+  const resources = [];
+  if (diamonds > 0) resources.push({ ResourceTypeSub: 1111, ModelId: 0, Count: diamonds });
+  if (gold > 0) resources.push({ ResourceTypeSub: GOLD, ModelId: 0, Count: gold });
+  if (itemId && itemCount > 0) resources.push({ ResourceTypeSub: ITEM, ModelId: itemId, Count: itemCount });
+  return { from, to, resources };
 }
 
-// Quà mặc định chỉ là Kim Cương (admin có thể sửa trong giao diện)
+// Quà mặc định: KC theo yêu cầu admin + Vàng + vật phẩm (admin có thể sửa trong giao diện)
 export const DEFAULT_TIERS = {
   level: [
-    makeTier(1, 1, 50_000),
-    makeTier(2, 2, 40_000),
-    makeTier(3, 3, 30_000),
-    makeTier(4, 4, 20_000),
-    makeTier(5, 10, 10_000),
+    makeTier(1, 1, 50_000, 30_000_000, DAN_CHUYEN_SINH, 100),
+    makeTier(2, 2, 40_000, 20_000_000, DAN_CHUYEN_SINH, 60),
+    makeTier(3, 3, 30_000, 15_000_000, DAN_CHUYEN_SINH, 40),
+    makeTier(4, 4, 20_000, 8_000_000, DA_DOT_PHA, 20),
+    makeTier(5, 10, 10_000, 8_000_000, DA_DOT_PHA, 20),
+    makeTier(11, 20, 0, 4_000_000),
   ],
   fap: [
-    makeTier(1, 1, 50_000),
-    makeTier(2, 2, 40_000),
-    makeTier(3, 3, 30_000),
-    makeTier(4, 4, 20_000),
-    makeTier(5, 10, 10_000),
+    makeTier(1, 1, 50_000, 30_000_000, DAN_CHUYEN_SINH, 100),
+    makeTier(2, 2, 40_000, 20_000_000, DAN_CHUYEN_SINH, 60),
+    makeTier(3, 3, 30_000, 15_000_000, DAN_CHUYEN_SINH, 40),
+    makeTier(4, 4, 20_000, 8_000_000, DA_DOT_PHA, 20),
+    makeTier(5, 10, 10_000, 8_000_000, DA_DOT_PHA, 20),
+    makeTier(11, 20, 0, 4_000_000),
   ],
   charge: [
-    makeTier(1, 1, 100_000),
-    makeTier(2, 2, 70_000),
-    makeTier(3, 3, 50_000),
-    makeTier(4, 5, 40_000),
-    makeTier(6, 10, 25_000),
+    makeTier(1, 1, 100_000, 50_000_000, DAN_CHUYEN_SINH, 200),
+    makeTier(2, 2, 70_000, 30_000_000, DAN_CHUYEN_SINH, 120),
+    makeTier(3, 3, 50_000, 20_000_000, DAN_CHUYEN_SINH, 80),
+    makeTier(4, 5, 40_000, 10_000_000, DA_DOT_PHA, 30),
+    makeTier(6, 10, 25_000, 10_000_000, DA_DOT_PHA, 30),
   ],
 };
 
@@ -105,6 +116,53 @@ function normalizeTiers(tiers) {
 export function getTopRankCampaigns(conn) {
   const state = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, FEATURE, () => ({ list: [] }));
   return Array.isArray(state?.list) ? state.list : [];
+}
+
+export function getPublicTopRank(conn, limit = 10) {
+  let campaign = null;
+  for (const entry of getTopRankCampaigns(conn)) {
+    if (entry.status === "pending" && (!campaign || entry.endSec > campaign.endSec)) {
+      campaign = entry;
+    }
+  }
+  if (!campaign) return { ok: true, campaign: null };
+
+  const rankings = computeTopRankings(conn, campaign, limit);
+  const tiers = {};
+  for (const key of Object.keys(CATEGORIES)) {
+    tiers[key] = [];
+    for (const tier of campaign.tiers?.[key] || []) {
+      const resource = tier.resources?.find((r) => r.ResourceTypeSub === 1111);
+      // Quà ngoài KC rút gọn thành nhãn để trang chủ hiển thị
+      const extra = (tier.resources || []).filter((r) => r.ResourceTypeSub !== 1111).map((r) => {
+        const n = Number(r.Count ?? r.Num ?? 0).toLocaleString("vi-VN");
+        if (Number(r.ResourceTypeSub) === GOLD) return `${n} Vàng`;
+        if (Number(r.ModelId) === DAN_CHUYEN_SINH) return `${n} Đan Chuyển Sinh`;
+        if (Number(r.ModelId) === DA_DOT_PHA) return `${n} Đá Đột Phá`;
+        return `${n} vật phẩm`;
+      });
+      if (resource || extra.length) {
+        tiers[key].push({ from: tier.from, to: tier.to, kc: resource?.Count ?? 0, extra });
+      }
+    }
+  }
+
+  // Chỉ trả các trường dùng trên trang chủ.
+  return {
+    ok: true,
+    serverId: currentServerId(),
+    campaign: {
+      name: campaign.name,
+      startSec: campaign.startSec,
+      endSec: campaign.endSec,
+      tiers,
+      standings: {
+        level: rankings.level.map(({ rank, name, value }) => ({ rank, name, value })),
+        fap: rankings.fap.map(({ rank, name, value }) => ({ rank, name, value })),
+        charge: rankings.charge.map(({ rank, name }) => ({ rank, name })),
+      },
+    },
+  };
 }
 
 function saveCampaigns(conn, list) {

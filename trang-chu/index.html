@@ -297,6 +297,23 @@
         </div>
         <a class="fb-side-more" href="/bang-xep-hang">Xem bảng xếp hạng đầy đủ →</a>
       </div>
+
+      <div class="fb-rail-sep" hidden></div>
+      <div class="fb-side-block" id="home-toprank-block" hidden style="display:none;">
+        <div class="fb-side-head">
+          <span>🏆 Đua Top Tuần</span>
+          <span class="fb-side-meta" id="home-toprank-countdown"></span>
+        </div>
+        <div class="fb-side-tabs" role="group" aria-label="Bảng Đua Top">
+          <button type="button" class="fb-side-tab active" data-tr-tab="level" aria-pressed="true">Cấp</button>
+          <button type="button" class="fb-side-tab" data-tr-tab="fap" aria-pressed="false">LC</button>
+          <button type="button" class="fb-side-tab" data-tr-tab="charge" aria-pressed="false">Nạp</button>
+        </div>
+        <div id="home-toprank-server" class="fb-side-meta"></div>
+        <select id="home-toprank-select" aria-label="Chọn cụm máy chủ" hidden></select>
+        <div id="home-toprank-list" class="fb-side-list"></div>
+        <div class="fb-lb-sub">Quà gửi vào Khu Quà khi chốt tuần.</div>
+      </div>
     </aside>
   </main>
 
@@ -304,7 +321,7 @@
 
   <script src="/src/portal/js/core.js?v=20261213r573" defer></script>
   <script src="/src/portal/js/layout.js?v=20261209r433" defer></script>
-  <script src="/src/portal/js/home.js?v=20261213r574" defer></script>
+  <script src="/src/portal/js/home.js?v=20261214r628" defer></script>
   <script src="/src/portal/js/download.js?v=20261212r561" defer></script>
 </body>
 </html>

@@ -290,6 +290,92 @@
     host.innerHTML = renderLeaderboardHtml(list, _lbTab);
   }
 
+  async function loadTopRank() {
+    const block = $("home-toprank-block");
+    if (!block?.hidden) return;
+
+    const { discoverClusters, fetchJson } = window.InuPortal;
+    const clusters = await discoverClusters();
+    const results = await Promise.allSettled(clusters.map(async (cl, index) => {
+      const { data } = await fetchJson(cl.apiUrl, "/api/portal/toprank", { timeoutMs: 9000 });
+      return data?.ok && data.campaign
+        ? { name: cl.name || `Máy chủ ${index + 1}`, campaign: data.campaign }
+        : null;
+    }));
+    const entries = results.flatMap((result) =>
+      result.status === "fulfilled" && result.value ? [result.value] : []
+    );
+    if (!entries.length || !block.hidden) return;
+
+    const select = $("home-toprank-select");
+    const server = $("home-toprank-server");
+    const list = $("home-toprank-list");
+    const countdown = $("home-toprank-countdown");
+    const tabs = block.querySelectorAll("[data-tr-tab]");
+    let selected = entries[0];
+    let tab = "level";
+
+    function updateCountdown() {
+      const remaining = selected.campaign.endSec * 1000 - Date.now();
+      const hours = Math.floor(remaining / 3600000);
+      countdown.textContent = remaining <= 0
+        ? "Đã hết giờ · chờ trao quà"
+        : `Còn ${Math.floor(hours / 24)}d ${hours % 24}h`;
+    }
+
+    function renderList() {
+      const { standings, tiers } = selected.campaign;
+      const rows = (standings?.[tab] || []).slice(0, 10);
+      const rewards = tiers?.[tab] || [];
+      list.innerHTML = rows.map(({ rank, name, value }) => {
+        const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
+        const val = tab === "level" ? `Lv ${fmtNum(value)}` : tab === "fap" ? fmtNum(value) : "";
+        const tier = rewards.find(({ from, to }) => from <= rank && rank <= to);
+        return `
+          <div class="fb-lb-row">
+            <div class="fb-lb-left">
+              <span class="rank-medal ${cls}">#${escHtml(rank)}</span>
+              <div style="min-width:0;">
+                <div class="fb-lb-name">${escHtml(name)}</div>
+                ${val ? `<div class="fb-lb-sub">${escHtml(val)}</div>` : ""}
+                ${tier?.extra?.length ? `<div class="fb-lb-sub">+ ${escHtml(tier.extra.join(" · "))}</div>` : ""}
+              </div>
+            </div>
+            ${tier && tier.kc > 0 ? `<strong class="fb-lb-val" style="padding:2px 6px;border-radius:8px;background:var(--bg-card);">+${escHtml(fmtNum(tier.kc))} KC</strong>` : ""}
+          </div>`;
+      }).join("") || '<div class="empty-state">Chưa có dữ liệu</div>';
+    }
+
+    select.innerHTML = entries.map(({ name }) => `<option>${escHtml(name)}</option>`).join("");
+    select.hidden = entries.length === 1;
+    server.hidden = entries.length > 1;
+    server.textContent = selected.name;
+    select.addEventListener("change", () => {
+      selected = entries[select.selectedIndex];
+      renderList();
+      updateCountdown();
+    });
+
+    tabs.forEach((button) => {
+      button.addEventListener("click", () => {
+        tab = button.dataset.trTab;
+        tabs.forEach((item) => {
+          const active = item === button;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        renderList();
+      });
+    });
+
+    renderList();
+    updateCountdown();
+    setInterval(updateCountdown, 60000);
+    block.previousElementSibling.hidden = false;
+    block.style.removeProperty("display");
+    block.hidden = false;
+  }
+
   function syncLbTabs() {
     document.querySelectorAll("[data-lb-tab]").forEach((b) => {
       b.classList.toggle("active", b.dataset.lbTab === _lbTab);
@@ -371,6 +457,12 @@
     renderStoryReel();
     renderFeed();
     renderRightLeaderboard();
+
+    try {
+      await loadTopRank();
+    } catch {
+      // Giữ khối Đua Top ẩn nếu tải lỗi.
+    }
   }
 
   function boot() {
