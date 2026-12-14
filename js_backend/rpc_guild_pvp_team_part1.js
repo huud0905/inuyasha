@@ -44,7 +44,7 @@ function integer(value, fallback = 0) {
   if (typeof value === "number" && Number.isFinite(value)) {
     return Math.trunc(value) || 0;
   }
-  if (typeof value === "string" && /^[+-]?\d(?:_?\d)*$/.test(value.trim())) {
+  if (typeof value === "string" && /^[+-]?\d(?:_?\d)*(?:\.0+)?$/.test(value.trim())) {
     const result = Number(value.trim().replace(/_/g, ""));
     if (Number.isFinite(result)) return result || 0;
   }

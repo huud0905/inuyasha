@@ -1911,7 +1911,7 @@ function _round32g_gddh_rows(conn, player_id, state, ctx, shuffle = false) {
     const pid = String(p.PlayerId);
     if (seen.has(pid)) continue;
     seen.add(pid);
-    pool.push({ ...p });
+    pool.push({ ...p, _realPeer: true });
   }
   for (const fx of (shuffle ? shuf(fixtures) : fixtures)) {
     const pid = String(fx.PlayerId);
@@ -1936,7 +1936,18 @@ function _round32g_gddh_rows(conn, player_id, state, ctx, shuffle = false) {
     const row = poolRows[rank];
     row.Rank = rank + 1;
     row.GroupId = state.GroupId;
-    row.Integral = Math.max(100, 300 - (rank + 1) * 15);
+    if (row._realPeer) {
+      // Người chơi thật: dùng điểm Võ Đấu thật của họ (trước đây mọi người đều bị gán điểm giả theo thứ tự nên mỗi máy thấy một số khác nhau).
+      let realIntegral = 0;
+      try {
+        const peerState = load_feature_state(conn, String(row.PlayerId), "gddh", () => ({}));
+        realIntegral = _safe_int(peerState?.Integral, 0);
+      } catch {}
+      row.Integral = realIntegral > 0 ? realIntegral : 100;
+    } else {
+      row.Integral = Math.max(100, 300 - (rank + 1) * 15);
+    }
+    delete row._realPeer;
     row.HighValueMin = rank === 0 ? 1 : 0;
     row.HeadImageId = _safe_int(row.HeadImageId, 12010001);
     row.FashionModelId = _safe_int(row.FashionModelId, 0);

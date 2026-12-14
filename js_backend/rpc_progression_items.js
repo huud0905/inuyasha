@@ -408,18 +408,30 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         }
         pet.SkillList = skills;
       } else if (method === "orderpetskill") {
-        const skills = _list(pet.SkillList);
-        const ordered = get(item, "SkillList", skills);
-        if (!Array.isArray(ordered) || ordered.length !== skills.length) {
-          return err("Thứ tự kỹ năng linh thú không hợp lệ");
+        // Client (PetMainScene:requestSortSkill) gửi {petId, {skillId...}}: danh sách kỹ năng chủ động theo thứ tự mới.
+        // Lưu vào pet.SkillOrder để lúc vào trận (BuffList) server xếp đúng thứ tự thi triển.
+        const sortList = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : null;
+        if (sortList) {
+          const order = [];
+          for (const sid of sortList) {
+            const n = _int(sid, 0);
+            if (n > 0 && !order.includes(n)) order.push(n);
+          }
+          pet.SkillOrder = order;
+        } else {
+          const skills = _list(pet.SkillList);
+          const ordered = get(item, "SkillList", skills);
+          if (!Array.isArray(ordered) || ordered.length !== skills.length) {
+            return err("Thứ tự kỹ năng linh thú không hợp lệ");
+          }
+          const counts = new Map();
+          for (const skill of skills) counts.set(skill, (counts.get(skill) || 0) + 1);
+          for (const skill of ordered) {
+            if (!counts.get(skill)) return err("Thứ tự kỹ năng linh thú không hợp lệ");
+            counts.set(skill, counts.get(skill) - 1);
+          }
+          pet.SkillList = ordered;
         }
-        const counts = new Map();
-        for (const skill of skills) counts.set(skill, (counts.get(skill) || 0) + 1);
-        for (const skill of ordered) {
-          if (!counts.get(skill)) return err("Thứ tự kỹ năng linh thú không hợp lệ");
-          counts.set(skill, counts.get(skill) - 1);
-        }
-        pet.SkillList = ordered;
       } else if (method === "petinherit") {
         // PetMainScene.lua:2174 sends {petId, devourPetId}
         const devourId = asString(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "InheritId", "")).trim();

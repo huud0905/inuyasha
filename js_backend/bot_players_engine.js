@@ -1071,6 +1071,16 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels, h
       if (tBuff > 0 && !buffIds.includes(tBuff)) buffIds.push(tBuff);
     }
 
+    // Thứ tự thi triển kỹ năng người chơi đã sắp (Pet.OrderPetSkill): đưa các buff có trong SkillOrder lên trước theo đúng thứ tự.
+    if (Array.isArray(pet.SkillOrder) && pet.SkillOrder.length > 0) {
+      const wanted = pet.SkillOrder.map((v) => Number(v)).filter((v) => buffIds.includes(v));
+      if (wanted.length > 0) {
+        const rest = buffIds.filter((v) => !wanted.includes(v));
+        buffIds.length = 0;
+        buffIds.push(...wanted, ...rest);
+      }
+    }
+
     const mappedPos = slotToPos[slotIdx] || slotIdx;
     let formationPos = mappedPos;
     let wearingHero = null;
