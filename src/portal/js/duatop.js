@@ -6,9 +6,7 @@
   const content = document.getElementById("duatop-content");
   const clusterPills = document.getElementById("duatop-clusters");
   const kindPills = document.getElementById("duatop-kinds");
-  const mineCard = document.getElementById("duatop-mine");
   const loginCard = document.getElementById("duatop-login");
-  const characters = document.getElementById("duatop-characters");
   const standings = document.getElementById("duatop-standings");
   const tierList = document.getElementById("duatop-tiers");
   const campaignTitle = document.getElementById("duatop-campaign");
@@ -66,39 +64,14 @@
   }
 
   function formatValue(value, personal = false) {
-    if (kind === "charge" && !personal) return "—";
     if (kind === "level") return `Lv ${fmtNum(value)}`;
-    if (kind === "charge") return `${fmtNum(value)} ₫`;
+    if (kind === "charge") return `${fmtNum(value)} KC`;
     return fmtNum(value);
   }
 
-  function renderMine(mine, tiers, signedIn) {
-    mineCard.hidden = !signedIn;
+  // Không còn khung "Vị trí của bạn": hạng của bạn được tô nổi bật ngay trong bảng
+  function renderMine(signedIn) {
     loginCard.hidden = signedIn;
-    if (!signedIn) {
-      characters.replaceChildren();
-      return;
-    }
-    if (!mine.length) {
-      characters.innerHTML = '<p class="duatop-muted">Chưa có vị trí nhân vật để hiển thị trên cụm này.</p>';
-      return;
-    }
-
-    // Mốc dễ đạt nhất là mốc có giới hạn hạng lớn nhất.
-    const lastTier = tiers.reduce((last, tier) => (!last || tier.to > last.to ? tier : last), null);
-    characters.innerHTML = `<ul>${mine.map((character) => {
-      const entry = character[kind];
-      const tier = entry ? tierForRank(tiers, entry.rank) : null;
-      const position = entry ? `Hạng ${fmtNum(entry.rank)} · ${formatValue(entry.value, true)}` : "Chưa vào bảng";
-      let reward = "Chưa đạt mốc nhận quà";
-      if (tier) {
-        reward = rewardParts(tier).join(" + ");
-      } else if (!entry && lastTier) {
-        reward = `Cần vào Top ${fmtNum(lastTier.to)} để nhận ${rewardParts(lastTier).join(" + ")}`;
-      }
-      return `<li><strong>${escHtml(character.name || "Nhân vật")}</strong> · ${escHtml(position)}
-        <small class="duatop-extra">${escHtml(reward)}</small></li>`;
-    }).join("")}</ul>`;
   }
 
   function renderStandings(rows, tiers, mine) {
@@ -171,7 +144,7 @@
     campaignTitle.innerHTML = escHtml(campaign.name);
     dates.innerHTML = escHtml(`${formatDate(campaign.startSec)} → ${formatDate(campaign.endSec)} (giờ VN)`);
     renderCountdown();
-    renderMine(mine, tiers, Boolean(session));
+    renderMine(Boolean(session));
     renderStandings(campaign.standings?.[kind] || [], tiers, mine);
     renderTiers(tiers);
   }

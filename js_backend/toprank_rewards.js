@@ -161,11 +161,11 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
 
     // Chỉ giữ hạng và giá trị của nhân vật thuộc tài khoản.
     for (const [key, entries] of Object.entries(rankings)) {
-      for (const { playerId, rank, name, value } of entries) {
+      for (const { playerId, rank, name, value, diamonds } of entries) {
         const character = byId.get(playerId);
         if (!character) continue;
         character.name = name || character.name;
-        character[key] = { rank, value };
+        character[key] = { rank, value: key === "charge" ? (diamonds ?? 0) : value };
       }
     }
     mine = characters.map(({ playerId }) => byId.get(playerId));
@@ -183,7 +183,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
       standings: {
         level: rankings.level.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
         fap: rankings.fap.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
-        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name }) => ({ rank, name })),
+        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, diamonds }) => ({ rank, name, value: diamonds ?? 0 })),
       },
     },
   };
@@ -302,6 +302,7 @@ function rankPlayers(players, limit, getValue) {
     playerId: player.playerId,
     name: player.name,
     value: getValue(player),
+    ...(player.diamonds !== undefined ? { diamonds: player.diamonds } : {}),
   }));
 }
 
@@ -368,10 +369,19 @@ export function computeTopRankings(conn, campaign, limit = 20) {
 
     const value = readInt(paidTotalVndInWindow(state, campaign.startSec, campaign.endSec), 0);
     if (value >= minChargeVnd) {
+      // Số KC đã nạp trong kỳ (tổng KC các đơn đã xác nhận), chỉ để hiển thị
+      let diamonds = 0;
+      for (const order of Array.isArray(state.OrderHistory) ? state.OrderHistory : []) {
+        if (order?.Status !== 1) continue;
+        const time = readInt(order.ConfirmedAt, 0) || readInt(order.CreatedAt, 0);
+        if (time < campaign.startSec || time > campaign.endSec) continue;
+        diamonds += readInt(order.TotalDiamond, readInt(order.BaseDiamond, 0) + readInt(order.BonusDiamond, 0));
+      }
       chargedPlayers.push({
         playerId,
         name: String(row.player_name ?? row[1] ?? ""),
         value,
+        diamonds,
       });
     }
   }

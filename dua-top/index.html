@@ -24,7 +24,21 @@
   <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r433">
   <link rel="stylesheet" href="/src/portal/css/components.css?v=20261209r433">
   <style>
-    #duatop-content:not([hidden]) { display: grid; gap: 16px; }
+    #duatop-content:not([hidden]) { display: block; }
+    .duatop-main { display: grid; gap: 14px; }
+    .duatop-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
+    .duatop-head p { margin: 0; }
+    .duatop-countdown { font-weight: 700; color: var(--gold-soft); }
+    .duatop-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border-gold); }
+    .duatop-mine { padding: 12px 14px; border: 1px solid var(--border-gold); border-radius: 12px; background: rgba(245, 200, 91, 0.06); }
+    .duatop-mine h3 { margin: 0 0 6px; font-size: 1rem; }
+    /* Bảng top bên trái, Quà theo hạng bên phải (xếp dọc trên màn hình hẹp) */
+    .duatop-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    .duatop-tiers-box { padding: 12px 14px; border: 1px solid var(--border-gold); border-radius: 12px; background: rgba(245, 200, 91, 0.06); }
+    .duatop-tiers-box h3 { margin: 0 0 6px; font-size: 1rem; }
+    .duatop-tiers-box ul { margin: 0; padding-inline-start: 18px; }
+    .duatop-tiers-box li + li { margin-top: 8px; }
+    @media (max-width: 860px) { .duatop-body { grid-template-columns: 1fr; } }
     .duatop-panel { padding: 16px; }
     .duatop-panel h2 { margin: 0 0 8px; }
     .duatop-panel p { margin: 4px 0; }
@@ -62,46 +76,49 @@
       <div class="container">
         <p id="duatop-status" role="status">Đang tải chiến dịch Đua Top...</p>
         <div id="duatop-content" hidden>
-          <section class="card duatop-panel" aria-labelledby="duatop-campaign">
-            <h2 id="duatop-campaign"></h2>
-            <p id="duatop-dates" class="duatop-muted"></p>
-            <p id="duatop-countdown"></p>
-          </section>
+          <!-- Một thẻ duy nhất: thông tin kỳ, bộ lọc, vị trí của bạn, bảng top, bảng quà -->
+          <section class="card duatop-panel duatop-main" aria-labelledby="duatop-campaign">
+            <header class="duatop-head">
+              <div>
+                <h2 id="duatop-campaign"></h2>
+                <p id="duatop-dates" class="duatop-muted"></p>
+              </div>
+              <p id="duatop-countdown" class="duatop-countdown"></p>
+            </header>
 
-          <div class="card filter-row">
-            <div id="duatop-clusters" class="pill-group" role="group" aria-label="Chọn máy chủ"></div>
-            <div id="duatop-kinds" class="pill-group" role="group" aria-label="Loại bảng xếp hạng">
-              <button type="button" class="pill-btn active" data-duatop-kind="level" aria-pressed="true">Top Cấp Độ</button>
-              <button type="button" class="pill-btn" data-duatop-kind="fap" aria-pressed="false">Top Lực Chiến</button>
-              <button type="button" class="pill-btn" data-duatop-kind="charge" aria-pressed="false">Top Nạp</button>
+            <div class="duatop-filters">
+              <div id="duatop-clusters" class="pill-group" role="group" aria-label="Chọn máy chủ"></div>
+              <div id="duatop-kinds" class="pill-group" role="group" aria-label="Loại bảng xếp hạng">
+                <button type="button" class="pill-btn active" data-duatop-kind="level" aria-pressed="true">Top Cấp Độ</button>
+                <button type="button" class="pill-btn" data-duatop-kind="fap" aria-pressed="false">Top Lực Chiến</button>
+                <button type="button" class="pill-btn" data-duatop-kind="charge" aria-pressed="false">Top Nạp</button>
+              </div>
             </div>
-          </div>
 
-          <section id="duatop-mine" class="card duatop-panel" hidden aria-labelledby="duatop-mine-title">
-            <h2 id="duatop-mine-title">Vị trí của bạn</h2>
-            <div id="duatop-characters"></div>
-          </section>
-          <div id="duatop-login" class="card duatop-panel" hidden>
-            <a class="btn btn-crimson btn-sm" href="/tai-khoan">Đăng nhập để xem hạng của bạn</a>
-          </div>
+            <div id="duatop-login" class="duatop-mine" hidden>
+              <a class="btn btn-crimson btn-sm" href="/tai-khoan">Đăng nhập để xem hạng của bạn</a>
+            </div>
 
-          <div class="card table-wrap">
-            <table class="data-table" aria-label="Bảng Đua Top Server">
-              <thead>
-                <tr>
-                  <th scope="col">Hạng</th>
-                  <th scope="col">Chiến binh</th>
-                  <th scope="col">Giá trị</th>
-                  <th scope="col">Quà</th>
-                </tr>
-              </thead>
-              <tbody id="duatop-standings"></tbody>
-            </table>
-          </div>
+            <div class="duatop-body">
+            <div class="table-wrap">
+              <table class="data-table" aria-label="Bảng Đua Top Server">
+                <thead>
+                  <tr>
+                    <th scope="col">Hạng</th>
+                    <th scope="col">Chiến binh</th>
+                    <th scope="col">Giá trị</th>
+                    <th scope="col">Quà</th>
+                  </tr>
+                </thead>
+                <tbody id="duatop-standings"></tbody>
+              </table>
+            </div>
 
-          <section class="card duatop-panel" aria-labelledby="duatop-tiers-title">
-            <h2 id="duatop-tiers-title">Quà theo hạng</h2>
-            <div id="duatop-tiers"></div>
+            <aside class="duatop-tiers-box" aria-labelledby="duatop-tiers-title">
+              <h3 id="duatop-tiers-title">Quà theo hạng</h3>
+              <div id="duatop-tiers"></div>
+            </aside>
+            </div>
           </section>
         </div>
       </div>
@@ -111,7 +128,7 @@
   <div id="portal-footer"></div>
 
   <script src="/src/portal/js/core.js?v=20261210r460" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261214r630" defer></script>
-  <script src="/src/portal/js/duatop.js?v=20261214r630" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261214r631" defer></script>
+  <script src="/src/portal/js/duatop.js?v=20261214r631" defer></script>
 </body>
 </html>
