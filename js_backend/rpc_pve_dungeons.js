@@ -1604,7 +1604,8 @@ function _xxbz_fight(conn, player_id, data, ctx) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
     }
     if (isSkip) {
-        hurt = Math.max(0, _as_int(box.HighestHurt, 0));
+        // Bỏ qua trận: lấy kỷ lục cũ, nhưng nếu client báo ST cao hơn (hoặc chưa có kỷ lục) thì tính ST thật
+        hurt = Math.max(hurt, Math.max(0, _as_int(box.HighestHurt, 0)));
     }
     if (!is_unlimited) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);

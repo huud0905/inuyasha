@@ -950,6 +950,14 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             if (!temp_unlimited_config.is_unlimited() && integer(info.AttackNum, 0) < cost) {
                 return err("Không đủ lượt đánh Boss");
             }
+            // Client hiển thị "Tốn Thể Lực 5" (Đánh Toàn Lực = 5 x 3 = 15): phải trừ VIT thật.
+            let vitAvatar = null;
+            if (!temp_unlimited_config.is_unlimited()) {
+                const vitCost = 5 * cost;
+                const [okVit, vitAv] = spend_currency(conn, player_id, "vit", vitCost);
+                if (!okVit) return err("Không đủ Thể Lực");
+                vitAvatar = vitAv || null;
+            }
             const pFapRow = conn.execute("SELECT fap FROM players WHERE player_id = ? LIMIT 1", [player_id]).fetchone();
             const myFap = Math.max(10000, integer(pFapRow?.fap, 10000));
             const maxServerDamage = Math.max(
@@ -1013,7 +1021,7 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 BossExist: bossAlive,
                 BattleInfo: info,
                 BossInfo: boss,
-            }, rewards);
+            }, rewards, vitAvatar);
         }
         case "exchangeinfo":
             return ok(state.ExchangeInfo);
