@@ -260,7 +260,7 @@
 
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
-  fetch("/src/portal/data/guide.json?v=20261214r652")
+  fetch("/src/portal/data/guide.json?v=20261214r653")
     .then((r) => r.json())
     .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
     .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });

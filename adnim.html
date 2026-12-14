@@ -3298,7 +3298,8 @@
       gap: 10px;
       align-items: start;
     }
-    .tr-grid {
+    .tr-board[hidden] { display: none !important; }
+      .tr-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 10px;
@@ -3607,7 +3608,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.153</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.154</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8074,6 +8075,33 @@
         return `${n} × ${r.Name || r.ModelId || r.ResourceTypeSub}`;
       };
 
+      // Lưu nháp form Đua Top vào trình duyệt để không mất khi tải lại trang / đổi máy chủ / bản mới tự cập nhật
+      const TR_DRAFT_KEY = "inu_tr_draft_v1";
+      let _trDraftTimer = null;
+      function trSaveDraftNow() {
+        try {
+          if (!$("tr-tiers-level")) return;
+          localStorage.setItem(TR_DRAFT_KEY, JSON.stringify({
+            tiers: trCollectTiersRaw(),
+            name: $("tr-name")?.value ?? "",
+            start: $("tr-start")?.value ?? "",
+            end: $("tr-end")?.value ?? "",
+            minc: $("tr-minc")?.value ?? "",
+            repeat: Boolean($("tr-repeat")?.checked),
+          }));
+        } catch {}
+      }
+      function trScheduleDraft() {
+        clearTimeout(_trDraftTimer);
+        _trDraftTimer = setTimeout(trSaveDraftNow, 400);
+      }
+      function trLoadDraft() {
+        try {
+          const d = JSON.parse(localStorage.getItem(TR_DRAFT_KEY) || "null");
+          return d && d.tiers && typeof d.tiers === "object" ? d : null;
+        } catch { return null; }
+      }
+
       function trRenderSlots(row) {
         const box = row.querySelector(".tr-slots");
         const items = row._items || [];
@@ -8088,12 +8116,13 @@
             const badge = inp.closest(".gift-slot")?.querySelector(".gift-slot-qty");
             if (badge) badge.textContent = "×" + (n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M" : fmtNum(n));
           };
-          inp.addEventListener("change", apply);
-          inp.addEventListener("input", apply);
+          inp.addEventListener("change", () => { apply(); trScheduleDraft(); });
+          inp.addEventListener("input", () => { apply(); trScheduleDraft(); });
         });
         box.querySelectorAll(".tr-slot-del").forEach(b => {
           b.addEventListener("click", () => { row._items.splice(Number(b.dataset.i), 1); trRenderSlots(row); });
         });
+        trScheduleDraft();
       }
 
       // Tra tên + icon thật cho quà nạp từ server (chưa có Name) rồi vẽ lại
@@ -8132,7 +8161,8 @@
           </td>
           <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
-        row.querySelector(".tr-remove").addEventListener("click", () => row.remove());
+        row.querySelector(".tr-remove").addEventListener("click", () => { row.remove(); trScheduleDraft(); });
+        row.addEventListener("input", trScheduleDraft);
         row.querySelector(".tr-pick-extra").addEventListener("click", () => trOpenExtraPicker(row));
         trRenderSlots(row);
         void trResolveItemMeta(row);
@@ -8246,6 +8276,10 @@
         });
       });
 
+      function trGetCollapsed() {
+        try { const m = JSON.parse(localStorage.getItem("inu_tr_collapsed") || "{}"); return m && typeof m === "object" ? m : {}; }
+        catch { return {}; }
+      }
       let trLoadVersion = 0;
       let trTiersInitialized = false;
       async function trLoad() {
@@ -8256,6 +8290,17 @@
           const res = await api("events/toprank");
           if (version !== trLoadVersion) return;
           if (!trTiersInitialized) {
+            const draft = trLoadDraft();
+            const draftHasRows = draft && Object.values(draft.tiers).some(arr => Array.isArray(arr) && arr.length);
+            if (draftHasRows && !Object.keys(trTierLabels).some(k => $(`tr-tiers-${k}`).rows.length)) {
+              trApplyTiersRaw(draft.tiers);
+              if (draft.name) $("tr-name").value = draft.name;
+              if (draft.start) $("tr-start").value = draft.start;
+              if (draft.end) $("tr-end").value = draft.end;
+              if (draft.minc !== "" && draft.minc != null) $("tr-minc").value = draft.minc;
+              if (typeof draft.repeat === "boolean" && $("tr-repeat")) $("tr-repeat").checked = draft.repeat;
+              toast("Đã khôi phục bản nháp quà Đua Top bạn đang chỉnh dở.");
+            }
             for (const key of Object.keys(trTierLabels)) {
               if ($(`tr-tiers-${key}`).rows.length) continue;
               for (const tier of res.defaultTiers?.[key] ?? []) {
@@ -8320,22 +8365,40 @@
               </div>
             ` : "";
 
-            return `<article class="tr-campaign">
+            // Ẩn/hiện bảng hạng của từng chiến dịch (nhớ lựa chọn; chiến dịch đã kết toán mặc định ẩn)
+            const collapsedMap = trGetCollapsed();
+            const collapsed = campaign.id in collapsedMap ? Boolean(collapsedMap[campaign.id]) : !pending;
+            return `<article class="tr-campaign" data-tr-cid="${esc(campaign.id)}">
               <header>
                 <div class="tr-campaign-heading">
                   <h3 class="tr-campaign-name">${esc(campaign.name)}</h3>
                   <span class="tr-chip ${esc(statusClass)}">${esc(status)}</span>
                   ${repeat}
+                  <button class="btn btn-sm tr-chip tr-toggle-board" type="button" data-tr-toggle="${esc(campaign.id)}" aria-expanded="${collapsed ? "false" : "true"}">${collapsed ? "▸ Hiện bảng hạng" : "▾ Ẩn bảng hạng"}</button>
                 </div>
                 <p class="muted tr-meta">
                   ${esc(formatTime(campaign.startSec))} → ${esc(formatTime(campaign.endSec))} (giờ VN)
                   ${delivered}
                 </p>
               </header>
-              ${columns ? `<div class="tr-grid">${columns}</div>` : ""}
+              ${columns ? `<div class="tr-grid tr-board"${collapsed ? " hidden" : ""}>${columns}</div>` : ""}
               ${actions}
             </article>`;
           }).join("") || '<p class="muted tr-empty">Chưa có chiến dịch Đua Top.</p>';
+
+          list.querySelectorAll("[data-tr-toggle]").forEach(button => {
+            button.addEventListener("click", () => {
+              const art = button.closest(".tr-campaign");
+              const board = art?.querySelector(".tr-board");
+              if (!board) return;
+              board.hidden = !board.hidden;
+              button.textContent = board.hidden ? "▸ Hiện bảng hạng" : "▾ Ẩn bảng hạng";
+              button.setAttribute("aria-expanded", String(!board.hidden));
+              const map = trGetCollapsed();
+              map[button.dataset.trToggle] = board.hidden;
+              try { localStorage.setItem("inu_tr_collapsed", JSON.stringify(map)); } catch {}
+            });
+          });
 
           list.querySelectorAll("[data-tr-action]").forEach(button => {
             button.addEventListener("click", async () => {
@@ -8439,6 +8502,10 @@
         } catch (err) { resBox.textContent = "Lỗi: " + err.message; }
       });
 
+      for (const id of ["tr-name", "tr-start", "tr-end", "tr-minc", "tr-repeat"]) {
+        $(id)?.addEventListener("input", trScheduleDraft);
+        $(id)?.addEventListener("change", trScheduleDraft);
+      }
       $("tr-reload-btn")?.addEventListener("click", trLoad);
       $("tr-save-btn")?.addEventListener("click", async () => {
         const tiers = { level: [], fap: [], charge: [] };
@@ -8486,6 +8553,7 @@
         }
         try {
           const saved = await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
+          try { localStorage.removeItem(TR_DRAFT_KEY); } catch {}
           toast(ALL_CLUSTERS_MODE && saved?._totalClusters > 1
             ? `Đã tạo chiến dịch Đua Top trên ${saved._syncedClusters}/${saved._totalClusters} máy chủ`
             : "Đã tạo chiến dịch Đua Top");
