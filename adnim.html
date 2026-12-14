@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.151</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.152</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8085,6 +8085,21 @@
         });
       }
 
+      // Tra tên + icon thật cho quà nạp từ server (chưa có Name) rồi vẽ lại
+      async function trResolveItemMeta(row) {
+        let changed = false;
+        for (const it of row._items || []) {
+          if (it.Name || !(Number(it.ModelId) > 0)) continue;
+          try {
+            const res = await api(`catalog?kind=all&q=${encodeURIComponent(String(it.ModelId))}&limit=50`);
+            const hit = (res?.items || []).find(x => Number(x.id) === Number(it.ModelId) && Number(x.rts) === Number(it.ResourceTypeSub))
+              || (res?.items || []).find(x => Number(x.id) === Number(it.ModelId));
+            if (hit) { it.Name = hit.name; it.iconUrl = hit.iconUrl; it.quality = hit.quality; changed = true; }
+          } catch {}
+        }
+        if (changed && row.isConnected) trRenderSlots(row);
+      }
+
       function trAddTier(key, { from = "", to = "", count = 0, extra = [] } = {}) {
         const row = $(`tr-tiers-${key}`).insertRow();
         row._items = [
@@ -8109,6 +8124,7 @@
         row.querySelector(".tr-remove").addEventListener("click", () => row.remove());
         row.querySelector(".tr-pick-extra").addEventListener("click", () => trOpenExtraPicker(row));
         trRenderSlots(row);
+        void trResolveItemMeta(row);
         return row;
       }
 
