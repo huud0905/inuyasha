@@ -1,4 +1,5 @@
 import { getR25Config, uuid4 } from "./runtime_env.js";
+import { ledgerRecord } from "./resource_ledger.js";
 import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -238,6 +239,7 @@ export function spend_currency(conn, player_id, field_col, amount) {
   }
 
   const val = rows[0][0];
+  ledgerRecord(conn, player_id, field_col, -amount, val);
   return [true, Object.fromEntries(keys.map((k) => [k, val]))];
 }
 
@@ -263,6 +265,7 @@ export function spend_wallet(conn, player_id, field, amount) {
   const next = cur - cost;
   wallet[field] = next;
   save_feature_state(conn, player_id, "v600_wallet", wallet);
+  ledgerRecord(conn, player_id, `wallet:${field}`, -cost, next);
   return [true, { [field]: next }];
 }
 
@@ -349,6 +352,7 @@ export function spend_goods(conn, player_id, model_id, amount, ctx = null, subTy
       }
     }
   }
+  ledgerRecord(conn, player_id, `item:${mid}`, -cost, total - cost);
   return [true, avatar];
 }
 
@@ -906,6 +910,11 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
         const rawNum = Number(entry.Num ?? entry.Count ?? 1);
         if (!Number.isFinite(rawNum) || rawNum <= 0) continue;
         const num = Math.min(MAX_SAFE_GRANT_NUM, Math.trunc(rawNum));
+        if (kind !== "PlayerAttr") {
+          const lgId = entry.GoodsModelId ?? entry.ModelId ?? entry.HeroModelId ?? entry.EquipModelId
+            ?? entry.TreasureModelId ?? entry.PetModelId ?? entry.GemModelId ?? entry.RebornGoodsModelId ?? "";
+          ledgerRecord(conn, player_id, `${kind}:${lgId}`, num, null);
+        }
 
         switch (kind) {
           case "PlayerAttr": {
@@ -926,6 +935,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 const nextVal = Math.min(MAX_SAFE_GRANT_NUM, Math.max(0, curVal + num));
                 wallet[featAttrKey] = nextVal;
                 markDirty("v600_wallet");
+                ledgerRecord(conn, player_id, `wallet:${featAttrKey}`, nextVal - curVal, nextVal);
                 avatar[featAttrKey] = nextVal;
               }
               break;
@@ -943,6 +953,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
             if (rows.length > 0) {
               const keys = ATTR_AVATAR_KEYS[column];
               const val = rows[0][0];
+              ledgerRecord(conn, player_id, column, num, val);
               Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
             }
             break;

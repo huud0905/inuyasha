@@ -22,6 +22,7 @@ import { nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import * as mp from "./multiplayer_store.js";
+import { recordRefundLedger } from "./refund_ledger.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
   load_feature_state,
@@ -782,6 +783,11 @@ function handlePet2(conn, playerId, method, data, ctx) {
       }
     }
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    recordRefundLedger(conn, playerId, {
+      kind: "petTalent", op: "reset", entityId: String(pet.Id), modelId: pet.ModelId,
+      before: { points: refunded, talents: talentsBeforeReset.map((t) => ({ id: t.TalentID, lv: t.TalentNum })) },
+      charged: { diamond: diamondCost }, refunded: reward,
+    });
     mergeAvatarDiff(av, spendAv);
     mergeAvatarDiff(av, splitAv);
     mergeAvatarEntity(av, "ModPet", pet, "Id");
@@ -1717,9 +1723,22 @@ function handleDemon(conn, playerId, method, data, ctx) {
     } else if (typeof rawBuffs === "number" && Number.isFinite(rawBuffs) && rawBuffs > 0) {
       buffIds = [rawBuffs];
     }
-    const buffTbl = getLuaItems("DemonBuffModel.lua") || getLuaItems("DemonSkillModel.lua") || {};
-    const hasBuffCfg = Object.keys(buffTbl).length > 0;
-    const cleanIds = [...new Set(buffIds.map((x) => toInt(x, 0)).filter((n) => n > 0 && (!hasBuffCfg || buffTbl[String(n)])))]
+    // DemonBuffModel.items đánh khóa theo ID tướng -> [demonLv] -> { buffID }, nên phải
+    // kiểm tra buffID trong danh sách buff của chính tướng này (trước đây tra nhầm theo khóa
+    // tướng nên mọi buff đều bị loại và "Trang Bị" luôn lưu rỗng).
+    const buffTbl = getLuaItems("DemonBuffModel.lua") || {};
+    const heroModelRow = conn.execute("SELECT hero_model_id FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
+    const heroModelId = toInt(Array.isArray(heroModelRow) ? heroModelRow[0] : heroModelRow?.hero_model_id, 0);
+    const heroBuffs = buffTbl[String(heroModelId)] || buffTbl[heroModelId];
+    const validBuffIds = new Set();
+    if (heroBuffs && typeof heroBuffs === "object") {
+      for (const row of Object.values(heroBuffs)) {
+        const bid = toInt(row?.buffID, 0);
+        if (bid > 0) validBuffIds.add(bid);
+      }
+    }
+    const hasBuffCfg = validBuffIds.size > 0;
+    const cleanIds = [...new Set(buffIds.map((x) => toInt(x, 0)).filter((n) => n > 0 && (!hasBuffCfg || validBuffIds.has(n))))]
       .slice(0, 6);
     const buffStr = cleanIds.join(",");
     const meta = demonState.Heroes[heroId] || { DemonLv: 0, DemonBuff: "", DemonFashion: EMPTY_ENTITY_ID, DemonFashionModelId: 0 };
@@ -2555,6 +2574,18 @@ function loadGodIndiaState(conn, playerId, persistSanitized = true) {
 }
 
 function handleGodIndia(conn, playerId, module, method, data, ctx) {
+  // Sổ đầu tư của Đại Thần Ấn: vàng + Tiểu Thần Ấn đã bỏ vào, để Trùng Sinh hoàn ĐÚNG số đó.
+  const recordGodindiaInvest = (bigObj, goldSpent, cBatch) => {
+    const inv = bigObj.Inv && typeof bigObj.Inv === "object" ? bigObj.Inv : { gold: 0, small: {} };
+    inv.gold = Math.max(0, toInt(inv.gold, 0)) + Math.max(0, goldSpent);
+    inv.small = inv.small && typeof inv.small === "object" ? inv.small : {};
+    for (const ent of cBatch?.consumedEntries || []) {
+      const model = toInt(ent?.item?.ModelId ?? ent?.row?.ModelId, 30011001);
+      inv.small[model] = (inv.small[model] || 0) + Math.max(0, toInt(ent?.consumed, 0));
+    }
+    bigObj.Inv = inv;
+  };
+
   if (module === "godindiabig" && (method === "addgodindiabig" || method === "addgodindiasmall")) {
     if (process.env.INU_ALLOW_TEST_RPC !== "1") return err("Test RPC không được phép ở môi trường production!");
   }
@@ -2609,6 +2640,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
     if (!okSpend) return err("Vàng không đủ để nâng cấp Đại Thần Ấn");
 
     const cBatch = consumeStackedEntityBatch(conn, playerId, "GodindiaSmall", reqSmallQty, { stateObj: st, autoSave: false });
+    recordGodindiaInvest(big, temp_unlimited_config.is_unlimited() ? 0 : goldCost, cBatch);
     splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
     big.Num = 1;
     const expAdd = Math.max(300, cBatch.totalConsumed * 300);
@@ -2695,6 +2727,7 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
 
       const cBatch = consumeStackedEntityBatch(conn, playerId, "GodindiaSmall", consumeQtyById, { stateObj: st, autoSave: false });
       depletedSmallIds = cBatch.depletedIds;
+      recordGodindiaInvest(big, goldCost, cBatch);
       splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
       big.Num = 1;
       big.Exp = curExp + totalTaken * 300;
@@ -2771,15 +2804,22 @@ function handleGodIndia(conn, playerId, module, method, data, ctx) {
       spendAv = spent || {};
     }
     splitStackForSingleUse(conn, playerId, "GodindiaBig", big.Id, { stateObj: st, autoSave: false });
+    // Hoàn đúng số đã đầu tư. Đại Thần Ấn cũ chưa có sổ: suy ra từ EXP (mỗi Tiểu Thần Ấn = 300 EXP = 5000 Vàng).
+    const inv = big.Inv && typeof big.Inv === "object" ? big.Inv : null;
+    const legacyUnits = Math.floor(Math.max(0, toInt(big.Exp, 0)) / 300);
+    const refundGold = inv ? Math.max(0, toInt(inv.gold, 0)) : legacyUnits * 5000;
+    const refundSmall = inv
+      ? Object.entries(inv.small || {}).map(([m, n]) => ({ ModelId: toInt(m, 30011001), Num: toInt(n, 0) })).filter((x) => x.Num > 0)
+      : (legacyUnits > 0 ? [{ ModelId: 30011001, Num: legacyUnits }] : []);
     big.Lv = 1;
     big.Exp = 0;
     big.TalIDStr = "";
     big.Num = 1;
+    delete big.Inv;
     save_feature_state(conn, playerId, "v600_godindia", st);
-    const reward = {
-      PlayerAttr: [{ ResourceTypeSub: 1112, Num: 25000 }],
-      GodindiaSmall: [{ ModelId: 30011001, Num: 2 }],
-    };
+    const reward = {};
+    if (refundGold > 0) reward.PlayerAttr = [{ ResourceTypeSub: 1112, Num: refundGold }];
+    if (refundSmall.length > 0) reward.GodindiaSmall = refundSmall;
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     av.GodindiaBig = st.Big;

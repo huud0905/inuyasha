@@ -1,5 +1,7 @@
 import { loadCfg, loadItems, nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import { recordRefundLedger } from "./refund_ledger.js";
+import { getInvestRecord, clearInvestRecord } from "./resource_ledger.js";
 import {
   err,
   grant_reward_list,
@@ -1492,9 +1494,13 @@ export function _hero_refund(hmid, lv, step, model) {
   return reward;
 }
 
-export function _treasure_refund(tmid, lv, step, model) {
+export function _treasure_refund(tmid, lv, step, model, spentExp = null, skipCards = false) {
   const reward = {};
-  if (lv > 0) {
+  // Cường hóa Bảo Vật trừ đúng bằng EXP nhận được và cộng dồn vào cột exp, nên hoàn đúng cột exp
+  // (trước đây hoàn theo baseExpTotal, cao hơn thực chi ~2 lần vì bỏ qua hệ số expR).
+  if (spentExp !== null && Number.isFinite(spentExp)) {
+    if (spentExp > 0) merge_reward_dict(reward, parse_resource_str(`1112,0,${Math.trunc(spentExp)}`));
+  } else if (lv > 0) {
     const rows = _load_items("TreasureLvRelation.json");
     let relation = null;
     if (Array.isArray(rows) && rows.length > 0) {
@@ -1543,7 +1549,7 @@ export function _treasure_refund(tmid, lv, step, model) {
         relation.treasure_model_id || relation.treasureModelId || tmid,
         10
       );
-      if (card_num > 0) {
+      if (card_num > 0 && !skipCards) {
         merge_reward_dict(reward, {
           Treasure: [
             {
@@ -1720,6 +1726,15 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     skills: skills,
   };
   mergeAvatarEntity(avatar, "HeroInfo", updated, "Id");
+  recordRefundLedger(conn, player_id, {
+    kind: "hero",
+    op: "rebirth",
+    entityId: item_id,
+    modelId: hmid,
+    before: { lv, step, warfareColorLv: updated.WarfareColorLv },
+    charged: { diamond: cost },
+    refunded: merged,
+  });
   return ok({ HeroInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1768,7 +1783,17 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     [item_id, player_id]
   );
 
-  const reward = _treasure_refund(tmid, lv, step, model);
+  // Có sổ đầu tư: trả đúng các bảo vật nguyên liệu đã tiêu hao (thay phần thẻ theo công thức).
+  const invRec = getInvestRecord(conn, player_id, "Treasure", item_id);
+  const matList = invRec ? Object.entries(invRec.mats || {}).filter(([, n]) => n > 0) : [];
+  const useInvest = !!invRec && !invRec.legacy;
+  const reward = _treasure_refund(tmid, lv, step, model, Math.max(0, parseInt(getRowVal(row, "exp", 4), 10) || 0), useInvest);
+  if (useInvest) {
+    for (const [m, n] of matList) {
+      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: parseInt(m, 10), ModelId: parseInt(m, 10), Num: n }] });
+    }
+  }
+  if (invRec) clearInvestRecord(conn, player_id, "Treasure", item_id);
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   const prevTrInfo = Array.isArray(avatar.TreasureInfo) ? [...avatar.TreasureInfo] : [];
   Object.assign(avatar, grant_avatar);
@@ -1790,6 +1815,15 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     Num: updatedRow ? normStackNum(getRowVal(updatedRow, "stack_num", 0), 1) : 0,
   };
   mergeAvatarEntity(avatar, "TreasureInfo", updated, "Id");
+  recordRefundLedger(conn, player_id, {
+    kind: "treasure",
+    op: "rebirth",
+    entityId: item_id,
+    modelId: tmid,
+    before: { lv, step, exp: parseInt(getRowVal(row, "exp", 4, 0) || 0, 10) },
+    charged: { diamond: cost },
+    refunded: merged,
+  });
   return ok({ TreasureInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1873,6 +1907,28 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     );
   }
 
+  let stepMaterials = 0;
+  try {
+    const step_log = load_feature_state(conn, player_id, "equip_step_log", () => ({}));
+    const entries = step_log[item_id];
+    if (Array.isArray(entries) && entries.length > 0) {
+      const materials = [];
+      for (const { mats } of entries) {
+        for (const { model, count } of mats) {
+          materials.push({ EquipModelId: model, ModelId: model, Num: count });
+        }
+      }
+      delete step_log[item_id];
+      save_feature_state(conn, player_id, "equip_step_log", step_log);
+
+      // Vàng của nguyên liệu đã được trả lúc tiến bậc.
+      (reward.Equip ??= []).push(...materials);
+      stepMaterials = materials.length;
+    }
+  } catch {
+    // Lỗi lịch sử không chặn hoàn trả cấp và bậc.
+  }
+
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   const prevEqInfo = Array.isArray(avatar.EquipInfo) ? [...avatar.EquipInfo] : [];
   Object.assign(avatar, grant_avatar);
@@ -1897,6 +1953,17 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
     Num: updatedRow ? normStackNum(getRowVal(updatedRow, "stack_num", 0), 1) : 0,
   };
   mergeAvatarEntity(avatar, "EquipInfo", updated, "Id");
+  recordRefundLedger(conn, player_id, {
+    kind: "equip",
+    op: "rebirth",
+    entityId: item_id,
+    modelId: emid,
+    before: { lv, step },
+    charged: { diamond: cost },
+    refunded: merged,
+    restoredModel: restored_emid,
+    stepMaterials,
+  });
   return ok({ EquipInfo: updated, BaseGetGameResourceList: [merged] }, avatar);
 }
 
@@ -1920,6 +1987,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
 
   const lv = parseInt(pet.Lv !== undefined ? pet.Lv : pet.lv || 1, 10);
   const step = parseInt(pet.Step !== undefined ? pet.Step : pet.step || 0, 10);
+  const before = { lv, step, inheritNum: Number(pet.InheritNum ?? 0) };
   const reward = {};
 
   if (lv > 1) {
@@ -1986,6 +2054,15 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
   const avatar = { ...splitAvatar, ...grantAvatar };
   mergeAvatarEntity(avatar, "ModPet", pet, "Id");
+  recordRefundLedger(conn, player_id, {
+    kind: "pet",
+    op: "rebirth",
+    entityId: pet_id,
+    modelId: Number(pet.PetModelId ?? pet.ModelId ?? 0),
+    before,
+    charged: { diamond: 0 },
+    refunded: merged,
+  });
 
   return ok({ PetInfo: pet, BaseGetGameResourceList: [merged] }, avatar);
 }

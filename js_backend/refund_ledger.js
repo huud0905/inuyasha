@@ -1,0 +1,21 @@
+import * as mp from "./multiplayer_store.js";
+
+const FEATURE = "refund_ledger";
+const MAX_ENTRIES = 200;
+
+export function recordRefundLedger(conn, playerId, entry) {
+  try {
+    const state = mp.loadSharedState(conn, playerId, FEATURE, () => ({ list: [] }));
+    const list = Array.isArray(state.list) ? state.list : [];
+    list.unshift({ ts: Math.floor(Date.now() / 1000), ...entry });
+    return mp.saveSharedState(conn, playerId, FEATURE, { list: list.slice(0, MAX_ENTRIES) });
+  } catch {
+    // Lỗi nhật ký không chặn tái sinh.
+    return false;
+  }
+}
+
+export function getRefundLedger(conn, playerId, limit = 50) {
+  const state = mp.loadSharedState(conn, playerId, FEATURE, () => ({ list: [] }));
+  return Array.isArray(state.list) ? state.list.slice(0, limit) : [];
+}

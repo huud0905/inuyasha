@@ -429,7 +429,8 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
           content: `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${value}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`,
           resources: tier.resources,
         });
-        result[key].push(entry);
+        // Lưu cả quà thực gửi để đối soát/khiếu nại sau này.
+        result[key].push({ ...entry, resources: tier.resources, deliveredAt: settledAt });
         result.delivered += 1;
       } catch (error) {
         console.warn(`Lỗi gửi quà Đua Top ${id}, Top ${label}, hạng ${rank}, người chơi ${playerId}:`, error);

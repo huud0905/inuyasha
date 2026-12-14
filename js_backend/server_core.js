@@ -60,6 +60,7 @@ function dailyResetBattleNodes(conn, player_id) {
   }
 }
 
+import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSnapshot } from "./resource_ledger.js";
 import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
   normStackNum,
@@ -1009,7 +1010,20 @@ export function validateRpcDataShape(value) {
   return walk(value, 0);
 }
 
+// Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
+  ledgerBegin(conn, "");
+  try {
+    const out = handleRpcRequestInner(conn, rawBodyStr);
+    ledgerFlush(conn, conn.__ledgerSource);
+    return out;
+  } catch (e) {
+    ledgerFlush(conn, conn.__ledgerSource);
+    throw e;
+  }
+}
+
+function handleRpcRequestInner(conn, rawBodyStr) {
   try {
     let req = {};
     if (typeof rawBodyStr === "string") {
@@ -1050,6 +1064,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
     const guide_info = ext && typeof ext === "object" ? ext.GuideInfo || [] : [];
 
     const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
+    ledgerSetSource(conn, `rpc:${module_name}.${method_name}`);
     const isLoginMethod = ["player.login", "player.login_fortest", "player.login_for_test"].includes(reqKeyLower);
     const isPublicMethod = isLoginMethod || ["notice.getnoticelist", "player.getrandnamelist"].includes(reqKeyLower);
 
@@ -1138,6 +1153,8 @@ export function handleRpcRequest(conn, rawBodyStr) {
     }
 
     const key = `${module_name}.${method_name}`.toLowerCase();
+    ledgerSnapshot(conn, player_id);
+    ledgerInvestBegin(conn, player_id, key, data);
 
     // Per-server maintenance check
     let rpcServerId = safeInt(req.ServerId ?? req.ServerID, 0);
@@ -2951,6 +2968,7 @@ export function handleRpcRequest(conn, rawBodyStr) {
             if (Number(rm.typeID || 0) === target_type && Number(rm.colorLV || 0) === target_color) {
               eligible_mats.push({
                 id: rid,
+                model: Number(row.equip_model_id),
                 gold: Math.max(0, Number(row.gold || 0)),
                 rem: normStackNum(row.stack_num, 1),
               });
@@ -2960,7 +2978,9 @@ export function handleRpcRequest(conn, rawBodyStr) {
 
         let mat_cursor = 0;
         const consumed_qty_by_id = new Map();
+        const consumed_models = new Map();
         let total_refund_gold = 0;
+        let gold_spent_steps = 0;
         let steps_done = 0;
         let stop_reason = target_color <= 3 || max_step <= 0 ? "cannot_step" : "max";
         let need_lv = 0;
@@ -2992,8 +3012,10 @@ export function handleRpcRequest(conn, rawBodyStr) {
           const mat = eligible_mats[mat_cursor];
           mat.rem -= 1;
           consumed_qty_by_id.set(mat.id, (consumed_qty_by_id.get(mat.id) || 0) + 1);
+          consumed_models.set(mat.model, (consumed_models.get(mat.model) || 0) + 1);
           if (!temp_unlimited_config.is_unlimited()) {
             gold = Math.max(0, gold - cost_gold) + mat.gold;
+            gold_spent_steps += cost_gold;
           }
           total_refund_gold += mat.gold;
           cur_step += 1;
@@ -3040,6 +3062,35 @@ export function handleRpcRequest(conn, rawBodyStr) {
             "UPDATE player_equips SET step = ? WHERE id = ? AND player_id = ?",
             [cur_step, eq_id, player_id]
           );
+          try {
+            const step_log = load_feature_state(conn, player_id, "equip_step_log", () => ({}));
+            const entries = Array.isArray(step_log[eq_id]) ? step_log[eq_id] : [];
+            entries.push({
+              ts: Math.floor(Date.now() / 1000),
+              steps: steps_done,
+              gold: gold_spent_steps,
+              mats: Array.from(consumed_models, ([model, count]) => ({ model, count })),
+            });
+            if (entries.length > 20) {
+              // Gộp lịch sử cũ để giữ đủ nguyên liệu hoàn.
+              const older = entries.splice(0, entries.length - 19);
+              const materials = new Map();
+              const combined = { ts: older[0].ts, steps: 0, gold: 0, mats: [] };
+              for (const entry of older) {
+                combined.steps += entry.steps;
+                combined.gold += entry.gold;
+                for (const { model, count } of entry.mats) {
+                  materials.set(model, (materials.get(model) || 0) + count);
+                }
+              }
+              combined.mats = Array.from(materials, ([model, count]) => ({ model, count }));
+              entries.unshift(combined);
+            }
+            step_log[eq_id] = entries;
+            save_feature_state(conn, player_id, "equip_step_log", step_log);
+          } catch {
+            // Lỗi lịch sử không chặn tiến bậc.
+          }
           mergeAvatarEntity(stepMaxAvatar, "EquipInfo", eq_dict, "Id");
 
           const [slots, total_fap] = recalcPlayerSlots(conn, player_id, {

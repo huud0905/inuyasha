@@ -53,6 +53,8 @@ import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as toprank from "./js_backend/toprank_rewards.js";
+import * as refundLedger from "./js_backend/refund_ledger.js";
+import * as resourceLedger from "./js_backend/resource_ledger.js";
 import { pipeline } from "node:stream/promises";
 import {
   applyServerReset, exportServerReset, importServerReset,
@@ -84,7 +86,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r633";
+const APP_VERSION = "r634";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3956,6 +3958,7 @@ async function main() {
           try {
             const conn = reqDb.conn;
             const flushWrites = reqDb.flushWritesFast;
+            if (req.method !== "GET") resourceLedger.ledgerSetSource(conn, `admin:${req.method} ${sub}`);
             if (sub === "dashboard" && req.method === "GET") {
               const prunedEvents = admin_engine.pruneExpiredAdminEvents(conn);
               if (prunedEvents.removed > 0) {
@@ -4520,6 +4523,29 @@ async function main() {
               const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
               const items = admin_engine.searchCatalog(kind, q, lim);
               return { status: 200, data: { ok: true, total: items.length, items } };
+            }
+            if (sub === "resource-ledger" && req.method === "GET") {
+              const playerId = parsedUrl.searchParams.get("playerId")?.trim()
+                || parsedUrl.searchParams.get("q")?.trim();
+              if (!playerId) {
+                return { status: 400, data: { ok: false, error: "Thiếu playerId" } };
+              }
+              const days = Math.min(30, Math.max(1, Number(parsedUrl.searchParams.get("days")) || 7));
+              return {
+                status: 200,
+                data: { ok: true, playerId, entries: resourceLedger.getResourceLedger(conn, playerId, days, 500) },
+              };
+            }
+            if (sub === "refund-ledger" && req.method === "GET") {
+              const playerId = parsedUrl.searchParams.get("playerId")?.trim()
+                || parsedUrl.searchParams.get("q")?.trim();
+              if (!playerId) {
+                return { status: 400, data: { ok: false, error: "Thiếu playerId" } };
+              }
+              return {
+                status: 200,
+                data: { ok: true, playerId, entries: refundLedger.getRefundLedger(conn, playerId, 100) },
+              };
             }
             if (sub === "events/toprank" && req.method === "GET") {
               const list = toprank.getTopRankCampaigns(conn).map(c => ({

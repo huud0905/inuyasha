@@ -4253,6 +4253,28 @@ const AUDIT_CATEGORIES = new Set([
 ]);
 const MAX_AUDIT_LOGS = 200;
 
+// Nhật ký quá 200 mục không bị mất: chuyển sang kho lưu theo tháng (chỉ ghi thêm).
+const MAX_AUDIT_ARCHIVE_PER_MONTH = 3000;
+function archiveAuditOverflow(conn, overflow) {
+  if (!conn || !Array.isArray(overflow) || overflow.length === 0) return;
+  try {
+    const byMonth = new Map();
+    for (const e of overflow) {
+      const m = formatVietnamTime(e?.ts || nowTs()).slice(0, 7).replace(/\D/g, "") || "unknown";
+      if (!byMonth.has(m)) byMonth.set(m, []);
+      byMonth.get(m).push(e);
+    }
+    for (const [m, items] of byMonth) {
+      const key = `admin_audit_archive_${m}`;
+      const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, key, () => ({ list: [] }));
+      const cur = Array.isArray(st?.list) ? st.list : [];
+      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, key, { list: cur.concat(items).slice(-MAX_AUDIT_ARCHIVE_PER_MONTH) });
+    }
+  } catch {
+    // Kho lưu lỗi không chặn ghi nhật ký.
+  }
+}
+
 export function appendAuditLog(conn, payload = {}) {
   const now = nowTs();
   const rawCat = String(payload?.category || "system").trim().toLowerCase();
@@ -4281,6 +4303,7 @@ export function appendAuditLog(conn, payload = {}) {
   const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", () => ({ list: [] }));
   const list = Array.isArray(st?.list) ? [...st.list] : Array.isArray(st) ? [...st] : [];
   list.unshift(entry);
+  archiveAuditOverflow(conn, list.slice(MAX_AUDIT_LOGS));
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", {
     list: list.slice(0, MAX_AUDIT_LOGS),
   });
@@ -4319,6 +4342,9 @@ export function getAuditLogs(conn, opts = {}) {
 
 export function clearAuditLogs(conn) {
   if (conn) {
+    // Xóa nhật ký hiển thị nhưng vẫn lưu bản cũ vào kho theo tháng.
+    const st = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", () => ({ list: [] }));
+    archiveAuditOverflow(conn, Array.isArray(st?.list) ? st.list : []);
     mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_audit_log", { list: [] });
   }
   return { ok: true, cleared: true };

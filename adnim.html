@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.134</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.135</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -5282,6 +5282,20 @@
 
         <!-- TAB: AUDIT LOG & BACKUP -->
         <section class="tab-pane" id="tab-audit-backup">
+          <!-- Nhật ký hoàn tài nguyên theo người chơi -->
+          <div class="card" id="rl-card">
+            <div class="card-header">
+              <h2>Nhật Ký Hoàn Tài Nguyên (Tái sinh / Hoàn trang bị, tướng, bảo vật, sủng vật)</h2>
+            </div>
+            <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);">Nhập ID người chơi để xem từng lần hoàn: đã trừ Kim Cương bao nhiêu, đã hoàn Vàng/vật phẩm/trang bị gì, cấp và bậc trước khi hoàn.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input id="rl-player" type="text" placeholder="ID người chơi" style="min-width:240px;">
+              <button class="btn btn-sm btn-gold" id="rl-load-btn" type="button">Xem nhật ký</button>
+            </div>
+            <div id="rl-list" style="margin-top:10px;"></div>
+            <h3 style="margin:16px 0 6px;font-size:14px;color:var(--gold);">Sổ cái tài nguyên (30 ngày gần nhất: Vàng, Kim Cương, EXP, vật phẩm… — ai, lúc nào, từ tính năng nào, trước/sau)</h3>
+            <div id="rl-res"></div>
+          </div>
           <!-- Card 1: Backup & Restore -->
           <div class="card">
             <div class="card-header">
@@ -8204,6 +8218,41 @@
           toast("Lỗi: " + err.message, "err");
         }
       }
+
+      // Nhật ký hoàn tài nguyên (tra cứu theo ID người chơi)
+      $("rl-load-btn")?.addEventListener("click", async () => {
+        const playerId = $("rl-player").value.trim();
+        const list = $("rl-list");
+        if (!playerId) { toast("Nhập ID người chơi", "err"); return; }
+        list.textContent = "Đang tải…";
+        try {
+          const res = await api("refund-ledger?playerId=" + encodeURIComponent(playerId));
+          const fmt = sec => new Date((sec + 7 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ");
+          const names = { 1112: "Vàng", 1111: "Kim Cương", 1117: "EXP Tướng", 2404: "Điểm" };
+          const sumReward = r => {
+            const parts = [];
+            for (const x of r?.PlayerAttr ?? []) parts.push(`${Number(x.Num).toLocaleString("vi-VN")} ${names[x.ResourceTypeSub] || "TN " + x.ResourceTypeSub}`);
+            for (const x of r?.Goods ?? []) parts.push(`${Number(x.Num ?? x.Count).toLocaleString("vi-VN")} × vật phẩm ${x.ModelId}`);
+            for (const x of r?.Equip ?? []) parts.push(`${x.Num ?? x.Count ?? 1} × trang bị ${x.EquipModelId ?? x.ModelId}`);
+            for (const x of r?.Hero ?? []) parts.push(`${x.Num ?? 1} × tướng ${x.HeroModelId ?? x.ModelId}`);
+            return parts.join(", ") || "—";
+          };
+          list.innerHTML = res.entries.length ? `<table class="data-table"><thead><tr><th>Thời gian (VN)</th><th>Loại</th><th>Đối tượng</th><th>Trước khi hoàn</th><th>Đã trừ</th><th>Đã hoàn</th></tr></thead><tbody>${
+            res.entries.map(e => `<tr><td>${esc(fmt(e.ts))}</td><td>${esc(e.kind)} ${esc(e.op)}</td><td>${esc(e.entityId)} (mẫu ${esc(e.modelId ?? "")})</td><td>${esc(JSON.stringify(e.before ?? {}))}</td><td>${esc(Number(e.charged?.diamond ?? 0).toLocaleString("vi-VN"))} KC</td><td>${esc(sumReward(e.refunded))}${e.stepMaterials ? ` · trả ${esc(e.stepMaterials)} dòng nguyên liệu tiến bậc` : ""}</td></tr>`).join("")
+          }</tbody></table>` : "Chưa có lần hoàn nào được ghi cho người chơi này (nhật ký bắt đầu ghi từ r634).";
+        } catch (err) { list.textContent = ""; toast("Lỗi: " + err.message, "err"); }
+        const resBox = $("rl-res");
+        resBox.textContent = "Đang tải sổ cái…";
+        try {
+          const rr = await api("resource-ledger?days=30&playerId=" + encodeURIComponent(playerId));
+          const fmtT = sec => new Date((sec + 7 * 3600) * 1000).toISOString().slice(0, 19).replace("T", " ");
+          const nameKey = k => ({ gold: "Vàng", diamond: "Kim Cương", hero_exp: "EXP Tướng", hero_coin: "Xu Tướng", pvp_coin: "Xu PVP", credit: "Điểm" }[k] || k.replace(/^ent:/, "Đồ bị tiêu hao ").replace(/^(Hero|Equip|Treasure|Pet|Gem|Goods|RebornGoods|GodindiaSmall):/, "Nhận $1 ").replace(/^item:/, "Vật phẩm ").replace(/^wallet:/, "Ví "));
+          const nf = n => (n == null ? "—" : Number(n).toLocaleString("vi-VN"));
+          resBox.innerHTML = rr.entries.length ? `<div style="max-height:420px;overflow:auto"><table class="data-table"><thead><tr><th>Thời gian (VN)</th><th>Nguồn</th><th>Mã GD</th><th>Tài nguyên</th><th>Biến động</th><th>Trước</th><th>Sau</th><th>Chi tiết</th></tr></thead><tbody>${
+            rr.entries.map(e => `<tr><td>${esc(fmtT(e.ts))}</td><td>${esc(e.source)}${e.direct ? " <small>(ghi trực tiếp)</small>" : ""}</td><td><code>${esc(e.txn)}</code></td><td>${esc(nameKey(e.key))}</td><td style="color:${e.delta < 0 ? "#ff7b7b" : "#7be08b"}">${e.delta > 0 ? "+" : ""}${esc(nf(e.delta))}</td><td>${esc(/^(ent:|[A-Z][A-Za-z]+:)/.test(e.key) ? "—" : nf(e.before))}</td><td>${esc(/^(ent:|[A-Z][A-Za-z]+:)/.test(e.key) ? "—" : nf(e.after))}</td><td style="font-size:11px">${esc((e.details || []).map(d => `${d.i} (cấp ${d.lv ?? "?"}, bậc ${d.st ?? "?"}, vàng ${d.g ?? 0}${d.gone ? ", đã mất" : ""})`).join("; "))}</td></tr>`).join("")
+          }</tbody></table></div>` : "Chưa có biến động nào được ghi (sổ cái bắt đầu ghi từ r634).";
+        } catch (err) { resBox.textContent = "Lỗi: " + err.message; }
+      });
 
       $("tr-reload-btn")?.addEventListener("click", trLoad);
       $("tr-save-btn")?.addEventListener("click", async () => {

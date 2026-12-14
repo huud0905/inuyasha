@@ -30,6 +30,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import { clearLocalTableColumnsCache } from "./player_snapshot_store.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
+import { ledgerRecord } from "./resource_ledger.js";
 
 export const MAX_STACK_NUM = 9_000_000_000_000_000; // Safe below Number.MAX_SAFE_INTEGER (9.007e15)
 
@@ -1467,7 +1468,30 @@ export function splitStackForSingleUse(conn, playerId, kind, entityId, opts = {}
  * - If `curNum > qty`: decrements `stack_num` / `Num -= qty`, DOES NOT DELETE, emits update delta.
  * - If `curNum <= qty`: deletes row/item, emits delete delta (`Num: 0` or `DelPet`).
  */
+// Mọi lần tiêu hao/xóa thực thể (tướng, trang bị, bảo vật, sủng vật...) đều đi qua đây:
+// ghi sổ cái kèm ID, model, cấp, bậc, vàng đã đầu tư ("bia mộ") để truy ngược khi cần.
 export function consumeStackedEntity(conn, playerId, kind, entityId, qty = 1, opts = {}) {
+  const res = consumeStackedEntityInner(conn, playerId, kind, entityId, qty, opts);
+  try {
+    if (res && res.ok && res.consumed > 0) {
+      const src = res.row || res.item || {};
+      const model = src.hero_model_id ?? src.equip_model_id ?? src.treasure_model_id ?? src.ModelId ?? src.GoodsModelId ?? "";
+      ledgerRecord(conn, playerId, `ent:${canonicalKind(kind)}:${model}`, -res.consumed, res.remaining, {
+        i: String(entityId),
+        lv: src.lv ?? src.Lv ?? undefined,
+        st: src.step ?? src.Step ?? undefined,
+        g: src.gold ?? src.Gold ?? undefined,
+        n: res.consumed,
+        gone: res.depleted ? 1 : 0,
+      });
+    }
+  } catch {
+    // Sổ cái không được chặn nghiệp vụ.
+  }
+  return res;
+}
+
+function consumeStackedEntityInner(conn, playerId, kind, entityId, qty = 1, opts = {}) {
   const k = canonicalKind(kind);
   const pid = String(playerId || "");
   const targetId = String(entityId || "");
