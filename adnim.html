@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.149</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.150</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8067,8 +8067,19 @@
         const box = row.querySelector(".tr-slots");
         const items = row._items || [];
         box.innerHTML = items.length
-          ? items.map((r, i) => renderGiftSlotHtml(r, i, { delClass: "tr-slot-del" })).join("")
+          ? items.map((r, i) => renderGiftSlotHtml(r, i, { delClass: "tr-slot-del", editableQty: true })).join("")
           : '<span class="muted" style="font-size:12px;">Chưa có quà</span>';
+        box.querySelectorAll(".gift-slot-edit-qty").forEach(inp => {
+          const apply = () => {
+            const n = Math.trunc(Number(inp.value));
+            if (!Number.isSafeInteger(n) || n < 1) { inp.value = row._items[Number(inp.dataset.i)].Count; return; }
+            row._items[Number(inp.dataset.i)].Count = n;
+            const badge = inp.closest(".gift-slot")?.querySelector(".gift-slot-qty");
+            if (badge) badge.textContent = "×" + (n >= 1000000 ? (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M" : fmtNum(n));
+          };
+          inp.addEventListener("change", apply);
+          inp.addEventListener("input", apply);
+        });
         box.querySelectorAll(".tr-slot-del").forEach(b => {
           b.addEventListener("click", () => { row._items.splice(Number(b.dataset.i), 1); trRenderSlots(row); });
         });
