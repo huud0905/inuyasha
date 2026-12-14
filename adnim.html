@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.127</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.128</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3770,6 +3770,10 @@
               <div class="tr-field">
                 <label for="tr-end">Kết thúc (giờ VN)</label>
                 <input class="tr-input" id="tr-end" type="datetime-local">
+                <div class="tr-quick" role="group" aria-label="Chọn nhanh tuần Thứ 2 → Thứ 2">
+                  <button class="btn btn-sm tr-chip" type="button" data-tr-week="0">Tuần này (T2→T2)</button>
+                  <button class="btn btn-sm tr-chip" type="button" data-tr-week="1">Tuần sau (T2→T2)</button>
+                </div>
                 <div class="tr-quick" role="group" aria-label="Đặt nhanh ngày kết thúc">
                   <button class="btn btn-sm tr-chip" type="button" data-tr-days="3">+3 ngày</button>
                   <button class="btn btn-sm tr-chip" type="button" data-tr-days="7">+7 ngày</button>
@@ -8050,11 +8054,21 @@
         $("tr-end").value = trFormatInputTime(startMs + days * trDayMs);
       }
 
-      const trStartInput = $("tr-start");
-      if (trStartInput) {
-        trStartInput.value = trFormatInputTime(Math.floor(Date.now() / 60000) * 60000);
-        trSetEndAfter(7);
+      // Chọn nhanh tuần Thứ 2 00:00 → Thứ 2 00:00 (giờ VN); offset = 0 tuần này, 1 tuần sau
+      function trSetWeek(offset) {
+        const vn = Date.now() + trVietnamOffsetMs;
+        const day = Math.floor(vn / trDayMs);
+        const sinceMonday = ((day + 4) % 7 + 6) % 7; // epoch ngày 0 là thứ Năm
+        const startMs = (day - sinceMonday + offset * 7) * trDayMs - trVietnamOffsetMs;
+        $("tr-start").value = trFormatInputTime(startMs);
+        $("tr-end").value = trFormatInputTime(startMs + 7 * trDayMs);
       }
+
+      const trStartInput = $("tr-start");
+      if (trStartInput) trSetWeek(0);
+      document.querySelectorAll("[data-tr-week]").forEach(button => {
+        button.addEventListener("click", () => trSetWeek(Number(button.dataset.trWeek)));
+      });
       document.querySelectorAll("[data-tr-days]").forEach(button => {
         button.addEventListener("click", () => trSetEndAfter(Number(button.dataset.trDays)));
       });
