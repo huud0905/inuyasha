@@ -161,8 +161,22 @@ export function getPortalOverview(conn, opts = {}) {
       [recentCutoff, ...baseParams]
     )
     .fetchone();
-  const totalRealPlayers = mp.safeInt(countRow?.total, 0);
-  const activeRecent = mp.safeInt(countRow?.active_cnt, 0);
+  let totalRealPlayers = mp.safeInt(countRow?.total, 0);
+  let activeRecent = mp.safeInt(countRow?.active_cnt, 0);
+  // Trừ nhân vật QA ẩn khỏi số đếm.
+  const qaIdsForCount = mp.qaPlayerIdList();
+  if (qaIdsForCount.length > 0) {
+    const qaRows = conn
+      .execute(`SELECT server_id, last_login_time FROM players WHERE player_id IN (${qaIdsForCount.map(() => "?").join(",")})`, qaIdsForCount)
+      .fetchall();
+    for (const r of qaRows) {
+      const sid = mp.safeInt(r.server_id ?? r[0], 0);
+      const inScope = serverId > 0 ? sid === serverId : !hiddenServerIds.includes(sid);
+      if (!inScope) continue;
+      totalRealPlayers = Math.max(0, totalRealPlayers - 1);
+      if (mp.safeInt(r.last_login_time ?? r[1], 0) >= recentCutoff) activeRecent = Math.max(0, activeRecent - 1);
+    }
+  }
 
   const fapRows = conn
     .execute(
@@ -181,7 +195,7 @@ export function getPortalOverview(conn, opts = {}) {
     const out = [];
     for (const r of list) {
       const pid = String(r.player_id || "");
-      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
       const pname = String(r.player_name || "").trim();
       if (!pname) continue;
       const sid = mp.safeInt(r.server_id, 1);
@@ -449,7 +463,7 @@ export function listAccountCharacters(conn, accountIdOrIds) {
   return players
     .filter((p) => {
       const pid = String(p.player_id || "");
-      if (!pid || seenPid.has(pid) || mp.isHostedGuestPlayerId(pid)) return false;
+      if (!pid || seenPid.has(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) return false;
       seenPid.add(pid);
       return true;
     })

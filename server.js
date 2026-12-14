@@ -55,6 +55,7 @@ import * as admin_engine from "./js_backend/admin_engine.js";
 import * as toprank from "./js_backend/toprank_rewards.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
+import * as qaAccounts from "./js_backend/qa_accounts.js";
 import { pipeline } from "node:stream/promises";
 import {
   applyServerReset, exportServerReset, importServerReset,
@@ -86,7 +87,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r634";
+const APP_VERSION = "r635";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -959,16 +960,23 @@ async function main() {
 
   function markPlayerActivity(pid, ts = Math.floor(Date.now() / 1000)) {
     const id = String(pid || "").trim();
-    if (!id || mp.isBotPlayerId(id)) return;
+    if (!id || mp.isBotPlayerId(id) || mp.isQaPlayerId(id)) return;
     playerLastSeenMap.set(id, Math.max(playerLastSeenMap.get(id) || 0, ts));
   }
 
   function markPlayerWsDisconnect(pid) {
     const id = String(pid || "").trim();
-    if (!id || mp.isBotPlayerId(id)) return;
+    if (!id || mp.isBotPlayerId(id) || mp.isQaPlayerId(id)) return;
     const ts = Math.floor(Date.now() / 1000);
     playerLastSeenMap.set(id, ts);
     playerWsClosedMap.set(id, ts);
+  }
+
+  // Số kết nối chat không tính tài khoản QA ẩn.
+  function realChatClientCount() {
+    let n = 0;
+    for (const meta of chatClients.values()) if (!mp.isQaPlayerId(meta?.playerId)) n += 1;
+    return n;
   }
 
   function buildAdminPresenceSnapshot() {
@@ -983,7 +991,7 @@ async function main() {
         continue;
       }
       const pid = String(meta?.playerId || "").trim();
-      if (pid && !mp.isBotPlayerId(pid)) {
+      if (pid && !mp.isBotPlayerId(pid) && !mp.isQaPlayerId(pid)) {
         onlinePlayerIds.add(pid);
         markPlayerActivity(pid, nowSec);
       }
@@ -2069,6 +2077,7 @@ async function main() {
   }
 
   function makeRequestDb(baseConn) {
+    qaAccounts.qaRefresh(baseConn); // nạp bộ lọc tài khoản QA (tối đa 1 lần/phút)
     if (!turso || !tursoHydrated) {
       return {
         conn: baseConn,
@@ -3543,7 +3552,7 @@ async function main() {
         reqPerMin: latest.reqPerMin,
         totalRequests: totalHttpRequests,
         activePlayersOnline: presence.onlinePlayerIds.length,
-        wsClients: chatClients.size,
+        wsClients: realChatClientCount(),
         dbMode: turso ? (tursoHydrated ? "sqlite+turso-sync" : "sqlite-hydrating") : "sqlite",
       },
       turso: {
@@ -3958,6 +3967,29 @@ async function main() {
           try {
             const conn = reqDb.conn;
             const flushWrites = reqDb.flushWritesFast;
+            qaAccounts.qaRefresh(conn);
+            if (sub === "qa-accounts" && req.method === "GET") {
+              return { status: 200, data: { ok: true, accounts: qaAccounts.listQaAccounts(conn) } };
+            }
+            if (sub === "qa-accounts" && req.method === "POST") {
+              try {
+                const action = String(body?.action || "");
+                let result;
+                if (action === "create") result = qaAccounts.createQaAccount(conn, { accountKey: body.accountKey, password: body.password, note: body.note });
+                else if (action === "mark") result = qaAccounts.markQaAccount(conn, { accountKey: body.accountKey, note: body.note });
+                else if (action === "unmark") result = qaAccounts.unmarkQaAccount(conn, body.accountId);
+                else if (action === "grant") result = qaAccounts.grantQaKit(conn, String(body.playerId || ""), {
+                  equips: body.equips !== false, heroes: body.heroes !== false, currency: body.currency !== false,
+                });
+                else return { status: 400, data: { ok: false, error: "Hành động không hợp lệ" } };
+                admin_engine.appendAuditLog(conn, { action: `qa.${action}`, category: "players", summary: `Tài khoản QA: ${action}`,
+                  detail: { accountKey: body.accountKey, accountId: body.accountId, playerId: body.playerId } });
+                await flushWrites();
+                return { status: 200, data: { ok: true, result } };
+              } catch (error) {
+                return { status: 400, data: { ok: false, error: error?.message || String(error) } };
+              }
+            }
             if (req.method !== "GET") resourceLedger.ledgerSetSource(conn, `admin:${req.method} ${sub}`);
             if (sub === "dashboard" && req.method === "GET") {
               const prunedEvents = admin_engine.pruneExpiredAdminEvents(conn);
@@ -3967,7 +3999,7 @@ async function main() {
               }
               const presence = buildAdminPresenceSnapshot();
               const dash = admin_engine.getAdminDashboard(conn, {
-                chatOnline: chatClients.size,
+                chatOnline: realChatClientCount(),
                 onlinePlayerIds: presence.onlinePlayerIds,
                 lastSeenMap: presence.lastSeenMap,
                 serverNow: presence.nowSec,
@@ -4690,7 +4722,7 @@ async function main() {
               return { status: 200, data: { ok: true, table } };
             }
             if (sub === "chat/history" && req.method === "GET") {
-              return { status: 200, data: { ok: true, online: chatClients.size, world: (chatHistory.world || []).slice(-60) } };
+              return { status: 200, data: { ok: true, online: realChatClientCount(), world: (chatHistory.world || []).slice(-60) } };
             }
             if (sub === "chat/clear" && req.method === "POST") {
               chatHistory.world = [];
@@ -5193,7 +5225,7 @@ async function main() {
               const selfOrigin = reqHost ? `${reqProto}://${reqHost}` : "";
               const aiRuntimeCtx = {
                 selfOrigin,
-                chatOnline: chatClients.size,
+                chatOnline: realChatClientCount(),
                 onlinePlayerIds: presence.onlinePlayerIds,
                 lastSeenMap: presence.lastSeenMap,
                 dbMode: tursoHydrated ? "render-turso" : "render-sqlite",
@@ -7358,7 +7390,7 @@ async function main() {
             if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
             if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
             markPlayerActivity(meta.playerId);
-            wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: chatClients.size, History: histMsgs } });
+            wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: realChatClientCount(), History: histMsgs } });
           } else if (cmd === 2) {
             chatClients.delete(socket);
             markPlayerWsDisconnect(meta.playerId);
@@ -7391,6 +7423,10 @@ async function main() {
             }
             meta.lastChatSentAt = nowMs;
             markPlayerActivity(meta.playerId);
+            if (mp.isQaPlayerId(meta.playerId)) {
+              wsSend(socket, { Code: -1, CommandType: 3, Message: "QA account cannot chat" });
+              continue;
+            }
             // Strip raw '{' / '}' from plain user chat text to prevent Cocos/PIXI RichText tag injection
             const rawCh = mp.safeInt(data.ChannelType, 1);
             const safeCh = (rawCh === 1 || rawCh === 2 || rawCh === 3) ? rawCh : 1;

@@ -284,7 +284,7 @@ export function deleteTopRankCampaign(conn, id) {
 
 function getEligiblePlayerId(row) {
   const playerId = String(row.player_id ?? row[0] ?? "");
-  if (!playerId || mp.isBotPlayerId(playerId) || mp.isHostedGuestPlayerId(playerId)) {
+  if (!playerId || mp.isBotPlayerId(playerId) || mp.isHostedGuestPlayerId(playerId) || mp.isQaPlayerId(playerId)) {
     return null;
   }
   return playerId;

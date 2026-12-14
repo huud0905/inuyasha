@@ -220,6 +220,18 @@ export function isHostedGuestPlayerId(playerId) {
   }
 }
 
+// Tài khoản QA ẩn: danh sách ID do qa_accounts.js nạp. Dùng để loại khỏi bảng xếp hạng, thống kê, danh sách.
+let _qaPlayerIds = new Set();
+export function setQaPlayerIds(ids) {
+  _qaPlayerIds = new Set((Array.isArray(ids) ? ids : []).map((x) => String(x)));
+}
+export function qaPlayerIdList() {
+  return [..._qaPlayerIds];
+}
+export function isQaPlayerId(playerId) {
+  return _qaPlayerIds.size > 0 && _qaPlayerIds.has(String(playerId || ""));
+}
+
 export function isBotPlayerId(playerId) {
   const s = String(playerId || "");
   return (
@@ -553,7 +565,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
 
   const pids = rows
     .map((r) => String(r.player_id || ""))
-    .filter((pid) => pid && !isHostedGuestPlayerId(pid) && (!excludePlayerId || pid !== String(excludePlayerId)));
+    .filter((pid) => pid && !isHostedGuestPlayerId(pid) && !isQaPlayerId(pid) && (!excludePlayerId || pid !== String(excludePlayerId)));
   const slotsByPid = new Map();
   if (pids.length > 0) {
     try {
@@ -588,7 +600,7 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
   const out = [];
   for (const r of rows) {
     const pid = String(r.player_id || "");
-    if (!pid || isHostedGuestPlayerId(pid) || (excludePlayerId && pid === String(excludePlayerId))) continue;
+    if (!pid || isHostedGuestPlayerId(pid) || isQaPlayerId(pid) || (excludePlayerId && pid === String(excludePlayerId))) continue;
     const sid = safeInt(r.server_id, 1);
     const sMeta = getLiveServerMeta(conn, sid);
     const sName = sMeta.ServerName;

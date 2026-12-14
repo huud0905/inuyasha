@@ -952,7 +952,7 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false, f
     .fetchall();
   const playerById = new Map();
   for (const r of allPlayerRows) {
-    if (mp.isHostedGuestPlayerId(r.player_id)) continue;
+    if (mp.isHostedGuestPlayerId(r.player_id) || mp.isQaPlayerId(r.player_id)) continue;
     playerById.set(String(r.player_id), r);
   }
 

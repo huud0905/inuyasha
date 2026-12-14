@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.135</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.136</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -5282,6 +5282,19 @@
 
         <!-- TAB: AUDIT LOG & BACKUP -->
         <section class="tab-pane" id="tab-audit-backup">
+          <!-- Tài khoản QA ẩn -->
+          <div class="card" id="qa-card">
+            <div class="card-header"><h2>Tài Khoản QA Ẩn (kiểm thử trên server thật)</h2></div>
+            <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted);line-height:1.5;">Tài khoản QA <b>không xuất hiện</b> trong bảng xếp hạng, Đua Top, trang web cổng thông tin, thống kê/đếm người chơi, quà hàng loạt và không chat được. Tạo xong, đăng nhập game bằng tài khoản này (nhân vật tạo ở lần đăng nhập đầu tiên), rồi bấm "Cấp bộ đồ test". Mọi thay đổi tài nguyên của QA vẫn ghi vào sổ cái. <i>Mỗi máy chủ (cụm) có danh sách QA riêng: tạo ở đúng cụm bạn muốn test.</i></p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input id="qa-key" type="text" placeholder="Tên đăng nhập QA (vd qa_test1)" style="min-width:210px;">
+              <input id="qa-pass" type="text" placeholder="Mật khẩu (≥6 ký tự)" style="min-width:170px;">
+              <button class="btn btn-sm btn-gold" id="qa-create-btn" type="button">Tạo tài khoản QA</button>
+              <button class="btn btn-sm" id="qa-mark-btn" type="button" title="Gắn cờ QA cho tài khoản đã có (theo tên đăng nhập)">Đánh dấu tài khoản có sẵn</button>
+              <button class="btn btn-sm" id="qa-reload-btn" type="button">Làm mới</button>
+            </div>
+            <div id="qa-list" style="margin-top:10px;"></div>
+          </div>
           <!-- Nhật ký hoàn tài nguyên theo người chơi -->
           <div class="card" id="rl-card">
             <div class="card-header">
@@ -8218,6 +8231,37 @@
           toast("Lỗi: " + err.message, "err");
         }
       }
+
+      // Tài khoản QA ẩn
+      async function qaLoad() {
+        const box = $("qa-list");
+        try {
+          const res = await api("qa-accounts");
+          box.innerHTML = res.accounts.length ? `<table class="data-table"><thead><tr><th>Tên đăng nhập</th><th>Nhân vật</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>${
+            res.accounts.map(a => `<tr><td>${esc(a.accountKey)}</td><td>${a.players.length ? a.players.map(p => `${esc(p.playerId)} (${esc(p.name || "chưa đặt tên")} · cấp ${esc(p.lv)} · máy chủ ${esc(p.serverId)}) <button class="btn btn-sm btn-gold" data-qa-grant="${esc(p.playerId)}" type="button">Cấp bộ đồ test</button>`).join("<br>") : "<i>Chưa đăng nhập game lần nào</i>"}</td><td>${esc(a.note)}</td><td><button class="btn btn-sm btn-danger" data-qa-unmark="${esc(a.accountId)}" type="button">Gỡ cờ QA</button></td></tr>`).join("")
+          }</tbody></table>` : "Chưa có tài khoản QA nào.";
+        } catch (err) { box.textContent = "Lỗi: " + err.message; }
+      }
+      async function qaPost(body, okMsg) {
+        try { await api("qa-accounts", { method: "POST", body }); toast(okMsg); await qaLoad(); }
+        catch (err) { toast("Lỗi: " + err.message, "err"); }
+      }
+      $("qa-create-btn")?.addEventListener("click", () => qaPost({ action: "create", accountKey: $("qa-key").value.trim(), password: $("qa-pass").value }, "Đã tạo tài khoản QA"));
+      $("qa-mark-btn")?.addEventListener("click", () => qaPost({ action: "mark", accountKey: $("qa-key").value.trim() }, "Đã đánh dấu tài khoản QA"));
+      $("qa-reload-btn")?.addEventListener("click", qaLoad);
+      $("qa-list")?.addEventListener("click", (ev) => {
+        const g = ev.target.closest("[data-qa-grant]");
+        if (g) {
+          if (!confirm("Cấp toàn bộ trang bị, tướng và tiền test cho nhân vật này?")) return;
+          qaPost({ action: "grant", playerId: g.dataset.qaGrant }, "Đã cấp bộ đồ test");
+          return;
+        }
+        const u = ev.target.closest("[data-qa-unmark]");
+        if (u && confirm("Gỡ cờ QA: tài khoản sẽ lại xuất hiện trong bảng xếp hạng và thống kê. Tiếp tục?")) {
+          qaPost({ action: "unmark", accountId: u.dataset.qaUnmark }, "Đã gỡ cờ QA");
+        }
+      });
+      document.querySelector('.nav-btn[data-tab="audit-backup"]')?.addEventListener("click", qaLoad);
 
       // Nhật ký hoàn tài nguyên (tra cứu theo ID người chơi)
       $("rl-load-btn")?.addEventListener("click", async () => {

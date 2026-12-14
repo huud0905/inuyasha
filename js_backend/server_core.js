@@ -60,6 +60,7 @@ function dailyResetBattleNodes(conn, player_id) {
   }
 }
 
+import { isQaBlockedModule, qaOnLogin, qaRefresh } from "./qa_accounts.js";
 import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSnapshot } from "./resource_ledger.js";
 import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
@@ -1012,6 +1013,7 @@ export function validateRpcDataShape(value) {
 
 // Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
+  qaRefresh(conn);
   ledgerBegin(conn, "");
   try {
     const out = handleRpcRequestInner(conn, rawBodyStr);
@@ -1155,6 +1157,13 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     const key = `${module_name}.${method_name}`.toLowerCase();
     ledgerSnapshot(conn, player_id);
     ledgerInvestBegin(conn, player_id, key, data);
+    // Tài khoản QA ẩn không được dùng tính năng dùng chung (xếp hạng, công hội, PVP, đội...).
+    if (player_id && mp.isQaPlayerId(player_id) && isQaBlockedModule(module_name)) {
+      return {
+        statusCode: 200,
+        data: formatRpcResponse({}, null, -1, "Tài khoản QA không dùng được tính năng này (để đảm bảo ẩn hoàn toàn)."),
+      };
+    }
 
     // Per-server maintenance check
     let rpcServerId = safeInt(req.ServerId ?? req.ServerID, 0);
@@ -1368,6 +1377,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
         record_daily_login_progress(conn, p_row.player_id, now);
       }
+
+      qaOnLogin(conn, acc_id, p_row.player_id);
 
       const existingSessions = conn
         .execute(

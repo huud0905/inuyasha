@@ -1730,7 +1730,7 @@ export function previewRewardImpact(conn, payload) {
     const samples = [];
     for (const row of rows) {
       const pid = String(row.player_id || "");
-      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
       totalPlayers++;
       const topup = computeTopupResourceListForPlayer(conn, row, rawResources);
       if (topup.effectiveList.length > 0) {
@@ -2018,7 +2018,7 @@ export function sendRewardMail(conn, payload) {
     let skippedCount = 0;
     for (const p of cntRow) {
       const pid = String(p.player_id || "");
-      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
+      if (!pid || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
       if (mode === "topup") {
         if (computeTopupResourceListForPlayer(conn, p, resources).effectiveList.length > 0) count++;
         else skippedCount++;
@@ -2100,7 +2100,7 @@ export function sendSystemEmail(conn, payload) {
     let count = 0;
     for (const r of cntRows) {
       const pid = String(r.player_id || "");
-      if (!mp.isBotPlayerId(pid) && !mp.isHostedGuestPlayerId(pid)) count++;
+      if (!mp.isBotPlayerId(pid) && !mp.isHostedGuestPlayerId(pid) && !mp.isQaPlayerId(pid)) count++;
     }
     return { mailId, deliveredCount: count, global: true, target: normalizedTarget };
   }
@@ -3290,7 +3290,7 @@ export function getAdminDashboard(conn, runtimeInfo = {}) {
   ).fetchall();
   for (const row of statRows) {
     const pid = String(row.player_id || "");
-    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || !String(row.player_name || "").trim()) continue;
+    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid) || !String(row.player_name || "").trim()) continue;
     const serverId = mp.safeInt(row.server_id, 1);
     totalPlayers++;
     if (serverId === 1) s1Players++;
@@ -4794,7 +4794,7 @@ export function getTopRankingsAdmin(conn, opts = {}, maxLimit = 200) {
   const playerMap = new Map();
   for (const r of playerRows) {
     const pid = String(r.player_id || "");
-    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) continue;
+    if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
     const pname = String(r.player_name || "").trim();
     if (!pname) continue;
     const item = {

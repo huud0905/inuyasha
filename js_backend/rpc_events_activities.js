@@ -2877,7 +2877,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         }
       }
       const list = Object.values(sharedLuck.scores)
-        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId))
+        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId) && !mp.isQaPlayerId(r.PlayerId))
         .map((r) => ({
           PlayerId: String(r.PlayerId || ""),
           Name: String(r.Name || "Chiến Binh"),
@@ -3170,7 +3170,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         }
       }
       const rankList = Object.values(sharedRec.scores)
-        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId))
+        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId) && !mp.isQaPlayerId(r.PlayerId))
         .map((r) => ({
           Rank: 1,
           PlayerId: String(r.PlayerId || ""),
