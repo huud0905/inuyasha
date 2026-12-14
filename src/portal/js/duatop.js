@@ -116,6 +116,28 @@
         <td>${kc}${extra || (kc ? "" : "—")}</td>
       </tr>`;
     }).join("") : '<tr><td colspan="4">Chưa có chiến binh trong bảng này.</td></tr>';
+
+    // Nhân vật của người chơi nằm ngoài top hiển thị: thêm dòng riêng dưới bảng
+    const outside = mine
+      .map((character) => ({ character, entry: character[kind] }))
+      .filter(({ entry }) => entry && entry.rank > rows.length)
+      .sort((x, y) => x.entry.rank - y.entry.rank);
+    if (outside.length) {
+      standings.innerHTML += '<tr class="duatop-gap"><td colspan="4" style="text-align:center;opacity:.6;">⋯</td></tr>' +
+        outside.map(({ character, entry }) => {
+          const tier = tierForRank(tiers, entry.rank);
+          const kc = tier?.kc > 0 ? `<span class="duatop-kc">+${escHtml(fmtNum(tier.kc))} KC</span>` : "";
+          const extra = tier?.extra?.length
+            ? `<small class="duatop-extra">${escHtml(tier.extra.join(" · "))}</small>`
+            : "";
+          return `<tr class="duatop-own">
+            <td><span class="rank-medal">${escHtml(fmtNum(entry.rank))}</span></td>
+            <td>${escHtml(character.name || "Nhân vật")} <small class="duatop-extra">(bạn)</small></td>
+            <td>${escHtml(formatValue(entry.value, true))}</td>
+            <td>${kc}${extra || (kc ? "" : '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
+          </tr>`;
+        }).join("");
+    }
   }
 
   function renderTiers(tiers) {
