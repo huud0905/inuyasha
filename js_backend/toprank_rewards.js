@@ -1,0 +1,361 @@
+import * as mp from "./multiplayer_store.js";
+import * as admin_engine from "./admin_engine.js";
+import { paidTotalVndInWindow } from "./first_charge.js";
+import { nowTs } from "./runtime_env.js";
+import { nextNumericEntityId } from "./seq_id.js";
+
+const FEATURE = "toprank_campaigns";
+const MAX_RANK = 100;
+const CATEGORIES = {
+  level: "Cấp Độ",
+  fap: "Lực Chiến",
+  charge: "Nạp",
+};
+
+function makeTier(from, to, diamonds) {
+  return { from, to, resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: diamonds }] };
+}
+
+// Quà mặc định chỉ là Kim Cương (admin có thể sửa trong giao diện)
+export const DEFAULT_TIERS = {
+  level: [
+    makeTier(1, 1, 50_000),
+    makeTier(2, 2, 40_000),
+    makeTier(3, 3, 30_000),
+    makeTier(4, 4, 20_000),
+    makeTier(5, 10, 10_000),
+  ],
+  fap: [
+    makeTier(1, 1, 50_000),
+    makeTier(2, 2, 40_000),
+    makeTier(3, 3, 30_000),
+    makeTier(4, 4, 20_000),
+    makeTier(5, 10, 10_000),
+  ],
+  charge: [
+    makeTier(1, 1, 100_000),
+    makeTier(2, 2, 70_000),
+    makeTier(3, 3, 50_000),
+    makeTier(4, 5, 40_000),
+    makeTier(6, 10, 25_000),
+  ],
+};
+
+function readInt(value, fallback = NaN) {
+  if (typeof value !== "number" && typeof value !== "string") return fallback;
+  if (typeof value === "string" && !value.trim()) return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.trunc(number) : fallback;
+}
+
+function currentServerId() {
+  return Math.max(0, readInt(admin_engine.getEventServerContext(), 0));
+}
+
+function normalizeTiers(tiers) {
+  if (!tiers || typeof tiers !== "object" || Array.isArray(tiers)) {
+    throw new Error("Các mốc quà Đua Top không hợp lệ.");
+  }
+
+  const normalized = {};
+  for (const [key, label] of Object.entries(CATEGORIES)) {
+    const entries = tiers[key] === undefined ? [] : tiers[key];
+    if (!Array.isArray(entries)) {
+      throw new Error(`Các mốc quà Top ${label} phải là một danh sách.`);
+    }
+
+    normalized[key] = entries.map((tier) => {
+      const from = readInt(tier?.from);
+      const to = readInt(tier?.to);
+      if (!Number.isFinite(from) || !Number.isFinite(to)
+          || from < 1 || from > to || to > MAX_RANK) {
+        throw new Error(`Mốc Top ${label} phải nằm trong hạng 1 đến ${MAX_RANK}.`);
+      }
+      if (!Array.isArray(tier.resources)) {
+        throw new Error(`Phần thưởng Top ${label} phải là một danh sách.`);
+      }
+      return {
+        from,
+        to,
+        resources: admin_engine.normalizeResourceList(
+          tier.resources.map((resource) => ({ ...resource })),
+        ),
+      };
+    }).sort((a, b) => a.from - b.from);
+
+    let previousTo = 0;
+    for (const { from, to } of normalized[key]) {
+      if (from <= previousTo) {
+        throw new Error(`Các mốc hạng Top ${label} không được chồng lấn.`);
+      }
+      previousTo = to;
+    }
+  }
+  return normalized;
+}
+
+export function getTopRankCampaigns(conn) {
+  const state = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, FEATURE, () => ({ list: [] }));
+  return Array.isArray(state?.list) ? state.list : [];
+}
+
+function saveCampaigns(conn, list) {
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, FEATURE, { list });
+}
+
+function findCampaignIndex(list, id) {
+  const index = list.findIndex((campaign) => campaign.id === String(id));
+  if (index < 0) throw new Error("Không tìm thấy chiến dịch Đua Top.");
+  return index;
+}
+
+export function saveTopRankCampaign(conn, body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error("Dữ liệu chiến dịch Đua Top không hợp lệ.");
+  }
+
+  const list = getTopRankCampaigns(conn).slice();
+  const editing = body.id !== undefined;
+  const index = editing ? findCampaignIndex(list, body.id) : -1;
+  const previous = list[index];
+  if (previous && previous.status !== "pending") {
+    throw new Error("Chỉ có thể sửa chiến dịch Đua Top đang chờ kết toán.");
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!name) throw new Error("Tên chiến dịch Đua Top không được để trống.");
+
+  const startSec = readInt(body.startSec);
+  const endSec = readInt(body.endSec);
+  if (!Number.isFinite(startSec) || !Number.isFinite(endSec)
+      || endSec <= 0 || startSec >= endSec) {
+    throw new Error("Thời điểm kết thúc phải lớn hơn 0 và sau thời điểm bắt đầu.");
+  }
+
+  const minChargeVnd = body.minChargeVnd === undefined
+    ? (previous?.minChargeVnd ?? 1)
+    : readInt(body.minChargeVnd);
+  if (!Number.isFinite(minChargeVnd) || minChargeVnd < 0) {
+    throw new Error("Mức nạp tối thiểu phải là số nguyên không âm.");
+  }
+
+  const serverId = previous?.serverId ?? currentServerId();
+  const overlaps = list.some((campaign, otherIndex) => (
+    otherIndex !== index
+    && campaign.status === "pending"
+    && campaign.serverId === serverId
+    && startSec < campaign.endSec
+    && campaign.startSec < endSec
+  ));
+  if (overlaps) {
+    throw new Error("Đã có chiến dịch Đua Top đang chờ kết toán trùng thời gian trên máy chủ này.");
+  }
+
+  const tiers = normalizeTiers(
+    body.tiers === undefined ? (previous?.tiers ?? DEFAULT_TIERS) : body.tiers,
+  );
+  const campaign = {
+    id: previous?.id ?? String(nextNumericEntityId("88")),
+    name,
+    startSec,
+    endSec,
+    serverId,
+    tiers,
+    minChargeVnd,
+    status: "pending",
+    settledAt: null,
+    result: null,
+  };
+
+  if (editing) list[index] = campaign;
+  else list.push(campaign);
+  saveCampaigns(conn, list);
+  return campaign;
+}
+
+export function deleteTopRankCampaign(conn, id) {
+  const list = getTopRankCampaigns(conn).slice();
+  const index = findCampaignIndex(list, id);
+  if (list[index].status !== "pending") {
+    throw new Error("Chỉ có thể xóa chiến dịch Đua Top đang chờ kết toán.");
+  }
+  list.splice(index, 1);
+  saveCampaigns(conn, list);
+  return list;
+}
+
+function getEligiblePlayerId(row) {
+  const playerId = String(row.player_id ?? row[0] ?? "");
+  if (!playerId || mp.isBotPlayerId(playerId) || mp.isHostedGuestPlayerId(playerId)) {
+    return null;
+  }
+  return playerId;
+}
+
+function comparePlayerIds(a, b) {
+  if (a.playerId < b.playerId) return -1;
+  if (a.playerId > b.playerId) return 1;
+  return 0;
+}
+
+function rankPlayers(players, limit, getValue) {
+  return players.slice(0, limit).map((player, index) => ({
+    rank: index + 1,
+    playerId: player.playerId,
+    name: player.name,
+    value: getValue(player),
+  }));
+}
+
+export function computeTopRankings(conn, campaign, limit = 20) {
+  const rankings = { level: [], fap: [], charge: [] };
+  const count = Math.max(0, readInt(limit, 20));
+  if (!count) return rankings;
+
+  const serverId = readInt(campaign.serverId, 0);
+  const params = serverId > 0 ? [serverId] : [];
+  const playerFilter = serverId > 0 ? " WHERE server_id = ?" : "";
+  const rows = conn.execute(
+    `SELECT player_id, player_name, lv, exp, fap FROM players${playerFilter}`,
+    params,
+  ).fetchall();
+
+  const players = [];
+  for (const row of rows) {
+    const playerId = getEligiblePlayerId(row);
+    if (!playerId) continue;
+    players.push({
+      playerId,
+      name: String(row.player_name ?? row[1] ?? ""),
+      lv: readInt(row.lv ?? row[2], 0),
+      exp: readInt(row.exp ?? row[3], 0),
+      fap: readInt(row.fap ?? row[4], 0),
+    });
+  }
+
+  players.sort((a, b) => b.lv - a.lv || b.exp - a.exp || comparePlayerIds(a, b));
+  rankings.level = rankPlayers(players, count, (player) => player.lv);
+
+  players.sort((a, b) => b.fap - a.fap || comparePlayerIds(a, b));
+  rankings.fap = rankPlayers(players, count, (player) => player.fap);
+
+  const minChargeVnd = readInt(campaign.minChargeVnd, 1);
+  const chargeFilter = serverId > 0 ? " WHERE p.server_id = ?" : "";
+  const chargeRows = conn.execute(
+    `SELECT p.player_id, p.player_name, s.data_json
+     FROM players AS p
+     LEFT JOIN player_feature_state AS s
+       ON s.player_id = p.player_id AND s.feature = 'player_charge_events'${chargeFilter}`,
+    params,
+  ).fetchall();
+
+  const chargedPlayers = [];
+  for (const row of chargeRows) {
+    const playerId = getEligiblePlayerId(row);
+    if (!playerId) continue;
+
+    // Người chơi thiếu lịch sử nạp hoặc có JSON lỗi được tính là nạp 0.
+    let state = {};
+    const dataJson = row.data_json ?? row[2];
+    if (typeof dataJson === "string" && dataJson.trim()) {
+      try {
+        const parsed = JSON.parse(dataJson);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          state = parsed;
+        }
+      } catch {
+        state = {};
+      }
+    }
+
+    const value = readInt(paidTotalVndInWindow(state, campaign.startSec, campaign.endSec), 0);
+    if (value >= minChargeVnd) {
+      chargedPlayers.push({
+        playerId,
+        name: String(row.player_name ?? row[1] ?? ""),
+        value,
+      });
+    }
+  }
+
+  chargedPlayers.sort((a, b) => b.value - a.value || comparePlayerIds(a, b));
+  rankings.charge = rankPlayers(chargedPlayers, count, (player) => player.value);
+  return rankings;
+}
+
+export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = false } = {}) {
+  const list = getTopRankCampaigns(conn).slice();
+  const index = findCampaignIndex(list, id);
+  const campaign = list[index];
+  if (campaign.status !== "pending") return campaign;
+
+  const settledAt = readInt(nowSec);
+  if (!Number.isFinite(settledAt)) throw new Error("Thời điểm kết toán không hợp lệ.");
+  if (!force && settledAt < campaign.endSec) return campaign;
+
+  const tiers = normalizeTiers(campaign.tiers);
+  const limit = Math.max(0, ...Object.values(tiers).flatMap(
+    (entries) => entries.map((tier) => tier.to),
+  ));
+  const rankings = computeTopRankings(conn, campaign, limit);
+  const settled = { ...campaign, tiers, status: "settled", settledAt };
+
+  // Lưu trạng thái trước khi gửi để lần gọi sau không phát quà trùng.
+  list[index] = settled;
+  saveCampaigns(conn, list);
+
+  const result = { level: [], fap: [], charge: [], delivered: 0 };
+  for (const [key, label] of Object.entries(CATEGORIES)) {
+    for (const entry of rankings[key]) {
+      const { rank, playerId, name, value } = entry;
+      const tier = tiers[key].find(({ from, to }) => from <= rank && rank <= to);
+      if (!tier) continue;
+
+      try {
+        admin_engine.sendRewardMail(conn, {
+          target: playerId,
+          mode: "add",
+          title: `Quà Top ${label} - Hạng ${rank}`,
+          content: `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${value}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`,
+          resources: tier.resources,
+        });
+        result[key].push(entry);
+        result.delivered += 1;
+      } catch (error) {
+        console.warn(`Lỗi gửi quà Đua Top ${id}, Top ${label}, hạng ${rank}, người chơi ${playerId}:`, error);
+      }
+    }
+  }
+
+  const completed = { ...settled, result };
+  const latest = getTopRankCampaigns(conn).slice();
+  latest[findCampaignIndex(latest, id)] = completed;
+  saveCampaigns(conn, latest);
+  return completed;
+}
+
+export function settleDueTopRankCampaigns(conn, nowSec) {
+  const settled = [];
+  try {
+    const timestamp = readInt(nowSec === undefined ? nowTs() : nowSec);
+    if (!Number.isFinite(timestamp)) throw new Error("Thời điểm kết toán không hợp lệ.");
+
+    const serverId = currentServerId();
+    for (const campaign of getTopRankCampaigns(conn)) {
+      if (campaign.status !== "pending" || !(campaign.endSec <= timestamp)
+          || (campaign.serverId !== 0 && campaign.serverId !== serverId)) {
+        continue;
+      }
+
+      try {
+        const result = settleTopRankCampaign(conn, campaign.id, timestamp);
+        if (result.status === "settled") settled.push(result.id);
+      } catch (error) {
+        console.warn(`Lỗi kết toán chiến dịch Đua Top ${campaign.id}:`, error);
+      }
+    }
+  } catch (error) {
+    console.warn("Lỗi kiểm tra chiến dịch Đua Top đến hạn:", error);
+  }
+  return { settled };
+}

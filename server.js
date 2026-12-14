@@ -52,6 +52,7 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import * as toprank from "./js_backend/toprank_rewards.js";
 import { pipeline } from "node:stream/promises";
 import {
   applyServerReset, exportServerReset, importServerReset,
@@ -83,7 +84,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r622";
+const APP_VERSION = "r623";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2976,6 +2977,26 @@ async function main() {
   }, 60_000);
   if (typeof _expiredEventsPruneTimer.unref === "function") _expiredEventsPruneTimer.unref();
 
+  let _toprankInFlight = false;
+  const _toprankTimer = setInterval(async () => {
+    if (_toprankInFlight || shuttingDown || resetting) return;
+    if (turso && !tursoHydrated) return;
+    _toprankInFlight = true;
+    let reqDb;
+    try {
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      const result = toprank.settleDueTopRankCampaigns(conn);
+      if (result.settled.length > 0) await reqDb.flushWritesFast();
+    } catch (err) {
+      console.warn("[TopRank] Auto-settle error:", err?.message || err);
+    } finally {
+      _toprankInFlight = false;
+      reqDb?.cleanup();
+    }
+  }, 60_000);
+  if (typeof _toprankTimer.unref === "function") _toprankTimer.unref();
+
   const TURSO_CLOUD_TTL_MS = 60_000;
   const TURSO_CLOUD_ERR_TTL_MS = 15_000;
   const tursoCloudState = {
@@ -4494,6 +4515,54 @@ async function main() {
               const lim = Math.min(600, Math.max(20, Number(parsedUrl.searchParams.get("limit")) || 500));
               const items = admin_engine.searchCatalog(kind, q, lim);
               return { status: 200, data: { ok: true, total: items.length, items } };
+            }
+            if (sub === "events/toprank" && req.method === "GET") {
+              const list = toprank.getTopRankCampaigns(conn).map(c => ({
+                ...c,
+                preview: c.status === "pending" ? toprank.computeTopRankings(conn, c, 10) : null,
+              }));
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  serverId: admin_engine.getEventServerContext(),
+                  defaultTiers: toprank.DEFAULT_TIERS,
+                  campaigns: list,
+                },
+              };
+            }
+            if (sub === "events/toprank" && req.method === "POST") {
+              try {
+                const action = body?.action;
+                let id = body?.id;
+                let summary;
+                switch (action) {
+                  case "save":
+                    id = toprank.saveTopRankCampaign(conn, body.campaign).id;
+                    summary = `Lưu chiến dịch Đua Top ${id}`;
+                    break;
+                  case "delete":
+                    toprank.deleteTopRankCampaign(conn, id);
+                    summary = `Xóa chiến dịch Đua Top ${id}`;
+                    break;
+                  case "settle":
+                    toprank.settleTopRankCampaign(conn, id, undefined, { force: true });
+                    summary = `Kết toán chiến dịch Đua Top ${id}`;
+                    break;
+                  default:
+                    throw new Error("Thao tác Quà Đua Top không hợp lệ");
+                }
+                admin_engine.appendAuditLog(conn, {
+                  action: "events.toprank." + action,
+                  category: "events",
+                  summary,
+                  detail: { id },
+                });
+                await flushWrites();
+                return { status: 200, data: { ok: true } };
+              } catch (err) {
+                return { status: 400, data: { ok: false, error: err.message } };
+              }
             }
             if (sub === "events/restore-use" && req.method === "POST") {
               const rows = Array.isArray(body?.rows) ? body.rows : [];

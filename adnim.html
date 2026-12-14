@@ -3399,7 +3399,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.123</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.124</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3541,6 +3541,21 @@
 
         <section class="tab-pane" id="tab-eventrewards">
           <div class="card" style="padding:12px 14px;margin-bottom:10px;"><b>Khôi phục Tích Tiêu từ dữ liệu cũ</b><div class="muted" style="font-size:12px;margin:4px 0;">Dán JSON dạng [{"playerId":"...","UseNum":12345,"UseClaimed":[5000,10000]}] (lấy từ bản khôi phục Turso). Chỉ nâng tiến độ lên, không hạ.</div><textarea id="er-restore-use-json" rows="5" style="width:100%;font-family:monospace;"></textarea><button class="btn btn-sm btn-gold" id="er-restore-use-btn" type="button" style="margin-top:6px;">Khôi phục Tích Tiêu</button></div>
+          <div class="card" style="padding:12px 14px;margin-bottom:10px;">
+            <b>Quà Đua Top (Top Cấp / Lực Chiến / Nạp) — theo máy chủ đang chọn</b>
+            <div class="muted" style="font-size:12px;margin:4px 0;">Cuối kỳ tự phát quà vào Khu Quà theo hạng. Nạp tính theo tổng nạp trong kỳ.</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
+              <label>Tên chiến dịch <input id="tr-name" type="text"></label>
+              <label>Bắt đầu (giờ VN) <input id="tr-start" type="datetime-local"></label>
+              <label>Kết thúc (giờ VN) <input id="tr-end" type="datetime-local"></label>
+              <label>Nạp tối thiểu (VND) <input id="tr-minc" type="number" value="1" min="0" step="1"></label>
+            </div>
+            <label for="tr-tiers">Bảng quà JSON (level, fap, charge)</label>
+            <textarea id="tr-tiers" rows="10" style="width:100%;font-family:monospace;"></textarea>
+            <button class="btn btn-sm btn-gold" id="tr-save-btn" type="button">Tạo chiến dịch</button>
+            <button class="btn btn-sm" id="tr-reload-btn" type="button">Tải lại</button>
+            <div id="tr-list" style="margin-top:8px;"></div>
+          </div>
           <div class="er-layout">
             <aside class="card er-list" id="er-table-list" aria-label="Danh sách bảng quà"></aside>
             <div class="card" id="er-editor"></div>
@@ -7710,7 +7725,11 @@
         const c = getKnownClusters().find((x) => x.url === cur);
         return Number(c?.serverId) || inferServerIdFromUrl(cur) || 1;
       };
-      window.__erReload = () => eventRewardEditor.reload();
+      window.__erReload = () => {
+        const reload = eventRewardEditor.reload();
+        trLoad();
+        return reload;
+      };
       $("er-restore-use-btn")?.addEventListener("click", async () => {
         let rows;
         try { rows = JSON.parse($("er-restore-use-json").value || "[]"); } catch { toast("JSON không hợp lệ", "err"); return; }
@@ -7719,6 +7738,94 @@
         try {
           const res = await api("events/restore-use", { method: "POST", body: { rows } });
           toast(`Đã khôi phục ${res.updated} người${res.skipped?.length ? `, bỏ qua ${res.skipped.length}` : ""}`);
+        } catch (err) { toast("Lỗi: " + err.message, "err"); }
+      });
+
+      let trLoadVersion = 0;
+      async function trLoad() {
+        const version = ++trLoadVersion;
+        const list = $("tr-list");
+        list.textContent = "Đang tải chiến dịch…";
+        try {
+          const res = await api("events/toprank");
+          if (version !== trLoadVersion) return;
+          if (!$("tr-tiers").value.trim()) {
+            $("tr-tiers").value = JSON.stringify(res.defaultTiers, null, 1);
+          }
+
+          const formatTime = sec => new Date((sec + 7 * 3600) * 1000)
+            .toISOString().slice(0, 16).replace("T", " ");
+          const labels = { level: "Top Cấp", fap: "Top Lực Chiến", charge: "Top Nạp" };
+          list.innerHTML = res.campaigns.map((campaign, index) => {
+            const pending = campaign.status === "pending";
+            const status = pending
+              ? "Chờ kết toán"
+              : `Đã kết toán · Đã gửi ${esc(campaign.result?.delivered ?? 0)} quà`;
+            const preview = campaign.preview ? Object.entries(labels).map(([key, label]) => {
+              const rows = campaign.preview[key].map(entry =>
+                `#${esc(entry.rank)} ${esc(entry.name)} (${esc(entry.value)})`
+              );
+              return `<div><b>${label}</b> · ${rows.join(" · ") || "Chưa có dữ liệu"}</div>`;
+            }).join("") : "";
+            const actions = pending ? `
+              <button class="btn btn-sm btn-gold" type="button" data-tr-action="settle" data-tr-index="${index}">Kết toán ngay</button>
+              <button class="btn btn-sm" type="button" data-tr-action="delete" data-tr-index="${index}">Xóa</button>
+            ` : "";
+            return `<div class="card" style="padding:8px;margin-top:6px;">
+              <b>${esc(campaign.name)}</b>
+              <div class="muted">${formatTime(campaign.startSec)} – ${formatTime(campaign.endSec)} (giờ VN) · ${status}</div>
+              ${preview}
+              ${actions}
+            </div>`;
+          }).join("") || "Chưa có chiến dịch Đua Top.";
+
+          list.querySelectorAll("[data-tr-action]").forEach(button => {
+            button.addEventListener("click", async () => {
+              const { id, name } = res.campaigns[Number(button.dataset.trIndex)];
+              const action = button.dataset.trAction;
+              const settling = action === "settle";
+              if (!confirm(`${settling ? "Kết toán ngay" : "Xóa"} chiến dịch "${name}"?`)) return;
+              try {
+                await api("events/toprank", { method: "POST", body: { action, id } });
+                toast(settling ? "Đã kết toán chiến dịch" : "Đã xóa chiến dịch");
+                await trLoad();
+              } catch (err) { toast("Lỗi: " + err.message, "err"); }
+            });
+          });
+        } catch (err) {
+          if (version !== trLoadVersion) return;
+          list.textContent = "Không tải được chiến dịch Đua Top.";
+          toast("Lỗi: " + err.message, "err");
+        }
+      }
+
+      $("tr-reload-btn")?.addEventListener("click", trLoad);
+      $("tr-save-btn")?.addEventListener("click", async () => {
+        let tiers;
+        try { tiers = JSON.parse($("tr-tiers").value); }
+        catch { toast("JSON bảng quà không hợp lệ", "err"); return; }
+
+        const toSeconds = value => Math.floor(Date.parse(value + ":00+07:00") / 1000);
+        const campaign = {
+          name: $("tr-name").value.trim(),
+          startSec: toSeconds($("tr-start").value),
+          endSec: toSeconds($("tr-end").value),
+          minChargeVnd: $("tr-minc").valueAsNumber,
+          tiers,
+        };
+        if (!campaign.name || !Number.isFinite(campaign.startSec) ||
+            !Number.isFinite(campaign.endSec) || campaign.endSec <= campaign.startSec) {
+          toast("Nhập tên và khoảng thời gian chiến dịch hợp lệ", "err");
+          return;
+        }
+        if (!Number.isInteger(campaign.minChargeVnd) || campaign.minChargeVnd < 0) {
+          toast("Nạp tối thiểu phải là số nguyên không âm", "err");
+          return;
+        }
+        try {
+          await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
+          toast("Đã tạo chiến dịch Đua Top");
+          await trLoad();
         } catch (err) { toast("Lỗi: " + err.message, "err"); }
       });
 
@@ -7760,7 +7867,10 @@
         }
         document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
         targetPane.classList.add("active");
-        if (tabName === "eventrewards") eventRewardEditor.load();
+        if (tabName === "eventrewards") {
+          eventRewardEditor.load();
+          trLoad();
+        }
         const isGlobalAllTab = false;
         const hdrClusterSel = $("hdr-cluster-select");
         if (hdrClusterSel) hdrClusterSel.style.display = isGlobalAllTab ? "none" : "";

@@ -124,7 +124,7 @@ local function installNullNodeGuards()
     for _, name in ipairs({
         "addChild", "removeChild", "removeFromParent", "removeFromParentAndCleanup",
         "removeAllChildren", "runAction", "stopAllActions", "setPosition", "setVisible",
-        "getContentSize", "getChildByTag", "getChildByName",
+        "getContentSize", "getChildByTag", "getChildByName", "getRotationSkewX", "getRotationSkewY", "getRotation", "getScale", "getScaleX", "getScaleY", "getPosition", "getPositionX", "getPositionY",
     }) do
         wrapOwnMethod(node, name)
         wrapOwnMethod(rawget(node, "__index"), name)

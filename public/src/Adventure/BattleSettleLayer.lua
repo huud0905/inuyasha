@@ -35,6 +35,20 @@ local function isBattleSuccessVal(v)
     return false
 end
 
+local function fillDamageFromStats(result)
+    if type(result) ~= "table" then return end
+    if (tonumber(result.damage) or 0) > 0 then return end
+    local ok, stats = pcall(function()
+        return BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
+    end)
+    if not ok or type(stats) ~= "table" or type(stats.ally) ~= "table" then return end
+    local sum = 0
+    for _, e in pairs(stats.ally) do
+        if type(e) == "table" then sum = sum + math.max(0, tonumber(e.dmg) or 0) end
+    end
+    if sum > 0 then result.damage = sum end
+end
+
 function BattleSettleLayer:ctor(result, type, callback, extraArgs)
     self.mBattleType    = type
     self.mFightResult   = result
@@ -433,6 +447,7 @@ end
 --[[ Boss战役结算请求
 --]]
 function BattleSettleLayer:requestBossFight()
+    fillDamageFromStats(self.mFightResult)
     --[[ 参数顺序说明
      Guid：Boss唯一Id
      Int32:是否全力一击(0为否，1为全力一击)
@@ -464,6 +479,7 @@ end
 
 -- 工会boss 战斗
 function BattleSettleLayer:requestGuildBossFight(  )
+    fillDamageFromStats(self.mFightResult)
     local cache = require("Adventure.BattleDataCache")
 
     --[[Boolean:战斗结果
@@ -502,6 +518,7 @@ end
 
 -- 工会副本
 function BattleSettleLayer:requestGuildFBFight(  )
+    fillDamageFromStats(self.mFightResult)
     local cache = require("Adventure.BattleDataCache")
 
     --[[Boolean:战斗结果
@@ -603,6 +620,7 @@ function BattleSettleLayer:responseXZYY(event)
 end
 
 function BattleSettleLayer:requestXSBZ()
+    fillDamageFromStats(self.mFightResult)
     local cache = require("Adventure.BattleDataCache")
     LoadingWait:begin(self)
     HttpRequest("Xxbz", "Fight",

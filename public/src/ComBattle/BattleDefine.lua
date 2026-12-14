@@ -897,8 +897,10 @@ bd.handleShakeEvent = function(p)
             local tmp = lua_string_split(p.event.stringValue , ",")
             if #(tmp) == 4 then
                 --方向抖动
-                local rotationY = (p.self:getRotationSkewX() == 180) and true or false
-                local rotationX = (p.self:getRotationSkewY() == 180) and true or false
+                local selfNode = p.self
+                local selfAlive = selfNode ~= nil and not (tolua and tolua.isnull and tolua.isnull(selfNode))
+                local rotationY = selfAlive and (selfNode:getRotationSkewX() == 180) or false
+                local rotationX = selfAlive and (selfNode:getRotationSkewY() == 180) or false
 
                 bd.shakeTimes({node = cc.Camera:getDefaultCamera(),
                     time = tmp[4],
