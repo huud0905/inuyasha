@@ -1,0 +1,260 @@
+(function () {
+  "use strict";
+
+  const esc = (window.InuPortal && window.InuPortal.escHtml) || ((s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]));
+  const tabsEl = document.getElementById("guide-tabs");
+  const bodyEl = document.getElementById("guide-body");
+  const badge = document.getElementById("guide-badge");
+  let data = null;
+
+  const TABS = [
+    ["bat-dau", "Bắt Đầu"],
+    ["nang-cap", "Nâng Cấp"],
+    ["tuong", "Tướng & Mảnh"],
+    ["trang-bi", "Trang Bị & Bộ"],
+    ["tim-do", "Tìm Đồ"],
+    ["vat-pham", "Tra Vật Phẩm"],
+  ];
+
+  const fmt = (n) => Number(n).toLocaleString("vi-VN");
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+  // ---------- Nội dung viết tay ----------
+  const SECTIONS = {
+    "bat-dau": () => `
+      <div class="card">
+        <div class="card-head"><h2>Chơi InuYasha như thế nào?</h2></div>
+        <p>InuYasha là game nhập vai chiến thuật xếp đội hình: bạn sưu tầm <b>tướng</b>, mặc <b>trang bị</b>, nâng cấp để đẩy <b>lực chiến</b> rồi đi ải, đấu trường, boss và các sự kiện.</p>
+        <h3>Bắt đầu</h3>
+        <ol>
+          <li>Đăng ký/đăng nhập tài khoản trên cổng này (bằng Email hoặc số điện thoại), vào mục <a href="/tai-khoan">Tài khoản</a> để chọn máy chủ và nhân vật.</li>
+          <li>Bấm <b>Chơi Ngay</b> để chơi trên trình duyệt, hoặc vào <a href="/tai-game">Tải Game</a> để cài bản PC / Android / iOS.</li>
+          <li>Làm theo nhiệm vụ dẫn dắt trong game: các tính năng mở dần theo cấp nhân vật.</li>
+        </ol>
+        <h3>Vòng chơi hằng ngày gợi ý</h3>
+        <ul>
+          <li>Nhận quà điểm danh và nhiệm vụ ngày.</li>
+          <li>Dùng hết <b>Hoạt Lực</b> (thể lực) để đánh ải, tránh để đầy lãng phí.</li>
+          <li>Đánh đủ lượt ở Đấu Trường, Võ Đấu, Boss — các lượt này tự hồi theo thời gian.</li>
+          <li>Ghé các cửa hàng bằng tiền tệ riêng của từng chế độ để đổi mảnh tướng và Đá Đột Phá (xem mục <a href="#tim-do">Tìm Đồ</a>).</li>
+          <li>Xem tab <a href="/su-kien">Sự Kiện</a> để không bỏ lỡ sự kiện giới hạn thời gian.</li>
+        </ul>
+        <h3>Các tiền tệ chính</h3>
+        <ul>
+          <li><b>Vàng</b>: tiêu cho cường hóa, đột phá, nâng màu.</li>
+          <li><b>Kim Cương</b>: tiền cao cấp, mua lượt, triệu hồi, làm mới shop.</li>
+          <li>Mỗi chế độ (Đấu Trường, Võ Đấu, Thần Vực, Công Hội…) có tiền tệ riêng để đổi đồ trong cửa hàng của chế độ đó.</li>
+        </ul>
+        <div class="guide-note">Mẹo: dùng ô tìm kiếm ở tab <b>Tra Vật Phẩm</b> để biết một món dùng để làm gì và bán ở cửa hàng nào.</div>
+      </div>`,
+
+    "nang-cap": () => `
+      <div class="card">
+        <div class="card-head"><h2>Cách nâng cấp</h2></div>
+        <h3>Tướng</h3>
+        <ul>
+          <li><b>Lên cấp</b>: tăng cấp tướng bằng kinh nghiệm tướng; chỉ số cơ bản tăng theo cấp.</li>
+          <li><b>Đột phá (bậc)</b>: mỗi bậc yêu cầu cấp tướng tối thiểu, tốn <b>Đá Đột Phá</b>, vàng và từ các bậc cao hơn cần thêm bảo vật hoặc thẻ/mảnh cùng tên. Mỗi bậc cộng thêm một phần chỉ số gốc và tốc độ (tiên thủ).</li>
+          <li><b>Tái sinh</b>: đưa tướng về trạng thái đầu và hoàn lại tài nguyên đã đầu tư.</li>
+        </ul>
+        <h3>Trang bị</h3>
+        <ul>
+          <li><b>Cường hóa (cấp)</b>: tốn vàng, tăng chỉ số theo cấp trang bị.</li>
+          <li><b>Tinh luyện (bậc)</b>: cần trang bị <b>cùng loại và cùng màu</b> chưa tinh luyện làm nguyên liệu, kèm vàng; cấp trang bị phải đạt mốc yêu cầu của bậc đó.</li>
+          <li><b>Nâng màu</b> (trang bị chính của nhân vật): dùng 1 trang bị cùng loại, cùng màu làm nguyên liệu. Phí vàng theo màu hiện tại:
+            <table class="guide-table"><tr><th>Từ màu</th><th>Lên màu</th><th>Vàng</th></tr>
+            <tr><td>Trắng</td><td>Lục</td><td>1.000</td></tr>
+            <tr><td>Lục</td><td>Lam</td><td>5.000</td></tr>
+            <tr><td>Lam</td><td>Tím</td><td>10.000</td></tr>
+            <tr><td>Tím</td><td>Cam</td><td>100.000</td></tr>
+            <tr><td>Cam</td><td>Đỏ 6★</td><td>500.000</td></tr>
+            <tr><td>Đỏ 6★</td><td>Đỏ 7★</td><td>5.000.000</td></tr>
+            <tr><td>Đỏ 7★</td><td>Đỏ 8★</td><td>10.000.000</td></tr>
+            <tr><td>Đỏ 8★</td><td colspan="2">Tối đa</td></tr></table>
+          </li>
+          <li><b>Bộ trang bị</b>: mặc đủ 2/3/4 món cùng bộ để nhận thêm chỉ số — xem tab <a href="#trang-bi">Trang Bị &amp; Bộ</a>.</li>
+          <li><b>Tái sinh trang bị</b>: hoàn lại vàng và nguyên liệu đã dùng để cường hóa / tinh luyện.</li>
+        </ul>
+        <h3>Bảo vật &amp; Thần Khí</h3>
+        <ul>
+          <li><b>Bảo vật</b>: tăng cấp bằng bảo vật nguyên liệu; tăng bậc bằng thẻ trùng và vàng.</li>
+          <li><b>Thần Khí</b>: tăng cấp để cộng thêm % Công/Máu/Thủ. Phẩm Thần Khí tăng theo cấp: Lục từ cấp 10, Lam từ cấp 20, Tím từ cấp 30, Cam từ cấp 40, rồi lên 6★ từ cấp 56, 7★ từ cấp 71, 8★ từ cấp 86. Lên phẩm là cộng thêm chỉ số, không bao giờ giảm.</li>
+        </ul>
+        <h3>Sủng vật</h3>
+        <ul>
+          <li>Tăng cấp sủng vật bằng nguyên liệu sủng vật; <b>Thiên Phú</b> kích hoạt bằng <b>Nội Đan</b> và vàng. Có thể đặt lại thiên phú để nhận lại tài nguyên đã dùng.</li>
+        </ul>
+        <h3>Đấu Trường &amp; Võ Đấu</h3>
+        <ul>
+          <li>Võ Đấu có tối đa <b>10 lượt</b>, tự hồi <b>1 lượt mỗi giờ</b>; mỗi trận tốn Hoạt Lực. Có thể bật <b>Đánh Nhanh</b> để đánh liên tiếp.</li>
+        </ul>
+        <div class="guide-note">Nguyên tắc chung: dồn tài nguyên cho đội hình chính trước, ưu tiên trang bị và bộ trang bị cho tướng bạn dùng nhiều nhất.</div>
+      </div>`,
+  };
+
+  // ---------- Tướng ----------
+  function heroesView() {
+    const roles = { 0: "Tất cả", 1: "Công", 2: "Thủ", 3: "Hỗ trợ" };
+    bodyEl.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h2>Tướng &amp; mảnh tướng</h2><span class="badge badge-ok">${fmt(data.heroes.length)} tướng</span></div>
+        <p>Gom đủ số mảnh để đổi ra tướng. Cột "Nơi bán mảnh" liệt kê các cửa hàng có bán mảnh đó trong dữ liệu game; ngoài ra mảnh còn rơi từ rương, sự kiện và quà chọn mảnh (xem tab Tra Vật Phẩm).</p>
+        <div class="guide-toolbar">
+          <input id="g-h-q" type="search" placeholder="Tìm tên tướng..." autocomplete="off">
+          <select id="g-h-role">${Object.entries(roles).map(([k, v]) => `<option value="${k}">Vai trò: ${v}</option>`).join("")}</select>
+          <select id="g-h-color"><option value="0">Mọi màu</option>${[8, 7, 6, 5, 4, 3, 2].map((c) => `<option value="${c}">${esc(colorName(c))}</option>`).join("")}</select>
+        </div>
+        <div id="g-h-list" class="guide-grid"></div>
+        <div id="g-h-more" class="guide-more"></div>
+      </div>`;
+    const q = document.getElementById("g-h-q"), role = document.getElementById("g-h-role"), color = document.getElementById("g-h-color");
+    let shown = 60, last = [];
+    function render() {
+      const key = norm(q.value);
+      last = data.heroes.filter((h) => (!key || norm(h.name).includes(key)) && (role.value === "0" || h.role === Number(role.value)) && (color.value === "0" || h.color === Number(color.value)));
+      const slice = last.slice(0, shown);
+      document.getElementById("g-h-list").innerHTML = slice.map(heroCard).join("") || '<div class="empty-state">Không có tướng phù hợp.</div>';
+      document.getElementById("g-h-more").innerHTML = last.length > shown ? `<button class="btn btn-sm btn-ghost" id="g-h-more-btn">Xem thêm (${last.length - shown})</button>` : "";
+      const more = document.getElementById("g-h-more-btn");
+      if (more) more.onclick = () => { shown += 60; render(); };
+    }
+    [q, role, color].forEach((el) => el.addEventListener("input", () => { shown = 60; render(); }));
+    render();
+  }
+
+  function colorName(c) { return ({ 1: "Trắng", 2: "Lục", 3: "Lam", 4: "Tím", 5: "Cam", 6: "Đỏ 6★", 7: "Đỏ 7★", 8: "Đỏ 8★" })[c] || String(c); }
+
+  function topSetsFor(role) {
+    const k = role === 1 ? "scoreAtk" : role === 2 ? "scoreDef" : "scoreSup";
+    // Mỗi nhóm phẩm (Tím / Cam / Đỏ) chọn bộ mạnh nhất theo vai trò để gợi ý theo giai đoạn.
+    return [[4, 4], [5, 5], [6, 8]].map(([lo, hi]) => data.sets.filter((s) => s.color >= lo && s.color <= hi).sort((x, y) => y[k] - x[k])[0]).filter(Boolean);
+  }
+
+  function heroCard(h) {
+    const frag = h.frag
+      ? `<div><small>Mảnh: <b>${esc(h.frag.name)}</b> — đủ ${fmt(h.frag.need)} mảnh đổi tướng</small></div>` +
+        `<div><small>Nơi bán mảnh: ${h.frag.shops.length ? esc(h.frag.shops.join(", ")) : "chưa thấy bán trong cửa hàng nào; thử Quà Chọn Mảnh hoặc sự kiện"}</small></div>`
+      : `<div><small class="guide-muted">Không đổi bằng mảnh thường.</small></div>`;
+    return `<div class="guide-card">
+      <h4 class="gc-${h.color}">${esc(h.name)}</h4>
+      <span class="guide-chip gc-${h.color}">${esc(h.colorName)} · ${h.star}★</span><span class="guide-chip">${esc(h.roleName || "—")}</span>
+      <div><small class="guide-muted">${esc(h.intro)}</small></div>
+      ${frag}
+      ${h.role ? `<div><small>Bộ trang bị gợi ý: ${topSetsFor(h.role).map((s) => esc(s.name)).join(", ")}</small></div>` : ""}
+    </div>`;
+  }
+
+  // ---------- Trang bị ----------
+  function equipView() {
+    const role = [["Công", 1, "scoreAtk"], ["Thủ", 2, "scoreDef"], ["Hỗ trợ", 3, "scoreSup"]];
+    bodyEl.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h2>Trang bị mạnh theo vai trò</h2></div>
+        <p>Gợi ý do hệ thống tính từ chỉ số cộng thêm của từng bộ: tướng <b>Công</b> ưu tiên bộ nhiều Công/Công%/Bạo kích; tướng <b>Thủ</b> ưu tiên Máu/Thủ/Chặn/Thủ hộ; tướng <b>Hỗ trợ</b> ưu tiên Tốc độ/Nộ/Né. Đây là gợi ý tham khảo, không phải bảng xếp hạng chính thức.</p>
+        <table class="guide-table"><tr><th>Vai trò</th><th>Bộ gợi ý (Tím → Cam → Đỏ)</th></tr>
+        ${role.map(([name, r]) => `<tr><td>${name}</td><td>${topSetsFor(r).map((s) => `<span class="gc-${s.color}">${esc(s.name)} (${esc(s.colorName)})</span>`).join(", ")}</td></tr>`).join("")}</table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Toàn bộ bộ trang bị</h2><span class="badge badge-ok">${data.sets.length} bộ</span></div>
+        <div class="guide-grid">${data.sets.map(setCard).join("")}</div>
+      </div>`;
+  }
+
+  function setCard(s) {
+    return `<div class="guide-card">
+      <h4 class="gc-${s.color}">${esc(s.name)} <small>(${esc(s.colorName)})</small></h4>
+      <div><small>${s.pieces.map((p) => esc(p.slot + ": " + p.name)).join("<br>")}</small></div>
+      ${s.bonus.map((b) => `<div><b>${b.need} món:</b> <small>${b.stats.map((x) => esc(x.label) + " +" + fmt(x.v)).join(", ")}</small></div>`).join("")}
+    </div>`;
+  }
+
+  // ---------- Tìm đồ ----------
+  function findView() {
+    bodyEl.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h2>Tìm đồ ở đâu?</h2></div>
+        <p>Danh sách hàng bán thật trong từng cửa hàng chế độ (theo dữ liệu game). Mỗi cửa hàng dùng tiền tệ riêng của chế độ đó.</p>
+        <div class="guide-toolbar"><input id="g-f-q" type="search" placeholder="Gõ tên vật phẩm để biết bán ở đâu..." autocomplete="off"></div>
+        <div id="g-f-res"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Các cửa hàng</h2></div>
+        <div class="guide-grid">${data.shopStock.filter((s) => s.items.length).map((s) => `<div class="guide-card"><h4>${esc(s.name)}</h4><small>${s.items.map(esc).join(" · ")}</small></div>`).join("")}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Nguồn khác</h2></div>
+        <ul>
+          <li><b>Đá Đột Phá</b>: nhận từ rương ải, mạo hiểm; đổi ở Shop Bí Ẩn, Đấu Võ (theo mô tả vật phẩm), cùng Cửa hàng Đấu Trường và Cửa hàng Công Hội.</li>
+          <li><b>Mảnh tướng</b>: đổi ở các cửa hàng bên trên, hoặc từ <b>Quà Chọn Mảnh</b> và rương sự kiện.</li>
+          <li><b>Linh Khí</b>: đổi vật phẩm cao cấp ở Cửa hàng Bí Cảnh.</li>
+          <li><b>Mảnh Yêu Hồn</b>: đổi ở Cửa hàng Phó Bản Công Hội.</li>
+        </ul>
+      </div>`;
+    const q = document.getElementById("g-f-q"), out = document.getElementById("g-f-res");
+    q.addEventListener("input", () => {
+      const k = norm(q.value);
+      if (!k) { out.innerHTML = ""; return; }
+      const hits = [];
+      for (const s of data.shopStock) for (const n of s.items) if (norm(n).includes(k)) hits.push([n, s.name]);
+      const by = new Map();
+      for (const [n, s] of hits) by.set(n, (by.get(n) || []).concat(s));
+      out.innerHTML = by.size
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Nơi bán</th></tr>${[...by].slice(0, 40).map(([n, s]) => `<tr><td>${esc(n)}</td><td>${esc([...new Set(s)].join(", "))}</td></tr>`).join("")}</table>`
+        : '<div class="empty-state">Không thấy vật phẩm này trong cửa hàng nào; có thể rơi từ rương, ải hoặc sự kiện.</div>';
+    });
+  }
+
+  // ---------- Tra vật phẩm ----------
+  function itemsView() {
+    bodyEl.innerHTML = `
+      <div class="card">
+        <div class="card-head"><h2>Tra cứu vật phẩm</h2><span class="badge badge-ok">${fmt(data.items.reduce((n, c) => n + c.list.length, 0))} vật phẩm</span></div>
+        <div class="guide-toolbar">
+          <input id="g-i-q" type="search" placeholder="Tìm theo tên hoặc công dụng..." autocomplete="off">
+          <select id="g-i-cat"><option value="">Mọi loại</option>${data.items.map((c, i) => `<option value="${i}">${esc(c.name)} (${c.list.length})</option>`).join("")}</select>
+        </div>
+        <div id="g-i-list"></div><div id="g-i-more" class="guide-more"></div>
+      </div>`;
+    const q = document.getElementById("g-i-q"), cat = document.getElementById("g-i-cat");
+    let shown = 80;
+    function render() {
+      const key = norm(q.value);
+      const rows = [];
+      data.items.forEach((c, i) => {
+        if (cat.value !== "" && Number(cat.value) !== i) return;
+        for (const it of c.list) if (!key || norm(it[0]).includes(key) || norm(it[1]).includes(key)) rows.push([c.name, it]);
+      });
+      document.getElementById("g-i-list").innerHTML = rows.length
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Nơi bán</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></td><td>${esc(it[1])}</td><td>${it[2] ? esc(it[2].join(", ")) : '<span class="guide-muted">—</span>'}</td></tr>`).join("")}</table>`
+        : '<div class="empty-state">Không có vật phẩm phù hợp.</div>';
+      document.getElementById("g-i-more").innerHTML = rows.length > shown ? `<button class="btn btn-sm btn-ghost" id="g-i-more-btn">Xem thêm (${rows.length - shown})</button>` : "";
+      const more = document.getElementById("g-i-more-btn");
+      if (more) more.onclick = () => { shown += 120; render(); };
+    }
+    [q, cat].forEach((el) => el.addEventListener("input", () => { shown = 80; render(); }));
+    render();
+  }
+
+  const DYNAMIC = { tuong: heroesView, "trang-bi": equipView, "tim-do": findView, "vat-pham": itemsView };
+
+  function currentTab() {
+    const h = (location.hash || "").replace("#", "");
+    return TABS.some((t) => t[0] === h) ? h : "bat-dau";
+  }
+
+  function show() {
+    const cur = currentTab();
+    tabsEl.innerHTML = TABS.map(([k, l]) => `<button type="button" class="pill-btn${k === cur ? " active" : ""}" data-tab="${k}">${esc(l)}</button>`).join("");
+    tabsEl.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+    if (SECTIONS[cur]) bodyEl.innerHTML = SECTIONS[cur]();
+    else if (data) DYNAMIC[cur]();
+    else bodyEl.innerHTML = '<div class="skeleton"></div>';
+  }
+
+  window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
+  show();
+  fetch("/src/portal/data/guide.json?v=20261214r637")
+    .then((r) => r.json())
+    .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
+    .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });
+})();

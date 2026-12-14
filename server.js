@@ -87,7 +87,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r636";
+const APP_VERSION = "r637";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -737,6 +737,9 @@ async function handleStatic(req, res, urlPath) {
     // keep raw
   }
 
+  if (cleanPath === "/huong-dan" || cleanPath === "/huong-dan/") {
+    cleanPath = "/huong-dan/index.html";
+  }
   if (cleanPath === "/dua-top" || cleanPath === "/dua-top/") {
     cleanPath = "/dua-top/index.html";
   }

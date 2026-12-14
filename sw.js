@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v20";
-const CODE_CACHE = "inu-code-v729";
+const CODE_CACHE = "inu-code-v730";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -117,6 +117,9 @@ const PAGE_ENTRY = new Map([
   ["/bang-xep-hang", "portal"],
   ["/bang-xep-hang/", "portal"],
   ["/bang-xep-hang/index.html", "portal"],
+  ["/huong-dan", "portal"],
+  ["/huong-dan/", "portal"],
+  ["/huong-dan/index.html", "portal"],
   ["/dua-top", "portal"],
   ["/dua-top/", "portal"],
   ["/dua-top/index.html", "portal"],

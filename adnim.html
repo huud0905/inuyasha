@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.137</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.138</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -12005,6 +12005,7 @@
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
               <td style="white-space:nowrap;">
+                <button class="btn btn-sm gc-edit" data-i="${i}" title="Sửa mô tả và hạn dùng">Sửa</button>
                 <button class="btn btn-sm gc-home" data-i="${i}">${g.showHome ? "Trang chủ: BẬT" : "Trang chủ: TẮT"}</button>
                 <button class="btn btn-sm gc-reset-usage" data-i="${i}" title="Đặt lại danh sách đã nhận trên TẤT CẢ máy chủ"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-refresh'/></svg> Reset lượt</button>
                 <button class="btn btn-sm btn-danger gc-del" data-i="${i}">Xóa</button>
@@ -12015,6 +12016,25 @@
 
         tb.querySelectorAll(".gc-en").forEach((el) => {
           el.addEventListener("change", () => { DASH.giftcodes[Number(el.dataset.i)].enabled = el.checked; });
+        });
+        tb.querySelectorAll(".gc-edit").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.i);
+            const target = DASH.giftcodes?.[idx];
+            if (!target) return;
+            const newName = prompt(`Mô tả của mã "${target.code}":`, target.name || "");
+            if (newName === null) return;
+            const newEnd = prompt("Hạn dùng (định dạng YYYY-MM-DD hoặc YYYY-MM-DD HH:mm:ss):", target.endDate || "2099-12-31 23:59:59");
+            if (newEnd === null) return;
+            let endVal = String(newEnd).trim() || "2099-12-31 23:59:59";
+            if (!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(endVal)) return toast("Ngày sai định dạng, ví dụ 2026-12-31 23:59:59", "err");
+            if (/^\d{4}-\d{2}-\d{2}$/.test(endVal)) endVal += " 23:59:59";
+            else if (/ \d{2}:\d{2}$/.test(endVal)) endVal += ":00";
+            withBusyButton(el, "Đang lưu...", async () => {
+              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, name: newName.trim() || g.name, endDate: endVal } : g);
+              await saveGiftcodesToServer(nextList);
+            }, { errPrefix: "Lỗi sửa Giftcode: " });
+          });
         });
         tb.querySelectorAll(".gc-home").forEach((el) => {
           el.addEventListener("click", () => {

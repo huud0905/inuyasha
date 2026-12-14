@@ -52,6 +52,12 @@
 /tai-khoan/*
   Cache-Control: no-cache, no-store, must-revalidate
 
+/huong-dan
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/huong-dan/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /su-kien
   Cache-Control: no-cache, no-store, must-revalidate
 
