@@ -2790,6 +2790,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         const stepAvatar = {};
         let matBlocked = false;
         let merge_mat = null;
+        let step_mat = null; // nguyên liệu tinh luyện (EquipStepUp) để tái sinh hoàn lại đúng
         if (!unlimited) {
           if (!mat_id) {
             return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Thiếu trang bị nguyên liệu để nâng cấp!") };
@@ -2835,6 +2836,9 @@ function handleRpcRequestInner(conn, rawBodyStr) {
               step: Number(cRes.row.step),
             };
           }
+          if (key === "equip.equipstepup") {
+            step_mat = Number(cRes.row.equip_model_id);
+          }
           const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
           if (mat_gold > 0) {
             gold += mat_gold;
@@ -2853,6 +2857,9 @@ function handleRpcRequestInner(conn, rawBodyStr) {
                   lv: Number(cRes.row.lv),
                   step: Number(cRes.row.step),
                 };
+              }
+              if (key === "equip.equipstepup") {
+                step_mat = Number(cRes.row.equip_model_id);
               }
               const mat_gold = Math.max(0, Number(cRes.row.gold || 0));
               if (mat_gold > 0) {
@@ -2885,6 +2892,30 @@ function handleRpcRequestInner(conn, rawBodyStr) {
             "UPDATE player_equips SET equip_model_id = ?, step = ? WHERE id = ? AND player_id = ?",
             [new_emid, new_step, eq_id, player_id]
           );
+
+          if (key === "equip.equipstepup" && step_mat) {
+            try {
+              const step_log = load_feature_state(conn, player_id, "equip_step_log", () => ({}));
+              const entries = Array.isArray(step_log[eq_id]) ? step_log[eq_id] : [];
+              entries.push({ ts: Math.floor(Date.now() / 1000), steps: 1, gold: spent_gold, mats: [{ model: step_mat, count: 1 }] });
+              if (entries.length > 20) {
+                const older = entries.splice(0, entries.length - 19);
+                const materials = new Map();
+                const combined = { ts: older[0].ts, steps: 0, gold: 0, mats: [] };
+                for (const entry of older) {
+                  combined.steps += entry.steps;
+                  combined.gold += entry.gold;
+                  for (const { model, count } of entry.mats) materials.set(model, (materials.get(model) || 0) + count);
+                }
+                combined.mats = Array.from(materials, ([model, count]) => ({ model, count }));
+                entries.unshift(combined);
+              }
+              step_log[eq_id] = entries;
+              save_feature_state(conn, player_id, "equip_step_log", step_log);
+            } catch {
+              // Lỗi lịch sử không chặn tiến bậc.
+            }
+          }
 
           if (key === "equip.equipcolorleadup" && (spent_gold > 0 || merge_mat)) {
             try {
