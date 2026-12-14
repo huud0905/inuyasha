@@ -546,9 +546,46 @@ export function alignWeeklyTopRankToMonday(conn, nowSec = nowTs()) {
   return changed;
 }
 
+// Nâng bảng quà cũ (chỉ KC theo mặc định đầu tiên) lên bảng mặc định mới (KC + Vàng + vật phẩm).
+// Chỉ đổi chiến dịch đang chờ mà bảng quà KHỚP CHÍNH XÁC mặc định cũ, nên không ghi đè bảng admin đã tự sửa.
+const LEGACY_KC_TIERS = {
+  level: [[1, 1, 50_000], [2, 2, 40_000], [3, 3, 30_000], [4, 4, 20_000], [5, 10, 10_000]],
+  fap: [[1, 1, 50_000], [2, 2, 40_000], [3, 3, 30_000], [4, 4, 20_000], [5, 10, 10_000]],
+  charge: [[1, 1, 100_000], [2, 2, 70_000], [3, 3, 50_000], [4, 5, 40_000], [6, 10, 25_000]],
+};
+
+function isLegacyKcTiers(tiers) {
+  return Object.entries(LEGACY_KC_TIERS).every(([key, expected]) => {
+    const list = tiers?.[key];
+    return Array.isArray(list) && list.length === expected.length && list.every((tier, i) => {
+      const [from, to, kc] = expected[i];
+      const resources = tier?.resources;
+      return tier.from === from && tier.to === to && Array.isArray(resources) && resources.length === 1
+        && Number(resources[0].ResourceTypeSub) === 1111 && Number(resources[0].Count ?? resources[0].Num) === kc;
+    });
+  });
+}
+
+export function upgradeLegacyTopRankTiers(conn) {
+  const campaigns = getTopRankCampaigns(conn);
+  let changed = 0;
+  const next = campaigns.map((campaign) => {
+    if (campaign.status !== "pending" || !isLegacyKcTiers(campaign.tiers)) return campaign;
+    changed += 1;
+    return { ...campaign, tiers: normalizeTiers(DEFAULT_TIERS) };
+  });
+  if (changed > 0) saveCampaigns(conn, next);
+  return changed;
+}
+
 // không tự kết toán; chỉ admin kết toán
 export function settleDueTopRankCampaigns(conn, nowSec = nowTs()) {
   const timestamp = readInt(nowSec);
+  try {
+    upgradeLegacyTopRankTiers(conn);
+  } catch (error) {
+    console.warn("Lỗi nâng bảng quà Đua Top:", error);
+  }
   try {
     alignWeeklyTopRankToMonday(conn, timestamp);
   } catch (error) {
