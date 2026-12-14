@@ -1,6 +1,7 @@
 import { loadCfg, loadItems, nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { recordRefundLedger } from "./refund_ledger.js";
+import { petHooks } from "./pet_talent_hook.js";
 import { getInvestRecord, clearInvestRecord } from "./resource_ledger.js";
 import {
   err,
@@ -2025,6 +2026,16 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
       merge_reward_dict(reward, _relation_by_level("PetStepRelation.json", step));
     } catch {
       // PetStepRelation table is optional in v600 configs
+    }
+  }
+
+  // Trùng sinh xóa Thiên Phú: hoàn đúng Nội Đan + vàng đã tiêu khi kích hoạt (như Tẩy Thiên Phú).
+  if (petHooks.talentRefund && Array.isArray(pet.TalentInfoList) && pet.TalentInfoList.length > 0) {
+    try {
+      const talentStr = petHooks.talentRefund(pet.TalentInfoList);
+      if (talentStr) merge_reward_dict(reward, parse_resource_str(talentStr));
+    } catch {
+      // Lỗi tính hoàn Thiên Phú không chặn trùng sinh.
     }
   }
 

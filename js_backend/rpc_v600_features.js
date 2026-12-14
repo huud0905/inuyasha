@@ -23,6 +23,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import * as mp from "./multiplayer_store.js";
 import { recordRefundLedger } from "./refund_ledger.js";
+import { petHooks } from "./pet_talent_hook.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
   load_feature_state,
@@ -202,6 +203,27 @@ function getLuaItems(filename) {
   const cfg = getLuaCfg(filename);
   return cfg && cfg.items ? cfg.items : {};
 }
+
+// Chuỗi tài nguyên đã tiêu khi kích hoạt các Thiên Phú (mỗi cấp trừ đúng perUseStr của nó).
+export function petTalentRefundString(talents) {
+  const models = getLuaItems("PetTalTreeModel.lua");
+  const totals = new Map();
+  for (const t of talents || []) {
+    const levels = Math.max(0, toInt(t.TalentNum, 0));
+    if (levels <= 0) continue;
+    const row = models[String(toInt(t.TalentID, 0))] || null;
+    const useStr = String(row?.perUseStr || "1605,16050096,50||1112,0,10000");
+    for (const part of useStr.split("||")) {
+      const [sub, model, count] = part.split(",").map((x) => toInt(x, 0));
+      if (!(count > 0) || !(sub > 0)) continue;
+      const key = `${sub},${model}`;
+      totals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (totals.get(key) || 0) + count * levels));
+    }
+  }
+  return Array.from(totals, ([k, n]) => `${k},${n}`).join("||");
+}
+
+petHooks.talentRefund = petTalentRefundString;
 
 function getLuaSingleCfg(filename) {
   const items = getLuaItems(filename);
@@ -940,12 +962,26 @@ function handlePet2(conn, playerId, method, data, ctx) {
       }
       const baseExp = toInt(petLvs[String(oldLv)]?.baseExpTotal, Math.max(0, (oldLv - 1) * 500));
       const refundExp = Math.max(500, Math.ceil(baseExp * Number(pm.expR ?? 1)));
+      // Hoàn ĐÚNG nguyên liệu đã tiêu khi kích hoạt Thiên Phú (Nội Đan + vàng theo perUseStr);
+      // trước đây chỉ hoàn vàng ước lượng nên mất toàn bộ Nội Đan.
+      let talentGold = 0;
+      const talentGoods = [];
+      if (usedTal > 0) {
+        for (const part of petTalentRefundString(pet.TalentInfoList).split("||")) {
+          const [sub, model, count] = part.split(",").map((x) => toInt(x, 0));
+          if (!(count > 0)) continue;
+          if (sub === 1112) talentGold += count;
+          else if (model > 0) talentGoods.push({ ResourceTypeSub: sub, GoodsModelId: model, ModelId: model, Num: count, Count: count });
+        }
+      }
+      const goldRefund = usedTal > 0 && talentGold <= 0 ? usedTal * 25000 : talentGold;
       rewards.push({
         PlayerAttr: [
-          { ResourceTypeSub: 1112, Num: Math.max(20000, usedTal * 25000) },
+          { ResourceTypeSub: 1112, Num: Math.max(20000, goldRefund) },
           { ResourceTypeSub: 2403, Num: refundExp },
         ],
       });
+      if (talentGoods.length > 0) rewards.push({ Goods: talentGoods });
       if (pm.rebornOutput && String(pm.rebornOutput) !== "0") {
         const rbOut = parse_resource_str_to_reward(String(pm.rebornOutput));
         if (Object.keys(rbOut).length > 0) {

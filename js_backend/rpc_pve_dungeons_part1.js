@@ -1197,6 +1197,26 @@ export function _bddinfo_equipshopexchange(conn, player_id, data, ctx) {
         return err("Đã đạt giới hạn đổi");
     }
 
+    // Đồ nộp phải đúng loại và đủ bậc (trước đây không kiểm tra, nhận bậc thấp cũng đổi được).
+    const shopRow = apk_full_parity_engine.resolve_bdd_equip_shop_row(item.Id ?? goods_id);
+    if (shopRow && shopRow.needModelId > 0 && !temp_unlimited_config.is_unlimited()) {
+        const needTotal = shopRow.needNum * count;
+        const counted = new Map();
+        for (const id of mat_ids) counted.set(String(id), (counted.get(String(id)) || 0) + 1);
+        let valid = 0;
+        for (const [eid, qty] of counted) {
+            const er = conn.execute(
+                "SELECT equip_model_id, step, stack_num FROM player_equips WHERE id = ? AND player_id = ?",
+                [eid, player_id],
+            ).fetchone();
+            if (!er) continue;
+            if (_as_int(er.equip_model_id ?? er[0]) !== shopRow.needModelId) continue;
+            if (_as_int(er.step ?? er[1]) < shopRow.needStep) continue;
+            valid += Math.min(qty, Math.max(1, _as_int(er.stack_num ?? er[2], 1)));
+        }
+        if (valid < needTotal) return err("Đồ nộp chưa đủ bậc hoặc sai loại!");
+    }
+
     const consumeAv = {};
     if (mat_ids.length > 0) {
         const qtyMap = aggregateConsumeQuantities(mat_ids);
@@ -1208,7 +1228,16 @@ export function _bddinfo_equipshopexchange(conn, player_id, data, ctx) {
     item.BuyCount = cur_buy + count;
     item.Num = item.BuyCount;
 
-    const reward_groups = apk_full_parity_engine.build_shop_item_grant_groups(item, count);
+    // Nhận ĐỦ mọi vật phẩm của dòng đổi (vd: đồ chính + 5 món đi kèm), không chỉ món đầu.
+    const reward_groups = shopRow && shopRow.output.length > 0
+        ? apk_full_parity_engine.flat_list_to_grant_groups(
+            shopRow.output.map((entry) => ({
+                ...entry,
+                Num: Math.min(Number.MAX_SAFE_INTEGER, _as_int(entry.Num ?? entry.Count ?? 1, 1) * count),
+                ...(entry.Count !== undefined ? { Count: Math.min(Number.MAX_SAFE_INTEGER, _as_int(entry.Count, 1) * count) } : {}),
+            })),
+        )
+        : apk_full_parity_engine.build_shop_item_grant_groups(item, count);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     if (consumeAv.EquipInfo) {
         avatar.EquipInfo = [...(avatar.EquipInfo || []), ...consumeAv.EquipInfo];

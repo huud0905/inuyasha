@@ -37,16 +37,20 @@ end
 
 local function fillDamageFromStats(result)
     if type(result) ~= "table" then return end
-    if (tonumber(result.damage) or 0) > 0 then return end
+    -- Lấy luôn tổng ST của phe ta trong bảng thống kê trận; nếu lớn hơn số engine báo thì dùng số này.
     local ok, stats = pcall(function()
         return BattleData and BattleData.getLastBattleStats and BattleData:getLastBattleStats()
     end)
-    if not ok or type(stats) ~= "table" or type(stats.ally) ~= "table" then return end
+    if not ok or type(stats) ~= "table" then return end
     local sum = 0
-    for _, e in pairs(stats.ally) do
-        if type(e) == "table" then sum = sum + math.max(0, tonumber(e.dmg) or 0) end
+    if type(stats.ally) == "table" then
+        for _, e in pairs(stats.ally) do
+            if type(e) == "table" then sum = sum + math.max(0, tonumber(e.dmg) or 0) end
+        end
     end
-    if sum > 0 then result.damage = sum end
+    local totals = stats.allyTotals
+    if type(totals) == "table" then sum = math.max(sum, tonumber(totals.dmg) or 0) end
+    if sum > (tonumber(result.damage) or 0) then result.damage = sum end
 end
 
 function BattleSettleLayer:ctor(result, type, callback, extraArgs)
@@ -635,7 +639,7 @@ function BattleSettleLayer:responseXSBZ(event)
         if event.Value.IsSuccess ~= nil and not isBattleSuccessVal(event.Value.IsSuccess) then
             self:addChild(require("Adventure.BattleLoseHintLayer").new(event, handler(self, self.onSettleLayerClose)))
         else
-            self:addChild(require("Adventure.BattleWinHintLayer").new(event,cache:getXSBZSkip() and event.Value.HurtValue or self.mFightResult.damage, handler(self, self.onSettleLayerClose), BattleType.eXSBZ))
+            self:addChild(require("Adventure.BattleWinHintLayer").new(event,cache:getXSBZSkip() and event.Value.HurtValue or math.max(tonumber(event.Value.HurtValue) or 0, tonumber(self.mFightResult.damage) or 0), handler(self, self.onSettleLayerClose), BattleType.eXSBZ))
         end
     else
         self:retryGetFightResult()

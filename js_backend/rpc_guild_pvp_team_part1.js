@@ -1706,10 +1706,15 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       Step: integer(get(entry, "Step", 2)),
       FSP: integer(get(entry, "FSP", get(entry, "FAP", 3000))),
     }));
-    const myShare = realShares.find((s) => String(s.PlayerId) === pidStr);
+    // Mỗi ngày chỉ chia sẻ một lính: qua ngày mới thì lượt chia sẻ cũ hết hiệu lực, nếu không client
+    // coi như vẫn đang chia sẻ (khóa chọn tướng khác, không làm được nhiệm vụ ngày).
+    const todayShare = Math.floor(_now() / 86400);
+    const foundShare = realShares.find((s) => String(s.PlayerId) === pidStr);
+    const myShare = foundShare && Math.floor(integer(foundShare.ShareTime, 0) / 86400) === todayShare ? foundShare : null;
+    const stateShareActive = !!state.ShareId && Math.floor(integer(state.ShareTime, 0) / 86400) === todayShare;
     return ok({
-      ShareId: myShare ? myShare.ShareId : (state.ShareId || ""),
-      ShareTime: myShare ? integer(myShare.ShareTime, _now()) : integer(state.ShareTime, 0),
+      ShareId: myShare ? myShare.ShareId : (stateShareActive && !foundShare ? state.ShareId : ""),
+      ShareTime: myShare ? integer(myShare.ShareTime, _now()) : (stateShareActive && !foundShare ? integer(state.ShareTime, 0) : 0),
       GuildShareInfo: normalized_shares,
       ShareList: normalized_shares,
       HeroShareList: normalized_shares,

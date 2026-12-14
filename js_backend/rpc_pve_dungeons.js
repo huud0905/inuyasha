@@ -1611,6 +1611,11 @@ function _xxbz_fight(conn, player_id, data, ctx) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
         const damagePerRound = fighters.reduce((sum, fighter) => sum + fighter.AP * 1.55 * 1.5, 0);
         const maxPlausible = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
+        // Client không gửi được ST (báo 0) nhưng trận đã đánh: ước lượng thận trọng (~10 hiệp) thay vì 0,
+        // nếu không người chơi mất lượt mà không nhận ST và quà. Ước lượng không vượt kỷ lục cũ quá nhiều.
+        if (hurt <= 0 && !isSkip) {
+            hurt = Math.max(1, Math.min(maxPlausible, Math.trunc(damagePerRound * 10)));
+        }
         if (hurt > maxPlausible) {
             console.warn("[FightVerify] xxbz damage clamped", { player_id, box_id, hurt, maxPlausible });
             hurt = Math.min(hurt, maxPlausible);

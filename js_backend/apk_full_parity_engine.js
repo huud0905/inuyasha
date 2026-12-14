@@ -868,6 +868,23 @@ export function get_bdd_wraith_shop_catalog() {
     return _bdd_shop_catalog("BddWraithShopRelation.json");
 }
 
+// Dòng đổi đồ Mộ Thần Binh: đầy đủ vật phẩm nhận (outResource) và đồ phải nộp (useEquip + bậc).
+export function resolve_bdd_equip_shop_row(shop_id) {
+    let rows = _list_rows("BddEquipShopRelation.json");
+    if (rows.length === 0) rows = Object.values(_dict_rows("BddEquipShopRelation.json"));
+    const row = rows.find((r) => _int(r && r.ID, -1) === _int(shop_id, -2));
+    if (!row) return null;
+    const output = _flat_list_from_parsed(_parse_res_full(row.outResource ?? ""));
+    const need = _flat_list_from_parsed(_parse_res_full(row.useEquip ?? ""));
+    const needEntry = need[0] ?? null;
+    return {
+        output,
+        needModelId: needEntry ? _int(_field(needEntry, "EquipModelId", "ModelId", "GoodsModelId", 0)) : 0,
+        needNum: needEntry ? Math.max(1, _int(_field(needEntry, "Num", "Count", 1), 1)) : 0,
+        needStep: _int(row.equipStepNum, 0),
+    };
+}
+
 export function get_bdd_equip_shop_catalog() {
     return _bdd_shop_catalog("BddEquipShopRelation.json");
 }

@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.140</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.141</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8074,16 +8074,13 @@
               <input class="tr-input tr-tier-input" type="number" min="1" step="1" placeholder="Đến" aria-label="Đến hạng" value="${esc(to)}">
             </div>
           </td>
-          <td><input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}"></td>
+          <td>
+            <input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}">
+            <input class="tr-input tr-extra-input" type="text" aria-label="Quà thêm (vàng, vật phẩm)" placeholder="Quà thêm: loại,mã,số||loại,mã,số" title="Mỗi quà dạng loại,mã,số lượng; nhiều quà cách nhau bằng ||. Ví dụ vàng: 1112,0,5000000 · vật phẩm: 1605,16050065,100 (Đan Chuyển Sinh)" value="${esc(extra.map(r => `${Number(r.ResourceTypeSub)},${Number(r.ModelId) || 0},${Number(r.Count ?? r.Num ?? 0)}`).join("||"))}" style="margin-top:4px;width:100%;font-size:11px;">
+            <small class="muted tr-extra-note" style="display:block;margin-top:2px;">${esc(extra.map(trExtraLabel).join(", "))}</small>
+          </td>
           <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
-        row.dataset.extra = JSON.stringify(extra);
-        if (extra.length) {
-          const note = document.createElement("small");
-          note.className = "muted";
-          note.textContent = "+ " + extra.map(trExtraLabel).join(", ");
-          row.cells[1].appendChild(note);
-        }
         row.querySelector("button").addEventListener("click", () => row.remove());
         return row;
       }
@@ -8303,13 +8300,23 @@
         const tiers = { level: [], fap: [], charge: [] };
         for (const [key, label] of Object.entries(trTierLabels)) {
           for (const [index, row] of Array.from($(`tr-tiers-${key}`).rows).entries()) {
-            const [from, to, count] = Array.from(row.querySelectorAll("input"), input => input.valueAsNumber);
+            const [from, to, count] = Array.from(row.querySelectorAll("input.tr-tier-input"), input => input.valueAsNumber);
             if (!Number.isSafeInteger(from) || from < 1 || !Number.isSafeInteger(to) || to < from) {
               toast(`${label}, dòng ${index + 1}: nhập hạng nguyên từ 1 và hạng đến phải lớn hơn hoặc bằng hạng từ`, "err");
               return;
             }
             let extra = [];
-            try { extra = JSON.parse(row.dataset.extra || "[]"); } catch { extra = []; }
+            const extraText = (row.querySelector(".tr-extra-input")?.value || "").trim();
+            if (extraText) {
+              for (const part of extraText.split("||")) {
+                const bits = part.split(",").map(x => Number(x.trim()));
+                if (bits.length !== 3 || bits.some(n => !Number.isSafeInteger(n)) || bits[0] <= 0 || bits[1] < 0 || bits[2] <= 0) {
+                  toast(`${label}, dòng ${index + 1}: quà thêm "${part.trim()}" sai dạng — cần loại,mã,số lượng (số nguyên dương)`, "err");
+                  return;
+                }
+                extra.push({ ResourceTypeSub: bits[0], ModelId: bits[1], Count: bits[2] });
+              }
+            }
             const kcCount = Number.isNaN(count) ? 0 : count;
             if (!Number.isSafeInteger(kcCount) || kcCount < 0 || (kcCount === 0 && !extra.length)) {
               toast(`${label}, dòng ${index + 1}: số Kim Cương phải là số nguyên lớn hơn 0 (hoặc có quà khác đi kèm)`, "err");
