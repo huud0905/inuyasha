@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.147</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.148</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8078,11 +8078,63 @@
             <input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}">
             <input class="tr-input tr-extra-input" type="text" aria-label="Quà thêm (vàng, vật phẩm)" placeholder="Quà thêm: loại,mã,số||loại,mã,số" title="Mỗi quà dạng loại,mã,số lượng; nhiều quà cách nhau bằng ||. Ví dụ vàng: 1112,0,5000000 · vật phẩm: 1605,16050065,100 (Đan Chuyển Sinh)" value="${esc(extra.map(r => `${Number(r.ResourceTypeSub)},${Number(r.ModelId) || 0},${Number(r.Count ?? r.Num ?? 0)}`).join("||"))}" style="margin-top:4px;width:100%;font-size:11px;">
             <small class="muted tr-extra-note" style="display:block;margin-top:2px;">${esc(extra.map(trExtraLabel).join(", "))}</small>
+            <button class="btn btn-sm tr-chip tr-pick-extra" type="button" style="margin-top:4px;">＋ Thêm quà</button>
           </td>
           <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
-        row.querySelector("button").addEventListener("click", () => row.remove());
+        row.querySelector(".tr-remove").addEventListener("click", () => row.remove());
+        row.querySelector(".tr-pick-extra").addEventListener("click", () => trOpenExtraPicker(row));
         return row;
+      }
+
+      // Chọn quà bằng bộ chọn trực quan (giống Quà sự kiện) rồi nối vào ô "Quà thêm" của dòng
+      let _trPickerModal = null, _trPickerTargetRow = null, _trPicker = null;
+      function trOpenExtraPicker(row) {
+        _trPickerTargetRow = row;
+        if (!_trPickerModal) {
+          const m = document.createElement("div");
+          m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;";
+          m.innerHTML = `<div style="background:var(--panel,#12172b);border:1px solid var(--border,#333);border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>Chọn quà thêm cho mốc này</b><button type="button" class="btn btn-sm tr-picker-close">Đóng ✕</button></div>
+            <div class="tr-picker-host"></div></div>`;
+          document.body.appendChild(m);
+          m.addEventListener("click", e => { if (e.target === m) m.style.display = "none"; });
+          m.querySelector(".tr-picker-close").addEventListener("click", () => { m.style.display = "none"; });
+          _trPickerModal = m;
+          _trPicker = createVisualGiftPicker(m.querySelector(".tr-picker-host"), {
+            defaultCategory: "currency",
+            addBtnLabel: "+ Thêm vào mốc",
+            onAdd(item) {
+              const r = _trPickerTargetRow;
+              if (!r) return;
+              const input = r.querySelector(".tr-extra-input");
+              const parts = (input.value || "").split("||").map(x => x.trim()).filter(Boolean);
+              const key = `${item.ResourceTypeSub},${item.ModelId}`;
+              const idx = parts.findIndex(p => p.split(",").slice(0, 2).join(",") === key);
+              if (idx >= 0) {
+                const old = Number(parts[idx].split(",")[2]) || 0;
+                parts[idx] = `${key},${old + item.Count}`;
+              } else {
+                parts.push(`${key},${item.Count}`);
+              }
+              input.value = parts.join("||");
+              const note = r.querySelector(".tr-extra-note");
+              if (note) {
+                const names = Array.from(parts, p => p);
+                note.dataset.names = (note.dataset.names ? note.dataset.names + "|" : "") + `${key}=${item.Name}`;
+                note.textContent = parts.map(p => {
+                  const [sub, mid, cnt] = p.split(",");
+                  const nm = (note.dataset.names.split("|").reverse().find(x => x.startsWith(`${sub},${mid}=`)) || "").split("=")[1];
+                  return trExtraLabel({ ResourceTypeSub: Number(sub), ModelId: Number(mid), Count: Number(cnt), Name: nm });
+                }).join(", ");
+              }
+              toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào mốc`);
+            },
+          });
+        } else {
+          _trPicker && _trPicker.refresh();
+        }
+        _trPickerModal.style.display = "flex";
       }
 
       function trSetEndAfter(days) {
