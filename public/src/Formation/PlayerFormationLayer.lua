@@ -736,7 +736,7 @@ function PlayerFormationLayer:playSlotHeroEffect()
     if self:slotIsOpen(self.mSelectedIndex) and self:slotHaveHero(self.mSelectedIndex) then
         local staySound, chatText
         local fashionModelId = self.mFormationInfo.PlayerInfo.FashionModelId
-        if self.mSelectedIndex == 1 and fashionModelId then
+        if self.mSelectedIndex == 1 and fashionModelId and fashionModelId ~= 0 and FashionModel.items[fashionModelId] then
             local tempModel = FashionModel.items[fashionModelId]
             staySound = tempModel and tempModel.staySound
             chatText = tempModel and tempModel.chatText
