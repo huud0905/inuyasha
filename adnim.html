@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.152</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.153</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3833,6 +3833,8 @@
             <div class="tr-actions">
               <button class="btn btn-gold tr-save" id="tr-save-btn" type="button">Tạo chiến dịch</button>
               <button class="btn btn-sm tr-secondary" id="tr-reload-btn" type="button">Tải lại</button>
+              <button class="btn btn-sm tr-secondary" id="tr-copy-btn" type="button" title="Sao chép toàn bộ mốc quà để dán sang máy chủ khác">Sao chép quà</button>
+              <button class="btn btn-sm tr-secondary" id="tr-paste-btn" type="button" title="Dán mốc quà đã sao chép từ máy chủ khác (thay thế bảng hiện tại)">Dán quà</button>
             </div>
             <div class="tr-campaigns" id="tr-list"></div>
           </section>
@@ -7470,6 +7472,15 @@
               const firstErr = results.find((r) => r.status === "rejected");
               throw firstErr?.reason || new Error("Thao tác thất bại trên tất cả máy chủ!");
             }
+            const okCount = results.filter((r) => r.status === "fulfilled").length;
+            if (firstOk.value && typeof firstOk.value === "object") {
+              firstOk.value._syncedClusters = okCount;
+              firstOk.value._totalClusters = clusters.length;
+            }
+            if (okCount < clusters.length) {
+              const failed = clusters.filter((_, i) => results[i].status === "rejected").map((c) => c.label || c.url).join(", ");
+              toast(`Chỉ áp dụng được ${okCount}/${clusters.length} máy chủ. Lỗi ở: ${failed}`, "err");
+            }
             return firstOk.value;
           }
 
@@ -8161,6 +8172,47 @@
         _trPickerModal.style.display = "flex";
       }
 
+      // Sao chép / dán toàn bộ mốc quà giữa các máy chủ (mỗi máy chủ có admin riêng)
+      function trCollectTiersRaw() {
+        const out = {};
+        for (const key of Object.keys(trTierLabels)) {
+          out[key] = Array.from($(`tr-tiers-${key}`).rows).map(row => {
+            const [from, to] = Array.from(row.querySelectorAll("input.tr-tier-input"), input => input.valueAsNumber);
+            return { from, to, resources: (row._items || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Math.trunc(Number(r.Count)) })) };
+          });
+        }
+        return out;
+      }
+      function trApplyTiersRaw(data) {
+        for (const key of Object.keys(trTierLabels)) {
+          const tbody = $(`tr-tiers-${key}`);
+          while (tbody.rows.length) tbody.deleteRow(0);
+          for (const tier of data[key] || []) {
+            const row = trAddTier(key, { from: tier.from, to: tier.to });
+            row._items = (tier.resources || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Number(r.Count) || 0 }));
+            trRenderSlots(row);
+            void trResolveItemMeta(row);
+          }
+        }
+      }
+      $("tr-copy-btn")?.addEventListener("click", async () => {
+        const text = "INU_TOPRANK_TIERS:" + JSON.stringify(trCollectTiersRaw());
+        try { await navigator.clipboard.writeText(text); toast("Đã sao chép mốc quà. Sang máy chủ khác bấm \"Dán quà\"."); }
+        catch { window.prompt("Sao chép đoạn mã này (Ctrl+C):", text); }
+      });
+      $("tr-paste-btn")?.addEventListener("click", async () => {
+        let text = "";
+        try { text = await navigator.clipboard.readText(); } catch { text = window.prompt("Dán đoạn mã đã sao chép vào đây:") || ""; }
+        text = String(text || "").trim();
+        if (!text.startsWith("INU_TOPRANK_TIERS:")) { toast("Không thấy mã quà hợp lệ. Hãy bấm \"Sao chép quà\" ở máy chủ nguồn trước.", "err"); return; }
+        let data;
+        try { data = JSON.parse(text.slice("INU_TOPRANK_TIERS:".length)); } catch { toast("Mã quà bị lỗi, hãy sao chép lại.", "err"); return; }
+        if (!data || typeof data !== "object") { toast("Mã quà không hợp lệ.", "err"); return; }
+        if (!confirm("Thay toàn bộ mốc quà đang hiển thị bằng mốc quà đã sao chép?")) return;
+        trApplyTiersRaw(data);
+        toast("Đã dán mốc quà. Kiểm tra lại rồi bấm \"Tạo chiến dịch\" để lưu.");
+      });
+
       function trSetEndAfter(days) {
         const startMs = trParseInputTime($("tr-start").value);
         if (!Number.isFinite(startMs)) {
@@ -8292,8 +8344,24 @@
               const settling = action === "settle";
               if (!confirm(settling ? `Kết toán chiến dịch "${name}" và gửi quà vào Khu Quà ngay bây giờ?\nSau khi kết toán chiến dịch bị KHÓA, không thể gửi lại.` : `Xóa chiến dịch "${name}"?`)) return;
               try {
-                await api("events/toprank", { method: "POST", body: { action, id } });
-                toast(settling ? "Đã kết toán chiến dịch" : "Đã xóa chiến dịch");
+                if (ALL_CLUSTERS_MODE && getKnownClusters().length > 1) {
+                  // Mã chiến dịch mỗi máy chủ khác nhau: tìm chiến dịch cùng tên + giờ bắt đầu ở từng máy chủ
+                  const ref = res.campaigns[Number(button.dataset.trIndex)];
+                  let okCount = 0; const clusters = getKnownClusters();
+                  for (const cl of clusters) {
+                    try {
+                      const lst = await apiAt(cl.url, "events/toprank");
+                      const match = (lst.campaigns || []).find(c => c.name === ref.name && c.startSec === ref.startSec);
+                      if (!match) continue;
+                      await apiAt(cl.url, "events/toprank", { method: "POST", body: { action, id: match.id } });
+                      okCount++;
+                    } catch {}
+                  }
+                  toast(`${settling ? "Đã kết toán" : "Đã xóa"} trên ${okCount}/${clusters.length} máy chủ`, okCount < clusters.length ? "err" : undefined);
+                } else {
+                  await api("events/toprank", { method: "POST", body: { action, id } });
+                  toast(settling ? "Đã kết toán chiến dịch" : "Đã xóa chiến dịch");
+                }
                 await trLoad();
               } catch (err) { toast("Lỗi: " + err.message, "err"); }
             });
@@ -8417,8 +8485,10 @@
           return;
         }
         try {
-          await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
-          toast("Đã tạo chiến dịch Đua Top");
+          const saved = await api("events/toprank", { method: "POST", body: { action: "save", campaign } });
+          toast(ALL_CLUSTERS_MODE && saved?._totalClusters > 1
+            ? `Đã tạo chiến dịch Đua Top trên ${saved._syncedClusters}/${saved._totalClusters} máy chủ`
+            : "Đã tạo chiến dịch Đua Top");
           await trLoad();
         } catch (err) { toast("Lỗi: " + err.message, "err"); }
       });
@@ -12415,7 +12485,7 @@
       if (!sel) return;
       const curBase = normalizeClusterUrl(API_BASE || defaultApiBase || location.origin);
       const clusters = getKnownClusters();
- const allOpt = "";
+ const allOpt = clusters.length > 1 ? `<option value="__all__"${ALL_CLUSTERS_MODE ? " selected" : ""}>★ Tất cả máy chủ (áp dụng cùng lúc)</option>` : "";
       const clusterOpts = clusters
  .map((c) =>`<option value="${esc(c.url)}"${!ALL_CLUSTERS_MODE && c.url === curBase ? "selected": ""}>${esc(c.label)}</option>`)
         .join("");
