@@ -932,7 +932,12 @@ export function buildRealOpponentFightInfo(
 
   const unlimitedRounds = mode === "pvp" || mode === "pvp_inter" || mode === "pvp_inter_top" || mode === "gddh";
   const heroes12 = [...mySlots6, ...enemySlots6];
-  const isWin = simulateQuickPvpTeams(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
+  // simulateQuickPvpTeams chỉ là mô phỏng thô (không có kỹ năng/sủng vật/bộ trang bị) nên có thể xử thua
+  // khi lực chiến hơn gấp đôi, trong khi trận phát lại ở client thắng rõ ràng. Khi chênh lực chiến áp đảo
+  // (>= 1.5 lần) thì tin lực chiến thật và xử thắng, để client và server không mâu thuẫn.
+  const quickWin = simulateQuickPvpTeams(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds });
+  const decisiveFapLead = enemyFap > 0 && myFap >= enemyFap * 1.5 && enemyTeam.hasRealTeam;
+  const isWin = quickWin || decisiveFapLead;
   const winInt = isWin ? 1 : 0;
   const fixedRandNum = extraOpts && Number.isFinite(Number(extraOpts.randNum)) && Number(extraOpts.randNum) > 0
     ? Math.trunc(Number(extraOpts.randNum))
