@@ -747,6 +747,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       spendAv = spent || {};
     }
     const splitAv = {};
+    const talentsBeforeReset = (pet.TalentInfoList || []).map((t) => ({ ...t }));
+    const talModelsForRefund = getLuaItems("PetTalTreeModel.lua");
     splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
     pet.Num = 1;
     pet.TalentInfoList = [];
@@ -755,14 +757,30 @@ function handlePet2(conn, playerId, method, data, ctx) {
     pet.CanUseTalNum = Math.min(Number.MAX_SAFE_INTEGER, Math.max(toInt(pet.TotalNum, 0), toInt(pet.CanUseTalNum, 0) + refunded));
     pet.TotalNum = pet.CanUseTalNum;
     save_feature_state(conn, playerId, "pet", petState);
-    const goodsNum = Math.min(Number.MAX_SAFE_INTEGER, refunded * 100);
-    const reward = {
-      PlayerAttr: [
-        { ResourceTypeSub: 2404, Num: Math.min(Number.MAX_SAFE_INTEGER, refunded * 50) },
-        { ResourceTypeSub: 1112, Num: Math.min(Number.MAX_SAFE_INTEGER, refunded * 25000) },
-      ],
-      Goods: [{ ResourceTypeSub: 1605, GoodsModelId: 16050096, ModelId: 16050096, Num: goodsNum, Count: goodsNum }],
-    };
+    // Hoàn lại CHÍNH XÁC những gì đã trừ khi kích hoạt: mỗi cấp thiên phú đã trừ đúng perUseStr của nó
+    // (cùng chuỗi mặc định với activetal). Không dùng số hoàn cố định.
+    const refundTotals = new Map();
+    for (const t of (talentsBeforeReset || [])) {
+      const levels = Math.max(0, toInt(t.TalentNum, 0));
+      if (levels <= 0) continue;
+      const row = talModelsForRefund[String(toInt(t.TalentID, 0))] || null;
+      const useStr = String(row?.perUseStr || "1605,16050096,50||1112,0,10000");
+      for (const part of useStr.split("||")) {
+        const [sub, model, count] = part.split(",").map((x) => toInt(x, 0));
+        if (!(count > 0) || !(sub > 0)) continue;
+        const key = `${sub},${model}`;
+        refundTotals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (refundTotals.get(key) || 0) + count * levels));
+      }
+    }
+    const reward = { PlayerAttr: [], Goods: [] };
+    for (const [key, total] of refundTotals) {
+      const [sub, model] = key.split(",").map((x) => toInt(x, 0));
+      if (model > 0) {
+        reward.Goods.push({ ResourceTypeSub: sub, GoodsModelId: model, ModelId: model, Num: total, Count: total });
+      } else {
+        reward.PlayerAttr.push({ ResourceTypeSub: sub, Num: total });
+      }
+    }
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, spendAv);
     mergeAvatarDiff(av, splitAv);
