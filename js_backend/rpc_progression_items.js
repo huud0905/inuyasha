@@ -1673,8 +1673,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       }
       const validated_material_ids = [];
       if (!isUnlimStep) {
-        const ifSub = arg(data, 2, false) === true || _int(arg(data, 2, 0)) === 1;
-        if (ifSub) {
+        // Quy ước client (TreasureExtraLayer): tham số thứ 3 = 1 → dùng THẺ cùng tên thay thế;
+        // = 0 → dùng Đá Tinh Hoa (nguyên liệu chính). Trước đây server hiểu ngược nên chọn đá lại đòi thẻ.
+        const useCards = arg(data, 2, false) === true || _int(arg(data, 2, 0)) === 1;
+        if (!useCards) {
           for (const part of asString(relation.upUseBaseSubStr || "").split("||")) {
             const fields = part.split(",").map((field) => field.trim());
             if (fields.length >= 3 && fields[0] === "1605") {
