@@ -3682,6 +3682,20 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key === "gddh.onekeychallenge") {
     const state = load_feature_state(conn, playerId, "gddh", () => ({}));
     const unlimited = temp_unlimited_config.is_unlimited();
+    // Hồi lượt tự nhiên (1 lượt/giờ, tối đa 10) giống màn hình hiển thị; trước đây đọc số lượt cũ chưa hồi nên báo hết lượt dù UI hiện 10/10.
+    if (!unlimited) {
+      const nowSecG = Math.floor(Date.now() / 1000);
+      let curRc = toInt(state.RankCount, 10);
+      if (curRc < 10) {
+        const lastRec = toInt(state.LastRecoveTime, nowSecG);
+        const rec = Math.floor(Math.max(0, nowSecG - lastRec) / 3600);
+        if (rec > 0) {
+          curRc = Math.min(10, curRc + rec);
+          state.LastRecoveTime = lastRec + rec * 3600;
+          state.RankCount = curRc;
+        }
+      }
+    }
     let n = unlimited ? 5 : Math.max(0, toInt(state.RankCount, 10));
     if (n <= 0) return err("Không đủ lượt khiêu chiến Võ Đấu");
 
@@ -3698,7 +3712,11 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const addIntegral = 10 * n;
     state.Integral = toInt(state.Integral, 100) + addIntegral;
     state.GDDHCoin = toInt(state.GDDHCoin, 500) + 2 * n;
-    if (!unlimited) state.RankCount = toInt(state.RankCount, 10) - n;
+    if (!unlimited) {
+      const before = toInt(state.RankCount, 10);
+      if (before >= 10 && before - n < 10) state.LastRecoveTime = Math.floor(Date.now() / 1000);
+      state.RankCount = before - n;
+    }
 
     const vnDay = Math.floor((Math.floor(Date.now() / 1000) + 25200) / 86400);
     if (toInt(state.DailyAttackDay, 0) !== vnDay) {
