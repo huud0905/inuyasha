@@ -16,3 +16,15 @@
 .guide-table th,.guide-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top}
 .guide-more{margin-top:10px}
 @media(max-width:640px){.guide-toolbar input,.guide-toolbar select{min-width:0;flex:1 1 100%}}
+.g-img{object-fit:contain;border-radius:8px;background:rgba(255,255,255,.05);flex:none}
+.g-img-ph{display:inline-block;border-radius:8px;background:rgba(255,255,255,.04);flex:none}
+.g-hero{border:2px solid rgba(255,255,255,.2)}
+.g-q3{border-color:#6ab7ff}.g-q4{border-color:#c58bff}.g-q5{border-color:#ffa94d}.g-q6,.g-q7,.g-q8{border-color:#ff6b6b}
+.guide-card-img{display:flex;gap:12px;align-items:flex-start}
+.guide-card-main{min-width:0;flex:1}
+.g-pieces{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}
+.g-piece{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem}
+.g-shop-items{display:flex;flex-wrap:wrap;gap:8px}
+.g-shop-item{display:flex;flex-direction:column;align-items:center;gap:2px;width:68px;text-align:center}
+.g-shop-item small{font-size:.66rem;line-height:1.2;word-break:break-word}
+.g-cell-item{display:flex;gap:10px;align-items:center;min-width:180px}

@@ -11,6 +11,14 @@ const cfg = (n) => {
 };
 const lua = (n) => fs.readFileSync(path.join(ROOT, "public/src/Config", n + ".lua"), "utf8");
 
+const UI_FILES = new Set(fs.readdirSync(path.join(ROOT, "public/res/ui")));
+// Trả về tên file ảnh trong public/res/ui nếu tồn tại (thử pic, rồi dj_pic).
+const imgOf = (pic) => {
+  const p = String(pic ?? "").trim();
+  if (!p || p === "0") return "";
+  for (const c of [p + ".png", "dj_" + p + ".png", p + ".jpg"]) if (UI_FILES.has(c)) return c;
+  return "";
+};
 const COLOR = { 1: "Trắng", 2: "Lục", 3: "Lam", 4: "Tím", 5: "Cam", 6: "Đỏ 6★", 7: "Đỏ 7★", 8: "Đỏ 8★" };
 const ROLE = { 1: "Công", 2: "Thủ", 3: "Hỗ trợ" };
 const quality = Object.fromEntries(cfg("QualityModel").map((q) => [q.ID, q]));
@@ -68,7 +76,7 @@ for (const tiers of groupRel) {
     name: pieces[0].name.split("-")[0].trim(),
     color: pieces[0].colorLV,
     colorName: COLOR[pieces[0].colorLV] || String(pieces[0].colorLV),
-    pieces: pieces.map((p) => ({ slot: SLOT[p.typeID] || String(p.typeID), name: p.name, id: p.ID })),
+    pieces: pieces.map((p) => ({ slot: SLOT[p.typeID] || String(p.typeID), name: p.name, id: p.ID, img: imgOf(p.pic) })),
     bonus,
     scoreAtk: Math.round(score(ATTACK_KEYS)),
     scoreDef: Math.round(score(DEFENSE_KEYS)),
@@ -89,6 +97,7 @@ for (const h of cfg("HeroModel")) {
   heroes.push({
     id: h.ID, name: h.name, star: q.starLV || h.starNum, color: q.colorLV || 0,
     colorName: COLOR[q.colorLV] || "", role, roleName: ROLE[role] || "",
+    img: imgOf(h.smallPic),
     intro: (h.intro || "").slice(0, 160),
     frag: frag ? { name: frag.name, need: frag.need, shops: shopOf.get(String(frag.id)) || [] } : null,
     bestSets: best,
@@ -98,6 +107,7 @@ heroes.sort((a, b) => b.color - a.color || a.name.localeCompare(b.name, "vi"));
 
 // --- Vật phẩm (từ file tra cứu có sẵn)
 const txt = fs.readFileSync(path.join(ROOT, ".agent_tasks/vat_pham/Danh_sach_vat_pham.txt"), "utf8").replace(/^\uFEFF/, "");
+const goodsById = new Map(goods.map((g) => [g.ID, g]));
 const idByName = new Map();
 for (const g of goods) if (g.name && !idByName.has(g.name)) idByName.set(g.name, g.ID);
 const items = [];
@@ -109,16 +119,17 @@ for (const line of txt.split(/\r?\n/)) {
   if (i && cat) {
     const gid = idByName.get(i[1]);
     const sh = gid ? shopOf.get(String(gid)) : null;
-    cat.list.push(sh && sh.length ? [i[1], i[2], sh] : [i[1], i[2]]);
+    const g = gid ? goodsById.get(gid) : null;
+    cat.list.push([i[1], i[2], sh && sh.length ? sh : 0, g ? imgOf(g.pic) : ""]);
   }
 }
 
 const nameById = new Map(goods.map((g) => [String(g.ID), g.name]));
 const shopStock = SHOPS.map(([file, label]) => {
   const ids = [...new Set(lua(file).match(/\b1[0-9]{7}\b/g) || [])];
-  return { name: label, items: ids.map((id) => nameById.get(id)).filter(Boolean) };
+  return { name: label, items: ids.map((id) => [nameById.get(id), imgOf(goodsById.get(Number(id))?.pic)]).filter((x) => x[0]) };
 });
 
-const out = { v: 1, shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
+const out = { v: 2, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
 fs.writeFileSync(path.join(ROOT, "src/portal/data/guide.json"), JSON.stringify(out));
 console.log("heroes", heroes.length, "withFrag", heroes.filter((h) => h.frag).length, "withShop", heroes.filter((h) => h.frag?.shops.length).length, "sets", sets.length, "items", items.reduce((n, c) => n + c.list.length, 0));

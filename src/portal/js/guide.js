@@ -16,6 +16,9 @@
     ["vat-pham", "Tra Vật Phẩm"],
   ];
 
+  const imgUrl = (f) => (data && f ? data.imgBase + f : "");
+  // Ảnh game; ẩn nếu lỗi tải để không vỡ bố cục.
+  const pic = (f, size, cls) => f ? `<img class="g-img ${cls || ""}" src="${esc(imgUrl(f))}" width="${size}" height="${size}" loading="lazy" alt="" onerror="this.style.visibility='hidden'">` : `<span class="g-img-ph" style="width:${size}px;height:${size}px"></span>`;
   const fmt = (n) => Number(n).toLocaleString("vi-VN");
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 
@@ -135,12 +138,15 @@
       ? `<div><small>Mảnh: <b>${esc(h.frag.name)}</b> — đủ ${fmt(h.frag.need)} mảnh đổi tướng</small></div>` +
         `<div><small>Nơi bán mảnh: ${h.frag.shops.length ? esc(h.frag.shops.join(", ")) : "chưa thấy bán trong cửa hàng nào; thử Quà Chọn Mảnh hoặc sự kiện"}</small></div>`
       : `<div><small class="guide-muted">Không đổi bằng mảnh thường.</small></div>`;
-    return `<div class="guide-card">
+    return `<div class="guide-card guide-card-img">
+      ${pic(h.img, 72, "g-hero g-q" + h.color)}
+      <div class="guide-card-main">
       <h4 class="gc-${h.color}">${esc(h.name)}</h4>
       <span class="guide-chip gc-${h.color}">${esc(h.colorName)} · ${h.star}★</span><span class="guide-chip">${esc(h.roleName || "—")}</span>
       <div><small class="guide-muted">${esc(h.intro)}</small></div>
       ${frag}
       ${h.role ? `<div><small>Bộ trang bị gợi ý: ${topSetsFor(h.role).map((s) => esc(s.name)).join(", ")}</small></div>` : ""}
+      </div>
     </div>`;
   }
 
@@ -163,7 +169,8 @@
   function setCard(s) {
     return `<div class="guide-card">
       <h4 class="gc-${s.color}">${esc(s.name)} <small>(${esc(s.colorName)})</small></h4>
-      <div><small>${s.pieces.map((p) => esc(p.slot + ": " + p.name)).join("<br>")}</small></div>
+      <div class="g-pieces">${s.pieces.map((p) => `<span class="g-piece">${pic(p.img, 52)}<small>${esc(p.slot)}</small></span>`).join("")}</div>
+      <div><small>${s.pieces.map((p) => esc(p.name)).join(" · ")}</small></div>
       ${s.bonus.map((b) => `<div><b>${b.need} món:</b> <small>${b.stats.map((x) => esc(x.label) + " +" + fmt(x.v)).join(", ")}</small></div>`).join("")}
     </div>`;
   }
@@ -179,7 +186,7 @@
       </div>
       <div class="card">
         <div class="card-head"><h2>Các cửa hàng</h2></div>
-        <div class="guide-grid">${data.shopStock.filter((s) => s.items.length).map((s) => `<div class="guide-card"><h4>${esc(s.name)}</h4><small>${s.items.map(esc).join(" · ")}</small></div>`).join("")}</div>
+        <div class="guide-grid">${data.shopStock.filter((s) => s.items.length).map((s) => `<div class="guide-card"><h4>${esc(s.name)}</h4><div class="g-shop-items">${s.items.map((it) => `<span class="g-shop-item" title="${esc(it[0])}">${pic(it[1], 40)}<small>${esc(it[0])}</small></span>`).join("")}</div></div>`).join("")}</div>
       </div>
       <div class="card">
         <div class="card-head"><h2>Nguồn khác</h2></div>
@@ -195,11 +202,11 @@
       const k = norm(q.value);
       if (!k) { out.innerHTML = ""; return; }
       const hits = [];
-      for (const s of data.shopStock) for (const n of s.items) if (norm(n).includes(k)) hits.push([n, s.name]);
-      const by = new Map();
-      for (const [n, s] of hits) by.set(n, (by.get(n) || []).concat(s));
+      for (const s of data.shopStock) for (const [n, im] of s.items) if (norm(n).includes(k)) hits.push([n, s.name, im]);
+      const by = new Map(), imgs = new Map();
+      for (const [n, s, im] of hits) { by.set(n, (by.get(n) || []).concat(s)); imgs.set(n, im); }
       out.innerHTML = by.size
-        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Nơi bán</th></tr>${[...by].slice(0, 40).map(([n, s]) => `<tr><td>${esc(n)}</td><td>${esc([...new Set(s)].join(", "))}</td></tr>`).join("")}</table>`
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Nơi bán</th></tr>${[...by].slice(0, 40).map(([n, s]) => `<tr><td class="g-cell-item">${pic(imgs.get(n), 36)}<span>${esc(n)}</span></td><td>${esc([...new Set(s)].join(", "))}</td></tr>`).join("")}</table>`
         : '<div class="empty-state">Không thấy vật phẩm này trong cửa hàng nào; có thể rơi từ rương, ải hoặc sự kiện.</div>';
     });
   }
@@ -225,7 +232,7 @@
         for (const it of c.list) if (!key || norm(it[0]).includes(key) || norm(it[1]).includes(key)) rows.push([c.name, it]);
       });
       document.getElementById("g-i-list").innerHTML = rows.length
-        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Nơi bán</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></td><td>${esc(it[1])}</td><td>${it[2] ? esc(it[2].join(", ")) : '<span class="guide-muted">—</span>'}</td></tr>`).join("")}</table>`
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Nơi bán</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td class="g-cell-item">${pic(it[3], 44)}<span><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></span></td><td>${esc(it[1])}</td><td>${it[2] ? esc(it[2].join(", ")) : '<span class="guide-muted">—</span>'}</td></tr>`).join("")}</table>`
         : '<div class="empty-state">Không có vật phẩm phù hợp.</div>';
       document.getElementById("g-i-more").innerHTML = rows.length > shown ? `<button class="btn btn-sm btn-ghost" id="g-i-more-btn">Xem thêm (${rows.length - shown})</button>` : "";
       const more = document.getElementById("g-i-more-btn");
@@ -253,7 +260,7 @@
 
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
-  fetch("/src/portal/data/guide.json?v=20261214r637")
+  fetch("/src/portal/data/guide.json?v=20261214r638")
     .then((r) => r.json())
     .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
     .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });
