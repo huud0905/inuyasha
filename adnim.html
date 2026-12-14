@@ -3607,7 +3607,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.148</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.149</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3792,7 +3792,7 @@
                 <h3 class="tr-panel-title" id="tr-level-title"><span class="tr-panel-icon" aria-hidden="true">🏆</span>Top Cấp</h3>
                 <div class="tr-table-wrap">
                   <table class="tr-table" aria-labelledby="tr-level-title">
-                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Quà thưởng</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
                     <tbody id="tr-tiers-level"></tbody>
                   </table>
                 </div>
@@ -3803,7 +3803,7 @@
                 <h3 class="tr-panel-title" id="tr-fap-title"><span class="tr-panel-icon" aria-hidden="true">⚔️</span>Top Lực Chiến</h3>
                 <div class="tr-table-wrap">
                   <table class="tr-table" aria-labelledby="tr-fap-title">
-                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Quà thưởng</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
                     <tbody id="tr-tiers-fap"></tbody>
                   </table>
                 </div>
@@ -3814,7 +3814,7 @@
                 <h3 class="tr-panel-title" id="tr-charge-title"><span class="tr-panel-icon" aria-hidden="true">💎</span>Top Nạp</h3>
                 <div class="tr-table-wrap">
                   <table class="tr-table" aria-labelledby="tr-charge-title">
-                    <thead><tr><th scope="col">Hạng</th><th scope="col">Kim Cương</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
+                    <thead><tr><th scope="col">Hạng</th><th scope="col">Quà thưởng</th><th scope="col" aria-label="Thao tác"></th></tr></thead>
                     <tbody id="tr-tiers-charge"></tbody>
                   </table>
                 </div>
@@ -8063,9 +8063,24 @@
         return `${n} × ${r.Name || r.ModelId || r.ResourceTypeSub}`;
       };
 
-      function trAddTier(key, { from = "", to = "", count = "", extra = [] } = {}) {
+      function trRenderSlots(row) {
+        const box = row.querySelector(".tr-slots");
+        const items = row._items || [];
+        box.innerHTML = items.length
+          ? items.map((r, i) => renderGiftSlotHtml(r, i, { delClass: "tr-slot-del" })).join("")
+          : '<span class="muted" style="font-size:12px;">Chưa có quà</span>';
+        box.querySelectorAll(".tr-slot-del").forEach(b => {
+          b.addEventListener("click", () => { row._items.splice(Number(b.dataset.i), 1); trRenderSlots(row); });
+        });
+      }
+
+      function trAddTier(key, { from = "", to = "", count = 0, extra = [] } = {}) {
         const row = $(`tr-tiers-${key}`).insertRow();
-        // Phần lưu đọc input theo thứ tự: từ, đến, Kim Cương.
+        row._items = [
+          ...(Number(count) > 0 ? [{ ResourceTypeSub: 1111, ModelId: 0, Count: Number(count) }] : []),
+          ...extra.map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Number(r.Count ?? r.Num ?? 0) })),
+        ];
+        // Phần lưu đọc input theo thứ tự: từ, đến. Quà nằm trong row._items.
         row.innerHTML = `
           <td>
             <div class="tr-rank-range">
@@ -8075,19 +8090,18 @@
             </div>
           </td>
           <td>
-            <input class="tr-input tr-tier-input" type="number" min="1" step="1" aria-label="Kim Cương" value="${esc(count)}">
-            <input class="tr-input tr-extra-input" type="text" aria-label="Quà thêm (vàng, vật phẩm)" placeholder="Quà thêm: loại,mã,số||loại,mã,số" title="Mỗi quà dạng loại,mã,số lượng; nhiều quà cách nhau bằng ||. Ví dụ vàng: 1112,0,5000000 · vật phẩm: 1605,16050065,100 (Đan Chuyển Sinh)" value="${esc(extra.map(r => `${Number(r.ResourceTypeSub)},${Number(r.ModelId) || 0},${Number(r.Count ?? r.Num ?? 0)}`).join("||"))}" style="margin-top:4px;width:100%;font-size:11px;">
-            <small class="muted tr-extra-note" style="display:block;margin-top:2px;">${esc(extra.map(trExtraLabel).join(", "))}</small>
+            <div class="gift-slot-grid tr-slots"></div>
             <button class="btn btn-sm tr-chip tr-pick-extra" type="button" style="margin-top:4px;">＋ Thêm quà</button>
           </td>
           <td><button class="btn btn-sm tr-remove" type="button" aria-label="Xóa dòng">✕</button></td>
         `;
         row.querySelector(".tr-remove").addEventListener("click", () => row.remove());
         row.querySelector(".tr-pick-extra").addEventListener("click", () => trOpenExtraPicker(row));
+        trRenderSlots(row);
         return row;
       }
 
-      // Chọn quà bằng bộ chọn trực quan (giống Quà sự kiện) rồi nối vào ô "Quà thêm" của dòng
+      // Chọn quà bằng bộ chọn trực quan (giống Quà sự kiện)
       let _trPickerModal = null, _trPickerTargetRow = null, _trPicker = null;
       function trOpenExtraPicker(row) {
         _trPickerTargetRow = row;
@@ -8095,7 +8109,7 @@
           const m = document.createElement("div");
           m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;";
           m.innerHTML = `<div style="background:var(--panel,#12172b);border:1px solid var(--border,#333);border-radius:12px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>Chọn quà thêm cho mốc này</b><button type="button" class="btn btn-sm tr-picker-close">Đóng ✕</button></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>Chọn quà cho mốc này</b><button type="button" class="btn btn-sm tr-picker-close">Đóng ✕</button></div>
             <div class="tr-picker-host"></div></div>`;
           document.body.appendChild(m);
           m.addEventListener("click", e => { if (e.target === m) m.style.display = "none"; });
@@ -8107,27 +8121,10 @@
             onAdd(item) {
               const r = _trPickerTargetRow;
               if (!r) return;
-              const input = r.querySelector(".tr-extra-input");
-              const parts = (input.value || "").split("||").map(x => x.trim()).filter(Boolean);
-              const key = `${item.ResourceTypeSub},${item.ModelId}`;
-              const idx = parts.findIndex(p => p.split(",").slice(0, 2).join(",") === key);
-              if (idx >= 0) {
-                const old = Number(parts[idx].split(",")[2]) || 0;
-                parts[idx] = `${key},${old + item.Count}`;
-              } else {
-                parts.push(`${key},${item.Count}`);
-              }
-              input.value = parts.join("||");
-              const note = r.querySelector(".tr-extra-note");
-              if (note) {
-                const names = Array.from(parts, p => p);
-                note.dataset.names = (note.dataset.names ? note.dataset.names + "|" : "") + `${key}=${item.Name}`;
-                note.textContent = parts.map(p => {
-                  const [sub, mid, cnt] = p.split(",");
-                  const nm = (note.dataset.names.split("|").reverse().find(x => x.startsWith(`${sub},${mid}=`)) || "").split("=")[1];
-                  return trExtraLabel({ ResourceTypeSub: Number(sub), ModelId: Number(mid), Count: Number(cnt), Name: nm });
-                }).join(", ");
-              }
+              const ex = r._items.find(x => Number(x.ResourceTypeSub) === item.ResourceTypeSub && Number(x.ModelId) === item.ModelId);
+              if (ex) ex.Count = (Number(ex.Count) || 0) + item.Count;
+              else r._items.push({ ResourceTypeSub: item.ResourceTypeSub, ModelId: item.ModelId, Count: item.Count, Name: item.Name, iconUrl: item.iconUrl, quality: item.quality });
+              trRenderSlots(r);
               toast(`Đã thêm ${item.Name} ×${fmtNum(item.Count)} vào mốc`);
             },
           });
@@ -8352,26 +8349,14 @@
         const tiers = { level: [], fap: [], charge: [] };
         for (const [key, label] of Object.entries(trTierLabels)) {
           for (const [index, row] of Array.from($(`tr-tiers-${key}`).rows).entries()) {
-            const [from, to, count] = Array.from(row.querySelectorAll("input.tr-tier-input"), input => input.valueAsNumber);
+            const [from, to] = Array.from(row.querySelectorAll("input.tr-tier-input"), input => input.valueAsNumber);
             if (!Number.isSafeInteger(from) || from < 1 || !Number.isSafeInteger(to) || to < from) {
               toast(`${label}, dòng ${index + 1}: nhập hạng nguyên từ 1 và hạng đến phải lớn hơn hoặc bằng hạng từ`, "err");
               return;
             }
-            let extra = [];
-            const extraText = (row.querySelector(".tr-extra-input")?.value || "").trim();
-            if (extraText) {
-              for (const part of extraText.split("||")) {
-                const bits = part.split(",").map(x => Number(x.trim()));
-                if (bits.length !== 3 || bits.some(n => !Number.isSafeInteger(n)) || bits[0] <= 0 || bits[1] < 0 || bits[2] <= 0) {
-                  toast(`${label}, dòng ${index + 1}: quà thêm "${part.trim()}" sai dạng — cần loại,mã,số lượng (số nguyên dương)`, "err");
-                  return;
-                }
-                extra.push({ ResourceTypeSub: bits[0], ModelId: bits[1], Count: bits[2] });
-              }
-            }
-            const kcCount = Number.isNaN(count) ? 0 : count;
-            if (!Number.isSafeInteger(kcCount) || kcCount < 0 || (kcCount === 0 && !extra.length)) {
-              toast(`${label}, dòng ${index + 1}: số Kim Cương phải là số nguyên lớn hơn 0 (hoặc có quà khác đi kèm)`, "err");
+            const rowItems = (row._items || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Math.trunc(Number(r.Count)) }));
+            if (!rowItems.length || rowItems.some(r => !Number.isSafeInteger(r.Count) || r.Count <= 0 || !(r.ResourceTypeSub > 0))) {
+              toast(`${label}, dòng ${index + 1}: cần ít nhất 1 quà (bấm "＋ Thêm quà")`, "err");
               return;
             }
             if (tiers[key].some(tier => from <= tier.to && to >= tier.from)) {
@@ -8381,10 +8366,7 @@
             tiers[key].push({
               from,
               to,
-              resources: [
-                ...(kcCount > 0 ? [{ ResourceTypeSub: 1111, ModelId: 0, Count: kcCount }] : []),
-                ...extra,
-              ],
+              resources: rowItems,
             });
           }
         }
