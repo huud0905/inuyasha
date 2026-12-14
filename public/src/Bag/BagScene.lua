@@ -198,17 +198,24 @@ function BagScene:loadGemData()
             return model1 ~= nil
         end
 
+        -- Phẩm chất (đỏ trước cam...) -> cấp cao trước -> loại đá -> mã model, để thứ tự luôn ổn định
+        if (model1.quality or 0) ~= (model2.quality or 0) then
+            return (model1.quality or 0) > (model2.quality or 0)
+        end
+
+        local lv1 = a.Lv or model1.LV or 0
+        local lv2 = b.Lv or model2.LV or 0
+        if lv1 ~= lv2 then
+            return lv1 > lv2
+        end
+
         local t1 = model1.gemType or model1.wraithType or 0
         local t2 = model2.gemType or model2.wraithType or 0
         if t1 ~= t2 then
             return t1 < t2
         end
 
-        if (model1.quality or 0) ~= (model2.quality or 0) then
-            return (model1.quality or 0) > (model2.quality or 0)
-        end
-
-        return (a.Lv or model1.LV or 0) > (b.Lv or model2.LV or 0)
+        return (tonumber(a.ModelId) or 0) < (tonumber(b.ModelId) or 0)
     end)
 
     return gemData
