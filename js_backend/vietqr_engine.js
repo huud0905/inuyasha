@@ -2,6 +2,7 @@ import crypto from "crypto";
 import os from "os";
 import * as mp from "./multiplayer_store.js";
 import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { recordHistory } from "./player_history.js";
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -1492,6 +1493,28 @@ export function fulfillChargeOrder(conn, options) {
         res.order = { ...res.order, VipEXP: vipExp };
       }
       conn.execute("RELEASE SAVEPOINT fulfill_charge_order");
+      // Ghi lịch sử khi đơn nạp mới được cộng thành công
+      if (
+        res?.ok &&
+        !res.alreadyConfirmed &&
+        !res.duplicateTx &&
+        !res.rejectedOrder &&
+        !res.underpaid &&
+        res.order?.PlayerId
+      ) {
+        const o = res.order;
+        recordHistory(String(o.PlayerId), {
+          c: "nap",
+          s: "nap",
+          n: {
+            don: o.OrderId || res.orderId || "",
+            goi: o.ProductId || o.Label || o.ProductLabel || "",
+            vnd: o.PaidVnd ?? o.AmountVnd ?? options?.paidVnd ?? 0,
+            kc: o.TotalDiamond ?? res.totalDiamond ?? 0,
+            qua: o.Provider || options?.provider || "vietqr",
+          },
+        });
+      }
       return res;
     } catch (err) {
       try {

@@ -3608,7 +3608,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.163</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.164</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3648,6 +3648,7 @@
         <button class="nav-btn" data-tab="guilds-rank"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> Công Hội & Đua Top</button>
         <button class="nav-btn" data-tab="charges"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Đối Soát Nạp & VIP</button>
         <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
+        <button class="nav-btn" data-tab="acc-history"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Lịch sử acc</button>
         <button class="nav-btn" data-tab="db-inspector"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Soi Database</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
         <div class="sidebar-mobile-foot">
@@ -5383,6 +5384,53 @@
         </section>
 
         <!-- TAB: DATABASE INSPECTOR (READ-ONLY VIETNAMESE LAYER) -->
+        <section class="tab-pane" id="tab-acc-history">
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Lịch sử acc</h2>
+              <span class="badge" id="acc-hist-selected" style="display:none;"></span>
+            </div>
+            <div class="row-flex" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center;">
+              <input type="text" id="acc-hist-q" placeholder="Nhập tên nhân vật hoặc ID 15 số..." style="flex:1;min-width:220px;">
+              <button class="btn btn-primary btn-sm" id="acc-hist-search-btn">Tìm</button>
+              <select id="acc-hist-cat" style="width:auto;min-width:130px;">
+                <option value="">Tất cả</option>
+                <option value="bao_vat">Bảo vật</option>
+                <option value="tuong">Tướng</option>
+                <option value="trang_bi">Trang bị</option>
+                <option value="nap">Nạp</option>
+                <option value="qua">Quà</option>
+                <option value="mua">Mua</option>
+                <option value="khac">Khác</option>
+              </select>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);">Từ ngày <input type="date" id="acc-hist-from" style="width:auto;"></label>
+            </div>
+            <div id="acc-hist-chips" class="row-flex" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+            <div id="acc-hist-status" style="margin-bottom:10px;font-size:12.5px;color:var(--muted);">Nhập tên hoặc ID người chơi để tra cứu. Nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log.</div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:155px;">Thời gian</th>
+                    <th style="width:125px;">Loại</th>
+                    <th style="width:190px;">Hành động</th>
+                    <th>Thay đổi</th>
+                    <th>Chi tiết</th>
+                  </tr>
+                </thead>
+                <tbody id="acc-hist-tbody">
+                  <tr>
+                    <td colspan="5" style="text-align:center;color:var(--muted);padding:18px;">Chưa có dữ liệu. Nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px;text-align:center;">
+              <button class="btn btn-sm" id="acc-hist-more-btn" style="display:none;">Tải thêm</button>
+            </div>
+          </div>
+        </section>
+
         <section class="tab-pane" id="tab-db-inspector">
           <div class="card">
             <div class="card-header">
@@ -8697,6 +8745,334 @@
 
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+      });
+
+      // === Tra cứu lịch sử tài khoản (Lịch sử acc) ===
+      const accHistState = {
+        playerId: "",
+        playerLabel: "",
+        events: [],
+        names: {},
+        nextBeforeId: 0,
+        loading: false,
+        reqSeq: 0,
+        searchSeq: 0,
+      };
+
+      const accHistCatMap = {
+        bao_vat: "Bảo vật",
+        tuong: "Tướng",
+        trang_bi: "Trang bị",
+        nap: "Nạp",
+        qua: "Quà",
+        mua: "Mua",
+        khac: "Khác",
+      };
+
+      const accHistKeyMap = {
+        diamond: "Kim cương",
+        gold: "Vàng",
+        hero_exp: "EXP tướng",
+        hero_coin: "Xu tướng",
+        pvp_coin: "Xu PVP",
+        credit: "Điểm",
+      };
+
+      const accHistPrefixMap = {
+        Goods: "Vật phẩm",
+        Treasure: "Bảo vật",
+        Hero: "Tướng",
+        Equip: "Trang bị",
+        Pet: "Thú cưng",
+        Gem: "Ngọc",
+        wallet: "Ví",
+      };
+
+      const accHistTimeFmt = new Intl.DateTimeFormat("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+
+      // Định dạng unixSec theo giờ Việt Nam
+      function accHistFmtTime(unixSec) {
+        const n = Number(unixSec);
+        if (!Number.isFinite(n) || n <= 0) return "—";
+        return accHistTimeFmt.format(new Date(n * 1000));
+      }
+
+      // Thay ID mẫu 8 chữ số thành "Tên (id)" từ bản đồ names
+      function accHistReplaceIds(text) {
+        return String(text ?? "").replace(/\b(\d{8})\b/g, (id) => {
+          const nm = accHistState.names[id];
+          return nm ? `${nm} (${id})` : id;
+        });
+      }
+
+      // Dịch khóa tài nguyên/vật phẩm sang tiếng Việt
+      function accHistKeyLabel(key) {
+        const k = String(key ?? "");
+        if (accHistKeyMap[k]) return accHistKeyMap[k];
+        const m = k.match(/^(?:ent:)?([A-Za-z]+):(.*)$/);
+        if (m) {
+          const prefix = accHistPrefixMap[m[1]] || m[1];
+          return accHistReplaceIds(`${prefix}: ${m[2]}`);
+        }
+        return accHistReplaceIds(k);
+      }
+
+      // Hiển thị danh sách biến động [key, delta, after]
+      function accHistRenderChanges(rows) {
+        if (!Array.isArray(rows) || !rows.length) return `<span style="color:var(--muted);">—</span>`;
+        return rows
+          .map((item) => {
+            if (!Array.isArray(item)) return "";
+            const [key, delta, after] = item;
+            const d = Number(delta) || 0;
+            const color = d > 0 ? "#7be08b" : d < 0 ? "#ff7b7b" : "var(--muted)";
+            const deltaTxt = (d > 0 ? "+" : "") + fmtNum(d);
+            const afterVal = after != null && after !== ""
+              ? (Number.isFinite(Number(after)) ? fmtNum(after) : accHistReplaceIds(after))
+              : "";
+            const afterTxt = afterVal ? ` <small style="color:var(--muted);">(sau: ${esc(afterVal)})</small>` : "";
+            return `<div><span>${esc(accHistKeyLabel(key))}</span> <strong style="color:${color};">${esc(deltaTxt)}</strong>${afterTxt}</div>`;
+          })
+          .join("");
+      }
+
+      // Hiển thị chi tiết ghi chú (n) và tham số request (q)
+      function accHistRenderDetail(ev) {
+        const parts = [];
+        const n = ev && typeof ev.n === "object" && ev.n !== null ? ev.n : null;
+        if (n) {
+          if (n.tu != null || n.sang != null) {
+            const stepTxt = n.step != null ? ` (bậc ${n.step})` : "";
+            parts.push(`Chuyển hồn: ${accHistReplaceIds(n.tu ?? "?")} → ${accHistReplaceIds(n.sang ?? "?")}${stepTxt}`);
+          } else if (n.loai != null || n.op != null || n.model != null || n.truoc != null) {
+            const head = [n.loai, n.op].filter((v) => v != null && v !== "").join(" · ");
+            const modelTxt = n.model != null ? accHistReplaceIds(n.model) : "";
+            const truocTxt = n.truoc != null
+              ? `trước: ${accHistReplaceIds(typeof n.truoc === "object" ? JSON.stringify(n.truoc) : n.truoc)}`
+              : "";
+            parts.push([head, modelTxt, truocTxt].filter(Boolean).join(" | "));
+          } else if (n.don != null || n.goi != null || n.vnd != null || n.kc != null || n.qua != null) {
+            const segs = [];
+            if (n.don != null) segs.push(`Đơn ${n.don}`);
+            if (n.goi != null) segs.push(`Gói ${accHistReplaceIds(n.goi)}`);
+            if (n.vnd != null) segs.push(`${fmtNum(n.vnd)}đ`);
+            if (n.kc != null) segs.push(`${fmtNum(n.kc)} KC`);
+            if (n.qua != null) segs.push(`Quà: ${accHistReplaceIds(typeof n.qua === "object" ? JSON.stringify(n.qua) : n.qua)}`);
+            parts.push(segs.join(" · "));
+          } else if (n.body != null) {
+            const bodyStr = typeof n.body === "string" ? n.body : JSON.stringify(n.body);
+            parts.push(`Admin: ${accHistReplaceIds(bodyStr)}`);
+          } else {
+            parts.push(accHistReplaceIds(JSON.stringify(n)));
+          }
+        }
+        const htmlParts = parts.filter(Boolean).map((p) => `<div>${esc(p)}</div>`);
+        if (ev?.q) {
+          const qText = accHistReplaceIds(typeof ev.q === "string" ? ev.q : JSON.stringify(ev.q));
+          htmlParts.push(`<div style="font-size:11.5px;color:var(--muted);word-break:break-word;"><code>${esc(qText)}</code></div>`);
+        }
+        return htmlParts.length ? htmlParts.join("") : `<span style="color:var(--muted);">—</span>`;
+      }
+
+      // Lọc sự kiện phía client theo loại và ngày bắt đầu
+      function accHistGetFiltered() {
+        const cat = $("acc-hist-cat")?.value || "";
+        const fromVal = $("acc-hist-from")?.value || "";
+        const fromSec = fromVal ? Math.floor(Date.parse(fromVal + "T00:00:00+07:00") / 1000) : 0;
+        return accHistState.events.filter((ev) => {
+          if (cat && ev.c !== cat) return false;
+          if (fromSec > 0 && Number(ev.t || 0) < fromSec) return false;
+          return true;
+        });
+      }
+
+      // Vẽ bảng kết quả và cập nhật nút Tải thêm
+      function accHistRenderTable() {
+        const tbody = $("acc-hist-tbody");
+        const moreBtn = $("acc-hist-more-btn");
+        const statusEl = $("acc-hist-status");
+        if (!tbody) return;
+
+        const filtered = accHistGetFiltered();
+        if (!filtered.length) {
+          const emptyMsg = accHistState.playerId
+            ? "Không có sự kiện nào khớp bộ lọc (lưu ý: nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log)."
+            : "Chưa chọn người chơi. Nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log.";
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;">${esc(emptyMsg)}</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered
+            .map((ev) => {
+              const catLabel = accHistCatMap[ev.c] || ev.c || "Khác";
+              const sharedBadge = ev.p === "*" ? ` <span class="badge" style="font-size:10.5px;">chung</span>` : "";
+              return `<tr>
+                <td style="white-space:nowrap;">${esc(accHistFmtTime(ev.t))}</td>
+                <td><span class="badge">${esc(catLabel)}</span>${sharedBadge}</td>
+                <td style="word-break:break-word;"><code>${esc(ev.s || "—")}</code></td>
+                <td style="font-size:12.5px;">${accHistRenderChanges(ev.r)}</td>
+                <td style="font-size:12.5px;">${accHistRenderDetail(ev)}</td>
+              </tr>`;
+            })
+            .join("");
+        }
+
+        if (moreBtn) {
+          moreBtn.style.display = accHistState.nextBeforeId > 0 ? "" : "none";
+          moreBtn.disabled = accHistState.loading;
+        }
+        if (statusEl && accHistState.playerId && !accHistState.loading) {
+          statusEl.textContent = `Đang xem ${accHistState.playerLabel} — hiển thị ${filtered.length}/${accHistState.events.length} sự kiện đã tải.`;
+        }
+        if (typeof scheduleMobileTableSync === "function") scheduleMobileTableSync();
+      }
+
+      // Đánh dấu chip tài khoản đang mở
+      function accHistHighlightChip() {
+        const box = $("acc-hist-chips");
+        if (!box) return;
+        box.querySelectorAll("button[data-acc-pid]").forEach((btn) => {
+          btn.classList.toggle("btn-primary", btn.dataset.accPid === accHistState.playerId);
+        });
+      }
+
+      // Gọi API lịch sử (có chống phản hồi cũ khi đổi acc nhanh)
+      async function accHistLoad(playerId, label, reset = true) {
+        const pid = String(playerId || "").trim();
+        if (!pid) return;
+        if (!reset && accHistState.loading) return;
+
+        const reqSeq = ++accHistState.reqSeq;
+        if (reset) {
+          accHistState.playerId = pid;
+          accHistState.playerLabel = label || pid;
+          accHistState.events = [];
+          accHistState.names = {};
+          accHistState.nextBeforeId = 0;
+        }
+        accHistState.loading = true;
+        accHistHighlightChip();
+
+        const badge = $("acc-hist-selected");
+        if (badge) {
+          badge.style.display = "";
+          badge.textContent = accHistState.playerLabel;
+        }
+        const statusEl = $("acc-hist-status");
+        if (statusEl) statusEl.textContent = reset ? `Đang tải lịch sử cho ${accHistState.playerLabel}…` : "Đang tải thêm…";
+        const moreBtn = $("acc-hist-more-btn");
+        if (moreBtn) moreBtn.disabled = true;
+
+        try {
+          const beforeId = reset ? 0 : accHistState.nextBeforeId;
+          const res = await api(`history?playerId=${encodeURIComponent(pid)}&beforeId=${encodeURIComponent(beforeId)}`);
+          if (reqSeq !== accHistState.reqSeq) return;
+          const evs = Array.isArray(res?.events) ? res.events : [];
+          accHistState.events = reset ? evs : accHistState.events.concat(evs);
+          if (res?.names && typeof res.names === "object") {
+            Object.assign(accHistState.names, res.names);
+          }
+          accHistState.nextBeforeId = Number(res?.nextBeforeId) || 0;
+          accHistState.loading = false;
+          accHistRenderTable();
+        } catch (err) {
+          if (reqSeq !== accHistState.reqSeq) return;
+          accHistState.loading = false;
+          if (statusEl) statusEl.textContent = "Lỗi tải lịch sử: " + (err?.message || "Không xác định");
+          if (moreBtn) moreBtn.disabled = false;
+          toast("Lỗi tải lịch sử: " + (err?.message || err), "err");
+        }
+      }
+
+      // Tìm người chơi và hiển thị chip chọn nhanh
+      async function accHistSearch() {
+        const q = ($("acc-hist-q")?.value || "").trim();
+        const chipsBox = $("acc-hist-chips");
+        const statusEl = $("acc-hist-status");
+        if (!q) {
+          toast("Nhập tên hoặc ID người chơi", "err");
+          return;
+        }
+        const searchSeq = ++accHistState.searchSeq;
+        const isExactId15 = /^\d{15}$/.test(q);
+        if (isExactId15) {
+          if (chipsBox) chipsBox.innerHTML = "";
+          accHistLoad(q, `ID ${q}`, true);
+        } else if (chipsBox) {
+          chipsBox.innerHTML = `<span style="font-size:12.5px;color:var(--muted);">Đang tìm người chơi…</span>`;
+        }
+
+        try {
+          const res = await api("players?q=" + encodeURIComponent(q));
+          if (searchSeq !== accHistState.searchSeq) return;
+          const players = Array.isArray(res?.players) ? res.players : [];
+          if (!chipsBox) return;
+          if (!players.length) {
+            chipsBox.innerHTML = isExactId15
+              ? ""
+              : `<span style="font-size:12.5px;color:var(--muted);">Không tìm thấy người chơi phù hợp với "${esc(q)}".</span>`;
+            return;
+          }
+          chipsBox.innerHTML = players
+            .map((p) => {
+              const pid = String(p.player_id ?? "");
+              const pname = String(p.player_name ?? pid);
+              const meta = `Lv.${p.lv ?? "?"} · VIP${p.vip ?? 0} · S${p.server_id ?? "?"}`;
+              const label = `${pname} (${pid})`;
+              return `<button type="button" class="btn btn-sm" data-acc-pid="${esc(pid)}" data-acc-label="${esc(label)}">${esc(pname)} <small style="opacity:.8;">(${esc(pid)} · ${esc(meta)})</small></button>`;
+            })
+            .join("");
+          if (isExactId15) {
+            const matched = players.find((p) => String(p.player_id ?? "") === q);
+            if (matched && accHistState.playerId === q) {
+              accHistState.playerLabel = `${matched.player_name ?? q} (${q})`;
+              const badge = $("acc-hist-selected");
+              if (badge) badge.textContent = accHistState.playerLabel;
+              if (!accHistState.loading) accHistRenderTable();
+            }
+            accHistHighlightChip();
+          } else if (players.length === 1) {
+            const p = players[0];
+            accHistLoad(p.player_id, `${p.player_name ?? p.player_id} (${p.player_id})`, true);
+          } else {
+            accHistHighlightChip();
+            if (statusEl) statusEl.textContent = `Tìm thấy ${players.length} người chơi, bấm vào một tài khoản để xem lịch sử.`;
+          }
+        } catch (err) {
+          if (searchSeq !== accHistState.searchSeq) return;
+          if (!isExactId15) {
+            if (chipsBox) chipsBox.innerHTML = `<span style="font-size:12.5px;color:#ff7b7b;">Lỗi tìm kiếm: ${esc(err?.message || err)}</span>`;
+            toast("Lỗi tìm người chơi: " + (err?.message || err), "err");
+          }
+        }
+      }
+
+      // Gắn sự kiện tương tác cho tab Lịch sử acc
+      $("acc-hist-search-btn")?.addEventListener("click", accHistSearch);
+      $("acc-hist-q")?.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          accHistSearch();
+        }
+      });
+      $("acc-hist-chips")?.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-acc-pid]");
+        if (!btn) return;
+        accHistLoad(btn.dataset.accPid, btn.dataset.accLabel, true);
+      });
+      $("acc-hist-cat")?.addEventListener("change", accHistRenderTable);
+      $("acc-hist-from")?.addEventListener("change", accHistRenderTable);
+      $("acc-hist-more-btn")?.addEventListener("click", () => {
+        if (accHistState.playerId && accHistState.nextBeforeId > 0) {
+          accHistLoad(accHistState.playerId, accHistState.playerLabel, false);
+        }
       });
       document.querySelectorAll(".mobile-bottom-nav .mbn-btn[data-tab]").forEach((btn) => {
         btn.addEventListener("click", () => activateTab(btn.dataset.tab));

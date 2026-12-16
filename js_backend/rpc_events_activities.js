@@ -3235,7 +3235,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         DrawStatus: 1,
         EndTime: recruitEnd,
         CooledTime: temp_unlimited_config.is_unlimited() ? 0 : _int(state.CooledTime, 0),
-        DrawCreditRewards: "60,200,300,400,500,600",
+        DrawCreditRewards: [...new Set(
+          (Array.isArray(state.CreditClaimedList) ? state.CreditClaimedList : [])
+            .map((x) => _int(x, 0))
+            .filter((x) => x > 0)
+        )].sort((a, b) => a - b).join(","),
         BlessNum: b_num,
         BlessR: b_r,
         DrawGoldHero: _int(state.DrawGoldHero, 1),
@@ -3395,7 +3399,47 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.drawcreditreward") {
-      return err(_UNAVAILABLE);
+      // Nhận rương mốc điểm chiêu mộ giới hạn
+      if (!run) return err("Sự kiện chiêu mộ đã kết thúc");
+      const credit = _int(_arg(args, 0, 0), 0);
+      if (credit <= 0) return err("Mốc quà không hợp lệ");
+      const rawCfg =
+        typeof apk_config_engine._list_rows === "function"
+          ? apk_config_engine._list_rows("TimedRecruitCreditrewardRelation.json")
+          : typeof apk_config_engine._load_items === "function"
+            ? apk_config_engine._load_items("TimedRecruitCreditrewardRelation.json")
+            : typeof apk_config_engine._cfg_rows === "function"
+              ? apk_config_engine._cfg_rows("TimedRecruitCreditrewardRelation.json")
+              : [];
+      const cfgRows = Array.isArray(rawCfg)
+        ? rawCfg
+        : rawCfg && typeof rawCfg === "object"
+          ? Array.isArray(rawCfg.items)
+            ? rawCfg.items
+            : Object.values(rawCfg.items || rawCfg)
+          : [];
+      const row = cfgRows.find(
+        (r) => r && _int(r.activityEnumID, -1) === activeEnumId && _int(r.needCredit, -1) === credit
+      );
+      if (!row) return err("Mốc quà không hợp lệ");
+      if (_int(state.Credit, 0) < credit) return err("Chưa đủ điểm chiêu mộ");
+      if (!Array.isArray(state.CreditClaimedList)) state.CreditClaimedList = [];
+      if (state.CreditClaimedList.some((x) => _int(x, 0) === credit)) {
+        return err("Đã nhận mốc quà này");
+      }
+      const resources =
+        typeof _parse_res_triple_str === "function"
+          ? _parse_res_triple_str(row.creditReward || "")
+          : String(row.creditReward || "")
+              .split("||")
+              .map((s) => s.trim().split(",").map((x) => _int(x, 0)))
+              .filter(([rts, , num]) => rts > 0 && num > 0)
+              .map(([rts, mid, num]) => ({ ResourceTypeSub: rts, ModelId: mid, Num: num }));
+      state.CreditClaimedList.push(credit);
+      const claimedStr = [...new Set(
+        state.CreditClaimedList.map((x) => _int(x, 0)).filter((x) => x > 0)
+      )].sort((a, b) => a - b).join(",");
+      return _claim_res(feature, state, resources, { DrawCreditRewards: claimedStr });
     }
 
     if (key === "timedrecruitinfo.drawgoldhero") {

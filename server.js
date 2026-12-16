@@ -56,10 +56,38 @@ import * as toprank from "./js_backend/toprank_rewards.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
+import * as playerHistory from "./js_backend/player_history.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
 import { pipeline } from "node:stream/promises";
+
+// Ghi lịch sử các thao tác admin thành công (không GET, bỏ khóa nhạy cảm)
+function recordAdminHistory(method, sub, body, resp) {
+  try {
+    if (method === "GET" || !resp || resp.status >= 400 || !resp.data?.ok) return;
+    const s = String(sub || "");
+    if (!/^(reward\/send|email\/send|rankings\/reward|charges\/|player\/|players\/)/.test(s)) return;
+    const b = body && typeof body === "object" ? body : {};
+    let pid = "*";
+    for (const cand of [b.playerId, b.PlayerId, b.player_id, b.target]) {
+      const v = String(cand ?? "").trim();
+      if (/^\d{15}$/.test(v)) {
+        pid = v;
+        break;
+      }
+    }
+    const cleanBody =
+      JSON.stringify(b, (k, v) => (/key|token|pass|secret/i.test(k) ? undefined : v)) || "{}";
+    playerHistory.recordHistory(pid, {
+      c: s.startsWith("charges/") ? "nap" : "qua",
+      s: `admin:${s}`,
+      n: { body: cleanBody.slice(0, 2000) },
+    });
+  } catch {
+    // bỏ qua
+  }
+}
 import {
   applyServerReset, exportServerReset, importServerReset,
   pendingServerResetGift, previewServerReset, validateServerReset,
@@ -90,7 +118,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r661";
+const APP_VERSION = "r662";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2979,6 +3007,14 @@ async function main() {
       reqDb.cleanup();
     }
   }, 30 * 60_000);
+
+  // Đẩy lô lịch sử nhân vật mỗi 120s
+  const playerHistoryFlushTimer = setInterval(() => {
+    if (shuttingDown) return;
+    if (turso && !tursoHydrated) return;
+    playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }).catch(() => {});
+  }, 120_000);
+  playerHistoryFlushTimer.unref?.();
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
   let _expiredEventsPruneInFlight = false;
@@ -4584,6 +4620,47 @@ async function main() {
                 data: { ok: true, playerId, entries: resourceLedger.getResourceLedger(conn, playerId, days, 500) },
               };
             }
+            if (sub === "history" && req.method === "GET") {
+              const playerId = parsedUrl.searchParams.get("playerId")?.trim()
+                || parsedUrl.searchParams.get("q")?.trim();
+              if (!playerId) {
+                return { status: 400, data: { ok: false, error: "Thiếu playerId" } };
+              }
+              const beforeId = Number(parsedUrl.searchParams.get("beforeId")) || 0;
+              const limit = Number(parsedUrl.searchParams.get("limit")) || 100;
+              const hist = await playerHistory.queryHistory({
+                turso,
+                getConn: () => db.getConnection(),
+                playerId,
+                beforeId,
+                limit,
+              });
+              // Tra tên cho các ID mẫu 8 chữ số có trong danh sách sự kiện
+              const names = {};
+              try {
+                const ids = new Set(JSON.stringify(hist.events || []).match(/\b\d{8}\b/g) || []);
+                if (ids.size > 0) {
+                  const cfgMod = await import("./js_backend/apk_config_engine.js");
+                  const loadItems = cfgMod._load_items || cfgMod.default?._load_items;
+                  if (typeof loadItems === "function") {
+                    const files = ["HeroModel.json", "TreasureModel.json", "GoodsModel.json", "EquipModel.json"];
+                    for (const file of files) {
+                      const items = await loadItems(file);
+                      if (!items || typeof items !== "object") continue;
+                      for (const id of ids) {
+                        if (names[id]) continue;
+                        const entry = items[id] || items[Number(id)];
+                        if (entry && entry.name) names[id] = String(entry.name);
+                      }
+                    }
+                  }
+                }
+              } catch {}
+              return {
+                status: 200,
+                data: { ok: true, playerId, ...hist, names },
+              };
+            }
             if (sub === "xxbz-shadow" && req.method === "GET") {
               return { status: 200, data: await xxbzShadow.getReport(Number(parsedUrl.searchParams.get("limit")) || 100) };
             }
@@ -5364,6 +5441,7 @@ async function main() {
             expires: Date.now() + idemInfo.ttlMs,
           });
           const resp = await execPromise;
+          recordAdminHistory(req.method, sub, typeof body !== "undefined" ? body : null, resp);
           if (resp.status >= 400) {
             adminIdempotencyCache.delete(idemInfo.key);
           } else {
@@ -5380,6 +5458,7 @@ async function main() {
         }
 
         const resp = await runAdminRoute();
+        recordAdminHistory(req.method, sub, typeof body !== "undefined" ? body : null, resp);
         return sendJson(res, resp.data, resp.status);
       }
 
@@ -7728,6 +7807,24 @@ async function main() {
             );
           } catch (snapErr) {
             console.error("[InuYasha Web JS] Shutdown snapshot flush error:", snapErr?.message || snapErr);
+          }
+        }
+
+        // Xả lịch sử nhân vật trước khi drain Turso (tối đa 5s)
+        if (!turso || tursoHydrated) {
+          try {
+            let histTimeout = null;
+            await Promise.race([
+              playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }),
+              new Promise((resolve) => {
+                histTimeout = setTimeout(resolve, 5_000);
+                histTimeout.unref?.();
+              }),
+            ]).finally(() => {
+              if (histTimeout) clearTimeout(histTimeout);
+            });
+          } catch (histErr) {
+            console.error("[InuYasha Web JS] Shutdown playerHistory flush error:", histErr?.message || histErr);
           }
         }
 

@@ -24,6 +24,7 @@ import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import * as mp from "./multiplayer_store.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
+import { noteHistory } from "./player_history.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
   load_feature_state,
@@ -3072,6 +3073,7 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
       [targetModelId, newHp, newAp, newDef, newSkillsJson, heroId, playerId]
     );
     conn.execute("UPDATE player_slots SET hero_model_id = ? WHERE hero_id = ? AND player_id = ?", [targetModelId, heroId, playerId]);
+    noteHistory(conn, { tu: curModelId, sang: targetModelId, step: stepNum });
 
     const updatedHeroRow = conn.execute("SELECT * FROM player_heroes WHERE id = ? AND player_id = ?", [heroId, playerId]).fetchone();
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
@@ -3112,6 +3114,7 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const moveTrAv = {};
     splitStackForSingleUse(conn, playerId, "Treasure", trId, { avatar: moveTrAv, emitTarget: false });
     conn.execute("UPDATE player_treasures SET treasure_model_id = ? WHERE id = ? AND player_id = ?", [targetModelId, trId, playerId]);
+    noteHistory(conn, { tu: srcModelId, sang: targetModelId, step: stepNum });
     const [slots, totalFap] = typeof ctx.recalc_player_slots === "function" ? ctx.recalc_player_slots(conn, playerId) : [[], 0];
     const updated = {
       Id: t.id,

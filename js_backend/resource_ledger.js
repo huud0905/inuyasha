@@ -5,6 +5,7 @@
 //    giữ 30 ngày, tối đa 600 dòng/ngày. Chỉ ghi thêm, không sửa dòng cũ.
 //  - Lỗi sổ cái không bao giờ chặn nghiệp vụ.
 import { load_feature_state, save_feature_state } from "./rpc_common.js";
+import { captureLedger } from "./player_history.js";
 
 const KEEP_DAYS = 30;
 const MAX_PER_DAY = 600;
@@ -165,6 +166,7 @@ export function ledgerFlush(conn, source) {
   conn.__ledgerSource = "";
   reconcileSnapshot(conn, buf);
   persistInvest(conn, buf);
+  captureLedger(conn, srcNow, buf);
   if (buf.length === 0) return;
   try {
     const src = srcNow;

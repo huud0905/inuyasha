@@ -1011,6 +1011,8 @@ export function validateRpcDataShape(value) {
   return walk(value, 0);
 }
 
+import { setHistoryArgs } from "./player_history.js";
+
 // Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
   qaRefresh(conn);
@@ -1067,6 +1069,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
     const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
     ledgerSetSource(conn, `rpc:${module_name}.${method_name}`);
+    setHistoryArgs(conn, data);
     const isLoginMethod = ["player.login", "player.login_fortest", "player.login_for_test"].includes(reqKeyLower);
     const isPublicMethod = isLoginMethod || ["notice.getnoticelist", "player.getrandnamelist"].includes(reqKeyLower);
 
