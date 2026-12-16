@@ -21,6 +21,10 @@ import {
   mergeAvatarEntity,
   emitAvatarEntityDelta,
 } from "./entity_stack_helper.js";
+import {
+  normalizeHeroRebornId,
+  resolveHeroRebornClassId,
+} from "./runtime_env.js";
 
 export { grant_reward_list };
 
@@ -1189,6 +1193,22 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
         }
       }
     }
+
+    const rbKey = String(item_id);
+    const rebornState = load_feature_state(conn, player_id, "reborn", () => ({}));
+    if (
+      rebornState &&
+      typeof rebornState.heroes === "object" &&
+      rebornState.heroes &&
+      Object.prototype.hasOwnProperty.call(rebornState.heroes, rbKey)
+    ) {
+      merge_reward_dict(
+        reward,
+        _hero_reborn_refund(conn, player_id, item_id, hmid, model)
+      );
+      delete rebornState.heroes[rbKey];
+      save_feature_state(conn, player_id, "reborn", rebornState);
+    }
   }
 
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
@@ -1495,6 +1515,91 @@ export function _hero_refund(hmid, lv, step, model) {
   return reward;
 }
 
+export function _hero_reborn_refund(conn, player_id, hero_id, hmid, model) {
+  if (temp_unlimited_config.is_unlimited()) return {};
+  const state = load_feature_state(conn, player_id, "reborn", () => ({}));
+  const heroes =
+    state && typeof state.heroes === "object" && state.heroes
+      ? state.heroes
+      : null;
+  const key = String(hero_id);
+  if (!heroes || !Object.prototype.hasOwnProperty.call(heroes, key)) {
+    return {};
+  }
+  const entry = heroes[key];
+  if (!entry || typeof entry !== "object") {
+    return {};
+  }
+
+  const baseId = resolveHeroRebornClassId(model) * 1000;
+  const rawCurId = parseInt(entry.RebornId || 0, 10) || 0;
+  const curId = normalizeHeroRebornId(model, rawCurId);
+  if (curId < baseId) {
+    return {};
+  }
+
+  const rbModels = _load_items("RebornLvModel.json") || {};
+  const rbSlots = _load_items("RebornSlotRelation.json") || {};
+  const getSlotListForId = (rbId) => {
+    const raw = rbSlots[String(rbId)] || rbSlots[rbId];
+    if (!raw) return [];
+    return Array.isArray(raw) ? raw : Object.values(raw);
+  };
+
+  const heroMid = parseInt(hmid || 0, 10) || 0;
+  const isMainHero =
+    parseInt(_row_value(model, ["specialType", "SpecialType"], 0) || 0, 10) ===
+    255;
+  const reward = {};
+
+  const maxTierEnd = Math.min(curId, baseId + 999);
+  for (let t = baseId; t < maxTierEnd; t++) {
+    const cfg = rbModels[String(t)] || rbModels[t];
+    if (cfg) {
+      if (cfg.useStr) {
+        merge_reward_dict(reward, parse_resource_str(String(cfg.useStr)));
+      }
+      const useSame = isMainHero
+        ? 0
+        : Math.max(0, parseInt(cfg.useSameHeroNum || 0, 10) || 0);
+      if (useSame > 0 && heroMid > 0) {
+        merge_reward_dict(reward, {
+          Hero: [{ HeroModelId: heroMid, ModelId: heroMid, Num: useSame }],
+        });
+      }
+    }
+    for (const sc of getSlotListForId(t)) {
+      const useMid = parseInt(sc?.useModelID || 0, 10) || 0;
+      if (useMid > 0) {
+        merge_reward_dict(reward, parse_resource_str(`2701,${useMid},1`));
+      }
+    }
+  }
+
+  const stepInfo = Array.isArray(entry.RebornStepInfo)
+    ? entry.RebornStepInfo
+    : [];
+  if (stepInfo.length > 0 && curId - baseId < 1000) {
+    const curSlots = getSlotListForId(curId);
+    const seenNums = new Set();
+    for (const st of stepInfo) {
+      if (parseInt(st?.Status || 0, 10) !== 1) continue;
+      const num = parseInt(st?.Num || 0, 10) || 0;
+      if (num <= 0 || seenNums.has(num)) continue;
+      seenNums.add(num);
+      const sc = curSlots.find(
+        (x) => (parseInt(x?.num || 0, 10) || 0) === num
+      );
+      const useMid = parseInt(sc?.useModelID || 0, 10) || 0;
+      if (useMid > 0) {
+        merge_reward_dict(reward, parse_resource_str(`2701,${useMid},1`));
+      }
+    }
+  }
+
+  return reward;
+}
+
 export function _treasure_refund(tmid, lv, step, model, spentExp = null, skipCards = false) {
   const reward = {};
   // Cường hóa Bảo Vật trừ đúng bằng EXP nhận được và cộng dồn vào cột exp, nên hoàn đúng cột exp
@@ -1697,10 +1802,43 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     }
   }
 
+  const rebornState = load_feature_state(conn, player_id, "reborn", () => ({}));
+  const hasRebornEntry = Boolean(
+    rebornState &&
+      typeof rebornState.heroes === "object" &&
+      rebornState.heroes &&
+      Object.prototype.hasOwnProperty.call(rebornState.heroes, item_id)
+  );
+  const rebornBaseId = resolveHeroRebornClassId(model) * 1000;
+  const oldRebornId = hasRebornEntry
+    ? normalizeHeroRebornId(
+        model,
+        parseInt(rebornState.heroes[item_id]?.RebornId || 0, 10) || 0
+      )
+    : 0;
+  if (hasRebornEntry) {
+    merge_reward_dict(
+      reward,
+      _hero_reborn_refund(conn, player_id, item_id, hmid, model)
+    );
+  }
+
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   if (liantiSpent) {
     delete liantiState.Spent[item_id];
     save_feature_state(conn, player_id, "lianti", liantiState);
+  }
+  const resetRebornStepInfo = Array.from({ length: 4 }, (_, i) => ({
+    Num: i + 1,
+    Status: 0,
+  }));
+  if (hasRebornEntry) {
+    rebornState.heroes[item_id] = {
+      HeroId: item_id,
+      RebornId: rebornBaseId,
+      RebornStepInfo: resetRebornStepInfo,
+    };
+    save_feature_state(conn, player_id, "reborn", rebornState);
   }
   const prevHeroInfo = Array.isArray(avatar.HeroInfo) ? [...avatar.HeroInfo] : [];
   Object.assign(avatar, grant_avatar);
@@ -1720,6 +1858,8 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     Step: 0,
     LiantiLv: updatedRow ? parseInt(getRowVal(updatedRow, "lianti_lv", 1, 0) || 0, 10) : 0,
     WarfareColorLv: parseInt(getRowVal(row, "warfare_color_lv", 4, 0) || 0, 10),
+    RebornId: rebornBaseId,
+    RebornStepInfo: resetRebornStepInfo,
     HP: hp,
     AP: ap,
     DEF: defense,
@@ -1732,7 +1872,7 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     op: "rebirth",
     entityId: item_id,
     modelId: hmid,
-    before: { lv, step, warfareColorLv: updated.WarfareColorLv },
+    before: { lv, step, warfareColorLv: updated.WarfareColorLv, rebornId: oldRebornId },
     charged: { diamond: cost },
     refunded: merged,
   });
