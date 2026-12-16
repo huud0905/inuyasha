@@ -4099,12 +4099,19 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       } else {
         const star_row = queryOne(
           conn,
-          "SELECT star_id FROM players WHERE player_id = ?",
+          "SELECT star_id, vip FROM players WHERE player_id = ?",
           [player_id]
         );
         const star_id_cur = star_row ? Number(star_row.star_id || 0) : 0;
         max_num = 25 + apk_story_fap_engine.get_attrtree_xunyu_bonus(star_id_cur);
         exp_state.MaxNum = max_num;
+
+        // Cập nhật lượt mua tối đa trong ngày theo cấp VIP (0..20, tối thiểu 5)
+        const vip_lv = Math.max(0, Math.min(20, Math.floor(Number(star_row ? star_row.vip : 0) || 0)));
+        const vip_models = apk_config_engine._load_items("VipModel.json") || {};
+        const vip_row = vip_models[String(vip_lv)];
+        const vip_max_reset = vip_row && vip_row.exploreMaxNum != null ? Number(vip_row.exploreMaxNum) : 5;
+        exp_state.MaxResetNum = Math.max(5, Number.isFinite(vip_max_reset) ? vip_max_reset : 5);
       }
 
       let remain_num = Math.max(0, Number(exp_state.RemainNum ?? max_num));
@@ -4241,6 +4248,17 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           exp_state.RecoverTime = 0;
         }
       } else if (key === "explore.buyexplorenum") {
+        // Kiểm tra giới hạn lượt mua Tầm Ngọc trong ngày
+        if (
+          !temp_unlimited_config.is_unlimited() &&
+          Number(exp_state.ResetNum || 0) >= Number(exp_state.MaxResetNum)
+        ) {
+          return {
+            statusCode: 200,
+            data: formatRpcResponse({}, null, -1, "Hôm nay đã hết lượt mua Tầm Ngọc"),
+          };
+        }
+
         const [cost_diamond_raw, add_num_raw] = apk_full_parity_engine.get_explore_buy_cost(
           Number(exp_state.ResetNum || 0)
         );
