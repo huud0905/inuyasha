@@ -434,6 +434,25 @@ function BattleLayer:onFinishBattle(params)
         return
     end
     self._didFinishBattle = true
+    pcall(function()
+        local function removeBannerFrom(parent)
+            pcall(function()
+                if not parent or (tolua and tolua.isnull and tolua.isnull(parent)) then
+                    return
+                end
+                for _, tag in ipairs({987651, 987652}) do
+                    local banner = parent:getChildByTag(tag)
+                    if banner and (not tolua or not tolua.isnull or not tolua.isnull(banner)) then
+                        banner:removeFromParent(true)
+                    end
+                end
+            end)
+        end
+        if BattleData and BattleData.battle and BattleData.battle.layer then
+            removeBannerFrom(BattleData.battle.layer)
+        end
+        removeBannerFrom(self)
+    end)
     if params.data and DEBUG and DEBUG > 1 then
         --require("ComBattle.BattleVerify"):self_test({data = params.data , result = params.value})
     end

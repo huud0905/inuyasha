@@ -53,6 +53,7 @@ import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import * as toprank from "./js_backend/toprank_rewards.js";
+import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
@@ -3012,6 +3013,11 @@ async function main() {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
       toprank.settleDueTopRankCampaigns(conn);
+      try {
+        recruitRuns.settleDueRuns(conn, Math.floor(Date.now() / 1000));
+      } catch (recErr) {
+        console.warn("[RecruitRuns] Settle due runs error:", recErr?.message || recErr);
+      }
       if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
     } catch (err) {
       console.warn("[TopRank] Weekly setup error:", err?.message || err);

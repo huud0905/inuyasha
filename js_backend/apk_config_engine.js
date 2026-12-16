@@ -1255,6 +1255,7 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
     const tmid = parseInt(getRowVal(row, "treasure_model_id", 1), 10);
     const lv = parseInt(getRowVal(row, "lv", 2), 10);
     const step = parseInt(getRowVal(row, "step", 3), 10);
+    const exp = Math.max(0, parseInt(getRowVal(row, "exp", 4), 10) || 0);
     const model = _model_row("TreasureModel.json", tmid);
 
     const base_out = _resource_value(
@@ -1271,53 +1272,30 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
       );
     }
 
-    if (lv > 0) {
-      const lv_rows = _load_items("TreasureLvRelation.json");
-      const relation = Array.isArray(lv_rows)
-        ? lv_rows.find((item) => parseInt(item.LV, 10) === lv)
-        : null;
-      if (relation) {
-        merge_reward_dict(
-          reward,
-          parse_resource_str(
-            `1112,0,${parseInt(relation.baseExpTotal || 0, 10)}`
-          )
-        );
-      }
-    }
-
-    if (step > 0) {
-      const relations = _cfg_rows("TreasureStepRelation.json");
-      const value_lv = parseInt(
-        _row_value(model, ["valueLv", "valueLV", "ValueLV"], tmid) || tmid,
-        10
+    if (lv > 0 || step > 0 || exp > 0) {
+      const id = String(row.id ?? item_id);
+      const invRec = getInvestRecord(conn, player_id, "Treasure", id);
+      merge_reward_dict(
+        reward,
+        _treasure_refund(
+          tmid,
+          lv,
+          step,
+          model,
+          exp,
+          _treasure_card_steps(tmid, step, model, invRec)
+        )
       );
-      for (let s = 0; s < step; s++) {
-        const relation = relations[String(value_lv * 1000 + s)] || {};
-        merge_reward_dict(
-          reward,
-          parse_resource_str(relation.upUseBaseSubStr || "")
-        );
-        merge_reward_dict(
-          reward,
-          parse_resource_str(relation.upUseExtraStr || "")
-        );
-        const card_num = parseInt(relation.upUseBaseCardNum || 0, 10);
-        const treasure_model_id = parseInt(
-          relation.treasure_model_id || relation.treasureModelId || tmid,
-          10
-        );
-        if (card_num > 0) {
-          merge_reward_dict(reward, {
-            Treasure: [
-              {
-                TreasureModelId: treasure_model_id,
-                ModelId: treasure_model_id,
-                Num: card_num,
-              },
-            ],
-          });
+      if (invRec) {
+        for (const [m, n] of Object.entries(invRec.mats || {})) {
+          if (n > 0) {
+            const matId = parseInt(m, 10);
+            merge_reward_dict(reward, {
+              Treasure: [{ TreasureModelId: matId, ModelId: matId, Num: n }],
+            });
+          }
         }
+        clearInvestRecord(conn, player_id, "Treasure", id);
       }
     }
   }
@@ -1600,7 +1578,52 @@ export function _hero_reborn_refund(conn, player_id, hero_id, hmid, model) {
   return reward;
 }
 
-export function _treasure_refund(tmid, lv, step, model, spentExp = null, skipCards = false) {
+// Xác định các bậc tiến bậc đã trả bằng thẻ (sổ mới + suy luận bậc cũ).
+export function _treasure_card_steps(tmid, step, model, invRec) {
+  const out = new Set();
+  if (!invRec || step <= 0) return out;
+  if (Array.isArray(invRec.cardSteps)) {
+    for (const s of invRec.cardSteps) {
+      if (Number.isInteger(s) && s >= 0 && s < step) out.add(s);
+    }
+  }
+  const quality = parseInt(_row_value(model, ["quality", "Quality"], 0) || 0, 10);
+  const typeId = parseInt(_row_value(model, ["typeID", "typeId", "TypeID", "TypeId"], 0) || 0, 10);
+  let sameMats = 0;
+  if (model && invRec.mats && typeof invRec.mats === "object") {
+    for (const [m, n] of Object.entries(invRec.mats)) {
+      const cnt = Number(n) || 0;
+      if (cnt <= 0) continue;
+      const matModel = _model_row("TreasureModel.json", parseInt(m, 10));
+      if (!matModel) continue;
+      const mq = parseInt(_row_value(matModel, ["quality", "Quality"], 0) || 0, 10);
+      const mt = parseInt(_row_value(matModel, ["typeID", "typeId", "TypeID", "TypeId"], 0) || 0, 10);
+      if (mq === quality && mt === typeId) sameMats += cnt;
+    }
+  }
+  let budget = sameMats - (Number(invRec.cardMats) || 0);
+  if (budget > 0) {
+    const value_lv = parseInt(
+      _row_value(model, ["valueLv", "valueLV", "ValueLV"], tmid) || tmid,
+      10
+    );
+    const rows = _cfg_rows("TreasureStepRelation.json");
+    for (let s = 0; s < step; s++) {
+      if (out.has(s)) continue;
+      const relation = rows[String(value_lv * 1000 + s)] || {};
+      const need = parseInt(relation.upUseBaseCardNum || 0, 10) || 0;
+      if (need > 0 && need <= budget) {
+        out.add(s);
+        budget -= need;
+      } else if (need > 0) {
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+export function _treasure_refund(tmid, lv, step, model, spentExp = null, cardSteps = null) {
   const reward = {};
   // Cường hóa Bảo Vật trừ đúng bằng EXP nhận được và cộng dồn vào cột exp, nên hoàn đúng cột exp
   // (trước đây hoàn theo baseExpTotal, cao hơn thực chi ~2 lần vì bỏ qua hệ số expR).
@@ -1640,32 +1663,20 @@ export function _treasure_refund(tmid, lv, step, model, spentExp = null, skipCar
       10
     );
     const rows = _cfg_rows("TreasureStepRelation.json");
+    const paidByCard = cardSteps instanceof Set ? cardSteps : null;
     for (let s = 0; s < step; s++) {
       const relation = rows[String(value_lv * 1000 + s)] || {};
-      merge_reward_dict(
-        reward,
-        parse_resource_str(relation.upUseBaseSubStr || "")
-      );
+      // Không hoàn đá cho bậc đã trả bằng thẻ; không bao giờ sinh thẻ theo công thức.
+      if (!paidByCard || !paidByCard.has(s)) {
+        merge_reward_dict(
+          reward,
+          parse_resource_str(relation.upUseBaseSubStr || "")
+        );
+      }
       merge_reward_dict(
         reward,
         parse_resource_str(relation.upUseExtraStr || "")
       );
-      const card_num = parseInt(relation.upUseBaseCardNum || 0, 10);
-      const treasure_model_id = parseInt(
-        relation.treasure_model_id || relation.treasureModelId || tmid,
-        10
-      );
-      if (card_num > 0 && !skipCards) {
-        merge_reward_dict(reward, {
-          Treasure: [
-            {
-              TreasureModelId: treasure_model_id,
-              ModelId: treasure_model_id,
-              Num: card_num,
-            },
-          ],
-        });
-      }
     }
   }
   return reward;
@@ -1924,23 +1935,27 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
     [item_id, player_id]
   );
 
-  // Có sổ đầu tư: trả đúng các bảo vật nguyên liệu đã tiêu hao (thay phần thẻ theo công thức).
+  // Có sổ đầu tư: trả đúng các bảo vật nguyên liệu đã tiêu hao (kể cả bản ghi cũ).
   const invRec = getInvestRecord(conn, player_id, "Treasure", item_id);
   const matList = invRec ? Object.entries(invRec.mats || {}).filter(([, n]) => n > 0) : [];
-  const useInvest = !!invRec && !invRec.legacy;
   const exp = Math.max(0, parseInt(getRowVal(row, "exp", 4), 10) || 0);
-  const reward = _treasure_refund(tmid, lv, step, model, exp, useInvest);
+  const reward = _treasure_refund(
+    tmid,
+    lv,
+    step,
+    model,
+    exp,
+    _treasure_card_steps(tmid, step, model, invRec)
+  );
   let covered = 0;
-  if (useInvest) {
-    for (const [m, n] of matList) {
-      const matId = parseInt(m, 10);
-      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: matId, ModelId: matId, Num: n }] });
-      const matModel = _model_row("TreasureModel.json", matId);
-      const baseExp = matModel
-        ? parseInt(_row_value(matModel, ["baseExp", "BaseExp", "baseEXP", "BaseEXP"], 0) || 0, 10) || 0
-        : 0;
-      covered += n * baseExp;
-    }
+  for (const [m, n] of matList) {
+    const matId = parseInt(m, 10);
+    merge_reward_dict(reward, { Treasure: [{ TreasureModelId: matId, ModelId: matId, Num: n }] });
+    const matModel = _model_row("TreasureModel.json", matId);
+    const baseExp = matModel
+      ? parseInt(_row_value(matModel, ["baseExp", "BaseExp", "baseEXP", "BaseEXP"], 0) || 0, 10) || 0
+      : 0;
+    covered += n * baseExp;
   }
   const maxLv = parseInt(_row_value(model, ["maxLV", "maxLv", "MaxLV", "MaxLv"], 0) || 0, 10);
   const typeId = parseInt(_row_value(model, ["typeID", "typeId", "TypeID", "TypeId"], 0) || 0, 10);

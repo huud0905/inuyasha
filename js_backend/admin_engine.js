@@ -4804,6 +4804,8 @@ const VALID_RANK_KINDS = new Set([
   "charge",
 ]);
 
+import * as recruit_runs from "./recruit_runs.js";
+
 function normalizeRankKind(rawKind) {
   const k = String(rawKind || "fap").trim().toLowerCase();
   return VALID_RANK_KINDS.has(k) ? k : "fap";
@@ -4849,10 +4851,48 @@ export function getTopRankingsAdmin(conn, opts = {}, maxLimit = 200) {
 
   let ranked = [];
   if (kind === "recruit") {
+    const targetSids =
+      serverId > 0
+        ? [serverId]
+        : [...new Set(realPlayers.map((p) => p.serverId).filter((s) => s > 0))];
+    let hasAnyBoard = false;
+    const boardByPid = new Map();
+    for (const sid of targetSids) {
+      const board = recruit_runs.rankingBoard(conn, sid, enumId);
+      if (!board) continue;
+      hasAnyBoard = true;
+      const scores = board.scores && typeof board.scores === "object" ? board.scores : {};
+      for (const [mapKey, entry] of Object.entries(scores)) {
+        if (!entry) continue;
+        const pid = String(entry.PlayerId || mapKey || "");
+        const p = playerMap.get(pid);
+        if (!p) continue;
+        const credit = mp.safeInt(entry.Credit, 0);
+        if (credit <= 0) continue;
+        const reachedAt =
+          entry.ReachedAt == null
+            ? Number.MAX_SAFE_INTEGER
+            : mp.safeInt(entry.ReachedAt, Number.MAX_SAFE_INTEGER);
+        const prev = boardByPid.get(pid);
+        if (!prev || credit > prev.score || (credit === prev.score && reachedAt < prev.reachedAt)) {
+          boardByPid.set(pid, { ...p, score: credit, reachedAt });
+        }
+      }
+    }
+    if (hasAnyBoard) {
+      ranked = Array.from(boardByPid.values()).sort(
+        (a, b) =>
+          b.score - a.score ||
+          a.reachedAt - b.reachedAt ||
+          (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0)
+      );
+    }
     const featureName = enumId === 81 ? "timed_recruit" : `timed_recruit_${enumId}`;
-    const stateRows = conn
-      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = ?", [featureName])
-      .fetchall();
+    const stateRows = hasAnyBoard
+      ? []
+      : conn
+          .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = ?", [featureName])
+          .fetchall();
     for (const sr of stateRows) {
       const pid = String(sr.player_id || "");
       const p = playerMap.get(pid);

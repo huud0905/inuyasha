@@ -6,6 +6,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
+import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
 import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
@@ -3137,6 +3138,14 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       CreditClaimedList: [], GoldDraws: 0, BlessNum: 0,
       BlessR: 1, DrawGoldHero: 1, RecentHeroIds: [],
     });
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const run = recruit_runs.ensureRun(conn, sid, activeEnumId, now);
+    if (run && state.RunId !== run.runId) {
+      state.Credit = 0;
+      state.CreditClaimedList = [];
+      state.RunId = run.runId;
+      _save(conn, player_id, feature, state);
+    }
 
     function _bless_values() {
       const b_num = Math.max(0, Math.min(500, _int(state.BlessNum, 0)));
@@ -3150,32 +3159,68 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
         now + 86400 * 30
       );
-      const recSid = mp.getPlayerServerId(conn, player_id);
-      const rankKey = `shared_timed_recruit_rank_${activeEnumId}`;
-      const sharedRec = mp.loadSharedState(conn, mp.serverScope(recSid), rankKey, () => ({ scores: {} }));
-      if (!sharedRec.scores || typeof sharedRec.scores !== "object") sharedRec.scores = {};
+      const scope = mp.serverScope(sid);
       const myCredit = _int(state.Credit, 0);
       const pName = ctx?.player_name ?? "Khuyển Dạ Xoa";
-      if (myCredit > 0 || persistRank) {
-        sharedRec.scores[String(player_id)] = {
-          PlayerId: String(player_id),
-          PlayerName: pName,
-          Credit: myCredit,
-        };
-        if (persistRank || myCredit > 0) {
-          mp.saveSharedState(conn, mp.serverScope(recSid), rankKey, sharedRec);
+      let sharedRec;
+      if (run) {
+        const rankKey = recruit_runs.boardKey(activeEnumId, run.runId);
+        sharedRec = mp.loadSharedState(conn, scope, rankKey, () => ({ scores: {} }));
+        if (!sharedRec.scores || typeof sharedRec.scores !== "object") sharedRec.scores = {};
+        if (myCredit > 0 || persistRank) {
+          const pidStr = String(player_id);
+          const prev = sharedRec.scores[pidStr];
+          const prevCredit = prev ? _int(prev.Credit, -1) : null;
+          const creditChanged = !prev || prevCredit !== myCredit;
+          const nextReachedAt = creditChanged
+            ? now
+            : (prev.ReachedAt == null ? now : _int(prev.ReachedAt, now));
+          const changed =
+            creditChanged ||
+            String(prev.PlayerId || "") !== pidStr ||
+            String(prev.PlayerName || "") !== pName ||
+            prev.ReachedAt == null;
+          if (changed) {
+            sharedRec.scores[pidStr] = {
+              PlayerId: pidStr,
+              PlayerName: pName,
+              Credit: myCredit,
+              ReachedAt: nextReachedAt,
+            };
+            mp.saveSharedState(conn, scope, rankKey, sharedRec);
+          }
+        }
+      } else {
+        const board = recruit_runs.rankingBoard(conn, sid, activeEnumId);
+        if (board && board.scores && typeof board.scores === "object") {
+          sharedRec = board;
+        } else {
+          const legacyKey = `shared_timed_recruit_rank_${activeEnumId}`;
+          const legacy = mp.loadSharedState(conn, scope, legacyKey, () => ({ scores: {} }));
+          sharedRec = legacy && legacy.scores && typeof legacy.scores === "object" ? legacy : { scores: {} };
         }
       }
       const rankList = Object.values(sharedRec.scores)
         .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId) && !mp.isQaPlayerId(r.PlayerId))
         .map((r) => ({
-          Rank: 1,
           PlayerId: String(r.PlayerId || ""),
           PlayerName: String(r.PlayerName || "Khuyển Dạ Xoa"),
           Credit: _int(r.Credit, 0),
+          ReachedAt: r.ReachedAt == null ? Number.MAX_SAFE_INTEGER : _int(r.ReachedAt, Number.MAX_SAFE_INTEGER),
         }))
-        .sort((a, b) => b.Credit - a.Credit)
-        .slice(0, 20);
+        .sort(
+          (a, b) =>
+            b.Credit - a.Credit ||
+            a.ReachedAt - b.ReachedAt ||
+            (a.PlayerId < b.PlayerId ? -1 : a.PlayerId > b.PlayerId ? 1 : 0)
+        )
+        .slice(0, 20)
+        .map((r) => ({
+          Rank: 1,
+          PlayerId: r.PlayerId,
+          PlayerName: r.PlayerName,
+          Credit: r.Credit,
+        }));
       if (!rankList.some((r) => r.PlayerId === String(player_id))) {
         rankList.push({ Rank: rankList.length + 1, PlayerId: String(player_id), PlayerName: pName, Credit: myCredit });
       }
@@ -3202,6 +3247,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
 
     if (key === "timedrecruitinfo.recruit") {
+      if (!run) {
+        return err("Sự kiện Chiêu Mộ Hạn Giờ hiện không mở hoặc đã kết thúc!");
+      }
       // Strictly verify an active 9300 Timed Recruit banner is live right now
       const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn, now);
       const active9300 = Array.isArray(activeOpen?.["9300"]) ? activeOpen["9300"] : [];
@@ -3262,7 +3310,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
             {
               ActivityEnumId: activeEnumId,
               DrawGoldHero: 0,
-              RecruitInfo: build_recruit_info(),
+              RecruitInfo: build_recruit_info(true),
               BaseGetGameResourceList: [],
             },
             av_spend
@@ -3339,7 +3387,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         {
           ActivityEnumId: activeEnumId,
           DrawGoldHero: state.DrawGoldHero,
-          RecruitInfo: build_recruit_info(),
+          RecruitInfo: build_recruit_info(true),
           BaseGetGameResourceList: hero_dicts.length > 0 ? [{ Hero: hero_dicts }] : [],
         },
         { ...av_spend, ...(hero_dicts.length > 0 ? { HeroInfo: hero_dicts } : {}) }

@@ -72,10 +72,12 @@ export function ledgerInvestBegin(conn, playerId, key, data) {
     const first = Array.isArray(data) ? data[0] : null;
     const id = String((first && typeof first === "object" ? first.Id : first) ?? "");
     if (!id) return;
-    const row = conn.execute("SELECT lv, step, exp FROM player_treasures WHERE id = ? AND player_id = ?", [id, playerId]).fetchone();
+    const row = conn.execute("SELECT lv, step, exp, treasure_model_id FROM player_treasures WHERE id = ? AND player_id = ?", [id, playerId]).fetchone();
     if (!row) return;
     const pre = { lv: Number(row.lv ?? row[0] ?? 0), step: Number(row.step ?? row[1] ?? 0), exp: Number(row.exp ?? row[2] ?? 0) };
-    conn.__invest = { pid: String(playerId), id, legacy: pre.lv > 0 || pre.step > 0 || pre.exp > 0 };
+    const model = Number(row.treasure_model_id ?? row[3] ?? 0);
+    const isStep = key === "treasure.treasurestepup" || key === "treasure.treasurestepupmax";
+    conn.__invest = { pid: String(playerId), id, legacy: pre.lv > 0 || pre.step > 0 || pre.exp > 0, step: pre.step, model, isStep };
   } catch {
     conn.__invest = null;
   }
@@ -98,6 +100,17 @@ function persistInvest(conn, buf) {
     if (!cur && Object.keys(mats).length === 0 && !inv.legacy) return;
     const rec = cur || { mats: {}, legacy: inv.legacy ? 1 : 0 };
     for (const [m, n] of Object.entries(mats)) rec.mats[m] = (rec.mats[m] || 0) + n;
+    // Ghi các bậc tiến bậc trả bằng thẻ cùng mẫu để tránh hoàn trùng đá.
+    const sameMat = inv.isStep ? (mats[String(inv.model)] || 0) : 0;
+    if (sameMat > 0) {
+      const post = conn.execute("SELECT step FROM player_treasures WHERE id = ? AND player_id = ?", [inv.id, inv.pid]).fetchone();
+      const curStep = post ? Number(post.step ?? post[0] ?? 0) : inv.step;
+      if (!Array.isArray(rec.cardSteps)) rec.cardSteps = [];
+      for (let s = inv.step; s < curStep; s++) {
+        if (!rec.cardSteps.includes(s)) rec.cardSteps.push(s);
+      }
+      rec.cardMats = (rec.cardMats || 0) + sameMat;
+    }
     state[inv.id] = rec;
     const ids = Object.keys(state);
     if (ids.length > 400) for (const old of ids.slice(0, ids.length - 400)) delete state[old];

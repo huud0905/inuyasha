@@ -359,6 +359,7 @@ function FightBuffModel:buffTargetEffect(buffInfoNode, battleCalc, fightRecord, 
                     --中毒(计算出来的changeValue都是正值;中毒需要改成负值)
                     buffTarget.changeValue = -1 * buffTarget.changeValue --中毒为生命减少
                     affectBuffInfo.attrType = FightEnum_FightAttr.hp --中毒影响的英雄属性为生命
+                    affectBuffInfo.isDot = true
                 elseif locBuffInfoNodeBuffModelInfo.addAttrEnum == FightEnum_FightAttr.hphot then
                     --持续恢复
                     affectBuffInfo.attrType = FightEnum_FightAttr.hp --持续恢复影响的英雄属性为生命

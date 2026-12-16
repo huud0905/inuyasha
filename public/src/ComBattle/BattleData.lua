@@ -422,6 +422,33 @@ local function ensureStatEntry(stats, posId, stageIdx)
 	return entry, isAlly
 end
 
+local function ensureDotEntry(stats, isAlly, stageIdx)
+	if not stats then return nil end
+	local sIdx = tonumber(stageIdx) or (BattleData.battle and BattleData.battle.stageIdx) or 1
+	local bucket = isAlly and stats.ally or stats.enemy
+	local entry = bucket["dot"]
+	if not entry then
+		entry = {
+			key = "dot",
+			posId = 0,
+			stageIdx = sIdx,
+			heroId = 0,
+			name = "Độc / Thiêu",
+			quality = 13,
+			tupo = 0,
+			fashionModelId = 0,
+			isBoss = false,
+			isPet = true,
+			isDot = true,
+			dmg = 0,
+			heal = 0,
+			tank = 0,
+		}
+		bucket["dot"] = entry
+	end
+	return entry, isAlly
+end
+
 -- Đăng ký danh sách tướng của từng wave/ải vào bảng thống kê
 function BattleData:registerStageStatsHeroes(stageIdx, heros)
 	if not BattleData.game.lastBattleStats then
@@ -500,7 +527,13 @@ function BattleData:recordFightRetStats(mFightRetData)
 						if val < 0 then
 							local absVal = -val
 							addStatValue(roundObj, toEntry, toIsAlly, "tank", absVal)
-							if fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
+							if q.isDot then
+								if toEntry then
+									local dotIsAlly = not toIsAlly
+									local dotEntry = ensureDotEntry(stats, dotIsAlly, sIdx)
+									addStatValue(roundObj, dotEntry, dotIsAlly, "dmg", absVal)
+								end
+							elseif fromEntry and (fromIsAlly ~= toIsAlly or fromPos ~= toPos) then
 								addStatValue(roundObj, fromEntry, fromIsAlly, "dmg", absVal)
 							end
 						else

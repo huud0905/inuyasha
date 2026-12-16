@@ -236,7 +236,9 @@ local function collectEntries(tbl)
     if type(tbl) ~= "table" then return out end
     for _, v in pairs(tbl) do
         if type(v) == "table" then
-            table.insert(out, v)
+            if (not v.isDot) or (tonumber(v.dmg) or 0) > 0 or (tonumber(v.heal) or 0) > 0 or (tonumber(v.tank) or 0) > 0 then
+                table.insert(out, v)
+            end
         end
     end
     return out
@@ -304,6 +306,7 @@ local function mergeHeroForRound(base, rData)
         fashionModelId = base.fashionModelId,
         isBoss         = base.isBoss,
         isPet          = base.isPet,
+        isDot          = base.isDot,
         dmg            = tonumber(rData and rData.dmg) or 0,
         heal           = tonumber(rData and rData.heal) or 0,
         tank           = tonumber(rData and rData.tank) or 0,
@@ -805,8 +808,8 @@ local function createHeroStatRow(h, rankIdx, teamTotal, globalMax, meta, rowW, r
             c4f(216, 170, 90, 210)
         )
         local rankLbl = ui.newLabel({
-            text  = h.isPet and "PET" or tostring(rankIdx),
-            size  = h.isPet and (isLarge and 15 or 13) or (isLarge and 19 or 16),
+            text  = h.isDot and "DOT" or (h.isPet and "PET" or tostring(rankIdx)),
+            size  = (h.isDot or h.isPet) and (isLarge and 15 or 13) or (isLarge and 19 or 16),
             font  = _FONT_PANGWA,
             color = ColorList.ccGold,
         })

@@ -3091,9 +3091,16 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     if (!t) return err("Không tìm thấy Bảo Vật để Di Hồn");
 
     const trModels = getLuaItems("TreasureModel.lua");
-    if (!trModels[String(targetModelId)]) return err("Mẫu Bảo Vật Di Hồn không hợp lệ");
-    const tm = trModels[String(t.treasure_model_id)] || {};
-    const quality = toInt(tm.quality, 11);
+    const targetTm = trModels[String(targetModelId)];
+    if (!targetTm) return err("Mẫu Bảo Vật Di Hồn không hợp lệ");
+    const srcModelId = toInt(t.treasure_model_id, 0);
+    const tm = trModels[String(srcModelId)];
+    const quality = toInt(tm?.quality, 0);
+    if (!tm || quality < 10) return err("Bảo Vật này không thể Di Hồn");
+    if (targetModelId === srcModelId) return err("Không thể Di Hồn sang cùng Bảo Vật");
+    if (toInt(targetTm.quality, 0) !== quality || toInt(targetTm.typeID, 0) !== toInt(tm.typeID, 0)) {
+      return err("Bảo Vật đích phải cùng phẩm chất và cùng loại");
+    }
     const stepNum = Math.max(0, toInt(t.step, 0));
     const tcTbl = getLuaItems("TreasureChangeRelation.lua");
     const qTbl = tcTbl[String(quality)] || tcTbl["11"] || {};
