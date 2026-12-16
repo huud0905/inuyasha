@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v20";
-const CODE_CACHE = "inu-code-v752";
+const CODE_CACHE = "inu-code-v753";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -123,6 +123,9 @@ const PAGE_ENTRY = new Map([
   ["/dua-top", "portal"],
   ["/dua-top/", "portal"],
   ["/dua-top/index.html", "portal"],
+  ["/dieu-khoan", "portal"],
+  ["/dieu-khoan/", "portal"],
+  ["/dieu-khoan/index.html", "portal"],
   ["/tai-game", "portal"],
   ["/tai-game/", "portal"],
   ["/tai-game/index.html", "portal"],

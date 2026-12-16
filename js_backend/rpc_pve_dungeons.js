@@ -1585,6 +1585,7 @@ function _xxbz_getfightinfo(conn, player_id, data, ctx) {
         return err("Không tìm thấy rương tương ứng!");
     }
     const fight_info = _build_xxbz_boss_fight_info(conn, player_id, box.Id, box, ctx);
+    globalThis.__INU_XXBZ_SHADOW__?.remember(player_id, box.Id, fight_info);
     return ok({ FightInfo: fight_info });
 }
 
@@ -1603,18 +1604,29 @@ function _xxbz_fight(conn, player_id, data, ctx) {
     if (!is_unlimited && _as_int(box.RemainCount, 0) <= 0) {
         return err("Đã hết lượt khiêu chiến hôm nay!");
     }
+    globalThis.__INU_XXBZ_SHADOW__?.submit(player_id, box.Id, {
+        clientDamage: Math.max(0, _as_int(_arg(data, 3), 0)),
+        data: _arg(data, 2),
+        isSkip,
+    });
     if (isSkip) {
         // Bỏ qua trận: lấy kỷ lục cũ, nhưng nếu client báo ST cao hơn (hoặc chưa có kỷ lục) thì tính ST thật
         hurt = Math.max(hurt, Math.max(0, _as_int(box.HighestHurt, 0)));
     }
     if (!is_unlimited) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
+        const sumAP = fighters.reduce((sum, fighter) => sum + fighter.AP, 0);
         const damagePerRound = fighters.reduce((sum, fighter) => sum + fighter.AP * 1.55 * 1.5, 0);
-        const maxPlausible = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
+        const fallbackCap = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
+        // Trần chống gian lận tính rộng (25x AP/hiệp) để không cắt nhầm ST có kỹ năng, bạo kích và buff.
+        const maxPlausible = Math.min(
+            Number.MAX_SAFE_INTEGER,
+            Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * sumAP * 25 * 30))
+        );
         // Client không gửi được ST (báo 0) — kể cả khi bỏ qua trận mà chưa có kỷ lục trong ngày:
         // ước lượng thận trọng (~10 hiệp) thay vì 0, tránh mất lượt mà không nhận ST và quà.
         if (hurt <= 0) {
-            hurt = Math.max(1, Math.min(maxPlausible, Math.trunc(damagePerRound * 10)));
+            hurt = Math.max(1, Math.min(fallbackCap, Math.trunc(damagePerRound * 10)));
         }
         if (hurt > maxPlausible) {
             console.warn("[FightVerify] xxbz damage clamped", { player_id, box_id, hurt, maxPlausible });

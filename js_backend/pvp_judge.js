@@ -1,0 +1,381 @@
+import { Worker } from "node:worker_threads";
+
+const WORKER_URL = new URL("./xxbz_shadow_worker.cjs", import.meta.url);
+const IDLE_TIMEOUT_MS = 120_000;
+const MAX_JOBS_PER_WORKER = 200;
+const MAX_QUEUE = 40;
+const CALL_TIMEOUT_MS = 25_000;
+const MAX_ENTRIES = 500;
+const ENTRY_TTL_MS = 15 * 60 * 1000;
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter"]);
+
+const jobs = new Map();
+const queue = [];
+
+let worker = null;
+let workerJobs = 0;
+let idleTimer = null;
+let inFlight = null;
+let nextJobId = 1;
+
+function isDisabled() {
+  return process.env.INU_PVP_JUDGE === "0";
+}
+
+function makeKey(playerId, mode) {
+  const pid = String(playerId ?? "").trim();
+  if (!pid || !VALID_MODES.has(mode)) return "";
+  return `${pid}|${mode}`;
+}
+
+function clearIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+}
+
+function terminateWorker() {
+  clearIdleTimer();
+  const w = worker;
+  worker = null;
+  workerJobs = 0;
+  if (w) {
+    try {
+      w.terminate();
+    } catch {}
+  }
+}
+
+function scheduleIdleTimer() {
+  clearIdleTimer();
+  if (!worker || inFlight || queue.length > 0) return;
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (!inFlight && queue.length === 0) {
+      terminateWorker();
+    }
+  }, IDLE_TIMEOUT_MS);
+  if (typeof idleTimer.unref === "function") idleTimer.unref();
+}
+
+function handleWorkerFailure(w) {
+  if (w !== worker) return;
+  const cur = inFlight;
+  inFlight = null;
+  if (cur) clearTimeout(cur.timer);
+  terminateWorker();
+  if (cur) cur.resolve(null);
+  pumpQueue();
+}
+
+function onWorkerMessage(w, msg) {
+  if (w !== worker || !inFlight || !msg || msg.id !== inFlight.id) return;
+  const cur = inFlight;
+  inFlight = null;
+  clearTimeout(cur.timer);
+  workerJobs += 1;
+  const win = msg.ok === true && (msg.win === 0 || msg.win === 1) ? msg.win : null;
+  if (workerJobs >= MAX_JOBS_PER_WORKER) {
+    terminateWorker();
+  }
+  cur.resolve(win);
+  pumpQueue();
+}
+
+function ensureWorker() {
+  if (worker) return worker;
+  const w = new Worker(WORKER_URL, {
+    resourceLimits: { maxOldGenerationSizeMb: 128 },
+  });
+  w.unref();
+  w.on("message", (msg) => onWorkerMessage(w, msg));
+  w.on("error", () => handleWorkerFailure(w));
+  w.on("exit", () => handleWorkerFailure(w));
+  worker = w;
+  workerJobs = 0;
+  return w;
+}
+
+function dropStaleQueued() {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    if (queue[i].isStale && queue[i].isStale()) {
+      const [removed] = queue.splice(i, 1);
+      removed.resolve(null);
+    }
+  }
+}
+
+function pumpQueue() {
+  while (!inFlight && queue.length > 0) {
+    const task = queue.shift();
+    if (task.isStale && task.isStale()) {
+      task.resolve(null);
+      continue;
+    }
+    const id = nextJobId++;
+    let w;
+    try {
+      w = ensureWorker();
+    } catch {
+      terminateWorker();
+      task.resolve(null);
+      continue;
+    }
+    clearIdleTimer();
+    const timer = setTimeout(() => {
+      if (!inFlight || inFlight.id !== id) return;
+      const cur = inFlight;
+      inFlight = null;
+      terminateWorker();
+      cur.resolve(null);
+      pumpQueue();
+    }, CALL_TIMEOUT_MS);
+    if (typeof timer.unref === "function") timer.unref();
+    inFlight = { id, resolve: task.resolve, timer };
+    try {
+      w.postMessage({
+        id,
+        kind: "pvp",
+        variant: task.variant,
+        fightInfo: task.fightInfo,
+      });
+    } catch {
+      clearTimeout(timer);
+      inFlight = null;
+      terminateWorker();
+      task.resolve(null);
+      continue;
+    }
+    return;
+  }
+  if (!inFlight && queue.length === 0 && worker) {
+    scheduleIdleTimer();
+  }
+}
+
+function enqueueJob(fightInfo, variant, isStale) {
+  if (queue.length >= MAX_QUEUE) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    queue.push({ fightInfo, variant, isStale, resolve });
+    pumpQueue();
+  });
+}
+
+function pruneExpired(now) {
+  for (const [k, entry] of jobs) {
+    if (now - entry.createdAt > ENTRY_TTL_MS) {
+      entry.replaced = true;
+      jobs.delete(k);
+    }
+  }
+}
+
+function getValidEntry(playerId, mode) {
+  const key = makeKey(playerId, mode);
+  if (!key) return null;
+  const entry = jobs.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.createdAt > ENTRY_TTL_MS) {
+    entry.replaced = true;
+    jobs.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function awaitWithTimeout(promise, ms) {
+  if (!promise || ms <= 0) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let settled = false;
+    const t = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(false);
+    }, ms);
+    if (typeof t.unref === "function") t.unref();
+    Promise.resolve(promise).then(
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        resolve(true);
+      },
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        resolve(true);
+      }
+    );
+  });
+}
+
+export function start(playerId, mode, fightInfo, predictedWin) {
+  try {
+    if (isDisabled()) return;
+    const key = makeKey(playerId, mode);
+    if (!key || !fightInfo || typeof fightInfo !== "object" || !fightInfo.FightObjs) return;
+
+    const now = Date.now();
+    const prev = jobs.get(key);
+    if (prev) {
+      prev.replaced = true;
+      jobs.delete(key);
+      dropStaleQueued();
+    }
+    pruneExpired(now);
+    while (jobs.size >= MAX_ENTRIES) {
+      const oldestKey = jobs.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = jobs.get(oldestKey);
+      if (oldest) oldest.replaced = true;
+      jobs.delete(oldestKey);
+    }
+
+    const snapshot = JSON.parse(JSON.stringify({ FightObjs: fightInfo.FightObjs }));
+    const predicted =
+      predictedWin === 1 || predictedWin === true
+        ? 1
+        : predictedWin === 0 || predictedWin === false
+          ? 0
+          : null;
+
+    const entry = {
+      playerId: String(playerId).trim(),
+      mode,
+      fightInfo: snapshot,
+      predicted,
+      verdict: null,
+      done: false,
+      stdChecked: false,
+      stdResult: null,
+      stdPromise: null,
+      replaced: false,
+      createdAt: now,
+      promise: null,
+    };
+    jobs.set(key, entry);
+
+    entry.promise = enqueueJob(snapshot, "web", () => entry.replaced).then((res) => {
+      if (!entry.replaced && (res === 0 || res === 1)) {
+        entry.verdict = res;
+      }
+      entry.done = true;
+      return entry.verdict;
+    });
+    entry.promise.catch(() => {});
+  } catch {
+    // Synchronous RPC callers must never throw
+  }
+}
+
+export function verdict(playerId, mode) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return null;
+    return entry.verdict === 0 || entry.verdict === 1 ? entry.verdict : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function wait(playerId, mode, clientClaim, timeoutMs) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return null;
+
+    const totalMs = Number.isFinite(Number(timeoutMs)) ? Math.max(0, Number(timeoutMs)) : 15000;
+    const deadline = Date.now() + totalMs;
+
+    if (!entry.done && entry.promise) {
+      await awaitWithTimeout(entry.promise, deadline - Date.now());
+    }
+    if (entry.replaced) return null;
+
+    const hasClaim = clientClaim === 0 || clientClaim === 1;
+    if (hasClaim && (entry.verdict === 0 || entry.verdict === 1) && entry.verdict !== clientClaim) {
+      if (!entry.stdChecked) {
+        if (!entry.stdPromise) {
+          const claimForStd = clientClaim;
+          entry.stdPromise = enqueueJob(entry.fightInfo, "std", () => entry.replaced).then((stdRes) => {
+            entry.stdChecked = true;
+            entry.stdResult = stdRes === 0 || stdRes === 1 ? stdRes : null;
+            if (!entry.replaced && entry.stdResult === claimForStd) {
+              entry.verdict = claimForStd;
+            }
+            return entry.stdResult;
+          });
+          entry.stdPromise.catch(() => {});
+        }
+        await awaitWithTimeout(entry.stdPromise, deadline - Date.now());
+      }
+      if (!entry.replaced && entry.stdChecked && entry.stdResult === clientClaim) {
+        entry.verdict = clientClaim;
+      }
+    }
+    if (entry.replaced) return null;
+
+    const finalVerdict = entry.verdict === 0 || entry.verdict === 1 ? entry.verdict : null;
+    if (hasClaim && finalVerdict !== null && finalVerdict !== clientClaim) {
+      console.warn(
+        "[PvpJudge] mismatch " +
+          JSON.stringify({
+            playerId: entry.playerId,
+            mode: entry.mode,
+            claim: clientClaim,
+            verdict: finalVerdict,
+            predicted: entry.predicted,
+          })
+      );
+    }
+    return finalVerdict;
+  } catch {
+    return null;
+  }
+}
+
+export async function beforeRpc(rpcKey, playerId, args) {
+  try {
+    if (isDisabled()) return;
+    const pid = String(playerId ?? "").trim();
+    if (!pid) return;
+    const key = String(rpcKey || "").toLowerCase();
+    const a = Array.isArray(args) ? args : [];
+
+    switch (key) {
+      case "pvp.pvpfightsync":
+        await wait(pid, "pvp", a[2] == 1 ? 1 : 0, 15000);
+        return;
+      case "gddh.fightsync":
+        await wait(pid, "gddh", a[1] == 1 ? 1 : 0, 15000);
+        return;
+      case "pvpinter.fightsync":
+      case "pvpinter.pvpintersync":
+        await wait(pid, "pvp_inter", a[1] == 1 ? 1 : 0, 15000);
+        return;
+      case "pvp.pvpfight":
+        await wait(pid, "pvp", null, 8000);
+        return;
+      case "gddh.rankwrestlerace":
+        await wait(pid, "gddh", null, 8000);
+        return;
+      case "pvpinter.fightformatch":
+      case "pvpinter.fightforuping":
+        await wait(pid, "pvp_inter", null, 8000);
+        return;
+      default:
+        return;
+    }
+  } catch {
+    // Never throw
+  }
+}
+
+export function install() {
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict };
+}

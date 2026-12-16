@@ -1928,10 +1928,35 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
   const invRec = getInvestRecord(conn, player_id, "Treasure", item_id);
   const matList = invRec ? Object.entries(invRec.mats || {}).filter(([, n]) => n > 0) : [];
   const useInvest = !!invRec && !invRec.legacy;
-  const reward = _treasure_refund(tmid, lv, step, model, Math.max(0, parseInt(getRowVal(row, "exp", 4), 10) || 0), useInvest);
+  const exp = Math.max(0, parseInt(getRowVal(row, "exp", 4), 10) || 0);
+  const reward = _treasure_refund(tmid, lv, step, model, exp, useInvest);
+  let covered = 0;
   if (useInvest) {
     for (const [m, n] of matList) {
-      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: parseInt(m, 10), ModelId: parseInt(m, 10), Num: n }] });
+      const matId = parseInt(m, 10);
+      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: matId, ModelId: matId, Num: n }] });
+      const matModel = _model_row("TreasureModel.json", matId);
+      const baseExp = matModel
+        ? parseInt(_row_value(matModel, ["baseExp", "BaseExp", "baseEXP", "BaseEXP"], 0) || 0, 10) || 0
+        : 0;
+      covered += n * baseExp;
+    }
+  }
+  const maxLv = parseInt(_row_value(model, ["maxLV", "maxLv", "MaxLV", "MaxLv"], 0) || 0, 10);
+  const typeId = parseInt(_row_value(model, ["typeID", "typeId", "TypeID", "TypeId"], 0) || 0, 10);
+  const fodderIds =
+    typeId === 1401 ? [14011304, 14010803] :
+    typeId === 1402 ? [14021304, 14020803] :
+    null;
+  const remainingExp = Math.max(0, exp - covered);
+  if (maxLv > 0 && fodderIds && remainingExp >= 10000) {
+    const big = Math.floor(remainingExp / 40000);
+    const small = Math.floor((remainingExp % 40000) / 10000);
+    if (big > 0) {
+      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: fodderIds[0], ModelId: fodderIds[0], Num: big }] });
+    }
+    if (small > 0) {
+      merge_reward_dict(reward, { Treasure: [{ TreasureModelId: fodderIds[1], ModelId: fodderIds[1], Num: small }] });
     }
   }
   if (invRec) clearInvestRecord(conn, player_id, "Treasure", item_id);

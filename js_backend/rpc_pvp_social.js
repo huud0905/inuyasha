@@ -1995,6 +1995,32 @@ function _round32g_gddh_rows(conn, player_id, state, ctx, shuffle = false) {
   return [targets, groups];
 }
 
+function _reconcile_gddh_last_fight(conn, player_id, state, finalWin) {
+  const lf = state.lastFight;
+  const serverWin = lf.serverWin === 1 ? 1 : 0;
+  if (finalWin !== serverWin) {
+    const mult = lf.isFullPower ? 2 : 1;
+    const oldAdd = (serverWin === 1 ? 10 : 5) * mult;
+    const newAdd = (finalWin === 1 ? 10 : 5) * mult;
+    state.Integral = _safe_int(state.Integral, 100) + (newAdd - oldAdd);
+    const coinDelta = lf.isFullPower ? 4 : 2;
+    if (finalWin === 1) {
+      state.Rank = Math.min(_safe_int(state.Rank, lf.prevRank), _safe_int(lf.targetRank, state.Rank));
+      state.HistortRank = Math.min(_safe_int(state.HistortRank, state.Rank), state.Rank);
+      state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + coinDelta;
+    } else {
+      if (_safe_int(state.Rank, 0) === Math.min(_safe_int(lf.prevRank, 0), _safe_int(lf.targetRank, 0))) {
+        state.Rank = lf.prevRank;
+        state.HistortRank = lf.prevHistortRank;
+      }
+      state.GDDHCoin = Math.max(0, _safe_int(state.GDDHCoin, 0) - coinDelta);
+    }
+    lf.serverWin = finalWin;
+  }
+  lf.synced = true;
+  save_feature_state(conn, player_id, "gddh", state);
+}
+
 export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   if (key === "gddh.getwrestleracerevivelist") {
     return ok([]);
@@ -2172,6 +2198,13 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   }
 
   if (key === "gddh.rankwrestlerace") {
+    if (state.lastFight && !state.lastFight.synced) {
+      const prevV = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "gddh") ?? null;
+      const prevServerWin = state.lastFight.serverWin === 1 ? 1 : 0;
+      if (prevV !== null && prevV !== prevServerWin) {
+        _reconcile_gddh_last_fight(conn, player_id, state, prevV);
+      }
+    }
     const isFullPower = _safe_int(_arg(data, 2, 0)) === 1;
     const costRankCount = isFullPower ? 2 : 1;
     if (!temp_unlimited_config.is_unlimited() && _safe_int(state.RankCount, 0) < costRankCount) {
@@ -2247,6 +2280,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       ts: now,
     };
     save_feature_state(conn, player_id, "gddh", state);
+    globalThis.__INU_PVP_JUDGE__?.start(player_id, "gddh", fight, winInt);
     const ranks = isWin && state.Rank !== prevRank
       ? _round32g_gddh_rows(conn, player_id, state, ctx)[1]
       : initialRanks;
@@ -2276,16 +2310,17 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
   if (key === "gddh.fightsync") {
     const lf = state.lastFight;
     if (!lf) return err("Không có trận Võ Đấu để đồng bộ");
-    const settledWin = lf.serverWin === 1 ? 1 : 0;
+    const serverWin = lf.serverWin === 1 ? 1 : 0;
+    const v = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "gddh") ?? null;
+    const finalWin = lf.synced ? serverWin : (v === null ? serverWin : v);
     if (!lf.synced) {
-      lf.synced = true;
-      save_feature_state(conn, player_id, "gddh", state);
+      _reconcile_gddh_last_fight(conn, player_id, state, finalWin);
     }
     return ok({
-      IsWin: settledWin,
-      IsWinFight: settledWin,
-      FightResult: settledWin,
-      AddIntegral: (settledWin === 1 ? 10 : 5) * (lf.isFullPower ? 2 : 1),
+      IsWin: finalWin,
+      IsWinFight: finalWin,
+      FightResult: finalWin,
+      AddIntegral: (finalWin === 1 ? 10 : 5) * (lf.isFullPower ? 2 : 1),
       Rank: state.Rank,
       Integral: state.Integral,
       RankCount: state.RankCount,

@@ -514,6 +514,91 @@ function settleArenaDaily(conn, now) {
   }
 }
 
+function _reconcile_pvp_last_fight(conn, player_id, state, ctx, finalWin) {
+  const lf = state.lastFight;
+  const serverWin = _safe_int(lf.serverWin, 0);
+  let av = {};
+  let outRewards = undefined;
+
+  if (finalWin !== serverWin) {
+    const targetPid = String(lf.targetId || "");
+    const targetRank = Math.max(1, _safe_int(lf.targetRank, 0));
+    const myRankBefore = _safe_int(lf.myRankBefore, 0);
+    const step = Math.max(1, Math.min(5, _safe_int(lf.step, _safe_int(state.HistoryMaxStep, 1))));
+
+    if (finalWin === 1) {
+      const oldMaxRank = Math.max(1, _safe_int(state.HistoryMaxRank, myRankBefore || _safe_int(state.Rank, 7)));
+      let firstRankExtras = [];
+      if (myRankBefore > 0 && targetRank > 0 && targetRank < myRankBefore && _safe_int(state.Rank, 0) === myRankBefore) {
+        state.Rank = targetRank;
+        for (const opp of state.opponents || []) {
+          if (String(opp.PlayerId) === targetPid) {
+            opp.Rank = myRankBefore;
+          }
+        }
+        if (targetPid && !mp.isBotPlayerId(targetPid)) {
+          const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
+          if (_safe_int(peerState.Rank, 0) === targetRank) {
+            peerState.Rank = myRankBefore;
+            save_feature_state(conn, targetPid, "pvp", peerState);
+          }
+        }
+        if (targetRank < oldMaxRank) {
+          state.HistoryMaxRank = targetRank;
+          firstRankExtras = apk_full_parity_engine.get_pvp_first_rank_rewards_delta(oldMaxRank, step, targetRank);
+        }
+      }
+      state.WinCount = (Number(state.WinCount) || 0) + 1;
+      lf.serverWin = 1;
+      lf.synced = true;
+      save_feature_state(conn, player_id, "pvp", state);
+
+      const diffRewardGroup = {
+        PlayerAttr: [
+          { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
+          { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
+          ...firstRankExtras,
+        ],
+        Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+      };
+      av = grant_reward_list(conn, player_id, [diffRewardGroup], ctx) || {};
+      outRewards = [
+        {
+          PlayerAttr: [
+            { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
+            { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+            ...firstRankExtras,
+          ],
+          Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
+        },
+      ];
+      return { av, outRewards };
+    } else {
+      if (myRankBefore > 0 && targetRank > 0 && targetRank < myRankBefore && _safe_int(state.Rank, 0) === targetRank) {
+        state.Rank = myRankBefore;
+        for (const opp of state.opponents || []) {
+          if (String(opp.PlayerId) === targetPid) {
+            opp.Rank = targetRank;
+          }
+        }
+        if (targetPid && !mp.isBotPlayerId(targetPid)) {
+          const peerState = load_feature_state(conn, targetPid, "pvp", _default_pvp_state);
+          if (_safe_int(peerState.Rank, 0) === myRankBefore) {
+            peerState.Rank = targetRank;
+            save_feature_state(conn, targetPid, "pvp", peerState);
+          }
+        }
+      }
+      state.WinCount = Math.max(0, (Number(state.WinCount) || 0) - 1);
+      lf.serverWin = 0;
+    }
+  }
+
+  lf.synced = true;
+  save_feature_state(conn, player_id, "pvp", state);
+  return { av, outRewards };
+}
+
 export function _handle_pvp(conn, player_id, key, data, ctx) {
   const now = nowTs();
   try {
@@ -560,6 +645,13 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
   }
 
   if (key === "pvp.pvpfight") {
+    if (state.lastFight && !state.lastFight.synced) {
+      const prevV = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "pvp") ?? null;
+      const prevServerWin = _safe_int(state.lastFight.serverWin, 0);
+      if (prevV !== null && prevV !== prevServerWin) {
+        _reconcile_pvp_last_fight(conn, player_id, state, ctx, prevV);
+      }
+    }
     const opp_id = _arg(data, 0);
     const req_rank = _safe_int(_arg(data, 1), 0);
     const my_rank = Math.max(1, _safe_int(state.Rank, 7));
@@ -639,6 +731,8 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       fightId: uuid4(),
       targetId: target_pid,
       targetRank: opp_rank,
+      myRankBefore: my_rank,
+      step: my_step,
       serverWin: winInt,
       synced: false,
       ts: now,
@@ -647,6 +741,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     state.TotalFights = (Number(state.TotalFights) || 0) + 1;
     if (isWin) state.WinCount = (Number(state.WinCount) || 0) + 1;
     save_feature_state(conn, player_id, "pvp", state);
+    globalThis.__INU_PVP_JUDGE__?.start(player_id, "pvp", fight_payload, winInt);
 
     const playerAttrs = [
       { ResourceTypeSub: 1112, ModelId: 0, Num: isWin ? 1500 : 500, Count: isWin ? 1500 : 500 },
@@ -701,8 +796,12 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     const actualWin = _safe_int(_arg(data, 2, 0), 0) === 1;
     const reqFightToken = String(_arg(data, 3, "") || "");
     const lf = state.lastFight;
-    const settledWin = lf ? _safe_int(lf.serverWin, 0) : 0;
+    const serverWin = lf ? _safe_int(lf.serverWin, 0) : 0;
+    const v = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "pvp") ?? null;
+    let finalWin = serverWin;
     let rejectedWin = false;
+    let av = {};
+    let outRewards = undefined;
     const age = lf ? now - _safe_int(lf.ts, 0) : -1;
     const tokenOk = !reqFightToken || !lf?.fightId || String(lf.fightId) === reqFightToken;
 
@@ -715,22 +814,30 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       reqTargetId &&
       String(lf.targetId) === reqTargetId
     ) {
-      rejectedWin = actualWin && settledWin === 0;
-      lf.synced = true;
-      save_feature_state(conn, player_id, "pvp", state);
+      finalWin = v === null ? serverWin : v;
+      if (finalWin !== serverWin) {
+        const rec = _reconcile_pvp_last_fight(conn, player_id, state, ctx, finalWin);
+        av = rec.av;
+        outRewards = rec.outRewards;
+      } else {
+        lf.synced = true;
+        save_feature_state(conn, player_id, "pvp", state);
+      }
+      rejectedWin = actualWin && finalWin === 0;
     }
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
+    if (av.PVPCoin !== undefined) arena_view.PVPCoin = av.PVPCoin;
     return ok(
       {
         ...arena_view,
-        FightResult: settledWin,
-        IsWin: settledWin,
-        IsWinFight: settledWin,
-        Win: settledWin === 1,
-        BaseGetGameResourceList: undefined,
+        FightResult: finalWin,
+        IsWin: finalWin,
+        IsWinFight: finalWin,
+        Win: finalWin === 1,
+        BaseGetGameResourceList: outRewards,
         ...(rejectedWin ? { ServerVerified: "Lose" } : {}),
       },
-      {}
+      av
     );
   }
 

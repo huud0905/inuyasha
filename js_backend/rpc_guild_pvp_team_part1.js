@@ -2582,15 +2582,26 @@ function _reconcile_pvp_inter_reward_str(conn, player_id, fromStr, toStr, ctx) {
 }
 
 export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
+  if (method === "fightformatch" || method === "fightforuping") {
+    const preState = load_feature_state(conn, player_id, "pvp_inter", _default_pvp_inter_state);
+    const prevLf = preState.lastFight;
+    if (prevLf && !prevLf.synced) {
+      const prevV = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "pvp_inter") ?? null;
+      if (prevV !== null && prevV !== integer(prevLf.serverWin, 0)) {
+        _handle_pvp_inter(conn, player_id, "fightsync", [String(prevLf.targetId || "")], ctx);
+      }
+    }
+  }
   const state = load_feature_state(conn, player_id, "pvp_inter", _default_pvp_inter_state);
   const isFightSync = method === "fightsync" || method === "pvpintersync";
   const lf = isFightSync ? state.lastFight : null;
-  const actualWin = isFightSync && _int_arg(args, 1, 0) === 1;
-  const actualWinInt = actualWin ? 1 : 0;
   if (isFightSync) {
     if (!lf) return err("Không có trận đấu để đồng bộ");
-    // Server outcome is reconciled below if the client reports a different result.
   }
+  const serverWin = lf ? integer(lf.serverWin, 0) : 0;
+  const judgeVerdict = isFightSync ? (globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "pvp_inter") ?? null) : null;
+  const actualWinInt = judgeVerdict === null ? serverWin : judgeVerdict;
+  const actualWin = actualWinInt === 1;
 
   const track = { __changed: false };
   const info = _normalize_pvp_inter_info(state.PVPinterInfo, track);
@@ -2828,6 +2839,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       loseRewardStr,
     };
     save_feature_state(conn, player_id, "pvp_inter", state);
+    globalThis.__INU_PVP_JUDGE__?.start(player_id, "pvp_inter", fightPayload, winInt);
 
     const matchReward = parse_resource_str_to_reward(rewardStr);
     const avGrant = _safe_grant(conn, player_id, [matchReward], ctx) || {};
@@ -2950,6 +2962,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       ts: _now(),
     };
     save_feature_state(conn, player_id, "pvp_inter", state);
+    globalThis.__INU_PVP_JUDGE__?.start(player_id, "pvp_inter", fightPayload, winInt);
     if (rewardGroups.length > 0) {
       avatar = _safe_grant(conn, player_id, rewardGroups, ctx) || {};
     }

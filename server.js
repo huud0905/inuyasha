@@ -56,6 +56,8 @@ import * as toprank from "./js_backend/toprank_rewards.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
+import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
+import * as pvpJudge from "./js_backend/pvp_judge.js";
 import { pipeline } from "node:stream/promises";
 import {
   applyServerReset, exportServerReset, importServerReset,
@@ -87,7 +89,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r659";
+const APP_VERSION = "r660";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -743,6 +745,9 @@ async function handleStatic(req, res, urlPath) {
   if (cleanPath === "/dua-top" || cleanPath === "/dua-top/") {
     cleanPath = "/dua-top/index.html";
   }
+  if (cleanPath === "/dieu-khoan" || cleanPath === "/dieu-khoan/") {
+    cleanPath = "/dieu-khoan/index.html";
+  }
 
   const isMobileConfig = cleanPath.toLowerCase() === "/inuyasha.mobileconfig"
     || cleanPath.toLowerCase() === "/public/inuyasha.mobileconfig";
@@ -1150,6 +1155,8 @@ async function main() {
     }
   }
 
+  xxbzShadow.install({ getTurso: () => turso });
+  pvpJudge.install();
   if (!opts.noTurso) {
     const localCfg = loadLocalTursoConfig(WEB_ROOT);
     const tursoUrl = String(process.env.TURSO_DATABASE_URL || localCfg.url || "").trim();
@@ -4571,6 +4578,9 @@ async function main() {
                 data: { ok: true, playerId, entries: resourceLedger.getResourceLedger(conn, playerId, days, 500) },
               };
             }
+            if (sub === "xxbz-shadow" && req.method === "GET") {
+              return { status: 200, data: await xxbzShadow.getReport(Number(parsedUrl.searchParams.get("limit")) || 100) };
+            }
             if (sub === "refund-ledger" && req.method === "GET") {
               const playerId = parsedUrl.searchParams.get("playerId")?.trim()
                 || parsedUrl.searchParams.get("q")?.trim();
@@ -6020,6 +6030,9 @@ async function main() {
             rpcIdemEntry = { promise: p, response: null, expires: Date.now() + RPC_IDEM_TTL_MS };
             rpcIdempotencyCache.set(rpcIdemKey, rpcIdemEntry);
           }
+          if (peekPlayerId) {
+            await pvpJudge.beforeRpc(peekRpcKey, peekPlayerId, prePeekArgs);
+          }
           const baseConn = db.getConnection();
           const reqDb = makeRequestDb(baseConn);
           try {
@@ -7288,6 +7301,11 @@ async function main() {
             if (clusterBalancer && wsTargetPid && clusterBalancer.isLoanedOut(wsTargetPid)) {
               await clusterBalancer.recallLoanedPlayer(wsTargetPid).catch(() => {});
             }
+            await pvpJudge.beforeRpc(
+              `${modLower}.${methLower}`,
+              String(meta.playerId || packet.PlayerId || ""),
+              params
+            );
             const wsBaseConn = db.getConnection();
             const reqDb = makeRequestDb(wsBaseConn);
             try {

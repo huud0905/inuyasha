@@ -49,6 +49,7 @@
     { key: "huong-dan", href: "/huong-dan", icon: "i-shield", label: "Hướng Dẫn & Bách Khoa" },
     { key: "nap", href: "/nap.html", icon: "i-gem", label: "Nạp Kim Cương VietQR" },
     { key: "tai-game", href: "/tai-game", icon: "i-download", label: "Tải Game (PC / Mobile)" },
+    { key: "dieu-khoan", href: "/dieu-khoan", icon: "i-shield", label: "Điều Khoản Trò Chơi" },
   ];
 
   function updateAccountPill() {
@@ -285,6 +286,7 @@
               <a href="/tai-game">Tải Game</a>
               <a href="/nap.html">Nạp VietQR</a>
               <a href="/tai-khoan">Quản Lý Tài Khoản</a>
+              <a href="/dieu-khoan">Điều Khoản</a>
             </div>
           </div>
         </footer>

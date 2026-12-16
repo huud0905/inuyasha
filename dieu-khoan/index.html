@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <script>
+    if (location.hostname === "inuyasha.onrender.com" || location.hostname === "inuyasha-game.pages.dev") {
+      location.replace("https://inuyasha.pages.dev" + location.pathname + location.search + location.hash);
+    }
+  </script>
+  <meta charset="utf-8">
+  <meta name="inu-entry" content="portal">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090507">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Điều Khoản Trò Chơi InuYasha — quy định sử dụng tài khoản, hành vi, thanh toán, sự kiện, dữ liệu người chơi và bản quyền.">
+  <title>InuYasha — Điều Khoản Trò Chơi</title>
+  <link rel="dns-prefetch" href="https://inuyasha-server.onrender.com">
+  <link rel="manifest" href="/manifest.json?v=20261210r460">
+  <link rel="icon" type="image/png" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://inuyasha-web.huud09052009.workers.dev/public/res/ui/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@700;800&display=swap">
+  <link rel="stylesheet" href="/src/portal/css/tokens.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/layout.css?v=20261209r433">
+  <link rel="stylesheet" href="/src/portal/css/components.css?v=20261213r592">
+  <style>
+    .tos {
+      max-width: 860px;
+      margin: 0 auto;
+      line-height: 1.72;
+      padding-bottom: 40px;
+    }
+    .tos-intro {
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      font-size: 0.95rem;
+    }
+    .tos-updated {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gold-soft);
+    }
+    .tos-intro p {
+      margin: 0;
+    }
+    .tos-toc {
+      margin-bottom: 24px;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tos-toc-title {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+    .tos-toc-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 18px;
+    }
+    .tos-toc-list a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 0.92rem;
+      transition: color 0.15s ease;
+    }
+    .tos-toc-list a:hover,
+    .tos-toc-list a:focus-visible {
+      color: var(--gold-soft);
+    }
+    .tos-toc-idx {
+      min-width: 22px;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+    .tos-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tos-card {
+      scroll-margin-top: 88px;
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tos-card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .tos-num {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(255, 215, 130, 0.1);
+      border: 1px solid rgba(255, 215, 130, 0.25);
+      color: var(--gold-soft);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+    .tos-card h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      line-height: 1.35;
+    }
+    .tos-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-dim);
+      font-size: 0.95rem;
+    }
+    .tos-list li + li {
+      margin-top: 8px;
+    }
+    .tos-list a {
+      color: var(--gold-soft);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .tos-table-wrap {
+      margin: 14px 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tos-table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .tos-table th,
+    .tos-table td {
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tos-table thead th {
+      background: rgba(255, 215, 130, 0.08);
+      color: var(--gold-soft);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tos-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .tos-table td:first-child {
+      font-weight: 700;
+      color: var(--gold-soft);
+      white-space: nowrap;
+    }
+    @media (max-width: 768px) {
+      .tos {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
+      .tos-toc-list {
+        grid-template-columns: 1fr;
+      }
+      .tos-card {
+        padding: 16px 16px;
+      }
+      .tos-card h2 {
+        font-size: 1rem;
+      }
+      .tos-list {
+        font-size: 0.92rem;
+      }
+      .tos-table {
+        font-size: 0.86rem;
+      }
+      .tos-table th,
+      .tos-table td {
+        padding: 9px 12px;
+      }
+    }
+  </style>
+</head>
+<body data-page="dieu-khoan">
+  <div id="portal-header"></div>
+
+  <main>
+    <section class="page-banner">
+      <div class="container page-banner-inner">
+        <div>
+          <div class="breadcrumb"><a href="/trang-chu">Trang Chủ</a> <span>/</span> <span>Điều Khoản</span></div>
+          <h1 class="page-title">Điều Khoản Trò Chơi</h1>
+          <p class="page-sub">Quy định chung khi đăng ký, đăng nhập và tham gia trải nghiệm trò chơi InuYasha.</p>
+        </div>
+        <span class="badge badge-new">Cập nhật: 16/12/2026</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="tos">
+          <div class="tos-intro">
+            <span class="tos-updated">Cập nhật lần cuối: 16/12/2026</span>
+            <p>Vui lòng đọc kỹ các điều khoản dưới đây trước khi tạo tài khoản, nạp Kim Cương hoặc tham gia bất kỳ hoạt động nào trong game để đảm bảo quyền lợi của bạn và sự công bằng cho toàn bộ cộng đồng.</p>
+          </div>
+
+          <nav class="tos-toc" aria-label="Mục lục điều khoản">
+            <h2 class="tos-toc-title">Mục lục</h2>
+            <ol class="tos-toc-list">
+              <li><a href="#dieu-1"><span class="tos-toc-idx">01</span>Chấp nhận điều khoản</a></li>
+              <li><a href="#dieu-2"><span class="tos-toc-idx">02</span>Tài khoản &amp; quyền sử dụng</a></li>
+              <li><a href="#dieu-3"><span class="tos-toc-idx">03</span>Kim Cương &amp; vật phẩm ảo</a></li>
+              <li><a href="#dieu-4"><span class="tos-toc-idx">04</span>Nạp Kim Cương &amp; thanh toán</a></li>
+              <li><a href="#dieu-5"><span class="tos-toc-idx">05</span>Quy tắc ứng xử &amp; hành vi bị cấm</a></li>
+              <li><a href="#dieu-6"><span class="tos-toc-idx">06</span>Giám sát &amp; chống gian lận</a></li>
+              <li><a href="#dieu-7"><span class="tos-toc-idx">07</span>Mức xử lý vi phạm</a></li>
+              <li><a href="#dieu-8"><span class="tos-toc-idx">08</span>Khiếu nại</a></li>
+              <li><a href="#dieu-9"><span class="tos-toc-idx">09</span>Sự kiện, đua top &amp; quà tặng</a></li>
+              <li><a href="#dieu-10"><span class="tos-toc-idx">10</span>Lỗi game, bảo trì &amp; đền bù</a></li>
+              <li><a href="#dieu-11"><span class="tos-toc-idx">11</span>Nội dung do người chơi tạo</a></li>
+              <li><a href="#dieu-12"><span class="tos-toc-idx">12</span>Người chơi dưới 18 tuổi &amp; chơi game lành mạnh</a></li>
+              <li><a href="#dieu-13"><span class="tos-toc-idx">13</span>Dữ liệu người chơi</a></li>
+              <li><a href="#dieu-14"><span class="tos-toc-idx">14</span>Giới hạn trách nhiệm</a></li>
+              <li><a href="#dieu-15"><span class="tos-toc-idx">15</span>Bản quyền</a></li>
+              <li><a href="#dieu-16"><span class="tos-toc-idx">16</span>Thay đổi &amp; ngừng dịch vụ</a></li>
+              <li><a href="#dieu-17"><span class="tos-toc-idx">17</span>Giải quyết tranh chấp &amp; liên hệ</a></li>
+            </ol>
+          </nav>
+
+          <div class="tos-cards">
+            <article class="tos-card" id="dieu-1">
+              <div class="tos-card-head">
+                <span class="tos-num">1</span>
+                <h2>Chấp nhận điều khoản</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Khi truy cập cổng game, đăng ký tài khoản hoặc chơi game, bạn xác nhận đã đọc, hiểu và đồng ý tuân thủ toàn bộ Điều Khoản Trò Chơi này.</li>
+                <li>Nếu không đồng ý với bất kỳ nội dung nào, vui lòng ngừng sử dụng dịch vụ và không tạo hoặc đăng nhập tài khoản.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-2">
+              <div class="tos-card-head">
+                <span class="tos-num">2</span>
+                <h2>Tài khoản &amp; quyền sử dụng</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Khi tạo tài khoản, bạn chỉ được cấp quyền sử dụng cá nhân, không thể chuyển nhượng để trải nghiệm trò chơi; nghiêm cấm mua bán, cho mượn, cho thuê hoặc chuyển nhượng tài khoản cho người khác dưới mọi hình thức.</li>
+                <li>Người chơi tự chịu trách nhiệm bảo mật thông tin đăng nhập, mật khẩu và thiết bị sử dụng; không chia sẻ tài khoản cho người khác.</li>
+                <li>Admin không bao giờ yêu cầu người chơi cung cấp mật khẩu tài khoản dưới bất kỳ hình thức nào.</li>
+                <li>Chủ tài khoản chịu hoàn toàn trách nhiệm đối với mọi hành động, giao dịch và phát ngôn phát sinh từ tài khoản của mình.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-3">
+              <div class="tos-card-head">
+                <span class="tos-num">3</span>
+                <h2>Kim Cương &amp; vật phẩm ảo</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Kim Cương, tướng, trang bị và mọi vật phẩm ảo khác chỉ là quyền sử dụng trong phạm vi trò chơi, không phải tài sản thuộc quyền sở hữu của người chơi và không có giá trị ngoài đời thực.</li>
+                <li>Kim Cương và vật phẩm ảo không thể quy đổi thành tiền mặt, thẻ nạp hay bất kỳ phương tiện thanh toán nào khác, đồng thời không được phép mua bán, trao đổi bằng tiền thật ngoài hệ thống.</li>
+                <li>Ban quản trị có quyền điều chỉnh, cân bằng, thay đổi mức giá hoặc thay thế vật phẩm ảo khi cần thiết để duy trì trải nghiệm và sự cân bằng chung của trò chơi.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-4">
+              <div class="tos-card-head">
+                <span class="tos-num">4</span>
+                <h2>Nạp Kim Cương &amp; thanh toán</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Chỉ thực hiện nạp qua <a href="/nap.html">trang Nạp chính thức</a> của game và nhập chính xác nội dung chuyển khoản theo hướng dẫn trên hệ thống.</li>
+                <li>Trường hợp chuyển sai nội dung, sai số tiền hoặc chưa nhận được Kim Cương sau khi thanh toán, vui lòng liên hệ admin kèm biên lai chuyển khoản để được kiểm tra và hỗ trợ.</li>
+                <li>Kim Cương và vật phẩm đã được giao thành công vào tài khoản không áp dụng hoàn tiền, trừ trường hợp phát sinh lỗi trực tiếp từ hệ thống.</li>
+                <li>Người chơi dưới 18 tuổi chỉ được thực hiện giao dịch nạp khi có sự đồng ý và giám sát của phụ huynh hoặc người giám hộ hợp pháp.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-5">
+              <div class="tos-card-head">
+                <span class="tos-num">5</span>
+                <h2>Quy tắc ứng xử &amp; hành vi bị cấm</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Sử dụng hack, mod, phần mềm auto, script hoặc công cụ thứ ba can thiệp vào client, dữ liệu hay máy chủ game.</li>
+                <li>Cố tình khai thác, trục lợi từ lỗi game (bug) hoặc phát tán cách lợi dụng lỗi thay vì thông báo cho admin.</li>
+                <li>Mua bán, trao đổi tài khoản hoặc vật phẩm trong game bằng tiền thật hoặc phương thức ngoài hệ thống; mọi rủi ro mất mát do tự giao dịch sẽ không được hỗ trợ.</li>
+                <li>Lừa đảo người chơi khác hoặc mạo danh admin, ban quản trị dưới mọi hình thức.</li>
+                <li>Chửi bới, xúc phạm, spam, phát tán nội dung phản cảm, vi phạm pháp luật hoặc quảng cáo dịch vụ ngoài game trên kênh chat.</li>
+                <li>Đặt tên nhân vật, tên bang hội hoặc phần mô tả mang tính xúc phạm, thô tục, kích động thù địch, mạo danh ban quản trị hay trái thuần phong mỹ tục, pháp luật.</li>
+                <li>Quấy rối, đe dọa, bôi nhọ hoặc thu thập, công khai thông tin cá nhân của người chơi khác (doxxing) khi chưa được đồng ý.</li>
+                <li>Tạo hoặc sử dụng nhiều tài khoản nhằm thao túng bảng xếp hạng, sự kiện, đấu giá hoặc trục lợi cơ chế phần thưởng.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-6">
+              <div class="tos-card-head">
+                <span class="tos-num">6</span>
+                <h2>Giám sát &amp; chống gian lận</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Ban quản trị có quyền kiểm tra, rà soát nhật ký hoạt động (log), nội dung chat và lịch sử giao dịch, sự kiện, đấu giá để phát hiện và ngăn chặn hành vi gian lận hoặc vi phạm điều khoản.</li>
+                <li>Hệ thống và ban quản trị có thể áp dụng bộ lọc từ ngữ, ẩn hoặc xóa các tin nhắn chat phản cảm, spam, quảng cáo trái phép hay có dấu hiệu lừa đảo.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-7">
+              <div class="tos-card-head">
+                <span class="tos-num">7</span>
+                <h2>Mức xử lý vi phạm</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Tùy theo tính chất và mức độ vi phạm, ban quản trị có thể áp dụng một hoặc nhiều biện pháp: nhắc nhở/cảnh cáo, thu hồi toàn bộ vật phẩm và tài nguyên phát sinh từ lỗi hoặc gian lận, khóa chat, khóa tài khoản tạm thời hoặc khóa vĩnh viễn.</li>
+              </ul>
+              <div class="tos-table-wrap">
+                <table class="tos-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Mức độ</th>
+                      <th scope="col">Hành vi ví dụ</th>
+                      <th scope="col">Hình thức xử lý</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Nhẹ</td>
+                      <td>Spam kênh chat, phát ngôn thiếu chuẩn mực lần đầu, đặt tên nhân vật hoặc bang hội không phù hợp.</td>
+                      <td>Nhắc nhở hoặc khóa chat (kèm yêu cầu chỉnh sửa tên nếu cần).</td>
+                    </tr>
+                    <tr>
+                      <td>Trung bình</td>
+                      <td>Quấy rối người chơi khác, dùng nhiều tài khoản thao túng xếp hạng/sự kiện/đấu giá, cố tình lợi dụng lỗi game ở mức độ chưa nghiêm trọng hoặc tái phạm lỗi nhẹ.</td>
+                      <td>Thu hồi vật phẩm/tài nguyên liên quan, hủy kết quả xếp hạng, khóa tài khoản tạm thời.</td>
+                    </tr>
+                    <tr>
+                      <td>Nặng / Tái phạm</td>
+                      <td>Dùng hack, mod, auto/script can thiệp hệ thống, khai thác hoặc phát tán lỗi nghiêm trọng, lừa đảo, mạo danh admin, công khai thông tin cá nhân người khác hoặc tái phạm nhiều lần.</td>
+                      <td>Thu hồi toàn bộ tài nguyên vi phạm và khóa tài khoản vĩnh viễn.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul class="tos-list">
+                <li>Với các trường hợp vi phạm nghiêm trọng gây ảnh hưởng đến máy chủ hoặc cộng đồng, tài khoản có thể bị khóa ngay lập tức mà không cần báo trước.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-8">
+              <div class="tos-card-head">
+                <span class="tos-num">8</span>
+                <h2>Khiếu nại</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Nếu cho rằng quyết định xử lý vi phạm chưa chính xác, người chơi có thể liên hệ admin qua các kênh cộng đồng chính thức để gửi yêu cầu xem xét lại.</li>
+                <li>Nội dung khiếu nại cần nêu rõ tên nhân vật, máy chủ, thời điểm xảy ra sự việc kèm bằng chứng liên quan (ảnh chụp màn hình, mô tả chi tiết) để phục vụ việc kiểm tra.</li>
+                <li>Ban quản trị sẽ rà soát lại dữ liệu hệ thống trước khi đưa ra kết luận cuối cùng; trong thời gian chờ xác minh, tài khoản vẫn có thể tiếp tục bị khóa.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-9">
+              <div class="tos-card-head">
+                <span class="tos-num">9</span>
+                <h2>Sự kiện, đua top &amp; quà tặng</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Mỗi sự kiện và bảng đua top được áp dụng theo thể lệ, mốc thời gian và điều kiện công bố riêng trên cổng thông tin hoặc trong game.</li>
+                <li>Admin có quyền kiểm tra dữ liệu và loại bỏ kết quả, thu hồi phần thưởng đối với các tài khoản phát hiện gian lận hoặc lợi dụng lỗi.</li>
+                <li>Giftcode và quà tặng sự kiện có thời hạn sử dụng, giới hạn lượt nhập và không có giá trị quy đổi thành tiền mặt.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-10">
+              <div class="tos-card-head">
+                <span class="tos-num">10</span>
+                <h2>Lỗi game, bảo trì &amp; đền bù</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Trong quá trình vận hành, trò chơi có thể xảy ra lỗi kỹ thuật ngoài ý muốn hoặc cần tạm ngưng để bảo trì, nâng cấp máy chủ.</li>
+                <li>Ban quản trị có quyền điều chỉnh thông số tướng, trang bị, hoạt động và cơ chế game nhằm đảm bảo cân bằng và trải nghiệm chung.</li>
+                <li>Việc đền bù (nếu có) sẽ do admin xem xét dựa trên dữ liệu máy chủ thực tế và mức độ ảnh hưởng đến người chơi.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-11">
+              <div class="tos-card-head">
+                <span class="tos-num">11</span>
+                <h2>Nội dung do người chơi tạo</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Người chơi chịu trách nhiệm về mọi nội dung do mình tạo ra hoặc đăng tải trong game và trên các kênh liên quan, bao gồm tên nhân vật, tên bang hội, tin nhắn chat và hình ảnh (nếu có).</li>
+                <li>Nội dung đăng tải không được vi phạm pháp luật, thuần phong mỹ tục, quyền riêng tư hay quyền sở hữu trí tuệ của tổ chức, cá nhân khác.</li>
+                <li>Ban quản trị có quyền chỉnh sửa, ẩn hoặc gỡ bỏ các nội dung vi phạm quy định mà không cần thông báo trước.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-12">
+              <div class="tos-card-head">
+                <span class="tos-num">12</span>
+                <h2>Người chơi dưới 18 tuổi &amp; chơi game lành mạnh</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Người chơi dưới 18 tuổi khi tạo tài khoản, chơi game hoặc thực hiện giao dịch cần có sự đồng ý và giám sát của cha mẹ hoặc người giám hộ hợp pháp.</li>
+                <li>Theo Nghị định 147/2024/NĐ-CP, thời gian chơi trò chơi điện tử trên mạng đối với người chơi dưới 18 tuổi được quy định tối đa 60 phút cho mỗi trò chơi và tổng cộng không quá 180 phút trong một ngày.</li>
+                <li>Chúng tôi khuyến nghị người chơi dưới 18 tuổi cùng phụ huynh chủ động tuân thủ mức thời gian trên để bảo vệ sức khỏe và duy trì thói quen giải trí lành mạnh, không ảnh hưởng đến học tập và sinh hoạt hằng ngày.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-13">
+              <div class="tos-card-head">
+                <span class="tos-num">13</span>
+                <h2>Dữ liệu người chơi</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Hệ thống lưu trữ thông tin tài khoản, tiến trình nhân vật, nhật ký hoạt động và lịch sử nạp nhằm phục vụ vận hành game, chống gian lận và hỗ trợ người chơi.</li>
+                <li>Chúng tôi cam kết không bán hoặc chia sẻ thông tin cá nhân của người chơi cho bên thứ ba vì mục đích thương mại.</li>
+                <li>Tên nhân vật, lực chiến, thành tích và thứ hạng của bạn có thể được hiển thị công khai trên các bảng xếp hạng và trang sự kiện trong hệ thống.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-14">
+              <div class="tos-card-head">
+                <span class="tos-num">14</span>
+                <h2>Giới hạn trách nhiệm</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Trò chơi và các tính năng liên quan được cung cấp theo hiện trạng thực tế ("nguyên trạng"), không bảo đảm vận hành liên tục tuyệt đối, không gián đoạn hay hoàn toàn không phát sinh lỗi.</li>
+                <li>Ban quản trị không chịu trách nhiệm đối với thiệt hại hoặc mất mát phát sinh từ việc người chơi tự chia sẻ tài khoản, giao dịch ngoài hệ thống, sự cố thiết bị cá nhân, đường truyền mạng hoặc dịch vụ của bên thứ ba.</li>
+                <li>Không có quy định nào trong Điều Khoản Trò Chơi này nhằm loại trừ hoặc hạn chế các quyền hợp pháp mà pháp luật hiện hành dành cho người chơi.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-15">
+              <div class="tos-card-head">
+                <span class="tos-num">15</span>
+                <h2>Bản quyền</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Đây là dự án trò chơi do cộng đồng xây dựng và vận hành dành cho người hâm mộ.</li>
+                <li>Tên gọi InuYasha, các nhân vật, cốt truyện, hình ảnh và tài sản trí tuệ liên quan thuộc bản quyền của tác giả Rumiko Takahashi và các chủ sở hữu quyền hợp pháp tương ứng.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-16">
+              <div class="tos-card-head">
+                <span class="tos-num">16</span>
+                <h2>Thay đổi &amp; ngừng dịch vụ</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Điều Khoản Trò Chơi có thể được cập nhật theo từng giai đoạn vận hành; phiên bản mới có hiệu lực ngay khi được đăng tải trên trang này.</li>
+                <li>Việc tiếp tục sử dụng tài khoản sau khi điều khoản thay đổi đồng nghĩa bạn chấp nhận các nội dung đã cập nhật.</li>
+                <li>Trong trường hợp phải tạm ngưng hoặc chấm dứt vận hành dịch vụ, ban quản trị sẽ cố gắng thông báo trước trên cổng thông tin và các kênh cộng đồng chính thức.</li>
+              </ul>
+            </article>
+
+            <article class="tos-card" id="dieu-17">
+              <div class="tos-card-head">
+                <span class="tos-num">17</span>
+                <h2>Giải quyết tranh chấp &amp; liên hệ</h2>
+              </div>
+              <ul class="tos-list">
+                <li>Mọi tranh chấp hoặc vướng mắc phát sinh trong quá trình sử dụng dịch vụ sẽ được ưu tiên giải quyết bằng trao đổi, thương lượng thiện chí trực tiếp với admin; trường hợp không đạt được thỏa thuận, vấn đề sẽ được giải quyết theo quy định của pháp luật Việt Nam.</li>
+                <li>Nếu có thắc mắc về điều khoản, cần báo lỗi game, khiếu nại xử lý vi phạm hoặc hỗ trợ giao dịch nạp, vui lòng liên hệ trực tiếp admin thông qua các kênh cộng đồng chính thức của game được gắn trên cổng thông tin.</li>
+                <li>Khi gửi yêu cầu hỗ trợ, hãy chuẩn bị sẵn tên tài khoản, tên nhân vật, máy chủ và hình ảnh liên quan (nếu có) để được xử lý nhanh hơn.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="portal-footer"></div>
+
+  <script src="/src/portal/js/core.js?v=20261210r460" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261216r660" defer></script>
+</body>
+</html>
