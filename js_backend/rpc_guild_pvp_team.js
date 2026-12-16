@@ -826,11 +826,16 @@ function _build_teambattle_nodes(state) {
             const is_holding = hold_status === 1 && hold_end > now_ts;
             const is_holded = hold_status === 2
                 || (hold_status === 1 && hold_end <= now_ts && hold_end > 0);
+            const can_draw_hold = is_passed
+                && hold_status === 1
+                && Boolean(hold?.HeroId)
+                && hold_end > 0
+                && hold_end <= now_ts;
             nodes.push({
                 NodeModelID: node_id,
                 IsInTeam: false,
                 IsFight: false,
-                HoldRewardIsCanDraw: false,
+                HoldRewardIsCanDraw: can_draw_hold,
                 IsCanDrawFirstReward: false,
                 TodayIsHolding: is_holding,
                 TodayIsHolded: is_holded,
@@ -1028,7 +1033,14 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
                 if (!paid) return err("Không đủ Kim Cương");
                 cost_avatar = av;
             }
-            slot.Status = 2;
+            const startTime = Number(slot.StartTime);
+            const today = Math.floor((nowTs() + 7 * 3600) / 86400);
+            if (Number.isFinite(startTime) && startTime > 0 && Math.floor((startTime + 7 * 3600) / 86400) < today) {
+                slot.Status = 0;
+                slot.HeroId = "";
+            } else {
+                slot.Status = 2;
+            }
         }
         save_feature_state(conn, player_id, "teambattle", state);
         const reward_groups = [{
