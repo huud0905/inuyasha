@@ -8,7 +8,8 @@ import { hashPw, nowTs } from "./runtime_env.js";
 import { nextNumericSecret } from "./seq_id.js";
 import { grantStackedEntity } from "./entity_stack_helper.js";
 import { grant_reward_list } from "./rpc_common.js";
-import { EQUIP_MODELS, HERO_MODELS } from "./runtime_env.js";
+import { upsertPlayerGoods } from "./server_init_helpers.js";
+import { EQUIP_MODELS, HERO_MODELS, loadItems } from "./runtime_env.js";
 
 const FEATURE = "qa_accounts";
 const REFRESH_MS = 60 * 1000;
@@ -49,8 +50,7 @@ const QA_BLOCKED_MODULES = new Set([
   "gddh", "gddhshop", "goddomainteam", "goddomain", "goddomaintotal", "goddomainchip",
   "fairpvp", "fairpvpformation", "pvp", "pvpinter", "pvpintertop", "pvpintershopinfo", "pvpintertopworshipinfo", "pvpshop",
   "friend", "friendmessage", "enemy", "leaderboard", "globalopencontestrank", "auction",
-  "timedscorenew", "timedxssbinfo", "timedsmashingeggsinfo", "timedluckdrawinfo", "timedmillionaire", "timedmoneytree",
-  "timespike", "timesmiaosha", "timedmountexchange", "bossbattle", "bddinfo", "uncharted", "unchartedshop",
+  "timedscorenew", "bossbattle", "bddinfo", "uncharted", "unchartedshop",
   "redbag", "randomredbag", "successtargetinfo", "shareinvite", "daydayfund", "oldplayernewserver", "oldplayer",
   "customer", "limitthebounty", "xhzw", "ggzj", "zcsf", "crusadeinfo", "monstertowerinfo", "nightmare",
 ]);
@@ -139,17 +139,36 @@ export function qaOnLogin(conn, accountId, playerId) {
 }
 
 // Cấp bộ đồ test cho nhân vật QA (chỉ nhân vật đã được gắn cờ QA).
-export function grantQaKit(conn, playerId, { equips = true, heroes = true, currency = true, equipCount = 5 } = {}) {
+export function grantQaKit(conn, playerId, { equips = true, heroes = true, currency = true, goods = true, profile = true, equipCount = 5 } = {}) {
   if (!mp.isQaPlayerId(playerId)) throw new Error("Chỉ cấp bộ đồ cho nhân vật thuộc tài khoản QA.");
   const row = conn.execute("SELECT player_id FROM players WHERE player_id = ?", [playerId]).fetchone();
   if (!row) throw new Error("Nhân vật chưa tồn tại: hãy đăng nhập tài khoản QA một lần trước.");
-  const out = { equips: 0, heroes: 0 };
-  const ctx = { check_level_up: () => ({}) };
+  const out = { equips: 0, heroes: 0, goods: 0 };
+  const ctx = { check_level_up: () => ({}), upsert_player_goods: upsertPlayerGoods };
+  if (profile) {
+    conn.execute(
+      "UPDATE players SET lv = MAX(lv, 120), vip = MAX(vip, 20), vit = MAX(vit, 99999), sta = MAX(sta, 99999) WHERE player_id = ?",
+      [playerId],
+    );
+  }
   if (currency) {
     grant_reward_list(conn, playerId, [{ PlayerAttr: [
       { ResourceTypeSub: 1112, Num: 9_000_000_000_000 }, { ResourceTypeSub: 1111, Num: 1_000_000_000 },
       { ResourceTypeSub: 1117, Num: 9_000_000_000_000 },
     ] }], ctx);
+  }
+  if (goods) {
+    const goodsEntries = [];
+    for (const k of Object.keys(loadItems("GoodsModel.json") || {})) {
+      if (!/^\d+$/.test(k)) continue;
+      const id = Number(k);
+      if (id <= 0) continue;
+      goodsEntries.push({ GoodsModelId: id, ResourceTypeSub: Math.floor(id / 10000), Num: 9999 });
+    }
+    if (goodsEntries.length > 0) {
+      grant_reward_list(conn, playerId, [{ Goods: goodsEntries }], ctx);
+      out.goods = goodsEntries.length;
+    }
   }
   const opts = { stateCache: new Map(), dirtyStates: new Set(), avatar: {} };
   if (equips) {

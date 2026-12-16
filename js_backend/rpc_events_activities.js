@@ -2644,8 +2644,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       }
     }
     state.personalUsed[String(serial)] = _int(state.personalUsed[String(serial)], 0) + count;
-    sharedEx.globalUsed[String(serial)] = _int(sharedEx.globalUsed[String(serial)], 0) + count;
-    mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_exchange", sharedEx);
+    if (!mp.isQaPlayerId(player_id)) {
+      sharedEx.globalUsed[String(serial)] = _int(sharedEx.globalUsed[String(serial)], 0) + count;
+      mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_exchange", sharedEx);
+    }
 
     const outEntries = def.ExchaneGameResourceList.map((r) => _reward_entry(r.ResourceTypeSub, r.Count * count, r.ModelId));
     const [st, val, claimAv, msg] = _claim_res(feature, state, outEntries, {
@@ -3006,29 +3008,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { activityId: enumId, moduleSubs: [4432, 6305, 6405] },
       end_time
     );
-    const vnDayNow = Math.floor((Math.floor(now) + 25200) / 86400);
-    const treeEventInstId = `${enumId}:${treeEnd}`;
     let state = _state(conn, player_id, feature, {
-      Day: vnDayNow,
-      EventInstanceId: treeEventInstId,
       Num: 0,
       BuyCount: 0,
       DrawnNums: [],
     });
-    const savedEventInstId = String(state.EventInstanceId || "");
-    const isCurrentEvent = savedEventInstId === treeEventInstId ||
-      (enumId === 32 && savedEventInstId === `0:${treeEnd}`);
-    if (_int(state.Day, 0) !== vnDayNow || !isCurrentEvent) {
-      state = {
-        Day: vnDayNow,
-        EventInstanceId: treeEventInstId,
-        Num: 0,
-        BuyCount: 0,
-        DrawnNums: [],
-      };
-    } else {
-      state.EventInstanceId = treeEventInstId;
-    }
     if (!Array.isArray(state.DrawnNums)) state.DrawnNums = [];
     state.Num = _int(state.Num ?? state.Shakes ?? 0, 0);
     state.BuyCount = _int(state.BuyCount ?? 0, 0);
@@ -3497,11 +3481,13 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const sharedXssb = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", () => ({ scores: {} }));
     if (!sharedXssb.scores || typeof sharedXssb.scores !== "object") sharedXssb.scores = {};
     const buildRankData = () => {
-      const list = Object.values(sharedXssb.scores).map((r) => ({
-        PlayerId: String(r.PlayerId || ""),
-        Name: String(r.Name || "Đại Hiệp"),
-        Integral: _int(r.Integral, 0),
-      }));
+      const list = Object.values(sharedXssb.scores)
+        .filter((r) => !mp.isQaPlayerId(String(r.PlayerId || "")))
+        .map((r) => ({
+          PlayerId: String(r.PlayerId || ""),
+          Name: String(r.Name || "Đại Hiệp"),
+          Integral: _int(r.Integral, 0),
+        }));
       if (!list.some((r) => r.PlayerId === String(player_id))) {
         list.push({ PlayerId: String(player_id), Name: pName, Integral: state.Integral });
       }

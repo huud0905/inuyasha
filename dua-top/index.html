@@ -45,7 +45,17 @@
     .duatop-tile-box img { width: 44px; height: 44px; object-fit: contain; }
     .duatop-tile-qty { position: absolute; right: 2px; bottom: 1px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
     .duatop-tile-name { margin-top: 3px; font-size: 10.5px; line-height: 1.2; color: var(--gold-soft); word-break: break-word; }
+    .duatop-row-tiles { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .duatop-row-tile { position: relative; width: 40px; height: 40px; flex: 0 0 auto; border: 1.5px solid var(--border-gold); border-radius: 8px; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+    .duatop-row-tile img { width: 32px; height: 32px; object-fit: contain; }
+    .duatop-row-tile .duatop-tile-qty { font-size: 10px; line-height: 1; }
     @media (max-width: 860px) { .duatop-body { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .duatop-row-tiles { gap: 4px; }
+      .duatop-row-tile { width: 34px; height: 34px; border-radius: 7px; }
+      .duatop-row-tile img { width: 26px; height: 26px; }
+      .duatop-row-tile .duatop-tile-qty { font-size: 9px; }
+    }
     .duatop-panel { padding: 16px; }
     .duatop-panel h2 { margin: 0 0 8px; }
     .duatop-panel p { margin: 4px 0; }
@@ -135,7 +145,7 @@
   <div id="portal-footer"></div>
 
   <script src="/src/portal/js/core.js?v=20261210r460" defer></script>
-  <script src="/src/portal/js/layout.js?v=20261216r657" defer></script>
-  <script src="/src/portal/js/duatop.js?v=20261216r657" defer></script>
+  <script src="/src/portal/js/layout.js?v=20261216r658" defer></script>
+  <script src="/src/portal/js/duatop.js?v=20261216r658" defer></script>
 </body>
 </html>

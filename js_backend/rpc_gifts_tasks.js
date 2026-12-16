@@ -497,7 +497,7 @@ export function record_daily_task_progress(
       : Math.max(1, Math.trunc(Number(args[1] ?? 5)));
     add(3, cnt);
   } else if (key === "treasureloot.treasurelootforonekey") {
-    const cnt = Number(val.TotalLootCount || (Array.isArray(val.ChoiceGameResource) ? val.ChoiceGameResource.length : 0) || 5);
+    const cnt = Number(val.AttemptCount || val.TotalLootCount || (Array.isArray(val.ChoiceGameResource) ? val.ChoiceGameResource.length : 0) || 5);
     add(3, Math.max(1, Math.trunc(cnt)));
   }
 

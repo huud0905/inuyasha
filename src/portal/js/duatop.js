@@ -74,19 +74,31 @@
     loginCard.hidden = signedIn;
   }
 
+  function renderRowRewards(tier, emptyHtml) {
+    if (!tier) return emptyHtml;
+    if (Array.isArray(tier.items) && tier.items.length) {
+      return `<div class="duatop-row-tiles">${tier.items.map((item) => `
+        <div class="duatop-row-tile" title="${escHtml(item.name)} ×${escHtml(fmtNum(item.count))}">
+          <img src="${escHtml(ASSET_BASE + item.iconUrl)}" alt="${escHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='${ASSET_BASE}/public/res/ui/dj_50001.png'">
+          <span class="duatop-tile-qty">${escHtml(shortCount(item.count))}</span>
+        </div>`).join("")}</div>`;
+    }
+    const kc = tier.kc > 0 ? `<span class="duatop-kc">+${escHtml(fmtNum(tier.kc))} KC</span>` : "";
+    const extra = tier.extra?.length
+      ? `<small class="duatop-extra">${escHtml(tier.extra.join(" · "))}</small>`
+      : "";
+    return `${kc}${extra || (kc ? "" : emptyHtml)}`;
+  }
+
   function renderStandings(rows, tiers, mine) {
     const names = new Set(mine.map(({ name }) => name).filter(Boolean));
     standings.innerHTML = rows.length ? rows.map((row) => {
       const tier = tierForRank(tiers, row.rank);
-      const kc = tier?.kc > 0 ? `<span class="duatop-kc">+${escHtml(fmtNum(tier.kc))} KC</span>` : "";
-      const extra = tier?.extra?.length
-        ? `<small class="duatop-extra">${escHtml(tier.extra.join(" · "))}</small>`
-        : "";
       return `<tr${names.has(row.name) ? ' class="duatop-own"' : ""}>
         <td><span class="rank-medal ${medals[row.rank] || ""}">${escHtml(fmtNum(row.rank))}</span></td>
         <td>${escHtml(row.name)}</td>
         <td>${escHtml(formatValue(row.value))}</td>
-        <td>${kc}${extra || (kc ? "" : "—")}</td>
+        <td>${renderRowRewards(tier, "—")}</td>
       </tr>`;
     }).join("") : '<tr><td colspan="4">Chưa có chiến binh trong bảng này.</td></tr>';
 
@@ -99,15 +111,11 @@
       standings.innerHTML += '<tr class="duatop-gap"><td colspan="4" style="text-align:center;opacity:.6;">⋯</td></tr>' +
         outside.map(({ character, entry }) => {
           const tier = tierForRank(tiers, entry.rank);
-          const kc = tier?.kc > 0 ? `<span class="duatop-kc">+${escHtml(fmtNum(tier.kc))} KC</span>` : "";
-          const extra = tier?.extra?.length
-            ? `<small class="duatop-extra">${escHtml(tier.extra.join(" · "))}</small>`
-            : "";
           return `<tr class="duatop-own">
             <td><span class="rank-medal">${escHtml(fmtNum(entry.rank))}</span></td>
             <td>${escHtml(character.name || "Nhân vật")} <small class="duatop-extra">(bạn)</small></td>
             <td>${escHtml(formatValue(entry.value, true))}</td>
-            <td>${kc}${extra || (kc ? "" : '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
+            <td>${renderRowRewards(tier, '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
           </tr>`;
         }).join("");
     }

@@ -1468,7 +1468,7 @@ export function perform_treasure_loot(
       }
     }
     const gotDebris = wonRuns > 0 && Math.random() < dropProb10x;
-    const debrisSlot = gotDebris ? Math.floor(Math.random() * wonRuns) : -1;
+    const debrisSlot = gotDebris ? wonRuns - 1 : -1;
     if (gotDebris) {
       grant_treasure_debris(conn, playerId, selectedDebris, 1);
     }
@@ -1576,7 +1576,7 @@ export function perform_treasure_loot(
         const success = mustSucceedNow || (!forceOneMiss && Math.random() < baseProb);
         if (success) {
           obtained = true;
-          lootInfo[String(totalAttempts)] = sid;
+          lootInfo[String(wonRuns)] = sid;
           grantedShardCounts.set(sid, (grantedShardCounts.get(sid) || 0) + 1);
           grantedShards.push(sid);
         } else {
@@ -1620,7 +1620,8 @@ export function perform_treasure_loot(
     );
     value = {
       LastTreasureModelId: lastAttemptedShard,
-      TotalLootCount: actualRuns,
+      TotalLootCount: wonRuns,
+      AttemptCount: actualRuns,
       LootInfo: lootInfo,
       ChoiceGameResource: onekeyChoices,
       BaseGameResource: [

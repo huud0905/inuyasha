@@ -225,12 +225,17 @@ export function getEventConflictInfo(ev) {
 // In-memory fast cache synchronized per-process/DO when config is loaded or updated
 let _liveSysConfig = { ...DEFAULT_SYSTEM_CONFIG };
 let _eventServerCtx = 0;
+let _eventQaCtx = false;
 const _liveTimedBySid = new Map();
 const _liveModulesBySid = new Map();
 let _liveSyncVersion = Math.floor(Date.now() / 1000);
 
 export function setEventServerContext(id) {
   _eventServerCtx = mp.safeInt(id, 0);
+}
+
+export function setEventQaContext(v) {
+  _eventQaCtx = Boolean(v);
 }
 
 export function getEventServerContext() {
@@ -247,6 +252,7 @@ export function getLiveSyncVersion() {
 }
 
 export function getCachedModulesInfo() {
+  if (_eventQaCtx) return null;
   return _liveModulesBySid.get(_eventServerCtx) ?? null;
 }
 
@@ -631,12 +637,31 @@ export function saveAdminEvents(conn, list) {
 export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = null) {
   const sid = serverId == null ? _eventServerCtx : mp.safeInt(serverId, 0);
   const now = nowSec ?? nowTs();
-  const cacheable = conn && nowSec === null;
+  const cacheable = !_eventQaCtx && Boolean(conn) && nowSec === null;
   const cKey = cacheable ? `${_globalFeatureCacheKey("admin_events")}:${Math.floor(now / 15)}:s${sid}` : "";
   if (cacheable && _adminReadCache.activeEvents.key === cKey && _adminReadCache.activeEvents.value) {
     return _adminReadCache.activeEvents.value;
   }
-  const events = getAdminEvents(conn);
+  const rawEvents = getAdminEvents(conn);
+  const events = _eventQaCtx
+    ? [
+        ...rawEvents,
+        ...EVENT_PRESETS
+          .filter((p) => {
+            const ms = mp.safeInt(p.moduleSub, 0);
+            return ms < 6300 || ms > 6499;
+          })
+          .map((p) => ({
+            moduleSub: p.moduleSub,
+            activityId: p.activityId,
+            activityEnumId: p.activityEnumId,
+            name: p.name,
+            enabled: true,
+            startDate: "2025-01-01 00:00:00",
+            endDate: "2099-12-31 23:59:59",
+          })),
+      ]
+    : rawEvents;
   const out = {};
   const seenConflictKeys = new Set();
   for (const ev of events) {
@@ -693,6 +718,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
 }
 
 export function getCachedTimedActivityOpenInfo() {
+  if (_eventQaCtx) return getActiveTimedActivityOpenInfo(null);
   const cached = _liveTimedBySid.get(_eventServerCtx);
   if (cached) return cached;
   return getActiveTimedActivityOpenInfo(null);
@@ -888,10 +914,11 @@ export function getAdminModules(conn) {
 
 export function getEffectiveModulesInfo(conn, serverId = null) {
   const sid = serverId == null ? _eventServerCtx : mp.safeInt(serverId, 0);
-  const cKey = conn
+  const cacheable = !_eventQaCtx && Boolean(conn);
+  const cKey = cacheable
     ? `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}:s${sid}`
     : "";
-  if (conn && _adminReadCache.effectiveModules.key === cKey && Array.isArray(_adminReadCache.effectiveModules.value)) {
+  if (cacheable && _adminReadCache.effectiveModules.key === cKey && Array.isArray(_adminReadCache.effectiveModules.value)) {
     return _adminReadCache.effectiveModules.value;
   }
   const active = getActiveTimedActivityOpenInfo(conn, null, sid);
@@ -926,6 +953,14 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
       list.push({ SubModuleId: subId, OrderNum: list.length + 1, IfOpen: openVal ? 1 : 0 });
     }
   };
+  if (_eventQaCtx) {
+    for (const m of list) {
+      const subId = mp.safeInt(m.SubModuleId, 0);
+      if (subId !== 2717 && !CN_SDK_DISABLED_MODULES.includes(subId)) {
+        m.IfOpen = 1;
+      }
+    }
+  }
   // Prevent blank "nil" screens on HomeScene when zero 44xx / 63xx / 64xx events are enabled in Admin,
   // and ensure 6300 (Festival) and 6400 (CommonHoliday) are never open simultaneously (both use sy_107.png "NGÀY LỄ").
   setModuleOpen(4400, hasTimed44xx);
@@ -933,10 +968,12 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
 
-  _liveModulesBySid.set(sid, list);
-  if (conn) {
-    const postKey = `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}:s${sid}`;
-    _adminReadCache.effectiveModules = { key: postKey, value: list };
+  if (!_eventQaCtx) {
+    _liveModulesBySid.set(sid, list);
+    if (conn) {
+      const postKey = `${mp.getGlobalResetEpoch()}:${mp.getGlobalFeatureVersion("admin_events")}:${mp.getGlobalFeatureVersion("admin_modules")}:${Math.floor(nowTs() / 15)}:s${sid}`;
+      _adminReadCache.effectiveModules = { key: postKey, value: list };
+    }
   }
   return list;
 }

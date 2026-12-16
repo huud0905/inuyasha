@@ -3114,8 +3114,11 @@ export function checkLevelUp(conn, playerId, addedExp) {
         .fetchone();
       const expState = expRow && (expRow.data_json ?? expRow[0]) ? JSON.parse(expRow.data_json ?? expRow[0]) : {};
       const curRemain = Math.max(0, Number(expState.RemainNum ?? 15));
-      expState.RemainNum = curRemain + lvGain * 5;
-      if (expState.RemainNum >= Number(expState.MaxNum ?? 25)) expState.RecoverTime = 0;
+      const maxRemain = Number(expState.MaxNum ?? 25);
+      if (curRemain < maxRemain) {
+        expState.RemainNum = Math.min(maxRemain, curRemain + lvGain * 5);
+      }
+      if ((expState.RemainNum ?? curRemain) >= maxRemain) expState.RecoverTime = 0;
       cur.execute(
         `INSERT INTO player_feature_state (player_id, feature, data_json)
          VALUES (?, 'explore', ?)

@@ -1144,6 +1144,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     // Refresh live admin config, active timed events & modules per RPC from DB RAM
     const evtSid = session_server_id > 0 ? session_server_id : (player_id ? safeInt(queryOne(conn, "SELECT server_id FROM players WHERE player_id = ?", [player_id])?.server_id, 0) : 0);
     admin_engine.setEventServerContext(evtSid);
+    admin_engine.setEventQaContext(Boolean(player_id) && mp.isQaPlayerId(player_id));
     const liveSysCfg = admin_engine.getSystemConfig(conn);
     admin_engine.getActiveTimedActivityOpenInfo(conn);
     admin_engine.getEffectiveModulesInfo(conn);
@@ -4449,6 +4450,20 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       }
     }
 
+    const qaPid = player_id || String(rpcResponseObj?.Value?.PlayerId || "");
+    if (
+      rpcResponseObj &&
+      safeInt(rpcResponseObj.Status, 0) === 0 &&
+      rpcResponseObj.Avatar &&
+      typeof rpcResponseObj.Avatar === "object" &&
+      qaPid &&
+      mp.isQaPlayerId(qaPid)
+    ) {
+      admin_engine.setEventQaContext(true);
+      rpcResponseObj.Avatar.TimedActivityOpenInfo = admin_engine.getActiveTimedActivityOpenInfo(conn);
+      rpcResponseObj.Avatar.ModulesInfo = admin_engine.getEffectiveModulesInfo(conn);
+    }
+
     // Delta-sync TimedActivityOpenInfo & ModulesInfo: always attach on login/init/sync/activity RPCs
     // or whenever Admin changes events/modules; omit ~5KB payload on unchanged hot gameplay RPCs.
     if (rpcResponseObj && safeInt(rpcResponseObj.Status, 0) === 0 && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
@@ -4490,5 +4505,6 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     };
   } finally {
     admin_engine.setEventServerContext(0);
+    admin_engine.setEventQaContext(false);
   }
 }
