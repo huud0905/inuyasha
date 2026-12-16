@@ -172,9 +172,10 @@ function GrabTenLayer:refreshListView()
         })
         cellBkg:addChild(choicelabel)
 
+        local rowCount = math.max(1, #(self.mRewardList.ChoiceGameResource or {}))
         local textReward = string.format("{000000}{%s}%d       {%s}%d       "..TR("耐力").." {e71312}-%d",
-            GetPlayerAttrImage(data.PlayerAttr[1].ResourceTypeSub), data.PlayerAttr[1].Num,
-            GetPlayerAttrImage(data.PlayerAttr[2].ResourceTypeSub), data.PlayerAttr[2].Num,
+            GetPlayerAttrImage(data.PlayerAttr[1].ResourceTypeSub), math.floor(data.PlayerAttr[1].Num / rowCount),
+            GetPlayerAttrImage(data.PlayerAttr[2].ResourceTypeSub), math.floor(data.PlayerAttr[2].Num / rowCount),
             StaConfig.items[1].perUseNum)
         local label = ui.newLabel({
             text = textReward,

@@ -1786,6 +1786,15 @@ function handleGoodsUse(conn, player_id, data, ctx) {
     } else if (modelId >= 15080000 && modelId < 15090000) {
         avatar.DemonFashionDebris = { ...(avatar.DemonFashionDebris ?? {}), [modelId]: updated };
     }
+    if (modelId === 16030006 || modelId === 16030007 || modelId === 16030008 || modelId === 16030009) {
+        const loaded = load_feature_state(conn, player_id, "potion_use", emptyObject);
+        const potionState = isRecord(loaded) ? loaded : {};
+        const field = (modelId === 16030008 || modelId === 16030009) ? "Sta" : "Vit";
+        potionState.Sta = Math.max(0, integer(potionState.Sta, 0));
+        potionState.Vit = Math.max(0, integer(potionState.Vit, 0));
+        potionState[field] = Math.min(MAX_SAFE_COUNT, potionState[field] + usedCount);
+        save_feature_state(conn, player_id, "potion_use", potionState);
+    }
     return ok({ BaseGetGameResourceList: hydrate_reward_groups([reward], avatar), UsedCount: usedCount, RequestedCount: count }, avatar);
 }
 

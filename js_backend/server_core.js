@@ -677,7 +677,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     is_win = mp.simulateQuickPvpTeams(
       boostedAllySlots, enemySlots6, allyFsp, enemyFsp, allyFap, enemyFap, { unlimitedRounds: true }
     );
-    if (!is_win && Number(allyFap) >= Number(enemyFap) * FIGHT_VERIFY_TOLERANCE * 2) {
+    if (!is_win && Number(enemyFap) > 0 && Number(allyFap) >= Number(enemyFap)) {
       is_win = true;
     }
     serverRejected = !is_win;

@@ -1909,13 +1909,16 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
   }
 
   let stepMaterials = 0;
+  let loggedSteps = 0;
   try {
     const step_log = load_feature_state(conn, player_id, "equip_step_log", () => ({}));
     const entries = step_log[item_id];
     if (Array.isArray(entries) && entries.length > 0) {
       const materials = [];
-      for (const { mats } of entries) {
-        for (const { model, count } of mats) {
+      let entrySteps = 0;
+      for (const entry of entries) {
+        entrySteps += entry?.steps || 0;
+        for (const { model, count } of entry?.mats || []) {
           materials.push({ EquipModelId: model, ModelId: model, Num: count });
         }
       }
@@ -1925,9 +1928,20 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
       // Vàng của nguyên liệu đã được trả lúc tiến bậc.
       (reward.Equip ??= []).push(...materials);
       stepMaterials = materials.length;
+      loggedSteps = entrySteps;
     }
   } catch {
     // Lỗi lịch sử không chặn hoàn trả cấp và bậc.
+  }
+
+  const missing = Math.max(0, step - loggedSteps);
+  const isUnlimited =
+    typeof temp_unlimited_config !== "undefined" &&
+    typeof temp_unlimited_config?.is_unlimited === "function" &&
+    temp_unlimited_config.is_unlimited();
+  if (missing > 0 && !isUnlimited) {
+    (reward.Equip ??= []).push({ EquipModelId: emid, ModelId: emid, Num: missing });
+    stepMaterials += missing;
   }
 
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);

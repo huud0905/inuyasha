@@ -1770,6 +1770,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const xxbzMaxHurt = Math.max(_int(xxbzJson.MaxHurt, 0), ...(Array.isArray(xxbzJson.XxbzList) ? xxbzJson.XxbzList.map((b) => _int(b?.HighestHurt, 0)) : [0]));
     const secretTreasureFights = Math.max(_int(xxbzJson.TotalFights, 0), _int(readFeatJson("secret_treasure").FightCount, 0), _int(dailyProg["20"], 0));
     const secretTreasureMaxDmg = Math.max(xxbzMaxHurt, _int(readFeatJson("secret_treasure").MaxDamage, 0));
+    const potionJson = readFeatJson("potion_use");
+    const potionStaUse = Math.max(0, _int(potionJson.Sta, 0));
+    const potionVitUse = Math.max(0, _int(potionJson.Vit, 0));
 
     const computeProgress = (tid, taskObj) => {
       const conds = apk_full_parity_engine.get_success_target_conditions(tid);
@@ -1832,7 +1835,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       else if (tid === 17) reachedNum = Math.max(reachedNum, bossFights);
       else if (tid === 18) reachedNum = Math.max(reachedNum, bddStars);
       else if (tid === 22 || tid === 32) reachedNum = Math.max(reachedNum, Math.max(pLv, totalRecruitPulls));
-      else if (tid === 23 || tid === 24) reachedNum = Math.max(reachedNum, Math.max(loginDays * 5, Math.floor(pLv / 2)));
+      else if (tid === 23) reachedNum = Math.max(reachedNum, potionStaUse);
+      else if (tid === 24) reachedNum = Math.max(reachedNum, potionVitUse);
       else if (tid === 25) reachedNum = Math.max(reachedNum, zcsfTotal);
       else if (tid === 26) reachedNum = Math.max(reachedNum, secretTreasureFights);
       else if (tid === 27) reachedNum = Math.max(reachedNum, teamDungeonCount);

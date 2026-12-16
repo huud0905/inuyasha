@@ -1611,9 +1611,9 @@ function _xxbz_fight(conn, player_id, data, ctx) {
         const { fighters } = buildTeamSideFighters(conn, player_id, ctx, false);
         const damagePerRound = fighters.reduce((sum, fighter) => sum + fighter.AP * 1.55 * 1.5, 0);
         const maxPlausible = Math.max(30000, Math.trunc(FIGHT_VERIFY_TOLERANCE * damagePerRound * 30));
-        // Client không gửi được ST (báo 0) nhưng trận đã đánh: ước lượng thận trọng (~10 hiệp) thay vì 0,
-        // nếu không người chơi mất lượt mà không nhận ST và quà. Ước lượng không vượt kỷ lục cũ quá nhiều.
-        if (hurt <= 0 && !isSkip) {
+        // Client không gửi được ST (báo 0) — kể cả khi bỏ qua trận mà chưa có kỷ lục trong ngày:
+        // ước lượng thận trọng (~10 hiệp) thay vì 0, tránh mất lượt mà không nhận ST và quà.
+        if (hurt <= 0) {
             hurt = Math.max(1, Math.min(maxPlausible, Math.trunc(damagePerRound * 10)));
         }
         if (hurt > maxPlausible) {
