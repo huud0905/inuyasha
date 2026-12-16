@@ -1714,10 +1714,19 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     ).fetchone();
     const maxClearedCh = Math.max(0, _int(chRow?.[0], 10) - 10);
     const eliteRow = conn.execute(
-      "SELECT COALESCE(MAX(chapter_id), 10) FROM player_battle_nodes WHERE player_id = ? AND mode = 'elite' AND flag > 0",
-      [player_id]
+      "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+      [player_id, "elite_battle"]
     ).fetchone();
-    const maxEliteCh = Math.max(0, _int(eliteRow?.[0], 10) - 10);
+    let maxEliteCh = 0;
+    try {
+      const rawElite = eliteRow?.data_json ?? eliteRow?.[0];
+      const eliteState = typeof rawElite === "string" ? JSON.parse(rawElite) : rawElite;
+      for (const n of Array.isArray(eliteState?.NodeList) ? eliteState.NodeList : []) {
+        if (_int(n?.Flag, 0) >= 2) {
+          maxEliteCh = Math.max(maxEliteCh, _int(n?.NodeModelId, 10) - 10);
+        }
+      }
+    } catch {}
 
     // Aggregate real player progression metrics from DB tables & feature states
     const equipRows = conn.execute("SELECT equip_model_id, lv, step FROM player_equips WHERE player_id = ?", [player_id]).fetchall();

@@ -229,6 +229,9 @@ function _normalize_shared_auction(conn, sid, shared) {
   const endTs = integer(shared.AuctionEndTime, 0);
   if (endTs > 0 && now >= endTs) {
     // Settle expired round winners to RewardCenter and rotate a new round
+    if (!shared.WinCooldown || typeof shared.WinCooldown !== "object" || Array.isArray(shared.WinCooldown)) {
+      shared.WinCooldown = {};
+    }
     for (const it of shared.items) {
       if (it.BidderId && !mp.isBotPlayerId(it.BidderId)) {
         _deliver_reward_center_mail(
@@ -238,6 +241,7 @@ function _normalize_shared_auction(conn, sid, shared) {
           `Chúc mừng bạn đã thắng đấu giá vật phẩm #${it.AuctionGoodsID} với giá ${integer(it.CurrPrice, 0)}!`,
           [{ ResourceTypeSub: integer(it.ResourceTypeSub, 1605), ModelId: integer(it.GoodsModelId, 16050001), Count: Math.max(1, integer(it.Num, 1)), Num: Math.max(1, integer(it.Num, 1)) }],
         );
+        shared.WinCooldown[String(it.BidderId)] = endTs + 3600;
       }
     }
     shared.items = _make_auction_items(sid, now);
@@ -247,6 +251,14 @@ function _normalize_shared_auction(conn, sid, shared) {
   } else if (endTs <= 0) {
     shared.AuctionEndTime = now + 3600;
     dirty = true;
+  }
+  if (shared.WinCooldown && typeof shared.WinCooldown === "object" && !Array.isArray(shared.WinCooldown)) {
+    for (const [k, v] of Object.entries(shared.WinCooldown)) {
+      if (integer(v, 0) <= now) {
+        delete shared.WinCooldown[k];
+        dirty = true;
+      }
+    }
   }
   for (const it of shared.items) {
     if (!Array.isArray(it.AuctionUseResouce) || it.AuctionUseResouce.length === 0) {
@@ -313,6 +325,16 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
     if (!item) return err("Vật phẩm đấu giá không tồn tại");
     if (item.BidderId && String(item.BidderId) === String(player_id)) {
       return err("Bạn đang là người trả giá cao nhất cho vật phẩm này");
+    }
+    if (shared.items.some((it) => it !== item && it.BidderId && String(it.BidderId) === String(player_id))) {
+      return err("Mỗi phiên bạn chỉ được đấu giá 1 vật phẩm. Bạn đang giữ giá cao nhất ở một vật phẩm khác.");
+    }
+    {
+      const now = _now();
+      const until = integer(shared.WinCooldown?.[String(player_id)], 0);
+      if (until > now) {
+        return err(`Bạn vừa thắng đấu giá phiên trước. Vui lòng đợi ${Math.ceil((until - now)/60)} phút nữa để đấu giá tiếp.`);
+      }
     }
 
     const player = _get_player_snapshot(conn, player_id);

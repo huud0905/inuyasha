@@ -1482,11 +1482,14 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         }
       }
       if (!hasSuccessTarget) {
-        const eliteRow = conn.execute(
-          "SELECT COALESCE(MAX(chapter_id), 10) FROM player_battle_nodes WHERE player_id = ? AND mode = 'elite' AND flag > 0",
-          [playerId]
-        ).fetchone();
-        const maxEliteCh = Math.max(0, Number(eliteRow?.[0] ?? 10) - 10);
+        const eliteState = getFeatState("elite_battle");
+        let maxEliteCh = 0;
+        for (const n of Array.isArray(eliteState?.NodeList) ? eliteState.NodeList : []) {
+          if (Number(n?.Flag ?? 0) >= 2) {
+            const ch = Number(n?.NodeModelId ?? 10) - 10;
+            if (Number.isFinite(ch) && ch > maxEliteCh) maxEliteCh = ch;
+          }
+        }
         if (hasStClaimableScalar(14, maxEliteCh)) {
           hasSuccessTarget = true;
         }
