@@ -3354,10 +3354,39 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       { ExchangeId: 2, Id: 2, BaseMountModelId: 26010002, TargetMountModelId: 26010003, Price: 200, Discount: 1, IsHaveTargetMount: 0, IsHaveBaseMount: 0, BuyCount: 0, MaxCount: 5 },
       { ExchangeId: 3, Id: 3, BaseMountModelId: 26010003, TargetMountModelId: 26010004, Price: 400, Discount: 1, IsHaveTargetMount: 0, IsHaveBaseMount: 0, BuyCount: 0, MaxCount: 5 },
     ];
-    const defaultChipBuy = () => [
-      { BuyId: 1, Id: 1, Price: 50, Discount: 1, Reward: [{ ResourceTypeSub: 2801, ModelId: 28010001, Count: 1 }], BuyCount: 0, MaxCount: 10 },
-      { BuyId: 2, Id: 2, Price: 80, Discount: 1, Reward: [{ ResourceTypeSub: 2801, ModelId: 28010002, Count: 1 }], BuyCount: 0, MaxCount: 10 },
-    ];
+    const defaultChipBuy = () => {
+      const tiers = [
+        [1, 50, 10],
+        [2, 80, 10],
+        [3, 150, 5],
+        [4, 300, 3],
+        [5, 600, 1],
+      ];
+      const families = [
+        { base: 28010000, maxColor: 4 },
+        { base: 28010100, maxColor: 5 },
+        { base: 28010200, maxColor: 5 },
+        { base: 28010300, maxColor: 5 },
+      ];
+      const rows = [];
+      let nextId = 1;
+      for (const fam of families) {
+        for (const [color, price, maxCount] of tiers) {
+          if (color > fam.maxColor) continue;
+          const id = nextId++;
+          rows.push({
+            BuyId: id,
+            Id: id,
+            Price: price,
+            Discount: 1,
+            Reward: [{ ResourceTypeSub: 2801, ModelId: fam.base + color, Count: 1 }],
+            BuyCount: 0,
+            MaxCount: maxCount,
+          });
+        }
+      }
+      return rows;
+    };
     const st = load_feature_state(conn, playerId, "v600_mount_exchange", () => ({
       ActivityInfo: { ShowEndDate: now + 7 * 86400, Score: 0 },
       MountExchangeInfo: defaultMountExchange(),
@@ -3390,6 +3419,23 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     });
     if (!Array.isArray(st.ChipBuyInfo) || !Array.isArray(st.ChipBuyInfo[0]?.Reward)) {
       st.ChipBuyInfo = defaultChipBuy();
+    } else {
+      const existingModels = new Set();
+      let maxBuyId = 0;
+      for (const item of st.ChipBuyInfo) {
+        const bid = toInt(item?.BuyId ?? item?.Id, 0);
+        if (bid > maxBuyId) maxBuyId = bid;
+        const mid = toInt(item?.Reward?.[0]?.ModelId, 0);
+        if (mid > 0) existingModels.add(mid);
+      }
+      for (const defItem of defaultChipBuy()) {
+        const defMid = toInt(defItem?.Reward?.[0]?.ModelId, 0);
+        if (defMid > 0 && !existingModels.has(defMid)) {
+          maxBuyId += 1;
+          st.ChipBuyInfo.push({ ...defItem, BuyId: maxBuyId, Id: maxBuyId });
+          existingModels.add(defMid);
+        }
+      }
     }
     if (method === "getinfo") {
       save_feature_state(conn, playerId, "v600_mount_exchange", st);

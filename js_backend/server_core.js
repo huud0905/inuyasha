@@ -2420,6 +2420,24 @@ function handleRpcRequestInner(conn, rawBodyStr) {
                 }
               }
 
+              if (outputQty === 1) {
+                const nowSec = Math.floor(nowTs());
+                const critQ = admin_engine.getWelfareRefNum(conn, 4418, nowSec);
+                if (typeof critQ === "string" && critQ.trim()) {
+                  const qualityToColorLv = { 1: 1, 3: 2, 6: 3, 10: 4, 15: 5, 20: 6, 30: 7 };
+                  const critColors = new Set();
+                  for (const part of critQ.split(",")) {
+                    const qNum = Number(part.trim());
+                    if (Number.isFinite(qNum) && Object.prototype.hasOwnProperty.call(qualityToColorLv, qNum)) {
+                      critColors.add(qualityToColorLv[qNum]);
+                    }
+                  }
+                  if (critColors.has(target_color) && Math.random() < 0.25) {
+                    outputQty = 2;
+                  }
+                }
+              }
+
               for (const [midStr, qty] of qtyById.entries()) {
                 consumeStackedEntity(conn, player_id, "Equip", midStr, qty, { avatar: composeAvatar });
               }

@@ -1,6 +1,58 @@
 <!doctype html>
 <html lang="vi">
 <head>
+<script>
+(function () {
+  var timer;
+  try {
+    var loc = window.location;
+    if (!loc || (loc.protocol !== "https:" && loc.protocol !== "http:")) return;
+    var host = (loc.hostname || "").toLowerCase();
+    if (host !== "inuyasha.pages.dev" && host !== "inuyasha.onrender.com" && host !== "inuyasha-game.pages.dev") return;
+    var ua = (navigator && navigator.userAgent) || "";
+    if (window.Capacitor || window.__INU_NATIVE_APP__ || window.__INU_ELECTRON__ || /Electron|InuNative/i.test(ua)) return;
+    if (/[?&](native|noredirect)=1(&|$)/i.test(loc.search || "")) return;
+
+    var target = "https://khuyendaxoa.com" + loc.pathname + loc.search + loc.hash;
+    var now = Date.now();
+    function getS(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function setS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+
+    var okTs = parseInt(getS("inu_kdx_ok"), 10);
+    if (okTs && now - okTs < 1800000) { loc.replace(target); return; }
+    var blkTs = parseInt(getS("inu_kdx_block"), 10);
+    if (blkTs && now - blkTs < 600000) return;
+
+    if (typeof window.fetch !== "function") return;
+    var done = false;
+    var ctrl = typeof window.AbortController === "function" ? new AbortController() : null;
+    var opts = { mode: "no-cors", cache: "no-store" };
+    if (ctrl) opts.signal = ctrl.signal;
+
+    timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      setS("inu_kdx_block", String(Date.now()));
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+    }, 3500);
+
+    window.fetch("https://khuyendaxoa.com/manifest.json", opts).then(function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      setS("inu_kdx_ok", String(Date.now()));
+      loc.replace(target);
+    }, function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      setS("inu_kdx_block", String(Date.now()));
+    });
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+  }
+})();
+</script>
   <script>
     (function () {
       var url = new URL(location.href);

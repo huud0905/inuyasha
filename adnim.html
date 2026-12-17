@@ -3608,7 +3608,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.164</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.165</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9375,6 +9375,26 @@
                   .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
                   .join("");
 
+          const welfareRefHtml = (ev) => {
+            const ms = Number(ev.moduleSub);
+            if (!Number.isFinite(ms) || ms < 4413 || ms > 4420) return "";
+            const hint =
+              ms === 4416 || ms === 4417
+                ? "% giá phải trả, vd 50 = nửa giá"
+                : ms === 4418 || ms === 4419
+                  ? "Phẩm chất có thể bạo kích, vd 10,15,20"
+                  : "Số lần nhân/ % tổng (để trống = mặc định)";
+            const placeholder =
+              ms === 4416 || ms === 4417
+                ? "50"
+                : ms === 4418 || ms === 4419
+                  ? "10,15,20"
+                  : ms === 4415
+                    ? "150"
+                    : "2";
+            return `<div style="margin-top:4px;font-size:11px;color:var(--muted);"><label>Tham số: <input type="text" class="ev-ref" value="${esc(ev.refNum ?? "")}" placeholder="${placeholder}" style="width:150px;margin-top:4px;" title="${esc(hint)}"></label><div style="font-size:10px;opacity:0.85;">${esc(hint)}</div></div>`;
+          };
+
           const rowsHtml = grpEvents
             .map(
               ({ ev, idx }) => `<tr class="ev-row" data-idx="${idx}" data-srv="${Number(ev.serverId) || 0}">
@@ -9384,6 +9404,7 @@
                   <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
                   <span class="badge ${Number(ev.serverId) ? "ok" : ""}" style="margin-left:6px;">${Number(ev.serverId) ? "Chỉ Server " + Number(ev.serverId) : "Mọi server"}</span>
                   <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
+                  ${welfareRefHtml(ev)}
                 </td>
                 <td><select class="ev-srv" style="width:92px;"><option value="0" ${!Number(ev.serverId) ? "selected" : ""}>Tất cả</option><option value="1" ${Number(ev.serverId) === 1 ? "selected" : ""}>S1</option><option value="2" ${Number(ev.serverId) === 2 ? "selected" : ""}>S2</option><option value="3" ${Number(ev.serverId) === 3 ? "selected" : ""}>S3</option></select></td>
                 <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
@@ -9651,6 +9672,7 @@
             startDate: tr.querySelector(".ev-start").value.trim(),
             endDate: tr.querySelector(".ev-end").value.trim(),
             xssx: Number(tr.querySelector(".ev-xssx").value) || i + 1,
+            refNum: tr.querySelector(".ev-ref") ? tr.querySelector(".ev-ref").value.trim() : String((DASH.events[origIdx] && DASH.events[origIdx].refNum) || ""),
           };
         });
       }

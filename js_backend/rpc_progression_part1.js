@@ -3,6 +3,7 @@ import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import {
   load_feature_state,
@@ -464,10 +465,13 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       const basePrice = count === 10
         ? _int(config?.tenTimesPrice, 1800)
         : _int(config?.perPrice, 200);
-      const welfare = temp_unlimited_config.get_timed_activity_open_info(timeTick, conn)["4416"]?.[0];
-      const percent = Number(welfare?.ExtraInfo?.RefNum);
-      const price = welfare?.EndDate > timeTick && percent > 0 && percent <= 100
-        ? Math.ceil(basePrice * percent / 100)
+      const rawPct = admin_engine.getWelfareRefNum(conn, 4416, timeTick);
+      const percent = rawPct !== null ? Number(rawPct) : NaN;
+      const clampedPct = Number.isFinite(percent) && percent > 0
+        ? Math.min(100, Math.max(1, percent))
+        : 0;
+      const price = clampedPct > 0
+        ? Math.max(1, Math.ceil(basePrice * clampedPct / 100))
         : basePrice;
       const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
       if (!okSpend) {
@@ -478,7 +482,31 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       curAvatar.Diamond = _int(_player_row(conn, playerId)?.diamond, 0);
     }
 
-    const pulledEquips = pulledModels.map((modelId) => {
+    const finalPulledModels = [...pulledModels];
+    if (!unlimited) {
+      const q = admin_engine.getWelfareRefNum(conn, 4419, timeTick);
+      if (typeof q === "string" && q.trim()) {
+        const qualityToColorLv = { 1: 1, 3: 2, 6: 3, 10: 4, 15: 5, 20: 6, 30: 7 };
+        const critColors = new Set();
+        for (const part of q.split(",")) {
+          const qNum = Number(part.trim());
+          if (Number.isFinite(qNum) && Object.prototype.hasOwnProperty.call(qualityToColorLv, qNum)) {
+            critColors.add(qualityToColorLv[qNum]);
+          }
+        }
+        if (critColors.size > 0) {
+          const equipModels = context.EQUIP_MODELS ?? EQUIP_MODELS ?? {};
+          for (const mid of pulledModels) {
+            const colorLv = Number(equipModels[mid]?.colorLV);
+            if (Number.isFinite(colorLv) && critColors.has(colorLv) && Math.random() < 0.25) {
+              finalPulledModels.push(mid);
+            }
+          }
+        }
+      }
+    }
+
+    const pulledEquips = finalPulledModels.map((modelId) => {
       const granted = grantStackedEntity(conn, playerId, "Equip", modelId, 1, { avatar: curAvatar });
       return granted.item ? { ...granted.item, Num: 1 } : _make_equip(conn, playerId, modelId);
     });

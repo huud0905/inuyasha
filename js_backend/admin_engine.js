@@ -601,6 +601,7 @@ export function saveAdminEvents(conn, list) {
       endDate: String(e.endDate || "2099-12-31 23:59:59").trim(),
       xssx: mp.safeInt(e.xssx, idx + 1),
       enabled: Boolean(e.enabled),
+      refNum: String(e.refNum ?? "").trim().slice(0, 40),
     }))
     .filter((ev) => {
       const eTs = parseDateTimeToSec(ev.endDate);
@@ -632,6 +633,37 @@ export function saveAdminEvents(conn, list) {
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: clean });
   getEffectiveModulesInfo(conn);
   return clean;
+}
+
+const WELFARE_REF_DEFAULTS = Object.freeze({
+  4413: 2,
+  4414: 2,
+  4415: 150,
+  4416: 50,
+  4417: 50,
+  4418: "10,15,20",
+  4419: "10,15,20",
+  4420: 2,
+});
+
+function normalizeWelfareRefNum(moduleSub, rawRefNum) {
+  const mod = mp.safeInt(moduleSub, 0);
+  if (!Object.prototype.hasOwnProperty.call(WELFARE_REF_DEFAULTS, mod)) return undefined;
+  const defVal = WELFARE_REF_DEFAULTS[mod];
+  const raw = String(rawRefNum ?? "").trim();
+  if (mod === 4418 || mod === 4419) {
+    const cleaned = raw
+      .replace(/[^0-9,]/g, "")
+      .split(",")
+      .filter(Boolean)
+      .join(",");
+    return cleaned || defVal;
+  }
+  if (!raw) return defVal;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return defVal;
+  const maxVal = mod === 4416 || mod === 4417 ? 100 : 1000;
+  return Math.max(1, Math.min(maxVal, Math.trunc(n)));
 }
 
 export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = null) {
@@ -681,13 +713,17 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
     if (!out[key]) out[key] = [];
     const endDateVal = endTs || (now + 7 * 86400);
     const startDateVal = startTs > 0 ? startTs : Math.max(0, endDateVal - 7 * 86400);
+    const refNumVal = normalizeWelfareRefNum(ev.moduleSub, ev.refNum);
     out[key].push({
       ActivityId: ev.activityId,
       Name: ev.name,
       StartDate: startDateVal,
       EndDate: endDateVal,
       Xssx: ev.xssx || 1,
-      ExtraInfo: { ActivityEnumId: ev.activityEnumId },
+      ExtraInfo: {
+        ActivityEnumId: ev.activityEnumId,
+        ...(refNumVal !== undefined ? { RefNum: refNumVal } : {}),
+      },
     });
   }
   // Prevent duplicate "NGÀY LỄ" (sy_107.png) icons on HomeScene:
@@ -715,6 +751,21 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
     _adminReadCache.activeEvents = { key: cKey, value: out };
   }
   return out;
+}
+
+export function getWelfareRefNum(conn, moduleSub, nowSec = null) {
+  const mod = mp.safeInt(moduleSub, 0);
+  if (mod < 4413 || mod > 4420) return null;
+  const parsedNow = nowSec != null ? Number(nowSec) : NaN;
+  const now = Number.isFinite(parsedNow) ? Math.floor(parsedNow) : nowTs();
+  const openInfo = getActiveTimedActivityOpenInfo(conn, nowSec);
+  const list = openInfo && Array.isArray(openInfo[String(mod)]) ? openInfo[String(mod)] : [];
+  const active = list.find((it) => {
+    const endDate = Number(it?.EndDate);
+    return Number.isFinite(endDate) && endDate > now;
+  });
+  const refVal = active?.ExtraInfo?.RefNum;
+  return refVal !== undefined && refVal !== null ? refVal : null;
 }
 
 export function getCachedTimedActivityOpenInfo() {

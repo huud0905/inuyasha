@@ -1,5 +1,6 @@
 import { loadCfg, loadItems, nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as admin_engine from "./admin_engine.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
 import { getInvestRecord, clearInvestRecord } from "./resource_ledger.js";
@@ -700,6 +701,15 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
   const is_free = rawIsFree === true || rawIsFree === "true" || parseInt(rawIsFree, 10) === 1;
 
   const now = nowTs();
+  const welfarePrice = (dbConn, base) => {
+    const baseNum = Number(base);
+    if (!Number.isFinite(baseNum) || baseNum <= 0) return base;
+    const pct = admin_engine.getWelfareRefNum(dbConn, 4417, now);
+    if (typeof pct === "number" && Number.isFinite(pct) && pct >= 1 && pct <= 100) {
+      return Math.max(1, Math.ceil((baseNum * pct) / 100));
+    }
+    return baseNum;
+  };
   const banner = [1, 10].includes(rtype) ? 1 : rtype === 2 ? 2 : 3;
   const recruit = recruit_rows[String(banner)] || {};
   let ids = _row_value(recruit, ["outShowAll", "OutShowAll"], []);
@@ -866,13 +876,13 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
       cooled_tick = state.CooledType2;
     } else {
       if (hero_cnt > 1) {
-        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", 80);
+        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, 80));
         if (!success) {
           return err("Kim cương không đủ");
         }
         Object.assign(avatar, spent_avatar);
       } else {
-        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", 80);
+        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, 80));
         if (success) {
           Object.assign(avatar, spent_avatar);
         }
@@ -935,13 +945,13 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
     } else {
       const amount = rtype === 3 ? 280 : 2680;
       if (hero_cnt > 1) {
-        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", amount);
+        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, amount));
         if (!success) {
           return err("Kim cương không đủ");
         }
         Object.assign(avatar, spent_avatar);
       } else {
-        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", amount);
+        const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, amount));
         if (success) {
           Object.assign(avatar, spent_avatar);
         }
