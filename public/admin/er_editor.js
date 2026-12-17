@@ -194,7 +194,7 @@
       .er-visual .er-phase-banner{
         position:sticky;top:calc(var(--er-topbar-height,59px) + var(--er-picker-height,0px));
         z-index:15;flex-direction:column;align-items:stretch;gap:.5rem;margin-bottom:.75rem;
-        background:linear-gradient(0deg,var(--gold-soft),var(--gold-soft)),var(--bg-card);
+        background:linear-gradient(0deg,var(--gold-soft),var(--gold-soft)),var(--bg-modal);
         color:var(--text);box-shadow:var(--shadow)
       }
       .er-visual .er-phase-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
