@@ -172,17 +172,18 @@
         display:grid;gap:.35rem;margin:0;padding:.5rem .65rem;min-width:0;max-width:100%;
         background:var(--bg-modal)
       }
-      #er-table-list .er-picker-top{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}
+      #er-table-list .er-picker-top{display:flex;flex-direction:column;gap:8px;min-width:0}
+      #er-table-list .er-picker-line{min-width:0;width:100%}
       #er-table-list .er-picker-row{
         display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0;padding:.2rem
       }
-      #er-table-list .er-picker-top .er-picker-row{flex:1 1 14rem}
       #er-table-list .er-picker-search{
-        box-sizing:border-box;flex:1 1 17rem;min-width:min(100%,15rem);max-width:100%;
-        width:auto;padding:.45rem .8rem;
+        box-sizing:border-box;display:block;width:100%;max-width:100%;
+        padding:.45rem .8rem;
         border:1px solid var(--border-chip);border-radius:999px;background:var(--bg-input);
         color:var(--text);font:inherit
       }
+      #er-table-list .er-picker-hint{margin-top:4px;font-size:12px;color:var(--muted)}
       #er-editor.er-visual{padding:clamp(.5rem,2vw,1rem);overflow:visible;min-width:0;max-width:100%}
       .er-visual .er-header{
         position:sticky;
@@ -199,10 +200,16 @@
       .er-visual .er-phase-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
       .er-visual .er-phase-title{font-weight:700;color:var(--gold);overflow-wrap:anywhere}
       .er-visual .er-phase-note{margin:0;font-size:.82rem;color:var(--muted)}
+      .er-visual .er-copy-card{
+        display:flex;flex-direction:column;gap:.4rem;
+        margin-bottom:.75rem;padding:10px 12px;
+        background:var(--bg-sub);border:1px solid var(--border);border-radius:10px
+      }
+      .er-visual .er-copy-title{font-weight:700;font-size:13px;color:var(--gold)}
+      .er-visual .er-copy-desc{font-size:12px;color:var(--muted);line-height:1.35}
       .er-visual .er-copy-bar{
         display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .65rem;
-        margin-bottom:.75rem;padding:.6rem .75rem;
-        background:var(--bg-sub);border:1px solid var(--border);border-radius:var(--radius)
+        margin-top:.15rem
       }
       .er-visual .er-copy-label{font-weight:700;font-size:.85rem;color:var(--gold)}
       .er-visual .er-copy-select{
@@ -381,13 +388,14 @@
       .er-game .er-danger{font-family:inherit;white-space:normal}
       @media (max-width:760px){
         #er-table-list.er-editor-list{position:static;padding:.45rem .5rem}
-        #er-table-list .er-picker-search{order:-1;flex:1 1 100%;width:100%}
         #er-table-list .er-picker-row{flex-wrap:wrap;overflow-x:visible}
         #er-table-list .nav-btn{white-space:normal;text-align:left;max-width:100%}
         .er-visual .er-phase-banner{top:var(--er-topbar-height,59px)}
         .er-visual .er-header{position:static}
         .er-visual .er-header .btn{display:none}
         .er-visual .er-copy-bar .er-copy-select{flex:1 1 100%;width:100%}
+        .er-visual .er-copy-bar .er-copy-targets{flex:1 1 100%;width:100%}
+        .er-visual .er-copy-bar button,.er-visual .er-copy-bar .btn{flex:1 1 100%;width:100%}
         .er-visual .er-sticky-actions{justify-content:stretch}
         .er-visual .er-sticky-actions .btn{flex:1 1 auto;white-space:normal}
         .er-visual .er-phase-banner .btn{white-space:normal}
@@ -1448,8 +1456,10 @@
       }
       copyTargets.delete(copyFromServerId);
 
-      const bar = element(editor, "div", null, "er-copy-bar");
-      element(bar, "span", "Sao chép toàn bộ quà:", "er-copy-label");
+      const copyCard = element(editor, "div", null, "er-copy-card");
+      element(copyCard, "div", "📋 Sao chép quà giữa các máy chủ", "er-copy-title");
+      element(copyCard, "div", "Chép toàn bộ bảng quà đang dùng của một máy chủ sang các máy chủ khác.", "er-copy-desc");
+      const bar = element(copyCard, "div", null, "er-copy-bar");
       element(bar, "span", "từ");
       const fromSelect = element(bar, "select", null, "er-copy-select");
       fromSelect.setAttribute("aria-label", "Máy chủ nguồn");
@@ -1737,12 +1747,15 @@
       }
 
       const pickerTop = element(list, "div", null, "er-picker-top");
-      const groupRow = element(pickerTop, "div", null, "er-picker-row");
-      const search = element(pickerTop, "input", null, "er-picker-search");
+      const searchLine = element(pickerTop, "div", null, "er-picker-line");
+      const search = element(searchLine, "input", null, "er-picker-search");
       search.type = "search";
       search.placeholder = "Tìm bảng quà (vd: tích nạp, cây tiền, vòng quay)…";
       search.setAttribute("aria-label", "Tìm bảng quà");
       search.value = searchText;
+      element(searchLine, "div", "Gõ tên sự kiện để tìm nhanh, ví dụ: tich nap, cay tien, vong quay (không cần dấu).", "er-picker-hint");
+      const groupLine = element(pickerTop, "div", null, "er-picker-line");
+      const groupRow = element(groupLine, "div", null, "er-picker-row");
       const eventRow = element(list, "div", null, "er-picker-row");
       const groupButtons = new Map();
 
