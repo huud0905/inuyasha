@@ -39,7 +39,29 @@
   const weight = (row) => Math.max(0, Number(row?.[weightKey(row)]) || 0);
   const hidden = (key) => /^(EndDate|IsReceive)$/.test(key);
   const internal = (key) => /^(Id|ID|ActivityId|BufId)$/.test(key);
-  const titleText = (text) => text.replace(/\s*\(uses _resource\(\)\)\s*$/, "");
+  const titleText = (text) => String(text ?? "").replace(/\s*\(uses _resource\(\)\)\s*$/, "").trim();
+  const isTechKey = (text) => /^[a-z][a-z0-9_-]*\.[a-z0-9_.-]+$/i.test(String(text ?? "").trim());
+  const isAdvMode = () => document.body.classList.contains("adv-mode");
+  const normalizeSearch = (text) => String(text ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase();
+  function tableDisplayName(table) {
+    if (!table) return "";
+    const key = typeof table === "string" ? table : table.key;
+    const label = typeof table === "object" ? table.label : undefined;
+    const vi = window.ErLabels?.tables?.[key]?.title;
+    if (vi) return vi;
+    const clean = titleText(label);
+    if (clean && !isTechKey(clean)) return clean;
+    return isAdvMode() ? (key || clean) : "Bảng quà sự kiện";
+  }
+  function formatPhaseDate(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(str ?? "").trim());
+    if (!m) return String(str || "—");
+    return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`;
+  }
   const dayMap = (table) => table === "trial.diamonds" || table === "charge.accumdays";
   const diamondMap = (table) => table === "trial.diamonds" || table === "lvplan.diamonds";
   const wheel = (table) => table === "wheel.normal" || table === "wheel.senior";
@@ -144,31 +166,73 @@
       .er-visual .er-bar,.er-modal .er-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
       .er-visual .er-bar h2,.er-visual .er-bar h3,.er-modal h3{margin:0}
       .er-visual .er-bar h2,.er-visual .er-bar h3{flex:1;min-width:min(100%,12rem)}
-      #tab-eventrewards .er-layout{grid-template-columns:minmax(0,1fr);gap:.65rem}
+      #tab-eventrewards .er-layout{grid-template-columns:minmax(0,1fr);gap:.65rem;min-width:0;max-width:100%}
       #er-table-list.er-editor-list{
         position:sticky;top:var(--er-topbar-height,59px);z-index:20;
-        display:grid;gap:.3rem;margin:0;padding:.45rem .65rem;background:var(--bg-modal)
+        display:grid;gap:.35rem;margin:0;padding:.5rem .65rem;min-width:0;max-width:100%;
+        background:var(--bg-modal)
       }
-      #er-table-list .er-picker-top{display:flex;align-items:center;gap:.5rem;min-width:0}
+      #er-table-list .er-picker-top{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0}
       #er-table-list .er-picker-row{
         display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0;padding:.2rem
       }
-      #er-table-list .er-picker-top .er-picker-row{flex:1}
-      @media (max-width:768px){
-        #er-table-list .er-picker-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-        #er-table-list .er-picker-row::-webkit-scrollbar{display:none}
-      }
+      #er-table-list .er-picker-top .er-picker-row{flex:1 1 14rem}
       #er-table-list .er-picker-search{
-        box-sizing:border-box;width:clamp(7rem,24vw,15rem);padding:.4rem .65rem;
+        box-sizing:border-box;flex:1 1 17rem;min-width:min(100%,15rem);max-width:100%;
+        width:auto;padding:.45rem .8rem;
         border:1px solid var(--border-chip);border-radius:999px;background:var(--bg-input);
         color:var(--text);font:inherit
       }
-      #er-editor.er-visual{padding:clamp(.5rem,2vw,1rem);overflow:visible}
+      #er-editor.er-visual{padding:clamp(.5rem,2vw,1rem);overflow:visible;min-width:0;max-width:100%}
       .er-visual .er-header{
-        position:sticky;top:calc(var(--er-topbar-height,59px) + var(--er-picker-height,0px));
+        position:sticky;
+        top:calc(var(--er-topbar-height,59px) + var(--er-picker-height,0px) + var(--er-phase-banner-height,0px));
         z-index:10;padding:.55rem .7rem;
         background:var(--bg-modal);border:1px solid var(--border);border-radius:var(--radius)
       }
+      .er-visual .er-phase-banner{
+        position:sticky;top:calc(var(--er-topbar-height,59px) + var(--er-picker-height,0px));
+        z-index:15;flex-direction:column;align-items:stretch;gap:.5rem;margin-bottom:.75rem;
+        background:linear-gradient(0deg,var(--gold-soft),var(--gold-soft)),var(--bg-card);
+        color:var(--text);box-shadow:var(--shadow)
+      }
+      .er-visual .er-phase-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+      .er-visual .er-phase-title{font-weight:700;color:var(--gold);overflow-wrap:anywhere}
+      .er-visual .er-phase-note{margin:0;font-size:.82rem;color:var(--muted)}
+      .er-visual .er-copy-bar{
+        display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .65rem;
+        margin-bottom:.75rem;padding:.6rem .75rem;
+        background:var(--bg-sub);border:1px solid var(--border);border-radius:var(--radius)
+      }
+      .er-visual .er-copy-label{font-weight:700;font-size:.85rem;color:var(--gold)}
+      .er-visual .er-copy-select{
+        width:auto;min-width:0;max-width:100%;padding:.35rem .6rem;
+        background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:8px
+      }
+      .er-visual .er-copy-targets{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .65rem}
+      .er-visual .er-copy-check{
+        display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;cursor:pointer;
+        padding:.22rem .5rem;border:1px solid var(--border-subtle);border-radius:999px;
+        background:var(--bg-chip);color:var(--text)
+      }
+      .er-visual .er-copy-check input{width:auto;margin:0}
+      .er-visual .er-copy-check.is-disabled{opacity:.45;cursor:not-allowed}
+      .er-visual .er-empty-phase{
+        display:grid;justify-items:start;gap:.65rem;padding:1rem;
+        border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-sub)
+      }
+      .er-visual .er-sticky-actions{
+        position:sticky;bottom:var(--er-bottom-nav-height,0px);z-index:18;
+        display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.5rem;
+        margin-top:.85rem;padding:.65rem .75rem;
+        background:var(--bg-card);border-top:1px solid var(--border);
+        border-radius:0 0 var(--radius) var(--radius)
+      }
+      .er-tech-key{
+        display:none;font-size:.75rem;font-family:monospace;padding:.1rem .4rem;border-radius:5px;
+        background:var(--inline-code-bg);color:var(--inline-code-text);overflow-wrap:anywhere
+      }
+      body.adv-mode .er-tech-key{display:inline-block}
       .er-visual .er-header h2{font-size:1.1rem;overflow-wrap:anywhere}
       .er-visual .er-header .btn,#er-table-list .nav-btn,.er-visual .er-overview .btn{
         padding:.4rem .65rem;border:1px solid var(--border-chip);border-radius:8px;
@@ -315,6 +379,19 @@
       .er-visual .er-game .er-edited{box-shadow:inset 0 0 0 1px #a96722}
       .er-game .er-tile.er-edited{background:#fff0bd}
       .er-game .er-danger{font-family:inherit;white-space:normal}
+      @media (max-width:760px){
+        #er-table-list.er-editor-list{position:static;padding:.45rem .5rem}
+        #er-table-list .er-picker-search{order:-1;flex:1 1 100%;width:100%}
+        #er-table-list .er-picker-row{flex-wrap:wrap;overflow-x:visible}
+        #er-table-list .nav-btn{white-space:normal;text-align:left;max-width:100%}
+        .er-visual .er-phase-banner{top:var(--er-topbar-height,59px)}
+        .er-visual .er-header{position:static}
+        .er-visual .er-header .btn{display:none}
+        .er-visual .er-copy-bar .er-copy-select{flex:1 1 100%;width:100%}
+        .er-visual .er-sticky-actions{justify-content:stretch}
+        .er-visual .er-sticky-actions .btn{flex:1 1 auto;white-space:normal}
+        .er-visual .er-phase-banner .btn{white-space:normal}
+      }
       @media (max-width:32rem){
         .er-game .er-game-row-head{flex-basis:100%;max-width:none}
       }
@@ -325,20 +402,27 @@
     const {
       api, toast, withBusyButton, createVisualGiftPicker, loadCatalogItemsByKind,
       getVisualCurrencies, resolveRewardVisual, rewardDisplayName, resolveAssetUrl,
-      qualityBorderClass, listEl: list, editorEl: editor, dialogEl: pickerDialog, pickerEl,
+      qualityBorderClass, getServerList,
+      listEl: list, editorEl: editor, dialogEl: pickerDialog, pickerEl,
     } = deps;
     const drafts = new Map();
     const origins = new WeakMap();
     const catalog = new Map();
     const catalogItems = new Map();
+    const copyTargets = new Set();
+    let copyFromServerId = null;
     let tables;
     let schedules = [];
     let selectedKey;
     let selectedGroup;
     let searchText = "";
     let loading = false;
+    let pendingReload = false;
     let saving = false;
     let modal;
+    let loadedServerId = 0;
+    let loadedPhaseId = null;
+    let syncStickyOffsets = () => {};
 
     function cloneDraft(value) {
       const copy = structuredClone(value);
@@ -355,13 +439,81 @@
       return new Date(at * 1000).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
     }
 
-    let loadedServerId = 0;
-
     function erSrv() {
       return typeof window.__erCurrentServerId === "function" ? Math.max(0, Number(window.__erCurrentServerId()) || 0) : 0;
     }
 
+    function getPhaseContext() {
+      const ctx = window.ER_PHASE_CONTEXT;
+      return ctx && typeof ctx === "object" && ctx.eventId ? ctx : null;
+    }
+
+    function phaseServerId(phase) {
+      if (phase && phase.serverId !== undefined && phase.serverId !== null && phase.serverId !== "") {
+        const sid = Number(phase.serverId);
+        if (Number.isFinite(sid) && sid >= 0) return Math.floor(sid);
+      }
+      return erSrv();
+    }
+
+    function getServerOptions() {
+      const raw = typeof getServerList === "function" ? getServerList() : null;
+      const servers = [];
+      const seen = new Set();
+      if (Array.isArray(raw) && raw.length) {
+        for (const item of raw) {
+          const id = typeof item === "object" && item !== null
+            ? Number(item.id ?? item.serverId)
+            : Number(item);
+          if (!Number.isInteger(id) || id < 1 || seen.has(id)) continue;
+          seen.add(id);
+          const name = typeof item === "object" && item !== null && (item.name || item.label)
+            ? String(item.name || item.label)
+            : `Máy chủ ${id}`;
+          servers.push({ id, name, short: `S${id}` });
+        }
+      }
+      if (!servers.length) {
+        for (const id of [1, 2, 3]) servers.push({ id, name: `Máy chủ ${id}`, short: `S${id}` });
+      }
+      return servers;
+    }
+
+    function serverDisplayName(id, servers = getServerOptions()) {
+      if (Number(id) === 0) return "Bảng chung mọi máy chủ";
+      const found = servers.find((sv) => sv.id === Number(id));
+      return found ? found.name : `Máy chủ ${id}`;
+    }
+
+    function hasUnsavedDrafts() {
+      if (!Array.isArray(tables)) return false;
+      return tables.some((table) => drafts.has(table.key) && !equal(table.value, drafts.get(table.key).value));
+    }
+
+    async function fetchRewardData(phase, serverId) {
+      if (phase) {
+        const qs = `eventId=${encodeURIComponent(phase.eventId)}&serverId=${encodeURIComponent(serverId)}`;
+        return api(`events/phase-rewards?${qs}`);
+      }
+      return api("events/rewards" + (serverId ? "?serverId=" + serverId : ""));
+    }
+
+    async function exitPhaseMode() {
+      if (saving) return;
+      if (hasUnsavedDrafts() && !confirm("Bạn có thay đổi chưa lưu. Vẫn thoát về quà chung?")) return;
+      window.ER_PHASE_CONTEXT = null;
+      drafts.clear();
+      selectedKey = undefined;
+      selectedGroup = undefined;
+      searchText = "";
+      await reload();
+    }
+
     async function reloadSchedules() {
+      if (getPhaseContext()) {
+        schedules = [];
+        return;
+      }
       const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
       schedules = result.schedules ?? [];
     }
@@ -371,27 +523,40 @@
       loading = true;
       list.textContent = "Đang tải quà sự kiện…";
       try {
-        loadedServerId = erSrv();
-        const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
-        tables = result.tables;
-        schedules = result.schedules ?? [];
+        const phase = getPhaseContext();
+        loadedPhaseId = phase?.eventId ?? null;
+        loadedServerId = phase ? phaseServerId(phase) : erSrv();
+        const result = await fetchRewardData(phase, loadedServerId);
+        tables = Array.isArray(result?.tables) ? result.tables : [];
+        schedules = phase ? [] : (result?.schedules ?? []);
+        if (phase && tables.length) selectedKey = tables[0].key;
         installStyles();
         list.classList.add("er-editor-list");
         editor.classList.add("er-visual");
-        render();
         const layout = list.parentElement;
         const topbar = document.querySelector(".topbar");
-        const updateStickyOffsets = () => {
+        const mobileNav = document.querySelector(".mobile-bottom-nav");
+        syncStickyOffsets = () => {
+          const banner = editor.querySelector(".er-phase-banner");
+          const navVisible = mobileNav && getComputedStyle(mobileNav).display !== "none";
           layout.style.setProperty("--er-topbar-height", `${topbar?.offsetHeight ?? 0}px`);
           layout.style.setProperty("--er-picker-height", `${list.offsetHeight}px`);
+          layout.style.setProperty("--er-phase-banner-height", `${banner?.offsetHeight ?? 0}px`);
+          layout.style.setProperty("--er-bottom-nav-height", `${navVisible ? mobileNav.offsetHeight : 0}px`);
         };
-        updateStickyOffsets();
+        render();
+        syncStickyOffsets();
         if (typeof ResizeObserver !== "undefined") {
-          const observer = new ResizeObserver(updateStickyOffsets);
+          const observer = new ResizeObserver(syncStickyOffsets);
           observer.observe(list);
           if (topbar) observer.observe(topbar);
+          if (mobileNav) observer.observe(mobileNav);
         }
-        if (loadedServerId !== erSrv()) await reload();
+        const curPhaseId = getPhaseContext()?.eventId ?? null;
+        if (pendingReload || loadedPhaseId !== curPhaseId || (!curPhaseId && loadedServerId !== erSrv())) {
+          pendingReload = false;
+          await reload();
+        }
       } catch (error) {
         tables = undefined;
         list.replaceChildren();
@@ -925,7 +1090,9 @@
           const header = element(card, "div", null, "er-game-row-head");
           const page = Array.isArray(row) && !isItemList(row, key, fallback?.[key], tableKey);
           const [title, ...titleKeys] = page ? [`Trang ${Number(key) + 1}`] :
-            map && !/^\d+(?::\d+)?$/.test(key) ? [labels[key] ?? key] : heading(tableKey, row, key, map);
+            map && !/^\d+(?::\d+)?$/.test(key)
+              ? [labels[key] ?? (isAdvMode() ? key : "Phần thưởng")]
+              : heading(tableKey, row, key, map);
           const h3 = element(header, "h3", null, "er-game-row-title");
           const titleValues = (source) => titleKeys.map((fieldKey) => source?.[fieldKey]);
           if (titleKeys.length) {
@@ -1076,20 +1243,27 @@
         }
       }
 
-      visit(before, after, titleText(table.label), "value");
+      visit(before, after, tableDisplayName(table), "value");
       if (!result.length && !equal(before, after)) {
-        append(titleText(table.label), "Trước khi sửa", "Đã thay đổi");
+        append(tableDisplayName(table), "Trước khi sửa", "Đã thay đổi");
       }
       return result;
     }
 
     function confirmChanges(entries, reset) {
+      const phase = getPhaseContext();
       const pending = entries.filter((table) => reset
         ? table.overridden || !equal(table.value, table.defaultValue)
-        : !equal(table.value, drafts.get(table.key).value));
+        : !equal(table.value, drafts.get(table.key)?.value ?? table.value));
       if (!pending.length && !reset) return;
-      const dialog = openDialog(reset ? "Về mặc định?" : "Xác nhận lưu");
-      if (reset) element(dialog, "p", "Quà sẽ trở về mặc định trên tất cả cụm. Các thay đổi chưa lưu trong mục này sẽ bị bỏ.");
+      const dialog = openDialog(phase
+        ? (reset ? "Đặt lại quà đợt về bảng chung?" : "Xác nhận lưu quà đợt")
+        : (reset ? "Về mặc định?" : "Xác nhận lưu"));
+      if (reset) {
+        element(dialog, "p", phase
+          ? "Quà riêng của mục này trong đợt sẽ bị xóa và quay về dùng bảng quà chung. Các thay đổi chưa lưu trong mục này sẽ bị bỏ."
+          : "Quà sẽ trở về mặc định trên tất cả cụm. Các thay đổi chưa lưu trong mục này sẽ bị bỏ.");
+      }
       const summary = element(dialog, "div", null, "er-summary");
 
       function side(parent, value) {
@@ -1108,17 +1282,27 @@
           side(pair, change.next);
         }
       }
-      const scheduleLabel = element(dialog, "label", "Hẹn giờ áp dụng (giờ VN, để trống = áp dụng ngay)");
-      const scheduleInput = element(scheduleLabel, "input");
-      scheduleInput.type = "datetime-local";
+      let scheduleInput = null;
+      if (!phase) {
+        const scheduleLabel = element(dialog, "label", "Hẹn giờ áp dụng (giờ VN, để trống = áp dụng ngay)");
+        scheduleInput = element(scheduleLabel, "input");
+        scheduleInput.type = "datetime-local";
+      }
       const actions = element(dialog, "div", null, "er-bar");
-      const confirm = button(actions, reset ? "Xác nhận về mặc định" : "Xác nhận lưu", () => {
+      const confirmBtn = button(actions, reset
+        ? (phase ? "Xác nhận đặt lại" : "Xác nhận về mặc định")
+        : "Xác nhận lưu", () => {
         if (saving) return;
-        if (loadedServerId !== erSrv()) {
+        if (phase) {
+          if (loadedPhaseId !== phase.eventId || getPhaseContext()?.eventId !== phase.eventId) {
+            toast("Ngữ cảnh đợt đã thay đổi, vui lòng tải lại.", "err");
+            return;
+          }
+        } else if (loadedServerId !== erSrv()) {
           toast("Bảng quà của server đã chọn chưa tải xong.", "err");
           return;
         }
-        const at = scheduleInput.value ? Date.parse(scheduleInput.value + ":00+07:00") / 1000 : undefined;
+        const at = scheduleInput?.value ? Date.parse(scheduleInput.value + ":00+07:00") / 1000 : undefined;
         if (at !== undefined && !Number.isInteger(at)) {
           toast("Thời điểm áp dụng không hợp lệ.", "err");
           return;
@@ -1133,28 +1317,35 @@
 
         saving = true;
         dialog.addEventListener("cancel", preventCancel);
-        withBusyButton(confirm, at !== undefined ? "Đang hẹn giờ…" : reset ? "Đang khôi phục…" : "Đang lưu…", async () => {
+        withBusyButton(confirmBtn, at !== undefined ? "Đang hẹn giờ…" : reset ? "Đang khôi phục…" : "Đang lưu…", async () => {
           const errors = [];
           let scheduled = false;
           for (const table of targets) {
             try {
-              const body = reset ? { key: table.key, reset: true, serverId: erSrv() } :
-                { key: table.key, value: drafts.get(table.key).value, serverId: erSrv() };
-              if (at !== undefined) body.at = at;
-              const result = await api("events/rewards", { method: "POST", body });
+              const endpoint = phase ? "events/phase-rewards" : "events/rewards";
+              const body = phase
+                ? (reset
+                  ? { eventId: phase.eventId, key: table.key, reset: true }
+                  : { eventId: phase.eventId, key: table.key, value: drafts.get(table.key).value })
+                : (reset
+                  ? { key: table.key, reset: true, serverId: erSrv() }
+                  : { key: table.key, value: drafts.get(table.key).value, serverId: erSrv() });
+              if (!phase && at !== undefined) body.at = at;
+              const result = await api(endpoint, { method: "POST", body });
               if (at !== undefined) {
                 if (!result.scheduled) throw new Error("Chưa nhận được lịch áp dụng.");
                 scheduled = true;
               } else {
                 if (!result.table) throw new Error("Chưa nhận được bảng quà.");
-                tables[tables.findIndex((entry) => entry.key === table.key)] = result.table;
+                const idx = tables.findIndex((entry) => entry.key === table.key);
+                if (idx >= 0) tables[idx] = { ...tables[idx], ...result.table };
               }
               drafts.delete(table.key);
               if (result._syncedClusters < result._totalClusters) {
-                errors.push(`${titleText(table.label)} đã đồng bộ ${result._syncedClusters}/${result._totalClusters} cụm.`);
+                errors.push(`${tableDisplayName(table)} đã đồng bộ ${result._syncedClusters}/${result._totalClusters} cụm.`);
               }
             } catch (error) {
-              errors.push(`${titleText(table.label)}: ${error.message}`);
+              errors.push(`${tableDisplayName(table)}: ${error.message}`);
             }
           }
           if (reset) entries.filter((table) => !targets.includes(table)).forEach((table) => drafts.delete(table.key));
@@ -1171,7 +1362,11 @@
           render();
           if (scheduled) toast(`Đã hẹn giờ áp dụng lúc ${scheduleTime(at)} (giờ VN).`);
           if (errors.length) errors.forEach((message) => toast(message, "err"));
-          else if (at === undefined) toast(reset ? "Đã khôi phục quà mặc định." : "Đã lưu quà sự kiện.");
+          else if (at === undefined) {
+            toast(phase
+              ? (reset ? "Đã đặt lại quà đợt về bảng chung." : "Đã lưu quà riêng của đợt.")
+              : (reset ? "Đã khôi phục quà mặc định." : "Đã lưu quà sự kiện."));
+          }
         });
       }, "btn-primary");
       button(actions, "Đóng", () => { if (!saving) dialog.close(); });
@@ -1183,16 +1378,174 @@
       dialog.showModal();
     }
 
+    function renderPhaseBanner(phase) {
+      const banner = element(editor, "div", null, "callout callout-gold er-phase-banner");
+      const head = element(banner, "div", null, "er-phase-head");
+      const title = `Đang sửa quà riêng của: ${phase.eventName || "Sự kiện"} — ${phase.phaseLabel || "Đợt"} (${formatPhaseDate(phase.startDate)} → ${formatPhaseDate(phase.endDate)})`;
+      element(head, "div", title, "er-phase-title");
+      const actions = element(head, "div", null, "er-bar");
+      button(actions, "Thoát về quà chung", exitPhaseMode);
+      if (tables.length) {
+        const copyCommonBtn = button(actions, "Chép từ quà chung", () => {
+          if (saving) return;
+          if (!confirm(`Chép toàn bộ giá trị từ bảng quà chung vào "${phase.eventName || "Sự kiện"} — ${phase.phaseLabel || "Đợt"}"?\n\nQuà riêng hiện tại của đợt này sẽ bị ghi đè.`)) return;
+          saving = true;
+          withBusyButton(copyCommonBtn, "Đang chép…", async () => {
+            try {
+              const sid = phaseServerId(phase);
+              const common = await api("events/rewards" + (sid ? "?serverId=" + sid : ""));
+              const commonMap = new Map((common?.tables || []).map((t) => [t.key, t]));
+              let copied = 0;
+              for (const table of tables) {
+                const src = commonMap.get(table.key);
+                if (!src) continue;
+                await api("events/phase-rewards", {
+                  method: "POST",
+                  body: { eventId: phase.eventId, key: table.key, value: src.value },
+                });
+                copied++;
+              }
+              drafts.clear();
+              toast(`Đã chép ${copied} bảng từ quà chung vào đợt này.`);
+              await reload();
+            } catch (error) {
+              toast(error.message, "err");
+            } finally {
+              saving = false;
+            }
+          });
+        }, "btn-gold");
+        const clearPhaseBtn = button(actions, "Xóa quà riêng của đợt này", () => {
+          if (saving) return;
+          if (!confirm(`Xóa toàn bộ quà riêng của "${phase.eventName || "Sự kiện"} — ${phase.phaseLabel || "Đợt"}" để quay về dùng bảng quà chung?`)) return;
+          saving = true;
+          withBusyButton(clearPhaseBtn, "Đang xóa…", async () => {
+            try {
+              await api("events/phase-rewards", {
+                method: "POST",
+                body: { eventId: phase.eventId, clear: true },
+              });
+              drafts.clear();
+              toast("Đã xóa quà riêng của đợt này.");
+              await reload();
+            } catch (error) {
+              toast(error.message, "err");
+            } finally {
+              saving = false;
+            }
+          });
+        }, "btn-danger");
+      }
+      element(banner, "p", "Quà riêng chỉ áp dụng trong khung thời gian của đợt này; hết đợt server tự quay về bộ quà của đợt kế tiếp và tiến độ người chơi về 0.", "er-phase-note");
+    }
+
+    function renderServerCopyBar() {
+      const servers = getServerOptions();
+      const sourceOptions = [{ id: 0, name: "Bảng chung mọi máy chủ", short: "Chung" }, ...servers];
+      if (copyFromServerId === null || !sourceOptions.some((s) => s.id === copyFromServerId)) {
+        const cur = erSrv();
+        copyFromServerId = sourceOptions.some((s) => s.id === cur) ? cur : servers[0].id;
+      }
+      copyTargets.delete(copyFromServerId);
+
+      const bar = element(editor, "div", null, "er-copy-bar");
+      element(bar, "span", "Sao chép toàn bộ quà:", "er-copy-label");
+      element(bar, "span", "từ");
+      const fromSelect = element(bar, "select", null, "er-copy-select");
+      fromSelect.setAttribute("aria-label", "Máy chủ nguồn");
+      for (const opt of sourceOptions) {
+        const o = element(fromSelect, "option", opt.name);
+        o.value = String(opt.id);
+        if (opt.id === copyFromServerId) o.selected = true;
+      }
+      element(bar, "span", "→");
+      const targetWrap = element(bar, "div", null, "er-copy-targets");
+      const targetInputs = new Map();
+
+      function syncDisabledTarget() {
+        for (const [id, { label, input }] of targetInputs) {
+          const same = id === copyFromServerId;
+          input.disabled = same;
+          if (same) {
+            input.checked = false;
+            copyTargets.delete(id);
+          }
+          label.classList.toggle("is-disabled", same);
+        }
+      }
+
+      for (const sv of servers) {
+        const label = element(targetWrap, "label", null, "er-copy-check");
+        label.title = sv.name;
+        const input = element(label, "input");
+        input.type = "checkbox";
+        input.value = String(sv.id);
+        input.checked = copyTargets.has(sv.id) && sv.id !== copyFromServerId;
+        input.addEventListener("change", () => {
+          if (input.checked) copyTargets.add(sv.id);
+          else copyTargets.delete(sv.id);
+        });
+        element(label, "span", sv.short);
+        targetInputs.set(sv.id, { label, input });
+      }
+      syncDisabledTarget();
+
+      fromSelect.addEventListener("change", () => {
+        copyFromServerId = Number(fromSelect.value);
+        syncDisabledTarget();
+      });
+
+      const copyBtn = button(bar, "Sao chép", () => {
+        if (saving) return;
+        const fromId = Number(fromSelect.value);
+        const toIds = [...copyTargets].filter((id) => id !== fromId);
+        if (!toIds.length) {
+          toast("Hãy chọn ít nhất 1 máy chủ đích để sao chép.", "err");
+          return;
+        }
+        const fromName = serverDisplayName(fromId, servers);
+        const toNames = toIds.map((id) => serverDisplayName(id, servers)).join(", ");
+        if (!confirm(`Sao chép toàn bộ bảng quà từ "${fromName}" sang: ${toNames}?\n\nCảnh báo: Bảng quà hiện tại của máy chủ đích sẽ bị GHI ĐÈ hoàn toàn bằng bảng quà của máy chủ nguồn.`)) return;
+        saving = true;
+        withBusyButton(copyBtn, "Đang sao chép…", async () => {
+          try {
+            const res = await api("events/rewards/copy", {
+              method: "POST",
+              body: { fromServerId: fromId, toServerIds: toIds },
+            });
+            const copied = Number(res?.copied ?? 0);
+            const doneServers = (Array.isArray(res?.servers) && res.servers.length ? res.servers : toIds)
+              .map((id) => serverDisplayName(id, servers))
+              .join(", ");
+            copyTargets.clear();
+            toast(`Đã sao chép ${copied} bảng quà sang ${doneServers}`);
+            await reload();
+          } catch (error) {
+            toast(error.message, "err");
+          } finally {
+            saving = false;
+          }
+        });
+      }, "btn-gold");
+    }
+
     function render() {
+      const phase = getPhaseContext();
       list.replaceChildren();
       editor.replaceChildren();
-      if (schedules.length) {
+      list.style.display = "";
+      if (phase) {
+        renderPhaseBanner(phase);
+      } else {
+        renderServerCopyBar();
+      }
+      if (!phase && schedules.length) {
         const panel = element(editor, "section");
         element(panel, "h3", "Lịch áp dụng đang chờ");
         for (const entry of [...schedules].sort((a, b) => a.at - b.at)) {
           const table = tables.find((item) => item.key === entry.key);
           const row = element(panel, "div", null, "er-bar");
-          const label = titleText(table?.label ?? entry.key);
+          const label = table ? tableDisplayName(table) : tableDisplayName(entry.key);
           element(row, "span", `${label} · ${entry.reset ? "Về mặc định" : "Cập nhật"} · ${scheduleTime(entry.at)} (giờ VN)`);
           button(row, "Hủy hẹn", async () => {
             if (saving) return;
@@ -1216,7 +1569,7 @@
         if (scene && seen.has(scene)) continue;
         if (scene) seen.add(scene);
         sections.push({
-          title: scene?.title ?? window.ErLabels?.tables?.[table.key]?.title ?? titleText(table.label),
+          title: scene?.title ?? tableDisplayName(table),
           help: scene ? undefined : window.ErLabels?.tables?.[table.key]?.help,
           group: table.group,
           scene,
@@ -1225,7 +1578,15 @@
       }
       const section = sections.find(({ entries }) => entries.some((table) => table.key === selectedKey));
       if (!sections.length) {
-        editor.textContent = "Chưa có bảng quà sự kiện.";
+        if (phase) {
+          list.style.display = "none";
+          const empty = element(editor, "div", null, "er-empty-phase");
+          element(empty, "p", "Sự kiện này không có bảng quà riêng để cấu hình.");
+          button(empty, "Thoát về quà chung", exitPhaseMode, "btn-primary");
+        } else {
+          element(editor, "p", "Chưa có bảng quà sự kiện.");
+        }
+        syncStickyOffsets();
         return;
       }
       const groups = new Map();
@@ -1363,12 +1724,15 @@
         images.get(item)[inList ? 0 : 1] = img;
         const help = item.entries.map((table) => window.ErLabels?.tables?.[table.key]?.help).find(Boolean);
         element(tab, "strong", item.title);
+        if (!inList) {
+          element(tab, "code", item.entries.map((table) => table.key).join(", "), "er-tech-key");
+        }
         if (inList && help) tab.title = help;
         if (!inList && help) element(tab, "span", help, "er-event-help");
         const dirty = item.entries.some((table) => drafts.has(table.key) &&
           !equal(drafts.get(table.key).value, table.value));
         if (dirty || item.entries.some((table) => table.overridden)) {
-          element(tab, "span", dirty ? "Chưa lưu" : "Đã sửa", "badge warn");
+          element(tab, "span", dirty ? "Chưa lưu" : (phase ? "Có quà riêng" : "Đã sửa"), "badge warn");
         }
       }
 
@@ -1376,14 +1740,14 @@
       const groupRow = element(pickerTop, "div", null, "er-picker-row");
       const search = element(pickerTop, "input", null, "er-picker-search");
       search.type = "search";
-      search.placeholder = "Tìm sự kiện…";
-      search.setAttribute("aria-label", "Tìm sự kiện");
+      search.placeholder = "Tìm bảng quà (vd: tích nạp, cây tiền, vòng quay)…";
+      search.setAttribute("aria-label", "Tìm bảng quà");
       search.value = searchText;
       const eventRow = element(list, "div", null, "er-picker-row");
       const groupButtons = new Map();
 
       function renderPickerEvents() {
-        const query = searchText.trim().toLocaleLowerCase("vi");
+        const query = normalizeSearch(searchText.trim());
         for (const [group, pill] of groupButtons) {
           const active = !query && group === selectedGroup;
           pill.classList.toggle("active", active);
@@ -1392,12 +1756,18 @@
         const items = query ? sections.filter((item) =>
           [item.title, item.group, ...item.entries.flatMap((table) => {
             const label = window.ErLabels?.tables?.[table.key];
-            return [label?.title, label?.help];
-          })].some((text) => text?.toLocaleLowerCase("vi").includes(query))) : groups.get(selectedGroup);
+            return [
+              tableDisplayName(table),
+              titleText(table.label),
+              label?.title,
+              label?.help,
+              isAdvMode() ? table.key : "",
+            ];
+          })].some((text) => normalizeSearch(text).includes(query))) : groups.get(selectedGroup);
         eventRow.replaceChildren();
         eventRow.scrollLeft = 0;
         for (const item of items) sectionButton(eventRow, item, true);
-        if (!items.length) element(eventRow, "span", "Không tìm thấy sự kiện.");
+        if (!items.length) element(eventRow, "span", "Không tìm thấy bảng quà phù hợp.");
       }
 
       for (const group of groups.keys()) {
@@ -1417,13 +1787,14 @@
 
       if (!section) {
         const overview = element(editor, "div", null, "er-overview");
-        element(overview, "h2", "Quà Sự Kiện").tabIndex = -1;
+        element(overview, "h2", phase ? `Bảng quà của ${phase.eventName || "sự kiện"}` : "Quà Sự Kiện").tabIndex = -1;
         for (const [group, items] of groups) {
           const overviewGroup = element(overview, "section", null, "er-card");
           element(overviewGroup, "h3", group, "er-group");
           const grid = element(overviewGroup, "div", null, "er-overview-grid");
           for (const item of items) sectionButton(grid, item, false);
         }
+        syncStickyOffsets();
         return;
       }
 
@@ -1446,12 +1817,13 @@
       const dirty = entries.some((table) => !equal(table.value, values[table.key]));
       const header = element(editor, "div", null, "er-bar er-header");
       element(header, "h2", title);
+      element(header, "code", entries.map((table) => table.key).join(", "), "er-tech-key");
       button(header, "Lưu", () => confirmChanges(entries, false), "btn-primary").disabled = !dirty;
       button(header, "Hoàn tác", () => {
         entries.forEach((table) => drafts.delete(table.key));
         render();
       }).disabled = !dirty;
-      button(header, "Về mặc định", () => confirmChanges(entries, true));
+      button(header, phase ? "Đặt lại bảng này" : "Về mặc định", () => confirmChanges(entries, true));
 
       if (scene) {
         const board = element(editor, "div", null, "er-board");
@@ -1511,34 +1883,66 @@
           game.style.setProperty(`--er-game-${name}`, `url("${resolveAssetUrl(`/public/res/ui/${file}`)}")`);
         }
         const bar = element(game, "div", null, "er-game-bar");
-        element(bar, "h2", `Sự Kiện Chung - ${title}`, "er-game-title");
+        element(bar, "h2", `${phase ? (phase.phaseLabel || "Quà Đợt") : "Sự Kiện Chung"} - ${title}`, "er-game-title");
         button(bar, null, close, "er-game-close").setAttribute("aria-label", "Đóng và về tổng quan");
         if (section.help) element(game, "p", section.help, "er-game-help er-kit-outline");
         renderTable(game, entries[0]);
       }
+
+      const stickyActions = element(editor, "div", null, "er-sticky-actions");
+      button(stickyActions, "Lưu", () => confirmChanges(entries, false), "btn-primary").disabled = !dirty;
+      button(stickyActions, "Hoàn tác", () => {
+        entries.forEach((table) => drafts.delete(table.key));
+        render();
+      }).disabled = !dirty;
+      button(stickyActions, phase ? "Đặt lại bảng này" : "Về mặc định", () => confirmChanges(entries, true));
+      button(stickyActions, phase ? "Thoát về quà chung" : "Thoát", phase ? exitPhaseMode : close);
+      syncStickyOffsets();
     }
 
     async function reload() {
-      if (!tables) return;
+      if (!tables) {
+        if (loading) {
+          pendingReload = true;
+          return;
+        }
+        return load();
+      }
       try {
-        const serverId = erSrv();
-        const result = await api("events/rewards" + (erSrv() ? "?serverId=" + erSrv() : ""));
-        if (serverId !== erSrv()) return;
-        if (serverId !== loadedServerId) {
+        const phase = getPhaseContext();
+        const phaseId = phase?.eventId ?? null;
+        const serverId = phase ? phaseServerId(phase) : erSrv();
+        const result = await fetchRewardData(phase, serverId);
+        const curPhaseId = getPhaseContext()?.eventId ?? null;
+        if (curPhaseId !== phaseId) return;
+        if (!phase && serverId !== erSrv()) return;
+        const contextChanged = phaseId !== loadedPhaseId || serverId !== loadedServerId;
+        if (contextChanged) {
           drafts.clear();
           loadedServerId = serverId;
+          loadedPhaseId = phaseId;
+          selectedKey = undefined;
+          selectedGroup = undefined;
+          searchText = "";
         }
-        for (const table of tables) {
-          const draft = drafts.get(table.key);
-          if (!draft) continue;
-          if (equal(draft.value, table.value)) {
-            drafts.delete(table.key);
-          } else {
-            const fresh = result.tables.find((entry) => entry.key === table.key);
-            if (fresh && equal(fresh.value, table.value)) fresh.value = table.value;
+        const nextTables = Array.isArray(result?.tables) ? result.tables : [];
+        if (!contextChanged) {
+          for (const table of tables) {
+            const draft = drafts.get(table.key);
+            if (!draft) continue;
+            if (equal(draft.value, table.value)) {
+              drafts.delete(table.key);
+            } else {
+              const fresh = nextTables.find((entry) => entry.key === table.key);
+              if (fresh && equal(fresh.value, table.value)) fresh.value = table.value;
+            }
           }
         }
-        tables = result.tables;
+        tables = nextTables;
+        schedules = phase ? [] : (result?.schedules ?? []);
+        if (phase && tables.length && !tables.some((entry) => entry.key === selectedKey)) {
+          selectedKey = tables[0].key;
+        }
         render();
       } catch (error) {
         toast(error.message, "err");

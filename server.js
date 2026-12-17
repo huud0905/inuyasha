@@ -93,8 +93,12 @@ import {
   pendingServerResetGift, previewServerReset, validateServerReset,
 } from "./js_backend/server_reset.js";
 import {
+  EVENT_TABLES_BY_SUB,
   listRewardTables, saveRewardTable, resetRewardTable,
   listRewardSchedules, scheduleRewardTable, cancelRewardSchedule,
+  listPhaseRewardTables, savePhaseRewardTable, resetPhaseRewardTable,
+  copyPhaseRewards, clearPhaseRewards, listPhaseRewardKeys,
+  copyServerRewardOverrides,
 } from "./js_backend/event_rewards.js";
 import { EVENT_REWARD_TABLES } from "./js_backend/event_reward_defaults.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
@@ -118,7 +122,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r666";
+const APP_VERSION = "r667";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4816,6 +4820,365 @@ async function main() {
               });
               await flushWrites();
               return { status: 200, data: { ok: true, table } };
+            }
+            if (sub === "events/phase-rewards" && req.method === "GET") {
+              const rawEventId = parsedUrl.searchParams.get("eventId");
+              if (rawEventId === null || rawEventId.trim() === "") {
+                return {
+                  status: 200,
+                  data: {
+                    ok: true,
+                    keysByEvent: listPhaseRewardKeys(conn),
+                    tablesBySub: EVENT_TABLES_BY_SUB,
+                  },
+                };
+              }
+              const eventId = rawEventId.trim();
+              const eventRow = admin_engine.getAdminEvents(conn).find((ev) => String(ev?.id || "") === eventId);
+              if (!eventRow) {
+                return { status: 400, data: { ok: false, error: `Không tìm thấy đợt sự kiện "${eventId}"` } };
+              }
+              const rawSid = parsedUrl.searchParams.get("serverId");
+              let sid = Math.max(0, Math.min(3, Number(eventRow.serverId) || 0));
+              if (rawSid !== null && rawSid !== "") {
+                const parsedSid = Number(rawSid);
+                if (!Number.isInteger(parsedSid) || parsedSid < 0 || parsedSid > 3) {
+                  return { status: 400, data: { ok: false, error: "serverId không hợp lệ (chỉ hỗ trợ 0..3)" } };
+                }
+                sid = parsedSid;
+              }
+              const tables = listPhaseRewardTables(conn, eventRow, sid);
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  eventId,
+                  tables,
+                  tableKeys: tables.map((t) => t.key),
+                },
+              };
+            }
+            if (sub === "events/phase-rewards" && req.method === "POST") {
+              const { eventId, key, value, reset, copyFrom, clear, serverId } = body ?? {};
+              if (typeof eventId !== "string" || !eventId.trim()) {
+                return { status: 400, data: { ok: false, error: "Thiếu mã đợt sự kiện (eventId)" } };
+              }
+              const eid = eventId.trim();
+              const eventRow = admin_engine.getAdminEvents(conn).find((ev) => String(ev?.id || "") === eid);
+              let sid = Math.max(0, Math.min(3, Number(eventRow?.serverId) || 0));
+              if (serverId !== undefined && serverId !== null && serverId !== "") {
+                const parsedSid = Number(serverId);
+                if (!Number.isInteger(parsedSid) || parsedSid < 0 || parsedSid > 3) {
+                  return { status: 400, data: { ok: false, error: "serverId không hợp lệ (chỉ hỗ trợ 0..3)" } };
+                }
+                sid = parsedSid;
+              }
+              try {
+                if (copyFrom !== undefined) {
+                  if (typeof copyFrom !== "string" || !copyFrom.trim()) {
+                    return { status: 400, data: { ok: false, error: "Thiếu mã đợt nguồn (copyFrom)" } };
+                  }
+                  const copied = copyPhaseRewards(conn, copyFrom.trim(), eid);
+                  admin_engine.appendAuditLog(conn, {
+                    action: "events.phase_rewards.copy",
+                    category: "events",
+                    summary: `Sao chép ${copied} bảng quà theo đợt`,
+                    detail: { fromEventId: copyFrom.trim(), toEventId: eid, copied },
+                  });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true, copied } };
+                }
+                if (clear === true) {
+                  const cleared = clearPhaseRewards(conn, [eid]);
+                  admin_engine.appendAuditLog(conn, {
+                    action: "events.phase_rewards.clear",
+                    category: "events",
+                    summary: `Xóa toàn bộ quà riêng của đợt (${cleared} bảng)`,
+                    detail: { eventId: eid, cleared },
+                  });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true, cleared } };
+                }
+                if (typeof key !== "string" || !key.trim()) {
+                  return { status: 400, data: { ok: false, error: "Thiếu khóa bảng phần thưởng (key)" } };
+                }
+                if (reset === true) {
+                  const table = resetPhaseRewardTable(conn, eid, key.trim(), sid);
+                  admin_engine.appendAuditLog(conn, {
+                    action: "events.phase_rewards.reset",
+                    category: "events",
+                    summary: `Đặt lại quà đợt ${table.label} về bảng chung`,
+                    detail: { eventId: eid, key: table.key, serverId: sid },
+                  });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true, table } };
+                }
+                if (!eventRow) {
+                  return { status: 400, data: { ok: false, error: `Không tìm thấy đợt sự kiện "${eid}"` } };
+                }
+                const allowedKeys = EVENT_TABLES_BY_SUB[Number(eventRow.moduleSub)] || [];
+                if (!allowedKeys.includes(key.trim())) {
+                  return { status: 400, data: { ok: false, error: "Bảng phần thưởng không thuộc loại sự kiện này" } };
+                }
+                const table = savePhaseRewardTable(conn, eid, key.trim(), value, sid);
+                admin_engine.appendAuditLog(conn, {
+                  action: "events.phase_rewards.save",
+                  category: "events",
+                  summary: `Cập nhật quà đợt ${table.label}`,
+                  detail: { eventId: eid, key: table.key, serverId: sid },
+                });
+                await flushWrites();
+                return { status: 200, data: { ok: true, table } };
+              } catch (error) {
+                return { status: 400, data: { ok: false, error: error?.message || "Lỗi xử lý quà theo đợt" } };
+              }
+            }
+            if (sub === "events/copy" && req.method === "POST") {
+              const { eventIds, toServerIds, mode: rawMode, splitGlobal: rawSplitGlobal } = body ?? {};
+              const splitGlobal = Boolean(rawSplitGlobal);
+              const mode = rawMode === undefined || rawMode === null || rawMode === "" ? "replace" : String(rawMode);
+              if (mode !== "replace" && mode !== "append") {
+                return { status: 400, data: { ok: false, error: "Chế độ sao chép phải là replace hoặc append" } };
+              }
+              if (!Array.isArray(eventIds) || eventIds.length === 0 || !eventIds.every((id) => typeof id === "string" && id.trim().length > 0)) {
+                return { status: 400, data: { ok: false, error: "Danh sách sự kiện nguồn (eventIds) không hợp lệ" } };
+              }
+              const hasToServerIds = toServerIds !== undefined && toServerIds !== null;
+              if (!splitGlobal && (!Array.isArray(toServerIds) || toServerIds.length === 0)) {
+                return { status: 400, data: { ok: false, error: "Danh sách máy chủ đích (toServerIds) không hợp lệ" } };
+              }
+              if (hasToServerIds && !Array.isArray(toServerIds)) {
+                return { status: 400, data: { ok: false, error: "Danh sách máy chủ đích (toServerIds) không hợp lệ" } };
+              }
+              const cleanToSids = [];
+              for (const rawSid of (Array.isArray(toServerIds) ? toServerIds : [])) {
+                const parsedSid = Number(rawSid);
+                if (!Number.isInteger(parsedSid) || parsedSid < 0 || parsedSid > 3) {
+                  return { status: 400, data: { ok: false, error: "Mã máy chủ đích không hợp lệ (chỉ hỗ trợ 0..3)" } };
+                }
+                if (!cleanToSids.includes(parsedSid)) cleanToSids.push(parsedSid);
+              }
+              const cleanEventIds = [...new Set(eventIds.map((id) => id.trim()))];
+              try {
+                const currentEvents = admin_engine.getAdminEvents(conn);
+                const normalizedCurrent = admin_engine.normalizeEventPhases(currentEvents);
+                const byId = new Map(normalizedCurrent.map((ev) => [String(ev.id), ev]));
+                const srcCampaignIds = [];
+                for (const id of cleanEventIds) {
+                  const found = byId.get(id);
+                  if (found && !srcCampaignIds.includes(found.campaignId)) {
+                    srcCampaignIds.push(found.campaignId);
+                  }
+                }
+                if (srcCampaignIds.length === 0) {
+                  return { status: 400, data: { ok: false, error: "Không tìm thấy sự kiện nguồn để sao chép" } };
+                }
+
+                const srcGroups = [];
+                for (const srcCid of srcCampaignIds) {
+                  const srcPhases = normalizedCurrent.filter((ev) => ev.campaignId === srcCid);
+                  if (!srcPhases.length) continue;
+                  const srcHead = srcPhases[0];
+                  if (srcHead.serverId === 0) {
+                    if (!splitGlobal) {
+                      return {
+                        status: 400,
+                        data: {
+                          ok: false,
+                          error: `Sự kiện "${srcHead.name}" đang đặt là "Mọi server" nên đã chạy sẵn ở tất cả máy chủ. Hãy tick "Tách riêng cho từng máy chủ" để tạo bản riêng cho mỗi máy chủ (sau đó mỗi máy chủ cấu hình quà khác nhau được), hoặc đổi ô Server của sự kiện thành "Chỉ Server N" rồi sao chép.`,
+                        },
+                      };
+                    }
+                  } else {
+                    if (cleanToSids.includes(0)) {
+                      return {
+                        status: 400,
+                        data: {
+                          ok: false,
+                          error: 'Muốn sự kiện chạy ở mọi máy chủ thì chỉ cần đổi ô Server của nó thành "Tất cả", không cần sao chép.',
+                        },
+                      };
+                    }
+                    if (cleanToSids.length === 0) {
+                      return { status: 400, data: { ok: false, error: "Danh sách máy chủ đích (toServerIds) không hợp lệ" } };
+                    }
+                  }
+                  srcGroups.push({ srcCid, srcPhases, srcHead });
+                }
+
+                let allSplitSids = [];
+                if (srcGroups.some((g) => g.srcHead.serverId === 0)) {
+                  const liveServers = mp.getLiveServers(conn);
+                  const extracted = [...new Set(
+                    (Array.isArray(liveServers) ? liveServers : [])
+                      .map((s) => Number(s?.ServerID))
+                      .filter((sid) => Number.isInteger(sid) && sid > 0)
+                  )];
+                  allSplitSids = extracted.length > 0 ? extracted : [1, 2, 3];
+                }
+
+                let nextList = normalizedCurrent.map((ev) => ({ ...ev }));
+                const usedCampaignIds = new Set(nextList.map((ev) => ev.campaignId));
+                const phaseCopyPairs = [];
+                const splitSourceIds = [];
+                let didSplit = false;
+                let addedCount = 0;
+                let seq = 0;
+                const ts = Date.now();
+
+                for (const { srcCid, srcPhases, srcHead } of srcGroups) {
+                  const isGlobalSplit = srcHead.serverId === 0 && splitGlobal;
+                  const targetSids = isGlobalSplit ? allSplitSids : cleanToSids;
+                  if (isGlobalSplit) {
+                    const origIdSet = new Set(srcPhases.map((ev) => ev.id));
+                    nextList = nextList.filter((ev) => !origIdSet.has(ev.id));
+                    usedCampaignIds.delete(srcCid);
+                    for (const srcEv of srcPhases) {
+                      splitSourceIds.push(srcEv.id);
+                    }
+                    didSplit = true;
+                  }
+                  for (const toSid of targetSids) {
+                    if (!isGlobalSplit && toSid === srcHead.serverId) continue;
+                    if (mode === "replace") {
+                      nextList = nextList.filter((ev) => !(
+                        ev.serverId === toSid &&
+                        ev.moduleSub === srcHead.moduleSub &&
+                        ev.activityEnumId === srcHead.activityEnumId
+                      ));
+                    }
+                    const baseCid = `s${toSid}-${srcHead.moduleSub}-${srcHead.activityEnumId}`;
+                    let newCid = baseCid;
+                    if (mode === "append" && usedCampaignIds.has(newCid)) {
+                      let suffix = 2;
+                      while (usedCampaignIds.has(`${baseCid}-${suffix}`)) suffix += 1;
+                      newCid = `${baseCid}-${suffix}`;
+                    }
+                    usedCampaignIds.add(newCid);
+                    for (const srcEv of srcPhases) {
+                      const rand = `${Math.random().toString(36).slice(2, 6)}${(seq++).toString(36)}`;
+                      const newId = `evt-${srcEv.moduleSub}-${ts}-${rand}`;
+                      nextList.push({
+                        ...srcEv,
+                        id: newId,
+                        serverId: toSid,
+                        campaignId: newCid,
+                      });
+                      phaseCopyPairs.push({ fromId: srcEv.id, toId: newId });
+                      addedCount += 1;
+                    }
+                  }
+                }
+
+                if (addedCount === 0) {
+                  return { status: 400, data: { ok: false, error: "Máy chủ đích trùng với máy chủ nguồn, không có đợt nào được sao chép" } };
+                }
+
+                const splitPhaseRewardBackup = new Map();
+                if (splitSourceIds.length > 0) {
+                  const prePhaseRewards = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_event_phase_rewards", () => ({}));
+                  if (prePhaseRewards && typeof prePhaseRewards === "object" && !Array.isArray(prePhaseRewards)) {
+                    for (const origId of splitSourceIds) {
+                      if (Object.hasOwn(prePhaseRewards, origId) && prePhaseRewards[origId] && typeof prePhaseRewards[origId] === "object") {
+                        splitPhaseRewardBackup.set(origId, structuredClone(prePhaseRewards[origId]));
+                      }
+                    }
+                  }
+                }
+
+                const saved = admin_engine.saveAdminEvents(conn, nextList);
+                const savedIds = new Set(saved.map((ev) => ev.id));
+                let copiedRewardTables = 0;
+                if (splitPhaseRewardBackup.size > 0) {
+                  const curPhaseRewards = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_event_phase_rewards", () => ({}));
+                  const restored = curPhaseRewards && typeof curPhaseRewards === "object" && !Array.isArray(curPhaseRewards)
+                    ? { ...curPhaseRewards }
+                    : {};
+                  for (const [origId, rowMap] of splitPhaseRewardBackup.entries()) {
+                    restored[origId] = rowMap;
+                  }
+                  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_event_phase_rewards", restored);
+                }
+                try {
+                  for (const pair of phaseCopyPairs) {
+                    if (savedIds.has(pair.toId)) {
+                      copiedRewardTables += copyPhaseRewards(conn, pair.fromId, pair.toId);
+                    }
+                  }
+                } finally {
+                  if (splitSourceIds.length > 0) {
+                    clearPhaseRewards(conn, splitSourceIds);
+                  }
+                }
+                const active = admin_engine.getActiveTimedActivityOpenInfo(conn);
+                admin_engine.appendAuditLog(conn, {
+                  action: "events.copy",
+                  category: "events",
+                  summary: didSplit
+                    ? `Tách & sao chép ${addedCount} đợt sự kiện sang ${allSplitSids.map((s) => `S${s}`).join(", ")} (${mode})`
+                    : `Sao chép ${addedCount} đợt sự kiện sang ${cleanToSids.map((s) => (s === 0 ? "Chung" : `S${s}`)).join(", ")} (${mode})`,
+                  detail: {
+                    eventIds: cleanEventIds,
+                    toServerIds: cleanToSids,
+                    mode,
+                    splitGlobal,
+                    split: didSplit,
+                    ...(didSplit ? { splitServers: allSplitSids } : {}),
+                    added: addedCount,
+                    copiedRewardTables,
+                  },
+                });
+                await flushWrites();
+                return {
+                  status: 200,
+                  data: {
+                    ok: true,
+                    events: saved,
+                    added: addedCount,
+                    ...(didSplit ? { split: true, splitServers: allSplitSids } : {}),
+                    activeTimedActivityOpenInfo: active,
+                    pushedOnline: broadcastLiveUpdate(conn, "events"),
+                  },
+                };
+              } catch (error) {
+                return { status: 400, data: { ok: false, error: error?.message || "Lỗi sao chép sự kiện" } };
+              }
+            }
+            if (sub === "events/rewards/copy" && req.method === "POST") {
+              const { fromServerId, toServerIds, keys } = body ?? {};
+              const fromSid = Number(fromServerId);
+              if (fromServerId === undefined || fromServerId === null || fromServerId === "" || !Number.isInteger(fromSid) || fromSid < 0 || fromSid > 3) {
+                return { status: 400, data: { ok: false, error: "Mã máy chủ nguồn (fromServerId) không hợp lệ (chỉ hỗ trợ 0..3)" } };
+              }
+              if (!Array.isArray(toServerIds) || toServerIds.length === 0) {
+                return { status: 400, data: { ok: false, error: "Danh sách máy chủ đích (toServerIds) không hợp lệ" } };
+              }
+              const cleanToSids = [];
+              for (const rawSid of toServerIds) {
+                const parsedSid = Number(rawSid);
+                if (!Number.isInteger(parsedSid) || parsedSid < 0 || parsedSid > 3) {
+                  return { status: 400, data: { ok: false, error: "Mã máy chủ đích không hợp lệ (chỉ hỗ trợ 0..3)" } };
+                }
+                if (!cleanToSids.includes(parsedSid)) cleanToSids.push(parsedSid);
+              }
+              if (keys !== undefined && keys !== null) {
+                if (!Array.isArray(keys) || !keys.every((k) => typeof k === "string" && k.trim().length > 0)) {
+                  return { status: 400, data: { ok: false, error: "Danh sách bảng thưởng (keys) không hợp lệ" } };
+                }
+              }
+              try {
+                const result = copyServerRewardOverrides(conn, fromSid, cleanToSids, keys ?? null);
+                admin_engine.appendAuditLog(conn, {
+                  action: "events.rewards.copy",
+                  category: "events",
+                  summary: `Sao chép ${result.copied} bảng thưởng từ ${fromSid === 0 ? "Chung" : `S${fromSid}`} sang ${result.servers.map((s) => (s === 0 ? "Chung" : `S${s}`)).join(", ") || "không có"}`,
+                  detail: { fromServerId: fromSid, toServerIds: result.servers, keys: keys ?? null, copied: result.copied, reset: result.reset },
+                });
+                await flushWrites();
+                return { status: 200, data: { ok: true, copied: result.copied, reset: result.reset, servers: result.servers } };
+              } catch (error) {
+                return { status: 400, data: { ok: false, error: error?.message || "Lỗi sao chép bảng thưởng giữa máy chủ" } };
+              }
             }
             if (sub === "chat/history" && req.method === "GET") {
               return { status: 200, data: { ok: true, online: realChatClientCount(), world: (chatHistory.world || []).slice(-60) } };

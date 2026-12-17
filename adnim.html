@@ -789,6 +789,7 @@
     }
     .toast.err { border-color: var(--danger); color: var(--toast-err-text); }
     .toast.ok { border-color: var(--green); }
+    .toast.warn { border-color: var(--gold); }
 
     /* Modal */
     .modal-backdrop {
@@ -822,6 +823,432 @@
     }
     @media (max-width: 900px) {
       .player-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Events tab (card & phase layout) */
+    .ev-toolbar-head { gap: 10px; flex-wrap: wrap; }
+    .ev-toolbar-actions { gap: 8px; }
+    .ev-srv-bar {
+      margin: 10px 0 12px;
+      gap: 8px;
+      align-items: center;
+    }
+    .ev-srv-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ev-srv-tab { border-radius: 999px; }
+    .ev-srv-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ev-em { color: var(--text); }
+
+    .ev-quick-add-wrap { position: relative; }
+    .ev-quick-add-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 40;
+      width: min(360px, 88vw);
+      background: var(--bg-modal);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+    }
+    .ev-quick-add-search {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    .ev-quick-add-list {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ev-qa-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 6px;
+      text-transform: uppercase;
+    }
+    .ev-qa-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .ev-qa-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--border);
+    }
+
+    .ev-group-head { gap: 12px; flex-wrap: wrap; }
+    .ev-group-title { margin: 0; }
+    .ev-group-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .ev-group-add { gap: 8px; }
+    .ev-group-add .grp-preset-sel {
+      width: 260px;
+      max-width: 100%;
+    }
+    .ev-empty-msg {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 8px 4px;
+    }
+
+    .ev-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .ev-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ev-card.is-enabled { border-color: var(--border-strong); }
+    .ev-card.is-disabled { opacity: 0.88; }
+
+    .ev-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ev-card-head-left,
+    .ev-card-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .ev-card-title {
+      font-size: 15px;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .ev-card-head-right .ev-srv { width: auto; min-width: 118px; }
+    .ev-card-name-row .ev-name {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .ev-adv-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--bg-sub-2);
+      border: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ev-adv-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ev-adv-field input {
+      width: 86px;
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+    .ev-adv-field .ev-cid-input { width: 130px; }
+
+    .ev-phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ev-phase-row {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ev-phase-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .ev-phase-ident {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ev-phase-label {
+      width: 96px;
+      font-weight: 700;
+      padding: 5px 8px;
+    }
+    .ev-time-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+    .ev-dt-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+    }
+    .ev-dt-field input[type="datetime-local"] {
+      min-width: 175px;
+      max-width: 100%;
+    }
+    .ev-reward-slot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ev-reward-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .ev-phase-actions { gap: 6px; }
+
+    .ev-ref-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ev-ref-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ev-ref { width: 150px; }
+    .ev-ref-hint {
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.9;
+    }
+
+    .ev-timeline {
+      display: flex;
+      align-items: stretch;
+      gap: 3px;
+      width: 100%;
+      height: 22px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .ev-tl-seg {
+      flex-basis: 0;
+      min-width: 44px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--text);
+      background: var(--border-chip);
+    }
+    .ev-tl-seg span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ev-tl-seg.is-active {
+      background: var(--gold);
+      color: var(--bg);
+    }
+    .ev-tl-seg.is-done {
+      background: var(--muted);
+      opacity: 0.42;
+    }
+    .ev-tl-seg.is-upcoming {
+      background: var(--border-chip);
+    }
+    .ev-tl-seg.is-off {
+      background: var(--bg-chip);
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .ev-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .ev-ext-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .ev-ext-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ev-modal-box { max-width: 560px; }
+    .ev-modal-head { margin-bottom: 12px; }
+    .ev-modal-foot {
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    .ev-copy-section {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ev-copy-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .ev-copy-camp-list {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      background: var(--bg-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ev-check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ev-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-chip);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .ev-conflict-toast {
+      max-width: min(460px, 92vw);
+      align-items: flex-start;
+    }
+    .ev-conflict-toast-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .ev-conflict-toast-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ev-conflict-toast-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ev-conflict-toast-hint { opacity: 0.9; }
+    .ev-conflict-toast-actions { margin-top: 4px; gap: 6px; }
+
+    @media (max-width: 760px) {
+      .ev-toolbar-actions { width: 100%; }
+      .ev-group-add { width: 100%; }
+      .ev-group-add .grp-preset-sel { flex: 1 1 auto; width: 100%; }
+      .ev-card { padding: 12px; }
+      .ev-card-name-row .ev-name { max-width: 100%; font-size: 16px; }
+      .ev-phase-main {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .ev-phase-ident { justify-content: space-between; }
+      .ev-phase-label { flex: 1 1 auto; font-size: 16px; }
+      .ev-time-pair {
+        flex-direction: column;
+        align-items: stretch;
+        flex: 1 1 auto;
+      }
+      .ev-dt-field {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+      .ev-dt-field input[type="datetime-local"],
+      .ev-ref {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+      }
+      .ev-phase-actions .btn { flex: 1 1 auto; }
+      .ev-card-foot {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .ev-card-foot-left,
+      .ev-card-foot-right { width: 100%; }
+      .ev-card-foot-right .btn { flex: 1 1 auto; }
     }
     .ps-card {
       background: var(--bg-sub, var(--bg-card-2));
@@ -3608,7 +4035,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.165</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.169</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -3724,18 +4151,42 @@
 
         <!-- TAB 2: EVENTS (GROUPED BY LOBBY ICON) -->
         <section class="tab-pane" id="tab-events">
-          <div class="card">
-            <div class="card-header">
-              <h2><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Quản Lý Sự Kiện Theo Icon Sảnh <span class="badge ok" style="margin-left:6px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> Toàn bộ Server</span></h2>
-              <div class="row-flex">
-                <button class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Mở Bộ Khuyến Nghị</button>
-                <button class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo Mã</button>
-                <button class="btn btn-sm btn-primary" id="btn-save-events"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu Tất Cả Sự Kiện</button>
+          <div class="card ev-toolbar-card">
+            <div class="card-header ev-toolbar-head">
+              <h2>
+                <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>
+                Quản Lý Sự Kiện
+                <span class="badge warn" id="ev-unsaved-badge" style="display:none;">Chưa lưu thay đổi</span>
+              </h2>
+              <div class="row-flex ev-toolbar-actions">
+                <div class="ev-quick-add-wrap" id="ev-quick-add-wrap">
+                  <button type="button" class="btn btn-sm btn-gold" id="btn-ev-quick-add" aria-expanded="false">+ Thêm sự kiện ▾</button>
+                  <div class="ev-quick-add-menu" id="ev-quick-add-menu" hidden>
+                    <input type="text" class="ev-quick-add-search" id="ev-quick-add-search" placeholder="Tìm tên sự kiện..." autocomplete="off">
+                    <div class="ev-quick-add-list" id="ev-quick-add-list"></div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-green" id="btn-add-recommended" title="Thêm nhanh các sự kiện cốt lõi còn thiếu"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Bộ khuyến nghị</button>
+                <button type="button" class="btn btn-sm" id="btn-ev-copy-server">Sao chép sang máy chủ...</button>
+                <button type="button" class="btn btn-sm adv-only" id="btn-add-custom-event">+ Tự Tạo Mã</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-save-events"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-save"/></svg> Lưu tất cả thay đổi</button>
               </div>
             </div>
+
+            <div class="row-flex ev-srv-bar" id="event-srv-tabs">
+              <span class="ev-srv-label">Máy chủ đang xem:</span>
+              <button type="button" class="btn btn-sm ev-srv-tab btn-gold" data-tab="0">Tất cả</button>
+              <button type="button" class="btn btn-sm ev-srv-tab" data-tab="1">Server 1</button>
+              <button type="button" class="btn btn-sm ev-srv-tab" data-tab="2">Server 2</button>
+              <button type="button" class="btn btn-sm ev-srv-tab" data-tab="3">Server 3</button>
+              <span class="ev-srv-hint">Sự kiện "Mọi server" luôn hiện ở mọi tab; thêm mới khi đang ở Server nào sẽ áp dụng cho Server đó.</span>
+            </div>
+
             <div class="callout callout-gold">
               <svg class="ico ico-md" aria-hidden="true"><use href="#i-info"/></svg>
-              <div>Sự kiện được chia theo đúng từng <strong style="color:var(--text);">Icon ngoài sảnh game</strong> (KM Tướng, Giờ Vàng, Lễ Hội, Hoạt Động Chung). Chọn sự kiện trong từng nhóm → bấm <strong style="color:var(--gold);">+ Thêm</strong> → bấm <strong style="color:var(--danger-soft);">Lưu Tất Cả Sự Kiện</strong>.</div>
+              <div>
+                Mỗi sự kiện có thể chia làm nhiều <strong class="ev-em">đợt</strong> nối tiếp nhau. Đến ngày, máy chủ tự chuyển sang đợt kế tiếp và <strong class="ev-em">tiến độ người chơi tự về 0</strong>; quà của từng đợt cấu hình riêng, chỉnh sửa đợt sau không ảnh hưởng gì tới đợt đang chạy.
+              </div>
             </div>
           </div>
 
@@ -3746,6 +4197,34 @@
               <h3><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> Dữ Liệu Client Đang Nhận (TimedActivityOpenInfo Live)</h3>
             </div>
             <pre class="code-box" id="events-live-preview">{}</pre>
+          </div>
+
+          <div class="modal-backdrop" id="ev-copy-modal" aria-hidden="true">
+            <div class="modal ev-modal-box">
+              <div class="card-header ev-modal-head">
+                <h3 id="ev-copy-modal-title">Sao chép sự kiện sang máy chủ</h3>
+                <button type="button" class="btn btn-xs" id="ev-copy-modal-close">Đóng</button>
+              </div>
+              <div id="ev-copy-modal-body"></div>
+              <div class="row-flex ev-modal-foot">
+                <button type="button" class="btn btn-sm" id="ev-copy-cancel">Hủy</button>
+                <button type="button" class="btn btn-sm btn-primary" id="ev-copy-confirm">Sao chép ngay</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-backdrop" id="ev-phase-copy-modal" aria-hidden="true">
+            <div class="modal ev-modal-box">
+              <div class="card-header ev-modal-head">
+                <h3 id="ev-phase-copy-title">Chép quà sang đợt khác</h3>
+                <button type="button" class="btn btn-xs" id="ev-phase-copy-close">Đóng</button>
+              </div>
+              <div id="ev-phase-copy-body"></div>
+              <div class="row-flex ev-modal-foot">
+                <button type="button" class="btn btn-sm" id="ev-phase-copy-cancel">Hủy</button>
+                <button type="button" class="btn btn-sm btn-gold" id="ev-phase-copy-confirm">Chép quà</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -8081,6 +8560,7 @@
         api, toast, withBusyButton, createVisualGiftPicker, loadCatalogItemsByKind,
         getVisualCurrencies, resolveRewardVisual, rewardDisplayName, resolveAssetUrl,
         qualityBorderClass,
+        getServerList: () => (typeof getServerList === "function" ? getServerList() : []),
         listEl: $("er-table-list"),
         editorEl: $("er-editor"),
         dialogEl: $("er-picker-dialog"),
@@ -8094,7 +8574,11 @@
       };
       window.__erReload = () => {
         const reload = eventRewardEditor.reload();
-        trLoad();
+        if (window.ER_PHASE_CONTEXT) {
+          $("er-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          trLoad();
+        }
         return reload;
       };
       $("er-restore-use-btn")?.addEventListener("click", async () => {
@@ -9194,12 +9678,151 @@
         return Number.isFinite(ms) ? ms : 0;
       }
 
+      const VN_TZ_OFFSET_MS = 7 * 3600 * 1000;
+      const EV_INF_THRESHOLD_MS = Date.UTC(2090, 0, 1, 0, 0, 0) - VN_TZ_OFFSET_MS;
+      const EV_MAX_PHASES = 12;
+
+      const DEFAULT_EVENT_TABLES_BY_SUB = Object.freeze({
+        4401: ["charge.single"], 6302: ["charge.single"], 6402: ["charge.single"],
+        4402: ["charge.total"], 6301: ["charge.total"], 6401: ["charge.total"],
+        4403: ["charge.use"], 6309: ["charge.use"], 6409: ["charge.use"],
+        4405: ["charge.days"],
+        4409: ["hopetree.days"],
+        4410: ["xssb.credit", "xssb.rank"],
+        4412: ["wheel.normal", "wheel.senior", "wheel.rankreturn"],
+        6304: ["wheel.normal", "wheel.senior", "wheel.rankreturn"],
+        6404: ["wheel.normal", "wheel.senior", "wheel.rankreturn"],
+        4421: ["rank.charge"],
+        4422: ["rank.use"],
+        4426: ["egg.pool"], 6306: ["egg.pool"], 6406: ["egg.pool"],
+        4427: ["charge.accumdays"], 6308: ["charge.accumdays"], 6408: ["charge.accumdays"],
+        4428: ["chargescore.rank"], 6311: ["chargescore.rank"], 6411: ["chargescore.rank"],
+        4430: ["chargescore.rank"], 6313: ["chargescore.rank"], 6413: ["chargescore.rank"],
+        4432: ["tree.show", "tree.milestones", "tree.pool"],
+        6305: ["tree.show", "tree.milestones", "tree.pool"],
+        6405: ["tree.show", "tree.milestones", "tree.pool"],
+        4700: ["critical.tasks"],
+        6800: ["spike.shop"],
+        8500: ["palace.shop"],
+        10101: ["millionaire.lattice", "millionaire.circle"],
+        11201: ["score.rank", "score.box", "score.total"],
+      });
+
+      function parseVnDateParts(str) {
+        if (!str) return null;
+        const m = String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (!m) return null;
+        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        const h = m[4] != null ? Number(m[4]) : 0;
+        const mi = m[5] != null ? Number(m[5]) : 0;
+        const s = m[6] != null ? Number(m[6]) : 0;
+        if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null;
+        const check = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+        if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
+        return { y, mo, d, h, mi, s };
+      }
+
+      function fmtVnDateFromMs(ms) {
+        if (!Number.isFinite(ms)) return "";
+        const d = new Date(ms + VN_TZ_OFFSET_MS);
+        const p2 = (n) => String(n).padStart(2, "0");
+        const p4 = (n) => String(n).padStart(4, "0");
+        return `${p4(d.getUTCFullYear())}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`;
+      }
+
+      function toLocalInput(vnStr) {
+        const p = parseVnDateParts(vnStr);
+        if (!p) return "";
+        const p2 = (n) => String(n).padStart(2, "0");
+        const p4 = (n) => String(n).padStart(4, "0");
+        return `${p4(p.y)}-${p2(p.mo)}-${p2(p.d)}T${p2(p.h)}:${p2(p.mi)}`;
+      }
+
+      function fromLocalInput(val, prevVnStr = "") {
+        const p = parseVnDateParts(val);
+        if (!p) return { ok: false, value: String(prevVnStr || "").trim() };
+        const p2 = (n) => String(n).padStart(2, "0");
+        const p4 = (n) => String(n).padStart(4, "0");
+        let sec = p.s;
+        if (sec === 0 && prevVnStr) {
+          const prev = parseVnDateParts(prevVnStr);
+          if (prev && prev.y === p.y && prev.mo === p.mo && prev.d === p.d && prev.h === p.h && prev.mi === p.mi && prev.s !== 0) {
+            sec = prev.s;
+          }
+        }
+        return {
+          ok: true,
+          value: `${p4(p.y)}-${p2(p.mo)}-${p2(p.d)} ${p2(p.h)}:${p2(p.mi)}:${p2(sec)}`,
+        };
+      }
+
+      function fmtVnShort(vnStr) {
+        const p = parseVnDateParts(vnStr);
+        if (!p) return String(vnStr || "—");
+        const p2 = (n) => String(n).padStart(2, "0");
+        const secPart = p.s ? `:${p2(p.s)}` : "";
+        return `${p2(p.d)}/${p2(p.mo)}/${p.y} ${p2(p.h)}:${p2(p.mi)}${secPart}`;
+      }
+
+      function genEventId(moduleSub) {
+        const rand = Math.random().toString(36).slice(2, 6);
+        return `evt-${Number(moduleSub) || 0}-${Date.now()}-${rand}`;
+      }
+
+      function getDefaultCampaignId(ev) {
+        const srv = Number(ev?.serverId) || 0;
+        const sub = Number(ev?.moduleSub) || 0;
+        const eid = Number(ev?.activityEnumId) || 0;
+        return `s${srv}-${sub}-${eid}`;
+      }
+
+      function getEventCampaignId(ev) {
+        const raw = String(ev?.campaignId || "").trim();
+        return raw || getDefaultCampaignId(ev);
+      }
+
+      function getTablesForSub(moduleSub) {
+        const map = (DASH && DASH.eventTablesBySub) || DEFAULT_EVENT_TABLES_BY_SUB;
+        const sub = Number(moduleSub) || 0;
+        const arr = map[sub] || map[String(sub)];
+        return Array.isArray(arr) ? arr : [];
+      }
+
       function eventStatusBadge(ev) {
-        if (!ev.enabled) return '<span class="badge">Đang tắt</span>';
+        if (!ev || !ev.enabled) return '<span class="badge">Đang tắt</span>';
         const now = Date.now();
         const st = parseVnDateMs(ev.startDate);
+        const en = parseVnDateMs(ev.endDate);
+        if (en > 0 && now > en) return '<span class="badge">Đã kết thúc</span>';
         if (st > 0 && now < st) return '<span class="badge warn">Sắp mở</span>';
         return '<span class="badge ok">Đang chạy</span>';
+      }
+
+      function phaseStatusInfo(ev, now = Date.now()) {
+        if (!ev || !ev.enabled) return { cls: "", segCls: "is-off", text: "Đang tắt" };
+        const st = parseVnDateMs(ev.startDate);
+        const en = parseVnDateMs(ev.endDate);
+        if (en > 0 && now > en) return { cls: "", segCls: "is-done", text: "Đã kết thúc" };
+        if (st > 0 && now < st) return { cls: "warn", segCls: "is-upcoming", text: "Chờ tới lượt" };
+        return { cls: "ok", segCls: "is-active", text: "Đang chạy" };
+      }
+
+      function campaignStatusBadge(phases, now = Date.now()) {
+        const anyEnabled = phases.some((p) => p && p.enabled);
+        if (!anyEnabled) return '<span class="badge">Đang tắt</span>';
+        let hasActive = false;
+        let hasUpcoming = false;
+        for (const p of phases) {
+          if (!p || !p.enabled) continue;
+          const st = parseVnDateMs(p.startDate);
+          const en = parseVnDateMs(p.endDate);
+          if (en > 0 && now > en) continue;
+          if (st > 0 && now < st) hasUpcoming = true;
+          else hasActive = true;
+        }
+        if (hasActive) return '<span class="badge ok">Đang chạy</span>';
+        if (hasUpcoming) return '<span class="badge warn">Sắp mở</span>';
+        return '<span class="badge">Đã kết thúc</span>';
       }
 
       const EVENT_ICON_GROUPS = [
@@ -9263,7 +9886,7 @@
         }
         const grp = EVENT_CONFLICT_MAP.get(sub);
         if (grp) return { key: grp.key, label: grp.label };
-        return { key: `mod:${sub}`, label: String(ev?.name || `Module ${sub}`).trim() };
+        return { key: `mod:${sub}`, label: String(ev?.name || `Sự kiện ${sub}`).trim() };
       }
 
       function eventTimeRangesOverlap(a, b) {
@@ -9284,10 +9907,11 @@
         return !x || !y || x === y;
       }
 
-      function findEnabledEventConflict(list, candidate, excludeIdx = -1) {
+      function findEnabledEventConflict(list, candidate, excludeIdx = -1, excludeIndices = null) {
         const targetInfo = getEventConflictInfo(candidate);
         for (let i = 0; i < (list || []).length; i++) {
           if (i === excludeIdx) continue;
+          if (excludeIndices && excludeIndices.has(i)) continue;
           const ev = list[i];
           if (!ev || !ev.enabled) continue;
           const info = getEventConflictInfo(ev);
@@ -9300,18 +9924,637 @@
 
       function findAnyEnabledEventConflict(list) {
         const seen = new Map();
-        for (const ev of list || []) {
+        for (let i = 0; i < (list || []).length; i++) {
+          const ev = list[i];
           if (!ev || !ev.enabled) continue;
           const info = getEventConflictInfo(ev);
           const prevList = seen.get(info.key) || [];
-          const overlapping = prevList.find((prev) => eventTimeRangesOverlap(prev, ev));
+          const overlapping = prevList.find(
+            (item) => eventTimeRangesOverlap(item.ev, ev) && eventServersOverlap(item.ev, ev)
+          );
           if (overlapping) {
-            return { first: overlapping, second: ev, info };
+            return { first: overlapping.ev, firstIdx: overlapping.idx, second: ev, secondIdx: i, info };
           }
-          prevList.push(ev);
+          prevList.push({ ev, idx: i });
           seen.set(info.key, prevList);
         }
         return null;
+      }
+
+      let evInternalRender = false;
+      let evLastServerArrayRef = null;
+      let evSavedSnapshot = "";
+      let evSavedIds = new Set();
+      let evPhaseMetaLoaded = false;
+      let evPhaseMetaLoading = false;
+      const evPendingPhaseCopies = new Map();
+      let evCopyModalState = null;
+      let evPhaseCopyState = null;
+
+      function serializeEventsForCompare(list) {
+        const normalized = (list || []).map((e) => ({
+          id: String(e?.id || ""),
+          enabled: Boolean(e?.enabled),
+          moduleSub: Number(e?.moduleSub) || 0,
+          activityId: Number(e?.activityId) || 0,
+          activityEnumId: Number(e?.activityEnumId) || 0,
+          name: String(e?.name || "").trim(),
+          serverId: Number(e?.serverId) || 0,
+          startDate: String(e?.startDate || "").trim(),
+          endDate: String(e?.endDate || "").trim(),
+          xssx: Number(e?.xssx) || 0,
+          refNum: String(e?.refNum ?? "").trim(),
+          campaignId: getEventCampaignId(e),
+          phaseNo: Number(e?.phaseNo) || 0,
+          phaseLabel: String(e?.phaseLabel || "").trim(),
+        }));
+        normalized.sort((a, b) => a.id.localeCompare(b.id));
+        return JSON.stringify(normalized);
+      }
+
+      function hasUnsavedEventChanges() {
+        if (evPendingPhaseCopies.size > 0) return true;
+        const container = $("event-icon-groups");
+        if (!container || container.dataset.rendered !== "1") return false;
+        const current = collectEventsFromDom();
+        if (evSavedSnapshot && serializeEventsForCompare(current) !== evSavedSnapshot) return true;
+        return serializeEventsForCompare(current) !== serializeEventsForCompare(DASH.events || []);
+      }
+
+      function updateEvUnsavedBadge() {
+        const badge = $("ev-unsaved-badge");
+        if (!badge) return;
+        badge.style.display = hasUnsavedEventChanges() ? "" : "none";
+      }
+
+      function updateRewardBadgesInDom() {
+        const container = $("event-icon-groups");
+        if (!container) return;
+        const keysByEvent = (DASH && DASH.eventPhaseRewardKeys) || {};
+        container.querySelectorAll(".ev-phase-row").forEach((row) => {
+          const evId = row.dataset.id || "";
+          const sub = Number(row.dataset.sub) || 0;
+          const tables = getTablesForSub(sub);
+          const slot = row.querySelector(".ev-reward-slot");
+          const editBtn = row.querySelector(".ev-edit-phase-rw");
+          const copyBtn = row.querySelector(".ev-copy-phase-rw");
+          if (!slot) return;
+          if (tables.length === 0) {
+            slot.innerHTML = '<span class="ev-reward-note">Sự kiện này không có bảng quà riêng</span>';
+            if (editBtn) editBtn.style.display = "none";
+            if (copyBtn) copyBtn.style.display = "none";
+            return;
+          }
+          if (editBtn) editBtn.style.display = "";
+          if (copyBtn) copyBtn.style.display = "";
+          const customKeys = Array.isArray(keysByEvent[evId]) ? keysByEvent[evId] : [];
+          if (customKeys.length > 0) {
+            slot.innerHTML = `<span class="badge ok">Quà riêng (${customKeys.length} bảng)</span>`;
+          } else if (evPendingPhaseCopies.has(evId)) {
+            slot.innerHTML = '<span class="badge warn">Sẽ chép quà khi lưu</span>';
+          } else {
+            slot.innerHTML = '<span class="badge">Dùng quà chung</span>';
+          }
+        });
+      }
+
+      async function fetchEventPhaseRewardMeta(force = false) {
+        if (evPhaseMetaLoading) return;
+        if (evPhaseMetaLoaded && !force) return;
+        evPhaseMetaLoading = true;
+        try {
+          const res = await api("events/phase-rewards", { method: "GET" });
+          if (res && res.ok) {
+            DASH.eventPhaseRewardKeys = res.keysByEvent || {};
+            if (res.tablesBySub) DASH.eventTablesBySub = res.tablesBySub;
+            evPhaseMetaLoaded = true;
+            updateRewardBadgesInDom();
+          }
+        } catch (_err) {
+          // Bỏ qua lỗi mạng nhẹ khi tải metadata nền
+        } finally {
+          evPhaseMetaLoading = false;
+        }
+      }
+
+      function renderEventGroup(grp, grpCampaigns, grpPresets, activeConflictKeys, showAdv, nowMs, keysByEvent) {
+        let activeCount = 0;
+        const subGroups = new Map();
+        for (let i = 0; i < grpPresets.length; i++) {
+          const item = grpPresets[i];
+          const c = item.p.category || grp.title;
+          if (!subGroups.has(c)) subGroups.set(c, []);
+          subGroups.get(c).push(item);
+        }
+
+        const fmtOptLabel = (p) => {
+          const cKey = getEventConflictInfo(p).key;
+          const suffix = activeConflictKeys.has(cKey) ? " (Đang bật loại này)" : "";
+          return `${showAdv ? `[${Number(p.moduleSub) || 0}] ` : ""}${esc(p.name)}${suffix}`;
+        };
+        const optionsHtml =
+          subGroups.size > 1
+            ? Array.from(subGroups.entries())
+                .map(
+                  ([cat, items]) =>
+                    `<optgroup label="${esc(cat)}">${items
+                      .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
+                      .join("")}</optgroup>`
+                )
+                .join("")
+            : grpPresets
+                .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
+                .join("");
+
+        const welfareRefHtml = (ev) => {
+          const ms = Number(ev.moduleSub);
+          if (!Number.isFinite(ms) || ms < 4413 || ms > 4420) return "";
+          const hint =
+            ms === 4416 || ms === 4417
+              ? "% giá phải trả, vd 50 = nửa giá"
+              : ms === 4418 || ms === 4419
+                ? "Phẩm chất có thể bạo kích, vd 10,15,20"
+                : "Số lần nhân / % tổng (để trống = mặc định)";
+          const placeholder =
+            ms === 4416 || ms === 4417
+              ? "50"
+              : ms === 4418 || ms === 4419
+                ? "10,15,20"
+                : ms === 4415
+                  ? "150"
+                  : "2";
+          return `<div class="ev-ref-wrap"><label class="ev-ref-label">Tham số: <input type="text" class="ev-ref" value="${esc(ev.refNum ?? "")}" placeholder="${esc(placeholder)}" title="${esc(hint)}"></label><span class="ev-ref-hint">${esc(hint)}</span></div>`;
+        };
+
+        const cardsHtml = grpCampaigns
+          .map((camp) => {
+            const entries = camp.entries;
+            const headEv = entries[0].ev;
+            const lastEntry = entries[entries.length - 1];
+            const cid = camp.campaignId;
+            const campEnabled = entries.some(({ ev }) => Boolean(ev.enabled));
+            if (campEnabled) activeCount++;
+            const srv = Number(headEv.serverId) || 0;
+            const sub = Number(headEv.moduleSub) || 0;
+            const tables = getTablesForSub(sub);
+            const hasRewardTables = tables.length > 0;
+
+            const phaseRowsHtml = entries
+              .map(({ ev, idx }, pIndex) => {
+                const phaseNo = pIndex + 1;
+                const phaseLabel = String(ev.phaseLabel || "").trim() || `Đợt ${phaseNo}`;
+                const stInfo = phaseStatusInfo(ev, nowMs);
+                const customKeys = Array.isArray(keysByEvent[ev.id]) ? keysByEvent[ev.id] : [];
+                let rewardSlotHtml = "";
+                if (!hasRewardTables) {
+                  rewardSlotHtml = '<span class="ev-reward-note">Sự kiện này không có bảng quà riêng</span>';
+                } else if (customKeys.length > 0) {
+                  rewardSlotHtml = `<span class="badge ok">Quà riêng (${customKeys.length} bảng)</span>`;
+                } else if (evPendingPhaseCopies.has(ev.id)) {
+                  rewardSlotHtml = '<span class="badge warn">Sẽ chép quà khi lưu</span>';
+                } else {
+                  rewardSlotHtml = '<span class="badge">Dùng quà chung</span>';
+                }
+
+                const phaseBtnsHtml = [
+                  hasRewardTables
+                    ? `<button type="button" class="btn btn-xs btn-gold ev-edit-phase-rw" data-idx="${idx}" data-id="${esc(ev.id || "")}">Sửa quà đợt này</button>`
+                    : "",
+                  hasRewardTables
+                    ? `<button type="button" class="btn btn-xs ev-copy-phase-rw" data-idx="${idx}" data-id="${esc(ev.id || "")}">Chép quà sang đợt khác</button>`
+                    : "",
+                  `<button type="button" class="btn btn-xs ev-dup-phase" data-idx="${idx}" data-cid="${esc(cid)}">Nhân bản đợt này</button>`,
+                  `<button type="button" class="btn btn-xs btn-danger ev-del-phase" data-idx="${idx}" data-id="${esc(ev.id || "")}">Xóa đợt</button>`,
+                ].filter(Boolean).join("");
+
+                return `<div class="ev-row ev-phase-row" data-idx="${idx}" data-id="${esc(ev.id || "")}" data-srv="${srv}" data-sub="${sub}" data-cid="${esc(cid)}" data-phase-no="${phaseNo}" data-xssx="${Number(ev.xssx) || idx + 1}">
+                  <div class="ev-phase-main">
+                    <div class="ev-phase-ident">
+                      <input type="text" class="ev-phase-label" value="${esc(phaseLabel)}" maxlength="24" aria-label="Tên đợt">
+                      <span class="badge ${stInfo.cls}">${esc(stInfo.text)}</span>
+                    </div>
+                    <div class="ev-time-pair">
+                      <label class="ev-dt-field">
+                        <span>Từ</span>
+                        <input type="datetime-local" class="ev-start" value="${esc(toLocalInput(ev.startDate))}" data-prev="${esc(ev.startDate || "")}">
+                      </label>
+                      <label class="ev-dt-field">
+                        <span>đến</span>
+                        <input type="datetime-local" class="ev-end" value="${esc(toLocalInput(ev.endDate))}" data-prev="${esc(ev.endDate || "")}">
+                      </label>
+                    </div>
+                    <div class="ev-reward-slot">${rewardSlotHtml}</div>
+                  </div>
+                  ${welfareRefHtml(ev)}
+                  <div class="row-flex ev-phase-actions">${phaseBtnsHtml}</div>
+                </div>`;
+              })
+              .join("");
+
+            const tlSegmentsHtml = entries
+              .map(({ ev }, pIndex) => {
+                const phaseNo = pIndex + 1;
+                const phaseLabel = String(ev.phaseLabel || "").trim() || `Đợt ${phaseNo}`;
+                const stInfo = phaseStatusInfo(ev, nowMs);
+                const stMs = parseVnDateMs(ev.startDate);
+                const enMs = parseVnDateMs(ev.endDate);
+                let weight = 7;
+                if (stMs > 0 && enMs > stMs) {
+                  weight = enMs >= EV_INF_THRESHOLD_MS ? 30 : Math.max(1, Math.min(90, (enMs - stMs) / 86400000));
+                }
+                const titleStr = `${phaseLabel}: ${fmtVnShort(ev.startDate)} → ${fmtVnShort(ev.endDate)} (${stInfo.text})`;
+                return `<div class="ev-tl-seg ${stInfo.segCls}" style="flex-grow:${weight.toFixed(2)};" title="${esc(titleStr)}"><span>${esc(phaseLabel)}</span></div>`;
+              })
+              .join("");
+
+            return `<article class="ev-card ${campEnabled ? "is-enabled" : "is-disabled"}" data-cid="${esc(cid)}" data-srv="${srv}" data-sub="${sub}">
+              <div class="ev-card-head">
+                <div class="ev-card-head-left">
+                  <strong class="ev-card-title">${esc(headEv.name || "Sự kiện chưa đặt tên")}</strong>
+                  ${campaignStatusBadge(entries.map((e) => e.ev), nowMs)}
+                  <span class="badge ${srv ? "ok" : ""}">${srv ? "Chỉ Server " + srv : "Mọi server"}</span>
+                  <span class="badge">${entries.length} đợt</span>
+                </div>
+                <div class="ev-card-head-right">
+                  <select class="ev-srv" aria-label="Máy chủ áp dụng">
+                    <option value="0" ${srv === 0 ? "selected" : ""}>Mọi server</option>
+                    <option value="1" ${srv === 1 ? "selected" : ""}>Chỉ Server 1</option>
+                    <option value="2" ${srv === 2 ? "selected" : ""}>Chỉ Server 2</option>
+                    <option value="3" ${srv === 3 ? "selected" : ""}>Chỉ Server 3</option>
+                  </select>
+                  <label class="switch" title="Bật hoặc tắt sự kiện này">
+                    <input type="checkbox" class="ev-camp-en" ${campEnabled ? "checked" : ""}>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="ev-card-name-row">
+                <input type="text" class="ev-name" value="${esc(headEv.name || "")}" placeholder="Tên sự kiện hiển thị">
+              </div>
+
+              <div class="ev-adv-box adv-only">
+                <span class="ev-adv-meta">Mã kỹ thuật: <strong>${sub}</strong> · mã đợt <strong>${Number(headEv.activityEnumId) || 0}</strong></span>
+                <label class="ev-adv-field"><span>Mã loại</span><input type="number" class="ev-mod" value="${sub}"></label>
+                <label class="ev-adv-field"><span>Mã hoạt động</span><input type="number" class="ev-aid" value="${Number(headEv.activityId) || sub}"></label>
+                <label class="ev-adv-field"><span>Mã đợt</span><input type="number" class="ev-eid" value="${Number(headEv.activityEnumId) || 1}"></label>
+                <label class="ev-adv-field"><span>Thứ tự</span><input type="number" class="ev-xssx" value="${Number(headEv.xssx) || entries[0].idx + 1}"></label>
+                <label class="ev-adv-field"><span>Nhóm đợt</span><input type="text" class="ev-cid-input" value="${esc(cid)}"></label>
+              </div>
+
+              <div class="ev-phase-list">${phaseRowsHtml}</div>
+
+              <div class="ev-timeline" aria-label="Thanh thời gian các đợt">${tlSegmentsHtml}</div>
+
+              <div class="ev-card-foot">
+                <div class="row-flex ev-card-foot-left">
+                  <button type="button" class="btn btn-sm btn-green ev-add-phase" data-cid="${esc(cid)}">+ Thêm đợt tiếp theo</button>
+                  <span class="ev-ext-group">
+                    <span class="ev-ext-label">Gia hạn:</span>
+                    <button type="button" class="btn btn-xs ev-ext" data-idx="${lastEntry.idx}" data-cid="${esc(cid)}" data-days="7">+7 ngày</button>
+                    <button type="button" class="btn btn-xs ev-ext" data-idx="${lastEntry.idx}" data-cid="${esc(cid)}" data-days="30">+30 ngày</button>
+                    <button type="button" class="btn btn-xs ev-ext" data-idx="${lastEntry.idx}" data-cid="${esc(cid)}" data-days="0">Không giới hạn</button>
+                  </span>
+                </div>
+                <div class="row-flex ev-card-foot-right">
+                  <button type="button" class="btn btn-sm ev-copy-camp" data-cid="${esc(cid)}" data-id="${esc(headEv.id || "")}">Sao chép sự kiện</button>
+                  <button type="button" class="btn btn-sm btn-danger ev-del-camp" data-cid="${esc(cid)}">Xóa sự kiện</button>
+                </div>
+              </div>
+            </article>`;
+          })
+          .join("");
+
+        return `<div class="card ev-group-card" data-grp="${esc(grp.id)}">
+          <div class="card-header ev-group-head">
+            <div>
+              <h3 class="ev-group-title">${ico(grp.icon || "calendar", "ico-md")} ${esc(grp.title)} <span class="badge ${activeCount > 0 ? "ok" : ""}" style="margin-left:6px;">${activeCount} đang mở</span></h3>
+              <div class="ev-group-desc">${esc(grp.desc)}</div>
+            </div>
+            <div class="row-flex ev-group-add">
+              <select class="grp-preset-sel" data-grp="${esc(grp.id)}">${optionsHtml}</select>
+              <button type="button" class="btn btn-sm btn-gold grp-add-btn" data-grp="${esc(grp.id)}">+ Thêm</button>
+            </div>
+          </div>
+          ${
+            grpCampaigns.length === 0
+              ? '<div class="ev-empty-msg">Chưa có sự kiện nào trong mục này. Chọn ở ô trên rồi bấm <strong>+ Thêm</strong>.</div>'
+              : `<div class="ev-card-list">${cardsHtml}</div>`
+          }
+        </div>`;
+      }
+
+      function applyEventServerTabFilter() {
+        const container = $("event-icon-groups");
+        const t = Number(DASH.eventSrvTab) || 0;
+        if (container) {
+          container.querySelectorAll(".ev-card").forEach((card) => {
+            const s = Number(card.dataset.srv) || 0;
+            card.style.display = (t === 0 || s === 0 || s === t) ? "" : "none";
+          });
+        }
+        document.querySelectorAll("#event-srv-tabs .ev-srv-tab").forEach((b) => {
+          b.classList.toggle("btn-gold", Number(b.dataset.tab) === t);
+        });
+      }
+
+      function showEventConflictToast({ candidate, conflict, info, onMakeNextPhase }) {
+        const host = $("toasts");
+        if (!host) {
+          toast(`Trùng khung giờ "${info.label}": "${candidate.name}" và "${conflict.name}".`, "err");
+          return;
+        }
+        const el = document.createElement("div");
+        el.className = "toast err ev-conflict-toast";
+        const candRange = `${fmtVnShort(candidate.startDate)} → ${fmtVnShort(candidate.endDate)}`;
+        const confRange = `${fmtVnShort(conflict.startDate)} → ${fmtVnShort(conflict.endDate)}`;
+        el.innerHTML = `<div class="ev-conflict-toast-body">
+          <div class="ev-conflict-toast-title">${ico("alert", "ico-sm")} <strong>Trùng khung giờ — ${esc(info.label)}</strong></div>
+          <div class="ev-conflict-toast-lines">
+            <div>• <strong>${esc(candidate.name || "Sự kiện này")}</strong>: ${esc(candRange)}</div>
+            <div>• <strong>${esc(conflict.name || "Sự kiện đang bật")}</strong>: ${esc(confRange)}</div>
+          </div>
+          <div class="ev-conflict-toast-hint">Hai sự kiện cùng loại không thể chạy song song. Bạn có thể xếp thành đợt nối tiếp ngay sau sự kiện đang bật.</div>
+          <div class="row-flex ev-conflict-toast-actions">
+            ${typeof onMakeNextPhase === "function" ? '<button type="button" class="btn btn-xs btn-gold ev-conflict-fix-btn">Đặt thành đợt tiếp theo</button>' : ""}
+            <button type="button" class="btn btn-xs ev-conflict-close-btn">Đóng</button>
+          </div>
+        </div>`;
+        host.appendChild(el);
+        const timer = setTimeout(() => el.remove(), 12000);
+        const closeBtn = el.querySelector(".ev-conflict-close-btn");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", () => {
+            clearTimeout(timer);
+            el.remove();
+          });
+        }
+        const fixBtn = el.querySelector(".ev-conflict-fix-btn");
+        if (fixBtn && typeof onMakeNextPhase === "function") {
+          fixBtn.addEventListener("click", () => {
+            clearTimeout(timer);
+            el.remove();
+            onMakeNextPhase();
+          });
+        }
+      }
+
+      function scheduleAsNextPhaseAfterConflict(list, candidateIndices, conflictEv) {
+        const conflictEndMs = parseVnDateMs(conflictEv?.endDate);
+        if (!conflictEndMs || conflictEndMs >= EV_INF_THRESHOLD_MS) {
+          toast(
+            `Sự kiện "${conflictEv?.name || ""}" đang đặt Không giới hạn (2099). Hãy đặt ngày kết thúc cho nó trước khi xếp đợt tiếp theo.`,
+            "warn"
+          );
+          return false;
+        }
+        const idxArr = Array.isArray(candidateIndices) ? candidateIndices : [candidateIndices];
+        const sortedIndices = idxArr
+          .filter((i) => i >= 0 && list[i])
+          .sort((a, b) => parseVnDateMs(list[a].startDate) - parseVnDateMs(list[b].startDate));
+        if (sortedIndices.length === 0) return false;
+
+        const firstCand = list[sortedIndices[0]];
+        const canMergeCampaign =
+          Number(firstCand.moduleSub) === Number(conflictEv.moduleSub) &&
+          Number(firstCand.activityEnumId) === Number(conflictEv.activityEnumId) &&
+          (Number(firstCand.serverId) || 0) === (Number(conflictEv.serverId) || 0);
+        const targetCid = getEventCampaignId(conflictEv);
+
+        let existingTargetCount = 0;
+        if (canMergeCampaign) {
+          for (let i = 0; i < list.length; i++) {
+            if (getEventCampaignId(list[i]) === targetCid) existingTargetCount++;
+          }
+        }
+        const shouldMerge = canMergeCampaign && existingTargetCount + sortedIndices.length <= EV_MAX_PHASES;
+
+        let cursorStartMs = conflictEndMs + 1000;
+        for (let k = 0; k < sortedIndices.length; k++) {
+          const ev = list[sortedIndices[k]];
+          const stMs = parseVnDateMs(ev.startDate);
+          const enMs = parseVnDateMs(ev.endDate);
+          let durMs = 7 * 86400 * 1000;
+          if (stMs > 0 && enMs > stMs && enMs < EV_INF_THRESHOLD_MS) {
+            durMs = Math.max(86400 * 1000, enMs - stMs);
+          }
+          ev.startDate = fmtVnDateFromMs(cursorStartMs);
+          ev.endDate = fmtVnDateFromMs(cursorStartMs + durMs);
+          ev.enabled = true;
+          if (shouldMerge) {
+            ev.campaignId = targetCid;
+            ev.phaseNo = existingTargetCount + k + 1;
+            ev.phaseLabel = `Đợt ${ev.phaseNo}`;
+          }
+          cursorStartMs = cursorStartMs + durMs + 1000;
+        }
+
+        const exclSet = new Set(sortedIndices);
+        for (const i of sortedIndices) {
+          const hit = findEnabledEventConflict(list, list[i], i, exclSet);
+          if (hit) {
+            list[i].enabled = false;
+            DASH.events = list;
+            evInternalRender = true;
+            renderEvents();
+            evInternalRender = false;
+            showEventConflictToast({
+              candidate: list[i],
+              conflict: hit.conflict,
+              info: hit.info,
+              onMakeNextPhase: () => {
+                const fresh = collectEventsFromDom();
+                const targetIdx = fresh.findIndex((e) => e.id === list[i].id);
+                const confItem = fresh.find((e) => e.id === hit.conflict.id) || hit.conflict;
+                if (targetIdx >= 0) scheduleAsNextPhaseAfterConflict(fresh, [targetIdx], confItem);
+              },
+            });
+            return false;
+          }
+        }
+
+        DASH.events = list;
+        evInternalRender = true;
+        renderEvents();
+        evInternalRender = false;
+        toast(
+          shouldMerge
+            ? `Đã xếp "${firstCand.name}" thành đợt tiếp theo của "${conflictEv.name}" (nhớ bấm Lưu tất cả thay đổi).`
+            : `Đã dời lịch "${firstCand.name}" bắt đầu ngay sau "${conflictEv.name}" (nhớ bấm Lưu tất cả thay đổi).`
+        );
+        return true;
+      }
+
+      function addPresetEvent(preset) {
+        const current = collectEventsFromDom();
+        const pSub = Number(preset?.moduleSub) || 4401;
+        const pAid = Number(preset?.activityId) || pSub;
+        const pEid = Number(preset?.activityEnumId) || 1;
+        const curSrv = Number(DASH.eventSrvTab) || 0;
+        const now = new Date();
+        const end = new Date(now.getTime() + 7 * 86400 * 1000);
+        const startDate = fmtDateLocal(now);
+        const endDate = fmtDateLocal(end);
+        const baseCid = `s${curSrv}-${pSub}-${pEid}`;
+        const candidate = {
+          id: genEventId(pSub),
+          moduleSub: pSub,
+          activityId: pAid,
+          activityEnumId: pEid,
+          name: preset?.name || "Sự Kiện Mới",
+          startDate,
+          endDate,
+          xssx: current.length + 1,
+          serverId: curSrv,
+          refNum: "",
+          campaignId: baseCid,
+          phaseNo: 1,
+          phaseLabel: "Đợt 1",
+          enabled: true,
+        };
+
+        const exactDup = current.find(
+          (e) =>
+            Number(e.moduleSub) === pSub &&
+            Number(e.activityId) === pAid &&
+            Number(e.activityEnumId) === pEid &&
+            eventServersOverlap(e, candidate) &&
+            eventTimeRangesOverlap(e, candidate)
+        );
+        if (exactDup) {
+          showEventConflictToast({
+            candidate,
+            conflict: exactDup,
+            info: getEventConflictInfo(candidate),
+            onMakeNextPhase: () => {
+              const list = collectEventsFromDom();
+              const newItem = { ...candidate, id: genEventId(pSub) };
+              list.push(newItem);
+              const conf = list.find((x) => x.id === exactDup.id) || exactDup;
+              scheduleAsNextPhaseAfterConflict(list, [list.length - 1], conf);
+            },
+          });
+          return;
+        }
+
+        const hit = findEnabledEventConflict(current, candidate);
+        if (hit) candidate.enabled = false;
+        current.push(candidate);
+        DASH.events = current;
+        evInternalRender = true;
+        renderEvents();
+        evInternalRender = false;
+        if (hit) {
+          showEventConflictToast({
+            candidate,
+            conflict: hit.conflict,
+            info: hit.info,
+            onMakeNextPhase: () => {
+              const list = collectEventsFromDom();
+              const idx = list.findIndex((e) => e.id === candidate.id);
+              const conf = list.find((e) => e.id === hit.conflict.id) || hit.conflict;
+              if (idx >= 0) scheduleAsNextPhaseAfterConflict(list, [idx], conf);
+            },
+          });
+        } else {
+          toast(`Đã thêm "${candidate.name}" (nhớ bấm Lưu tất cả thay đổi).`);
+        }
+      }
+
+      function addNextPhaseForCampaign(cid, templateIdx = -1) {
+        const current = collectEventsFromDom();
+        const campEntries = [];
+        for (let i = 0; i < current.length; i++) {
+          if (getEventCampaignId(current[i]) === cid) {
+            campEntries.push({ ev: current[i], idx: i });
+          }
+        }
+        if (campEntries.length === 0) return;
+        if (campEntries.length >= EV_MAX_PHASES) {
+          toast(`Mỗi sự kiện chỉ được tối đa ${EV_MAX_PHASES} đợt.`, "err");
+          return;
+        }
+        campEntries.sort((a, b) => parseVnDateMs(a.ev.startDate) - parseVnDateMs(b.ev.startDate));
+        const lastEv = campEntries[campEntries.length - 1].ev;
+        const tplEv = templateIdx >= 0 && current[templateIdx] ? current[templateIdx] : lastEv;
+
+        let lastStartMs = parseVnDateMs(lastEv.startDate);
+        let lastEndMs = parseVnDateMs(lastEv.endDate);
+        let durMs = 7 * 86400 * 1000;
+
+        if (tplEv !== lastEv) {
+          const tSt = parseVnDateMs(tplEv.startDate);
+          const tEn = parseVnDateMs(tplEv.endDate);
+          if (tSt > 0 && tEn > tSt && tEn < EV_INF_THRESHOLD_MS) {
+            durMs = Math.max(86400 * 1000, tEn - tSt);
+          }
+        } else if (lastStartMs > 0 && lastEndMs > lastStartMs && lastEndMs < EV_INF_THRESHOLD_MS) {
+          durMs = Math.max(86400 * 1000, lastEndMs - lastStartMs);
+        }
+
+        if (!lastEndMs || lastEndMs >= EV_INF_THRESHOLD_MS) {
+          const anchorStart = lastStartMs > 0 ? Math.max(lastStartMs, Date.now()) : Date.now();
+          lastEndMs = anchorStart + 7 * 86400 * 1000;
+          lastEv.endDate = fmtVnDateFromMs(lastEndMs);
+          toast(`Đã rút ngắn đợt trước từ "Không giới hạn" về ${fmtVnShort(lastEv.endDate)} để tạo đợt nối tiếp.`, "warn");
+        }
+
+        const nextNo = campEntries.length + 1;
+        const newStartMs = lastEndMs + 1000;
+        const newEndMs = newStartMs + durMs;
+        const newId = genEventId(lastEv.moduleSub);
+        const newPhase = {
+          id: newId,
+          enabled: Boolean(lastEv.enabled),
+          moduleSub: Number(lastEv.moduleSub) || 4401,
+          activityId: Number(lastEv.activityId) || Number(lastEv.moduleSub) || 4401,
+          activityEnumId: Number(lastEv.activityEnumId) || 1,
+          name: lastEv.name,
+          serverId: Number(lastEv.serverId) || 0,
+          startDate: fmtVnDateFromMs(newStartMs),
+          endDate: fmtVnDateFromMs(newEndMs),
+          xssx: current.length + 1,
+          refNum: String(tplEv.refNum ?? ""),
+          campaignId: cid,
+          phaseNo: nextNo,
+          phaseLabel: `Đợt ${nextNo}`,
+        };
+
+        const hasTables = getTablesForSub(newPhase.moduleSub).length > 0;
+        if (hasTables && tplEv.id) {
+          const tplLabel = String(tplEv.phaseLabel || "").trim() || `Đợt ${campEntries.length}`;
+          const copyRw = window.confirm(
+            `Quà cho "${newPhase.phaseLabel}":\n` +
+            `• Bấm OK: Chép bộ quà từ "${tplLabel}" (sẽ chép ngay sau khi bấm Lưu)\n` +
+            `• Bấm Hủy: Dùng bộ quà chung mặc định`
+          );
+          if (copyRw) {
+            evPendingPhaseCopies.set(newId, tplEv.id);
+          }
+        }
+
+        const hit = newPhase.enabled ? findEnabledEventConflict(current, newPhase) : null;
+        if (hit) newPhase.enabled = false;
+        current.push(newPhase);
+        DASH.events = current;
+        evInternalRender = true;
+        renderEvents();
+        evInternalRender = false;
+        if (hit) {
+          showEventConflictToast({
+            candidate: newPhase,
+            conflict: hit.conflict,
+            info: hit.info,
+            onMakeNextPhase: () => {
+              const list = collectEventsFromDom();
+              const idx = list.findIndex((e) => e.id === newId);
+              const conf = list.find((e) => e.id === hit.conflict.id) || hit.conflict;
+              if (idx >= 0) scheduleAsNextPhaseAfterConflict(list, [idx], conf);
+            },
+          });
+        } else {
+          toast(`Đã thêm ${newPhase.phaseLabel} cho "${newPhase.name}" (nhớ bấm Lưu tất cả thay đổi).`);
+        }
       }
 
       function renderEvents() {
@@ -9319,291 +10562,839 @@
         const showAdv = document.body.classList.contains("adv-mode");
         const nowMs = Date.now();
         const rawList = Array.isArray(DASH.events) ? DASH.events : [];
-        const list = rawList.filter((ev) => {
-          if (!ev) return false;
-          const en = parseVnDateMs(ev.endDate);
-          return !(en > 0 && nowMs > en);
-        });
+
+        // Gom sự kiện theo campaignId trong 1 lần duyệt O(N)
+        const rawCampMap = new Map();
+        for (let i = 0; i < rawList.length; i++) {
+          const ev = rawList[i];
+          if (!ev) continue;
+          if (!ev.id) ev.id = genEventId(ev.moduleSub);
+          const cid = getEventCampaignId(ev);
+          if (!rawCampMap.has(cid)) rawCampMap.set(cid, []);
+          rawCampMap.get(cid).push(ev);
+        }
+
+        // Lọc bỏ các sự kiện mà toàn bộ các đợt đã hết hạn
+        const list = [];
+        for (const [, campRows] of rawCampMap.entries()) {
+          const allExpired = campRows.every((ev) => {
+            const en = parseVnDateMs(ev.endDate);
+            return en > 0 && nowMs > en;
+          });
+          if (allExpired) continue;
+          for (let j = 0; j < campRows.length; j++) list.push(campRows[j]);
+        }
+
+        const isFreshExternalLoad = !evInternalRender && DASH.events !== evLastServerArrayRef;
         if (list.length !== rawList.length) {
           DASH.events = list;
         }
+        evLastServerArrayRef = DASH.events;
+        if (isFreshExternalLoad) {
+          evSavedSnapshot = serializeEventsForCompare(list);
+          evSavedIds = new Set(list.map((e) => String(e.id || "")));
+        }
+
         const container = $("event-icon-groups");
         if (!container) return;
 
-        const activeConflictKeys = new Set(
-          list.filter((e) => e && e.enabled).map((e) => getEventConflictInfo(e).key)
-        );
+        // Xây Map chiến dịch + tập khóa xung đột + chia bucket theo 4 nhóm icon (O(N))
+        const activeConflictKeys = new Set();
+        const campaignMap = new Map();
+        for (let idx = 0; idx < list.length; idx++) {
+          const ev = list[idx];
+          if (ev.enabled) activeConflictKeys.add(getEventConflictInfo(ev).key);
+          const cid = getEventCampaignId(ev);
+          if (!campaignMap.has(cid)) campaignMap.set(cid, []);
+          campaignMap.get(cid).push({ ev, idx });
+        }
 
-        const curTab = Number(DASH.eventSrvTab) || 0;
-        const tabsHtml = `<div class="row-flex" id="event-srv-tabs" style="margin:0 0 12px;gap:8px;flex-wrap:wrap;align-items:center;"><span style="font-size:13px;color:var(--muted);">Xem sự kiện của:</span>` +
-          `<button class="btn btn-sm ev-srv-tab ${curTab === 0 ? "btn-gold" : ""}" data-tab="0">Tất cả server</button>` +
-          `<button class="btn btn-sm ev-srv-tab ${curTab === 1 ? "btn-gold" : ""}" data-tab="1">Server 1</button>` +
-          `<button class="btn btn-sm ev-srv-tab ${curTab === 2 ? "btn-gold" : ""}" data-tab="2">Server 2</button>` +
-          `<button class="btn btn-sm ev-srv-tab ${curTab === 3 ? "btn-gold" : ""}" data-tab="3">Server 3</button>` +
-          `<span style="font-size:12px;color:var(--muted);">Sự kiện "Mọi server" hiện ở mọi tab. Thêm sự kiện khi đang ở tab Server N thì sự kiện chỉ chạy ở Server N.</span></div>`;
-        container.innerHTML = tabsHtml + EVENT_ICON_GROUPS.map((grp) => {
-          const grpPresets = presets
-            .map((p, pIdx) => ({ p, pIdx }))
-            .filter(({ p }) => grp.match(p.moduleSub));
-          const grpEvents = list
-            .map((ev, idx) => ({ ev, idx }))
-            .filter(({ ev }) => grp.match(ev.moduleSub));
-          const activeCount = grpEvents.filter(({ ev }) => ev.enabled).length;
+        const groupCampaigns = new Map();
+        const groupPresets = new Map();
+        EVENT_ICON_GROUPS.forEach((g) => {
+          groupCampaigns.set(g.id, []);
+          groupPresets.set(g.id, []);
+        });
 
-          const subGroups = new Map();
-          grpPresets.forEach((item) => {
-            const c = item.p.category || grp.title;
-            if (!subGroups.has(c)) subGroups.set(c, []);
-            subGroups.get(c).push(item);
-          });
-          const fmtOptLabel = (p) => {
-            const cKey = getEventConflictInfo(p).key;
-            const suffix = activeConflictKeys.has(cKey) ? " (Đang bật loại này)" : "";
-            return `${showAdv ? `[${p.moduleSub}] ` : ""}${esc(p.name)}${suffix}`;
-          };
-          const optionsHtml =
-            subGroups.size > 1
-              ? Array.from(subGroups.entries())
-                  .map(
-                    ([cat, items]) =>
-                      `<optgroup label="${esc(cat)}">${items
-                        .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
-                        .join("")}</optgroup>`
-                  )
-                  .join("")
-              : grpPresets
-                  .map(({ p, pIdx }) => `<option value="${pIdx}">${fmtOptLabel(p)}</option>`)
-                  .join("");
-
-          const welfareRefHtml = (ev) => {
-            const ms = Number(ev.moduleSub);
-            if (!Number.isFinite(ms) || ms < 4413 || ms > 4420) return "";
-            const hint =
-              ms === 4416 || ms === 4417
-                ? "% giá phải trả, vd 50 = nửa giá"
-                : ms === 4418 || ms === 4419
-                  ? "Phẩm chất có thể bạo kích, vd 10,15,20"
-                  : "Số lần nhân/ % tổng (để trống = mặc định)";
-            const placeholder =
-              ms === 4416 || ms === 4417
-                ? "50"
-                : ms === 4418 || ms === 4419
-                  ? "10,15,20"
-                  : ms === 4415
-                    ? "150"
-                    : "2";
-            return `<div style="margin-top:4px;font-size:11px;color:var(--muted);"><label>Tham số: <input type="text" class="ev-ref" value="${esc(ev.refNum ?? "")}" placeholder="${placeholder}" style="width:150px;margin-top:4px;" title="${esc(hint)}"></label><div style="font-size:10px;opacity:0.85;">${esc(hint)}</div></div>`;
-          };
-
-          const rowsHtml = grpEvents
-            .map(
-              ({ ev, idx }) => `<tr class="ev-row" data-idx="${idx}" data-srv="${Number(ev.serverId) || 0}">
-                <td><label class="switch"><input type="checkbox" class="ev-en" ${ev.enabled ? "checked" : ""}><span class="slider"></span></label></td>
-                <td>${eventStatusBadge(ev)}</td>
-                <td>
-                  <input type="text" class="ev-name" value="${esc(ev.name)}" style="min-width:210px;">
-                  <span class="badge ${Number(ev.serverId) ? "ok" : ""}" style="margin-left:6px;">${Number(ev.serverId) ? "Chỉ Server " + Number(ev.serverId) : "Mọi server"}</span>
-                  <div class="adv-only" style="font-size:11px;color:var(--muted);margin-top:4px;">Mã: ${ev.moduleSub} • Đợt: ${ev.activityEnumId}</div>
-                  ${welfareRefHtml(ev)}
-                </td>
-                <td><select class="ev-srv" style="width:92px;"><option value="0" ${!Number(ev.serverId) ? "selected" : ""}>Tất cả</option><option value="1" ${Number(ev.serverId) === 1 ? "selected" : ""}>S1</option><option value="2" ${Number(ev.serverId) === 2 ? "selected" : ""}>S2</option><option value="3" ${Number(ev.serverId) === 3 ? "selected" : ""}>S3</option></select></td>
-                <td class="adv-only"><input type="number" class="ev-mod" value="${ev.moduleSub}" style="width:76px;"></td>
-                <td class="adv-only"><input type="number" class="ev-aid" value="${ev.activityId}" style="width:76px;"></td>
-                <td class="adv-only"><input type="number" class="ev-eid" value="${ev.activityEnumId}" style="width:68px;"></td>
-                <td><input type="text" class="ev-start" value="${esc(ev.startDate)}" style="width:152px;"></td>
-                <td><input type="text" class="ev-end" value="${esc(ev.endDate)}" style="width:152px;"></td>
-                <td style="white-space:nowrap;">
-                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="7">+7d</button>
-                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="30">+30d</button>
-                  <button class="btn btn-xs ev-ext" data-idx="${idx}" data-days="0">2099</button>
-                </td>
-                <td class="adv-only"><input type="number" class="ev-xssx" value="${ev.xssx || idx + 1}" style="width:54px;"></td>
-                <td><button class="btn btn-sm btn-danger ev-del" data-idx="${idx}">Xóa</button></td>
-              </tr>`
-            )
-            .join("");
-
-          return `<div class="card">
-            <div class="card-header">
-              <div>
-                <h3 style="margin:0;">${ico(grp.icon || "calendar", "ico-md")} ${esc(grp.title)} <span class="badge ${activeCount > 0 ? "ok" : ""}" style="margin-left:6px;">${activeCount} đang mở</span></h3>
-                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${grp.desc}</div>
-              </div>
-              <div class="row-flex">
-                <select class="grp-preset-sel" data-grp="${grp.id}" style="width:280px;">${optionsHtml}</select>
-                <button class="btn btn-sm btn-gold grp-add-btn" data-grp="${grp.id}">+ Thêm</button>
-              </div>
-            </div>
-            ${
-              grpEvents.length === 0
-                ? `<div style="font-size:13px;color:var(--muted);padding:8px 4px;">Chưa có sự kiện nào trong mục này. Chọn ở ô trên rồi bấm <strong>+ Thêm</strong>.</div>`
-                : `<div class="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Bật</th>
-                          <th>Trạng Thái</th>
-                          <th>Tên Sự Kiện</th>
-                          <th>Server</th>
-                          <th class="adv-only">ModuleSub</th>
-                          <th class="adv-only">ActivityId</th>
-                          <th class="adv-only">EnumId</th>
-                          <th>Bắt Đầu (UTC+7)</th>
-                          <th>Kết Thúc (UTC+7)</th>
-                          <th>Gia Hạn Nhanh</th>
-                          <th class="adv-only">Thứ Tự</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody>${rowsHtml}</tbody>
-                    </table>
-                  </div>`
+        for (let pIdx = 0; pIdx < presets.length; pIdx++) {
+          const p = presets[pIdx];
+          for (let gIdx = 0; gIdx < EVENT_ICON_GROUPS.length; gIdx++) {
+            const grp = EVENT_ICON_GROUPS[gIdx];
+            if (grp.match(p.moduleSub)) {
+              groupPresets.get(grp.id).push({ p, pIdx });
+              break;
             }
-          </div>`;
-        }).join("");
+          }
+        }
 
-        $("events-live-preview").textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
-
-        const applyTab = () => {
-          const t = Number(DASH.eventSrvTab) || 0;
-          container.querySelectorAll("tr.ev-row").forEach((tr) => {
-            const s = Number(tr.dataset.srv) || 0;
-            tr.style.display = (t === 0 || s === 0 || s === t) ? "" : "none";
+        for (const [campaignId, entries] of campaignMap.entries()) {
+          entries.sort((a, b) => {
+            const diff = parseVnDateMs(a.ev.startDate) - parseVnDateMs(b.ev.startDate);
+            return diff !== 0 ? diff : a.idx - b.idx;
           });
-          container.querySelectorAll(".ev-srv-tab").forEach((b) => {
-            b.classList.toggle("btn-gold", Number(b.dataset.tab) === t);
-          });
-        };
-        applyTab();
-        container.querySelectorAll(".ev-srv-tab").forEach((b) => b.addEventListener("click", () => {
-          DASH.eventSrvTab = Number(b.dataset.tab) || 0;
-          applyTab();
-        }));
-        container.querySelectorAll(".ev-srv").forEach((sel) => sel.addEventListener("change", () => {
-          DASH.events = collectEventsFromDom();
-          renderEvents();
-        }));
+          const headSub = entries[0].ev.moduleSub;
+          for (let gIdx = 0; gIdx < EVENT_ICON_GROUPS.length; gIdx++) {
+            const grp = EVENT_ICON_GROUPS[gIdx];
+            if (grp.match(headSub)) {
+              groupCampaigns.get(grp.id).push({ campaignId, entries });
+              break;
+            }
+          }
+        }
 
-        container.querySelectorAll(".ev-en").forEach((chk) => {
-          chk.addEventListener("change", () => {
-            const tr = chk.closest("tr.ev-row");
-            const rowIdx = Number(tr?.dataset.idx);
+        const keysByEvent = (DASH && DASH.eventPhaseRewardKeys) || {};
+        container.innerHTML = EVENT_ICON_GROUPS.map((grp) =>
+          renderEventGroup(
+            grp,
+            groupCampaigns.get(grp.id) || [],
+            groupPresets.get(grp.id) || [],
+            activeConflictKeys,
+            showAdv,
+            nowMs,
+            keysByEvent
+          )
+        ).join("");
+        container.dataset.rendered = "1";
+
+        const liveBox = $("events-live-preview");
+        if (liveBox) {
+          liveBox.textContent = JSON.stringify(DASH.activeTimedActivityOpenInfo || {}, null, 2);
+        }
+
+        applyEventServerTabFilter();
+        updateEvUnsavedBadge();
+
+        if (!evPhaseMetaLoaded && !evPhaseMetaLoading) {
+          fetchEventPhaseRewardMeta(false);
+        }
+
+        container.querySelectorAll(".ev-srv").forEach((sel) => {
+          sel.addEventListener("change", () => {
+            const card = sel.closest(".ev-card");
+            const oldCid = card?.dataset.cid || "";
+            const newSrv = Number(sel.value) || 0;
             const current = collectEventsFromDom();
-            const ev = current[rowIdx];
-            if (!ev) return;
-            if (chk.checked) {
-              const hit = findEnabledEventConflict(current, ev, rowIdx);
-              if (hit) {
-                chk.checked = false;
-                ev.enabled = false;
-                toast(
-                  `Chỉ được bật tối đa 1 sự kiện "${hit.info.label}" cùng lúc! Đang bật: "${hit.conflict.name}". Hãy tắt sự kiện cũ trước.`,
-                  "err"
-                );
-                return;
+            for (let i = 0; i < current.length; i++) {
+              if (getEventCampaignId(current[i]) === oldCid) {
+                current[i].serverId = newSrv;
+                if (/^s\d+-\d+-\d+$/.test(oldCid)) {
+                  current[i].campaignId = getDefaultCampaignId(current[i]);
+                }
               }
             }
             DASH.events = current;
+            evInternalRender = true;
             renderEvents();
+            evInternalRender = false;
+          });
+        });
+
+        container.querySelectorAll(".ev-camp-en").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const card = chk.closest(".ev-card");
+            const cid = card?.dataset.cid || "";
+            const current = collectEventsFromDom();
+            const campIdxSet = new Set();
+            const campIndices = [];
+            for (let i = 0; i < current.length; i++) {
+              if (getEventCampaignId(current[i]) === cid) {
+                campIdxSet.add(i);
+                campIndices.push(i);
+                current[i].enabled = chk.checked;
+              }
+            }
+            if (chk.checked) {
+              for (const rowIdx of campIndices) {
+                const hit = findEnabledEventConflict(current, current[rowIdx], rowIdx, campIdxSet);
+                if (hit) {
+                  chk.checked = false;
+                  campIndices.forEach((i) => { current[i].enabled = false; });
+                  showEventConflictToast({
+                    candidate: current[rowIdx],
+                    conflict: hit.conflict,
+                    info: hit.info,
+                    onMakeNextPhase: () => {
+                      const fresh = collectEventsFromDom();
+                      const freshIndices = [];
+                      for (let k = 0; k < fresh.length; k++) {
+                        if (getEventCampaignId(fresh[k]) === cid) freshIndices.push(k);
+                      }
+                      const confItem = fresh.find((e) => e.id === hit.conflict.id) || hit.conflict;
+                      scheduleAsNextPhaseAfterConflict(fresh, freshIndices, confItem);
+                    },
+                  });
+                  return;
+                }
+              }
+            }
+            DASH.events = current;
+            evInternalRender = true;
+            renderEvents();
+            evInternalRender = false;
           });
         });
 
         container.querySelectorAll(".grp-add-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
-            DASH.events = collectEventsFromDom();
             const sel = container.querySelector(`.grp-preset-sel[data-grp="${btn.dataset.grp}"]`);
-            const preset = (DASH.eventPresets || [])[Number(sel?.value)] || {};
-            const pSub = Number(preset.moduleSub) || 4401;
-            const pAid = Number(preset.activityId) || pSub;
-            const pEid = Number(preset.activityEnumId) || 1;
-            const now = new Date();
-            const end = new Date(now.getTime() + 7 * 86400 * 1000);
-            const startDate = fmtDateLocal(now);
-            const endDate = fmtDateLocal(end);
-            const candidate = {
-              moduleSub: pSub,
-              activityId: pAid,
-              activityEnumId: pEid,
-              name: preset.name,
-              startDate,
-              endDate,
-              serverId: Number(DASH.eventSrvTab) || 0,
-            };
-            const exactDup = DASH.events.find(
-              (e) =>
-                Number(e.moduleSub) === pSub &&
-                Number(e.activityId) === pAid &&
-                Number(e.activityEnumId) === pEid &&
-                eventTimeRangesOverlap(e, candidate)
-            );
-            if (exactDup) {
-              toast(`Sự kiện "${preset.name || exactDup.name}" đã có trong danh sách trùng khung giờ!`, "err");
-              return;
-            }
-            const hit = findEnabledEventConflict(DASH.events, candidate);
-            DASH.events.push({
-              id: `evt-${pSub}-${Date.now()}`,
-              moduleSub: pSub,
-              activityId: pAid,
-              activityEnumId: pEid,
-              name: preset.name || "Sự Kiện Mới",
-              startDate,
-              endDate,
-              xssx: DASH.events.length + 1,
-              serverId: Number(DASH.eventSrvTab) || 0,
-              enabled: !hit,
-            });
-            renderEvents();
-            if (hit) {
-              toast(
-                `Đã thêm "${preset.name}" ở trạng thái TẮT vì "${hit.conflict.name}" đang bật (chỉ được bật 1 sự kiện "${hit.info.label}" cùng lúc).`
-              );
-            }
+            const preset = (DASH.eventPresets || [])[Number(sel?.value)];
+            if (!preset) return;
+            addPresetEvent(preset);
           });
+        });
+
+        container.querySelectorAll(".ev-add-phase").forEach((btn) => {
+          btn.addEventListener("click", () => addNextPhaseForCampaign(btn.dataset.cid || ""));
+        });
+
+        container.querySelectorAll(".ev-dup-phase").forEach((btn) => {
+          btn.addEventListener("click", () => addNextPhaseForCampaign(btn.dataset.cid || "", Number(btn.dataset.idx)));
         });
 
         container.querySelectorAll(".ev-ext").forEach((b) => {
           b.addEventListener("click", () => {
-            DASH.events = collectEventsFromDom();
+            const current = collectEventsFromDom();
+            const cid = b.dataset.cid || "";
             const idx = Number(b.dataset.idx);
-            const ev = DASH.events[idx];
+            const ev = current[idx];
             if (!ev) return;
             const days = Number(b.dataset.days);
+            const campIndices = [];
+            for (let i = 0; i < current.length; i++) {
+              if (getEventCampaignId(current[i]) === cid) campIndices.push(i);
+            }
             if (days === 0) {
               ev.endDate = "2099-12-31 23:59:59";
-            } else {
+            } else if (campIndices.length <= 1) {
               const now = new Date();
               ev.startDate = fmtDateLocal(now);
               ev.endDate = fmtDateLocal(new Date(now.getTime() + days * 86400 * 1000));
+            } else {
+              const stMs = parseVnDateMs(ev.startDate);
+              const enMs = parseVnDateMs(ev.endDate);
+              const baseMs = enMs > 0 && enMs < EV_INF_THRESHOLD_MS ? Math.max(enMs, stMs, Date.now()) : Math.max(stMs, Date.now());
+              ev.endDate = fmtVnDateFromMs(baseMs + days * 86400 * 1000);
             }
-            const hit = findEnabledEventConflict(DASH.events, ev, idx);
+
+            const campIdxSet = new Set(campIndices);
+            const hit = findEnabledEventConflict(current, ev, idx, campIdxSet);
             if (hit) {
               ev.enabled = false;
+              DASH.events = current;
+              evInternalRender = true;
               renderEvents();
-              toast(
-                `Đã gia hạn thời gian, nhưng không thể tự bật vì "${hit.conflict.name}" đang bật (chỉ được bật 1 "${hit.info.label}" cùng lúc).`,
-                "err"
-              );
+              evInternalRender = false;
+              showEventConflictToast({
+                candidate: ev,
+                conflict: hit.conflict,
+                info: hit.info,
+                onMakeNextPhase: () => {
+                  const fresh = collectEventsFromDom();
+                  const freshIdx = fresh.findIndex((e) => e.id === ev.id);
+                  const confItem = fresh.find((e) => e.id === hit.conflict.id) || hit.conflict;
+                  if (freshIdx >= 0) scheduleAsNextPhaseAfterConflict(fresh, [freshIdx], confItem);
+                },
+              });
               return;
             }
             ev.enabled = true;
+            DASH.events = current;
+            evInternalRender = true;
             renderEvents();
+            evInternalRender = false;
           });
         });
 
-        container.querySelectorAll(".ev-del").forEach((b) => {
+        container.querySelectorAll(".ev-del-phase").forEach((b) => {
           b.addEventListener("click", () => {
-            DASH.events = collectEventsFromDom();
-            DASH.events.splice(Number(b.dataset.idx), 1);
+            const current = collectEventsFromDom();
+            const idx = Number(b.dataset.idx);
+            const ev = current[idx];
+            if (!ev) return;
+            const customKeys = (DASH.eventPhaseRewardKeys && DASH.eventPhaseRewardKeys[ev.id]) || [];
+            if (customKeys.length > 0 && !window.confirm(`Đợt "${ev.phaseLabel || "này"}" đang có ${customKeys.length} bảng quà riêng. Bạn có chắc muốn xóa?`)) {
+              return;
+            }
+            evPendingPhaseCopies.delete(ev.id);
+            current.splice(idx, 1);
+            DASH.events = current;
+            evInternalRender = true;
             renderEvents();
+            evInternalRender = false;
+          });
+        });
+
+        container.querySelectorAll(".ev-del-camp").forEach((b) => {
+          b.addEventListener("click", () => {
+            const cid = b.dataset.cid || "";
+            const current = collectEventsFromDom();
+            const targets = current.filter((e) => getEventCampaignId(e) === cid);
+            if (targets.length === 0) return;
+            if (targets.length > 1 && !window.confirm(`Xóa toàn bộ "${targets[0].name}" gồm ${targets.length} đợt?`)) {
+              return;
+            }
+            targets.forEach((e) => evPendingPhaseCopies.delete(e.id));
+            DASH.events = current.filter((e) => getEventCampaignId(e) !== cid);
+            evInternalRender = true;
+            renderEvents();
+            evInternalRender = false;
+          });
+        });
+
+        container.querySelectorAll(".ev-edit-phase-rw").forEach((b) => {
+          b.addEventListener("click", () => {
+            const current = collectEventsFromDom();
+            const idx = Number(b.dataset.idx);
+            const ev = current[idx];
+            if (!ev) return;
+            if (!evSavedIds.has(String(ev.id || "")) || evPendingPhaseCopies.has(ev.id)) {
+              toast("Hãy bấm Lưu tất cả thay đổi trước khi sửa quà của đợt này.", "err");
+              return;
+            }
+            window.ER_PHASE_CONTEXT = {
+              eventId: ev.id,
+              eventName: ev.name,
+              phaseLabel: ev.phaseLabel || `Đợt ${ev.phaseNo || 1}`,
+              moduleSub: Number(ev.moduleSub) || 0,
+              serverId: Number(ev.serverId) || 0,
+              startDate: ev.startDate,
+              endDate: ev.endDate,
+            };
+            if (typeof activateTab === "function") {
+              activateTab("eventrewards");
+            } else {
+              document.querySelector('.nav-btn[data-tab="eventrewards"]')?.click();
+            }
+            window.__erReload?.();
+          });
+        });
+
+        container.querySelectorAll(".ev-copy-phase-rw").forEach((b) => {
+          b.addEventListener("click", () => {
+            const current = collectEventsFromDom();
+            const idx = Number(b.dataset.idx);
+            const srcEv = current[idx];
+            if (!srcEv) return;
+            if (!evSavedIds.has(String(srcEv.id || "")) || hasUnsavedEventChanges()) {
+              toast("Hãy bấm Lưu tất cả thay đổi trước khi chép quà giữa các đợt.", "err");
+              return;
+            }
+            openPhaseRewardCopyModal(srcEv, current);
+          });
+        });
+
+        container.querySelectorAll(".ev-copy-camp").forEach((b) => {
+          b.addEventListener("click", () => {
+            openServerCopyModal([b.dataset.cid || ""]);
+          });
+        });
+
+        container.querySelectorAll("input, select").forEach((el) => {
+          el.addEventListener("input", updateEvUnsavedBadge);
+          el.addEventListener("change", updateEvUnsavedBadge);
+        });
+      }
+
+      function renderQuickAddMenu(query = "") {
+        const listEl = $("ev-quick-add-list");
+        if (!listEl) return;
+        const presets = DASH.eventPresets || [];
+        const q = String(query || "").trim().toLowerCase();
+        const showAdv = document.body.classList.contains("adv-mode");
+        const activeConflictKeys = new Set(
+          (DASH.events || []).filter((e) => e && e.enabled).map((e) => getEventConflictInfo(e).key)
+        );
+        const sections = EVENT_ICON_GROUPS.map((grp) => {
+          const items = [];
+          for (let i = 0; i < presets.length; i++) {
+            const p = presets[i];
+            if (!grp.match(p.moduleSub)) continue;
+            const hay = `${p.name || ""} ${p.category || ""} ${p.moduleSub || ""}`.toLowerCase();
+            if (q && !hay.includes(q)) continue;
+            items.push({ p, idx: i });
+          }
+          if (items.length === 0) return "";
+          const btns = items
+            .map(({ p, idx }) => {
+              const isOn = activeConflictKeys.has(getEventConflictInfo(p).key);
+              return `<button type="button" class="ev-qa-item" data-pidx="${idx}">
+                <span>${showAdv ? `[${Number(p.moduleSub) || 0}] ` : ""}${esc(p.name)}</span>
+                ${isOn ? '<span class="badge ok">Đang bật</span>' : ""}
+              </button>`;
+            })
+            .join("");
+          return `<div class="ev-qa-group"><div class="ev-qa-group-title">${esc(grp.title)}</div>${btns}</div>`;
+        }).filter(Boolean).join("");
+        listEl.innerHTML = sections || '<div class="ev-empty-msg">Không tìm thấy sự kiện phù hợp.</div>';
+        listEl.querySelectorAll(".ev-qa-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = (DASH.eventPresets || [])[Number(btn.dataset.pidx)];
+            closeQuickAddMenu();
+            if (p) addPresetEvent(p);
           });
         });
       }
 
+      function closeQuickAddMenu() {
+        const menu = $("ev-quick-add-menu");
+        const btn = $("btn-ev-quick-add");
+        if (menu) menu.hidden = true;
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+
+      function openServerCopyModal(preselectedCids = null) {
+        if (hasUnsavedEventChanges()) {
+          toast('Bạn có thay đổi chưa lưu. Hãy bấm "Lưu tất cả thay đổi" trước khi sao chép sang máy chủ khác.', "err");
+          return;
+        }
+        const modal = $("ev-copy-modal");
+        const body = $("ev-copy-modal-body");
+        const title = $("ev-copy-modal-title");
+        if (!modal || !body) return;
+
+        const list = Array.isArray(DASH.events) ? DASH.events : [];
+        const curTab = Number(DASH.eventSrvTab) || 0;
+        const campMap = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const ev = list[i];
+          if (!ev) continue;
+          const cid = getEventCampaignId(ev);
+          if (!campMap.has(cid)) campMap.set(cid, []);
+          campMap.get(cid).push(ev);
+        }
+
+        const campaigns = Array.from(campMap.entries())
+          .map(([cid, phases]) => ({ cid, head: phases[0], count: phases.length }))
+          .filter((c) => {
+            if (Array.isArray(preselectedCids) && preselectedCids.length > 0) {
+              return preselectedCids.includes(c.cid);
+            }
+            const s = Number(c.head.serverId) || 0;
+            return curTab === 0 || s === 0 || s === curTab;
+          });
+
+        if (campaigns.length === 0) {
+          toast("Không có sự kiện nào trong tab máy chủ hiện tại để sao chép.", "warn");
+          return;
+        }
+
+        const isSingle = Array.isArray(preselectedCids) && preselectedCids.length === 1;
+        if (title) {
+          title.textContent = isSingle
+            ? `Sao chép sự kiện "${campaigns[0].head.name}"`
+            : "Sao chép sự kiện sang máy chủ khác";
+        }
+
+        const srcSrv = isSingle ? (Number(campaigns[0].head.serverId) || 0) : curTab;
+        const hasGlobalInitial = campaigns.some((c) => (Number(c.head.serverId) || 0) === 0);
+        const targetServers = [1, 2, 3];
+        const campChecksHtml = isSingle
+          ? `<div class="callout callout-gold" style="margin-bottom:12px;"><div>Sẽ sao chép toàn bộ <strong>${campaigns[0].count} đợt</strong> cùng quà riêng của sự kiện <strong>${esc(campaigns[0].head.name)}</strong>.</div></div>`
+          : `<div class="ev-copy-section">
+              <div class="ev-copy-sec-head">
+                <strong>Chọn sự kiện cần sao chép (${campaigns.length})</strong>
+                <button type="button" class="btn btn-xs" id="ev-copy-toggle-all">Bỏ chọn / Chọn tất cả</button>
+              </div>
+              <div class="ev-copy-camp-list">
+                ${campaigns.map((c) => `<label class="ev-check-item">
+                  <input type="checkbox" class="ev-copy-ev-chk" value="${esc(c.head.id || "")}" data-srv="${Number(c.head.serverId) || 0}" checked>
+                  <span>${esc(c.head.name)} <span class="badge">${c.count} đợt</span> <span class="badge ${Number(c.head.serverId) ? "ok" : ""}">${Number(c.head.serverId) ? "Server " + Number(c.head.serverId) : "Mọi server"}</span></span>
+                </label>`).join("")}
+              </div>
+            </div>`;
+
+        body.innerHTML = `${campChecksHtml}
+          <div class="ev-copy-section">
+            <div class="ev-copy-sec-head"><strong>Chọn máy chủ đích</strong></div>
+            <div class="row-flex">
+              ${targetServers.map((sid) => `<label class="ev-check-pill">
+                <input type="checkbox" class="ev-copy-srv-chk" value="${sid}" ${srcSrv !== sid ? "checked" : ""}>
+                <span>Server ${sid}${srcSrv === sid ? " (nguồn)" : ""}</span>
+              </label>`).join("")}
+            </div>
+          </div>
+          <div class="ev-copy-section" id="ev-copy-split-wrap"${hasGlobalInitial ? "" : " hidden"}>
+            <label class="ev-check-item">
+              <input type="checkbox" id="ev-copy-split" ${hasGlobalInitial ? "checked" : ""}>
+              <span>
+                <strong>Tách riêng cho từng máy chủ</strong> (bắt buộc khi sự kiện đang là "Mọi server")<br>
+                <span class="ev-ref-hint">Mỗi máy chủ sẽ có bản sự kiện riêng để cấu hình quà khác nhau; bản "Mọi server" cũ sẽ được gỡ.</span>
+              </span>
+            </label>
+          </div>
+          <div class="ev-copy-section">
+            <div class="ev-copy-sec-head"><strong>Chế độ sao chép</strong></div>
+            <label class="ev-check-item">
+              <input type="radio" name="ev-copy-mode" value="replace" checked>
+              <span><strong>Ghi đè</strong> sự kiện cùng loại ở máy chủ đích (khuyên dùng)</span>
+            </label>
+            <label class="ev-check-item">
+              <input type="radio" name="ev-copy-mode" value="append">
+              <span><strong>Thêm mới</strong> (giữ nguyên các sự kiện đang có ở máy chủ đích)</span>
+            </label>
+          </div>`;
+
+        const syncSplitOption = () => {
+          const splitWrap = $("ev-copy-split-wrap");
+          const splitChk = $("ev-copy-split");
+          if (!splitWrap || !splitChk) return;
+          const hasGlobal = isSingle
+            ? hasGlobalInitial
+            : Array.from(body.querySelectorAll(".ev-copy-ev-chk:checked")).some((c) => Number(c.dataset.srv) === 0);
+          const wasHidden = splitWrap.hidden;
+          splitWrap.hidden = !hasGlobal;
+          if (!hasGlobal) splitChk.checked = false;
+          else if (wasHidden) splitChk.checked = true;
+        };
+
+        body.querySelectorAll(".ev-copy-ev-chk").forEach((chk) => {
+          chk.addEventListener("change", syncSplitOption);
+        });
+
+        const toggleAllBtn = $("ev-copy-toggle-all");
+        if (toggleAllBtn) {
+          toggleAllBtn.addEventListener("click", () => {
+            const chks = Array.from(body.querySelectorAll(".ev-copy-ev-chk"));
+            const allChecked = chks.every((c) => c.checked);
+            chks.forEach((c) => { c.checked = !allChecked; });
+            syncSplitOption();
+          });
+        }
+
+        evCopyModalState = {
+          isSingle,
+          singleEventId: campaigns[0].head.id || "",
+          singleIsGlobal: (Number(campaigns[0].head.serverId) || 0) === 0,
+        };
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeServerCopyModal() {
+        const modal = $("ev-copy-modal");
+        if (!modal) return;
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        evCopyModalState = null;
+      }
+
+      function openPhaseRewardCopyModal(srcEv, list) {
+        const modal = $("ev-phase-copy-modal");
+        const body = $("ev-phase-copy-body");
+        const title = $("ev-phase-copy-title");
+        if (!modal || !body) return;
+
+        const srcSub = Number(srcEv.moduleSub) || 0;
+        const srcTables = getTablesForSub(srcSub).join(",");
+        const targets = (list || []).filter((e) => {
+          if (!e || e.id === srcEv.id) return false;
+          if (!evSavedIds.has(String(e.id || ""))) return false;
+          return getTablesForSub(e.moduleSub).join(",") === srcTables && srcTables.length > 0;
+        });
+
+        if (targets.length === 0) {
+          toast("Chưa có đợt khác đã lưu cùng loại bảng quà để chép sang.", "warn");
+          return;
+        }
+
+        const srcLabel = String(srcEv.phaseLabel || "").trim() || `Đợt ${srcEv.phaseNo || 1}`;
+        if (title) title.textContent = `Chép quà từ "${srcEv.name} — ${srcLabel}"`;
+
+        const srcCid = getEventCampaignId(srcEv);
+        targets.sort((a, b) => {
+          const sameA = getEventCampaignId(a) === srcCid ? 0 : 1;
+          const sameB = getEventCampaignId(b) === srcCid ? 0 : 1;
+          if (sameA !== sameB) return sameA - sameB;
+          return parseVnDateMs(a.startDate) - parseVnDateMs(b.startDate);
+        });
+
+        body.innerHTML = `<div class="ev-copy-section">
+          <div class="ev-copy-sec-head"><strong>Chọn đợt đích sẽ nhận bản sao bộ quà</strong></div>
+          <div class="ev-copy-camp-list">
+            ${targets.map((t) => {
+              const tLabel = String(t.phaseLabel || "").trim() || `Đợt ${t.phaseNo || 1}`;
+              const sameCamp = getEventCampaignId(t) === srcCid;
+              return `<label class="ev-check-item">
+                <input type="checkbox" class="ev-phase-copy-target" value="${esc(t.id)}" ${sameCamp ? "checked" : ""}>
+                <span><strong>${esc(t.name)}</strong> — ${esc(tLabel)} <span class="ev-ref-hint">(${esc(fmtVnShort(t.startDate))} → ${esc(fmtVnShort(t.endDate))})</span></span>
+              </label>`;
+            }).join("")}
+          </div>
+        </div>`;
+
+        evPhaseCopyState = { sourceId: srcEv.id };
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closePhaseRewardCopyModal() {
+        const modal = $("ev-phase-copy-modal");
+        if (!modal) return;
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        evPhaseCopyState = null;
+      }
+
+      function collectEventsFromDom(opts = {}) {
+        const container = $("event-icon-groups");
+        if (!container) return Array.isArray(DASH.events) ? DASH.events.slice() : [];
+        const cards = Array.from(container.querySelectorAll(".ev-card"));
+        const origById = new Map();
+        const dashArr = Array.isArray(DASH.events) ? DASH.events : [];
+        for (let i = 0; i < dashArr.length; i++) {
+          if (dashArr[i] && dashArr[i].id) origById.set(String(dashArr[i].id), dashArr[i]);
+        }
+
+        const result = [];
+        const invalidDates = [];
+        let seq = 0;
+
+        for (let c = 0; c < cards.length; c++) {
+          const card = cards[c];
+          const enabled = Boolean(card.querySelector(".ev-camp-en")?.checked);
+          const name = (card.querySelector(".ev-name")?.value || "").trim();
+          const serverId = Number(card.querySelector(".ev-srv")?.value) || 0;
+          const moduleSub = Number(card.querySelector(".ev-mod")?.value) || Number(card.dataset.sub) || 9300;
+          const activityId = Number(card.querySelector(".ev-aid")?.value) || moduleSub;
+          const activityEnumId = Number(card.querySelector(".ev-eid")?.value) || 1;
+          const baseXssx = Number(card.querySelector(".ev-xssx")?.value) || 0;
+          const cidRaw = (card.querySelector(".ev-cid-input")?.value || card.dataset.cid || "").trim();
+          const campaignId = cidRaw || `s${serverId}-${moduleSub}-${activityEnumId}`;
+
+          const phaseRows = Array.from(card.querySelectorAll(".ev-phase-row"));
+          for (let p = 0; p < phaseRows.length; p++) {
+            const row = phaseRows[p];
+            seq++;
+            const origIdx = Number(row.dataset.idx);
+            const rowId = row.dataset.id || "";
+            const origEv = (rowId && origById.get(rowId)) || dashArr[origIdx] || {};
+            const phaseNo = p + 1;
+            const phaseLabel = ((row.querySelector(".ev-phase-label")?.value || "").trim() || `Đợt ${phaseNo}`).slice(0, 24);
+            const startInp = row.querySelector(".ev-start");
+            const endInp = row.querySelector(".ev-end");
+            const startParsed = fromLocalInput(startInp?.value || "", startInp?.dataset.prev || origEv.startDate || "");
+            const endParsed = fromLocalInput(endInp?.value || "", endInp?.dataset.prev || origEv.endDate || "");
+            if (!startParsed.ok || !endParsed.ok) {
+              invalidDates.push(`${name || "Sự kiện"} (${phaseLabel})`);
+            }
+            const refInp = row.querySelector(".ev-ref");
+            const refNum = refInp ? refInp.value.trim() : String(origEv.refNum ?? "");
+            result.push({
+              id: rowId || origEv.id || genEventId(moduleSub),
+              enabled,
+              moduleSub,
+              activityId,
+              activityEnumId,
+              name,
+              serverId,
+              startDate: startParsed.value,
+              endDate: endParsed.value,
+              xssx: baseXssx ? baseXssx + p : Number(row.dataset.xssx) || seq,
+              refNum,
+              campaignId,
+              phaseNo,
+              phaseLabel,
+            });
+          }
+        }
+
+        if (opts && opts.reportMeta) {
+          opts.reportMeta.invalidDates = invalidDates;
+        }
+        return result;
+      }
+
+      function normalizeCampaignPhasesBeforeSave(list) {
+        const byCamp = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const ev = list[i];
+          const cid = getEventCampaignId(ev);
+          ev.campaignId = cid;
+          if (!byCamp.has(cid)) byCamp.set(cid, []);
+          byCamp.get(cid).push(ev);
+        }
+
+        const adjusted = [];
+        for (const [, phases] of byCamp.entries()) {
+          if (phases.length > EV_MAX_PHASES) {
+            return { error: `Sự kiện "${phases[0].name || ""}" có ${phases.length} đợt, vượt giới hạn tối đa ${EV_MAX_PHASES} đợt.` };
+          }
+          phases.sort((a, b) => parseVnDateMs(a.startDate) - parseVnDateMs(b.startDate));
+          let campTouched = false;
+          for (let i = 1; i < phases.length; i++) {
+            const prev = phases[i - 1];
+            const curr = phases[i];
+            const prevStart = parseVnDateMs(prev.startDate);
+            const prevEnd = parseVnDateMs(prev.endDate);
+            const currStart = parseVnDateMs(curr.startDate);
+            const currEnd = parseVnDateMs(curr.endDate);
+            if (currStart > 0 && (prevEnd <= 0 || prevEnd >= currStart)) {
+              const cutEnd = currStart - 1000;
+              if (prevStart > 0 && cutEnd >= prevStart) {
+                prev.endDate = fmtVnDateFromMs(cutEnd);
+              } else if (prevEnd > 0 && prevEnd < EV_INF_THRESHOLD_MS) {
+                const dur = currEnd > currStart && currEnd < EV_INF_THRESHOLD_MS ? Math.max(86400 * 1000, currEnd - currStart) : 7 * 86400 * 1000;
+                curr.startDate = fmtVnDateFromMs(prevEnd + 1000);
+                curr.endDate = fmtVnDateFromMs(prevEnd + 1000 + dur);
+              }
+              campTouched = true;
+            }
+          }
+          for (let i = 0; i < phases.length; i++) {
+            phases[i].phaseNo = i + 1;
+            phases[i].phaseLabel = (String(phases[i].phaseLabel || "").trim() || `Đợt ${i + 1}`).slice(0, 24);
+          }
+          if (campTouched) adjusted.push(phases[0].name || "Sự kiện");
+        }
+        return { adjusted };
+      }
+
+      function fmtDateLocal(d) {
+        const ms = d instanceof Date ? d.getTime() : Number(d) || Date.now();
+        return fmtVnDateFromMs(ms).slice(0, 16) + ":00";
+      }
+
+      document.querySelectorAll("#event-srv-tabs .ev-srv-tab").forEach((b) => {
+        b.addEventListener("click", () => {
+          DASH.eventSrvTab = Number(b.dataset.tab) || 0;
+          applyEventServerTabFilter();
+        });
+      });
+
+      document.querySelectorAll('.nav-btn[data-tab="events"], .mbn-btn[data-tab="events"]').forEach((b) => {
+        b.addEventListener("click", () => {
+          fetchEventPhaseRewardMeta(true);
+        });
+      });
+
+      if ($("btn-ev-quick-add")) {
+        $("btn-ev-quick-add").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const menu = $("ev-quick-add-menu");
+          if (!menu) return;
+          const willOpen = menu.hidden;
+          menu.hidden = !willOpen;
+          $("btn-ev-quick-add").setAttribute("aria-expanded", willOpen ? "true" : "false");
+          if (willOpen) {
+            const search = $("ev-quick-add-search");
+            if (search) search.value = "";
+            renderQuickAddMenu("");
+            if (search) search.focus();
+          }
+        });
+      }
+
+      if ($("ev-quick-add-search")) {
+        $("ev-quick-add-search").addEventListener("input", (e) => {
+          renderQuickAddMenu(e.target.value);
+        });
+      }
+
+      document.addEventListener("click", (e) => {
+        const wrap = $("ev-quick-add-wrap");
+        if (wrap && !wrap.contains(e.target)) closeQuickAddMenu();
+      });
+
+      if ($("btn-ev-copy-server")) {
+        $("btn-ev-copy-server").addEventListener("click", () => openServerCopyModal(null));
+      }
+      if ($("ev-copy-modal-close")) $("ev-copy-modal-close").addEventListener("click", closeServerCopyModal);
+      if ($("ev-copy-cancel")) $("ev-copy-cancel").addEventListener("click", closeServerCopyModal);
+      if ($("ev-copy-modal")) {
+        $("ev-copy-modal").addEventListener("click", (e) => {
+          if (e.target === $("ev-copy-modal")) closeServerCopyModal();
+        });
+      }
+      if ($("ev-copy-confirm")) {
+        $("ev-copy-confirm").addEventListener("click", () => {
+          if (!evCopyModalState) return;
+          const body = $("ev-copy-modal-body");
+          const eventIds = evCopyModalState.isSingle
+            ? [evCopyModalState.singleEventId]
+            : Array.from(body.querySelectorAll(".ev-copy-ev-chk:checked")).map((c) => c.value);
+          const toServerIds = Array.from(body.querySelectorAll(".ev-copy-srv-chk:checked")).map((c) => Number(c.value));
+          const mode = body.querySelector('input[name="ev-copy-mode"]:checked')?.value || "replace";
+          const splitWrap = $("ev-copy-split-wrap");
+          const splitChk = $("ev-copy-split");
+          const splitGlobal = Boolean(splitChk && !(splitWrap && splitWrap.hidden) && splitChk.checked);
+          const hasNonGlobal = evCopyModalState.isSingle
+            ? !evCopyModalState.singleIsGlobal
+            : Array.from(body.querySelectorAll(".ev-copy-ev-chk:checked")).some((c) => Number(c.dataset.srv) > 0);
+          if (eventIds.length === 0) {
+            toast("Hãy chọn ít nhất 1 sự kiện để sao chép.", "err");
+            return;
+          }
+          if (toServerIds.length === 0 && (!splitGlobal || hasNonGlobal)) {
+            toast("Hãy chọn ít nhất 1 máy chủ đích.", "err");
+            return;
+          }
+          withBusyButton($("ev-copy-confirm"), "Đang sao chép...", async () => {
+            const res = await api("events/copy", {
+              method: "POST",
+              body: { eventIds, toServerIds, mode, splitGlobal },
+            });
+            DASH.events = res.events || [];
+            evLastServerArrayRef = null;
+            await fetchEventPhaseRewardMeta(true);
+            closeServerCopyModal();
+            renderEvents();
+            if (typeof renderOverviewSummary === "function") renderOverviewSummary();
+            if (res.split) {
+              const srvLabel = Array.isArray(res.splitServers) && res.splitServers.length
+                ? res.splitServers.map((s) => "Server " + s).join(", ")
+                : "từng máy chủ";
+              toast(`Đã tách sự kiện thành bản riêng cho từng máy chủ (${srvLabel}, tổng ${Number(res.added) || eventIds.length} đợt)!`);
+            } else {
+              toast(`Đã sao chép xong ${Number(res.added) || eventIds.length} đợt sự kiện sang ${toServerIds.map((s) => "Server " + s).join(", ")}!`);
+            }
+          }, { errPrefix: "Lỗi sao chép sự kiện: " });
+        });
+      }
+
+      if ($("ev-phase-copy-close")) $("ev-phase-copy-close").addEventListener("click", closePhaseRewardCopyModal);
+      if ($("ev-phase-copy-cancel")) $("ev-phase-copy-cancel").addEventListener("click", closePhaseRewardCopyModal);
+      if ($("ev-phase-copy-modal")) {
+        $("ev-phase-copy-modal").addEventListener("click", (e) => {
+          if (e.target === $("ev-phase-copy-modal")) closePhaseRewardCopyModal();
+        });
+      }
+      if ($("ev-phase-copy-confirm")) {
+        $("ev-phase-copy-confirm").addEventListener("click", () => {
+          if (!evPhaseCopyState) return;
+          const body = $("ev-phase-copy-body");
+          const targetIds = Array.from(body.querySelectorAll(".ev-phase-copy-target:checked")).map((c) => c.value);
+          if (targetIds.length === 0) {
+            toast("Hãy chọn ít nhất 1 đợt đích.", "err");
+            return;
+          }
+          const sourceId = evPhaseCopyState.sourceId;
+          withBusyButton($("ev-phase-copy-confirm"), "Đang chép quà...", async () => {
+            let totalCopied = 0;
+            for (const targetId of targetIds) {
+              const res = await api("events/phase-rewards", {
+                method: "POST",
+                body: { eventId: targetId, copyFrom: sourceId },
+                lockKey: `POST:events/phase-rewards:${targetId}`,
+              });
+              totalCopied += Number(res?.copied) || 0;
+            }
+            await fetchEventPhaseRewardMeta(true);
+            closePhaseRewardCopyModal();
+            renderEvents();
+            toast(
+              totalCopied > 0
+                ? `Đã chép bộ quà sang ${targetIds.length} đợt (${totalCopied} bảng quà).`
+                : `Đã đồng bộ quà sang ${targetIds.length} đợt (đợt nguồn đang dùng quà chung).`
+            );
+          }, { errPrefix: "Lỗi chép quà đợt: " });
+        });
+      }
+
       $("btn-add-recommended").addEventListener("click", () => {
-        DASH.events = collectEventsFromDom();
+        const current = collectEventsFromDom();
         const recommendedSubs = [9300, 4409, 4412, 4426, 4427];
         const presets = DASH.eventPresets || [];
+        const curSrv = Number(DASH.eventSrvTab) || 0;
         const now = new Date();
         const end = new Date(now.getTime() + 30 * 86400 * 1000);
         const startDate = fmtDateLocal(now);
@@ -9621,11 +11412,13 @@
               activityId: p.activityId,
               activityEnumId: p.activityEnumId,
               name: p.name,
+              serverId: curSrv,
               startDate,
               endDate,
             };
             const pKey = getEventConflictInfo(p).key;
-            const alreadyExists = DASH.events.some((e) => {
+            const alreadyExists = current.some((e) => {
+              if (!eventServersOverlap(e, candidate)) return false;
               const eSub = Number(e.moduleSub);
               const eSlotKey = `${eSub}:${Number(e.activityEnumId ?? e.activityId ?? 0)}`;
               if (eSub === 9300 || Number(p.moduleSub) === 9300) {
@@ -9637,98 +11430,149 @@
               );
             });
             if (alreadyExists) continue;
-            if (findEnabledEventConflict(DASH.events, candidate)) continue;
-            DASH.events.push({
-              id: `evt-${p.moduleSub}-${pEnum}-${Date.now()}-${added}`,
+            if (findEnabledEventConflict(current, candidate)) continue;
+            current.push({
+              id: genEventId(p.moduleSub),
               moduleSub: p.moduleSub,
               activityId: p.activityId,
               activityEnumId: p.activityEnumId,
               name: p.name,
+              serverId: curSrv,
               startDate,
               endDate,
-              xssx: DASH.events.length + 1,
+              xssx: current.length + 1,
+              refNum: "",
+              campaignId: `s${curSrv}-${Number(p.moduleSub) || 0}-${pEnum}`,
+              phaseNo: 1,
+              phaseLabel: "Đợt 1",
               enabled: true,
             });
             added++;
           }
         }
+        DASH.events = current;
+        evInternalRender = true;
         renderEvents();
-        toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu Tất Cả Sự Kiện)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
+        evInternalRender = false;
+        toast(added > 0 ? `Đã thêm ${added} sự kiện khuyến nghị (nhớ bấm Lưu tất cả thay đổi)!` : "Các sự kiện khuyến nghị đều đã có sẵn.");
       });
 
-      function collectEventsFromDom() {
-        const rows = Array.from(document.querySelectorAll("#event-icon-groups tr.ev-row"));
-        rows.sort((a, b) => Number(a.dataset.idx) - Number(b.dataset.idx));
-        return rows.map((tr, i) => {
-          const origIdx = Number(tr.dataset.idx);
-          return {
-            id: (DASH.events[origIdx] && DASH.events[origIdx].id) || `evt-${Date.now()}-${i}`,
-            enabled: tr.querySelector(".ev-en").checked,
-            moduleSub: Number(tr.querySelector(".ev-mod").value) || 9300,
-            activityId: Number(tr.querySelector(".ev-aid").value) || 81,
-            activityEnumId: Number(tr.querySelector(".ev-eid").value) || 81,
-            name: tr.querySelector(".ev-name").value.trim(),
-            serverId: Number(tr.querySelector(".ev-srv")?.value) || 0,
-            startDate: tr.querySelector(".ev-start").value.trim(),
-            endDate: tr.querySelector(".ev-end").value.trim(),
-            xssx: Number(tr.querySelector(".ev-xssx").value) || i + 1,
-            refNum: tr.querySelector(".ev-ref") ? tr.querySelector(".ev-ref").value.trim() : String((DASH.events[origIdx] && DASH.events[origIdx].refNum) || ""),
-          };
-        });
-      }
-
-      function fmtDateLocal(d) {
-        const p = (n) => String(n).padStart(2, "0");
-        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`;
-      }
-
       $("btn-add-custom-event").addEventListener("click", () => {
-        DASH.events = collectEventsFromDom();
+        const current = collectEventsFromDom();
+        const curSrv = Number(DASH.eventSrvTab) || 0;
         const now = new Date();
         const end = new Date(now.getTime() + 7 * 86400 * 1000);
         const startDate = fmtDateLocal(now);
         const endDate = fmtDateLocal(end);
-        const hit = findEnabledEventConflict(DASH.events, {
-          moduleSub: 4401,
-          name: "Sự Kiện Tùy Chỉnh",
-          startDate,
-          endDate,
-        });
-        DASH.events.push({
-          id: `evt-custom-${Date.now()}`,
+        const candidate = {
+          id: genEventId(4401),
           moduleSub: 4401,
           activityId: 4401,
           activityEnumId: 1,
           name: "Sự Kiện Tùy Chỉnh",
+          serverId: curSrv,
           startDate,
           endDate,
-          xssx: DASH.events.length + 1,
-          enabled: !hit,
-        });
+          xssx: current.length + 1,
+          refNum: "",
+          campaignId: `s${curSrv}-4401-1-${Date.now().toString(36).slice(-3)}`,
+          phaseNo: 1,
+          phaseLabel: "Đợt 1",
+          enabled: true,
+        };
+        const hit = findEnabledEventConflict(current, candidate);
+        if (hit) candidate.enabled = false;
+        current.push(candidate);
+        DASH.events = current;
+        evInternalRender = true;
         renderEvents();
+        evInternalRender = false;
         if (hit) {
-          toast(`Đã thêm sự kiện tùy chỉnh ở trạng thái TẮT vì "${hit.conflict.name}" đang bật.`);
+          showEventConflictToast({
+            candidate,
+            conflict: hit.conflict,
+            info: hit.info,
+            onMakeNextPhase: () => {
+              const list = collectEventsFromDom();
+              const idx = list.findIndex((e) => e.id === candidate.id);
+              const conf = list.find((e) => e.id === hit.conflict.id) || hit.conflict;
+              if (idx >= 0) scheduleAsNextPhaseAfterConflict(list, [idx], conf);
+            },
+          });
         }
       });
 
       $("btn-save-events").addEventListener("click", () => {
-        const list = collectEventsFromDom();
-        const conflict = findAnyEnabledEventConflict(list);
-        if (conflict) {
+        const meta = { invalidDates: [] };
+        const list = collectEventsFromDom({ reportMeta: meta });
+        if (meta.invalidDates.length > 0) {
           toast(
-            `Chỉ được bật tối đa 1 sự kiện "${conflict.info.label}" cùng lúc! Đang xung đột giữa "${conflict.first.name}" và "${conflict.second.name}". Hãy tắt bớt 1 sự kiện trước khi lưu.`,
-            "err"
+            `Một số ô ngày giờ bị trống/sai định dạng nên đã giữ giá trị cũ: ${meta.invalidDates.slice(0, 3).join(", ")}${meta.invalidDates.length > 3 ? "..." : ""}.`,
+            "warn"
           );
+        }
+
+        const norm = normalizeCampaignPhasesBeforeSave(list);
+        if (norm.error) {
+          toast(norm.error, "err");
           return;
         }
+        if (norm.adjusted && norm.adjusted.length > 0) {
+          toast(`Đã tự chỉnh thời gian nối tiếp để không bị chồng đợt: ${norm.adjusted.join(", ")}.`, "warn");
+        }
+
+        const conflict = findAnyEnabledEventConflict(list);
+        if (conflict) {
+          showEventConflictToast({
+            candidate: conflict.second,
+            conflict: conflict.first,
+            info: conflict.info,
+            onMakeNextPhase: () => {
+              const fresh = collectEventsFromDom();
+              const idx = fresh.findIndex((e) => e.id === conflict.second.id);
+              const conf = fresh.find((e) => e.id === conflict.first.id) || conflict.first;
+              if (idx >= 0) scheduleAsNextPhaseAfterConflict(fresh, [idx], conf);
+            },
+          });
+          return;
+        }
+
         withBusyButton($("btn-save-events"), "Đang lưu sự kiện...", async () => {
           const res = await api("events", { method: "POST", body: { events: list } });
-          DASH.events = res.events;
+          const savedEvents = Array.isArray(res.events) ? res.events : list;
+          const savedIdSet = new Set(savedEvents.map((e) => String(e.id || "")));
+          let copiedPhases = 0;
+          const copyErrors = [];
+          for (const [targetId, sourceId] of Array.from(evPendingPhaseCopies.entries())) {
+            if (!savedIdSet.has(targetId) || !savedIdSet.has(sourceId)) {
+              evPendingPhaseCopies.delete(targetId);
+              continue;
+            }
+            try {
+              await api("events/phase-rewards", {
+                method: "POST",
+                body: { eventId: targetId, copyFrom: sourceId },
+                lockKey: `POST:events/phase-rewards:${targetId}`,
+              });
+              evPendingPhaseCopies.delete(targetId);
+              copiedPhases++;
+            } catch (copyErr) {
+              copyErrors.push(copyErr.message || String(copyErr));
+            }
+          }
+
+          DASH.events = savedEvents;
           DASH.activeTimedActivityOpenInfo = res.activeTimedActivityOpenInfo;
+          evLastServerArrayRef = null;
+          await fetchEventPhaseRewardMeta(true);
           renderEvents();
           renderOverviewSummary();
           const nCl = res._syncedClusters || 1;
-          toast(`Đã lưu & đồng bộ Sự kiện cho TẤT CẢ ${nCl} máy chủ! Có hiệu lực ngay.`);
+          const extra = copiedPhases > 0 ? ` Đã chép quà riêng cho ${copiedPhases} đợt mới.` : "";
+          toast(`Đã lưu & đồng bộ Sự kiện cho TẤT CẢ ${nCl} máy chủ! Có hiệu lực ngay.${extra}`);
+          if (copyErrors.length > 0) {
+            toast(`Lưu sự kiện thành công nhưng chép quà đợt mới gặp lỗi: ${copyErrors[0]}`, "warn");
+          }
         }, { errPrefix: "Lỗi lưu sự kiện: " });
       });
 

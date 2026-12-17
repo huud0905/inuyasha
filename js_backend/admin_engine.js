@@ -536,23 +536,117 @@ export function getAdminEvents(conn) {
   return list;
 }
 
+const PHASE_REWARDS_STATE_KEY = "admin_event_phase_rewards";
+const MAX_PHASES_PER_CAMPAIGN = 12;
+
+function _formatSecToDateTimeVN(sec) {
+  const d = new Date((Math.floor(sec) + 7 * 3600) * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+}
+
+function _dropPhaseRewards(conn, ids) {
+  if (!conn || !Array.isArray(ids) || ids.length === 0) return 0;
+  const idSet = new Set(ids.map((id) => String(id || "").trim()).filter(Boolean));
+  if (idSet.size === 0) return 0;
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, PHASE_REWARDS_STATE_KEY, () => ({}));
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return 0;
+  let removed = 0;
+  const next = { ...raw };
+  for (const id of idSet) {
+    if (Object.prototype.hasOwnProperty.call(next, id)) {
+      delete next[id];
+      removed += 1;
+    }
+  }
+  if (removed > 0) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, PHASE_REWARDS_STATE_KEY, next);
+  }
+  return removed;
+}
+
+export function normalizeEventPhases(list) {
+  const rawList = Array.isArray(list) ? list : [];
+  const cloned = rawList.map((e, idx) => {
+    const serverId = Math.max(0, mp.safeInt(e?.serverId, 0));
+    const moduleSub = mp.safeInt(e?.moduleSub, 9300);
+    const activityId = mp.safeInt(e?.activityId, mp.safeInt(e?.moduleSub, 81));
+    const activityEnumId = mp.safeInt(e?.activityEnumId, activityId);
+    const rawCid = typeof e?.campaignId === "string" ? e.campaignId.trim().slice(0, 64) : "";
+    const campaignId = rawCid || `s${serverId}-${moduleSub}-${activityEnumId}`;
+    const phaseLabel = typeof e?.phaseLabel === "string" ? e.phaseLabel.trim().slice(0, 24) : "";
+    return {
+      ...e,
+      serverId,
+      moduleSub,
+      activityId,
+      activityEnumId,
+      campaignId,
+      phaseNo: mp.safeInt(e?.phaseNo, idx + 1),
+      phaseLabel,
+    };
+  });
+
+  const byCampaign = new Map();
+  for (let i = 0; i < cloned.length; i += 1) {
+    const ev = cloned[i];
+    let group = byCampaign.get(ev.campaignId);
+    if (!group) {
+      group = [];
+      byCampaign.set(ev.campaignId, group);
+    }
+    group.push({ ev, origIdx: i, startTs: parseDateTimeToSec(ev.startDate) });
+  }
+
+  for (const group of byCampaign.values()) {
+    if (group.length > MAX_PHASES_PER_CAMPAIGN) {
+      throw new Error("Mỗi sự kiện chỉ được tối đa 12 đợt");
+    }
+    group.sort((a, b) => {
+      if (a.startTs !== b.startTs) return a.startTs - b.startTs;
+      return a.origIdx - b.origIdx;
+    });
+    for (let i = 0; i < group.length; i += 1) {
+      const cur = group[i].ev;
+      if (i > 0) {
+        const prev = group[i - 1].ev;
+        const prevStart = parseDateTimeToSec(prev.startDate);
+        const prevEnd = parseDateTimeToSec(prev.endDate);
+        const curStart = parseDateTimeToSec(cur.startDate);
+        if (prevStart > 0 && prevEnd > 0 && curStart > 0 && curStart <= prevEnd && curStart > prevStart) {
+          prev.endDate = _formatSecToDateTimeVN(curStart - 1);
+        }
+      }
+      cur.phaseNo = i + 1;
+      if (!cur.phaseLabel) {
+        cur.phaseLabel = `Đợt ${cur.phaseNo}`;
+      }
+    }
+  }
+
+  return cloned;
+}
+
 export function pruneExpiredAdminEvents(conn, nowSec = nowTs()) {
   if (!conn) return { removed: 0, list: [] };
   try {
     const now = Number.isFinite(Number(nowSec)) ? Math.floor(Number(nowSec)) : nowTs();
     const current = getAdminEvents(conn);
     const kept = [];
+    const removedIds = [];
     let removed = 0;
     for (const ev of current) {
       const endTs = parseDateTimeToSec(ev?.endDate);
       if (endTs > 0 && now > endTs) {
         removed += 1;
+        if (ev?.id) removedIds.push(ev.id);
         continue;
       }
       kept.push(ev);
     }
     if (removed > 0) {
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: kept });
+      _dropPhaseRewards(conn, removedIds);
       _adminReadCache.events = { key: _globalFeatureCacheKey("admin_events"), value: kept };
       _adminReadCache.activeEvents = { key: "", value: null };
       _adminReadCache.effectiveModules = { key: "", value: null };
@@ -588,27 +682,41 @@ export function saveAdminEvents(conn, list) {
       throw new Error(`Mục sự kiện #${i + 1} không hợp lệ (phải là object).`);
     }
   }
+  const prevIds = conn
+    ? new Set(getAdminEvents(conn).map((ev) => String(ev?.id || "")).filter(Boolean))
+    : new Set();
   const now = nowTs();
   const clean = rawList
-    .map((e, idx) => ({
-      id: String(e.id || `evt-${Date.now()}-${idx}`),
-      serverId: Math.max(0, mp.safeInt(e.serverId, 0)),
-      moduleSub: mp.safeInt(e.moduleSub, 9300),
-      activityId: mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81)),
-      activityEnumId: mp.safeInt(e.activityEnumId, mp.safeInt(e.activityId, 81)),
-      name: String(e.name || "Sự Kiện").trim().slice(0, 80),
-      startDate: String(e.startDate || "2025-01-01 00:00:00").trim(),
-      endDate: String(e.endDate || "2099-12-31 23:59:59").trim(),
-      xssx: mp.safeInt(e.xssx, idx + 1),
-      enabled: Boolean(e.enabled),
-      refNum: String(e.refNum ?? "").trim().slice(0, 40),
-    }))
+    .map((e, idx) => {
+      const serverId = Math.max(0, mp.safeInt(e.serverId, 0));
+      const moduleSub = mp.safeInt(e.moduleSub, 9300);
+      const activityId = mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81));
+      const activityEnumId = mp.safeInt(e.activityEnumId, activityId);
+      const rawCid = typeof e.campaignId === "string" ? e.campaignId.trim().slice(0, 64) : "";
+      return {
+        id: String(e.id || `evt-${Date.now()}-${idx}`),
+        serverId,
+        moduleSub,
+        activityId,
+        activityEnumId,
+        name: String(e.name || "Sự Kiện").trim().slice(0, 80),
+        startDate: String(e.startDate || "2025-01-01 00:00:00").trim(),
+        endDate: String(e.endDate || "2099-12-31 23:59:59").trim(),
+        xssx: mp.safeInt(e.xssx, idx + 1),
+        enabled: Boolean(e.enabled),
+        refNum: String(e.refNum ?? "").trim().slice(0, 40),
+        campaignId: rawCid || `s${serverId}-${moduleSub}-${activityEnumId}`,
+        phaseNo: mp.safeInt(e.phaseNo, idx + 1),
+        phaseLabel: typeof e.phaseLabel === "string" ? e.phaseLabel.trim().slice(0, 24) : "",
+      };
+    })
     .filter((ev) => {
       const eTs = parseDateTimeToSec(ev.endDate);
       return !(eTs > 0 && now > eTs);
     });
+  const normalized = normalizeEventPhases(clean);
   const seenEnabledByKey = new Map();
-  for (const ev of clean) {
+  for (const ev of normalized) {
     if (ev.moduleSub === 9300 && (ev.activityEnumId < 81 || ev.activityEnumId > 86)) {
       throw new Error(`Mã tab Chiêu Mộ (${ev.activityEnumId}) cho sự kiện "${ev.name}" không hợp lệ (chỉ hỗ trợ 81–86).`);
     }
@@ -623,16 +731,22 @@ export function saveAdminEvents(conn, list) {
     const overlapping = prevList.find((prev) => eventServersOverlap(prev, ev) && eventTimeRangesOverlap(prev, ev));
     if (overlapping) {
       const conflictServerId = ev.serverId || overlapping.serverId;
+      const serverSuffix = conflictServerId ? ` [Máy chủ S${conflictServerId}]` : "";
       throw new Error(
-        `Chỉ được bật tối đa 1 sự kiện "${info.label}" trùng khung giờ! Đang xung đột giữa "${overlapping.name}" (${overlapping.startDate} → ${overlapping.endDate}) và "${ev.name}" (${ev.startDate} → ${ev.endDate}). Vui lòng chỉnh lại thời gian không trùng hoặc tắt bớt 1 sự kiện.${conflictServerId ? ` [Server ${conflictServerId}]` : ""}`
+        `Sự kiện "${overlapping.name}" và "${ev.name}" cùng loại "${info.label}" đang trùng thời gian (${overlapping.startDate} → ${overlapping.endDate} và ${ev.startDate} → ${ev.endDate}). Hãy đặt chúng thành 2 ĐỢT nối tiếp nhau (đợt sau bắt đầu sau khi đợt trước kết thúc) hoặc tắt bớt một cái.${serverSuffix}`
       );
     }
     prevList.push(ev);
     seenEnabledByKey.set(info.key, prevList);
   }
-  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: clean });
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", { list: normalized });
+  const keptIds = new Set(normalized.map((ev) => ev.id));
+  const removedIds = [...prevIds].filter((id) => !keptIds.has(id));
+  if (removedIds.length > 0) {
+    _dropPhaseRewards(conn, removedIds);
+  }
   getEffectiveModulesInfo(conn);
-  return clean;
+  return normalized;
 }
 
 const WELFARE_REF_DEFAULTS = Object.freeze({

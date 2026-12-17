@@ -4,8 +4,66 @@ import { SERVER_REWARD_DEFAULTS } from "./event_reward_server_defaults.js";
 
 const STATE_KEY = "event_reward_overrides";
 const SCHEDULE_KEY = "event_reward_schedule";
+const PHASE_STATE_KEY = "admin_event_phase_rewards";
 const MAX_ROWS = 200;
 const MAX_BYTES = 100_000;
+const PHASE_MAX_TOTAL_BYTES = 2 * 1024 * 1024;
+const PHASE_CACHE_MAX_ENTRIES = 200;
+
+export const EVENT_TABLES_BY_SUB = Object.freeze({
+  4401: Object.freeze(["charge.single"]),
+  6302: Object.freeze(["charge.single"]),
+  6402: Object.freeze(["charge.single"]),
+  4402: Object.freeze(["charge.total"]),
+  6301: Object.freeze(["charge.total"]),
+  6401: Object.freeze(["charge.total"]),
+  4403: Object.freeze(["charge.use"]),
+  6309: Object.freeze(["charge.use"]),
+  6409: Object.freeze(["charge.use"]),
+  4405: Object.freeze(["charge.days"]),
+  4409: Object.freeze(["hopetree.days"]),
+  4410: Object.freeze(["xssb.credit", "xssb.rank"]),
+  4412: Object.freeze(["wheel.normal", "wheel.senior", "wheel.rankreturn"]),
+  6304: Object.freeze(["wheel.normal", "wheel.senior", "wheel.rankreturn"]),
+  6404: Object.freeze(["wheel.normal", "wheel.senior", "wheel.rankreturn"]),
+  4421: Object.freeze(["rank.charge"]),
+  4422: Object.freeze(["rank.use"]),
+  4426: Object.freeze(["egg.pool"]),
+  6306: Object.freeze(["egg.pool"]),
+  6406: Object.freeze(["egg.pool"]),
+  4427: Object.freeze(["charge.accumdays"]),
+  6308: Object.freeze(["charge.accumdays"]),
+  6408: Object.freeze(["charge.accumdays"]),
+  4428: Object.freeze(["chargescore.rank"]),
+  6311: Object.freeze(["chargescore.rank"]),
+  6411: Object.freeze(["chargescore.rank"]),
+  4430: Object.freeze(["chargescore.rank"]),
+  6313: Object.freeze(["chargescore.rank"]),
+  6413: Object.freeze(["chargescore.rank"]),
+  4432: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
+  6305: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
+  6405: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
+  4700: Object.freeze(["critical.tasks"]),
+  6800: Object.freeze(["spike.shop"]),
+  8500: Object.freeze(["palace.shop"]),
+  10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
+  11201: Object.freeze(["score.rank", "score.box", "score.total"]),
+});
+
+const _subsByTable = {};
+for (const [subStr, keys] of Object.entries(EVENT_TABLES_BY_SUB)) {
+  const sub = Number(subStr);
+  for (const tableKey of keys) {
+    if (!_subsByTable[tableKey]) _subsByTable[tableKey] = [];
+    if (!_subsByTable[tableKey].includes(sub)) _subsByTable[tableKey].push(sub);
+  }
+}
+for (const tableKey of Object.keys(_subsByTable)) {
+  Object.freeze(_subsByTable[tableKey]);
+}
+export const EVENT_SUBS_BY_TABLE = Object.freeze(_subsByTable);
+
+const _phaseRewardCache = new Map();
 const REWARD_STRING = /^\d{3,5},\d+,\d+(?:\|\|\d{3,5},\d+,\d+)*(?![\s\S])/;
 const MIRRORS = new Set(["HeroModelId", "EquipModelId", "TreasureModelId", "GoodsModelId"]);
 const RUNTIME_FIELDS = new Set(["EndDate", "IsReceive"]);
@@ -279,6 +337,57 @@ function currentValue(key, overrides, defaultValue, storedKey = key) {
   return { overridden: false, value: structuredClone(defaultValue) };
 }
 
+function _phaseDateToSec(str) {
+  if (!str || typeof str !== "string") return 0;
+  const s = str.trim().replace(" ", "T");
+  if (!s) return 0;
+  const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(s);
+  const ms = Date.parse(hasTz ? s : `${s}+07:00`);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+}
+
+function _setPhaseCache(cacheKey, value) {
+  if (_phaseRewardCache.size >= PHASE_CACHE_MAX_ENTRIES) {
+    _phaseRewardCache.clear();
+  }
+  _phaseRewardCache.set(cacheKey, value);
+}
+
+function loadPhaseRewards(conn) {
+  if (!conn) return {};
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, PHASE_STATE_KEY, () => ({}));
+  return plainObject(raw) ? raw : {};
+}
+
+function savePhaseRewards(conn, data) {
+  const json = JSON.stringify(data);
+  if (typeof json !== "string" || new TextEncoder().encode(json).length >= PHASE_MAX_TOTAL_BYTES) {
+    throw new RangeError("Tổng dữ liệu quà riêng theo đợt vượt quá giới hạn 2 MB");
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, PHASE_STATE_KEY, data);
+  _phaseRewardCache.clear();
+}
+
+function defaultTableValue(key, serverId = 0, helpers = adminHelpers()) {
+  const spec = tableSpec(key);
+  const sid = Math.max(0, toInt(serverId, 0));
+  const serverTable = sid > 0 ? SERVER_REWARD_DEFAULTS[String(sid)]?.[key] : undefined;
+  return serverTable === undefined
+    ? adminValue(key, spec.build(helpers))
+    : structuredClone(serverTable);
+}
+
+function inheritedTableValue(key, overrides, defaultValue, serverId = 0) {
+  const sid = Math.max(0, toInt(serverId, 0));
+  const storedKey = ovKey(key, sid);
+  const serverTable = sid > 0 ? SERVER_REWARD_DEFAULTS[String(sid)]?.[key] : undefined;
+  const hasServerOverride = sid > 0 && Object.hasOwn(overrides, storedKey);
+  if (!hasServerOverride && serverTable !== undefined) {
+    return structuredClone(serverTable);
+  }
+  return currentValue(key, overrides, defaultValue, hasServerOverride ? storedKey : key).value;
+}
+
 function describe(key, spec, overrides, helpers, serverId = 0) {
   const serverTable = serverId > 0 ? SERVER_REWARD_DEFAULTS[String(serverId)]?.[key] : undefined;
   const defaultValue = serverTable === undefined
@@ -293,7 +402,78 @@ function describe(key, spec, overrides, helpers, serverId = 0) {
   };
 }
 
+export function activePhaseRewardValue(conn, key, serverId = 0, nowSec = null) {
+  const subs = EVENT_SUBS_BY_TABLE[key];
+  if (!conn || !subs || !subs.length || !Object.hasOwn(EVENT_REWARD_TABLES, key)) {
+    return undefined;
+  }
+  const sid = Math.max(0, toInt(serverId, 0));
+  const now = nowSec === null || nowSec === undefined
+    ? Math.floor(Date.now() / 1000)
+    : toInt(nowSec, Math.floor(Date.now() / 1000));
+  const cacheable = nowSec === null || nowSec === undefined;
+  const cacheKey = cacheable ? `${mp.getGlobalVersion()}:${Math.floor(now / 15)}:${key}:s${sid}` : "";
+  if (cacheable && _phaseRewardCache.has(cacheKey)) {
+    const cached = _phaseRewardCache.get(cacheKey);
+    return cached === undefined ? undefined : structuredClone(cached);
+  }
+
+  const phaseRewards = loadPhaseRewards(conn);
+  if (Object.keys(phaseRewards).length === 0) {
+    if (cacheable) _setPhaseCache(cacheKey, undefined);
+    return undefined;
+  }
+
+  const eventsState = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", () => ({}));
+  const eventsList = Array.isArray(eventsState?.list) ? eventsState.list : [];
+  const matches = [];
+  for (const row of eventsList) {
+    if (!row || row.enabled !== true) continue;
+    const sub = toInt(row.moduleSub, 0);
+    if (!subs.includes(sub)) continue;
+    const rowSid = Math.max(0, toInt(row.serverId, 0));
+    if (rowSid !== 0 && rowSid !== sid) continue;
+    const startTs = _phaseDateToSec(row.startDate);
+    const endTs = _phaseDateToSec(row.endDate);
+    if (startTs <= 0 || endTs <= 0 || now < startTs || now > endTs) continue;
+    matches.push({ row, rowSid, startTs });
+  }
+
+  let result;
+  if (matches.length > 0) {
+    matches.sort((a, b) => {
+      const aSpec = a.rowSid > 0 ? 1 : 0;
+      const bSpec = b.rowSid > 0 ? 1 : 0;
+      if (bSpec !== aSpec) return bSpec - aSpec;
+      const aPhase = toInt(a.row.phaseNo, 0);
+      const bPhase = toInt(b.row.phaseNo, 0);
+      if (bPhase !== aPhase) return bPhase - aPhase;
+      return b.startTs - a.startTs;
+    });
+    const winner = matches[0].row;
+    const rowId = typeof winner.id === "string" ? winner.id : String(winner.id || "");
+    const rowMap = rowId && plainObject(phaseRewards[rowId]) ? phaseRewards[rowId] : null;
+    if (rowMap && Object.hasOwn(rowMap, key)) {
+      try {
+        const defaultValue = defaultTableValue(key, sid);
+        result = normalizeOverride(key, rowMap[key], defaultValue);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        result = undefined;
+      }
+    }
+  }
+
+  if (cacheable) _setPhaseCache(cacheKey, result);
+  return result === undefined ? undefined : structuredClone(result);
+}
+
 export function rewardTable(conn, key, helpers, serverId = 0) {
+  const phaseVal = activePhaseRewardValue(conn, key, serverId);
+  if (phaseVal !== undefined) {
+    if (key !== "hopetree.days") return phaseVal;
+    return phaseVal.map((row) => ({ ...row, grant: parseRewardString(row.ResourceList, "ResourceList") }));
+  }
   const overrides = loadOverrides(conn);
   const storedKey = ovKey(key, serverId);
   const serverTable = SERVER_REWARD_DEFAULTS[String(Number(serverId) || 0)]?.[key];
@@ -332,4 +512,226 @@ export function resetRewardTable(conn, key, serverId = 0) {
   delete overrides[ovKey(key, serverId)];
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, overrides);
   return describe(key, spec, overrides, adminHelpers(), serverId);
+}
+
+export function listPhaseRewardTables(conn, eventRow, serverId = 0) {
+  if (!eventRow || typeof eventRow !== "object") return [];
+  const sub = toInt(eventRow.moduleSub, 0);
+  const tableKeys = EVENT_TABLES_BY_SUB[sub];
+  if (!tableKeys || !tableKeys.length) return [];
+  const sid = Math.max(0, toInt(serverId, 0));
+  const overrides = loadOverrides(conn);
+  const phaseRewards = loadPhaseRewards(conn);
+  const eid = typeof eventRow.id === "string" ? eventRow.id : String(eventRow.id || "");
+  const rowMap = eid && plainObject(phaseRewards[eid]) ? phaseRewards[eid] : null;
+  const helpers = adminHelpers();
+
+  const result = [];
+  for (const key of tableKeys) {
+    const spec = EVENT_REWARD_TABLES[key];
+    if (!spec) continue;
+    const defaultValue = defaultTableValue(key, sid, helpers);
+    const inherited = inheritedTableValue(key, overrides, defaultValue, sid);
+    let overridden = false;
+    let value = structuredClone(inherited);
+    if (rowMap && Object.hasOwn(rowMap, key)) {
+      try {
+        value = normalizeOverride(key, rowMap[key], defaultValue);
+        overridden = true;
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+      }
+    }
+    result.push({
+      key,
+      label: spec.label,
+      group: spec.group,
+      overridden,
+      value,
+      defaultValue,
+      inherited,
+    });
+  }
+  return result;
+}
+
+export function savePhaseRewardTable(conn, eventId, key, value, defaultValueBasis = 0) {
+  const eid = typeof eventId === "string" ? eventId.trim() : "";
+  if (!eid) throw new RangeError("Thiếu mã đợt sự kiện (eventId)");
+  const spec = tableSpec(key);
+  const sid = typeof defaultValueBasis === "number" ? Math.max(0, toInt(defaultValueBasis, 0)) : 0;
+  const defaultValue = defaultValueBasis === undefined || defaultValueBasis === null || typeof defaultValueBasis === "number"
+    ? defaultTableValue(key, sid)
+    : defaultValueBasis;
+  const normalized = normalizeOverride(key, value, defaultValue);
+  const phaseRewards = { ...loadPhaseRewards(conn) };
+  const prevRow = plainObject(phaseRewards[eid]) ? phaseRewards[eid] : {};
+  phaseRewards[eid] = { ...prevRow, [key]: normalized };
+  savePhaseRewards(conn, phaseRewards);
+  const overrides = loadOverrides(conn);
+  const inherited = inheritedTableValue(key, overrides, defaultValue, sid);
+  return {
+    key,
+    label: spec.label,
+    group: spec.group,
+    overridden: true,
+    value: normalized,
+    defaultValue,
+    inherited,
+    eventId: eid,
+  };
+}
+
+export function resetPhaseRewardTable(conn, eventId, key, serverId = 0) {
+  const eid = typeof eventId === "string" ? eventId.trim() : "";
+  if (!eid) throw new RangeError("Thiếu mã đợt sự kiện (eventId)");
+  const spec = tableSpec(key);
+  const sid = Math.max(0, toInt(serverId, 0));
+  const phaseRewards = { ...loadPhaseRewards(conn) };
+  if (plainObject(phaseRewards[eid]) && Object.hasOwn(phaseRewards[eid], key)) {
+    const nextRow = { ...phaseRewards[eid] };
+    delete nextRow[key];
+    if (Object.keys(nextRow).length > 0) {
+      phaseRewards[eid] = nextRow;
+    } else {
+      delete phaseRewards[eid];
+    }
+    savePhaseRewards(conn, phaseRewards);
+  }
+  const defaultValue = defaultTableValue(key, sid);
+  const overrides = loadOverrides(conn);
+  const inherited = inheritedTableValue(key, overrides, defaultValue, sid);
+  return {
+    key,
+    label: spec.label,
+    group: spec.group,
+    overridden: false,
+    value: structuredClone(inherited),
+    defaultValue,
+    inherited,
+    eventId: eid,
+  };
+}
+
+export function copyPhaseRewards(conn, fromEventId, toEventId) {
+  const fromId = typeof fromEventId === "string" ? fromEventId.trim() : "";
+  const toId = typeof toEventId === "string" ? toEventId.trim() : "";
+  if (!fromId || !toId) throw new RangeError("Thiếu mã đợt nguồn hoặc đợt đích");
+  if (fromId === toId) return 0;
+  const phaseRewards = { ...loadPhaseRewards(conn) };
+  const src = plainObject(phaseRewards[fromId]) ? phaseRewards[fromId] : null;
+  if (!src) return 0;
+  const validKeys = Object.keys(src).filter((k) => Object.hasOwn(EVENT_REWARD_TABLES, k));
+  if (!validKeys.length) return 0;
+  const cloned = {};
+  for (const k of validKeys) {
+    cloned[k] = structuredClone(src[k]);
+  }
+  phaseRewards[toId] = cloned;
+  savePhaseRewards(conn, phaseRewards);
+  return validKeys.length;
+}
+
+export function clearPhaseRewards(conn, eventIds) {
+  const rawIds = Array.isArray(eventIds) ? eventIds : (typeof eventIds === "string" ? [eventIds] : []);
+  const idSet = new Set(rawIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean));
+  if (idSet.size === 0) return 0;
+  const phaseRewards = { ...loadPhaseRewards(conn) };
+  let cleared = 0;
+  let changed = false;
+  for (const id of idSet) {
+    if (Object.hasOwn(phaseRewards, id)) {
+      const prev = phaseRewards[id];
+      cleared += plainObject(prev) ? Math.max(1, Object.keys(prev).length) : 1;
+      delete phaseRewards[id];
+      changed = true;
+    }
+  }
+  if (changed) savePhaseRewards(conn, phaseRewards);
+  return cleared;
+}
+
+export function listPhaseRewardKeys(conn) {
+  const phaseRewards = loadPhaseRewards(conn);
+  const out = {};
+  for (const [eid, row] of Object.entries(phaseRewards)) {
+    if (!plainObject(row)) continue;
+    const keys = Object.keys(row).filter((k) => Object.hasOwn(EVENT_REWARD_TABLES, k));
+    if (keys.length > 0) out[eid] = keys;
+  }
+  return out;
+}
+
+export function copyServerRewardOverrides(conn, fromServerId, toServerIds, keys = null) {
+  if (!Number.isInteger(fromServerId) || fromServerId < 0 || fromServerId > 3) {
+    throw new RangeError("Mã máy chủ nguồn không hợp lệ (chỉ hỗ trợ 0..3)");
+  }
+  if (!Array.isArray(toServerIds)) {
+    throw new RangeError("Danh sách máy chủ đích không hợp lệ");
+  }
+  for (const sid of toServerIds) {
+    if (!Number.isInteger(sid) || sid < 0 || sid > 3) {
+      throw new RangeError("Mã máy chủ đích không hợp lệ (chỉ hỗ trợ 0..3)");
+    }
+  }
+  const targets = [...new Set(toServerIds)].filter((sid) => sid !== fromServerId);
+  if (!targets.length) return { copied: 0, reset: 0, servers: [] };
+
+  let targetKeys;
+  if (keys !== null && keys !== undefined) {
+    if (!Array.isArray(keys)) throw new RangeError("Danh sách bảng phần thưởng không hợp lệ");
+    for (const k of keys) tableSpec(k);
+    targetKeys = [...new Set(keys)];
+  } else {
+    targetKeys = Object.keys(EVENT_REWARD_TABLES);
+  }
+
+  const sourceOverrides = loadOverrides(conn);
+  const overrides = { ...sourceOverrides };
+  let copied = 0;
+  let reset = 0;
+  let changed = false;
+  for (const key of targetKeys) {
+    const srcKey = ovKey(key, fromServerId);
+    const hasStored = Object.hasOwn(sourceOverrides, srcKey);
+    const serverDefault = fromServerId > 0 ? SERVER_REWARD_DEFAULTS[String(fromServerId)]?.[key] : undefined;
+    let hasEffective = false;
+    let effectiveValue;
+    if (hasStored) {
+      hasEffective = true;
+      effectiveValue = sourceOverrides[srcKey];
+    } else if (fromServerId > 0 && serverDefault !== undefined) {
+      hasEffective = true;
+      effectiveValue = serverDefault;
+    } else if (Object.hasOwn(sourceOverrides, key)) {
+      hasEffective = true;
+      effectiveValue = sourceOverrides[key];
+    }
+
+    if (hasEffective) {
+      for (const toSid of targets) {
+        overrides[ovKey(key, toSid)] = structuredClone(effectiveValue);
+        changed = true;
+      }
+      copied += 1;
+    } else {
+      let keyReset = false;
+      for (const toSid of targets) {
+        const dstKey = ovKey(key, toSid);
+        if (Object.hasOwn(overrides, dstKey)) {
+          delete overrides[dstKey];
+          keyReset = true;
+          changed = true;
+        }
+      }
+      if (keyReset) {
+        reset += 1;
+        copied += 1;
+      }
+    }
+  }
+  if (changed) {
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, STATE_KEY, overrides);
+  }
+  return { copied, reset, servers: targets };
 }
