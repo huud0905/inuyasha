@@ -1356,7 +1356,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
       let p_row = queryOne(
         conn,
-        "SELECT * FROM players WHERE account_id = ? AND server_id = ?",
+        "SELECT * FROM players WHERE account_id = ? AND server_id = ? ORDER BY CASE WHEN is_new_player = 0 THEN 0 ELSE 1 END ASC, lv DESC, player_id ASC LIMIT 1",
         [acc_id, req_server_id]
       );
       const now = nowTs();

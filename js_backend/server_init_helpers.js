@@ -1733,6 +1733,11 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       // ignore activity red dot error
     }
   }
+  try {
+    const lvRow = conn.execute("SELECT lv FROM players WHERE player_id = ?", [playerId]).fetchone();
+    const pLv = Math.trunc(Number(lvRow?.lv ?? lvRow?.[0] ?? 0));
+    if (pLv >= 26) red["4300"] = -1;
+  } catch { /* ignore trader red dot error */ }
   return red;
 }
 

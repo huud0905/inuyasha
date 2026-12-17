@@ -1919,9 +1919,12 @@ export class PlayerSnapshotCoordinator {
       const rows = res?.rows || [];
       let loaded = 0;
       const loadedPids = new Set();
+      const expectedPids = new Set();
       const wConn = this.db.getConnection();
       try {
         for (const sr of rows) {
+          const rawPid = String(sr?.player_id || "").trim();
+          if (rawPid && !rawPid.startsWith("__")) expectedPids.add(rawPid);
           if (!sr?.player_id || !sr?.state_blob) continue;
           const pid = String(sr.player_id);
           loadedPids.add(pid);
@@ -1964,7 +1967,9 @@ export class PlayerSnapshotCoordinator {
         const [legRes] = await this.turso.executeBatch([{ sql: legSql, params }], { timeoutMs: 10_000, retries: 1 });
         for (const lr of (legRes?.rows || [])) {
           const lpid = String(lr?.player_id || "").trim();
-          if (!lpid || lpid.startsWith("__") || loadedPids.has(lpid)) continue;
+          if (!lpid || lpid.startsWith("__")) continue;
+          expectedPids.add(lpid);
+          if (loadedPids.has(lpid)) continue;
           try {
             const hRes = await hydrateSingleLegacyPlayerFromTurso(wConn, this.turso, lpid, { useTransaction: true });
             if (hRes.ok) {
@@ -1985,6 +1990,13 @@ export class PlayerSnapshotCoordinator {
         }
       } finally {
         wConn.close();
+      }
+      const expected = expectedPids.size;
+      if (expected > 0 && loaded === 0) {
+        const err = new Error('Turso has players for this account but none could be hydrated');
+        console.warn(`[PlayerSnapshot] Lazy account load yielded 0/${expected} players for acc=${accId}:`, err.message);
+        this._lastAccountHydrationError = { accountId: accId, error: err, at: Date.now() };
+        return 0;
       }
       this._lastAccountHydrationError = null;
       return loaded;
