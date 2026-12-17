@@ -316,7 +316,7 @@ function defaultEventsList() {
   ];
 }
 
-function parseDateTimeToSec(str) {
+export function parseDateTimeToSec(str) {
   if (!str) return 0;
   const s = String(str).trim().replace(" ", "T");
   // Treat naive timestamps as UTC+7 (Vietnam time)
@@ -627,7 +627,7 @@ export function normalizeEventPhases(list) {
   return cloned;
 }
 
-export function pruneExpiredAdminEvents(conn, nowSec = nowTs()) {
+export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null) {
   if (!conn) return { removed: 0, list: [] };
   try {
     const now = Number.isFinite(Number(nowSec)) ? Math.floor(Number(nowSec)) : nowTs();
@@ -638,6 +638,16 @@ export function pruneExpiredAdminEvents(conn, nowSec = nowTs()) {
     for (const ev of current) {
       const endTs = parseDateTimeToSec(ev?.endDate);
       if (endTs > 0 && now > endTs) {
+        const sub = mp.safeInt(ev?.moduleSub, 0);
+        if (typeof onExpire === "function" && (sub === 4421 || sub === 4422) && ev?.enabled) {
+          try {
+            onExpire(ev, now, conn);
+          } catch (err) {
+            console.warn("[AdminEvents] onExpire failed for event:", ev?.id || sub, err?.message || err);
+            kept.push(ev);
+            continue;
+          }
+        }
         removed += 1;
         if (ev?.id) removedIds.push(ev.id);
         continue;

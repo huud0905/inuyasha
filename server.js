@@ -52,6 +52,9 @@ import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
+import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
+
+const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
@@ -3029,7 +3032,7 @@ async function main() {
     const reqDb = makeRequestDb(db.getConnection());
     try {
       const conn = reqDb.conn;
-      const pruned = admin_engine.pruneExpiredAdminEvents(conn);
+      const pruned = admin_engine.pruneExpiredAdminEvents(conn, undefined, settleTimedRankEventHook);
       if (pruned.removed > 0) {
         await reqDb.flushWritesFast();
         broadcastLiveUpdate(conn, "events");
@@ -4048,7 +4051,7 @@ async function main() {
             }
             if (req.method !== "GET") resourceLedger.ledgerSetSource(conn, `admin:${req.method} ${sub}`);
             if (sub === "dashboard" && req.method === "GET") {
-              const prunedEvents = admin_engine.pruneExpiredAdminEvents(conn);
+              const prunedEvents = admin_engine.pruneExpiredAdminEvents(conn, undefined, settleTimedRankEventHook);
               if (prunedEvents.removed > 0) {
                 await flushWrites();
                 broadcastLiveUpdate(conn, "events");

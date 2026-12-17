@@ -225,12 +225,14 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
 const _TIMED_RANK_CACHE = new Map();
 const _TIMED_RANK_TTL_SEC = 60;
 
-function _getTimedRankList(conn, kind, sid, winStart, winEnd, now) {
+function _getTimedRankList(conn, kind, sid, winStart, winEnd, now, noCache = false) {
   if (!conn || !winStart) return [];
   const cacheKey = `${kind}:${sid}:${winStart}:${winEnd}`;
-  const hit = _TIMED_RANK_CACHE.get(cacheKey);
-  if (hit && now - hit.at < _TIMED_RANK_TTL_SEC) {
-    return hit.list;
+  if (!noCache) {
+    const hit = _TIMED_RANK_CACHE.get(cacheKey);
+    if (hit && now - hit.at < _TIMED_RANK_TTL_SEC) {
+      return hit.list;
+    }
   }
   const feature = kind === "charge" ? "player_charge_events" : "rank_use";
   const rows = conn.execute(
@@ -260,16 +262,112 @@ function _getTimedRankList(conn, kind, sid, winStart, winEnd, now) {
     }
   }
   list.sort((a, b) => (b.val - a.val) || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
-  if (_TIMED_RANK_CACHE.size >= 64) {
-    for (const [k, v] of _TIMED_RANK_CACHE) {
-      if (now - v.at >= _TIMED_RANK_TTL_SEC) _TIMED_RANK_CACHE.delete(k);
-    }
+  if (!noCache) {
     if (_TIMED_RANK_CACHE.size >= 64) {
-      _TIMED_RANK_CACHE.delete(_TIMED_RANK_CACHE.keys().next().value);
+      for (const [k, v] of _TIMED_RANK_CACHE) {
+        if (now - v.at >= _TIMED_RANK_TTL_SEC) _TIMED_RANK_CACHE.delete(k);
+      }
+      if (_TIMED_RANK_CACHE.size >= 64) {
+        _TIMED_RANK_CACHE.delete(_TIMED_RANK_CACHE.keys().next().value);
+      }
+    }
+    _TIMED_RANK_CACHE.set(cacheKey, { at: now, list });
+  }
+  return list;
+}
+
+export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 1000)) {
+  if (!conn || !ev) return { delivered: 0 };
+  const moduleSub = mp.safeInt(ev.moduleSub, 0);
+  if (moduleSub !== 4421 && moduleSub !== 4422) return { delivered: 0 };
+  const settleNow = Number.isFinite(Number(now)) ? Math.floor(Number(now)) : Math.floor(Date.now() / 1000);
+  const kind = moduleSub === 4421 ? "charge" : "use";
+  const eventLabel = kind === "charge" ? "Đua Top Nạp" : "Đua Top Tiêu Phí";
+
+  const endTs = admin_engine.parseDateTimeToSec(ev.endDate);
+  if (endTs <= 0) return { delivered: 0 };
+  let startTs = admin_engine.parseDateTimeToSec(ev.startDate);
+  if (startTs <= 0) startTs = Math.max(0, endTs - 7 * 86400);
+  if (startTs <= 0) return { delivered: 0 };
+
+  const tiersRaw = rewardTable(conn, kind === "charge" ? "rank.charge" : "rank.use", {}, admin_engine.getEventServerContext());
+  const tiers = (Array.isArray(tiersRaw) ? [...tiersRaw] : [])
+    .sort((a, b) => _int(a?.Num, 0) - _int(b?.Num, 0));
+
+  const targetSid = mp.safeInt(ev.serverId, 0);
+  let serverIds = [];
+  if (targetSid > 0) {
+    serverIds = [targetSid];
+  } else {
+    const sidRows = conn.execute("SELECT DISTINCT COALESCE(server_id, 1) AS server_id FROM players").fetchall() || [];
+    serverIds = [...new Set(sidRows.map((r) => mp.safeInt(r.server_id ?? r[0], 1)).filter((s) => s > 0))];
+  }
+
+  const paid = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "timed_rank_paid", () => ({ keys: {} }));
+  if (!paid.keys || typeof paid.keys !== "object") paid.keys = {};
+  const evKey = String(ev.id || moduleSub);
+
+  let delivered = 0;
+  let failures = 0;
+
+  for (const sid of serverIds) {
+    const ranked = _getTimedRankList(conn, kind, sid, startTs, endTs, settleNow + 100000, true);
+    let cursor = 0;
+    for (let i = 0; i < tiers.length; i++) {
+      const tier = tiers[i];
+      const needMin = Math.max(0, _int(tier?.NeedMinNum, 0));
+      if (cursor >= ranked.length || ranked[cursor].val < needMin) continue;
+      const entry = ranked[cursor];
+      cursor += 1;
+
+      const resources = _parse_res_triple_str(tier?.ResourceList)
+        .map((r) => ({
+          ResourceTypeSub: _int(r?.ResourceTypeSub, 0),
+          ModelId: _int(r?.ModelId, 0),
+          Count: _int(r?.Num ?? r?.Count, 0),
+        }))
+        .filter((r) => r.ResourceTypeSub > 0 && r.Count > 0);
+      if (resources.length === 0) continue;
+
+      const rank = _int(tier?.Num, i + 1);
+      const pid = String(entry.pid);
+      const val = entry.val;
+      const payKey = `${evKey}:${startTs}:${endTs}:${sid}:${pid}`;
+      if (paid.keys[payKey]) continue;
+
+      try {
+        admin_engine.sendRewardMail(conn, {
+          target: pid,
+          title: `Quà ${eventLabel} - Hạng ${rank}`,
+          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện ${eventLabel} với ${val} ${kind === "charge" ? "VND nạp" : "Kim Cương tiêu"}!`,
+          resources,
+        });
+        paid.keys[payKey] = settleNow;
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "timed_rank_paid", paid);
+        delivered += 1;
+      } catch (err) {
+        failures += 1;
+        console.warn(`[TimedRank] Failed to pay rank ${rank} (sid=${sid}, pid=${pid}, moduleSub=${moduleSub}):`, err?.message || err);
+      }
     }
   }
-  _TIMED_RANK_CACHE.set(cacheKey, { at: now, list });
-  return list;
+
+  try {
+    admin_engine.appendAuditLog(conn, {
+      action: "timed.rank.settle",
+      category: "rewards",
+      summary: `Trả thưởng ${eventLabel} (${delivered} người nhận${failures > 0 ? `, ${failures} lỗi` : ""})`,
+      detail: { moduleSub, kind, startTs, endTs, delivered },
+    });
+  } catch (err) {
+    console.warn("[TimedRank] appendAuditLog error:", err?.message || err);
+  }
+
+  if (failures > 0) {
+    throw new Error(`settle_timed_rank_event failed for ${failures} player(s) (moduleSub=${moduleSub})`);
+  }
+
+  return { delivered };
 }
 
 const _STRICT_CHARGE_CUTOFF = 1797094800;
