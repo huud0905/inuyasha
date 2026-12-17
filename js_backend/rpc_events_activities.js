@@ -3956,22 +3956,33 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("traderinfo.")) {
     const feature = "trader_event_shop";
     const refreshPrices = [100, 120, 140, 160, 180, 200];
-    const buildDefaultTraderGoods = () => [
-      { Id: 1, SellResourceTypeSub: 1605, SellGoodsModelId: 16050002, SellNum: 2, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 80, Discount: 4000, IsSell: 0 },
-      { Id: 2, SellResourceTypeSub: 1605, SellGoodsModelId: 16050016, SellNum: 5, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 50, Discount: 5000, IsSell: 0 },
-      { Id: 3, SellResourceTypeSub: 1603, SellGoodsModelId: 16030006, SellNum: 3, NeedResourceTypeSub: 1111, NeedGoodsModelId: 0, NeedNum: 30, Discount: 6000, IsSell: 0 },
-      { Id: 4, SellResourceTypeSub: 1605, SellGoodsModelId: 16050001, SellNum: 20, NeedResourceTypeSub: 1112, NeedGoodsModelId: 0, NeedNum: 40000, Discount: 8000, IsSell: 0 },
+    const POOL = [
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050002, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 80, Discount: 4000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050016, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
+      { SellResourceTypeSub: 1603, SellGoodsModelId: 16030006, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
+      { SellResourceTypeSub: 1603, SellGoodsModelId: 16030008, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050001, SellNum: 25, NeedResourceTypeSub: 1112, NeedNum: 50000, Discount: 8000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050003, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 120, Discount: 8000 },
+      { SellResourceTypeSub: 1603, SellGoodsModelId: 16030007, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 30, Discount: 5000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050008, SellNum: 10, NeedResourceTypeSub: 1112, NeedNum: 40000, Discount: 8000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050007, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 60, Discount: 6000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050013, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 40, Discount: 5000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050009, SellNum: 3, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
+      { SellResourceTypeSub: 1605, SellGoodsModelId: 16050014, SellNum: 5, NeedResourceTypeSub: 1112, NeedNum: 30000, Discount: 6000 },
     ];
+    const buildDefaultTraderGoods = () => POOL.slice(0, 6).map((g, i) => ({
+      Id: i + 1,
+      ...g,
+      NeedGoodsModelId: 0,
+      IsSell: 0,
+    }));
     const rollTraderGoods = () => {
-      const pool = [
-        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050002, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 80, Discount: 4000 },
-        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050016, SellNum: 5, NeedResourceTypeSub: 1111, NeedNum: 50, Discount: 5000 },
-        { SellResourceTypeSub: 1603, SellGoodsModelId: 16030006, SellNum: 3, NeedResourceTypeSub: 1111, NeedNum: 30, Discount: 6000 },
-        { SellResourceTypeSub: 1603, SellGoodsModelId: 16030008, SellNum: 3, NeedResourceTypeSub: 1111, NeedNum: 60, Discount: 6000 },
-        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050001, SellNum: 25, NeedResourceTypeSub: 1112, NeedNum: 50000, Discount: 8000 },
-        { SellResourceTypeSub: 1605, SellGoodsModelId: 16050003, SellNum: 2, NeedResourceTypeSub: 1111, NeedNum: 120, Discount: 8000 },
-      ];
-      return pool.sort(() => Math.random() - 0.5).slice(0, 4).map((g, i) => ({
+      const arr = POOL.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr.slice(0, 6).map((g, i) => ({
         Id: i + 1,
         ...g,
         NeedGoodsModelId: 0,
@@ -3993,7 +4004,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       GoldCount: 1,
       OpenDate: now + 3600,
     });
-    if (!Array.isArray(state.Goods) || !state.Goods[0]?.SellResourceTypeSub) {
+    if (!Array.isArray(state.Goods) || state.Goods.length < 6 || !state.Goods[0]?.SellResourceTypeSub) {
       state.Goods = buildDefaultTraderGoods();
     }
     if (_int(state.GoldCount, 0) < 1) state.GoldCount = 1;
