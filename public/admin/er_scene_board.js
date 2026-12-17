@@ -229,9 +229,9 @@
     var listBox = kit.box(stage, listCenterX, listCenterY, listW, listH, {
       overflowX: "hidden",
       overflowY: "auto",
-      scrollbarWidth: "none",
       zIndex: "6"
     });
+    kit.scrollable(listBox, "y");
 
     var rowH = 90 * SCALE;
     var content = document.createElement("div");

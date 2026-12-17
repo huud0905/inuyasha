@@ -64,20 +64,31 @@
     cell.appendChild(label);
 
     var rewards = Array.isArray(row.res) ? row.res : [];
-    var cards = kit.box(cell, 683, 77, 744, 154, {
-      overflowX: rewards.length > 4 ? "auto" : "hidden",
-      overflowY: "hidden",
-      scrollbarWidth: "none"
+    var BOX_W = 744;
+    var PAD = 16;
+    var count = rewards.length;
+    var pitch = 186;
+    var cardSize = 128;
+    if (count > 4) {
+      pitch = Math.min(186, Math.floor((BOX_W - PAD * 2) / count));
+      cardSize = Math.max(56, Math.min(128, Math.floor(pitch * 0.72)));
+    }
+    var contentW = Math.max(BOX_W, PAD * 2 + pitch * count);
+    var needScroll = contentW > BOX_W + 1;
+    var cards = kit.box(cell, 683, 77, BOX_W, 154, {
+      overflowX: needScroll ? "auto" : "hidden",
+      overflowY: "hidden"
     });
-    var cardSize = rewards.length > 4 ? 116 : 128;
+    if (needScroll && kit.scrollable) kit.scrollable(cards, "x");
     rewards.forEach(function (reward, rewardIndex) {
-      var card = kit.itemCard(cards, ctx, reward, reward.Count, 93 + rewardIndex * 186, 67,
+      var cx = PAD + pitch / 2 + rewardIndex * pitch;
+      var card = kit.itemCard(cards, ctx, reward, reward.Count, cx, 67,
         cardSize, function () {
           kit.editReward(ctx, reward, function () {
             rewards.splice(rewardIndex, 1);
           });
         }, { name: true });
-      card.style.fontSize = "28px";
+      card.style.fontSize = Math.max(18, Math.round(cardSize * 0.22)) + "px";
     });
 
     gameButton(kit, cell, ctx, scene.selected === "use" ? "Chưa đạt" : "Nạp", 1183, 75, 164, 86, 34);
@@ -137,9 +148,9 @@
     sprite(kit, stage, ctx, "xshd_3.png", 1213.5, 656.5, 1343, 697);
     var list = kit.box(stage, 1213.5, 656.5, 1343, 697, {
       overflowX: "hidden",
-      overflowY: "auto",
-      scrollbarWidth: "none"
+      overflowY: "auto"
     });
+    kit.scrollable(list, "y");
     var content = document.createElement("div");
     content.style.position = "relative";
     content.style.height = rows.length * 190 + "px";

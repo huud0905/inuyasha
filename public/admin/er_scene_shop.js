@@ -438,8 +438,8 @@
       scroll.style.height = scrollH + "px";
       scroll.style.overflowX = "auto";
       scroll.style.overflowY = "hidden";
-      scroll.style.scrollbarWidth = "none";
       scroll.style.zIndex = "8";
+      window.ErKit.scrollable(scroll, "x");
       placeLua(scroll, 560, 208, 0.5, 0.5);
       panel.appendChild(scroll);
 
@@ -601,8 +601,8 @@
     listView.style.height = listH + "px";
     listView.style.overflowX = "hidden";
     listView.style.overflowY = "auto";
-    listView.style.scrollbarWidth = "none";
     listView.style.zIndex = "8";
+    window.ErKit.scrollable(listView, "y");
     placeLua(listView, 280, 15, 0, 0);
     panel.appendChild(listView);
 
@@ -628,7 +628,7 @@
       itemScroll.style.height = cellH + "px";
       itemScroll.style.overflowX = "auto";
       itemScroll.style.overflowY = "hidden";
-      itemScroll.style.scrollbarWidth = "none";
+      window.ErKit.scrollable(itemScroll, "x");
       cell.appendChild(itemScroll);
 
       var itemSlotW = Math.round(100 * SCALE);

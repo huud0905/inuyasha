@@ -103,10 +103,10 @@
       gap: "54px",
       overflowX: "auto",
       overflowY: "hidden",
-      scrollbarWidth: "none",
       touchAction: "pan-y",
       zIndex: "8"
     });
+    kit.scrollable(strip, "x");
     strip.tabIndex = 0;
     strip.setAttribute("aria-label", "Danh sách vật phẩm có thể rơi");
 

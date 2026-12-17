@@ -56,6 +56,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
+import * as adminStaff from "./js_backend/admin_staff.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
@@ -125,7 +126,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r668";
+const APP_VERSION = "r669";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3691,10 +3692,45 @@ async function main() {
         if (!expectedSecret) {
           return sendJson(res, { ok: false, error: "ADMIN_SECRET / ADMIN_KEY chưa được cấu hình trên Render" }, 503);
         }
+        // Đăng nhập tài khoản quản trị phụ (không cần Admin token)
+        if (pathLower === "/api/admin/staff/login" && req.method === "POST") {
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, error: "Máy chủ đang khởi động, vui lòng thử lại sau vài giây" }, 503);
+          }
+          let loginBody = {};
+          try { loginBody = JSON.parse((await readBody(req, 8 * 1024)) || "{}") || {}; } catch {
+            return sendJson(res, { ok: false, error: "Payload JSON không hợp lệ!" }, 400);
+          }
+          const loginDb = makeRequestDb(db.getConnection());
+          try {
+            const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+            const result = adminStaff.loginStaff(loginDb.conn, { username: loginBody.username, password: loginBody.password, ip }, expectedSecret);
+            await loginDb.flushWritesFast();
+            return sendJson(res, { ok: true, ...result }, 200);
+          } catch (error) {
+            return sendJson(res, { ok: false, error: error?.message || "Đăng nhập thất bại" }, 401);
+          } finally {
+            loginDb.cleanup();
+          }
+        }
         const providedKey = String(req.headers["x-admin-key"] || "").trim();
         let match = providedKey.length === expectedSecret.length;
         for (let i = 0; i < Math.max(providedKey.length, expectedSecret.length); i++) {
           if ((providedKey.charCodeAt(i) || 0) !== (expectedSecret.charCodeAt(i) || 0)) match = false;
+        }
+        // Tài khoản quản trị phụ: token ký HMAC, quyền giới hạn theo tab
+        let staffCtx = null;
+        if (!match && adminStaff.isStaffToken(providedKey)) {
+          const staffConn = db.getConnection();
+          try {
+            staffCtx = adminStaff.verifyStaffToken(staffConn, providedKey, expectedSecret);
+          } finally {
+            try { staffConn.close(); } catch {}
+          }
+          if (!staffCtx) {
+            return sendJson(res, { ok: false, error: "Phiên tài khoản đã hết hạn hoặc bị thu hồi, vui lòng đăng nhập lại" }, 401);
+          }
+          match = true;
         }
         if (!match) {
           return sendJson(res, { ok: false, error: "Sai mã bảo mật Admin (Unauthorized)" }, 401);
@@ -3710,6 +3746,9 @@ async function main() {
           );
         }
         const sub = pathLower.slice("/api/admin/".length);
+        if (staffCtx && !adminStaff.staffRouteAllowed(staffCtx, sub, req.method)) {
+          return sendJson(res, { ok: false, error: "Tài khoản của bạn không có quyền với chức năng này" }, 403);
+        }
         const resetExport = sub === "server-reset/export" && req.method === "GET";
         const resetImport = sub === "server-reset/import" && req.method === "POST";
         const resetMutation = req.method === "POST" &&
@@ -4027,6 +4066,34 @@ async function main() {
             const conn = reqDb.conn;
             const flushWrites = reqDb.flushWritesFast;
             qaAccounts.qaRefresh(conn);
+            if (sub === "staff/me" && req.method === "GET") {
+              return { status: 200, data: { ok: true, staff: staffCtx || null } };
+            }
+            if (sub === "staff") {
+              if (staffCtx) return { status: 403, data: { ok: false, error: "Chỉ Admin token mới quản lý tài khoản phụ" } };
+              if (req.method === "GET") return { status: 200, data: { ok: true, ...adminStaff.listStaff(conn) } };
+              if (req.method === "POST") {
+                try {
+                  const result = adminStaff.manageStaff(conn, body);
+                  admin_engine.appendAuditLog(conn, { action: `staff.${String(body?.action || "")}`, category: "system",
+                    summary: `Tài khoản quản trị phụ: ${String(body?.action || "")} ${String(body?.username || "")}` });
+                  await flushWrites();
+                  return { status: 200, data: { ok: true, ...result } };
+                } catch (error) {
+                  return { status: 400, data: { ok: false, error: error?.message || String(error) } };
+                }
+              }
+            }
+            if (staffCtx) {
+              const denied = adminStaff.staffBodyCheck(staffCtx, sub, req.method, body);
+              if (denied) return { status: 403, data: { ok: false, error: denied } };
+              if (req.method !== "GET") {
+                try {
+                  admin_engine.appendAuditLog(conn, { action: `staff.${sub}`, category: "staff",
+                    summary: `[${staffCtx.username}] ${req.method} ${sub}${body?.target ? " -> " + String(body.target).slice(0, 40) : ""}` });
+                } catch {}
+              }
+            }
             if (sub === "qa-accounts" && req.method === "GET") {
               return { status: 200, data: { ok: true, accounts: qaAccounts.listQaAccounts(conn) } };
             }
@@ -5807,6 +5874,7 @@ async function main() {
             expires: Date.now() + idemInfo.ttlMs,
           });
           const resp = await execPromise;
+          if (staffCtx && resp.status < 400) resp.data = adminStaff.staffSanitizeResponse(staffCtx, sub, req.method, resp.data);
           recordAdminHistory(req.method, sub, typeof body !== "undefined" ? body : null, resp);
           if (resp.status >= 400) {
             adminIdempotencyCache.delete(idemInfo.key);
@@ -5824,6 +5892,7 @@ async function main() {
         }
 
         const resp = await runAdminRoute();
+        if (staffCtx && resp.status < 400) resp.data = adminStaff.staffSanitizeResponse(staffCtx, sub, req.method, resp.data);
         recordAdminHistory(req.method, sub, typeof body !== "undefined" ? body : null, resp);
         return sendJson(res, resp.data, resp.status);
       }

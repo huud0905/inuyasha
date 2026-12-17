@@ -113,6 +113,12 @@
         color: #ff5c52; background: rgba(12,10,8,.92); border: 2px solid #ffe46b;
         border-radius: 4px; text-align: center; outline: none; padding: 0 4px; appearance: textfield;
       }
+      .er-kit-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,214,102,.75) rgba(0,0,0,.35); }
+      .er-kit-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+      .er-kit-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,.35); border-radius: 6px; }
+      .er-kit-scroll::-webkit-scrollbar-thumb { background: rgba(255,214,102,.75); border-radius: 6px; }
+      .er-kit-scroll::-webkit-scrollbar-thumb:hover { background: #ffd666; }
+      .er-kit-scroll-x { scroll-behavior: smooth; }
       .er-kit-number-input::-webkit-inner-spin-button,
       .er-kit-number-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
       .er-kit-stage .er-kit-stage-button {
@@ -190,6 +196,24 @@
   function box(parent, x, y, w, h, style) {
     var el = center(element(parent, "div"), x, y, w, h);
     if (style) Object.assign(el.style, style);
+    return el;
+  }
+
+  function scrollable(el, axis) {
+    if (!el || el.dataset.erScrollable === "1") return el;
+    el.dataset.erScrollable = "1";
+    el.classList.add("er-kit-scroll");
+    if (axis === "x") {
+      el.classList.add("er-kit-scroll-x");
+      el.addEventListener("wheel", function (e) {
+        if (e.ctrlKey) return;
+        var dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (!dx) return;
+        var before = el.scrollLeft;
+        el.scrollLeft += dx;
+        if (el.scrollLeft !== before) e.preventDefault();
+      }, { passive: false });
+    }
     return el;
   }
 
@@ -595,6 +619,7 @@
     img: img,
     text: text,
     box: box,
+    scrollable: scrollable,
     itemCard: itemCard,
     editReward: editReward,
     addReward: addReward,
