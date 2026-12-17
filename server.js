@@ -126,7 +126,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r678";
+const APP_VERSION = "r679";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4534,6 +4534,58 @@ async function main() {
                   players: players.filter((p) => !snapshotStore?.deletedPlayers.has(String(p.player_id))),
                 },
               };
+            }
+            if (sub === "snapshot/inspect" && req.method === "GET") {
+              const pid = String(parsedUrl.searchParams.get("player_id") || "").trim();
+              const report = { player_id: pid };
+              try {
+                const ramRow = conn.execute("SELECT COUNT(*) AS c FROM players WHERE player_id = ?", [pid]).fetchone();
+                report.ram_players_count = Number(ramRow?.c || 0);
+                report.in_ram = report.ram_players_count > 0;
+              } catch (ramErr) { report.ram_error = String(ramErr?.message || ramErr); }
+              if (!pid) { report.error = "missing player_id"; return { status: 200, data: { ok: true, report } }; }
+              if (!turso) { report.error = "no turso"; return { status: 200, data: { ok: true, report } }; }
+              try {
+                const [metaRes, legRes] = await turso.executeBatch([
+                  { sql: "SELECT player_id, account_id, server_id, player_name, length(state_blob) AS blob_len, state_hash, version, owner_node, lease_until, updated_at FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] },
+                  { sql: "SELECT COUNT(*) AS c FROM players WHERE player_id = ?", params: [pid] },
+                ], { timeoutMs: 8000, retries: 1 });
+                const metaRow = metaRes?.rows?.[0] || null;
+                report.snapshot_meta = metaRow;
+                report.turso_legacy_count = Number(legRes?.rows?.[0]?.c || 0);
+                if (metaRow) {
+                  try {
+                    const [blobRes] = await turso.executeBatch([{ sql: "SELECT state_blob FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }], { timeoutMs: 10000, retries: 1 });
+                    const stateBlob = blobRes?.rows?.[0]?.state_blob;
+                    if (!stateBlob || typeof stateBlob !== "string") throw new Error("empty or non-string state_blob");
+                    const jsonStr = zlib.inflateRawSync(Buffer.from(stateBlob, "base64")).toString("utf8");
+                    const decoded = JSON.parse(jsonStr);
+                    const computedHash = crypto.createHash("sha1").update(jsonStr).digest("hex").slice(0, 16);
+                    const expectedHash = String(metaRow.state_hash || "").trim();
+                    const childCounts = {};
+                    if (decoded?.t && typeof decoded.t === "object") {
+                      for (const [tbl, entry] of Object.entries(decoded.t)) {
+                        childCounts[tbl] = Array.isArray(entry) ? entry.length : (Array.isArray(entry?.r) ? entry.r.length : typeof entry);
+                      }
+                    }
+                    if (decoded?.pf && typeof decoded.pf === "object") childCounts.pf = Object.keys(decoded.pf).length;
+                    if (decoded?.pfr && typeof decoded.pfr === "object") childCounts.pfr = Object.keys(decoded.pfr).length;
+                    report.blob_check = {
+                      decode_ok: true,
+                      computed_hash: computedHash,
+                      hash_match: expectedHash ? computedHash.toLowerCase() === expectedHash.toLowerCase() : null,
+                      p_is_object: Boolean(decoded?.p && typeof decoded.p === "object" && !Array.isArray(decoded.p)),
+                      top_keys: decoded && typeof decoded === "object" ? Object.keys(decoded) : [],
+                      child_counts: childCounts,
+                    };
+                  } catch (blobErr) {
+                    report.blob_check = { decode_ok: false, error: String(blobErr?.message || blobErr) };
+                  }
+                }
+              } catch (tursoErr) {
+                report.turso_error = String(tursoErr?.message || tursoErr);
+              }
+              return { status: 200, data: { ok: true, report } };
             }
             if (sub === "db-inspector" && req.method === "GET") {
               const q = parsedUrl.searchParams.get("q") || parsedUrl.searchParams.get("player_id") || "";
