@@ -3978,6 +3978,16 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         IsSell: 0,
       }));
     };
+    const withClientFields = (g) => {
+      const d = Math.max(1, Math.ceil(_int(g.Discount, 10000) / 1000));
+      const need = Math.max(0, _int(g.NeedNum, 0));
+      return {
+        ...g,
+        BuyResourceTypeSub: _int(g.NeedResourceTypeSub, 1111),
+        BuyGoodsModelId: _int(g.NeedGoodsModelId, 0),
+        BuyNum: d >= 10 ? need : Math.max(need, Math.round((need * 10) / d)),
+      };
+    };
     let state = _state(conn, player_id, feature, {
       Goods: buildDefaultTraderGoods(),
       GoldCount: 1,
@@ -3994,7 +4004,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         OpenDate: state.OpenDate,
         GoldCount: state.GoldCount,
         RefreshPropModelId: 16050010,
-        TraderGoodsList: state.Goods,
+        TraderGoodsList: state.Goods.map(withClientFields),
       });
     }
     if (key.endsWith(".refreshtgoodslist")) {
@@ -4023,7 +4033,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.Goods = rollTraderGoods();
       _save(conn, player_id, feature, state);
       return ok({
-        TraderGoodsList: state.Goods,
+        TraderGoodsList: state.Goods.map(withClientFields),
         GoldCount: state.GoldCount,
         OpenDate: state.OpenDate,
       }, spendAv);
@@ -4052,7 +4062,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     Object.assign(avatar, reward_avatar);
     _save(conn, player_id, feature, state);
     return ok({
-      TraderGoodsList: state.Goods,
+      TraderGoodsList: state.Goods.map(withClientFields),
       BaseGetGameResourceList: groups,
       TimeTick: now,
     }, avatar);
