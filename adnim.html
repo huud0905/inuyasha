@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.172</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.173</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9029,7 +9029,8 @@
                   break;
                 }
                 if (res.data && typeof res.data.ok !== "undefined") {
-                  if (!firstJsonError) firstJsonError = res.data.error || "Đăng nhập thất bại";
+                  firstJsonError = res.data.error || "Đăng nhập thất bại";
+                  break;
                 } else {
                   if (!firstBadBase) firstBadBase = res.base;
                 }
@@ -9051,8 +9052,22 @@
             await tryLogin(key, loginUrl);
             toast(loginMode === "account" ? "Đăng nhập tài khoản quản trị thành công!" : "Đăng nhập quản trị thành công!");
           } catch (e) {
-            $("login-error").textContent = e.message;
-            $("login-error").style.display = "block";
+            const errEl = $("login-error");
+            const msg = String(e?.message || e || "Đăng nhập thất bại");
+            let hint = "";
+            if (loginMode === "account") {
+              if (msg.includes("quá nhiều lần")) {
+                hint = "Máy chủ khóa 5 phút sau 5 lần sai. Hãy chờ 5 phút rồi thử lại, đừng bấm thêm.";
+              } else if (msg.includes("Sai tên đăng nhập hoặc mật khẩu")) {
+                hint = 'Nếu chưa từng tạo tài khoản này: bấm "Admin Token", đăng nhập bằng mã quản trị, rồi vào Cấu Hình Hệ Thống → Tài Khoản Quản Trị Phụ để tạo. Sai 5 lần sẽ bị khóa 5 phút.';
+              }
+            }
+            if (hint) {
+              errEl.innerHTML = `${esc(msg)}<div style="margin-top:6px;font-size:12px;color:var(--muted);line-height:1.45;">${esc(hint)}</div>`;
+            } else {
+              errEl.textContent = msg;
+            }
+            errEl.style.display = "block";
           }
         });
       });

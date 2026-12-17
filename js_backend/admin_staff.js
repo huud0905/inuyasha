@@ -169,7 +169,10 @@ export function loginStaff(conn, { username, password, ip = "" }, secret) {
   const u = normUsername(username);
   const key = throttleKey(ip, u);
   const f = failMap.get(key);
-  if (f && f.until > Date.now()) throw new Error("Đăng nhập sai quá nhiều lần, thử lại sau vài phút");
+  if (f && f.until > Date.now()) {
+    const phut = Math.max(1, Math.ceil((f.until - Date.now()) / 60000));
+    throw new Error(`Đăng nhập sai quá nhiều lần, hãy chờ khoảng ${phut} phút rồi thử lại`);
+  }
   const st = loadState(conn);
   const acc = st.accounts.find((a) => a.username === u);
   let ok = false;
