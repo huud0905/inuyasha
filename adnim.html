@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.171</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.172</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -8979,19 +8979,76 @@
         }
         withBusyButton($("btn-login"), "Đang đăng nhập...", async () => {
           try {
+            let loginUrl = url;
             if (loginMode === "account") {
-              const base = (url || location.origin).replace(/\/+$/, "");
-              const resp = await fetch(`${base}/api/admin/staff/login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username: $("login-user").value.trim(), password: $("login-pass").value }),
-              });
-              const data = await resp.json().catch(() => ({}));
-              if (!resp.ok || !data.ok) throw new Error(data.error || "Đăng nhập thất bại");
-              key = data.token;
+              async function tryStaffLogin(baseUrl) {
+                const b = String(baseUrl || "").replace(/\/+$/, "");
+                const resp = await fetch(`${b}/api/admin/staff/login`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ username: $("login-user").value.trim(), password: $("login-pass").value }),
+                });
+                let data = null;
+                try { data = await resp.json(); } catch (parseErr) { data = null; }
+                return { base: b, resp: resp, data: data };
+              }
+
+              const candidates = [];
+              const addCandidate = (raw) => {
+                const clean = String(raw || "").trim().replace(/\/+$/, "");
+                if (clean && !candidates.includes(clean)) candidates.push(clean);
+              };
+              addCandidate(url);
+              addCandidate(API_BASE);
+              addCandidate(defaultApiBase);
+              addCandidate(location.origin);
+              try {
+                if (typeof readStoredClusters === "function") {
+                  const clusters = readStoredClusters();
+                  if (Array.isArray(clusters)) {
+                    for (const c of clusters) {
+                      addCandidate(c && c.url);
+                    }
+                  }
+                }
+              } catch (_) { /* ignore */ }
+
+              let matched = null;
+              let firstJsonError = null;
+              let firstBadBase = null;
+              for (const candidate of candidates) {
+                let res;
+                try {
+                  res = await tryStaffLogin(candidate);
+                } catch (_) {
+                  if (!firstBadBase) firstBadBase = candidate;
+                  continue;
+                }
+                if (res.resp.ok && res.data && res.data.ok && res.data.token) {
+                  matched = res;
+                  break;
+                }
+                if (res.data && typeof res.data.ok !== "undefined") {
+                  if (!firstJsonError) firstJsonError = res.data.error || "Đăng nhập thất bại";
+                } else {
+                  if (!firstBadBase) firstBadBase = res.base;
+                }
+              }
+
+              if (!matched) {
+                if (firstJsonError) throw new Error(firstJsonError);
+                const badBase = firstBadBase || (url || API_BASE || defaultApiBase || location.origin).replace(/\/+$/, "");
+                throw new Error(`Địa chỉ máy chủ API không đúng (${badBase}) — máy chủ không trả lời bằng dữ liệu đăng nhập. Hãy mở "Cài đặt kết nối nâng cao" và điền đúng địa chỉ máy chủ.`);
+              }
+
+              key = matched.data.token;
               $("login-pass").value = "";
+              const isLocalOrigin =
+                (location.hostname === "127.0.0.1" || location.hostname === "localhost") &&
+                matched.base === location.origin.replace(/\/+$/, "");
+              loginUrl = isLocalOrigin ? "" : matched.base;
             }
-            await tryLogin(key, url);
+            await tryLogin(key, loginUrl);
             toast(loginMode === "account" ? "Đăng nhập tài khoản quản trị thành công!" : "Đăng nhập quản trị thành công!");
           } catch (e) {
             $("login-error").textContent = e.message;
