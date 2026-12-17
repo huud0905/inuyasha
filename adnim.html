@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.175</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.176</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -11419,7 +11419,7 @@
           const customRadio = row.querySelector('.ev-gift-radio[value="custom"]');
           if (sharedRadio) sharedRadio.checked = !hasCustom;
           if (customRadio) customRadio.checked = hasCustom;
-          if (editBtn) editBtn.hidden = !hasCustom;
+          if (editBtn) editBtn.hidden = false;
         });
       }
 
@@ -11568,7 +11568,7 @@
 
           const actionsParts = [];
           if (hasRewardTables) {
-            actionsParts.push(`<button type="button" class="btn btn-xs btn-gold" data-act="edit-rewards" data-id="${esc(ev.id)}"${hasCustom ? "" : " hidden"}>Sửa quà</button>`);
+            actionsParts.push(`<button type="button" class="btn btn-xs btn-gold" data-act="edit-rewards" data-id="${esc(ev.id)}">Sửa quà</button>`);
           }
           if (entries.length > 1) {
             actionsParts.push(`<button type="button" class="btn btn-xs btn-danger" data-act="del-phase" data-id="${esc(ev.id)}">Xóa</button>`);
@@ -12948,6 +12948,7 @@
           }
 
           if (act === "edit-rewards") {
+            if (actEl.disabled) return;
             const evId = actEl.dataset.id || "";
             const current = collectEventsFromDom();
             const ev = current.find((x) => x.id === evId);
@@ -12956,22 +12957,44 @@
               toast("Hãy bấm Lưu thay đổi trước, rồi mới sửa quà riêng cho giai đoạn này.", "warn");
               return;
             }
-            window.ER_PHASE_CONTEXT = {
-              eventId: ev.id,
-              eventName: ev.name,
-              phaseLabel: ev.phaseLabel || `Giai đoạn ${ev.phaseNo || 1}`,
-              moduleSub: Number(ev.moduleSub) || 0,
-              serverId: Number(ev.serverId) || 0,
-              startDate: ev.startDate,
-              endDate: ev.endDate,
-            };
-            if (typeof activateTab === "function") {
-              activateTab("eventrewards");
-            } else {
-              const btn = document.querySelector('[data-tab="eventrewards"]');
-              if (btn) btn.click();
-            }
-            if (typeof window.__erReload === "function") window.__erReload();
+            actEl.disabled = true;
+            (async () => {
+              try {
+                const keysByEvent = (DASH && DASH.eventPhaseRewardKeys) || {};
+                const hasCustom = Array.isArray(keysByEvent[evId]) && keysByEvent[evId].length > 0;
+                if (!hasCustom) {
+                  try {
+                    await api("events/phase-rewards", {
+                      method: "POST",
+                      body: { eventId: evId, copyFrom: evId },
+                    });
+                    await fetchEventPhaseRewardMeta(true);
+                    toast("Đã tạo bộ quà riêng cho giai đoạn này.");
+                  } catch (err) {
+                    toast("Lỗi đặt quà riêng: " + (err && err.message ? err.message : String(err)), "err");
+                    return;
+                  }
+                }
+                window.ER_PHASE_CONTEXT = {
+                  eventId: ev.id,
+                  eventName: ev.name,
+                  phaseLabel: ev.phaseLabel || `Giai đoạn ${ev.phaseNo || 1}`,
+                  moduleSub: Number(ev.moduleSub) || 0,
+                  serverId: Number(ev.serverId) || 0,
+                  startDate: ev.startDate,
+                  endDate: ev.endDate,
+                };
+                if (typeof activateTab === "function") {
+                  activateTab("eventrewards");
+                } else {
+                  const btn = document.querySelector('[data-tab="eventrewards"]');
+                  if (btn) btn.click();
+                }
+                if (typeof window.__erReload === "function") window.__erReload();
+              } finally {
+                actEl.disabled = false;
+              }
+            })();
             return;
           }
 
