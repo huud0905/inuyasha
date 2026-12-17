@@ -149,6 +149,47 @@ export function manageStaff(conn, body) {
     const acc = find();
     if (!acc) throw new Error("Không tìm thấy tài khoản");
     acc.revokedBefore = Date.now();
+  } else if (action === "export") {
+    return { accounts: st.accounts.map((a) => ({ ...a })), exported: st.accounts.length };
+  } else if (action === "import") {
+    const incoming = Array.isArray(body?.accounts) ? body.accounts : [];
+    let added = 0;
+    let updated = 0;
+    for (const a of incoming) {
+      if (!a || typeof a !== "object") continue;
+      const u = normUsername(a.username);
+      if (!u || typeof a.salt !== "string" || !a.salt || typeof a.hash !== "string" || !a.hash) continue;
+      const existing = st.accounts.find((x) => x.username === u);
+      const nextPerms = sanitizePerms(a.perms);
+      const nextNote = String(a.note || "").slice(0, 120);
+      const nextEnabled = a.enabled !== false;
+      const nextRevoked = Math.max(0, Number(a.revokedBefore) || 0);
+      if (existing) {
+        existing.salt = a.salt;
+        existing.hash = a.hash;
+        existing.perms = nextPerms;
+        existing.note = nextNote;
+        existing.enabled = nextEnabled;
+        existing.revokedBefore = Math.max(Number(existing.revokedBefore) || 0, nextRevoked);
+        if (!existing.createdAt) existing.createdAt = Number(a.createdAt) || now;
+        updated += 1;
+      } else {
+        if (st.accounts.length >= MAX_ACCOUNTS) continue;
+        st.accounts.push({
+          username: u,
+          salt: a.salt,
+          hash: a.hash,
+          note: nextNote,
+          enabled: nextEnabled,
+          createdAt: Number(a.createdAt) || now,
+          revokedBefore: nextRevoked,
+          perms: nextPerms,
+        });
+        added += 1;
+      }
+    }
+    saveState(conn, st);
+    return { accounts: st.accounts.map(publicAccount), added, updated };
   } else {
     throw new Error("Hành động không hợp lệ");
   }
