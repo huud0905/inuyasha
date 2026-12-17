@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.174</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.175</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -9489,6 +9489,88 @@
       function staffReadTabs(container) {
         return Array.from(container.querySelectorAll("input[data-staff-tab]:checked")).map((i) => i.dataset.staffTab);
       }
+      let staffAutoSyncedOnce = false;
+      let staffSyncRunning = false;
+      async function syncStaffToAllClusters({ silent = false } = {}) {
+        if (isStaffMode()) return { ok: 0, total: 0, failed: [] };
+        if (staffSyncRunning) {
+          if (!silent) toast("Đang đồng bộ tài khoản sang các máy chủ, vui lòng chờ...");
+          return { ok: 0, total: 0, failed: [] };
+        }
+        const clusters = getKnownClusters();
+        if (clusters.length <= 1) {
+          if (!silent) toast("Chỉ có một máy chủ, không cần đồng bộ");
+          return { ok: 0, total: 0, failed: [] };
+        }
+        const curUrl = String(API_BASE || "").replace(/\/+$/, "");
+        const targets = clusters.filter((cl) => String(cl.url || "").replace(/\/+$/, "") !== curUrl);
+        if (!targets.length) {
+          if (!silent) toast("Chỉ có một máy chủ, không cần đồng bộ");
+          return { ok: 0, total: 0, failed: [] };
+        }
+        staffSyncRunning = true;
+        try {
+          const src = await apiAt(API_BASE, "staff", { method: "POST", body: { action: "export" } });
+          if (!Array.isArray(src?.accounts) || src.accounts.length === 0) {
+            if (!silent) toast("Máy chủ đang xem chưa có tài khoản phụ nào để chép", "err");
+            return { ok: 0, total: 0, failed: [] };
+          }
+          const accounts = src.accounts;
+          const total = targets.length;
+          const retryDelays = [6000, 12000, 20000];
+          let pending = targets.slice();
+          let ok = 0;
+          for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+            if (attempt > 0) {
+              await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt - 1]));
+            }
+            const results = await Promise.allSettled(
+              pending.map((cl) =>
+                apiAt(cl.url, "staff", {
+                  method: "POST",
+                  body: { action: "import", accounts },
+                })
+              )
+            );
+            const nextPending = [];
+            results.forEach((res, idx) => {
+              if (res.status === "fulfilled") ok += 1;
+              else nextPending.push(pending[idx]);
+            });
+            pending = nextPending;
+            if (!pending.length) break;
+          }
+          const failed = pending.map((cl) => cl.label || cl.url);
+          if (!silent) {
+            if (ok === total) {
+              toast("Đã áp dụng " + accounts.length + " tài khoản cho " + ok + "/" + total + " máy chủ");
+            } else {
+              toast("Chỉ áp dụng được " + ok + "/" + total + " máy chủ. Lỗi ở: " + failed.join(", "), "err");
+            }
+          }
+          return { ok, total, failed };
+        } catch (e) {
+          if (!silent) toast("Lỗi: " + e.message, "err");
+          return { ok: 0, total: targets.length, failed: targets.map((cl) => cl.label || cl.url) };
+        } finally {
+          staffSyncRunning = false;
+        }
+      }
+      function triggerStaffAutoSync(r) {
+        if (!(r?._totalClusters > 1 && r._syncedClusters < r._totalClusters)) return;
+        if (isStaffMode() || staffSyncRunning) return;
+        toast("Đang tự đồng bộ tài khoản sang các máy chủ còn lại...");
+        syncStaffToAllClusters({ silent: true }).then((res) => {
+          if (!res || !res.total) return;
+          if (res.ok === res.total) {
+            toast("Đã tự đồng bộ tài khoản sang " + res.ok + "/" + res.total + " máy chủ còn lại");
+          } else {
+            toast("Tự đồng bộ chỉ áp dụng được " + res.ok + "/" + res.total + " máy chủ. Lỗi ở: " + res.failed.join(", "), "err");
+          }
+        }).catch((e) => {
+          toast("Tự đồng bộ thất bại: " + e.message, "err");
+        });
+      }
       async function loadStaffAdmin() {
         if (isStaffMode() || !$("staff-list")) return;
         try {
@@ -9496,6 +9578,10 @@
           _staffTabs = res.tabs || [];
           if (!$("staff-new-tabs").children.length) $("staff-new-tabs").innerHTML = staffTabCheckboxes([], "new");
           renderStaffList(res.accounts || []);
+          if (!staffAutoSyncedOnce && !isStaffMode() && getKnownClusters().length > 1) {
+            staffAutoSyncedOnce = true;
+            syncStaffToAllClusters({ silent: true }).catch(() => {});
+          }
         } catch (e) {
           $("staff-list").textContent = "Không tải được danh sách tài khoản: " + e.message;
         }
@@ -9540,6 +9626,7 @@
               }
               const r = await api("staff", { method: "POST", body });
               toast(r?._totalClusters > 1 ? `Đã áp dụng ${r._syncedClusters}/${r._totalClusters} máy chủ` : "Đã cập nhật tài khoản");
+              triggerStaffAutoSync(r);
               await loadStaffAdmin();
             } catch (e) { toast("Lỗi: " + e.message, "err"); }
           });
@@ -9554,41 +9641,9 @@
         }
         if (!confirm("Chép toàn bộ tài khoản quản trị phụ (giữ nguyên mật khẩu) từ máy chủ đang xem sang " + (clusters.length - 1) + " máy chủ còn lại?")) return;
         await withBusyButton($("staff-sync-all-btn"), "Đang đồng bộ...", async () => {
-          try {
-            const src = await apiAt(API_BASE, "staff", { method: "POST", body: { action: "export" } });
-            if (!Array.isArray(src?.accounts) || src.accounts.length === 0) {
-              toast("Máy chủ đang xem chưa có tài khoản phụ nào để chép", "err");
-              return;
-            }
-            const curUrl = String(API_BASE || "").replace(/\/+$/, "");
-            const targets = clusters.filter((cl) => String(cl.url || "").replace(/\/+$/, "") !== curUrl);
-            if (!targets.length) {
-              toast("Chỉ có một máy chủ, không cần đồng bộ");
-              return;
-            }
-            const results = await Promise.allSettled(
-              targets.map((cl) =>
-                apiAt(cl.url, "staff", {
-                  method: "POST",
-                  body: { action: "import", accounts: src.accounts },
-                })
-              )
-            );
-            let ok = 0;
-            const failed = [];
-            results.forEach((res, idx) => {
-              if (res.status === "fulfilled") ok += 1;
-              else failed.push(targets[idx].label || targets[idx].url);
-            });
-            const total = targets.length;
-            if (ok === total) {
-              toast("Đã áp dụng " + src.accounts.length + " tài khoản cho " + ok + "/" + total + " máy chủ");
-            } else {
-              toast("Chỉ áp dụng được " + ok + "/" + total + " máy chủ. Lỗi ở: " + failed.join(", "), "err");
-            }
+          const res = await syncStaffToAllClusters({ silent: false });
+          if (res && res.total > 0) {
             await loadStaffAdmin();
-          } catch (e) {
-            toast("Lỗi: " + e.message, "err");
           }
         });
       });
@@ -9601,9 +9656,7 @@
         try {
           const r = await api("staff", { method: "POST", body: { action: "create", username, password, note: $("staff-new-note").value.trim(), perms } });
           toast(r?._totalClusters > 1 ? `Đã tạo trên ${r._syncedClusters}/${r._totalClusters} máy chủ` : "Đã tạo tài khoản");
-          if (r?._totalClusters > 1 && r._syncedClusters < r._totalClusters) {
-            toast('Tài khoản chưa sang đủ máy chủ — hãy bấm "Áp dụng cho tất cả máy chủ"', "err");
-          }
+          triggerStaffAutoSync(r);
           $("staff-new-user").value = ""; $("staff-new-pass").value = ""; $("staff-new-note").value = "";
           await loadStaffAdmin();
         } catch (e) { toast("Lỗi: " + e.message, "err"); }
