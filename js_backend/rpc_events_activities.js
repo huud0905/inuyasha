@@ -54,6 +54,7 @@ const _HANDLED = new Set([
   "timedinfo.getusetotalinfo", "timedinfo.drawusetotalreward",
   "timedinfo.getacumulatedaysrewardinfo", "timedinfo.drawacumulatedaysreward",
   "timedinfo.getdoublediamondinfo", "timedinfo.gettimelimitinfo",
+  "timedinfo.getchargerankinfo", "timedinfo.getusediamondrankinfo",
   "timedlimitexchange.getinfo", "timedlimitexchange.exchange",
   "timedluckdrawinfo.getinfo", "timedluckdrawinfo.luckdraw", "timedmoneytree.getinfo",
   "timedmoneytree.shaketree", "timedmoneytree.drawreward", "timedmoneytree.buy",
@@ -191,7 +192,19 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
   }
   _save(conn, player_id, "timed_critical", crit);
 
-  // 4. Score events progress gently from diamond spend (F2P progression)
+  // 4. TimedInfo.GetUseDiamondRankInfo (Đua Top Tiêu Phí — 4422)
+  const useRankWin = admin_engine.getActiveEventWindow(conn, { moduleSubs: [4422] }, 0);
+  if (useRankWin && useRankWin.start > 0 && now <= useRankWin.end) {
+    const ru = _state(conn, player_id, "rank_use", { Start: useRankWin.start, Num: 0 });
+    if (_int(ru.Start, 0) !== useRankWin.start) {
+      ru.Start = useRankWin.start;
+      ru.Num = 0;
+    }
+    ru.Num = Math.min(Number.MAX_SAFE_INTEGER, _int(ru.Num, 0) + amt);
+    _save(conn, player_id, "rank_use", ru);
+  }
+
+  // 5. Score events progress gently from diamond spend (F2P progression)
   const pts = Math.floor(amt / 10);
   if (pts > 0) {
     let sc = _state(conn, player_id, "v600_score_new", null);
@@ -207,6 +220,56 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
     me.ActivityInfo.Score = _int(me.ActivityInfo.Score, 0) + pts;
     _save(conn, player_id, "v600_mount_exchange", me);
   }
+}
+
+const _TIMED_RANK_CACHE = new Map();
+const _TIMED_RANK_TTL_SEC = 60;
+
+function _getTimedRankList(conn, kind, sid, winStart, winEnd, now) {
+  if (!conn || !winStart) return [];
+  const cacheKey = `${kind}:${sid}:${winStart}:${winEnd}`;
+  const hit = _TIMED_RANK_CACHE.get(cacheKey);
+  if (hit && now - hit.at < _TIMED_RANK_TTL_SEC) {
+    return hit.list;
+  }
+  const feature = kind === "charge" ? "player_charge_events" : "rank_use";
+  const rows = conn.execute(
+    `SELECT pfs.player_id, pfs.data_json
+     FROM player_feature_state pfs
+     INNER JOIN players p ON p.player_id = pfs.player_id
+     WHERE pfs.feature = ? AND COALESCE(p.server_id, 1) = ?`,
+    [feature, sid]
+  ).fetchall() || [];
+  const list = [];
+  for (const r of rows) {
+    const pid = String(r.player_id ?? r[0] ?? "");
+    if (!pid || mp.isQaPlayerId(pid) || mp.isBotPlayerId(pid)) continue;
+    let st = null;
+    try {
+      const raw = r.data_json ?? r[1];
+      st = typeof raw === "string" ? JSON.parse(raw) : raw;
+    } catch {
+      continue;
+    }
+    if (!st || typeof st !== "object") continue;
+    const val = kind === "charge"
+      ? paidTotalVndInWindow(st, winStart, winEnd)
+      : (_int(st.Start, 0) === winStart ? Math.max(0, _int(st.Num, 0)) : 0);
+    if (val > 0) {
+      list.push({ pid, val });
+    }
+  }
+  list.sort((a, b) => (b.val - a.val) || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
+  if (_TIMED_RANK_CACHE.size >= 64) {
+    for (const [k, v] of _TIMED_RANK_CACHE) {
+      if (now - v.at >= _TIMED_RANK_TTL_SEC) _TIMED_RANK_CACHE.delete(k);
+    }
+    if (_TIMED_RANK_CACHE.size >= 64) {
+      _TIMED_RANK_CACHE.delete(_TIMED_RANK_CACHE.keys().next().value);
+    }
+  }
+  _TIMED_RANK_CACHE.set(cacheKey, { at: now, list });
+  return list;
 }
 
 const _STRICT_CHARGE_CUTOFF = 1797094800;
@@ -2154,6 +2217,78 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return _claim_res(feature, state, entry.grant, { RewardList: buildList() });
   }
 
+  // Timed charge / diamond-spend leaderboards (ChargeRankLayer -> TimedInfo.GetChargeRankInfo / GetUseDiamondRankInfo).
+  if (key === "timedinfo.getchargerankinfo" || key === "timedinfo.getusediamondrankinfo") {
+    const isCharge = key === "timedinfo.getchargerankinfo";
+    const kind = isCharge ? "charge" : "use";
+    const win = admin_engine.getActiveEventWindow(conn, { moduleSubs: [isCharge ? 4421 : 4422] }, end_time);
+    const hasWindow = Boolean(win && win.start > 0);
+    const tiersRaw = rewardTable(conn, isCharge ? "rank.charge" : "rank.use", {}, admin_engine.getEventServerContext());
+    const tiers = (Array.isArray(tiersRaw) ? [...tiersRaw] : [])
+      .sort((a, b) => _int(a?.Num, 0) - _int(b?.Num, 0));
+
+    let myVal = 0;
+    let ranked = [];
+    if (hasWindow) {
+      if (isCharge) {
+        myVal = paidTotalVndInWindow(_state(conn, player_id, "player_charge_events", {}), win.start, win.end);
+      } else {
+        const ru = _state(conn, player_id, "rank_use", { Start: 0, Num: 0 });
+        myVal = _int(ru.Start, 0) === win.start ? Math.max(0, _int(ru.Num, 0)) : 0;
+      }
+      const sid = mp.getPlayerServerId(conn, player_id);
+      ranked = _getTimedRankList(conn, kind, sid, win.start, win.end, now);
+    }
+
+    const myPid = String(player_id);
+    const assigned = new Array(tiers.length).fill(null);
+    let selfRank = -1;
+    let cursor = 0;
+    for (let i = 0; i < tiers.length; i++) {
+      const needMin = Math.max(0, _int(tiers[i]?.NeedMinNum, 0));
+      if (cursor < ranked.length && ranked[cursor].val >= needMin) {
+        assigned[i] = ranked[cursor];
+        if (ranked[cursor].pid === myPid && myVal > 0) {
+          selfRank = _int(tiers[i]?.Num, i + 1);
+        }
+        cursor += 1;
+      }
+    }
+
+    const topPids = [...new Set(assigned.filter(Boolean).map((a) => a.pid))];
+    const nameByPid = new Map();
+    if (topPids.length > 0) {
+      const ph = topPids.map(() => "?").join(",");
+      const nameRows = conn.execute(
+        `SELECT player_id, player_name FROM players WHERE player_id IN (${ph})`,
+        topPids
+      ).fetchall() || [];
+      for (const nr of nameRows) {
+        const pid = String(nr.player_id ?? nr[0] ?? "");
+        if (pid) nameByPid.set(pid, String(nr.player_name ?? nr[1] ?? ""));
+      }
+    }
+
+    const rewards = tiers.map((t, idx) => {
+      const holder = assigned[idx];
+      return {
+        Num: _int(t?.Num, idx + 1),
+        NeedMinNum: Math.max(0, _int(t?.NeedMinNum, 0)),
+        ResourceList: String(t?.ResourceList || ""),
+        PlayerName: holder ? (nameByPid.get(holder.pid) || "") : "",
+        PlayerNum: holder ? holder.val : 0,
+      };
+    });
+
+    return ok({
+      SelfRank: selfRank,
+      SelfIndex: selfRank,
+      Num: myVal,
+      EndDate: win?.end || end_time,
+      Rewards: rewards,
+    });
+  }
+
   // Recharge milestone fixture state.
   if (key.startsWith("timedinfo.")) {
     const feature = "timed_charge";
@@ -3650,6 +3785,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       sharedXssb.scores[String(player_id)] = { PlayerId: String(player_id), Name: pName, Integral: state.Integral };
       mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", sharedXssb);
       const [st, val, claimAv, msg] = _claim_res(feature, state, drops, buildXssbPayload());
+      if (val && typeof val === "object") {
+        val.BaseGetGameResourceList = drops.map((d) => ({ Equip: [d] }));
+      }
       return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
     }
     const rewardId = _int(item.Id ?? item.Credit ?? _arg(args, 0, 1), 1);

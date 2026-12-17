@@ -1186,6 +1186,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         "timed_charge_gift",
         "timed_charge",
         "timed_daylogin",
+        "timed_xssb",
         "hero_recruit",
         "pvp",
         "bddinfo",
@@ -1718,6 +1719,13 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       const hasOpen6300 = activeOpenKeys.some((n) => n === 6300 || (n >= 6301 && n <= 6399));
       const hasOpen6400 = activeOpenKeys.some((n) => n === 6400 || (n >= 6401 && n <= 6499));
       const hasOpen4400 = activeOpenKeys.some((n) => n === 4400 || (n >= 4401 && n <= 4499));
+      const hasOpen4410 = activeOpenKeys.includes(4410);
+      const xssbState = hasOpen4410 ? getFeatState("timed_xssb") : null;
+      red["4410"] = hasOpen4410 && (
+        temp_unlimited_config.is_unlimited() ||
+        !xssbState ||
+        Number(xssbState.FreeDate ?? 0) <= Math.floor(nowTs())
+      ) ? 1 : 0;
       red["6300"] = hasOpen6300 && hasAnyHolidayClaim ? 1 : 0;
       red["6400"] = hasOpen6400 && hasAnyHolidayClaim ? 1 : 0;
       red["4400"] = hasOpen4400 && hasAnyHolidayClaim ? 1 : 0;
