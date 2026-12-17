@@ -2218,6 +2218,12 @@ function ShowSubModule(params, ...)
             currLayerFlag = EquipPageFlag.eExtraPage,
             returnCallback = callBack,
         }}
+    elseif subModuleId == ModuleSub.eEquipCompare then -- = 1405,    -- "装备合成"
+        moduleLua = "Equipment.EquipmentScene"
+        moduleParams = {{
+            currLayerFlag = EquipPageFlag.eComposePage,
+            returnCallback = callBack,
+        }}
     elseif subModuleId == ModuleSub.eDisassemble then -- = 1500,    -- "炼化重生"
         moduleLua = "Disassemble.DisassembleNewScene"
         moduleParams = {{onCloseCallback = callBack}}

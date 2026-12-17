@@ -6953,6 +6953,11 @@ function NetworkResData:getRebornCountByModelId(modelId)
     return ret
 end
 
+-- 判断是否有推荐合成的装备（服务端无对应提示数据，安全返回 false）
+function NetworkResData:haveRecommeComposeEquips()
+    return false
+end
+
 -- 转生材料合成状态数据改变
 function NetworkResData:modifyComposeStatusList(composeStatusList)
     self.mComposeStatusList = self.mComposeStatusList or {}
