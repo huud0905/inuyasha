@@ -126,7 +126,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r681";
+const APP_VERSION = "r682";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4584,6 +4584,21 @@ async function main() {
                 }
               } catch (tursoErr) {
                 report.turso_error = String(tursoErr?.message || tursoErr);
+              }
+              try {
+                if (snapshotStore && report.snapshot_meta?.account_id) {
+                  snapshotStore._lastAccountHydrationError = null;
+                  const n = await snapshotStore.ensureAccountPlayersLoaded(String(report.snapshot_meta.account_id), { serverId: report.snapshot_meta.server_id });
+                  report.load_attempt = {
+                    loaded: n,
+                    error: snapshotStore._lastAccountHydrationError
+                      ? String(snapshotStore._lastAccountHydrationError.error?.stack || snapshotStore._lastAccountHydrationError.error?.message || snapshotStore._lastAccountHydrationError.error).slice(0, 1500)
+                      : null,
+                  };
+                  report.in_ram_after = Number(conn.execute("SELECT COUNT(*) AS c FROM players WHERE player_id = ?", [pid]).fetchone()?.c || 0) > 0;
+                }
+              } catch (e) {
+                report.load_attempt = { error: String(e?.stack || e).slice(0, 1500) };
               }
               return { status: 200, data: { ok: true, report } };
             }

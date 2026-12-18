@@ -6,11 +6,6 @@ const CHUNK_SIZE = 50;
 const MAX_ROWS_PER_EVENT = 40;
 const MAX_ARGS_LEN = 300;
 
-const IMPORTANT_SRC_RE =
-  /Rebirth|Refine|ChangeModel|StepUp|Compose|BuyGoods|ShopVip|DrawGiftBags|GiftCode|Exchange|Charge|TimedMoneyTree|Auction|^admin:|DrawGoldHero|DrawCreditReward/i;
-const EXCLUDE_SRC_RE = /Battle\.|Nightmare\.|OnlineReward/i;
-const RARE_TREASURE_RE = /Treasure:140[12](16|20)/;
-
 const DDL_TABLE =
   "CREATE TABLE IF NOT EXISTS player_history (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, ts_from INTEGER NOT NULL, ts_to INTEGER NOT NULL, events TEXT NOT NULL)";
 const DDL_INDEX =
@@ -45,6 +40,7 @@ function classifySource(src) {
   if (/^rpc:Equip/i.test(src)) return "trang_bi";
   if (/Charge|vietqr/i.test(src)) return "nap";
   if (/DrawGiftBags|GiftCode|Reward|^admin:/i.test(src)) return "qua";
+  if (/Sell/i.test(src)) return "ban";
   if (/Buy|Shop|Exchange|Auction|MoneyTree/i.test(src)) return "mua";
   return "khac";
 }
@@ -161,7 +157,6 @@ export function captureLedger(conn, src, buf) {
     if (byPlayer.size === 0) return;
 
     const isRpc = srcStr.startsWith("rpc:");
-    const srcImportant = IMPORTANT_SRC_RE.test(srcStr) && !EXCLUDE_SRC_RE.test(srcStr);
     const shortSrc = isRpc ? srcStr.slice(4) : srcStr;
     const cat = classifySource(srcStr);
     const ts = nowSec();
@@ -170,14 +165,11 @@ export function captureLedger(conn, src, buf) {
 
     for (const [pid, m] of byPlayer) {
       const rows = [];
-      let rowImportant = false;
       for (const [k, v] of m) {
         if (v.d === 0) continue;
-        if (k === "diamond" && Math.abs(v.d) >= 1000) rowImportant = true;
-        else if (v.d > 0 && RARE_TREASURE_RE.test(k)) rowImportant = true;
         if (rows.length < MAX_ROWS_PER_EVENT) rows.push([k, v.d, v.a]);
       }
-      if (!srcImportant && !rowImportant) continue;
+      if (rows.length === 0) continue;
 
       if (qStr === undefined) {
         qStr = isRpc && args != null ? safeJsonTrunc(args, MAX_ARGS_LEN) : "";
