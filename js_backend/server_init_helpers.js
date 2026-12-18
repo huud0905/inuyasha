@@ -1743,7 +1743,8 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
     if (noel_lamps.getNoelWindow(conn)) {
       const noel = noel_lamps.buildNoelTaskList(conn, playerId, {});
       const claimable = noel && Array.isArray(noel.tasks) ? noel.tasks.filter((t) => Number(t.status) === 1).length : 0;
-      red["4700"] = claimable > 0 ? claimable : -1;
+      red["4700"] = claimable > 0 ? 1 : 0;
+      if (claimable > 0) red["4400"] = 1;
     }
   } catch { /* ignore noel red dot error */ }
   return red;

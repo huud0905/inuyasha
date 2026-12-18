@@ -2939,20 +2939,6 @@ function HomeScene:createTopLayer()
             end,
         },  -- 限时商店
         {
-            normalImage = "sy_91.png",
-            muduleId = ModuleSub.eTimedCriticalTasks, -- 限时任务
-            textureResType = ccui.TextureResType.plistType,
-            texturePlist = cacheTextureList.naviBtnImg.plistFileDay,
-            clickAction = function()
-                self:addChild(require("Task.TimedTaskListLayer").new({
-                    onCloseCallback = function(layer)
-                        self:refreshPage()
-                        layer:removeFromParent(true)
-                    end
-                }))
-            end,
-        },  -- 限时任务
-        {
             normalImage = "sy_56.png",
             muduleId = ModuleSub.eOnlineReward,  -- 在线奖励
             textureResType = ccui.TextureResType.plistType,

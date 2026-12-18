@@ -1107,7 +1107,7 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
     : [];
   const hasTimed44xx = activeKeys.some((k) => {
     const n = mp.safeInt(k, 0);
-    return n >= 4401 && n <= 4499;
+    return n >= 4401 && n <= 4499 || n === 4700;
   });
   const hasFest63xx = activeKeys.some((k) => {
     const n = mp.safeInt(k, 0);

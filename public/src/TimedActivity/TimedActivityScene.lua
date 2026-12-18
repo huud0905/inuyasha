@@ -154,6 +154,14 @@ local TimedActivityList = {
         title      = "xshd_30.png",
         background = "xshd_37.jpg",
     },
+    [ModuleSub.eTimedCriticalTasks] = {
+        id         = ModuleSub.eTimedCriticalTasks,
+        name       = TR("限时任务"),
+        openLayer  = "Task.TimedTaskListLayer",
+        image      = "xshd_39.png",
+        title      = "xshd_30.png",
+        background = "xshd_37.jpg",
+    },
 }
 
 local bgSize = Ctrl.getImageSize("gh_47.jpg")
@@ -390,6 +398,11 @@ function TimedActivityScene:setIndex(index)
     local isOpen, ret = NetworkResData:modulePlayerIsOpen(activity.id)
     if not isOpen then
         ui.showFlashView({text = ret.openMessage})
+        return
+    end
+
+    if activity.openLayer then
+        self:addChild(require(activity.openLayer).new({}), 100)
         return
     end
 
