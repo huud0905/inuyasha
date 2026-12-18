@@ -189,7 +189,7 @@ function TimedChargeDoubleLayer:newGiftView(viewSize)
     -- 领取
     local obtainButton = ui.newButton({
     normalImage = model["Status"] == 1 and "c_8.png" or "c_183.png",
-    text        = model["Status"] == 2 and TR("已领取") or TR("领取"),
+    text        = model["Status"] == 2 and TR("已领取") or (model["Status"] == 0 and "Chưa nạp" or TR("领取")),
     clickAction= function(sender, event)
     if self.model.timeout > 0 then
         local status = model["Status"]
