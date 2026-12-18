@@ -3,6 +3,8 @@ import * as admin_engine from "./admin_engine.js";
 import { load_feature_state, save_feature_state } from "./rpc_common.js";
 
 export const NOEL_MODULE_SUB = 4700;
+const QA_NOEL_START = 1735689600; // 2025-01-01
+const QA_NOEL_END = 4102444799; // 2099-12-31
 
 const NOEL_STATE_FEATURE = "noel_lamps";
 const MAX_COUNTER_TOTAL = 9e15;
@@ -61,6 +63,7 @@ export function getNoelWindow(conn, nowSec = nowTs()) {
         return { start, end };
       }
     }
+    if (admin_engine.isEventQaContext()) return { start: QA_NOEL_START, end: QA_NOEL_END };
     return null;
   } catch (_) {
     return null;
