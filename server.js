@@ -126,7 +126,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r700";
+const APP_VERSION = "r701";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4602,6 +4602,23 @@ async function main() {
                     in_ram: Number(conn.execute("SELECT COUNT(*) AS c FROM players WHERE player_id = ?", [pid]).fetchone()?.c || 0) > 0,
                     error: snapshotStore._lastPlayerLoadError || null,
                   };
+                  try {
+                    const accId = String(report.snapshot_meta?.account_id || "");
+                    const email = String(parsedUrl.searchParams.get("email") || "").trim();
+                    const lookupQueries = [
+                      { sql: "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE account_id = ? LIMIT 3", params: [accId] },
+                      ...(email ? [{ sql: "SELECT account_id, account_key, phone, created_at, last_login_at FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 3", params: [email] }] : []),
+                      { sql: "SELECT COUNT(*) AS c FROM accounts", params: [] },
+                    ];
+                    const res = await turso.executeBatch(lookupQueries, { timeoutMs: 8000, retries: 1 });
+                    report.account_lookup = {
+                      by_id: res[0]?.rows || [],
+                      by_email: email ? (res[1]?.rows || []) : [],
+                      total_accounts_on_turso: Number(res[email ? 2 : 1]?.rows?.[0]?.c || 0),
+                    };
+                  } catch (e) {
+                    report.account_lookup = { error: String(e?.message || e) };
+                  }
                 }
               } catch (e) {
                 report.load_attempt = { error: String(e?.stack || e).slice(0, 1500) };
