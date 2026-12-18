@@ -1136,7 +1136,7 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
   if (_eventQaCtx) {
     for (const m of list) {
       const subId = mp.safeInt(m.SubModuleId, 0);
-      if (subId !== 2717 && !CN_SDK_DISABLED_MODULES.includes(subId)) {
+      if (subId !== 2717 && subId !== 5900 && !CN_SDK_DISABLED_MODULES.includes(subId)) {
         m.IfOpen = 1;
       }
     }
