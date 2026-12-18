@@ -103,6 +103,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 4100, OrderNum: 43, IfOpen: 0, Name: "Đạn Mạc (Barrage)" },
   { SubModuleId: 5900, OrderNum: 44, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
   { SubModuleId: 9600, OrderNum: 45, IfOpen: 1, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
+  { SubModuleId: 9400, OrderNum: 46, IfOpen: 1, Name: "Giao Diện Noel (Christmas)" },
 ];
 
 export const EVENT_PRESETS = [
