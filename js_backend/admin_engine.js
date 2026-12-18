@@ -243,6 +243,10 @@ export function getEventServerContext() {
   return _eventServerCtx;
 }
 
+export function isEventQaContext() {
+  return _eventQaCtx;
+}
+
 export function bumpLiveSyncVersion() {
   _liveSyncVersion = Math.max(_liveSyncVersion + 1, Math.floor(Date.now() / 1000));
   return _liveSyncVersion;
@@ -826,7 +830,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
     if (sid > 0 && mp.safeInt(ev.serverId, 0) > 0 && mp.safeInt(ev.serverId, 0) !== sid) continue;
     const startTs = parseDateTimeToSec(ev.startDate);
     const endTs = parseDateTimeToSec(ev.endDate);
-    if (startTs > 0 && now < startTs) continue;
+    if (startTs > 0 && now < startTs && !_eventQaCtx) continue;
     if (endTs > 0 && now > endTs) continue;
     // Enforce runtime deduplication across mutually-exclusive conflict groups (guards legacy saved events)
     const conflictInfo = getEventConflictInfo(ev);

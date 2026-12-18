@@ -57,7 +57,7 @@ export function getNoelWindow(conn, nowSec = nowTs()) {
       if (!/noel|thắp\s*sáng/i.test(String(entry?.Name || ''))) continue;
       const start = Number(entry?.StartDate);
       const end = Number(entry?.EndDate);
-      if (Number.isFinite(start) && start > 0 && Number.isFinite(end) && end > 0 && ts >= start && ts < end) {
+      if (Number.isFinite(start) && start > 0 && Number.isFinite(end) && end > 0 && (ts >= start || admin_engine.isEventQaContext()) && ts < end) {
         return { start, end };
       }
     }
