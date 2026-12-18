@@ -4008,7 +4008,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.Goods = buildDefaultTraderGoods();
     }
     if (_int(state.GoldCount, 0) < 1) state.GoldCount = 1;
-    if (_int(state.OpenDate, 0) <= now) state.OpenDate = now + 3600;
+    if (_int(state.OpenDate, 0) <= now) {
+      state.Goods = rollTraderGoods();
+      state.GoldCount = 1;
+      state.OpenDate = now + 3600;
+      _save(conn, player_id, feature, state);
+    }
     if (key === "traderinfo.getinfo") {
       _save(conn, player_id, feature, state);
       return ok({
