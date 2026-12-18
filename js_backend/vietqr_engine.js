@@ -3,6 +3,7 @@ import os from "os";
 import * as mp from "./multiplayer_store.js";
 import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { recordHistory } from "./player_history.js";
+import { firstDoubleBonus } from "./event_rewards.js";
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -1201,7 +1202,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   const promoBonus = cfg.bonusPercent > 0 ? Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100) : 0;
   const previewBonus = spec.IsMonthCard
     ? Math.max(0, spec.BuyDiamond - spec.BaseDiamond)
-    : (isFirstDouble ? spec.BaseDiamond : spec.GiveGamePoint) + promoBonus;
+    : (isFirstDouble ? firstDoubleBonus(conn, spec.ChargePoint, spec.BaseDiamond, mp.getPlayerServerId(conn, pid)) : spec.GiveGamePoint) + promoBonus;
   const previewTotalDiamond = spec.BaseDiamond + previewBonus;
 
   const bankBin = cfg.bankBin;
@@ -1708,7 +1709,7 @@ function fulfillChargeOrderInSavepoint(
       : (cfg.bonusPercent > 0 ? Math.floor((baseDiamond * cfg.bonusPercent) / 100) : 0);
     if (!chargeState.FirstUsedProducts.includes(spec.ProductId)) {
       isFirstDouble = true;
-      bonusDiamond = baseDiamond + promoBonus;
+      bonusDiamond = firstDoubleBonus(conn, chargePoint, baseDiamond, mp.getPlayerServerId(conn, pid)) + promoBonus;
       chargeState.FirstUsedProducts.push(spec.ProductId);
     } else {
       bonusDiamond = (spec.GiveGamePoint || 0) + promoBonus;

@@ -28,6 +28,7 @@ window.ErLabels = {
     "palace.shop": { title: "Kho báu cung điện", help: "Cửa hàng giới hạn Kho báu Cung điện." },
     "buf.online": { title: "Quà online", help: "Phần thưởng thời gian trực tuyến." },
     "wechat.sign": { title: "Điểm danh", help: "Phần thưởng điểm danh hàng ngày." },
+    "charge.double": { title: "Nhân Đôi Kim Cương", help: "Số Kim Cương thưởng thêm ở lần nạp đầu của từng gói (Id = mốc nạp). Mặc định bằng đúng số Kim Cương gói đó, tức là gấp đôi." },
     "charge.gift": { title: "Nạp Đơn Chọn Quà", help: "Mỗi mốc nạp cho chọn 1 trong 3 gói quà (Hảo Lễ / Lễ Hội / Sự Kiện Chung)." },
     "limit.exchange": { title: "Hạn Giờ - Đổi Quà", help: "Các suất đổi quà: cần Kim Cương hoặc Vàng, giới hạn lượt theo máy chủ và cá nhân." }
   },
@@ -80,6 +81,7 @@ window.ErLabels = {
     "LatticeNum": "Số ô",
     "CircleNum": "Số vòng",
     "ID": "Mã định danh",
+    "BonusDiamond": "Kim Cương thưởng lần nạp đầu",
     "GlobalMax": "Giới hạn toàn máy chủ",
     "PersonalMax": "Giới hạn mỗi người",
     "NeedLv": "Cấp tối thiểu",
@@ -89,7 +91,6 @@ window.ErLabels = {
 };
 
 window.ErLabels.noTable = [
-  { sub: 4407, title: "Nhân Đôi Kim Cương", note: "Thưởng gấp đôi lần nạp đầu của từng gói, tính theo hệ số trong code (FirstRatio), chưa có bảng quà để sửa." },
   { sub: 4429, title: "Nạp Đơn Chọn Quà (Hảo Lễ)", note: "Đã có bảng quà: Nạp Đơn Chọn Quà (chung với Lễ Hội 6314 và Sự Kiện Chung 6414)." },
   { sub: 4406, title: "Hạn Giờ - Đổi Quà", note: "Đã có bảng quà: Hạn Giờ - Đổi Quà (chung với Lễ Hội 6303 và Sự Kiện Chung 6403)." },
   { sub: 4413, title: "Phúc Lợi Đấu Trường (4413)", note: "Là hệ số thưởng x2, không có bảng quà." },

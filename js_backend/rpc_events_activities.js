@@ -1,4 +1,4 @@
-import { rewardTable } from "./event_rewards.js";
+import { rewardTable, firstDoubleBonus } from "./event_rewards.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -1497,7 +1497,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         ProductId: p.ProductId,
         ChargePoint: p.ChargePoint,
         GamePoint: p.GamePoint,
-        GiveGamePoint: (isFirst ? p.GamePoint : p.GiveGamePoint) + promoBonus,
+        GiveGamePoint: (isFirst ? firstDoubleBonus(conn, p.ChargePoint, p.GamePoint, mp.getPlayerServerId(conn, player_id)) : p.GiveGamePoint) + promoBonus,
         IsFirst: isFirst,
         Ratio: isFirst ? p.FirstRatio : 1,
         DoubleFlag: isFirst ? 1 : 0,
@@ -1709,7 +1709,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       baseDiamond = prodSpec ? prodSpec.GamePoint : chargePoint * 10;
       if (!state.FirstUsedProducts.includes(productId)) {
         isFirstDouble = true;
-        bonusDiamond = baseDiamond; // x2 first-time bonus
+        bonusDiamond = firstDoubleBonus(conn, chargePoint, baseDiamond, mp.getPlayerServerId(conn, player_id)); // x2 first-time bonus (editable: charge.double)
         state.FirstUsedProducts.push(productId);
       } else {
         bonusDiamond = prodSpec ? prodSpec.GiveGamePoint : Math.floor(baseDiamond * 0.1);
@@ -2656,6 +2656,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const drawNums = _CHARGE_PRODUCTS.map((p) => ({
         Id: p.ChargePoint,
         GamePoint: p.GamePoint,
+        BonusPoint: firstDoubleBonus(conn, p.ChargePoint, p.GamePoint, mp.getPlayerServerId(conn, player_id)),
         Status: usedFirst.has(p.ProductId) ? 2 : 0,
       }));
       return ok({

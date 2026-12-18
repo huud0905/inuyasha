@@ -48,6 +48,7 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   8500: Object.freeze(["palace.shop"]),
   10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
   11201: Object.freeze(["score.rank", "score.box", "score.total"]),
+  4407: Object.freeze(["charge.double"]),
   4429: Object.freeze(["charge.gift"]),
   6314: Object.freeze(["charge.gift"]),
   6414: Object.freeze(["charge.gift"]),
@@ -472,6 +473,17 @@ export function activePhaseRewardValue(conn, key, serverId = 0, nowSec = null) {
 
   if (cacheable) _setPhaseCache(cacheKey, result);
   return result === undefined ? undefined : structuredClone(result);
+}
+
+export function firstDoubleBonus(conn, chargePoint, baseDiamond, serverId = 0) {
+  try {
+    const rows = rewardTable(conn, "charge.double", {}, serverId);
+    const row = (Array.isArray(rows) ? rows : []).find((r) => Number(r?.Id) === Number(chargePoint));
+    const bonus = Number(row?.BonusDiamond);
+    return Number.isFinite(bonus) ? Math.max(0, Math.trunc(bonus)) : baseDiamond;
+  } catch {
+    return baseDiamond;
+  }
 }
 
 export function rewardTable(conn, key, helpers, serverId = 0) {

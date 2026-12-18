@@ -168,9 +168,10 @@ function TimedChargeDoubleLayer:newGiftView()
     d1:align(display.CENTER, 350, offsetY)
     parent:addChild(d1)
 
+    local bonusVal = tonumber(model["BonusPoint"]) or kcVal
     local d2 = Ctrl.newCountNode({
     type= ResourcetypeSub.eDiamond,
-    value= kcVal,
+    value= bonusVal,
     font= _FONT_PANGWA,
     color= cc.c3b(90, 200, 210),
     outline= true,

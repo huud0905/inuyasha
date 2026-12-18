@@ -195,6 +195,17 @@ export const EVENT_REWARD_TABLES = {
       { Id: 7, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060009,1||1603,16030008,3" },
       { Id: 8, ActivityId: 1, ChargeMoney: 98, BuyNum: 6000, GetResource: "1606,16060032,1||1602,16020039,3" },
     ]) },
+  "charge.double": { group: "Nạp", label: "Nhân Đôi Kim Cương", build: () => ([
+      { Id: 3, BonusDiamond: 340 },
+      { Id: 6, BonusDiamond: 700 },
+      { Id: 30, BonusDiamond: 1800 },
+      { Id: 98, BonusDiamond: 4000 },
+      { Id: 198, BonusDiamond: 9000 },
+      { Id: 328, BonusDiamond: 25000 },
+      { Id: 648, BonusDiamond: 60000 },
+      { Id: 1296, BonusDiamond: 140000 },
+      { Id: 3240, BonusDiamond: 400000 },
+    ]) },
   "charge.gift": { group: "Nạp", label: "Nạp Đơn Chọn Quà", build: () => ([
       { Id: 601, ChargeMoney: 6, GetResource: "1111,0,150||1602,16020105,1" },
       { Id: 602, ChargeMoney: 6, GetResource: "1112,0,1200000||1602,16021109,1" },
