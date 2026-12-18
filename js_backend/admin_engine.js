@@ -3124,7 +3124,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
   };
 }
 
-export function cleanupUnnamedAccounts(conn) {
+export function cleanupUnnamedAccounts(conn, keepAccountIds = null) {
   const cutoff = nowTs() - 86400;
   const rows = conn
     .execute(
@@ -3170,6 +3170,7 @@ export function cleanupUnnamedAccounts(conn) {
 
   let deletedAccounts = 0;
   for (const accId of candidateAccounts) {
+    if (keepAccountIds && keepAccountIds.has(accId)) continue;
     const rem = conn
       .execute("SELECT COUNT(*) AS cnt FROM players WHERE account_id = ?", [accId])
       .fetchone();

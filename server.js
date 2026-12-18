@@ -137,7 +137,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r702";
+const APP_VERSION = "r703";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1199,7 +1199,28 @@ async function main() {
             rec.execute("DELETE FROM sessions WHERE expires_at < ?", [nowSec]);
           }
         }
-        admin_engine.cleanupUnnamedAccounts(rec);
+        let keepAccountIds = null;
+        let shouldCleanup = true;
+        if (turso) {
+          try {
+            const snapRes = await turso.executeBatch(
+              [{ sql: "SELECT DISTINCT account_id FROM player_snapshots WHERE TRIM(COALESCE(player_name,'')) != ''", params: [] }],
+              { timeoutMs: 15000, retries: 2 }
+            );
+            const snapRows = snapRes?.[0]?.rows || [];
+            keepAccountIds = new Set();
+            for (const r of snapRows) {
+              const accId = String(r?.account_id ?? r?.[0] ?? "").trim();
+              if (accId) keepAccountIds.add(accId);
+            }
+          } catch (err) {
+            console.warn("[InuYasha Web JS] Failed to query keepAccountIds from Turso, skipping cleanupUnnamedAccounts:", err);
+            shouldCleanup = false;
+          }
+        }
+        if (shouldCleanup) {
+          admin_engine.cleanupUnnamedAccounts(rec, keepAccountIds);
+        }
         const migRes = migrateDbIdsToCleanNumeric(rec);
         const mig15Res = migratePlayerIdsToServer15Digit(rec);
         const writes = rec.drainWrites();
@@ -4573,6 +4594,33 @@ async function main() {
                   ok: true,
                   server_now: presence.nowSec,
                   players: players.filter((p) => !snapshotStore?.deletedPlayers.has(String(p.player_id))),
+                },
+              };
+            }
+            if (sub === "snapshot/orphans" && req.method === "GET") {
+              if (!turso) {
+                return { status: 200, data: { ok: true, error: "no turso" } };
+              }
+              const batchRes = await turso.executeBatch([
+                {
+                  sql: "SELECT s.player_id, s.player_name, s.server_id, s.account_id, s.lv, s.fap FROM player_snapshots s WHERE TRIM(COALESCE(s.player_name,'')) != '' AND s.account_id != '' AND s.account_id NOT IN (SELECT account_id FROM accounts) ORDER BY s.fap DESC LIMIT 200",
+                  params: [],
+                },
+                {
+                  sql: "SELECT COUNT(*) AS c FROM player_snapshots WHERE TRIM(COALESCE(player_name,'')) != ''",
+                  params: [],
+                },
+              ]);
+              const rows = batchRes?.[0]?.rows || [];
+              const countRow = batchRes?.[1]?.rows?.[0];
+              const count = Number(countRow?.c ?? countRow?.[0] ?? 0);
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  orphans: rows,
+                  orphan_count: rows.length,
+                  total_named_snapshots: count,
                 },
               };
             }
