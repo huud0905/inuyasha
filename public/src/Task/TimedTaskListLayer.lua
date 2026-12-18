@@ -366,7 +366,7 @@ function TimedTaskListLayer:requestTaskInfo()
     if ret and ret.Status == 0 then
         dump(ret)
         local function tryRefresh()
-        if not self.mTaskList or not self.mOnEnterTransitionFinished then
+        if not self.mTaskList then
             self:runAction(cc.Sequence:create(
             cc.DelayTime:create(0.1),
             cc.CallFunc:create(tryRefresh)

@@ -544,6 +544,7 @@ function TimedActivityScene:loadData()
                 activity.extraInfo = info.ExtraInfo
                 activity.endDate   = info.EndDate
                 activity.order     = tonumber(info.Xssx) or idx
+                if v.openLayer then activity.order = 9999 + idx end
 
                 activity.size            = size
                 activity.parent          = self
@@ -577,7 +578,14 @@ function TimedActivityScene:loadData()
     if self._params.moduleID then
         self:setSelectedModuel(self._params.moduleID)
     else
-        self:setIndex(self._params.index or 1)   -- 多setIndex一次可将左边选中按钮放在中间
+        local defaultIndex = self._params.index
+        if not defaultIndex then
+            defaultIndex = 1
+            for i, v in ipairs(dataset) do
+                if not v.openLayer then defaultIndex = i; break end
+            end
+        end
+        self:setIndex(defaultIndex)   -- 多setIndex一次可将左边选中按钮放在中间
     end
 end
 
