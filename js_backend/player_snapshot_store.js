@@ -1774,9 +1774,19 @@ export class PlayerSnapshotCoordinator {
     const pid = String(playerId || "").trim();
     if (isNonPlayerStateKey(pid)) return false;
     if (this.loadedPlayers.has(pid)) {
-      this.touchPlayer(pid);
-      if (pin) this.loadedPlayers.get(pid).pinned = true;
-      return true;
+      let present = false;
+      const vConn = this.db.getConnection();
+      try {
+        present = vConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+      } finally {
+        vConn.close();
+      }
+      if (present) {
+        this.touchPlayer(pid);
+        if (pin) this.loadedPlayers.get(pid).pinned = true;
+        return true;
+      }
+      this.loadedPlayers.delete(pid);
     }
 
     // Fast check if player already exists in local SQLite (only trust if NOT a zombie row with 0 heroes)
@@ -1849,6 +1859,18 @@ export class PlayerSnapshotCoordinator {
               leaseUntil: sr.lease_until,
             });
             this.stats.lazyLoads++;
+            const verifyConn = this.db.getConnection();
+            let present;
+            try {
+              present = verifyConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+            } finally {
+              verifyConn.close();
+            }
+            if (!present) {
+              this._lastPlayerLoadError = { pid, reason: "row_missing_after_hydrate", at: Date.now() };
+              this.loadedPlayers.delete(pid);
+              return false;
+            }
             return true;
           }
 
@@ -1864,6 +1886,18 @@ export class PlayerSnapshotCoordinator {
           this.markLoadedInRam(pid, { pinned: pin });
           this.markDirty(pid, { critical: false });
           this.stats.lazyLoads++;
+          const verifyConn = this.db.getConnection();
+          let present;
+          try {
+            present = verifyConn.execute("SELECT 1 FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
+          } finally {
+            verifyConn.close();
+          }
+          if (!present) {
+            this._lastPlayerLoadError = { pid, reason: "row_missing_after_hydrate", at: Date.now() };
+            this.loadedPlayers.delete(pid);
+            return false;
+          }
           return true;
         } finally {
           wConn.close();
