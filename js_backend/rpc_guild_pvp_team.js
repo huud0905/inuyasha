@@ -877,12 +877,12 @@ function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
         }
         drawn.push(reward_id);
         save_feature_state(conn, player_id, "teambattle", state);
-        const avatar = _safe_grant(
-            conn, player_id,
-            [{ PlayerAttr: [{ ResourceTypeSub: 1111, Num: 50 }] }],
-            ctx,
-        );
-        return ok({ RewardId: reward_id, FirstRewardIds: drawn }, avatar);
+        const node = _teambattle_node_cfg(reward_id);
+        const reward_groups = (typeof node?.firstReward === "string" && node.firstReward.trim())
+            ? [parse_resource_str_to_reward(node.firstReward)]
+            : [{ PlayerAttr: [{ ResourceTypeSub: 1111, Num: 50 }] }];
+        const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+        return ok({ RewardId: reward_id, FirstRewardIds: drawn, BaseGetGameResourceList: reward_groups }, avatar);
     }
     return null;
 }
@@ -1077,7 +1077,16 @@ function _teambattle_fight_payload(conn, player_id, ctx, fi, node_id, teams) {
     };
 }
 
-function _teambattle_fight_rewards() {
+function _teambattle_node_cfg(node_id) {
+    const cfg = loadCfg("TeambattleNodeModel.json") || {};
+    return Object.values(cfg.items || {}).find((item) => Number(item.ID) === Number(node_id)) || null;
+}
+
+function _teambattle_fight_rewards(node_id) {
+    const node = _teambattle_node_cfg(node_id);
+    if (typeof node?.fightRewards === "string" && node.fightRewards.trim()) {
+        return [parse_resource_str_to_reward(node.fightRewards)];
+    }
     return [{
         PlayerAttr: [{ ResourceTypeSub: 1112, Num: 6000 }],
         Goods: [{ GoodsModelId: 16050023, ResourceTypeSub: 1605, Num: 10 }],
@@ -1175,7 +1184,7 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
             return ok({
                 FightInfo: _teambattle_fight_payload(conn, player_id, ctx, fi, node_id, state.TeamsInfo),
                 TeamsInfo: state.TeamsInfo,
-                BaseGetGameResourceList: _teambattle_fight_rewards(),
+                BaseGetGameResourceList: _teambattle_fight_rewards(node_id),
             });
         }
 
@@ -1209,7 +1218,7 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
             state.IsInTeam = 0;
             state.TeamsInfo = [];
             save_feature_state(conn, player_id, "teambattle", state);
-            const reward_groups = _teambattle_fight_rewards();
+            const reward_groups = _teambattle_fight_rewards(node_id);
             const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
             return ok({
                 FightInfo: _teambattle_fight_payload(conn, player_id, ctx, fi, node_id, teams_snapshot),
