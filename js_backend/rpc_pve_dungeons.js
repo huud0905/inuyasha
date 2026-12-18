@@ -693,6 +693,44 @@ function _ggzj_formationchang(conn, player_id, data, ctx) {
     return ok({ Formation: state.Formation, NodeId: state.NodeId, CurrStage: state.CurrStage });
 }
 
+const _GGZJ_BOX_REWARD_STR = {
+    3: "2112,0,1000||1111,0,150||1604,16040009,1||1602,16020086,2",
+    6: "2112,0,1000||1111,0,150||1604,16040009,1||1602,16020087,2",
+    9: "2112,0,1000||1111,0,150||1604,16040009,1||1602,16020089,2",
+    12: "2112,0,1000||1111,0,150||1604,16040009,1||1602,16020089,3",
+    15: "2112,0,1000||1111,0,150||1604,16040009,1||1602,16020089,5",
+};
+
+function _ggzj_box_reward_groups(conn, player_id, box_id) {
+    const str = _GGZJ_BOX_REWARD_STR[box_id];
+    if (!str) {
+        return [];
+    }
+    const playerLv = Math.max(1, _as_int(_get_player_lv_and_fap(conn, player_id)[0], 1));
+    const flatList = [];
+    for (const token of str.split("||")) {
+        const parts = token.split(",");
+        if (parts.length < 3) {
+            continue;
+        }
+        const rts = _as_int(parts[0], 0);
+        const mid = _as_int(parts[1], 0);
+        const num = Math.min(Math.max(0, _as_int(parts[2], 0)), 9e15);
+        if (rts <= 0 || num <= 0) {
+            continue;
+        }
+        if (rts === 2112) {
+            const goldNum = Math.min(num * playerLv, 9e15);
+            flatList.push({ ResourceTypeSub: 1112, ModelId: 0, Num: goldNum, Count: goldNum });
+        } else if (mid > 0) {
+            flatList.push(_resource_entry(rts, mid, num));
+        } else {
+            flatList.push({ ResourceTypeSub: rts, ModelId: 0, Num: num, Count: num });
+        }
+    }
+    return apk_full_parity_engine.flat_list_to_grant_groups(flatList);
+}
+
 function _ggzj_receiveboxrewards(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
@@ -711,7 +749,7 @@ function _ggzj_receiveboxrewards(conn, player_id, data, ctx) {
     }
     state.ReceivedBoxes.push(box_id);
     state.BoxProcess = Math.max(_as_int(state.BoxProcess, 0), box_id);
-    const [reward_groups] = _make_reward_groups(10000, 50);
+    const reward_groups = _ggzj_box_reward_groups(conn, player_id, box_id);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "ggzj", state);
     return ok(

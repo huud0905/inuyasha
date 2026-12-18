@@ -5,6 +5,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
+import * as noel_lamps from "./noel_lamps.js";
 import * as mp from "./multiplayer_store.js";
 import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
@@ -2213,6 +2214,24 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedcriticalinfo.")) {
     const feature = "timed_critical";
     _eventEpoch(conn, player_id, "timed_critical", [4700], () => _epochResetFeature(conn, player_id, feature));
+    const noelRewards = rewardTable(conn, "noel.lamps", {}, admin_engine.getEventServerContext());
+    const noel = noel_lamps.buildNoelTaskList(conn, player_id, noelRewards, now);
+    if (noel) {
+      if (key.endsWith(".info")) {
+        _save(conn, player_id, "noel_lamps", noel.state);
+        return ok(noel.tasks);
+      }
+      const taskId = _int(item.Id ?? item.TaskType ?? _arg(args, 0, 1), 1);
+      if (_eventClosed(noel.window.end, now)) return err("Sự kiện Noel đã kết thúc");
+      if (temp_unlimited_config.is_unlimited()) {
+        const t = noel.tasks.find((x) => _int(x.Id, 0) === taskId || _int(x.TaskType, 0) === taskId);
+        if (t && _int(t.status, 0) === 0) t.status = 1;
+      }
+      const res = noel_lamps.claimNoelTask(noel.state, noel.tasks, taskId);
+      if (!res.ok) return err(res.error);
+      const rewardEntries = _parse_res_triple_str(res.task.TasksReward);
+      return _claim_res("noel_lamps", noel.state, rewardEntries, { Tasks: noel.tasks, Info: noel.tasks });
+    }
     const critRewards = rewardTable(conn, "critical.tasks", { _reward_entry });
     const defaultCritTasks = () => [
       {

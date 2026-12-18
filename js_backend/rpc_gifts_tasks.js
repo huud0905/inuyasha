@@ -6,6 +6,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
+import * as noel_lamps from "./noel_lamps.js";
 import {
   check_bag_capacity_for_rewards,
   err,
@@ -677,6 +678,9 @@ export function record_daily_task_progress(
     add(34, 1);
   }
 
+  if (increments.size > 0) {
+    try { noel_lamps.recordNoelProgress(conn, player_id, increments, now); } catch { /* Noel không được làm hỏng nhiệm vụ ngày */ }
+  }
   if (increments.size === 0) {
     return { updated: false, hasClaimable: false };
   }

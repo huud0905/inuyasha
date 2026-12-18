@@ -1910,25 +1910,59 @@ export class PlayerSnapshotCoordinator {
     try {
       this.stats.lazyAccountLookups++;
       const sql = srvNum
-        ? `SELECT player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
+        ? `SELECT player_id, server_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
            FROM player_snapshots WHERE account_id = ? AND server_id = ? LIMIT 10`
-        : `SELECT player_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
+        : `SELECT player_id, server_id, state_blob, state_hash, version, owner_node, lease_until, updated_at
            FROM player_snapshots WHERE account_id = ? LIMIT 20`;
       const params = srvNum ? [accId, srvNum] : [accId];
       const [res] = await this.turso.executeBatch([{ sql, params }], { timeoutMs: 10_000, retries: 2 });
       const rows = res?.rows || [];
+      const bestByGroup = new Map();
+      for (let i = 0; i < rows.length; i++) {
+        const sr = rows[i];
+        const hasSrv = sr?.server_id !== undefined && sr?.server_id !== null && sr?.server_id !== "" && Number.isFinite(Number(sr.server_id));
+        const groupKey = hasSrv ? `s:${Number(sr.server_id)}` : `u:${i}`;
+        let decoded = null;
+        if (sr?.state_blob) {
+          try {
+            decoded = decodeSnapshotBlobSync(sr.state_blob);
+          } catch {
+            decoded = null;
+          }
+        }
+        const decodeOk = Boolean(decoded && typeof decoded === "object");
+        const p = decodeOk && decoded.p && typeof decoded.p === "object" ? decoded.p : null;
+        const rawIsNew = p?.is_new_player;
+        const isNew = rawIsNew !== undefined && rawIsNew !== null && rawIsNew !== "" && Number(rawIsNew) === 0 ? 0 : 1;
+        const rawLv = p?.lv;
+        const lv = rawLv !== undefined && rawLv !== null && rawLv !== "" && Number.isFinite(Number(rawLv)) ? Number(rawLv) : 0;
+        const pid = String(sr?.player_id || "");
+        const cand = { sr, decodeOk, isNew, lv, pid };
+        const prev = bestByGroup.get(groupKey);
+        const isBetter =
+          !prev ||
+          (cand.decodeOk !== prev.decodeOk
+            ? cand.decodeOk
+            : cand.isNew !== prev.isNew
+              ? cand.isNew < prev.isNew
+              : cand.lv !== prev.lv
+                ? cand.lv > prev.lv
+                : cand.pid < prev.pid);
+        if (isBetter) bestByGroup.set(groupKey, cand);
+      }
+      const candidateRows = Array.from(bestByGroup.values(), (c) => c.sr);
       let loaded = 0;
       const loadedPids = new Set();
       const expectedPids = new Set();
       const wConn = this.db.getConnection();
       try {
-        for (const sr of rows) {
+        for (const sr of candidateRows) {
           const rawPid = String(sr?.player_id || "").trim();
           if (rawPid && !rawPid.startsWith("__")) expectedPids.add(rawPid);
           if (!sr?.player_id || !sr?.state_blob) continue;
           const pid = String(sr.player_id);
           loadedPids.add(pid);
-          if (this.loadedPlayers.has(pid)) {
+          if (this.loadedPlayers.has(pid) && wConn.execute('SELECT 1 FROM players WHERE player_id = ? LIMIT 1', [pid]).fetchone()) {
             this.touchPlayer(pid);
             loaded++;
             continue;

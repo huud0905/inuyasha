@@ -176,10 +176,7 @@ return a.status < b.status
 end)
 
 for i, v in ipairs(tasks) do
-    local taskModel = CriticalTasksTypeRelationItems[v["TaskType"]]
-    if not taskModel then
-        return
-    end
+    local taskModel = CriticalTasksTypeRelationItems[v["TaskType"]] or { moduleID = 0 }
     local item = ccui.Widget:create()
     local imgSize = ui.getImageSize("xsrw_2.png")
     item:setContentSize(cc.size(imgSize.width, imgSize.height + 50)) -- 加标题高度
@@ -263,6 +260,10 @@ for i, v in ipairs(tasks) do
     position    = cc.p(imgSize.width - 75, imgSize.height / 2),
     clickAction = function()
     if v.status == UNDONE then
+        if not taskModel.moduleID or taskModel.moduleID <= 0 then
+            ui.showFlashView{parent = self, text = TR("Hoàn thành nhiệm vụ để thắp sáng đèn")}
+            return
+        end
         ShowSubModule({
         subModuleId = taskModel.moduleID,
         callBack = function()
