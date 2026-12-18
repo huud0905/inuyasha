@@ -2591,6 +2591,35 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   };
 }
 
+// Restore a missing `accounts` row for an orphaned player (account row lost, characters intact).
+// Creates account_id (taken from the player) with the given login email and a random password;
+// admin then uses "Đặt Lại Mật Khẩu" to set a real password for the player.
+export async function restorePlayerAccountAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  const email = String(payload.email || payload.new_email || "").replace(/[\u0000-\u001F\u007F\u00A0\u200B\uFEFF]/g, "").trim().toLowerCase();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Không thể khôi phục tài khoản cho Bot hệ thống!");
+  if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw new Error("Email đăng nhập không hợp lệ!");
+  }
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const accountId = String(pRow.account_id || "").trim();
+  if (!accountId) throw new Error("Nhân vật này không có account_id!");
+  const byId = conn.execute("SELECT account_id FROM accounts WHERE account_id = ? LIMIT 1", [accountId]).fetchone();
+  if (byId) throw new Error("Tài khoản này vẫn còn, không cần khôi phục!");
+  const byKey = conn.execute("SELECT account_id FROM accounts WHERE LOWER(account_key) = LOWER(?) LIMIT 1", [email]).fetchone();
+  if (byKey) throw new Error("Email này đã thuộc tài khoản khác!");
+  const [salt, hash] = await hashPwFastAsync(uuid4() + uuid4());
+  const now = nowTs();
+  conn.execute(
+    `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
+     VALUES (?, ?, ?, ?, '', '', '', ?, ?)`,
+    [accountId, email, salt, hash, now, now],
+  );
+  return { ok: true, player_id: pid, player_name: String(pRow.player_name || pid), account_id: accountId, account_key: email };
+}
+
 export async function resetPlayerPasswordAdmin(conn, payload = {}) {
   const pid = String(payload.player_id || payload.playerId || "").trim();
   const newPassword = String(payload.new_password ?? payload.newPassword ?? "").trim();

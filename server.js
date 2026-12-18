@@ -4703,6 +4703,21 @@ async function main() {
               const presence = buildAdminPresenceSnapshot();
               return { status: 200, data: { ok: true, updated, server_now: presence.nowSec, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
+            if (sub === "player/restore-account" && req.method === "POST") {
+              const rsPid = String(body?.player_id || body?.playerId || "").trim();
+              if (rsPid && snapshotStore) {
+                try { await snapshotStore.ensurePlayerLoaded(rsPid); } catch (_err) {}
+              }
+              const result = await admin_engine.restorePlayerAccountAdmin(conn, body || {});
+              admin_engine.appendAuditLog(conn, {
+                action: "player.restore_account",
+                category: "players",
+                summary: `Khôi phục tài khoản ${result.account_id} (${result.account_key}) cho ${result.player_name}`,
+                detail: result,
+              });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
+            }
             if (sub === "player/reset-password" && req.method === "POST") {
               const rpPid = String(body?.player_id || body?.playerId || "").trim();
               if (rpPid && snapshotStore) {
