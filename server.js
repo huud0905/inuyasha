@@ -9,6 +9,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { isIP } from "node:net";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import zlib from "node:zlib";
 import { execFileSync, execFile, spawn } from "node:child_process";
@@ -65,6 +66,16 @@ import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
 import { pipeline } from "node:stream/promises";
+
+function getTrustedClientIp(req) {
+  for (const header of ["cf-connecting-ip", "true-client-ip"]) {
+    const ip = String(req.headers?.[header] || "").trim();
+    if (isIP(ip)) return ip;
+  }
+  const forwardedIp = String(req.headers?.["x-forwarded-for"] || "").split(",").pop().trim();
+  if (isIP(forwardedIp)) return forwardedIp;
+  return req.socket?.remoteAddress || "127.0.0.1";
+}
 
 // Ghi lịch sử các thao tác admin thành công (không GET, bỏ khóa nhạy cảm)
 function recordAdminHistory(method, sub, body, resp) {
@@ -126,7 +137,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r701";
+const APP_VERSION = "r702";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -759,6 +770,30 @@ export function compactTursoBatch(items) {
   return out.filter(Boolean);
 }
 
+function isServerOnlyPath(lowerPath) {
+  if (lowerPath.includes("%2e%2e") || lowerPath.includes("\\")) return true;
+
+  const segments = lowerPath.split("/").filter(Boolean);
+  if (segments.some((segment) => segment.startsWith("."))) return true;
+  if ([
+    "js_backend", "scripts", "node_modules", "native_apps", "native_cpp",
+    "docs", "functions", "dist_native", ".agent_tasks", ".git", ".github",
+    "data", "__pycache__", "undefined",
+  ].includes(segments[0])) return true;
+
+  if (segments.length !== 1) return false;
+  const rootFile = segments[0];
+  if (rootFile === "sw.js" || rootFile === "manifest.json") return false;
+  if (
+    ["package.json", "package-lock.json", "wrangler.toml", "_headers"].includes(rootFile)
+    || rootFile.startsWith("inuyasha_game.db")
+  ) return true;
+  return [
+    ".js", ".mjs", ".cjs", ".py", ".toml", ".md", ".db", ".sqlite",
+    ".key", ".env", ".lock", ".xlsx", ".xapk", ".log", ".txt",
+  ].some((extension) => rootFile.endsWith(extension));
+}
+
 async function handleStatic(req, res, urlPath) {
   if (urlPath === "/favicon.ico") {
     const fav = path.join(WEB_ROOT, "favicon.ico");
@@ -790,6 +825,12 @@ async function handleStatic(req, res, urlPath) {
     || cleanPath.toLowerCase() === "/public/inuyasha.mobileconfig";
   if (isMobileConfig) {
     cleanPath = "/public/inuyasha.mobileconfig";
+  }
+
+  if (isServerOnlyPath(cleanPath.toLowerCase())) {
+    res.writeHead(404, corsHeaders());
+    res.end("File Not Found");
+    return;
   }
 
   const filePath = path.resolve(WEB_ROOT, cleanPath.replace(/^\/+/, ""));
@@ -3703,7 +3744,7 @@ async function main() {
           }
           const loginDb = makeRequestDb(db.getConnection());
           try {
-            const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+            const ip = getTrustedClientIp(req);
             const result = adminStaff.loginStaff(loginDb.conn, { username: loginBody.username, password: loginBody.password, ip }, expectedSecret);
             await loginDb.flushWritesFast();
             return sendJson(res, { ok: true, ...result }, 200);
@@ -6386,7 +6427,7 @@ async function main() {
       };
 
       if (req.method === "POST") {
-        const reqClientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "127.0.0.1").split(",")[0].trim();
+        const reqClientIp = getTrustedClientIp(req);
         if (
           pathLower.startsWith("/api/sdk/") ||
           pathLower.startsWith("/sdk/") ||
@@ -7232,7 +7273,7 @@ async function main() {
                 }
               }
             } else if (pathLower === "/api/portal/forgot-password/request") {
-              const clientIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+              const clientIp = getTrustedClientIp(req);
               out = await portalApi.portalForgotPasswordRequest(reqDb.conn, payload, { clientIp });
             } else if (pathLower === "/api/portal/forgot-password/confirm") {
               out = await portalApi.portalForgotPasswordConfirm(reqDb.conn, payload);
@@ -8423,6 +8464,22 @@ async function main() {
   }
   process.on("SIGTERM", () => void gracefulShutdown("SIGTERM"));
   process.on("SIGINT", () => void gracefulShutdown("SIGINT"));
+  process.on("unhandledRejection", (reason) => {
+    console.error("[Fatal-Guard] unhandledRejection:", reason?.stack || reason);
+  });
+
+  let uncaughtExceptionTimes = [];
+  let uncaughtExceptionShutdownStarted = false;
+  process.on("uncaughtException", (err) => {
+    console.error("[Fatal-Guard] uncaughtException:", err?.stack || err);
+    const now = Date.now();
+    uncaughtExceptionTimes = uncaughtExceptionTimes.filter((at) => now - at < 60_000);
+    uncaughtExceptionTimes.push(now);
+    if (uncaughtExceptionTimes.length > 5 && !uncaughtExceptionShutdownStarted) {
+      uncaughtExceptionShutdownStarted = true;
+      void gracefulShutdown("uncaughtException");
+    }
+  });
 
   // Match/exceed Render & Cloudflare reverse-proxy keep-alive (60s) so Node.js never closes
   // a pooled socket at 5s while Render is sending a request (eliminates net::ERR_CONNECTION_CLOSED).

@@ -203,15 +203,31 @@ function sign(payloadB64, secret) {
 }
 
 const failMap = new Map(); // key -> {count, until}
+const failByUser = new Map(); // username -> {count, until}
+
 function throttleKey(ip, username) {
   return `${ip}|${username}`;
+}
+function trimFailMap(map) {
+  const now = Date.now();
+  for (const [key, entry] of map) {
+    if (entry.until > 0 && ((entry.until <= now && entry.count === 0) || entry.until < now)) {
+      map.delete(key);
+    }
+  }
+  while (map.size > 500) {
+    map.delete(map.keys().next().value);
+  }
 }
 export function loginStaff(conn, { username, password, ip = "" }, secret) {
   const u = normUsername(username);
   const key = throttleKey(ip, u);
+  const timestamp = Date.now();
   const f = failMap.get(key);
-  if (f && f.until > Date.now()) {
-    const phut = Math.max(1, Math.ceil((f.until - Date.now()) / 60000));
+  const userF = failByUser.get(u);
+  const locked = [f, userF].find((entry) => entry && entry.until > timestamp);
+  if (locked) {
+    const phut = Math.max(1, Math.ceil((locked.until - timestamp) / 60000));
     throw new Error(`Đăng nhập sai quá nhiều lần, hãy chờ khoảng ${phut} phút rồi thử lại`);
   }
   const st = loadState(conn);
@@ -228,14 +244,23 @@ export function loginStaff(conn, { username, password, ip = "" }, secret) {
     try { hashPassword(String(password || ""), "00".repeat(16)); } catch {}
   }
   if (!ok) {
+    const failureNow = Date.now();
     const cur = failMap.get(key) || { count: 0, until: 0 };
+    if (cur.until > 0 && cur.until <= failureNow) cur.until = 0;
     cur.count += 1;
-    if (cur.count >= 5) { cur.until = Date.now() + 5 * 60 * 1000; cur.count = 0; }
+    if (cur.count >= 5) { cur.until = failureNow + 5 * 60 * 1000; cur.count = 0; }
     failMap.set(key, cur);
-    if (failMap.size > 500) failMap.clear();
+    const userCur = failByUser.get(u) || { count: 0, until: 0 };
+    if (userCur.until > 0 && userCur.until <= failureNow) userCur.until = 0;
+    userCur.count += 1;
+    if (userCur.count >= 10) { userCur.until = failureNow + 5 * 60 * 1000; userCur.count = 0; }
+    failByUser.set(u, userCur);
+    trimFailMap(failMap);
+    trimFailMap(failByUser);
     throw new Error("Sai tên đăng nhập hoặc mật khẩu");
   }
   failMap.delete(key);
+  failByUser.delete(u);
   const now = Math.floor(Date.now() / 1000);
   acc.lastLoginAt = now;
   saveState(conn, st);

@@ -3602,6 +3602,7 @@ async function sendBrevoOtpEmail(toEmail, otpCode) {
   }
 }
 
+const loginFailByAccount = new Map();
 export function signPeerAccountQuery(account) {
   const norm = String(account || "").trim().toLowerCase();
   return crypto.createHmac("sha256", _getClusterSsoSecret()).update(`peer-acc:${norm}`).digest("hex").slice(0, 24);
@@ -3731,12 +3732,38 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
           data: { State: -1110001, Message: "Account does not exist" },
         };
       }
+      const loginFailKey = String(account).trim().toLowerCase();
+      const loginFail = loginFailByAccount.get(loginFailKey);
+      if (loginFail?.until > Date.now()) {
+        return {
+          statusCode: 200,
+          data: { State: -1110005, Message: "Sai mật khẩu quá nhiều lần, vui lòng thử lại sau vài phút" },
+        };
+      }
       if (!(await verifyPwAsync(pwd, row.pw_salt, row.pw_hash))) {
+        const now = Date.now();
+        const current = loginFailByAccount.get(loginFailKey);
+        if (!(current?.until > now)) {
+          const count = (current?.count || 0) + 1;
+          const failure = count >= 8
+            ? { count: 0, until: now + 10 * 60 * 1000 }
+            : { count, until: 0 };
+          if (!loginFailByAccount.has(loginFailKey) && loginFailByAccount.size >= 5000) {
+            for (const [key, entry] of loginFailByAccount) {
+              if (entry.until > 0 && entry.until <= now) loginFailByAccount.delete(key);
+            }
+            if (loginFailByAccount.size >= 5000) {
+              loginFailByAccount.delete(loginFailByAccount.keys().next().value);
+            }
+          }
+          loginFailByAccount.set(loginFailKey, failure);
+        }
         return {
           statusCode: 200,
           data: { State: -1110005, Message: "Password incorrect" },
         };
       }
+      loginFailByAccount.delete(loginFailKey);
       const rawToken = String(row.handoff_token || "").trim();
       const token = (rawToken && rawToken !== "mock_session_active") ? rawToken : nextNumericSecret(20);
       const now = nowTs();
