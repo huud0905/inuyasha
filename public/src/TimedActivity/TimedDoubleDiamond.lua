@@ -44,7 +44,7 @@ function TimedChargeDoubleLayer:initUI()
     --parent:addChild(titleSprite)
 
 
-    local offsetY = 250
+    local offsetY = 25
     local fontSize = 22
 
     -- 活动时间
@@ -87,15 +87,21 @@ clickAction= function()
 self.params.rechargeHandler()
 end
 })
-topupButton:setPosition(parentSize.width-100, parentSize.height-170)
+topupButton:setPosition(parentSize.width-120, parentSize.height-offsetY-25)
 parent:addChild(topupButton)
 
 
 
-local listview = self:newGiftView()
+local bgFrame = cc.Scale9Sprite:create("xshd_3.png")
+bgFrame:setPreferredSize(cc.size(parentSize.width - 30, parentSize.height - 115))
+bgFrame:setAnchorPoint(cc.p(0, 0))
+bgFrame:setPosition(cc.p(15, 15))
+parent:addChild(bgFrame)
+
+local listview = self:newGiftView(cc.size(parentSize.width - 80, parentSize.height - 120))
 listview:reloadData(self.model.list)
-listview:align(display.LEFT_BOTTOM, 0, 0)
-parent:addChild(listview)
+listview:align(display.LEFT_BOTTOM, 25, 2)
+bgFrame:addChild(listview)
 
 self.handler.list = function(to)
 local index = 1
@@ -111,9 +117,9 @@ end
 end
 
 
-function TimedChargeDoubleLayer:newGiftView()
-    local nodeSize = cc.size(785, 270)
-    local cellSize = cc.size(785, 120)
+function TimedChargeDoubleLayer:newGiftView(viewSize)
+    local nodeSize = viewSize or cc.size(785, 270)
+    local cellSize = cc.size(nodeSize.width, 120)
 
     local function cellHandler(parent, index, model)
     local parentSize = parent:getContentSize()

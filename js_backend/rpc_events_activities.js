@@ -1486,6 +1486,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       VipEXP: 0,
       TotalChargePoint: 0,
     });
+    if (vietqr.syncDoubleDiamondRound(conn, state)) _save(conn, player_id, feature, state);
     const usedFirst = new Set(Array.isArray(state.FirstUsedProducts) ? state.FirstUsedProducts.map(String) : []);
     const payCfg = vietqr.getPublicPaymentConfig(conn);
     const pricesVnd = {};
@@ -1623,6 +1624,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!state.PendingOrders || typeof state.PendingOrders !== "object") state.PendingOrders = {};
     if (!Array.isArray(state.OrderHistory)) state.OrderHistory = [];
     if (!Array.isArray(state.FirstUsedProducts)) state.FirstUsedProducts = [];
+    vietqr.syncDoubleDiamondRound(conn, state);
 
     const rawArg0 = item.OrderId ?? item.Id ?? _arg(args, 0, "");
     const rawArg1 = item.ProductId ?? _arg(args, 1, "");
@@ -2651,6 +2653,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     if (key === "timedinfo.getdoublediamondinfo") {
       const chargeEv = _state(conn, player_id, "player_charge_events", { FirstUsedProducts: [], TotalChargePoint: 0 });
+      if (vietqr.syncDoubleDiamondRound(conn, chargeEv)) _save(conn, player_id, "player_charge_events", chargeEv);
       const usedFirst = new Set(Array.isArray(chargeEv.FirstUsedProducts) ? chargeEv.FirstUsedProducts.map(String) : []);
       const dblEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4407] }, end_time);
       const drawNums = _CHARGE_PRODUCTS.map((p) => ({
