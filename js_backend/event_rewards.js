@@ -328,6 +328,9 @@ function normalizeOverride(key, value, defaultValue) {
   return normalized;
 }
 
+// Quà sự kiện dùng CHUNG một bảng cho mọi máy chủ (bảng của máy chủ 1 là chuẩn); mọi serverId truyền vào đều quy về đây.
+const UNIFIED_SERVER_ID = 1;
+
 function ovKey(key, sid) {
   const n = Math.trunc(Number(sid) || 0);
   return n > 0 ? `${key}@s${n}` : key;
@@ -376,6 +379,7 @@ function savePhaseRewards(conn, data) {
 }
 
 function defaultTableValue(key, serverId = 0, helpers = adminHelpers()) {
+  serverId = UNIFIED_SERVER_ID;
   const spec = tableSpec(key);
   const sid = Math.max(0, toInt(serverId, 0));
   const serverTable = sid > 0 ? SERVER_REWARD_DEFAULTS[String(sid)]?.[key] : undefined;
@@ -385,6 +389,7 @@ function defaultTableValue(key, serverId = 0, helpers = adminHelpers()) {
 }
 
 function inheritedTableValue(key, overrides, defaultValue, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const sid = Math.max(0, toInt(serverId, 0));
   const storedKey = ovKey(key, sid);
   const serverTable = sid > 0 ? SERVER_REWARD_DEFAULTS[String(sid)]?.[key] : undefined;
@@ -396,6 +401,7 @@ function inheritedTableValue(key, overrides, defaultValue, serverId = 0) {
 }
 
 function describe(key, spec, overrides, helpers, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const serverTable = serverId > 0 ? SERVER_REWARD_DEFAULTS[String(serverId)]?.[key] : undefined;
   const defaultValue = serverTable === undefined
     ? adminValue(key, spec.build(helpers))
@@ -410,6 +416,7 @@ function describe(key, spec, overrides, helpers, serverId = 0) {
 }
 
 export function activePhaseRewardValue(conn, key, serverId = 0, nowSec = null) {
+  serverId = UNIFIED_SERVER_ID;
   const subs = EVENT_SUBS_BY_TABLE[key];
   if (!conn || !subs || !subs.length || !Object.hasOwn(EVENT_REWARD_TABLES, key)) {
     return undefined;
@@ -487,6 +494,7 @@ export function firstDoubleBonus(conn, chargePoint, baseDiamond, serverId = 0) {
 }
 
 export function rewardTable(conn, key, helpers, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const phaseVal = activePhaseRewardValue(conn, key, serverId);
   if (phaseVal !== undefined) {
     if (key !== "hopetree.days") return phaseVal;
@@ -507,12 +515,14 @@ export function rewardTable(conn, key, helpers, serverId = 0) {
 }
 
 export function listRewardTables(conn, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const overrides = loadOverrides(conn);
   const helpers = adminHelpers();
   return Object.entries(EVENT_REWARD_TABLES).map(([key, spec]) => describe(key, spec, overrides, helpers, serverId));
 }
 
 export function saveRewardTable(conn, key, value, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const spec = tableSpec(key);
   const serverTable = serverId > 0 ? SERVER_REWARD_DEFAULTS[String(serverId)]?.[key] : undefined;
   const defaultValue = serverTable === undefined
@@ -525,6 +535,7 @@ export function saveRewardTable(conn, key, value, serverId = 0) {
 }
 
 export function resetRewardTable(conn, key, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const spec = tableSpec(key);
   const overrides = { ...loadOverrides(conn) };
   delete overrides[ovKey(key, serverId)];
@@ -533,6 +544,7 @@ export function resetRewardTable(conn, key, serverId = 0) {
 }
 
 export function listPhaseRewardTables(conn, eventRow, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   if (!eventRow || typeof eventRow !== "object") return [];
   const sub = toInt(eventRow.moduleSub, 0);
   const tableKeys = EVENT_TABLES_BY_SUB[sub];
@@ -601,6 +613,7 @@ export function savePhaseRewardTable(conn, eventId, key, value, defaultValueBasi
 }
 
 export function resetPhaseRewardTable(conn, eventId, key, serverId = 0) {
+  serverId = UNIFIED_SERVER_ID;
   const eid = typeof eventId === "string" ? eventId.trim() : "";
   if (!eid) throw new RangeError("Thiếu mã đợt sự kiện (eventId)");
   const spec = tableSpec(key);

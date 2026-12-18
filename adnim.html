@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.196</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.197</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4831,7 +4831,7 @@
             </div>
 
             <div class="ev-topbar-sub">
-              <div class="row-flex ev-srv-bar" id="event-srv-tabs" role="group" aria-label="Chọn máy chủ đang xem">
+              <div class="row-flex ev-srv-bar" id="event-srv-tabs" hidden style="display:none" role="group" aria-label="Chọn máy chủ đang xem">
                 <span class="ev-srv-label">Máy chủ:</span>
                 <button type="button" class="btn btn-sm ev-srv-tab btn-gold" data-tab="0" aria-pressed="true">Tất cả</button>
                 <button type="button" class="btn btn-sm ev-srv-tab" data-tab="1" aria-pressed="false">Máy chủ 1</button>
@@ -4896,7 +4896,7 @@
             <span class="ev-tools-label muted">Công cụ khác:</span>
             <div class="row-flex ev-tools-btns">
               <button type="button" class="btn btn-sm" id="btn-add-recommended"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-zap"/></svg> Thêm bộ sự kiện khuyến nghị</button>
-              <button type="button" class="btn btn-sm" id="btn-ev-copy-server"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg> Sao chép sang máy chủ khác</button>
+              <button type="button" class="btn btn-sm" id="btn-ev-copy-server" hidden style="display:none"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"/></svg> Sao chép sang máy chủ khác</button>
               <button type="button" class="btn btn-sm adv-only" id="btn-add-custom-event"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"/></svg> Tự tạo mã</button>
             </div>
           </div>
@@ -4995,8 +4995,8 @@
                 </div>
 
                 <div class="ev-wiz-pane" id="ev-wiz-p3" hidden>
-                  <p class="ev-wiz-prompt">Chạy ở máy chủ nào?</p>
-                  <div class="ev-wiz-srv-modes">
+                  <p class="ev-wiz-prompt">Sự kiện áp dụng cho tất cả máy chủ.</p>
+                  <div class="ev-wiz-srv-modes" hidden style="display:none">
                     <label class="ev-radio-pill">
                       <input type="radio" name="ev-wiz-srv" id="ev-wiz-srv-mode-all" value="all" checked>
                       <span>Tất cả máy chủ</span>

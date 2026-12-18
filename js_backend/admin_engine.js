@@ -573,7 +573,7 @@ function _dropPhaseRewards(conn, ids) {
 export function normalizeEventPhases(list) {
   const rawList = Array.isArray(list) ? list : [];
   const cloned = rawList.map((e, idx) => {
-    const serverId = Math.max(0, mp.safeInt(e?.serverId, 0));
+    const serverId = 0 /* sự kiện áp dụng mọi máy chủ */;
     const moduleSub = mp.safeInt(e?.moduleSub, 9300);
     const activityId = mp.safeInt(e?.activityId, mp.safeInt(e?.moduleSub, 81));
     const activityEnumId = mp.safeInt(e?.activityEnumId, activityId);
@@ -703,7 +703,7 @@ export function saveAdminEvents(conn, list) {
   const now = nowTs();
   const clean = rawList
     .map((e, idx) => {
-      const serverId = Math.max(0, mp.safeInt(e.serverId, 0));
+      const serverId = 0 /* sự kiện áp dụng mọi máy chủ */;
       const moduleSub = mp.safeInt(e.moduleSub, 9300);
       const activityId = mp.safeInt(e.activityId, mp.safeInt(e.moduleSub, 81));
       const activityEnumId = mp.safeInt(e.activityEnumId, activityId);

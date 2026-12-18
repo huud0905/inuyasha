@@ -1448,6 +1448,7 @@
     }
 
     function renderServerCopyBar() {
+      return; // quà dùng chung cho mọi máy chủ, không cần sao chép giữa máy chủ
       const servers = getServerOptions();
       const sourceOptions = [{ id: 0, name: "Bảng chung mọi máy chủ", short: "Chung" }, ...servers];
       if (copyFromServerId === null || !sourceOptions.some((s) => s.id === copyFromServerId)) {
