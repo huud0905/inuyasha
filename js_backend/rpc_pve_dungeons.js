@@ -1856,12 +1856,43 @@ const _HANDLERS = {
     "xxbzinfo.buycount": _xxbzinfo_buycount,
 };
 
+function _object_args_to_array(obj) {
+    if (!_isPlainObject(obj)) {
+        return [];
+    }
+    const keys = Object.keys(obj);
+    const offset = Object.prototype.hasOwnProperty.call(obj, "0") ? 0 : 1;
+    const entries = [];
+    let max_idx = -1;
+    for (let i = 0; i < keys.length; i += 1) {
+        const k = keys[i];
+        if (!/^(0|[1-9]\d*)$/.test(k)) {
+            continue;
+        }
+        const idx = Number(k) - offset;
+        if (idx >= 0 && idx < 64) {
+            entries.push([idx, obj[k]]);
+            if (idx > max_idx) {
+                max_idx = idx;
+            }
+        }
+    }
+    if (entries.length === 0) {
+        return [];
+    }
+    const out = new Array(max_idx + 1).fill(undefined);
+    for (let i = 0; i < entries.length; i += 1) {
+        out[entries[i][0]] = entries[i][1];
+    }
+    return out;
+}
+
 export function handle_pve_dungeons_rpc(conn, player_id, key, data, ctx) {
     const handler = _HANDLERS[String(key || "").trim().toLowerCase()];
     if (!handler) {
         return null;
     }
-    const safe_data = Array.isArray(data) ? data : [];
+    const safe_data = Array.isArray(data) ? data : (_isPlainObject(data) ? _object_args_to_array(data) : []);
     const safe_ctx = _isPlainObject(ctx) ? ctx : {};
     return handler(conn, player_id, safe_data, safe_ctx);
 }

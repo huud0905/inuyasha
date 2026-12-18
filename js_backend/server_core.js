@@ -1045,7 +1045,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
     const module_name = req.ModuleName || "";
     const method_name = req.MethodName || "";
-    const data = req.Data || [];
+    const data = normalizeLuaHoleArgs(req.Data || []);
     if (!validateRpcDataShape(data)) {
       return {
         statusCode: 200,
@@ -4546,4 +4546,35 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     admin_engine.setEventServerContext(0);
     admin_engine.setEventQaContext(false);
   }
+}
+
+export function normalizeLuaHoleArgs(value) {
+  if (Array.isArray(value) || value === null || typeof value !== "object") {
+    return value;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    return value;
+  }
+
+  const keys = Object.keys(value);
+  if (keys.length === 0) {
+    return value;
+  }
+
+  const offset = Object.hasOwn(value, "0") ? 0 : 1;
+  const out = [];
+  for (const key of keys) {
+    if (!/^(0|[1-9]\d*)$/.test(key)) {
+      return value;
+    }
+    const index = Number(key) - offset;
+    if (index < 0 || index >= 64) {
+      return value;
+    }
+    out[index] = value[key];
+  }
+
+  return out;
 }
