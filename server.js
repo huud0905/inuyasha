@@ -4646,6 +4646,15 @@ async function main() {
               return { status: 200, data: { ok: true, updated, server_now: presence.nowSec, players: admin_engine.listRealPlayers(conn, "", presence) } };
             }
             if (sub === "player/reset-password" && req.method === "POST") {
+              const rpPid = String(body?.player_id || body?.playerId || "").trim();
+              if (rpPid && snapshotStore) {
+                try { await snapshotStore.ensurePlayerLoaded(rpPid); } catch (_err) {}
+              }
+              if (rpPid && turso && tursoHydrated) {
+                const rpRow = conn.execute("SELECT account_id FROM players WHERE player_id = ?", [rpPid]).fetchone();
+                const rpAcc = String(rpRow?.account_id || "").trim();
+                if (rpAcc) await hydrateAccountFromTursoIfMissing([rpAcc]);
+              }
               const result = await admin_engine.resetPlayerPasswordAdmin(conn, body);
               admin_engine.appendAuditLog(conn, {
                 action: "player.reset_password",
@@ -4663,8 +4672,14 @@ async function main() {
               return { status: 200, data: { ok: true, result } };
             }
             if (sub === "player/change-email" && req.method === "POST") {
+              const pid = String(body?.player_id || body?.playerId || "").trim();
+              if (pid && snapshotStore) {
+                try { await snapshotStore.ensurePlayerLoaded(pid); } catch (_err) {}
+              }
+              const playerRow = pid ? conn.execute("SELECT account_id FROM players WHERE player_id = ?", [pid]).fetchone() : null;
+              const playerAccountId = String(playerRow?.account_id || "").trim();
               if (turso && tursoHydrated) {
-                const cands = [body?.old_account_key, body?.oldAccountKey, body?.new_email, body?.newEmail, body?.account_id, body?.accountId]
+                const cands = [body?.old_account_key, body?.oldAccountKey, body?.new_email, body?.newEmail, body?.account_id, body?.accountId, playerAccountId]
                   .map((v) => String(v || "").trim())
                   .filter(Boolean);
                 if (cands.length > 0) await hydrateAccountFromTursoIfMissing([...new Set(cands)]);
