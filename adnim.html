@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.197</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.198</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -14757,10 +14757,10 @@
               <td><span class="badge">S${p.server_id}</span></td>
               <td>Lv.${p.lv} • VIP ${p.vip}</td>
               <td style="color:var(--gold);font-weight:700;">${fmtNum(p.fap)}</td>
-              <td>Ch.${p.max_chapter}</td>
-              <td>${p.hero_count}</td>
-              <td>${fmtNum(p.diamond)}</td>
-              <td>${fmtNum(p.gold)}</td>
+              <td>${p.archived_in_turso === true ? '<span title="Người chơi chưa tải vào RAM (dữ liệu thật vẫn an toàn trên Turso)" style="color:var(--muted);">—</span>' : `Ch.${p.max_chapter}`}</td>
+              <td>${p.archived_in_turso === true ? '<span title="Người chơi chưa tải vào RAM (dữ liệu thật vẫn an toàn trên Turso)" style="color:var(--muted);">—</span>' : p.hero_count}</td>
+              <td>${p.archived_in_turso === true ? '<span title="Người chơi chưa tải vào RAM (dữ liệu thật vẫn an toàn trên Turso)" style="color:var(--muted);">—</span>' : fmtNum(p.diamond)}</td>
+              <td>${p.archived_in_turso === true ? '<span title="Người chơi chưa tải vào RAM (dữ liệu thật vẫn an toàn trên Turso)" style="color:var(--muted);">—</span>' : fmtNum(p.gold)}</td>
               <td style="white-space:nowrap;">
                 <div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;">
                   <button class="btn btn-sm topbar-icon-btn btn-summary-player" data-pid="${esc(p.player_id)}" title="Xem thông tin tóm tắt" aria-label="Xem thông tin tóm tắt"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-clipboard'/></svg></button>

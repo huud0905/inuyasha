@@ -1801,6 +1801,7 @@ export class PlayerSnapshotCoordinator {
     if (this.inFlightLoads.has(pid)) return await this.inFlightLoads.get(pid);
 
     const loadPromise = (async () => {
+      this._lastPlayerLoadError = null;
       try {
         const [snapRes] = await this.turso.executeBatch(
           [
@@ -1822,7 +1823,7 @@ export class PlayerSnapshotCoordinator {
               shouldProfile: (rawBytes) => rawBytes >= (this.stats.largestProfile?.rawBytes || 0),
               onDecodedProfile: (prof) => { decodedProfile = prof; },
             });
-            if (!ok) return false;
+            if (!ok) { this._lastPlayerLoadError = { pid, reason: "hydrate_returned_false", at: Date.now() }; return false; }
             let repaired = false;
             try {
               const rep = await repairCorruptedSnapshotFromLegacyIfNeeded(wConn, this.turso, pid, { useTransaction: true });
@@ -1853,7 +1854,7 @@ export class PlayerSnapshotCoordinator {
 
           // Fallback for legacy players who do not have a row in `player_snapshots` yet
           const leg = await hydrateSingleLegacyPlayerFromTurso(wConn, this.turso, pid, { useTransaction: true });
-          if (!leg.ok) return false;
+          if (!leg.ok) { this._lastPlayerLoadError = { pid, reason: "legacy_not_ok", at: Date.now() }; return false; }
           if (this.compactPlayerFn) {
             try {
               const comp = this.compactPlayerFn(wConn, pid);
@@ -1869,6 +1870,7 @@ export class PlayerSnapshotCoordinator {
         }
       } catch (err) {
         console.warn(`[PlayerSnapshot] Lazy load failed for player=${pid}:`, err?.message || err);
+        this._lastPlayerLoadError = { pid, reason: String(err?.message || err).slice(0, 400), at: Date.now() };
         return false;
       } finally {
         this.inFlightLoads.delete(pid);

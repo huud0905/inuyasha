@@ -126,7 +126,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r695";
+const APP_VERSION = "r696";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4596,6 +4596,12 @@ async function main() {
                       : null,
                   };
                   report.in_ram_after = Number(conn.execute("SELECT COUNT(*) AS c FROM players WHERE player_id = ?", [pid]).fetchone()?.c || 0) > 0;
+                  const okDirect = await snapshotStore.ensurePlayerLoaded(pid);
+                  report.direct_load = {
+                    ok: okDirect,
+                    in_ram: Number(conn.execute("SELECT COUNT(*) AS c FROM players WHERE player_id = ?", [pid]).fetchone()?.c || 0) > 0,
+                    error: snapshotStore._lastPlayerLoadError || null,
+                  };
                 }
               } catch (e) {
                 report.load_attempt = { error: String(e?.stack || e).slice(0, 1500) };
