@@ -22,6 +22,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
+import * as noel_lamps from "./noel_lamps.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
@@ -1738,6 +1739,13 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
     const pLv = Math.trunc(Number(lvRow?.lv ?? lvRow?.[0] ?? 0));
     if (pLv >= 26) red["4300"] = -1;
   } catch { /* ignore trader red dot error */ }
+  try {
+    if (noel_lamps.getNoelWindow(conn)) {
+      const noel = noel_lamps.buildNoelTaskList(conn, playerId, {});
+      const claimable = noel && Array.isArray(noel.tasks) ? noel.tasks.filter((t) => Number(t.status) === 1).length : 0;
+      red["4700"] = claimable > 0 ? claimable : -1;
+    }
+  } catch { /* ignore noel red dot error */ }
   return red;
 }
 
