@@ -1572,6 +1572,15 @@
           });
         }
       }
+      if (!phase && Array.isArray(window.ErLabels?.noTable) && window.ErLabels.noTable.length) {
+        const info = element(editor, "details", null, "er-notable");
+        element(info, "summary", `Sự kiện không có bảng quà riêng hoặc dùng chung (${window.ErLabels.noTable.length})`);
+        for (const item of window.ErLabels.noTable) {
+          const row = element(info, "div", null, "er-bar");
+          element(row, "strong", item.title);
+          element(row, "span", ` — ${item.note}`);
+        }
+      }
       const sections = [];
       const seen = new Set();
       for (const table of tables) {

@@ -27,7 +27,9 @@ window.ErLabels = {
     "score.total": { title: "Hạng tổng", help: "Phần thưởng xếp hạng tổng điểm sự kiện." },
     "palace.shop": { title: "Kho báu cung điện", help: "Cửa hàng giới hạn Kho báu Cung điện." },
     "buf.online": { title: "Quà online", help: "Phần thưởng thời gian trực tuyến." },
-    "wechat.sign": { title: "Điểm danh", help: "Phần thưởng điểm danh hàng ngày." }
+    "wechat.sign": { title: "Điểm danh", help: "Phần thưởng điểm danh hàng ngày." },
+    "charge.gift": { title: "Nạp Đơn Chọn Quà", help: "Mỗi mốc nạp cho chọn 1 trong 3 gói quà (Hảo Lễ / Lễ Hội / Sự Kiện Chung)." },
+    "limit.exchange": { title: "Hạn Giờ - Đổi Quà", help: "Các suất đổi quà: cần Kim Cương hoặc Vàng, giới hạn lượt theo máy chủ và cá nhân." }
   },
   field: {
     "group": "Nhóm",
@@ -77,6 +79,33 @@ window.ErLabels = {
     "OutResource": "Tài nguyên ra",
     "LatticeNum": "Số ô",
     "CircleNum": "Số vòng",
-    "ID": "Mã định danh"
+    "ID": "Mã định danh",
+    "GlobalMax": "Giới hạn toàn máy chủ",
+    "PersonalMax": "Giới hạn mỗi người",
+    "NeedLv": "Cấp tối thiểu",
+    "NeedVIPLv": "VIP tối thiểu",
+    "NeedResource": "Cần có (trả để đổi)"
   }
 };
+
+window.ErLabels.noTable = [
+  { sub: 4407, title: "Nhân Đôi Kim Cương", note: "Thưởng gấp đôi lần nạp đầu của từng gói, tính theo hệ số trong code (FirstRatio), chưa có bảng quà để sửa." },
+  { sub: 4429, title: "Nạp Đơn Chọn Quà (Hảo Lễ)", note: "Đã có bảng quà: Nạp Đơn Chọn Quà (chung với Lễ Hội 6314 và Sự Kiện Chung 6414)." },
+  { sub: 4406, title: "Hạn Giờ - Đổi Quà", note: "Đã có bảng quà: Hạn Giờ - Đổi Quà (chung với Lễ Hội 6303 và Sự Kiện Chung 6403)." },
+  { sub: 4413, title: "Phúc Lợi Đấu Trường (4413)", note: "Là hệ số thưởng x2, không có bảng quà." },
+  { sub: 4414, title: "Phúc Lợi Đấu Võ Đại Hội (4414)", note: "Là hệ số thưởng x2, không có bảng quà." },
+  { sub: 4415, title: "Phúc Lợi Kim Khố (4415)", note: "Là hệ số thưởng x2, không có bảng quà." },
+  { sub: 4416, title: "Giảm Giá Triệu Hồi Trang Bị (4416)", note: "Là giảm giá, không có bảng quà." },
+  { sub: 4417, title: "Giảm Giá Chiêu Mộ Tướng (4417)", note: "Là giảm giá, không có bảng quà." },
+  { sub: 4418, title: "Bạo Kích Ghép Trang Bị (4418)", note: "Là hệ số bạo kích, không có bảng quà." },
+  { sub: 4419, title: "Bạo Kích Triệu Hồi Trang Bị (4419)", note: "Là hệ số bạo kích, không có bảng quà." },
+  { sub: 4420, title: "x2 Chiến Công Huyết Chiến Yêu Vực (4420)", note: "Là hệ số x2, không có bảng quà." },
+  { sub: 4431, title: "v600 - Phúc Lợi Rơi Đặc Biệt Boss (4431)", note: "Dùng chung bảng Giờ vàng giá sốc (spike.shop)." },
+  { sub: 4433, title: "v600 - Rơi Vật Phẩm Lễ Hội Hạn Giờ (4433)", note: "Chưa thấy logic quà riêng trong server (chưa kiểm tra kỹ)." },
+  { sub: 6900, title: "Treo Thưởng Hạn Giờ (6900)", note: "Chưa thấy logic quà riêng trong server (chưa kiểm tra kỹ)." },
+  { sub: 8400, title: "v600 - Đổi Phi Hành Khí Hạn Giờ (8400)", note: "Chưa thấy logic quà riêng trong server (chưa kiểm tra kỹ)." },
+  { sub: 10701, title: "v600 - Phản Hồi Năng Động (10701)", note: "Chưa thấy logic quà riêng trong server (chưa kiểm tra kỹ)." },
+  { sub: 9300, title: "Chiêu Mộ Thần Tướng A/B/D/I/S/N (9300)", note: "Tỉ lệ và quà nằm trong code Chiêu Mộ, không nằm trong Quà Sự Kiện." },
+  { sub: 6303, title: "Lễ Hội / Sự Kiện Chung - Đổi Quà (6303, 6403)", note: "Dùng chung bảng Hạn Giờ - Đổi Quà." },
+  { sub: 6314, title: "Lễ Hội / Sự Kiện Chung - Nạp Chọn Quà (6314, 6414)", note: "Dùng chung bảng Nạp Đơn Chọn Quà." }
+];

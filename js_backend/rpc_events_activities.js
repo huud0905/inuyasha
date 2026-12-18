@@ -406,6 +406,22 @@ function _parse_res_triple_str(str) {
   return out;
 }
 
+function _parseResText(str) {
+  const out = [];
+  for (const part of String(str || "").split("||")) {
+    const segs = part.trim().split(",").map((x) => x.trim());
+    if (segs.length !== 3 || !segs[0] || !segs[1] || !segs[2]) continue;
+    const ResourceTypeSub = Number(segs[0]);
+    const ModelId = Number(segs[1]);
+    const Count = Number(segs[2]);
+    if (!Number.isFinite(ResourceTypeSub) || !Number.isFinite(ModelId) || !Number.isFinite(Count) || ResourceTypeSub <= 0 || Count <= 0) {
+      continue;
+    }
+    out.push({ ResourceTypeSub, ModelId, Count });
+  }
+  return out;
+}
+
 const _MAX_LEGACY_PENDING_ORDERS = 20;
 function _has_legacy_pending_capacity(orders) {
   return Object.keys(orders).filter((id) => /^(?:ORD|MC)-/.test(id)).length < _MAX_LEGACY_PENDING_ORDERS;
@@ -2710,56 +2726,21 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!state.QualCounts || typeof state.QualCounts !== "object") state.QualCounts = {};
     if (!Array.isArray(state.ClaimedIds)) state.ClaimedIds = [];
     // Full 3 options per tier matching TimedChargeGiftLayer & new VND pricing (20k..1M) — includes Equip, Gems, Barriers & Pets!
-    const giftDefs = [
-      {
-        ChargeMoney: 6,
-        options: [
-          { Id: 601, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 150 }, { ResourceTypeSub: 1602, ModelId: 16020105, Count: 1 }] },
-          { Id: 602, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1200000 }, { ResourceTypeSub: 1602, ModelId: 16021109, Count: 1 }] },
-          { Id: 603, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060026, Count: 1 }, { ResourceTypeSub: 1605, ModelId: 16050065, Count: 150 }] },
-        ],
-      },
-      {
-        ChargeMoney: 30,
-        options: [
-          { Id: 3001, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 450 }, { ResourceTypeSub: 1602, ModelId: 16020022, Count: 1 }] },
-          { Id: 3002, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 3500000 }, { ResourceTypeSub: 1602, ModelId: 16021114, Count: 1 }] },
-          { Id: 3003, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }, { ResourceTypeSub: 1602, ModelId: 16020106, Count: 1 }] },
-        ],
-      },
-      {
-        ChargeMoney: 98,
-        options: [
-          { Id: 9801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1000 }, { ResourceTypeSub: 1602, ModelId: 16021110, Count: 1 }] },
-          { Id: 9802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 8000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 40 }] },
-          { Id: 9803, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020023, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060011, Count: 1 }] },
-        ],
-      },
-      {
-        ChargeMoney: 198,
-        options: [
-          { Id: 19801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 2200 }, { ResourceTypeSub: 1602, ModelId: 16021115, Count: 1 }] },
-          { Id: 19802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 15000000 }, { ResourceTypeSub: 1606, ModelId: 16060035, Count: 80 }] },
-          { Id: 19803, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020107, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
-        ],
-      },
-      {
-        ChargeMoney: 328,
-        options: [
-          { Id: 32801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5500 }, { ResourceTypeSub: 1602, ModelId: 16021111, Count: 1 }] },
-          { Id: 32802, BaseGameResource: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 25000000 }, { ResourceTypeSub: 1602, ModelId: 16020024, Count: 1 }] },
-          { Id: 32803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060008, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }] },
-        ],
-      },
-      {
-        ChargeMoney: 648,
-        options: [
-          { Id: 64801, BaseGameResource: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 12000 }, { ResourceTypeSub: 1602, ModelId: 16021116, Count: 1 }] },
-          { Id: 64802, BaseGameResource: [{ ResourceTypeSub: 1602, ModelId: 16020024, Count: 2 }, { ResourceTypeSub: 1602, ModelId: 16020107, Count: 2 }] },
-          { Id: 64803, BaseGameResource: [{ ResourceTypeSub: 1606, ModelId: 16060009, Count: 1 }, { ResourceTypeSub: 1606, ModelId: 16060032, Count: 1 }] },
-        ],
-      },
-    ];
+    const giftRows = rewardTable(conn, "charge.gift", {}, admin_engine.getEventServerContext());
+    const giftTierMap = new Map();
+    for (const r of (Array.isArray(giftRows) ? giftRows : [])) {
+      if (!r || typeof r !== "object") continue;
+      const chargeMoney = Number(r.ChargeMoney);
+      const id = Number(r.Id);
+      if (!Number.isFinite(chargeMoney) || !Number.isFinite(id)) continue;
+      let tier = giftTierMap.get(chargeMoney);
+      if (!tier) {
+        tier = { ChargeMoney: chargeMoney, options: [] };
+        giftTierMap.set(chargeMoney, tier);
+      }
+      tier.options.push({ Id: id, BaseGameResource: _parseResText(r.GetResource) });
+    }
+    const giftDefs = [...giftTierMap.values()];
     if (key === "timedchargegift.getchargegiftinfo") {
       const reqActId = _int(_arg(args, 0, 0), 0);
       const giftEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4429, 6314, 6414] }, end_time);
@@ -2809,62 +2790,18 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { personalUsed: {} });
     if (!state.personalUsed || typeof state.personalUsed !== "object") state.personalUsed = {};
 
-    const exchangeDefs = [
-      {
-        Serial: 1,
-        GlobalMax: 500,
-        PersonalMax: 10,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 200 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 150 }],
-      },
-      {
-        Serial: 2,
-        GlobalMax: 500,
-        PersonalMax: 10,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 500 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050065, Count: 250 }],
-      },
-      {
-        Serial: 3,
-        GlobalMax: 500,
-        PersonalMax: 10,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1112, ModelId: 0, Count: 1000000 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1605, ModelId: 16050001, Count: 100 }],
-      },
-      {
-        Serial: 4,
-        GlobalMax: 300,
-        PersonalMax: 8,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 1500 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1606, ModelId: 16060035, Count: 25 }],
-      },
-      {
-        Serial: 5,
-        GlobalMax: 200,
-        PersonalMax: 3,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 3000 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1606, ModelId: 16060010, Count: 1 }],
-      },
-      {
-        Serial: 6,
-        GlobalMax: 200,
-        PersonalMax: 3,
-        NeedLv: 1,
-        NeedVIPLv: 0,
-        NeedGameResourceList: [{ ResourceTypeSub: 1111, ModelId: 0, Count: 5000 }],
-        ExchaneGameResourceList: [{ ResourceTypeSub: 1606, ModelId: 16060031, Count: 1 }],
-      },
-    ];
+    const exchangeRows = rewardTable(conn, "limit.exchange", {}, admin_engine.getEventServerContext());
+    const exchangeDefs = (Array.isArray(exchangeRows) ? exchangeRows : [])
+      .filter((r) => r && typeof r === "object" && Number.isFinite(Number(r.Id)))
+      .map((r) => ({
+        Serial: Number(r.Id),
+        GlobalMax: Number(r.GlobalMax) || 0,
+        PersonalMax: Number(r.PersonalMax) || 0,
+        NeedLv: Number(r.NeedLv) || 0,
+        NeedVIPLv: Number(r.NeedVIPLv) || 0,
+        NeedGameResourceList: _parseResText(r.NeedResource),
+        ExchaneGameResourceList: _parseResText(r.GetResource),
+      }));
 
     const buildActivityList = () => exchangeDefs.map((d) => ({
       Serial: d.Serial,

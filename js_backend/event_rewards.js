@@ -48,6 +48,12 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   8500: Object.freeze(["palace.shop"]),
   10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
   11201: Object.freeze(["score.rank", "score.box", "score.total"]),
+  4429: Object.freeze(["charge.gift"]),
+  6314: Object.freeze(["charge.gift"]),
+  6414: Object.freeze(["charge.gift"]),
+  4406: Object.freeze(["limit.exchange"]),
+  6303: Object.freeze(["limit.exchange"]),
+  6403: Object.freeze(["limit.exchange"]),
 });
 
 const _subsByTable = {};
