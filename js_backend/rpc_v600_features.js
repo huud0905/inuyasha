@@ -1111,8 +1111,8 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     const rawPayType = arg(data, 0, 1);
     if (![1, 2, 3, "1", "2", "3"].includes(rawPayType)) return err("Kiểu làm mới không hợp lệ");
     const payType = Number(rawPayType);
-    if (!temp_unlimited_config.is_unlimited() && state.SurplusRefreshNum <= 0) {
-      return err("Đã hết lượt làm mới Cửa Hàng Sủng Vật");
+    if (payType === 3 && !temp_unlimited_config.is_unlimited() && state.SurplusRefreshNum <= 0) {
+      return err("Đã hết lượt làm mới bằng Kim Cương hôm nay, hãy dùng Lệnh Làm Mới");
     }
     const refreshRes = String(petCfg.refreshUseResource || "1605,16050010,1");
     const refreshDiamond = Math.max(1, toInt(petCfg.refreshUseDiamond, 20));

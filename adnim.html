@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.199</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.200</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -5138,6 +5138,10 @@
 
         <!-- TAB 3: REWARDS & MAIL -->
         <section class="tab-pane" id="tab-rewards">
+          <div class="card" id="gv-card" style="margin-bottom:14px;">
+            <div class="card-header"><h2><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Định Giá Quà (quy ra KC)</h2></div>
+            <div id="gv-body"><span class="muted">Đang tải…</span></div>
+          </div>
           <div class="grid-2">
             <!-- Reward Center Sender -->
             <div class="card">
@@ -8566,6 +8570,127 @@
           .join("")}</div>`;
       }
 
+      // ===== Định giá quà (quy KC) =====
+      let GIFT_VAL = null;
+      const GV_TIER_ORDER = ["red", "orange", "purple", "blue", "low"];
+      function gvTier(q) {
+        const n = Number(q) || 0;
+        return n >= 19 ? "red" : n >= 16 ? "orange" : n >= 13 ? "purple" : n >= 9 ? "blue" : "low";
+      }
+      function fmtKc(v) {
+        const n = Number(v) || 0;
+        if (n >= 100) return Math.round(n).toLocaleString("vi-VN");
+        return String(Math.round(n * 100) / 100).replace(".", ",");
+      }
+      function giftUnitKc(r) {
+        if (!GIFT_VAL) return 0;
+        const rts = Number(r?.ResourceTypeSub ?? r?.rts) || 0;
+        const id = Number(r?.ModelId ?? r?.id) || 0;
+        const ov = GIFT_VAL.items[rts + ":" + id];
+        if (ov) return Number(ov.kc) || 0;
+        const rule = GIFT_VAL.rules[rts];
+        if (!rule) return 0;
+        const q = r?.quality ?? r?.Quality ?? resolveRewardVisual(r).quality;
+        const tv = rule.tiers ? rule.tiers[gvTier(q)] : null;
+        if (tv !== undefined && tv !== null) return Number(tv) || 0;
+        return Number(rule.default) || 0;
+      }
+      function giftTotalKc(list) {
+        let t = 0;
+        for (const r of list || []) t += giftUnitKc(r) * (Number(r?.Count ?? r?.Num ?? 1) || 0);
+        return t;
+      }
+      function giftTotalHtml(list) {
+        if (!GIFT_VAL || !list || !list.length) return "";
+        return `<div class="gift-kc-total" style="margin-top:6px;font-size:12.5px;color:var(--teal,#2dd4bf);font-weight:600;">≈ ${fmtKc(giftTotalKc(list))} KC <span style="font-weight:400;color:var(--muted);">(giá trị bộ quà theo bảng định giá)</span></div>`;
+      }
+      async function loadGiftValues(force) {
+        if (GIFT_VAL && !force) return GIFT_VAL;
+        try {
+          const r = await api("gift-values");
+          if (r && r.rules) GIFT_VAL = { rules: r.rules, items: r.items || {}, tierLabels: r.tierLabels || {} };
+        } catch {}
+        return GIFT_VAL;
+      }
+      function gvCollect() {
+        const box = $("gv-body");
+        if (!box || !GIFT_VAL) return;
+        box.querySelectorAll("tbody tr[data-rts]").forEach((tr) => {
+          const r = GIFT_VAL.rules[tr.dataset.rts];
+          if (!r) return;
+          r.default = Number(tr.querySelector(".gv-def").value) || 0;
+          tr.querySelectorAll(".gv-tier").forEach((inp) => { r.tiers[inp.dataset.t] = inp.value === "" ? null : Number(inp.value) || 0; });
+        });
+        box.querySelectorAll("#gv-items tr[data-key]").forEach((tr) => {
+          const it = GIFT_VAL.items[tr.dataset.key];
+          if (it) it.kc = Number(tr.querySelector(".gv-item-kc").value) || 0;
+        });
+      }
+      function gvRenderCard() {
+        const box = $("gv-body");
+        if (!box || !GIFT_VAL) return;
+        const T = GV_TIER_ORDER;
+        const lbl = GIFT_VAL.tierLabels || {};
+        const rows = Object.entries(GIFT_VAL.rules).map(([rts, r]) => `<tr data-rts="${rts}">
+          <td style="white-space:nowrap;">${esc(r.label || "Nhóm " + rts)} <span class="muted" style="font-size:11px;">#${rts}</span></td>
+          <td><input type="number" class="gv-def" min="0" step="any" value="${r.default ?? 0}" style="width:80px;"></td>
+          ${T.map((t) => `<td><input type="number" class="gv-tier" data-t="${t}" min="0" step="any" placeholder="=mặc định" value="${r.tiers && r.tiers[t] !== undefined && r.tiers[t] !== null ? r.tiers[t] : ""}" style="width:86px;"></td>`).join("")}
+        </tr>`).join("");
+        const itemRows = Object.entries(GIFT_VAL.items).map(([k, v]) => `<tr data-key="${k}"><td>${esc(v.name || "")} <span class="muted" style="font-size:11px;">${k}</span></td><td><input type="number" class="gv-item-kc" min="0" step="any" value="${v.kc}" style="width:100px;"> KC</td><td><button type="button" class="btn btn-sm btn-red gv-item-del">Xóa</button></td></tr>`).join("");
+        box.innerHTML = `
+          <div class="callout callout-teal" style="margin-bottom:10px;"><div>Giá trị mỗi món quy ra <strong>KC (Kim Cương)</strong>. Ô phẩm chất để trống thì lấy theo "Mặc định". Món đặc biệt đặt giá riêng ở bảng bên dưới (ưu tiên cao nhất). Các giá ban đầu chỉ là <strong>đề xuất</strong>, hãy chỉnh theo kinh tế game.</div></div>
+          <div style="overflow:auto;max-height:420px;"><table class="tbl" style="width:100%;font-size:12.5px;">
+            <thead><tr><th>Nhóm</th><th>Mặc định</th>${T.map((t) => `<th>${esc(lbl[t] || t)}</th>`).join("")}</tr></thead>
+            <tbody>${rows}</tbody></table></div>
+          <h3 style="margin:14px 0 6px;font-size:14px;">Giá riêng từng món</h3>
+          <div class="row-flex" style="gap:6px;margin-bottom:6px;"><input type="text" id="gv-search" placeholder="Tìm tên/ID món để đặt giá riêng..." style="flex:1;"></div>
+          <div id="gv-search-res" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+          <table class="tbl" style="width:100%;font-size:12.5px;"><tbody id="gv-items">${itemRows || '<tr><td class="muted">Chưa có món nào đặt giá riêng.</td></tr>'}</tbody></table>
+          <div class="row-flex" style="margin-top:12px;gap:8px;"><button type="button" class="btn btn-green" id="gv-save">Lưu bảng định giá</button><button type="button" class="btn" id="gv-reload">Tải lại</button></div>`;
+        const addItem = (it) => {
+          const key = it.rts + ":" + it.id;
+          gvCollect();
+          GIFT_VAL.items[key] = GIFT_VAL.items[key] || { kc: giftUnitKc({ ResourceTypeSub: it.rts, ModelId: it.id, quality: it.quality }), name: it.name };
+          gvRenderCard();
+        };
+        let timer = null;
+        $("gv-search").addEventListener("input", () => {
+          clearTimeout(timer);
+          timer = setTimeout(async () => {
+            const q = $("gv-search").value.trim();
+            const res = $("gv-search-res");
+            if (!q) { res.innerHTML = ""; return; }
+            try {
+              const r = await api("catalog?kind=all&q=" + encodeURIComponent(q));
+              const list = (r.items || r.results || r.catalog || []).slice(0, 12);
+              res.innerHTML = list.map((it, i) => `<button type="button" class="btn btn-sm gv-pick" data-i="${i}">${esc(it.name)} <span class="muted">${it.rts}:${it.id}</span></button>`).join("") || '<span class="muted">Không thấy.</span>';
+              res.querySelectorAll(".gv-pick").forEach((b) => b.addEventListener("click", () => addItem(list[Number(b.dataset.i)])));
+            } catch (e) { res.innerHTML = '<span class="muted">Lỗi tìm kiếm.</span>'; }
+          }, 300);
+        });
+        box.querySelectorAll(".gv-item-del").forEach((b) => b.addEventListener("click", () => {
+          gvCollect();
+          delete GIFT_VAL.items[b.closest("tr").dataset.key];
+          gvRenderCard();
+        }));
+        $("gv-reload").addEventListener("click", async () => { await loadGiftValues(true); gvRenderCard(); });
+        $("gv-save").addEventListener("click", async () => {
+          gvCollect();
+          const body = { rules: {}, items: GIFT_VAL.items };
+          for (const [rts, r] of Object.entries(GIFT_VAL.rules)) body.rules[rts] = { default: r.default, tiers: r.tiers };
+          try {
+            const res = await api("gift-values", { method: "POST", body });
+            if (res && res.rules) GIFT_VAL = { rules: res.rules, items: res.items || {}, tierLabels: res.tierLabels || {} };
+            toast("Đã lưu bảng định giá quà.");
+            gvRenderCard();
+          } catch (e) { toast("Lỗi lưu bảng định giá: " + (e.message || e), "err"); }
+        });
+      }
+      async function initGiftValuesCard() {
+        await loadGiftValues();
+        gvRenderCard();
+      }
+
       function renderGiftSlotHtml(r, idx, opts = {}) {
         const vis = resolveRewardVisual(r);
         const qCls = qualityBorderClass(vis.quality);
@@ -9820,7 +9945,7 @@
         const box = row.querySelector(".tr-slots");
         const items = row._items || [];
         box.innerHTML = items.length
-          ? items.map((r, i) => renderGiftSlotHtml(r, i, { delClass: "tr-slot-del", editableQty: true })).join("")
+          ? items.map((r, i) => renderGiftSlotHtml(r, i, { delClass: "tr-slot-del", editableQty: true })).join("") + `<div style="flex-basis:100%;width:100%;">${giftTotalHtml(items)}</div>`
           : '<span class="muted" style="font-size:12px;">Chưa có quà</span>';
         box.querySelectorAll(".gift-slot-edit-qty").forEach(inp => {
           const apply = () => {
@@ -10355,6 +10480,7 @@
       function activateTab(tabName) {
         const targetPane = $("tab-" + tabName);
         if (!targetPane) return;
+        if (!isStaffMode()) loadGiftValues();
         let activeLabel = "";
         document.querySelectorAll(".nav-btn").forEach((b) => {
           const isMatch = b.dataset.tab === tabName;
@@ -10378,6 +10504,7 @@
           trLoad();
         }
         if (tabName === "system" && typeof loadStaffAdmin === "function") loadStaffAdmin();
+        if (tabName === "rewards" && !isStaffMode()) initGiftValuesCard();
         const isGlobalAllTab = false;
         const hdrClusterSel = $("hdr-cluster-select");
         if (hdrClusterSel) hdrClusterSel.style.display = isGlobalAllTab ? "none" : "";
@@ -13980,7 +14107,7 @@
         }
         $("rw-cart").innerHTML = `<div class="gift-slot-grid">${rwCart
           .map((r, i) => renderGiftSlotHtml(r, i, { delClass: "rw-slot-del", topupMode: rwSendMode === "topup" }))
-          .join("")}</div>`;
+          .join("")}</div>${rwSendMode === "topup" ? "" : giftTotalHtml(rwCart)}`;
         $("rw-cart").querySelectorAll(".rw-slot-del").forEach((b) => {
           b.addEventListener("click", () => {
             rwCart.splice(Number(b.dataset.i), 1);
@@ -16497,7 +16624,7 @@
         }
         const slotsHtml = `<div class="gift-slot-grid">${gcDraftRewards
           .map((r, idx) => renderGiftSlotHtml(r, idx, { delClass: "gc-r-del", editableQty: true }))
-          .join("")}</div>`;
+          .join("")}</div>${giftTotalHtml(gcDraftRewards)}`;
         const advRowsHtml = `<div class="adv-only" style="margin-top:8px;">${gcDraftRewards
           .map(
             (r, idx) => `<div class="row-flex" style="margin-bottom:6px;gap:6px;font-size:11.5px;">
