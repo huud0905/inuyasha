@@ -720,7 +720,25 @@ function handlePet2(conn, playerId, method, data, ctx) {
     if (tal && maxTalNum > 0 && toInt(tal.TalentNum, 0) >= maxTalNum) {
       return err("Thiên Phú này đã đạt cấp tối đa");
     }
-    const useStr = String(talRow?.perUseStr || "1605,16050096,50||1112,0,10000");
+    let useStr = String(talRow?.perUseStr || "1605,16050096,50||1112,0,10000");
+    if (toInt(talRow?.valueLv, 0) > 3) {
+      const petModels = getLuaItems("PetModel.lua");
+      const pm = petModels[String(pet.ModelId)];
+      if (pm && pm.rebornOutput && String(pm.rebornOutput) !== "0") {
+        const parts = String(pm.rebornOutput).split(",");
+        const debrisModelId = toInt(parts[1], 0);
+        if (debrisModelId > 0) {
+          const perExp = String(talRow?.perExp || "");
+          const expList = perExp.split("|");
+          const curTalNum = tal ? toInt(tal.TalentNum, 0) : 0;
+          const idx = Math.min(curTalNum, expList.length - 1);
+          const count = toInt(expList[idx], 0);
+          if (count > 0) {
+            useStr += `||1507,${debrisModelId},${count}`;
+          }
+        }
+      }
+    }
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, useStr, ctx);
     if (!okSpend) return err(spendErr || "Không đủ nguyên liệu kích hoạt Thiên Phú");
 
