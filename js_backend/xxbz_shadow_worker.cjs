@@ -256,17 +256,19 @@ function replay(infoJson, recordsJson)
   local serverDamage = (hpDamage > 0) and math.max(hpDamage, statDamage) or statDamage
   if serverDamage == 0 then serverDamage = 0 end
   local rounds = tonumber(last and last.roundCount) or 0
+  local replayWin = (type(last) == "table" and last.isWin == true) and 1 or 0
 
   collectgarbage("collect")
 
   return string.format(
-    '{"hpDamage":%.0f,"statDamage":%.0f,"serverDamage":%.0f,"rounds":%d,"steps":%d,"manualSkills":%d}',
+    '{"hpDamage":%.0f,"statDamage":%.0f,"serverDamage":%.0f,"rounds":%d,"steps":%d,"manualSkills":%d,"win":%d}',
     hpDamage,
     statDamage,
     serverDamage,
     rounds,
     steps,
-    manualSkills
+    manualSkills,
+    replayWin
   )
 end
 
@@ -433,6 +435,7 @@ async function handleMessage(msg) {
     parentPort.postMessage({
       id,
       ok: true,
+      win: res.win === 1 ? 1 : 0,
       hpDamage: Number(res.hpDamage) || 0,
       statDamage: Number(res.statDamage) || 0,
       serverDamage: Number(res.serverDamage) || 0,

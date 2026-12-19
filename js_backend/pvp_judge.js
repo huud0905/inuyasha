@@ -136,9 +136,10 @@ function pumpQueue() {
     try {
       w.postMessage({
         id,
-        kind: "pvp",
+        kind: task.kind || "pvp",
         variant: task.variant,
         fightInfo: task.fightInfo,
+        data: task.data || "",
       });
     } catch {
       clearTimeout(timer);
@@ -154,12 +155,12 @@ function pumpQueue() {
   }
 }
 
-function enqueueJob(fightInfo, variant, isStale) {
+function enqueueJob(fightInfo, variant, isStale, kind = "pvp", data = "") {
   if (queue.length >= MAX_QUEUE) {
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
-    queue.push({ fightInfo, variant, isStale, resolve });
+    queue.push({ fightInfo, variant, isStale, kind, data, resolve });
     pumpQueue();
   });
 }
@@ -339,6 +340,42 @@ export async function wait(playerId, mode, clientClaim, timeoutMs) {
   }
 }
 
+export async function replayVerdict(playerId, mode, dataStr, timeoutMs) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return null;
+    if (entry.replaced) return null;
+    if (typeof dataStr !== "string" || dataStr === "") return null;
+
+    if (!entry.replayPromise) {
+      entry.replayPromise = enqueueJob(entry.fightInfo, "web", () => entry.replaced, "replay", dataStr)
+        .then((res) => {
+          entry.replayResult = (res === 0 || res === 1) ? res : null;
+          return entry.replayResult;
+        })
+        .catch(() => {});
+    }
+    await awaitWithTimeout(entry.replayPromise, Math.max(0, Number(timeoutMs) || 10000));
+    if (entry.replaced) return null;
+    if (entry.replayResult === 1) {
+      entry.verdict = 1;
+      console.log(
+        "[PvpJudge] replay accepted " +
+          JSON.stringify({ playerId: entry.playerId, mode: entry.mode })
+      );
+    } else if (entry.replayResult === 0) {
+      console.warn(
+        "[PvpJudge] replay rejected " +
+          JSON.stringify({ playerId: entry.playerId, mode: entry.mode })
+      );
+    }
+    return entry.replayResult ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function beforeRpc(rpcKey, playerId, args) {
   try {
     if (isDisabled()) return;
@@ -372,7 +409,12 @@ export async function beforeRpc(rpcKey, playerId, args) {
         // Ải chương: chỉ cần phán quyết khi client báo thắng (judge chỉ dùng để chấp nhận thắng)
         const raw = a[3] !== null && typeof a[3] === "object" ? a[3].value : a[3];
         const claim = raw === 1 || raw === true || raw === "1" || raw === "true" ? 1 : 0;
-        if (claim === 1) await wait(pid, "story", claim, 8000);
+        if (claim === 1) {
+          const v = await wait(pid, "story", claim, 8000);
+          if (v !== 1) {
+            await replayVerdict(pid, "story", typeof a[4] === "string" ? a[4] : "", 10000);
+          }
+        }
         return;
       }
       default:
@@ -384,5 +426,5 @@ export async function beforeRpc(rpcKey, playerId, args) {
 }
 
 export function install() {
-  globalThis.__INU_PVP_JUDGE__ = { start, verdict };
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict, replayVerdict };
 }
