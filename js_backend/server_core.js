@@ -4484,7 +4484,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           rpcResponseObj.Value,
           diamondSpent
         );
-        if (diamondSpent > 0) {
+        // KC đấu giá được hoàn lại qua thư khi bị vượt giá nên không tính vào tiêu KC tích lũy (chống cày sự kiện bằng bid qua lại)
+        if (diamondSpent > 0 && key !== "auction.auction") {
           record_timed_diamond_spend(conn, player_id, diamondSpent, nowTs());
         }
         if (dailyTrack?.updated && typeof conn.commit === "function") {

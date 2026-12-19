@@ -1544,6 +1544,28 @@ function handleShop(conn, player_id, key, data, ctx) {
         state.push(row);
     }
     if (row === undefined) return err("Không tìm thấy vật phẩm trong cửa hàng");
+    // Gói quà VIP: server phải tự kiểm tra cấp VIP (trước đây chỉ client chặn nên tool gọi thẳng RPC mua được SVIP)
+    if (isGift && !temp_unlimited_config.is_unlimited()) {
+        if (!globalThis.__VIP_GIFT_NEED__) globalThis.__VIP_GIFT_NEED__ = new Map();
+        let needVip = globalThis.__VIP_GIFT_NEED__.get(modelId);
+        if (needVip === undefined) {
+            const items = (loadCfg("VipBuyLimitModel.json") || {}).items || {};
+            let need = -1;
+            for (const typeMap of Object.values(items)) {
+                for (const goodsMap of Object.values(typeMap || {})) {
+                    const g = goodsMap && goodsMap[String(modelId)];
+                    if (g && Number.isFinite(Number(g.LV)) && (need < 0 || Number(g.LV) < need)) need = Number(g.LV);
+                }
+            }
+            needVip = need;
+            globalThis.__VIP_GIFT_NEED__.set(modelId, needVip);
+        }
+        if (needVip > 0) {
+            const vipRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+            const playerVip = Math.max(0, integer(vipRow?.vip ?? vipRow?.[0], 0));
+            if (playerVip < needVip) return err("Cấp VIP không đủ để mua gói quà này");
+        }
+    }
     const maxNum = hasDailyLimit(modelId) ? dailyMaxNum : integer(get(row, "MaxNum", -1));
     const currentNum = purchaseCount(row);
     if (!temp_unlimited_config.is_unlimited() && maxNum !== -1 && currentNum + count > maxNum) {

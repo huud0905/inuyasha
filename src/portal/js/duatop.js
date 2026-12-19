@@ -66,9 +66,6 @@
   function formatValue(value, personal = false, vnd) {
     if (kind === "level") return `Lv ${fmtNum(value)}`;
     if (kind === "charge") {
-      if (typeof vnd === "number" && isFinite(vnd)) {
-        return `${fmtNum(vnd)} đ · ${fmtNum(value)} KC`;
-      }
       return `${fmtNum(value)} KC`;
     }
     return fmtNum(value);

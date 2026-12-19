@@ -606,23 +606,53 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
       const cost = goldCosts[colorLv] ?? 1000;
       const targetColor = colorLv + 1;
+      // Giống hợp thành lẻ: ngẫu nhiên giữa các món thuộc bộ (equipGroupID > 0) cùng loại/phẩm; không có bộ thì lấy mọi món
       const bestModelByType = new Map();
       for (const [eid, em] of Object.entries(equipModels)) {
         if (_int(em.colorLV, 0) !== targetColor) continue;
         const tid = _int(em.typeID, 0);
-        const prio = _int(em.equipGroupID, 0) > 0 ? 0 : 1;
         const eidInt = _int(eid, 0);
-        const prev = bestModelByType.get(tid);
-        if (!prev || prio < prev.prio || (prio === prev.prio && eidInt < prev.eidInt)) {
-          bestModelByType.set(tid, { eidInt, prio });
+        let entry = bestModelByType.get(tid);
+        if (!entry) {
+          entry = { sets: [], all: [] };
+          bestModelByType.set(tid, entry);
         }
+        entry.all.push(eidInt);
+        if (_int(em.equipGroupID, 0) > 0) entry.sets.push(eidInt);
       }
-      const resolveOutEmid = (targetType) => {
+      const poolForType = (targetType) => {
         if (targetType === 1304 && targetColor === 2 && (13040215 in equipModels || "13040215" in equipModels)) {
-          return 13040215;
+          return [13040215];
         }
-        const best = bestModelByType.get(targetType) || bestModelByType.values().next().value;
-        return best ? best.eidInt : null;
+        const entry = bestModelByType.get(targetType) || bestModelByType.values().next().value;
+        if (!entry) return [];
+        return entry.sets.length > 0 ? entry.sets : entry.all;
+      };
+      const resolveOutEmid = (targetType) => {
+        const pool = poolForType(targetType);
+        return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
+      };
+      // Chia `possible` mẻ cho các món: ngẫu nhiên từng mẻ (tối đa 2000), phần dư chia đều để giữ O(K)
+      const addOutputs = (tid, possible) => {
+        if (possible <= 0) return;
+        const simCount = Math.min(possible, 2000);
+        for (let i = 0; i < simCount; i++) {
+          const emid = resolveOutEmid(tid);
+          if (emid) outCountsByEmid.set(emid, (outCountsByEmid.get(emid) || 0) + 1);
+        }
+        const rem = possible - simCount;
+        const pool = rem > 0 ? poolForType(tid) : [];
+        if (pool.length > 0) {
+          const base = Math.floor(rem / pool.length);
+          const extra = rem % pool.length;
+          if (base > 0) {
+            for (const id of pool) outCountsByEmid.set(id, (outCountsByEmid.get(id) || 0) + base);
+          }
+          for (let i = 0; i < extra; i++) {
+            const rId = pool[Math.floor(Math.random() * pool.length)];
+            outCountsByEmid.set(rId, (outCountsByEmid.get(rId) || 0) + 1);
+          }
+        }
       };
       const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
 
@@ -649,7 +679,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         }
         if (possible > 0) {
           takeUnits(pool, possible * 5);
-          outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + possible);
+          addOutputs(tid, possible);
           totalBatches += possible;
         }
         if (insufficientGold) break;

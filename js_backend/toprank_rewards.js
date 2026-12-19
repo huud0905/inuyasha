@@ -194,7 +194,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
         const character = byId.get(playerId);
         if (!character) continue;
         character.name = name || character.name;
-        character[key] = key === "charge" ? { rank, value: diamonds ?? 0, vnd: value } : { rank, value };
+        character[key] = key === "charge" ? { rank, value: diamonds ?? 0 } : { rank, value };
       }
     }
     mine = characters.map(({ playerId }) => byId.get(playerId));
@@ -212,7 +212,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
       standings: {
         level: rankings.level.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
         fap: rankings.fap.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
-        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, value, diamonds }) => ({ rank, name, value: diamonds ?? 0, vnd: value })),
+        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, value, diamonds }) => ({ rank, name, value: diamonds ?? 0 })),
       },
     },
   };
@@ -423,7 +423,8 @@ export function computeTopRankings(conn, campaign, limit = 20) {
     }
   }
 
-  chargedPlayers.sort((a, b) => b.value - a.value || comparePlayerIds(a, b));
+  // Top Nạp xếp theo KC đã nạp (tiền VND chỉ để phân thắng bại khi bằng KC)
+  chargedPlayers.sort((a, b) => b.diamonds - a.diamonds || b.value - a.value || comparePlayerIds(a, b));
   rankings.charge = rankPlayers(chargedPlayers, count, (player) => player.value);
   return rankings;
 }
@@ -458,12 +459,13 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
       const tier = tiers[key].find(({ from, to }) => from <= rank && rank <= to);
       if (!tier) continue;
 
+      const shown = key === "charge" ? `${entry.diamonds ?? 0} KC` : value;
       try {
         admin_engine.sendRewardMail(conn, {
           target: playerId,
           mode: "add",
           title: `Quà Top ${label} - Hạng ${rank}`,
-          content: `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${value}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`,
+          content: `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${shown}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`,
           resources: tier.resources,
         });
         // Lưu cả quà thực gửi để đối soát/khiếu nại sau này.

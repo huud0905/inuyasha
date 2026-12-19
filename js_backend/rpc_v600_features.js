@@ -1011,6 +1011,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
       const quality = toInt(pm.quality, 10);
       const oldLv = Math.max(1, toInt(pet.Lv, 1));
       const usedTal = (pet.TalentInfoList || []).reduce((s, t) => s + toInt(t.TalentNum, 0), 0);
+      // Thú cấp 1 chưa kích thiên phú không có gì để hoàn: chỉ trả lại mảnh, không tặng vàng/PetEXP (chống farm Rebirth)
+      const hasInvestment = oldLv > 1 || usedTal > 0;
       const qMap = rebirthCfg[String(quality)] || {};
       const exactCost = toInt(qMap[String(usedTal)]?.useDiamond, -1);
       const diamondCost = exactCost >= 0 ? exactCost : (oldLv > 1 || usedTal > 0 ? 100 : 0);
@@ -1020,7 +1022,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
         spendAv = spent || {};
       }
       const baseExp = toInt(petLvs[String(oldLv)]?.baseExpTotal, Math.max(0, (oldLv - 1) * 500));
-      const refundExp = Math.max(500, Math.ceil(baseExp * Number(pm.expR ?? 1)));
+      const refundExp = hasInvestment ? Math.max(500, Math.ceil(baseExp * Number(pm.expR ?? 1))) : 0;
       // Hoàn ĐÚNG nguyên liệu đã tiêu khi kích hoạt Thiên Phú (Nội Đan + vàng theo perUseStr);
       // trước đây chỉ hoàn vàng ước lượng nên mất toàn bộ Nội Đan.
       let talentGold = 0;
@@ -1034,12 +1036,11 @@ function handlePet2(conn, playerId, method, data, ctx) {
         }
       }
       const goldRefund = usedTal > 0 && talentGold <= 0 ? usedTal * 25000 : talentGold;
-      rewards.push({
-        PlayerAttr: [
-          { ResourceTypeSub: 1112, Num: Math.max(20000, goldRefund) },
-          { ResourceTypeSub: 2403, Num: refundExp },
-        ],
-      });
+      const goldNum = hasInvestment ? Math.max(20000, goldRefund) : 0;
+      const playerAttr = [];
+      if (goldNum > 0) playerAttr.push({ ResourceTypeSub: 1112, Num: goldNum });
+      if (refundExp > 0) playerAttr.push({ ResourceTypeSub: 2403, Num: refundExp });
+      if (playerAttr.length > 0) rewards.push({ PlayerAttr: playerAttr });
       if (talentGoods.length > 0) rewards.push({ Goods: talentGoods });
       if (pm.rebornOutput && String(pm.rebornOutput) !== "0") {
         const rbOut = parse_resource_str_to_reward(String(pm.rebornOutput));
