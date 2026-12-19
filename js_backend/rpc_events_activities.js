@@ -564,6 +564,8 @@ function _groups(resources) {
     } else if (rts === 2401) {
       kind = "Pet";
       entry.PetModelId = entry.PetModelId ?? mid;
+    } else if ([1123, 1124, 1127, 1128, 2403, 2404, 2602, 2702].includes(rts)) {
+      kind = "PlayerAttr";
     } else if (rts >= 1500) {
       kind = "Goods";
       entry.GoodsModelId = entry.GoodsModelId ?? mid;

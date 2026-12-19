@@ -58,6 +58,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
+import * as giftValues from "./js_backend/gift_values.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
@@ -137,7 +138,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r709";
+const APP_VERSION = "r710";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4441,6 +4442,15 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "email.send", category: "rewards", summary: `Gửi thư hệ thống "${String(body.title || "").slice(0, 60)}" -> ${String(body.target || "ALL")}`, detail: { target: body.target || "ALL", title: body.title || "", result } });
               await flushWrites();
               return { status: 200, data: { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "email") } };
+            }
+            if (sub === "gift-values" && req.method === "GET") {
+              return { status: 200, data: { ok: true, ...giftValues.getGiftValues(conn) } };
+            }
+            if (sub === "gift-values" && req.method === "POST") {
+              const saved = giftValues.saveGiftValues(conn, body ?? {});
+              admin_engine.appendAuditLog(conn, { action: "gift_values.save", category: "rewards", summary: "Lưu bảng định giá quà (KC)", detail: { items: Object.keys(saved.items).length } });
+              await flushWrites();
+              return { status: 200, data: { ok: true, ...saved } };
             }
             if (sub === "giftcodes" && req.method === "GET") {
               return { status: 200, data: { ok: true, giftcodes: admin_engine.getGiftCodes(conn) } };
