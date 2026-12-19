@@ -7885,6 +7885,7 @@ do
       end
     end
     patch_infinite_nightmare_elite_tables()
+    _G.__INU_PATCH_NM_EL = patch_infinite_nightmare_elite_tables
   end
 
   local __vn_exact = {
@@ -8171,6 +8172,7 @@ do
     sync_clone()
     install_tr_wrapper()
     if type(name) == "string" and name:match("^Config%.") then
+      if type(_G.__INU_PATCH_NM_EL) == "function" then _G.__INU_PATCH_NM_EL() end
       local gname = name:sub(8)
       local gtbl = rawget(_G, gname)
       if type(gtbl) == "table" and type(gtbl.items) == "table" then
