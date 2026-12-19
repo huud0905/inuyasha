@@ -129,6 +129,32 @@ end
 btnEnterGame:setScale(Adapter.MinScale)
 self:addChild(btnEnterGame)
 
+-- Nút đăng xuất: quay về màn hình đăng nhập
+local btnLogout = ui.newButton({
+normalImage = "c_7.png",
+position = Adapter.AutoPos(568, 38),
+text = "Đăng xuất",
+fontSize = 22,
+textColor = ColorList.ccWhite,
+outlineColor = ColorList.ccOutline,
+clickAction = function()
+if ResetHttpAuthSession then
+    pcall(ResetHttpAuthSession)
+end
+if NetworkResData then
+    pcall(NetworkResData.clearPlayerCacheInfo, NetworkResData)
+    pcall(NetworkResData.setUserLoginInfo, NetworkResData, nil)
+end
+if LocalData and type(LocalData.saveLoginInfo) == "function" then
+    pcall(LocalData.saveLoginInfo, LocalData, nil)
+end
+pcall(function() IPlatform:getInstance():logout() end)
+game.replaceRootScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
+end
+})
+btnLogout:setScale(Adapter.MinScale * 0.8)
+self:addChild(btnLogout)
+
 performWithDelay(self, function()
 LoadingWait:begin(self)
 

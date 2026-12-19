@@ -23,6 +23,7 @@ local NODE_PASSED = 2
 -- Weak-key metadata tables avoid raw field writes on Axmol C++ ccui.Layout userdata
 local s_sliderNodeFlags = setmetatable({}, { __mode = "k" })
 local s_chapterItemBoxes = setmetatable({}, { __mode = "k" })
+local s_chapterItemStars = setmetatable({}, { __mode = "k" })
 
 local RoadBtnStatus = {
     eCannotRead  = 1,   -- 不可领取
@@ -1719,13 +1720,14 @@ function BattleLayer:createChapterItem(chapter)
     lvItem:addChild(btnCell)
 
     --不是完美通关才创建获得的星数
+    local starIcon, lblStar, passFlag
     if chapter.StarCount ~= chapter.ModelData.starCount then
-        local starIcon = cc.Sprite:create("star_sm1.png")
+        starIcon = cc.Sprite:create("star_sm1.png")
         starIcon:setPosition(cc.p(40, 12))
         lvItem:addChild(starIcon)
 
         -- 节点状态(获得的星星数目)
-        local lblStar = ui.newLabel({
+        lblStar = ui.newLabel({
             text = string.format("%d/%d",chapter.StarCount, chapter.ModelData.starCount),
             size = 19,
             x = 50,
@@ -1742,7 +1744,7 @@ function BattleLayer:createChapterItem(chapter)
     end
 
     if chapter.StarCount == chapter.ModelData.starCount then
-        local passFlag = cc.Sprite:create("wmtg.png")
+        passFlag = cc.Sprite:create("wmtg.png")
         passFlag:setPosition(cc.p(28,20))
         btnCell:getExtendNode2():addChild(passFlag)
     end
@@ -1807,6 +1809,7 @@ function BattleLayer:createChapterItem(chapter)
         roadBoxTip:runAction(cc.RepeatForever:create(act))
     end
 
+    s_chapterItemStars[lvItem] = { btnCell = btnCell, icon = starIcon, label = lblStar, flag = passFlag }
     return lvItem
 end
 
@@ -1971,6 +1974,7 @@ function BattleLayer:onBatchRewardClose()
         return
     end
     -- 刷新页面
+    self:refreshChapterItemStar(self.mChapter.index)
     self.mBattleSceneView:refreshItem(self.mChapter.index - 1)
 
     local bossId = BattleDataCache:getTriggerBossId()
@@ -2197,6 +2201,38 @@ function BattleLayer:eventCheck( ... )
     end
 end
 
+function BattleLayer:refreshChapterItemStar(index)
+    if not index or not self.mChapterList or not self.mListView then return end
+    local chapter = self.mChapterList[index]
+    if not chapter then return end
+    -- Strip items are built once; mirror the cache's fresh star/pass data into the item
+    local cached = self.mBattleDataCache and self.mBattleDataCache:readChapter(chapter.ChapterModelId)
+    if cached then
+        chapter.StarCount = cached.StarCount
+        chapter.IfPass = cached.IfPass
+    end
+    local lvItem = self.mListView:getItem(index - 1)
+    local info = lvItem and s_chapterItemStars[lvItem]
+    if not info or not chapter.ModelData then return end
+    local full = (chapter.StarCount == chapter.ModelData.starCount)
+    if info.icon and not tolua.isnull(info.icon) then
+        info.icon:setVisible(not full)
+    end
+    if info.label and not tolua.isnull(info.label) then
+        info.label:setVisible(not full)
+        info.label:setString(string.format("%d/%d", chapter.StarCount, chapter.ModelData.starCount))
+    end
+    if full and not info.flag and info.btnCell and not tolua.isnull(info.btnCell) then
+        local passFlag = cc.Sprite:create("wmtg.png")
+        passFlag:setPosition(cc.p(28,20))
+        info.btnCell:getExtendNode2():addChild(passFlag)
+        info.flag = passFlag
+    end
+    if info.flag and not tolua.isnull(info.flag) then
+        info.flag:setVisible(full)
+    end
+end
+
 function BattleLayer:updateLayer(nodeList)
     -- 绑定模型数据
     self:bindNodeModelData(nodeList)
@@ -2208,6 +2244,7 @@ function BattleLayer:updateLayer(nodeList)
         --获取完章节信息，根据章节信息创建战斗场景
         self:createBattleScene()
     else
+        self:refreshChapterItemStar(self.mChapter.index)
         local tempNode = self.mBattleSceneView:getItemNode(self.mChapter.index - 1)
         if not tempNode or not s_sliderNodeFlags[tempNode] then
             self.mBattleSceneView:refreshItem(self.mChapter.index - 1)
