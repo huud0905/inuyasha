@@ -1038,6 +1038,18 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels, h
   const petById = new Map(petsList.map((p) => [String(p?.Id || ""), p]));
   const slotToPos = _loadSlotFormationMap(conn, pid);
   const slotFallbackMap = _loadSlotStatsFallback(conn, pid);
+  const formationStr = String(petState.PetFormationInfo?.FormationStr || "");
+  const slotOrderRank = {};
+  const seenOrder = new Set();
+  let orderRank = 1;
+  for (const part of formationStr.split(",")) {
+    const slotId = parseInt(part, 10);
+    if (Number.isInteger(slotId) && slotId >= 1 && slotId <= 6 && !seenOrder.has(slotId)) {
+      slotOrderRank[slotId] = orderRank++;
+      seenOrder.add(slotId);
+    }
+  }
+  for (let s = 1; s <= 6; s += 1) if (!seenOrder.has(s)) slotOrderRank[s] = orderRank++;
   const MAX_PET_STAT = 900_000_000_000;
   let added = false;
 
@@ -1111,7 +1123,7 @@ function _populateBattlePetsSide(conn, pid, out, offset, petModels, talModels, h
       ? Math.min(MAX_PET_STAT, Math.max(baseDef, Math.round(heroDef * skillPct + extraFlatDmg)))
       : Math.min(MAX_PET_STAT, Math.round(baseDef + extraFlatDmg));
 
-    const outIdx = offset + formationPos - 1;
+    const outIdx = offset + (slotOrderRank[slotIdx] || formationPos) - 1;
     out[outIdx] = {
       Id: String(pet.Id),
       HeroModelId: _toIntOrNull(pet.ModelId) || 24010401,

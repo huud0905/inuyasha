@@ -1882,9 +1882,14 @@ function HeroUpdateScene:createWarfare( ... )
             if self.bgLayer and self.bgLayer.refreshPlayerAttrs then
                 self.bgLayer:refreshPlayerAttrs()
             end
+            local maxReason = retVal and retVal.Value and retVal.Value.Reason
+            local maxText = string.format("Cường hóa Kết Giới tối đa +%d bậc (Phẩm %d - Cấp %d)!", stepsDone, wfInfo.ColorLv or 0, wfInfo.Lv or 0)
+            if type(maxReason) == "string" and maxReason ~= "" and maxReason ~= "max" then
+                maxText = maxText .. "\n" .. maxReason
+            end
             ui.showFlashView({
                 parent = self,
-                text = string.format("Cường hóa Kết Giới tối đa +%d bậc (Phẩm %d - Cấp %d)!", stepsDone, wfInfo.ColorLv or 0, wfInfo.Lv or 0)
+                text = maxText
             })
         end)
     end

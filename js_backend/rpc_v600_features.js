@@ -205,6 +205,15 @@ function getLuaItems(filename) {
   return cfg && cfg.items ? cfg.items : {};
 }
 
+function wfNiceSpendErr(msg) {
+  const s = String(msg || "");
+  const m = s.match(/\((\d{5,})\)/);
+  if (!m) return s;
+  const g = getLuaItems("GoodsModel.lua")[m[1]];
+  const name = g && g.name;
+  return name ? `Thiếu ${name} — cần loại vật liệu này để nâng tiếp Kết Giới` : s;
+}
+
 // Chuỗi tài nguyên đã tiêu khi kích hoạt các Thiên Phú (mỗi cấp trừ đúng perUseStr của nó).
 export function petTalentRefundString(talents) {
   const models = getLuaItems("PetTalTreeModel.lua");
@@ -1982,7 +1991,7 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
 
         const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, stepCostStr, ctx);
         if (!okSpend) {
-          stopReason = spendErr || "Không đủ nguyên liệu Kết Giới";
+          stopReason = wfNiceSpendErr(spendErr || "Không đủ nguyên liệu Kết Giới");
           break;
         }
         totalSpendAv = mergeAvatarDiff(totalSpendAv, spendAv);
@@ -2054,7 +2063,7 @@ function handleWarfare(conn, playerId, module, method, data, ctx) {
     }
 
     const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, costStr, ctx);
-    if (!okSpend) return err(spendErr || "Không đủ nguyên liệu Kết Giới");
+    if (!okSpend) return err(wfNiceSpendErr(spendErr || "Không đủ nguyên liệu Kết Giới"));
 
     const wfSplitAv = {};
     splitStackForSingleUse(conn, playerId, "Hero", heroId, { avatar: wfSplitAv, emitTarget: false });
