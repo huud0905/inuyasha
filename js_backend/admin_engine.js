@@ -132,7 +132,7 @@ export const EVENT_PRESETS = [
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 4427, activityId: 4427, activityEnumId: 27, name: "Đăng Nhập Tích Lũy" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 4428, activityId: 4428, activityEnumId: 28, name: "Shop Tích Điểm" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 4432, activityId: 4432, activityEnumId: 32, name: "Cây Tiền (Rung Cây Tài Lộc)" },
-  { category: "Vui Chơi & Quay Thưởng", moduleSub: 4700, activityId: 4700, activityEnumId: 4700, name: "Nhiệm Vụ Hạn Giờ" },
+  { category: "Vui Chơi & Quay Thưởng", moduleSub: 4700, activityId: 4700, activityEnumId: 4700, name: "Thắp Sáng Noel" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 6800, activityId: 6800, activityEnumId: 6800, name: "Giờ Vàng Giá Sốc (Săn Sale)" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 6900, activityId: 6900, activityEnumId: 6900, name: "Treo Thưởng Hạn Giờ" },
 

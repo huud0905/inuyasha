@@ -544,7 +544,7 @@ function TimedActivityScene:loadData()
                 activity.extraInfo = info.ExtraInfo
                 activity.endDate   = info.EndDate
                 activity.order     = tonumber(info.Xssx) or idx
-                if v.openLayer then activity.order = 9999 + idx end
+                if v.openLayer then activity.order = -1 end -- Noel luôn ở đầu danh sách
 
                 activity.size            = size
                 activity.parent          = self
