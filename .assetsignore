@@ -28,3 +28,6 @@ dist_native/
 scripts/
 .github/
 native_cpp/
+.agent_tasks/
+AUDIT_REPORT.md
+GAME_FEATURES.md

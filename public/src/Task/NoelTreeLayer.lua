@@ -11,7 +11,7 @@ local table_insert = table.insert
 local NoelTreeLayer = class("NoelTreeLayer", function()
     return Ctrl.newFrame({
         name        = "NoelTreeLayer",
-        background  = "c_25.jpg",
+        background  = "noel_tree_bg.jpg",
         enterAction = true,
         attrs       = {ResourcetypeSub.eGold, ResourcetypeSub.eDiamond},
     })
@@ -73,17 +73,6 @@ function NoelTreeLayer:createUI(params)
     self.mContainer = container
     container:setContentSize(bgSize)
 
-    -- (1) Dark night-blue translucent backdrop + snowflakes
-    local backdrop = cc.DrawNode:create()
-    backdrop:setPosition(0, 0)
-    container:addChild(backdrop, 1)
-    self.mBackdropDrawNode = backdrop
-    local ok, _ = pcall(function() backdrop:drawSolidRect(cc.p(0, 0), cc.p(bgSize.width, bgSize.height), cc.c4f(0.05, 0.08, 0.2, 0.85)) end)
-    if not ok then
-        local rect = cc.LayerColor:create(cc.c4b(13, 20, 51, 217), bgSize.width, bgSize.height)
-        container:addChild(rect, 1)
-    end
-
     -- Snowflakes
     for i = 1, 28 do
         local flake = cc.DrawNode:create()
@@ -104,11 +93,10 @@ function NoelTreeLayer:createUI(params)
         table_insert(self.mSnowflakes, flake)
     end
 
-    -- Tree container (left side)
-    self.mTreeContainer = cc.Node:create()
-    self.mTreeContainer:setPosition(bgSize.width * 0.28, 50)
-    self.mTreeContainer:setScale(1.25)
-    container:addChild(self.mTreeContainer, 10)
+    -- Tree container
+    local host = self._inuBackdropSprite; if not host or tolua.isnull(host) then host = self.mBgSprite end
+    self.mTreeContainer = cc.Node:create(); self.mTreeContainer:setPosition(0, 0); host:addChild(self.mTreeContainer, 10)
+    local sx, sy = host:getScaleX(), host:getScaleY(); self.mArtScaleX = (sx and sy and sx > 0 and sy > 0) and (sy / sx) or 1
 
     -- Right panel container
     self.mRightPanelNode = cc.Node:create()
@@ -118,32 +106,21 @@ function NoelTreeLayer:createUI(params)
     -- Initial request will call refresh which builds tree and panel
 end
 
--- Lamp positions relative to tree container (10 lamps)
-local LAMP_OFFSETS = {
-    cc.p(0, 300),    -- 1 top
-    cc.p(-30, 245),  -- 2
-    cc.p(30, 245),   -- 3
-    cc.p(-55, 170),  -- 4
-    cc.p(5, 185),    -- 5
-    cc.p(55, 165),   -- 6
-    cc.p(-85, 90),   -- 7
-    cc.p(-35, 110),  -- 8
-    cc.p(30, 95),    -- 9
-    cc.p(80, 100),   -- 10
+local LAMP_POS = {
+    cc.p(309, 519),
+    cc.p(239, 462),
+    cc.p(334, 455),
+    cc.p(292, 401),
+    cc.p(382, 401),
+    cc.p(178, 372),
+    cc.p(216, 287),
+    cc.p(353, 308),
+    cc.p(445, 243),
+    cc.p(117, 200),
 }
-
-local LAMP_COLORS = {
-    cc.c4f(1, 0.15, 0.15, 1),     -- red
-    cc.c4f(1, 0.95, 0.1, 1),      -- yellow
-    cc.c4f(0.2, 0.6, 1, 1),       -- blue
-    cc.c4f(1, 0.2, 0.8, 1),       -- magenta
-    cc.c4f(1, 0.55, 0.1, 1),      -- orange
-    cc.c4f(0.1, 0.9, 0.9, 1),     -- cyan
-    cc.c4f(0.6, 1, 0.2, 1),       -- lime
-    cc.c4f(1, 0.4, 0.7, 1),       -- pink
-    cc.c4f(1, 1, 1, 1),           -- white
-    cc.c4f(0.7, 0.2, 1, 1),       -- purple
-}
+local LAMP_SCALE = 0.68
+local STAR_POS = cc.p(309, 611)
+local STAR_SCALE = 0.66
 
 function NoelTreeLayer:refresh(tasks)
     if not tolua.isnull(self.mTreeContainer) then
@@ -198,157 +175,127 @@ function NoelTreeLayer:buildTree(litCount)
     local treeNode = cc.Node:create()
     self.mTreeContainer:addChild(treeNode)
 
-    -- Trunk
-    local trunk = cc.DrawNode:create()
-    pcall(function() trunk:drawSolidRect(cc.p(-12, 0), cc.p(12, 60), cc.c4f(0.35, 0.2, 0.1, 1)) end)
-    treeNode:addChild(trunk)
-
-    -- Three triangle layers
-    local triHeight = 120
-    local baseY = 60
-    local greenDark = cc.c4f(0.1, 0.45, 0.1, 1)
-    local greenBright = cc.c4f(0.15, 0.7, 0.15, 1)
-    local green = (litCount >= 10) and greenBright or greenDark
-
-    for layer = 0, 2 do
-        local y = baseY + layer * 80
-        local halfW = 130 - layer * 25
-        local tri = cc.DrawNode:create()
-        pcall(function()
-            tri:drawTriangle(
-                cc.p(0, y + triHeight),
-                cc.p(-halfW, y),
-                cc.p(halfW, y),
-                green
-            )
-        end)
-        treeNode:addChild(tri)
-    end
-
-    self.mTreeDrawNode = treeNode
-
-    -- Star on top
-    local starY = baseY + 2 * 80 + triHeight + 15
-    local star = cc.DrawNode:create()
-    star:setPosition(0, starY)
-    treeNode:addChild(star)
-    self.mStarDrawNode = star
-
     local treeTask = self.mTasks[11]
     local treeClaimable = treeTask and treeTask.claimable
     local treeClaimed = treeTask and treeTask.claimed
     local allLampsDone = (litCount >= 10)
     local starGold = allLampsDone and (treeClaimable or treeClaimed)
 
-    self:drawStar(star, starGold)
+    local star = ui.newSprite(starGold and "noel_star_on.png" or "noel_star_off.png")
+    star:setPosition(STAR_POS)
+    local sx = STAR_SCALE * (self.mArtScaleX or 1)
+    local sy = STAR_SCALE
+    star:setScaleX(sx)
+    star:setScaleY(sy)
+    treeNode:addChild(star, 3)
+
+    self.mTreeDrawNode = treeNode
+    self.mStarDrawNode = star
 
     if starGold and treeClaimable then
         local pulse = cc.RepeatForever:create(cc.Sequence:create(
-            cc.ScaleTo:create(0.6, 1.15),
-            cc.ScaleTo:create(0.6, 1.0)
+            cc.ScaleTo:create(0.6, sx * 1.15, sy * 1.15),
+            cc.ScaleTo:create(0.6, sx, sy)
         ))
         star:runAction(pulse)
+
+        local bubble = ui.createBubble({position = cc.p(STAR_POS.x + 30, STAR_POS.y + 12)})
+        if bubble then
+            bubble:setScale(0.8)
+            treeNode:addChild(bubble, 5)
+        end
     end
 
-    -- Star touch area
     local starWidget = ccui.Widget:create()
     starWidget:setTouchEnabled(true)
     starWidget:setContentSize(cc.size(80, 80))
-    starWidget:setPosition(-40, starY - 40)
+    starWidget:setAnchorPoint(cc.p(0.5, 0.5))
+    starWidget:setPosition(STAR_POS.x, STAR_POS.y - 12)
     starWidget:addTouchEventListener(function(sender, eventType)
         if eventType == ccui.TouchEventType.ended then
             self:selectTask(11)
         end
     end)
-    treeNode:addChild(starWidget)
+    treeNode:addChild(starWidget, 6)
 
-    -- Lamps
     for i = 1, 10 do
         local task = self.mTasks[i]
         if task then
-            self:createLamp(treeNode, i, task, LAMP_OFFSETS[i], LAMP_COLORS[i])
+            self:createLamp(treeNode, i, task, LAMP_POS[i])
         end
     end
 end
 
-function NoelTreeLayer:drawStar(drawNode, gold)
-    drawNode:clear()
-    local verts = {}
-    local outerR = 18
-    local innerR = 7
-    for i = 0, 9 do
-        local angle = math.rad(-90 + i * 36)
-        local r = (i % 2 == 0) and outerR or innerR
-        table_insert(verts, cc.p(r * math.cos(angle), r * math.sin(angle)))
-    end
-    local fillColor = gold and cc.c4f(1, 0.85, 0.1, 1) or cc.c4f(0.4, 0.4, 0.4, 1)
-    local borderColor = gold and cc.c4f(1, 0.7, 0, 1) or cc.c4f(0.2, 0.2, 0.2, 1)
-    pcall(function()
-        drawNode:drawPolygon(verts, 10, fillColor, 2, borderColor)
-    end)
-end
+function NoelTreeLayer:createLamp(parent, index, task, pos)
+    local sx = LAMP_SCALE * (self.mArtScaleX or 1)
+    local sy = LAMP_SCALE
 
-function NoelTreeLayer:createLamp(parent, index, task, offset, color)
-    local lampNode = cc.DrawNode:create()
-    lampNode:setPosition(offset)
-    parent:addChild(lampNode)
-    self.mLampNodes[index] = lampNode
+    local offSprite = ui.newSprite("noel_lamp_off.png")
+    offSprite:setPosition(pos)
+    offSprite:setScaleX(sx)
+    offSprite:setScaleY(sy)
+    parent:addChild(offSprite, 1)
 
-    local isDone = task.done
-    local isClaimed = task.claimed
-    local isClaimable = task.claimable
+    local onSprite = nil
+    if task.done then
+        onSprite = ui.newSprite("noel_lamp_" .. index .. ".png")
+        onSprite:setPosition(pos)
+        onSprite:setScaleX(sx)
+        onSprite:setScaleY(sy)
+        parent:addChild(onSprite, 2)
 
-    local function redrawLamp()
-        if tolua.isnull(lampNode) then return end
-        lampNode:clear()
-        if isDone then
-            -- Halo
-            pcall(function() lampNode:drawSolidCircle(cc.p(0, 0), 24, 0, 20, cc.c4f(color.r, color.g, color.b, 0.35)) end)
-            -- Core
-            pcall(function() lampNode:drawSolidCircle(cc.p(0, 0), 13, 0, 20, color) end)
-            -- Claimed dot
-            if isClaimed then
-                pcall(function() lampNode:drawDot(cc.p(0, -19), 5, cc.c4f(0, 1, 0.2, 1)) end)
-            end
-            -- Claimable exclamation
-            if isClaimable and not isClaimed then
-                pcall(function() lampNode:drawDot(cc.p(0, 22), 6, cc.c4f(1, 0.1, 0.1, 1)) end)
-            end
-        else
-            -- Unlit
-            pcall(function() lampNode:drawSolidCircle(cc.p(0, 0), 11, 0, 16, cc.c4f(0.3, 0.3, 0.34, 1)) end)
+        if not task.claimed then
+            local delay = index * 0.15
+            local seq = cc.Sequence:create(
+                cc.DelayTime:create(delay),
+                cc.FadeTo:create(0.7, 150),
+                cc.FadeTo:create(0.7, 255)
+            )
+            onSprite:runAction(cc.RepeatForever:create(seq))
         end
     end
 
-    redrawLamp()
-
-    -- Twinkle animation for lit lamps
-    if isDone and not isClaimed then
-        local delay = index * 0.15
-        local fadeOut = cc.FadeTo:create(0.5, 120)
-        local fadeIn = cc.FadeTo:create(0.5, 255)
-        local scaleOut = cc.ScaleTo:create(0.5, 1.15)
-        local scaleIn = cc.ScaleTo:create(0.5, 1.0)
-        local seq = cc.Sequence:create(
-            cc.DelayTime:create(delay),
-            cc.Spawn:create(fadeOut, scaleOut),
-            cc.Spawn:create(fadeIn, scaleIn)
-        )
-        lampNode:runAction(cc.RepeatForever:create(seq))
+    if task.claimable then
+        local bubble = ui.createBubble({position = cc.p(pos.x + 20, pos.y + 14)})
+        if bubble then
+            bubble:setScale(0.7)
+            parent:addChild(bubble, 5)
+        end
     end
 
-    -- Touch widget
+    self.mLampNodes[index] = { off = offSprite, on = onSprite }
+
     local widget = ccui.Widget:create()
     widget:setTouchEnabled(true)
     widget:setContentSize(cc.size(60, 60))
-    widget:setPosition(offset.x - 30, offset.y - 30)
+    widget:setAnchorPoint(cc.p(0.5, 0.5))
+    widget:setPosition(pos.x, pos.y)
     widget:addTouchEventListener(function(sender, eventType)
         if eventType == ccui.TouchEventType.ended then
             self:selectTask(index)
         end
     end)
-    parent:addChild(widget)
+    parent:addChild(widget, 6)
     self.mLampTouchWidgets[index] = widget
+end
+
+function NoelTreeLayer:highlightSelection()
+    for i = 1, 10 do
+        local lamp = self.mLampNodes[i]
+        if lamp then
+            local s = LAMP_SCALE * (i == self.mSelectedTaskId and 1.2 or 1)
+            local sx = s * (self.mArtScaleX or 1)
+            local sy = s
+            if lamp.off and not tolua.isnull(lamp.off) then
+                lamp.off:setScaleX(sx)
+                lamp.off:setScaleY(sy)
+            end
+            if lamp.on and not tolua.isnull(lamp.on) then
+                lamp.on:setScaleX(sx)
+                lamp.on:setScaleY(sy)
+            end
+        end
+    end
 end
 
 function NoelTreeLayer:buildRightPanel(litCount)
@@ -356,6 +303,10 @@ function NoelTreeLayer:buildRightPanel(litCount)
     local bgSize = self.mBgSize
     local panelW = bgSize.width * 0.39
     local panelH = bgSize.height - 20
+
+    local plate = cc.LayerColor:create(cc.c4b(8, 14, 40, 165), panelW + 10, panelH - 60)
+    plate:setPosition(0, 25)
+    panel:addChild(plate, -1)
 
     -- Title
     local title = ui.newLabel({
@@ -559,6 +510,8 @@ function NoelTreeLayer:updateRightPanel()
         self.mActionBtn:setTouchEnabled(btnEnabled)
         self.mActionBtn:setBright(btnEnabled)
     end
+
+    self:highlightSelection()
 end
 
 function NoelTreeLayer:onActionButton()

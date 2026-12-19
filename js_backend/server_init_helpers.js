@@ -1742,6 +1742,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
   try {
     if (noel_lamps.getNoelWindow(conn)) {
       const noel = noel_lamps.buildNoelTaskList(conn, playerId, {});
+      if (noel?.loginTouched) noel_lamps.saveNoelState(conn, playerId, noel.state); // tính ngày đăng nhập Noel
       const claimable = noel && Array.isArray(noel.tasks) ? noel.tasks.filter((t) => Number(t.status) === 1).length : 0;
       red["4700"] = claimable > 0 ? 1 : 0;
       if (claimable > 0) red["4400"] = 1;

@@ -3782,7 +3782,7 @@ function HomeScene:setTopBtnAttr()
                         local hasAny = false
                         for k, v in pairs(activityList) do
                         local kn = tonumber(k) or 0
-                        if kn >= 4401 and kn <= 4499 and type(v) == "table" and next(v) then
+                        if ((kn >= 4401 and kn <= 4499) or kn == 4700) and type(v) == "table" and next(v) then
                         hasAny = true
                         break
                         end

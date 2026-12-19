@@ -10,15 +10,15 @@ const NOEL_STATE_FEATURE = "noel_lamps";
 const MAX_COUNTER_TOTAL = 9e15;
 
 export const NOEL_LAMPS = [
-  { Id: 1, key: "login", dailyId: 0, need: 1, name: "Đèn Đăng Nhập", desc: "Đăng nhập trong thời gian sự kiện" },
-  { Id: 2, key: "battle", dailyId: 1, need: 30, name: "Đèn Ải Thường", desc: "Chiến đấu Ải Thường 30 lần" },
-  { Id: 3, key: "elite", dailyId: 2, need: 5, name: "Đèn Ải Tinh Anh", desc: "Chiến đấu Ải Tinh Anh 5 lần" },
-  { Id: 4, key: "grab", dailyId: 3, need: 10, name: "Đèn Đoạt Bảo", desc: "Đoạt Bảo 10 lần" },
-  { Id: 5, key: "duel", dailyId: 5, need: 10, name: "Đèn Quyết Đấu", desc: "Quyết Đấu 10 lần" },
-  { Id: 6, key: "ggzj", dailyId: 9, need: 3, name: "Đèn Kho Vàng", desc: "Khiêu chiến Kho Vàng 3 lần" },
-  { Id: 7, key: "boss", dailyId: 7, need: 8, name: "Đèn Yêu Vương", desc: "Khiêu chiến Yêu Vương 8 lần" },
-  { Id: 8, key: "wish", dailyId: 16, need: 5, name: "Đèn Chiêu Tài", desc: "Chiêu Tài 5 lần" },
-  { Id: 9, key: "spend", dailyId: 23, need: 1000, name: "Đèn Kim Cương", desc: "Tiêu 1.000 Kim Cương" },
+  { Id: 1, key: "login", dailyId: 0, need: 8, name: "Đèn Đăng Nhập", desc: "Đăng nhập 8 ngày khác nhau" },
+  { Id: 2, key: "battle", dailyId: 1, need: 120, name: "Đèn Ải Thường", desc: "Chiến đấu Ải Thường 120 lần" },
+  { Id: 3, key: "elite", dailyId: 2, need: 24, name: "Đèn Ải Tinh Anh", desc: "Chiến đấu Ải Tinh Anh 24 lần" },
+  { Id: 4, key: "grab", dailyId: 3, need: 30, name: "Đèn Đoạt Bảo", desc: "Đoạt Bảo 30 lần" },
+  { Id: 5, key: "duel", dailyId: 5, need: 35, name: "Đèn Quyết Đấu", desc: "Quyết Đấu 35 lần" },
+  { Id: 6, key: "ggzj", dailyId: 9, need: 24, name: "Đèn Kho Vàng", desc: "Khiêu chiến Kho Vàng 24 lần" },
+  { Id: 7, key: "boss", dailyId: 7, need: 20, name: "Đèn Yêu Vương", desc: "Khiêu chiến Yêu Vương 20 lần" },
+  { Id: 8, key: "wish", dailyId: 16, need: 18, name: "Đèn Chiêu Tài", desc: "Chiêu Tài 18 lần" },
+  { Id: 9, key: "spend", dailyId: 23, need: 2400, name: "Đèn Kim Cương", desc: "Tiêu 2.400 Kim Cương" },
   { Id: 10, key: "trader", dailyId: 26, need: 3, name: "Đèn Shop Giờ Vàng", desc: "Mua 3 lần ở Shop Giờ Vàng" },
 ];
 
@@ -28,6 +28,37 @@ const NOEL_TREE = {
   name: "Cây Thông Rực Sáng",
   desc: "Thắp sáng đủ 10 đèn Noel",
 };
+
+function vnDay(sec) {
+  return Math.floor((Number(sec) + 7 * 3600) / 86400);
+}
+
+function touchLoginDay(state, nowSec) {
+  const day = vnDay(nowSec);
+  if (Number(state.LoginDay) === day) return false;
+  if (!state.Counters || typeof state.Counters !== "object") {
+    state.Counters = {};
+  }
+  const old = Math.max(0, Math.trunc(Number(state.Counters.login) || 0));
+  state.Counters.login = old + 1;
+  state.LoginDay = day;
+  return true;
+}
+
+function lampNeed(lamp, win) {
+  if (lamp.key === "login") {
+    const eventDays = vnDay(win.end - 1) - vnDay(win.start) + 1;
+    return Math.max(1, Math.min(lamp.need, eventDays - 3));
+  }
+  return lamp.need;
+}
+
+function lampDesc(lamp, need) {
+  if (lamp.key === "login") {
+    return `Đăng nhập ${need} ngày khác nhau`;
+  }
+  return lamp.desc;
+}
 
 function createDefaultState(start = 0) {
   return { Start: start, Counters: {}, Claimed: [] };
@@ -48,6 +79,10 @@ function loadOrResetState(conn, playerId, winStart) {
     state.Claimed = [];
   }
   return { state, reset };
+}
+
+export function saveNoelState(conn, playerId, state) {
+  save_feature_state(conn, playerId, NOEL_STATE_FEATURE, state);
 }
 
 export function getNoelWindow(conn, nowSec = nowTs()) {
@@ -81,6 +116,10 @@ export function recordNoelProgress(conn, playerId, increments, nowSec = nowTs())
     const { state, reset } = loadOrResetState(conn, playerId, win.start);
     let changed = reset;
 
+    if (touchLoginDay(state, nowSec)) {
+      changed = true;
+    }
+
     for (const lamp of NOEL_LAMPS) {
       if (!(lamp.dailyId > 0)) continue;
       const delta = Math.trunc(Number(increments.get(lamp.dailyId)));
@@ -108,28 +147,30 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
   if (!win) return null;
 
   const { state } = loadOrResetState(conn, playerId, win.start);
-  state.Counters.login = 1;
+  const loginTouched = touchLoginDay(state, nowSec);
 
   const rewardMap = rewards && typeof rewards === "object" ? rewards : {};
   const claimedSet = new Set(state.Claimed.map((id) => Number(id)));
   let litCount = 0;
 
   const tasks = NOEL_LAMPS.map((lamp) => {
+    const need = lampNeed(lamp, win);
+    const desc = lampDesc(lamp, need);
     const rawCounter = Math.max(0, Math.trunc(Number(state.Counters[lamp.key]) || 0));
-    const doneNum = Math.min(lamp.need, rawCounter);
-    if (doneNum >= lamp.need) {
+    const doneNum = Math.min(need, rawCounter);
+    if (doneNum >= need) {
       litCount += 1;
     }
-    const status = claimedSet.has(lamp.Id) ? 2 : (doneNum >= lamp.need ? 1 : 0);
+    const status = claimedSet.has(lamp.Id) ? 2 : (doneNum >= need ? 1 : 0);
     return {
       Id: lamp.Id,
       TaskType: lamp.Id,
       Noel: true,
       Name: lamp.name,
-      TasksDescription: lamp.desc,
+      TasksDescription: desc,
       TasksReward: rewardMap[String(lamp.Id)] || "1111,0,30",
       ExpireTime: win.end,
-      CompleteComplete: lamp.need,
+      CompleteComplete: need,
       DoneNum: doneNum,
       status,
       IfDraw: status === 2,
@@ -152,7 +193,7 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
     IfDraw: treeStatus === 2,
   });
 
-  return { state, tasks, window: win };
+  return { state, tasks, window: win, loginTouched };
 }
 
 export function claimNoelTask(state, tasks, taskId) {
