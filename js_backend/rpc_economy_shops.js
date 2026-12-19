@@ -571,6 +571,11 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         return _round32g_claim(conn, player_id, ctx, feature, state, { NodeInfo: node }, rewards);
     }
 
+    if (info.FightCount < 1 && node.Flag !== 0 && info.LastFight && info.LastFight.NodeId === nodeId &&
+        Math.floor(Date.now() / 1000) - Number(info.LastFight.At || 0) <= 120) {
+        return ok(info.LastFight.Value);
+    }
+
     if (info.FightCount < 1 || node.Flag === 0) return err("Elite fight unavailable");
     let avatar = {};
     if (!temp_unlimited_config.is_unlimited()) {
@@ -592,11 +597,14 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     if (node.Flag >= 2 && index + 1 < nodes.length) {
         nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
     }
-    return _round32g_claim(
-        conn, player_id, ctx, feature, state, { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 },
-        adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId)),
-        avatar,
-    );
+    const eliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
+    const eliteValue = { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 };
+    info.LastFight = {
+        NodeId: nodeId,
+        At: Math.floor(Date.now() / 1000),
+        Value: { ...eliteValue, BaseGetGameResourceList: eliteRewards },
+    };
+    return _round32g_claim(conn, player_id, ctx, feature, state, eliteValue, eliteRewards, avatar);
 }
 
 const configCache = new Map();
@@ -1119,6 +1127,17 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const models = _round32g_config("NightmareNodeModel");
     const chapterModels = _round32g_config("NightmareChapterModel");
     const nodes = state.Nodes;
+    const nmVnDay = Math.floor((Math.floor(Date.now() / 1000) + 7 * 3600) / 86400);
+    if (state.ResetDay !== nmVnDay) {
+        for (const nmNode of Object.values(nodes)) {
+            if (nmNode && typeof nmNode === "object") {
+                nmNode.FightCount = 0;
+                nmNode.ResetFightCount = 0;
+            }
+        }
+        state.ResetDay = nmVnDay;
+        save_feature_state(conn, player_id, feature, state);
+    }
     // Self-repair Nightmare chapters/nodes: ensure cleared chapters always unlock chapterId + 1
     chapters.sort((a, b) => Number(a.ChapterModelId || 0) - Number(b.ChapterModelId || 0));
     let nmRepaired = false;
