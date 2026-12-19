@@ -124,6 +124,7 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
     return {
       Id: lamp.Id,
       TaskType: lamp.Id,
+      Noel: true,
       Name: lamp.name,
       TasksDescription: lamp.desc,
       TasksReward: rewardMap[String(lamp.Id)] || "1111,0,30",
@@ -140,6 +141,7 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
   tasks.push({
     Id: NOEL_TREE.Id,
     TaskType: NOEL_TREE.Id,
+    Noel: true,
     Name: NOEL_TREE.name,
     TasksDescription: NOEL_TREE.desc,
     TasksReward: rewardMap[String(NOEL_TREE.Id)] || rewardMap.tree || "1111,0,30",
