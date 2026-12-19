@@ -436,7 +436,18 @@ function BattleDropLayer:getDropProps()
         dropLookupNodeId = (81 + ((chId - 91) % 10)) * 100 + ord
     end
 
-    for _, value in pairs( self.mNightmare and NightmareNodeDropModel.items or BattleNodeDropRelation.items) do
+    local dropItems
+    if self.mNightmare then
+        if dropLookupNodeId and dropLookupNodeId > 7520 and _G.NightmareVirtualDropRows then
+            dropItems = _G.NightmareVirtualDropRows(dropLookupNodeId)
+        else
+            dropItems = NightmareNodeDropModel.items
+        end
+    else
+        dropItems = BattleNodeDropRelation.items
+    end
+
+    for _, value in pairs(dropItems or {}) do
         if value.nodeModelID == dropLookupNodeId then
             if find(value.modelID) == false then
                 value.quality = GetResourceQuality(value.typeID, value.modelID) or 1

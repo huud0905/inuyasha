@@ -3,6 +3,159 @@
 <head>
 <script>
 (function () {
+  try {
+    var loc = window.location;
+    if (!loc || (loc.protocol !== "http:" && loc.protocol !== "https:")) return;
+
+    var ua = (navigator && navigator.userAgent) || "";
+    if (window.Capacitor || window.__INU_NATIVE_APP__ || window.__INU_ELECTRON__ || /Electron|InuNative/i.test(ua)) return;
+
+    var isTouchMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      ((navigator && navigator.maxTouchPoints > 1) && (window.screen && Math.min(window.screen.width, window.screen.height) < 768));
+    if (isTouchMobile) return;
+
+    window.__INU_DEVGUARD__ = { locked: false };
+
+    window.addEventListener("keydown", function (e) {
+      try {
+        var k = e.keyCode || e.which;
+        var key = e.key || "";
+        var ctrlOrCmd = e.ctrlKey || e.metaKey;
+        var isF12 = k === 123 || key === "F12";
+        var isCtrlShiftDev = ctrlOrCmd && e.shiftKey && (
+          k === 73 || k === 74 || k === 67 ||
+          key === "I" || key === "J" || key === "C" ||
+          key === "i" || key === "j" || key === "c"
+        );
+        var isCtrlU = ctrlOrCmd && !e.shiftKey && !e.altKey && (
+          k === 85 || key === "U" || key === "u"
+        );
+        var isMacCmdAltDev = e.metaKey && e.altKey && (
+          k === 73 || k === 74 || k === 67 || k === 85 ||
+          key === "I" || key === "J" || key === "C" || key === "U" ||
+          key === "i" || key === "j" || key === "c" || key === "u"
+        );
+        if (isF12 || isCtrlShiftDev || isCtrlU || isMacCmdAltDev) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      } catch (err) {}
+    }, true);
+
+    window.addEventListener("contextmenu", function (e) {
+      try {
+        e.preventDefault();
+        e.stopPropagation();
+      } catch (err) {}
+    }, true);
+
+    var dockConsecutive = 0;
+    var cleanConsecutive = 0;
+    var isLocked = false;
+    var overlayId = "__inu_devguard_overlay__";
+
+    function checkDevTools() {
+      try {
+        var timeDetected = false;
+        var t0 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+        (function () { debugger; })();
+        var t1 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+        if (t1 - t0 > 150) {
+          timeDetected = true;
+        }
+
+        var dockDetected = false;
+        var isFS = Boolean(
+          document.fullscreenElement ||
+          document.mozFullScreenElement ||
+          document.webkitFullscreenElement ||
+          document.msFullscreenElement
+        );
+        if (!isFS) {
+          var dw = Math.abs(window.outerWidth - window.innerWidth);
+          var dh = Math.abs(window.outerHeight - window.innerHeight);
+          if (dw > 300 || dh > 450) {
+            dockDetected = true;
+          }
+        }
+
+        if (dockDetected) {
+          dockConsecutive++;
+        } else {
+          dockConsecutive = 0;
+        }
+
+        var detectedNow = timeDetected || (dockConsecutive >= 2);
+
+        if (detectedNow) {
+          cleanConsecutive = 0;
+          isLocked = true;
+          window.__INU_DEVGUARD__.locked = true;
+          applyLock();
+        } else {
+          if (isLocked) {
+            cleanConsecutive++;
+            if (cleanConsecutive >= 2) {
+              window.location.reload();
+            }
+          }
+        }
+      } catch (err) {}
+    }
+
+    function applyLock() {
+      try {
+        if (window.PIXI && window.PIXI.Ticker && window.PIXI.Ticker.shared) {
+          window.PIXI.Ticker.shared.stop();
+        }
+        var canvases = document.querySelectorAll("canvas");
+        for (var i = 0; i < canvases.length; i++) {
+          canvases[i].style.display = "none";
+        }
+        if (document.body) {
+          document.body.style.pointerEvents = "none";
+        }
+
+        var overlay = document.getElementById(overlayId);
+        if (!overlay) {
+          overlay = document.createElement("div");
+          overlay.id = overlayId;
+          overlay.style.cssText = [
+            "position: fixed",
+            "top: 0",
+            "left: 0",
+            "width: 100vw",
+            "height: 100vh",
+            "z-index: 2147483647",
+            "background-color: rgba(0, 0, 0, 0.96)",
+            "color: #ffffff",
+            "display: flex",
+            "align-items: center",
+            "justify-content: center",
+            "text-align: center",
+            "font-family: system-ui, -apple-system, sans-serif",
+            "font-size: 18px",
+            "line-height: 1.6",
+            "padding: 20px",
+            "box-sizing: border-box",
+            "pointer-events: auto"
+          ].join(";");
+          overlay.innerHTML = "<div>Phát hiện công cụ nhà phát triển (F12) đang mở.<br>Vui lòng đóng F12 rồi chờ trang tự tải lại để tiếp tục chơi.</div>";
+          var container = document.body || document.documentElement;
+          if (container) {
+            container.appendChild(overlay);
+          }
+        }
+      } catch (err) {}
+    }
+
+    checkDevTools();
+    setInterval(checkDevTools, 1000);
+  } catch (err) {}
+})();
+</script>
+<script>
+(function () {
   var timer;
   try {
     var loc = window.location;
@@ -1436,7 +1589,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r725";
+    const defaultVer = "r726";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {

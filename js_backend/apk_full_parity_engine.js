@@ -17,6 +17,11 @@ const _CN_ENEMY_NAME_MAP = {
     "妖·杀生丸": "Yêu · Sesshomaru",
 };
 
+export const NM_BASE_LAST_CH = 75;
+export const NM_MAX_CH = 100010;
+export const EL_BASE_LAST = 46;
+export const EL_MAX = 100046;
+
 const PROTAGONIST_MODELS = new Set([12010001, 12010002, 12010003, 12010004, 12010005, 12010006, 12010007, 12010008, 12010009, 12010010, 12010018, 12010019]);
 const _FALLBACK_ENEMY_IDS = [12012005, 12012020, 12012029, 12011022, 12012043, 12013051];
 const _EXCLUDED_ENEMY_MODELS = new Set([...Array.from({length: 17}, (_, i) => 12010001 + i), 12015019, 12015020, 12015021]);
@@ -258,12 +263,226 @@ function _deterministic_pick(pool, stage_id, fallback = null) {
     return use[Math.abs(_int(stage_id)) % use.length];
 }
 
+let _nm_ch_node_ids_cache = null;
+function _get_nm_ch_node_ids_cache() {
+    if (!_nm_ch_node_ids_cache) {
+        _nm_ch_node_ids_cache = new Map();
+        const rows = _indexed_rows("NightmareNodeModel.json");
+        for (const r of Object.values(rows)) {
+            const cid = _int(r.chapterModelID);
+            const nid = _int(r.ID ?? r.id);
+            if (cid > 0 && nid > 0) {
+                if (!_nm_ch_node_ids_cache.has(cid)) _nm_ch_node_ids_cache.set(cid, []);
+                _nm_ch_node_ids_cache.get(cid).push(nid);
+            }
+        }
+        for (const list of _nm_ch_node_ids_cache.values()) {
+            list.sort((a, b) => a - b);
+        }
+    }
+    return _nm_ch_node_ids_cache;
+}
+
+function _scale_resource_str(resStr, scale) {
+    if (!resStr) return "";
+    const parts = String(resStr).split("||");
+    const scaledParts = parts.filter(part => {
+        const tokens = part.split(",");
+        if (tokens.length >= 3) {
+            return tokens[0].trim() !== "1111";
+        }
+        return true;
+    }).map(part => {
+        const tokens = part.split(",");
+        if (tokens.length >= 3) {
+            const num = _int(tokens[2]);
+            const scaledNum = Math.min(9e15, Math.floor(num * scale));
+            tokens[2] = String(scaledNum);
+            return tokens.join(",");
+        }
+        return part;
+    });
+    return scaledParts.join("||");
+}
+
+export function nmChapterRow(chId) {
+    const cid = _int(chId);
+    const real = _indexed_rows("NightmareChapterModel.json")[String(cid)];
+    if (real && typeof real === "object") return real;
+    if (cid >= 76 && cid <= NM_MAX_CH) {
+        const layoutTpl = 11 + ((cid - 76) % 65);
+        const layoutRow = _indexed_rows("NightmareChapterModel.json")[String(layoutTpl)] ?? {};
+        return {
+            ID: cid,
+            name: "Chương " + (cid - 10),
+            bgPic: layoutRow.bgPic ?? "",
+            pic: layoutRow.pic ?? "",
+            namePic: layoutRow.namePic ?? "",
+            needLV: 80,
+            starCount: 60,
+            boxNum: 3,
+            boxAID: cid * 10 + 1, boxANeedStar: 20,
+            boxBID: cid * 10 + 2, boxBNeedStar: 40,
+            boxCID: cid * 10 + 3, boxCNeedStar: 60,
+        };
+    }
+    return {};
+}
+
+export function nmNodeIdsForChapter(chId) {
+    const cid = _int(chId);
+    if (cid <= 75) {
+        const cache = _get_nm_ch_node_ids_cache();
+        return cache.get(cid) ? [...cache.get(cid)] : [];
+    }
+    if (cid >= 76 && cid <= NM_MAX_CH) {
+        const res = [];
+        for (let ord = 11; ord <= 20; ord++) {
+            res.push(cid * 100 + ord);
+        }
+        return res;
+    }
+    return [];
+}
+
+export function nmNodeRow(id) {
+    const nid = _int(id);
+    const real = _indexed_rows("NightmareNodeModel.json")[String(nid)];
+    if (real && typeof real === "object") return real;
+    const chId = Math.floor(nid / 100);
+    const ord = nid % 100;
+    if (chId >= 76 && chId <= NM_MAX_CH && ord >= 11 && ord <= 20) {
+        const k = chId - 75;
+        const scale = 1 + Math.min(50, k * 0.02);
+        const layoutTpl = 11 + ((chId - 76) % 65);
+        const rewardTpl = 66 + ((chId - 76) % 10);
+        const layoutNode = _indexed_rows("NightmareNodeModel.json")[String(layoutTpl * 100 + ord)]
+            ?? _indexed_rows("NightmareNodeModel.json")[String(7500 + ord)] ?? {};
+        const rewardNode = _indexed_rows("NightmareNodeModel.json")[String(rewardTpl * 100 + ord)] ?? {};
+        const dropGold = Math.floor(_int(rewardNode.dropGold) * scale);
+        const dropHeroExp = Math.floor(_int(rewardNode.dropHeroExp) * scale);
+        return Object.assign({}, layoutNode, {
+            ID: nid,
+            chapterModelID: chId,
+            name: (chId - 10) + "-" + (ord - 10),
+            dropGold: dropGold,
+            dropHeroExp: dropHeroExp,
+        });
+    }
+    return {};
+}
+
+export function nmBoxRow(boxId) {
+    const bid = _int(boxId);
+    const real = _indexed_rows("NightmareChapterBoxRelation.json")[String(bid)];
+    if (real && typeof real === "object") return real;
+    const chId = Math.floor(bid / 10);
+    const slot = bid % 10;
+    if (chId >= 76 && chId <= NM_MAX_CH && slot >= 1 && slot <= 3) {
+        const k = chId - 75;
+        const scale = 1 + Math.min(50, k * 0.02);
+        const rewardTpl = 66 + ((chId - 76) % 10);
+        const tplBoxId = rewardTpl * 10 + slot;
+        const tplRow = _indexed_rows("NightmareChapterBoxRelation.json")[String(tplBoxId)] ?? {};
+        return Object.assign({}, tplRow, {
+            ID: bid,
+            outputResource: _scale_resource_str(tplRow.outputResource ?? "", scale),
+        });
+    }
+    return {};
+}
+
+export function nmDropRows(nodeId) {
+    const nid = _int(nodeId);
+    if (nid <= 7520) {
+        return _weighted_drop_rows("NightmareNodeDropModel.json", nid);
+    }
+    const chId = Math.floor(nid / 100);
+    const ord = nid % 100;
+    if (chId >= 76 && chId <= NM_MAX_CH && ord >= 11 && ord <= 20) {
+        const k = chId - 75;
+        const scale = 1 + Math.min(50, k * 0.02);
+        const rewardTpl = 66 + ((chId - 76) % 10);
+        const tplNodeId = rewardTpl * 100 + ord;
+        const tplDrops = _weighted_drop_rows("NightmareNodeDropModel.json", tplNodeId);
+        return tplDrops.map(d => {
+            const num = _int(d.num ?? d.Num);
+            const scaledNum = Math.max(1, Math.min(9e15, Math.floor(num * scale)));
+            return Object.assign({}, d, {
+                nodeModelID: nid,
+                num: scaledNum,
+                Num: scaledNum,
+            });
+        });
+    }
+    return [];
+}
+
+export function elNodeRow(id) {
+    const nid = _int(id);
+    const real = _indexed_rows("ElitebattleNodeModel.json")[String(nid)];
+    if (real && typeof real === "object") return real;
+    if (nid >= 47 && nid <= EL_MAX) {
+        const k = nid - 46;
+        const scale = 1 + Math.min(50, k * 0.03);
+        const tplElite = 11 + ((nid - 47) % 36);
+        const tplRow = _indexed_rows("ElitebattleNodeModel.json")[String(tplElite)] ?? {};
+        const row46 = _indexed_rows("ElitebattleNodeModel.json")["46"] ?? {};
+        const dropGold = Math.floor(_int(row46.dropGold) * scale);
+        const dropHeroExp = Math.floor(_int(row46.dropHeroExp) * scale);
+        const firstReward = _scale_resource_str(row46.firstReward ?? "", scale);
+        const needBattleNodeModelID = (nid + 19) * 100 + 20;
+        const proposeFAP = (120000 * Math.pow(1.03, Math.min(k, 400))).toFixed(0) + "K";
+        return Object.assign({}, tplRow, {
+            ID: nid,
+            name: "Chương " + (nid - 10),
+            pic: tplRow.pic ?? "",
+            needLV: 11,
+            dropGold: dropGold,
+            dropHeroExp: dropHeroExp,
+            firstReward: firstReward,
+            needBattleNodeModelID: needBattleNodeModelID,
+            proposeFAP: proposeFAP,
+        });
+    }
+    return {};
+}
+
+export function elDropRows(nodeId) {
+    const nid = _int(nodeId);
+    if (nid <= 46) {
+        return _weighted_drop_rows("ElitebattleNodeDropRelation.json", nid);
+    }
+    if (nid >= 47 && nid <= EL_MAX) {
+        const k = nid - 46;
+        const scale = 1 + Math.min(50, k * 0.03);
+        const row46Drops = _weighted_drop_rows("ElitebattleNodeDropRelation.json", 46);
+        return row46Drops.filter(d => _int(d.typeID) !== 1111).map(d => {
+            const num = _int(d.num ?? d.Num);
+            const scaledNum = Math.max(1, Math.min(9e15, Math.floor(num * scale)));
+            return Object.assign({}, d, {
+                nodeModelID: nid,
+                num: scaledNum,
+                Num: scaledNum,
+            });
+        });
+    }
+    return [];
+}
+
+export function elMaxNodeId() {
+    return EL_MAX;
+}
+
 function _node_row(filename, stage_id) {
+    const sid = _int(stage_id);
+    if (filename === "NightmareNodeModel.json") return nmNodeRow(sid);
+    if (filename === "NightmareChapterModel.json") return nmChapterRow(sid);
+    if (filename === "ElitebattleNodeModel.json") return elNodeRow(sid);
     const rows = _indexed_rows(filename);
-    const direct = rows[String(_int(stage_id))];
+    const direct = rows[String(sid)];
     if (direct && typeof direct === "object") return direct;
     const keys = Object.keys(rows).sort((a, b) => _int(a, 0) - _int(b, 0) || a.localeCompare(b));
-    const sid = _int(stage_id);
     if (sid >= 1 && sid <= keys.length) return rows[keys[sid - 1]] ?? {};
     return {};
 }
@@ -465,14 +684,14 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
     const safeAlly = _int(ally_fap, 0);
 
     if (mode_lower === "nightmare") {
-        const nodeRow = _node_row("NightmareNodeModel.json", sid);
+        const nodeRow = nmNodeRow(sid);
         const chId = _int(nodeRow.chapterModelID, sid >= 1100 ? Math.floor(sid / 100) : sid);
-        const chRow = _node_row("NightmareChapterModel.json", chId);
+        const chRow = nmChapterRow(chId);
         const chNum = Math.max(1, chId - 10);
         const needLv = Math.max(48, _int(chRow.needLV, 48));
         const nodeOrd = Math.max(0, Math.min(9, (sid % 100) - 11));
         lv = Math.min(90, Math.round(needLv + nodeOrd * 0.2));
-        const baseFap = Math.trunc(220000 * Math.pow(1.052, chNum - 1));
+        const baseFap = Math.min(9e15, Math.trunc(220000 * Math.pow(1.052, Math.min(chNum - 1, 400))));
         const nodeMult = 1 + nodeOrd * 0.015;
         if (chNum <= 20) {
             const ratio = 0.44 + ((chNum - 1) / 19) * 0.08; // 44% .. 52%
@@ -485,12 +704,12 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
             const floorWeight = Math.min(0.85, 0.22 + (over / 18) * 0.63);
             targetTeamFap = Math.min(Math.trunc(baseFap * 1.45), Math.max(scaled, Math.trunc(baseFap * floorWeight))) * nodeMult;
         }
-        targetTeamFap = Math.trunc(targetTeamFap);
+        targetTeamFap = Math.min(9e15, Math.trunc(targetTeamFap));
         isBossStage = _int(nodeRow.rimType, 0) > 0;
     } else if (mode_lower === "elite") {
-        const row = _node_row("ElitebattleNodeModel.json", sid);
+        const row = elNodeRow(sid);
         const fapParsed = _parse_fap_str(row.proposeFAP);
-        if (fapParsed > 0) targetTeamFap = Math.trunc(fapParsed * 0.65);
+        if (fapParsed > 0) targetTeamFap = Math.min(9e15, Math.trunc(fapParsed * 0.65));
         const linkedNode = _int(row.needBattleNodeModelID, 0);
         const linkedCh = linkedNode >= 1100 ? Math.floor(linkedNode / 100) : Math.max(12, sid + 1);
         const chNum = Math.max(2, linkedCh - 10);
@@ -688,7 +907,18 @@ function _weighted_drop_rows(filename, node_id) {
 }
 
 function _resolve_weighted_fight_reward(filename, node_id, node_filename) {
-    const node = (_indexed_rows(node_filename))[String(_int(node_id))] ?? {};
+    let node;
+    let dropRows;
+    if (node_filename === "NightmareNodeModel.json") {
+        node = nmNodeRow(node_id);
+        dropRows = nmDropRows(node_id);
+    } else if (node_filename === "ElitebattleNodeModel.json") {
+        node = elNodeRow(node_id);
+        dropRows = elDropRows(node_id);
+    } else {
+        node = (_indexed_rows(node_filename))[String(_int(node_id))] ?? {};
+        dropRows = _weighted_drop_rows(filename, node_id);
+    }
     const reward = {};
     for (const [resource_type, amount] of [[1112, _int(node.dropGold)], [1117, _int(node.dropHeroExp)]]) {
         if (amount) {
@@ -696,7 +926,7 @@ function _resolve_weighted_fight_reward(filename, node_id, node_filename) {
             reward.PlayerAttr.push({ ResourceTypeSub: resource_type, Num: amount });
         }
     }
-    for (const row of _weighted_drop_rows(filename, node_id)) {
+    for (const row of dropRows) {
         const odds = _int(row.dropOdds);
         if (odds <= 0) continue;
         if (odds < 10000 && Math.floor(Math.random() * 10000) + 1 > odds) continue;
@@ -711,7 +941,7 @@ function _resolve_weighted_fight_reward(filename, node_id, node_filename) {
 }
 
 export function resolve_elite_first_reward(node_id) {
-    const row = (_indexed_rows("ElitebattleNodeModel.json"))[String(_int(node_id))] ?? {};
+    const row = elNodeRow(node_id);
     let parsed = _parse_res_full(row.firstReward ?? "");
     if (!parsed || Object.keys(parsed).length === 0 || (parsed.PlayerAttr?.length === 0 && parsed.Hero?.length === 0 && parsed.Equip?.length === 0 && parsed.Treasure?.length === 0 && parsed.Goods?.length === 0)) {
         parsed = _parse_res_full("1112,0,5000||1605,16050001,5");
@@ -728,7 +958,7 @@ export function resolve_nightmare_fight_reward(node_id) {
 }
 
 export function resolve_nightmare_box_reward(box_id) {
-    const row = (_indexed_rows("NightmareChapterBoxRelation.json"))[String(_int(box_id))] ?? {};
+    const row = nmBoxRow(box_id);
     return _resource_group_to_flat(_parse_res_full(row.outputResource ?? ""));
 }
 

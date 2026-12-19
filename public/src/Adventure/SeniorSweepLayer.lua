@@ -193,8 +193,18 @@ end
 function SeniorSweepLayer:getDropNodeList(fragment)
 	-- 碎片掉落的节点列表
 	local list = {}
-	for _, v in pairs(self.mIsNightmare and NightmareNodeDropModel.items or BattleNodeDropRelation.items) do
-		if v.typeID == fragment.typeID and v.modelID == fragment.ID then 
+	local items
+	if type(fragment) == "number" and fragment > 7520 and self.mIsNightmare and _G.NightmareVirtualDropRows then
+		items = _G.NightmareVirtualDropRows(fragment)
+	else
+		items = self.mIsNightmare and NightmareNodeDropModel.items or BattleNodeDropRelation.items
+	end
+	for _, v in pairs(items or {}) do
+		if type(fragment) == "number" then
+			if v.nodeModelID == fragment then
+				list[#list + 1] = v
+			end
+		elseif v.typeID == fragment.typeID and v.modelID == fragment.ID then 
             list[#list + 1] = v
 		end
 	end

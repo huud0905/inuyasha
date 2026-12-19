@@ -531,6 +531,12 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
             }
         }
     }
+    const lastNode = state.NodeList[state.NodeList.length - 1];
+    if (lastNode && Number(lastNode.Flag || 0) >= 2 && Number(lastNode.NodeModelId || 0) < apk_full_parity_engine.EL_MAX) {
+        const nextId = Number(lastNode.NodeModelId) + 1;
+        state.NodeList.push({ NodeModelId: nextId, Flag: 1, CanDraw: "False" });
+        eliteRepaired = true;
+    }
     if (eliteRepaired) save_feature_state(conn, player_id, feature, state);
     if (temp_unlimited_config.is_unlimited()) {
         info.FightCount = Math.max(99, _round32g_int(info.FightCount, 99));
@@ -596,6 +602,8 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     }
     if (node.Flag >= 2 && index + 1 < nodes.length) {
         nodes[index + 1].Flag = Math.max(1, nodes[index + 1].Flag);
+    } else if (node.Flag >= 2 && index + 1 === nodes.length && nodeId < apk_full_parity_engine.EL_MAX) {
+        nodes.push({ NodeModelId: nodeId + 1, Flag: 1, CanDraw: "False" });
     }
     const eliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
     const eliteValue = { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 };
@@ -1144,8 +1152,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     for (let ci = 0; ci < chapters.length; ci += 1) {
         const ch = chapters[ci];
         const cid = Number(ch.ChapterModelId || 0);
-        const chNodeIds = [...models.keys()]
-            .filter((id) => models.get(id).chapterModelID === cid).sort(ascending);
+        const chNodeIds = apk_full_parity_engine.nmNodeIdsForChapter(cid);
         if (chNodeIds.length > 0 && !Object.hasOwn(nodes, chNodeIds[0])) {
             nodes[chNodeIds[0]] = _round32g_nightmare_node(chNodeIds[0]);
             nmRepaired = true;
@@ -1155,9 +1162,9 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
             ch.IfPass = true;
             nmRepaired = true;
         }
-        if ((ch.IfPass || allPassed) && chapterModels.has(cid + 1)) {
+        if ((ch.IfPass || allPassed) && cid + 1 <= apk_full_parity_engine.NM_MAX_CH && apk_full_parity_engine.nmChapterRow(cid + 1).ID) {
             const nextCid = cid + 1;
-            const nextIds = [...models.keys()].filter((id) => models.get(id).chapterModelID === nextCid);
+            const nextIds = apk_full_parity_engine.nmNodeIdsForChapter(nextCid);
             if (nextIds.length > 0) {
                 const nextFirstId = Math.min(...nextIds);
                 if (!chapters.some((row) => Number(row.ChapterModelId) === nextCid)) {
@@ -1243,9 +1250,8 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     const chapterId = _round32g_int(_round32g_arg(data, 0, 11));
     const chapter = chapters.find((row) => row.ChapterModelId === chapterId);
     if (chapter === undefined) return err("Unknown nightmare chapter");
-    const model = chapterModels.get(chapterId);
-    const chapterNodes = [...models.keys()]
-        .filter((id) => models.get(id).chapterModelID === chapterId).sort(ascending);
+    const model = apk_full_parity_engine.nmChapterRow(chapterId);
+    const chapterNodes = apk_full_parity_engine.nmNodeIdsForChapter(chapterId);
 
     if (method === "getnodelist") {
         return ok(chapterNodes.filter((id) => Object.hasOwn(nodes, id)).map((id) => nodes[id]));
@@ -1334,7 +1340,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
     node.FightCount += 1;
     const chapterMaxStars = _round32g_int(model?.starCount, chapterNodes.length * 6);
     const defaultNodeMax = Math.max(6, Math.round(chapterMaxStars / Math.max(1, chapterNodes.length)));
-    const maxStar = Math.max(1, _round32g_int(models.get(nodeId)?.starCount, defaultNodeMax));
+    const maxStar = Math.max(1, _round32g_int(apk_full_parity_engine.nmNodeRow(nodeId)?.starCount, defaultNodeMax));
     const targetCsHp = _build_win_target_cs_hp(conn, player_id);
     const aliveAllies = targetCsHp.filter((e) => e.PosId <= 6 && e.HP > 0).length;
     const requestedStar = _round32g_int(_round32g_arg(data, 2), aliveAllies || maxStar);
@@ -1356,9 +1362,9 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
             info.MaxNodeId = Math.max(info.MaxNodeId, nextId);
             value.NextNode = nodes[nextId];
         }
-    } else if (chapter.IfPass && chapterModels.has(chapterId + 1)) {
+    } else if (chapter.IfPass && chapterId + 1 <= apk_full_parity_engine.NM_MAX_CH && apk_full_parity_engine.nmChapterRow(chapterId + 1).ID) {
         const nextChapterId = chapterId + 1;
-        const nextIds = [...models.keys()].filter((id) => models.get(id).chapterModelID === nextChapterId);
+        const nextIds = apk_full_parity_engine.nmNodeIdsForChapter(nextChapterId);
         if (nextIds.length > 0) {
             const nextId = Math.min(...nextIds);
             let nextChapter = chapters.find((row) => Number(row.ChapterModelId) === nextChapterId);
@@ -1412,7 +1418,7 @@ export function _round32g_handle_adventure(conn, player_id, key, data, ctx) {
             const chapterId = _round32g_int(_round32g_arg(data, 0, 11));
             const nodeId = _round32g_int(_round32g_arg(data, 1, 1111));
             const state = load_feature_state(conn, player_id, "nightmare", emptyObject);
-            if (state?.Nodes?.[nodeId]?.Flag !== 2 || _round32g_config("NightmareNodeModel").get(nodeId)?.chapterModelID !== chapterId) {
+            if (state?.Nodes?.[nodeId]?.Flag !== 2 || apk_full_parity_engine.nmNodeRow(nodeId)?.chapterModelID !== chapterId) {
                 return err("Nightmare node unavailable");
             }
         }

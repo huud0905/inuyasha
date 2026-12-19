@@ -150,11 +150,21 @@ function EliteDropLayer:initDropGoods()
     local goodsList = {}
 
     local dropGoodsList = {}
-    for i = 1, table.maxn(ElitebattleNodeDropRelation.items) do
-        local v = ElitebattleNodeDropRelation.items[i]
-        if v.nodeModelID == self.mCurElite.NodeModelId then
+    local curId = self.mCurElite and self.mCurElite.NodeModelId or 0
+    if curId > 46 and _G.EliteVirtualDropRows then
+        local vDrops = _G.EliteVirtualDropRows(curId)
+        for i = 1, #vDrops do
+            local v = vDrops[i]
             v.quality = GetResourceQuality(v.typeID, v.modelID) or 1
             table.insert(dropGoodsList, v)
+        end
+    else
+        for i = 1, table.maxn(ElitebattleNodeDropRelation.items) do
+            local v = ElitebattleNodeDropRelation.items[i]
+            if v and v.nodeModelID == curId then
+                v.quality = GetResourceQuality(v.typeID, v.modelID) or 1
+                table.insert(dropGoodsList, v)
+            end
         end
     end
     for i =  1,  table.maxn(dropGoodsList) do

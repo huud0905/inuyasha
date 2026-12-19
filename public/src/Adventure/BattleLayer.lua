@@ -1125,15 +1125,26 @@ function BattleLayer:createNodeSequence(parentNode)
     --创建所有的战斗节点
     local curNodeInfo = self.mBattleNodeList[#self.mBattleNodeList]
     local allNodeInfo = orderedMap[self.mChapter.ChapterModelId]
-    if not allNodeInfo and not self.mNightmare and self.mChapter.ChapterModelId >= 91 then
-        allNodeInfo = {}
-        for ord = 11, 20 do
-            local n = BattleNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
-            if n then
-                table.insert(allNodeInfo, n)
+    if not allNodeInfo then
+        if self.mNightmare and self.mChapter.ChapterModelId >= 76 then
+            allNodeInfo = {}
+            for ord = 11, 20 do
+                local n = NightmareNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
+                if n then
+                    table.insert(allNodeInfo, n)
+                end
             end
+            orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
+        elseif not self.mNightmare and self.mChapter.ChapterModelId >= 91 then
+            allNodeInfo = {}
+            for ord = 11, 20 do
+                local n = BattleNodeModel.items[self.mChapter.ChapterModelId * 100 + ord]
+                if n then
+                    table.insert(allNodeInfo, n)
+                end
+            end
+            orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
         end
-        orderedMap[self.mChapter.ChapterModelId] = allNodeInfo
     end
     for k,v in pairs(allNodeInfo or {}) do
         if curNodeInfo.NodeModelId < v.ID then
