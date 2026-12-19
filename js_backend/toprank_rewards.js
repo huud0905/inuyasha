@@ -194,7 +194,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
         const character = byId.get(playerId);
         if (!character) continue;
         character.name = name || character.name;
-        character[key] = { rank, value: key === "charge" ? (diamonds ?? 0) : value };
+        character[key] = key === "charge" ? { rank, value: diamonds ?? 0, vnd: value } : { rank, value };
       }
     }
     mine = characters.map(({ playerId }) => byId.get(playerId));
@@ -212,7 +212,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
       standings: {
         level: rankings.level.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
         fap: rankings.fap.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
-        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, diamonds }) => ({ rank, name, value: diamonds ?? 0 })),
+        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, value, diamonds }) => ({ rank, name, value: diamonds ?? 0, vnd: value })),
       },
     },
   };

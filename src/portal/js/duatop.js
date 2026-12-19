@@ -63,9 +63,14 @@
     return tiers.find(({ from, to }) => from <= rank && rank <= to);
   }
 
-  function formatValue(value, personal = false) {
+  function formatValue(value, personal = false, vnd) {
     if (kind === "level") return `Lv ${fmtNum(value)}`;
-    if (kind === "charge") return `${fmtNum(value)} KC`;
+    if (kind === "charge") {
+      if (typeof vnd === "number" && isFinite(vnd)) {
+        return `${fmtNum(vnd)} đ · ${fmtNum(value)} KC`;
+      }
+      return `${fmtNum(value)} KC`;
+    }
     return fmtNum(value);
   }
 
@@ -97,7 +102,7 @@
       return `<tr${names.has(row.name) ? ' class="duatop-own"' : ""}>
         <td><span class="rank-medal ${medals[row.rank] || ""}">${escHtml(fmtNum(row.rank))}</span></td>
         <td>${escHtml(row.name)}</td>
-        <td>${escHtml(formatValue(row.value))}</td>
+        <td>${escHtml(formatValue(row.value, false, row.vnd))}</td>
         <td>${renderRowRewards(tier, "—")}</td>
       </tr>`;
     }).join("") : '<tr><td colspan="4">Chưa có chiến binh trong bảng này.</td></tr>';
@@ -114,7 +119,7 @@
           return `<tr class="duatop-own">
             <td><span class="rank-medal">${escHtml(fmtNum(entry.rank))}</span></td>
             <td>${escHtml(character.name || "Nhân vật")} <small class="duatop-extra">(bạn)</small></td>
-            <td>${escHtml(formatValue(entry.value, true))}</td>
+            <td>${escHtml(formatValue(entry.value, true, entry.vnd))}</td>
             <td>${renderRowRewards(tier, '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
           </tr>`;
         }).join("");

@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story"]);
 
 const jobs = new Map();
 const queue = [];
@@ -368,6 +368,13 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "pvpinter.fightforuping":
         await wait(pid, "pvp_inter", null, 8000);
         return;
+      case "battle.fight": {
+        // Ải chương: chỉ cần phán quyết khi client báo thắng (judge chỉ dùng để chấp nhận thắng)
+        const raw = a[3] !== null && typeof a[3] === "object" ? a[3].value : a[3];
+        const claim = raw === 1 || raw === true || raw === "1" || raw === "true" ? 1 : 0;
+        if (claim === 1) await wait(pid, "story", claim, 8000);
+        return;
+      }
       default:
         return;
     }

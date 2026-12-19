@@ -601,6 +601,12 @@ function getNodeMaxAttempts(node_id) {
   return Number.isFinite(n) && n > 0 ? n : 10;
 }
 
+// Thẻ trận ải đang chờ judge (Lua thật) phán quyết, theo từng người chơi: { ch_id, node_id, star }
+const _storyJudgeTags = new Map();
+
+// Tỉ lệ lực chiến tối thiểu (ta/địch) để tin kết quả thắng của client khi mô phỏng server nghiêng về thua
+const STORY_VERIFY_FAP_TRUST_RATIO = 0.8;
+
 export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   const ch_id = data && data.length > 0 ? safeInt(data[0], 11) : 11;
   const node_id = data && data.length > 1 ? safeInt(data[1], 1111) : 1111;
@@ -685,7 +691,18 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
 
   const earned_star = raw_star > 0 ? Math.min(node_star, raw_star, prev_star + 1) : Math.min(node_star, prev_star + 1);
   let serverRejected = false;
-  if (is_win && (prev_flag < 2 || earned_star > prev_star) && !temp_unlimited_config.is_unlimited()) {
+  const needStoryVerify = is_win && (prev_flag < 2 || earned_star > prev_star) && !temp_unlimited_config.is_unlimited();
+  // Judge (Lua thật, 30 hiệp, bên còn tướng thắng) chỉ dùng để CHẤP NHẬN thắng; thẻ dùng một lần và phải khớp ải/sao
+  let judgeAccepted = false;
+  if (needStoryVerify) {
+    const judgeStar = Math.max(1, Math.min(3, raw_star || 1));
+    const tag = _storyJudgeTags.get(String(player_id));
+    _storyJudgeTags.delete(String(player_id));
+    if (tag && tag.ch_id === ch_id && tag.node_id === node_id && tag.star === judgeStar) {
+      judgeAccepted = globalThis.__INU_PVP_JUDGE__?.verdict(String(player_id), "story") === 1;
+    }
+  }
+  if (needStoryVerify && !judgeAccepted) {
     const star_lv = Math.max(1, Math.min(3, raw_star || 1));
     const { allySlots6, enemySlots6, allyFsp, allyFap, enemyFsp, enemyFap } =
       buildStoryFightSides(conn, player_id, Number(nodeRow.chapterModelID), node_id, star_lv);
@@ -697,12 +714,19 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     is_win = mp.simulateQuickPvpTeams(
       boostedAllySlots, enemySlots6, allyFsp, enemyFsp, allyFap, enemyFap, { unlimitedRounds: true }
     );
-    if (!is_win && Number(enemyFap) > 0 && Number(allyFap) >= Number(enemyFap)) {
+    if (!is_win && Number(enemyFap) > 0 && Number(allyFap) >= Number(enemyFap) * STORY_VERIFY_FAP_TRUST_RATIO) {
       is_win = true;
     }
     serverRejected = !is_win;
     if (serverRejected) {
-      console.warn("[FightVerify] story win rejected", { player_id, node_id, allyFap, enemyFap });
+      console.warn("[FightVerify] story win rejected", {
+        player_id,
+        node_id,
+        star_lv,
+        allyFap,
+        enemyFap,
+        ratio: Number(enemyFap) > 0 ? Number(allyFap) / Number(enemyFap) : null,
+      });
     }
   }
 
@@ -1684,23 +1708,41 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       const { heros, allyFsp, allyFap, enemyFsp, enemyFap } =
         buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv);
 
+      const storyFightInfo = {
+        FightObjs: [
+          {
+            Heros: heros,
+            TeamData: [
+              { Fsp: allyFsp, Fap: allyFap },
+              { Fsp: enemyFsp, Fap: enemyFap },
+            ],
+            RandNum: 12345,
+            IsPVP: false,
+            Pets: buildBattlePetsArray(conn, player_id, null, heros),
+          },
+        ],
+      };
+
+      // Ải cần xác minh thắng (phá lần đầu / lên sao mới): chạy lại trận bằng Lua thật (luật 30 hiệp) để phán quyết
+      const prev_story_nd = queryOne(
+        conn,
+        "SELECT flag, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+        [player_id, node_id]
+      );
+      const prev_story_flag = prev_story_nd ? Number(prev_story_nd.flag) : 0;
+      const prev_story_star = prev_story_nd && prev_story_nd.star_count !== null && prev_story_nd.star_count !== undefined
+        ? Number(prev_story_nd.star_count)
+        : 0;
+      const story_star = Math.max(1, Math.min(3, star_lv || 1));
+      if (!temp_unlimited_config.is_unlimited() && (prev_story_flag < 2 || story_star > prev_story_star)) {
+        globalThis.__INU_PVP_JUDGE__?.start(String(player_id), "story", storyFightInfo, null);
+        _storyJudgeTags.set(String(player_id), { ch_id, node_id, star: story_star });
+      } else {
+        _storyJudgeTags.delete(String(player_id));
+      }
+
       if (typeof conn.commit === "function") conn.commit();
-      rpcResponseObj = formatRpcResponse({
-        FightInfo: {
-          FightObjs: [
-            {
-              Heros: heros,
-              TeamData: [
-                { Fsp: allyFsp, Fap: allyFap },
-                { Fsp: enemyFsp, Fap: enemyFap },
-              ],
-              RandNum: 12345,
-              IsPVP: false,
-              Pets: buildBattlePetsArray(conn, player_id, null, heros),
-            },
-          ],
-        },
-      });
+      rpcResponseObj = formatRpcResponse({ FightInfo: storyFightInfo });
     } else if (key === "battle.fight") {
       rpcResponseObj = _settle_battle_fight(conn, player_id, data, []);
     } else if (key === "battle.drawroadbox") {
