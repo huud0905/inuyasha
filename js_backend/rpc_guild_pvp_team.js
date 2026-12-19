@@ -5,6 +5,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import * as admin_engine from "./admin_engine.js";
 import {
     check_bag_capacity_for_rewards,
     err,
@@ -683,7 +684,27 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
             CreateTime: nowTs(),
         };
         bags.unshift(entry);
-        if (bags.length > 30) shared.RedBagList = bags.slice(0, 30);
+        if (bags.length > 30) {
+            const overflow = bags.slice(30);
+            for (const bag of overflow) {
+                const sidBag = bag && bag.SenderId ? String(bag.SenderId) : "";
+                const remain = Math.max(0, Number(bag?.RemainDiamond || 0));
+                if (sidBag && !mp.isBotPlayerId(sidBag) && remain > 0) {
+                    try {
+                        admin_engine.sendRewardMail(conn, {
+                            target: sidBag,
+                            mode: "add",
+                            title: "Hoàn Lì Xì",
+                            content: `Lì xì của bạn đã hết hạn, ${remain} Kim Cương chưa ai nhận đã được hoàn lại.`,
+                            resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: remain }]
+                        });
+                    } catch (e) {
+                        console.warn("Failed to refund expired red bag:", e);
+                    }
+                }
+            }
+            shared.RedBagList = bags.slice(0, 30);
+        }
         mp.saveSharedRedBags(conn, sid, shared);
         return ok({ RedBag: { ...entry, Received: 0 }, RedBagList: viewBags() }, spendAv);
     }
@@ -691,6 +712,7 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
     if (method === "receiveredbag") {
         const bag_id = _str_arg(args, 0, bags.length > 0 ? bags[0].Id : "rb-001");
         const bag = bags.find((entry) => String(entry.Id) === bag_id);
+        if (bag && String(bag.SenderId || "") === String(player_id)) return err("Không thể nhận lì xì do chính mình phát");
         let gain = 0;
         if (bag != null) {
             if (!Array.isArray(bag.ClaimedBy)) bag.ClaimedBy = [];
@@ -1929,6 +1951,15 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
     if (!shared.InspiresByGuild || typeof shared.InspiresByGuild !== "object") shared.InspiresByGuild = {};
     if (!shared.BetCounts || typeof shared.BetCounts !== "object") shared.BetCounts = {};
 
+    const gwWeek = Math.floor((nowTs() + 7 * 3600) / (7 * 86400));
+    if (!shared.Outcomes || typeof shared.Outcomes !== "object") shared.Outcomes = {};
+    if (shared.OutcomeWeek !== gwWeek) {
+        shared.Outcomes = {};
+        shared.OutcomeWeek = gwWeek;
+        shared.BetCounts = {};
+        mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
+    }
+
     const enrichTeamSlots = (gid) => {
         const raw = shared.TeamsByGuild[gid];
         let flatSlots = [];
@@ -1993,25 +2024,42 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         BattleBetInfo: [],
     }));
     if (!Array.isArray(pState.BattleBetInfo)) pState.BattleBetInfo = [];
+    if (pState.Week !== gwWeek) {
+        pState.BattleBetInfo = pState.BattleBetInfo.filter((b) => !b.Settled);
+        pState.Week = gwWeek;
+        save_feature_state(conn, player_id, "v600_guildpvp", pState);
+    }
 
     const callerMember = myGuild?.Members?.find((m) => String(m.PlayerId || m.Id) === String(player_id));
     const callerRank = callerMember ? part1._post_id_to_rank(callerMember.PostId ?? callerMember.Post ?? 4) : 4;
     const oppGuild = guilds.find((g) => g.GuildId !== myGuildId) || guilds[1] || guilds[0];
     const key = `${moduleName}.${method}`;
 
+    const resolveOutcome = (round, match) => {
+        const key = `${round}:${match.BattleId}`;
+        if (shared.Outcomes[key]) return shared.Outcomes[key];
+        const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
+        const p1 = f1 / (f1 + f2);
+        const win = Math.random() < p1 ? match.GuildId1 : match.GuildId2;
+        const res = { WinGuildId: win, P1: p1 };
+        shared.Outcomes[key] = res;
+        mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
+        return res;
+    };
+
     const buildRoundMatches = (round) => {
         const matches = [];
         for (let i = 0; i + 1 < guilds.length; i += 2) {
             const g1 = guilds[i];
             const g2 = guilds[i + 1];
-            const win = g1.FAP >= g2.FAP ? g1 : g2;
             matches.push({
                 BattleId: `gw-s${sid}-r${round}-m${i / 2 + 1}`,
                 GuildId1: g1.GuildId,
                 GuildName1: g1.GuildName,
                 GuildId2: g2.GuildId,
                 GuildName2: g2.GuildName,
-                WinGuildId: win.GuildId,
+                FAP1: g1.FAP,
+                FAP2: g2.FAP,
             });
         }
         return matches;
@@ -2019,7 +2067,10 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
 
     if (key === "globalguildwarfarerank.gettotalinfo") {
         const round = _int_arg(args, 0, 32);
-        const matches = buildRoundMatches(round);
+        const matches = buildRoundMatches(round).map((m) => ({
+            ...m,
+            WinGuildId: shared.Outcomes[`${round}:${m.BattleId}`]?.WinGuildId || "",
+        }));
         return ok({
             Round: round,
             IsBet: pState.BattleBetInfo.some((b) => Number(b.Round) === round),
@@ -2036,22 +2087,26 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         const g2 = guilds.find((g) => g.GuildId !== g1?.GuildId) || guilds[1] || g1;
         const m1 = enrichTeamSlots(g1.GuildId);
         const m2 = g2 && g2.GuildId !== g1.GuildId ? enrichTeamSlots(g2.GuildId) : [];
+        const roundMatches = buildRoundMatches(fightRound);
+        const curMatch = roundMatches.find((m) => (m.GuildId1 === g1.GuildId && m.GuildId2 === g2?.GuildId) || (m.GuildId1 === g2?.GuildId && m.GuildId2 === g1.GuildId));
+        const battleId = curMatch ? curMatch.BattleId : `gw-s${sid}-r${fightRound}`;
+        const outcome = shared.Outcomes[`${fightRound}:${battleId}`];
         const battleInfo = [];
         const maxLen = Math.min(m1.length, m2.length);
         for (let idx = 0; idx < maxLen; idx += 1) {
             battleInfo.push({
                 AttackerId: m1[idx].PlayerId,
                 DefenderId: m2[idx].PlayerId,
-                IsWin: m1[idx].FAP >= m2[idx].FAP,
+                IsWin: outcome ? m1[idx].FAP >= m2[idx].FAP : false,
             });
         }
         return ok({
-            BattleId: `gw-s${sid}-r${fightRound}`,
+            BattleId: battleId,
             GuildId1: g1.GuildId,
             GuildName1: g1.GuildName,
             GuildId2: g2?.GuildId || g1.GuildId,
             GuildName2: g2?.GuildName || g1.GuildName,
-            WinGuildId: g1.FAP >= (g2?.FAP || 0) ? g1.GuildId : g2.GuildId,
+            WinGuildId: outcome ? outcome.WinGuildId : "",
             GuildMembersInfo: [
                 { GuildId: g1.GuildId, GuildName: g1.GuildName, Zone: g1.Zone, Member: JSON.stringify(m1) },
                 ...(g2 && g2.GuildId !== g1.GuildId ? [{ GuildId: g2.GuildId, GuildName: g2.GuildName, Zone: g2.Zone, Member: JSON.stringify(m2) }] : []),
@@ -2118,23 +2173,43 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             const g = guildMap.get(String(b.GuildId));
             const roundVal = Number(b.Round || 32);
             const betDiamonds = Number(b.Money || 200);
-            const totalPool = Math.max(1, Number(shared.BetCounts[b.GuildId] || 1));
-            const odds = Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2)));
             const betTime = Number(b.Time || 0);
             const isSettled = Boolean(b.Settled) || (betTime > 0 && nowSec - betTime >= 300);
             let isReward = Number(b.IsReward || 0);
+            const match = buildRoundMatches(roundVal).find(
+                (m) => String(m.GuildId1) === String(b.GuildId) || String(m.GuildId2) === String(b.GuildId)
+            );
+            let odds;
+            if (match) {
+                const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
+                const p1 = f1 / (f1 + f2);
+                const pChosenRaw = String(match.GuildId1) === String(b.GuildId) ? p1 : 1 - p1;
+                const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
+                odds = Math.min(5, Number((0.95 / pChosen).toFixed(2)));
+            } else {
+                const totalPool = Math.max(1, Number(shared.BetCounts[b.GuildId] || 1));
+                odds = Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2)));
+            }
             if (isSettled && !b.Settled) {
-                const won = [32, 16, 8, 4, 2].includes(roundVal) &&
-                    buildRoundMatches(roundVal).some(
-                        (match) =>
-                            match.WinGuildId === String(b.GuildId)
-                    );
-                b.Settled = true;
-                b.IsReward = won ? 1 : 0;
-                isReward = b.IsReward;
-                if (won && !b.Paid) {
-                    b.Paid = true;
-                    totalPayout += Math.max(betDiamonds, Math.round(betDiamonds * odds));
+                if (match) {
+                    const outcome = resolveOutcome(roundVal, match);
+                    const won = outcome.WinGuildId === String(b.GuildId);
+                    const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
+                    const p1 = f1 / (f1 + f2);
+                    const pChosenRaw = String(match.GuildId1) === String(b.GuildId) ? p1 : 1 - p1;
+                    const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
+                    const payout = Math.min(betDiamonds * 5, Math.floor(betDiamonds * 0.95 / pChosen));
+                    b.Settled = true;
+                    b.IsReward = won ? 1 : 0;
+                    isReward = b.IsReward;
+                    if (won && !b.Paid) {
+                        b.Paid = true;
+                        totalPayout += payout;
+                    }
+                } else {
+                    b.Settled = true;
+                    b.IsReward = 0;
+                    isReward = 0;
                 }
                 stateMutated = true;
             }
@@ -2164,10 +2239,12 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         const roundBetCost = { 32: 200, 16: 300, 8: 400, 4: 500, 2: 600 }[round];
         if (!roundBetCost) return err("Vòng đấu đặt cược không hợp lệ");
         const guildId = _str_arg(args, 1, "").trim();
-        if (!buildRoundMatches(round).some(
-            (match) => match.GuildId1 === guildId || match.GuildId2 === guildId
-        )) {
+        const betMatch = buildRoundMatches(round).find((match) => match.GuildId1 === guildId || match.GuildId2 === guildId);
+        if (!betMatch) {
             return err("Công Hội đặt cược không tồn tại trong vòng đấu");
+        }
+        if (shared.Outcomes && shared.Outcomes[`${round}:${betMatch.BattleId}`]) {
+            return err("Trận đấu này đã có kết quả, không thể đặt cược");
         }
         if (pState.BattleBetInfo.some((b) => Number(b.Round) === round)) {
             return err("Bạn đã đặt cược vòng đấu này rồi");

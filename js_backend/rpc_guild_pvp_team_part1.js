@@ -211,7 +211,7 @@ function _deliver_reward_center_mail(conn, targetPlayerId, title, content, resou
     SendTime: _now(),
     ResourceList: resourceList,
   });
-  mp.saveSharedState(conn, String(targetPlayerId), "reward_center", arr.slice(0, 100));
+  mp.saveSharedState(conn, String(targetPlayerId), "reward_center", arr);
 }
 
 function _normalize_shared_auction(conn, sid, shared) {
@@ -222,6 +222,29 @@ function _normalize_shared_auction(conn, sid, shared) {
   }
   const hasValidCatalogItems = Array.isArray(shared.items) && shared.items.length > 0 && shared.items.every((it) => integer(it.AuctionGoodsID, 0) > 0);
   if (!hasValidCatalogItems) {
+    const existingItems = Array.isArray(shared.items) ? shared.items : [];
+    for (const it of existingItems) {
+      if (it && it.BidderId && !mp.isBotPlayerId(it.BidderId)) {
+        const refundList = [];
+        const goodsNum = integer(it.BidGoodsNum, 0);
+        if (goodsNum > 0) {
+          refundList.push({ ResourceTypeSub: 1605, ModelId: 16050078, Count: goodsNum, Num: goodsNum });
+        }
+        const diamondNum = integer(it.BidDiamondNum, 0);
+        if (diamondNum > 0) {
+          refundList.push({ ResourceTypeSub: 1111, ModelId: 0, Count: diamondNum, Num: diamondNum });
+        }
+        if (refundList.length > 0) {
+          _deliver_reward_center_mail(
+            conn,
+            it.BidderId,
+            "Hoàn Trả Đấu Giá Công Hội",
+            "Phiên đấu giá được làm mới, chi phí đấu giá đã được hoàn trả!",
+            refundList
+          );
+        }
+      }
+    }
     shared.items = _make_auction_items(sid, now);
     shared.AuctionEndTime = now + 3600;
     shared.RoundId = integer(shared.RoundId, 0) + 1;

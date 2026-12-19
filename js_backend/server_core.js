@@ -62,6 +62,9 @@ function dailyResetBattleNodes(conn, player_id) {
 
 import { isQaBlockedModule, qaOnLogin, qaRefresh } from "./qa_accounts.js";
 import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSnapshot } from "./resource_ledger.js";
+
+// Các RPC tiêu kim cương chỉ bị giữ tạm rồi hoàn/chuyển lại, không tính vào tích lũy tiêu KC
+const NON_CONSUMPTION_DIAMOND_RPCS = new Set(["auction.auction", "redbag.sendredbag", "guildwarfarebet.bet"]);
 import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
 import {
   normStackNum,
@@ -4476,17 +4479,18 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         if (dRowPost) diamondAfter = safeInt(dRowPost.diamond, diamondBefore);
         const recordedSpent = typeof conn === "object" && conn !== null ? safeInt(conn.__dailyDiamondSpent, 0) : 0;
         const diamondSpent = Math.max(0, diamondBefore - diamondAfter, recordedSpent);
+        const countedSpent = NON_CONSUMPTION_DIAMOND_RPCS.has(key) ? 0 : diamondSpent;
         const dailyTrack = record_daily_task_progress(
           conn,
           player_id,
           key,
           data,
           rpcResponseObj.Value,
-          diamondSpent
+          countedSpent
         );
-        // KC đấu giá được hoàn lại qua thư khi bị vượt giá nên không tính vào tiêu KC tích lũy (chống cày sự kiện bằng bid qua lại)
-        if (diamondSpent > 0 && key !== "auction.auction") {
-          record_timed_diamond_spend(conn, player_id, diamondSpent, nowTs());
+        // KC chỉ bị giữ tạm rồi hoàn/chuyển lại (đấu giá, lì xì, cược Bang Chiến) không tính là tiêu KC (chống cày sự kiện tiêu & nhiệm vụ ngày)
+        if (countedSpent > 0) {
+          record_timed_diamond_spend(conn, player_id, countedSpent, nowTs());
         }
         if (dailyTrack?.updated && typeof conn.commit === "function") {
           conn.commit();
