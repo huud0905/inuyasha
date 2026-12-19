@@ -2800,7 +2800,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
       if (!er) {
         if (typeof conn.commit === "function") conn.commit();
-        rpcResponseObj = formatRpcResponse({});
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Trang bị không tồn tại hoặc đã thay đổi, vui lòng mở lại giao diện!");
       } else {
         const emid = Number(er.equip_model_id);
         const em = EQUIP_MODELS[emid] || {};
@@ -3053,7 +3053,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
       if (!er) {
         if (typeof conn.commit === "function") conn.commit();
-        rpcResponseObj = formatRpcResponse({});
+        rpcResponseObj = formatRpcResponse({}, null, -1, "Trang bị không tồn tại hoặc đã thay đổi, vui lòng mở lại giao diện!");
       } else {
         const emid = Number(er.equip_model_id);
         const em = EQUIP_MODELS[emid] || {};

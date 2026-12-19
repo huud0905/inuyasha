@@ -161,8 +161,9 @@ export function _safe_grant(conn, player_id, reward_groups, ctx) {
   if (filtered_groups.length === 0) return {};
   try {
     return grant_reward_list(conn, player_id, filtered_groups, safe_ctx);
-  } catch {
-    return {};
+  } catch (err) {
+    console.error("[_safe_grant] grant_reward_list failed for", player_id, err?.stack || err);
+    throw err;
   }
 }
 

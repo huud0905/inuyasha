@@ -382,6 +382,8 @@ export function parse_resource_str_to_reward(resStr, mult = 1) {
     const mid = entry.modelId;
     if (ATTR_COLUMNS.has(sub) || FEATURE_ATTR_SUB_MAP.has(sub) || sub === 1101) {
       (reward.PlayerAttr ??= []).push({ ResourceTypeSub: sub, ModelId: 0, Num: num, Count: num });
+    } else if (sub === 2112 || sub === 1119 || ((sub >= 1100 && sub <= 1199) && mid === 0)) {
+      (reward.PlayerAttr ??= []).push({ ResourceTypeSub: sub, ModelId: 0, Num: num, Count: num });
     } else if (sub === RESOURCETYPE_SUB.eChip || (mid >= 28010000 && mid < 28020000)) {
       (reward.Chip ??= []).push({ ResourceTypeSub: RESOURCETYPE_SUB.eChip, ChipModelId: mid, ModelId: mid, Num: num, Count: num });
     } else if (sub === RESOURCETYPE_SUB.eDemonFashion || (mid >= 29010000 && mid < 29020000)) {
@@ -937,6 +939,35 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 markDirty("v600_wallet");
                 ledgerRecord(conn, player_id, `wallet:${featAttrKey}`, nextVal - curVal, nextVal);
                 avatar[featAttrKey] = nextVal;
+              } else if (resourceType === 2112) {
+                const lvRow = conn.execute("SELECT lv FROM players WHERE player_id = ?", [player_id]).fetchone();
+                const lv = Math.max(1, Number(lvRow?.lv ?? lvRow?.[0] ?? 1) || 1);
+                const goldAdd = Math.min(MAX_SAFE_GRANT_NUM, num * lv);
+                const rows = conn.execute(
+                  `
+                  UPDATE players
+                  SET gold = MIN(${MAX_SAFE_GRANT_NUM}, gold + ?)
+                  WHERE player_id = ?
+                  RETURNING gold
+                  `,
+                  [goldAdd, player_id],
+                ).fetchall();
+                if (rows.length > 0) {
+                  const keys = ATTR_AVATAR_KEYS.gold;
+                  const val = rows[0][0];
+                  ledgerRecord(conn, player_id, "gold", goldAdd, val);
+                  Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
+                }
+              } else if (resourceType === 1119) {
+                const gst = getCachedState("gddh", () => ({}));
+                const cur = Object.prototype.hasOwnProperty.call(gst, "GDDHCoin") ? goodsInteger(gst.GDDHCoin) : 500;
+                const next = Math.min(MAX_SAFE_GRANT_NUM, Math.max(0, cur + num));
+                gst.GDDHCoin = next;
+                markDirty("gddh");
+                ledgerRecord(conn, player_id, "wallet:GDDHCoin", next - cur, next);
+                avatar.GDDHCoin = next;
+              } else {
+                console.warn(`[grant_reward_list] unsupported PlayerAttr ${resourceType} x${num} for ${player_id}`);
               }
               break;
             }

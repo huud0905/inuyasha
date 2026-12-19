@@ -135,10 +135,11 @@ import {
 import { compactPlayerBags } from "./js_backend/bag_compactor.js";
 import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
+import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r717";
+const APP_VERSION = "r720";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1144,6 +1145,7 @@ async function main() {
   }
 
   let snapshotStore = null;
+  let deployGate = null;
   let clusterBalancer = null;
   let tursoWriteLockTail = Promise.resolve();
   function withTursoWriteLock(fn) {
@@ -1162,6 +1164,10 @@ async function main() {
       tursoHydratedAtMs = Date.now();
       tursoReadsBlocked = false;
       snapshotStore?.ensureTimer();
+      if (turso && snapshotStore && snapshotStore.isEnabled() && !deployGate) {
+        deployGate = new DeployHandoffGate({ turso, nodeId: snapshotStore.nodeId });
+        void deployGate.start();
+      }
       tursoRehydrateAttempts = 0;
       tursoLastError = null;
       if (tursoRehydrateTimer) {
@@ -2695,47 +2701,59 @@ async function main() {
   async function refreshPlayerFromTursoOnceOnBoot(playerId) {
     const pid = String(playerId || "").trim();
     if (!turso || !tursoHydrated || !pid) return false;
-    if (!isWithinBootRefreshWindow()) return false;
     if (mutatedPlayersSinceBoot.has(pid) || bootRefreshedPlayers.has(pid)) return false;
-    // Skip Turso catch-up query for players who weren't active around deploy time (0 Turso reads)
-    const chkConn = db.getConnection();
-    try {
-      const pr = chkConn.execute("SELECT last_login_time FROM players WHERE player_id = ? LIMIT 1", [pid]).fetchone();
-      const lastLogin = Number(pr?.last_login_time ?? pr?.[0] ?? 0);
-      if (lastLogin > 0 && lastLogin < Math.floor(serverBootMs / 1000) - 1800) {
-        bootRefreshedPlayers.add(pid);
-        return false;
-      }
-    } finally {
-      chkConn.close();
-    }
     if (bootRefreshInFlight.has(pid)) return bootRefreshInFlight.get(pid);
 
     const p = (async () => {
       try {
+        if (deployGate) await deployGate.waitOpen(12000);
+        if (mutatedPlayersSinceBoot.has(pid)) {
+          bootRefreshedPlayers.add(pid);
+          return false;
+        }
+
         // Fast path: 1 single row read from player_snapshots instead of 7 legacy tables!
         if (snapshotStore && snapshotStore.isEnabled()) {
           try {
-            const [snapRes] = await turso.executeBatch(
-              [{ sql: "SELECT player_id, state_blob, state_hash, version, updated_at FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }],
-              { timeoutMs: 8000, retries: 1 }
+            const [vRes] = await turso.executeBatch(
+              [{ sql: "SELECT version FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }],
+              { timeoutMs: 6000, retries: 1 }
             );
-            const snapRow = snapRes?.rows?.[0];
-            if (snapRow && snapRow.state_blob) {
+            const vRow = vRes?.rows?.[0];
+            if (vRow) {
+              const tVer = Math.trunc(Number(vRow.version ?? vRow[0])) || 0;
+              const localVer = snapshotStore.flushedMeta.get(pid)?.version || 0;
+              if (snapshotStore.isLoadedInRam(pid) && localVer > 0 && tVer <= localVer) {
+                bootRefreshedPlayers.add(pid);
+                return false;
+              }
+              if (snapshotStore.dirtyPlayers.has(pid)) {
+                console.warn(`[Turso Boot Catchup] CONFLICT player=${pid} local v${localVer} dirty, Turso v${tVer}; keeping local`);
+                bootRefreshedPlayers.add(pid);
+                return false;
+              }
+              const [snapRes] = await turso.executeBatch(
+                [{ sql: "SELECT player_id, state_blob, state_hash, version, updated_at FROM player_snapshots WHERE player_id = ? LIMIT 1", params: [pid] }],
+                { timeoutMs: 8000, retries: 1 }
+              );
               if (mutatedPlayersSinceBoot.has(pid)) {
                 bootRefreshedPlayers.add(pid);
                 return false;
               }
-              const sConn = db.getConnection();
-              try {
-                if (hydratePlayerSnapshotSync(sConn, snapRow, { useTransaction: true })) {
-                  snapshotStore.recordHydratedMeta(snapRow.player_id, snapRow.state_hash, snapRow.version);
-                  bootRefreshedPlayers.add(pid);
-                  console.log(`[Turso Boot Catchup] Refreshed player=${pid} via 1-row snapshot`);
-                  return true;
+              const snapRow = snapRes?.rows?.[0];
+              if (snapRow && snapRow.state_blob) {
+                const sConn = db.getConnection();
+                try {
+                  if (hydratePlayerSnapshotSync(sConn, snapRow, { useTransaction: true })) {
+                    snapshotStore.recordHydratedMeta(snapRow.player_id, snapRow.state_hash, snapRow.version);
+                    snapshotStore.markLoadedInRam(pid);
+                    bootRefreshedPlayers.add(pid);
+                    console.log(`[Turso Boot Catchup] Refreshed player=${pid} v${localVer}->v${tVer}`);
+                    return true;
+                  }
+                } finally {
+                  sConn.close();
                 }
-              } finally {
-                sConn.close();
               }
               bootRefreshedPlayers.add(pid);
               return false;
@@ -6631,7 +6649,7 @@ async function main() {
                       }
                     }
                   }
-                  if (isWithinBootRefreshWindow()) {
+                  {
                     let loginPid = "";
                     if (cands.length > 0) {
                       const lConn = db.getConnection();
@@ -6689,7 +6707,7 @@ async function main() {
                 if (peekPlayerId && snapshotStore && snapshotStore.isEnabled()) {
                   await snapshotStore.ensurePlayerLoaded(peekPlayerId);
                 }
-                if (peekPlayerId && turso && tursoHydrated && isWithinBootRefreshWindow()) {
+                if (peekPlayerId && turso && tursoHydrated) {
                   await refreshPlayerFromTursoOnceOnBoot(peekPlayerId);
                 }
               }
@@ -7537,6 +7555,7 @@ async function main() {
               flushDebounceMs: TURSO_FLUSH_DEBOUNCE_MS,
             },
             ...(snapshotStore ? { snapshotStats: snapshotStore.getStats() } : {}),
+            ...(deployGate ? { deployGate: deployGate.getStats() } : {}),
             ...(clusterBalancer ? { clusterBalancer: clusterBalancer.getHealthStats() } : {}),
             ...(isOverflowWorkerMode ? { overflowWorkerMode: true } : {}),
             hostSpecs: buildHostSpecsSnapshot(),
@@ -8477,6 +8496,11 @@ async function main() {
             );
           } catch (snapErr) {
             console.error("[InuYasha Web JS] Shutdown snapshot flush error:", snapErr?.message || snapErr);
+          }
+          if (deployGate) {
+            try {
+              await deployGate.markShutdown();
+            } catch {}
           }
         }
 

@@ -315,7 +315,8 @@ export function _reward_result(conn, playerId, ctx, value) {
   try {
     return grant_reward_list(conn, playerId, groups, ctx);
   } catch (_e) {
-    return {};
+    console.error("[_reward_result] grant_reward_list failed for", playerId, _e?.stack || _e);
+    throw _e;
   }
 }
 

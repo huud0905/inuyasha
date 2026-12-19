@@ -161,7 +161,7 @@ ON CONFLICT(player_id) DO UPDATE SET
   owner_node    = excluded.owner_node,
   lease_until   = excluded.lease_until,
   updated_at    = excluded.updated_at
-WHERE player_snapshots.version <= excluded.version
+WHERE player_snapshots.version < excluded.version
 `.trim();
 
 const SNAPSHOT_UPSERT_RETURNING_SQL = `${SNAPSHOT_UPSERT_SQL.trimEnd().replace(/;$/, "")} RETURNING version`;
@@ -2647,16 +2647,38 @@ export class PlayerSnapshotCoordinator {
   async flushAllOnShutdown() {
     this.shuttingDown = true;
     this.stopTimer();
-    if (!this.isEnabled() || (this.dirtyPlayers.size === 0 && this.inFlightFlushByPlayer.size === 0)) {
+    if (!this.isEnabled()) {
       return { ok: true, flushed: 0, skipped: 0 };
     }
-    // Wait briefly if any background or direct flush is mid-flight
-    let spins = 0;
-    while ((this.flushing || this.inFlightFlushByPlayer.size > 0) && spins < 40) {
-      await new Promise((r) => setTimeout(r, 100));
-      spins++;
+
+    let result = { ok: true, flushed: 0, skipped: 0 };
+    if (this.dirtyPlayers.size > 0 || this.inFlightFlushByPlayer.size > 0) {
+      // Wait briefly if any background or direct flush is mid-flight
+      let spins = 0;
+      while ((this.flushing || this.inFlightFlushByPlayer.size > 0) && spins < 40) {
+        await new Promise((r) => setTimeout(r, 100));
+        spins++;
+      }
+      const allIds = [...this.dirtyPlayers.keys()];
+      result = await this.flushPlayers(allIds, { force: true, releaseLease: true });
     }
-    const allIds = [...this.dirtyPlayers.keys()];
-    return await this.flushPlayers(allIds, { force: true, releaseLease: true });
+
+    if (this.isEnabled() && this.nodeId) {
+      try {
+        await this.turso.executeBatch(
+          [
+            {
+              sql: "UPDATE player_snapshots SET owner_node = '', lease_until = 0 WHERE owner_node = ?",
+              params: [this.nodeId],
+            },
+          ],
+          { timeoutMs: 5000, retries: 1 }
+        );
+      } catch (err) {
+        console.warn(`[SnapshotStore] Failed to release leases on shutdown for node ${this.nodeId}:`, err);
+      }
+    }
+
+    return result;
   }
 }

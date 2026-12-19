@@ -2182,19 +2182,34 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     state.ReceiveIdList = state.ReceiveIdList.filter((v) => _safe_int(v) !== reward_id);
     const pRow = _fetch_player(conn, player_id);
     const pLv = Math.max(1, _safe_int(pRow?.lv, 1));
-    const normalizedRewardStr = milestone.reward
-      .split("||")
-      .map((part) => {
-        const segs = part.split(",");
-        if (segs[0] === "2112") return `1112,0,${_safe_int(segs[2], 0) * pLv}`;
-        return part;
-      })
-      .join("||");
-    const parsedReward = parse_resource_str_to_reward(normalizedRewardStr);
-    const rewards = parsedReward && Object.keys(parsedReward).length > 0 ? [parsedReward] : [rpc_economy_shops._round32g_reward()];
-    const avatar = grant_reward_list(conn, player_id, rewards, ctx);
+    let gddhCoinGain = 0;
+    const remainingParts = [];
+    for (const part of milestone.reward.split("||")) {
+      const segs = part.split(",");
+      if (segs[0] === "1119") {
+        const amt = _safe_int(segs[2], 0);
+        if (amt > 0) gddhCoinGain += amt;
+      } else if (segs[0] === "2112") {
+        remainingParts.push(`1112,0,${_safe_int(segs[2], 0) * pLv}`);
+      } else {
+        remainingParts.push(part);
+      }
+    }
+    const normalizedRewardStr = remainingParts.join("||");
+    const parsedReward = normalizedRewardStr ? parse_resource_str_to_reward(normalizedRewardStr) : null;
+    const rewards = parsedReward && Object.keys(parsedReward).length > 0
+      ? [parsedReward]
+      : (gddhCoinGain > 0 ? [] : [rpc_economy_shops._round32g_reward()]);
+    const avatar = grant_reward_list(conn, player_id, rewards, ctx) || {};
+    if (gddhCoinGain > 0) {
+      state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + gddhCoinGain;
+    }
+    avatar.GDDHCoin = _safe_int(state.GDDHCoin, 0);
     save_feature_state(conn, player_id, "gddh", state);
-    return ok({ BaseGetGameResourceList: rewards, ReceiveIdList: state.ReceiveIdList }, avatar);
+    const displayRewards = gddhCoinGain > 0
+      ? [...rewards, { PlayerAttr: [{ ResourceTypeSub: 1119, ModelId: 0, Num: gddhCoinGain, Count: gddhCoinGain }] }]
+      : rewards;
+    return ok({ BaseGetGameResourceList: displayRewards, ReceiveIdList: state.ReceiveIdList }, avatar);
   }
 
   if (key === "gddh.rankwrestlerace") {
