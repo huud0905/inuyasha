@@ -137,7 +137,7 @@ import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r708";
+const APP_VERSION = "r709";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5004,6 +5004,22 @@ async function main() {
                 return { status: 200, data: { ok: true } };
               } catch (err) {
                 return { status: 400, data: { ok: false, error: err.message } };
+              }
+            }
+            if (sub === "events/reset-claims" && req.method === "POST") {
+              try {
+                const kinds = Array.isArray(body?.kinds) ? body.kinds : [];
+                const epochs = admin_engine.resetEventClaimsAdmin(conn, kinds);
+                admin_engine.appendAuditLog(conn, {
+                  action: "events.reset_claims",
+                  category: "events",
+                  summary: "Reset cờ đã nhận quà sự kiện (giữ tiến độ): " + kinds.join(", "),
+                  detail: { kinds, epochs },
+                });
+                await flushWrites();
+                return { status: 200, data: { ok: true, epochs } };
+              } catch (e) {
+                return { status: 400, data: { ok: false, error: e.message } };
               }
             }
             if (sub === "events/restore-use" && req.method === "POST") {

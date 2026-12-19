@@ -5674,6 +5674,32 @@ export function deleteChargeOrdersAdmin(conn, { orderIds, allRejected } = {}) {
   return { deleted: targets.size, skipped: candidates.size - targets.size };
 }
 
+export function getEventClaimEpochs(conn) {
+  const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_claim_reset", () => ({})) || {};
+  const parse = (v) => Math.max(0, Math.trunc(Number(v) || 0));
+  return {
+    single: parse(raw.single),
+    total: parse(raw.total),
+    use: parse(raw.use),
+  };
+}
+
+export function resetEventClaimsAdmin(conn, kinds) {
+  const allowed = ["single", "total", "use"];
+  const validKinds = Array.isArray(kinds) ? kinds.filter((k) => allowed.includes(k)) : [];
+  if (!validKinds.length) {
+    throw new Error("Chọn ít nhất một loại sự kiện");
+  }
+  const current = getEventClaimEpochs(conn);
+  const now = nowTs();
+  const next = { ...current };
+  for (const k of validKinds) {
+    next[k] = Math.max((current[k] || 0) + 1, now);
+  }
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_claim_reset", next);
+  return next;
+}
+
 export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
   orderId = String(orderId || "").trim();
   if (!orderId) throw new Error("Thiếu mã đơn nạp để thu hồi!");

@@ -2434,6 +2434,24 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.DaysClaimed)) state.DaysClaimed = [];
     if (!Array.isArray(state.SingleClaimedIds)) state.SingleClaimedIds = [];
     if (!Array.isArray(state.TotalClaimed)) state.TotalClaimed = [];
+    if (!Array.isArray(state.UseClaimed)) state.UseClaimed = [];
+    const claimEp = admin_engine.getEventClaimEpochs(conn);
+    let timedDirty = false;
+    const claimMappings = [
+      ["single", "SingleClaimedIds"],
+      ["total", "TotalClaimed"],
+      ["use", "UseClaimed"],
+    ];
+    for (const [kind, arrKey] of claimMappings) {
+      if (_int(state["ClaimResetAt_" + kind], 0) < claimEp[kind]) {
+        state[arrKey] = [];
+        state["ClaimResetAt_" + kind] = claimEp[kind];
+        timedDirty = true;
+      }
+    }
+    if (timedDirty) {
+      _save(conn, player_id, feature, state);
+    }
     const loadChargeEvents = () => _state(conn, player_id, "player_charge_events", {});
     const strictCtx = (moduleSubs, reqActId) => {
       const window = admin_engine.getActiveEventWindow(conn, { activityId: reqActId, moduleSubs }, end_time);
