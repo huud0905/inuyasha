@@ -140,7 +140,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r728";
+const APP_VERSION = "r729";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5068,12 +5068,19 @@ async function main() {
               }
               let updated = 0;
               const skipped = [];
+              // Đọc epoch reset một lần trước vòng lặp
+              const useEpoch = Math.trunc(Number(admin_engine.getEventClaimEpochs(conn)?.use) || 0);
               for (const r of rows) {
                 const pid = String(r?.playerId ?? "").trim();
                 const useNum = Math.trunc(Number(r?.UseNum));
                 const claimed = Array.isArray(r?.UseClaimed) ? r.UseClaimed.map((x) => Math.trunc(Number(x))).filter((x) => Number.isFinite(x)) : [];
                 if (!pid || !Number.isFinite(useNum) || useNum < 0 || useNum > 9e15) {
                   skipped.push(pid || "?");
+                  continue;
+                }
+                // Đảm bảo người chơi được tải vào RAM trước khi thao tác
+                if (snapshotStore && !(await snapshotStore.ensurePlayerLoaded(pid))) {
+                  skipped.push(pid);
                   continue;
                 }
                 const row = conn.execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'timed_charge'", [pid]).fetchone();
@@ -5084,9 +5091,15 @@ async function main() {
                 }
                 let st = {};
                 try { st = row ? JSON.parse(row[0] ?? row.data_json) : {}; } catch { st = {}; }
+                // Kiểm tra trạng thái reset lười
+                const resetPending = Math.trunc(Number(st.ClaimResetAt_use) || 0) < useEpoch;
                 // chỉ nâng lên, không bao giờ hạ tiến độ hiện có; hợp nhất cờ đã nhận
                 st.UseNum = Math.max(Math.trunc(Number(st.UseNum) || 0), useNum);
-                st.UseClaimed = [...new Set([...(Array.isArray(st.UseClaimed) ? st.UseClaimed : []), ...claimed])];
+                const baseClaimed = resetPending ? [] : (Array.isArray(st.UseClaimed) ? st.UseClaimed : []);
+                st.UseClaimed = [...new Set([...baseClaimed, ...claimed])];
+                if (resetPending) {
+                  st.ClaimResetAt_use = useEpoch;
+                }
                 conn.execute("INSERT INTO player_feature_state (player_id, feature, data_json) VALUES (?, 'timed_charge', ?) ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json", [pid, JSON.stringify(st)]);
                 updated += 1;
               }
@@ -5094,7 +5107,7 @@ async function main() {
                 action: "events.restore_use",
                 category: "events",
                 summary: `Khôi phục tiến độ Tích Tiêu cho ${updated} người chơi`,
-                detail: { updated, skipped: skipped.length },
+                detail: { updated, skipped: skipped.length, playerIds: rows.length <= 20 ? rows.map((r) => String(r?.playerId ?? "")) : undefined },
               });
               await flushWrites();
               return { status: 200, data: { ok: true, updated, skipped } };
