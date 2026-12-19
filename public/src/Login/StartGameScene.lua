@@ -131,8 +131,8 @@ self:addChild(btnEnterGame)
 
 -- Nút đăng xuất: quay về màn hình đăng nhập
 local btnLogout = ui.newButton({
-normalImage = "c_7.png",
-position = Adapter.AutoPos(568, 38),
+normalImage = "c_77.png",
+position = Adapter.AutoPos(728, 100),
 text = "Đăng xuất",
 fontSize = 22,
 textColor = ColorList.ccWhite,
@@ -152,7 +152,7 @@ pcall(function() IPlatform:getInstance():logout() end)
 game.replaceRootScene(require("Login.GameLoginScene").new(), "CCtransitionCrossFade", 0)
 end
 })
-btnLogout:setScale(Adapter.MinScale * 0.8)
+btnLogout:setScale(Adapter.MinScale * 0.85)
 self:addChild(btnLogout)
 
 performWithDelay(self, function()
