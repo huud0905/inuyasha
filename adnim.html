@@ -15386,13 +15386,15 @@
               player_id: s.player_id,
               equips,
               goods,
+              gem_min_level: Number(parsed?.gem_min_level) > 0 ? Number(parsed.gem_min_level) : undefined,
               reason: "Mua gói VIP trái luật / khai thác lỗi"
             }
           });
           const r = res.result || {};
           const lines = [
             ...(r.equips || []).map(e => "Trang bị " + e.model_id + ": " + e.removed + "/" + e.requested),
-            ...(r.goods || []).map(g => "Vật phẩm " + g.model_id + ": " + g.removed + "/" + g.requested)
+            ...(r.goods || []).map(g => "Vật phẩm " + g.model_id + ": " + g.removed + "/" + g.requested),
+            ...(r.gems ? [ "Ngọc cấp >= " + r.gems.min_level + ": đã thu hồi " + r.gems.removed ] : [])
           ];
           window.alert("Đã thu hồi của " + (r.player_name || s.player_name) + ":\n" + lines.join("\n"));
           toast("Đã thu hồi vật phẩm của " + (r.player_name || s.player_name));

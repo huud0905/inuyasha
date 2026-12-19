@@ -2627,7 +2627,17 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
     }
   }
 
-  if (equipsList.length === 0 && goodsList.length === 0) {
+  const gemMinRaw = payload.gem_min_level ?? payload.gemMinLevel;
+  const hasGemReq = gemMinRaw !== undefined && gemMinRaw !== null && gemMinRaw !== "";
+  let gemMinLevel = 0;
+  if (hasGemReq) {
+    gemMinLevel = Number(gemMinRaw);
+    if (!Number.isSafeInteger(gemMinLevel) || gemMinLevel < 1 || gemMinLevel > 99) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+  }
+
+  if (equipsList.length === 0 && goodsList.length === 0 && !hasGemReq) {
     throw new Error("Không có vật phẩm để thu hồi!");
   }
 
@@ -2729,6 +2739,61 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
     goodsResult.push({ model_id: modelId, requested, removed });
   }
 
+  let gemsResult = null;
+  if (hasGemReq) {
+    const gemsState = mp.loadSharedState(conn, pid, "gems", () => ({ GemInfo: [] }));
+    const gemInfo = Array.isArray(gemsState?.GemInfo) ? gemsState.GemInfo : [];
+    const removedIds = new Set();
+    const byModelMap = new Map();
+    let totalRemoved = 0;
+
+    const remainingGems = [];
+    for (const gem of gemInfo) {
+      const modelId = Number(gem?.ModelId);
+      const level = ((modelId % 100) + 100) % 100;
+      if (modelId >= 20000000 && modelId < 20010000 && level >= gemMinLevel) {
+        if (gem?.Id) {
+          removedIds.add(String(gem.Id));
+        }
+        const num = Math.max(1, Number(gem?.Num) || 1);
+        totalRemoved += num;
+        byModelMap.set(modelId, (byModelMap.get(modelId) || 0) + num);
+      } else {
+        remainingGems.push(gem);
+      }
+    }
+
+    if (removedIds.size > 0 || gemInfo.length !== remainingGems.length) {
+      gemsState.GemInfo = remainingGems;
+      mp.saveSharedState(conn, pid, "gems", gemsState);
+
+      const slotGemsState = mp.loadSharedState(conn, pid, "slot_gems", () => ({}));
+      let slotChanged = false;
+      if (slotGemsState && typeof slotGemsState === "object") {
+        for (const slotId of Object.keys(slotGemsState)) {
+          const list = slotGemsState[slotId];
+          if (Array.isArray(list)) {
+            for (let i = 0; i < list.length; i++) {
+              if (list[i] && removedIds.has(String(list[i].Id))) {
+                list[i] = { Id: "00000000-0000-0000-0000-000000000000", ModelId: 0 };
+                slotChanged = true;
+              }
+            }
+          }
+        }
+      }
+      if (slotChanged) {
+        mp.saveSharedState(conn, pid, "slot_gems", slotGemsState);
+      }
+    }
+
+    gemsResult = {
+      min_level: gemMinLevel,
+      removed: totalRemoved,
+      by_model: Array.from(byModelMap.entries()).map(([model_id, removed]) => ({ model_id, removed })),
+    };
+  }
+
   return {
     ok: true,
     player_id: pid,
@@ -2736,6 +2801,7 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
     reason: String(payload.reason || "").slice(0, 200),
     equips: equipsResult,
     goods: goodsResult,
+    gems: gemsResult,
   };
 }
 
