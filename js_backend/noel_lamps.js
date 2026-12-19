@@ -12,14 +12,20 @@ const MAX_COUNTER_TOTAL = 9e15;
 export const NOEL_LAMPS = [
   { Id: 1, key: "login", dailyId: 0, need: 8, name: "Đèn Đăng Nhập", desc: "Đăng nhập 8 ngày khác nhau" },
   { Id: 2, key: "battle", dailyId: 1, need: 120, name: "Đèn Ải Thường", desc: "Chiến đấu Ải Thường 120 lần" },
-  { Id: 3, key: "elite", dailyId: 2, need: 24, name: "Đèn Ải Tinh Anh", desc: "Chiến đấu Ải Tinh Anh 24 lần" },
-  { Id: 4, key: "grab", dailyId: 3, need: 30, name: "Đèn Đoạt Bảo", desc: "Đoạt Bảo 30 lần" },
+  { Id: 3, key: "elite", dailyId: 2, need: 20, name: "Đèn Ải Tinh Anh", desc: "Chiến đấu Ải Tinh Anh 20 lần" },
+  { Id: 4, key: "grab", dailyId: 3, need: 50, name: "Đèn Đoạt Bảo", desc: "Đoạt Bảo 50 lần" },
   { Id: 5, key: "duel", dailyId: 5, need: 35, name: "Đèn Quyết Đấu", desc: "Quyết Đấu 35 lần" },
   { Id: 6, key: "ggzj", dailyId: 9, need: 24, name: "Đèn Kho Vàng", desc: "Khiêu chiến Kho Vàng 24 lần" },
   { Id: 7, key: "boss", dailyId: 7, need: 20, name: "Đèn Yêu Vương", desc: "Khiêu chiến Yêu Vương 20 lần" },
   { Id: 8, key: "wish", dailyId: 16, need: 18, name: "Đèn Chiêu Tài", desc: "Chiêu Tài 18 lần" },
-  { Id: 9, key: "spend", dailyId: 23, need: 2400, name: "Đèn Kim Cương", desc: "Tiêu 2.400 Kim Cương" },
-  { Id: 10, key: "trader", dailyId: 26, need: 3, name: "Đèn Shop Giờ Vàng", desc: "Mua 3 lần ở Shop Giờ Vàng" },
+  { Id: 9, key: "spend", dailyId: 23, need: 15000, name: "Đèn Kim Cương", desc: "Tiêu 15.000 Kim Cương" },
+  { Id: 10, key: "trader", dailyId: 26, need: 5, name: "Đèn Shop Giờ Vàng", desc: "Mua ở Shop Giờ Vàng" },
+];
+
+export const NOEL_MILESTONES = [
+  { Id: 12, key: "moc3", need: 3, name: "Mốc 3 Đèn", desc: "Thắp sáng 3 đèn Noel" },
+  { Id: 13, key: "moc5", need: 5, name: "Mốc 5 Đèn", desc: "Thắp sáng 5 đèn Noel" },
+  { Id: 14, key: "moc7", need: 7, name: "Mốc 7 Đèn", desc: "Thắp sáng 7 đèn Noel" },
 ];
 
 const NOEL_TREE = {
@@ -46,16 +52,22 @@ function touchLoginDay(state, nowSec) {
 }
 
 function lampNeed(lamp, win) {
-  if (lamp.key === "login") {
+  if (lamp.key === "login" || lamp.key === "trader") {
     const eventDays = vnDay(win.end - 1) - vnDay(win.start) + 1;
     return Math.max(1, Math.min(lamp.need, eventDays - 3));
   }
   return lamp.need;
 }
 
-function lampDesc(lamp, need) {
+function lampDesc(lamp, need, boughtToday = false) {
   if (lamp.key === "login") {
     return `Đăng nhập ${need} ngày khác nhau`;
+  }
+  if (lamp.key === "trader") {
+    if (boughtToday) {
+      return `Mua ở Shop Giờ Vàng đủ ${need} ngày (hôm nay đã tính)`;
+    }
+    return `Mỗi ngày mua 1 lần ở Shop Giờ Vàng, đủ ${need} ngày`;
   }
   return lamp.desc;
 }
@@ -122,8 +134,14 @@ export function recordNoelProgress(conn, playerId, increments, nowSec = nowTs())
 
     for (const lamp of NOEL_LAMPS) {
       if (!(lamp.dailyId > 0)) continue;
-      const delta = Math.trunc(Number(increments.get(lamp.dailyId)));
+      let delta = Math.trunc(Number(increments.get(lamp.dailyId)));
       if (!Number.isFinite(delta) || delta <= 0) continue;
+      if (lamp.key === "trader") {
+        if (Number(state.TraderDay) === vnDay(nowSec)) continue;
+        delta = 1;
+        state.TraderDay = vnDay(nowSec);
+        changed = true;
+      }
       const cur = Math.max(0, Math.trunc(Number(state.Counters[lamp.key]) || 0));
       const cap = Math.min(MAX_COUNTER_TOTAL, lamp.need * 10);
       const next = Math.min(cap, Math.min(MAX_COUNTER_TOTAL, cur + delta));
@@ -148,6 +166,7 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
 
   const { state } = loadOrResetState(conn, playerId, win.start);
   const loginTouched = touchLoginDay(state, nowSec);
+  const boughtToday = Number(state.TraderDay) === vnDay(nowSec);
 
   const rewardMap = rewards && typeof rewards === "object" ? rewards : {};
   const claimedSet = new Set(state.Claimed.map((id) => Number(id)));
@@ -155,7 +174,7 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
 
   const tasks = NOEL_LAMPS.map((lamp) => {
     const need = lampNeed(lamp, win);
-    const desc = lampDesc(lamp, need);
+    const desc = lampDesc(lamp, need, boughtToday);
     const rawCounter = Math.max(0, Math.trunc(Number(state.Counters[lamp.key]) || 0));
     const doneNum = Math.min(need, rawCounter);
     if (doneNum >= need) {
@@ -192,6 +211,24 @@ export function buildNoelTaskList(conn, playerId, rewards, nowSec = nowTs()) {
     status: treeStatus,
     IfDraw: treeStatus === 2,
   });
+
+  for (const ms of NOEL_MILESTONES) {
+    const msDone = Math.min(ms.need, litCount);
+    const msStatus = claimedSet.has(ms.Id) ? 2 : (msDone >= ms.need ? 1 : 0);
+    tasks.push({
+      Id: ms.Id,
+      TaskType: ms.Id,
+      Noel: true,
+      Name: ms.name,
+      TasksDescription: ms.desc,
+      TasksReward: rewardMap[ms.key] || rewardMap[String(ms.Id)] || "1111,0,300",
+      ExpireTime: win.end,
+      CompleteComplete: ms.need,
+      DoneNum: msDone,
+      status: msStatus,
+      IfDraw: msStatus === 2,
+    });
+  }
 
   return { state, tasks, window: win, loginTouched };
 }

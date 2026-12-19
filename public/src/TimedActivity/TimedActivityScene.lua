@@ -402,7 +402,10 @@ function TimedActivityScene:setIndex(index)
     end
 
     if activity.openLayer then
-        self:addChild(require(activity.openLayer).new({}), 100)
+        -- Đang mở sẵn (vd. quay lại từ nút "Đi làm") thì không mở chồng thêm
+        if self.mOpenLayer and not tolua.isnull(self.mOpenLayer) and self.mOpenLayer:getParent() then return end
+        self.mOpenLayer = require(activity.openLayer).new({})
+        self:addChild(self.mOpenLayer, 100)
         return
     end
 

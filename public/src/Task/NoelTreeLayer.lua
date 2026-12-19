@@ -44,12 +44,29 @@ function NoelTreeLayer:ctor(params)
         end
     end))
 
-    self:runAction(cc.RepeatForever:create(
+    self:startLoops()
+end
+
+-- Bản web xoá action của màn bị che nên phải bật lại khi quay về
+function NoelTreeLayer:startLoops()
+    self:stopActionByTag(4701)
+    local action = cc.RepeatForever:create(
         cc.Sequence:create(
             cc.DelayTime:create(1),
             cc.CallFunc:create(function() self:onTimer() end)
         )
-    ))
+    )
+    action:setTag(4701)
+    self:runAction(action)
+
+    if self.mSnowflakes then
+        for _, flake in ipairs(self.mSnowflakes) do
+            if flake and not tolua.isnull(flake) and flake.inuFall then
+                flake:stopAllActions()
+                flake.inuFall()
+            end
+        end
+    end
 end
 
 function NoelTreeLayer:onEnterTransitionFinish()
@@ -83,13 +100,20 @@ function NoelTreeLayer:createUI(params)
         local r = 1.5 + math.random() * 1.5
         pcall(function() flake:drawDot(cc.p(0, 0), r, cc.c4f(1, 1, 1, 0.9)) end)
         local speed = 30 + math.random() * 50
-        local moveDown = cc.MoveBy:create(speed, cc.p(0, -bgSize.height - 20))
-        local resetPos = cc.CallFunc:create(function()
+
+        flake.inuFall = function()
             if not tolua.isnull(flake) then
-                flake:setPosition(math.random() * bgSize.width, bgSize.height + 10)
+                flake:setPosition(x, y)
+                local moveDown = cc.MoveBy:create(speed, cc.p(0, -bgSize.height - 20))
+                local resetPos = cc.CallFunc:create(function()
+                    if not tolua.isnull(flake) then
+                        flake:setPosition(math.random() * bgSize.width, bgSize.height + 10)
+                    end
+                end)
+                flake:runAction(cc.RepeatForever:create(cc.Sequence:create(moveDown, resetPos)))
             end
-        end)
-        flake:runAction(cc.RepeatForever:create(cc.Sequence:create(moveDown, resetPos)))
+        end
+        flake.inuFall()
         table_insert(self.mSnowflakes, flake)
     end
 
@@ -167,8 +191,16 @@ function NoelTreeLayer:refresh(tasks)
     -- Build right panel
     self:buildRightPanel(litCount)
 
+    self:refreshPlayerAttrs()
     -- Default selection
-    self:selectDefaultTask()
+    self:onTimer()
+    if self.mReturnTaskId then
+        self:selectTask(self.mReturnTaskId)
+        self.mReturnTaskId = nil
+        self:startLoops()
+    else
+        self:selectDefaultTask()
+    end
 end
 
 function NoelTreeLayer:buildTree(litCount)
@@ -222,6 +254,76 @@ function NoelTreeLayer:buildTree(litCount)
         local task = self.mTasks[i]
         if task then
             self:createLamp(treeNode, i, task, LAMP_POS[i])
+        end
+    end
+    self:buildMilestones(treeNode)
+end
+
+-- Hàng hộp quà dưới gốc cây: mốc 3/5/7 đèn và rương trang phục khi đủ 10 đèn
+function NoelTreeLayer:buildMilestones(treeNode)
+    self.mMilestoneNodes = {}
+
+    local milestones = {
+        {id = 12, x = 120},
+        {id = 13, x = 230},
+        {id = 14, x = 340},
+        {id = 11, x = 450},
+    }
+
+    local SCALE_X = 0.62 * (self.mArtScaleX or 1)
+    local SCALE_Y = 0.62
+
+    for _, item in ipairs(milestones) do
+        local task = self.mTasks[item.id]
+        if task then
+            local spriteName = (item.id == 11) and "dj_80006.png" or "dj_20074.png"
+            local sprite = ui.newSprite(spriteName)
+            sprite:setPosition(item.x, 62)
+            sprite:setScaleX(SCALE_X)
+            sprite:setScaleY(SCALE_Y)
+
+            if not task.done then
+                sprite:setOpacity(150)
+            end
+            if task.claimed then
+                sprite:setColor(cc.c3b(110, 110, 110))
+            end
+
+            treeNode:addChild(sprite, 3)
+            self.mMilestoneNodes[item.id] = sprite
+
+            local labelText = task.claimed and "Đã nhận" or (task.CompleteComplete .. " đèn")
+            local label = ui.newLabel({
+                text = labelText,
+                size = 18,
+                font = _FONT_PANGWA,
+                color = ColorList.ccGold,
+                needOutLine = true,
+                x = item.x,
+                y = 22,
+            })
+            label:setAnchorPoint(cc.p(0.5, 0.5))
+            treeNode:addChild(label, 4)
+
+            if task.claimable then
+                local bubble = ui.createBubble({position = cc.p(item.x + 26, 62 + 26)})
+                if bubble then
+                    bubble:setScale(0.7)
+                    treeNode:addChild(bubble, 5)
+                end
+            end
+
+            local touchWidget = ccui.Widget:create()
+            touchWidget:setTouchEnabled(true)
+            touchWidget:setContentSize(cc.size(84, 90))
+            touchWidget:setAnchorPoint(cc.p(0.5, 0.5))
+            touchWidget:setPosition(item.x, 52)
+            touchWidget:addTouchEventListener(function(sender, eventType)
+                if eventType == ccui.TouchEventType.ended then
+                    self:selectTask(item.id)
+                end
+            end)
+            treeNode:addChild(touchWidget, 6)
         end
     end
 end
@@ -388,6 +490,13 @@ function NoelTreeLayer:selectDefaultTask()
         local t = self.mTasks[i]
         if t and t.claimable then preferred = i; break end
     end
+    -- Check milestones 12, 13, 14 for claimable
+    if not preferred then
+        for _, id in ipairs({12, 13, 14}) do
+            local t = self.mTasks[id]
+            if t and t.claimable then preferred = id; break end
+        end
+    end
     -- Then tree if claimable
     if not preferred then
         local t11 = self.mTasks[11]
@@ -420,12 +529,7 @@ function NoelTreeLayer:updateRightPanel()
     end
     if not task then return end
 
-    local isTree = (task.Id == 11)
-    local allLampsDone = true
-    for i = 1, 10 do
-        local t = self.mTasks[i]
-        if t and not t.done then allLampsDone = false; break end
-    end
+    local isGift = (task.Id >= 11)
 
     -- Task name
     local nameLabel = ui.newLabel({
@@ -481,15 +585,12 @@ function NoelTreeLayer:updateRightPanel()
     -- Button text and state
     local btnText = ""
     local btnEnabled = true
-    if isTree then
-        if not allLampsDone then
-            btnText = "Chưa đủ đèn"
+    if isGift then
+        if task.claimed then
+            btnText = "Đã nhận"
             btnEnabled = false
         elseif task.claimable then
             btnText = "Nhận thưởng"
-        elseif task.claimed then
-            btnText = "Đã nhận"
-            btnEnabled = false
         else
             btnText = "Chưa đủ đèn"
             btnEnabled = false
@@ -514,6 +615,27 @@ function NoelTreeLayer:updateRightPanel()
     self:highlightSelection()
 end
 
+local LAMP_MODULES = { [2]=ModuleSub.eBattleNormal, [3]=ModuleSub.eBattleElite, [4]=ModuleSub.eChallengeGrab, [5]=ModuleSub.eChallengeArena, [6]=ModuleSub.eChallengeGGZJ, [7]=ModuleSub.eBattleBoss, [8]=ModuleSub.eLuckySymbol, [9]=ModuleSub.eStoreProps, [10]=ModuleSub.eTrader }
+function NoelTreeLayer:jumpToTask(task)
+    local moduleId = LAMP_MODULES[task.Id]
+    if not moduleId then
+        ui.showFlashView({parent = self, text = "Nhiệm vụ: " .. tostring(task.TasksDescription or "")})
+        return
+    end
+    ShowSubModule({
+        subModuleId = moduleId,
+        callBack = function()
+            if tolua.isnull(self) then
+                game.replaceRootScene(require("TimedActivity.TimedActivityScene").new({moduleID = ModuleSub.eTimedCriticalTasks}), "CCtransitionCrossFade", 0.3)
+                return true
+            else
+                self.mReturnTaskId = task.Id -- quay lại đúng đèn vừa chọn
+                self:requestTaskInfo()
+            end
+        end
+    })
+end
+
 function NoelTreeLayer:onActionButton()
     local task = nil
     for _, v in ipairs(self.mTasks) do
@@ -521,20 +643,15 @@ function NoelTreeLayer:onActionButton()
     end
     if not task then return end
 
-    local isTree = (task.Id == 11)
-    local allLampsDone = true
-    for i = 1, 10 do
-        local t = self.mTasks[i]
-        if t and not t.done then allLampsDone = false; break end
-    end
+    local isGift = (task.Id >= 11)
 
-    if isTree then
-        if not allLampsDone then
-            ui.showFlashView({parent = self, text = "Chưa đủ đèn để nhận thưởng cây!"})
-            return
-        end
+    if isGift then
         if task.claimable then
             self:requestReward(task.TaskType)
+        elseif task.claimed then
+            ui.showFlashView({parent = self, text = "Đã nhận thưởng"})
+        else
+            ui.showFlashView({parent = self, text = "Chưa đủ đèn để nhận quà này!"})
         end
         return
     end
@@ -544,8 +661,7 @@ function NoelTreeLayer:onActionButton()
     elseif task.claimed then
         ui.showFlashView({parent = self, text = "Đã nhận thưởng"})
     else
-        -- Chua co man hinh dich chuyen cho tung den: nhac lai yeu cau
-        ui.showFlashView({parent = self, text = "Nhiệm vụ: " .. tostring(task.TasksDescription or "")})
+        self:jumpToTask(task)
     end
 end
 
