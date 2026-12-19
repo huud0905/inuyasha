@@ -658,7 +658,27 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
       [player_id, ch_id]
     );
     const chFirstNode = ch_id * 100 + 11;
-    if (!chRow || node_id !== chFirstNode) {
+    let predCleared = false;
+    for (const predId of [node_id - 1, getChapterLastNodeId(ch_id - 1)]) {
+      if (!Number.isFinite(predId) || predId <= 0 || getNextStoryNodeId(predId) !== node_id) continue;
+      const predRow = queryOne(
+        conn,
+        "SELECT flag FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+        [player_id, predId]
+      );
+      if (predRow && Number(predRow.flag) >= 2) {
+        predCleared = true;
+        break;
+      }
+    }
+    if (predCleared && !chRow) {
+      runExec(
+        conn,
+        "INSERT INTO player_chapters (player_id, chapter_id, star_count) VALUES (?, ?, 0) ON CONFLICT(player_id, chapter_id) DO NOTHING",
+        [player_id, ch_id]
+      );
+    }
+    if (!predCleared && (!chRow || node_id !== chFirstNode)) {
       return formatRpcResponse({}, null, -1, "Ải này chưa được mở khóa trên máy chủ. Hãy thoát game rồi vào lại!");
     }
   }

@@ -2765,6 +2765,34 @@ export function repairPlayerBattleProgress(conn, playerId) {
     });
   }
 
+  // Every cleared node must leave its successor unlocked (flag >= 1); heals players whose unlock write was lost.
+  for (const [nodeId, info] of Array.from(nodeMap.entries())) {
+    if (info.flag !== 2) continue;
+    const nxtId = getNextStoryNodeId(nodeId);
+    const nxtRow = nxtId !== null ? getStoryNodeRow(nxtId) : null;
+    if (nxtId === null || !nxtRow) continue;
+    const nxtCh = Math.trunc(Number(nxtRow.chapterModelID));
+    const nxtInfo = nodeMap.get(nxtId);
+    if (!nxtInfo || nxtInfo.flag < 1) {
+      cur.execute(
+        "INSERT INTO player_battle_nodes (player_id, mode, chapter_id, node_id, flag) VALUES (?, 'battle', ?, ?, 1) ON CONFLICT(player_id, mode, chapter_id, node_id) DO UPDATE SET flag = MAX(flag, 1)",
+        [playerId, nxtCh, nxtId]
+      );
+      nodeMap.set(nxtId, {
+        chapter_id: nxtCh,
+        flag: Math.max(1, nxtInfo ? nxtInfo.flag : 0),
+        star_count: nxtInfo ? nxtInfo.star_count : 0,
+      });
+    }
+    if (!chapterMap.has(nxtCh)) {
+      cur.execute(
+        "INSERT INTO player_chapters (player_id, chapter_id) VALUES (?, ?) ON CONFLICT(player_id, chapter_id) DO NOTHING",
+        [playerId, nxtCh]
+      );
+      chapterMap.set(nxtCh, { if_pass: 0, star_count: 0 });
+    }
+  }
+
   for (const [nodeId, info] of Array.from(nodeMap.entries())) {
     const nodeRow = getStoryNodeRow(nodeId);
     if (info.flag !== 2 || !nodeRow) continue;
