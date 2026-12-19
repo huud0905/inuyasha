@@ -887,6 +887,42 @@ function _handle_teambattle_fight(conn, player_id, method, args, ctx) {
     return null;
 }
 
+function _teambattle_hold_cfg() {
+    const c = Object.values((loadCfg("TeambattleConfig.json") || {}).items || {})[0] || {};
+    return {
+        maxHoldTime: Math.max(1800, Number(c.maxHoldTime) || 43200),
+        cd: Math.max(60, Number(c.perHoldRewardCD) || 1800),
+    };
+}
+
+function _teambattle_hold_rolls(slot) {
+    const { maxHoldTime, cd } = _teambattle_hold_cfg();
+    const dur = Math.min(maxHoldTime, Math.max(0, (Number(slot?.EndTime) || 0) - (Number(slot?.StartTime) || 0)));
+    return Math.max(1, Math.floor(dur / cd));
+}
+
+function _teambattle_hold_rewards(node_id, rolls) {
+    const rows = Object.values((loadCfg("TeambattleHoldDropoddsRelation.json") || {}).items || {})
+        .filter((r) => Number(r.nodeModelID) === Number(node_id));
+    if (rows.length === 0) {
+        return [{
+            PlayerAttr: [
+                { ResourceTypeSub: 1112, Num: 10000 },
+                { ResourceTypeSub: 1111, Num: 10 },
+                { ResourceTypeSub: 1116, Num: 5 },
+            ],
+        }];
+    }
+    const maxOdds = Math.max(...rows.map((r) => Number(r.oddsMax) || 0), 1);
+    const counts = new Map();
+    for (let i = 0; i < rolls; i++) {
+        const roll = 1 + Math.floor(Math.random() * maxOdds);
+        const row = rows.find((r) => roll >= Number(r.oddsMin) && roll <= Number(r.oddsMax));
+        if (row) counts.set(row.dropResource, (counts.get(row.dropResource) || 0) + 1);
+    }
+    return [...counts].map(([res, n]) => parse_resource_str_to_reward(res, n));
+}
+
 function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
     const state = load_feature_state(conn, player_id, "teambattle", _default_teambattle_state);
     if (_teambattle_daily_reset(state)) save_feature_state(conn, player_id, "teambattle", state);
@@ -903,12 +939,12 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
             HeroId: "",
             HeroModelId: 12010001,
             StartTime: nowTs(),
-            EndTime: nowTs() + 3600,
+            EndTime: nowTs() + _teambattle_hold_cfg().maxHoldTime,
             Status: 1,
             FirstRewardDrawn: 0,
         };
         const hero_mid = Number(slot.HeroModelId || 12010001);
-        const hold_end = Number(slot.EndTime || (nowTs() + 3600));
+        const hold_end = Number(slot.EndTime || (nowTs() + _teambattle_hold_cfg().maxHoldTime));
         return ok({
             HoldInfo: {
                 HoldId: Number(slot.HoldId || node_id),
@@ -945,7 +981,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
         }
 
         const now_ts = nowTs();
-        const end_ts = now_ts + 3600;
+        const end_ts = now_ts + _teambattle_hold_cfg().maxHoldTime;
         const slot = find_hold(hold_id);
         if (!_build_teambattle_nodes(state).some((node) => node.NodeModelID === hold_id) ||
             !state.FightInfo.PassNodeIds.some((id) => Number(id) === hold_id)) {
@@ -1043,13 +1079,8 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
             }
         }
         save_feature_state(conn, player_id, "teambattle", state);
-        const reward_groups = [{
-            PlayerAttr: [
-                { ResourceTypeSub: 1112, Num: 10000 },
-                { ResourceTypeSub: 1111, Num: 10 },
-                { ResourceTypeSub: 1116, Num: 5 },
-            ],
-        }];
+        const rolls = method === "drawfirstreward" ? 1 : _teambattle_hold_rolls(slot);
+        const reward_groups = _teambattle_hold_rewards(hold_id, rolls);
         const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
         return ok({
             HoldId: hold_id,
