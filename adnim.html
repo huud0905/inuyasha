@@ -7103,6 +7103,7 @@
           <button class="btn btn-sm btn-primary" id="btn-ps-open-changeemail" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mail"/></svg> Đổi Email</button>
           <button class="btn btn-sm btn-primary" id="btn-ps-open-resetpw" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-key"/></svg> Đặt Lại Mật Khẩu</button>
           <button class="btn btn-sm btn-gold" id="btn-ps-open-vip" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-crown"/></svg> Nâng VIP</button>
+          <button class="btn btn-sm btn-danger" id="btn-ps-revoke" type="button">Thu Hồi VP</button>
           <button class="btn btn-sm btn-danger" id="btn-ps-open-delete" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"/></svg> Xóa Người Chơi</button>
         </div>
         <button class="btn btn-sm" id="btn-ps-done" type="button">Đóng</button>
@@ -7646,7 +7647,7 @@
         const queryParams = qIdx >= 0 ? new URLSearchParams(pStr.slice(qIdx + 1)) : null;
 
         // Player-specific route (ignore action verbs like player/vip, player/ban, player/summary, etc.)
-        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "change-email", "update"]);
+        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "change-email", "update", "revoke-items"]);
         const pidMatch = pathOnly.match(/^players?\/([^/]+)$/i);
         const pathPid = pidMatch && !RESERVED_PLAYER_VERBS.has(pidMatch[1].toLowerCase()) ? pidMatch[1] : "";
         const rawTarget = typeof body?.target === "string" ? body.target.trim() : "";
@@ -15360,6 +15361,42 @@
         const s = summaryCurrentPlayer;
         closePlayerSummaryModal();
         openVipModal(s.player_id, s.player_name, s.vip);
+      });
+      $("btn-ps-revoke")?.addEventListener("click", () => {
+        if (!summaryCurrentPlayer) return;
+        const s = summaryCurrentPlayer;
+        const defaultJson = JSON.stringify({ equips: [{ model_id: 13010804, count: 1 }, { model_id: 13040804, count: 1 }, { model_id: 13020804, count: 1 }], goods: [{ model_id: 16050079, count: 4 }, { model_id: 16061117, count: 20 }, { model_id: 16050065, count: 20000 }] });
+        const raw = window.prompt("Nhập JSON vật phẩm cần thu hồi của " + s.player_name + " (equips: trang bị theo model_id, goods: vật phẩm theo model_id):", defaultJson);
+        if (raw === null) return;
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          toast("JSON không hợp lệ!", "err");
+          return;
+        }
+        const equips = Array.isArray(parsed?.equips) ? parsed.equips : [];
+        const goods = Array.isArray(parsed?.goods) ? parsed.goods : [];
+        if (!window.confirm("Thu hồi vĩnh viễn các vật phẩm này khỏi " + s.player_name + " (" + s.player_id + ")? Không thể hoàn tác.")) return;
+        const btn = $("btn-ps-revoke");
+        withBusyButton(btn, "Đang thu hồi...", async () => {
+          const res = await api("player/revoke-items", {
+            method: "POST",
+            body: {
+              player_id: s.player_id,
+              equips,
+              goods,
+              reason: "Mua gói VIP trái luật / khai thác lỗi"
+            }
+          });
+          const r = res.result || {};
+          const lines = [
+            ...(r.equips || []).map(e => "Trang bị " + e.model_id + ": " + e.removed + "/" + e.requested),
+            ...(r.goods || []).map(g => "Vật phẩm " + g.model_id + ": " + g.removed + "/" + g.requested)
+          ];
+          window.alert("Đã thu hồi của " + (r.player_name || s.player_name) + ":\n" + lines.join("\n"));
+          toast("Đã thu hồi vật phẩm của " + (r.player_name || s.player_name));
+        }, { errPrefix: "Lỗi thu hồi: " });
       });
       $("btn-ps-open-delete")?.addEventListener("click", () => {
         if (!summaryCurrentPlayer) return;
