@@ -579,7 +579,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
 
     if (info.FightCount < 1 && node.Flag !== 0 && info.LastFight && info.LastFight.NodeId === nodeId &&
         Math.floor(Date.now() / 1000) - Number(info.LastFight.At || 0) <= 120) {
-        return ok(info.LastFight.Value);
+        return ok({ ...info.LastFight.Value, Replay: true }); // Trả về Replay: true để bộ đếm tiến trình bỏ qua đánh lại ngắn hạn
     }
 
     if (info.FightCount < 1 || node.Flag === 0) return err("Elite fight unavailable");
@@ -605,7 +605,26 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     } else if (node.Flag >= 2 && index + 1 === nodes.length && nodeId < apk_full_parity_engine.EL_MAX) {
         nodes.push({ NodeModelId: nodeId + 1, Flag: 1, CanDraw: "False" });
     }
-    const eliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
+    // Tối đa 2 x lượt miễn phí/ngày được rơi KC: chặn mua Lệnh Tinh Anh bằng vàng để cày KC
+    const vnDay = Math.floor(vnNow / 86400);
+    if (info.KcDay !== vnDay) { info.KcDay = vnDay; info.KcFights = 0; }
+    const eliteCfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
+    const maxEliteFree = 2 * _round32g_int(eliteCfg.maxFightNum, 3);
+    let rawEliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
+    let eliteRewards = rawEliteRewards;
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    const has1111 = rawEliteRewards.some(group => Array.isArray(group.PlayerAttr) && group.PlayerAttr.some(attr => Number(attr.ResourceTypeSub) === 1111));
+    if (!isUnlimited && info.KcFights >= maxEliteFree && has1111) {
+        eliteRewards = rawEliteRewards.map(group => {
+            if (!Array.isArray(group.PlayerAttr)) return group;
+            const filteredAttrs = group.PlayerAttr.filter(attr => Number(attr.ResourceTypeSub) !== 1111);
+            if (filteredAttrs.length === group.PlayerAttr.length) return group;
+            const copy = { ...group, PlayerAttr: filteredAttrs };
+            return copy;
+        }).filter(group => Object.values(group).some(v => !Array.isArray(v) || v.length > 0));
+    } else if (!isUnlimited && has1111) {
+        info.KcFights = _round32g_int(info.KcFights, 0) + 1;
+    }
     const eliteValue = { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 };
     info.LastFight = {
         NodeId: nodeId,

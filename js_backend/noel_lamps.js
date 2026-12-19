@@ -18,7 +18,7 @@ export const NOEL_LAMPS = [
   { Id: 6, key: "ggzj", dailyId: 9, need: 24, name: "Đèn Kho Vàng", desc: "Khiêu chiến Kho Vàng 24 lần" },
   { Id: 7, key: "boss", dailyId: 7, need: 20, name: "Đèn Yêu Vương", desc: "Khiêu chiến Yêu Vương 20 lần" },
   { Id: 8, key: "wish", dailyId: 16, need: 18, name: "Đèn Chiêu Tài", desc: "Chiêu Tài 18 lần" },
-  { Id: 9, key: "spend", dailyId: 23, need: 15000, name: "Đèn Kim Cương", desc: "Tiêu 15.000 Kim Cương" },
+  { Id: 9, key: "spend", dailyId: 23, need: 50000, name: "Đèn Kim Cương", desc: "Tiêu 50.000 Kim Cương" },
   { Id: 10, key: "trader", dailyId: 26, need: 5, name: "Đèn Shop Giờ Vàng", desc: "Mua ở Shop Giờ Vàng" },
 ];
 
