@@ -2591,6 +2591,154 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   };
 }
 
+export function revokePlayerItemsAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  if (!pid) {
+    throw new Error("Thiếu player_id!");
+  }
+  if (mp.isBotPlayerId(pid)) {
+    throw new Error("Không thể thao tác trên tài khoản bot!");
+  }
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) {
+    throw new Error("Không tìm thấy người chơi!");
+  }
+
+  const equipsList = Array.isArray(payload.equips) ? payload.equips : [];
+  const goodsList = Array.isArray(payload.goods) ? payload.goods : [];
+
+  if (equipsList.length > 50 || goodsList.length > 50) {
+    throw new Error("Danh sách thu hồi không hợp lệ!");
+  }
+
+  for (const item of equipsList) {
+    const modelId = Number(item?.model_id);
+    const count = Number(item?.count);
+    if (!Number.isSafeInteger(modelId) || modelId <= 0 || !Number.isSafeInteger(count) || count <= 0 || count > 1e12) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+  }
+
+  for (const item of goodsList) {
+    const modelId = Number(item?.model_id);
+    const count = Number(item?.count);
+    if (!Number.isSafeInteger(modelId) || modelId <= 0 || !Number.isSafeInteger(count) || count <= 0 || count > 1e12) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+  }
+
+  if (equipsList.length === 0 && goodsList.length === 0) {
+    throw new Error("Không có vật phẩm để thu hồi!");
+  }
+
+  const equipCols = ["weapon_id", "helmet_id", "clothes_id", "necklace_id", "book_id", "horse_id"];
+  const equipsResult = [];
+
+  for (const item of equipsList) {
+    const modelId = Number(item.model_id);
+    const requested = Number(item.count);
+    let remaining = requested;
+    let removed = 0;
+
+    const slotRows = conn.execute(
+      "SELECT weapon_id, helmet_id, clothes_id, necklace_id, book_id, horse_id FROM player_slots WHERE player_id = ?",
+      [pid]
+    ).fetchall() || [];
+    const equippedSet = new Set();
+    for (const sRow of slotRows) {
+      for (const col of equipCols) {
+        const val = String(sRow[col] || "").trim();
+        if (val) equippedSet.add(val);
+      }
+    }
+
+    const equipRows = conn.execute(
+      "SELECT id, lv, step, stack_num FROM player_equips WHERE player_id = ? AND equip_model_id = ?",
+      [pid, modelId]
+    ).fetchall() || [];
+
+    equipRows.sort((a, b) => {
+      const aEq = equippedSet.has(String(a.id)) ? 1 : 0;
+      const bEq = equippedSet.has(String(b.id)) ? 1 : 0;
+      if (aEq !== bEq) return bEq - aEq;
+      const aLv = mp.safeInt(a.lv, 0);
+      const bLv = mp.safeInt(b.lv, 0);
+      if (aLv !== bLv) return bLv - aLv;
+      return String(a.id).localeCompare(String(b.id));
+    });
+
+    for (const row of equipRows) {
+      if (remaining <= 0) break;
+      const rowId = String(row.id);
+      const isEquipped = equippedSet.has(rowId);
+      const stack = Math.max(1, mp.safeInt(row.stack_num, 1));
+      const take = Math.min(stack, remaining);
+
+      if (isEquipped) {
+        for (const col of equipCols) {
+          conn.execute(`UPDATE player_slots SET ${col} = '' WHERE player_id = ? AND ${col} = ?`, [pid, rowId]);
+        }
+        conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [rowId, pid]);
+      } else if (take >= stack) {
+        conn.execute("DELETE FROM player_equips WHERE id = ? AND player_id = ?", [rowId, pid]);
+      } else {
+        conn.execute("UPDATE player_equips SET stack_num = stack_num - ? WHERE id = ? AND player_id = ?", [take, rowId, pid]);
+      }
+
+      removed += take;
+      remaining -= take;
+    }
+
+    equipsResult.push({ model_id: modelId, requested, removed });
+  }
+
+  const goodsResult = [];
+  for (const item of goodsList) {
+    const modelId = Number(item.model_id);
+    const requested = Number(item.count);
+    let remaining = requested;
+    let removed = 0;
+
+    const goodsRows = conn.execute(
+      "SELECT category, num FROM player_goods WHERE player_id = ? AND goods_model_id = ? AND num > 0 ORDER BY num DESC",
+      [pid, modelId]
+    ).fetchall() || [];
+
+    for (const row of goodsRows) {
+      if (remaining <= 0) break;
+      const currentNum = mp.safeInt(row.num, 0);
+      if (currentNum <= 0) continue;
+      const take = Math.min(currentNum, remaining);
+
+      if (take >= currentNum) {
+        conn.execute(
+          "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+          [pid, row.category, modelId]
+        );
+      } else {
+        conn.execute(
+          "UPDATE player_goods SET num = num - ? WHERE player_id = ? AND category = ? AND goods_model_id = ?",
+          [take, pid, row.category, modelId]
+        );
+      }
+
+      removed += take;
+      remaining -= take;
+    }
+
+    goodsResult.push({ model_id: modelId, requested, removed });
+  }
+
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: String(pRow.player_name || pid),
+    reason: String(payload.reason || "").slice(0, 200),
+    equips: equipsResult,
+    goods: goodsResult,
+  };
+}
+
 // Restore a missing `accounts` row for an orphaned player (account row lost, characters intact).
 // Creates account_id (taken from the player) with the given login email and a random password;
 // admin then uses "Đặt Lại Mật Khẩu" to set a real password for the player.
