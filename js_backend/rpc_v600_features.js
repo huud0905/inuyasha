@@ -215,7 +215,7 @@ function wfNiceSpendErr(msg) {
 }
 
 // Chuỗi tài nguyên đã tiêu khi kích hoạt các Thiên Phú (mỗi cấp trừ đúng perUseStr của nó).
-export function petTalentRefundString(talents) {
+export function petTalentRefundString(talents, petModelId = 0) {
   const models = getLuaItems("PetTalTreeModel.lua");
   const totals = new Map();
   for (const t of talents || []) {
@@ -228,6 +228,21 @@ export function petTalentRefundString(talents) {
       if (!(count > 0) || !(sub > 0)) continue;
       const key = `${sub},${model}`;
       totals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (totals.get(key) || 0) + count * levels));
+    }
+  }
+  if (petModelId > 0) {
+    let fragSum = 0;
+    for (const t of talents || []) {
+      fragSum += Math.max(0, toInt(t.FragSpent, 0));
+    }
+    if (fragSum > 0) {
+      const petModels = getLuaItems("PetModel.lua");
+      const pm = petModels[String(petModelId)];
+      const debrisId = toInt(String(pm?.rebornOutput || "").split(",")[1], 0);
+      if (debrisId > 0) {
+        const key = `1507,${debrisId}`;
+        totals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (totals.get(key) || 0) + fragSum));
+      }
     }
   }
   return Array.from(totals, ([k, n]) => `${k},${n}`).join("||");
@@ -729,6 +744,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     if (tal && maxTalNum > 0 && toInt(tal.TalentNum, 0) >= maxTalNum) {
       return err("Thiên Phú này đã đạt cấp tối đa");
     }
+    let fragCount = 0;
     let useStr = String(talRow?.perUseStr || "1605,16050096,50||1112,0,10000");
     if (toInt(talRow?.valueLv, 0) > 3) {
       const petModels = getLuaItems("PetModel.lua");
@@ -744,6 +760,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
           const count = toInt(expList[idx], 0);
           if (count > 0) {
             useStr += `||1507,${debrisModelId},${count}`;
+            fragCount = count;
           }
         }
       }
@@ -760,6 +777,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       tal = { TalentID: talId, TalentName: String(talRow?.name || `Talent_${talId}`), TalentNum: 1 };
       pet.TalentInfoList.push(tal);
     }
+    if (tal && fragCount > 0) tal.FragSpent = toInt(tal.FragSpent, 0) + fragCount;
     pet.TotalNum = Math.max(toInt(pet.TotalNum, 0), pet.TalentInfoList.reduce((s, t) => s + toInt(t.TalentNum, 0), 0));
     pet.CanUseTalNum = Math.max(0, toInt(pet.CanUseTalNum, 1) - 1);
     pet.Layer = Math.max(toInt(pet.Layer, 0), toInt(talRow?.layer, 0), pet.TalentInfoList.length);
@@ -821,6 +839,19 @@ function handlePet2(conn, playerId, method, data, ctx) {
         if (!(count > 0) || !(sub > 0)) continue;
         const key = `${sub},${model}`;
         refundTotals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (refundTotals.get(key) || 0) + count * levels));
+      }
+    }
+    // Refund pet talent fragments (ResourceTypeSub 1507) actually paid via FragSpent
+    let resetFragSum = 0;
+    for (const t of (talentsBeforeReset || [])) {
+      resetFragSum += Math.max(0, toInt(t.FragSpent, 0));
+    }
+    if (resetFragSum > 0 && pm && pm.rebornOutput && String(pm.rebornOutput) !== "0") {
+      const parts = String(pm.rebornOutput).split(",");
+      const debrisModelId = toInt(parts[1], 0);
+      if (debrisModelId > 0) {
+        const key = `1507,${debrisModelId}`;
+        refundTotals.set(key, Math.min(Number.MAX_SAFE_INTEGER, (refundTotals.get(key) || 0) + resetFragSum));
       }
     }
     const reward = { PlayerAttr: [], Goods: [] };
@@ -995,7 +1026,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       let talentGold = 0;
       const talentGoods = [];
       if (usedTal > 0) {
-        for (const part of petTalentRefundString(pet.TalentInfoList).split("||")) {
+        for (const part of petTalentRefundString(pet.TalentInfoList, pet.ModelId).split("||")) {
           const [sub, model, count] = part.split(",").map((x) => toInt(x, 0));
           if (!(count > 0)) continue;
           if (sub === 1112) talentGold += count;

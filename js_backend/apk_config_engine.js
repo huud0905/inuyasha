@@ -2236,7 +2236,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   // Trùng sinh xóa Thiên Phú: hoàn đúng Nội Đan + vàng đã tiêu khi kích hoạt (như Tẩy Thiên Phú).
   if (petHooks.talentRefund && Array.isArray(pet.TalentInfoList) && pet.TalentInfoList.length > 0) {
     try {
-      const talentStr = petHooks.talentRefund(pet.TalentInfoList);
+      const talentStr = petHooks.talentRefund(pet.TalentInfoList, pet.ModelId);
       if (talentStr) merge_reward_dict(reward, parse_resource_str(talentStr));
     } catch {
       // Lỗi tính hoàn Thiên Phú không chặn trùng sinh.
