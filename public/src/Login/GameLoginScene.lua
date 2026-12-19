@@ -254,13 +254,27 @@ end
 --Account Name textField
 self.mEmailEditBox = ui.newEditBox({
 image = "c_71.png",
-size = cc.size(295, 50),
+size = cc.size(240, 50),
 fontColor = ColorList.ccBlack,
 })
-self.mEmailEditBox:setPosition(cc.p(w * 0.60, h * 0.66))
+self.mEmailEditBox:setPosition(cc.p(w * 0.60 - 27.5, h * 0.66))
 self.mEmailEditBox:setPlaceHolder(TR("请输入邮件地址"))
 self.mEmailEditBox:registerScriptEditBoxHandler(onNameEditBoxTextEventHandle)
 panel:addChild(self.mEmailEditBox)
+
+self.mBtnSavedAccounts = ui.newButton({
+normalImage = "c_71.png",
+size = cc.size(50, 50),
+position = cc.p(w * 0.60 + 122.5, h * 0.66),
+clickAction = function()
+    self:showSavedAccounts()
+end,
+})
+local savedArrow = ui.newSprite("c_32.png")
+savedArrow:setPosition(cc.p(25, 25))
+savedArrow:setRotation(90)
+self.mBtnSavedAccounts:addChild(savedArrow)
+panel:addChild(self.mBtnSavedAccounts)
 
 local lblPswTitle = ui.newLabel({
 text = TR("密码:"),
@@ -353,6 +367,30 @@ end,
 })
 self.mBtnRetrievePsw:setScale(0.88)
 panel:addChild(self.mBtnRetrievePsw)
+
+local rememberCheckbox = ui.newCheckBox({
+normalImage = "c_48.png",
+selectedImage = "c_48.png",
+crossNormal = "c_47.png",
+disabledImage = "c_48.png",
+crossDisabled = "c_47.png",
+tapHandler = function(sender, event)
+    LocalData:setRememberAccount(event == "selected")
+end,
+})
+rememberCheckbox:setScale(0.42)
+rememberCheckbox:setPosition(cc.p(w * 0.165, h * 0.40))
+rememberCheckbox:setSelected(LocalData:isRememberAccount())
+panel:addChild(rememberCheckbox)
+
+local rememberLabel = ui.newLabel({
+text = TR("Ghi nhớ tài khoản"),
+size = 18,
+color = ColorList.ccBlack,
+})
+rememberLabel:setAnchorPoint(cc.p(0, 0.5))
+rememberLabel:setPosition(cc.p(w * 0.205, h * 0.40))
+panel:addChild(rememberLabel)
 
 -- 3 khung Cài Đặt / Tải Game (iOS, Android APK, Windows EXE) nằm cùng lớp (loginPanel) bên phải khung Đăng Nhập
 if isWebHost then
@@ -591,6 +629,117 @@ elseif manageCenter == releaseManageCenter then
 self.mBtnTestManageCenter:setHighlighted(false)
 self.mBtnManageCenter:setHighlighted(true)
 end
+end
+
+function GameLoginScene:showSavedAccounts()
+    local list = LocalData:getSavedAccounts()
+    if #list == 0 then
+        ui.showFlashView({parent = self, image = nil, text = "Chưa có tài khoản nào được lưu"})
+        return
+    end
+    if self.mSavedAccountsLayer then
+        return
+    end
+    self.mEmailEditBox:setVisible(false)
+    self.mPswEditBox:setVisible(false)
+
+    local layer = require("Common.ModalColorLayer").new({
+        color4B = cc.c4b(0, 0, 0, 150),
+        title = "Chọn Tài Khoản",
+        bgImage = "c_43.png",
+        closeBtnImage = "c_15.png",
+        onCloseCallback = function()
+            self:hideSavedAccounts()
+        end,
+    })
+    self:addChild(layer, 10)
+    self.mSavedAccountsLayer = layer
+
+    local panel = layer.mBgSprite
+    -- c_43 (573x558) có viền trong suốt: phần giấy nằm ở x 45..528, y 65..442
+    local listW, listH = 450, 350
+
+    local listView = ccui.ListView:create()
+    listView:setDirection(ccui.ScrollViewDir.vertical)
+    listView:setBounceEnabled(true)
+    listView:setContentSize(cc.size(listW, listH))
+    listView:setPosition(cc.p(62, 82))
+    listView:setItemsMargin(6)
+    panel:addChild(listView)
+
+    for _, v in ipairs(list) do
+        local item = ccui.Layout:create()
+        item:setContentSize(cc.size(listW, 54))
+
+        local displayAccount = v.account
+        if string.len(displayAccount) > 30 then
+            displayAccount = string.sub(displayAccount, 1, 30) .. "..."
+        end
+
+        local btnItem = ui.newButton({
+            normalImage = "c_71.png",
+            size = cc.size(listW - 64, 52),
+            position = cc.p((listW - 64) * 0.5, 27),
+            text = displayAccount,
+            fontSize = 20,
+            textColor = ColorList.ccBlack,
+            needOutLine = false,
+            needShadow = false,
+            clickAction = function()
+                self:hideSavedAccounts()
+                self.mEmailEditBox:setText(v.account)
+                self.mPswEditBox:setText(v.verify)
+                self.mPasswardChange = false
+                self.mLoginInfo = {account = v.account, verify = v.verify}
+                self:requestAccountLogin({account = v.account, verify = v.verify})
+            end,
+        })
+        if type(btnItem.setCapInsets) == "function" then
+            btnItem:setCapInsets(cc.rect(15, 15, 5, 5))
+        end
+        item:addChild(btnItem)
+
+        local btnDel = ui.newButton({
+            normalImage = "c_15.png",
+            position = cc.p(listW - 30, 27),
+            clickAction = function()
+                local accToRemove = v.account
+                LocalData:removeSavedAccount(accToRemove)
+                local currentEmail = self.mEmailEditBox:getText()
+                if currentEmail ~= "" and string.lower(currentEmail) == string.lower(accToRemove) then
+                    self.mEmailEditBox:setText("")
+                    self.mPswEditBox:setText("")
+                    self.mLoginInfo = {}
+                end
+                self:hideSavedAccounts()
+                if #LocalData:getSavedAccounts() > 0 then
+                    self:showSavedAccounts()
+                end
+            end,
+        })
+        btnDel:setScale(0.5)
+        item:addChild(btnDel)
+
+        listView:pushBackCustomItem(item)
+    end
+end
+
+function GameLoginScene:hideSavedAccounts()
+    if self.mSavedAccountsLayer then
+        local layer = self.mSavedAccountsLayer
+        self.mSavedAccountsLayer = nil
+        layer:setVisible(false)
+        self:runAction(cc.Sequence:create({
+            cc.DelayTime:create(0),
+            cc.CallFunc:create(function()
+                if not tolua.isnull(layer) then
+                    layer:removeFromParent()
+                end
+            end),
+        }))
+        self.mEmailEditBox:setVisible(true)
+        self.mPswEditBox:setVisible(true)
+    end
 end
 
 --- 游戏账号登录

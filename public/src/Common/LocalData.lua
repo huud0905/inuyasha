@@ -222,6 +222,63 @@ function LocalData:updateServerList(serverList, manageCenter)
     self:saveDataToFile(loginDataFile, self.mLoginData)
 end
 
+function LocalData:isRememberAccount()
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+    if self.mLoginData.RememberAccount == nil then
+        return true
+    end
+    return self.mLoginData.RememberAccount ~= false
+end
+
+function LocalData:setRememberAccount(flag)
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+    self.mLoginData.RememberAccount = flag and true or false
+    self:saveDataToFile(loginDataFile, self.mLoginData)
+end
+
+function LocalData:getSavedAccounts()
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+    if not self.mLoginData.SavedAccounts then
+        self.mLoginData.SavedAccounts = {}
+        if self.mLoginData.AccountInfo and self.mLoginData.AccountInfo.account and self.mLoginData.AccountInfo.account ~= "" and self.mLoginData.AccountInfo.verify and self.mLoginData.AccountInfo.verify ~= "" then
+            table.insert(self.mLoginData.SavedAccounts, {account = self.mLoginData.AccountInfo.account, verify = self.mLoginData.AccountInfo.verify})
+        end
+    end
+    local cleaned = {}
+    for _, v in ipairs(self.mLoginData.SavedAccounts) do
+        if type(v) == "table" and type(v.account) == "string" and v.account ~= "" and type(v.verify) == "string" and v.verify ~= "" then
+            table.insert(cleaned, v)
+        end
+    end
+    self.mLoginData.SavedAccounts = cleaned
+    return self.mLoginData.SavedAccounts
+end
+
+function LocalData:removeSavedAccount(account)
+    if not self.mLoginData then
+        self.mLoginData = self:readFileData(loginDataFile)
+    end
+    local accounts = self:getSavedAccounts()
+    local newAccounts = {}
+    local target = string.lower(tostring(account or ""))
+    for _, v in ipairs(accounts) do
+        if string.lower(v.account) ~= target then
+            table.insert(newAccounts, v)
+        end
+    end
+    self.mLoginData.SavedAccounts = newAccounts
+    if self.mLoginData.AccountInfo and self.mLoginData.AccountInfo.account and string.lower(self.mLoginData.AccountInfo.account) == target then
+        self.mLoginData.AccountInfo = nil
+    end
+    self:saveDataToFile(loginDataFile, self.mLoginData)
+end
+
 -- 保存用户登录信息
 function LocalData:saveLoginAccount(loginInfo)
     -- 如果 self.mLoginData为nil表示还没有从文件中读取过数据，需要从文件中读取原始数据
@@ -229,9 +286,35 @@ function LocalData:saveLoginAccount(loginInfo)
         self.mLoginData = self:readFileData(loginDataFile)
     end
 
+    if not self:isRememberAccount() then
+        self.mLoginData.AccountInfo = nil
+        if loginInfo and loginInfo.account then
+            self:removeSavedAccount(loginInfo.account)
+        else
+            self:saveDataToFile(loginDataFile, self.mLoginData)
+        end
+        return
+    end
+
+    self:getSavedAccounts()
     self.mLoginData.AccountInfo = self.mLoginData.AccountInfo or {}
     self.mLoginData.AccountInfo.account = loginInfo.account
     self.mLoginData.AccountInfo.verify = loginInfo.verify
+
+    if loginInfo and loginInfo.account and loginInfo.verify then
+        local accounts = self.mLoginData.SavedAccounts
+        local newAccounts = {{account = loginInfo.account, verify = loginInfo.verify}}
+        local target = string.lower(loginInfo.account)
+        for _, v in ipairs(accounts) do
+            if string.lower(v.account) ~= target then
+                table.insert(newAccounts, v)
+            end
+        end
+        while #newAccounts > 8 do
+            table.remove(newAccounts)
+        end
+        self.mLoginData.SavedAccounts = newAccounts
+    end
 
     self:saveDataToFile(loginDataFile, self.mLoginData)
 end
