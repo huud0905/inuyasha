@@ -2531,8 +2531,26 @@ function _to_uping_challenger(rawOpp) {
   };
 }
 
-function _pick_uping_challengers(realPeers, opponents) {
-  const pool = [...realPeers, ...opponents];
+function _own_fap(conn, player_id) {
+  try {
+    const row = conn.execute("SELECT fap FROM players WHERE player_id = ?", [player_id]).fetchone();
+    return Number(row?.fap ?? row?.[0]) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+// Promotion challengers: the 3 players whose power is closest to the player's own (humans first),
+// instead of the 3 strongest players of every server.
+function _pick_uping_challengers(realPeers, opponents, ownFap = 0) {
+  let pool = [...realPeers, ...opponents];
+  if (ownFap > 0) {
+    const dist = (p) => Math.abs((Number(p?.FAP) || 0) - ownFap);
+    const humans = realPeers.filter((p) => !mp.isBotPlayerId(p.PlayerId));
+    const humanSet = new Set(humans);
+    const rest = pool.filter((p) => !humanSet.has(p));
+    pool = [...humans.sort((a, b) => dist(a) - dist(b)), ...rest.sort((a, b) => dist(a) - dist(b))];
+  }
   const chosen = [];
   const used = new Set();
   for (const item of pool) {
@@ -2642,6 +2660,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   }
 
   const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 60 });
+  const ownFap = _own_fap(conn, player_id);
   const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
   const opponents = [...realPeers];
   for (const fx of rank_fixtures()) {
@@ -2755,8 +2774,15 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     if (matchPool.length === 0) {
       return err("Hiện chưa có đối thủ ghép trận khả dụng");
     }
-    const index = matchPool.length > 1 ? crypto.randomInt(matchPool.length) : 0;
-    const target = { ...matchPool[index] };
+    // Match against one of the 5 players closest in power (not any of the top 60).
+    let matchCandidates = matchPool;
+    if (ownFap > 0 && matchPool.length > 1) {
+      matchCandidates = [...matchPool]
+        .sort((a, b) => Math.abs((Number(a?.FAP) || 0) - ownFap) - Math.abs((Number(b?.FAP) || 0) - ownFap))
+        .slice(0, 5);
+    }
+    const index = matchCandidates.length > 1 ? crypto.randomInt(matchCandidates.length) : 0;
+    const target = { ...matchCandidates[index] };
     if (!Object.hasOwn(target, "ServerName") || !target.ServerName) {
       target.ServerName = mp.getServerName(target.ServerId ?? 1);
     }
@@ -2808,7 +2834,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
         triggeredUping = true;
         info.UpingWinCount = 0;
         info.UpingFailCount = 0;
-        state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents);
+        state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents, ownFap);
         state.PVPinterUpDefaultTime = _now() + 86400;
       }
     }
@@ -3060,7 +3086,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
             if (info.Rate >= nextNeed) {
               info.UpingWinCount = 0;
               info.UpingFailCount = 0;
-              state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents);
+              state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents, ownFap);
               state.PVPinterUpDefaultTime = now + 86400;
             }
           } else if (!actualWin && lf.triggeredUping) {
