@@ -14,6 +14,7 @@ import {
   ok,
   err,
   rank_fixtures,
+  BAG_BASE_SIZES,
 } from "./rpc_common.js";
 import {
   normStackNum,
@@ -397,15 +398,16 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   if (key === "bag.bagexpand") {
     const rawBagId = arg(dataList, 0, 5);
     const bagId = typeof rawBagId === "number" || typeof rawBagId === "string" ? Number(rawBagId) : NaN;
-    const baseSizes = { 1: 200, 2: 200, 3: 200, 4: 100, 5: 100, 6: 100, 7: 20, 8: 30 };
-    if (!Number.isInteger(bagId) || !Object.hasOwn(baseSizes, bagId)) {
+    if (!Number.isInteger(bagId) || !Object.hasOwn(BAG_BASE_SIZES, bagId)) {
       return err("ID túi đồ không hợp lệ");
     }
-    const baseSize = baseSizes[bagId];
+    const baseSize = BAG_BASE_SIZES[bagId];
     const state = _state(conn, playerId, "bag", () => ({ Expands: {} }));
     if (!state.Expands || typeof state.Expands !== "object") state.Expands = {};
     const expandNum = _int(state.Expands[String(bagId)] ?? 0);
-    if (expandNum >= 20) {
+    // Mở rộng túi không giới hạn; chỉ giữ ngưỡng an toàn tránh tràn số
+    const MAX_BAG_EXPAND = 1_000_000;
+    if (expandNum >= MAX_BAG_EXPAND) {
       return err("Túi đồ đã đạt giới hạn mở rộng tối đa");
     }
     const price = Math.min(20, expandNum + 1) * 10;
