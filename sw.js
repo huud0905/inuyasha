@@ -1,5 +1,5 @@
 const ASSETS_CACHE = "inu-assets-v20";
-const CODE_CACHE = "inu-code-v839";
+const CODE_CACHE = "inu-code-v840";
 const VFX_BUILD_TAG = "v=20261201r130";
 const SKIN_SKILL_TAG = "v=20261205r270";
 const SKIN_SKILL_RE = /\/public\/res\/ui\/zj_(?:29\d{2}|90\d{2})\.png(?:\?|$)/i;
@@ -146,7 +146,7 @@ async function networkFirstPage(request, entry) {
     // Follow redirects inside SW and materialize a fresh non-redirected Response
     // so iOS Safari/WebKit never aborts navigation with "Response served by service worker has redirections".
     const fetchUrl =
-      (reqUrl.origin === "https://inuyasha-game.pages.dev" || reqUrl.origin === "https://inuyasha.pages.dev" || reqUrl.origin === "https://khuyendaxoa.com") &&
+      (reqUrl.origin === "https://inuyasha-game.pages.dev" || reqUrl.origin === "https://inuyasha.pages.dev" || reqUrl.origin === "https://khuyendaxoa.com" || reqUrl.origin === "https://play.khuyendaxoa.com") &&
       reqUrl.pathname.endsWith(".html")
         ? reqUrl.origin + (reqUrl.pathname === "/index.html" ? "/" : reqUrl.pathname.slice(0, -5)) + reqUrl.search
         : request.url;
@@ -234,7 +234,8 @@ self.addEventListener("fetch", (event) => {
     url.origin === self.location.origin ||
     url.origin === "https://inuyasha-game.pages.dev" ||
     url.origin === "https://inuyasha.pages.dev" ||
-    url.origin === "https://khuyendaxoa.com"
+    url.origin === "https://khuyendaxoa.com" ||
+    url.origin === "https://play.khuyendaxoa.com"
   ) {
     if (url.pathname === "/manifest.json") {
       event.respondWith(networkFirstCode(req));

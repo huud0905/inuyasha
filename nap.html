@@ -8,20 +8,93 @@
     var loc = window.location;
     if (!loc || (loc.protocol !== "https:" && loc.protocol !== "http:")) return;
     var host = (loc.hostname || "").toLowerCase();
-    if (host !== "inuyasha.pages.dev" && host !== "inuyasha.onrender.com" && host !== "inuyasha-game.pages.dev") return;
+    var allowedHosts = {
+      "inuyasha.pages.dev": 1,
+      "inuyasha.onrender.com": 1,
+      "inuyasha-game.pages.dev": 1,
+      "khuyendaxoa.com": 1,
+      "www.khuyendaxoa.com": 1
+    };
+    if (!allowedHosts[host]) return;
+
     var ua = (navigator && navigator.userAgent) || "";
     if (window.Capacitor || window.__INU_NATIVE_APP__ || window.__INU_ELECTRON__ || /Electron|InuNative/i.test(ua)) return;
     if (/[?&](native|noredirect)=1(&|$)/i.test(loc.search || "")) return;
 
-    var target = "https://khuyendaxoa.com" + loc.pathname + loc.search + loc.hash;
+    var target = "https://play.khuyendaxoa.com" + (loc.pathname || "") + (loc.search || "") + (loc.hash || "");
     var now = Date.now();
     function getS(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
     function setS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 
-    var okTs = parseInt(getS("inu_kdx_ok"), 10);
-    if (okTs && now - okTs < 1800000) { loc.replace(target); return; }
     var blkTs = parseInt(getS("inu_kdx_block"), 10);
     if (blkTs && now - blkTs < 600000) return;
+
+    function migrate(cb) {
+      var called = false;
+      var safetyTimer = null;
+      var iframe = null;
+
+      function finish() {
+        if (called) return;
+        called = true;
+        if (safetyTimer) {
+          clearTimeout(safetyTimer);
+          safetyTimer = null;
+        }
+        try { window.removeEventListener("message", onMsg, false); } catch (e) {}
+        try {
+          if (iframe && iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        } catch (e) {}
+        cb();
+      }
+
+      function onMsg(ev) {
+        if (ev && ev.origin === "https://play.khuyendaxoa.com" && ev.data && ev.data.type === "inu-migrate-ack") {
+          finish();
+        }
+      }
+
+      try {
+        var ls = window.localStorage;
+        if (!ls) { cb(); return; }
+        var data = {};
+        for (var i = 0; i < ls.length; i++) {
+          var k = ls.key(i);
+          if (k && k.indexOf("inu_") === 0 && k.indexOf("inu_kdx_") !== 0) {
+            var v = ls.getItem(k);
+            if (typeof v === "string") {
+              data[k] = v;
+            }
+          }
+        }
+
+        safetyTimer = setTimeout(finish, 2000);
+        window.addEventListener("message", onMsg, false);
+
+        iframe = document.createElement("iframe");
+        iframe.style.display = "none";
+        iframe.style.width = "0";
+        iframe.style.height = "0";
+        iframe.src = "https://play.khuyendaxoa.com/kdx-bridge.html";
+        iframe.onload = function () {
+          try {
+            if (iframe.contentWindow) {
+              iframe.contentWindow.postMessage({ type: "inu-migrate", data: data }, "https://play.khuyendaxoa.com");
+            } else {
+              finish();
+            }
+          } catch (e) {
+            finish();
+          }
+        };
+        iframe.onerror = finish;
+        (document.body || document.documentElement).appendChild(iframe);
+      } catch (e) {
+        finish();
+      }
+    }
 
     if (typeof window.fetch !== "function") return;
     var done = false;
@@ -36,12 +109,13 @@
       if (ctrl) { try { ctrl.abort(); } catch (e) {} }
     }, 3500);
 
-    window.fetch("https://khuyendaxoa.com/manifest.json", opts).then(function () {
+    window.fetch("https://play.khuyendaxoa.com/manifest.json", opts).then(function () {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      setS("inu_kdx_ok", String(Date.now()));
-      loc.replace(target);
+      migrate(function () {
+        loc.replace(target);
+      });
     }, function () {
       if (done) return;
       done = true;

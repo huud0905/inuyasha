@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+</head>
+<body>
+  <script>
+    (function () {
+      var ALLOWED_ORIGINS = {
+        "https://khuyendaxoa.com": 1,
+        "https://www.khuyendaxoa.com": 1,
+        "https://inuyasha.pages.dev": 1,
+        "https://inuyasha.onrender.com": 1,
+        "https://inuyasha-game.pages.dev": 1
+      };
+
+      window.addEventListener("message", function (event) {
+        try {
+          if (!event || !ALLOWED_ORIGINS[event.origin]) return;
+          var msg = event.data;
+          if (!msg || msg.type !== "inu-migrate") return;
+          var data = msg.data;
+          if (!data || typeof data !== "object" || Object.prototype.toString.call(data) !== "[object Object]") return;
+
+          var copied = 0;
+          var count = 0;
+          for (var key in data) {
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
+              count++;
+              if (count > 200) break;
+              if (typeof key === "string" && key.indexOf("inu_") === 0 && key.indexOf("inu_kdx_") !== 0) {
+                var value = data[key];
+                if (typeof value === "string" && value.length <= 200000) {
+                  try {
+                    if (localStorage.getItem(key) === null) {
+                      localStorage.setItem(key, value);
+                      copied++;
+                    }
+                  } catch (e) {}
+                }
+              }
+            }
+          }
+
+          if (event.source && typeof event.source.postMessage === "function") {
+            event.source.postMessage({ type: "inu-migrate-ack", copied: copied }, event.origin);
+          }
+        } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
