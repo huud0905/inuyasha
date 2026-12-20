@@ -216,10 +216,8 @@ function BattleSettleLayer:responseFightResult(response)
             end
         end
 
-        if self.mBattleType ~= BattleType.eNightmare then
-             -- 设置自动战斗页面
-            self:setAutoAdventure()
-        end
+        -- 设置自动战斗页面 (normal and Nightmare)
+        self:setAutoAdventure()
 
     else
         self:retryGetFightResult()
