@@ -369,7 +369,10 @@ function DemonFashionSelectedLayer:reloadListView( ... )
 
     local tempList = {}
     for k, v in pairs(DemonFashionModel.items) do
-    	tempList[k] = 1
+    	-- Bỏ qua thời trang ẩn khi chưa sở hữu
+    	if not v.hidden or v.hidden == 0 then
+    		tempList[k] = 1
+    	end
     end
 
     -- 如果当前所选学员已经装备了时装，则显示出来

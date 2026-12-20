@@ -12,7 +12,7 @@ DemonFashionModel = {
         decompose = "分解产出"
     },
     key = {"ID"},
-    items_count = 16,
+    items_count = 19,
     items = {
         [29010001] = {
             ID = 29010001,
@@ -205,6 +205,45 @@ DemonFashionModel = {
             NAID = 1001239,
             RAID = 1002239,
             decompose = "1508,15080016,200"
+        },
+        [29010017] = {
+            ID = 29010017,
+            name = "Kim Hỏa Tân Niên",
+            heroID = 12011004,
+            needDemonLv = 1,
+            attrStr = "7,201,920||7,202,130||7,203,40",
+            actionPic = "hero_quanyecha_tn",
+            headerPic = "yh_1017",
+            NAID = 1001008,
+            RAID = 1002008,
+            decompose = "1508,15080017,200",
+            hidden = 1
+        },
+        [29010018] = {
+            ID = 29010018,
+            name = "Xích Nguyệt Tân Xuân",
+            heroID = 12012005,
+            needDemonLv = 1,
+            attrStr = "2,201,480||2,202,68||2,203,20",
+            actionPic = "hero_shashengwan_tn",
+            headerPic = "yh_1018",
+            NAID = 1001016,
+            RAID = 1002016,
+            decompose = "1508,15080018,200",
+            hidden = 1
+        },
+        [29010019] = {
+            ID = 29010019,
+            name = "Huyết Liên Tân Niên",
+            heroID = 12013005,
+            needDemonLv = 1,
+            attrStr = "6,201,920||6,202,132||6,203,40",
+            actionPic = "hero_nailuo_tn",
+            headerPic = "yh_1019",
+            NAID = 1001024,
+            RAID = 1002024,
+            decompose = "1508,15080019,200",
+            hidden = 1
         }
     }
 }
