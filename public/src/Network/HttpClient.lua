@@ -78,6 +78,7 @@ local function _isAllowedBackendRt(u)
     if not lu:match("^https?://[^/%s]+$") then return false end
     if lu == "https://inuyasha-server.onrender.com"
         or lu:match("^https://inuyasha%-server%-[a-z0-9%-]+%.onrender%.com$")
+        or lu:match("^https://s%d+%.khuyendaxoa%.com$")
         or lu:match("^https?://localhost[:%d]*$")
         or lu:match("^https?://127%.0%.0%.1[:%d]*$") then
         return true
@@ -263,9 +264,9 @@ local srvId = tonumber(serverInfo.ServerID) or 1
 local rawSrvUrl = tostring(serverInfo.ServerUrl or ""):gsub("/+$", "")
 if rawSrvUrl == "" or rawSrvUrl:find("inuyasha%.onrender%.com", 1, false) or rawSrvUrl:find("pages%.dev", 1, false) or rawSrvUrl:find("workers%.dev", 1, false) then
     if srvId == 2 then
-        rawSrvUrl = "https://inuyasha-server-2.onrender.com"
+        rawSrvUrl = "https://s2.khuyendaxoa.com"
     elseif srvId == 3 then
-        rawSrvUrl = "https://inuyasha-server-s3.onrender.com"
+        rawSrvUrl = "https://s3.khuyendaxoa.com"
     else
         rawSrvUrl = "https://inuyasha-server.onrender.com"
     end

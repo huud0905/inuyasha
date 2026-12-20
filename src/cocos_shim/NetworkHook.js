@@ -662,6 +662,7 @@ export class NetworkHook {
       }
       const isAllowedBackend =
         /^inuyasha-server[a-z0-9-]*\.onrender\.com$/i.test(host) ||
+        /^s\d+\.khuyendaxoa\.com$/i.test(host) ||
         host === "localhost" ||
         host === "127.0.0.1";
       if (isAllowedBackend) {

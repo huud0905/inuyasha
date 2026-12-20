@@ -126,6 +126,13 @@ bool isApprovedBackendHost(const std::string& hostRaw) {
             return true;
         }
     }
+    constexpr const char* kSDomain = ".khuyendaxoa.com";
+    const size_t dLen = std::strlen(kSDomain);
+    if (h.size() > dLen + 1 && h[0] == 's' && h.compare(h.size() - dLen, dLen, kSDomain) == 0) {
+        size_t i = 1;
+        while (i < h.size() - dLen && h[i] >= '0' && h[i] <= '9') ++i;
+        if (i == h.size() - dLen) return true;
+    }
     return false;
 }
 

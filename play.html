@@ -868,7 +868,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.241</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.242</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1438,7 +1438,7 @@
       var assetCdn = "https://inuyasha-web.huud09052009.workers.dev";
       var h = location.hostname;
       var assetBase = (h === "127.0.0.1" || h === "localhost" || h.endsWith(".workers.dev")) ? location.origin : assetCdn;
-      var codeBase = (h === "127.0.0.1" || h === "localhost") ? location.origin : "https://inuyasha.pages.dev";
+      var codeBase = (h === "127.0.0.1" || h === "localhost" || h === "khuyendaxoa.com") ? location.origin : "https://inuyasha.pages.dev";
 
       if (navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(function () {});
@@ -1589,7 +1589,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r739";
+    const defaultVer = "r740";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
@@ -1642,7 +1642,7 @@
       if (ota.remoteVersion) window.__INU_APP_VERSION__ = String(ota.remoteVersion);
       await import(`${codeCdnBase}/src/main.js?v=${encodeURIComponent(ota.remoteVersion || "latest")}`);
     } else if (!window.__INU_NATIVE_APP__ && !/^(localhost|127\.0\.0\.1|inuyasha\.onrender\.com)$/i.test(location.hostname)) {
-      const webCodeBase = codeCdnOverride || "https://inuyasha.pages.dev";
+      const webCodeBase = codeCdnOverride || (location.hostname.toLowerCase() === "khuyendaxoa.com" ? location.origin : "https://inuyasha.pages.dev");
       window.__INU_CODE_CDN_BASE__ = webCodeBase;
       try {
         await import(`${webCodeBase}/src/main.js?v=20261210${encodeURIComponent(targetVer)}`);
