@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildGoodsSources } from "./goods_sources.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cfg = (n) => {
   const d = JSON.parse(fs.readFileSync(path.join(ROOT, "src/data/Config", n + ".json"), "utf8"));
@@ -10,6 +11,7 @@ const cfg = (n) => {
   return Array.isArray(it) ? it : Object.values(it);
 };
 const lua = (n) => fs.readFileSync(path.join(ROOT, "public/src/Config", n + ".lua"), "utf8");
+const SOURCES = buildGoodsSources(ROOT);
 
 const UI_FILES = new Set(fs.readdirSync(path.join(ROOT, "public/res/ui")));
 // Trả về tên file ảnh trong public/res/ui nếu tồn tại (thử pic, rồi dj_pic).
@@ -99,7 +101,7 @@ for (const h of cfg("HeroModel")) {
     colorName: COLOR[q.colorLV] || "", role, roleName: ROLE[role] || "",
     img: imgOf(h.smallPic),
     intro: (h.intro || "").slice(0, 160),
-    frag: frag ? { name: frag.name, need: frag.need, shops: shopOf.get(String(frag.id)) || [] } : null,
+    frag: frag ? { name: frag.name, need: frag.need, shops: shopOf.get(String(frag.id)) || [], src: SOURCES.get(frag.id) || [] } : null,
     bestSets: best,
   });
 }
@@ -120,7 +122,7 @@ for (const line of txt.split(/\r?\n/)) {
     const gid = idByName.get(i[1]);
     const sh = gid ? shopOf.get(String(gid)) : null;
     const g = gid ? goodsById.get(gid) : null;
-    cat.list.push([i[1], i[2], sh && sh.length ? sh : 0, g ? imgOf(g.pic) : ""]);
+    cat.list.push([i[1], i[2], (gid && SOURCES.get(gid)) || (sh && sh.length ? sh : ["Sự kiện, Nạp & Giftcode (xem mục Sự Kiện trên trang chủ)"]), g ? imgOf(g.pic) : ""]);
   }
 }
 
@@ -130,6 +132,6 @@ const shopStock = SHOPS.map(([file, label]) => {
   return { name: label, items: ids.map((id) => [nameById.get(id), imgOf(goodsById.get(Number(id))?.pic)]).filter((x) => x[0]) };
 });
 
-const out = { v: 2, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
+const out = { v: 3, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
 fs.writeFileSync(path.join(ROOT, "src/portal/data/guide.json"), JSON.stringify(out));
 console.log("heroes", heroes.length, "withFrag", heroes.filter((h) => h.frag).length, "withShop", heroes.filter((h) => h.frag?.shops.length).length, "sets", sets.length, "items", items.reduce((n, c) => n + c.list.length, 0));

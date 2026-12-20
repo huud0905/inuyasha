@@ -134,9 +134,10 @@
   }
 
   function heroCard(h) {
+    const fSrc = h.frag && (h.frag.src && h.frag.src.length ? h.frag.src : h.frag.shops);
     const frag = h.frag
       ? `<div><small>Mảnh: <b>${esc(h.frag.name)}</b> — đủ ${fmt(h.frag.need)} mảnh đổi tướng</small></div>` +
-        `<div><small>Nơi bán mảnh: ${h.frag.shops.length ? esc(h.frag.shops.join(", ")) : "chưa thấy bán trong cửa hàng nào; thử Quà Chọn Mảnh hoặc sự kiện"}</small></div>`
+        `<div><small>Cách nhận mảnh: ${fSrc.length ? esc(fSrc.join(" · ")) : "chưa thấy bán trong cửa hàng nào; thử Quà Chọn Mảnh hoặc sự kiện"}</small></div>`
       : `<div><small class="guide-muted">Không đổi bằng mảnh thường.</small></div>`;
     return `<div class="guide-card guide-card-img">
       ${pic(h.img, 72, "g-hero g-q" + h.color)}
@@ -229,10 +230,10 @@
       const rows = [];
       data.items.forEach((c, i) => {
         if (cat.value !== "" && Number(cat.value) !== i) return;
-        for (const it of c.list) if (!key || norm(it[0]).includes(key) || norm(it[1]).includes(key)) rows.push([c.name, it]);
+        for (const it of c.list) if (!key || norm(it[0]).includes(key) || norm(it[1]).includes(key) || (Array.isArray(it[2]) && norm(it[2].join(" ")).includes(key))) rows.push([c.name, it]);
       });
       document.getElementById("g-i-list").innerHTML = rows.length
-        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Nơi bán</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td class="g-cell-item">${pic(it[3], 44)}<span><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></span></td><td>${esc(it[1])}</td><td>${it[2] ? esc(it[2].join(", ")) : '<span class="guide-muted">—</span>'}</td></tr>`).join("")}</table>`
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Cách nhận</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td class="g-cell-item">${pic(it[3], 44)}<span><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></span></td><td>${esc(it[1])}</td><td>${(it[2] && it[2].length ? it[2] : ["Sự kiện, Nạp & Giftcode"]).map((s) => esc(s)).join("<br>")}</td></tr>`).join("")}</table>`
         : '<div class="empty-state">Không có vật phẩm phù hợp.</div>';
       document.getElementById("g-i-more").innerHTML = rows.length > shown ? `<button class="btn btn-sm btn-ghost" id="g-i-more-btn">Xem thêm (${rows.length - shown})</button>` : "";
       const more = document.getElementById("g-i-more-btn");
@@ -260,7 +261,7 @@
 
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
-  fetch("/src/portal/data/guide.json?v=20261217r667")
+  fetch("/src/portal/data/guide.json?v=20261220r752")
     .then((r) => r.json())
     .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
     .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });

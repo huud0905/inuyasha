@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const { $, escHtml, fmtNum, loadMergedOverview } = window.InuPortal;
+  const { $, escHtml, fmtNum, fetchJson, discoverClusters, readSession, loadMergedOverview } = window.InuPortal;
 
   let _overview = null;
   let _feedTab = "all";
@@ -465,10 +465,835 @@
     }
   }
 
+  /* ---------- Thẻ Tiến Độ Người Chơi ---------- */
+  const HP_SVG_NS = "http://www.w3.org/2000/svg";
+  const HP_VIEW_W = 640;
+  const HP_VIEW_H = 220;
+  const HP_PAD = { left: 48, right: 12, top: 12, bottom: 26 };
+
+  let _hpMetric = "lv";
+  let _hpSelectedPid = "";
+  let _hpChars = [];
+  let _hpReqId = 0;
+  let _hpBound = false;
+
+  function hpAllSettled(tasks) {
+    if (typeof Promise.allSettled === "function") {
+      return Promise.allSettled(tasks);
+    }
+    return Promise.all(
+      tasks.map(function (p) {
+        return Promise.resolve(p).then(
+          function (value) { return { status: "fulfilled", value: value }; },
+          function (reason) { return { status: "rejected", reason: reason }; }
+        );
+      })
+    );
+  }
+
+  function hpNormApi(url) {
+    return String(url || "").replace(/\/+$/, "").toLowerCase();
+  }
+
+  function hpClear(el) {
+    if (!el) return;
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function hpFmtCompact(n) {
+    const val = Number(n) || 0;
+    const abs = Math.abs(val);
+    const sign = val < 0 ? "-" : "";
+    if (abs >= 1e9) {
+      return sign + (abs / 1e9).toFixed(1).replace(/\.0$/, "").replace(".", ",") + " Tỷ";
+    }
+    if (abs >= 1e6) {
+      return sign + (abs / 1e6).toFixed(1).replace(/\.0$/, "").replace(".", ",") + " Tr";
+    }
+    return fmtNum(Math.round(val));
+  }
+
+  function hpParseDay(day) {
+    const s = String(day == null ? "" : day);
+    if (s.length !== 8) return null;
+    const y = Number(s.slice(0, 4));
+    const m = Number(s.slice(4, 6));
+    const d = Number(s.slice(6, 8));
+    if (!y || !m || !d) return null;
+    const dd = s.slice(6, 8);
+    const mm = s.slice(4, 6);
+    const yyyy = s.slice(0, 4);
+    return {
+      short: dd + "/" + mm,
+      full: dd + "/" + mm + "/" + yyyy,
+      ts: Date.UTC(y, m - 1, d),
+    };
+  }
+
+  function hpSvgEl(tag, attrs) {
+    const el = document.createElementNS(HP_SVG_NS, tag);
+    if (attrs) {
+      const keys = Object.keys(attrs);
+      for (let i = 0; i < keys.length; i++) {
+        el.setAttribute(keys[i], String(attrs[keys[i]]));
+      }
+    }
+    return el;
+  }
+
+  function hpShowTip(tipEl, wrapEl, text, xPx, yPx) {
+    if (!tipEl || !wrapEl) return;
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const w = wrapEl.clientWidth || 0;
+    const h = wrapEl.clientHeight || 0;
+    const tw = tipEl.offsetWidth || 0;
+    const th = tipEl.offsetHeight || 0;
+    let left = xPx + 12;
+    if (w > 0 && left + tw > w - 4) left = xPx - tw - 12;
+    if (left < 4) left = 4;
+    let top = yPx - th - 10;
+    if (top < 4) top = yPx + 12;
+    if (h > 0 && top + th > h - 4) top = Math.max(4, h - th - 4);
+    tipEl.style.left = left + "px";
+    tipEl.style.top = top + "px";
+  }
+
+  function hpHideTip(tipEl) {
+    if (tipEl) tipEl.hidden = true;
+  }
+
+  function hpBuildTable(container, headers, rows, numCols) {
+    if (!container) return;
+    hpClear(container);
+    if (!rows.length) return;
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const htr = document.createElement("tr");
+    for (let i = 0; i < headers.length; i++) {
+      const th = document.createElement("th");
+      th.textContent = headers[i];
+      if (numCols && numCols[i]) th.className = "num";
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    for (let r = 0; r < rows.length; r++) {
+      const tr = document.createElement("tr");
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        const td = document.createElement("td");
+        td.textContent = row[c];
+        if (numCols && numCols[c]) td.className = "num";
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    container.appendChild(table);
+  }
+
+  function hpRenderError() {
+    const chartEl = $("hp-chart");
+    const controlsEl = $("hp-controls");
+    const summaryEl = $("hp-summary");
+    const tableEl = $("hp-table");
+    const noteEl = $("hp-note");
+    hpHideTip($("hp-tip"));
+    if (controlsEl) hpClear(controlsEl);
+    if (summaryEl) hpClear(summaryEl);
+    if (tableEl) hpClear(tableEl);
+    if (noteEl) noteEl.textContent = "";
+    if (chartEl) {
+      chartEl.innerHTML = '<div class="empty-state">Chưa tải được dữ liệu, thử lại sau.</div>';
+    }
+  }
+
+  function renderProgressPlayerView() {
+    const chartEl = $("hp-chart");
+    const controlsEl = $("hp-controls");
+    const summaryEl = $("hp-summary");
+    const tableEl = $("hp-table");
+    const noteEl = $("hp-note");
+    const tipEl = $("hp-tip");
+    const wrapEl = $("hp-chart-wrap");
+    if (!chartEl) return;
+
+    hpHideTip(tipEl);
+
+    let activeChar = null;
+    for (let i = 0; i < _hpChars.length; i++) {
+      if (_hpChars[i].playerId === _hpSelectedPid) {
+        activeChar = _hpChars[i];
+        break;
+      }
+    }
+    if (!activeChar && _hpChars.length) {
+      activeChar = _hpChars[0];
+      _hpSelectedPid = activeChar.playerId;
+    }
+    if (!activeChar) {
+      hpRenderError();
+      return;
+    }
+
+    // Bộ chọn nhân vật và chỉ số
+    if (controlsEl) {
+      hpClear(controlsEl);
+      if (_hpChars.length > 1) {
+        const sel = document.createElement("select");
+        sel.className = "hp-select";
+        sel.setAttribute("aria-label", "Chọn nhân vật");
+        for (let i = 0; i < _hpChars.length; i++) {
+          const ch = _hpChars[i];
+          const opt = document.createElement("option");
+          opt.value = ch.playerId;
+          opt.textContent = ch.playerName + " · " + ch.clusterName;
+          if (ch.playerId === activeChar.playerId) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        sel.addEventListener("change", function () {
+          _hpSelectedPid = sel.value;
+          renderProgressPlayerView();
+        });
+        controlsEl.appendChild(sel);
+      }
+
+      const pills = [
+        { key: "lv", label: "Cấp" },
+        { key: "fap", label: "Lực Chiến" },
+      ];
+      for (let i = 0; i < pills.length; i++) {
+        (function (p) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "hp-pill" + (_hpMetric === p.key ? " active" : "");
+          btn.textContent = p.label;
+          btn.setAttribute("aria-pressed", _hpMetric === p.key ? "true" : "false");
+          btn.addEventListener("click", function () {
+            if (_hpMetric === p.key) return;
+            _hpMetric = p.key;
+            renderProgressPlayerView();
+          });
+          controlsEl.appendChild(btn);
+        })(pills[i]);
+      }
+    }
+
+    const series = activeChar.series || [];
+    const metric = _hpMetric;
+    const isFap = metric === "fap";
+
+    // Tóm tắt giá trị hiện tại và chênh lệch 7 ngày
+    if (summaryEl) {
+      hpClear(summaryEl);
+      const lastPt = series.length ? series[series.length - 1] : null;
+      const curVal = lastPt ? (Number(lastPt[metric]) || 0) : (Number(activeChar[metric]) || 0);
+      const valSpan = document.createElement("span");
+      valSpan.className = "hp-val";
+      valSpan.textContent = fmtNum(curVal);
+      summaryEl.appendChild(valSpan);
+
+      const deltaSpan = document.createElement("span");
+      deltaSpan.className = "hp-delta";
+      if (series.length >= 2) {
+        const lastInfo = hpParseDay(lastPt.day);
+        let basePt = series[0];
+        if (lastInfo) {
+          const targetTs = lastInfo.ts - 7 * 86400000;
+          for (let i = series.length - 2; i >= 0; i--) {
+            const pInfo = hpParseDay(series[i].day);
+            if (pInfo && pInfo.ts <= targetTs) {
+              basePt = series[i];
+              break;
+            }
+          }
+        } else if (series.length >= 8) {
+          basePt = series[series.length - 8];
+        }
+        const baseInfo = hpParseDay(basePt.day);
+        const diffDays = lastInfo && baseInfo
+          ? Math.max(1, Math.round((lastInfo.ts - baseInfo.ts) / 86400000))
+          : Math.max(1, series.length - 1);
+        const delta = curVal - (Number(basePt[metric]) || 0);
+        const sign = delta > 0 ? "+" : delta < 0 ? "-" : "";
+        const absD = Math.abs(delta);
+        if (isFap) {
+          deltaSpan.textContent = sign + hpFmtCompact(absD) + " lực chiến trong " + diffDays + " ngày";
+        } else {
+          deltaSpan.textContent = sign + fmtNum(absD) + " cấp trong " + diffDays + " ngày";
+        }
+      } else {
+        deltaSpan.textContent = "—";
+      }
+      summaryEl.appendChild(deltaSpan);
+    }
+
+    // Vẽ biểu đồ đường SVG
+    hpClear(chartEl);
+    const plotW = HP_VIEW_W - HP_PAD.left - HP_PAD.right;
+    const plotH = HP_VIEW_H - HP_PAD.top - HP_PAD.bottom;
+
+    if (!series.length) {
+      chartEl.innerHTML = '<div class="empty-state">Chưa có dữ liệu tiến độ.</div>';
+    } else {
+      const vals = series.map(function (pt) { return Number(pt[metric]) || 0; });
+      const rawMin = Math.min.apply(null, vals);
+      const rawMax = Math.max.apply(null, vals);
+      let yMin = rawMin;
+      let yMax = rawMax;
+      if (yMin === yMax) {
+        yMin -= 1;
+        yMax += 1;
+      } else {
+        const pad = (yMax - yMin) * 0.05;
+        yMin -= pad;
+        yMax += pad;
+      }
+      if (rawMin >= 0 && yMin < 0) yMin = 0;
+
+      const xAt = function (idx) {
+        if (series.length === 1) return HP_PAD.left + plotW / 2;
+        return HP_PAD.left + (idx / (series.length - 1)) * plotW;
+      };
+      const yAt = function (v) {
+        return HP_PAD.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+      };
+
+      const svg = hpSvgEl("svg", {
+        viewBox: "0 0 " + HP_VIEW_W + " " + HP_VIEW_H,
+        tabindex: "0",
+        "aria-label": isFap ? "Biểu đồ lực chiến" : "Biểu đồ cấp độ",
+      });
+
+      // 3 đường lưới ngang
+      const ticks = [0, 0.5, 1];
+      for (let i = 0; i < ticks.length; i++) {
+        const t = ticks[i];
+        const v = yMin + (yMax - yMin) * t;
+        const y = yAt(v);
+        svg.appendChild(hpSvgEl("line", {
+          x1: HP_PAD.left,
+          x2: HP_PAD.left + plotW,
+          y1: y,
+          y2: y,
+          class: "hp-grid",
+        }));
+        const lbl = hpSvgEl("text", {
+          x: HP_PAD.left - 6,
+          y: y + 4,
+          "text-anchor": "end",
+          class: "hp-axis",
+        });
+        lbl.textContent = isFap ? hpFmtCompact(v) : fmtNum(Math.round(v));
+        svg.appendChild(lbl);
+      }
+
+      // Nhãn ngày đầu và ngày cuối
+      const firstInfo = hpParseDay(series[0].day);
+      const lastInfo = hpParseDay(series[series.length - 1].day);
+      if (series.length === 1) {
+        if (firstInfo) {
+          const lx = hpSvgEl("text", {
+            x: xAt(0),
+            y: HP_VIEW_H - 8,
+            "text-anchor": "middle",
+            class: "hp-axis",
+          });
+          lx.textContent = firstInfo.short;
+          svg.appendChild(lx);
+        }
+      } else {
+        if (firstInfo) {
+          const l1 = hpSvgEl("text", {
+            x: HP_PAD.left,
+            y: HP_VIEW_H - 8,
+            "text-anchor": "start",
+            class: "hp-axis",
+          });
+          l1.textContent = firstInfo.short;
+          svg.appendChild(l1);
+        }
+        if (lastInfo) {
+          const l2 = hpSvgEl("text", {
+            x: HP_PAD.left + plotW,
+            y: HP_VIEW_H - 8,
+            "text-anchor": "end",
+            class: "hp-axis",
+          });
+          l2.textContent = lastInfo.short;
+          svg.appendChild(l2);
+        }
+      }
+
+      // Đường dữ liệu chính
+      if (series.length > 1) {
+        let d = "";
+        for (let i = 0; i < series.length; i++) {
+          d += (i === 0 ? "M" : "L") + xAt(i).toFixed(2) + "," + yAt(vals[i]).toFixed(2) + " ";
+        }
+        svg.appendChild(hpSvgEl("path", {
+          d: d.trim(),
+          fill: "none",
+          stroke: "#c98a1a",
+          "stroke-width": "2",
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round",
+        }));
+      }
+
+      // Điểm đánh dấu cho ngày mới nhất
+      const lastIdx = series.length - 1;
+      svg.appendChild(hpSvgEl("circle", {
+        cx: xAt(lastIdx),
+        cy: yAt(vals[lastIdx]),
+        r: "4",
+        fill: "#c98a1a",
+        stroke: "#1e1e22",
+        "stroke-width": "2",
+      }));
+
+      // Lớp tương tác hover và bàn phím
+      const hairline = hpSvgEl("line", {
+        x1: 0,
+        x2: 0,
+        y1: HP_PAD.top,
+        y2: HP_PAD.top + plotH,
+        stroke: "rgba(255,255,255,.25)",
+        "stroke-width": "1",
+        visibility: "hidden",
+      });
+      svg.appendChild(hairline);
+
+      const focusDot = hpSvgEl("circle", {
+        cx: 0,
+        cy: 0,
+        r: "3.5",
+        fill: "#c98a1a",
+        stroke: "#1e1e22",
+        "stroke-width": "1.5",
+        visibility: "hidden",
+      });
+      svg.appendChild(focusDot);
+
+      const hit = hpSvgEl("rect", {
+        x: HP_PAD.left,
+        y: HP_PAD.top,
+        width: plotW,
+        height: plotH,
+        fill: "transparent",
+      });
+      svg.appendChild(hit);
+
+      let activeIdx = lastIdx;
+      const showAt = function (idx) {
+        if (idx < 0 || idx >= series.length) return;
+        activeIdx = idx;
+        const cx = xAt(idx);
+        const cy = yAt(vals[idx]);
+        hairline.setAttribute("x1", String(cx));
+        hairline.setAttribute("x2", String(cx));
+        hairline.setAttribute("visibility", "visible");
+        focusDot.setAttribute("cx", String(cx));
+        focusDot.setAttribute("cy", String(cy));
+        focusDot.setAttribute("visibility", "visible");
+
+        const rect = svg.getBoundingClientRect();
+        const wrapRect = wrapEl ? wrapEl.getBoundingClientRect() : rect;
+        const sx = rect.width ? rect.width / HP_VIEW_W : 1;
+        const sy = rect.height ? rect.height / HP_VIEW_H : 1;
+        const xPx = rect.left - wrapRect.left + cx * sx;
+        const yPx = rect.top - wrapRect.top + cy * sy;
+        const dInfo = hpParseDay(series[idx].day);
+        const dateStr = dInfo ? dInfo.full : String(series[idx].day || "");
+        const label = isFap
+          ? dateStr + " · Lực Chiến " + fmtNum(vals[idx])
+          : dateStr + " · Cấp " + fmtNum(vals[idx]);
+        hpShowTip(tipEl, wrapEl, label, xPx, yPx);
+      };
+
+      const hideReadout = function () {
+        hairline.setAttribute("visibility", "hidden");
+        focusDot.setAttribute("visibility", "hidden");
+        hpHideTip(tipEl);
+      };
+
+      hit.addEventListener("pointermove", function (ev) {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = ((ev.clientX - rect.left) / rect.width) * HP_VIEW_W;
+        let idx = 0;
+        if (series.length > 1) {
+          const ratio = (svgX - HP_PAD.left) / plotW;
+          idx = Math.round(ratio * (series.length - 1));
+          if (idx < 0) idx = 0;
+          if (idx >= series.length) idx = series.length - 1;
+        }
+        showAt(idx);
+      });
+      hit.addEventListener("pointerleave", hideReadout);
+
+      svg.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          showAt(Math.max(0, activeIdx - 1));
+        } else if (ev.key === "ArrowRight") {
+          ev.preventDefault();
+          showAt(Math.min(series.length - 1, activeIdx + 1));
+        }
+      });
+      svg.addEventListener("blur", hideReadout);
+
+      chartEl.appendChild(svg);
+    }
+
+    // Bảng 30 ngày gần nhất (mới nhất lên trên)
+    const tableRows = series
+      .slice(-30)
+      .reverse()
+      .map(function (pt) {
+        const dInfo = hpParseDay(pt.day);
+        return [
+          dInfo ? dInfo.full : String(pt.day || ""),
+          fmtNum(Number(pt.lv) || 0),
+          fmtNum(Number(pt.fap) || 0),
+          fmtNum(Number(pt.vip) || 0),
+        ];
+      });
+    hpBuildTable(tableEl, ["Ngày", "Cấp", "Lực Chiến", "VIP"], tableRows, [false, true, true, true]);
+
+    // Ghi chú chân thẻ
+    if (noteEl) {
+      const baseNote = "Ghi nhận mỗi ngày khi nhân vật online. Dữ liệu bắt đầu từ 20/12/2026.";
+      noteEl.textContent = series.length === 1
+        ? "Biểu đồ sẽ dày dần mỗi ngày bạn vào game. " + baseNote
+        : baseNote;
+    }
+  }
+
+  async function renderProgressPublic(clusters, reqId, prefixNote) {
+    const chartEl = $("hp-chart");
+    const controlsEl = $("hp-controls");
+    const summaryEl = $("hp-summary");
+    const tableEl = $("hp-table");
+    const noteEl = $("hp-note");
+    const tipEl = $("hp-tip");
+    const wrapEl = $("hp-chart-wrap");
+    if (!chartEl) return;
+
+    hpHideTip(tipEl);
+    if (controlsEl) hpClear(controlsEl);
+    if (summaryEl) {
+      hpClear(summaryEl);
+      const tSpan = document.createElement("span");
+      tSpan.className = "hp-val-title";
+      tSpan.textContent = "Phân bố cấp độ người chơi";
+      summaryEl.appendChild(tSpan);
+    }
+
+    if (!clusters || !clusters.length) {
+      hpRenderError();
+      return;
+    }
+
+    const reqs = clusters.map(function (c) {
+      return fetchJson(c.apiUrl, "/api/portal/level-distribution", { timeoutMs: 9000 });
+    });
+    const results = await hpAllSettled(reqs);
+    if (reqId !== _hpReqId) return;
+
+    let anyOk = false;
+    let total = 0;
+    const buckets = [];
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status !== "fulfilled" || !r.value || !r.value.ok || !r.value.data || !r.value.data.ok) continue;
+      const list = r.value.data.buckets;
+      if (!Array.isArray(list)) continue;
+      anyOk = true;
+      for (let j = 0; j < list.length; j++) {
+        const b = list[j];
+        if (!b) continue;
+        const cnt = Number(b.count) || 0;
+        if (!buckets[j]) {
+          buckets[j] = {
+            label: String(b.label || ""),
+            count: 0,
+          };
+        }
+        buckets[j].count += cnt;
+        total += cnt;
+      }
+    }
+
+    if (!anyOk || !buckets.length) {
+      chartEl.innerHTML = '<div class="empty-state">Chưa tải được dữ liệu, thử lại sau.</div>';
+      if (tableEl) hpClear(tableEl);
+      if (noteEl) {
+        if (prefixNote) {
+          noteEl.textContent = prefixNote;
+        } else {
+          noteEl.innerHTML = '<a href="/tai-khoan">Đăng nhập</a> để xem tiến độ nhân vật của bạn.';
+        }
+      }
+      return;
+    }
+
+    if (summaryEl) {
+      const dSpan = document.createElement("span");
+      dSpan.className = "hp-delta";
+      dSpan.textContent = fmtNum(total) + " người chơi";
+      summaryEl.appendChild(dSpan);
+    }
+
+    // Vẽ biểu đồ cột dọc SVG
+    hpClear(chartEl);
+    const plotW = HP_VIEW_W - HP_PAD.left - HP_PAD.right;
+    const plotH = HP_VIEW_H - HP_PAD.top - HP_PAD.bottom;
+    const maxCount = Math.max(1, Math.max.apply(null, buckets.map(function (b) { return b.count; })));
+    const baselineY = HP_PAD.top + plotH;
+
+    const svg = hpSvgEl("svg", {
+      viewBox: "0 0 " + HP_VIEW_W + " " + HP_VIEW_H,
+      "aria-label": "Biểu đồ phân bố cấp độ người chơi",
+    });
+
+    const ticks = [0, 0.5, 1];
+    for (let i = 0; i < ticks.length; i++) {
+      const v = maxCount * ticks[i];
+      const y = baselineY - ticks[i] * plotH;
+      svg.appendChild(hpSvgEl("line", {
+        x1: HP_PAD.left,
+        x2: HP_PAD.left + plotW,
+        y1: y,
+        y2: y,
+        class: "hp-grid",
+      }));
+      const lbl = hpSvgEl("text", {
+        x: HP_PAD.left - 6,
+        y: y + 4,
+        "text-anchor": "end",
+        class: "hp-axis",
+      });
+      lbl.textContent = fmtNum(Math.round(v));
+      svg.appendChild(lbl);
+    }
+
+    const n = buckets.length;
+    const gap = 2;
+    const barW = Math.max(4, (plotW - gap * (n - 1)) / n);
+
+    for (let i = 0; i < n; i++) {
+      (function (b, idx) {
+        const bx = HP_PAD.left + idx * (barW + gap);
+        const bh = maxCount > 0 ? (b.count / maxCount) * plotH : 0;
+        const by = baselineY - bh;
+
+        if (bh > 0.5) {
+          const r = Math.min(4, bh / 2, barW / 2);
+          const pathD =
+            "M" + bx.toFixed(2) + "," + baselineY.toFixed(2) +
+            " L" + bx.toFixed(2) + "," + (by + r).toFixed(2) +
+            " Q" + bx.toFixed(2) + "," + by.toFixed(2) + " " + (bx + r).toFixed(2) + "," + by.toFixed(2) +
+            " L" + (bx + barW - r).toFixed(2) + "," + by.toFixed(2) +
+            " Q" + (bx + barW).toFixed(2) + "," + by.toFixed(2) + " " + (bx + barW).toFixed(2) + "," + (by + r).toFixed(2) +
+            " L" + (bx + barW).toFixed(2) + "," + baselineY.toFixed(2) + " Z";
+          svg.appendChild(hpSvgEl("path", {
+            d: pathD,
+            fill: "#c98a1a",
+          }));
+        }
+
+        const xLbl = hpSvgEl("text", {
+          x: bx + barW / 2,
+          y: HP_VIEW_H - 8,
+          "text-anchor": "middle",
+          class: "hp-axis",
+        });
+        xLbl.textContent = b.label;
+        svg.appendChild(xLbl);
+
+        const tipText = b.label + ": " + fmtNum(b.count) + " người";
+        const hit = hpSvgEl("rect", {
+          x: bx,
+          y: HP_PAD.top,
+          width: barW,
+          height: plotH,
+          fill: "transparent",
+          tabindex: "0",
+          "aria-label": tipText,
+        });
+
+        const showBarTip = function () {
+          const rect = svg.getBoundingClientRect();
+          const wrapRect = wrapEl ? wrapEl.getBoundingClientRect() : rect;
+          const sx = rect.width ? rect.width / HP_VIEW_W : 1;
+          const sy = rect.height ? rect.height / HP_VIEW_H : 1;
+          const xPx = rect.left - wrapRect.left + (bx + barW / 2) * sx;
+          const yPx = rect.top - wrapRect.top + by * sy;
+          hpShowTip(tipEl, wrapEl, tipText, xPx, yPx);
+        };
+
+        hit.addEventListener("pointerenter", showBarTip);
+        hit.addEventListener("pointermove", showBarTip);
+        hit.addEventListener("pointerleave", function () { hpHideTip(tipEl); });
+        hit.addEventListener("focus", showBarTip);
+        hit.addEventListener("blur", function () { hpHideTip(tipEl); });
+        svg.appendChild(hit);
+      })(buckets[i], i);
+    }
+
+    chartEl.appendChild(svg);
+
+    hpBuildTable(
+      tableEl,
+      ["Nhóm cấp", "Số người"],
+      buckets.map(function (b) { return [b.label, fmtNum(b.count)]; }),
+      [false, true]
+    );
+
+    if (noteEl) {
+      if (prefixNote) {
+        noteEl.textContent = prefixNote;
+      } else {
+        noteEl.innerHTML = '<a href="/tai-khoan">Đăng nhập</a> để xem tiến độ nhân vật của bạn.';
+      }
+    }
+  }
+
+  async function renderProgressCard() {
+    if (!$("hp-chart")) return;
+    const reqId = ++_hpReqId;
+    const sess = typeof readSession === "function" ? readSession() : null;
+
+    let clusters = [];
+    try {
+      clusters = await discoverClusters();
+    } catch (_e) {
+      clusters = [];
+    }
+    if (reqId !== _hpReqId) return;
+
+    if (!Array.isArray(clusters)) clusters = [];
+
+    if (sess && sess.payToken) {
+      const ct = sess.clusterTokens && typeof sess.clusterTokens === "object" ? sess.clusterTokens : {};
+      let entries = Object.keys(ct)
+        .filter(function (k) { return k && ct[k]; })
+        .map(function (k) { return [k, ct[k]]; });
+      if (!entries.length && clusters.length && clusters[0].apiUrl) {
+        entries = [[clusters[0].apiUrl, sess.payToken]];
+      }
+
+      if (!entries.length) {
+        await renderProgressPublic(clusters, reqId, null);
+        return;
+      }
+
+      const clusterNameByApi = {};
+      for (let i = 0; i < clusters.length; i++) {
+        if (clusters[i] && clusters[i].apiUrl) {
+          clusterNameByApi[hpNormApi(clusters[i].apiUrl)] = clusters[i].name || "";
+        }
+      }
+
+      const reqs = entries.map(function (pair) {
+        return fetchJson(pair[0], "/api/portal/progress?days=60", {
+          headers: { Authorization: "Bearer " + pair[1] },
+          timeoutMs: 9000,
+        });
+      });
+      const results = await hpAllSettled(reqs);
+      if (reqId !== _hpReqId) return;
+
+      let anyOk = false;
+      let all401 = true;
+      const seen = {};
+      const merged = [];
+
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r.status !== "fulfilled" || !r.value) {
+          all401 = false;
+          continue;
+        }
+        const res = r.value;
+        if (res.status === 401) continue;
+        all401 = false;
+        if (res.ok && res.data && res.data.ok && Array.isArray(res.data.characters)) {
+          anyOk = true;
+          const cName = clusterNameByApi[hpNormApi(entries[i][0])] || "";
+          for (let j = 0; j < res.data.characters.length; j++) {
+            const ch = res.data.characters[j];
+            if (!ch || ch.playerId == null) continue;
+            const pid = String(ch.playerId);
+            if (seen[pid]) continue;
+            seen[pid] = true;
+            const rawSeries = Array.isArray(ch.series) ? ch.series.slice() : [];
+            rawSeries.sort(function (a, b) {
+              return (Number(a.day) || 0) - (Number(b.day) || 0);
+            });
+            merged.push({
+              playerId: pid,
+              playerName: ch.playerName || ("Player " + pid),
+              serverId: ch.serverId,
+              clusterName: cName || ("S" + (ch.serverId != null ? ch.serverId : "?")),
+              lv: Number(ch.lv) || 0,
+              fap: Number(ch.fap) || 0,
+              vip: Number(ch.vip) || 0,
+              series: rawSeries,
+            });
+          }
+        }
+      }
+
+      if (all401) {
+        await renderProgressPublic(clusters, reqId, null);
+        return;
+      }
+      if (!anyOk) {
+        hpRenderError();
+        return;
+      }
+      if (!merged.length) {
+        await renderProgressPublic(clusters, reqId, "Chưa có nhân vật để theo dõi.");
+        return;
+      }
+
+      _hpChars = merged;
+      let found = false;
+      for (let i = 0; i < merged.length; i++) {
+        if (merged[i].playerId === _hpSelectedPid) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) _hpSelectedPid = merged[0].playerId;
+      renderProgressPlayerView();
+      return;
+    }
+
+    await renderProgressPublic(clusters, reqId, null);
+  }
+
+  function initProgress() {
+    if (!$("home-progress") && !$("hp-chart")) return;
+    if (!_hpBound) {
+      _hpBound = true;
+      window.addEventListener("inu:session-change", function () {
+        renderProgressCard();
+      });
+    }
+    renderProgressCard();
+  }
+
   function boot() {
     applySmartOsLabel();
     wireControls();
     initHome();
+    initProgress();
   }
 
   if (document.readyState === "loading") {

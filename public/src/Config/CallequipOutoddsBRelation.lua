@@ -2,13 +2,13 @@ CallequipOutoddsBRelation = {
 desc = {
 ID = "#自增ID",
 classID = "概率分类ID",
-colorLV = "颜色品级(同基本配置:1白,2绿,3蓝,4紫,5橙)",
+colorLV = "颜色品级(同基本配置:1白,2绿,3蓝,4紫,5橙,6粉)",
 typeID = "产出资源类型ID",
 modelID = "产出资源模型ID",
 odds = "权重"
 },
 key = {"ID"},
-items_count = 36,
+items_count = 44,
 items = {
 [1] = {
 ID = 1,
@@ -297,6 +297,70 @@ colorLV = 5,
 typeID = 1304,
 modelID = 13040521,
 odds = 175
+},
+[37] = {
+ID = 37,
+classID = 1,
+colorLV = 6,
+typeID = 1301,
+modelID = 13010617,
+odds = 104
+},
+[38] = {
+ID = 38,
+classID = 1,
+colorLV = 6,
+typeID = 1302,
+modelID = 13020617,
+odds = 104
+},
+[39] = {
+ID = 39,
+classID = 1,
+colorLV = 6,
+typeID = 1303,
+modelID = 13030617,
+odds = 104
+},
+[40] = {
+ID = 40,
+classID = 1,
+colorLV = 6,
+typeID = 1304,
+modelID = 13040617,
+odds = 104
+},
+[41] = {
+ID = 41,
+classID = 1,
+colorLV = 6,
+typeID = 1301,
+modelID = 13010618,
+odds = 104
+},
+[42] = {
+ID = 42,
+classID = 1,
+colorLV = 6,
+typeID = 1302,
+modelID = 13020618,
+odds = 104
+},
+[43] = {
+ID = 43,
+classID = 1,
+colorLV = 6,
+typeID = 1303,
+modelID = 13030618,
+odds = 104
+},
+[44] = {
+ID = 44,
+classID = 1,
+colorLV = 6,
+typeID = 1304,
+modelID = 13040618,
+odds = 104
 }
 }
 }

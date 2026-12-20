@@ -112,7 +112,7 @@ selSvrNameBtn:addChild(self.serverNameLabel)
 -- 开始按钮
 local btnEnterGame = ui.newButton({
 normalImage = "c_7.png",
-position = Adapter.AutoPos(568, 100),
+position = Adapter.AutoPos(660, 100),
 text = TR("进入游戏"),
 fontSize = 26,
 textColor = ColorList.ccWhite,
@@ -129,10 +129,10 @@ end
 btnEnterGame:setScale(Adapter.MinScale)
 self:addChild(btnEnterGame)
 
--- Nút đăng xuất: quay về màn hình đăng nhập
+-- Nút đăng xuất (bên trái cặp nút căn giữa): quay về màn hình đăng nhập
 local btnLogout = ui.newButton({
 normalImage = "c_77.png",
-position = Adapter.AutoPos(728, 100),
+position = Adapter.AutoPos(476, 100),
 text = "Đăng xuất",
 fontSize = 22,
 textColor = ColorList.ccWhite,

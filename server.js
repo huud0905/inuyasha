@@ -173,7 +173,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r751";
+const APP_VERSION = "r752";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -8071,16 +8071,15 @@ async function main() {
         }
 
         if (pathLower === "/api/portal/progress") {
-          const authHdr = String(req.headers.authorization || "");
-          const rawToken = authHdr.toLowerCase().startsWith("bearer ")
-            ? authHdr.slice(7).trim()
-            : String(parsedUrl.searchParams.get("payToken") || "").trim();
-          const tok = rawToken ? vietqr.verifyPayToken(rawToken) : null;
-          if (!tok) {
+          const authHdr = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+          const tokenStr = authHdr || String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = vietqr.verifyPayToken(tokenStr);
+          if (!tok || !tok.accountId) {
             return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
           }
-          if (turso && !tursoHydrated) {
-            return sendJson(res, { ok: false, hydrating: true }, 503);
+          if (turso && tursoHydrated) {
+            const tokCands = [tok.accountKey, tok.accountId].map((v) => String(v || "").trim()).filter(Boolean);
+            if (tokCands.length > 0) await hydrateAccountFromTursoIfMissing(tokCands);
           }
           let out;
           const pConn = db.getConnection();
