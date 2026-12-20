@@ -544,7 +544,7 @@ function _get_battle_node_drops(node_id) {
                 list = [];
                 byNode.set(nid, list);
             }
-            list.push({ drop_odds, resource });
+            list.push({ drop_odds, type_id: _int(row.typeID), resource });
         }
         _BATTLE_NODE_DROPS_INDEX.set(items, byNode);
     }
@@ -2274,6 +2274,9 @@ export function recalc_player_slots_apk(
     ];
 }
 
+// Drop odds (out of 10000) for first-clear-only hero fragment rows (typeID 1501) on replay/sweep.
+const REPLAY_HERO_FRAGMENT_ODDS = 2500;
+
 export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const nid = _int(node_id, 1111);
     const chId = Math.floor(nid / 100);
@@ -2291,7 +2294,11 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
     for (const drop of _get_battle_node_drops(rewardNodeId)) {
         const drop_odds = drop.drop_odds;
         if (drop_odds === 0) {
-            if (!is_first_clear) continue;
+            if (!is_first_clear) {
+                if (drop.type_id !== 1501) continue;
+                const roll = Math.floor(Math.random() * 10000) + 1;
+                if (roll > REPLAY_HERO_FRAGMENT_ODDS) continue;
+            }
         } else if (drop_odds > 0) {
             const roll = Math.floor(Math.random() * 10000) + 1;
             if (roll > Math.max(2500, drop_odds)) continue;
