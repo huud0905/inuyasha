@@ -150,7 +150,7 @@
         if (name && !entry.name) entry.name = name;
       };
 
-      addCluster(primary, 1, "S1");
+      addCluster(primary, 1, "");
 
       try {
         const r = await fetchJson(primary, "/api/serverlist", { timeoutMs: 7000 });
@@ -178,7 +178,7 @@
 
       return Array.from(map.values()).map((c) => ({
         apiUrl: c.apiUrl,
-        name: c.name,
+        name: c.name || (c.serverIds.size ? `S${Math.min(...c.serverIds)}` : ""),
         serverIds: Array.from(c.serverIds).sort((a, b) => a - b),
       }));
     })();
