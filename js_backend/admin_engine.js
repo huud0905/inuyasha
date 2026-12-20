@@ -1149,6 +1149,16 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
   setModuleOpen(6300, hasFest63xx && !hasHoliday64xx);
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
+  // Home-screen theme schedule (Vietnam time, UTC+7): Noel runs until the New Year start, then the
+  // New Year lobby (5900) until the end date, after which the plain day/night lobby returns.
+  // Noel (9400) must be closed whenever New Year is open because HomeScene lets Noel override it.
+  const homeNowMs = nowTs() * 1000;
+  const HOME_NEWYEAR_START_MS = Date.parse("2026-12-27T00:00:00+07:00");
+  const HOME_NEWYEAR_END_MS = Date.parse("2027-01-11T00:00:00+07:00");
+  if (homeNowMs >= HOME_NEWYEAR_START_MS) {
+    setModuleOpen(9400, false);
+    setModuleOpen(5900, homeNowMs < HOME_NEWYEAR_END_MS);
+  }
 
   if (!_eventQaCtx) {
     _liveModulesBySid.set(sid, list);

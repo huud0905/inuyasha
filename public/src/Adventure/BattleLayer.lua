@@ -392,8 +392,8 @@ function BattleLayer:createEventButton()
 
 
      -- 寻玉 -- 修改为挂机
-    if not self.mNightmare then
-        local autoBase = Adapter.AutoPos(750, 588)
+    do
+        local autoBase = Adapter.AutoPos(self.mNightmare and 800 or 750, 588)
         self.mAutoFightButton = ui.newButton{
             normalImage = "zdjd_41.png",
             position    = cc.p(display.width + (autoBase.x - display.width) * uiScale, display.height + (autoBase.y - display.height) * uiScale),
@@ -413,7 +413,7 @@ function BattleLayer:createEventButton()
                     -- body
                     --self.mLabelSpendHp:setString(NetworkResData:getPlayerInfo().VIT)
                     end,
-                        self.mChapter.ModelData.chapterModelID, self.mNightmare)
+                        self.mChapter.ChapterModelId, self.mNightmare)
                 end
 
                 --------------- 挂机引导 ---------------

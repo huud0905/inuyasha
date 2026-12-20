@@ -633,6 +633,19 @@ function AutoAdventure:popupPanel( parent,onCloseCallback,chapterID)
     playerID = NetworkResData:getPlayerInfo().PlayerId
 
 
+    -- The node list of the opened chapter may not be cached yet (e.g. the first visit of the Nightmare
+    -- tab); without it the "start" button finds no stage and reports "no stage information".
+    if chapterID then
+        local _, cachedNodes = BattleDataCache:readBattleNodes(chapterID)
+        if not cachedNodes then
+            HttpRequest(isNightmare and "Nightmare" or "Battle", "GetNodeList", {chapterID}, function(response)
+                if response and response.Status == 0 and response.Value then
+                    BattleDataCache:writeBattleNodes(chapterID, response.Value)
+                end
+            end)
+        end
+    end
+
     local layer
     layer = require("Common.CommonPopLayer").new({
         Title = TR("自动战斗"),

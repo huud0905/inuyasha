@@ -172,7 +172,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r746";
+const APP_VERSION = "r747";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",

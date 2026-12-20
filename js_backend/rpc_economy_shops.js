@@ -1213,7 +1213,13 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         case "getnightmareinfo":
             return ok({ NightmareInfo: info, BattleInfo: info, ChapterList: chapters });
         case "allchapterinfo":
-            return ok(chapters);
+            // Like Battle.AllChapterInfo, every chapter carries its NodeList: the client writes
+            // v.NodeList into its node cache, so a bare chapter list would wipe the cached nodes
+            // and make the auto-battle panel report "no stage information".
+            return ok(chapters.map((ch) => {
+                const ids = apk_full_parity_engine.nmNodeIdsForChapter(Number(ch.ChapterModelId));
+                return { ...ch, NodeList: ids.filter((id) => Object.hasOwn(nodes, id)).map((id) => nodes[id]) };
+            }));
         case "ranklist": {
             const now = Math.floor(Date.now() / 1000);
             if (_nmRankCache.rows.length === 0 || now - _nmRankCache.at >= 20) {
