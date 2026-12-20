@@ -506,6 +506,8 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         info.ResetSlot = resetSlot;
         save_feature_state(conn, player_id, feature, state);
     }
+    // Đồng bộ ConsumeBuyCount = BuyCount để client không tính lệch số lượt đánh
+    info.ConsumeBuyCount = _round32g_int(info.BuyCount, 0);
     if (!state.NodeList?.length) {
         state.NodeList = apk_full_parity_engine.get_elite_node_list();
     } else {
@@ -561,6 +563,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
             avatar = delta || {};
         }
         info.BuyCount = integer(info.BuyCount, 0) + 1;
+        info.ConsumeBuyCount = info.BuyCount;
         info.FightCount = integer(info.FightCount, 0) + 1;
         save_feature_state(conn, player_id, feature, state);
         return ok({ BattleInfo: info }, avatar);
@@ -582,7 +585,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         return ok({ ...info.LastFight.Value, Replay: true }); // Trả về Replay: true để bộ đếm tiến trình bỏ qua đánh lại ngắn hạn
     }
 
-    if (info.FightCount < 1 || node.Flag === 0) return err("Elite fight unavailable");
+    if (info.FightCount < 1 || node.Flag === 0) return err("Đã hết lượt Ải Tinh Anh hoặc ải chưa mở");
     let avatar = {};
     if (!temp_unlimited_config.is_unlimited()) {
         const cfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};

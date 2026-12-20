@@ -61,6 +61,7 @@ function dailyResetBattleNodes(conn, player_id) {
 }
 
 import { isQaBlockedModule, qaOnLogin, qaRefresh } from "./qa_accounts.js";
+import { compensateLostZhenjue } from "./zhenjue_compensation.js";
 import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSnapshot } from "./resource_ledger.js";
 
 // Các RPC tiêu kim cương chỉ bị giữ tạm rồi hoàn/chuyển lại, không tính vào tích lũy tiêu KC
@@ -1584,6 +1585,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         rpcResponseObj = formatRpcResponse({});
       }
     } else if (key === "player.getinitdata") {
+      compensateLostZhenjue(conn, player_id); // Bù quà Chuyển Hóa Yêu Hồn cũ (một lần)
       const init_data = getPlayerFullInit(conn, player_id, { sessionId: session_id, compact: true });
       if (init_data && init_data.PlayerInfo) {
         overlayPersistedPlayerExtras(conn, player_id, init_data.PlayerInfo);

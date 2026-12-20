@@ -1315,6 +1315,111 @@ function loadZhenjueState(conn, playerId) {
   return st;
 }
 
+// Tính toán tài nguyên đã đầu tư vào Yêu Hồn (đột phá + tẩy luyện)
+export function zhenjueInvestment(z) {
+  function parseRes(resStr, mult, goodsMap, addGold) {
+    if (!resStr || typeof resStr !== "string") return;
+    for (const part of resStr.split("||")) {
+      const segs = part.trim().split(",");
+      if (segs.length < 3) continue;
+      const type = toInt(segs[0], 0);
+      const mId = toInt(segs[1], 0);
+      const num = Math.max(0, toInt(segs[2], 0)) * mult;
+      if (num <= 0) continue;
+      if (type === 1112) {
+        addGold(num);
+      } else if (type === 1605 && mId > 0) {
+        goodsMap.set(mId, (goodsMap.get(mId) || 0) + num);
+      }
+    }
+  }
+
+  let dupes = 0;
+  let gold = 0;
+  const goods = new Map();
+
+  // Tiêu hao đột phá (100%)
+  const stepMap = (getLuaItems("ZhenjueStepRelation.lua") || {})[String(z?.ModelId)];
+  const stepCount = toInt(z?.Step, 0);
+  for (let s = 1; s <= stepCount; s++) {
+    const row = stepMap?.[String(s)];
+    if (row) {
+      dupes += Math.max(0, toInt(row.num, 0));
+      parseRes(row.consume, 1, goods, (g) => { gold += g; });
+    }
+  }
+
+  // Tiêu hao tẩy luyện theo số lần UpAttrRecord
+  const record = toInt(z?.UpAttrRecord, 0);
+  if (record > 0) {
+    const washRows = Object.values(getLuaItems("ZhenjueUpattruse1Relation.lua") || {});
+    const washMap = new Map();
+    for (const r of washRows) {
+      if (r && r.upAttr1Nums !== undefined) {
+        washMap.set(toInt(r.upAttr1Nums, 0), r);
+      }
+    }
+    const maxWash = washRows.length;
+    let washGold = 0;
+    const washGoods = new Map();
+    const countToSum = Math.min(record, maxWash);
+    for (let i = 1; i <= countToSum; i++) {
+      const r = washMap.get(i);
+      if (r?.upAttrUse1) {
+        parseRes(r.upAttrUse1, 1, washGoods, (g) => { washGold += g; });
+      }
+    }
+    if (record > maxWash && maxWash > 0) {
+      const lastRow = washMap.get(maxWash);
+      if (lastRow?.upAttrUse1) {
+        parseRes(lastRow.upAttrUse1, record - maxWash, washGoods, (g) => { washGold += g; });
+      }
+    }
+
+    // Tỷ lệ hoàn trả tẩy luyện
+    const zjModel = (getLuaItems("ZhenjueModel.lua") || {})[String(z?.ModelId)];
+    const colorLv = Math.min(6, toInt(zjModel?.colorLV, 5));
+    const rbTbl = getLuaItems("ZhenjueRebirthRelation.lua") || {};
+    const returnRatio = toInt(rbTbl[String(colorLv)]?.returnRatio, 8000);
+
+    gold += Math.floor((washGold * returnRatio) / 10000);
+    for (const [mId, num] of washGoods.entries()) {
+      const scaled = Math.floor((num * returnRatio) / 10000);
+      if (scaled > 0) {
+        goods.set(mId, (goods.get(mId) || 0) + scaled);
+      }
+    }
+  }
+
+  return { dupes, goods, gold };
+}
+
+// Gom phần thưởng hoàn trả thành PlayerAttr và Goods
+function zhenjueRefundReward(gold, goodsMap) {
+  const reward = {};
+  if (gold > 0) {
+    reward.PlayerAttr = [{ ResourceTypeSub: 1112, ModelId: 0, Num: gold, Count: gold }];
+  }
+  const goodsList = [];
+  if (goodsMap) {
+    for (const [mId, num] of goodsMap.entries()) {
+      if (num > 0) {
+        goodsList.push({
+          ResourceTypeSub: 1605,
+          GoodsModelId: Number(mId),
+          ModelId: Number(mId),
+          Num: num,
+          Count: num,
+        });
+      }
+    }
+  }
+  if (goodsList.length > 0) {
+    reward.Goods = goodsList;
+  }
+  return reward;
+}
+
 function handleZhenjue(conn, playerId, module, method, data, ctx) {
   const st = loadZhenjueState(conn, playerId);
 
@@ -1412,6 +1517,11 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     const ids = parseIdList(arg(data, 0, []));
     const target = st.Items.find((z) => String(z.Id) === ids[0]);
     if (!target) return err("Không tìm thấy Yêu Hồn để trùng sinh");
+    // Tính tài nguyên hoàn trả trước khi trừ kim cương
+    const inv = zhenjueInvestment(target);
+    if (inv.dupes === 0 && inv.goods.size === 0 && inv.gold === 0) {
+      return err("Yêu Hồn chưa đột phá hoặc tẩy luyện, không có gì để hoàn trả");
+    }
     let spendAv = {};
     const zjAvatar = {};
     const zjModels = getLuaItems("ZhenjueModel.lua");
@@ -1428,11 +1538,42 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     target.UpAttrRecord = 0;
     target.UpAttrData = {};
     target.TempUpAttrData = {};
-    target.Num = 1;
+    target.UpAttrDataTemp = {};
+    const equipped = Object.values(st.SlotZhenjue || {}).some((arr) => Array.isArray(arr) && arr.some((zid) => String(zid) === String(target.Id)));
+    if (!equipped) {
+      target.Num = 1 + inv.dupes;
+    } else {
+      target.Num = 1;
+      if (inv.dupes > 0) {
+        const newItem = {
+          Id: nextNumericEntityId("7"),
+          ModelId: target.ModelId,
+          Step: 0,
+          UpAttrRecord: 0,
+          UpAttrData: Object.fromEntries(zhenjueRefineSpec(target.ModelId).map(({ attr }) => [attr, 0])),
+          UpAttrDataTemp: {},
+          Num: inv.dupes,
+        };
+        st.Items.push(newItem);
+        mergeAvatarEntity(zjAvatar, "ZhenjueInfo", newItem, "Id");
+      }
+    }
     mergeAvatarEntity(zjAvatar, "ZhenjueInfo", target, "Id");
     save_feature_state(conn, playerId, "v600_zhenjue", st);
-    const reward = buildBasicReward(15000, 15060001, 5, RESOURCETYPE_SUB.eNewZhenJueDebris);
-    const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    const grantReward = zhenjueRefundReward(inv.gold, inv.goods);
+    const av = grant_reward_list(conn, playerId, [grantReward], ctx) || {};
+    const displayReward = { ...grantReward };
+    if (inv.dupes > 0) {
+      displayReward.Zhenjue = [
+        {
+          ResourceTypeSub: 1801,
+          ZhenjueModelId: target.ModelId,
+          ModelId: target.ModelId,
+          Num: inv.dupes,
+          Count: inv.dupes,
+        },
+      ];
+    }
     mergeAvatarDiff(av, spendAv);
     mergeAvatarDiff(av, zjAvatar);
     if (typeof ctx.recalc_player_slots === "function") {
@@ -1440,7 +1581,7 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
       av.SlotInfo = slots;
       av.FAP = totalFap;
     }
-    return ok({ ZhenjueInfo: target, BaseGetGameResourceList: [reward] }, av);
+    return ok({ ZhenjueInfo: target, BaseGetGameResourceList: [displayReward] }, av);
   }
 
   if (module === "zhenjue" && method === "zhenjuerefine") {
@@ -1449,6 +1590,17 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     for (const arr of Object.values(st.SlotZhenjue || {})) {
       if (Array.isArray(arr)) {
         for (const zid of arr) if (isValidEntityId(zid)) equippedZjIds.add(String(zid));
+      }
+    }
+    // Snapshot thông tin Yêu Hồn trước khi tiêu hao
+    const itemSnapshot = new Map();
+    for (const it of (st.Items || [])) {
+      if (it && it.Id != null) {
+        itemSnapshot.set(String(it.Id), {
+          ModelId: it.ModelId,
+          Step: it.Step,
+          UpAttrRecord: it.UpAttrRecord,
+        });
       }
     }
     const zjAvatar = {};
@@ -1462,7 +1614,38 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
     save_feature_state(conn, playerId, "v600_zhenjue", st);
     const cnt = cBatch.totalConsumed;
     if (cnt <= 0) return err("Không có Yêu Hồn hợp lệ để phân giải");
-    const reward = buildBasicReward(cnt * 10000, 15060001, cnt * 3, RESOURCETYPE_SUB.eNewZhenJueDebris);
+
+    const zjModels = getLuaItems("ZhenjueModel.lua") || {};
+    let totalGold = 0;
+    const totalGoods = new Map();
+
+    for (const entry of (cBatch.consumedEntries || [])) {
+      const snap = itemSnapshot.get(String(entry.id !== undefined ? entry.id : entry.Id));
+      if (!snap) continue;
+      const consumed = Math.max(0, toInt(entry.consumed !== undefined ? entry.consumed : entry.Num, 0));
+      if (consumed <= 0) continue;
+      const inv = zhenjueInvestment(snap);
+      const units = consumed * (1 + inv.dupes);
+      const model = zjModels[String(snap.ModelId)] || {};
+      if (model.outputResource) {
+        for (const itemStr of String(model.outputResource).split("||")) {
+          const parts = itemStr.trim().split(",");
+          if (parts.length >= 3 && toInt(parts[0], 0) === 1605) {
+            const mId = toInt(parts[1], 0);
+            const num = Math.max(0, toInt(parts[2], 0));
+            if (mId > 0 && num > 0) {
+              totalGoods.set(mId, Math.min(9e15, (totalGoods.get(mId) || 0) + num * units));
+            }
+          }
+        }
+      }
+      for (const [mId, num] of inv.goods.entries()) {
+        totalGoods.set(mId, Math.min(9e15, (totalGoods.get(mId) || 0) + num * consumed));
+      }
+      totalGold = Math.min(9e15, totalGold + (10000 + inv.gold) * consumed);
+    }
+
+    const reward = zhenjueRefundReward(totalGold, totalGoods);
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     mergeAvatarDiff(av, zjAvatar);
     return ok({ BaseGetGameResourceList: [reward] }, av);
