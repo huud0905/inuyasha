@@ -5115,7 +5115,7 @@
               <input class="tr-switch" type="checkbox" id="tr-repeat" role="switch" aria-labelledby="tr-repeat-title" aria-describedby="tr-repeat-note" checked>
               <span class="tr-repeat-copy">
                 <strong id="tr-repeat-title">Lặp lại hằng tuần</strong>
-                <small class="muted tr-note" id="tr-repeat-note">Sau khi bạn kết toán, kỳ tuần kế tiếp tự tạo (0h thứ 2 đến 0h thứ 2).</small>
+                <small class="muted tr-note" id="tr-repeat-note">Hệ thống tự kết toán lúc hết kỳ (0h giờ VN) rồi tự tạo kỳ tuần kế tiếp (0h thứ 2 đến 0h thứ 2). Bạn vẫn có thể kết toán thủ công sớm hơn.</small>
               </span>
             </label>
 
@@ -10219,7 +10219,7 @@
           const labels = { level: "Top Cấp", fap: "Top Lực Chiến", charge: "Top Nạp" };
           list.innerHTML = res.campaigns.map((campaign, index) => {
             const pending = campaign.status === "pending";
-            const status = pending ? "Chờ bạn kết toán" : "🔒 Đã kết toán · đã khóa";
+            const status = pending ? "Chờ tự kết toán" : "🔒 Đã kết toán · đã khóa";
             const statusClass = pending ? "tr-chip-gold" : "tr-chip-done";
             const repeat = campaign.repeatDays > 0
               ? `<span class="tr-chip">↻ lặp mỗi ${esc(campaign.repeatDays)} ngày</span>`

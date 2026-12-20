@@ -618,7 +618,7 @@ export function upgradeLegacyTopRankTiers(conn) {
   return changed;
 }
 
-// không tự kết toán; chỉ admin kết toán
+// Tự động kết toán chiến dịch Đua Top khi tới endSec (00:00 giờ VN) trừ khi campaign.autoSettle === false; admin vẫn có thể kết toán thủ công.
 export function settleDueTopRankCampaigns(conn, nowSec = nowTs()) {
   const timestamp = readInt(nowSec);
   try {
@@ -636,5 +636,36 @@ export function settleDueTopRankCampaigns(conn, nowSec = nowTs()) {
   } catch (error) {
     console.warn("Lỗi khởi tạo chiến dịch Đua Top Tuần:", error);
   }
-  return { settled: [] };
+
+  const settled = [];
+  if (Number.isFinite(timestamp)) {
+    try {
+      const campaigns = getTopRankCampaigns(conn).slice();
+      const dueCampaigns = campaigns
+        .filter(
+          (campaign) =>
+            campaign &&
+            campaign.status === "pending" &&
+            Number.isFinite(campaign.endSec) &&
+            campaign.endSec <= timestamp &&
+            campaign.autoSettle !== false &&
+            (campaign.serverId === 0 || campaign.serverId === currentServerId())
+        )
+        .sort((a, b) => a.endSec - b.endSec)
+        .slice(0, 5);
+
+      for (const campaign of dueCampaigns) {
+        try {
+          settleTopRankCampaign(conn, campaign.id, timestamp);
+          settled.push(campaign.id);
+        } catch (error) {
+          console.warn(`Lỗi tự động kết toán Đua Top ${campaign.id}:`, error);
+        }
+      }
+    } catch (error) {
+      console.warn("Lỗi xử lý danh sách kết toán Đua Top:", error);
+    }
+  }
+
+  return { settled };
 }
