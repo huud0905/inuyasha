@@ -2276,6 +2276,8 @@ export function recalc_player_slots_apk(
 
 // Drop odds (out of 10000) for first-clear-only hero fragment rows (typeID 1501) on replay/sweep.
 const REPLAY_HERO_FRAGMENT_ODDS = 2500;
+// Fragments granted per successful replay/sweep drop (first clear keeps the data amount).
+const REPLAY_HERO_FRAGMENT_NUM = 5;
 
 export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const nid = _int(node_id, 1111);
@@ -2293,11 +2295,23 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
     const reward = {};
     for (const drop of _get_battle_node_drops(rewardNodeId)) {
         const drop_odds = drop.drop_odds;
+        let resource = drop.resource;
         if (drop_odds === 0) {
             if (!is_first_clear) {
                 if (drop.type_id !== 1501) continue;
                 const roll = Math.floor(Math.random() * 10000) + 1;
                 if (roll > REPLAY_HERO_FRAGMENT_ODDS) continue;
+                // Clone: drop.resource is cached and shared, never mutate it.
+                resource = Object.fromEntries(Object.entries(drop.resource).map(([key, entries]) => [
+                    key,
+                    entries.map(entry => ({
+                        ...entry,
+                        Num: Math.max(entry.Num, REPLAY_HERO_FRAGMENT_NUM),
+                        ...(Object.prototype.hasOwnProperty.call(entry, "Count")
+                            ? { Count: Math.max(entry.Count, REPLAY_HERO_FRAGMENT_NUM) }
+                            : {}),
+                    })),
+                ]));
             }
         } else if (drop_odds > 0) {
             const roll = Math.floor(Math.random() * 10000) + 1;
@@ -2305,7 +2319,7 @@ export function resolve_battle_node_rewards(node_id, is_first_clear) {
         } else {
             continue;
         }
-        merge_reward_dict(reward, drop.resource);
+        merge_reward_dict(reward, resource);
     }
     return [gained_gold, gained_hexp, reward];
 }
