@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T11:17:50Z",
+  "updatedAt": "2026-12-20T11:17:44.770Z",
   "win32": {
     "version": "1.3.6.1797764541",
     "displayVersion": "1.3.6",
@@ -13,14 +13,14 @@
     "notes": "r740: clients accept sN.khuyendaxoa.com backends (web NetworkHook, Lua HttpClient + boot bundle, native C++), S2/S3 Lua fallbacks point to VPS hosts, khuyendaxo"
   },
   "android": {
-    "version": "1.3.6.29951360",
+    "version": "1.3.6.29962742",
     "displayVersion": "1.3.6",
-    "versionCode": 29951360,
-    "serverVersion": "r560",
+    "versionCode": 29962742,
+    "serverVersion": "r740",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r560-b29951360.apk",
-    "apkSha256": "add00017cf2083842b7c7bcf329c4410d02ea8815d59e22adaf3a4e8262554be",
-    "notes": "r560: Sửa build Windows, link tải bản cài, đồng bộ Thẻ Tháng web/game, chặn lỗi màn đã đóng"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r740-b29962742.apk",
+    "apkSha256": "3775e6fa2b7004dc159d7e4b945604d4a9e4a2a5a300e9bdf1a21747be0290ec",
+    "notes": "r740: clients accept sN.khuyendaxoa.com backends (web NetworkHook, Lua HttpClient + boot bundle, native C++), S2/S3 Lua fallbacks point to VPS hosts, khuyendaxo"
   },
   "ios": {
     "version": "1.3.6",
