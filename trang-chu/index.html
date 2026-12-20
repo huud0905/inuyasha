@@ -113,9 +113,12 @@
       if (done) return;
       done = true;
       clearTimeout(timer);
-      migrate(function () {
+      if (host === "khuyendaxoa.com" || host === "www.khuyendaxoa.com") {
+        // Cùng site (khuyendaxoa.com): localStorage không bị tách vùng nhớ nên chuyển được.
+        migrate(function () { loc.replace(target); });
+      } else {
         loc.replace(target);
-      });
+      }
     }, function () {
       if (done) return;
       done = true;
@@ -184,6 +187,10 @@
           <span class="fb-rail-ico is-emerald"><svg class="ico"><use href="#i-download"/></svg></span>
           <span id="rail-dl-label">Tải Game (PC / Mobile)</span>
         </a>
+        <a class="fb-rail-item" href="https://zalo.me/g/mq5ek9bxnriu93rtkwpp" target="_blank" rel="noopener noreferrer">
+          <span class="fb-rail-ico is-sky"><svg class="ico"><use href="#i-chat"/></svg></span>
+          <span>Nhóm Zalo Cộng Đồng</span>
+        </a>
       </nav>
 
       <div class="fb-rail-sep"></div>
@@ -198,7 +205,7 @@
       <div class="fb-rail-footer">
         InuYasha Official • <span id="rail-version">v.r433</span><br>
         Web / PC / Android / iOS
-        <br><a href="/dieu-khoan" style="color:var(--gold-soft);">Điều khoản trò chơi</a>
+        <br><a href="/dieu-khoan" style="color:var(--gold-soft);">Điều khoản trò chơi</a> • <a href="https://zalo.me/g/mq5ek9bxnriu93rtkwpp" target="_blank" rel="noopener noreferrer" style="color:var(--gold-soft);">Nhóm Zalo</a>
       </div>
     </aside>
 
@@ -244,6 +251,180 @@
             <span>Tải IPA</span>
           </a>
         </div>
+      </div>
+
+      <div class="fb-card" id="home-progress" aria-labelledby="hp-title">
+        <style>
+          #home-progress {
+            padding: clamp(12px, 3vw, 20px);
+          }
+          #home-progress .hp-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          #home-progress .hp-title {
+            margin: 0;
+            color: var(--gold);
+            font-size: 1.15rem;
+          }
+          #home-progress .hp-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+          }
+          #home-progress .hp-pill {
+            padding: 6px 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color .15s, color .15s, background .15s;
+          }
+          #home-progress .hp-pill:hover {
+            color: var(--text-main);
+          }
+          #home-progress .hp-pill.active {
+            background: var(--bg-elev);
+            color: var(--text-main);
+            border-color: var(--gold);
+          }
+          #home-progress .hp-select {
+            max-width: 220px;
+            padding: 6px 10px;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-elev);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: .82rem;
+          }
+          #home-progress .hp-summary {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 6px 10px;
+            margin: 10px 0 8px;
+            min-height: 1.6rem;
+          }
+          #home-progress .hp-val {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.15;
+          }
+          #home-progress .hp-val-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+          }
+          #home-progress .hp-delta {
+            font-size: .86rem;
+            color: var(--text-muted);
+          }
+          #home-progress .hp-chart-wrap {
+            position: relative;
+          }
+          #home-progress .hp-chart svg {
+            width: 100%;
+            height: auto;
+            display: block;
+          }
+          #home-progress .hp-chart svg:focus-visible {
+            outline: 1px solid var(--gold);
+            outline-offset: 2px;
+            border-radius: var(--radius-md);
+          }
+          #home-progress .hp-grid {
+            stroke: rgba(255, 255, 255, .08);
+            stroke-width: 1;
+          }
+          #home-progress .hp-axis {
+            fill: var(--text-dim);
+            font-size: 11px;
+          }
+          #home-progress .hp-tip {
+            position: absolute;
+            pointer-events: none;
+            background: #27272c;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            color: var(--text-main);
+            white-space: nowrap;
+            z-index: 4;
+          }
+          #home-progress .hp-table {
+            margin-top: 8px;
+          }
+          #home-progress .hp-table summary {
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: .85rem;
+            padding: 4px 0;
+          }
+          #home-progress #hp-table {
+            max-height: 220px;
+            overflow: auto;
+            margin-top: 6px;
+          }
+          #home-progress table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+          }
+          #home-progress th,
+          #home-progress td {
+            padding: 5px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, .06);
+            text-align: left;
+            color: var(--text-main);
+          }
+          #home-progress th {
+            color: var(--text-muted);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            background: var(--bg-elev);
+          }
+          #home-progress .num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+          }
+          #home-progress .hp-note {
+            margin: 8px 0 0;
+            color: var(--text-dim);
+            font-size: .8rem;
+            line-height: 1.4;
+          }
+          #home-progress .hp-note a {
+            color: var(--gold);
+          }
+        </style>
+        <div class="hp-head">
+          <h2 id="hp-title" class="hp-title">Tiến Độ Người Chơi</h2>
+          <div class="hp-controls" id="hp-controls"></div>
+        </div>
+        <div class="hp-summary" id="hp-summary"></div>
+        <div class="hp-chart-wrap" id="hp-chart-wrap">
+          <div class="hp-chart" id="hp-chart" role="img" aria-label="Biểu đồ tiến độ">
+            <div class="skeleton" style="height:180px;border-radius:12px;"></div>
+          </div>
+          <div class="hp-tip" id="hp-tip" hidden></div>
+        </div>
+        <details class="hp-table">
+          <summary>Xem bảng số liệu</summary>
+          <div id="hp-table"></div>
+        </details>
+        <p class="hp-note" id="hp-note"></p>
       </div>
 
       <!-- Horizontal Highlight Reel (Stories-style strip) -->

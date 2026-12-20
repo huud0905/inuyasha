@@ -154,6 +154,7 @@ import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import { vipProgressVnd } from "./js_backend/first_charge.js";
 import * as portalApi from "./js_backend/portal_api.js";
+import * as playerProgress from "./js_backend/player_progress.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
@@ -172,7 +173,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r750";
+const APP_VERSION = "r751";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3139,6 +3140,15 @@ async function main() {
     accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
   }, 30_000);
   playerHistoryFlushTimer.unref?.();
+  // Ghi tiến độ Cấp/Lực Chiến theo ngày cho biểu đồ trang chủ (10 phút/lần, chạy lần đầu sau 90s)
+  const runProgressSample = () => {
+    if (shuttingDown) return;
+    if (turso && !tursoHydrated) return;
+    playerProgress.sampleProgress({ turso, getConn: () => db.getConnection() }).catch(() => {});
+  };
+  const playerProgressTimer = setInterval(runProgressSample, 10 * 60_000);
+  playerProgressTimer.unref?.();
+  setTimeout(runProgressSample, 90_000).unref?.();
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
   let _expiredEventsPruneInFlight = false;
@@ -8055,6 +8065,83 @@ async function main() {
               }
             }
             return sendJson(res, toprank.getPublicTopRank(pConn, 10), 200);
+          } finally {
+            pConn.close();
+          }
+        }
+
+        if (pathLower === "/api/portal/progress") {
+          const authHdr = String(req.headers.authorization || "");
+          const rawToken = authHdr.toLowerCase().startsWith("bearer ")
+            ? authHdr.slice(7).trim()
+            : String(parsedUrl.searchParams.get("payToken") || "").trim();
+          const tok = rawToken ? vietqr.verifyPayToken(rawToken) : null;
+          if (!tok) {
+            return sendJson(res, { ok: false, error: "Phiên đăng nhập đã hết hạn!" }, 401);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          let out;
+          const pConn = db.getConnection();
+          try {
+            out = portalApi.portalGetMe(pConn, tok);
+          } finally {
+            pConn.close();
+          }
+          if (!out || out.status !== 200) {
+            return sendJson(res, out?.data || { ok: false, error: "Không tải được dữ liệu!" }, out?.status || 500);
+          }
+          const characters = Array.isArray(out.data?.characters) ? out.data.characters : [];
+          const days = Number(parsedUrl.searchParams.get("days")) || 60;
+          const historyMap = await playerProgress.queryProgress({
+            turso,
+            getConn: () => db.getConnection(),
+            playerIds: characters.map((c) => c.playerId),
+            days,
+          });
+          const today = playerProgress.vnDay(Date.now());
+          const resultChars = characters.map((c) => {
+            const stored = Array.isArray(historyMap[c.playerId]) ? historyMap[c.playerId] : [];
+            const series = stored.map((pt) => ({
+              day: Number(pt.day) || 0,
+              lv: Number(pt.lv) || 0,
+              fap: Number(pt.fap) || 0,
+              vip: Number(pt.vip) || 0,
+            }));
+            const liveLv = Number(c.lv) || 0;
+            const liveFap = Number(c.fap) || 0;
+            const liveVip = Number(c.vip) || 0;
+            if (series.length > 0 && series[series.length - 1].day === today) {
+              series[series.length - 1] = { day: today, lv: liveLv, fap: liveFap, vip: liveVip };
+            } else {
+              series.push({ day: today, lv: liveLv, fap: liveFap, vip: liveVip });
+            }
+            return {
+              playerId: c.playerId,
+              playerName: c.playerName,
+              serverId: c.serverId,
+              lv: liveLv,
+              fap: liveFap,
+              vip: liveVip,
+              series,
+            };
+          });
+          return sendJson(res, { ok: true, today, characters: resultChars }, 200);
+        }
+
+        if (pathLower === "/api/portal/level-distribution") {
+          const pConn = db.getConnection();
+          try {
+            const sid = Number(parsedUrl.searchParams.get("serverId") || 0) || 0;
+            const hidden = (admin_engine.getAdminServers(pConn) || [])
+              .filter((s) => s.hidden)
+              .map((s) => mp.safeInt(s.id, 0));
+            return sendJson(
+              res,
+              { ok: true, ...playerProgress.levelDistribution(pConn, { serverId: sid, hiddenServerIds: hidden }) },
+              200
+            );
           } finally {
             pConn.close();
           }

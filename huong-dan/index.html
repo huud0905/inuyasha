@@ -113,9 +113,12 @@
       if (done) return;
       done = true;
       clearTimeout(timer);
-      migrate(function () {
+      if (host === "khuyendaxoa.com" || host === "www.khuyendaxoa.com") {
+        // Cùng site (khuyendaxoa.com): localStorage không bị tách vùng nhớ nên chuyển được.
+        migrate(function () { loc.replace(target); });
+      } else {
         loc.replace(target);
-      });
+      }
     }, function () {
       if (done) return;
       done = true;
@@ -178,6 +181,6 @@
 
   <script src="/src/portal/js/core.js?v=20261220r744" defer></script>
   <script src="/src/portal/js/layout.js?v=20261217r667" defer></script>
-  <script src="/src/portal/js/guide.js?v=20261217r667" defer></script>
+  <script src="/src/portal/js/guide.js?v=20261220r751" defer></script>
 </body>
 </html>
