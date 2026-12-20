@@ -65,6 +65,7 @@ import * as recruitRuns from "./js_backend/recruit_runs.js";
 import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as playerHistory from "./js_backend/player_history.js";
+import * as accessLog from "./js_backend/access_log.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
@@ -78,6 +79,36 @@ function getTrustedClientIp(req) {
   const forwardedIp = String(req.headers?.["x-forwarded-for"] || "").split(",").pop().trim();
   if (isIP(forwardedIp)) return forwardedIp;
   return req.socket?.remoteAddress || "127.0.0.1";
+}
+
+function getRequestDeviceId(req, rpcInput) {
+  try {
+    let dev = "";
+    if (rpcInput && typeof rpcInput === "object" && rpcInput.DeviceId) {
+      dev = rpcInput.DeviceId;
+    } else if (typeof rpcInput === "string" && rpcInput.trimStart().startsWith("{")) {
+      try {
+        const parsed = JSON.parse(rpcInput);
+        if (parsed?.DeviceId) dev = parsed.DeviceId;
+      } catch {}
+    }
+    if (!dev && req) {
+      try {
+        const u = new URL(req.url || "/", "http://x");
+        dev = u.searchParams.get("_dev") || "";
+      } catch {}
+    }
+    if (!dev && req?.headers) {
+      dev = req.headers["x-inu-device"] || "";
+    }
+    return accessLog.sanitizeDeviceId(dev);
+  } catch {
+    return "";
+  }
+}
+
+function isTrackedPlayer(pid) {
+  return Boolean(pid) && !mp.isBotPlayerId(pid) && !mp.isQaPlayerId(pid);
 }
 
 // Ghi lịch sử các thao tác admin thành công (không GET, bỏ khóa nhạy cảm)
@@ -141,7 +172,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r744";
+const APP_VERSION = "r745";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3099,12 +3130,14 @@ async function main() {
     }
   }, 30 * 60_000);
 
-  // Đẩy lô lịch sử nhân vật mỗi 120s
+  // Đẩy lô lịch sử nhân vật và nhật ký truy cập mỗi 30s (+ quét phiên hết hạn)
   const playerHistoryFlushTimer = setInterval(() => {
     if (shuttingDown) return;
     if (turso && !tursoHydrated) return;
     playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }).catch(() => {});
-  }, 120_000);
+    try { accessLog.sweepSessions(); } catch {}
+    accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
+  }, 30_000);
   playerHistoryFlushTimer.unref?.();
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
@@ -4993,9 +5026,133 @@ async function main() {
                   }
                 }
               } catch {}
+              const labels = {};
+              try {
+                const { rpcLabel } = await import("./js_backend/rpc_labels.js");
+                for (const ev of hist.events || []) {
+                  const s = String(ev?.s || "");
+                  if (s && !(s in labels)) labels[s] = rpcLabel(s);
+                }
+              } catch {}
               return {
                 status: 200,
-                data: { ok: true, playerId, ...hist, names },
+                data: { ok: true, playerId, ...hist, names, labels },
+              };
+            }
+            if (sub === "access-log" && req.method === "GET") {
+              const playerId = parsedUrl.searchParams.get("playerId")?.trim()
+                || parsedUrl.searchParams.get("q")?.trim()
+                || "";
+              let accountId = parsedUrl.searchParams.get("accountId")?.trim() || "";
+              const ip = parsedUrl.searchParams.get("ip")?.trim() || "";
+              const device = parsedUrl.searchParams.get("device")?.trim() || "";
+              const beforeId = Number(parsedUrl.searchParams.get("beforeId")) || 0;
+              const limit = Number(parsedUrl.searchParams.get("limit")) || 200;
+
+              if (playerId && !accountId) {
+                const row = conn.execute("SELECT account_id FROM players WHERE player_id = ?", [playerId]).fetchone();
+                accountId = String(row?.account_id || "");
+              }
+
+              if (!playerId && !accountId && !ip && !device) {
+                return { status: 400, data: { ok: false, error: "Thiếu playerId / accountId / ip / device" } };
+              }
+
+              const res = await accessLog.queryAccessLog({
+                turso,
+                getConn: () => db.getConnection(),
+                playerId,
+                accountId,
+                ip,
+                device,
+                beforeId,
+                limit,
+              });
+
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  playerId,
+                  accountId,
+                  ...res,
+                },
+              };
+            }
+            if (sub === "linked-accounts" && req.method === "GET") {
+              const playerId = parsedUrl.searchParams.get("playerId")?.trim()
+                || parsedUrl.searchParams.get("q")?.trim()
+                || "";
+              if (!playerId) {
+                return { status: 400, data: { ok: false, error: "Thiếu playerId" } };
+              }
+
+              const pRow = conn.execute("SELECT account_id, player_name FROM players WHERE player_id = ?", [playerId]).fetchone();
+              const accountId = String(pRow?.account_id || "");
+              const playerName = String(pRow?.player_name || "");
+
+              const r = await accessLog.findLinkedAccounts({
+                turso,
+                getConn: () => db.getConnection(),
+                playerId,
+                accountId,
+              });
+
+              const targetPidSet = new Set();
+              const targetAccSet = new Set();
+              for (const item of r.sharedByIp || []) {
+                if (item.player_id) targetPidSet.add(String(item.player_id));
+                if (item.account_id) targetAccSet.add(String(item.account_id));
+              }
+              for (const item of r.sharedByDevice || []) {
+                if (item.player_id) targetPidSet.add(String(item.player_id));
+                if (item.account_id) targetAccSet.add(String(item.account_id));
+              }
+
+              const playersMap = {};
+              const accountPlayersMap = {};
+
+              const pids = [...targetPidSet];
+              for (let i = 0; i < pids.length; i += 200) {
+                const chunk = pids.slice(i, i + 200);
+                if (!chunk.length) continue;
+                const placeholders = chunk.map(() => "?").join(",");
+                const rows = conn.execute(
+                  `SELECT player_id, player_name, server_id, lv, vip, account_id FROM players WHERE player_id IN (${placeholders})`,
+                  chunk,
+                ).fetchall();
+                for (const row of rows || []) {
+                  playersMap[String(row.player_id)] = row;
+                }
+              }
+
+              const accs = [...targetAccSet];
+              for (let i = 0; i < accs.length; i += 200) {
+                const chunk = accs.slice(i, i + 200);
+                if (!chunk.length) continue;
+                const placeholders = chunk.map(() => "?").join(",");
+                const rows = conn.execute(
+                  `SELECT player_id, player_name, server_id, lv, vip, account_id FROM players WHERE account_id IN (${placeholders})`,
+                  chunk,
+                ).fetchall();
+                for (const row of rows || []) {
+                  const aid = String(row.account_id || "");
+                  if (!accountPlayersMap[aid]) accountPlayersMap[aid] = [];
+                  accountPlayersMap[aid].push(row);
+                }
+              }
+
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  playerId,
+                  accountId,
+                  playerName,
+                  ...r,
+                  players: playersMap,
+                  accountPlayers: accountPlayersMap,
+                },
               };
             }
             if (sub === "xxbz-shadow" && req.method === "GET") {
@@ -6538,6 +6695,13 @@ async function main() {
           } else {
             await reqDb.flushWritesFast(2000);
           }
+          try {
+            if (action !== "exists") {
+              let sdkAccId = String(data?.Result?.AccountId || data?.Result?.AccountID || "").trim();
+              if (!sdkAccId && accCand) { try { sdkAccId = String(findAccountByIdentifier(reqDb.conn, accCand)?.account_id || ""); } catch {} }
+              accessLog.recordAccess({ kind: "sdk_" + String(action || "").toLowerCase().slice(0, 30), accountId: sdkAccId, ip: getTrustedClientIp(req), device: getRequestDeviceId(req, null), ua: String(req.headers["user-agent"] || ""), ok: Number(data?.State) === 1, detail: { tai_khoan: accCand || undefined, ket_qua: data?.State, thong_bao: String(data?.Message || data?.Msg || "").slice(0, 120) || undefined } });
+            }
+          } catch {}
           return sendJson(res, data, statusCode);
         } finally {
           reqDb.cleanup();
@@ -6868,6 +7032,13 @@ async function main() {
               mutatedPlayersSinceBoot.add(activePid);
               if (rpcSucceeded) markPlayerActivity(activePid);
             }
+            try {
+              if (isTrackedPlayer(activePid)) {
+                let idRow = null;
+                if (isLoginRpc && rpcSucceeded) { try { idRow = reqDb.conn.execute("SELECT account_id, server_id FROM players WHERE player_id = ?", [activePid]).fetchone(); } catch {} }
+                accessLog.touchPlayer({ playerId: activePid, accountId: String(idRow?.account_id || ""), serverId: Number(idRow?.server_id || 0), ip: reqClientIp, device: getRequestDeviceId(req, rpcInput), ua: String(req.headers["user-agent"] || ""), via: "http", rpc: peekRpcKey, isLogin: isLoginRpc, ok: rpcSucceeded });
+              }
+            } catch {}
             let peekRpcArgs = [];
             if (bodyStr) {
               try {
@@ -7993,6 +8164,9 @@ async function main() {
       lastRxAt: nowConnectedSec,
       isGodDomain: isGodDomainPath,
       closed: false,
+      ip: getTrustedClientIp(req),
+      ua: String(req.headers["user-agent"] || "").slice(0, 300),
+      device: accessLog.sanitizeDeviceId(parsedUrl.searchParams.get("_dev") || parsedUrl.searchParams.get("dev") || ""),
     };
     if (isGodDomainPath) {
       godDomainWs.registerClient(socket, meta);
@@ -8137,6 +8311,7 @@ async function main() {
                 reqDb.flushWritesAsync();
               }
               const rpcData = rpcOut?.data || { Status: 0, Value: {} };
+              try { const wsPid = String(meta.playerId || targetPid || "").trim(); if (isTrackedPlayer(wsPid) && Number(rpcData.Status ?? 0) !== -1101 && (rpcOut?.statusCode || 200) < 500) accessLog.touchPlayer({ playerId: wsPid, ip: meta.ip, device: meta.device, ua: meta.ua, via: "ws", rpc: `${modLower}.${methLower}`, isLogin: false, ok: Number(rpcData.Status ?? 0) === 0 }); } catch {}
               wsSend(socket, { ...rpcData, Code: Number(rpcData.Status ?? 0), Data: rpcData.Value ?? {}, Id: msgId, ModuleName: modName, MethodName: methName });
               if (modLower === "goddomain") {
                 godDomainWs.onGodDomainRpc(socket, meta, methLower, params, rpcData);
@@ -8224,6 +8399,26 @@ async function main() {
             if (meta.unionId && Array.isArray(chatHistory.guild[meta.unionId])) histMsgs.push(...chatHistory.guild[meta.unionId]);
             if (meta.playerId && Array.isArray(chatHistory.private[meta.playerId])) histMsgs.push(...chatHistory.private[meta.playerId]);
             markPlayerActivity(meta.playerId);
+            try {
+              if (meta.playerId && !mp.isBotPlayerId(meta.playerId) && !mp.isQaPlayerId(meta.playerId)) {
+                accessLog.touchPlayer({
+                  playerId: meta.playerId,
+                  serverId: meta.serverId,
+                  ip: meta.ip,
+                  device: meta.device,
+                  ua: meta.ua,
+                  via: "chat",
+                });
+                accessLog.recordAccess({
+                  kind: "chat_connect",
+                  playerId: meta.playerId,
+                  serverId: meta.serverId,
+                  ip: meta.ip,
+                  device: meta.device,
+                  ua: meta.ua,
+                });
+              }
+            } catch {}
             wsSend(socket, { Code: 0, CommandType: 1, Data: { OnlineCount: realChatClientCount(), History: histMsgs } });
           } else if (cmd === 2) {
             chatClients.delete(socket);
@@ -8293,6 +8488,18 @@ async function main() {
             try {
               const check = admin_engine.checkChatAllowed(reqDb.conn, meta.playerId, msgData.Message);
               if (!check.allowed) {
+                try {
+                  playerHistory.recordHistory(meta.playerId, {
+                    c: "chat",
+                    s: "chat:bi_chan",
+                    x: -1,
+                    n: {
+                      kenh: safeCh === 1 ? "Thế giới" : safeCh === 2 ? "Bang hội" : "Riêng",
+                      noi_dung: msgData.Message,
+                      ly_do: check.reason || check.code || "",
+                    },
+                  });
+                } catch {}
                 wsSend(socket, { Code: -1, CommandType: 3, Message: check.code || "PlayerIsInSilent", Reason: check.reason || "Tin nhắn bị chặn!" });
                 continue;
               }
@@ -8308,6 +8515,33 @@ async function main() {
                 }
               }
               chatHistory = pruneChatHistory(chatHistory);
+              try {
+                const kenh = safeCh === 1 ? "Thế giới" : safeCh === 2 ? "Bang hội" : "Riêng";
+                const toPid = String(msgData.ToPlayerId || "");
+                playerHistory.recordHistory(meta.playerId, {
+                  c: "chat",
+                  s: safeCh === 3 ? "chat:gui_rieng" : (safeCh === 2 ? "chat:bang_hoi" : "chat:the_gioi"),
+                  n: {
+                    kenh,
+                    noi_dung: msgData.Message,
+                    ...(check.filtered ? { goc: sanitizedText } : {}),
+                    ...(safeCh === 3 && toPid ? { toi: toPid } : {}),
+                    ...(safeCh === 2 ? { bang: meta.unionId } : {}),
+                  },
+                });
+                if (safeCh === 3 && toPid && toPid !== meta.playerId) {
+                  playerHistory.recordHistory(toPid, {
+                    c: "chat",
+                    s: "chat:nhan_rieng",
+                    n: {
+                      kenh: "Riêng",
+                      tu: meta.playerId,
+                      ten: meta.name,
+                      noi_dung: msgData.Message,
+                    },
+                  });
+                }
+              } catch {}
               // Throttle full chat_history DB persistence to at most once every 3s to protect 0.1 vCPU
               if (nowMs - _lastChatHistorySaveAt >= 3000) {
                 _lastChatHistorySaveAt = nowMs;
@@ -8341,12 +8575,40 @@ async function main() {
     });
 
     socket.on("close", () => {
+      try {
+        if (meta.authenticated && meta.playerId && !meta.isGodDomain && !meta.__logClosed) {
+          meta.__logClosed = true;
+          accessLog.recordAccess({
+            kind: "chat_disconnect",
+            playerId: meta.playerId,
+            serverId: meta.serverId,
+            ip: meta.ip,
+            device: meta.device,
+            ua: meta.ua,
+            detail: { ket_noi_phut: Math.round((Math.floor(Date.now() / 1000) - (meta.connectedAt || 0)) / 60) },
+          });
+        }
+      } catch {}
       meta.closed = true;
       chatClients.delete(socket);
       godDomainWs.unregisterClient(socket);
       markPlayerWsDisconnect(meta.playerId);
     });
     socket.on("error", () => {
+      try {
+        if (meta.authenticated && meta.playerId && !meta.isGodDomain && !meta.__logClosed) {
+          meta.__logClosed = true;
+          accessLog.recordAccess({
+            kind: "chat_disconnect",
+            playerId: meta.playerId,
+            serverId: meta.serverId,
+            ip: meta.ip,
+            device: meta.device,
+            ua: meta.ua,
+            detail: { ket_noi_phut: Math.round((Math.floor(Date.now() / 1000) - (meta.connectedAt || 0)) / 60) },
+          });
+        }
+      } catch {}
       meta.closed = true;
       chatClients.delete(socket);
       godDomainWs.unregisterClient(socket);
@@ -8546,9 +8808,15 @@ async function main() {
         // Xả lịch sử nhân vật trước khi drain Turso (tối đa 5s)
         if (!turso || tursoHydrated) {
           try {
+            accessLog.endAllSessions("Máy chủ khởi động lại");
+          } catch {}
+          try {
             let histTimeout = null;
             await Promise.race([
-              playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }),
+              Promise.all([
+                playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }),
+                accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }),
+              ]),
               new Promise((resolve) => {
                 histTimeout = setTimeout(resolve, 5_000);
                 histTimeout.unref?.();

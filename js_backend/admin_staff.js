@@ -45,7 +45,7 @@ const TAB_ROUTES = {
     ["*", "events/toprank"], ["GET", "catalog"]],
   charges: [["GET", "charges"], ["POST", "charges/reconcile"], ["POST", "charges/revoke"], ["POST", "charges/month-cards"], ["POST", "charges/delete"]],
   "audit-backup": [["GET", "audit"], ["GET", "backup/export"], ["GET", "qa-accounts"]],
-  "acc-history": [["GET", "history"], ["GET", "resource-ledger"], ["GET", "refund-ledger"]],
+  "acc-history": [["GET", "history"], ["GET", "resource-ledger"], ["GET", "refund-ledger"], ["GET", "access-log"], ["GET", "linked-accounts"]],
   "db-inspector": [["GET", "db-inspector"]],
 };
 

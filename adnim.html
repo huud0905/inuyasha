@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.244</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.247</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -6701,20 +6701,34 @@
               <input type="text" id="acc-hist-q" placeholder="Nhập tên nhân vật hoặc ID 15 số..." style="flex:1;min-width:220px;">
               <button class="btn btn-primary btn-sm" id="acc-hist-search-btn">Tìm</button>
               <select id="acc-hist-cat" style="width:auto;min-width:130px;">
-                <option value="">Tất cả</option>
-                <option value="bao_vat">Bảo vật</option>
-                <option value="tuong">Tướng</option>
-                <option value="trang_bi">Trang bị</option>
+                <option value="">Tất cả (ẩn thao tác xem)</option>
+                <option value="*">Tất cả kể cả thao tác xem</option>
+                <option value="dang_nhap">Đăng nhập / IP</option>
+                <option value="chat">Chat</option>
                 <option value="nap">Nạp</option>
-                <option value="qua">Quà</option>
+                <option value="admin">Admin</option>
+                <option value="qua">Nhận quà/thưởng</option>
                 <option value="mua">Mua</option>
                 <option value="ban">Bán</option>
+                <option value="tuong">Tướng</option>
+                <option value="trang_bi">Trang bị</option>
+                <option value="bao_vat">Bảo vật</option>
+                <option value="sung_vat">Sủng vật</option>
+                <option value="chien_dau">Chiến đấu</option>
+                <option value="thao_tac">Thao tác khác</option>
+                <option value="xem">Chỉ thao tác xem</option>
                 <option value="khac">Khác</option>
               </select>
+              <input type="text" id="acc-hist-text" placeholder="Lọc theo chữ: thao tác, IP, nội dung chat..." style="flex:1;min-width:200px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="acc-hist-failed"> Chỉ hiện thất bại / bị chặn</label>
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);">Từ ngày <input type="date" id="acc-hist-from" style="width:auto;"></label>
             </div>
             <div id="acc-hist-chips" class="row-flex" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
             <div id="acc-hist-status" style="margin-bottom:10px;font-size:12.5px;color:var(--muted);">Nhập tên hoặc ID người chơi để tra cứu. Nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log.</div>
+            <details id="acc-hist-access" style="margin-bottom:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color, #334155);border-radius:6px;padding:8px 12px;">
+              <summary style="cursor:pointer;font-weight:600;user-select:none;">Đăng nhập, IP, thiết bị & tài khoản nghi cùng người</summary>
+              <div id="acc-hist-access-body" style="margin-top:10px;font-size:12.5px;">Chưa chọn người chơi.</div>
+            </details>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
@@ -10554,6 +10568,7 @@
         playerLabel: "",
         events: [],
         names: {},
+        labels: {},
         nextBeforeId: 0,
         loading: false,
         reqSeq: 0,
@@ -10561,13 +10576,20 @@
       };
 
       const accHistCatMap = {
-        bao_vat: "Bảo vật",
-        tuong: "Tướng",
-        trang_bi: "Trang bị",
+        dang_nhap: "Đăng nhập / IP",
+        chat: "Chat",
         nap: "Nạp",
-        qua: "Quà",
+        admin: "Admin",
+        qua: "Nhận quà/thưởng",
         mua: "Mua",
         ban: "Bán",
+        tuong: "Tướng",
+        trang_bi: "Trang bị",
+        bao_vat: "Bảo vật",
+        sung_vat: "Sủng vật",
+        chien_dau: "Chiến đấu",
+        thao_tac: "Thao tác khác",
+        xem: "Chỉ thao tác xem",
         khac: "Khác",
       };
 
@@ -10590,6 +10612,18 @@
         wallet: "Ví",
       };
 
+      const accHistAccessKindMap = {
+        game_login: "Vào game",
+        session_start: "Bắt đầu phiên",
+        session_end: "Kết thúc phiên",
+        ip_change: "Đổi IP",
+        device_change: "Đổi thiết bị",
+        chat_connect: "Kết nối chat",
+        chat_disconnect: "Ngắt chat",
+        sdk_login: "Đăng nhập tài khoản",
+        sdk_register: "Đăng ký",
+      };
+
       const accHistTimeFmt = new Intl.DateTimeFormat("vi-VN", {
         timeZone: "Asia/Ho_Chi_Minh",
         year: "numeric",
@@ -10601,11 +10635,25 @@
         hour12: false,
       });
 
+      const accHistDayFmt = new Intl.DateTimeFormat("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+
       // Định dạng unixSec theo giờ Việt Nam
       function accHistFmtTime(unixSec) {
         const n = Number(unixSec);
         if (!Number.isFinite(n) || n <= 0) return "—";
         return accHistTimeFmt.format(new Date(n * 1000));
+      }
+
+      // Lấy ngày dd/mm/yyyy theo giờ Việt Nam
+      function accHistGetDay(unixSec) {
+        const n = Number(unixSec);
+        if (!Number.isFinite(n) || n <= 0) return "";
+        return accHistDayFmt.format(new Date(n * 1000));
       }
 
       // Thay ID mẫu 8 chữ số thành "Tên (id)" từ bản đồ names
@@ -10651,7 +10699,31 @@
       function accHistRenderDetail(ev) {
         const parts = [];
         const n = ev && typeof ev.n === "object" && ev.n !== null ? ev.n : null;
-        if (n) {
+        if (ev?.c === "dang_nhap") {
+          if (n) {
+            if (n.ip != null) parts.push(`IP: ${n.ip}`);
+            if (n.thiet_bi != null) parts.push(`Thiết bị: ${n.thiet_bi}`);
+            if (n.trinh_duyet != null) parts.push(`Trình duyệt: ${n.trinh_duyet}`);
+            if (n.ly_do != null) parts.push(`Lý do: ${n.ly_do}`);
+            if (n.thoi_luong_phut != null) parts.push(`Thời lượng: ${n.thoi_luong_phut} phút`);
+            if (n.so_thao_tac != null) parts.push(`Số thao tác: ${n.so_thao_tac}`);
+            if (n.tu != null || n.sang != null) parts.push(`Từ → Sang: ${n.tu ?? "—"} → ${n.sang ?? "—"}`);
+            if (n.qua != null) parts.push(`Qua: ${n.qua}`);
+            if (n.tai_khoan != null) parts.push(`Tài khoản: ${n.tai_khoan}`);
+            if (!parts.length) parts.push(accHistReplaceIds(JSON.stringify(n)));
+          }
+        } else if (ev?.c === "chat") {
+          if (n) {
+            const prefix = n.kenh != null ? `[${n.kenh}] ` : "";
+            let chatText = prefix + (n.noi_dung ?? "");
+            const extras = [];
+            if (n.goc) extras.push(`gốc: ${n.goc}`);
+            if (n.toi) extras.push(`tới: ${accHistReplaceIds(n.toi)}`);
+            if (n.tu || n.ten) extras.push(`từ: ${n.ten || n.tu}`);
+            if (extras.length) chatText += ` (${extras.join(", ")})`;
+            parts.push(chatText);
+          }
+        } else if (n) {
           if (n.tu != null || n.sang != null) {
             const stepTxt = n.step != null ? ` (bậc ${n.step})` : "";
             parts.push(`Chuyển hồn: ${accHistReplaceIds(n.tu ?? "?")} → ${accHistReplaceIds(n.sang ?? "?")}${stepTxt}`);
@@ -10682,22 +10754,43 @@
           const qText = accHistReplaceIds(typeof ev.q === "string" ? ev.q : JSON.stringify(ev.q));
           htmlParts.push(`<div style="font-size:11.5px;color:var(--muted);word-break:break-word;"><code>${esc(qText)}</code></div>`);
         }
+        if (ev?.cut) {
+          htmlParts.push(`<div style="font-size:11.5px;color:var(--muted);font-style:italic;">Đã rút gọn, tổng ${esc(fmtNum(ev.cut))} dòng thay đổi</div>`);
+        }
         return htmlParts.length ? htmlParts.join("") : `<span style="color:var(--muted);">—</span>`;
       }
 
-      // Lọc sự kiện phía client theo loại và ngày bắt đầu
+      // Lọc sự kiện phía client theo loại, ngày, lỗi và từ khóa
       function accHistGetFiltered() {
         const cat = $("acc-hist-cat")?.value || "";
         const fromVal = $("acc-hist-from")?.value || "";
+        const textQ = ($("acc-hist-text")?.value || "").trim().toLowerCase();
+        const onlyFailed = Boolean($("acc-hist-failed")?.checked);
         const fromSec = fromVal ? Math.floor(Date.parse(fromVal + "T00:00:00+07:00") / 1000) : 0;
+
         return accHistState.events.filter((ev) => {
-          if (cat && ev.c !== cat) return false;
+          if (cat === "") {
+            if (ev.c === "xem") return false;
+          } else if (cat !== "*") {
+            if (ev.c !== cat) return false;
+          }
           if (fromSec > 0 && Number(ev.t || 0) < fromSec) return false;
+          if (onlyFailed && !(ev.x || ev.h || ev.rb)) return false;
+          if (textQ) {
+            const sLabel = (accHistState.labels[ev.s] || ev.s || "").toLowerCase();
+            const sCode = String(ev.s || "").toLowerCase();
+            const nStr = ev.n != null ? JSON.stringify(ev.n).toLowerCase() : "";
+            const qStr = ev.q != null ? (typeof ev.q === "string" ? ev.q.toLowerCase() : JSON.stringify(ev.q).toLowerCase()) : "";
+            const mStr = String(ev.m || "").toLowerCase();
+            if (!sLabel.includes(textQ) && !sCode.includes(textQ) && !nStr.includes(textQ) && !qStr.includes(textQ) && !mStr.includes(textQ)) {
+              return false;
+            }
+          }
           return true;
         });
       }
 
-      // Vẽ bảng kết quả và cập nhật nút Tải thêm
+      // Vẽ bảng kết quả, gom nhóm theo ngày Việt Nam và cập nhật nút Tải thêm
       function accHistRenderTable() {
         const tbody = $("acc-hist-tbody");
         const moreBtn = $("acc-hist-more-btn");
@@ -10711,19 +10804,40 @@
             : "Chưa chọn người chơi. Nhật ký chỉ lưu các sự kiện phát sinh từ ngày hệ thống được bật ghi log.";
           tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;">${esc(emptyMsg)}</td></tr>`;
         } else {
-          tbody.innerHTML = filtered
-            .map((ev) => {
-              const catLabel = accHistCatMap[ev.c] || ev.c || "Khác";
-              const sharedBadge = ev.p === "*" ? ` <span class="badge" style="font-size:10.5px;">chung</span>` : "";
-              return `<tr>
-                <td style="white-space:nowrap;">${esc(accHistFmtTime(ev.t))}</td>
-                <td><span class="badge">${esc(catLabel)}</span>${sharedBadge}</td>
-                <td style="word-break:break-word;"><code>${esc(ev.s || "—")}</code></td>
-                <td style="font-size:12.5px;">${accHistRenderChanges(ev.r)}</td>
-                <td style="font-size:12.5px;">${accHistRenderDetail(ev)}</td>
-              </tr>`;
-            })
-            .join("");
+          let lastDay = "";
+          const rowsHtml = [];
+          for (const ev of filtered) {
+            const day = accHistGetDay(ev.t);
+            if (day && day !== lastDay) {
+              lastDay = day;
+              rowsHtml.push(`<tr style="background:rgba(255,255,255,0.04);font-weight:bold;">
+                <td colspan="5" style="padding:6px 10px;color:var(--text-color, #e2e8f0);border-top:1px solid var(--border-color, #334155);border-bottom:1px solid var(--border-color, #334155);">Ngày ${esc(day)}</td>
+              </tr>`);
+            }
+            const catLabel = accHistCatMap[ev.c] || ev.c || "Khác";
+            const sharedBadge = ev.p === "*" ? ` <span class="badge" style="font-size:10.5px;">chung</span>` : "";
+            const actLabel = accHistState.labels[ev.s] || ev.s || "—";
+            let badgeHtml = "";
+            if (ev.rb) {
+              badgeHtml = `<div style="margin-top:4px;display:inline-block;max-width:100%;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:600;line-height:1.35;white-space:normal;word-break:break-word;background:#dc2626;color:#fff;">Lỗi máy chủ – đã hoàn tác</div>`;
+            } else if (ev.x || ev.h) {
+              const errDesc = ev.m ? ` ${esc(ev.m)}` : ` mã ${esc(ev.x || ev.h)}`;
+              badgeHtml = `<div style="margin-top:4px;display:inline-block;max-width:100%;padding:3px 8px;border-radius:6px;font-size:11.5px;font-weight:600;line-height:1.35;white-space:normal;word-break:break-word;background:#c2410c;color:#fff;">Thất bại:${errDesc}</div>`;
+            }
+
+            rowsHtml.push(`<tr>
+              <td style="white-space:nowrap;">${esc(accHistFmtTime(ev.t))}</td>
+              <td><span class="badge">${esc(catLabel)}</span>${sharedBadge}</td>
+              <td style="word-break:break-word;">
+                <div><strong>${esc(actLabel)}</strong></div>
+                <div style="font-size:11px;color:var(--muted);"><code>${esc(ev.s || "—")}</code></div>
+                ${badgeHtml}
+              </td>
+              <td style="font-size:12.5px;">${accHistRenderChanges(ev.r)}</td>
+              <td style="font-size:12.5px;">${accHistRenderDetail(ev)}</td>
+            </tr>`);
+          }
+          tbody.innerHTML = rowsHtml.join("");
         }
 
         if (moreBtn) {
@@ -10745,6 +10859,125 @@
         });
       }
 
+      // Vẽ bảng thông tin đăng nhập, IP, thiết bị & tài khoản liên quan
+      function accHistRenderAccessPanel(linked, access) {
+        const body = $("acc-hist-access-body");
+        if (!body) return;
+        const noDataText = `<div style="color:var(--muted);padding:8px 0;">Chưa có dữ liệu (bắt đầu ghi từ bản cập nhật này)</div>`;
+
+        const ips = Array.isArray(linked?.ips) ? linked.ips : [];
+        const devices = Array.isArray(linked?.devices) ? linked.devices : [];
+        const sharedByIp = Array.isArray(linked?.sharedByIp) ? linked.sharedByIp : [];
+        const sharedByDev = Array.isArray(linked?.sharedByDevice) ? linked.sharedByDevice : [];
+        const playersMap = linked?.players && typeof linked.players === "object" ? linked.players : {};
+        const accPlayersMap = linked?.accountPlayers && typeof linked.accountPlayers === "object" ? linked.accountPlayers : {};
+
+        let myNetworkHtml = "";
+        if (!ips.length && !devices.length) {
+          myNetworkHtml = noDataText;
+        } else {
+          myNetworkHtml = `<div class="row-flex" style="gap:16px;flex-wrap:wrap;margin-bottom:12px;">
+            <div style="flex:1;min-width:280px;">
+              <strong style="display:block;margin-bottom:4px;">IP của nhân vật (${ips.length})</strong>
+              ${!ips.length ? noDataText : `<table class="data-table" style="font-size:12px;">
+                <thead><tr><th>IP</th><th>Số lần</th><th>Đầu</th><th>Cuối</th></tr></thead>
+                <tbody>${ips.map((it) => `<tr><td><code>${esc(it.ip)}</code></td><td>${fmtNum(it.n)}</td><td>${esc(accHistFmtTime(it.first))}</td><td>${esc(accHistFmtTime(it.last))}</td></tr>`).join("")}</tbody>
+              </table>`}
+            </div>
+            <div style="flex:1;min-width:280px;">
+              <strong style="display:block;margin-bottom:4px;">Thiết bị của nhân vật (${devices.length})</strong>
+              ${!devices.length ? noDataText : `<table class="data-table" style="font-size:12px;">
+                <thead><tr><th>Thiết bị</th><th>Số lần</th><th>Đầu</th><th>Cuối</th></tr></thead>
+                <tbody>${devices.map((it) => `<tr><td style="word-break:break-all;"><code>${esc(it.device)}</code></td><td>${fmtNum(it.n)}</td><td>${esc(accHistFmtTime(it.first))}</td><td>${esc(accHistFmtTime(it.last))}</td></tr>`).join("")}</tbody>
+              </table>`}
+            </div>
+          </div>`;
+        }
+
+        function renderSharedList(list, keyField) {
+          const currentPid = String(accHistState.playerId || "").trim();
+          const rows = [];
+          for (const item of list) {
+            const targets = [];
+            if (item.player_id && String(item.player_id) !== currentPid) {
+              const p = playersMap[item.player_id] || { player_id: item.player_id };
+              targets.push(p);
+            } else if (item.account_id && Array.isArray(accPlayersMap[item.account_id])) {
+              for (const ap of accPlayersMap[item.account_id]) {
+                if (String(ap.player_id) !== currentPid) targets.push(ap);
+              }
+            }
+            if (!targets.length && item.player_id && String(item.player_id) !== currentPid) {
+              targets.push({ player_id: item.player_id });
+            }
+            for (const t of targets) {
+              const pid = String(t.player_id ?? "");
+              const pname = String(t.player_name ?? pid);
+              const label = `${pname} (${pid})`;
+              rows.push(`<tr>
+                <td><strong>${esc(pname)}</strong></td>
+                <td><code>${esc(pid)}</code></td>
+                <td>S${esc(t.server_id ?? "?")}</td>
+                <td>Lv.${esc(t.lv ?? "?")}</td>
+                <td>VIP${esc(t.vip ?? 0)}</td>
+                <td style="word-break:break-all;"><code>${esc(item[keyField] ?? "—")}</code></td>
+                <td>${fmtNum(item.n ?? 0)}</td>
+                <td>${esc(accHistFmtTime(item.last))}</td>
+                <td><button type="button" class="btn btn-sm" data-acc-hist-load-pid="${esc(pid)}" data-acc-hist-load-label="${esc(label)}">Xem lịch sử</button></td>
+              </tr>`);
+            }
+          }
+          if (!rows.length) return noDataText;
+          return `<table class="data-table" style="font-size:12px;margin-bottom:6px;">
+            <thead><tr><th>Tên</th><th>ID</th><th>Server</th><th>Lv</th><th>VIP</th><th>${keyField === "ip" ? "IP chung" : "Thiết bị chung"}</th><th>Số lần</th><th>Lần cuối</th><th>Thao tác</th></tr></thead>
+            <tbody>${rows.join("")}</tbody>
+          </table>`;
+        }
+
+        const sharedIpTable = renderSharedList(sharedByIp, "ip");
+        const sharedDevTable = renderSharedList(sharedByDev, "device");
+
+        const accessRows = Array.isArray(access?.rows) ? access.rows.slice(0, 50) : [];
+        let accessLogHtml = "";
+        if (!accessRows.length) {
+          accessLogHtml = noDataText;
+        } else {
+          accessLogHtml = `<table class="data-table" style="font-size:12px;">
+            <thead><tr><th>Thời gian</th><th>Loại</th><th>IP</th><th>Thiết bị</th><th>Trình duyệt</th><th>Trạng thái</th></tr></thead>
+            <tbody>${accessRows.map((r) => {
+              const kindLabel = accHistAccessKindMap[r.kind] || r.kind || "—";
+              const uaShort = String(r.ua || "").slice(0, 60);
+              const okBadge = r.ok ? `<span class="badge" style="background:#16a34a;color:#fff;">OK</span>` : `<span class="badge" style="background:#dc2626;color:#fff;">Thất bại</span>`;
+              return `<tr>
+                <td style="white-space:nowrap;">${esc(accHistFmtTime(r.ts))}</td>
+                <td><span class="badge">${esc(kindLabel)}</span></td>
+                <td><code>${esc(r.ip || "—")}</code></td>
+                <td style="word-break:break-all;"><code>${esc(r.device || "—")}</code></td>
+                <td style="word-break:break-all;" title="${esc(r.ua || "")}">${esc(uaShort || "—")}</td>
+                <td>${okBadge}</td>
+              </tr>`;
+            }).join("")}</tbody>
+          </table>`;
+        }
+
+        body.innerHTML = `
+          ${myNetworkHtml}
+          <div style="margin-top:12px;">
+            <strong style="display:block;margin-bottom:4px;">Tài khoản dùng chung thiết bị</strong>
+            ${sharedDevTable}
+          </div>
+          <div style="margin-top:12px;">
+            <strong style="display:block;margin-bottom:4px;">Tài khoản dùng chung IP</strong>
+            ${sharedIpTable}
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:12px;">Cùng IP có thể chỉ là cùng mạng (wifi, 4G); cùng thiết bị thì gần như chắc chắn cùng người.</div>
+          </div>
+          <div style="margin-top:12px;">
+            <strong style="display:block;margin-bottom:4px;">50 bản ghi đăng nhập / truy cập gần nhất</strong>
+            ${accessLogHtml}
+          </div>
+        `;
+      }
+
       // Gọi API lịch sử (có chống phản hồi cũ khi đổi acc nhanh)
       async function accHistLoad(playerId, label, reset = true) {
         const pid = String(playerId || "").trim();
@@ -10757,7 +10990,10 @@
           accHistState.playerLabel = label || pid;
           accHistState.events = [];
           accHistState.names = {};
+          accHistState.labels = {};
           accHistState.nextBeforeId = 0;
+          const accessBody = $("acc-hist-access-body");
+          if (accessBody) accessBody.innerHTML = `<span style="color:var(--muted);">Đang tải dữ liệu đăng nhập, IP & thiết bị…</span>`;
         }
         accHistState.loading = true;
         accHistHighlightChip();
@@ -10772,14 +11008,38 @@
         const moreBtn = $("acc-hist-more-btn");
         if (moreBtn) moreBtn.disabled = true;
 
+        if (reset) {
+          Promise.allSettled([
+            api(`linked-accounts?playerId=${encodeURIComponent(pid)}`),
+            api(`access-log?playerId=${encodeURIComponent(pid)}&limit=200`),
+          ]).then(([linkedRes, accessRes]) => {
+            if (reqSeq !== accHistState.reqSeq) return;
+            const accessBody = $("acc-hist-access-body");
+            if (linkedRes.status === "rejected" && accessRes.status === "rejected") {
+              if (accessBody) accessBody.innerHTML = `<div style="color:#ff7b7b;">Lỗi tải dữ liệu đăng nhập: ${esc(linkedRes.reason?.message || linkedRes.reason)}</div>`;
+              return;
+            }
+            const linked = linkedRes.status === "fulfilled" ? linkedRes.value : null;
+            const access = accessRes.status === "fulfilled" ? accessRes.value : null;
+            accHistRenderAccessPanel(linked, access);
+          }).catch((err) => {
+            if (reqSeq !== accHistState.reqSeq) return;
+            const accessBody = $("acc-hist-access-body");
+            if (accessBody) accessBody.innerHTML = `<div style="color:#ff7b7b;">Lỗi: ${esc(err?.message || err)}</div>`;
+          });
+        }
+
         try {
           const beforeId = reset ? 0 : accHistState.nextBeforeId;
-          const res = await api(`history?playerId=${encodeURIComponent(pid)}&beforeId=${encodeURIComponent(beforeId)}`);
+          const res = await api(`history?playerId=${encodeURIComponent(pid)}&beforeId=${encodeURIComponent(beforeId)}&limit=300`);
           if (reqSeq !== accHistState.reqSeq) return;
           const evs = Array.isArray(res?.events) ? res.events : [];
           accHistState.events = reset ? evs : accHistState.events.concat(evs);
           if (res?.names && typeof res.names === "object") {
             Object.assign(accHistState.names, res.names);
+          }
+          if (res?.labels && typeof res.labels === "object") {
+            Object.assign(accHistState.labels, res.labels);
           }
           accHistState.nextBeforeId = Number(res?.nextBeforeId) || 0;
           accHistState.loading = false;
@@ -10871,6 +11131,13 @@
       });
       $("acc-hist-cat")?.addEventListener("change", accHistRenderTable);
       $("acc-hist-from")?.addEventListener("change", accHistRenderTable);
+      $("acc-hist-text")?.addEventListener("input", accHistRenderTable);
+      $("acc-hist-failed")?.addEventListener("change", accHistRenderTable);
+      $("acc-hist-access-body")?.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-acc-hist-load-pid]");
+        if (!btn) return;
+        accHistLoad(btn.dataset.accHistLoadPid, btn.dataset.accHistLoadLabel, true);
+      });
       $("acc-hist-more-btn")?.addEventListener("click", () => {
         if (accHistState.playerId && accHistState.nextBeforeId > 0) {
           accHistLoad(accHistState.playerId, accHistState.playerLabel, false);

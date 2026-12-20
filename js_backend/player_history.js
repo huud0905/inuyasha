@@ -1,10 +1,10 @@
 // Nhật ký lịch sử vĩnh viễn theo người chơi: gom trong RAM rồi ghi theo lô xuống bảng player_history.
 // Không bao giờ ném lỗi vào luồng gameplay/admin; chi phí thấp cho server 0.1 vCPU.
 
-const MAX_BUFFERED = 20000;
+const MAX_BUFFERED = 500000;
 const CHUNK_SIZE = 50;
-const MAX_ROWS_PER_EVENT = 40;
-const MAX_ARGS_LEN = 300;
+const MAX_ROWS_PER_EVENT = 2000;
+const MAX_ARGS_LEN = 4000;
 
 const DDL_TABLE =
   "CREATE TABLE IF NOT EXISTS player_history (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, ts_from INTEGER NOT NULL, ts_to INTEGER NOT NULL, events TEXT NOT NULL)";
@@ -34,14 +34,27 @@ function safeJsonTrunc(val, maxLen) {
   }
 }
 
-function classifySource(src) {
+function classifySource(src, hasRows, method = "") {
+  if (/^admin:/i.test(src)) return "admin";
+  if (/Charge|vietqr/i.test(src)) return "nap";
+  if (/^rpc:Player\.Login/i.test(src)) return "dang_nhap";
+  if (
+    !hasRows &&
+    /^(get|query|look|view|check|list|load|search|show|info|rank|req|fetch|see)|(info|list|rank|ranklist|detail|data)$/i.test(
+      method
+    )
+  ) {
+    return "xem";
+  }
   if (/^rpc:Treasure/i.test(src)) return "bao_vat";
   if (/^rpc:Hero/i.test(src)) return "tuong";
   if (/^rpc:Equip/i.test(src)) return "trang_bi";
-  if (/Charge|vietqr/i.test(src)) return "nap";
-  if (/DrawGiftBags|GiftCode|Reward|^admin:/i.test(src)) return "qua";
+  if (/^rpc:Pet/i.test(src)) return "sung_vat";
   if (/Sell/i.test(src)) return "ban";
   if (/Buy|Shop|Exchange|Auction|MoneyTree/i.test(src)) return "mua";
+  if (/DrawGiftBags|GiftCode|Reward|Gift|Sign|Welfare|Receive/i.test(src)) return "qua";
+  if (/Fight|Battle|Challenge|Attack|Sweep|Raid|Boss/i.test(src)) return "chien_dau";
+  if (!hasRows) return "thao_tac";
   return "khac";
 }
 
@@ -118,24 +131,59 @@ export function noteHistory(conn, obj) {
   }
 }
 
-// Gom biến động từ sổ cái tài nguyên ở cuối RPC và giữ lại sự kiện quan trọng.
+// Lưu playerId đang thực hiện RPC trên kết nối.
+export function setHistoryActor(conn, playerId) {
+  try {
+    if (!conn) return;
+    conn.__histPid = String(playerId || "").trim();
+  } catch {
+    // bỏ qua
+  }
+}
+
+// Lưu kết quả xử lý RPC trên kết nối.
+export function setHistoryResult(conn, result) {
+  try {
+    if (!conn) return;
+    conn.__histResult = {
+      http: Number(result?.http) || 0,
+      status: Number(result?.status) || 0,
+      msg: String(result?.msg || "").slice(0, 300),
+    };
+  } catch {
+    // bỏ qua
+  }
+}
+
+// Gom biến động từ sổ cái tài nguyên ở cuối RPC và giữ lại mọi sự kiện người chơi.
 export function captureLedger(conn, src, buf) {
   try {
     let args = null;
     let note = null;
+    let actorPid = "";
+    let histResult = null;
     if (conn) {
       args = conn.__histArgs;
       note = conn.__histNote;
+      actorPid = conn.__histPid ? String(conn.__histPid).trim() : "";
+      histResult = conn.__histResult;
       conn.__histArgs = null;
       conn.__histNote = null;
+      conn.__histPid = null;
+      conn.__histResult = null;
     }
 
     const srcStr = String(src || "");
-    if (!srcStr || srcStr.startsWith("rpc:Player.")) return;
-    if (!Array.isArray(buf) || buf.length === 0) return;
+    if (!srcStr) return;
 
+    const isRpc = srcStr.startsWith("rpc:");
+    const shortSrc = isRpc ? srcStr.slice(4) : srcStr;
+    const dotIdx = isRpc ? shortSrc.indexOf(".") : -1;
+    const method = dotIdx >= 0 ? shortSrc.slice(dotIdx + 1) : "";
+
+    const safeBuf = Array.isArray(buf) ? buf : [];
     const byPlayer = new Map();
-    for (const b of buf) {
+    for (const b of safeBuf) {
       if (!b || !b.p || !b.k) continue;
       const pid = String(b.p);
       const k = String(b.k);
@@ -154,30 +202,57 @@ export function captureLedger(conn, src, buf) {
         m.set(k, { d, a: b.a ?? null });
       }
     }
+
+    if (isRpc && actorPid && !byPlayer.has(actorPid)) {
+      byPlayer.set(actorPid, new Map());
+    }
+
     if (byPlayer.size === 0) return;
 
-    const isRpc = srcStr.startsWith("rpc:");
-    const shortSrc = isRpc ? srcStr.slice(4) : srcStr;
-    const cat = classifySource(srcStr);
     const ts = nowSec();
     const hasNote = Boolean(note && typeof note === "object" && Object.keys(note).length > 0);
     let qStr;
 
     for (const [pid, m] of byPlayer) {
-      const rows = [];
+      const allRows = [];
       for (const [k, v] of m) {
         if (v.d === 0) continue;
-        if (rows.length < MAX_ROWS_PER_EVENT) rows.push([k, v.d, v.a]);
+        allRows.push([k, v.d, v.a]);
       }
-      if (rows.length === 0) continue;
+
+      const totalRows = allRows.length;
+      if (totalRows === 0 && pid !== actorPid) continue;
+
+      const rows =
+        totalRows > MAX_ROWS_PER_EVENT ? allRows.slice(0, MAX_ROWS_PER_EVENT) : allRows;
 
       if (qStr === undefined) {
-        qStr = isRpc && args != null ? safeJsonTrunc(args, MAX_ARGS_LEN) : "";
+        qStr = isRpc && args != null
+          ? (/^rpc:Player\.Login/i.test(srcStr) ? "[đã ẩn: chứa token đăng nhập]" : safeJsonTrunc(args, MAX_ARGS_LEN))
+          : "";
       }
 
+      const cat = classifySource(srcStr, rows.length > 0, method);
       const evt = { t: ts, c: cat, s: shortSrc, r: rows };
-      if (qStr) evt.q = qStr;
+
+      const attachArgs = actorPid ? pid === actorPid : true;
+      if (attachArgs && qStr) evt.q = qStr;
       if (hasNote) evt.n = note;
+
+      if (pid === actorPid && histResult) {
+        const status = Number(histResult.status) || 0;
+        const http = Number(histResult.http) || 0;
+        const msg = typeof histResult.msg === "string" ? histResult.msg : "";
+        if (status !== 0) evt.x = status;
+        if (http >= 400) evt.h = http;
+        if ((status !== 0 || http >= 400) && msg) evt.m = msg;
+        if (http >= 500) evt.rb = 1;
+      }
+
+      if (totalRows > MAX_ROWS_PER_EVENT) {
+        evt.cut = totalRows;
+      }
+
       pushToBuffer(pid, evt);
     }
   } catch {
@@ -191,6 +266,7 @@ export function recordHistory(playerId, evt) {
     if (!evt || typeof evt !== "object") return;
     const pid = String(playerId || "*").trim() || "*";
     const rec = evt.t == null ? { t: nowSec(), ...evt } : { ...evt };
+    if (!rec.c) rec.c = "khac";
     pushToBuffer(pid, rec);
   } catch {
     // bỏ qua

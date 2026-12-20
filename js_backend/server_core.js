@@ -1059,7 +1059,7 @@ export function validateRpcDataShape(value) {
   return walk(value, 0);
 }
 
-import { setHistoryArgs } from "./player_history.js";
+import { setHistoryArgs, setHistoryActor, setHistoryResult } from "./player_history.js";
 
 // Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
@@ -1067,9 +1067,14 @@ export function handleRpcRequest(conn, rawBodyStr) {
   ledgerBegin(conn, "");
   try {
     const out = handleRpcRequestInner(conn, rawBodyStr);
+    try {
+      if (!conn.__histPid) { const lp = out?.data?.Value?.PlayerInfo?.PlayerId || out?.data?.Value?.PlayerId; if (lp) setHistoryActor(conn, lp); }
+      setHistoryResult(conn, { http: Number(out?.statusCode ?? 200) || 200, status: Number(out?.data?.Status ?? 0) || 0, msg: out?.data?.Msg || out?.data?.Message || "" });
+    } catch {}
     ledgerFlush(conn, conn.__ledgerSource);
     return out;
   } catch (e) {
+    try { setHistoryResult(conn, { http: 500, status: -1, msg: String(e?.message || e) }); } catch {}
     ledgerFlush(conn, conn.__ledgerSource);
     throw e;
   }
@@ -1118,6 +1123,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
     ledgerSetSource(conn, `rpc:${module_name}.${method_name}`);
     setHistoryArgs(conn, data);
+    setHistoryActor(conn, claimed_player_id);
     const isLoginMethod = ["player.login", "player.login_fortest", "player.login_for_test"].includes(reqKeyLower);
     const isPublicMethod = isLoginMethod || ["notice.getnoticelist", "player.getrandnamelist"].includes(reqKeyLower);
 
@@ -1188,6 +1194,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       }
     }
 
+    setHistoryActor(conn, !isLoginMethod && session_id ? player_id : "");
     if (player_id && guide_info && guide_info.length > 0) {
       saveGuideInfo(conn, player_id, guide_info);
     }

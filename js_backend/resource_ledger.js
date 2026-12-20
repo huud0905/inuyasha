@@ -9,7 +9,7 @@ import { captureLedger } from "./player_history.js";
 
 const KEEP_DAYS = 30;
 const MAX_PER_DAY = 600;
-const SKIP_KEYS = new Set(["vit", "sta"]); // thể lực: quá nhiều, ít giá trị đối soát
+const HISTORY_ONLY_KEYS = new Set(["vit", "sta"]); // thể lực: chỉ đưa vào lịch sử người chơi, không lưu sổ cái ngày
 let txnSeq = 0;
 
 function vnDay(ts) {
@@ -144,7 +144,6 @@ export function ledgerSetSource(conn, source) {
 export function ledgerRecord(conn, playerId, key, delta, after, detail) {
   try {
     if (!conn || !playerId || !key || !Number.isFinite(Number(delta)) || Number(delta) === 0) return;
-    if (SKIP_KEYS.has(key)) return;
     const buf = conn.__ledgerBuf || (conn.__ledgerBuf = []);
     buf.push({ p: String(playerId), k: String(key), d: Math.trunc(Number(delta)), a: after == null ? null : Number(after), e: detail });
     if (!conn.__ledgerActive) {
@@ -174,6 +173,7 @@ export function ledgerFlush(conn, source) {
     const txn = `${now.toString(36)}${(txnSeq++ % 46656).toString(36)}`;
     const byPlayer = new Map();
     for (const b of buf) {
+      if (HISTORY_ONLY_KEYS.has(b.k)) continue;
       let m = byPlayer.get(b.p);
       if (!m) byPlayer.set(b.p, (m = new Map()));
       const cur = m.get(b.k);

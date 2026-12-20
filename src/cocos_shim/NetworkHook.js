@@ -719,6 +719,28 @@ export class NetworkHook {
     throw lastErr || new Error('Network request failed');
   }
 
+  getDeviceId() {
+    if (this.__deviceId) return this.__deviceId;
+    let id = '';
+    try {
+      id = String(globalThis.localStorage?.getItem('inu_device_id') || '');
+    } catch {}
+    if (!/^w[0-9a-f]{24}$/.test(id)) {
+      const a = new Uint8Array(12);
+      try {
+        globalThis.crypto.getRandomValues(a);
+      } catch {
+        for (let i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256);
+      }
+      id = 'w' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+      try {
+        globalThis.localStorage?.setItem('inu_device_id', id);
+      } catch {}
+    }
+    this.__deviceId = id;
+    return id;
+  }
+
   async backendEndpointForHttp(url, body, extraOpts = {}) {
     const address = String(url || '');
     const reqTimeoutMs = Number(extraOpts.timeoutMs) > 0 ? Number(extraOpts.timeoutMs) : 20000;
@@ -733,7 +755,8 @@ export class NetworkHook {
       }
       const qIdx = address.indexOf('?');
       const query = qIdx !== -1 ? address.slice(qIdx) : '';
-      const targetUrl = (globalThis.__INU_API_BASE__ || "") + `/api/sdk/${action}${query}`;
+      const devParam = (query ? '&' : '?') + `_dev=${encodeURIComponent(this.getDeviceId())}`;
+      const targetUrl = (globalThis.__INU_API_BASE__ || "") + `/api/sdk/${action}${query}${devParam}`;
       const res = await this.fetchWithRetry(
         targetUrl,
         { method: 'GET', cache: 'no-store' },
@@ -798,6 +821,7 @@ export class NetworkHook {
     if (request.ServerId) this.setActiveServerId(request.ServerId);
     if (!request.ServerId && this.activeServerId) request.ServerId = this.activeServerId;
 
+    if (!request.DeviceId) request.DeviceId = this.getDeviceId();
     const rpcHeaders = { 'Content-Type': 'application/json' };
     let idemKey = '';
     for (const [hk, hv] of Object.entries(extraHeaders)) {
@@ -1784,7 +1808,7 @@ export class NetworkHook {
           if (typeof dValue === 'string') {
             try { parsedData = JSON.parse(dValue); } catch {}
           }
-          const body = { ModuleName: moduleName, MethodName: methodName, Data: parsedData, ExtensionString: {} };
+          const body = { ModuleName: moduleName, MethodName: methodName, Data: parsedData, ExtensionString: {}, DeviceId: this.getDeviceId() };
           const isLogin = this.isLoginRpc(moduleName, methodName);
           if (isLogin) {
             this.clearAuthSession();
