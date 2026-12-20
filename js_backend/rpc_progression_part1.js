@@ -410,17 +410,32 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     if (expandNum >= MAX_BAG_EXPAND) {
       return err("Túi đồ đã đạt giới hạn mở rộng tối đa");
     }
-    const price = Math.min(20, expandNum + 1) * 10;
+    // Hỗ trợ mở rộng hàng loạt: tham số thứ 2 mặc định là 1 nếu thiếu hoặc không hợp lệ
+    const MAX_EXPAND_PER_REQUEST = 10000;
+    const rawCount = arg(dataList, 1, 1);
+    const parsedCount = Number(rawCount);
+    const requestedCount = Number.isInteger(parsedCount) && parsedCount >= 1 ? parsedCount : 1;
+    const count = Math.min(requestedCount, MAX_EXPAND_PER_REQUEST, MAX_BAG_EXPAND - expandNum);
+    // Tính tổng chi phí mở rộng O(1) theo công thức đóng (tối đa 200 Kim Cương/lần từ lần 20 trở đi)
+    const bagExpandPrice = (curExpand, n) => {
+      const first = curExpand + 1;
+      const last = curExpand + n;
+      const cheapEnd = Math.min(last, 20);
+      const cheap = first <= cheapEnd ? 10 * (first + cheapEnd) * (cheapEnd - first + 1) / 2 : 0;
+      const expensive = Math.max(0, last - Math.max(curExpand, 20)) * 200;
+      return cheap + expensive;
+    };
+    const price = bagExpandPrice(expandNum, count);
     const [okSpend, spendAvatar] = spend_currency(conn, playerId, "diamond", price);
     if (!okSpend) {
       return err("Không đủ Kim Cương để mở rộng túi đồ!");
     }
-    const newExpandNum = expandNum + 1;
+    const newExpandNum = expandNum + count;
     state.Expands[String(bagId)] = newExpandNum;
     _save(conn, playerId, "bag", state);
     Object.assign(curAvatar, spendAvatar);
     const newSize = baseSize + newExpandNum * 5;
-    return ok({ BagModelId: bagId, Size: newSize, ExpandNum: newExpandNum }, curAvatar);
+    return ok({ BagModelId: bagId, Size: newSize, ExpandNum: newExpandNum, Count: count }, curAvatar);
   }
 
   // Call equip
