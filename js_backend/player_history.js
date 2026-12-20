@@ -34,8 +34,10 @@ function safeJsonTrunc(val, maxLen) {
   }
 }
 
-function classifySource(src, hasRows, method = "") {
+export function classifySource(src, hasRows, method = "") {
   if (/^admin:/i.test(src)) return "admin";
+  if (/^access:/i.test(src)) return "dang_nhap";
+  if (/^chat:/i.test(src)) return "chat";
   if (/Charge|vietqr/i.test(src)) return "nap";
   if (/^rpc:Player\.Login/i.test(src)) return "dang_nhap";
   if (
@@ -46,14 +48,26 @@ function classifySource(src, hasRows, method = "") {
   ) {
     return "xem";
   }
+  if (/^rpc:Player\./i.test(src)) return "nhan_vat";
   if (/^rpc:Treasure/i.test(src)) return "bao_vat";
   if (/^rpc:Hero/i.test(src)) return "tuong";
   if (/^rpc:Equip/i.test(src)) return "trang_bi";
   if (/^rpc:Pet/i.test(src)) return "sung_vat";
   if (/Sell/i.test(src)) return "ban";
-  if (/Buy|Shop|Exchange|Auction|MoneyTree/i.test(src)) return "mua";
-  if (/DrawGiftBags|GiftCode|Reward|Gift|Sign|Welfare|Receive/i.test(src)) return "qua";
-  if (/Fight|Battle|Challenge|Attack|Sweep|Raid|Boss/i.test(src)) return "chien_dau";
+  if (/^rpc:Slot\./i.test(src) || /Formation/i.test(src)) return "doi_hinh";
+  if (/Recruit|Summon|Luckdraw|SmashingEggs|Dice|CallEquip/i.test(src)) return "chieu_mo";
+  if (/Buy|Shop|Exchange|Auction|MoneyTree|Invest|BagExpand|Bet$|^rpc:YiYuan\.Join/i.test(src)) return "mua";
+  if (/DrawGiftBags|GiftCode|Reward|Gift|Sign|Welfare|Receive|Credit|DrawBox|DrawRoadBox|Award|OneKeyDone|OneKeyAllDone/i.test(src)) return "qua";
+  if (/Fight|Battle|Challenge|Attack|Sweep|Raid|Boss|Explore|Hunt|Match|Territory|Relive|Patrol|FireOut/i.test(src) || /^rpc:(Uncharted|Fairpvp|GodDomain|GodDomainTeam|Gddh|TeamcopyInfo|BddInfo|CrusadeInfo|Zcsf|GGZJ|Xxbz|GuildFb)\./i.test(src)) return "chien_dau";
+  if (/^rpc:(Friend|FriendMessage|Guild|LeaderBoard|RandomRedBag|RedBag|Enemy|BarragePve)\./i.test(src) || /Praise|Worship/i.test(src)) return "xa_hoi";
+  if (/^rpc:Goods\./i.test(src)) return "vat_pham";
+  if (
+    /^rpc:(Gem|Zhenjue|ZhenjueExtra|LightenStar|Reborn|RebornInfo|Godweapon|Xhzw|Warfare|WarfareSpirit|Demon|Lianti|Godindia|GodindiaBig|GoddomainChip|Fashion)/i.test(src) ||
+    /LvUp|StepUp|Compose|Compound|Refine|Upgrade|Activate|Awake|Enhance|Strengthen|Inlay|Rebirth|Resolve/i.test(src)
+  ) {
+    return "nang_cap";
+  }
+  if (/^system/i.test(src)) return "he_thong";
   if (!hasRows) return "thao_tac";
   return "khac";
 }

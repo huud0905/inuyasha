@@ -172,7 +172,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r745";
+const APP_VERSION = "r746";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5029,8 +5029,17 @@ async function main() {
               const labels = {};
               try {
                 const { rpcLabel } = await import("./js_backend/rpc_labels.js");
+                const { classifySource } = await import("./js_backend/player_history.js");
                 for (const ev of hist.events || []) {
                   const s = String(ev?.s || "");
+                  if (ev && (ev.c === "khac" || !ev.c)) {
+                    const isRpcLike = /^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(s);
+                    ev.c = classifySource(
+                      isRpcLike ? "rpc:" + s : s,
+                      Array.isArray(ev.r) && ev.r.length > 0,
+                      isRpcLike ? s.slice(s.indexOf(".") + 1) : ""
+                    );
+                  }
                   if (s && !(s in labels)) labels[s] = rpcLabel(s);
                 }
               } catch {}
