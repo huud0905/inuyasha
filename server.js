@@ -141,7 +141,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r741";
+const APP_VERSION = "r742";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -4875,6 +4875,15 @@ async function main() {
               try { recalcPlayerSlots(conn, result.player_id); } catch (e) { console.warn("[revoke-items] recalcPlayerSlots failed", e?.message || e); }
               if (typeof conn.commit === "function") conn.commit();
               admin_engine.appendAuditLog(conn, { action: "player.revoke_items", category: "players", summary: `Thu hồi vật phẩm vi phạm của ${result.player_name} (${result.player_id})`, detail: result });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
+            }
+            if (sub === "player/revoke-exploit" && req.method === "POST") {
+              if (body?.player_id && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.player_id);
+              const result = admin_engine.revokeExploitAdmin(conn, body);
+              try { recalcPlayerSlots(conn, result.player_id); } catch (e) { console.warn("[revoke-exploit] recalcPlayerSlots failed", e?.message || e); }
+              if (typeof conn.commit === "function") conn.commit();
+              admin_engine.appendAuditLog(conn, { action: "player.revoke_exploit", category: "players", summary: `Thu hồi tài nguyên gian lận của ${result.player_name} (${result.player_id})`, detail: result });
               await flushWrites();
               return { status: 200, data: { ok: true, result } };
             }

@@ -18,6 +18,8 @@ import {
 } from "./rpc_common.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
+import { consumeStackedEntity, getProtectedEntitySets } from "./entity_stack_helper.js";
+import { ledgerRecord } from "./resource_ledger.js";
 
 let _moduleOpenLvCache;
 
@@ -2802,6 +2804,322 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
     equips: equipsResult,
     goods: goodsResult,
     gems: gemsResult,
+  };
+}
+
+export function revokeExploitAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  if (!pid) {
+    throw new Error("Thiếu player_id!");
+  }
+  if (mp.isBotPlayerId(pid)) {
+    throw new Error("Không thể thao tác trên tài khoản bot!");
+  }
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) {
+    throw new Error("Không tìm thấy người chơi!");
+  }
+
+  const allowedKinds = new Set(["Treasure", "Pet", "Gem", "Zhenjue", "WarfareSpirit"]);
+
+  if (payload.currencies !== undefined && payload.currencies !== null) {
+    if (typeof payload.currencies !== "object" || Array.isArray(payload.currencies)) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+    for (const [k, v] of Object.entries(payload.currencies)) {
+      if (k !== "gold" && k !== "diamond") {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+      if (!Number.isSafeInteger(v) || v < 0 || v > 9e15) {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+    }
+  }
+
+  if (payload.wallet !== undefined && payload.wallet !== null) {
+    if (typeof payload.wallet !== "object" || Array.isArray(payload.wallet)) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+    for (const [k, v] of Object.entries(payload.wallet)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+      if (!Number.isSafeInteger(v) || v < 0 || v > 9e15) {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+    }
+  }
+
+  const hasUseNumRaw = payload.use_num_max !== undefined && payload.use_num_max !== null && payload.use_num_max !== "";
+  let targetUseNumMax = 0;
+  if (hasUseNumRaw) {
+    targetUseNumMax = Number(payload.use_num_max);
+    if (!Number.isSafeInteger(targetUseNumMax) || targetUseNumMax < 0 || targetUseNumMax > 9e15) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+  }
+
+  if (payload.entities !== undefined && payload.entities !== null) {
+    if (!Array.isArray(payload.entities) || payload.entities.length > 100) {
+      throw new Error("Danh sách thu hồi không hợp lệ!");
+    }
+    for (const e of payload.entities) {
+      if (!e || typeof e !== "object") {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+      if (!allowedKinds.has(e.kind)) {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+      const modelId = Number(e.model_id);
+      const count = Number(e.count);
+      if (!Number.isSafeInteger(modelId) || modelId <= 0 || !Number.isSafeInteger(count) || count < 1 || count > 9e15) {
+        throw new Error("Danh sách thu hồi không hợp lệ!");
+      }
+    }
+  }
+
+  const hasCurrencies = payload.currencies && typeof payload.currencies === "object" &&
+    Object.values(payload.currencies).some((v) => Number.isSafeInteger(v) && v > 0);
+  const hasWallet = payload.wallet && typeof payload.wallet === "object" &&
+    Object.values(payload.wallet).some((v) => Number.isSafeInteger(v) && v > 0);
+  const hasEntities = Array.isArray(payload.entities) && payload.entities.length > 0;
+
+  if (!hasCurrencies && !hasWallet && !hasUseNumRaw && !hasEntities) {
+    throw new Error("Không có gì để thu hồi!");
+  }
+
+  const currenciesResult = [];
+  if (payload.currencies && typeof payload.currencies === "object") {
+    for (const key of ["gold", "diamond"]) {
+      const amount = payload.currencies[key];
+      if (Number.isSafeInteger(amount) && amount > 0) {
+        const row = conn.execute("SELECT gold, diamond FROM players WHERE player_id = ?", [pid]).fetchone();
+        const cur = Math.max(0, mp.safeInt(row ? row[key] : 0, 0));
+        const take = Math.min(cur, amount);
+        if (take > 0) {
+          if (key === "gold") {
+            conn.execute("UPDATE players SET gold = gold - ? WHERE player_id = ?", [take, pid]);
+          } else if (key === "diamond") {
+            conn.execute("UPDATE players SET diamond = diamond - ? WHERE player_id = ?", [take, pid]);
+          }
+          ledgerRecord(conn, pid, key, -take, cur - take, { admin: "revoke_exploit" });
+        }
+        currenciesResult.push({ key, requested: amount, removed: take, before: cur, after: cur - take });
+      }
+    }
+  }
+
+  const walletResult = [];
+  if (payload.wallet && typeof payload.wallet === "object") {
+    const walletKeys = Object.keys(payload.wallet);
+    if (walletKeys.length > 0) {
+      const walletState = mp.loadSharedState(conn, pid, "v600_wallet", () => ({}));
+      let walletChanged = false;
+      for (const key of walletKeys) {
+        const amount = payload.wallet[key];
+        const cur = Math.max(0, mp.safeInt(walletState[key], 0));
+        const take = Math.min(cur, amount);
+        if (take > 0) {
+          walletState[key] = cur - take;
+          walletChanged = true;
+          ledgerRecord(conn, pid, "wallet:" + key, -take, cur - take, { admin: "revoke_exploit" });
+        }
+        walletResult.push({ key, requested: amount, removed: take, before: cur, after: cur - take });
+      }
+      if (walletChanged) {
+        mp.saveSharedState(conn, pid, "v600_wallet", walletState);
+      }
+    }
+  }
+
+  let useNumResult = null;
+  if (hasUseNumRaw) {
+    const st = mp.loadSharedState(conn, pid, "timed_charge", () => ({}));
+    const before = mp.safeInt(st.UseNum, 0);
+    let after = before;
+    if (before > targetUseNumMax) {
+      st.UseNum = targetUseNumMax;
+      mp.saveSharedState(conn, pid, "timed_charge", st);
+      after = targetUseNumMax;
+    }
+    useNumResult = { before, after };
+  }
+
+  const entitiesResult = [];
+  const entitiesList = Array.isArray(payload.entities) ? payload.entities : [];
+  const ZERO_GUID = "00000000-0000-0000-0000-000000000000";
+
+  for (const entReq of entitiesList) {
+    const kind = entReq.kind;
+    const modelId = Number(entReq.model_id);
+    const requested = Number(entReq.count);
+    let remaining = requested;
+    let removed = 0;
+    let unequipped = 0;
+
+    const candidates = [];
+    if (kind === "Treasure") {
+      const rows = conn.execute(
+        "SELECT id, lv, stack_num FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?",
+        [pid, modelId]
+      ).fetchall() || [];
+      for (const row of rows) {
+        candidates.push({
+          id: String(row.id),
+          num: Math.max(1, mp.safeInt(row.stack_num, 1)),
+          lv: mp.safeInt(row.lv, 0),
+        });
+      }
+    } else {
+      let featureName = "";
+      let arrKey = "";
+      if (kind === "Pet") {
+        featureName = "pet";
+        arrKey = "Pets";
+      } else if (kind === "Gem") {
+        featureName = "gems";
+        arrKey = "GemInfo";
+      } else if (kind === "Zhenjue") {
+        featureName = "v600_zhenjue";
+        arrKey = "Items";
+      } else if (kind === "WarfareSpirit") {
+        featureName = "warfarespirit";
+        arrKey = "Items";
+      }
+      const st = mp.loadSharedState(conn, pid, featureName, () => ({ [arrKey]: [] }));
+      const list = Array.isArray(st?.[arrKey]) ? st[arrKey] : [];
+      for (const obj of list) {
+        if (obj && Number(obj.ModelId) === modelId) {
+          candidates.push({
+            id: String(obj.Id),
+            num: Math.max(1, mp.safeInt(obj.Num, 1)),
+            lv: mp.safeInt(obj.Lv, 0),
+          });
+        }
+      }
+    }
+
+    const protSets = getProtectedEntitySets(conn, pid, { kinds: new Set([kind]) });
+    const prot = protSets?.[kind] || new Set();
+
+    candidates.sort((a, b) => {
+      const aEq = prot.has(a.id) ? 1 : 0;
+      const bEq = prot.has(b.id) ? 1 : 0;
+      if (aEq !== bEq) return bEq - aEq;
+      const aLv = mp.safeInt(a.lv, 0);
+      const bLv = mp.safeInt(b.lv, 0);
+      if (aLv !== bLv) return bLv - aLv;
+      return String(a.id).localeCompare(String(b.id));
+    });
+
+    for (const cand of candidates) {
+      if (remaining <= 0) break;
+      const id = cand.id;
+      const take = Math.min(cand.num, remaining);
+      const res = consumeStackedEntity(conn, pid, kind, id, take);
+      if (!res || !res.ok) continue;
+      removed += res.consumed;
+      remaining -= res.consumed;
+
+      if (res.depleted && prot.has(id)) {
+        if (kind === "Treasure") {
+          conn.execute("UPDATE player_slots SET book_id = '' WHERE player_id = ? AND book_id = ?", [pid, id]);
+          conn.execute("UPDATE player_slots SET horse_id = '' WHERE player_id = ? AND horse_id = ?", [pid, id]);
+          unequipped++;
+        } else if (kind === "Gem") {
+          const slotGemsState = mp.loadSharedState(conn, pid, "slot_gems", () => ({}));
+          let changed = false;
+          if (slotGemsState && typeof slotGemsState === "object") {
+            for (const list of Object.values(slotGemsState)) {
+              if (Array.isArray(list)) {
+                for (let i = 0; i < list.length; i++) {
+                  const g = list[i];
+                  if (g && typeof g === "object" && String(g.Id) === id) {
+                    list[i] = { Id: ZERO_GUID, ModelId: 0 };
+                    changed = true;
+                  } else if (typeof g === "string" && g === id) {
+                    list[i] = ZERO_GUID;
+                    changed = true;
+                  }
+                }
+              }
+            }
+          }
+          if (changed) mp.saveSharedState(conn, pid, "slot_gems", slotGemsState);
+          unequipped++;
+        } else if (kind === "Zhenjue") {
+          const zjState = mp.loadSharedState(conn, pid, "v600_zhenjue", () => ({}));
+          let changed = false;
+          if (zjState?.SlotZhenjue && typeof zjState.SlotZhenjue === "object") {
+            for (const arr of Object.values(zjState.SlotZhenjue)) {
+              if (Array.isArray(arr)) {
+                for (let i = 0; i < arr.length; i++) {
+                  if (String(arr[i]) === id) {
+                    arr[i] = ZERO_GUID;
+                    changed = true;
+                  }
+                }
+              }
+            }
+          }
+          if (changed) mp.saveSharedState(conn, pid, "v600_zhenjue", zjState);
+          unequipped++;
+        } else if (kind === "WarfareSpirit") {
+          const wfState = mp.loadSharedState(conn, pid, "v600_warfare", () => ({}));
+          let changed = false;
+          if (wfState?.SlotSpirits && typeof wfState.SlotSpirits === "object") {
+            for (const arr of Object.values(wfState.SlotSpirits)) {
+              if (Array.isArray(arr)) {
+                for (let i = 0; i < arr.length; i++) {
+                  if (String(arr[i]) === id) {
+                    arr[i] = ZERO_GUID;
+                    changed = true;
+                  }
+                }
+              }
+            }
+          }
+          if (changed) mp.saveSharedState(conn, pid, "v600_warfare", wfState);
+          unequipped++;
+        } else if (kind === "Pet") {
+          const petState = mp.loadSharedState(conn, pid, "pet", () => ({}));
+          let changed = false;
+          if (String(petState?.CombatPetId || "") === id) {
+            petState.CombatPetId = "";
+            changed = true;
+          }
+          if (petState?.SlotPets && typeof petState.SlotPets === "object") {
+            for (const [k, v] of Object.entries(petState.SlotPets)) {
+              if (String(v) === id) {
+                delete petState.SlotPets[k];
+                changed = true;
+              }
+            }
+          }
+          if (changed) mp.saveSharedState(conn, pid, "pet", petState);
+          unequipped++;
+        }
+      }
+    }
+
+    entitiesResult.push({
+      kind,
+      model_id: modelId,
+      requested,
+      removed,
+      unequipped,
+    });
+  }
+
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: String(pRow.player_name || pid),
+    reason: String(payload.reason || "").slice(0, 200),
+    currencies: currenciesResult,
+    wallet: walletResult,
+    use_num: useNumResult,
+    entities: entitiesResult,
   };
 }
 
