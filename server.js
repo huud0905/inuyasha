@@ -58,6 +58,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
+import { settleDueGddhRewards } from "./js_backend/gddh_rewards.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
 import * as giftValues from "./js_backend/gift_values.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
@@ -140,7 +141,7 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r740";
+const APP_VERSION = "r741";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3139,6 +3140,11 @@ async function main() {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
       toprank.settleDueTopRankCampaigns(conn);
+      try {
+        settleDueGddhRewards(conn, Math.floor(Date.now() / 1000));
+      } catch (gddhErr) {
+        console.warn("[GDDH] Settle error:", gddhErr?.message || gddhErr);
+      }
       try {
         recruitRuns.settleDueRuns(conn, Math.floor(Date.now() / 1000));
       } catch (recErr) {

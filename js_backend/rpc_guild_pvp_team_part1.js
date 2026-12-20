@@ -6,6 +6,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import { ledgerRecord } from "./resource_ledger.js";
 import {
   MOCK_GUILD,
   check_bag_capacity_for_rewards,
@@ -597,6 +598,9 @@ export function _handle_gddh_shop(conn, player_id, method, args, ctx) {
     cur_coin -= total_cost;
   }
   gddh_state.GDDHCoin = cur_coin;
+  if (!temp_unlimited_config.is_unlimited() && total_cost > 0) {
+    ledgerRecord(conn, player_id, "wallet:GDDHCoin", -total_cost, cur_coin);
+  }
   save_feature_state(conn, player_id, "gddh", gddh_state);
 
   state.purchased_daily[key] = boughtDaily + count;

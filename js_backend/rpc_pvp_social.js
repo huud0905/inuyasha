@@ -27,6 +27,7 @@ import {
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import { ledgerRecord } from "./resource_ledger.js";
 import {
   aggregateConsumeQuantities,
   consumeStackedEntityBatch,
@@ -2008,12 +2009,14 @@ function _reconcile_gddh_last_fight(conn, player_id, state, finalWin) {
       state.Rank = Math.min(_safe_int(state.Rank, lf.prevRank), _safe_int(lf.targetRank, state.Rank));
       state.HistortRank = Math.min(_safe_int(state.HistortRank, state.Rank), state.Rank);
       state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + coinDelta;
+      ledgerRecord(conn, player_id, "wallet:GDDHCoin", coinDelta, state.GDDHCoin);
     } else {
       if (_safe_int(state.Rank, 0) === Math.min(_safe_int(lf.prevRank, 0), _safe_int(lf.targetRank, 0))) {
         state.Rank = lf.prevRank;
         state.HistortRank = lf.prevHistortRank;
       }
       state.GDDHCoin = Math.max(0, _safe_int(state.GDDHCoin, 0) - coinDelta);
+      ledgerRecord(conn, player_id, "wallet:GDDHCoin", -coinDelta, state.GDDHCoin);
     }
     lf.serverWin = finalWin;
   }
@@ -2203,6 +2206,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     const avatar = grant_reward_list(conn, player_id, rewards, ctx) || {};
     if (gddhCoinGain > 0) {
       state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + gddhCoinGain;
+      ledgerRecord(conn, player_id, "wallet:GDDHCoin", gddhCoinGain, state.GDDHCoin);
     }
     avatar.GDDHCoin = _safe_int(state.GDDHCoin, 0);
     save_feature_state(conn, player_id, "gddh", state);
@@ -2267,6 +2271,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       state.Rank = Math.min(state.Rank, target.Rank);
       state.HistortRank = Math.min(prevHistortRank, state.Rank);
       state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + (isFullPower ? 4 : 2);
+      ledgerRecord(conn, player_id, "wallet:GDDHCoin", (isFullPower ? 4 : 2), state.GDDHCoin);
     }
 
     // Track daily challenge-count milestones (GddhAttackRewardRelation: 5, 15, 25).
