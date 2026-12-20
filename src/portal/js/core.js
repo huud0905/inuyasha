@@ -19,8 +19,8 @@
 
   const FALLBACK_CLUSTERS = [
     { id: 1, name: "S1 - Thiết Toái Nha", apiUrl: "https://inuyasha-server.onrender.com" },
-    { id: 2, name: "S2 - Thiên Sinh Nha", apiUrl: "https://inuyasha-server-2.onrender.com" },
-    { id: 3, name: "S3 - Tùng Vân Nha", apiUrl: "https://inuyasha-server-s3.onrender.com" },
+    { id: 2, name: "S2 - Thiên Sinh Nha", apiUrl: "https://s2.khuyendaxoa.com" },
+    { id: 3, name: "S3 - Tùng Vân Nha", apiUrl: "https://s3.khuyendaxoa.com" },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -134,7 +134,7 @@
           const u = new URL(rawUrl);
           if (u.origin === location.origin) return true;
           if (/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)) return true;
-          return u.protocol === "https:" && /^inuyasha-server(?:-[a-z0-9-]+)?\.onrender\.com$/i.test(u.hostname);
+          return u.protocol === "https:" && (/^inuyasha-server(?:-[a-z0-9-]+)?\.onrender\.com$/i.test(u.hostname) || /^s[1-9]\d*\.khuyendaxoa\.com$/i.test(u.hostname));
         } catch {
           return false;
         }
@@ -334,6 +334,8 @@
     "https://inuyasha-server.onrender.com",
     "https://inuyasha-server-2.onrender.com",
     "https://inuyasha-server-s3.onrender.com",
+    "https://s2.khuyendaxoa.com",
+    "https://s3.khuyendaxoa.com",
   ]);
 
   function isTrustedApiOrigin(url, extraClusters = []) {
