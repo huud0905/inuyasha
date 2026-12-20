@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T13:34:50Z",
+  "updatedAt": "2026-12-20T11:17:50Z",
   "win32": {
-    "version": "1.3.6.1797081640",
+    "version": "1.3.6.1797764541",
     "displayVersion": "1.3.6",
-    "serverVersion": "r560",
+    "serverVersion": "r740",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r560-b1797081640.exe",
-    "setupSha256": "55dacb665d8543e940da049619a561e8180c95eb42a0c352a6a2683b561b3132",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r560-b1797081640.zip",
-    "portableSha256": "27e74cad3fdef01c9b9c5f6e04ff5a85fca6cbfcc16eb9d0cc125f2caf69ca9f",
-    "notes": "r560: Sửa build Windows, link tải bản cài, đồng bộ Thẻ Tháng web/game, chặn lỗi màn đã đóng"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r740-b1797764541.exe",
+    "setupSha256": "f78c20295d3f18a0bbfb959b365504298cd70014283392b61827363df32b4549",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r740-b1797764541.zip",
+    "portableSha256": "e737cf9bcd567c48878721b3e8f0405d854210142e3ff5656779551f6204076c",
+    "notes": "r740: clients accept sN.khuyendaxoa.com backends (web NetworkHook, Lua HttpClient + boot bundle, native C++), S2/S3 Lua fallbacks point to VPS hosts, khuyendaxo"
   },
   "android": {
     "version": "1.3.6.29951360",
