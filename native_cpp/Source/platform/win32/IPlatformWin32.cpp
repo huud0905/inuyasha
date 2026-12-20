@@ -45,6 +45,9 @@
 #endif
 
 namespace inuyasha {
+
+std::string nativeDeviceTag();  // định nghĩa trong network/NativeNetBridge.cpp
+
 namespace {
 
 constexpr const char* kDefaultBackendBase = "https://inuyasha-server.onrender.com";
@@ -305,7 +308,10 @@ SimpleHttpResult WinHttpPostJson(const std::string& fullUrl, const std::string& 
         return res;
     }
 
-    const wchar_t* headers = L"Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n";
+    std::wstring headerStr = L"Content-Type: application/json; charset=utf-8\r\nAccept: application/json\r\n";
+    const std::string devTag = nativeDeviceTag();
+    if (!devTag.empty()) headerStr += L"X-Inu-Device: " + Utf8ToWide(devTag) + L"\r\n";
+    const wchar_t* headers = headerStr.c_str();
     BOOL sent = WinHttpSendRequest(
         hRequest.handle,
         headers,

@@ -14,6 +14,7 @@ extern "C" {
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cstdio>
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
@@ -134,6 +135,26 @@ bool isApprovedBackendHost(const std::string& hostRaw) {
         if (i == h.size() - dLen) return true;
     }
     return false;
+}
+
+// Lấy host (chữ thường) từ URL http/https/ws/wss; trả về rỗng nếu không phân tích được.
+std::string hostOfUrl(const std::string& url) {
+    const size_t schemeEnd = url.find("://");
+    if (schemeEnd == std::string::npos) return std::string();
+    const size_t start = schemeEnd + 3;
+    size_t end = url.find_first_of(":/?#", start);
+    if (end == std::string::npos) end = url.size();
+    return toLowerAscii(url.substr(start, end - start));
+}
+
+// Băm FNV-1a 64-bit (ổn định trên mọi trình biên dịch, không phụ thuộc std::hash).
+uint64_t fnv1a64(std::string_view s, uint64_t seed) {
+    uint64_t h = seed;
+    for (unsigned char c : s) {
+        h ^= static_cast<uint64_t>(c);
+        h *= 1099511628211ULL;
+    }
+    return h;
 }
 
 void invokeLuaHttpCallback(lua_State* L, int cbRef, const HttpResponseData& resp) {
@@ -428,6 +449,11 @@ HttpResponseData executeWinHttpRequest(HINTERNET hSession,
     if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
         rawReqHeaders += "Accept-Encoding: gzip\r\n";
     }
+    if (!hasHeaderCaseInsensitive(options.headers, "x-inu-device") &&
+        isApprovedBackendHost(wideToUtf8Win(host))) {
+        const std::string devTag = nativeDeviceTag();
+        if (!devTag.empty()) rawReqHeaders += "X-Inu-Device: " + devTag + "\r\n";
+    }
     if ((method == "POST" || method == "PUT") && !options.body.empty() &&
         !hasHeaderCaseInsensitive(options.headers, "content-type")) {
         if (looksLikeJsonBody(options.body)) {
@@ -536,6 +562,31 @@ HttpResponseData executeWinHttpRequest(HINTERNET hSession,
 #endif
 
 }  // namespace
+
+// Tạo và lưu cache mã thiết bị ẩn danh từ UUID nền tảng (băm FNV-1a 64-bit có muối, tiền tố theo OS).
+std::string nativeDeviceTag() {
+    static const std::string tag = []() -> std::string {
+        std::string uuid;
+        std::string os;
+        try {
+            if (IPlatform* platform = IPlatform::getInstance()) {
+                uuid = platform->getDeviceUUID();
+                os = toLowerAscii(platform->getOSType());
+            }
+        } catch (...) {
+            return std::string();
+        }
+        if (uuid.empty()) return std::string();
+        const char prefix = (os == "android") ? 'a' : (os == "ios") ? 'i' : 'e';
+        const std::string salted = std::string("inuyasha-device-v1|") + uuid;
+        char buf[32] = {};
+        std::snprintf(buf, sizeof(buf), "%c%016llx%08llx", prefix,
+                      static_cast<unsigned long long>(fnv1a64(salted, 1469598103934665603ULL)),
+                      static_cast<unsigned long long>(fnv1a64(salted, 0x9E3779B97F4A7C15ULL) & 0xffffffffULL));
+        return std::string(buf);
+    }();
+    return tag;
+}
 
 struct SocketEntry : public ax::network::WebSocket::Delegate {
     static constexpr size_t kMaxQueuedEvents = 512;
@@ -798,6 +849,7 @@ void NativeNetBridge::initializeOnMainThread() {
     if (!impl) return;
     impl->mainThreadId = std::this_thread::get_id();
     impl->mainThreadIdCaptured.store(true);
+    (void)nativeDeviceTag();  // tính sẵn trên main thread
 #if defined(_WIN32)
     impl->ensureWinHttpPoolStarted(impl);
 #else
@@ -958,6 +1010,11 @@ void NativeNetBridge::sendHttpRequest(const HttpRequestOptions& options, HttpCal
         }
         if (!hasHeaderCaseInsensitive(options.headers, "accept-encoding")) {
             headers.emplace_back("Accept-Encoding: gzip");
+        }
+        if (!hasHeaderCaseInsensitive(options.headers, "x-inu-device") &&
+            isApprovedBackendHost(hostOfUrl(targetUrl))) {
+            const std::string devTag = nativeDeviceTag();
+            if (!devTag.empty()) headers.emplace_back("X-Inu-Device: " + devTag);
         }
         if ((method == "POST" || method == "PUT") && !options.body.empty() &&
             !hasHeaderCaseInsensitive(options.headers, "content-type")) {
@@ -1120,6 +1177,13 @@ int NativeNetBridge::wsConnect(const std::string& host, int port, const std::str
     }
 
     wsUrl = httpToWsOrigin(wsUrl);
+    if (isApprovedBackendHost(hostOfUrl(wsUrl)) && wsUrl.find("_dev=") == std::string::npos) {
+        const std::string devTag = nativeDeviceTag();
+        if (!devTag.empty()) {
+            wsUrl += (wsUrl.find('?') == std::string::npos) ? "?" : "&";
+            wsUrl += "_dev=" + devTag;
+        }
+    }
 
     const int id = m_impl->nextSocketId.fetch_add(1);
     auto entry = std::make_unique<SocketEntry>(id, wsUrl);

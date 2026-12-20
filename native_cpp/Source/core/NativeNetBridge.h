@@ -113,6 +113,12 @@ private:
 };
 
 /**
+ * Mã thiết bị ẩn danh gửi kèm request tới backend game (header X-Inu-Device, tham số _dev của WebSocket).
+ * Băm từ IPlatform::getDeviceUUID(); không bao giờ gửi UUID gốc. Trả về chuỗi rỗng nếu chưa có UUID.
+ */
+std::string nativeDeviceTag();
+
+/**
  * Registers into Lua:
  *   - Global table `NativeNet` (setBaseUrl, getBaseUrl, rewriteUrl, httpRequest,
  *     postRpc, postSdk, fetchServerList, wsConnect, wsSend, wsReconnect, wsClose, wsPoll)
