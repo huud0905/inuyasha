@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.231</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.241</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7579,6 +7579,8 @@
       function inferServerIdFromUrl(url) {
         const clean = normalizeClusterUrl(url);
         if (!clean || clean === normalizeClusterUrl(defaultApiBase)) return 1;
+        const mHost = clean.match(/^https?:\/\/s(\d+)\./i);
+        if (mHost) return Number(mHost[1]) || 0;
         const m = clean.match(/[-_]s?(\d+)(?:\.onrender\.com|\/|$)/i);
         if (m) return Number(m[1]) || 0;
         return 0;
@@ -7608,7 +7610,11 @@
         }
         for (const saved of readStoredClusters()) {
           if (saved && saved.url) {
-            addEntry(saved.url, saved.label, Number(saved.serverId) || 0);
+            // Priority: id from the server list > id inferred from the URL > stored id (may be stale/wrong).
+            const resolvedSid = byUrl.get(normalizeClusterUrl(saved.url))?.serverId
+              || inferServerIdFromUrl(saved.url)
+              || Number(saved.serverId) || 0;
+            addEntry(saved.url, saved.label, resolvedSid);
           }
         }
 
