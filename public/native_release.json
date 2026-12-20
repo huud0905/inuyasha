@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T16:25:59Z",
+  "updatedAt": "2026-12-20T16:26:45.884Z",
   "win32": {
     "version": "1.3.6.1797783397",
     "displayVersion": "1.3.6",
@@ -13,14 +13,14 @@
     "notes": "r749: native C++ client sends an anonymous device tag (X-Inu-Device header on game-backend HTTP, _dev on chat/goddomain WebSocket, Win32 SDK/charge calls) so ex"
   },
   "android": {
-    "version": "1.3.6.29962742",
+    "version": "1.3.6.29963056",
     "displayVersion": "1.3.6",
-    "versionCode": 29962742,
-    "serverVersion": "r740",
+    "versionCode": 29963056,
+    "serverVersion": "r749",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r740-b29962742.apk",
-    "apkSha256": "3775e6fa2b7004dc159d7e4b945604d4a9e4a2a5a300e9bdf1a21747be0290ec",
-    "notes": "r740: clients accept sN.khuyendaxoa.com backends (web NetworkHook, Lua HttpClient + boot bundle, native C++), S2/S3 Lua fallbacks point to VPS hosts, khuyendaxo"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r749-b29963056.apk",
+    "apkSha256": "e3f599f30da8b44e5bdeba04bc9e1b3c89f4337c52fbd642b75213875cbb5d50",
+    "notes": "r749: native C++ client sends an anonymous device tag (X-Inu-Device header on game-backend HTTP, _dev on chat/goddomain WebSocket, Win32 SDK/charge calls) so ex"
   },
   "ios": {
     "version": "1.3.6",
