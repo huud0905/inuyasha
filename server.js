@@ -176,7 +176,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r778";
+const APP_VERSION = "r779";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2695,6 +2695,19 @@ async function main() {
       }
     } catch (err) {
       console.warn("[Turso On-Demand] Lookup warning:", err?.message || err);
+      return false;
+    }
+  }
+
+  // 1 tài khoản = 1 thiết bị: phiên bị thay bằng đăng nhập mới hơn (expires_at lớn hơn) thì không còn hợp lệ.
+  function isSessionSuperseded(conn, playerId, tokenExp) {
+    const pid = String(playerId || "").trim();
+    const exp = Number(tokenExp) || 0;
+    if (!pid || exp <= 0 || mp.isQaPlayerId(pid)) return false;
+    try {
+      const r = conn.execute("SELECT MAX(expires_at) AS m FROM sessions WHERE player_id = ?", [pid]).fetchone();
+      return Number(r?.m || 0) > exp;
+    } catch {
       return false;
     }
   }
@@ -7162,6 +7175,22 @@ async function main() {
             if (clusterBalancer && activePid && clusterBalancer.isHostedGuest(activePid)) {
               clusterBalancer.touchHostedGuestActivity(activePid);
             }
+            // 1 tài khoản = 1 thiết bị: đăng nhập mới thành công -> đá kết nối chat/WS của máy cũ (client hiện thông báo & về màn đăng nhập).
+            if (isLoginRpc && statusCode === 200 && Number(data?.Status) === 0 && data?.Value?.PlayerId && !mp.isQaPlayerId(String(data.Value.PlayerId))) {
+              try {
+                const kickPid = String(data.Value.PlayerId);
+                for (const [sock, m] of [...chatClients.entries()]) {
+                  if (m && String(m.playerId || "") === kickPid) {
+                    wsSend(sock, { Code: 1, Message: "LoginOnAnotherDevice", CommandType: 0 });
+                    chatClients.delete(sock);
+                    try { markPlayerWsDisconnect(kickPid); } catch {}
+                    try { sock.end(); } catch {}
+                  }
+                }
+              } catch (kickErr) {
+                console.warn("[SingleDevice] kick warning:", kickErr?.message || kickErr);
+              }
+            }
             // Silent Tier A guest handoff on login ONLY when this server is truly overloaded (loadScore >= 75)
             // and an idle peer exists (loadScore <= 50). 100% invisible to players; client falls back cleanly.
             if (
@@ -8405,7 +8434,7 @@ async function main() {
                 try {
                   if (loginSess.startsWith("inu1.")) {
                     const sv = verifyStatelessSession(loginSess);
-                    if (sv && !sv.expired && sv.player_id && (!loginPid || String(sv.player_id) === loginPid)) {
+                    if (sv && !sv.expired && sv.player_id && (!loginPid || String(sv.player_id) === loginPid) && !isSessionSuperseded(sConn, sv.player_id, sv.expires_at)) {
                       authedPid = String(sv.player_id);
                     }
                   }
@@ -8504,7 +8533,7 @@ async function main() {
               if (reqSess) {
                 if (reqSess.startsWith("inu1.")) {
                   const sv = verifyStatelessSession(reqSess);
-                  if (sv && !sv.expired && sv.player_id && (!reqPid || String(sv.player_id) === reqPid)) {
+                  if (sv && !sv.expired && sv.player_id && (!reqPid || String(sv.player_id) === reqPid) && !isSessionSuperseded(authConn, sv.player_id, sv.expires_at)) {
                     authedPid = String(sv.player_id).trim();
                   }
                 }

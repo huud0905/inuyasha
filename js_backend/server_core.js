@@ -1164,6 +1164,19 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         }
         if (s_row && s_row.player_id && (!s_row.expires_at || safeInt(s_row.expires_at, 0) >= nowCheck)) {
           const verified_pid = String(s_row.player_id);
+          // 1 tài khoản = 1 thiết bị: nếu có phiên đăng nhập MỚI HƠN của cùng nhân vật thì phiên này bị đá.
+          // (Mỗi lần đăng nhập, expires_at của phiên mới luôn lớn hơn mọi phiên cũ.)
+          const tokExp = safeInt(s_row.expires_at, 0);
+          if (tokExp > 0 && !mp.isQaPlayerId(verified_pid)) {
+            const newest = queryOne(conn, "SELECT MAX(expires_at) AS m FROM sessions WHERE player_id = ?", [verified_pid]);
+            if (safeInt(newest?.m, 0) > tokExp) {
+              console.warn(`[AUTH GUARD] -1101 (kicked-newer-login) on ${reqKeyLower}: pid=${verified_pid}`);
+              return {
+                statusCode: 200,
+                data: formatRpcResponse({}, null, -1101, "Tài khoản của bạn vừa được đăng nhập ở thiết bị khác. Vui lòng đăng nhập lại!"),
+              };
+            }
+          }
           if (claimed_player_id && claimed_player_id !== verified_pid) {
             console.warn(
               `[AUTH GUARD] CRITICAL PlayerId mismatch on ${module_name}.${method_name}: claimed=${claimed_player_id}, sessionOwner=${verified_pid} — rejecting with -1101`
@@ -1447,11 +1460,15 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         .fetchall();
       const staleSessionIds = [];
       let keptActive = 0;
+      let prevMaxExp = 0;
+      // 1 tài khoản = 1 thiết bị: đăng nhập mới xoá mọi phiên cũ (trừ tài khoản QA, được phép nhiều máy).
+      const singleDevice = !mp.isQaPlayerId(p_row.player_id);
       for (const sRow of existingSessions) {
         const expAt = Number(sRow.expires_at ?? sRow[1] ?? 0);
         const sidVal = String(sRow.session_id ?? sRow[0] ?? "");
         if (!sidVal) continue;
-        if (expAt < now || keptActive >= 2) {
+        if (expAt > prevMaxExp) prevMaxExp = expAt;
+        if (singleDevice || expAt < now || keptActive >= 2) {
           staleSessionIds.push(sidVal);
         } else {
           keptActive += 1;
@@ -1462,7 +1479,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         runExec(conn, `DELETE FROM sessions WHERE session_id IN (${ph})`, staleSessionIds);
       }
 
-      const sessExp = now + 86400 * 7;
+      // expires_at của phiên mới phải LỚN HƠN mọi phiên cũ (kể cả đăng nhập 2 lần trong cùng 1 giây) để phân biệt phiên mới nhất.
+      const sessExp = Math.max(now + 86400 * 7, prevMaxExp + 1);
       const new_sess = signStatelessSession({
         playerId: p_row.player_id,
         accountId: acc_id,
