@@ -1069,6 +1069,131 @@ local function installLuaRuntimeShims(onlyOtaBridges)
         end
     end
 
+    local _bd = {
+        failed = false,
+        rt = nil,
+        entry = nil,
+        scene = nil,
+        errors = 0,
+        capturing = false,
+        mode = nil,
+    }
+
+    local function _bdTeardown()
+        if _bd.entry then
+            pcall(function()
+                local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+                local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+                if sched and type(sched.unscheduleScriptEntry) == "function" then
+                    sched:unscheduleScriptEntry(_bd.entry)
+                end
+            end)
+            _bd.entry = nil
+        end
+        if _bd.rt then
+            pcall(function()
+                if type(_bd.rt.removeFromParent) == "function" then
+                    _bd.rt:removeFromParent(false)
+                end
+            end)
+            _bd.rt = nil
+        end
+        _bd.scene = nil
+    end
+
+    local function _bdEnsureAttached(scene, s)
+        if not scene or not _bd.rt then return end
+        local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+        local ws = dir and type(dir.getWinSize) == "function" and dir:getWinSize()
+        if not ws then return end
+
+        if _bd.scene ~= scene then
+            if _bd.scene and _bd.rt then
+                pcall(function()
+                    if type(_bd.rt.removeFromParent) == "function" then
+                        _bd.rt:removeFromParent(false)
+                    end
+                end)
+            end
+            _bd.scene = scene
+            pcall(function()
+                if type(scene.setAnchorPoint) == "function" and _G.cc and _G.cc.p then
+                    scene:setAnchorPoint(_G.cc.p(0.5, 0.5))
+                end
+                if type(scene.ignoreAnchorPointForPosition) == "function" then
+                    scene:ignoreAnchorPointForPosition(false)
+                end
+                if type(scene.setPosition) == "function" then
+                    scene:setPosition(ws.width * 0.5, ws.height * 0.5)
+                end
+                if type(scene.setScale) == "function" then
+                    scene:setScale(s)
+                end
+            end)
+            pcall(function()
+                if type(scene.addChild) == "function" then
+                    scene:addChild(_bd.rt, -10000)
+                end
+            end)
+        elseif type(_bd.rt.getParent) == "function" and _bd.rt:getParent() ~= scene then
+            pcall(function()
+                if type(_bd.rt.removeFromParent) == "function" then
+                    _bd.rt:removeFromParent(false)
+                end
+            end)
+            pcall(function()
+                if type(scene.addChild) == "function" then
+                    scene:addChild(_bd.rt, -10000)
+                end
+            end)
+        end
+
+        pcall(function()
+            local winW, winH = ws.width, ws.height
+            if type(_bd.rt.setPosition) == "function" then
+                _bd.rt:setPosition(winW * 0.5, winH * 0.5)
+            end
+            if s and s > 0 then
+                if type(_bd.rt.setScaleX) == "function" then _bd.rt:setScaleX((winW / 284) / s) end
+                if type(_bd.rt.setScaleY) == "function" then _bd.rt:setScaleY((winH / 160) / s) end
+            end
+        end)
+    end
+
+    local function _bdCapture()
+        if _bd.capturing or _bd.failed then return end
+        _bd.capturing = true
+        local ok = pcall(function()
+            local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+            local scene = dir and type(dir.getRunningScene) == "function" and dir:getRunningScene()
+            if not scene or not _bd.rt then return end
+
+            local currentS = _bd.s or ((type(scene.getScale) == "function") and scene:getScale() or 1.0)
+            _bdEnsureAttached(scene, currentS)
+
+            local old = (type(scene.getScale) == "function") and scene:getScale() or 1.0
+            if type(scene.setScale) == "function" then scene:setScale(1) end
+            if type(_bd.rt.setVisible) == "function" then _bd.rt:setVisible(false) end
+            if type(_bd.rt["begin"]) == "function" then _bd.rt["begin"](_bd.rt) end
+            if type(scene.visit) == "function" then scene:visit() end
+            if type(_bd.rt.endToLua) == "function" then
+                _bd.rt:endToLua()
+            elseif type(_bd.rt["end"]) == "function" then
+                _bd.rt["end"](_bd.rt)
+            end
+            if type(_bd.rt.setVisible) == "function" then _bd.rt:setVisible(true) end
+            if type(scene.setScale) == "function" then scene:setScale(old) end
+        end)
+        _bd.capturing = false
+        if not ok then
+            _bd.errors = (_bd.errors or 0) + 1
+            if _bd.errors >= 3 then
+                _bd.failed = true
+                _bdTeardown()
+            end
+        end
+    end
+
     local function _applyNativeSceneScale(mode)
         local s = (mode == "90") and 0.90 or ((mode == "95") and 0.95 or 1.0)
         pcall(function()
@@ -1084,6 +1209,65 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 scene:setScale(s)
             end
         end)
+
+        _bd.s = s
+        local hasRT = _G.cc and _G.cc.RenderTexture and type(_G.cc.RenderTexture.create) == "function"
+        if not hasRT or _bd.failed then
+            if not hasRT then _bd.failed = true end
+            _bdTeardown()
+            _bd.mode = mode
+            return
+        end
+
+        if s >= 0.999 then
+            _bdTeardown()
+            _bd.mode = mode
+            return
+        end
+
+        local dir = _G.cc and _G.cc.Director and _G.cc.Director:getInstance()
+        local scene = dir and type(dir.getRunningScene) == "function" and dir:getRunningScene()
+
+        if not _bd.rt then
+            local createOk = pcall(function()
+                local rt = _G.cc.RenderTexture:create(284, 160)
+                if not rt then return end
+                if type(rt.setAutoDraw) == "function" then
+                    rt:setAutoDraw(false)
+                end
+                pcall(function()
+                    if type(rt.getSprite) == "function" then
+                        local sp = rt:getSprite()
+                        if sp and type(sp.setColor) == "function" and _G.cc and _G.cc.c3b then
+                            sp:setColor(_G.cc.c3b(150, 150, 150))
+                        end
+                    end
+                end)
+                _bd.rt = rt
+            end)
+            if not createOk or not _bd.rt then
+                _bd.failed = true
+                _bdTeardown()
+                _bd.mode = mode
+                return
+            end
+        end
+
+        if _bd.rt and scene then
+            _bdEnsureAttached(scene, s)
+        end
+
+        if _bd.rt and not _bd.entry and not _bd.failed then
+            pcall(function()
+                local sched = dir and type(dir.getScheduler) == "function" and dir:getScheduler()
+                if sched and type(sched.scheduleScriptFunc) == "function" then
+                    _bd.entry = sched:scheduleScriptFunc(_bdCapture, 0.25, false)
+                end
+            end)
+            _bdCapture()
+        end
+
+        _bd.mode = mode
     end
     if type(_G.__host_get_screen_scale) ~= "function" then
         _G.__host_get_screen_scale = function()

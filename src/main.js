@@ -4220,7 +4220,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r765';
+  const BUILT_CLIENT_VERSION = 'r766';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -5084,9 +5084,9 @@ async function start() {
       if (ambientCanvas) return;
 
       ambientCanvas = document.createElement('canvas');
-      ambientCanvas.width = 320;
-      ambientCanvas.height = 180;
-      ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;filter:brightness(0.7);';
+      ambientCanvas.width = 640;
+      ambientCanvas.height = 360;
+      ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;filter:brightness(0.7);image-rendering:auto;';
       ambientCanvas.setAttribute('aria-hidden', 'true');
       document.body.insertBefore(ambientCanvas, document.body.firstChild);
 
@@ -5097,6 +5097,7 @@ async function start() {
       }
 
       ambientCtx = ambientCanvas.getContext('2d');
+      try { ambientCtx.imageSmoothingEnabled = true; ambientCtx.imageSmoothingQuality = 'high'; } catch { /* ignore */ }
       ambientLastMs = 0;
 
       ambientTickFn = () => {
@@ -5106,7 +5107,7 @@ async function start() {
         ambientLastMs = now;
         try {
           if (ambientCtx && typeof director !== 'undefined' && director._app && director._app.view) {
-            ambientCtx.drawImage(director._app.view, 0, 0, 320, 180);
+            ambientCtx.drawImage(director._app.view, 0, 0, 640, 360);
           }
         } catch { /* ignore */ }
       };
