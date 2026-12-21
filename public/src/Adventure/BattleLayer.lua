@@ -26,9 +26,9 @@ local s_chapterItemBoxes = setmetatable({}, { __mode = "k" })
 local s_chapterItemStars = setmetatable({}, { __mode = "k" })
 
 local RoadBtnStatus = {
-    eCannotRead  = 1,   -- 不可领取
-    eCanRead     = 2,   -- 可领取
-    eAllreadRead = 3,   -- 已领取
+    eCannotRead  = 0,   -- 不可领取
+    eCanRead     = 1,   -- 可领取
+    eAllreadRead = 2,   -- 已领取
 }
 
 local PopLayer = {
@@ -768,6 +768,7 @@ function BattleLayer:getRoadBoxList()
     if self.mChapter.ModelData.roadBoxAID > 0 then
         local roadBox = {}
         roadBox.boxId = self.mChapter.ModelData.roadBoxAID
+        roadBox.suffix = "A"
         roadBox.points = self.mChapter.ModelData.APoints
         roadBox.drawStatus = (self.mChapter.CanDrawRoadBoxA == 2)
         roadBox.data = BattleRoadBoxRelation.items[self.mChapter.ModelData.roadBoxAID]
@@ -777,6 +778,7 @@ function BattleLayer:getRoadBoxList()
     if self.mChapter.ModelData.roadBoxBID > 0 then
         local roadBox = {}
         roadBox.boxId = self.mChapter.ModelData.roadBoxBID
+        roadBox.suffix = "B"
         roadBox.points = self.mChapter.ModelData.BPoints
         roadBox.drawStatus = (self.mChapter.CanDrawRoadBoxB == 2)
         roadBox.data = BattleRoadBoxRelation.items[self.mChapter.ModelData.roadBoxBID]
@@ -786,6 +788,7 @@ function BattleLayer:getRoadBoxList()
     if self.mChapter.ModelData.roadBoxCID > 0 then
         local roadBox = {}
         roadBox.boxId = self.mChapter.ModelData.roadBoxCID
+        roadBox.suffix = "C"
         roadBox.drawStatus = (self.mChapter.CanDrawRoadBoxC == 2)
         roadBox.points = self.mChapter.ModelData.CPoints
         roadBox.data = BattleRoadBoxRelation.items[self.mChapter.ModelData.roadBoxCID]
@@ -844,6 +847,7 @@ function BattleLayer:createRoadBox(parent)
                 end
             })
             parent:addChild(btnRoadBox, 16)
+            btnRoadBox.roadSuffix = roadBox.suffix
 
             local boxShadow = cc.Sprite:create("bx6.png")
             boxShadow:setPosition(cc.p(boxPoint.x, boxPoint.y))
@@ -2843,28 +2847,39 @@ end
 -- 刷新关卡节点宝箱的状态
 function BattleLayer:updateRoadBoxStatus(index)
     local roadBoxList = self.mTotalRoadBoxList and self.mTotalRoadBoxList[index]
-      if not roadBoxList then
+    if not roadBoxList then
         return
     end
     local chapter = self.mChapterList and self.mChapterList[index]
     for i = 1, table.maxn(roadBoxList) do
         local btnRoadBox = roadBoxList[i]
-        local isDrawn = false
-        if chapter then
-            if i == 1 then isDrawn = (chapter.CanDrawRoadBoxA == RoadBtnStatus.eAllreadRead)
-            elseif i == 2 then isDrawn = (chapter.CanDrawRoadBoxB == RoadBtnStatus.eAllreadRead)
-            elseif i == 3 then isDrawn = (chapter.CanDrawRoadBoxC == RoadBtnStatus.eAllreadRead)
-            end
+        -- bỏ qua nút nil hoặc đã giải phóng
+        if not btnRoadBox or tolua.isnull(btnRoadBox) then
+            -- không xử lý nút này
         else
-            isDrawn = btnRoadBox.canDraw
-        end
-        if isDrawn then
-            btnRoadBox.canDraw = false
-            if btnRoadBox.boxShadow and not tolua.isnull(btnRoadBox.boxShadow) then
-                btnRoadBox.boxShadow:removeFromParent()
+            local isDrawn = false
+            if chapter then
+                local suffix = btnRoadBox.roadSuffix
+                if suffix then
+                    isDrawn = (tonumber(chapter["CanDrawRoadBox" .. suffix]) == RoadBtnStatus.eAllreadRead)
+                else
+                    -- fallback theo chỉ số cũ A/B/C
+                    if i == 1 then isDrawn = (tonumber(chapter.CanDrawRoadBoxA) == RoadBtnStatus.eAllreadRead)
+                    elseif i == 2 then isDrawn = (tonumber(chapter.CanDrawRoadBoxB) == RoadBtnStatus.eAllreadRead)
+                    elseif i == 3 then isDrawn = (tonumber(chapter.CanDrawRoadBoxC) == RoadBtnStatus.eAllreadRead)
+                    end
+                end
+            else
+                isDrawn = btnRoadBox.canDraw
             end
-            if btnRoadBox and not tolua.isnull(btnRoadBox) then
-                btnRoadBox:removeFromParent()
+            if isDrawn then
+                btnRoadBox.canDraw = false
+                if btnRoadBox.boxShadow and not tolua.isnull(btnRoadBox.boxShadow) then
+                    btnRoadBox.boxShadow:removeFromParent()
+                end
+                if not tolua.isnull(btnRoadBox) then
+                    btnRoadBox:removeFromParent()
+                end
             end
         end
     end

@@ -317,7 +317,9 @@ function BattleFigureNode.daiji(params)
 	local node = BattleData:findNodeByPos(params.posId)
 	--正常状态才能待机
 	if node then
-		if BattleData.battle.allFinish then
+		if BattleData:getNodeState(params.posId) == bd.BattleHeroState.eDead then
+			return
+		elseif BattleData.battle.allFinish then
 			BattleFigureNode.win({posId = params.posId})
 		elseif BattleFigureNode.checkStun({posId = params.posId}) then
 			BattleFigureNode.yun({posId = params.posId})
@@ -339,7 +341,7 @@ end
 function BattleFigureNode.yun(params)
 	local node = BattleData:findNodeByPos(params.posId)
 	--正在动作不能晕眩
-	if node and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eSkill then
+	if node and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eSkill and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eDead then
 		SkeletonAnimation.action({skeleton = node.figure , action = "yun" , loop = true})
 	end
 end
@@ -354,7 +356,7 @@ end
 function BattleFigureNode.win( params )
 	local node = BattleData:findNodeByPos(params.posId)
 	--正在动作不能胜利
-	if node and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eSkill then
+	if node and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eSkill and BattleData:getNodeState(params.posId) ~= bd.BattleHeroState.eDead then
 		SkeletonAnimation.action({skeleton = node.figure , action = "win" , loop = true})
 	end
 end
@@ -373,33 +375,77 @@ function BattleFigureNode.dead(params)
 		return
 	end
 
-    node:setView(false)
-    --设置死亡状态
-    BattleData:fixNodeState(params.posId , bd.BattleHeroState.eDead)
-    node:refreshTouchEnable()
+	node:setView(false)
+	--设置死亡状态
+	BattleData:fixNodeState(params.posId , bd.BattleHeroState.eDead)
+	node:refreshTouchEnable()
 
-    SkeletonAnimation.action({skeleton = node.figure , action = "die" , loop = false ,
+	local finished = false
+	local function finishDead()
+		if finished then
+			return
+		end
+		finished = true
+		if params.callback then
+			params.callback()
+		end
+	end
+
+	local faded = false
+	local function fadeOut()
+		if faded then
+			return
+		end
+		faded = true
+		if (not node.figure) or tolua.isnull(node.figure) then
+			finishDead()
+			return
+		end
+		node.figure:runAction(cc.Spawn:create({
+			cc.FadeTo:create(0.5, 0)
+		}))
+		local okFx = pcall(bd.addEffect, {
+			effectName = "effect_ui_siwangxiaoshi",
+			animation = "animation",
+			loop = false,
+			parent = node,
+			position = cc.p(0, -50),
+			endRelease = true,
+			scale = 1.2,
+			speed = 0.7,
+			completeListener = function(trackIndex, loopCount)
+				finishDead()
+			end,
+		})
+		if not okFx then
+			finishDead()
+		end
+	end
+
+	local okAnim = pcall(SkeletonAnimation.action, {
+		skeleton = node.figure,
+		action = "die",
+		loop = false,
 		completeListener = function(p)
-			node.figure:runAction(cc.Spawn:create({
-        		cc.FadeTo:create(0.5, 0)
-        	}))
-			local dead = bd.addEffect({
-		        effectName = "effect_ui_siwangxiaoshi",
-		        animation = "animation" ,
-		        loop = false,
-		        parent = node,
-		        position = cc.p(0, -50),
-                endRelease = true,
-                scale = 1.2,
-                speed = 0.7,
-		        completeListener = function(trackIndex, loopCount)
-		        	if params.callback then
-		        		params.callback()
-		        	end
-		        end,
-		    })
-	   	end
+			fadeOut()
+		end,
 	})
+	if not okAnim then
+		fadeOut()
+	end
+
+	pcall(function()
+		node:runAction(cc.Sequence:create({
+			cc.DelayTime:create(3.0),
+			cc.CallFunc:create(function()
+				fadeOut()
+			end),
+			cc.DelayTime:create(1.5),
+			cc.CallFunc:create(function()
+				finishDead()
+			end),
+		}))
+	end)
 end
 
 --怒气满的状态
