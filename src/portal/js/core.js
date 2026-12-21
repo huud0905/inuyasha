@@ -334,6 +334,7 @@
     "https://inuyasha-server.onrender.com",
     "https://inuyasha-server-2.onrender.com",
     "https://inuyasha-server-s3.onrender.com",
+    "https://s1.khuyendaxoa.com",
     "https://s2.khuyendaxoa.com",
     "https://s3.khuyendaxoa.com",
   ]);

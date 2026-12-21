@@ -272,6 +272,36 @@ if rawSrvUrl == "" or rawSrvUrl:find("inuyasha%.onrender%.com", 1, false) or raw
     end
     serverInfo.ServerUrl = rawSrvUrl
 end
+-- Per-server failover: primary (VPS) first; if it was unreachable recently, use the server's backup node.
+-- Backup = serverInfo.BackupUrl (declared per server in the server list, so new servers need no client change),
+-- else the default table below.
+local _backupDefaults = {
+    [1] = "https://inuyasha-server.onrender.com",
+    [2] = "https://inuyasha-server-2.onrender.com",
+    [3] = "https://inuyasha-server-s3.onrender.com",
+}
+local backupUrl = tostring(serverInfo.BackupUrl or ""):gsub("/+$", "")
+if backupUrl == "" then
+    backupUrl = _backupDefaults[srvId] or ""
+end
+if backupUrl:sub(1, 8) ~= "https://" or backupUrl == rawSrvUrl then
+    backupUrl = nil
+end
+local fbUntil = _G.__INU_FALLBACK_UNTIL
+if type(fbUntil) ~= "table" then
+    fbUntil = {}
+    _G.__INU_FALLBACK_UNTIL = fbUntil
+end
+local usedPrimaryWithBackup = false
+local usedBackup = false
+if backupUrl then
+    if type(fbUntil[srvId]) == "number" and os.time() < fbUntil[srvId] then
+        rawSrvUrl = backupUrl
+        usedBackup = true
+    else
+        usedPrimaryWithBackup = true
+    end
+end
 local url = rawSrvUrl..__PAGE_NAME
 if _silentWorkerUrl and _silentWorkerServerId and _silentWorkerServerId ~= srvId then
     _silentWorkerUrl = nil
@@ -776,6 +806,15 @@ local isTransientHttp = (event ~= "SUCCESS")
     or (statusCode == 502)
     or (statusCode == 503)
     or (statusCode == 504)
+if usedPrimaryWithBackup and ((event ~= "SUCCESS") or statusCode == 0 or statusCode == -1
+    or statusCode == 500 or statusCode == 502 or statusCode == 503 or statusCode == 504) then
+    fbUntil[srvId] = os.time() + 300
+    print("[HttpClient] Server " .. tostring(srvId) .. " primary unreachable -> using backup node for 5 min")
+elseif usedBackup and ((event ~= "SUCCESS") or statusCode == 0 or statusCode == -1
+    or statusCode == 500 or statusCode == 502 or statusCode == 503 or statusCode == 504) then
+    -- Backup also failing: go back to the primary on the next retry (they alternate), never get stuck on a dead node.
+    fbUntil[srvId] = nil
+end
 if isTransientHttp and scheduleTransientRetry(tostring(event) .. ":" .. tostring(statusCode)) then
     return
 end
