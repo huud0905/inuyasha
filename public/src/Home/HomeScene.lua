@@ -35,6 +35,8 @@ local cacheTextureList = {
         pngNewyear = "home_plist_newyear.png",
         plistChristmas = "home_plist_christmas.plist",
         pngChristmas = "home_plist_christmas.png",
+        plistChristmasDay = "home_plist_christmas_day.plist",
+        pngChristmasDay = "home_plist_christmas_day.png",
     },
     mainBtnImg = {   -- 大按钮
         plistTexture = nil,
@@ -46,6 +48,8 @@ local cacheTextureList = {
         pngNewyear = "home_main_btn_newyear.png",
         plistChristmas = "home_main_btn_christmas.plist",
         pngChristmas = "home_main_btn_christmas.png",
+        plistChristmasDay = "home_main_btn_christmas_day.plist",
+        pngChristmasDay = "home_main_btn_christmas_day.png",
     },
     naviBtnImg = {   -- 导航按钮
         plistTexture = nil,
@@ -57,6 +61,8 @@ local cacheTextureList = {
         pngNewyear = "homeNaviBtn.png",
         plistChristmas = "homeNaviBtn.plist",
         pngChristmas = "homeNaviBtn.png",
+        plistChristmasDay = "homeNaviBtn.plist",
+        pngChristmasDay = "homeNaviBtn.png",
     },
 }
 
@@ -671,8 +677,13 @@ function HomeScene:refreshCacheTextureList()
             plistFileName = item.plistNewyear
             pngFileName = item.pngNewyear
         elseif self.mIsChristmasMode then
-            plistFileName = item.plistChristmas
-            pngFileName = item.pngChristmas
+            if self.mIsNightMode == false and item.plistChristmasDay then
+                plistFileName = item.plistChristmasDay
+                pngFileName = item.pngChristmasDay
+            else
+                plistFileName = item.plistChristmas
+                pngFileName = item.pngChristmas
+            end
         end
 
         cc.SpriteFrameCache:getInstance():addSpriteFrames(plistFileName)
@@ -797,12 +808,18 @@ function HomeScene:createBgLayer()
         tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "christmas_sy_69.jpg", "sy_68.png", "christmas_sy_66.png", "christmas_sy_67.png", "christmas_sy_79.png"
         tmpImage6, tmpImage7, tmpImage8, tmpImage9, tmpImage10, tmpImage11 = "christmas_sy_64.png", "christmas_sy_63.png", "christmas_sy_70.png", "christmas_sy_71.png", "christmas_sy_62.png", "christmas_sy_61.png"
         homePlist = "home_plist_christmas.plist"
+        if self.mIsNightMode == false then
+            -- Noel ban ngay: bo anh ban ngay (home_plist_christmas_day)
+            tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "christmas_day_69.jpg", "sy_68.png", "christmas_day_66.png", "christmas_day_67.png", "christmas_day_79.png"
+            tmpImage6, tmpImage7, tmpImage8, tmpImage9, tmpImage10, tmpImage11 = "christmas_day_64.png", "christmas_day_63.png", "christmas_day_70.png", "christmas_day_71.png", "christmas_day_62.png", "christmas_day_61.png"
+            homePlist = "home_plist_christmas_day.plist"
+        end
     end
 
 
     -- 远背景
     local fargroundSprite = tmpImage1
-    local bgSizeWidth = self.mIsNightMode and 188 or 18
+    local bgSizeWidth = (self.mIsNightMode or self.mIsChristmasMode) and 188 or 18
     local copyCount = math.ceil(2048 / bgSizeWidth / 2)
     for i = 0, copyCount - 1 do
         local tempSprite = cc.Sprite:createWithSpriteFrameName(fargroundSprite)
@@ -1364,6 +1381,10 @@ function HomeScene:setMainButtons()
     if self.mIsChristmasMode then
         btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "btn_christmas1.png", "btn_christmas2.png", "btn_christmas3.png", "btn_christmas4.png", "btn_christmas5.png"
         plistTmpFileName = cacheTextureList.mainBtnImg.plistNewyear
+        if self.mIsNightMode == false then
+            btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "btn_christmasday1.png", "btn_christmasday2.png", "btn_christmasday3.png", "btn_christmasday4.png", "btn_christmasday5.png"
+            plistTmpFileName = cacheTextureList.mainBtnImg.plistChristmasDay
+        end
     end
 
 
