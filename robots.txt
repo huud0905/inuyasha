@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /adnim
+Disallow: /api/
+Disallow: /tai-khoan
+Disallow: /kdx-bridge
+
+Sitemap: https://play.khuyendaxoa.com/sitemap.xml
