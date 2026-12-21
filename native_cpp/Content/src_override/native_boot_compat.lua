@@ -1211,7 +1211,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
         end)
 
         _bd.s = s
-        local hasRT = _G.cc and _G.cc.RenderTexture and type(_G.cc.RenderTexture.create) == "function"
+        local hasRT = _G.__INU_NATIVE_BACKDROP == true and _G.cc and _G.cc.RenderTexture and type(_G.cc.RenderTexture.create) == "function"  -- r768: tat mac dinh (crash released node khi doi canh)
         if not hasRT or _bd.failed then
             if not hasRT then _bd.failed = true end
             _bdTeardown()
