@@ -174,8 +174,9 @@ import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./s
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
+import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r761";
+const APP_VERSION = "r762";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3853,6 +3854,11 @@ async function main() {
       return;
     }
     if (leaseStandby && !/^\/api\/health(?:[?#]|$)/i.test(String(req.url || ""))) {
+      const proxyTarget = process.env.INU_STANDBY_PROXY === "0" ? null : resolveProxyTarget(nodeLease?.snapshot().holder);
+      if (proxyTarget) {
+        proxyHttp(req, res, proxyTarget);
+        return;
+      }
       sendJson(
         res,
         { ok: false, Status: -1, Code: 503, Message: "Máy chủ dự phòng đang chờ, vui lòng thử lại!", error: "Standby node (lease held elsewhere)" },
@@ -8264,7 +8270,12 @@ async function main() {
 
   // Native WebSocket upgrade handler for /api/chat, /chat, /api/goddomain, /api/socket, /api/ws, /ws
   server.on("upgrade", (req, socket, head) => {
-    if (leaseStandby) { try { socket.destroy(); } catch {} return; }
+    if (leaseStandby) {
+      const wsTarget = process.env.INU_STANDBY_PROXY === "0" ? null : resolveProxyTarget(nodeLease?.snapshot().holder);
+      if (wsTarget) proxyUpgrade(req, socket, head, wsTarget);
+      else { try { socket.destroy(); } catch {} }
+      return;
+    }
     if (shuttingDown) {
       socket.destroy();
       return;
