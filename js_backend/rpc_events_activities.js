@@ -1977,42 +1977,50 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       // Special 2-condition targets (cond1 = required count, cond2 = required level/step)
       if (tid === 5) {
         // Trùm Cường Hóa: cond1 equips at Lv >= cond2
+        const seqCounts = {}, sat = new Set();
         for (const c of conds) {
           const reqLv = Math.max(1, _int(c.cond2, 1));
           const cnt = equipRows.filter((e) => _int(e.lv ?? e[1], 1) >= reqLv).length;
-          if (cnt >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
+          seqCounts[String(c.sequence)] = cnt;
+          if (cnt >= c.cond1) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
           reachedNum = Math.max(reachedNum, cnt);
         }
-        return { reachedNum, maxSeq };
+        return { reachedNum, maxSeq, seqCounts, sat };
       }
       if (tid === 6) {
         // Cao Thủ Đột Phá: cond1 slotted heroes at step >= cond2
+        const seqCounts = {}, sat = new Set();
         for (const c of conds) {
           const reqStep = Math.max(0, _int(c.cond2, 1));
           const cnt = slottedHeroes.filter((h) => h.step >= reqStep).length;
-          if (cnt >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
+          seqCounts[String(c.sequence)] = cnt;
+          if (cnt >= c.cond1) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
           reachedNum = Math.max(reachedNum, cnt);
         }
-        return { reachedNum, maxSeq };
+        return { reachedNum, maxSeq, seqCounts, sat };
       }
       if (tid === 19) {
         // Tăng Cấp Tr.Bị (modelID 4918): 4 equips at step >= cond1
+        const seqCounts = {}, sat = new Set();
         for (const c of conds) {
           const cnt = equipRows.filter((e) => _int(e.step ?? e[2], 0) >= c.cond1).length;
-          if (cnt >= 4) maxSeq = Math.max(maxSeq, c.sequence);
+          seqCounts[String(c.sequence)] = cnt;
+          if (cnt >= 4) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
           reachedNum = Math.max(reachedNum, cnt);
         }
-        return { reachedNum, maxSeq };
+        return { reachedNum, maxSeq, seqCounts, sat };
       }
       if (tid === 29) {
         // Tướng Chính Cam đạt Lv cond2 (cond1 count)
+        const seqCounts = {}, sat = new Set();
         for (const c of conds) {
           const reqLv = Math.max(1, _int(c.cond2, c.cond1));
           const cnt = slottedHeroes.filter((h) => h.lv >= reqLv).length;
-          if (cnt >= Math.max(1, c.cond1)) maxSeq = Math.max(maxSeq, c.sequence);
+          seqCounts[String(c.sequence)] = cnt;
+          if (cnt >= Math.max(1, c.cond1)) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
           reachedNum = Math.max(reachedNum, cnt);
         }
-        return { reachedNum, maxSeq };
+        return { reachedNum, maxSeq, seqCounts, sat };
       }
 
       if (tid === 1) reachedNum = Math.max(reachedNum, maxClearedCh);
@@ -2058,15 +2066,18 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         const claimedSeqs = Array.isArray(state.ClaimedMap[String(tid)])
           ? state.ClaimedMap[String(tid)].map((n) => _int(n, 0)).filter((n) => n > 0)
           : [];
-        const { reachedNum, maxSeq } = computeProgress(tid, t);
+        const { reachedNum, maxSeq, seqCounts } = computeProgress(tid, t);
         const seq = Math.max(maxSeq, claimedSeqs.length > 0 ? Math.max(...claimedSeqs) : 0);
+        // Mục tiêu 2 điều kiện (5/6/19/29): mỗi dòng có số đếm riêng, nếu không client hiển thị cùng một
+        // ReachedNum (lớn nhất) cho mọi dòng → "6/4" đỏ khó hiểu dù chưa đạt cấp +7.
+        const baseSeqInfo = (t.SequenceInfo && typeof t.SequenceInfo === "object") ? t.SequenceInfo : {};
         return {
           ...t,
           TargetId: tid,
           Sequence: seq,
           ReachedNum: reachedNum,
           DrawNums: claimedSeqs.join(","),
-          SequenceInfo: (t.SequenceInfo && typeof t.SequenceInfo === "object") ? t.SequenceInfo : {},
+          SequenceInfo: seqCounts ? { ...baseSeqInfo, ...seqCounts } : baseSeqInfo,
         };
       });
       const doneCount = targetList.filter((t) => _int(t.Sequence, 0) > 0).length;
@@ -2179,8 +2190,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       return err(_UNAVAILABLE);
     }
     const task = tasks.find((row) => _int(row.TargetId ?? row.Id) === target_id) ?? null;
-    const { maxSeq } = computeProgress(target_id, task);
-    if (!task || seq_id < 1 || seq_id > maxSeq) {
+    const { maxSeq, sat } = computeProgress(target_id, task);
+    if (!task || seq_id < 1 || seq_id > maxSeq || (sat && !sat.has(seq_id))) {
       return err("Chưa đạt điều kiện nhận thưởng!");
     }
     claimedList.push(seq_id);
