@@ -1654,7 +1654,8 @@ export function perform_treasure_loot(
   _player_update(conn, playerId, "gold", newGold);
   _player_update(conn, playerId, "hero_exp", newHexp);
 
-  const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - 2 * actualRuns);
+  // Trận thua không tốn thể lực, chỉ trừ thể lực cho các trận thắng
+  const newSta = unlimited ? unlimitedValue : Math.max(0, stamina - STA_COST_PER_RUN * wonRuns);
   _player_update(conn, playerId, "sta", newSta);
   const lvAv = wonRuns > 0 ? _level_up(conn, playerId, expGain, ctx || {}) : {};
 
