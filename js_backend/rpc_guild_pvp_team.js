@@ -1262,25 +1262,45 @@ function _handle_teambattle_info(conn, player_id, method, args, ctx) {
                 }
             }
             if (fi.FightCount > 0) fi.FightCount -= 1;
-            state.TotalFights = (Number(state.TotalFights) || 0) + 1;
-            if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);
             const teams_snapshot = (state.TeamsInfo ?? []).map((member) => ({
                 ...member,
                 NodeModelId: member.NodeModelId || node_id,
             }));
+            state.PendingFight = { NodeId: node_id, At: Math.floor(Date.now() / 1000) };
             state.IsInTeam = 0;
             state.TeamsInfo = [];
             save_feature_state(conn, player_id, "teambattle", state);
-            const reward_groups = _teambattle_fight_rewards(node_id);
-            const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
             return ok({
                 FightInfo: _teambattle_fight_payload(conn, player_id, ctx, fi, node_id, teams_snapshot),
                 FriendPlayer: fixtures.slice(0, 3),
                 GuildPlayer: fixtures.slice(3),
                 TeamsInfo: teams_snapshot,
-                BaseGetGameResourceList: reward_groups,
-                IsWin: 1,
-            }, avatar);
+                NeedReport: 1,
+            });
+        }
+
+        case "fightresult": {
+            const pending = state.PendingFight;
+            const now = Math.floor(Date.now() / 1000);
+            if (!pending || !Number(pending.NodeId) || now - Number(pending.At || 0) > 3600) {
+                return err("Không có trận Tổ Đội nào đang chờ kết quả");
+            }
+            state.PendingFight = null;
+            const raw = _arg(args, 0, true);
+            const rv = raw !== null && typeof raw === "object" ? raw.value : raw;
+            const win = rv !== false && rv !== 0 && rv !== "false" && rv !== "0";
+            if (!win) {
+                save_feature_state(conn, player_id, "teambattle", state);
+                return ok({ IsWin: 0, BaseGetGameResourceList: [] });
+            }
+            const node_id = Number(pending.NodeId);
+            const fi = state.FightInfo;
+            state.TotalFights = (Number(state.TotalFights) || 0) + 1;
+            if (!fi.PassNodeIds.includes(node_id)) fi.PassNodeIds.push(node_id);
+            save_feature_state(conn, player_id, "teambattle", state);
+            const reward_groups = _teambattle_fight_rewards(node_id);
+            const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
+            return ok({ IsWin: 1, BaseGetGameResourceList: reward_groups }, avatar);
         }
 
         default:
@@ -2791,6 +2811,7 @@ const _HANDLED_KEYS = new Set([
     "teambattleinfo.updateallinviteflag",
     "teambattleinfo.fightformatch",
     "teambattleinfo.fight",
+    "teambattleinfo.fightresult",
     "teambattleshopinfo.shopinfo",
     "teambattleshopinfo.buyshop",
     "teamcopyinfo.getteamcopyinfo",

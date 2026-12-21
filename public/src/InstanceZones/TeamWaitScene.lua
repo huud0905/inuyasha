@@ -637,15 +637,7 @@ function TeamWaitScene:responseTeamInfor(event)
                     mapId = TeambattleNodeModel.items[self.mInstanceId].fightBgPic,
                     --fastSkip = self.mFastSkip,
                     callback = function(result)
-                        local params = clone(event.Value)
-                        params.IsWinFight = event.Value.FightInfo.IsWinFight
-                        params.TeamInfo = event.Value.FightInfo.TeamInfo
-                        params.closeCallBack = function(layer)
-                            game.replaceScene(require("InstanceZones.InstanceNewMainScene").new({selectId = BattleDataCache:getTeamData()}), "CCtransitionCrossFade", 0.15)
-                        end
-
-                        local winHintLayer = require("InstanceZones.InstanceWinHintLayer").new(params)
-                        cc.Director:getInstance():getRunningScene():addChild(winHintLayer, DefaultZOrder.eMsgBox)
+                        self:requestFightResult(event, result)
                     end})
             end
         end
@@ -653,6 +645,35 @@ function TeamWaitScene:responseTeamInfor(event)
 
 end
 
+
+function TeamWaitScene:requestFightResult(event, battleResult)
+    local r = battleResult and battleResult.result
+    local win = false
+    if type(r) == "table" then
+        win = (r.value == true)
+    else
+        win = (r == true)
+    end
+    local function showResult(isWin, rewards)
+        if tolua.isnull(self) then return end
+        local params = clone(event.Value)
+        params.IsWinFight = isWin and 1 or 0
+        params.TeamInfo = event.Value.FightInfo and event.Value.FightInfo.TeamInfo
+        params.BaseGetGameResourceList = rewards or {}
+        params.closeCallBack = function(layer)
+            game.replaceScene(require("InstanceZones.InstanceNewMainScene").new({selectId = BattleDataCache:getTeamData()}), "CCtransitionCrossFade", 0.15)
+        end
+        local winHintLayer = require("InstanceZones.InstanceWinHintLayer").new(params)
+        cc.Director:getInstance():getRunningScene():addChild(winHintLayer, DefaultZOrder.eMsgBox)
+    end
+    HttpRequest("TeambattleInfo", "FightResult", {win}, function(response)
+        if response and response.Status == 0 and response.Value then
+            showResult(tonumber(response.Value.IsWin) == 1, response.Value.BaseGetGameResourceList)
+        else
+            showResult(false, {})
+        end
+    end)
+end
 
 function TeamWaitScene:requestBeginFight()
   if not TeambattleNodeModel.items[self.mInstanceId] then
@@ -701,15 +722,7 @@ function TeamWaitScene:responseBeginFight(event)
                 --fastSkip = self.mFastSkip,
                 mapId = TeambattleNodeModel.items[self.mInstanceId].fightBgPic,
                 callback = function(result)
-                    local params = clone(event.Value)
-                    params.IsWinFight = event.Value.FightInfo.IsWinFight
-                    params.TeamInfo = event.Value.FightInfo.TeamInfo
-                    params.closeCallBack = function(layer)
-                        game.replaceScene(require("InstanceZones.InstanceNewMainScene").new({selectId = BattleDataCache:getTeamData()}), "CCtransitionCrossFade", 0.15)
-                    end
-
-                    local winHintLayer = require("InstanceZones.InstanceWinHintLayer").new(params)
-                    cc.Director:getInstance():getRunningScene():addChild(winHintLayer, DefaultZOrder.eMsgBox)
+                    self:requestFightResult(event, result)
                 end})
         end
     elseif event and event.Status == -7121 then

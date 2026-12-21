@@ -726,6 +726,7 @@ export const RPC_LABELS = {
   'teambattleinfo.invitefriendsforonekey': 'Mời nhanh bạn bè chiến đội',
   'teambattleinfo.kickoutteam': 'Đuổi khỏi chiến đội',
   'teambattleinfo.updateallinviteflag': 'Cập nhật trạng thái mời đội',
+  'teambattleinfo.fightresult': 'Báo kết quả trận chiến đội',
 
   // TeambattleShopinfo
   'teambattleshopinfo.buyshop': 'Mua đồ tiệm chiến đội',
