@@ -4220,7 +4220,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r764';
+  const BUILT_CLIENT_VERSION = 'r765';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -5057,6 +5057,75 @@ async function start() {
       if (['90', '95', '100'].includes(savedScale)) currentScreenScaleMode = savedScale;
     } catch { /* ignore */ }
 
+    let ambientCanvas = null;
+    let ambientCtx = null;
+    let ambientTickFn = null;
+    let ambientLastMs = 0;
+
+    function setAmbientFill(enabled) {
+      if (!enabled) {
+        if (ambientTickFn) {
+          try {
+            if (typeof director !== 'undefined' && director._app && director._app.ticker) {
+              director._app.ticker.remove(ambientTickFn);
+            }
+          } catch { /* ignore */ }
+        }
+        if (ambientCanvas) {
+          ambientCanvas.remove();
+        }
+        ambientCanvas = null;
+        ambientCtx = null;
+        ambientTickFn = null;
+        ambientLastMs = 0;
+        return;
+      }
+
+      if (ambientCanvas) return;
+
+      ambientCanvas = document.createElement('canvas');
+      ambientCanvas.width = 320;
+      ambientCanvas.height = 180;
+      ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;filter:brightness(0.7);';
+      ambientCanvas.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(ambientCanvas, document.body.firstChild);
+
+      const container = document.getElementById('game-container');
+      if (container) {
+        if (!container.style.position) container.style.position = 'relative';
+        if (!container.style.zIndex) container.style.zIndex = '1';
+      }
+
+      ambientCtx = ambientCanvas.getContext('2d');
+      ambientLastMs = 0;
+
+      ambientTickFn = () => {
+        if (document.hidden) return;
+        const now = performance.now();
+        if (now - ambientLastMs < 250) return;
+        ambientLastMs = now;
+        try {
+          if (ambientCtx && typeof director !== 'undefined' && director._app && director._app.view) {
+            ambientCtx.drawImage(director._app.view, 0, 0, 320, 180);
+          }
+        } catch { /* ignore */ }
+      };
+
+      const attachTicker = () => {
+        if (!ambientCanvas || !ambientTickFn) return;
+        if (typeof director !== 'undefined' && director._app && director._app.ticker) {
+          director._app.ticker.add(ambientTickFn, undefined, -50);
+        } else {
+          setTimeout(() => {
+            if (ambientCanvas && ambientTickFn && typeof director !== 'undefined' && director._app && director._app.ticker) {
+              director._app.ticker.add(ambientTickFn, undefined, -50);
+            }
+          }, 500);
+        }
+      };
+      attachTicker();
+    }
+
     function applyScreenScale(rawMode, persist = true) {
       const mode = ['90', '95', '100'].includes(String(rawMode || '')) ? String(rawMode) : '100';
       currentScreenScaleMode = mode;
@@ -5066,6 +5135,7 @@ async function start() {
           const s = Number(mode) / 100;
           container.style.transformOrigin = 'center center';
           container.style.transform = (s < 0.999) ? `scale(${s})` : '';
+          setAmbientFill(s < 0.999);
         }
         if (persist) localStorage.setItem('inu_screen_scale', mode);
       } catch { /* ignore */ }
