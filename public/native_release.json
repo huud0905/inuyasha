@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T16:26:45.884Z",
+  "updatedAt": "2026-12-21T03:32:06.431Z",
   "win32": {
     "version": "1.3.6.1797783397",
     "displayVersion": "1.3.6",
@@ -13,14 +13,14 @@
     "notes": "r749: native C++ client sends an anonymous device tag (X-Inu-Device header on game-backend HTTP, _dev on chat/goddomain WebSocket, Win32 SDK/charge calls) so ex"
   },
   "android": {
-    "version": "1.3.6.29963056",
+    "version": "1.3.6.29963722",
     "displayVersion": "1.3.6",
-    "versionCode": 29963056,
-    "serverVersion": "r749",
+    "versionCode": 29963722,
+    "serverVersion": "r761",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r749-b29963056.apk",
-    "apkSha256": "e3f599f30da8b44e5bdeba04bc9e1b3c89f4337c52fbd642b75213875cbb5d50",
-    "notes": "r749: native C++ client sends an anonymous device tag (X-Inu-Device header on game-backend HTTP, _dev on chat/goddomain WebSocket, Win32 SDK/charge calls) so ex"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r761-b29963722.apk",
+    "apkSha256": "571f7c0c8f9ce3860d04541b4ab08ba2b970bdd4ffbf749eba945ec4f431149c",
+    "notes": "r761: per-server leader lease (no dual writers), native server-list + OTA mirror failover"
   },
   "ios": {
     "version": "1.3.6",
