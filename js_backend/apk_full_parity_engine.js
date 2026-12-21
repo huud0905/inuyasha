@@ -616,6 +616,9 @@ export function compute_hero_bond_multipliers(
     return { apr, hpr, defr, flat_ap, flat_hp, flat_def, active_bonds };
 }
 
+// Enemy formation FAP = recommended CL * ratio (player CL includes skill/talent terms ~1.5x HP+10*AP+10*DEF).
+const TEAMBATTLE_ENEMY_FAP_RATIO = 0.62;
+
 export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
     const mode_lower = String(mode ?? "").toLowerCase();
     const models = _hero_models(hero_models);
@@ -644,6 +647,9 @@ export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
         return pic || _deterministic_pick(boss_pool.length > 0 ? boss_pool : normal_pool, sid, pool);
     }
     if (mode_lower === "teambattle") {
+        const nodeRow = _node_row("TeambattleNodeModel.json", sid);
+        const bossId = _int(nodeRow.heroModelID, 0);
+        if (bossId > 0 && Object.keys(_model_for(models, bossId)).length > 0) return bossId;
         const rows = _list_rows("TeambattleHeroNpc.json");
         const ids = rows.map(r => _int(r.heroModelId, -1)).filter(v => v >= 0);
         const allowed = ids.filter(mid => !PROTAGONIST_MODELS.has(mid));
@@ -729,16 +735,24 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
         }
         isBossStage = (sid % 10) >= 3;
     } else if (mode_lower === "teambattle") {
-        const stageIdx = Math.max(0, sid - 1);
-        lv = Math.max(lv, Math.min(90, 28 + stageIdx * 3));
-        const baseFap = Math.trunc(55000 * Math.pow(1.15, stageIdx));
-        if (safeAlly > 0) {
-            const ratio = 0.50 + stageIdx * 0.04;
-            targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.5), Math.trunc(safeAlly * ratio)));
+        const nodeRow = _node_row("TeambattleNodeModel.json", sid);
+        const recCl = _int(nodeRow.matchPAP, 0) || Math.trunc(_int(nodeRow.proposeFAP, 0) * 0.8);
+        if (recCl > 0) {
+            lv = Math.max(1, Math.min(120, _int(nodeRow.needLV, 0) || lv));
+            targetTeamFap = Math.min(9e15, Math.trunc(recCl * TEAMBATTLE_ENEMY_FAP_RATIO));
+            isBossStage = true;
         } else {
-            targetTeamFap = baseFap;
+            const stageIdx = Math.max(0, sid - 1);
+            lv = Math.max(lv, Math.min(90, 28 + stageIdx * 3));
+            const baseFap = Math.trunc(55000 * Math.pow(1.15, stageIdx));
+            if (safeAlly > 0) {
+                const ratio = 0.50 + stageIdx * 0.04;
+                targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.5), Math.trunc(safeAlly * ratio)));
+            } else {
+                targetTeamFap = baseFap;
+            }
+            isBossStage = true;
         }
-        isBossStage = true;
     } else if (mode_lower === "tower" || mode_lower === "xxbz" || mode_lower === "crusade") {
         const stageIdx = Math.max(0, (sid % 100) - 1);
         lv = Math.max(20, Math.min(90, lv + Math.floor(stageIdx * 0.8)));

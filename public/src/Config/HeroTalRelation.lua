@@ -119,7 +119,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010001,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -154,7 +154,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010001,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -224,7 +224,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010001,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -259,7 +259,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010001,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -329,7 +329,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010001,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -364,7 +364,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010001,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -434,7 +434,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010001,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -469,7 +469,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010001,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -539,7 +539,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010001,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -574,7 +574,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010001,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -821,7 +821,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010002,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -856,7 +856,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010002,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -926,7 +926,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010002,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -961,7 +961,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010002,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -1031,7 +1031,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010002,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -1066,7 +1066,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010002,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -1136,7 +1136,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010002,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -1171,7 +1171,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010002,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -1241,7 +1241,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010002,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -1276,7 +1276,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010002,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -1523,7 +1523,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010003,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -1558,7 +1558,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010003,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -1628,7 +1628,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010003,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -1663,7 +1663,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010003,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -1733,7 +1733,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010003,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -1768,7 +1768,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010003,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -1838,7 +1838,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010003,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -1873,7 +1873,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010003,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -1943,7 +1943,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010003,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -1978,7 +1978,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010003,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -2162,7 +2162,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010004,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -2197,7 +2197,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010004,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -2267,7 +2267,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010004,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -2302,7 +2302,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010004,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -2372,7 +2372,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010004,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -2407,7 +2407,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010004,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -2477,7 +2477,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010004,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -2512,7 +2512,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010004,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -2582,7 +2582,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010004,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -2617,7 +2617,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010004,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -2864,7 +2864,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010005,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -2899,7 +2899,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010005,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -2969,7 +2969,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010005,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -3004,7 +3004,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010005,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -3074,7 +3074,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010005,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -3109,7 +3109,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010005,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -3179,7 +3179,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010005,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -3214,7 +3214,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010005,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -3284,7 +3284,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010005,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -3319,7 +3319,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010005,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -3566,7 +3566,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010006,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -3601,7 +3601,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010006,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -3671,7 +3671,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010006,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -3706,7 +3706,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010006,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -3776,7 +3776,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010006,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -3811,7 +3811,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010006,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -3881,7 +3881,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010006,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -3916,7 +3916,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010006,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -3986,7 +3986,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010006,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -4021,7 +4021,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010006,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -4205,7 +4205,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010007,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -4240,7 +4240,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010007,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -4310,7 +4310,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010007,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -4345,7 +4345,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010007,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -4415,7 +4415,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010007,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -4450,7 +4450,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010007,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -4520,7 +4520,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010007,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -4555,7 +4555,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010007,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -4625,7 +4625,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010007,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -4660,7 +4660,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010007,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -4844,7 +4844,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010008,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -4879,7 +4879,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010008,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -4949,7 +4949,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010008,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -4984,7 +4984,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010008,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -5054,7 +5054,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010008,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -5089,7 +5089,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010008,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -5159,7 +5159,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010008,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -5194,7 +5194,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010008,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -5264,7 +5264,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010008,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -5299,7 +5299,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010008,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -5483,7 +5483,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010009,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -5518,7 +5518,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010009,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -5588,7 +5588,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010009,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -5623,7 +5623,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010009,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -5693,7 +5693,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010009,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -5728,7 +5728,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010009,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -5798,7 +5798,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010009,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -5833,7 +5833,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010009,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -5903,7 +5903,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010009,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -5938,7 +5938,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010009,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -6122,7 +6122,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010010,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -6157,7 +6157,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010010,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -6227,7 +6227,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010010,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -6262,7 +6262,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010010,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -6332,7 +6332,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010010,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -6367,7 +6367,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010010,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -6437,7 +6437,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010010,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -6472,7 +6472,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010010,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -6542,7 +6542,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010010,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -6577,7 +6577,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010010,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -6803,7 +6803,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0383,
                 heroModelID = 12010011,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -6838,7 +6838,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1133,
                 heroModelID = 12010011,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -6908,7 +6908,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3683,
                 heroModelID = 12010011,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -6943,7 +6943,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4433,
                 heroModelID = 12010011,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -7013,7 +7013,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7383,
                 heroModelID = 12010011,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -7048,7 +7048,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8133,
                 heroModelID = 12010011,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -7118,7 +7118,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1683,
                 heroModelID = 12010011,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -7153,7 +7153,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2433,
                 heroModelID = 12010011,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -7223,7 +7223,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6783,
                 heroModelID = 12010011,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -7258,7 +7258,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7533,
                 heroModelID = 12010011,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -7484,7 +7484,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010012,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -7519,7 +7519,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010012,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -7589,7 +7589,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010012,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -7624,7 +7624,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010012,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -7694,7 +7694,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010012,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -7729,7 +7729,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010012,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -7799,7 +7799,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010012,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -7834,7 +7834,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010012,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -7904,7 +7904,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010012,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -7939,7 +7939,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010012,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -8165,7 +8165,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010013,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -8200,7 +8200,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010013,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -8270,7 +8270,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010013,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -8305,7 +8305,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010013,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -8375,7 +8375,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010013,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -8410,7 +8410,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010013,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -8480,7 +8480,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010013,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -8515,7 +8515,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010013,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -8585,7 +8585,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010013,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -8620,7 +8620,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010013,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -8846,7 +8846,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010014,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -8881,7 +8881,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010014,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -8951,7 +8951,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010014,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -8986,7 +8986,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010014,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -9056,7 +9056,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010014,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -9091,7 +9091,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010014,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -9161,7 +9161,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010014,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -9196,7 +9196,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010014,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -9266,7 +9266,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010014,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -9301,7 +9301,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010014,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -9527,7 +9527,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010015,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -9562,7 +9562,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010015,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -9632,7 +9632,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010015,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -9667,7 +9667,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010015,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -9737,7 +9737,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010015,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -9772,7 +9772,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010015,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -9842,7 +9842,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010015,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -9877,7 +9877,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010015,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -9947,7 +9947,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010015,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -9982,7 +9982,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010015,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -10208,7 +10208,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010016,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -10243,7 +10243,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010016,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -10313,7 +10313,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010016,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -10348,7 +10348,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010016,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -10418,7 +10418,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010016,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -10453,7 +10453,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010016,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -10523,7 +10523,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010016,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -10558,7 +10558,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010016,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -10628,7 +10628,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010016,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -10663,7 +10663,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010016,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -10777,7 +10777,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12010017,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -10812,7 +10812,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12010017,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -10882,7 +10882,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12010017,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -10917,7 +10917,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12010017,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -10987,7 +10987,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12010017,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -11022,7 +11022,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12010017,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -11092,7 +11092,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12010017,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -11127,7 +11127,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12010017,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -11197,7 +11197,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12010017,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -11232,7 +11232,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12010017,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -11479,7 +11479,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010018,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -11514,7 +11514,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010018,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -11584,7 +11584,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010018,
                 step = 40,
-                TALModelID = 9200430,
+                TALModelID = 800000003,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -11619,7 +11619,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010018,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -11689,7 +11689,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010018,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -11724,7 +11724,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010018,
                 step = 60,
-                TALModelID = 9200931,
+                TALModelID = 800000008,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -11794,7 +11794,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010018,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -11829,7 +11829,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010018,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -11899,7 +11899,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010018,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -11934,7 +11934,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010018,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -12181,7 +12181,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.615,
                 heroModelID = 12010019,
                 step = 25,
-                TALModelID = 9200100,
+                TALModelID = 800000001,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -12216,7 +12216,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.69,
                 heroModelID = 12010019,
                 step = 30,
-                TALModelID = 9200210,
+                TALModelID = 800000002,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -12286,7 +12286,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.945,
                 heroModelID = 12010019,
                 step = 40,
-                TALModelID = 9200431,
+                TALModelID = 800000004,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -12321,7 +12321,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.02,
                 heroModelID = 12010019,
                 step = 45,
-                TALModelID = 9200600,
+                TALModelID = 800000005,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -12391,7 +12391,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.315,
                 heroModelID = 12010019,
                 step = 55,
-                TALModelID = 9200820,
+                TALModelID = 800000006,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -12426,7 +12426,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.39,
                 heroModelID = 12010019,
                 step = 60,
-                TALModelID = 9200930,
+                TALModelID = 800000007,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -12496,7 +12496,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.745,
                 heroModelID = 12010019,
                 step = 70,
-                TALModelID = 9201210,
+                TALModelID = 800000009,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -12531,7 +12531,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.82,
                 heroModelID = 12010019,
                 step = 75,
-                TALModelID = 9201320,
+                TALModelID = 800000010,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -12601,7 +12601,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.255,
                 heroModelID = 12010019,
                 step = 85,
-                TALModelID = 9201600,
+                TALModelID = 800000011,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -12636,7 +12636,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.33,
                 heroModelID = 12010019,
                 step = 90,
-                TALModelID = 9201710,
+                TALModelID = 800000012,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -12862,7 +12862,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010050,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -12897,7 +12897,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010050,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -12967,7 +12967,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010050,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -13002,7 +13002,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010050,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -13072,7 +13072,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010050,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -13107,7 +13107,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010050,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -13177,7 +13177,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010050,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -13212,7 +13212,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010050,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -13282,7 +13282,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010050,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -13317,7 +13317,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010050,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -13543,7 +13543,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010051,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -13578,7 +13578,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010051,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -13648,7 +13648,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010051,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -13683,7 +13683,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010051,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -13753,7 +13753,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010051,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -13788,7 +13788,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010051,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -13858,7 +13858,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010051,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -13893,7 +13893,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010051,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -13963,7 +13963,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010051,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -13998,7 +13998,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010051,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -14224,7 +14224,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010052,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -14259,7 +14259,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010052,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -14329,7 +14329,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010052,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -14364,7 +14364,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010052,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -14434,7 +14434,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010052,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -14469,7 +14469,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010052,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -14539,7 +14539,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010052,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -14574,7 +14574,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010052,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -14644,7 +14644,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010052,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -14679,7 +14679,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010052,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -14905,7 +14905,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010053,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -14940,7 +14940,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010053,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -15010,7 +15010,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010053,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -15045,7 +15045,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010053,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -15115,7 +15115,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010053,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -15150,7 +15150,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010053,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -15220,7 +15220,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010053,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -15255,7 +15255,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010053,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -15325,7 +15325,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010053,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -15360,7 +15360,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010053,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -15586,7 +15586,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010054,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -15621,7 +15621,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010054,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -15691,7 +15691,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010054,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -15726,7 +15726,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010054,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -15796,7 +15796,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010054,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -15831,7 +15831,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010054,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -15901,7 +15901,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010054,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -15936,7 +15936,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010054,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -16006,7 +16006,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010054,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -16041,7 +16041,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010054,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -16267,7 +16267,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9183,
                 heroModelID = 12010055,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -16302,7 +16302,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9933,
                 heroModelID = 12010055,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -16372,7 +16372,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2483,
                 heroModelID = 12010055,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -16407,7 +16407,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3233,
                 heroModelID = 12010055,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -16477,7 +16477,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6183,
                 heroModelID = 12010055,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -16512,7 +16512,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6933,
                 heroModelID = 12010055,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -16582,7 +16582,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0483,
                 heroModelID = 12010055,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -16617,7 +16617,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1233,
                 heroModelID = 12010055,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -16687,7 +16687,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5583,
                 heroModelID = 12010055,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -16722,7 +16722,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6333,
                 heroModelID = 12010055,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -16962,7 +16962,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.943,
                 heroModelID = 12011002,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -16997,7 +16997,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.018,
                 heroModelID = 12011002,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -17067,7 +17067,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.273,
                 heroModelID = 12011002,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -17102,7 +17102,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.348,
                 heroModelID = 12011002,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -17172,7 +17172,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.643,
                 heroModelID = 12011002,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -17207,7 +17207,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.718,
                 heroModelID = 12011002,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -17277,7 +17277,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.073,
                 heroModelID = 12011002,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -17312,7 +17312,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.148,
                 heroModelID = 12011002,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -17382,7 +17382,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.583,
                 heroModelID = 12011002,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -17417,7 +17417,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.658,
                 heroModelID = 12011002,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -17657,7 +17657,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.7538,
                 heroModelID = 12011003,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -17692,7 +17692,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8288,
                 heroModelID = 12011003,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -17762,7 +17762,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0838,
                 heroModelID = 12011003,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -17797,7 +17797,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1588,
                 heroModelID = 12011003,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -17867,7 +17867,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4538,
                 heroModelID = 12011003,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -17902,7 +17902,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5288,
                 heroModelID = 12011003,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -17972,7 +17972,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8838,
                 heroModelID = 12011003,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -18007,7 +18007,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9588,
                 heroModelID = 12011003,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -18077,7 +18077,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3938,
                 heroModelID = 12011003,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -18112,7 +18112,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4688,
                 heroModelID = 12011003,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -18352,7 +18352,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0717,
                 heroModelID = 12011004,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -18387,7 +18387,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1467,
                 heroModelID = 12011004,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -18457,7 +18457,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4017,
                 heroModelID = 12011004,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -18492,7 +18492,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4767,
                 heroModelID = 12011004,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -18562,7 +18562,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7717,
                 heroModelID = 12011004,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -18597,7 +18597,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8467,
                 heroModelID = 12011004,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -18667,7 +18667,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2017,
                 heroModelID = 12011004,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -18702,7 +18702,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2767,
                 heroModelID = 12011004,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -18772,7 +18772,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7117,
                 heroModelID = 12011004,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -18807,7 +18807,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7867,
                 heroModelID = 12011004,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -19047,7 +19047,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8971,
                 heroModelID = 12011005,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -19082,7 +19082,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9721,
                 heroModelID = 12011005,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -19152,7 +19152,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2271,
                 heroModelID = 12011005,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -19187,7 +19187,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3021,
                 heroModelID = 12011005,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -19257,7 +19257,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5971,
                 heroModelID = 12011005,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -19292,7 +19292,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6721,
                 heroModelID = 12011005,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -19362,7 +19362,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0271,
                 heroModelID = 12011005,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -19397,7 +19397,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1021,
                 heroModelID = 12011005,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -19467,7 +19467,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5371,
                 heroModelID = 12011005,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -19502,7 +19502,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6121,
                 heroModelID = 12011005,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -19742,7 +19742,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.888,
                 heroModelID = 12011006,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -19777,7 +19777,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.963,
                 heroModelID = 12011006,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -19847,7 +19847,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.218,
                 heroModelID = 12011006,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -19882,7 +19882,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.293,
                 heroModelID = 12011006,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -19952,7 +19952,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.588,
                 heroModelID = 12011006,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -19987,7 +19987,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.663,
                 heroModelID = 12011006,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -20057,7 +20057,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.018,
                 heroModelID = 12011006,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -20092,7 +20092,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.093,
                 heroModelID = 12011006,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -20162,7 +20162,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.528,
                 heroModelID = 12011006,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -20197,7 +20197,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.603,
                 heroModelID = 12011006,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -20437,7 +20437,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9083,
                 heroModelID = 12011007,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -20472,7 +20472,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9833,
                 heroModelID = 12011007,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -20542,7 +20542,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2383,
                 heroModelID = 12011007,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -20577,7 +20577,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3133,
                 heroModelID = 12011007,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -20647,7 +20647,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6083,
                 heroModelID = 12011007,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -20682,7 +20682,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6833,
                 heroModelID = 12011007,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -20752,7 +20752,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0383,
                 heroModelID = 12011007,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -20787,7 +20787,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1133,
                 heroModelID = 12011007,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -20857,7 +20857,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5483,
                 heroModelID = 12011007,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -20892,7 +20892,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6233,
                 heroModelID = 12011007,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -21132,7 +21132,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.879,
                 heroModelID = 12011008,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -21167,7 +21167,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.954,
                 heroModelID = 12011008,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -21237,7 +21237,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.209,
                 heroModelID = 12011008,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -21272,7 +21272,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.284,
                 heroModelID = 12011008,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -21342,7 +21342,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.579,
                 heroModelID = 12011008,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -21377,7 +21377,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.654,
                 heroModelID = 12011008,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -21447,7 +21447,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.009,
                 heroModelID = 12011008,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -21482,7 +21482,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.084,
                 heroModelID = 12011008,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -21552,7 +21552,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.519,
                 heroModelID = 12011008,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -21587,7 +21587,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.594,
                 heroModelID = 12011008,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -21927,7 +21927,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8613,
                 heroModelID = 12011010,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -21962,7 +21962,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9363,
                 heroModelID = 12011010,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -22032,7 +22032,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1913,
                 heroModelID = 12011010,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -22067,7 +22067,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2663,
                 heroModelID = 12011010,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -22137,7 +22137,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5613,
                 heroModelID = 12011010,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -22172,7 +22172,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6363,
                 heroModelID = 12011010,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -22242,7 +22242,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9913,
                 heroModelID = 12011010,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -22277,7 +22277,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0663,
                 heroModelID = 12011010,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -22347,7 +22347,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5013,
                 heroModelID = 12011010,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -22382,7 +22382,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5763,
                 heroModelID = 12011010,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -22622,7 +22622,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8525,
                 heroModelID = 12011011,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -22657,7 +22657,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9275,
                 heroModelID = 12011011,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -22727,7 +22727,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1825,
                 heroModelID = 12011011,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -22762,7 +22762,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2575,
                 heroModelID = 12011011,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -22832,7 +22832,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5525,
                 heroModelID = 12011011,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -22867,7 +22867,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6275,
                 heroModelID = 12011011,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -22937,7 +22937,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9825,
                 heroModelID = 12011011,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -22972,7 +22972,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0575,
                 heroModelID = 12011011,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -23042,7 +23042,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4925,
                 heroModelID = 12011011,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -23077,7 +23077,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5675,
                 heroModelID = 12011011,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -24017,7 +24017,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8627,
                 heroModelID = 12011019,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -24052,7 +24052,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9377,
                 heroModelID = 12011019,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -24122,7 +24122,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1927,
                 heroModelID = 12011019,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -24157,7 +24157,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2677,
                 heroModelID = 12011019,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -24227,7 +24227,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5627,
                 heroModelID = 12011019,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -24262,7 +24262,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6377,
                 heroModelID = 12011019,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -24332,7 +24332,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9927,
                 heroModelID = 12011019,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -24367,7 +24367,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0677,
                 heroModelID = 12011019,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -24437,7 +24437,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5027,
                 heroModelID = 12011019,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -24472,7 +24472,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5777,
                 heroModelID = 12011019,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -24712,7 +24712,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9371,
                 heroModelID = 12011020,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -24747,7 +24747,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0121,
                 heroModelID = 12011020,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -24817,7 +24817,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2671,
                 heroModelID = 12011020,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -24852,7 +24852,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3421,
                 heroModelID = 12011020,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -24922,7 +24922,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6371,
                 heroModelID = 12011020,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -24957,7 +24957,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7121,
                 heroModelID = 12011020,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -25027,7 +25027,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0671,
                 heroModelID = 12011020,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -25062,7 +25062,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1421,
                 heroModelID = 12011020,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -25132,7 +25132,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5771,
                 heroModelID = 12011020,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -25167,7 +25167,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6521,
                 heroModelID = 12011020,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -25407,7 +25407,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8183,
                 heroModelID = 12011021,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -25442,7 +25442,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8933,
                 heroModelID = 12011021,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -25512,7 +25512,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1483,
                 heroModelID = 12011021,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -25547,7 +25547,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2233,
                 heroModelID = 12011021,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -25617,7 +25617,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5183,
                 heroModelID = 12011021,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -25652,7 +25652,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5933,
                 heroModelID = 12011021,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -25722,7 +25722,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9483,
                 heroModelID = 12011021,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -25757,7 +25757,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0233,
                 heroModelID = 12011021,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -25827,7 +25827,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4583,
                 heroModelID = 12011021,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -25862,7 +25862,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5333,
                 heroModelID = 12011021,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -26102,7 +26102,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8783,
                 heroModelID = 12011022,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -26137,7 +26137,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9533,
                 heroModelID = 12011022,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -26207,7 +26207,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2083,
                 heroModelID = 12011022,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -26242,7 +26242,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2833,
                 heroModelID = 12011022,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -26312,7 +26312,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5783,
                 heroModelID = 12011022,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -26347,7 +26347,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6533,
                 heroModelID = 12011022,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -26417,7 +26417,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0083,
                 heroModelID = 12011022,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -26452,7 +26452,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0833,
                 heroModelID = 12011022,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -26522,7 +26522,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5183,
                 heroModelID = 12011022,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -26557,7 +26557,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5933,
                 heroModelID = 12011022,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -27181,7 +27181,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12011053,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -27216,7 +27216,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12011053,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -27286,7 +27286,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12011053,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -27321,7 +27321,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12011053,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -27391,7 +27391,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12011053,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -27426,7 +27426,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12011053,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -27496,7 +27496,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12011053,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -27531,7 +27531,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12011053,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -27601,7 +27601,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12011053,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -27636,7 +27636,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12011053,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -27876,7 +27876,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.853,
                 heroModelID = 12012003,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -27911,7 +27911,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.928,
                 heroModelID = 12012003,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -27981,7 +27981,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.183,
                 heroModelID = 12012003,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -28016,7 +28016,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.258,
                 heroModelID = 12012003,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -28086,7 +28086,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.553,
                 heroModelID = 12012003,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -28121,7 +28121,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.628,
                 heroModelID = 12012003,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -28191,7 +28191,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.983,
                 heroModelID = 12012003,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -28226,7 +28226,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.058,
                 heroModelID = 12012003,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -28296,7 +28296,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.493,
                 heroModelID = 12012003,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -28331,7 +28331,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.568,
                 heroModelID = 12012003,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -28571,7 +28571,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0283,
                 heroModelID = 12012004,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -28606,7 +28606,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1033,
                 heroModelID = 12012004,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -28676,7 +28676,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3583,
                 heroModelID = 12012004,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -28711,7 +28711,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4333,
                 heroModelID = 12012004,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -28781,7 +28781,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7283,
                 heroModelID = 12012004,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -28816,7 +28816,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8033,
                 heroModelID = 12012004,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -28886,7 +28886,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1583,
                 heroModelID = 12012004,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -28921,7 +28921,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2333,
                 heroModelID = 12012004,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -28991,7 +28991,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6683,
                 heroModelID = 12012004,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -29026,7 +29026,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7433,
                 heroModelID = 12012004,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -29266,7 +29266,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9661,
                 heroModelID = 12012005,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -29301,7 +29301,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0411,
                 heroModelID = 12012005,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -29371,7 +29371,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2961,
                 heroModelID = 12012005,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -29406,7 +29406,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3711,
                 heroModelID = 12012005,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -29476,7 +29476,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6661,
                 heroModelID = 12012005,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -29511,7 +29511,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7411,
                 heroModelID = 12012005,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -29581,7 +29581,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0961,
                 heroModelID = 12012005,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -29616,7 +29616,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1711,
                 heroModelID = 12012005,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -29686,7 +29686,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6061,
                 heroModelID = 12012005,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -29721,7 +29721,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6811,
                 heroModelID = 12012005,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -29961,7 +29961,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9253,
                 heroModelID = 12012006,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -29996,7 +29996,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0003,
                 heroModelID = 12012006,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -30066,7 +30066,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2553,
                 heroModelID = 12012006,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -30101,7 +30101,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3303,
                 heroModelID = 12012006,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -30171,7 +30171,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6253,
                 heroModelID = 12012006,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -30206,7 +30206,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7003,
                 heroModelID = 12012006,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -30276,7 +30276,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0553,
                 heroModelID = 12012006,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -30311,7 +30311,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1303,
                 heroModelID = 12012006,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -30381,7 +30381,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5653,
                 heroModelID = 12012006,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -30416,7 +30416,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6403,
                 heroModelID = 12012006,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -30656,7 +30656,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9605,
                 heroModelID = 12012007,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -30691,7 +30691,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0355,
                 heroModelID = 12012007,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -30761,7 +30761,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2905,
                 heroModelID = 12012007,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -30796,7 +30796,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3655,
                 heroModelID = 12012007,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -30866,7 +30866,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6605,
                 heroModelID = 12012007,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -30901,7 +30901,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7355,
                 heroModelID = 12012007,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -30971,7 +30971,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0905,
                 heroModelID = 12012007,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -31006,7 +31006,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1655,
                 heroModelID = 12012007,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -31076,7 +31076,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6005,
                 heroModelID = 12012007,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -31111,7 +31111,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6755,
                 heroModelID = 12012007,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -31351,7 +31351,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9139,
                 heroModelID = 12012008,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -31386,7 +31386,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9889,
                 heroModelID = 12012008,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -31456,7 +31456,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2439,
                 heroModelID = 12012008,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -31491,7 +31491,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3189,
                 heroModelID = 12012008,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -31561,7 +31561,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6139,
                 heroModelID = 12012008,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -31596,7 +31596,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6889,
                 heroModelID = 12012008,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -31666,7 +31666,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0439,
                 heroModelID = 12012008,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -31701,7 +31701,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1189,
                 heroModelID = 12012008,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -31771,7 +31771,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5539,
                 heroModelID = 12012008,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -31806,7 +31806,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6289,
                 heroModelID = 12012008,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -32046,7 +32046,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.7915,
                 heroModelID = 12012009,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -32081,7 +32081,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8665,
                 heroModelID = 12012009,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -32151,7 +32151,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1215,
                 heroModelID = 12012009,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -32186,7 +32186,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1965,
                 heroModelID = 12012009,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -32256,7 +32256,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4915,
                 heroModelID = 12012009,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -32291,7 +32291,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5665,
                 heroModelID = 12012009,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -32361,7 +32361,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9215,
                 heroModelID = 12012009,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -32396,7 +32396,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9965,
                 heroModelID = 12012009,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -32466,7 +32466,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4315,
                 heroModelID = 12012009,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -32501,7 +32501,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5065,
                 heroModelID = 12012009,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -32941,7 +32941,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8235,
                 heroModelID = 12012012,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -32976,7 +32976,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8985,
                 heroModelID = 12012012,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -33046,7 +33046,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1535,
                 heroModelID = 12012012,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -33081,7 +33081,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2285,
                 heroModelID = 12012012,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -33151,7 +33151,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5235,
                 heroModelID = 12012012,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -33186,7 +33186,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5985,
                 heroModelID = 12012012,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -33256,7 +33256,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9535,
                 heroModelID = 12012012,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -33291,7 +33291,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0285,
                 heroModelID = 12012012,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -33361,7 +33361,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4635,
                 heroModelID = 12012012,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -33396,7 +33396,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5385,
                 heroModelID = 12012012,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -33736,7 +33736,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9409,
                 heroModelID = 12012014,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -33771,7 +33771,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0159,
                 heroModelID = 12012014,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -33841,7 +33841,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2709,
                 heroModelID = 12012014,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -33876,7 +33876,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3459,
                 heroModelID = 12012014,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -33946,7 +33946,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6409,
                 heroModelID = 12012014,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -33981,7 +33981,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7159,
                 heroModelID = 12012014,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -34051,7 +34051,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0709,
                 heroModelID = 12012014,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -34086,7 +34086,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1459,
                 heroModelID = 12012014,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -34156,7 +34156,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5809,
                 heroModelID = 12012014,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -34191,7 +34191,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6559,
                 heroModelID = 12012014,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -34431,7 +34431,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8183,
                 heroModelID = 12012015,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -34466,7 +34466,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8933,
                 heroModelID = 12012015,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -34536,7 +34536,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1483,
                 heroModelID = 12012015,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -34571,7 +34571,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2233,
                 heroModelID = 12012015,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -34641,7 +34641,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5183,
                 heroModelID = 12012015,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -34676,7 +34676,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5933,
                 heroModelID = 12012015,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -34746,7 +34746,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9483,
                 heroModelID = 12012015,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -34781,7 +34781,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0233,
                 heroModelID = 12012015,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -34851,7 +34851,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4583,
                 heroModelID = 12012015,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -34886,7 +34886,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5333,
                 heroModelID = 12012015,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -35126,7 +35126,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8359,
                 heroModelID = 12012016,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -35161,7 +35161,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9109,
                 heroModelID = 12012016,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -35231,7 +35231,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1659,
                 heroModelID = 12012016,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -35266,7 +35266,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2409,
                 heroModelID = 12012016,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -35336,7 +35336,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5359,
                 heroModelID = 12012016,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -35371,7 +35371,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6109,
                 heroModelID = 12012016,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -35441,7 +35441,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9659,
                 heroModelID = 12012016,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -35476,7 +35476,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0409,
                 heroModelID = 12012016,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -35546,7 +35546,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4759,
                 heroModelID = 12012016,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -35581,7 +35581,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5509,
                 heroModelID = 12012016,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -35821,7 +35821,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.7383,
                 heroModelID = 12012017,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -35856,7 +35856,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8133,
                 heroModelID = 12012017,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -35926,7 +35926,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0683,
                 heroModelID = 12012017,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -35961,7 +35961,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1433,
                 heroModelID = 12012017,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -36031,7 +36031,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4383,
                 heroModelID = 12012017,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -36066,7 +36066,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5133,
                 heroModelID = 12012017,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -36136,7 +36136,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8683,
                 heroModelID = 12012017,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -36171,7 +36171,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9433,
                 heroModelID = 12012017,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -36241,7 +36241,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3783,
                 heroModelID = 12012017,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -36276,7 +36276,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4533,
                 heroModelID = 12012017,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -36716,7 +36716,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.7635,
                 heroModelID = 12012020,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -36751,7 +36751,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8385,
                 heroModelID = 12012020,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -36821,7 +36821,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0935,
                 heroModelID = 12012020,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -36856,7 +36856,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1685,
                 heroModelID = 12012020,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -36926,7 +36926,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4635,
                 heroModelID = 12012020,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -36961,7 +36961,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5385,
                 heroModelID = 12012020,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -37031,7 +37031,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8935,
                 heroModelID = 12012020,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -37066,7 +37066,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9685,
                 heroModelID = 12012020,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -37136,7 +37136,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4035,
                 heroModelID = 12012020,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -37171,7 +37171,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4785,
                 heroModelID = 12012020,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -38095,7 +38095,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12012052,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -38130,7 +38130,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12012052,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -38200,7 +38200,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12012052,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -38235,7 +38235,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12012052,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -38305,7 +38305,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12012052,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -38340,7 +38340,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12012052,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -38410,7 +38410,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12012052,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -38445,7 +38445,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12012052,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -38515,7 +38515,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12012052,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -38550,7 +38550,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12012052,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -38664,7 +38664,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12012053,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -38699,7 +38699,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12012053,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -38769,7 +38769,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12012053,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -38804,7 +38804,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12012053,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -38874,7 +38874,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12012053,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -38909,7 +38909,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12012053,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -38979,7 +38979,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12012053,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -39014,7 +39014,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12012053,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -39084,7 +39084,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12012053,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -39119,7 +39119,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12012053,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -39359,7 +39359,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.835,
                 heroModelID = 12013003,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -39394,7 +39394,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.91,
                 heroModelID = 12013003,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -39464,7 +39464,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.165,
                 heroModelID = 12013003,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -39499,7 +39499,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.24,
                 heroModelID = 12013003,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -39569,7 +39569,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.535,
                 heroModelID = 12013003,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -39604,7 +39604,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.61,
                 heroModelID = 12013003,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -39674,7 +39674,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.965,
                 heroModelID = 12013003,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -39709,7 +39709,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.04,
                 heroModelID = 12013003,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -39779,7 +39779,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.475,
                 heroModelID = 12013003,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -39814,7 +39814,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.55,
                 heroModelID = 12013003,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -40054,7 +40054,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9804,
                 heroModelID = 12013004,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -40089,7 +40089,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0554,
                 heroModelID = 12013004,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -40159,7 +40159,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3104,
                 heroModelID = 12013004,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -40194,7 +40194,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3854,
                 heroModelID = 12013004,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -40264,7 +40264,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6804,
                 heroModelID = 12013004,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -40299,7 +40299,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7554,
                 heroModelID = 12013004,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -40369,7 +40369,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1104,
                 heroModelID = 12013004,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -40404,7 +40404,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1854,
                 heroModelID = 12013004,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -40474,7 +40474,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6204,
                 heroModelID = 12013004,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -40509,7 +40509,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6954,
                 heroModelID = 12013004,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -40749,7 +40749,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.013,
                 heroModelID = 12013005,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -40784,7 +40784,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.088,
                 heroModelID = 12013005,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -40854,7 +40854,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.343,
                 heroModelID = 12013005,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -40889,7 +40889,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.418,
                 heroModelID = 12013005,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -40959,7 +40959,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.713,
                 heroModelID = 12013005,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -40994,7 +40994,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.788,
                 heroModelID = 12013005,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -41064,7 +41064,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.143,
                 heroModelID = 12013005,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -41099,7 +41099,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.218,
                 heroModelID = 12013005,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -41169,7 +41169,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.653,
                 heroModelID = 12013005,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -41204,7 +41204,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.728,
                 heroModelID = 12013005,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -41444,7 +41444,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9024,
                 heroModelID = 12013006,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -41479,7 +41479,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9774,
                 heroModelID = 12013006,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -41549,7 +41549,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2324,
                 heroModelID = 12013006,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -41584,7 +41584,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3074,
                 heroModelID = 12013006,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -41654,7 +41654,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6024,
                 heroModelID = 12013006,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -41689,7 +41689,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6774,
                 heroModelID = 12013006,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -41759,7 +41759,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0324,
                 heroModelID = 12013006,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -41794,7 +41794,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1074,
                 heroModelID = 12013006,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -41864,7 +41864,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5424,
                 heroModelID = 12013006,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -41899,7 +41899,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6174,
                 heroModelID = 12013006,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -42139,7 +42139,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8183,
                 heroModelID = 12013007,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -42174,7 +42174,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8933,
                 heroModelID = 12013007,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -42244,7 +42244,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1483,
                 heroModelID = 12013007,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -42279,7 +42279,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2233,
                 heroModelID = 12013007,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -42349,7 +42349,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5183,
                 heroModelID = 12013007,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -42384,7 +42384,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5933,
                 heroModelID = 12013007,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -42454,7 +42454,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9483,
                 heroModelID = 12013007,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -42489,7 +42489,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0233,
                 heroModelID = 12013007,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -42559,7 +42559,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4583,
                 heroModelID = 12013007,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -42594,7 +42594,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5333,
                 heroModelID = 12013007,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -42834,7 +42834,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8183,
                 heroModelID = 12013008,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -42869,7 +42869,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8933,
                 heroModelID = 12013008,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -42939,7 +42939,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1483,
                 heroModelID = 12013008,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -42974,7 +42974,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2233,
                 heroModelID = 12013008,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -43044,7 +43044,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5183,
                 heroModelID = 12013008,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -43079,7 +43079,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5933,
                 heroModelID = 12013008,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -43149,7 +43149,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9483,
                 heroModelID = 12013008,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -43184,7 +43184,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0233,
                 heroModelID = 12013008,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -43254,7 +43254,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4583,
                 heroModelID = 12013008,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -43289,7 +43289,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5333,
                 heroModelID = 12013008,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -43529,7 +43529,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9298,
                 heroModelID = 12013009,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -43564,7 +43564,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0048,
                 heroModelID = 12013009,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -43634,7 +43634,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2598,
                 heroModelID = 12013009,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -43669,7 +43669,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3348,
                 heroModelID = 12013009,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -43739,7 +43739,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6298,
                 heroModelID = 12013009,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -43774,7 +43774,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7048,
                 heroModelID = 12013009,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -43844,7 +43844,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0598,
                 heroModelID = 12013009,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -43879,7 +43879,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1348,
                 heroModelID = 12013009,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -43949,7 +43949,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5698,
                 heroModelID = 12013009,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -43984,7 +43984,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6448,
                 heroModelID = 12013009,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -44324,7 +44324,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.7794,
                 heroModelID = 12013011,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -44359,7 +44359,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8544,
                 heroModelID = 12013011,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -44429,7 +44429,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1094,
                 heroModelID = 12013011,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -44464,7 +44464,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1844,
                 heroModelID = 12013011,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -44534,7 +44534,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.4794,
                 heroModelID = 12013011,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -44569,7 +44569,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5544,
                 heroModelID = 12013011,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -44639,7 +44639,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9094,
                 heroModelID = 12013011,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -44674,7 +44674,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9844,
                 heroModelID = 12013011,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -44744,7 +44744,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4194,
                 heroModelID = 12013011,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -44779,7 +44779,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4944,
                 heroModelID = 12013011,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -45019,7 +45019,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9371,
                 heroModelID = 12013012,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -45054,7 +45054,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0121,
                 heroModelID = 12013012,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -45124,7 +45124,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2671,
                 heroModelID = 12013012,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -45159,7 +45159,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3421,
                 heroModelID = 12013012,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -45229,7 +45229,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6371,
                 heroModelID = 12013012,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -45264,7 +45264,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7121,
                 heroModelID = 12013012,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -45334,7 +45334,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0671,
                 heroModelID = 12013012,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -45369,7 +45369,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1421,
                 heroModelID = 12013012,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -45439,7 +45439,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5771,
                 heroModelID = 12013012,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -45474,7 +45474,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6521,
                 heroModelID = 12013012,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -45814,7 +45814,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8174,
                 heroModelID = 12013014,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -45849,7 +45849,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8924,
                 heroModelID = 12013014,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -45919,7 +45919,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1474,
                 heroModelID = 12013014,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -45954,7 +45954,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2224,
                 heroModelID = 12013014,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -46024,7 +46024,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5174,
                 heroModelID = 12013014,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -46059,7 +46059,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5924,
                 heroModelID = 12013014,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -46129,7 +46129,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9474,
                 heroModelID = 12013014,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -46164,7 +46164,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0224,
                 heroModelID = 12013014,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -46234,7 +46234,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4574,
                 heroModelID = 12013014,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -46269,7 +46269,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5324,
                 heroModelID = 12013014,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -46609,7 +46609,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8183,
                 heroModelID = 12013016,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -46644,7 +46644,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.8933,
                 heroModelID = 12013016,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -46714,7 +46714,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1483,
                 heroModelID = 12013016,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -46749,7 +46749,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2233,
                 heroModelID = 12013016,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -46819,7 +46819,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5183,
                 heroModelID = 12013016,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -46854,7 +46854,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5933,
                 heroModelID = 12013016,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -46924,7 +46924,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9483,
                 heroModelID = 12013016,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -46959,7 +46959,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0233,
                 heroModelID = 12013016,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -47029,7 +47029,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4583,
                 heroModelID = 12013016,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -47064,7 +47064,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5333,
                 heroModelID = 12013016,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -47304,7 +47304,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9583,
                 heroModelID = 12013017,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -47339,7 +47339,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0333,
                 heroModelID = 12013017,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -47409,7 +47409,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2883,
                 heroModelID = 12013017,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -47444,7 +47444,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3633,
                 heroModelID = 12013017,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -47514,7 +47514,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6583,
                 heroModelID = 12013017,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -47549,7 +47549,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7333,
                 heroModelID = 12013017,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -47619,7 +47619,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0883,
                 heroModelID = 12013017,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -47654,7 +47654,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1633,
                 heroModelID = 12013017,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -47724,7 +47724,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5983,
                 heroModelID = 12013017,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -47759,7 +47759,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6733,
                 heroModelID = 12013017,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -48299,7 +48299,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9383,
                 heroModelID = 12013021,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -48334,7 +48334,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0133,
                 heroModelID = 12013021,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -48404,7 +48404,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2683,
                 heroModelID = 12013021,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -48439,7 +48439,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3433,
                 heroModelID = 12013021,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -48509,7 +48509,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6383,
                 heroModelID = 12013021,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -48544,7 +48544,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7133,
                 heroModelID = 12013021,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -48614,7 +48614,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0683,
                 heroModelID = 12013021,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -48649,7 +48649,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1433,
                 heroModelID = 12013021,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -48719,7 +48719,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5783,
                 heroModelID = 12013021,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -48754,7 +48754,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6533,
                 heroModelID = 12013021,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -49578,7 +49578,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12013051,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -49613,7 +49613,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12013051,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -49683,7 +49683,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12013051,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -49718,7 +49718,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12013051,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -49788,7 +49788,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12013051,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -49823,7 +49823,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12013051,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -49893,7 +49893,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12013051,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -49928,7 +49928,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12013051,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -49998,7 +49998,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12013051,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -50033,7 +50033,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12013051,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -50147,7 +50147,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12013052,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -50182,7 +50182,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12013052,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -50252,7 +50252,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12013052,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -50287,7 +50287,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12013052,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -50357,7 +50357,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12013052,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -50392,7 +50392,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12013052,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -50462,7 +50462,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12013052,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -50497,7 +50497,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12013052,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -50567,7 +50567,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12013052,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -50602,7 +50602,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12013052,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -50716,7 +50716,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12013053,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -50751,7 +50751,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12013053,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -50821,7 +50821,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12013053,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -50856,7 +50856,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12013053,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -50926,7 +50926,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12013053,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -50961,7 +50961,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12013053,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -51031,7 +51031,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12013053,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -51066,7 +51066,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12013053,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -51136,7 +51136,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12013053,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -51171,7 +51171,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12013053,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -51285,7 +51285,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.695,
                 heroModelID = 12013057,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -51320,7 +51320,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.77,
                 heroModelID = 12013057,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -51390,7 +51390,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.025,
                 heroModelID = 12013057,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -51425,7 +51425,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1,
                 heroModelID = 12013057,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -51495,7 +51495,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.395,
                 heroModelID = 12013057,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -51530,7 +51530,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.47,
                 heroModelID = 12013057,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -51600,7 +51600,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.825,
                 heroModelID = 12013057,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -51635,7 +51635,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9,
                 heroModelID = 12013057,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -51705,7 +51705,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.335,
                 heroModelID = 12013057,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -51740,7 +51740,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.41,
                 heroModelID = 12013057,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -51987,7 +51987,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3983,
                 heroModelID = 12015001,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -52022,7 +52022,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4733,
                 heroModelID = 12015001,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -52092,7 +52092,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7283,
                 heroModelID = 12015001,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -52127,7 +52127,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8033,
                 heroModelID = 12015001,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -52197,7 +52197,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0983,
                 heroModelID = 12015001,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -52232,7 +52232,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1733,
                 heroModelID = 12015001,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -52302,7 +52302,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5283,
                 heroModelID = 12015001,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -52337,7 +52337,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6033,
                 heroModelID = 12015001,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -52407,7 +52407,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0383,
                 heroModelID = 12015001,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -52442,7 +52442,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1133,
                 heroModelID = 12015001,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -52689,7 +52689,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4623,
                 heroModelID = 12015002,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -52724,7 +52724,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5373,
                 heroModelID = 12015002,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -52794,7 +52794,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7923,
                 heroModelID = 12015002,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -52829,7 +52829,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8673,
                 heroModelID = 12015002,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -52899,7 +52899,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1623,
                 heroModelID = 12015002,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -52934,7 +52934,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.2373,
                 heroModelID = 12015002,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -53004,7 +53004,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5923,
                 heroModelID = 12015002,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -53039,7 +53039,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6673,
                 heroModelID = 12015002,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -53109,7 +53109,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1023,
                 heroModelID = 12015002,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -53144,7 +53144,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1773,
                 heroModelID = 12015002,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -53391,7 +53391,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3383,
                 heroModelID = 12015003,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -53426,7 +53426,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4133,
                 heroModelID = 12015003,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -53496,7 +53496,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6683,
                 heroModelID = 12015003,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -53531,7 +53531,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7433,
                 heroModelID = 12015003,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -53601,7 +53601,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0383,
                 heroModelID = 12015003,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -53636,7 +53636,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1133,
                 heroModelID = 12015003,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -53706,7 +53706,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4683,
                 heroModelID = 12015003,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -53741,7 +53741,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5433,
                 heroModelID = 12015003,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -53811,7 +53811,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9783,
                 heroModelID = 12015003,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -53846,7 +53846,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0533,
                 heroModelID = 12015003,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -54093,7 +54093,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3453,
                 heroModelID = 12015004,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -54128,7 +54128,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4203,
                 heroModelID = 12015004,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -54198,7 +54198,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6753,
                 heroModelID = 12015004,
                 step = 40,
-                TALModelID = 9220430,
+                TALModelID = 800000029,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -54233,7 +54233,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7503,
                 heroModelID = 12015004,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -54303,7 +54303,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0453,
                 heroModelID = 12015004,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -54338,7 +54338,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1203,
                 heroModelID = 12015004,
                 step = 60,
-                TALModelID = 9220931,
+                TALModelID = 800000034,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -54408,7 +54408,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4753,
                 heroModelID = 12015004,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -54443,7 +54443,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5503,
                 heroModelID = 12015004,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -54513,7 +54513,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9853,
                 heroModelID = 12015004,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -54548,7 +54548,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0603,
                 heroModelID = 12015004,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -54795,7 +54795,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4046,
                 heroModelID = 12015005,
                 step = 25,
-                TALModelID = 9220100,
+                TALModelID = 800000027,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -54830,7 +54830,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4796,
                 heroModelID = 12015005,
                 step = 30,
-                TALModelID = 9220210,
+                TALModelID = 800000028,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -54900,7 +54900,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7346,
                 heroModelID = 12015005,
                 step = 40,
-                TALModelID = 9220431,
+                TALModelID = 800000030,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -54935,7 +54935,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8096,
                 heroModelID = 12015005,
                 step = 45,
-                TALModelID = 9220600,
+                TALModelID = 800000031,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -55005,7 +55005,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1046,
                 heroModelID = 12015005,
                 step = 55,
-                TALModelID = 9220820,
+                TALModelID = 800000032,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -55040,7 +55040,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1796,
                 heroModelID = 12015005,
                 step = 60,
-                TALModelID = 9220930,
+                TALModelID = 800000033,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -55110,7 +55110,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5346,
                 heroModelID = 12015005,
                 step = 70,
-                TALModelID = 9221210,
+                TALModelID = 800000035,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -55145,7 +55145,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6096,
                 heroModelID = 12015005,
                 step = 75,
-                TALModelID = 9221320,
+                TALModelID = 800000036,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -55215,7 +55215,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0446,
                 heroModelID = 12015005,
                 step = 85,
-                TALModelID = 9221600,
+                TALModelID = 800000037,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -55250,7 +55250,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1196,
                 heroModelID = 12015005,
                 step = 90,
-                TALModelID = 9221710,
+                TALModelID = 800000038,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -55497,7 +55497,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4505,
                 heroModelID = 12015006,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -55532,7 +55532,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5255,
                 heroModelID = 12015006,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -55602,7 +55602,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7805,
                 heroModelID = 12015006,
                 step = 40,
-                TALModelID = 9230430,
+                TALModelID = 800000041,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -55637,7 +55637,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8555,
                 heroModelID = 12015006,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -55707,7 +55707,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1505,
                 heroModelID = 12015006,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -55742,7 +55742,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.2255,
                 heroModelID = 12015006,
                 step = 60,
-                TALModelID = 9230931,
+                TALModelID = 800000046,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -55812,7 +55812,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5805,
                 heroModelID = 12015006,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -55847,7 +55847,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6555,
                 heroModelID = 12015006,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -55917,7 +55917,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0905,
                 heroModelID = 12015006,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -55952,7 +55952,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1655,
                 heroModelID = 12015006,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -56199,7 +56199,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3823,
                 heroModelID = 12015007,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -56234,7 +56234,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4573,
                 heroModelID = 12015007,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -56304,7 +56304,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7123,
                 heroModelID = 12015007,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -56339,7 +56339,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7873,
                 heroModelID = 12015007,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -56409,7 +56409,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0823,
                 heroModelID = 12015007,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -56444,7 +56444,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1573,
                 heroModelID = 12015007,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -56514,7 +56514,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5123,
                 heroModelID = 12015007,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -56549,7 +56549,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5873,
                 heroModelID = 12015007,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -56619,7 +56619,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0223,
                 heroModelID = 12015007,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -56654,7 +56654,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0973,
                 heroModelID = 12015007,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -56901,7 +56901,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3227,
                 heroModelID = 12015008,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -56936,7 +56936,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3977,
                 heroModelID = 12015008,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -57006,7 +57006,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6527,
                 heroModelID = 12015008,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -57041,7 +57041,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7277,
                 heroModelID = 12015008,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -57111,7 +57111,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0227,
                 heroModelID = 12015008,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -57146,7 +57146,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0977,
                 heroModelID = 12015008,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -57216,7 +57216,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4527,
                 heroModelID = 12015008,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -57251,7 +57251,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5277,
                 heroModelID = 12015008,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -57321,7 +57321,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9627,
                 heroModelID = 12015008,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -57356,7 +57356,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0377,
                 heroModelID = 12015008,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -57603,7 +57603,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2811,
                 heroModelID = 12015009,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -57638,7 +57638,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3561,
                 heroModelID = 12015009,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -57708,7 +57708,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6111,
                 heroModelID = 12015009,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -57743,7 +57743,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6861,
                 heroModelID = 12015009,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -57813,7 +57813,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.9811,
                 heroModelID = 12015009,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -57848,7 +57848,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0561,
                 heroModelID = 12015009,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -57918,7 +57918,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4111,
                 heroModelID = 12015009,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -57953,7 +57953,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4861,
                 heroModelID = 12015009,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -58023,7 +58023,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9211,
                 heroModelID = 12015009,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -58058,7 +58058,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9961,
                 heroModelID = 12015009,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -58305,7 +58305,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3916,
                 heroModelID = 12015010,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -58340,7 +58340,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4666,
                 heroModelID = 12015010,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -58410,7 +58410,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7216,
                 heroModelID = 12015010,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -58445,7 +58445,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7966,
                 heroModelID = 12015010,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -58515,7 +58515,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0916,
                 heroModelID = 12015010,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -58550,7 +58550,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1666,
                 heroModelID = 12015010,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -58620,7 +58620,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5216,
                 heroModelID = 12015010,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -58655,7 +58655,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5966,
                 heroModelID = 12015010,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -58725,7 +58725,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0316,
                 heroModelID = 12015010,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -58760,7 +58760,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1066,
                 heroModelID = 12015010,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -59007,7 +59007,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3383,
                 heroModelID = 12015011,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -59042,7 +59042,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4133,
                 heroModelID = 12015011,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -59112,7 +59112,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6683,
                 heroModelID = 12015011,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -59147,7 +59147,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7433,
                 heroModelID = 12015011,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -59217,7 +59217,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0383,
                 heroModelID = 12015011,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -59252,7 +59252,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1133,
                 heroModelID = 12015011,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -59322,7 +59322,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4683,
                 heroModelID = 12015011,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -59357,7 +59357,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5433,
                 heroModelID = 12015011,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -59427,7 +59427,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9783,
                 heroModelID = 12015011,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -59462,7 +59462,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0533,
                 heroModelID = 12015011,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -59709,7 +59709,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4249,
                 heroModelID = 12015012,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -59744,7 +59744,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4999,
                 heroModelID = 12015012,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -59814,7 +59814,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7549,
                 heroModelID = 12015012,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -59849,7 +59849,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8299,
                 heroModelID = 12015012,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -59919,7 +59919,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1249,
                 heroModelID = 12015012,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -59954,7 +59954,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1999,
                 heroModelID = 12015012,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -60024,7 +60024,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5549,
                 heroModelID = 12015012,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -60059,7 +60059,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6299,
                 heroModelID = 12015012,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -60129,7 +60129,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0649,
                 heroModelID = 12015012,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -60164,7 +60164,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1399,
                 heroModelID = 12015012,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -60411,7 +60411,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3183,
                 heroModelID = 12015013,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -60446,7 +60446,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3933,
                 heroModelID = 12015013,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -60516,7 +60516,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6483,
                 heroModelID = 12015013,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -60551,7 +60551,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7233,
                 heroModelID = 12015013,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -60621,7 +60621,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0183,
                 heroModelID = 12015013,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -60656,7 +60656,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0933,
                 heroModelID = 12015013,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -60726,7 +60726,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4483,
                 heroModelID = 12015013,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -60761,7 +60761,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5233,
                 heroModelID = 12015013,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -60831,7 +60831,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9583,
                 heroModelID = 12015013,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -60866,7 +60866,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0333,
                 heroModelID = 12015013,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -61113,7 +61113,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3283,
                 heroModelID = 12015014,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -61148,7 +61148,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4033,
                 heroModelID = 12015014,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -61218,7 +61218,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6583,
                 heroModelID = 12015014,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -61253,7 +61253,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7333,
                 heroModelID = 12015014,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -61323,7 +61323,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0283,
                 heroModelID = 12015014,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -61358,7 +61358,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1033,
                 heroModelID = 12015014,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -61428,7 +61428,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4583,
                 heroModelID = 12015014,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -61463,7 +61463,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5333,
                 heroModelID = 12015014,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -61533,7 +61533,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9683,
                 heroModelID = 12015014,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -61568,7 +61568,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0433,
                 heroModelID = 12015014,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -61815,7 +61815,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4483,
                 heroModelID = 12015015,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -61850,7 +61850,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5233,
                 heroModelID = 12015015,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -61920,7 +61920,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7783,
                 heroModelID = 12015015,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -61955,7 +61955,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8533,
                 heroModelID = 12015015,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -62025,7 +62025,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1483,
                 heroModelID = 12015015,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -62060,7 +62060,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.2233,
                 heroModelID = 12015015,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -62130,7 +62130,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5783,
                 heroModelID = 12015015,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -62165,7 +62165,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6533,
                 heroModelID = 12015015,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -62235,7 +62235,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0883,
                 heroModelID = 12015015,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -62270,7 +62270,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1633,
                 heroModelID = 12015015,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -62517,7 +62517,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.2983,
                 heroModelID = 12015016,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -62552,7 +62552,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3733,
                 heroModelID = 12015016,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -62622,7 +62622,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6283,
                 heroModelID = 12015016,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -62657,7 +62657,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7033,
                 heroModelID = 12015016,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -62727,7 +62727,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.9983,
                 heroModelID = 12015016,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -62762,7 +62762,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0733,
                 heroModelID = 12015016,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -62832,7 +62832,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.4283,
                 heroModelID = 12015016,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -62867,7 +62867,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5033,
                 heroModelID = 12015016,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -62937,7 +62937,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.9383,
                 heroModelID = 12015016,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -62972,7 +62972,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0133,
                 heroModelID = 12015016,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -63219,7 +63219,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3716,
                 heroModelID = 12015017,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -63254,7 +63254,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4466,
                 heroModelID = 12015017,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -63324,7 +63324,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7016,
                 heroModelID = 12015017,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -63359,7 +63359,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7766,
                 heroModelID = 12015017,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -63429,7 +63429,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.0716,
                 heroModelID = 12015017,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -63464,7 +63464,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1466,
                 heroModelID = 12015017,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -63534,7 +63534,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5016,
                 heroModelID = 12015017,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -63569,7 +63569,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5766,
                 heroModelID = 12015017,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -63639,7 +63639,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0116,
                 heroModelID = 12015017,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -63674,7 +63674,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0866,
                 heroModelID = 12015017,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -63921,7 +63921,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4116,
                 heroModelID = 12015018,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -63956,7 +63956,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.4866,
                 heroModelID = 12015018,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -64026,7 +64026,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.7416,
                 heroModelID = 12015018,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -64061,7 +64061,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8166,
                 heroModelID = 12015018,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -64131,7 +64131,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1116,
                 heroModelID = 12015018,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -64166,7 +64166,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.1866,
                 heroModelID = 12015018,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -64236,7 +64236,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.5416,
                 heroModelID = 12015018,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -64271,7 +64271,7 @@ HeroTalRelation = {
                 FAPRTotal = 12.6166,
                 heroModelID = 12015018,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -64341,7 +64341,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.0516,
                 heroModelID = 12015018,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -64376,7 +64376,7 @@ HeroTalRelation = {
                 FAPRTotal = 13.1266,
                 heroModelID = 12015018,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -64623,7 +64623,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1761,
                 heroModelID = 12015019,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -64658,7 +64658,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2511,
                 heroModelID = 12015019,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -64728,7 +64728,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5061,
                 heroModelID = 12015019,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -64763,7 +64763,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5811,
                 heroModelID = 12015019,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -64833,7 +64833,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8761,
                 heroModelID = 12015019,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -64868,7 +64868,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9511,
                 heroModelID = 12015019,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -64938,7 +64938,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3061,
                 heroModelID = 12015019,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -64973,7 +64973,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3811,
                 heroModelID = 12015019,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -65043,7 +65043,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8161,
                 heroModelID = 12015019,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -65078,7 +65078,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8911,
                 heroModelID = 12015019,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -65325,7 +65325,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1761,
                 heroModelID = 12015020,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -65360,7 +65360,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2511,
                 heroModelID = 12015020,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -65430,7 +65430,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5061,
                 heroModelID = 12015020,
                 step = 40,
-                TALModelID = 9210430,
+                TALModelID = 800000015,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -65465,7 +65465,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5811,
                 heroModelID = 12015020,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -65535,7 +65535,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8761,
                 heroModelID = 12015020,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -65570,7 +65570,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9511,
                 heroModelID = 12015020,
                 step = 60,
-                TALModelID = 9210932,
+                TALModelID = 800000022,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -65640,7 +65640,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3061,
                 heroModelID = 12015020,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -65675,7 +65675,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3811,
                 heroModelID = 12015020,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -65745,7 +65745,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8161,
                 heroModelID = 12015020,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -65780,7 +65780,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8911,
                 heroModelID = 12015020,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -66027,7 +66027,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.1761,
                 heroModelID = 12015021,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -66062,7 +66062,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2511,
                 heroModelID = 12015021,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -66132,7 +66132,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5061,
                 heroModelID = 12015021,
                 step = 40,
-                TALModelID = 9210431,
+                TALModelID = 800000016,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -66167,7 +66167,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.5811,
                 heroModelID = 12015021,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -66237,7 +66237,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.8761,
                 heroModelID = 12015021,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -66272,7 +66272,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.9511,
                 heroModelID = 12015021,
                 step = 60,
-                TALModelID = 9210930,
+                TALModelID = 800000020,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -66342,7 +66342,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3061,
                 heroModelID = 12015021,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -66377,7 +66377,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.3811,
                 heroModelID = 12015021,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -66447,7 +66447,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8161,
                 heroModelID = 12015021,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -66482,7 +66482,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.8911,
                 heroModelID = 12015021,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -66722,7 +66722,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.9419,
                 heroModelID = 12015022,
                 step = 25,
-                TALModelID = 9210100,
+                TALModelID = 800000013,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -66757,7 +66757,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.0169,
                 heroModelID = 12015022,
                 step = 30,
-                TALModelID = 9210210,
+                TALModelID = 800000014,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -66827,7 +66827,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.2719,
                 heroModelID = 12015022,
                 step = 40,
-                TALModelID = 9210432,
+                TALModelID = 800000017,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -66862,7 +66862,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.3469,
                 heroModelID = 12015022,
                 step = 45,
-                TALModelID = 9210600,
+                TALModelID = 800000018,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -66932,7 +66932,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.6419,
                 heroModelID = 12015022,
                 step = 55,
-                TALModelID = 9210820,
+                TALModelID = 800000019,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -66967,7 +66967,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.7169,
                 heroModelID = 12015022,
                 step = 60,
-                TALModelID = 9210931,
+                TALModelID = 800000021,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -67037,7 +67037,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.0719,
                 heroModelID = 12015022,
                 step = 70,
-                TALModelID = 9211210,
+                TALModelID = 800000023,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -67072,7 +67072,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.1469,
                 heroModelID = 12015022,
                 step = 75,
-                TALModelID = 9211320,
+                TALModelID = 800000024,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -67142,7 +67142,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.5819,
                 heroModelID = 12015022,
                 step = 85,
-                TALModelID = 9211600,
+                TALModelID = 800000025,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -67177,7 +67177,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.6569,
                 heroModelID = 12015022,
                 step = 90,
-                TALModelID = 9211710,
+                TALModelID = 800000026,
                 TALName = "Đột Phá +90"
             },
             [91] = {
@@ -67417,7 +67417,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.855,
                 heroModelID = 12015023,
                 step = 25,
-                TALModelID = 9230100,
+                TALModelID = 800000039,
                 TALName = "Đột Phá +25"
             },
             [26] = {
@@ -67452,7 +67452,7 @@ HeroTalRelation = {
                 FAPRTotal = 9.93,
                 heroModelID = 12015023,
                 step = 30,
-                TALModelID = 9230210,
+                TALModelID = 800000040,
                 TALName = "Đột Phá +30"
             },
             [31] = {
@@ -67522,7 +67522,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.185,
                 heroModelID = 12015023,
                 step = 40,
-                TALModelID = 9230431,
+                TALModelID = 800000042,
                 TALName = "Đột Phá +40"
             },
             [41] = {
@@ -67557,7 +67557,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.26,
                 heroModelID = 12015023,
                 step = 45,
-                TALModelID = 9230600,
+                TALModelID = 800000043,
                 TALName = "Đột Phá +45"
             },
             [46] = {
@@ -67627,7 +67627,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.555,
                 heroModelID = 12015023,
                 step = 55,
-                TALModelID = 9230820,
+                TALModelID = 800000044,
                 TALName = "Đột Phá +55"
             },
             [56] = {
@@ -67662,7 +67662,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.63,
                 heroModelID = 12015023,
                 step = 60,
-                TALModelID = 9230930,
+                TALModelID = 800000045,
                 TALName = "Đột Phá +60"
             },
             [61] = {
@@ -67732,7 +67732,7 @@ HeroTalRelation = {
                 FAPRTotal = 10.985,
                 heroModelID = 12015023,
                 step = 70,
-                TALModelID = 9231210,
+                TALModelID = 800000047,
                 TALName = "Đột Phá +70"
             },
             [71] = {
@@ -67767,7 +67767,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.06,
                 heroModelID = 12015023,
                 step = 75,
-                TALModelID = 9231320,
+                TALModelID = 800000048,
                 TALName = "Đột Phá +75"
             },
             [76] = {
@@ -67837,7 +67837,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.495,
                 heroModelID = 12015023,
                 step = 85,
-                TALModelID = 9231600,
+                TALModelID = 800000049,
                 TALName = "Đột Phá +85"
             },
             [86] = {
@@ -67872,7 +67872,7 @@ HeroTalRelation = {
                 FAPRTotal = 11.57,
                 heroModelID = 12015023,
                 step = 90,
-                TALModelID = 9231710,
+                TALModelID = 800000050,
                 TALName = "Đột Phá +90"
             },
             [91] = {

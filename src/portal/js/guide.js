@@ -130,9 +130,38 @@
   function topSetsFor(role) {
     const k = role === 1 ? "scoreAtk" : role === 2 ? "scoreDef" : "scoreSup";
     // Mỗi nhóm phẩm (Tím / Cam / Đỏ) chọn bộ mạnh nhất theo vai trò để gợi ý theo giai đoạn.
-    return [[4, 4], [5, 5], [6, 8]].map(([lo, hi]) => data.sets.filter((s) => s.color >= lo && s.color <= hi).sort((x, y) => y[k] - x[k])[0]).filter(Boolean);
+    return [[4, 4], [5, 5], [6, 8]].map(([lo, hi]) => data.sets.filter((s) => !s.leadOnly && s.color >= lo && s.color <= hi).sort((x, y) => y[k] - x[k])[0]).filter(Boolean);
   }
 
+const ROLE_KEYS = { 1: ["AP","CRI","CRID","HIT","BOG","DAMADD"], 2: ["HP","DEF","BLO","TEND","DAMCUT","TEN"], 3: ["FSP","RP","DOD","HP"] };
+function statScore(stats, role) { const keys = ROLE_KEYS[role] || ROLE_KEYS[1]; return (stats || []).filter((x) => keys.includes(x.k)).reduce((s, x) => s + (String(x.k).endsWith("R") ? x.v : x.v / 10), 0); }
+function treasuresFor(h) { return (data.treasures || []).filter((t) => (t.heroes || []).includes(h.id)); }
+function setsFor(h, n) { const k = h.role === 1 ? "scoreAtk" : h.role === 2 ? "scoreDef" : "scoreSup"; return [[4, 4], [5, 5], [6, 8]].map(([lo, hi]) => data.sets.filter((s) => !s.leadOnly && s.color >= lo && s.color <= hi).sort((x, y) => y[k] - x[k]).slice(0, n)); }
+function singlesFor(h) { return ["Vũ khí", "Mũ", "Áo", "Trang sức"].map((sl) => [sl, (data.singles || []).filter((x) => x.slot === sl && x.stats.length).sort((x, y) => statScore(y.stats, h.role) - statScore(x.stats, h.role) || y.color - x.color).slice(0, 2)]); }
+function treasureCard(t) { return `<div class="guide-card guide-card-img">
+      ${pic(t.img, 52, "g-item g-q" + t.color)}
+      <div class="guide-card-main">
+        <h4 class="gc-${t.color}">${esc(t.name)}</h4>
+        <span class="guide-chip gc-${t.color}">${esc(colorName(t.color))}</span><span class="guide-chip">${esc(t.type)}</span>
+        <div><small>${(t.stats || []).map((x) => esc(x.label) + " +" + fmt(x.v)).join(", ")}</small></div>
+        ${t.intro ? `<div><small class="guide-muted">${esc(t.intro)}</small></div>` : ""}
+      </div>
+    </div>`; }
+function heroDetail(h) { h = Object.assign({}, h, { role: h.role || 1 }); const roleName = h.roleName || "Công"; const trs = treasuresFor(h); const sets = setsFor(h, 2); const singles = singlesFor(h); return `<div class="guide-card guide-card-img">
+      ${pic(h.img, 72, "g-hero g-q" + h.color)}
+      <div class="guide-card-main">
+        <h4 class="gc-${h.color}">${esc(h.name)}</h4>
+        <span class="guide-chip gc-${h.color}">${esc(h.colorName)} · ${h.star}★</span><span class="guide-chip">${esc(roleName)}</span>
+      </div>
+    </div>
+    <h3>Bảo vật hợp tướng <small>(dữ liệu game)</small></h3>
+    ${trs.length ? `<div class="guide-grid">${trs.map(treasureCard).join("")}</div>` : '<div class="empty-state">Tướng này không có bảo vật dành riêng.</div>'}
+    <h3>Bộ trang bị gợi ý <small>(tính theo chỉ số, tham khảo)</small></h3>
+    ${sets.map((group, i) => `<div class="g-tier"><h5>${["Tím", "Cam", "Đỏ"][i]}</h5><div class="guide-grid">${group.map(setCard).join("")}</div></div>`).join("")}
+    <h3>Trang bị lẻ gợi ý</h3>
+    ${singles.filter(([, l]) => l.length).map(([sl, l]) => `<div class="g-tier-slot"><h5>${esc(sl)}</h5><div class="guide-grid">${l.map(singleCard).join("")}</div></div>`).join("")}
+    <div class="guide-note">Bảo vật hợp tướng là dữ liệu chính xác của game; bộ/trang bị gợi ý do hệ thống tính từ chỉ số theo vai trò (${roleName}), chỉ mang tính tham khảo vì game không gắn trang bị cho từng tướng; bộ Naohi chỉ dành cho nhân vật chính.</div>`; }
+function bindHeroFinder() { const q = document.getElementById("g-fd-q"), pick = document.getElementById("g-fd-pick"), res = document.getElementById("g-fd-res"); function renderPick() { const key = norm(q.value); pick.innerHTML = ""; res.innerHTML = ""; if (!key) { pick.innerHTML = '<div class="empty-state">Nhập tên tướng để tìm.</div>'; return; } const all = data.heroes.filter((h) => norm(h.name).includes(key)); all.sort((a, b) => (norm(b.name) === key) - (norm(a.name) === key)); const top = all.slice(0, 8); pick.innerHTML = top.map((h) => `<button type="button" class="pill-btn" data-id="${h.id}">${esc(h.name)}</button>`).join("") || '<div class="empty-state">Không tìm thấy tướng này.</div>'; if (top.length) { res.innerHTML = heroDetail(top[0]); const first = pick.querySelector("button"); if (first) first.classList.add("active"); } } q.addEventListener("input", renderPick); pick.addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b) return; pick.querySelectorAll("button").forEach((x) => x.classList.remove("active")); b.classList.add("active"); const h = data.heroes.find((x) => x.id === Number(b.dataset.id)); res.innerHTML = h ? heroDetail(h) : ""; }); renderPick(); }
   function heroCard(h) {
     const fSrc = h.frag && (h.frag.src && h.frag.src.length ? h.frag.src : h.frag.shops);
     const frag = h.frag
@@ -147,6 +176,7 @@
       <div><small class="guide-muted">${esc(h.intro)}</small></div>
       ${frag}
       ${h.role ? `<div><small>Bộ trang bị gợi ý: ${topSetsFor(h.role).map((s) => esc(s.name)).join(", ")}</small></div>` : ""}
+      ${treasuresFor(h).length ? `<div><small>Bảo vật hợp: ${treasuresFor(h).map((t) => esc(t.name)).join(", ")}</small></div>` : ""}
       </div>
     </div>`;
   }
@@ -155,6 +185,7 @@
   function equipView() {
     const role = [["Công", 1, "scoreAtk"], ["Thủ", 2, "scoreDef"], ["Hỗ trợ", 3, "scoreSup"]];
     bodyEl.innerHTML = `
+      <div class="card"><div class="card-head"><h2>Tìm trang bị theo tướng</h2></div><p>Gõ tên tướng để xem bảo vật hợp tướng và trang bị gợi ý.</p><div class="guide-toolbar"><input id="g-fd-q" type="search" placeholder="Gõ tên tướng, ví dụ: Sesshomaru..." autocomplete="off"></div><div id="g-fd-pick" class="guide-pick"></div><div id="g-fd-res"></div></div>
       <div class="card">
         <div class="card-head"><h2>Trang bị mạnh theo vai trò</h2></div>
         <p>Gợi ý do hệ thống tính từ chỉ số cộng thêm của từng bộ: tướng <b>Công</b> ưu tiên bộ nhiều Công/Công%/Bạo kích; tướng <b>Thủ</b> ưu tiên Máu/Thủ/Chặn/Thủ hộ; tướng <b>Hỗ trợ</b> ưu tiên Tốc độ/Nộ/Né. Đây là gợi ý tham khảo, không phải bảng xếp hạng chính thức.</p>
@@ -175,6 +206,7 @@
         </div>
         <div id="g-s-list"></div>
       </div>`;
+    bindHeroFinder();
     const sq = document.getElementById("g-s-q"), ss = document.getElementById("g-s-slot"), sc = document.getElementById("g-s-color");
     function renderSingles() {
       const key = norm(sq.value);
@@ -386,7 +418,7 @@
 
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
-  fetch("/src/portal/data/guide.json?v=20261221r779")
+  fetch("/src/portal/data/guide.json?v=20261221r782")
     .then((r) => r.json())
     .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
     .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });

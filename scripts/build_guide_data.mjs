@@ -77,6 +77,7 @@ for (const tiers of groupRel) {
     id: gid,
     name: pieces[0].name.split("-")[0].trim(),
     color: pieces[0].colorLV,
+    leadOnly: pieces.some((p) => p.ifLead === 1),
     colorName: COLOR[pieces[0].colorLV] || String(pieces[0].colorLV),
     pieces: pieces.map((p) => ({ slot: SLOT[p.typeID] || String(p.typeID), name: p.name, id: p.ID, img: imgOf(p.pic) })),
     bonus,
@@ -100,6 +101,21 @@ const singles = equips
   .sort((x, y) => y.color - x.color || x.slot.localeCompare(y.slot, "vi") || x.id - y.id);
 
 // --- Tướng
+const TREASURE_TYPE = { 1401: "Sách", 1402: "Thú cưỡi" };
+const treasures = cfg("TreasureModel")
+  .filter((t) => t.name)
+  .map((t) => {
+    const colorLV = (quality[t.quality] || {}).colorLV || 0;
+    return {
+      id: t.ID, name: t.name, type: TREASURE_TYPE[t.typeID] || String(t.typeID),
+      color: colorLV, colorName: COLOR[colorLV] || "", img: imgOf(t.pic),
+      intro: (t.intro || "").slice(0, 120),
+      stats: [["Máu", t.HPBase], ["Công", t.APBase]].filter(([, v]) => v > 0).map(([label, v]) => ({ label, v })),
+      heroes: (Array.isArray(t.prHeroModelIds) ? t.prHeroModelIds : t.prHeroModelIds && typeof t.prHeroModelIds === "object" ? Object.values(t.prHeroModelIds) : []).map(Number),
+    };
+  })
+  .sort((a, b) => b.color - a.color || a.type.localeCompare(b.type, "vi") || a.id - b.id);
+
 const heroes = [];
 for (const h of cfg("HeroModel")) {
   if (h.specialType !== 0 || h.ID < 12011002 || !h.name) continue;
@@ -107,7 +123,7 @@ for (const h of cfg("HeroModel")) {
   const q = quality[h.quality] || {};
   const role = h.offAndDefType;
   const key = role === 1 ? "scoreAtk" : role === 2 ? "scoreDef" : "scoreSup";
-  const best = sets.filter((s) => s.color >= 4).sort((a, b) => b[key] - a[key]).slice(0, 3).map((s) => s.id);
+  const best = sets.filter((s) => s.color >= 4 && !s.leadOnly).sort((a, b) => b[key] - a[key]).slice(0, 3).map((s) => s.id);
   heroes.push({
     id: h.ID, name: h.name, star: q.starLV || h.starNum, color: q.colorLV || 0,
     colorName: COLOR[q.colorLV] || "", role, roleName: ROLE[role] || "",
@@ -144,6 +160,6 @@ const shopStock = SHOPS.map(([file, label]) => {
   return { name: label, items: ids.map((id) => [nameById.get(id), imgOf(goodsById.get(Number(id))?.pic)]).filter((x) => x[0]) };
 });
 
-const out = { v: 3, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, singles, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
+const out = { v: 4, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, singles, treasures, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
 fs.writeFileSync(path.join(ROOT, "src/portal/data/guide.json"), JSON.stringify(out));
-console.log("heroes", heroes.length, "withFrag", heroes.filter((h) => h.frag).length, "withShop", heroes.filter((h) => h.frag?.shops.length).length, "sets", sets.length, "items", items.reduce((n, c) => n + c.list.length, 0));
+console.log("heroes", heroes.length, "withFrag", heroes.filter((h) => h.frag).length, "withShop", heroes.filter((h) => h.frag?.shops.length).length, "sets", sets.length, "items", items.reduce((n, c) => n + c.list.length, 0), "treasures", treasures.length);

@@ -1124,7 +1124,7 @@ function _make_teambattle_team(player, fixtures, node_id) {
 function _teambattle_fight_payload(conn, player_id, ctx, fi, node_id, teams) {
     return {
         ...fi,
-        ...rpc_economy_shops._round32g_fight_info(conn, player_id, ctx ?? {}, { stage_id: node_id }),
+        ...rpc_economy_shops._round32g_fight_info(conn, player_id, ctx ?? {}, { mode: "teambattle", stage_id: node_id }),
         IsWinFight: 1,
         TeamInfo: teams,
     };
