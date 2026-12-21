@@ -55,6 +55,8 @@ const PLISTS = [
   'ui/home_main_btn_newyear.plist',
   'ui/home_main_btn_day.plist',
   'ui/home_main_btn_christmas.plist',
+  'ui/home_main_btn_christmas_day.plist',
+  'ui/home_plist_christmas_day.plist',
   'ui/homeNaviBtn.plist',
   'ui/home_plist_day.plist',
   'ui/home_plist_christmas.plist',
@@ -4220,7 +4222,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r770';
+  const BUILT_CLIENT_VERSION = 'r771';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
