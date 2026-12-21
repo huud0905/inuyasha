@@ -734,6 +734,18 @@ function LocalData:setScreenScale(mode)
     self:saveDataToFile(userSettingFile, s)
 end
 
+-- Hệ số Tỷ Lệ Khung (90/95/100%) áp lên HUD: thu nhỏ bám sát mép, nền vẫn tràn màn hình
+function LocalData:getFrameScaleFactor()
+    local n = tonumber(self:getScreenScale())
+    if not n or n < 90 or n > 100 then return 1.0 end
+    return n / 100
+end
+
+-- Cỡ Giao Diện x Tỷ Lệ Khung
+function LocalData:getEffectiveUiScale()
+    return self:getUiIconScale() * self:getFrameScaleFactor()
+end
+
 function LocalData:getBattleSpeed()
     local s = self:_ensureUserSetting()
     local sp = tonumber(s.battleSpeed) or 2

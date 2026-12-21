@@ -2331,7 +2331,7 @@ end
 function HomeScene:applyUiIconScale()
     local uiScale = 1.0
     if LocalData and type(LocalData.getUiIconScale) == "function" then
-        uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
+        uiScale = tonumber(type(LocalData.getEffectiveUiScale) == "function" and LocalData:getEffectiveUiScale() or LocalData:getUiIconScale()) or 1.0
     end
     local expBarTop = self._inuExpBarTop or (22 * Adapter.MinScale)
     local safeRightAnchor = Adapter.SafeRight or display.width

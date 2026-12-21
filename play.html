@@ -1064,19 +1064,6 @@
           var right = Math.min(rect.right, vw - rightPx);
           var top = Math.max(rect.top, topPx);
           var bottom = Math.min(rect.bottom, vh - bottomPx);
-          // Tỷ Lệ Khung thu hẹp vùng an toàn thay vì thu nhỏ khung
-          var sc = Number(window.__INU_SCREEN_SCALE__);
-          if (!(sc > 0)) {
-            try { sc = Number(window.localStorage.getItem('inu_screen_scale')) / 100; } catch (e) { sc = 1; }
-          }
-          if (sc > 0.5 && sc < 0.999) {
-            var insX = (1 - sc) / 2 * rect.width;
-            var insY = (1 - sc) / 2 * rect.height;
-            left = Math.max(left, rect.left + insX);
-            right = Math.min(right, rect.right - insX);
-            top = Math.max(top, rect.top + insY);
-            bottom = Math.min(bottom, rect.bottom - insY);
-          }
           if (right <= left || bottom <= top) {
             delete window.__INU_WEB_SAFE_AREA__;
             return;
@@ -1091,7 +1078,6 @@
           };
         } catch (e) {}
       };
-      window.__INU_SYNC_WEB_SAFE_AREA__ = syncWebSafeArea;
 
       var syncOrientationGate = function () {
         var w = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -1680,7 +1666,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r776";
+    const defaultVer = "r777";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {

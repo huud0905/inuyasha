@@ -751,6 +751,10 @@ function SettingLayer:ctor()
         { key = "100", label = "100%", toast = "Tỷ lệ khung hình: 100% (Đầy)", x = 517 },
     }, frameScaleRowY, cc.size(122, 48), 20, getCurrentScreenScale, function(opt)
         LocalData:setScreenScale(opt.key)
+        -- Áp dụng ngay: HUD màn hình chính và các bảng thu nhỏ theo Tỷ Lệ Khung
+        if type(_G.__INU_APPLY_GLOBAL_UI_SCALE__) == "function" then
+            pcall(_G.__INU_APPLY_GLOBAL_UI_SCALE__)
+        end
         if type(__host_set_screen_scale) == "function" then
             pcall(__host_set_screen_scale, opt.key)
         end

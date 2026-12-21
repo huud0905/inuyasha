@@ -676,7 +676,7 @@ function CommonBgLayer:applyGlobalUiScale()
     end
     local uiScale = 1.0
     if LocalData and type(LocalData.getUiIconScale) == "function" then
-        uiScale = tonumber(LocalData:getUiIconScale()) or 1.0
+        uiScale = tonumber(type(LocalData.getEffectiveUiScale) == "function" and LocalData:getEffectiveUiScale() or LocalData:getUiIconScale()) or 1.0
     end
     local baseX = self._inuBaseBgScaleX or Adapter.MinScale or 1.0
     local baseY = self._inuBaseBgScaleY or Adapter.MinScale or 1.0
