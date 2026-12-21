@@ -216,6 +216,7 @@ function StartGameScene:preLoadResource()
     table.insert(ret, "Hero.HeroUpdateScene")
     table.insert(ret, "Home.HomeScene")
     table.insert(ret, "Task.TimedTask")
+    pcall(require, "Config.InfiniteTables")
     local tempList = require("Config.RequireAllConfig")
     for index = 1, #tempList do
         table.insert(ret, tempList[index])

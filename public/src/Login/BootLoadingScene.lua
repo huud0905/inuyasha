@@ -33,6 +33,7 @@ local function buildPreloadConfigList()
         "Home.HomeScene",
         "Task.TimedTask",
     }
+    pcall(require, "Config.InfiniteTables")
     local okCfg, tempList = pcall(require, "Config.RequireAllConfig")
     if okCfg and type(tempList) == "table" then
         for index = 1, #tempList do
