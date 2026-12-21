@@ -56,4 +56,4 @@
 .g-chat-chip:hover{background:rgba(255,255,255,.1)}
 .g-chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.1);background:#141418}
 .g-chat-form input{flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:16px}
-@media(max-width:640px){.g-chat{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}.g-chat-fab-txt{display:none}.g-chat-fab{padding:13px}}
+@media(max-width:640px){.g-chat{right:10px;bottom:calc(var(--bottom-nav-h,64px) + 12px + env(safe-area-inset-bottom,0px))}.g-chat-fab-txt{display:none}.g-chat-fab{padding:13px}}

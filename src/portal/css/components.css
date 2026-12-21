@@ -2951,3 +2951,24 @@
     font-size: 10.5px;
   }
 }
+
+/* ===== Hero trang chủ: 1 nút CHƠI NGAY lớn + lối tắt ===== */
+.fb-hero{position:relative;overflow:hidden;padding:0;border-color:var(--border-gold)}
+.fb-hero-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.25) 0%,rgba(10,10,14,.7) 55%,rgba(10,10,14,.95) 100%),url("https://inuyasha-web.huud09052009.workers.dev/public/res/ui/loading03.jpg") center 78%/cover no-repeat}
+.fb-hero-body{position:relative;display:flex;flex-direction:column;gap:12px;padding:clamp(14px,3vw,20px);min-height:300px;justify-content:flex-end}
+.fb-hero-head{display:flex;align-items:center;gap:11px}
+.fb-hero-play{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 18px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#f0434f,#a3141f);box-shadow:0 8px 24px rgba(225,38,54,.45);transition:transform .14s ease,filter .14s ease}
+.fb-hero-play:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.fb-hero-play .ico{width:30px;height:30px;flex:none}
+.fb-hero-play-txt{display:flex;flex-direction:column;line-height:1.2}
+.fb-hero-play-txt b{font-size:1.35rem;letter-spacing:.06em}
+.fb-hero-play-txt small{font-size:.8rem;opacity:.88}
+.fb-hero-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:640px){.fb-hero-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fb-hero-tile{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 10px;border-radius:12px;font-weight:700;font-size:.9rem;color:var(--text-main);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .14s ease}
+.fb-hero-tile:hover{background:rgba(255,255,255,.16)}
+.fb-hero-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fb-hero-zalo{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;font-weight:700;font-size:.88rem;color:#fff;background:linear-gradient(135deg,#1d8cff,#0b5ed7)}
+.fb-hero-zalo:hover{filter:brightness(1.1)}
+.fb-hero-mini{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:.82rem;font-weight:600;color:var(--text-muted);border:1px solid rgba(255,255,255,.16)}
+.fb-hero-mini:hover{color:var(--text-main);background:rgba(255,255,255,.08)}

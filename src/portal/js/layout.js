@@ -328,6 +328,145 @@
     }
   }
 
+  // ---------- Bảng tài khoản nổi (kéo được, mở từ mọi trang) ----------
+  const FAB_POS_KEY = "inu_acc_fab_pos";
+
+  function mountAccountFab() {
+    const page = document.body?.dataset?.page || "";
+    if (page === "tai-khoan" || document.getElementById("acc-fab")) return;
+    const P = global.InuPortal || {};
+    const esc = P.escHtml || ((x) => String(x));
+    const root = document.createElement("div");
+    root.id = "acc-fab";
+    root.className = "acc-fab";
+    root.innerHTML = `
+      <button type="button" class="acc-fab-btn" id="acc-fab-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Tài khoản và ví">
+        <span class="acc-fab-av" id="acc-fab-av">?</span>
+        <span class="acc-fab-txt"><b id="acc-fab-name">Đăng nhập</b><small id="acc-fab-sub">Tài khoản &amp; Ví</small></span>
+      </button>
+      <section class="acc-fab-panel hidden" id="acc-fab-panel" role="dialog" aria-label="Tài khoản và ví"></section>`;
+    document.body.appendChild(root);
+    const btn = root.querySelector("#acc-fab-btn"), panel = root.querySelector("#acc-fab-panel");
+    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
+
+    function render() {
+      const sess = P.readSession?.();
+      const loggedIn = Boolean(sess && sess.payToken);
+      const chars = loggedIn ? sess.characters || [] : [];
+      const name = loggedIn ? sess.account || "Tài Khoản" : "Đăng nhập";
+      root.querySelector("#acc-fab-av").textContent = loggedIn ? name.trim().charAt(0).toUpperCase() : "?";
+      root.querySelector("#acc-fab-name").textContent = name;
+      root.querySelector("#acc-fab-sub").textContent = loggedIn ? `${chars.length} nhân vật` : "Tài khoản & Ví";
+      root.classList.toggle("logged-in", loggedIn);
+      if (!loggedIn) {
+        panel.innerHTML = `
+          <div class="acc-fab-head"><b>Tài khoản</b><button type="button" class="acc-fab-x" data-fab-close aria-label="Đóng">×</button></div>
+          <p class="acc-fab-note">Đăng nhập để xem nhân vật, nạp Kim Cương và nhập giftcode.</p>
+          <a class="acc-fab-cta" href="/tai-khoan?tab=login">Đăng nhập</a>
+          <a class="acc-fab-ghost" href="/tai-khoan?tab=register">Tạo tài khoản mới</a>`;
+        return;
+      }
+      const diamond = chars.reduce((t, c) => t + Number(c.diamond || 0), 0);
+      const top = chars.slice().sort((a, b) => Number(b.fap || 0) - Number(a.fap || 0))[0];
+      panel.innerHTML = `
+        <div class="acc-fab-head"><b>${esc(name)}</b><button type="button" class="acc-fab-x" data-fab-close aria-label="Đóng">×</button></div>
+        <div class="acc-fab-wallet">
+          <div><small>Kim Cương (lúc đăng nhập)</small><strong>${fmt(diamond)}</strong></div>
+          <div><small>Nhân vật</small><strong>${chars.length}</strong></div>
+        </div>
+        ${top ? `<p class="acc-fab-note">Mạnh nhất: <b>${esc(top.name || top.playerName || "Nhân vật")}</b>${top.serverId ? ` · S${esc(top.serverId)}` : ""}${top.lv ? ` · Lv.${esc(top.lv)}` : ""}</p>` : ""}
+        <a class="acc-fab-cta" href="/play.html">Chơi ngay</a>
+        <div class="acc-fab-grid">
+          <a href="/nap.html">Nạp VietQR</a>
+          <a href="/tai-khoan?tab=giftcode">Nhập Giftcode</a>
+          <a href="/tai-khoan">Quản lý TK</a>
+          <a href="/tai-khoan?tab=security">Bảo mật</a>
+        </div>
+        <button type="button" class="acc-fab-ghost" id="acc-fab-logout">Đăng xuất</button>`;
+      panel.querySelector("#acc-fab-logout")?.addEventListener("click", () => {
+        P.clearSession?.();
+        P.toast?.("Đã đăng xuất tài khoản.", "ok");
+        setOpen(false);
+      });
+    }
+
+    function place(x, y) {
+      const w = root.offsetWidth || 150, h = root.offsetHeight || 46;
+      x = Math.max(6, Math.min(global.innerWidth - w - 6, x));
+      y = Math.max(6, Math.min(global.innerHeight - h - 6, y));
+      root.style.left = x + "px"; root.style.top = y + "px";
+      return { x, y };
+    }
+    function placePanel() {
+      const r = root.getBoundingClientRect();
+      const pw = Math.min(300, global.innerWidth - 12);
+      panel.style.width = pw + "px";
+      let left = Math.min(Math.max(6, r.left), global.innerWidth - pw - 6);
+      panel.style.left = left - r.left + "px";
+      const below = r.top < global.innerHeight / 2;
+      panel.style.top = below ? "calc(100% + 8px)" : "auto";
+      panel.style.bottom = below ? "auto" : "calc(100% + 8px)";
+    }
+    function setOpen(open) {
+      panel.classList.toggle("hidden", !open);
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) { render(); placePanel(); }
+    }
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || "null"); } catch {}
+    const isNarrow = global.innerWidth < 760;
+    requestAnimationFrame(() => {
+      // Mặc định: mobile = sát mép phải, cao hơn thanh điều hướng dưới; desktop = góc trái dưới (tránh nút chat AI ở góc phải).
+      const def = isNarrow
+        ? { x: global.innerWidth - (root.offsetWidth || 150) - 12, y: global.innerHeight - 215 }
+        : { x: 16, y: global.innerHeight - 90 };
+      const st = saved && Number.isFinite(saved.x) ? saved : def;
+      place(st.x, st.y);
+    });
+
+    // Kéo để di chuyển (ngưỡng 6px để phân biệt với bấm)
+    let drag = null;
+    btn.addEventListener("pointerdown", (e) => {
+      const r = root.getBoundingClientRect();
+      drag = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, id: e.pointerId };
+    });
+    global.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      if (!drag.moved) { drag.moved = true; setOpen(false); root.classList.add("dragging"); }
+      place(drag.ox + dx, drag.oy + dy);
+    });
+    const endDrag = (e) => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const d = drag; drag = null; root.classList.remove("dragging");
+      if (d.moved) {
+        const r = root.getBoundingClientRect();
+        try { localStorage.setItem(FAB_POS_KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch {}
+        btn.dataset.justDragged = "1";
+        setTimeout(() => { delete btn.dataset.justDragged; }, 0);
+      }
+    };
+    global.addEventListener("pointerup", endDrag);
+    global.addEventListener("pointercancel", endDrag);
+    btn.addEventListener("click", () => {
+      if (btn.dataset.justDragged) return;
+      setOpen(panel.classList.contains("hidden"));
+    });
+    panel.addEventListener("click", (e) => { if (e.target.closest("[data-fab-close]")) setOpen(false); });
+    document.addEventListener("click", (e) => { if (!panel.classList.contains("hidden") && !root.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+    global.addEventListener("resize", () => { const r = root.getBoundingClientRect(); place(r.left, r.top); if (!panel.classList.contains("hidden")) placePanel(); });
+    global.addEventListener("inu:session-change", render);
+    render();
+  }
+
+  function boot() {
+    mountShell();
+    try { mountAccountFab(); } catch (err) { console.warn("[AccountFab]", err); }
+  }
+
   global.InuLayout = {
     mountShell,
     updateAccountPill,
@@ -335,8 +474,8 @@
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountShell);
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    mountShell();
+    boot();
   }
 })(window);

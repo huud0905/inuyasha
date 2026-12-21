@@ -692,3 +692,29 @@
     max-width: none;
   }
 }
+
+/* ===== Bảng tài khoản nổi ===== */
+.acc-fab{position:fixed;z-index:850;left:12px;top:70vh;touch-action:none}
+.acc-fab.dragging{opacity:.9}
+.acc-fab-btn{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;cursor:grab;font:inherit;color:var(--text-main);background:rgba(20,20,26,.94);border:1px solid var(--border-gold);box-shadow:0 6px 18px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;user-select:none}
+.acc-fab.dragging .acc-fab-btn{cursor:grabbing}
+.acc-fab-av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;color:#2b1b00;background:linear-gradient(135deg,#ffd76a,#f0a93a)}
+.acc-fab-txt{display:flex;flex-direction:column;line-height:1.15;text-align:left;max-width:120px}
+.acc-fab-txt b{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-fab-txt small{font-size:.68rem;opacity:.65}
+.acc-fab-panel{position:absolute;padding:14px;border-radius:14px;background:#17171c;border:1px solid var(--border-gold);box-shadow:0 12px 36px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px}
+.acc-fab-panel.hidden{display:none}
+.acc-fab-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acc-fab-head b{color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-fab-x{border:0;background:transparent;color:inherit;font-size:1.4rem;line-height:1;cursor:pointer;opacity:.7}
+.acc-fab-note{margin:0;font-size:.85rem;color:var(--text-muted);line-height:1.45}
+.acc-fab-wallet{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acc-fab-wallet div{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column}
+.acc-fab-wallet small{font-size:.68rem;opacity:.65}
+.acc-fab-wallet strong{font-size:1.05rem;color:#fff}
+.acc-fab-cta{display:block;text-align:center;padding:10px 12px;border-radius:10px;font-weight:800;color:#fff;background:linear-gradient(135deg,#f0434f,#a3141f)}
+.acc-fab-ghost{display:block;text-align:center;padding:9px 12px;border-radius:10px;font:inherit;font-weight:600;font-size:.88rem;color:var(--text-main);background:transparent;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+.acc-fab-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acc-fab-grid a{display:block;text-align:center;padding:8px 6px;border-radius:9px;font-size:.82rem;font-weight:600;color:var(--text-main);background:rgba(255,255,255,.06)}
+.acc-fab-grid a:hover,.acc-fab-ghost:hover{background:rgba(255,255,255,.12)}
+@media(max-width:640px){.acc-fab-txt small{display:none}}
