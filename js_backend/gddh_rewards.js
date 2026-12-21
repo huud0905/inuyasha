@@ -139,38 +139,16 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
     const latestDueDay = isCurrentDayDue ? currentDay : currentDay - 1;
 
     // Tải trạng thái quyết toán toàn server
-    const settleScope = "gddh_settle_scope";
+    // Tiền tố `__` bắt buộc để trạng thái được ghi xuyên xuống Turso (không bị coi là player id)
+    const settleScope = "__gddh_settle__";
     const settleFeature = "gddh_settle";
     const settleState = mp.loadSharedState(conn, settleScope, settleFeature, () => ({
       lastDayKey: 0,
       initialized: false
     }));
 
-    // Khởi tạo lần đầu: đặt lại điểm mọi người tham gia về 100, không gửi thư
+    // Khởi tạo lần đầu: chỉ ghi nhận ngày đến hạn gần nhất để không trả thưởng truy lĩnh các ngày đã qua; giữ nguyên điểm người chơi
     if (!settleState.initialized) {
-      const stateRows = conn.execute(
-        "SELECT player_id, data_json FROM player_feature_state WHERE feature = 'gddh'",
-        []
-      ).fetchall();
-
-      for (const row of stateRows) {
-        const pid = String(row.player_id);
-        if (!pid.match(/^\d{15}$/) || mp.isQaPlayerId(pid)) continue;
-        let data = null;
-        try {
-          data = typeof row.data_json === "string" ? JSON.parse(row.data_json) : row.data_json;
-        } catch (_) {}
-        if (Number(data?.Integral || 0) > 100) {
-          try {
-            const pState = mp.loadSharedState(conn, pid, "gddh", () => ({}));
-            pState.Integral = 100;
-            mp.saveSharedState(conn, pid, "gddh", pState);
-          } catch (err) {
-            console.warn(`[GDDH] Lỗi khởi tạo đặt lại điểm cho ${pid}:`, err);
-          }
-        }
-      }
-
       settleState.initialized = true;
       settleState.lastDayKey = latestDueDay;
       mp.saveSharedState(conn, settleScope, settleFeature, settleState);
