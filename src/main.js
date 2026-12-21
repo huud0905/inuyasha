@@ -4222,7 +4222,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r773';
+  const BUILT_CLIENT_VERSION = 'r774';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -5086,9 +5086,9 @@ async function start() {
       if (ambientCanvas) return;
 
       ambientCanvas = document.createElement('canvas');
-      ambientCanvas.width = 640;
-      ambientCanvas.height = 360;
-      ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;filter:brightness(0.7);image-rendering:auto;';
+      ambientCanvas.width = 96;
+      ambientCanvas.height = 54;
+      ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:auto;';
       ambientCanvas.setAttribute('aria-hidden', 'true');
       document.body.insertBefore(ambientCanvas, document.body.firstChild);
 
@@ -5109,7 +5109,10 @@ async function start() {
         ambientLastMs = now;
         try {
           if (ambientCtx && typeof director !== 'undefined' && director._app && director._app.view) {
-            ambientCtx.drawImage(director._app.view, 0, 0, 640, 360);
+            // Vẽ vào canvas rất nhỏ để trình duyệt tự phóng to làm mờ, tránh CSS filter nặng trên iOS
+            ambientCtx.drawImage(director._app.view, 0, 0, 96, 54);
+            ambientCtx.fillStyle = 'rgba(0,0,0,0.45)';
+            ambientCtx.fillRect(0, 0, 96, 54);
           }
         } catch { /* ignore */ }
       };
