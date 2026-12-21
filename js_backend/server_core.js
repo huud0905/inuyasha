@@ -7,6 +7,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import { paidTotalVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { takeAvatarDirty } from "./avatar_sync_queue.js";
 import { nextSeqId, nextPlayerId, nextNumericSecret, resolveLegacyAccountId } from "./seq_id.js";
 import { signStatelessSession, verifyStatelessSession } from "./player_snapshot_store.js";
 import {
@@ -1070,6 +1071,18 @@ export function handleRpcRequest(conn, rawBodyStr) {
     try {
       if (!conn.__histPid) { const lp = out?.data?.Value?.PlayerInfo?.PlayerId || out?.data?.Value?.PlayerId; if (lp) setHistoryActor(conn, lp); }
       setHistoryResult(conn, { http: Number(out?.statusCode ?? 200) || 200, status: Number(out?.data?.Status ?? 0) || 0, msg: out?.data?.Msg || out?.data?.Message || "" });
+    } catch {}
+    try {
+      const apid = conn.__histPid ? String(conn.__histPid).trim() : "";
+      const d = out?.data;
+      if (apid && d && Number(d.Status) === 0 && takeAvatarDirty(apid)) {
+        const prow = queryOne(conn, "SELECT vip, diamond FROM players WHERE player_id = ?", [apid]);
+        if (prow) {
+          const chargeState = mp.loadSharedState(conn, apid, "player_charge_events", () => ({}));
+          const vipNow = safeInt(prow.vip, 0);
+          d.Avatar = { ...(d.Avatar && typeof d.Avatar === "object" ? d.Avatar : {}), Vip: vipNow, VipEXP: vipProgressVnd(chargeState, vipNow), Diamond: safeInt(prow.diamond, 0) };
+        }
+      }
     } catch {}
     ledgerFlush(conn, conn.__ledgerSource);
     return out;

@@ -3,6 +3,7 @@ import os from "os";
 import * as mp from "./multiplayer_store.js";
 import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { recordHistory } from "./player_history.js";
+import { markAvatarDirty } from "./avatar_sync_queue.js";
 import { firstDoubleBonus } from "./event_rewards.js";
 import * as admin_engine from "./admin_engine.js";
 
@@ -1531,6 +1532,7 @@ export function fulfillChargeOrder(conn, options) {
         res.order?.PlayerId
       ) {
         const o = res.order;
+        markAvatarDirty(String(o.PlayerId));
         recordHistory(String(o.PlayerId), {
           c: "nap",
           s: "nap",

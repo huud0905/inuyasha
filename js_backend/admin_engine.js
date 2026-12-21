@@ -9,6 +9,7 @@ import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, par
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
 import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
   check_bag_capacity_for_rewards,
@@ -2591,6 +2592,7 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   const vipBefore = mp.safeInt(pRow.vip, 0);
 
   conn.execute("UPDATE players SET vip = ? WHERE player_id = ?", [targetVip, pid]);
+  markAvatarDirty(pid);
   const chargeState = mp.loadSharedState(conn, pid, "player_charge_events", () => ({}));
 
   return {

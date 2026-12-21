@@ -1511,7 +1511,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         WebTopupUrl: payCfg.webTopupUrl,
       };
     });
-    return ok(list);
+    const pRowSync = mp.getPlayerRow(conn, player_id);
+    const vipSync = mp.safeInt(pRowSync?.vip, 0);
+    const avatarSync = pRowSync ? { Vip: vipSync, VipEXP: vipProgressVnd(state, vipSync), Diamond: mp.safeInt(pRowSync.diamond, 0) } : {};
+    return ok(list, avatarSync);
   }
 
   if (key === "playercharge.createvietqrorder") {

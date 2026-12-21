@@ -491,6 +491,15 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
   if (["player.getplayerinfo", "player.avatarinfo"].includes(key)) {
     const info = _full_init(conn, player_id, ctx).PlayerInfo;
+    if (key === "player.avatarinfo" && isDict(info)) {
+      // Đồng bộ nền của client chỉ áp dụng phần Avatar, nên phải trả các chỉ số có thể đổi ngoài game
+      // (nạp web, admin chỉnh VIP, hồi thể lực) để VIP/EXP VIP/KC không bị cũ.
+      const sync = {};
+      for (const k of ["Vip", "VipEXP", "Diamond", "VIT", "STA", "VITNextRecoverTime", "STANextRecoverTime", "STAMaxNum"]) {
+        if (info[k] !== undefined && info[k] !== null) sync[k] = info[k];
+      }
+      return ok(info, sync);
+    }
     return ok(isDict(info) ? info : _avatar(conn, player_id, ctx));
   }
 

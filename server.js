@@ -39,6 +39,7 @@ import {
   isValidLoginIdentifier,
   findAccountByIdentifier,
   recalcPlayerSlots,
+  verifyClusterSsoToken,
 } from "./js_backend/server_init_helpers.js";
 import {
   _build_leaderboard_rows,
@@ -178,7 +179,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r784";
+const APP_VERSION = "r785";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6921,25 +6922,40 @@ async function main() {
                     if (cands.length > 0) {
                       const accConn = db.getConnection();
                       let resolvedAccId = "";
+                      const accIds = new Set();
                       try {
                         for (const cand of cands) {
-                          const acc = accConn.execute(
-                            "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
-                            [cand, cand, cand]
-                          ).fetchone();
-                          if (acc?.account_id) {
-                            resolvedAccId = String(acc.account_id);
-                            break;
+                          const sso = verifyClusterSsoToken(cand);
+                          const lookupVals = [cand];
+                          if (sso) {
+                            if (sso.handoffToken) lookupVals.push(sso.handoffToken);
+                            if (sso.accountId) lookupVals.push(sso.accountId);
+                            if (sso.accountKey) lookupVals.push(sso.accountKey);
+                            if (sso.accountId) accIds.add(String(sso.accountId));
+                          }
+                          for (const val of lookupVals) {
+                            if (!val) continue;
+                            const acc = accConn.execute(
+                              "SELECT account_id FROM accounts WHERE handoff_token = ? OR account_id = ? OR LOWER(account_key) = LOWER(?) LIMIT 1",
+                              [val, val, val]
+                            ).fetchone();
+                            if (acc?.account_id) {
+                              const foundAccId = String(acc.account_id);
+                              accIds.add(foundAccId);
+                              if (!resolvedAccId) {
+                                resolvedAccId = foundAccId;
+                              }
+                            }
                           }
                         }
                       } finally {
                         accConn.close();
                       }
-                      if (resolvedAccId) {
-                        await snapshotStore.ensureAccountPlayersLoaded(resolvedAccId, { serverId: srvId });
+                      for (const accId of accIds) {
+                        await snapshotStore.ensureAccountPlayersLoaded(accId, { serverId: srvId });
                         if (
                           snapshotStore._lastAccountHydrationError &&
-                          snapshotStore._lastAccountHydrationError.accountId === resolvedAccId &&
+                          snapshotStore._lastAccountHydrationError.accountId === accId &&
                           Date.now() - snapshotStore._lastAccountHydrationError.at < 10_000
                         ) {
                           return sendJson(
@@ -6947,6 +6963,57 @@ async function main() {
                             { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử đăng nhập lại sau vài giây!" },
                             503
                           );
+                        }
+                      }
+
+                      for (const accId of accIds) {
+                        const checkConn = db.getConnection();
+                        try {
+                          const accRow = checkConn.execute(
+                            "SELECT account_id FROM accounts WHERE account_id = ? LIMIT 1",
+                            [accId]
+                          ).fetchone();
+                          if (accRow?.account_id) {
+                            const pRow = checkConn.execute(
+                              "SELECT 1 FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+                              [accId, srvId]
+                            ).fetchone();
+                            if (!pRow) {
+                              let hasSnapshot = false;
+                              try {
+                                const [chk] = await turso.executeBatch([{ sql: "SELECT COUNT(*) AS c FROM player_snapshots WHERE account_id = ? AND server_id = ?", params: [accId, srvId] }], { timeoutMs: 8000, retries: 1 });
+                                const countVal = Number(chk?.rows?.[0]?.[0] ?? chk?.rows?.[0]?.c ?? 0);
+                                if (countVal > 0) {
+                                  hasSnapshot = true;
+                                }
+                              } catch (tursoErr) {
+                                console.warn(`[LoginGuard] Turso check failed for acc=${accId} srv=${srvId}:`, tursoErr?.message || tursoErr);
+                                return sendJson(
+                                  res,
+                                  { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử đăng nhập lại sau vài giây!" },
+                                  503
+                                );
+                              }
+
+                              if (hasSnapshot) {
+                                await snapshotStore.ensureAccountPlayersLoaded(accId, { serverId: srvId });
+                                const retryPRow = checkConn.execute(
+                                  "SELECT 1 FROM players WHERE account_id = ? AND server_id = ? LIMIT 1",
+                                  [accId, srvId]
+                                ).fetchone();
+                                if (!retryPRow) {
+                                  console.warn(`[LoginGuard] Account ${accId} missing player row on server ${srvId} after snapshot retry.`);
+                                  return sendJson(
+                                    res,
+                                    { Status: -1, Code: 503, Message: "Máy chủ đang đồng bộ dữ liệu, vui lòng thử đăng nhập lại sau vài giây!" },
+                                    503
+                                  );
+                                }
+                              }
+                            }
+                          }
+                        } finally {
+                          checkConn.close();
                         }
                       }
                     }
