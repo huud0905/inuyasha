@@ -15,6 +15,12 @@ local autoFlag = false
 
 --当前搜索星数
 local curStarLv = 1
+local failedNodes = {} -- 记录本次自动战斗中在某个星级失败过的节点
+local function markFailedFight( fightInfo )
+    if fightInfo and fightInfo.nodeInfo and fightInfo.nodeInfo.NodeModelId then
+        failedNodes[tostring(fightInfo.nodeInfo.NodeModelId) .. "_" .. tostring(fightInfo.startCount or 0)] = true
+    end
+end
 --最大搜索星数
 local maxStarLv
 
@@ -134,6 +140,7 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
                 --第一次初始化 curstart lv 为 1星
                 if firstInit then
                     curStarLv = 1
+                    failedNodes = {}
                     --maxChapter = 1
                     --需要从当前的章节开始
                     local fightInfo = clone(BattleDataCache:getFightInfo())
@@ -154,7 +161,7 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
                     --战斗失败，提升星级
                     if not isWinFight then
                         local fightInfo = clone(BattleDataCache:getFightInfo())
-                        curStarLv = fightInfo.startCount + 1
+                        markFailedFight(fightInfo)
                     end
                 end
 
@@ -269,6 +276,7 @@ function AutoAdventure:runAutoFight()
     if firstInit then
         --初始化数据
         curStarLv = 1
+        failedNodes = {}
         --maxChapter = 1
         --需要从当前的章节开始
         local fightInfo = clone(BattleDataCache:getFightInfo())
@@ -873,6 +881,7 @@ function AutoAdventure:popupPanel( parent,onCloseCallback,chapterID)
                         needLookBack = true
                     end
                     curStarLv = 1
+                    failedNodes = {}
                     --maxChapter = 1
                 end
 
@@ -1115,7 +1124,7 @@ function AutoAdventure:getNeedChallengeInfo(allowSameNode)
                         for lv = startStar, maxStarLv do
                             for _,v in ipairs(sortedNodes) do
                                 v.ModelData = clone(isNightmare and NightmareNodeModel.items[v.NodeModelId] or BattleNodeModel.items[v.NodeModelId])
-                                if v.ModelData and lv <= v.ModelData.starCount and v.StarCount < lv then
+                                if v.ModelData and lv <= v.ModelData.starCount and v.StarCount < lv and not failedNodes[tostring(v.NodeModelId) .. "_" .. lv] then
                                     if AutoAdventure:infoAvailable( {chapter = chapter, nodeInfo = v, startCount = lv}, sameNodeOk ) then
                                         maxChapter = i
                                         return {chapter = chapter, nodeInfo = v, startCount = lv}
@@ -1153,6 +1162,7 @@ function AutoAdventure:getNeedChallengeInfo(allowSameNode)
 
     -- Fallback: allow retrying the current node at next star level / remaining count instead of stopping
     if not allowSameNode then
+        failedNodes = {}
         found = findInRange(1, 1, true)
         if found then return found end
     end
@@ -1267,6 +1277,7 @@ function AutoAdventure:seniorAutoBattle( parent, chapterID )
             needLookBack = true
         end
         curStarLv = 1
+        failedNodes = {}
         --maxChapter = 1
 
     end
@@ -1591,7 +1602,7 @@ function AutoAdventure:seniorAutoBattle( parent, chapterID )
                 else
                     --战斗失败，提升星级
                     local fightInfo = clone(BattleDataCache:getFightInfo())
-                    curStarLv = fightInfo.startCount + 1
+                    markFailedFight(fightInfo)
                     --战斗失败
                     createLoseItem(TR("战斗失败"))
                     nextInfo = AutoAdventure:getNeedChallengeInfo()
@@ -1602,7 +1613,7 @@ function AutoAdventure:seniorAutoBattle( parent, chapterID )
                 if response.Status == -1734 then
                     --战斗失败，提升星级
                     local fightInfo = clone(BattleDataCache:getFightInfo())
-                    curStarLv = fightInfo.startCount + 1
+                    markFailedFight(fightInfo)
 
                     createLoseItem(TR("战斗失败"))
                     nextInfo = AutoAdventure:getNeedChallengeInfo()
