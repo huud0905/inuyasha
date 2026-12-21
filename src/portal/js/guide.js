@@ -207,7 +207,7 @@
       const by = new Map(), imgs = new Map();
       for (const [n, s, im] of hits) { by.set(n, (by.get(n) || []).concat(s)); imgs.set(n, im); }
       out.innerHTML = by.size
-        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Nơi bán</th></tr>${[...by].slice(0, 40).map(([n, s]) => `<tr><td class="g-cell-item">${pic(imgs.get(n), 36)}<span>${esc(n)}</span></td><td>${esc([...new Set(s)].join(", "))}</td></tr>`).join("")}</table>`
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Nơi bán</th></tr>${[...by].slice(0, 40).map(([n, s]) => `<tr><td class="g-cell-item"><div class="g-cell-in">${pic(imgs.get(n), 36)}<span>${esc(n)}</span></div></td><td>${esc([...new Set(s)].join(", "))}</td></tr>`).join("")}</table>`
         : '<div class="empty-state">Không thấy vật phẩm này trong cửa hàng nào; có thể rơi từ rương, ải hoặc sự kiện.</div>';
     });
   }
@@ -233,7 +233,7 @@
         for (const it of c.list) if (!key || norm(it[0]).includes(key) || norm(it[1]).includes(key) || (Array.isArray(it[2]) && norm(it[2].join(" ")).includes(key))) rows.push([c.name, it]);
       });
       document.getElementById("g-i-list").innerHTML = rows.length
-        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Cách nhận</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td class="g-cell-item">${pic(it[3], 44)}<span><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></span></td><td>${esc(it[1])}</td><td>${(it[2] && it[2].length ? it[2] : ["Sự kiện, Nạp & Giftcode"]).map((s) => esc(s)).join("<br>")}</td></tr>`).join("")}</table>`
+        ? `<table class="guide-table"><tr><th>Vật phẩm</th><th>Công dụng</th><th>Cách nhận</th></tr>${rows.slice(0, shown).map(([c, it]) => `<tr><td class="g-cell-item"><div class="g-cell-in">${pic(it[3], 44)}<span><b>${esc(it[0])}</b><br><small class="guide-muted">${esc(c)}</small></span></div></td><td>${esc(it[1])}</td><td>${(it[2] && it[2].length ? it[2] : ["Sự kiện, Nạp & Giftcode"]).map((s) => esc(s)).join("<br>")}</td></tr>`).join("")}</table>`
         : '<div class="empty-state">Không có vật phẩm phù hợp.</div>';
       document.getElementById("g-i-more").innerHTML = rows.length > shown ? `<button class="btn btn-sm btn-ghost" id="g-i-more-btn">Xem thêm (${rows.length - shown})</button>` : "";
       const more = document.getElementById("g-i-more-btn");

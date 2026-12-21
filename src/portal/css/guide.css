@@ -27,4 +27,5 @@
 .g-shop-items{display:flex;flex-wrap:wrap;gap:8px}
 .g-shop-item{display:flex;flex-direction:column;align-items:center;gap:2px;width:68px;text-align:center}
 .g-shop-item small{font-size:.66rem;line-height:1.2;word-break:break-word}
-.g-cell-item{display:flex;gap:10px;align-items:center;min-width:180px}
+.g-cell-item{min-width:180px;vertical-align:middle!important}
+.g-cell-in{display:flex;gap:10px;align-items:center}
