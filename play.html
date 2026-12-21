@@ -1057,6 +1057,15 @@
           var rightPx = cs ? (parseFloat(cs.paddingRight) || 0) : 0;
           var bottomPx = cs ? (parseFloat(cs.paddingBottom) || 0) : 0;
           var leftPx = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
+          // Tỷ Lệ Khung điều khiển viền an toàn của hệ điều hành: 100% đủ viền, 95% nửa viền, 90% còn 15% (HUD sát mép)
+          var sc = Number(window.__INU_SCREEN_SCALE__);
+          if (!(sc > 0)) {
+            try { sc = Number(window.localStorage.getItem('inu_screen_scale')) / 100; } catch (e) { sc = 1; }
+          }
+          var safeK = 1;
+          if (sc > 0.5 && sc < 0.93) safeK = 0.15;
+          else if (sc >= 0.93 && sc < 0.999) safeK = 0.5;
+          topPx *= safeK; rightPx *= safeK; bottomPx *= safeK; leftPx *= safeK;
           var vw = window.innerWidth || document.documentElement.clientWidth || rect.width;
           var vh = window.innerHeight || document.documentElement.clientHeight || rect.height;
           // Intersect #game-container rect with OS safe-area bounds before mapping into Cocos 1136x640
@@ -1078,6 +1087,7 @@
           };
         } catch (e) {}
       };
+      window.__INU_SYNC_WEB_SAFE_AREA__ = syncWebSafeArea;
 
       var syncOrientationGate = function () {
         var w = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -1666,7 +1676,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r777";
+    const defaultVer = "r778";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {
