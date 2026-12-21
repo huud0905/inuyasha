@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T03:38:32Z",
+  "updatedAt": "2026-12-21T03:39:18Z",
   "win32": {
-    "version": "1.3.6.1797823356",
+    "version": "1.3.6.1797823633",
     "displayVersion": "1.3.6",
     "serverVersion": "r761",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r761-b1797823356.exe",
-    "setupSha256": "ca830e0787d2512aa1dae48387a0b41dd5b06d2c54d1e451bd09c3162725af92",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r761-b1797823356.zip",
-    "portableSha256": "2a502f182911c914317c1bab6d6bf8eb6f583224296c2feedc4938ad6d4d6fb5",
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r761-b1797823633.exe",
+    "setupSha256": "c02bb572b27a957a11dc1053ce033efae318dc67a0aa058f1984f35140a0dc53",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r761-b1797823633.zip",
+    "portableSha256": "83c2d2001a0d965e09b5e66d29155cf227a7afb048369cdfef217a9eabafd5a2",
     "notes": "r761: per-server leader lease (no dual writers), native server-list + OTA mirror failover"
   },
   "android": {
