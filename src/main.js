@@ -4222,7 +4222,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r775';
+  const BUILT_CLIENT_VERSION = 'r776';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -5165,8 +5165,11 @@ async function start() {
         if (container) {
           const s = Number(mode) / 100;
           container.style.transformOrigin = 'center center';
-          container.style.transform = (s < 0.999) ? `scale(${s})` : '';
-          setAmbientFill(s < 0.999);
+          // không thu nhỏ khung bằng CSS nữa; nền tràn màn hình, chỉ lùi HUD vào vùng an toàn
+          container.style.transform = '';
+          setAmbientFill(false);
+          window.__INU_SCREEN_SCALE__ = s;
+          if (typeof window.__INU_SYNC_WEB_SAFE_AREA__ === 'function') window.__INU_SYNC_WEB_SAFE_AREA__();
         }
         if (persist) localStorage.setItem('inu_screen_scale', mode);
       } catch { /* ignore */ }
