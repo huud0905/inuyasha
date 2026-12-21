@@ -6917,11 +6917,23 @@ function M.installPostInit(onlyOtaWatcher)
             local lastText = ""
             local pollElapsed = 0
 
+            -- Keep loaded modules intact to prevent mid-game state resets and freezes.
+            -- Refresh search paths and file caches so newly required files use the OTA overlay.
+            -- A clean soft reboot from Settings -> Update will apply the new Lua modules fully.
             local function hotReloadOtaModules()
-                if type(_G.__INU_SAFE_APPLY_OTA_MODULES__) == "function" then
-                    pcall(_G.__INU_SAFE_APPLY_OTA_MODULES__, false)
-                elseif type(_G.InuOta.applySearchPaths) == "function" then
-                    pcall(_G.InuOta.applySearchPaths)
+                if type(_G.InuOta) == "table" then
+                    if type(_G.InuOta.purgeFileCache) == "function" then
+                        pcall(_G.InuOta.purgeFileCache)
+                    elseif type(_G.InuOta.applySearchPaths) == "function" then
+                        pcall(_G.InuOta.applySearchPaths)
+                    end
+                end
+                local fu = _G.cc and _G.cc.FileUtils and type(_G.cc.FileUtils.getInstance) == "function" and _G.cc.FileUtils:getInstance()
+                if fu and type(fu.purgeCachedEntries) == "function" then
+                    pcall(fu.purgeCachedEntries, fu)
+                end
+                if type(_G.__INU_REFRESH_LUA_MANIFEST_INDEX__) == "function" then
+                    pcall(_G.__INU_REFRESH_LUA_MANIFEST_INDEX__)
                 end
             end
 
