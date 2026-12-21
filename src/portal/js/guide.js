@@ -164,7 +164,37 @@
       <div class="card">
         <div class="card-head"><h2>Toàn bộ bộ trang bị</h2><span class="badge badge-ok">${data.sets.length} bộ</span></div>
         <div class="guide-grid">${data.sets.map(setCard).join("")}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Trang bị lẻ (không thuộc bộ)</h2><span class="badge badge-ok">${fmt((data.singles || []).length)} món</span></div>
+        <p>Các món không nằm trong bộ nào nên không có thưởng bộ, chỉ có chỉ số gốc (ví dụ <b>Thiết Toái Nha</b>). Chỉ số hiển thị là ở cấp gốc, chưa cường hóa.</p>
+        <div class="guide-toolbar">
+          <input id="g-s-q" type="search" placeholder="Tìm tên trang bị..." autocomplete="off">
+          <select id="g-s-slot"><option value="">Mọi loại</option>${["Vũ khí", "Mũ", "Áo", "Trang sức"].map((v) => `<option value="${v}">${v}</option>`).join("")}</select>
+          <select id="g-s-color"><option value="0">Mọi màu</option>${[8, 7, 6, 5, 4, 3, 2, 1].map((c) => `<option value="${c}">${esc(colorName(c))}</option>`).join("")}</select>
+        </div>
+        <div id="g-s-list" class="guide-grid"></div>
       </div>`;
+    const sq = document.getElementById("g-s-q"), ss = document.getElementById("g-s-slot"), sc = document.getElementById("g-s-color");
+    function renderSingles() {
+      const key = norm(sq.value);
+      const list = (data.singles || []).filter((x) => (!key || norm(x.name).includes(key)) && (!ss.value || x.slot === ss.value) && (sc.value === "0" || x.color === Number(sc.value)));
+      document.getElementById("g-s-list").innerHTML = list.map(singleCard).join("") || '<div class="empty-state">Không có trang bị phù hợp.</div>';
+    }
+    [sq, ss, sc].forEach((el) => el.addEventListener("input", renderSingles));
+    renderSingles();
+  }
+
+  function singleCard(x) {
+    return `<div class="guide-card guide-card-img">
+      ${pic(x.img, 52)}
+      <div class="guide-card-main">
+        <h4 class="gc-${x.color}">${esc(x.name)}</h4>
+        <span class="guide-chip gc-${x.color}">${esc(x.colorName)}</span><span class="guide-chip">${esc(x.slot)}</span>
+        <div><small>${x.stats.map((t) => esc(t.label) + " +" + fmt(t.v)).join(", ") || "—"}</small></div>
+        ${x.intro ? `<div><small class="guide-muted">${esc(x.intro)}</small></div>` : ""}
+      </div>
+    </div>`;
   }
 
   function setCard(s) {
@@ -261,7 +291,7 @@
 
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
-  fetch("/src/portal/data/guide.json?v=20261220r752")
+  fetch("/src/portal/data/guide.json?v=20261221r779")
     .then((r) => r.json())
     .then((d) => { data = d; badge.textContent = "Cập nhật " + d.generated; show(); })
     .catch(() => { badge.textContent = "Lỗi tải dữ liệu"; if (!SECTIONS[currentTab()]) bodyEl.innerHTML = '<div class="empty-state">Không tải được dữ liệu bách khoa. Hãy thử tải lại trang.</div>'; });

@@ -87,6 +87,18 @@ for (const tiers of groupRel) {
 }
 sets.sort((a, b) => b.color - a.color || a.id - b.id);
 
+// --- Trang bị lẻ: món không thuộc bộ nào (vd. Thiết Toái Nha) -> không có thưởng bộ, chỉ có chỉ số gốc
+const setGids = new Set(sets.map((s) => s.id));
+const BASE_STAT = { HP: "Máu", AP: "Công", DEF: "Thủ", RP: "Nộ", FSP: "Tốc độ", DAMADD: "Sát thương", DAMCUT: "Giảm sát thương", HIT: "Chính xác", DOD: "Né", CRI: "Bạo kích", TEN: "Kháng bạo", BLO: "Chặn", BOG: "Phá chặn", CRID: "Sát thương bạo", TEND: "Thủ hộ" };
+const singles = equips
+  .filter((e) => !setGids.has(e.equipGroupID) && e.name)
+  .map((e) => ({
+    id: e.ID, name: e.name, slot: SLOT[e.typeID] || String(e.typeID), color: e.colorLV, colorName: COLOR[e.colorLV] || String(e.colorLV),
+    img: imgOf(e.pic), intro: (e.intro || "").slice(0, 120),
+    stats: Object.entries(BASE_STAT).filter(([k]) => e[k] > 0).map(([k, label]) => ({ k, label, v: e[k] })),
+  }))
+  .sort((x, y) => y.color - x.color || x.slot.localeCompare(y.slot, "vi") || x.id - y.id);
+
 // --- Tướng
 const heroes = [];
 for (const h of cfg("HeroModel")) {
@@ -132,6 +144,6 @@ const shopStock = SHOPS.map(([file, label]) => {
   return { name: label, items: ids.map((id) => [nameById.get(id), imgOf(goodsById.get(Number(id))?.pic)]).filter((x) => x[0]) };
 });
 
-const out = { v: 3, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
+const out = { v: 3, imgBase: "https://inuyasha-web.huud09052009.workers.dev/public/res/ui/", shopStock, generated: new Date().toISOString().slice(0, 10), heroes, sets, singles, items, shopsSellingFragments: SHOPS.map((s) => s[1]) };
 fs.writeFileSync(path.join(ROOT, "src/portal/data/guide.json"), JSON.stringify(out));
 console.log("heroes", heroes.length, "withFrag", heroes.filter((h) => h.frag).length, "withShop", heroes.filter((h) => h.frag?.shops.length).length, "sets", sets.length, "items", items.reduce((n, c) => n + c.list.length, 0));
