@@ -433,10 +433,10 @@ struct HttpPromiseState {
     }
 };
 
-bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
-                             int waitTimeoutSec,
-                             const std::atomic<bool>& cancelled,
-                             HttpResponseData& outResp) {
+static bool fetchHttpSyncOnce(const HttpRequestOptions& opts,
+                              int waitTimeoutSec,
+                              const std::atomic<bool>& cancelled,
+                              HttpResponseData& outResp) {
     auto state = std::make_shared<HttpPromiseState>();
     auto fut = state->promise.get_future();
 
@@ -461,6 +461,34 @@ bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
         }
     }
     return false;
+}
+
+bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
+                             int waitTimeoutSec,
+                             const std::atomic<bool>& cancelled,
+                             HttpResponseData& outResp) {
+    bool ok = fetchHttpSyncOnce(opts, waitTimeoutSec, cancelled, outResp);
+    if (cancelled.load()) {
+        return false;
+    }
+
+    const std::string primaryPrefix = "https://inuyasha.onrender.com/";
+    if (opts.url.rfind(primaryPrefix, 0) == 0) {
+        if (!ok || !outResp.succeeded || outResp.statusCode >= 500) {
+            HttpRequestOptions mirrorOpts = opts;
+            mirrorOpts.url = "https://play.khuyendaxoa.com/" + opts.url.substr(primaryPrefix.length());
+            HttpResponseData mirrorResp;
+            bool mirrorOk = fetchHttpSyncOnce(mirrorOpts, waitTimeoutSec, cancelled, mirrorResp);
+            if (cancelled.load()) {
+                return false;
+            }
+            if (mirrorOk && mirrorResp.succeeded && mirrorResp.statusCode < 500) {
+                outResp = std::move(mirrorResp);
+                return true;
+            }
+        }
+    }
+    return ok;
 }
 
 void pushOtaProgressTable(lua_State* L, const OtaProgress& p) {

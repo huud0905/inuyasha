@@ -715,18 +715,44 @@ function StartGameScene:requestServerList(afterResponse)
     self.mManageCenter = self:getManageCenterAddress()
     local data = self:getManageCenterPostData()
 
-    LoadingWait:begin()
-    self.mXhrReq = cc.XMLHttpRequest:new()
-    self.mXhrReq.responseType = cc.XMLHTTPREQUEST_RESPONSE_DOCUMENT
-    self.mXhrReq:open("POST", self.mManageCenter)
-    self.mXhrReq:registerScriptHandler(function(event)
-    self:responseServerList(event)
-    -- 服务器列表请求完成后需要执行的业务
-    if afterResponse then
-        afterResponse(event)
+    local candidates
+    if _G.__INU_NATIVE_CPP__ and self.mManageCenter == "https://inuyasha-server.onrender.com/api/serverlist" then
+        candidates = { "https://s1.khuyendaxoa.com/api/serverlist", self.mManageCenter }
+    else
+        candidates = { self.mManageCenter }
     end
-end)
-self.mXhrReq:send(data)
+
+    LoadingWait:begin()
+
+    local sendAttempt
+    sendAttempt = function(idx)
+        local xhr = cc.XMLHttpRequest:new()
+        xhr.responseType = cc.XMLHTTPREQUEST_RESPONSE_DOCUMENT
+        xhr:open("POST", candidates[idx])
+        xhr:registerScriptHandler(function(event)
+            if tolua.isnull(self) then
+                LoadingWait:ends()
+                return
+            end
+
+            local status = tonumber(xhr.status)
+            local isBad = event ~= "SUCCESS" or not xhr.status or status ~= 200 or status >= 500
+
+            if isBad and idx < #candidates then
+                sendAttempt(idx + 1)
+            else
+                self.mXhrReq = xhr
+                self:responseServerList(event)
+                -- 服务器列表请求完成后需要执行的业务
+                if afterResponse then
+                    afterResponse(event)
+                end
+            end
+        end)
+        xhr:send(data)
+    end
+
+    sendAttempt(1)
 end
 
 --[[

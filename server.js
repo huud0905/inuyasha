@@ -173,7 +173,9 @@ import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
 import { ensureTursoIndexes, loadLocalTursoConfig, pullTursoToSqlite } from "./sync_turso.mjs";
 
 const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
-const APP_VERSION = "r760";
+import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
+
+const APP_VERSION = "r761";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1026,6 +1028,8 @@ async function main() {
 
   let turso = null;
   let tursoHydrated = false;
+  let nodeLease = null;
+  let leaseStandby = false;
   let tursoHydratedAtMs = 0;
   let tursoLastError = null;
   let tursoReadsBlocked = false;
@@ -1189,7 +1193,7 @@ async function main() {
   }
 
   async function tryHydrateFromTurso(label = "startup") {
-    if (!turso || tursoHydrated || tursoRehydrateInFlight) return tursoHydrated;
+    if (!turso || tursoHydrated || tursoRehydrateInFlight || leaseStandby) return tursoHydrated;
     tursoRehydrateInFlight = true;
     try {
       const synced = await pullTursoToSqlite(db, turso, { snapshotStore });
@@ -1350,13 +1354,51 @@ async function main() {
         },
         isLoanedOut: (pid) => Boolean(clusterBalancer && clusterBalancer.loanedOutGuests.has(String(pid || "").trim())),
       });
+      // Leader lease: only the node holding the lease for this Turso dataset may hydrate/serve/write.
+      if (process.env.INU_LEASE !== "0") {
+        nodeLease = createNodeLease({
+          turso,
+          nodeId: defaultNodeId(),
+          priority: defaultPriority(),
+          log: console,
+          onLost: (reason) => {
+            console.error(`[NodeLease] Lease lost (${reason}) — exiting immediately without flushing to protect data.`);
+            process.exit(1);
+          },
+        });
+        let leaseRes = { held: false };
+        try {
+          await nodeLease.init();
+          leaseRes = await Promise.race([
+            nodeLease.tryAcquire(),
+            new Promise((r) => setTimeout(() => r({ held: false, holder: "timeout" }), 15_000)),
+          ]);
+        } catch (e) {
+          console.error("[NodeLease] initial acquire failed:", e?.message || e);
+        }
+        if (leaseRes.held) {
+          nodeLease.startHeartbeat();
+          console.log(`[NodeLease] Lease acquired (epoch ${leaseRes.epoch}) as ${nodeLease.snapshot().nodeId}`);
+        } else {
+          leaseStandby = true;
+          console.warn(`[NodeLease] Standby: lease held by ${leaseRes.holder || "unknown"} — not serving this dataset.`);
+          void (async () => {
+            const got = await nodeLease.acquireBlocking({ pollSec: 10 });
+            if (!got.held || shuttingDown) return;
+            console.log(`[NodeLease] Lease taken over (epoch ${got.epoch}) — hydrating from Turso.`);
+            leaseStandby = false;
+            await tryHydrateFromTurso("lease-takeover");
+            if (!tursoHydrated && !tursoRehydrateTimer) scheduleNextTursoHydrateRetry();
+          })();
+        }
+      }
       // Wait up to 25s for initial Turso hydration before binding HTTP port so Render
       // starts fully hydrated while never timing out healthchecks on transient Turso issues.
-      await Promise.race([
+      if (!leaseStandby) await Promise.race([
         tryHydrateFromTurso("startup"),
         new Promise((r) => setTimeout(r, 25_000)),
       ]);
-      if (!tursoHydrated && !tursoRehydrateTimer) {
+      if (!tursoHydrated && !tursoRehydrateTimer && !leaseStandby) {
         console.error("[InuYasha Web JS] Turso hydration still pending — scheduling adaptive background retry.");
         scheduleNextTursoHydrateRetry();
       }
@@ -3805,6 +3847,15 @@ async function main() {
       sendJson(
         res,
         { ok: false, Status: -1, Code: 503, Message: "Máy chủ đang khởi động lại, vui lòng thử lại sau!", error: "Server is shutting down" },
+        503,
+        { Connection: "close" }
+      );
+      return;
+    }
+    if (leaseStandby && !/^\/api\/health(?:[?#]|$)/i.test(String(req.url || ""))) {
+      sendJson(
+        res,
+        { ok: false, Status: -1, Code: 503, Message: "Máy chủ dự phòng đang chờ, vui lòng thử lại!", error: "Standby node (lease held elsewhere)" },
         503,
         { Connection: "close" }
       );
@@ -7777,6 +7828,7 @@ async function main() {
             tursoHydrated: Boolean(!turso || tursoHydrated),
             ...(tursoLastError ? { tursoError: tursoLastError } : {}),
             version: APP_VERSION,
+            ...(nodeLease ? { lease: { ...nodeLease.snapshot(), standby: leaseStandby } } : {}),
             uptimeSec,
             tursoStats: {
               ...tursoStats,
@@ -8212,6 +8264,7 @@ async function main() {
 
   // Native WebSocket upgrade handler for /api/chat, /chat, /api/goddomain, /api/socket, /api/ws, /ws
   server.on("upgrade", (req, socket, head) => {
+    if (leaseStandby) { try { socket.destroy(); } catch {} return; }
     if (shuttingDown) {
       socket.destroy();
       return;
@@ -8946,6 +8999,9 @@ async function main() {
           tursoFlushTimer = null;
         }
         const unsavedCount = tursoWriteQueue.length;
+        if (nodeLease && unsavedCount === 0 && !leaseStandby) {
+          try { await nodeLease.release(); console.log("[NodeLease] Lease released after clean flush."); } catch {}
+        }
         try { db.close?.(); } catch {}
         if (unsavedCount > 0) {
           console.error(`[InuYasha Web JS] Shutdown finished with ${unsavedCount} unsaved Turso writes remaining!`);
