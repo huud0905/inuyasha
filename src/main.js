@@ -4222,7 +4222,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r774';
+  const BUILT_CLIENT_VERSION = 'r775';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -5061,6 +5061,7 @@ async function start() {
 
     let ambientCanvas = null;
     let ambientCtx = null;
+    let ambientChain = null;
     let ambientTickFn = null;
     let ambientLastMs = 0;
 
@@ -5078,6 +5079,7 @@ async function start() {
         }
         ambientCanvas = null;
         ambientCtx = null;
+        ambientChain = null;
         ambientTickFn = null;
         ambientLastMs = 0;
         return;
@@ -5086,8 +5088,8 @@ async function start() {
       if (ambientCanvas) return;
 
       ambientCanvas = document.createElement('canvas');
-      ambientCanvas.width = 96;
-      ambientCanvas.height = 54;
+      ambientCanvas.width = 320;
+      ambientCanvas.height = 180;
       ambientCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:auto;';
       ambientCanvas.setAttribute('aria-hidden', 'true');
       document.body.insertBefore(ambientCanvas, document.body.firstChild);
@@ -5099,7 +5101,19 @@ async function start() {
       }
 
       ambientCtx = ambientCanvas.getContext('2d');
-      try { ambientCtx.imageSmoothingEnabled = true; ambientCtx.imageSmoothingQuality = 'high'; } catch { /* ignore */ }
+      ambientChain = [[320, 180], [160, 90], [80, 45], [40, 23]].map(([w, h], idx) => {
+        const canvas = idx === 0 ? ambientCanvas : document.createElement('canvas');
+        if (idx !== 0) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = idx === 0 ? ambientCtx : canvas.getContext('2d');
+        try {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+        } catch { /* ignore */ }
+        return { canvas, ctx };
+      });
       ambientLastMs = 0;
 
       ambientTickFn = () => {
@@ -5109,10 +5123,21 @@ async function start() {
         ambientLastMs = now;
         try {
           if (ambientCtx && typeof director !== 'undefined' && director._app && director._app.view) {
-            // Vẽ vào canvas rất nhỏ để trình duyệt tự phóng to làm mờ, tránh CSS filter nặng trên iOS
-            ambientCtx.drawImage(director._app.view, 0, 0, 96, 54);
-            ambientCtx.fillStyle = 'rgba(0,0,0,0.45)';
-            ambientCtx.fillRect(0, 0, 96, 54);
+            // Thu nhỏ/phóng to từng nấc 2x để làm mờ mượt,
+            // tránh CSS filter nặng trên iOS.
+            const base = ambientChain[0];
+            base.ctx.drawImage(director._app.view, 0, 0, base.canvas.width, base.canvas.height);
+            for (let i = 1; i < ambientChain.length; i++) {
+              const dst = ambientChain[i];
+              dst.ctx.drawImage(ambientChain[i - 1].canvas, 0, 0, dst.canvas.width, dst.canvas.height);
+            }
+            for (let i = ambientChain.length - 2; i >= 0; i--) {
+              const dst = ambientChain[i];
+              dst.ctx.clearRect(0, 0, dst.canvas.width, dst.canvas.height);
+              dst.ctx.drawImage(ambientChain[i + 1].canvas, 0, 0, dst.canvas.width, dst.canvas.height);
+            }
+            base.ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            base.ctx.fillRect(0, 0, base.canvas.width, base.canvas.height);
           }
         } catch { /* ignore */ }
       };
