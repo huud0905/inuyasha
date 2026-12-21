@@ -48,8 +48,8 @@ local cacheTextureList = {
         pngNewyear = "home_main_btn_newyear.png",
         plistChristmas = "home_main_btn_christmas.plist",
         pngChristmas = "home_main_btn_christmas.png",
-        plistChristmasDay = "home_main_btn_christmas_day.plist",
-        pngChristmasDay = "home_main_btn_christmas_day.png",
+        plistChristmasDay = "home_main_btn_christmas_day_v2.plist",
+        pngChristmasDay = "home_main_btn_christmas_day_v2.png",
     },
     naviBtnImg = {   -- 导航按钮
         plistTexture = nil,
@@ -810,7 +810,7 @@ function HomeScene:createBgLayer()
         homePlist = "home_plist_christmas.plist"
         if self.mIsNightMode == false then
             -- Noel ban ngay: bo anh ban ngay (home_plist_christmas_day)
-            tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "christmas_day_69.jpg", "sy_68.png", "christmas_day_66.png", "christmas_day_67.png", "christmas_day_79.png"
+            tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "christmas_day_69.jpg", "sy_10.png", "christmas_day_66.png", "christmas_day_67.png", "christmas_day_79.png"
             tmpImage6, tmpImage7, tmpImage8, tmpImage9, tmpImage10, tmpImage11 = "christmas_day_64.png", "christmas_day_63.png", "christmas_day_70.png", "christmas_day_71.png", "christmas_day_62.png", "christmas_day_61.png"
             homePlist = "home_plist_christmas_day.plist"
         end
