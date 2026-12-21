@@ -1796,6 +1796,41 @@ function handleZhenjue(conn, playerId, module, method, data, ctx) {
 // 3. DEMON (YÊU HÓA) + DEMON FASHION
 // ============================================================================
 
+// Hero rebirth: reset Yeu Hoa to 0 and return the refund as a list of reward dicts
+// (one per demon level plus one for same-model cards) for the caller to merge.
+export function demon_rebirth_reset(conn, playerId, heroId, heroModelId) {
+  if (!heroId || heroId in Object.prototype) return [];
+  const state = load_feature_state(conn, playerId, "v600_demon", () => ({ Heroes: {} }));
+  if (!state.Heroes || typeof state.Heroes !== "object") state.Heroes = {};
+  const meta = state.Heroes[heroId];
+  const lv = Math.max(0, toInt(meta?.DemonLv, 0));
+  if (lv <= 0) return [];
+
+  const refunds = [];
+  if (!temp_unlimited_config.is_unlimited()) {
+    const heroModel = HERO_MODELS[heroModelId] || HERO_MODELS[String(heroModelId)] || {};
+    const valueLv = toInt(heroModel.valueLv, 15);
+    const demonCfg = getLuaItems("DemonModel.lua");
+    const demonMap = demonCfg[String(valueLv)] || demonCfg["15"] || {};
+    let totalCards = 0;
+    for (let n = 1; n <= lv; n++) {
+      const dRow = demonMap[String(n)];
+      if (!dRow) continue;
+      if (dRow.useLv) refunds.push(parse_resource_str_to_reward(String(dRow.useLv), 1));
+      totalCards += Math.max(0, toInt(dRow.useNum, 0));
+    }
+    if (totalCards > 0) {
+      refunds.push({ Hero: [{ ResourceTypeSub: 1201, HeroModelId: heroModelId, ModelId: heroModelId, Num: totalCards, Count: totalCards }] });
+    }
+  }
+
+  meta.DemonLv = 0;
+  meta.DemonBuff = "";
+  state.Heroes[heroId] = meta;
+  save_feature_state(conn, playerId, "v600_demon", state);
+  return refunds;
+}
+
 function handleDemon(conn, playerId, method, data, ctx) {
   const demonState = load_feature_state(conn, playerId, "v600_demon", () => ({ Heroes: {} }));
   if (!demonState.Heroes || typeof demonState.Heroes !== "object") demonState.Heroes = {};

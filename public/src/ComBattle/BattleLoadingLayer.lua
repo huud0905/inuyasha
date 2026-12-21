@@ -377,11 +377,35 @@ function BattleLoadingLayer:loadingSpineRes(fileList , audioList , picList , cal
 		end
 
 		self:updateProgress()
-		performWithDelay(self, function ( ... )
-			if callback then
-				callback()
+		if type(_G.__host_spine_pending) == "function" then
+			local startTime = _G.__host_now_ms and _G.__host_now_ms()
+			local polls = 0
+			local function checkPending()
+				local pending = _G.__host_spine_pending()
+				local timedOut = false
+				if startTime and _G.__host_now_ms then
+					timedOut = (_G.__host_now_ms() - startTime) >= 15000
+				else
+					polls = polls + 1
+					timedOut = polls >= 150
+				end
+
+				if pending == 0 or timedOut then
+					if callback then
+						callback()
+					end
+				else
+					performWithDelay(self, checkPending, 0.1)
+				end
 			end
-		end , 0)
+			checkPending()
+		else
+			performWithDelay(self, function ( ... )
+				if callback then
+					callback()
+				end
+			end , 0)
+		end
 	end
 	circle()
 end

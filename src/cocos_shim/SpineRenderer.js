@@ -726,10 +726,17 @@ async function loadSpineData(skelPath, atlasPathRaw) {
   return promise;
 }
 
+let spinePreloadPending = 0;
+export function getSpinePreloadPending() { return spinePreloadPending; }
 export function preloadSpine(skelPath, atlasPathRaw = '') {
   if (!skelPath) return Promise.resolve(null);
-  return loadSpineData(skelPath, atlasPathRaw);
+  const p = Promise.resolve(loadSpineData(skelPath, atlasPathRaw));
+  spinePreloadPending += 1;
+  const done = () => { spinePreloadPending = Math.max(0, spinePreloadPending - 1); };
+  p.then(done, done);
+  return p;
 }
+globalThis.__INU_SPINE_PENDING__ = getSpinePreloadPending;
 
 const isMobileDevice =
   typeof window !== 'undefined' &&

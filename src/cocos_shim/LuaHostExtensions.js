@@ -2028,6 +2028,11 @@ export function installHostExtensions(vm) {
     return 0;
   });
 
+  register('__host_spine_pending', (state) => {
+    lua.lua_pushnumber(state, Number(globalThis.__INU_SPINE_PENDING__?.() || 0));
+    return 1;
+  });
+
   register('__host_set_sched_time_scale', (state) => {
     const scale = Number(lua.lua_tonumber(state, 1));
     globalThis.__INU_SCHED_TIME_SCALE__ = Number.isFinite(scale) && scale >= 0 ? scale : 1;

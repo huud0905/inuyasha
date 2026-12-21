@@ -2783,22 +2783,38 @@
     display: none;
   }
   .acc-shell {
-    grid-template-columns: 1fr;
+    display: block;
   }
   .acc-sidebar {
     position: static;
     min-height: 0;
     border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 14px 12px;
+    padding: 12px 12px 0;
+  }
+  .acc-sidebar-title {
+    display: none;
+  }
+  .acc-profile-box {
+    padding: 8px 10px;
   }
   .acc-nav-group-label {
     display: none;
   }
   .acc-sidebar-nav {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 20;
+    background: #1a1a1e;
+    border-bottom: 1px solid var(--border-subtle);
+    margin: 0 -12px;
+    padding: 8px 12px;
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
     gap: 6px;
   }
   .acc-sidebar-nav::-webkit-scrollbar {
@@ -2810,17 +2826,42 @@
     white-space: nowrap;
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
-    min-height: 40px;
+    min-height: 38px;
     padding: 0 13px;
+    border-radius: 999px;
+    scroll-snap-align: start;
+  }
+  .acc-side-btn.active {
+    background: rgba(245, 200, 91, 0.14);
+    color: var(--gold-soft);
+    border-color: rgba(245, 200, 91, 0.3);
   }
   .acc-sidebar-footer {
     flex-direction: row;
     padding-top: 8px;
+    gap: 8px;
   }
   .acc-side-action {
+    flex: 1;
     justify-content: center;
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .acc-main {
+    padding: 14px 12px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 24px);
+  }
+  .acc-main-head h2 {
+    font-size: 19px;
+  }
+  .acc-head-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .acc-head-btns .btn {
+    width: 100%;
   }
   .acc-shortcuts-grid {
     grid-template-columns: 1fr;

@@ -3,6 +3,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
+import { demon_rebirth_reset } from "./rpc_v600_features.js";
 import { getInvestRecord, clearInvestRecord } from "./resource_ledger.js";
 import {
   err,
@@ -1805,6 +1806,9 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
   );
 
   const reward = _hero_refund(hmid, lv, step, model);
+  for (const demonRefund of demon_rebirth_reset(conn, player_id, item_id, hmid)) {
+    merge_reward_dict(reward, demonRefund);
+  }
   const liantiState = load_feature_state(conn, player_id, "lianti", () => ({}));
   const liantiSpent = liantiState.Spent?.[item_id];
   if (liantiSpent) {
@@ -1877,6 +1881,8 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     HeroModelId: hmid,
     Lv: 1,
     Step: 0,
+    DemonLv: 0,
+    DemonBuff: "",
     LiantiLv: updatedRow ? parseInt(getRowVal(updatedRow, "lianti_lv", 1, 0) || 0, 10) : 0,
     WarfareColorLv: parseInt(getRowVal(row, "warfare_color_lv", 4, 0) || 0, 10),
     RebornId: rebornBaseId,
