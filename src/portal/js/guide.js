@@ -330,24 +330,53 @@
       fab.setAttribute("aria-expanded", String(open));
       if (open) { if (!started) { started = true; greet(); } setTimeout(() => input.focus(), 50); }
     }
+    // Hiệu ứng "gõ chữ": hiện dần từng ký tự (bấm vào câu trả lời để hiện hết ngay).
+    const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function typeInto(el, raw, done) {
+      const segs = [];
+      let last = 0, m;
+      const re = /\*\*(.+?)\*\*/g;
+      while ((m = re.exec(raw))) { if (m.index > last) segs.push({ t: raw.slice(last, m.index), b: false }); segs.push({ t: m[1], b: true }); last = re.lastIndex; }
+      if (last < raw.length) segs.push({ t: raw.slice(last), b: false });
+      const total = segs.reduce((n, x) => n + x.t.length, 0);
+      const html = (n, caret) => {
+        let left = n, out = "";
+        for (const x of segs) {
+          if (left <= 0) break;
+          const part = esc(x.t.slice(0, left)).replace(/\n/g, "<br>");
+          left -= x.t.length;
+          out += x.b ? "<b>" + part + "</b>" : part;
+        }
+        return out + (caret ? '<span class="g-caret"></span>' : "");
+      };
+      if (REDUCED || total < 2) { el.innerHTML = html(total, false); done(); return; }
+      let n = 0, finished = false;
+      const step = Math.max(2, Math.ceil(total / 280));
+      const finish = () => { if (finished) return; finished = true; clearInterval(timer); el.innerHTML = html(total, false); el.removeEventListener("click", finish); log.scrollTop = log.scrollHeight; done(); };
+      const timer = setInterval(() => { n = Math.min(total, n + step); el.innerHTML = html(n, true); log.scrollTop = log.scrollHeight; if (n >= total) finish(); }, 24);
+      el.addEventListener("click", finish);
+    }
     async function ask(q) {
       q = String(q || "").trim();
       if (!q || busy) return;
       busy = true; sendBtn.disabled = true; input.value = "";
       log.querySelectorAll(".g-chat-chips").forEach((c) => c.remove());
       bubble("me", esc(q));
-      const wait = bubble("bot g-typing", "<span></span><span></span><span></span>");
-      let html = "", err = false;
+      const wait = bubble("bot g-think", 'Thinking<span class="g-dots"><i></i><i></i><i></i></span>');
+      let reply = "", err = "";
       try {
         const r = await fetch(base + "/api/portal/guide-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
         const j = await r.json().catch(() => null);
-        if (j && j.ok && j.reply) html = fmtReply(j.reply);
-        else { err = true; html = esc((j && j.error) || "Không kết nối được trợ lý, bạn thử lại nhé."); }
-      } catch { err = true; html = "Không kết nối được trợ lý, bạn thử lại nhé."; }
-      wait.className = "g-msg bot" + (err ? " err" : "");
-      wait.innerHTML = html;
-      log.scrollTop = log.scrollHeight;
-      busy = false; sendBtn.disabled = false; input.focus();
+        if (j && j.ok && j.reply) reply = String(j.reply);
+        else err = (j && j.error) || "Không kết nối được trợ lý, bạn thử lại nhé.";
+      } catch { err = "Không kết nối được trợ lý, bạn thử lại nhé."; }
+      const finish = () => { busy = false; sendBtn.disabled = false; input.focus(); };
+      if (err) {
+        wait.className = "g-msg bot err"; wait.textContent = err; log.scrollTop = log.scrollHeight; finish();
+      } else {
+        wait.className = "g-msg bot";
+        typeInto(wait, reply, finish);
+      }
     }
     fab.addEventListener("click", () => toggle(panel.hidden));
     root.querySelector(".g-chat-x").addEventListener("click", () => toggle(false));
