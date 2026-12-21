@@ -151,6 +151,8 @@ import {
 } from "./js_backend/event_rewards.js";
 import { EVENT_REWARD_TABLES } from "./js_backend/event_reward_defaults.js";
 import * as admin_ai from "./js_backend/admin_ai_engine.js";
+import { answerGuideQuestion } from "./js_backend/guide_ai.js";
+import { collectRawCounts as collectGuideStatsRaw } from "./js_backend/guide_stats.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
 import { vipProgressVnd } from "./js_backend/first_charge.js";
 import * as portalApi from "./js_backend/portal_api.js";
@@ -176,7 +178,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r779";
+const APP_VERSION = "r780";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6231,6 +6233,10 @@ async function main() {
                 },
               };
             }
+            // Đếm thô trang bị theo tướng của máy chủ NÀY (ẩn danh), cho S1 gộp cả cụm. Chỉ cục bộ, không gọi tiếp máy khác.
+            if (sub === "guide-stats/raw" && req.method === "GET") {
+              return { status: 200, data: { ok: true, raw: collectGuideStatsRaw(conn) } };
+            }
             // ---- ADMIN AI ASSISTANT (/api/admin/ai/*) ----
             if (sub === "ai/internal-keys" && req.method === "GET") {
               if (String(req.headers["x-ai-hub-client"] || "").trim() !== "1") {
@@ -7616,6 +7622,39 @@ async function main() {
             return sendJson(res, { ok: false, error: String(e?.message || e) }, 400);
           } finally {
             reqDb.cleanup();
+          }
+        }
+
+        // Trợ lý AI trang Hướng dẫn (công khai, có giới hạn tốc độ riêng; chỉ trả lời từ guide.json).
+        if (pathLower === "/api/portal/guide-ask") {
+          let gp = {};
+          try { gp = bodyStr ? JSON.parse(bodyStr) : {}; } catch { return sendJson(res, { ok: false, error: "Dữ liệu JSON không hợp lệ!" }, 400); }
+          if (!gp || typeof gp !== "object" || typeof gp.question !== "string") {
+            return sendJson(res, { ok: false, error: "Bạn hãy nhập câu hỏi nhé." }, 400);
+          }
+          const gHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").trim();
+          const gProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+          const gConn = db.getConnection();
+          try {
+            const out = await answerGuideQuestion(gConn, {
+              question: gp.question,
+              ip: reqClientIp,
+              selfOrigin: gHost ? `${gProto}://${gHost}` : "",
+              statsOpts: {
+                // Bỏ máy chủ chính mình theo số S (INU_NODE_ID=vps-sN): tránh S1 tự hỏi lại S1 qua URL khác rồi đếm 2 lần.
+                peers: getPeerClusterServers(gConn, req).filter((pv) => {
+                  const m = /s(\d+)$/i.exec(String(process.env.INU_NODE_ID || ""));
+                  return !(m && Number(m[1]) === Number(pv.serverId));
+                }),
+                adminKey: String(process.env.ADMIN_SECRET || process.env.ADMIN_KEY || "").trim(),
+              },
+            });
+            return sendJson(res, out.data, out.status);
+          } catch (gErr) {
+            console.warn("[GuideAI] error:", gErr?.message || gErr);
+            return sendJson(res, { ok: false, error: "Trợ lý AI đang tạm gián đoạn. Bạn thử lại sau ít phút nhé." }, 502);
+          } finally {
+            gConn.close();
           }
         }
 

@@ -297,6 +297,64 @@
     else bodyEl.innerHTML = '<div class="skeleton"></div>';
   }
 
+  // ---------- Trợ lý AI (bong bóng chat nổi, không chiếm chỗ trang) ----------
+  (function aiChat() {
+    const base = ((window.InuPortal && window.InuPortal.DEFAULT_PRIMARY_API) || "").replace(/\/+$/, "");
+    const SUGGEST = ["Tướng nào mạnh cho người mới?", "Mảnh Kagome lấy ở đâu?", "Thiết Toái Nha là gì, ai dùng hợp?", "Bộ trang bị nào hợp tướng Thủ?", "Thiếu vàng thì làm gì?"];
+    const root = document.createElement("div");
+    root.className = "g-chat";
+    root.innerHTML = `
+      <button type="button" class="g-chat-fab" aria-label="Hỏi trợ lý AI" aria-expanded="false"><span class="g-chat-fab-ico">💬</span><span class="g-chat-fab-txt">Hỏi AI</span></button>
+      <section class="g-chat-panel" hidden role="dialog" aria-label="Trợ lý AI">
+        <header class="g-chat-head"><div><b>Trợ lý AI</b> <span class="badge badge-new">Beta</span><div class="g-chat-sub">Trả lời từ dữ liệu game, có thể chưa chính xác</div></div><button type="button" class="g-chat-x" aria-label="Đóng">×</button></header>
+        <div class="g-chat-log" aria-live="polite"></div>
+        <form class="g-chat-form" autocomplete="off"><input type="text" maxlength="300" placeholder="Hỏi về tướng, trang bị, vật phẩm..."><button type="submit" class="btn btn-sm">Gửi</button></form>
+      </section>`;
+    document.body.appendChild(root);
+    const fab = root.querySelector(".g-chat-fab"), panel = root.querySelector(".g-chat-panel"), log = root.querySelector(".g-chat-log");
+    const input = root.querySelector("input"), sendBtn = root.querySelector(".g-chat-form button");
+    const fmtReply = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+    let busy = false, started = false;
+    const bubble = (cls, html) => { const d = document.createElement("div"); d.className = "g-msg " + cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+    function greet() {
+      bubble("bot", "Chào bạn! Mình trả lời dựa trên dữ liệu tướng, trang bị và vật phẩm trong game. Bạn muốn hỏi gì?");
+      const chips = document.createElement("div");
+      chips.className = "g-chat-chips";
+      chips.innerHTML = SUGGEST.map((q) => `<button type="button" class="g-chat-chip">${esc(q)}</button>`).join("");
+      chips.addEventListener("click", (e) => { const b = e.target.closest(".g-chat-chip"); if (b) { chips.remove(); ask(b.textContent); } });
+      log.appendChild(chips);
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      root.classList.toggle("open", open);
+      fab.setAttribute("aria-expanded", String(open));
+      if (open) { if (!started) { started = true; greet(); } setTimeout(() => input.focus(), 50); }
+    }
+    async function ask(q) {
+      q = String(q || "").trim();
+      if (!q || busy) return;
+      busy = true; sendBtn.disabled = true; input.value = "";
+      log.querySelectorAll(".g-chat-chips").forEach((c) => c.remove());
+      bubble("me", esc(q));
+      const wait = bubble("bot g-typing", "<span></span><span></span><span></span>");
+      let html = "", err = false;
+      try {
+        const r = await fetch(base + "/api/portal/guide-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+        const j = await r.json().catch(() => null);
+        if (j && j.ok && j.reply) html = fmtReply(j.reply);
+        else { err = true; html = esc((j && j.error) || "Không kết nối được trợ lý, bạn thử lại nhé."); }
+      } catch { err = true; html = "Không kết nối được trợ lý, bạn thử lại nhé."; }
+      wait.className = "g-msg bot" + (err ? " err" : "");
+      wait.innerHTML = html;
+      log.scrollTop = log.scrollHeight;
+      busy = false; sendBtn.disabled = false; input.focus();
+    }
+    fab.addEventListener("click", () => toggle(panel.hidden));
+    root.querySelector(".g-chat-x").addEventListener("click", () => toggle(false));
+    root.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
+  })();
+
   window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
   show();
   fetch("/src/portal/data/guide.json?v=20261221r779")

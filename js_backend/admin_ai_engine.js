@@ -43,6 +43,8 @@ export const AI_MODEL_PRESETS = {
     "gemini-3.6-flash",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-4-helium",
   ],
   openrouter: [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -2325,6 +2327,87 @@ export async function runAdminAiChat(conn, payload = {}, runtimeCtx = {}) {
 
   const error = "Trợ lý AI đang tạm gián đoạn. Bạn thử lại sau ít phút nhé.";
   return { ...response(error), ok: false, error };
+}
+
+// Hỏi đáp công khai (trang Hướng dẫn): 1 lượt, KHÔNG dùng công cụ ghi/đọc DB. Dùng chung khóa, thứ tự nhà cung cấp, danh sách model
+// và cơ chế nghỉ-khi-lỗi với Trợ lý AI admin. Trả về { ok, reply, provider, model } hoặc { ok:false, error }.
+export async function runGuideAiCompletion(conn, { systemPrompt, userText, maxTokens = 700 } = {}, runtimeCtx = {}) {
+  const deadline = performance.now() + 30000;
+  const errors = [];
+  try {
+    const baseCfg = loadRawAiConfig(conn);
+    const hubData = await withinChatDeadline(deadline, () =>
+      fetchHubBundleIfNeeded(baseCfg, { selfOrigin: runtimeCtx.selfOrigin || "" })
+    );
+    const rawCfg = mergeWithHubDefaults(baseCfg, hubData);
+    const keys = resolveEffectiveKeys(rawCfg, hubData);
+    const order = buildProviderOrder(rawCfg.providerMode, keys);
+    if (!order.length) return { ok: false, error: "Trợ lý AI chưa được cấu hình.", code: "NO_KEY" };
+    const temperature = Math.min(0.4, rawCfg.temperature ?? 0.3);
+    const fetchChat = makeChatFetcher(deadline);
+    for (const [key, until] of [...modelCooldowns, ...modelNotFoundCooldowns]) {
+      if (until <= performance.now()) { modelCooldowns.delete(key); modelNotFoundCooldowns.delete(key); }
+    }
+    for (const provider of order) {
+      const gemini = provider === "gemini";
+      const apiKey = gemini ? keys.geminiKey : keys.openrouterKey;
+      const models = new Set([gemini ? rawCfg.geminiModel : rawCfg.openrouterModel, ...AI_MODEL_PRESETS[provider]]);
+      for (const model of models) {
+        remainingChatTime(deadline);
+        const cooldownKey = `${provider}:${model}`;
+        if (modelNotFoundCooldowns.get(cooldownKey) > performance.now() || modelCooldowns.get(cooldownKey) > performance.now()) continue;
+        try {
+          let reply = "";
+          if (gemini) {
+            const data = await fetchChat(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: systemPrompt }] },
+                  contents: [{ role: "user", parts: [{ text: userText }] }],
+                  generationConfig: { temperature, maxOutputTokens: maxTokens },
+                }),
+              }
+            );
+            const parts = data?.candidates?.[0]?.content?.parts;
+            reply = (Array.isArray(parts) ? parts : []).filter((x) => x?.thought !== true && typeof x?.text === "string").map((x) => x.text).join("\n").trim();
+          } else {
+            const data = await fetchChat("https://openrouter.ai/api/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`,
+                "HTTP-Referer": "https://play.khuyendaxoa.com/huong-dan/",
+                "X-Title": "InuYasha Guide",
+              },
+              body: JSON.stringify({
+                model,
+                messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userText }],
+                temperature,
+                max_tokens: maxTokens,
+              }),
+            });
+            reply = String(data?.choices?.[0]?.message?.content || "").trim();
+          }
+          if (!reply) throw Object.assign(new Error("EMPTY_REPLY"), { code: "MODEL_REPLY" });
+          return { ok: true, reply, provider, model };
+        } catch (err) {
+          const detail = String(err?.message || err).split(apiKey).join("[đã ẩn khóa]");
+          errors.push({ provider, model, status: err?.status, error: detail.slice(0, 160) });
+          if (err?.status === 404) modelNotFoundCooldowns.set(cooldownKey, performance.now() + MODEL_NOT_FOUND_COOLDOWN_MS);
+          else modelCooldowns.set(cooldownKey, performance.now() + MODEL_COOLDOWN_MS);
+          if (err?.code === "CHAT_DEADLINE" || deadline <= performance.now()) {
+            return { ok: false, error: "Trợ lý AI trả lời quá lâu, bạn thử lại nhé.", errors };
+          }
+        }
+      }
+    }
+  } catch (err) {
+    errors.push({ error: String(err?.message || err).slice(0, 160) });
+  }
+  return { ok: false, error: "Trợ lý AI đang tạm gián đoạn. Bạn thử lại sau ít phút nhé.", errors };
 }
 
 export async function testAiConnections(conn, opts = {}) {
