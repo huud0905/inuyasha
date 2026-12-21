@@ -176,7 +176,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r763";
+const APP_VERSION = "r764";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1365,6 +1365,10 @@ async function main() {
           onLost: (reason) => {
             console.error(`[NodeLease] Lease lost (${reason}) — exiting immediately without flushing to protect data.`);
             process.exit(1);
+          },
+          onHandoff: () => {
+            console.log("[NodeLease] Higher-priority node requested the lease — flushing, releasing and restarting as standby.");
+            void gracefulShutdown("LEASE_HANDOFF");
           },
         });
         let leaseRes = { held: false };

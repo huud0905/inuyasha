@@ -29,6 +29,7 @@ export function createNodeLease(opts = {}) {
     leaseKey = "game-server",
     log = console,
     onLost = (reason) => {},
+    onHandoff = (info) => {},
     nowMs = () => Date.now(),
   } = opts;
 
@@ -40,6 +41,8 @@ export function createNodeLease(opts = {}) {
   let lastHolder = "";
   let lastEpoch = 0;
   let lastExpiresInSec = 0;
+  let lastHolderPriority = 0;
+  let handoffCalled = false;
 
   /** Initializes table node_lease in a separate DDL execution batch. */
   async function init() {
@@ -52,6 +55,16 @@ export function createNodeLease(opts = {}) {
       priority INTEGER NOT NULL DEFAULT 1
     )`;
     await turso.executeBatch([{ sql, params: [] }]);
+    // Handoff request columns (added lazily; ignore 'duplicate column' on later boots).
+    for (const col of ["want_holder TEXT", "want_priority INTEGER", "want_at INTEGER"]) {
+      try {
+        await turso.executeBatch([{ sql: `ALTER TABLE node_lease ADD COLUMN ${col}`, params: [] }]);
+      } catch (err) {
+        if (!/duplicate column/i.test(String(err?.message || ""))) {
+          log.error?.(`[NodeLease] add column ${col}: ${err.message}`);
+        }
+      }
+    }
   }
 
   /** Attempts to acquire or renew the leader lease atomically. */
@@ -64,13 +77,16 @@ ON CONFLICT(lease_key) DO UPDATE SET
   epoch = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.epoch ELSE node_lease.epoch + 1 END,
   acquired_at = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.acquired_at ELSE excluded.acquired_at END,
   expires_at = excluded.expires_at,
-  priority = excluded.priority
+  priority = excluded.priority,
+  want_holder = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_holder ELSE NULL END,
+  want_priority = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_priority ELSE NULL END,
+  want_at = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_at ELSE NULL END
 WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(strftime('%s','now') AS INTEGER)`,
       params: [leaseKey, nodeId, ttlSec, priority, graceSec],
     };
 
     const selectStmt = {
-      sql: `SELECT holder, epoch, expires_at, (CAST(strftime('%s','now') AS INTEGER)) AS now_s FROM node_lease WHERE lease_key = ?`,
+      sql: `SELECT holder, epoch, expires_at, priority AS holder_priority, want_holder, want_priority, want_at, (CAST(strftime('%s','now') AS INTEGER)) AS now_s FROM node_lease WHERE lease_key = ?`,
       params: [leaseKey],
     };
 
@@ -86,6 +102,14 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
     const expiresAt = Number(row.expires_at);
     const nowS = Number(row.now_s);
     const expiresInSec = expiresAt - nowS;
+    lastHolderPriority = Number(row.holder_priority) || 0;
+    // A higher-priority node (lower number) asked for the lease within the last 60 s.
+    const handoffRequested = Boolean(
+      holder === nodeId &&
+      row.want_holder && String(row.want_holder) !== nodeId &&
+      Number(row.want_priority) < priority &&
+      row.want_at != null && nowS - Number(row.want_at) < 60
+    );
     const held = holder === nodeId;
 
     lastHeld = held;
@@ -98,7 +122,22 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
       lostCalled = false;
     }
 
-    return { held, holder, epoch, expiresInSec };
+    return { held, holder, epoch, expiresInSec, handoffRequested };
+  }
+
+  /** Standby node with better priority asks the current lower-priority holder to hand over. */
+  async function requestHandoff() {
+    try {
+      await turso.executeBatch([{
+        sql: `UPDATE node_lease SET want_holder = ?, want_priority = ?, want_at = CAST(strftime('%s','now') AS INTEGER)
+WHERE lease_key = ? AND holder <> ? AND priority > ?`,
+        params: [nodeId, priority, leaseKey, nodeId, priority],
+      }]);
+      return true;
+    } catch (err) {
+      log.error?.(`[NodeLease] requestHandoff error: ${err.message}`);
+      return false;
+    }
   }
 
   /** Releases the lease and stops heartbeat. */
@@ -139,6 +178,11 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
             lostCalled = true;
             onLost(`taken-by:${res.holder}`);
           }
+        } else if (res.handoffRequested && !handoffCalled) {
+          handoffCalled = true;
+          stop();
+          log.log?.("[NodeLease] Handoff requested by a higher-priority node.");
+          onHandoff({ reason: "handoff-requested" });
         }
       } catch (err) {
         log.error?.(`[NodeLease] heartbeat error: ${err.message}`, err);
@@ -187,6 +231,7 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
           startHeartbeat();
           return res;
         }
+        if (lastHolderPriority > priority) await requestHandoff();
         onStandby?.(snapshot());
       } catch (err) {
         log.error?.(`[NodeLease] acquireBlocking error: ${err.message}`, err);
