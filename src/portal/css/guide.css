@@ -29,3 +29,6 @@
 .g-shop-item small{font-size:.66rem;line-height:1.2;word-break:break-word}
 .g-cell-item{min-width:180px;vertical-align:middle!important}
 .g-cell-in{display:flex;gap:10px;align-items:center}
+.g-tier{margin-top:18px}
+.g-tier-h{margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.12);font-size:1.05rem}
+.g-tier-slot h5{margin:10px 0 6px;font-size:.85rem;opacity:.75;text-transform:uppercase;letter-spacing:.04em}

@@ -173,13 +173,21 @@
           <select id="g-s-slot"><option value="">Mọi loại</option>${["Vũ khí", "Mũ", "Áo", "Trang sức"].map((v) => `<option value="${v}">${v}</option>`).join("")}</select>
           <select id="g-s-color"><option value="0">Mọi màu</option>${[8, 7, 6, 5, 4, 3, 2, 1].map((c) => `<option value="${c}">${esc(colorName(c))}</option>`).join("")}</select>
         </div>
-        <div id="g-s-list" class="guide-grid"></div>
+        <div id="g-s-list"></div>
       </div>`;
     const sq = document.getElementById("g-s-q"), ss = document.getElementById("g-s-slot"), sc = document.getElementById("g-s-color");
     function renderSingles() {
       const key = norm(sq.value);
       const list = (data.singles || []).filter((x) => (!key || norm(x.name).includes(key)) && (!ss.value || x.slot === ss.value) && (sc.value === "0" || x.color === Number(sc.value)));
-      document.getElementById("g-s-list").innerHTML = list.map(singleCard).join("") || '<div class="empty-state">Không có trang bị phù hợp.</div>';
+      // Gom theo màu (Đỏ 8★ → Trắng), trong mỗi màu chia theo loại trang bị.
+      const slots = ["Vũ khí", "Mũ", "Áo", "Trang sức"];
+      document.getElementById("g-s-list").innerHTML = [8, 7, 6, 5, 4, 3, 2, 1].map((c) => {
+        const inColor = list.filter((x) => x.color === c);
+        if (!inColor.length) return "";
+        const bySlot = slots.map((sl) => [sl, inColor.filter((x) => x.slot === sl)]).filter(([, l]) => l.length);
+        return `<div class="g-tier"><h3 class="g-tier-h gc-${c}">${esc(colorName(c))} <small>(${inColor.length} món)</small></h3>` +
+          bySlot.map(([sl, l]) => `<div class="g-tier-slot"><h5>${esc(sl)}</h5><div class="guide-grid">${l.map(singleCard).join("")}</div></div>`).join("") + `</div>`;
+      }).join("") || '<div class="empty-state">Không có trang bị phù hợp.</div>';
     }
     [sq, ss, sc].forEach((el) => el.addEventListener("input", renderSingles));
     renderSingles();
