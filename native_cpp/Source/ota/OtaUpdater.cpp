@@ -482,7 +482,8 @@ bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
             if (cancelled.load()) {
                 return false;
             }
-            if (mirrorOk && mirrorResp.succeeded && mirrorResp.statusCode < 500) {
+            // 304 = nothing changed; "succeeded" only covers 200-299.
+            if (mirrorOk && (mirrorResp.statusCode == 304 || (mirrorResp.succeeded && mirrorResp.statusCode < 500))) {
                 outResp = std::move(mirrorResp);
                 return true;
             }

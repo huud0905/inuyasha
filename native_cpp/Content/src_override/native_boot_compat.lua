@@ -970,6 +970,19 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                 if type(_G.InuOta) == "table" then
                     local otaFn = _G.InuOta.checkAndUpdate or _G.InuOta.checkAndUpdateAsync
                     if type(otaFn) == "function" then
+                        -- App cài đang coi câu trả lời 304 của trang dự phòng là lỗi. Bỏ mã ETag đã lưu để trang gửi đủ danh sách.
+                        local okRun, running = pcall(_G.InuOta.isRunning)
+                        if not (okRun and running) then
+                            local overlayPrefix, fu = resolveOverlayDir()
+                            if overlayPrefix ~= "" then
+                                local etagPath = overlayPrefix .. "ota_manifest.etag"
+                                if fu and type(fu.removeFile) == "function" then
+                                    pcall(fu.removeFile, fu, etagPath)
+                                elseif type(os.remove) == "function" then
+                                    pcall(os.remove, etagPath)
+                                end
+                            end
+                        end
                         pcall(otaFn)
                     end
                 end
