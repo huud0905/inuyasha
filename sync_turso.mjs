@@ -298,6 +298,8 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
 
       const effectiveLazy = opts.snapshotStore?.getRuntimeConfig?.().lazyMode !== false;
       const bootHotLimit = Math.max(20, Math.trunc(Number(opts.snapshotStore?.getRuntimeConfig?.().bootHotLimit) || 200));
+      // Giới hạn tải toàn bộ snapshot dựa theo trần RAM cấu hình
+      const loadAllLimit = Math.max(bootHotLimit, Math.trunc(Number(opts.snapshotStore?.getRuntimeConfig?.().maxRamPlayers) || 0));
 
       // Safety: safely hydrate any legacy players on Turso WITHOUT a snapshot row yet,
       // one player at a time with keyset pagination + SAVEPOINT so a large pre-stack player
@@ -365,7 +367,7 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
       // 2. Hydrate hot snapshots (Top FAP for BXH/Arena + Most Recently Active) capped at bootHotLimit
       const hotRows = [];
       const seenHot = new Set();
-      if (!effectiveLazy || totalSnapCount <= bootHotLimit) {
+      if (!effectiveLazy || totalSnapCount <= loadAllLimit) {
         let snapLastRowId = 0;
         const snapPageSize = 100;
         while (true) {

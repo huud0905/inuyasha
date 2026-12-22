@@ -23,6 +23,7 @@ export const STAFF_TABS = {
   charges: { label: "Đối Soát Nạp & VIP" },
   "audit-backup": { label: "Nhật Ký & Backup (chỉ xem / xuất)" },
   "acc-history": { label: "Lịch sử acc" },
+  "error-log": { label: "Nhật ký lỗi" },
   "db-inspector": { label: "Soi Database" },
 };
 
@@ -46,6 +47,7 @@ const TAB_ROUTES = {
   charges: [["GET", "charges"], ["POST", "charges/reconcile"], ["POST", "charges/revoke"], ["POST", "charges/month-cards"], ["POST", "charges/delete"]],
   "audit-backup": [["GET", "audit"], ["GET", "backup/export"], ["GET", "qa-accounts"]],
   "acc-history": [["GET", "history"], ["GET", "resource-ledger"], ["GET", "refund-ledger"], ["GET", "access-log"], ["GET", "linked-accounts"]],
+  "error-log": [["GET", "error-log"], ["POST", "error-log/seen"]],
   "db-inspector": [["GET", "db-inspector"]],
 };
 

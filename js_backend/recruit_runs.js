@@ -1,6 +1,7 @@
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as apk_config_engine from "./apk_config_engine.js";
+import { recordError } from "./error_log.js";
 
 const REGISTRY_FEATURE = "timed_recruit_runs";
 const ENUM_IDS = [81, 82, 83, 84, 85, 86];
@@ -193,7 +194,10 @@ export function settleRun(conn, sid, enumId, now) {
     const credit = mp.safeInt(raw.Credit, 0);
     if (credit <= 0) continue;
     if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
-    if (!mp.getPlayerRow(conn, pid)) continue;
+    if (!mp.getPlayerRow(conn, pid)) {
+      recordError({ kind: "sot_thuong", playerId: pid, source: "Top Chiêu Mộ", message: "Không tìm thấy người chơi khi phát thưởng", detail: { diem: credit, dot: eid } });
+      continue;
+    }
     const reachedAt =
       raw.ReachedAt == null
         ? Number.MAX_SAFE_INTEGER
@@ -262,6 +266,47 @@ export function settleRun(conn, sid, enumId, now) {
   }
 
   return { delivered };
+}
+
+export function hasDueRecruitRuns(conn, now) {
+  const nowSec = normalizeNow(now);
+  try {
+    const rows = conn.execute("SELECT DISTINCT server_id FROM players").fetchall();
+    const sids = [];
+    const seenSid = new Set();
+    for (const r of rows) {
+      const sid = mp.safeInt(r?.server_id, 0);
+      if (sid > 0 && !seenSid.has(sid)) {
+        seenSid.add(sid);
+        sids.push(sid);
+      }
+    }
+    for (const sid of sids) {
+      let activeEnumIds = new Set();
+      try {
+        const activeItems = getActiveRecruitItems(conn, sid, nowSec);
+        for (const it of activeItems) {
+          const eid = itemEnumId(it);
+          if (eid >= 81 && eid <= 86) activeEnumIds.add(eid);
+        }
+      } catch (err) {
+        continue;
+      }
+      const reg = loadRegistry(conn, sid);
+      for (const [eidStr, run] of Object.entries(reg.runs)) {
+        const eid = mp.safeInt(eidStr, 0);
+        if (!run || eid < 81 || eid > 86) continue;
+        if (activeEnumIds.has(eid)) continue;
+        const runEnd = mp.safeInt(run.end, 0);
+        if (nowSec > runEnd + SETTLE_GRACE_SEC) {
+          return true;
+        }
+      }
+    }
+  } catch (error) {
+    return false;
+  }
+  return false;
 }
 
 export function settleDueRuns(conn, now) {

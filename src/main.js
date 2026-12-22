@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261202r186';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261210r730';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r791';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r791';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
 import './cocos_shim/CocosCoreShim.js?v=20261210r460';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
@@ -21,6 +21,61 @@ import {
   syncActiveSpines,
   tickActiveSpines,
 } from './cocos_shim/SpineRenderer.js?v=20261208r396';
+
+globalThis.__INU_REPORT_ERROR__ = (() => {
+  if (typeof window === 'undefined') return () => {};
+  let sentCount = 0;
+  const seen = new Set();
+  const queue = [];
+  let timer = null;
+
+  const flush = () => {
+    if (queue.length === 0) return;
+    const errors = queue.splice(0, 5);
+    const apiBase = String(window.__INU_API_BASE__ || "").replace(/\/+$/, "");
+    const version = window.__INU_APP_VERSION__ || "";
+    const playerId = String(globalThis.__INU_ACTIVE_PLAYER_ID__ || "");
+    fetch(`${apiBase}/api/client-error`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ playerId, version, errors }),
+      keepalive: true
+    }).catch(() => {});
+    if (queue.length > 0 && !timer) {
+      timer = setTimeout(() => { timer = null; flush(); }, 3000);
+    }
+  };
+
+  return (kind, err) => {
+    try {
+      if (sentCount >= 20) return;
+      const msg = err?.stack || String(err || '');
+      let text = `[${kind}] `;
+      if (err?.stack) {
+        const lines = err.stack.split('\n');
+        text += (lines[0] || msg) + '\n' + lines.slice(1, 4).join('\n');
+      } else {
+        text += msg;
+      }
+      text = text.slice(0, 600);
+      if (!text.trim()) return;
+      if (/Failed to fetch|NetworkError|Load failed|AbortError|ResizeObserver|Script error\.?$/i.test(text)) return;
+
+      const key = text.slice(0, 160);
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      sentCount++;
+      queue.push(text);
+      if (!timer) {
+        timer = setTimeout(() => {
+          timer = null;
+          flush();
+        }, 3000);
+      }
+    } catch {}
+  };
+})();
 
 const IS_IOS_WEBKIT =
   typeof navigator !== 'undefined' &&
@@ -702,6 +757,40 @@ function spawnOneParticle(state, cfg) {
 }
 
 function tickActiveParticles(dt, stage) {
+  try {
+    tickActiveParticlesUnsafe(dt, stage);
+  } catch (err) {
+    for (const state of activeParticleSystems) {
+      try {
+        const disp = state.display;
+        const lay = state.layer;
+        const tex = state.texture;
+        const baseTex = tex?.baseTexture;
+        const deadDisp = !disp || disp.destroyed;
+        const deadLay = !lay || lay.destroyed;
+        const deadTex = !tex || tex.destroyed || !baseTex || baseTex.destroyed;
+        let deadSprite = false;
+        if (state.particles) {
+          for (const p of state.particles) {
+            const spr = p?.sprite;
+            if (spr && (spr.destroyed || !spr.transform)) {
+              deadSprite = true;
+              break;
+            }
+          }
+        }
+        if (deadDisp || deadLay || deadTex || deadSprite) {
+          activeParticleSystems.delete(state);
+        }
+      } catch {
+        activeParticleSystems.delete(state);
+      }
+    }
+    globalThis.__INU_REPORT_ERROR__?.("particle", err);
+  }
+}
+
+function tickActiveParticlesUnsafe(dt, stage) {
   if (!dt || dt <= 0 || activeParticleSystems.size === 0) return;
   const safeDt = Math.min(0.05, dt);
   const vfxMode = globalThis.__INU_VFX_MODE__ || 'full';
@@ -759,7 +848,7 @@ function tickActiveParticles(dt, stage) {
     const gx = Number(cfg.gravity?.x) || 0;
     const gy = -(Number(cfg.gravity?.y) || 0);
     const isRadiusMode = Number(cfg.emitterMode) === 1;
-    const texW = Math.max(1, state.texture?.width || 32);
+    const texW = Math.max(1, state.texture?.orig?.width || state.texture?.baseTexture?.width || 32);
 
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -4222,7 +4311,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r790';
+  const BUILT_CLIENT_VERSION = 'r791';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -4695,7 +4784,12 @@ async function start() {
     return String(globalThis.__INU_APP_VERSION__ || clientBuildVer || '');
   };
 
-  const network = new NetworkHook({ onError: (err) => console.error('[NetworkHook]', err) });
+  const network = new NetworkHook({
+    onError: (err) => {
+      console.error('[NetworkHook]', err);
+      globalThis.__INU_REPORT_ERROR__?.('network-callback', err);
+    },
+  });
   network.install(vm);
 
   window.inuRuntime = {
@@ -5421,6 +5515,7 @@ async function start() {
       } catch (e) {
         if (!loggedRenderError) {
           loggedRenderError = true;
+          globalThis.__INU_REPORT_ERROR__?.("render", e);
           console.warn('[RenderSceneGraph]', e);
         }
       } finally {
@@ -5820,6 +5915,7 @@ async function start() {
       } catch (e) {
         if (!loggedRenderError) {
           loggedRenderError = true;
+          globalThis.__INU_REPORT_ERROR__?.("render", e);
           console.warn('[RenderSceneGraph]', e);
         }
       }
@@ -5829,6 +5925,7 @@ async function start() {
 }
 
 window.addEventListener('error', (event) => {
+  globalThis.__INU_REPORT_ERROR__?.("error", event.error || event.message);
   if (!gameBooted) {
     showError(event.error);
   } else {
@@ -5837,6 +5934,7 @@ window.addEventListener('error', (event) => {
 });
 
 window.addEventListener('unhandledrejection', (event) => {
+  globalThis.__INU_REPORT_ERROR__?.("rejection", event.reason || event.message);
   event.preventDefault();
   if (!gameBooted) {
     showError(event.reason);

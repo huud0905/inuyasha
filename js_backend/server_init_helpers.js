@@ -2031,7 +2031,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     VipEXP: vipProgressVnd(chargeState, vip),
     PVPInterLv: 0,
     IfDisableSendMsg: false,
-    RedBagFund: 0,
+    RedBagFund: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.RedBagFund ?? 0))),
     Contribution: 0,
     GDDHCoin: unlimitedVal,
     BossCoin: unlimitedVal,

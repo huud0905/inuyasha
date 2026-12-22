@@ -537,8 +537,16 @@ function _groups(resources) {
   const grouped = {};
   for (const resource of resources) {
     const entry = { ...resource };
-    const rts = _int(entry.ResourceTypeSub, 0);
     const mid = _int(entry.ModelId ?? entry.GoodsModelId ?? entry.EquipModelId ?? entry.TreasureModelId ?? entry.HeroModelId, 0);
+    let rts = _int(entry.ResourceTypeSub, 0);
+    if (rts === 0 && mid >= 10000000 && mid <= 99999999) {
+      // Suy ra ResourceTypeSub từ modelId 8 chữ số khi bị thiếu hoặc bằng 0
+      const derived = Math.floor(mid / 10000);
+      if (derived === 1201 || (derived >= 1301 && derived <= 1304) || derived === 1401 || derived === 1402) {
+        rts = derived;
+        entry.ResourceTypeSub = derived;
+      }
+    }
     let kind;
     if (rts === 1201 || (entry.HeroModelId !== undefined && rts === 0)) {
       kind = "Hero";

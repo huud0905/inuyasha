@@ -122,6 +122,17 @@ function _group_resources(resources) {
     }
     entry.Count = count;
     entry.Num = count;
+    if (!Number(entry.ResourceTypeSub)) {
+      const rawMid = entry.ModelId ?? entry.EquipModelId ?? entry.TreasureModelId ?? entry.HeroModelId ?? 0;
+      const mid = Number.isFinite(Number(rawMid)) ? Math.trunc(Number(rawMid)) : 0;
+      if (mid >= 10000000 && mid <= 99999999) {
+        // Suy ra ResourceTypeSub từ modelId 8 chữ số khi bị thiếu hoặc bằng 0
+        const derived = Math.floor(mid / 10000);
+        if (derived === 1201 || (derived >= 1301 && derived <= 1304) || derived === 1401 || derived === 1402) {
+          entry.ResourceTypeSub = derived;
+        }
+      }
+    }
     const resource_type = entry.ResourceTypeSub;
     let category;
     if (resource_type === 1201) {

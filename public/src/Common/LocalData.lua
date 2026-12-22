@@ -1051,6 +1051,10 @@ function LocalData:insertNoneDataToTable(aData, debugInfoLv)
     require("Data.NetworkResData")
     local playerInfo = NetworkResData:getPlayerInfo()
     local serverNeedLv = playerInfo and playerInfo.AppErrorLevel or DebugInfoLv.lv1 -- 默认为最重要等级
+    -- Máy chủ của mình luôn cần lỗi mức 1. Không nâng AppErrorLevel ở máy chủ: > 0 sẽ bật CrashInfoMgr gửi dữ liệu ra bên thứ ba.
+    if (tonumber(serverNeedLv) or 0) < DebugInfoLv.lv1 then
+        serverNeedLv = DebugInfoLv.lv1
+    end
     if serverNeedLv < debugInfoLv then -- 如果传入的信息等级比服务器需要的等级大，则抛弃
         return
     end
@@ -1069,7 +1073,7 @@ function LocalData:insertNoneDataToTable(aData, debugInfoLv)
         end
     end
 
-    if not foundSame then
+    if not foundSame and #self.mAllNoneResData < 200 then
         table.insert(self.mNoneResData, aData)
         table.insert(self.mAllNoneResData, aData)
     end

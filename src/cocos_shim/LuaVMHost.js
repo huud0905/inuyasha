@@ -14,6 +14,8 @@ import { LuaBridge } from './LuaBridge.js?v=20261202r166';
 // --- ANTI-SPAM / LOGGING CONTROLS ---
 let logCount = 0;
 const MAX_LOGS = 200;
+// Regex nhận diện lỗi Lua cần báo cáo ra ngoài
+const LUA_ERROR_REPORT_RE = /\[SCENE\].*error|\[LUA ERROR\]|attempt to (index|call|compare|perform|concatenate)|stack traceback/i;
 
 function shouldSuppressLog(message, isError = false) {
   const str = String(message || '');
@@ -1221,6 +1223,9 @@ export class LuaVMHost extends LuaBridge {
   constructor({ log = (...args) => {
     const msg = args.map(a => String(a)).join(' ');
     const isErr = /error|exception|nil value|attempt to|message:|traceback|lua runtime error/i.test(msg);
+    if (isErr && LUA_ERROR_REPORT_RE.test(msg)) {
+      try { globalThis.__INU_REPORT_ERROR__?.('lua', msg); } catch {}
+    }
     if (!shouldSuppressLog(msg, isErr)) {
       console.log(...args);
     }
@@ -1243,6 +1248,9 @@ export class LuaVMHost extends LuaBridge {
     super({ readText, log: (...args) => {
       const msg = args.map(a => String(a)).join(' ');
       const isErr = /error|exception|nil value|attempt to|message:|traceback|lua runtime error/i.test(msg);
+      if (isErr && LUA_ERROR_REPORT_RE.test(msg)) {
+        try { globalThis.__INU_REPORT_ERROR__?.('lua', msg); } catch {}
+      }
       if (!shouldSuppressLog(msg, isErr)) {
         console.log(...args);
       }

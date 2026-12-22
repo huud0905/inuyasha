@@ -50,6 +50,7 @@ import { migrateDbIdsToCleanNumeric, migratePlayerIdsToServer15Digit } from "./j
 import {
   handleRpcRequest,
   extractPlayerLoginCandidates,
+  ensureStoryJudgeForClaim,
 } from "./js_backend/server_core.js";
 import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
@@ -59,7 +60,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
-import { settleDueGddhRewards } from "./js_backend/gddh_rewards.js";
+import { settleDueGddhRewards, isGddhSettleDue } from "./js_backend/gddh_rewards.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
 import * as giftValues from "./js_backend/gift_values.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
@@ -67,6 +68,7 @@ import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as playerHistory from "./js_backend/player_history.js";
 import * as accessLog from "./js_backend/access_log.js";
+import * as errorLog from "./js_backend/error_log.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
@@ -179,7 +181,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r790";
+const APP_VERSION = "r791";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1433,6 +1435,63 @@ async function main() {
       try { socket.destroy(); } catch {}
     }
   }
+
+  globalThis.__INU_REDBAG_BROADCAST__ = (info) => {
+    try {
+      const bagId = info.bagId;
+      const channel = info.channel;
+      const guildId = info.guildId || "";
+      const playerId = info.playerId || "";
+      const playerName = String(info.playerName || "").replace(/[{}]/g, "");
+      const serverId = info.serverId || "";
+      const amount = info.amount || 0;
+      const count = info.count || 0;
+
+      const innerMsg = JSON.stringify({
+        Type: channel === 2 ? 3 : 1,
+        Name: playerName,
+        Quality: 5,
+        Vip: 0,
+        PVPInterLv: 0,
+        RedBagId: bagId,
+        Message: "{lt_11.png}",
+      });
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const msgData = normalizeChatMsgData({
+        ChannelType: 0,
+        Message: innerMsg,
+        FromId: playerId,
+        FromName: playerName,
+        UnionId: channel === 2 ? guildId : "",
+        Lv: 1,
+        Vip: 0,
+        Time: nowSec,
+      });
+      msgData.ChannelType = 0;
+
+      const envelopeBuf = wsEncodeTextFrame(
+        JSON.stringify({ Code: 0, CommandType: 3, Data: msgData })
+      );
+
+      for (const [sock, targetMeta] of chatClients.entries()) {
+        if (!targetMeta || !targetMeta.authenticated) continue;
+        if (channel === 2) {
+          if (!targetMeta.unionId || targetMeta.unionId !== guildId) continue;
+        }
+        try {
+          sock.write(envelopeBuf);
+        } catch {
+          chatClients.delete(sock);
+          try {
+            sock.destroy();
+          } catch {}
+        }
+      }
+    } catch (err) {
+      console.warn("[RedBagBroadcast] Error:", err);
+    }
+  };
 
   function broadcastLiveUpdate(conn, reason = "update") {
     admin_engine.bumpLiveSyncVersion();
@@ -2975,8 +3034,10 @@ async function main() {
         : `http://127.0.0.1:${opts.port}`
       : `http://${bindHost}:${opts.port}`;
 
+  const clientErrorHits = new Map(); // giới hạn tốc độ /api/client-error theo IP
+  const _settleDeferrals = new Map();
   const recent500s = [];
-  function record500(rpcTag, errMsg, stackStr) {
+  function record500(rpcTag, errMsg, stackStr, playerId = "") {
     recent500s.push({
       at: new Date().toISOString(),
       rpc: String(rpcTag || ""),
@@ -2984,6 +3045,13 @@ async function main() {
       stack: String(stackStr || "").split("\n").slice(0, 3).join(" | ").slice(0, 260),
     });
     if (recent500s.length > 15) recent500s.shift();
+    errorLog.recordError({
+      kind: "may_chu",
+      playerId: String(playerId || ""),
+      source: String(rpcTag || ""),
+      message: String(errMsg || ""),
+      detail: { stack: String(stackStr || "").split("\n").slice(0, 5).join(" | ") }
+    });
   }
 
   // ---- Lightweight Runtime Metrics (CPU %, RAM %, Event Loop Lag, Turso Sync) ----
@@ -3201,6 +3269,7 @@ async function main() {
     playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }).catch(() => {});
     try { accessLog.sweepSessions(); } catch {}
     accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
+    errorLog.flushErrorLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
   }, 30_000);
   playerHistoryFlushTimer.unref?.();
   // Ghi tiến độ Cấp/Lực Chiến theo ngày cho biểu đồ trang chủ (10 phút/lần, chạy lần đầu sau 90s)
@@ -3214,6 +3283,47 @@ async function main() {
   setTimeout(runProgressSample, 90_000).unref?.();
   if (typeof tursoUsageCkptTimer.unref === "function") tursoUsageCkptTimer.unref();
 
+  async function ensureAllPlayersForSettlement(label) {
+    if (!turso || !snapshotStore || !snapshotStore.isEnabled()) return true;
+    try {
+      const r = await snapshotStore.ensureAllPlayersLoaded();
+      if (r.ok) {
+        if (r.loaded > 0) console.log(`[Settle] ${label}: đã nạp thêm ${r.loaded}/${r.total} người chơi trước khi phát thưởng`);
+        _settleDeferrals.set(label, 0);
+        return true;
+      }
+      const fails = (_settleDeferrals.get(label) || 0) + 1;
+      _settleDeferrals.set(label, fails);
+      console.warn(`[Settle] ${label} không nạp đủ người chơi (lần ${fails}):`, r.error || "unknown");
+      errorLog.recordError({ kind: "sot_thuong", source: label, message: "Chưa nạp đủ người chơi, hoãn phát thưởng", detail: { tong: r.total, loi: r.error || "", thieu: r.failed.slice(0, 20) } });
+      if (fails <= 5) return false;
+      return true;
+    } catch (err) {
+      const fails = (_settleDeferrals.get(label) || 0) + 1;
+      _settleDeferrals.set(label, fails);
+      console.warn(`[Settle] ${label} lỗi nạp người chơi (lần ${fails}):`, err?.message || err);
+      errorLog.recordError({ kind: "sot_thuong", source: label, message: "Chưa nạp đủ người chơi, ngoại lệ", detail: { loi: err?.message || String(err) } });
+      if (fails <= 5) return false;
+      return true;
+    }
+  }
+
+  function hasExpiredRankEvent(conn) {
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const events = admin_engine.getAdminEvents(conn) || [];
+      return events.some(ev => {
+        if (!ev || !ev.enabled) return false;
+        const sub = Number(ev.moduleSub);
+        if (sub !== 4421 && sub !== 4422) return false;
+        const endSec = admin_engine.parseDateTimeToSec(ev.endDate);
+        return endSec > 0 && endSec < nowSec;
+      });
+    } catch {
+      return false;
+    }
+  }
+
   let _expiredEventsPruneInFlight = false;
   const _expiredEventsPruneTimer = setInterval(async () => {
     if (_expiredEventsPruneInFlight || shuttingDown || resetting) return;
@@ -3222,6 +3332,7 @@ async function main() {
     const reqDb = makeRequestDb(db.getConnection());
     try {
       const conn = reqDb.conn;
+      if (hasExpiredRankEvent(conn) && !(await ensureAllPlayersForSettlement("Đua Top sự kiện"))) return;
       const pruned = admin_engine.pruneExpiredAdminEvents(conn, undefined, settleTimedRankEventHook);
       if (pruned.removed > 0) {
         await reqDb.flushWritesFast();
@@ -3245,6 +3356,9 @@ async function main() {
     try {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || recruitRuns.hasDueRecruitRuns(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
+      if (shuttingDown || resetting) return;
       toprank.settleDueTopRankCampaigns(conn);
       try {
         settleDueGddhRewards(conn, Math.floor(Date.now() / 1000));
@@ -5135,6 +5249,81 @@ async function main() {
                 data: { ok: true, playerId, ...hist, names, labels },
               };
             }
+            if (sub === "error-log" && req.method === "GET") {
+              const sp = parsedUrl.searchParams;
+              const kind = sp.get("kind")?.trim() || "";
+              const playerId = sp.get("playerId")?.trim() || "";
+              const q = sp.get("q")?.trim() || "";
+              const onlyUnseen = sp.get("unseen") === "1";
+              const beforeId = Number(sp.get("beforeId")) || 0;
+              const limit = Number(sp.get("limit")) || 200;
+              const src = { turso, getConn: () => db.getConnection() };
+              try {
+                const [found, summary] = await Promise.all([
+                  errorLog.queryErrorLog({ ...src, kind, playerId, q, onlyUnseen, beforeId, limit }),
+                  beforeId > 0 ? Promise.resolve(null) : errorLog.errorLogSummary(src),
+                ]);
+                const names = {};
+                const distinctPlayerIds = [...new Set(found.rows.map((r) => r.player_id).filter((id) => id != null && String(id).trim() !== ""))].slice(0, 300);
+                if (distinctPlayerIds.length > 0) {
+                  const pRows = conn.execute(`SELECT player_id, player_name FROM players WHERE player_id IN (${distinctPlayerIds.map(() => "?").join(",")})`, distinctPlayerIds).fetchall();
+                  for (const row of pRows) {
+                    names[String(row.player_id)] = String(row.player_name || "");
+                  }
+                }
+                const itemNames = {};
+                const itemIdsSet = new Set();
+                const jsonStr = JSON.stringify(found.rows.map((r) => r.detail));
+                const itemMatches = jsonStr.match(/\b\d{8}\b/g);
+                if (itemMatches) {
+                  for (const id of itemMatches) {
+                    itemIdsSet.add(id);
+                  }
+                }
+                if (itemIdsSet.size > 0) {
+                  try {
+                    const cfgMod = await import("./js_backend/apk_config_engine.js");
+                    for (const file of ["HeroModel.json", "TreasureModel.json", "GoodsModel.json", "EquipModel.json"]) {
+                      const items = cfgMod._load_items(file) || {};
+                      for (const id of itemIdsSet) {
+                        if (!itemNames[id]) {
+                          const it = items[id] || items[Number(id)];
+                          if (it?.name) {
+                            itemNames[id] = String(it.name);
+                          }
+                        }
+                      }
+                    }
+                  } catch {}
+                }
+                const labels = {};
+                try {
+                  const { rpcLabel } = await import("./js_backend/rpc_labels.js");
+                  const distinctSources = [...new Set(found.rows.map((r) => r.source).filter(Boolean))];
+                  for (const source of distinctSources) {
+                    const clean = source.replace(/^rpc:/, "");
+                    if (/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(clean)) {
+                      labels[source] = rpcLabel(clean);
+                    }
+                  }
+                } catch {}
+                return { status: 200, data: { ok: true, rows: found.rows, nextBeforeId: found.nextBeforeId, summary, names, itemNames, labels } };
+              } catch (elErr) {
+                return { status: 500, data: { ok: false, error: `Không đọc được nhật ký lỗi: ${elErr?.message || elErr}` } };
+              }
+            }
+            if (sub === "error-log/seen" && req.method === "POST") {
+              const uptoId = Math.trunc(Number(body?.uptoId) || 0);
+              if (uptoId <= 0) return { status: 400, data: { ok: false, error: "Thiếu mốc uptoId" } };
+              try {
+                await errorLog.markErrorsSeen({ turso, getConn: () => db.getConnection(), uptoId });
+              } catch (elErr) {
+                return { status: 500, data: { ok: false, error: `Không cập nhật được: ${elErr?.message || elErr}` } };
+              }
+              admin_engine.appendAuditLog(conn, { action: "error-log.seen", category: "system", summary: `Đánh dấu đã xem nhật ký lỗi tới #${uptoId}`, detail: { uptoId } });
+              await flushWrites();
+              return { status: 200, data: { ok: true } };
+            }
             if (sub === "access-log" && req.method === "GET") {
               const playerId = parsedUrl.searchParams.get("playerId")?.trim()
                 || parsedUrl.searchParams.get("q")?.trim()
@@ -5295,6 +5484,7 @@ async function main() {
                     summary = `Xóa chiến dịch Đua Top ${id}`;
                     break;
                   case "settle":
+                    if (!(await ensureAllPlayersForSettlement("Kết toán Đua Top thủ công"))) throw new Error("Chưa nạp đủ người chơi, vui lòng bấm lại sau ít giây.");
                     toprank.settleTopRankCampaign(conn, id, undefined, { force: true });
                     summary = `Kết toán chiến dịch Đua Top ${id}`;
                     break;
@@ -5945,6 +6135,7 @@ async function main() {
               return { status: 200, data: { ok: true, kind, enumId, serverId, rankings: admin_engine.getTopRankingsAdmin(conn, { kind, enumId, serverId, limit }) } };
             }
             if (sub === "rankings/reward" && req.method === "POST") {
+              if (!(await ensureAllPlayersForSettlement("Phát thưởng Top thủ công"))) return { status: 503, data: { ok: false, error: "Chưa nạp đủ người chơi, vui lòng bấm lại sau ít giây." } };
               const result = admin_engine.distributeRankRewardsAdmin(conn, body);
               admin_engine.appendAuditLog(conn, { action: "rankings.reward", category: "rewards", summary: `Phát thưởng Top -> ${result.deliveredCount} người chơi` });
               await flushWrites();
@@ -7173,6 +7364,14 @@ async function main() {
             rpcIdempotencyCache.set(rpcIdemKey, rpcIdemEntry);
           }
           if (peekPlayerId) {
+            if (peekRpcKey === "battle.fight") {
+              const jConn = db.getConnection();
+              try {
+                ensureStoryJudgeForClaim(jConn, peekPlayerId, prePeekArgs);
+              } catch {} finally {
+                jConn.close();
+              }
+            }
             await pvpJudge.beforeRpc(peekRpcKey, peekPlayerId, prePeekArgs);
           }
           const baseConn = db.getConnection();
@@ -7186,7 +7385,7 @@ async function main() {
                 rpcIdempotencyCache.delete(rpcIdemKey);
                 if (resolveRpcIdem) resolveRpcIdem(null);
               }
-              record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", "");
+              record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", "", peekPlayerId || "");
               return sendJson(res, data, statusCode);
             }
             if (typeof baseConn.commit === "function") baseConn.commit();
@@ -7690,6 +7889,31 @@ async function main() {
           } finally {
             reqDb.cleanup();
           }
+        }
+
+        // Lỗi từ máy người chơi gửi về (công khai, giới hạn tốc độ theo IP).
+        if (pathLower === "/api/client-error") {
+          if (req.method !== "POST" || !bodyStr || bodyStr.length > 16384) return sendJson(res, { ok: false }, 400);
+          let ce;
+          try { ce = JSON.parse(bodyStr); } catch { return sendJson(res, { ok: false }, 400); }
+          const ceNow = Date.now();
+          if (clientErrorHits.size > 5000) clientErrorHits.clear();
+          let ceHit = clientErrorHits.get(reqClientIp);
+          if (!ceHit || ceNow - ceHit.at > 60000) {
+            ceHit = { at: ceNow, n: 0 };
+            clientErrorHits.set(reqClientIp, ceHit);
+          }
+          ceHit.n += 1;
+          if (ceHit.n > 20) return sendJson(res, { ok: true, skipped: true }, 200);
+          const cePid = String(ce?.playerId || "");
+          const errors = (Array.isArray(ce?.errors) ? ce.errors : []).slice(0, 5).map((e) => String(e ?? "").slice(0, 600));
+          errorLog.recordClientErrors({
+            playerId: /^\d{15}$/.test(cePid) ? cePid : "",
+            serverId: 0,
+            source: `web ${String(ce?.version || "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 12)}`.trim(),
+            errors,
+          });
+          return sendJson(res, { ok: true }, 200);
         }
 
         // Trợ lý AI trang Hướng dẫn (công khai, có giới hạn tốc độ riêng; chỉ trả lời từ guide.json).
@@ -8399,9 +8623,39 @@ async function main() {
       res.writeHead(404, corsHeaders());
       res.end("Not Found");
     } catch (err) {
-      console.error("[server.js] Error handling request:", err);
-      record500(pathLower, err?.message || err, err?.stack || "");
-      sendJson(res, { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) }, 500);
+      let failPath = "";
+      try {
+        failPath = new URL(req.url || "/", "http://127.0.0.1").pathname.toLowerCase();
+      } catch {
+        failPath = String(req.url || "").split("?")[0];
+      }
+
+      const clientGone = req.aborted === true || (req.destroyed && !req.complete);
+      if (clientGone) {
+        try { res.destroy(); } catch {}
+      } else {
+        let failStatus = 500;
+        if (err?.code === "ERR_INVALID_URL") {
+          failStatus = 400;
+        } else if (Number(err?.status) >= 400 && Number(err?.status) < 500) {
+          failStatus = Number(err?.status);
+        }
+
+        if (failStatus === 500) {
+          console.error("[server.js] Error handling request:", err);
+          record500(failPath, err?.message || err, err?.stack || "");
+        } else {
+          console.warn(`[server.js] Bad request ${failStatus} ${failPath.slice(0, 120)}: ${err?.message || err}`);
+        }
+
+        try {
+          if (!res.headersSent) {
+            sendJson(res, { Status: -1, Msg: String(err?.message || err), Message: String(err?.message || err) }, failStatus);
+          } else {
+            try { res.end(); } catch {}
+          }
+        } catch {}
+      }
     } finally {
       endInFlightOp();
     }
@@ -8586,9 +8840,18 @@ async function main() {
             if (clusterBalancer && wsTargetPid && clusterBalancer.isLoanedOut(wsTargetPid)) {
               await clusterBalancer.recallLoanedPlayer(wsTargetPid).catch(() => {});
             }
+            const wsPeekPid = String(meta.playerId || packet.PlayerId || "");
+            if (`${modLower}.${methLower}` === "battle.fight" && wsPeekPid) {
+              const jConn = db.getConnection();
+              try {
+                ensureStoryJudgeForClaim(jConn, wsPeekPid, params);
+              } catch {} finally {
+                jConn.close();
+              }
+            }
             await pvpJudge.beforeRpc(
               `${modLower}.${methLower}`,
-              String(meta.playerId || packet.PlayerId || ""),
+              wsPeekPid,
               params
             );
             const wsBaseConn = db.getConnection();
@@ -9114,6 +9377,7 @@ async function main() {
               Promise.all([
                 playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }),
                 accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }),
+                errorLog.flushErrorLog({ turso, getConn: () => db.getConnection() }),
               ]),
               new Promise((resolve) => {
                 histTimeout = setTimeout(resolve, 5_000);
@@ -9187,12 +9451,24 @@ async function main() {
   process.on("SIGINT", () => void gracefulShutdown("SIGINT"));
   process.on("unhandledRejection", (reason) => {
     console.error("[Fatal-Guard] unhandledRejection:", reason?.stack || reason);
+    errorLog.recordError({
+      kind: "may_chu",
+      source: "unhandledRejection",
+      message: String(reason?.message || reason),
+      detail: { stack: String(reason?.stack || "").split("\n").slice(0, 5).join(" | ") }
+    });
   });
 
   let uncaughtExceptionTimes = [];
   let uncaughtExceptionShutdownStarted = false;
   process.on("uncaughtException", (err) => {
     console.error("[Fatal-Guard] uncaughtException:", err?.stack || err);
+    errorLog.recordError({
+      kind: "may_chu",
+      source: "uncaughtException",
+      message: String(err?.message || err),
+      detail: { stack: String(err?.stack || "").split("\n").slice(0, 5).join(" | ") }
+    });
     const now = Date.now();
     uncaughtExceptionTimes = uncaughtExceptionTimes.filter((at) => now - at < 60_000);
     uncaughtExceptionTimes.push(now);

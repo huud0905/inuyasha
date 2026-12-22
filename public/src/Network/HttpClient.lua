@@ -62,6 +62,32 @@ end
 return #needCommitErrorData > 0 and needCommitErrorData or nil
 end
 
+-- Bản phát hành thay print bằng hàm rỗng nên mọi dòng "[X] error: ..." bị mất.
+-- Giữ lại các dòng đó: đưa vào APPError, gửi kèm request kế tiếp và hiện ở "Nhật ký lỗi" trong adnim.
+local function reportLuaError(...)
+    local parts = {}
+    for i = 1, select("#", ...) do
+        parts[i] = tostring((select(i, ...)))
+    end
+    local text = string.sub(table.concat(parts, " "), 1, 500)
+    if LocalData and type(LocalData.addErrorInfo) == "function" then
+        pcall(LocalData.addErrorInfo, LocalData, text)
+    end
+end
+
+if print ~= __inu_error_print then
+    local silentPrint = print
+    __inu_error_print = function(...)
+        local head = ...
+        if type(head) == "string" and string.byte(head) == 91 and string.find(head, "[Ee]rror")
+            and not string.find(head, "no response", 1, true) then
+            reportLuaError(...)
+        end
+        return silentPrint(...)
+    end
+    print = __inu_error_print
+end
+
 local caches = {}
 local authEpoch = 0
 local _silentWorkerUrl = nil
@@ -858,7 +884,7 @@ end
 if callback then
     local okCb, cbErr = pcall(callback, response)
     if not okCb then
-        print("[HttpClient] callback error:", tostring(cbErr))
+        print("[HttpClient] callback error:", tostring(moduleName) .. "." .. tostring(methodName), tostring(cbErr))
     end
 end
 

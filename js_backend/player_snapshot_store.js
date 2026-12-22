@@ -1616,6 +1616,7 @@ export class PlayerSnapshotCoordinator {
     this.timer = null;
     this.flushing = false;
     this.evicting = false;
+    this.evictionHolds = 0;
     this.shuttingDown = false;
 
     this.stats = {
@@ -2077,12 +2078,106 @@ export class PlayerSnapshotCoordinator {
     }
   }
 
+  async ensureAllPlayersLoaded({ concurrency = 4 } = {}) {
+    if (!this.isEnabled() || !this.turso) {
+      return { ok: true, total: this.loadedPlayers.size, loaded: 0, failed: [] };
+    }
+
+    // Giữ khóa chống evict trong lúc nạp toàn bộ người chơi
+    this.evictionHolds += 1;
+    try {
+      const playerIds = [];
+      let lastId = '';
+
+      while (true) {
+        const res = await this.turso.executeBatch(
+          [{
+            sql: 'SELECT player_id FROM player_snapshots WHERE player_id > ? ORDER BY player_id ASC LIMIT 1000',
+            params: [lastId]
+          }],
+          { timeoutMs: 15000, retries: 2 }
+        );
+        const rows = Array.isArray(res) && res[0] && Array.isArray(res[0].rows) ? res[0].rows : [];
+        if (rows.length === 0) break;
+
+        const prevLastId = lastId;
+        for (const row of rows) {
+          const pid = row?.player_id != null ? String(row.player_id) : '';
+          if (!pid) continue;
+          lastId = pid;
+          if (!isNonPlayerStateKey(pid)) {
+            playerIds.push(pid);
+          }
+        }
+        if (rows.length < 1000 || lastId === prevLastId) break;
+      }
+
+      const toLoad = playerIds.filter((pid) => !this.loadedPlayers.has(pid));
+      let loaded = 0;
+      const firstFailed = [];
+
+      if (toLoad.length > 0) {
+        const workerCount = Math.max(1, Math.min(Number(concurrency) || 4, toLoad.length));
+        let cursor = 0;
+        await Promise.all(
+          Array.from({ length: workerCount }, async () => {
+            while (cursor < toLoad.length) {
+              const pid = toLoad[cursor++];
+              try {
+                const ok = await this.ensurePlayerLoaded(pid);
+                if (ok) loaded += 1;
+                else firstFailed.push(pid);
+              } catch {
+                firstFailed.push(pid);
+              }
+            }
+          })
+        );
+      }
+
+      // Thử nạp lại tuần tự một lần cho các ID bị lỗi
+      const failed = [];
+      for (const pid of firstFailed) {
+        try {
+          const ok = await this.ensurePlayerLoaded(pid);
+          if (ok) loaded += 1;
+          else failed.push(pid);
+        } catch {
+          failed.push(pid);
+        }
+      }
+
+      return {
+        ok: failed.length === 0,
+        total: playerIds.length,
+        loaded,
+        failed
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        total: 0,
+        loaded: 0,
+        failed: [],
+        error: err?.message || String(err)
+      };
+    } finally {
+      this.evictionHolds = Math.max(0, this.evictionHolds - 1);
+    }
+  }
+
   async evictIdlePlayers({ force = false, activePlayerIds = null } = {}) {
-    if (!this.isEnabled() || !this.runtimeConfig.lazyMode || this.evicting || this.shuttingDown) {
+    if (
+      !this.isEnabled()
+      || !this.runtimeConfig.lazyMode
+      || this.evicting
+      || this.shuttingDown
+      || this.evictionHolds > 0
+    ) {
       return { evicted: 0, flushedBeforeEvict: 0 };
     }
     const maxRam = this.runtimeConfig.maxRamPlayers;
-    const minKeep = Math.min(maxRam, Math.max(20, Math.floor(this.runtimeConfig.bootHotLimit * 0.5)));
+    const minKeep = maxRam;
     const idleCutoff = Date.now() - this.runtimeConfig.idleEvictMs;
 
     if (!force && this.loadedPlayers.size <= minKeep) {

@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.288</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.293</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4743,6 +4743,7 @@
         <button class="nav-btn" data-tab="charges"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Đối Soát Nạp & VIP</button>
         <button class="nav-btn" data-tab="audit-backup"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Nhật Ký & Backup</button>
         <button class="nav-btn" data-tab="acc-history"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Lịch sử acc</button>
+        <button class="nav-btn" data-tab="error-log"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg> Nhật ký lỗi <span class="badge err" id="errlog-nav-badge" style="display:none;margin-left:auto;"></span></button>
         <button class="nav-btn" data-tab="db-inspector"><svg class="ico" aria-hidden="true"><use href="#i-database"/></svg> Soi Database</button>
         <button class="nav-btn" data-tab="system"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Cấu Hình Hệ Thống</button>
         <div class="sidebar-mobile-foot">
@@ -6756,6 +6757,45 @@
             </div>
             <div style="margin-top:12px;text-align:center;">
               <button class="btn btn-sm" id="acc-hist-more-btn" style="display:none;">Tải thêm</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-error-log">
+          <div class="card">
+            <div class="card-header">
+              <h2><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg> Nhật ký lỗi</h2>
+              <span class="badge" id="errlog-total">0</span>
+            </div>
+            <div style="margin-bottom:10px;color:var(--muted);font-size:13px;">Ghi lại mọi lỗi của máy chủ và máy người chơi: quà bị rơi, sót thưởng, trận bị từ chối, máy chủ lỗi. Lưu 180 ngày.</div>
+            <div id="errlog-summary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+            <div class="row-flex" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center;">
+              <select id="errlog-server" style="width:auto;min-width:140px;"><option value="">Tất cả máy chủ</option></select>
+              <select id="errlog-kind" style="width:auto;min-width:140px;"><option value="">Tất cả loại lỗi</option></select>
+              <input type="text" id="errlog-q" placeholder="Tìm theo nội dung, tính năng hoặc ID người chơi 15 số..." style="flex:1;min-width:220px;">
+              <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;"><input type="checkbox" id="errlog-unseen" value="1"> Chỉ lỗi chưa xem</label>
+              <button class="btn btn-primary btn-sm" id="errlog-refresh">Tải lại</button>
+              <button class="btn btn-sm" id="errlog-mark-seen">Đánh dấu đã xem</button>
+            </div>
+            <div id="errlog-status" style="margin-bottom:8px;font-size:13px;color:var(--muted);"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Máy chủ</th>
+                    <th>Loại</th>
+                    <th>Người chơi</th>
+                    <th>Lỗi</th>
+                    <th>Chi tiết</th>
+                    <th>Số lần</th>
+                  </tr>
+                </thead>
+                <tbody id="errlog-tbody"></tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px;text-align:center;">
+              <button class="btn btn-sm" id="errlog-more" style="display:none;">Tải thêm</button>
             </div>
           </div>
         </section>
@@ -10553,6 +10593,9 @@
         if (ADMIN_KEY && tabName === "audit-backup") {
           refreshAuditLogs(true);
         }
+        if (ADMIN_KEY && tabName === "error-log") {
+          errLogLoad(true);
+        }
         if (ADMIN_KEY && tabName === "db-inspector") {
           loadDbInspector();
         }
@@ -10570,6 +10613,321 @@
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => activateTab(btn.dataset.tab));
       });
+
+      // === Nhật ký lỗi ===
+      const errLogKinds = { mat_qua: ["Mất quà","err"], sot_thuong: ["Sót thưởng","err"], may_chu: ["Máy chủ lỗi","err"], tran_tu_choi: ["Trận bị từ chối","warn"], may_khach: ["Lỗi máy người chơi","warn"], thieu_du_lieu: ["Thiếu dữ liệu cấu hình",""] };
+      const errLogDetailKeys = { loai:"Loại quà", so_luong:"Số lượng", mon:"Món", hang:"Hạng", diem:"Điểm", ngay:"Mã ngày", ai:"Ải", sao:"Sao", luc_chien:"Lực chiến", luc_chien_dich:"Lực chiến địch", ti_le:"Tỉ lệ", loi:"Lỗi", stack:"Vị trí lỗi", chien_dich:"Chiến dịch", dot:"Đợt", qua:"Quà", tong:"Tổng người chơi", thieu:"Người bị thiếu", ghi_chu:"Ghi chú", kind:"Loại", entries:"Danh sách quà" };
+      const errLogState = { rows: [], next: new Map(), summaries: new Map(), loading: false, seq: 0 };
+      const errLogTzFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+
+      function errLogClusters() {
+        const sel = $("errlog-server")?.value || "";
+        const all = getKnownClusters();
+        if (!sel) return all;
+        return all.filter(c => c.url === sel);
+      }
+
+      function errLogFillServers() {
+        const sel = $("errlog-server");
+        if (!sel) return;
+        const cur = sel.value;
+        const all = getKnownClusters();
+        sel.innerHTML = '<option value="">Tất cả máy chủ</option>' + all.map(c => `<option value="${esc(c.url)}">${esc(c.label || c.url)}</option>`).join("");
+        sel.value = cur;
+      }
+
+      function errLogFillKinds() {
+        const sel = $("errlog-kind");
+        if (!sel) return;
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">Tất cả loại lỗi</option>' + Object.entries(errLogKinds).map(([k, v]) => `<option value="${esc(k)}">${esc(v[0])}</option>`).join("");
+        sel.value = cur;
+      }
+
+      async function errLogLoad(reset) {
+        const seq = ++errLogState.seq;
+        errLogFillServers();
+        errLogFillKinds();
+        const clusters = errLogClusters().filter((cl) => reset || errLogState.next.get(cl.url) > 0);
+        if (reset) {
+          errLogState.rows = [];
+          errLogState.next.clear();
+        }
+        errLogState.loading = true;
+        const statusEl = $("errlog-status");
+        if (statusEl) statusEl.textContent = "Đang tải...";
+
+        const q = $("errlog-q")?.value.trim() || "";
+        const kind = $("errlog-kind")?.value || "";
+        const unseen = $("errlog-unseen")?.checked ? "1" : "";
+        const isPlayerId = /^\d{15}$/.test(q);
+
+        const promises = clusters.map(async cl => {
+          const params = new URLSearchParams();
+          params.set("limit", "200");
+          if (kind) params.set("kind", kind);
+          if (unseen) params.set("unseen", unseen);
+          if (isPlayerId) {
+            params.set("playerId", q);
+          } else if (q) {
+            params.set("q", q);
+          }
+          if (!reset) {
+            const nextId = errLogState.next.get(cl.url);
+            if (nextId) params.set("beforeId", nextId);
+          } else {
+            errLogState.next.delete(cl.url);
+          }
+
+          const res = await apiAt(cl.url, "error-log?" + params.toString(), { method: "GET" });
+          return { cl, res };
+        });
+
+        const results = await Promise.allSettled(promises);
+        if (seq !== errLogState.seq) return;
+        errLogState.loading = false;
+
+        const errors = [];
+        const newRows = [];
+        if (reset) errLogState.rows = [];
+
+        results.forEach((r, idx) => {
+          const cl = clusters[idx];
+          if (r.status === "fulfilled") {
+            const data = r.value.res;
+            if (data.summary) {
+              errLogState.summaries.set(cl.url, data.summary);
+            }
+            if (data.nextBeforeId) {
+              errLogState.next.set(cl.url, data.nextBeforeId);
+            } else {
+              errLogState.next.delete(cl.url);
+            }
+            if (Array.isArray(data.rows)) {
+              data.rows.forEach(row => {
+                newRows.push({
+                  ...row,
+                  _cluster: cl,
+                  _names: data.names || {},
+                  _itemNames: data.itemNames || {},
+                  _labels: data.labels || {}
+                });
+              });
+            }
+          } else {
+            errors.push(`Không tải được: ${cl.label || cl.url} (${r.reason?.message || r.reason})`);
+          }
+        });
+
+        if (statusEl) {
+          statusEl.textContent = errors.length ? errors.join("; ") : "";
+          statusEl.style.color = errors.length ? "var(--danger-soft)" : "var(--muted)";
+        }
+
+        if (reset) {
+          errLogState.rows = newRows;
+        } else {
+          errLogState.rows = errLogState.rows.concat(newRows);
+        }
+
+        errLogState.rows.sort((a, b) => (b.last_ts || b.ts) - (a.last_ts || a.ts));
+        errLogRender();
+        errLogUpdateBadge();
+      }
+
+      function errLogRender() {
+        const tbody = $("errlog-tbody");
+        const totalBadge = $("errlog-total");
+        const summaryContainer = $("errlog-summary");
+        const moreBtn = $("errlog-more");
+        if (!tbody) return;
+
+        if (totalBadge) totalBadge.textContent = errLogState.rows.length;
+
+        // Sum summaries for chips
+        const sumByKind = {};
+        let total24h = 0;
+        const targetClusters = errLogClusters();
+        const targetUrls = new Set(targetClusters.map(c => c.url));
+        errLogState.summaries.forEach((s, url) => {
+          if (targetUrls.has(url)) {
+            if (s && s.byKind) {
+              Object.entries(s.byKind).forEach(([k, cnt]) => {
+                sumByKind[k] = (sumByKind[k] || 0) + cnt;
+              });
+            }
+            if (s && typeof s.last24h === "number") {
+              total24h += s.last24h;
+            }
+          }
+        });
+
+        if (summaryContainer) {
+          let chipsHTML = "";
+          Object.entries(errLogKinds).forEach(([k, info]) => {
+            const cnt = sumByKind[k] || 0;
+            const badgeCls = info[1] ? `badge ${info[1]}` : "badge";
+            chipsHTML += `<span class="${badgeCls}">${esc(info[0])}: ${fmtNum(cnt)}</span>`;
+          });
+          chipsHTML += `<span class="badge">24 giờ qua: ${fmtNum(total24h)}</span>`;
+          summaryContainer.innerHTML = chipsHTML;
+        }
+
+        if (moreBtn) {
+          const hasMore = targetClusters.some(c => (errLogState.next.get(c.url) || 0) > 0);
+          moreBtn.style.display = hasMore ? "inline-block" : "none";
+        }
+
+        if (!errLogState.rows.length) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Không có lỗi nào khớp bộ lọc.</td></tr>`;
+          if (typeof scheduleMobileTableSync === "function") scheduleMobileTableSync();
+          return;
+        }
+
+        let html = "";
+        errLogState.rows.forEach(r => {
+          const tsDate = new Date((r.ts || 0) * 1000);
+          const timeStr = errLogTzFmt.format(tsDate);
+          let timeHtml = esc(timeStr);
+          if (r.count > 1 && r.last_ts && r.last_ts !== r.ts) {
+            const lastDate = new Date((r.last_ts || 0) * 1000);
+            timeHtml += `<br><span style="font-size:11px;color:var(--muted);">gần nhất ${esc(errLogTzFmt.format(lastDate))}</span>`;
+          }
+
+          const unseenBadge = !r.seen ? `<span class="badge err" style="margin-left:4px;">mới</span>` : "";
+          const sLabel = r._cluster?.label || r._cluster?.url || "";
+          
+          const kindInfo = errLogKinds[r.kind] || [r.kind, ""];
+          const kindBadgeCls = kindInfo[1] ? `badge ${kindInfo[1]}` : "badge";
+          const kindHtml = `<span class="${kindBadgeCls}">${esc(kindInfo[0])}</span>`;
+
+          const playerName = r.player_id && r._names ? r._names[r.player_id] : "";
+          let playerHtml = "—";
+          if (r.player_id) {
+            playerHtml = playerName ? `${esc(playerName)}<br><span style="font-size:11px;color:var(--muted);">${esc(r.player_id)}</span>` : esc(r.player_id);
+          }
+
+          const sourceLabel = r._labels?.[r.source] || r.source || "";
+          const msgHtml = `<strong>${esc(r.message || "")}</strong>` + (sourceLabel ? `<br><span style="font-size:11px;color:var(--muted);">${esc(sourceLabel)}</span>` : "");
+
+          let detailHtml = "";
+          if (r.detail && typeof r.detail === "object") {
+            const lines = [];
+            Object.entries(r.detail).forEach(([dk, dv]) => {
+              const label = errLogDetailKeys[dk] || dk;
+              let valStr = "";
+              if (Array.isArray(dv) || (dv && typeof dv === "object")) {
+                valStr = JSON.stringify(dv);
+              } else {
+                valStr = String(dv ?? "");
+              }
+              if (valStr.length > 300) valStr = valStr.slice(0, 300) + "...";
+              // Replace 8-digit ids with Item Names
+              if (r._itemNames) {
+                valStr = valStr.replace(/\b(\d{8})\b/g, (match) => {
+                  const itName = r._itemNames[match];
+                  return itName ? `${itName} (${match})` : match;
+                });
+              }
+              lines.push(`${esc(label)}: ${esc(valStr)}`);
+            });
+            detailHtml = lines.join("<br>");
+          }
+
+          html += `<tr>
+            <td>${timeHtml}</td>
+            <td>${esc(sLabel)}</td>
+            <td>${kindHtml}</td>
+            <td>${playerHtml}</td>
+            <td>${msgHtml}</td>
+            <td style="font-size:12px;max-width:300px;word-break:break-word;">${detailHtml}</td>
+            <td>${fmtNum(r.count || 1)}${unseenBadge}</td>
+          </tr>`;
+        });
+
+        tbody.innerHTML = html;
+        if (typeof scheduleMobileTableSync === "function") scheduleMobileTableSync();
+      }
+
+      function errLogUpdateBadge() {
+        let sumUnseen = 0;
+        errLogState.summaries.forEach(s => {
+          if (s && s.byKind) {
+            Object.entries(s.byKind).forEach(([k, cnt]) => {
+              if (k !== "thieu_du_lieu") {
+                sumUnseen += cnt;
+              }
+            });
+          }
+        });
+        const badge = $("errlog-nav-badge");
+        if (!badge) return;
+        if (sumUnseen <= 0) {
+          badge.style.display = "none";
+          badge.textContent = "";
+        } else {
+          badge.style.display = "inline-block";
+          badge.textContent = sumUnseen > 99 ? "99+" : String(sumUnseen);
+        }
+      }
+
+      async function errLogPollBadge() {
+        if (!ADMIN_KEY || document.hidden) return;
+        if (isStaffMode() && !(STAFF?.perms?.tabs || []).includes("error-log")) return;
+
+        const clusters = getKnownClusters();
+        if (!clusters.length) return;
+
+        const promises = clusters.map(async cl => {
+          const res = await apiAt(cl.url, "error-log?limit=1", { method: "GET" });
+          return { cl, res };
+        });
+
+        const results = await Promise.allSettled(promises);
+        results.forEach((r, idx) => {
+          const cl = clusters[idx];
+          if (r.status === "fulfilled" && r.value.res?.summary) {
+            errLogState.summaries.set(cl.url, r.value.res.summary);
+          }
+        });
+        errLogUpdateBadge();
+      }
+
+      $("errlog-refresh")?.addEventListener("click", () => errLogLoad(true));
+      $("errlog-more")?.addEventListener("click", () => errLogLoad(false));
+      $("errlog-server")?.addEventListener("change", () => errLogLoad(true));
+      $("errlog-kind")?.addEventListener("change", () => errLogLoad(true));
+      $("errlog-unseen")?.addEventListener("change", () => errLogLoad(true));
+      $("errlog-q")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") errLogLoad(true);
+      });
+      $("errlog-mark-seen")?.addEventListener("click", async () => {
+        const clusters = errLogClusters();
+        let okCount = 0;
+        let lastErr = "";
+        for (const cl of clusters) {
+          const summary = errLogState.summaries.get(cl.url);
+          if (summary && summary.maxId > 0) {
+            try {
+              await apiAt(cl.url, "error-log/seen", { method: "POST", body: { uptoId: summary.maxId } });
+              okCount++;
+            } catch (err) {
+              lastErr = err?.message || String(err);
+            }
+          }
+        }
+        if (okCount > 0) {
+          toast("Đã đánh dấu đã xem", "ok");
+          errLogLoad(true);
+        } else if (lastErr) {
+          toast(lastErr, "err");
+        } else {
+          toast("Không có gì để đánh dấu", "ok");
+        }
+      });
+
+      setInterval(errLogPollBadge, 120000);
+      setTimeout(errLogPollBadge, 6000);
 
       // === Tra cứu lịch sử tài khoản (Lịch sử acc) ===
       const accHistState = {

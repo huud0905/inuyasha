@@ -609,6 +609,69 @@ function getNodeMaxAttempts(node_id) {
 // Thẻ trận ải đang chờ judge (Lua thật) phán quyết, theo từng người chơi: { ch_id, node_id, star }
 const _storyJudgeTags = new Map();
 
+// Trích xuất cấu trúc storyFightInfo dùng chung giữa battle.getfightinfo và ensureStoryJudgeForClaim
+function buildStoryFightInfo(conn, player_id, ch_id, node_id, star_lv) {
+  const { heros, allyFsp, allyFap, enemyFsp, enemyFap } =
+    buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv);
+
+  return {
+    FightObjs: [
+      {
+        Heros: heros,
+        TeamData: [
+          { Fsp: allyFsp, Fap: allyFap },
+          { Fsp: enemyFsp, Fap: enemyFap },
+        ],
+        RandNum: 12345,
+        IsPVP: false,
+        Pets: buildBattlePetsArray(conn, player_id, null, heros),
+      },
+    ],
+  };
+}
+
+// Khôi phục phiên thẩm định Lua cho ải chính tuyến khi server khởi động lại giữa trận
+export function ensureStoryJudgeForClaim(conn, player_id, data) {
+  try {
+    const pid = String(player_id || "").trim();
+    if (!pid || _storyJudgeTags.has(pid) || temp_unlimited_config.is_unlimited()) {
+      return false;
+    }
+    const ch_id = safeInt(data?.[0], 11);
+    const node_id = safeInt(data?.[1], 1111);
+    const rawStar = safeInt(data?.[2], 1) || 1;
+    const star = Math.max(1, Math.min(3, rawStar));
+
+    let winRaw = data?.[3];
+    if (winRaw !== null && typeof winRaw === "object" && "value" in winRaw) {
+      winRaw = winRaw.value;
+    }
+    const isWin = winRaw === 1 || winRaw === true || winRaw === "1" || winRaw === "true";
+    if (!isWin) return false;
+
+    if (!getStoryNodeRow(node_id)) return false;
+
+    const prev_story_nd = queryOne(
+      conn,
+      "SELECT flag, star_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND node_id = ?",
+      [pid, node_id]
+    );
+    const prev_story_flag = prev_story_nd ? Number(prev_story_nd.flag) : 0;
+    const prev_story_star = prev_story_nd && prev_story_nd.star_count !== null && prev_story_nd.star_count !== undefined
+      ? Number(prev_story_nd.star_count)
+      : 0;
+
+    if (prev_story_flag >= 2 && star <= prev_story_star) return false;
+
+    const storyFightInfo = buildStoryFightInfo(conn, pid, ch_id, node_id, star);
+    globalThis.__INU_PVP_JUDGE__?.start(pid, "story", storyFightInfo, null);
+    _storyJudgeTags.set(pid, { ch_id, node_id, star });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 // Tỉ lệ lực chiến tối thiểu (ta/địch) để tin kết quả thắng của client khi mô phỏng server nghiêng về thua
 const STORY_VERIFY_FAP_TRUST_RATIO = 0.8;
 
@@ -724,13 +787,27 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
     }
     serverRejected = !is_win;
     if (serverRejected) {
+      const ratio = Number(enemyFap) > 0 ? Number(allyFap) / Number(enemyFap) : null;
       console.warn("[FightVerify] story win rejected", {
         player_id,
         node_id,
         star_lv,
         allyFap,
         enemyFap,
-        ratio: Number(enemyFap) > 0 ? Number(allyFap) / Number(enemyFap) : null,
+        ratio,
+      });
+      recordError({
+        kind: "tran_tu_choi",
+        playerId: String(player_id),
+        source: "Battle.Fight",
+        message: "Trận thắng ải bị máy chủ từ chối",
+        detail: {
+          ai: node_id,
+          sao: star_lv,
+          luc_chien: allyFap,
+          luc_chien_dich: enemyFap,
+          ti_le: ratio !== null ? Number(ratio.toFixed(2)) : null,
+        },
       });
     }
   }
@@ -1061,6 +1138,7 @@ export function validateRpcDataShape(value) {
 }
 
 import { setHistoryArgs, setHistoryActor, setHistoryResult } from "./player_history.js";
+import { recordError, recordClientErrors } from "./error_log.js";
 
 // Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
@@ -1132,6 +1210,16 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     }
 
     const guide_info = ext && typeof ext === "object" ? ext.GuideInfo || [] : [];
+    if (ext && typeof ext === "object" && Array.isArray(ext.APPError) && ext.APPError.length > 0) {
+      try {
+        recordClientErrors({
+          playerId: claimed_player_id,
+          serverId: 0,
+          source: "game",
+          errors: ext.APPError,
+        });
+      } catch (e) {}
+    }
 
     const reqKeyLower = `${module_name}.${method_name}`.toLowerCase();
     ledgerSetSource(conn, `rpc:${module_name}.${method_name}`);
@@ -1748,23 +1836,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
       const star_lv = data.length > 2 && data[2] !== null && data[2] !== undefined ? safeInt(data[2], 1) : 1;
 
-      const { heros, allyFsp, allyFap, enemyFsp, enemyFap } =
-        buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv);
-
-      const storyFightInfo = {
-        FightObjs: [
-          {
-            Heros: heros,
-            TeamData: [
-              { Fsp: allyFsp, Fap: allyFap },
-              { Fsp: enemyFsp, Fap: enemyFap },
-            ],
-            RandNum: 12345,
-            IsPVP: false,
-            Pets: buildBattlePetsArray(conn, player_id, null, heros),
-          },
-        ],
-      };
+      const storyFightInfo = buildStoryFightInfo(conn, player_id, ch_id, node_id, star_lv);
 
       // Ải cần xác minh thắng (phá lần đầu / lên sao mới): chạy lại trận bằng Lua thật (luật 30 hiệp) để phán quyết
       const prev_story_nd = queryOne(

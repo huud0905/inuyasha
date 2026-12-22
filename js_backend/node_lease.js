@@ -24,7 +24,7 @@ export function createNodeLease(opts = {}) {
     priority = 1,
     ttlSec = 30,
     heartbeatSec = 10,
-    failStopSec = 20,
+    failStopSec = ttlSec + 10,
     graceSec = priority > 1 ? 15 : 0,
     leaseKey = "game-server",
     log = console,
@@ -34,10 +34,21 @@ export function createNodeLease(opts = {}) {
   } = opts;
 
   let timer = null;
+  let watchdogTimer = null;
+  let watchdogExceededCount = 0;
   let inFlight = false;
   let lastOkMs = null;
   let lostCalled = false;
+  let declaredLost = false;
   let lastHeld = false;
+
+  // Đánh dấu mất quyền leader một lần duy nhất
+  function declareLost(reason) {
+    if (lostCalled) return;
+    lostCalled = true;
+    declaredLost = true;
+    onLost(reason);
+  }
   let lastHolder = "";
   let lastEpoch = 0;
   let lastExpiresInSec = 0;
@@ -90,7 +101,7 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
       params: [leaseKey],
     };
 
-    const res = await turso.executeBatch([upsertStmt, selectStmt]);
+    const res = await turso.executeBatch([upsertStmt, selectStmt], { timeoutMs: 7000, retries: 1 });
     const row = res?.[1]?.rows?.[0];
     if (!row) {
       lastHeld = false;
@@ -119,7 +130,9 @@ WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(st
 
     if (held) {
       lastOkMs = nowMs();
-      lostCalled = false;
+      if (!declaredLost) {
+        lostCalled = false;
+      }
     }
 
     return { held, holder, epoch, expiresInSec, handoffRequested };
@@ -162,22 +175,43 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
       clearInterval(timer);
       timer = null;
     }
+    if (watchdogTimer) {
+      clearInterval(watchdogTimer);
+      watchdogTimer = null;
+    }
+    watchdogExceededCount = 0;
   }
 
   /** Starts periodic lease renewal. */
   function startHeartbeat() {
     if (timer) return;
+    // Watchdog độc lập phát hiện treo gia hạn lease
+    watchdogExceededCount = 0;
+    watchdogTimer = setInterval(() => {
+      if (lastOkMs !== null && !lostCalled) {
+        if (nowMs() - lastOkMs > failStopSec * 1000) {
+          watchdogExceededCount += 1;
+          if (watchdogExceededCount >= 2) {
+            stop();
+            log.error?.("[NodeLease] watchdog timeout: gia hạn lease quá hạn");
+            declareLost("renew-timeout");
+          }
+        } else {
+          watchdogExceededCount = 0;
+        }
+      }
+    }, 1000);
+    if (watchdogTimer.unref) watchdogTimer.unref();
+
     timer = setInterval(async () => {
       if (inFlight) return;
       inFlight = true;
       try {
         const res = await tryAcquire();
+        if (lostCalled) return;
         if (!res.held) {
           stop();
-          if (!lostCalled) {
-            lostCalled = true;
-            onLost(`taken-by:${res.holder}`);
-          }
+          declareLost(`taken-by:${res.holder}`);
         } else if (res.handoffRequested && !handoffCalled) {
           handoffCalled = true;
           stop();
@@ -188,10 +222,7 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
         log.error?.(`[NodeLease] heartbeat error: ${err.message}`, err);
         if (lastOkMs !== null && nowMs() - lastOkMs > failStopSec * 1000) {
           stop();
-          if (!lostCalled) {
-            lostCalled = true;
-            onLost("renew-failed");
-          }
+          declareLost("renew-failed");
         }
       } finally {
         inFlight = false;

@@ -1,4 +1,5 @@
 import { getR25Config, uuid4 } from "./runtime_env.js";
+import { recordError } from "./error_log.js";
 import { ledgerRecord } from "./resource_ledger.js";
 import { nextSeqId, nextNumericEntityId } from "./seq_id.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -115,6 +116,7 @@ const ATTR_AVATAR_KEYS = { ...CURRENCY_AVATAR_KEYS, hero_exp: ["HeroEXP"] };
 const FEATURE_ATTR_SUB_MAP = new Map([
   [1123, "PetCoin"],
   [1124, "PetEXP"],
+  [1126, "RedBagFund"],
   [1127, "GodDomainGlory"],
   [1128, "RebornCoin"],
   [2403, "PetEXP"],
@@ -895,7 +897,27 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
   for (const group of reward_groups) {
     if (!group || typeof group !== "object") continue;
     for (const [kind, entries] of Object.entries(group)) {
-      if (!REWARD_KINDS.has(kind)) continue;
+      if (!REWARD_KINDS.has(kind)) {
+        // Ghi lỗi nếu loại quà không hỗ trợ nhưng có dữ liệu phần thưởng
+        const hasEntries = Array.isArray(entries)
+          ? entries.length > 0
+          : Boolean(
+              entries &&
+              typeof entries === "object" &&
+              ((Object.prototype.hasOwnProperty.call(entries, "Num") && Number(entries.Num) > 0) ||
+                (Object.prototype.hasOwnProperty.call(entries, "Count") && Number(entries.Count) > 0))
+            );
+        if (hasEntries) {
+          recordError({
+            kind: "mat_qua",
+            playerId: player_id,
+            source: String(conn?.__ledgerSource || ""),
+            message: `Loại quà không hỗ trợ: ${kind}`,
+            detail: { kind, entries: (Array.isArray(entries) ? entries : [entries]).slice(0, 5) },
+          });
+        }
+        continue;
+      }
       const rewardEntries = entries !== null && typeof entries === "object" && !Array.isArray(entries)
         ? [entries]
         : entries;
@@ -968,6 +990,18 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                 avatar.GDDHCoin = next;
               } else {
                 console.warn(`[grant_reward_list] unsupported PlayerAttr ${resourceType} x${num} for ${player_id}`);
+                // Ghi nhận lỗi mất quà khi loại tài nguyên không được hỗ trợ
+                recordError({
+                  kind: "mat_qua",
+                  playerId: player_id,
+                  source: String(conn?.__ledgerSource || ""),
+                  message: `Quà bị rơi: loại ${resourceType ?? "không rõ"}`,
+                  detail: {
+                    loai: resourceType ?? null,
+                    so_luong: num,
+                    mon: entry.EquipModelId ?? entry.TreasureModelId ?? entry.HeroModelId ?? entry.ModelId ?? entry.GoodsModelId ?? null,
+                  },
+                });
               }
               break;
             }

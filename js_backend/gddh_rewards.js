@@ -3,6 +3,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import { nowTs } from "./runtime_env.js";
 import { recordHistory } from "./player_history.js";
+import { recordError } from "./error_log.js";
 
 /**
  * Tính chỉ số ngày theo giờ Việt Nam (UTC+7).
@@ -24,6 +25,33 @@ export function gddhVnDayKey(sec) {
  */
 function gddhSettleMoment(dayKey) {
   return dayKey * 86400 - 7 * 3600 + 23 * 3600;
+}
+
+/**
+ * Kiểm tra xem có ngày quyết toán GDDH nào đang chờ xử lý hay không.
+ *
+ * @param {object} conn - Kết nối cơ sở dữ liệu.
+ * @param {number} [nowSecArg=nowTs()] - Timestamp hiện tại (giây).
+ * @returns {boolean} true nếu có ngày đến hạn cần quyết toán, false nếu không hoặc có lỗi.
+ */
+export function isGddhSettleDue(conn, nowSecArg = nowTs()) {
+  try {
+    const nowSec = Number(nowSecArg) || nowTs();
+    const currentDay = gddhVnDayKey(nowSec);
+    const settleMoment = gddhSettleMoment(currentDay);
+    const latestDueDay = nowSec >= settleMoment ? currentDay : currentDay - 1;
+
+    const settleScope = "__gddh_settle__";
+    const settleFeature = "gddh_settle";
+    const settleState = mp.loadSharedState(conn, settleScope, settleFeature, () => ({
+      lastDayKey: 0,
+      initialized: false
+    }));
+
+    return Boolean(settleState?.initialized && latestDueDay - settleState.lastDayKey > 0);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -262,6 +290,18 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
             totalMails++;
           } catch (err) {
             console.warn(`[GDDH] Lỗi gửi thưởng ngày cho ${p.playerId}:`, err);
+            recordError({
+              kind: "sot_thuong",
+              playerId: p.playerId,
+              source: "Võ Đấu",
+              message: "Lỗi gửi thưởng ngày",
+              detail: {
+                ngay: D,
+                ...(p.rank != null ? { hang: p.rank } : {}),
+                ...(p.integral != null ? { diem: p.integral } : {}),
+                loi: err?.message || String(err)
+              }
+            });
           }
         }
       }
@@ -297,6 +337,18 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
               totalMails++;
             } catch (err) {
               console.warn(`[GDDH] Lỗi gửi thưởng mùa cho ${p.playerId}:`, err);
+              recordError({
+                kind: "sot_thuong",
+                playerId: p.playerId,
+                source: "Võ Đấu",
+                message: "Lỗi gửi thưởng mùa",
+                detail: {
+                  ngay: D,
+                  ...(p.rank != null ? { hang: p.rank } : {}),
+                  ...(p.integral != null ? { diem: p.integral } : {}),
+                  loi: err?.message || String(err)
+                }
+              });
             }
           }
         }
@@ -361,6 +413,18 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
                   totalMails++;
                 } catch (err) {
                   console.warn(`[GDDH] Lỗi gửi thưởng công hội cho ${member.playerId}:`, err);
+                  recordError({
+                    kind: "sot_thuong",
+                    playerId: member.playerId,
+                    source: "Võ Đấu",
+                    message: "Lỗi gửi thưởng công hội",
+                    detail: {
+                      ngay: D,
+                      ...(member?.rank != null ? { hang: member.rank } : {}),
+                      ...(member?.integral != null ? { diem: member.integral } : {}),
+                      loi: err?.message || String(err)
+                    }
+                  });
                 }
               }
             }
@@ -375,6 +439,18 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
             mp.saveSharedState(conn, p.playerId, "gddh", pState);
           } catch (err) {
             console.warn(`[GDDH] Lỗi đặt lại điểm cho ${p.playerId}:`, err);
+            recordError({
+              kind: "sot_thuong",
+              playerId: p.playerId,
+              source: "Võ Đấu",
+              message: "Lỗi đặt lại điểm",
+              detail: {
+                ngay: D,
+                ...(p.rank != null ? { hang: p.rank } : {}),
+                ...(p.integral != null ? { diem: p.integral } : {}),
+                loi: err?.message || String(err)
+              }
+            });
           }
         }
       }

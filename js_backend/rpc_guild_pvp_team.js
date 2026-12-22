@@ -16,6 +16,7 @@ import {
     rank_fixtures,
     save_feature_state,
     spend_currency,
+    spend_wallet,
 } from "./rpc_common.js";
 
 const {
@@ -636,53 +637,95 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
     const shared = mp.loadSharedRedBags(conn, sid);
     const bags = Array.isArray(shared.RedBagList) ? shared.RedBagList : (shared.RedBagList = []);
     const player = _get_player_snapshot(conn, player_id);
-    const viewBags = () => bags.map((b) => ({
-        ...b,
-        Received: Array.isArray(b.ClaimedBy) && b.ClaimedBy.includes(String(player_id)) ? 1 : 0,
-    }));
+
+    const viewBags = () => {
+        let playerGuildId = null;
+        if (bags.some((b) => b && b.Channel === 2)) {
+            const { guild } = mp.getPlayerGuild(conn, player_id, sid);
+            playerGuildId = guild?.Id ? String(guild.Id) : "";
+        }
+        return bags
+            .filter((b) => {
+                if (b && b.Channel === 2) {
+                    return String(b.GuildId || "") === playerGuildId;
+                }
+                return true;
+            })
+            .map((b) => ({
+                ...b,
+                Received: Array.isArray(b.ClaimedBy) && b.ClaimedBy.includes(String(player_id)) ? 1 : 0,
+            }));
+    };
 
     if (method === "getredbag") {
         return ok({ RedBagList: viewBags() });
     }
 
     if (method === "sendredbag") {
-        // ChatLayer.lua:1217 sends {curChannel, curPerRedBagFund, curRedBagCount}
-        let amount = 100;
-        let count = 5;
-        let msg = "Chúc mừng!";
-        const a0 = _int_arg(args, 0, 0);
-        const a1 = _int_arg(args, 1, 0);
-        const a2 = args?.[2];
-        if (args.length >= 3 && a0 >= 1 && a0 <= 4 && typeof a2 === "number") {
-            // {curChannel, perBagFund, count}
-            count = Math.max(1, Math.min(50, _int_arg(args, 2, 5)));
-            const perFund = Math.max(10, Math.min(10000, a1 || 20));
-            amount = Math.min(100000, perFund * count);
-        } else {
-            amount = Math.max(10, Math.min(100000, _int_arg(args, 0, 100)));
-            count = Math.max(1, Math.min(50, _int_arg(args, 1, 5)));
-            msg = _str_arg(args, 2, "Chúc mừng!").slice(0, 80);
-        }
-        if (amount < count) {
-            return err("Tổng Kim Cương lì xì phải lớn hơn hoặc bằng số lượng gói");
-        }
+        const is3ArgForm = Array.isArray(args) && args.length >= 3 && typeof args[0] === "number" && typeof args[1] === "number" && typeof args[2] === "number";
+
+        let entry = null;
         let spendAv = {};
-        if (!temp_unlimited_config.is_unlimited()) {
-            const [okSpend, av] = spend_currency(conn, player_id, "diamond", amount);
-            if (!okSpend) return err(`Không đủ ${amount} Kim Cương để phát lì xì`);
+
+        if (is3ArgForm) {
+            const channel = _int_arg(args, 0, 0);
+            if (channel !== 1 && channel !== 2) {
+                return err("Kênh không hợp lệ");
+            }
+            const amount = Math.max(100, Math.min(1000, _int_arg(args, 1, 100)));
+            const count = Math.max(1, Math.min(20, _int_arg(args, 2, 10)));
+            let guildId = "";
+            if (channel === 2) {
+                const { guild } = mp.getPlayerGuild(conn, player_id, sid);
+                if (!guild?.Id) {
+                    return err("Bạn chưa vào công hội");
+                }
+                guildId = String(guild.Id);
+            }
+            const [okSpend, av] = spend_wallet(conn, player_id, "RedBagFund", amount);
+            if (!okSpend) {
+                return err(`Không đủ ${amount} quỹ lì xì`);
+            }
             spendAv = av;
+            entry = {
+                Id: nextNumericEntityId("88"),
+                SenderId: String(player_id),
+                SenderName: player.Name,
+                TotalDiamond: amount,
+                RemainDiamond: amount,
+                RemainCount: count,
+                ClaimedBy: [],
+                Msg: "Chúc mừng!",
+                CreateTime: nowTs(),
+                Fund: 1,
+                Channel: channel,
+                GuildId: guildId,
+            };
+        } else {
+            const amount = Math.max(10, Math.min(100000, _int_arg(args, 0, 100)));
+            const count = Math.max(1, Math.min(50, _int_arg(args, 1, 5)));
+            const msg = _str_arg(args, 2, "Chúc mừng!").slice(0, 80);
+            if (amount < count) {
+                return err("Tổng Kim Cương lì xì phải lớn hơn hoặc bằng số lượng gói");
+            }
+            if (!temp_unlimited_config.is_unlimited()) {
+                const [okSpend, av] = spend_currency(conn, player_id, "diamond", amount);
+                if (!okSpend) return err(`Không đủ ${amount} Kim Cương để phát lì xì`);
+                spendAv = av;
+            }
+            entry = {
+                Id: nextNumericEntityId("88"),
+                SenderId: String(player_id),
+                SenderName: player.Name,
+                TotalDiamond: amount,
+                RemainDiamond: amount,
+                RemainCount: count,
+                ClaimedBy: [],
+                Msg: msg,
+                CreateTime: nowTs(),
+            };
         }
-        const entry = {
-            Id: nextNumericEntityId("88"),
-            SenderId: String(player_id),
-            SenderName: player.Name,
-            TotalDiamond: amount,
-            RemainDiamond: amount,
-            RemainCount: count,
-            ClaimedBy: [],
-            Msg: msg,
-            CreateTime: nowTs(),
-        };
+
         bags.unshift(entry);
         if (bags.length > 30) {
             const overflow = bags.slice(30);
@@ -691,12 +734,15 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
                 const remain = Math.max(0, Number(bag?.RemainDiamond || 0));
                 if (sidBag && !mp.isBotPlayerId(sidBag) && remain > 0) {
                     try {
+                        const isFund = Boolean(bag.Fund);
+                        const resType = isFund ? 1126 : 1111;
+                        const unitName = isFund ? "quỹ lì xì" : "Kim Cương";
                         admin_engine.sendRewardMail(conn, {
                             target: sidBag,
                             mode: "add",
                             title: "Hoàn Lì Xì",
-                            content: `Lì xì của bạn đã hết hạn, ${remain} Kim Cương chưa ai nhận đã được hoàn lại.`,
-                            resources: [{ ResourceTypeSub: 1111, ModelId: 0, Count: remain }]
+                            content: `Lì xì của bạn đã hết hạn, ${remain} ${unitName} chưa ai nhận đã được hoàn lại.`,
+                            resources: [{ ResourceTypeSub: resType, ModelId: 0, Count: remain }],
                         });
                     } catch (e) {
                         console.warn("Failed to refund expired red bag:", e);
@@ -706,44 +752,111 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
             shared.RedBagList = bags.slice(0, 30);
         }
         mp.saveSharedRedBags(conn, sid, shared);
+
+        if (entry.Fund) {
+            setImmediate(() => {
+                try {
+                    globalThis.__INU_REDBAG_BROADCAST__?.({
+                        bagId: entry.Id,
+                        channel: entry.Channel,
+                        guildId: entry.GuildId,
+                        playerId: String(player_id),
+                        playerName: player.Name,
+                        serverId: sid,
+                        amount: entry.TotalDiamond,
+                        count: entry.RemainCount,
+                    });
+                } catch {}
+            });
+        }
+
         return ok({ RedBag: { ...entry, Received: 0 }, RedBagList: viewBags() }, spendAv);
     }
 
     if (method === "receiveredbag") {
         const bag_id = _str_arg(args, 0, bags.length > 0 ? bags[0].Id : "rb-001");
         const bag = bags.find((entry) => String(entry.Id) === bag_id);
-        if (bag && String(bag.SenderId || "") === String(player_id)) return err("Không thể nhận lì xì do chính mình phát");
-        let gain = 0;
-        if (bag != null) {
-            if (!Array.isArray(bag.ClaimedBy)) bag.ClaimedBy = [];
-            const remaining = Math.max(0, Number(bag.RemainCount ?? 0));
-            const remainPool = Math.max(0, Number(bag.RemainDiamond ?? bag.TotalDiamond ?? 0));
-            if (!bag.ClaimedBy.includes(String(player_id)) && remaining > 0 && remainPool > 0) {
-                const claimFeature = `redbag_claim:${bag_id}`;
-                const claimCur = conn.execute(
-                    "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
-                    [String(player_id), claimFeature, JSON.stringify({ bag_id, at: nowTs() })],
-                );
-                const claimedNew = claimCur && typeof claimCur.rowcount === "number"
-                    ? claimCur.rowcount
-                    : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
-                if (claimedNew > 0) {
-                    bag.RemainCount = remaining - 1;
-                    bag.ClaimedBy.push(String(player_id));
-                    gain = remaining === 1
-                        ? remainPool
-                        : Math.max(1, Math.min(remainPool - (remaining - 1), Math.floor(remainPool / remaining)));
-                    bag.RemainDiamond = Math.max(0, remainPool - gain);
-                }
+        const remaining = Math.max(0, Number(bag?.RemainCount ?? 0));
+        const remainPool = Math.max(0, Number(bag?.RemainDiamond ?? bag?.TotalDiamond ?? 0));
+
+        if (!bag || remaining <= 0 || remainPool <= 0) {
+            return err("Lì xì đã được nhận hết", null, -7103);
+        }
+        if (String(bag.SenderId || "") === String(player_id)) {
+            return err("Không thể nhận lì xì do chính mình phát");
+        }
+        if (Array.isArray(bag.ClaimedBy) && bag.ClaimedBy.includes(String(player_id))) {
+            return err("Bạn đã nhận lì xì này rồi");
+        }
+        if (bag.Channel === 2) {
+            const { guild } = mp.getPlayerGuild(conn, player_id, sid);
+            if (String(bag.GuildId || "") !== String(guild?.Id || "")) {
+                return err("Lì xì này dành cho công hội khác");
             }
         }
+
+        const today = Math.floor((nowTs() + 25200) / 86400);
+        let currentGot = 0;
+        if (bag.Fund) {
+            const dailyState = load_feature_state(conn, player_id, "redbag_daily", () => ({ Day: today, Got: 0 }));
+            currentGot = dailyState.Day === today ? Math.max(0, Number(dailyState.Got || 0)) : 0;
+            if (currentGot >= 100) {
+                return err("Hôm nay bạn đã nhận đủ 100 Kim Cương từ lì xì");
+            }
+        }
+
+        const claimFeature = `redbag_claim:${bag_id}`;
+        const claimCur = conn.execute(
+            "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
+            [String(player_id), claimFeature, JSON.stringify({ bag_id, at: nowTs() })],
+        );
+        const claimedNew = claimCur && typeof claimCur.rowcount === "number"
+            ? claimCur.rowcount
+            : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
+        if (claimedNew <= 0) {
+            return err("Bạn đã nhận lì xì này rồi");
+        }
+
+        const normalShare = remaining === 1
+            ? remainPool
+            : Math.max(1, Math.min(remainPool - (remaining - 1), Math.floor(remainPool / remaining)));
+
+        let gain = normalShare;
+        if (bag.Fund) {
+            gain = Math.min(normalShare, 100 - currentGot);
+        }
+
+        bag.RemainCount = remaining - 1;
+        bag.RemainDiamond = Math.max(0, remainPool - gain);
+        if (bag.RemainCount === 0) {
+            bag.RemainDiamond = 0;
+        }
+        if (!Array.isArray(bag.ClaimedBy)) bag.ClaimedBy = [];
+        bag.ClaimedBy.push(String(player_id));
+
+        if (bag.Fund) {
+            save_feature_state(conn, player_id, "redbag_daily", {
+                Day: today,
+                Got: currentGot + gain,
+            });
+        }
+
         mp.saveSharedRedBags(conn, sid, shared);
+
         const avatar = gain > 0
             ? _safe_grant(conn, player_id, [
-                { PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain }] },
+                { PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain, Count: gain }] },
             ], ctx)
             : {};
-        return ok({ RedBagId: bag_id, Diamond: gain, RedBagList: viewBags() }, avatar);
+        const resList = gain > 0
+            ? [{ PlayerAttr: [{ ResourceTypeSub: 1111, Num: gain, Count: gain }] }]
+            : [];
+        return ok({
+            RedBagId: bag_id,
+            Diamond: gain,
+            BaseGetGameResourceList: resList,
+            RedBagList: viewBags(),
+        }, avatar);
     }
     return null;
 }

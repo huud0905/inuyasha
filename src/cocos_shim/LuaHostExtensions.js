@@ -38,7 +38,7 @@ export function installHostExtensions(vm) {
   vm.tick = (dt) => {
     try { pushGlobalCall('__host_tick', [Number(dt) || 0], 0); }
     catch (error) {
-      if (!tickErrorLogged) { tickErrorLogged = true; console.warn('[LuaHostExtensions] tick failed:', error); }
+      if (!tickErrorLogged) { tickErrorLogged = true; console.warn('[LuaHostExtensions] tick failed:', error); globalThis.__INU_REPORT_ERROR__?.('tick', error); }
     }
   };
   vm.dispatchTouch = (nodeId, phase, cocosX, cocosY) => {
@@ -1193,6 +1193,8 @@ export function installHostExtensions(vm) {
     }
     return 2;
   });
+  // Lỗi Lua của game chỉ đi qua __host_log (print bị tắt ở bản phát hành) nên phải báo về nhật ký lỗi từ đây.
+  const HOST_ERROR_RE = /^\[[^\]]*error\]|\berror:|attempt to (?:index|call|compare|perform|concatenate)/i;
   register('__host_log', (state) => {
     const top = lua.lua_gettop(state);
     const parts = [];
@@ -1209,6 +1211,10 @@ export function installHostExtensions(vm) {
       }
     }
     console.log(...parts);
+    try {
+      const line = parts.join(' ');
+      if (HOST_ERROR_RE.test(line) && !line.startsWith('[HttpClient')) globalThis.__INU_REPORT_ERROR__?.('lua', line);
+    } catch {}
     return 0;
   });
 

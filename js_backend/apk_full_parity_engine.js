@@ -200,10 +200,17 @@ function _flat_list_from_parsed(parsed) {
     for (const [kind, model_key] of [["Equip", "EquipModelId"], ["Treasure", "TreasureModelId"], ["Hero", "HeroModelId"]]) {
         for (const entry of parsed[kind] || []) {
             if (entry && typeof entry === "object") {
-                const item = {};
-                if (model_key in entry) item[model_key] = entry[model_key];
-                if ("ModelId" in entry) item.ModelId = entry.ModelId;
-                if ("Num" in entry) item.Num = entry.Num;
+                // Bổ sung ResourceTypeSub, ModelId, Num và Count để không bị gom nhầm thành PlayerAttr
+                const primaryModelId = entry[model_key] ?? entry.ModelId ?? 0;
+                const modelId = entry.ModelId ?? entry[model_key] ?? 0;
+                const num = entry.Num ?? entry.Count ?? 1;
+                const item = {
+                    ResourceTypeSub: entry.ResourceTypeSub ?? Math.floor(_int(primaryModelId) / 10000),
+                    [model_key]: primaryModelId,
+                    ModelId: modelId,
+                    Num: num,
+                    Count: num,
+                };
                 result.push(item);
             }
         }

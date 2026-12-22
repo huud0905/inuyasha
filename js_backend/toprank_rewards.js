@@ -1,6 +1,7 @@
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import { confirmedPaidVnd } from "./first_charge.js";
+import { recordError } from "./error_log.js";
 
 // Top Nạp chỉ tính các đơn nạp thật từ mức này trở lên (đơn nhỏ hơn và quà admin tặng không tính)
 const TOPRANK_MIN_ORDER_VND = 10000;
@@ -473,6 +474,7 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
         result.delivered += 1;
       } catch (error) {
         console.warn(`Lỗi gửi quà Đua Top ${id}, Top ${label}, hạng ${rank}, người chơi ${playerId}:`, error);
+        recordError({ kind: "sot_thuong", playerId: String(playerId), source: "Đua Top", message: `Không gửi được quà Top ${label}`, detail: { chien_dich: id, hang: rank, qua: tier.resources, loi: error?.message || String(error) } });
       }
     }
   }
@@ -616,6 +618,27 @@ export function upgradeLegacyTopRankTiers(conn) {
   });
   if (changed > 0) saveCampaigns(conn, next);
   return changed;
+}
+
+// Kiểm tra xem có chiến dịch Đua Top nào đến hạn kết toán hay không
+export function hasDueTopRankCampaigns(conn, nowSec = nowTs()) {
+  const timestamp = readInt(nowSec);
+  if (!Number.isFinite(timestamp)) return false;
+  try {
+    const campaigns = getTopRankCampaigns(conn).slice();
+    const dueCampaigns = campaigns.filter(
+      (campaign) =>
+        campaign &&
+        campaign.status === "pending" &&
+        Number.isFinite(campaign.endSec) &&
+        campaign.endSec <= timestamp &&
+        campaign.autoSettle !== false &&
+        (campaign.serverId === 0 || campaign.serverId === currentServerId())
+    );
+    return dueCampaigns.length > 0;
+  } catch (error) {
+    return false;
+  }
 }
 
 // Tự động kết toán chiến dịch Đua Top khi tới endSec (00:00 giờ VN) trừ khi campaign.autoSettle === false; admin vẫn có thể kết toán thủ công.
