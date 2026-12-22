@@ -32,7 +32,8 @@ globalThis.__INU_REPORT_ERROR__ = (() => {
   const flush = () => {
     if (queue.length === 0) return;
     const errors = queue.splice(0, 5);
-    const apiBase = String(window.__INU_API_BASE__ || "").replace(/\/+$/, "");
+    // Gửi lỗi về đúng máy chủ người chơi đang vào, để nhật ký lỗi của máy đó thấy được.
+    const apiBase = String(globalThis.__INU_ACTIVE_API_BASE__ || window.__INU_API_BASE__ || "").replace(/\/+$/, "");
     const version = window.__INU_APP_VERSION__ || "";
     const playerId = String(globalThis.__INU_ACTIVE_PLAYER_ID__ || "");
     fetch(`${apiBase}/api/client-error`, {
@@ -4354,7 +4355,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r798';
+  const BUILT_CLIENT_VERSION = 'r799';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
@@ -4552,6 +4553,11 @@ async function start() {
         } finally {
           if (timer) clearTimeout(timer);
         }
+
+        // Máy dự phòng có thể còn chạy bản cũ hơn bản web (ví dụ Render hết phút build). Bản cũ hơn không phải bản cập nhật:
+        // nếu không chặn ở đây, mỗi lần mở game sẽ tự xoá mã đã lưu và tải lại trang hai lần.
+        const revOf = (v) => Number((String(v || '').match(/r(\d+)/i) || [])[1] || 0);
+        if (revOf(remoteVersion) > 0 && revOf(remoteVersion) < revOf(clientBuildVer)) remoteVersion = clientBuildVer;
 
         updateCheckState.remoteVersion = remoteVersion;
         const versionDiffers = Boolean(

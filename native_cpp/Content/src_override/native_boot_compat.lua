@@ -3995,6 +3995,24 @@ local function installNetworkCompat()
                 end
             end
 
+            -- Mỗi máy chủ có hai địa chỉ (VPS và Render): lần thử lại sau chuyển sang địa chỉ kia, không phụ thuộc một máy.
+            local function otherNodeUrl(u)
+                local pairsList = {
+                    { "https://s1.khuyendaxoa.com", "https://inuyasha-server.onrender.com" },
+                    { "https://s2.khuyendaxoa.com", "https://inuyasha-server-2.onrender.com" },
+                    { "https://s3.khuyendaxoa.com", "https://inuyasha-server-s3.onrender.com" },
+                }
+                for _, p in ipairs(pairsList) do
+                    for side = 1, 2 do
+                        local base = p[side]
+                        if u:sub(1, #base + 1) == base .. "/" then
+                            return p[3 - side] .. u:sub(#base + 1)
+                        end
+                    end
+                end
+                return u
+            end
+
             local function dispatchNative()
                 attempt = attempt + 1
                 return pcall(_G.NativeNet.httpRequest, reqOpts, function(resp)
@@ -4022,6 +4040,7 @@ local function installNetworkCompat()
                                     entryId = nil
                                 end
                                 if self._aborted then return end
+                                reqOpts.url = otherNodeUrl(tostring(reqOpts.url or ""))
                                 local okRetry = dispatchNative()
                                 if not okRetry then
                                     deliverResponse(status, text, false)
@@ -4111,8 +4130,27 @@ local function installNetworkCompat()
             return setmetatable({ _wsId = 0, _listener = nil, _isExt = false }, self)
         end
 
+        -- Khi máy chủ đang tạm chuyển sang địa chỉ Render (HttpClient đặt __INU_FALLBACK_UNTIL) thì chat cũng đi theo.
+        local function chatHostNow(host)
+            local backups = {
+                ["s1.khuyendaxoa.com"] = { 1, "inuyasha-server.onrender.com" },
+                ["s2.khuyendaxoa.com"] = { 2, "inuyasha-server-2.onrender.com" },
+                ["s3.khuyendaxoa.com"] = { 3, "inuyasha-server-s3.onrender.com" },
+            }
+            local b = backups[string.lower(tostring(host or ""))]
+            local untilTbl = _G.__INU_FALLBACK_UNTIL
+            local t = b and type(untilTbl) == "table" and untilTbl[b[1]]
+            if type(t) == "number" and os.time() < t then
+                return b[2]
+            end
+            return tostring(host or "")
+        end
+
         function SM:init(ip, port, extra, listener)
             self._listener = listener
+            self._initArgs = { ip, port, extra, listener }
+            local hostNow = chatHostNow(ip)
+            self._hostUsed = hostNow
             local isExt = type(listener) == "table" and type(listener._extFunc) == "function"
             self._isExt = isExt
             local channel = isExt and "goddomain" or "chat"
@@ -4120,7 +4158,7 @@ local function installNetworkCompat()
             if type(wsConnect) ~= "function" then
                 return false
             end
-            local ok, id = pcall(wsConnect, tostring(ip or ""), tonumber(port) or 0, channel)
+            local ok, id = pcall(wsConnect, hostNow, tonumber(port) or 0, channel)
             if ok and type(id) == "number" and id > 0 then
                 self._wsId = id
                 _G.__native_active_sockets[id] = self
@@ -4171,6 +4209,11 @@ local function installNetworkCompat()
         end
 
         function SM:reconnect()
+            local args = self._initArgs
+            if args and self._hostUsed ~= chatHostNow(args[1]) then
+                self:destroy()
+                return self:init(args[1], args[2], args[3], args[4])
+            end
             local wsReconnect = _G.__host_ws_reconnect or (_G.NativeNet and _G.NativeNet.wsReconnect)
             if self._wsId and self._wsId > 0 and type(wsReconnect) == "function" then
                 pcall(wsReconnect, self._wsId)
