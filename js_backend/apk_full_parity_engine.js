@@ -646,7 +646,7 @@ export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
         const pic = _valid_enemy_pic(row.pic, models);
         return pic || _deterministic_pick(boss_pool.length > 0 ? boss_pool : normal_pool, sid, pool);
     }
-    if (mode_lower === "teambattle") {
+    if (mode_lower === "teambattle" || mode_lower === "ggzj") {
         const nodeRow = _node_row("TeambattleNodeModel.json", sid);
         const bossId = _int(nodeRow.heroModelID, 0);
         if (bossId > 0 && Object.keys(_model_for(models, bossId)).length > 0) return bossId;
@@ -734,8 +734,8 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
             targetTeamFap = baseFap;
         }
         isBossStage = (sid % 10) >= 3;
-    } else if (mode_lower === "teambattle") {
-        const nodeRow = _node_row("TeambattleNodeModel.json", sid);
+    } else if (mode_lower === "teambattle" || mode_lower === "ggzj") {
+        const nodeRow = mode_lower === "ggzj" ? {} : _node_row("TeambattleNodeModel.json", sid);
         const recCl = _int(nodeRow.matchPAP, 0) || Math.trunc(_int(nodeRow.proposeFAP, 0) * 0.8);
         if (recCl > 0) {
             lv = Math.max(1, Math.min(120, _int(nodeRow.needLV, 0) || lv));
@@ -785,7 +785,7 @@ export function build_mode_enemy_wave(
     const distinct = [lead];
 
     let candidates;
-    if (mode_lower === "teambattle") {
+    if (mode_lower === "teambattle" || mode_lower === "ggzj") {
         const rows = _list_rows("TeambattleHeroNpc.json");
         candidates = rows.map(r => _int(r.heroModelId, -1)).filter(v => v >= 0);
         const filtered = candidates.filter(mid => !PROTAGONIST_MODELS.has(mid));

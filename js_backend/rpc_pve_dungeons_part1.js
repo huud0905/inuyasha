@@ -212,7 +212,7 @@ export function _mode_for_battle_type(battle_type) {
     return ({
         10: "bdd",
         11: "crusade",
-        12: "teambattle",
+        12: "ggzj", // GGZJ (Kho Vang) must not share the team-dungeon node table
         13: "tower",
         14: "petout",
         15: "xxbz",
