@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T17:34:45Z",
+  "updatedAt": "2026-12-22T17:36:46.465Z",
   "win32": {
     "version": "1.3.6.1797960308",
     "displayVersion": "1.3.6",
@@ -13,14 +13,14 @@
     "notes": "r803: new Windows, Android and iOS builds that no longer depend on the suspended Render site"
   },
   "android": {
-    "version": "1.3.6.29963727",
+    "version": "1.3.6.29966005",
     "displayVersion": "1.3.6",
-    "versionCode": 29963727,
-    "serverVersion": "r761",
+    "versionCode": 29966005,
+    "serverVersion": "r803",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r761-b29963727.apk",
-    "apkSha256": "9409f479ff0922a2184477be1a0fcb56c0be74d7dbc835b756b938a2ceb5cc02",
-    "notes": "r761: per-server leader lease (no dual writers), native server-list + OTA mirror failover"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r803-b29966005.apk",
+    "apkSha256": "d39d0c8af3fb23915f7e4c81b9409e7ba8a22c1c866b0cd5b02abcf99675328e",
+    "notes": "r803: new Windows, Android and iOS builds that no longer depend on the suspended Render site"
   },
   "ios": {
     "version": "1.3.6",
