@@ -635,7 +635,7 @@ export function pick_authentic_enemy_model(mode, stage_id, hero_models = null) {
     const sid = _int(stage_id);
 
     if (mode_lower === "bdd") {
-        const row = _node_row("BddNodeModel.json", sid);
+        const row = _node_row("BddNodeModel.json", _bdd_template_node_id(sid));
         const pic = _valid_enemy_pic(row.pic, models);
         return pic || _deterministic_pick(normal_pool, sid, pool);
     }
@@ -983,7 +983,18 @@ export function resolve_nightmare_box_reward(box_id) {
     return _resource_group_to_flat(_parse_res_full(row.outputResource ?? ""));
 }
 
+function _bdd_template_node_id(node_id) {
+    const sid = _int(node_id);
+    const floor = Math.floor(sid / 100);
+    const mod = sid % 100;
+    if (floor > 60 && mod >= 11 && mod <= 13) {
+        return (51 + ((floor - 61) % 10)) * 100 + mod;
+    }
+    return sid;
+}
+
 function _bdd_node_model_for_id(node_id) {
+    node_id = _bdd_template_node_id(node_id);
     const rows = _indexed_rows("BddNodeModel.json");
     const key = String(_int(node_id));
     if (rows[key]) return rows[key];
@@ -1026,18 +1037,28 @@ export function resolve_bdd_point_reward(node_id, difficulty = 1, is_first_pass 
     return _flat_list_from_parsed(_scale_bdd_drop(parsed, scale));
 }
 
+const BDD_FIRST_PASS_DIAMOND = 20;
+
 export function resolve_bdd_first_pass_reward(node_id, difficulty = 1) {
     const node = _bdd_node_model_for_id(node_id);
     const mapped_id = _int(node.ID, _int(node_id));
     const points = (_bdd_point_rows()).filter(row => _int(row.nodeModelID, -1) === mapped_id);
     const selected = points.find(row => _int(row.type, -1) === _int(difficulty));
     if (!selected || !selected.firstPassDrop) return [];
-    return _flat_list_from_parsed(_parse_res_full(selected.firstPassDrop));
+    const list = _flat_list_from_parsed(_parse_res_full(selected.firstPassDrop));
+    for (const entry of list) {
+        if (_int(entry.ResourceTypeSub) === 1111) {
+            entry.Num = BDD_FIRST_PASS_DIAMOND;
+            if ("Count" in entry) entry.Count = BDD_FIRST_PASS_DIAMOND;
+        }
+    }
+    return list;
 }
 
 export function resolve_bdd_star_box_reward(floor_id, stars = 3) {
+    const effective_floor = _int(floor_id) > 60 ? 60 : _int(floor_id);
     const rows = _list_rows("BddRewardStarsRelation.json");
-    const matches = rows.filter(row => _int(row.floorModelID, -1) === _int(floor_id));
+    const matches = rows.filter(row => _int(row.floorModelID, -1) === effective_floor);
     if (matches.length > 0) {
         const selected = matches.reduce((best, row) => {
             const diff = Math.abs(_int(row.stars) - _int(stars));

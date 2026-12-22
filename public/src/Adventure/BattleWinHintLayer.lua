@@ -813,6 +813,7 @@ end
 function BattleWinHintLayer:createXzyyInfor()
     require("Config.BddClearanceModel")
     require("Config.BddNodeModel")
+    BddEnsureFloor(math.floor(self.mXzyyData / 100))
     local cx = self.mSplitStats and 275 or (1136 / 2)
 
     --标题

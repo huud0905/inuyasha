@@ -21,8 +21,9 @@ end)
 --NodeId
 --isPassed:是否第一次
 -- ]]
-function XzyyPrepareFightLayer:ctor(NodeId,isPassed)
+function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
     local nodeInfor = {}
+    BddEnsureFloor(math.floor(NodeId / 100))
     local nodeTable =  BddPointModel.items
     for i ,v in pairs(nodeTable) do
         if v.nodeModelID ==  NodeId then
@@ -129,8 +130,8 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed)
         tiaozhan:setPosition(cc.p(bgSize.width * 0.9, bgSize.height * (0.55 - (i-1) * 0.21)))
         self.mBgSprite:addChild(tiaozhan)
 
-        if i== 3 and isPassed == false then
-            local shoutong = cc.Sprite:create("xzyy_21.png")
+        if i== 3 and isPassed == false and not kcPaid then
+            local shoutong = ui.newLabel({ text = "{fbfe00}+20 KC", size = 24, font = _FONT_PANGWA, needOutLine = true })
             tiaozhan:addChild(shoutong)
             shoutong:setPosition(cc.p(tiaozhan:getContentSize().width * 0.8,tiaozhan:getContentSize().height * 0.9))
         end

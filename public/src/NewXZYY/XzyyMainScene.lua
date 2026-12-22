@@ -504,6 +504,7 @@ function XzyyMainScene:refeshData(needAction)
     if self.mIsHaveReward == true then
         --宝箱信息
         require("Config.BddRewardStarsRelation")
+        BddEnsureFloor(self.mFloor + 9)
         local rewardList = {}
         local rewardTable = BddRewardStarsRelation.items
         for i ,v in ipairs(rewardTable) do
@@ -606,6 +607,7 @@ function XzyyMainScene:refeshData(needAction)
     end
 
 
+    BddEnsureFloor(math.floor(self.mNode / 100))
     local currentNodeTable = BddNodeModel.items[self.mNode]
     self.mCondition:setString(BddClearanceModel.items[currentNodeTable.clearanceID].description)
     self:createBoss(needAction)
@@ -740,7 +742,7 @@ function XzyyMainScene:createBoss(needAction)
                         if  self.mFloorInfor[i].Id  ~= self.mNode then
                             return
                         end
-                        local rewardLayer = require("NewXZYY.XzyyPrepareFightLayer").new(self.mFloorInfor[i].Id, self.mFloorInfor[i].Passed)
+                        local rewardLayer = require("NewXZYY.XzyyPrepareFightLayer").new(self.mFloorInfor[i].Id, self.mFloorInfor[i].Passed, math.floor(self.mFloorInfor[i].Id/100) <= self.mMaxThreeFloor)
                         self:addChild(rewardLayer)
                     end
                 })

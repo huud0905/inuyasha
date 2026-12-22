@@ -1212,3 +1212,82 @@ BddNodeModel = {
         }
     }
 }
+
+function BddEnsureFloor(floorId)
+    if not floorId or floorId <= 60 or (BddNodeModel.items and BddNodeModel.items[floorId * 100 + 11]) then
+        return
+    end
+
+    require("Config.BddPointModel")
+    require("Config.BddRewardStarsRelation")
+
+    local template = 51 + ((floorId - 61) % 10)
+
+    for k = 11, 13 do
+        local tmplNode = BddNodeModel.items[template * 100 + k]
+        if tmplNode then
+            local newNode = {}
+            for rk, rv in pairs(tmplNode) do
+                newNode[rk] = rv
+            end
+            newNode.ID = floorId * 100 + k
+            newNode.floorModelID = floorId
+            BddNodeModel.items[newNode.ID] = newNode
+        end
+    end
+
+    local newPoints = {}
+    for _, v in pairs(BddPointModel.items) do
+        if v.nodeModelID then
+            for k = 11, 13 do
+                if v.nodeModelID == (template * 100 + k) then
+                    local newRow = {}
+                    for rk, rv in pairs(v) do
+                        newRow[rk] = rv
+                    end
+                    local newId = floorId * 10000 + k * 10 + v.type
+                    newRow.ID = newId
+                    newRow.nodeModelID = floorId * 100 + k
+
+                    local origFap = nil
+                    for _, item60 in pairs(BddPointModel.items) do
+                        if item60.nodeModelID == (6000 + k) and item60.type == v.type then
+                            origFap = item60.proposeFAP
+                            break
+                        end
+                    end
+                    if origFap then
+                        local numStr, unit = string.match(tostring(origFap), "^(%d+)(.*)")
+                        if numStr then
+                            local scaled = math.floor(tonumber(numStr) * (1.16 ^ (floorId - 60)))
+                            newRow.proposeFAP = tostring(scaled) .. unit
+                        else
+                            newRow.proposeFAP = origFap
+                        end
+                    end
+
+                    table.insert(newPoints, {id = newId, row = newRow})
+                    break
+                end
+            end
+        end
+    end
+    for _, item in ipairs(newPoints) do
+        BddPointModel.items[item.id] = item.row
+    end
+
+    local newRewards = {}
+    for _, v in ipairs(BddRewardStarsRelation.items) do
+        if v.floorModelID == 60 then
+            local newRow = {}
+            for rk, rv in pairs(v) do
+                newRow[rk] = rv
+            end
+            newRow.floorModelID = floorId
+            table.insert(newRewards, newRow)
+        end
+    end
+    for _, v in ipairs(newRewards) do
+        table.insert(BddRewardStarsRelation.items, v)
+    end
+end

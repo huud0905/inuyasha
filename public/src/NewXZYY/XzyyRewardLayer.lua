@@ -43,6 +43,8 @@ function XzyyRewardLayer:ctor(pargrams)
     self.mBgSprite:addChild(tishi)
 
     --获得奖励预览配置表
+    require("Config.BddNodeModel")
+    BddEnsureFloor(self.mCurrentFloor)
     local rewad = {}
     local rewardTable = BddRewardStarsRelation.items
     for i ,v in ipairs(rewardTable) do

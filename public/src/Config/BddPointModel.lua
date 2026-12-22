@@ -31,7 +31,7 @@ BddPointModel = {
         },
         [111113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 111113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1111,
@@ -58,7 +58,7 @@ BddPointModel = {
         },
         [111213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 111213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1112,
@@ -85,7 +85,7 @@ BddPointModel = {
         },
         [111313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 111313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1113,
@@ -112,7 +112,7 @@ BddPointModel = {
         },
         [121113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 121113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1211,
@@ -139,7 +139,7 @@ BddPointModel = {
         },
         [121213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 121213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1212,
@@ -166,7 +166,7 @@ BddPointModel = {
         },
         [121313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 121313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1213,
@@ -193,7 +193,7 @@ BddPointModel = {
         },
         [131113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 131113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1311,
@@ -220,7 +220,7 @@ BddPointModel = {
         },
         [131213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 131213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1312,
@@ -247,7 +247,7 @@ BddPointModel = {
         },
         [131313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 131313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1313,
@@ -274,7 +274,7 @@ BddPointModel = {
         },
         [141113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 141113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1411,
@@ -301,7 +301,7 @@ BddPointModel = {
         },
         [141213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 141213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1412,
@@ -328,7 +328,7 @@ BddPointModel = {
         },
         [141313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 141313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1413,
@@ -355,7 +355,7 @@ BddPointModel = {
         },
         [151113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 151113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1511,
@@ -382,7 +382,7 @@ BddPointModel = {
         },
         [151213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 151213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1512,
@@ -409,7 +409,7 @@ BddPointModel = {
         },
         [151313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 151313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1513,
@@ -436,7 +436,7 @@ BddPointModel = {
         },
         [161113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 161113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1611,
@@ -463,7 +463,7 @@ BddPointModel = {
         },
         [161213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 161213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1612,
@@ -490,7 +490,7 @@ BddPointModel = {
         },
         [161313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 161313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1613,
@@ -517,7 +517,7 @@ BddPointModel = {
         },
         [171113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 171113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1711,
@@ -544,7 +544,7 @@ BddPointModel = {
         },
         [171213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 171213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1712,
@@ -571,7 +571,7 @@ BddPointModel = {
         },
         [171313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 171313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1713,
@@ -598,7 +598,7 @@ BddPointModel = {
         },
         [181113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 181113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1811,
@@ -625,7 +625,7 @@ BddPointModel = {
         },
         [181213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 181213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1812,
@@ -652,7 +652,7 @@ BddPointModel = {
         },
         [181313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 181313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1813,
@@ -679,7 +679,7 @@ BddPointModel = {
         },
         [191113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 191113,
             nationalDrop = "1124,0,30",
             nodeModelID = 1911,
@@ -706,7 +706,7 @@ BddPointModel = {
         },
         [191213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 191213,
             nationalDrop = "1124,0,30",
             nodeModelID = 1912,
@@ -733,7 +733,7 @@ BddPointModel = {
         },
         [191313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 191313,
             nationalDrop = "1124,0,30",
             nodeModelID = 1913,
@@ -760,7 +760,7 @@ BddPointModel = {
         },
         [201113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 201113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2011,
@@ -787,7 +787,7 @@ BddPointModel = {
         },
         [201213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 201213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2012,
@@ -814,7 +814,7 @@ BddPointModel = {
         },
         [201313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 201313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2013,
@@ -841,7 +841,7 @@ BddPointModel = {
         },
         [211113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 211113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2111,
@@ -868,7 +868,7 @@ BddPointModel = {
         },
         [211213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 211213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2112,
@@ -895,7 +895,7 @@ BddPointModel = {
         },
         [211313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 211313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2113,
@@ -922,7 +922,7 @@ BddPointModel = {
         },
         [221113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 221113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2211,
@@ -949,7 +949,7 @@ BddPointModel = {
         },
         [221213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 221213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2212,
@@ -976,7 +976,7 @@ BddPointModel = {
         },
         [221313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 221313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2213,
@@ -1003,7 +1003,7 @@ BddPointModel = {
         },
         [231113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 231113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2311,
@@ -1030,7 +1030,7 @@ BddPointModel = {
         },
         [231213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 231213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2312,
@@ -1057,7 +1057,7 @@ BddPointModel = {
         },
         [231313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 231313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2313,
@@ -1084,7 +1084,7 @@ BddPointModel = {
         },
         [241113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 241113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2411,
@@ -1111,7 +1111,7 @@ BddPointModel = {
         },
         [241213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 241213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2412,
@@ -1138,7 +1138,7 @@ BddPointModel = {
         },
         [241313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 241313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2413,
@@ -1165,7 +1165,7 @@ BddPointModel = {
         },
         [251113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 251113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2511,
@@ -1192,7 +1192,7 @@ BddPointModel = {
         },
         [251213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 251213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2512,
@@ -1219,7 +1219,7 @@ BddPointModel = {
         },
         [251313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 251313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2513,
@@ -1246,7 +1246,7 @@ BddPointModel = {
         },
         [261113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 261113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2611,
@@ -1273,7 +1273,7 @@ BddPointModel = {
         },
         [261213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 261213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2612,
@@ -1300,7 +1300,7 @@ BddPointModel = {
         },
         [261313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 261313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2613,
@@ -1327,7 +1327,7 @@ BddPointModel = {
         },
         [271113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 271113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2711,
@@ -1354,7 +1354,7 @@ BddPointModel = {
         },
         [271213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 271213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2712,
@@ -1381,7 +1381,7 @@ BddPointModel = {
         },
         [271313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 271313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2713,
@@ -1408,7 +1408,7 @@ BddPointModel = {
         },
         [281113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 281113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2811,
@@ -1435,7 +1435,7 @@ BddPointModel = {
         },
         [281213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 281213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2812,
@@ -1462,7 +1462,7 @@ BddPointModel = {
         },
         [281313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 281313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2813,
@@ -1489,7 +1489,7 @@ BddPointModel = {
         },
         [291113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 291113,
             nationalDrop = "1124,0,30",
             nodeModelID = 2911,
@@ -1516,7 +1516,7 @@ BddPointModel = {
         },
         [291213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 291213,
             nationalDrop = "1124,0,30",
             nodeModelID = 2912,
@@ -1543,7 +1543,7 @@ BddPointModel = {
         },
         [291313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 291313,
             nationalDrop = "1124,0,30",
             nodeModelID = 2913,
@@ -1570,7 +1570,7 @@ BddPointModel = {
         },
         [301113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 301113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3011,
@@ -1597,7 +1597,7 @@ BddPointModel = {
         },
         [301213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 301213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3012,
@@ -1624,7 +1624,7 @@ BddPointModel = {
         },
         [301313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 301313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3013,
@@ -1651,7 +1651,7 @@ BddPointModel = {
         },
         [311113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 311113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3111,
@@ -1678,7 +1678,7 @@ BddPointModel = {
         },
         [311213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 311213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3112,
@@ -1705,7 +1705,7 @@ BddPointModel = {
         },
         [311313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 311313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3113,
@@ -1732,7 +1732,7 @@ BddPointModel = {
         },
         [321113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 321113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3211,
@@ -1759,7 +1759,7 @@ BddPointModel = {
         },
         [321213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 321213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3212,
@@ -1786,7 +1786,7 @@ BddPointModel = {
         },
         [321313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 321313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3213,
@@ -1813,7 +1813,7 @@ BddPointModel = {
         },
         [331113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 331113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3311,
@@ -1840,7 +1840,7 @@ BddPointModel = {
         },
         [331213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 331213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3312,
@@ -1867,7 +1867,7 @@ BddPointModel = {
         },
         [331313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 331313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3313,
@@ -1894,7 +1894,7 @@ BddPointModel = {
         },
         [341113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 341113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3411,
@@ -1921,7 +1921,7 @@ BddPointModel = {
         },
         [341213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 341213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3412,
@@ -1948,7 +1948,7 @@ BddPointModel = {
         },
         [341313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 341313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3413,
@@ -1975,7 +1975,7 @@ BddPointModel = {
         },
         [351113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 351113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3511,
@@ -2002,7 +2002,7 @@ BddPointModel = {
         },
         [351213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 351213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3512,
@@ -2029,7 +2029,7 @@ BddPointModel = {
         },
         [351313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 351313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3513,
@@ -2056,7 +2056,7 @@ BddPointModel = {
         },
         [361113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 361113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3611,
@@ -2083,7 +2083,7 @@ BddPointModel = {
         },
         [361213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 361213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3612,
@@ -2110,7 +2110,7 @@ BddPointModel = {
         },
         [361313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 361313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3613,
@@ -2137,7 +2137,7 @@ BddPointModel = {
         },
         [371113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 371113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3711,
@@ -2164,7 +2164,7 @@ BddPointModel = {
         },
         [371213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 371213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3712,
@@ -2191,7 +2191,7 @@ BddPointModel = {
         },
         [371313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 371313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3713,
@@ -2218,7 +2218,7 @@ BddPointModel = {
         },
         [381113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 381113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3811,
@@ -2245,7 +2245,7 @@ BddPointModel = {
         },
         [381213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 381213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3812,
@@ -2272,7 +2272,7 @@ BddPointModel = {
         },
         [381313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 381313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3813,
@@ -2299,7 +2299,7 @@ BddPointModel = {
         },
         [391113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 391113,
             nationalDrop = "1124,0,30",
             nodeModelID = 3911,
@@ -2326,7 +2326,7 @@ BddPointModel = {
         },
         [391213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 391213,
             nationalDrop = "1124,0,30",
             nodeModelID = 3912,
@@ -2353,7 +2353,7 @@ BddPointModel = {
         },
         [391313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 391313,
             nationalDrop = "1124,0,30",
             nodeModelID = 3913,
@@ -2380,7 +2380,7 @@ BddPointModel = {
         },
         [401113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 401113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4011,
@@ -2407,7 +2407,7 @@ BddPointModel = {
         },
         [401213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 401213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4012,
@@ -2434,7 +2434,7 @@ BddPointModel = {
         },
         [401313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 401313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4013,
@@ -2461,7 +2461,7 @@ BddPointModel = {
         },
         [411113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 411113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4111,
@@ -2488,7 +2488,7 @@ BddPointModel = {
         },
         [411213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 411213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4112,
@@ -2515,7 +2515,7 @@ BddPointModel = {
         },
         [411313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 411313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4113,
@@ -2542,7 +2542,7 @@ BddPointModel = {
         },
         [421113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 421113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4211,
@@ -2569,7 +2569,7 @@ BddPointModel = {
         },
         [421213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 421213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4212,
@@ -2596,7 +2596,7 @@ BddPointModel = {
         },
         [421313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 421313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4213,
@@ -2623,7 +2623,7 @@ BddPointModel = {
         },
         [431113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 431113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4311,
@@ -2650,7 +2650,7 @@ BddPointModel = {
         },
         [431213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 431213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4312,
@@ -2677,7 +2677,7 @@ BddPointModel = {
         },
         [431313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 431313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4313,
@@ -2704,7 +2704,7 @@ BddPointModel = {
         },
         [441113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 441113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4411,
@@ -2731,7 +2731,7 @@ BddPointModel = {
         },
         [441213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 441213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4412,
@@ -2758,7 +2758,7 @@ BddPointModel = {
         },
         [441313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 441313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4413,
@@ -2785,7 +2785,7 @@ BddPointModel = {
         },
         [451113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 451113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4511,
@@ -2812,7 +2812,7 @@ BddPointModel = {
         },
         [451213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 451213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4512,
@@ -2839,7 +2839,7 @@ BddPointModel = {
         },
         [451313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 451313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4513,
@@ -2866,7 +2866,7 @@ BddPointModel = {
         },
         [461113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 461113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4611,
@@ -2893,7 +2893,7 @@ BddPointModel = {
         },
         [461213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 461213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4612,
@@ -2920,7 +2920,7 @@ BddPointModel = {
         },
         [461313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 461313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4613,
@@ -2947,7 +2947,7 @@ BddPointModel = {
         },
         [471113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 471113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4711,
@@ -2974,7 +2974,7 @@ BddPointModel = {
         },
         [471213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 471213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4712,
@@ -3001,7 +3001,7 @@ BddPointModel = {
         },
         [471313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 471313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4713,
@@ -3028,7 +3028,7 @@ BddPointModel = {
         },
         [481113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 481113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4811,
@@ -3055,7 +3055,7 @@ BddPointModel = {
         },
         [481213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 481213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4812,
@@ -3082,7 +3082,7 @@ BddPointModel = {
         },
         [481313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 481313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4813,
@@ -3109,7 +3109,7 @@ BddPointModel = {
         },
         [491113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 491113,
             nationalDrop = "1124,0,30",
             nodeModelID = 4911,
@@ -3136,7 +3136,7 @@ BddPointModel = {
         },
         [491213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 491213,
             nationalDrop = "1124,0,30",
             nodeModelID = 4912,
@@ -3163,7 +3163,7 @@ BddPointModel = {
         },
         [491313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 491313,
             nationalDrop = "1124,0,30",
             nodeModelID = 4913,
@@ -3190,7 +3190,7 @@ BddPointModel = {
         },
         [501113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 501113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5011,
@@ -3217,7 +3217,7 @@ BddPointModel = {
         },
         [501213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 501213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5012,
@@ -3244,7 +3244,7 @@ BddPointModel = {
         },
         [501313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 501313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5013,
@@ -3271,7 +3271,7 @@ BddPointModel = {
         },
         [511113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 511113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5111,
@@ -3298,7 +3298,7 @@ BddPointModel = {
         },
         [511213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 511213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5112,
@@ -3325,7 +3325,7 @@ BddPointModel = {
         },
         [511313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 511313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5113,
@@ -3352,7 +3352,7 @@ BddPointModel = {
         },
         [521113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 521113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5211,
@@ -3379,7 +3379,7 @@ BddPointModel = {
         },
         [521213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 521213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5212,
@@ -3406,7 +3406,7 @@ BddPointModel = {
         },
         [521313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 521313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5213,
@@ -3433,7 +3433,7 @@ BddPointModel = {
         },
         [531113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 531113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5311,
@@ -3460,7 +3460,7 @@ BddPointModel = {
         },
         [531213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 531213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5312,
@@ -3487,7 +3487,7 @@ BddPointModel = {
         },
         [531313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 531313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5313,
@@ -3514,7 +3514,7 @@ BddPointModel = {
         },
         [541113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 541113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5411,
@@ -3541,7 +3541,7 @@ BddPointModel = {
         },
         [541213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 541213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5412,
@@ -3568,7 +3568,7 @@ BddPointModel = {
         },
         [541313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 541313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5413,
@@ -3595,7 +3595,7 @@ BddPointModel = {
         },
         [551113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 551113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5511,
@@ -3622,7 +3622,7 @@ BddPointModel = {
         },
         [551213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 551213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5512,
@@ -3649,7 +3649,7 @@ BddPointModel = {
         },
         [551313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 551313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5513,
@@ -3676,7 +3676,7 @@ BddPointModel = {
         },
         [561113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 561113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5611,
@@ -3703,7 +3703,7 @@ BddPointModel = {
         },
         [561213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 561213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5612,
@@ -3730,7 +3730,7 @@ BddPointModel = {
         },
         [561313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 561313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5613,
@@ -3757,7 +3757,7 @@ BddPointModel = {
         },
         [571113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 571113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5711,
@@ -3784,7 +3784,7 @@ BddPointModel = {
         },
         [571213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 571213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5712,
@@ -3811,7 +3811,7 @@ BddPointModel = {
         },
         [571313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 571313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5713,
@@ -3838,7 +3838,7 @@ BddPointModel = {
         },
         [581113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 581113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5811,
@@ -3865,7 +3865,7 @@ BddPointModel = {
         },
         [581213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 581213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5812,
@@ -3892,7 +3892,7 @@ BddPointModel = {
         },
         [581313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 581313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5813,
@@ -3919,7 +3919,7 @@ BddPointModel = {
         },
         [591113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 591113,
             nationalDrop = "1124,0,30",
             nodeModelID = 5911,
@@ -3946,7 +3946,7 @@ BddPointModel = {
         },
         [591213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 591213,
             nationalDrop = "1124,0,30",
             nodeModelID = 5912,
@@ -3973,7 +3973,7 @@ BddPointModel = {
         },
         [591313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 591313,
             nationalDrop = "1124,0,30",
             nodeModelID = 5913,
@@ -4000,7 +4000,7 @@ BddPointModel = {
         },
         [601113] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 601113,
             nationalDrop = "1124,0,30",
             nodeModelID = 6011,
@@ -4027,7 +4027,7 @@ BddPointModel = {
         },
         [601213] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 601213,
             nationalDrop = "1124,0,30",
             nodeModelID = 6012,
@@ -4054,7 +4054,7 @@ BddPointModel = {
         },
         [601313] = {
             drop = 30,
-            firstPassDrop = "1111,0,50",
+            firstPassDrop = "1111,0,20",
             ID = 601313,
             nationalDrop = "1124,0,30",
             nodeModelID = 6013,

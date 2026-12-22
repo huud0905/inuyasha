@@ -402,8 +402,24 @@ export function _bdd_floor_nodes_map() {
     return _BDD_FLOOR_NODES_CACHE;
 }
 
+export function _bdd_floor_exists(floor_id) {
+    const fid = _as_int(floor_id, 0);
+    if (fid < 11 || fid > 100000) return false;
+    const floors = _bdd_floor_nodes_map();
+    if (Object.hasOwn(floors, fid)) return true;
+    const max_configured = Math.max(...Object.keys(floors).map(Number));
+    return fid > max_configured;
+}
+
 export function _bdd_floor_nodes(floor_id) {
     const floors = _bdd_floor_nodes_map();
+    if (Object.hasOwn(floors, floor_id)) {
+        return floors[floor_id].slice(0, 3);
+    }
+    const max_configured = Math.max(...Object.keys(floors).map(Number));
+    if (floor_id > max_configured) {
+        return [floor_id * 100 + 11, floor_id * 100 + 12, floor_id * 100 + 13];
+    }
     return (floors[floor_id] ?? floors[Math.min(...Object.keys(floors))]).slice(0, 3);
 }
 
@@ -417,9 +433,10 @@ export function _bdd_advance_floor(state) {
         (sum, node) => sum + _as_int(node.StarCount), 0,
     );
     const next_floor = floor_id + 1;
-    if (Object.hasOwn(_bdd_floor_nodes_map(), next_floor)) {
+    if (_bdd_floor_exists(next_floor)) {
         state.Info.CurrFloor = next_floor;
         state.NodeInfo = _bdd_make_floor_nodes(next_floor);
+        state.Info.NeedReset = false;
     } else {
         state.Info.NeedReset = true;
     }
@@ -489,7 +506,8 @@ export function _normalize_bdd_state(conn, player_id, state, ctx) {
         for (const node of state.NodeInfo) {
             if (!isRecord(node)) continue;
             const Id = _as_int(node.Id);
-            if (!valid_ids.has(Id)) continue;
+            const floor = Math.floor(Id / 100);
+            if (!valid_ids.has(Id) && !(_bdd_floor_exists(floor) && _bdd_floor_nodes(floor).includes(Id))) continue;
             const StarCount = _as_int(get(node, "StarCount", get(node, "Star", 0)));
             const Passed = hasEntries(get(node, "Passed", get(node, "IsPass", StarCount > 0)));
             nodes.push({ Id, StarCount, Passed });
@@ -666,7 +684,13 @@ export function _bddinfo_reset(conn, player_id, data, ctx) {
         if (!paid) return err("Không đủ kim cương!");
         avatar = spent_avatar;
     }
+    for (const node of old_state.NodeInfo ?? []) {
+        if (_as_int(node.StarCount) >= 3) {
+            (old_state._KcNodes ??= {})[_as_int(node.Id)] = true;
+        }
+    }
     const fresh = _default_bdd_state();
+    fresh._KcNodes = old_state._KcNodes ?? {};
     fresh.Feats = old_state.Feats;
     fresh.Info.Feats = old_state.Feats;
     fresh.Info.FAP = old_info.FAP;
@@ -702,7 +726,7 @@ export function _bddinfo_getbuffs(conn, player_id, data, ctx) {
 
 function advanceBddAfterClaim(state) {
     const next_floor = state.Info.CurrFloor + 1;
-    if (state.NodeInfo.every((node) => node.Passed) && Object.hasOwn(_bdd_floor_nodes_map(), next_floor)) {
+    if (state.NodeInfo.every((node) => node.Passed) && _bdd_floor_exists(next_floor)) {
         _bdd_advance_floor(state);
     }
 }
@@ -777,8 +801,19 @@ function _clientWin(v) {
     return v !== false && v !== 0 && v !== "false" && v !== "0";
 }
 
+function _bdd_first_pass_once(state, node_id, difficulty, claimed_floor) {
+    const list = apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, difficulty);
+    const paid = Math.floor(node_id / 100) <= claimed_floor || Boolean(state._KcNodes?.[node_id]);
+    const res = paid ? list.filter((item) => item.ResourceTypeSub !== 1111) : list;
+    if (res.some((item) => item.ResourceTypeSub === 1111)) {
+        (state._KcNodes ??= {})[node_id] = true;
+    }
+    return res;
+}
+
 export function _bddinfo_fight(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
+    const claimed_floor = state.Info.MaxThreeFloor;
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
     const star = Math.max(1, Math.min(3, _as_int(_arg(data, 1), 3)));
     const target_node = state.NodeInfo.find((node) => _as_int(node.Id) === node_id);
@@ -832,7 +867,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
         ...apk_full_parity_engine.resolve_bdd_point_reward(node_id, star, false),
     ];
     for (let d = prev_star + 1; d <= new_star; d += 1) {
-        reward_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+        reward_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
     }
     let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(reward_flat);
     if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(5000, 0, 250);
@@ -863,6 +898,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;
+    const claimed_floor = info.MaxThreeFloor;
     if (info.CurrFloor > info.MaxThreeFloor) {
         return err("Chưa từng hoàn thành tầng này với 3 sao!");
     }
@@ -885,7 +921,7 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
             swept += 1;
             const node_id = _as_int(node.Id);
             for (let d = prev_star + 1; d <= 3; d += 1) {
-                first_pass_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+                first_pass_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
             }
         }
         node.Passed = true;
@@ -932,6 +968,7 @@ export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
 export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;
+    const claimed_floor = info.MaxThreeFloor;
     if (info.NeedDrawReward || info.NeedSelectBuff) {
         return err("Hãy xử lý phần thưởng và buff của tầng trước!");
     }
@@ -950,7 +987,7 @@ export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
     while (
         swept < 200
         && info.CurrFloor <= info.MaxThreeFloor
-        && Object.hasOwn(floors, info.CurrFloor)
+        && _bdd_floor_exists(info.CurrFloor)
         && state.NodeInfo.some((node) => _as_int(node.StarCount) < 3 || !node.Passed)
     ) {
         const floor_id = info.CurrFloor;
@@ -964,14 +1001,14 @@ export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
             info.CanUseStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.CanUseStarCount) + delta);
             const node_id = _as_int(node.Id);
             for (let d = prev_star + 1; d <= 3; d += 1) {
-                first_pass_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
+                first_pass_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
             }
         }
 
         info.BeforeFloorStarCount = 9;
         const claim_key = `${floor_id}:3`;
         const tier = tiers.find((row) =>
-            _as_int(row?.floorModelID) === floor_id && _as_int(row?.stars) === 3,
+            _as_int(row?.floorModelID) === Math.min(floor_id, 60) && _as_int(row?.stars) === 3,
         );
         if (tier?.reward && !claims[claim_key] && !legacy_ids.some((id) =>
             id >= 11 ? Number(id) === floor_id : id > 0 && 11 + Math.floor((id - 1) / 3) === floor_id,
@@ -1039,7 +1076,7 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
         return err("Chưa hoàn thành tầng này để mở rương!");
     }
     const tier = configRows("BddRewardStarsRelation.json").find((row) =>
-        _as_int(row?.floorModelID) === floor_id && _as_int(row?.stars) === stars,
+        _as_int(row?.floorModelID) === Math.min(floor_id, 60) && _as_int(row?.stars) === stars,
     );
     if (!tier?.reward) {
         return err("Mốc sao nhận thưởng không hợp lệ!");
