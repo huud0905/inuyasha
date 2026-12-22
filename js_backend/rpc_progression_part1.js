@@ -458,7 +458,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const rawConsume = arg(dataList, 1, 3);
     const requestedCount = typeof rawCount === "number" || typeof rawCount === "string" ? Number(rawCount) : NaN;
     const consume = typeof rawConsume === "number" || typeof rawConsume === "string" ? Number(rawConsume) : NaN;
-    const count = requestedCount === 10 ? 10 : 1;
+    const count = [10, 20, 50].includes(requestedCount) ? requestedCount : 1;
     const isFree = count === 1 && consume === 1;
     if (!Number.isFinite(requestedCount) || (!isFree && consume !== 3)) {
       return err("Lượt triệu hồi trang bị không hợp lệ");
@@ -480,8 +480,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     if (!isFree && !unlimited) {
       const configRows = apk_config_engine._load_items("CallequipConfig.json");
       const config = Array.isArray(configRows) ? configRows[0] : configRows;
-      const basePrice = count === 10
-        ? _int(config?.tenTimesPrice, 1800)
+      const basePrice = count >= 10
+        ? _int(config?.tenTimesPrice, 1800) * (count / 10)
         : _int(config?.perPrice, 200);
       const rawPct = admin_engine.getWelfareRefNum(conn, 4416, timeTick);
       const percent = rawPct !== null ? Number(rawPct) : NaN;

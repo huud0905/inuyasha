@@ -39,6 +39,9 @@ function PreciousBoxLayer:ctor(equipList, boxType, coolTime, callback)
     if boxType == 10 then
         btnText = TR("再召十次")
         price = CallequipConfig.items[1].tenTimesPrice
+    elseif boxType > 10 then
+        btnText = string.format("Rút X%d", boxType)
+        price = CallequipConfig.items[1].tenTimesPrice * boxType / 10
     elseif boxType == 0 then
     btnText = TR("继续打开")
 end
@@ -47,14 +50,13 @@ end
 local welfare = require("TimedActivity.WelfareData")
 local priceSave = welfare:getRecruitEquip()
 if priceSave then
-    price = price * priceSave / 100
+    price = math.ceil(price * priceSave / 100)
 end
 
 self.mBoxType = boxType
 self.mCallback = callback
 self.mOnClose = onClose
 self.mFreeCoolTime = coolTime
-self.mShowCount = 1
 self.mEquipList = {}
 
 local iconName = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
@@ -184,6 +186,9 @@ function PreciousBoxLayer:initDropList(list)
                 end
             end
         end
+        if self.mBoxType > 10 then
+            self:groupEquipList()
+        end
     else
     for i = 1, table.maxn(list) do
         local resList = list[i]
@@ -203,61 +208,149 @@ function PreciousBoxLayer:initDropList(list)
 end
 end
 
+--- 批量购买时相同装备合并显示数量，品质高的排前面
+function PreciousBoxLayer:groupEquipList()
+    local groupedList = {}
+    local groupedByModelId = {}
+    local originalOrder = {}
+
+    for i = 1, table.maxn(self.mEquipList) do
+        local props = self.mEquipList[i]
+        local instanceData = props.instanceData
+        local equipModelId = instanceData and instanceData.EquipModelId
+
+        if equipModelId ~= nil then
+            local groupedProps = groupedByModelId[equipModelId]
+            if groupedProps then
+                groupedProps.num = groupedProps.num + 1
+            else
+                props.num = 1
+                groupedByModelId[equipModelId] = props
+                table.insert(groupedList, props)
+                originalOrder[props] = i
+            end
+        else
+            table.insert(groupedList, props)
+            originalOrder[props] = i
+        end
+    end
+
+    for i = 1, table.maxn(groupedList) do
+        local props = groupedList[i]
+        if props.instanceData and props.instanceData.EquipModelId ~= nil then
+            local instanceData = clone(props.instanceData)
+            instanceData.Num = props.num
+            props.instanceData = instanceData
+            props.cardShowAttrs = {
+                CardShowAttr.eBorder,
+                CardShowAttr.eName,
+                CardShowAttr.eNum
+            }
+        end
+    end
+
+    table.sort(groupedList, function(a, b)
+        local equipModelIdA = a.instanceData and a.instanceData.EquipModelId
+        local equipModelIdB = b.instanceData and b.instanceData.EquipModelId
+        local equipModelA = equipModelIdA and EquipModel.items[equipModelIdA]
+        local equipModelB = equipModelIdB and EquipModel.items[equipModelIdB]
+        local qualityA = equipModelA and equipModelA.quality or 0
+        local qualityB = equipModelB and equipModelB.quality or 0
+
+        if qualityA ~= qualityB then
+            return qualityA > qualityB
+        end
+
+        local sortModelIdA = equipModelIdA or 0
+        local sortModelIdB = equipModelIdB or 0
+        if sortModelIdA ~= sortModelIdB then
+            return sortModelIdA < sortModelIdB
+        end
+
+        return originalOrder[a] < originalOrder[b]
+    end)
+
+    self.mEquipList = groupedList
+end
+
 function PreciousBoxLayer:addBoxEffect()
-    self.actionComplete = function()
-    if self.mShowCount > table.maxn(self.mEquipList) then
+    local function showButtons()
         self.mBtnClose:setVisible(true)
         self.mBtnRecruit:setVisible(true)
         self.mLabelDiamond:setVisible(true)
-        if self.mLabelStoneCoolTime then
-            --self.mLabelStoneCoolTime:setVisible(true)
-        end
         self.mShowEffectComplete = true
+    end
+
+    local cardCount = table.maxn(self.mEquipList)
+    if cardCount == 0 then
+        showButtons()
         return
     end
-    local props = self.mEquipList[self.mShowCount]
-    local card = createCardNode(props)
-    card:setPosition(Adapter.AutoPos(710, 415))
-    card:setScale(0.1 * Adapter.MinScale)
-    self:addChild(card)
 
-    local endX = ((self.mShowCount - 1) % 5)
-    local endY = math.ceil(self.mShowCount / 5)
-    local endPos = Adapter.AutoPos(endX * 135 + 300, 560 + (endY * -135))
-    if table.maxn(self.mEquipList) == 1 then
-        endPos = Adapter.AutoPos(568, 360)
-    end
-    local scaleTo = cc.ScaleTo:create(0.3, Adapter.MinScale * 1.0)
-    local moveTo = cc.MoveTo:create(0.3, endPos)
-    local action = cc.Sequence:create(cc.Spawn:create(moveTo, scaleTo), cc.CallFunc:create(function()
-    if props.needEffect then
-        local guang = ui.newEffect({
-        parent = card,
-        effectName = "effect_ui_bao",
-        animation = "guang",
-        position = cc.p(45, 45),
-        loop = true,
-        endRelease = false,
-        startListener = function()
-        ui.newEffect({
-        parent = card,
-        effectName = "effect_ui_bao",
-        animation = "bao",
-        position = cc.p(45, 45),
-        loop = false,
-        endRelease = false,
-        })
-    end
-    })
-    guang:setLocalZOrder(-1)
-end
-self.mShowCount = self.mShowCount + 1
-self.actionComplete()
-end))
-card:runAction(action)
-end
+    local rows = math.ceil(cardCount / 9)
+    local rowDistance = math.min(118, 350 / math.max(1, rows - 1))
+    local remaining = cardCount
 
-self.actionComplete()
+    for i = 1, cardCount do
+        local props = self.mEquipList[i]
+        local card = createCardNode(props)
+        card:setPosition(Adapter.AutoPos(710, 415))
+        card:setScale(0.1 * Adapter.MinScale)
+        self:addChild(card)
+
+        local endPos
+        local cardScale = 1.0
+        if cardCount == 1 then
+            endPos = Adapter.AutoPos(568, 360)
+        elseif cardCount <= 10 then
+            local col = (i - 1) % 5
+            local row = math.ceil(i / 5)
+            endPos = Adapter.AutoPos(col * 135 + 300, 560 - row * 135)
+        else
+            cardScale = 0.8
+            local row = math.ceil(i / 9)
+            local col = (i - 1) % 9
+            local inRow = math.min(9, cardCount - (row - 1) * 9)
+            local x = 568 + (col - (inRow - 1) / 2) * 115
+            local y = 540 - (row - 1) * rowDistance
+            endPos = Adapter.AutoPos(x, y)
+        end
+
+        local scaleTo = cc.ScaleTo:create(0.3, Adapter.MinScale * cardScale)
+        local moveTo = cc.MoveTo:create(0.3, endPos)
+        local action = cc.Sequence:create(
+            cc.Spawn:create(moveTo, scaleTo),
+            cc.CallFunc:create(function()
+                if props.needEffect then
+                    local guang = ui.newEffect({
+                        parent = card,
+                        effectName = "effect_ui_bao",
+                        animation = "guang",
+                        position = cc.p(45, 45),
+                        loop = true,
+                        endRelease = false,
+                        startListener = function()
+                            ui.newEffect({
+                                parent = card,
+                                effectName = "effect_ui_bao",
+                                animation = "bao",
+                                position = cc.p(45, 45),
+                                loop = false,
+                                endRelease = false,
+                            })
+                        end
+                    })
+                    guang:setLocalZOrder(-1)
+                end
+
+                remaining = remaining - 1
+                if remaining == 0 then
+                    showButtons()
+                end
+            end)
+        )
+        card:runAction(action)
+    end
 end
 
 

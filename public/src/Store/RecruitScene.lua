@@ -387,6 +387,7 @@ function RecruitScene:showEquipLayer()
                 self:requestRecruitEquip(1)
             end
         })
+        self.mBtnEquipRecruitOne:setScale(0.88)
         self.mEquipRecruitLayer:addChild(self.mBtnEquipRecruitOne)
 
         local iconName = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
@@ -445,46 +446,54 @@ function RecruitScene:showEquipLayer()
         })
         self.mEquipRecruitLayer:addChild(self.mLabelStoneCoolTime)
 
-        -- 装备购买十次
-        self.mBtnEquipRecruitTen = ui.newButton({
-            normalImage = "c_7.png",
-            text        = TR("购买十次"),
-            fontSize    = 24,
-            position    = cc.p(860, 140),
-            clickAction = function()
-                self:requestRecruitEquip(10)
-            end
-        })
-        self.mEquipRecruitLayer:addChild(self.mBtnEquipRecruitTen)
+        -- 装备批量购买: 10 / 20 / 50 次, 价格按十连价计算
+        self.mEquipMultiNodes = {}
+        for index, count in ipairs({10, 20, 50}) do
+            local posX = 580 + index * 140
+            local button = ui.newButton({
+                normalImage = "c_7.png",
+                text        = count == 10 and TR("购买十次") or string.format("Mua %d lần", count),
+                fontSize    = 24,
+                position    = cc.p(posX, 140),
+                clickAction = function()
+                    self:requestRecruitEquip(count)
+                end
+            })
+            button:setScale(0.88)
+            self.mEquipRecruitLayer:addChild(button)
 
-        self.mEquipRecruitTenDiamond = ui.newLabel({
-            text        = string.format("{%s}{8de4ff}%d",iconName, CallequipConfig.items[1].tenTimesPrice),
-            x           = 860,
-            y           = 90,
-            font        = _FONT_TITLE,
-            size        = 20,
-            color       = ColorList.ccWhite,
-            needOutLine = true,
-            outlineColor = ColorList.ccOutline,
-        })
-        self.mEquipRecruitLayer:addChild(self.mEquipRecruitTenDiamond)
-
-        -- 是否打折活动
-        if priceSave then
-            local cutLine = cc.Sprite:create("sc_13.png")
-            cutLine:setScaleX(0.4)
-            cutLine:setPosition(20, -10)
-            self.mEquipRecruitTenDiamond:addChild(cutLine)
-
-            local priceLabel = ui.newLabel{
-                text        = math.ceil(CallequipConfig.items[1].tenTimesPrice * priceSave / 100),
-                color       = ColorList.ccGold,
-                font        = _FONT_PANGWA,
+            local basePrice = CallequipConfig.items[1].tenTimesPrice * count / 10
+            local label = ui.newLabel({
+                text        = string.format("{%s}{8de4ff}%d", iconName, basePrice),
+                x           = posX,
+                y           = 90,
+                font        = _FONT_TITLE,
+                size        = 20,
+                color       = ColorList.ccWhite,
                 needOutLine = true,
-            }
-            priceLabel:setPosition(-10, -30)
-            priceLabel:setAnchorPoint(cc.p(0, 0.5))
-            self.mEquipRecruitTenDiamond:addChild(priceLabel)
+                outlineColor = ColorList.ccOutline,
+            })
+            self.mEquipRecruitLayer:addChild(label)
+
+            if priceSave then
+                local cutLine = cc.Sprite:create("sc_13.png")
+                cutLine:setScaleX(0.4)
+                cutLine:setPosition(20, -10)
+                label:addChild(cutLine)
+
+                local priceLabel = ui.newLabel{
+                    text        = math.ceil(basePrice * priceSave / 100),
+                    color       = ColorList.ccGold,
+                    font        = _FONT_PANGWA,
+                    needOutLine = true,
+                }
+                priceLabel:setPosition(-10, -30)
+                priceLabel:setAnchorPoint(cc.p(0, 0.5))
+                label:addChild(priceLabel)
+            end
+
+            table.insert(self.mEquipMultiNodes, button)
+            table.insert(self.mEquipMultiNodes, label)
         end
 
         self.mEquipLeftCountLabel = ui.newLabel({
@@ -1091,18 +1100,24 @@ function RecruitScene:addMaoPaoEffect(parent)
     self.bubbling()
 end
 
-function RecruitScene:onPreciousBoxLayerClose()
-    self.mShowRecruitEquip = false
-    self.mBtnEquipRecruitTen:setVisible(true)
-    self.mBtnEquipRecruitOne:setVisible(true)
-    self.mEquipRecruitTenDiamond:setVisible(true)
-    self.mLabelStoneCoolTime:setVisible(true)
-    self.mLblEquipOnceDiamond:setVisible(true)
+-- 显示或隐藏装备购买的按钮和价格
+function RecruitScene:setEquipButtonsVisible(visible)
+    for _, node in ipairs(self.mEquipMultiNodes) do
+        node:setVisible(visible)
+    end
+    self.mBtnEquipRecruitOne:setVisible(visible)
+    self.mLabelStoneCoolTime:setVisible(visible)
+    self.mLblEquipOnceDiamond:setVisible(visible)
 
     if self.mLblEquipOnceDiamond.priceLabel then
-        self.mLblEquipOnceDiamond.priceLabel:setVisible(true)
-        self.mLblEquipOnceDiamond.cutLine:setVisible(true)
+        self.mLblEquipOnceDiamond.priceLabel:setVisible(visible)
+        self.mLblEquipOnceDiamond.cutLine:setVisible(visible)
     end
+end
+
+function RecruitScene:onPreciousBoxLayerClose()
+    self.mShowRecruitEquip = false
+    self:setEquipButtonsVisible(true)
 end
 
 function RecruitScene:responseRecruitInfo(response)
@@ -1234,11 +1249,13 @@ function RecruitScene:responseEquipInfo(response)
 end
 
 -- 购买装备
--- 参数: @type = 1 or 10
+-- 参数: @type = 1, 10, 20, 50
 function RecruitScene:requestRecruitEquip(types)
     local consume = 3 --钻石
-    local price = CallequipConfig.items[1].tenTimesPrice
-    if types ~= 10 then
+    local price
+    if types >= 10 then
+        price = CallequipConfig.items[1].tenTimesPrice * types / 10
+    else
         price = CallequipConfig.items[1].perPrice
         if self.mGetStoneCoolTime < 0 then
             consume = 1
@@ -1261,15 +1278,7 @@ function RecruitScene:requestRecruitEquip(types)
     end
     self.mShowRecruitEquip = false
     self.mSelectEquipType = types
-    self.mBtnEquipRecruitTen:setVisible(true)
-    self.mBtnEquipRecruitOne:setVisible(true)
-    self.mEquipRecruitTenDiamond:setVisible(true)
-    self.mLabelStoneCoolTime:setVisible(true)
-    self.mLblEquipOnceDiamond:setVisible(true)
-    if self.mLblEquipOnceDiamond.priceLabel then
-        self.mLblEquipOnceDiamond.priceLabel:setVisible(true)
-        self.mLblEquipOnceDiamond.cutLine:setVisible(true)
-    end
+    self:setEquipButtonsVisible(true)
     LoadingWait:begin(self)
     HttpRequest("Callequip","CallEquip",{types, consume},handler(self, self.responseRecruitEquip))
 end
@@ -1278,15 +1287,7 @@ function RecruitScene:responseRecruitEquip(response)
     LoadingWait:ends()
     if response and response.Status == 0 then
         self.mShowRecruitEquip = true
-        self.mBtnEquipRecruitTen:setVisible(false)
-        self.mBtnEquipRecruitOne:setVisible(false)
-        self.mEquipRecruitTenDiamond:setVisible(false)
-        self.mLabelStoneCoolTime:setVisible(false)
-        self.mLblEquipOnceDiamond:setVisible(false)
-        if self.mLblEquipOnceDiamond.priceLabel then
-            self.mLblEquipOnceDiamond.priceLabel:setVisible(false)
-            self.mLblEquipOnceDiamond.cutLine:setVisible(false)
-        end
+        self:setEquipButtonsVisible(false)
         self.mGetStoneCoolTime = response.Value.CallEquipInfo.LastFreeCallTime - response.TimeTick
 
         -- 缓存
@@ -1317,15 +1318,7 @@ function RecruitScene:responseRecruitEquip(response)
                     self.mLockLayer = nil
                 end
                 self.mShowRecruitEquip = false
-                self.mBtnEquipRecruitTen:setVisible(true)
-                self.mBtnEquipRecruitOne:setVisible(true)
-                self.mEquipRecruitTenDiamond:setVisible(true)
-                self.mLabelStoneCoolTime:setVisible(true)
-                self.mLblEquipOnceDiamond:setVisible(true)
-                if self.mLblEquipOnceDiamond.priceLabel then
-                    self.mLblEquipOnceDiamond.priceLabel:setVisible(true)
-                    self.mLblEquipOnceDiamond.cutLine:setVisible(true)
-                end
+                self:setEquipButtonsVisible(true)
                 self:addChild(require("Store.PreciousBoxLayer").new(
                     response.Value.BaseGetGameResourceList, self.mSelectEquipType, self.mGetStoneCoolTime,
                     handler(self, self.requestRecruitEquip), handler(self, self.onPreciousBoxLayerClose)))
