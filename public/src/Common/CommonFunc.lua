@@ -1136,6 +1136,11 @@ end
 function GetPlayerAttrImage(resourceTypeSub, needCardImg)
     local image
 
+    -- Quỹ Lì Xì không có hình riêng trong bộ tài nguyên: dùng hình phong bao lì xì có sẵn.
+    if resourceTypeSub == ResourcetypeSub.eRedBagFund then
+        return "dj_10027.png"
+    end
+
     if needCardImg then
         image = string.format("dj_%d.png", resourceTypeSub)
     else

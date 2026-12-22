@@ -20,6 +20,7 @@ let cachedWasmoon = null;
 const engines = {
   web: null,
   std: null,
+  native: null,
 };
 
 function loadWasmoon() {
@@ -251,6 +252,13 @@ function replay(infoJson, recordsJson)
     end
   end
 
+  -- Máu cuối trận của từng vị trí, để so với máu mà máy người chơi báo lên.
+  local finalHp = {}
+  for i = 1, 12 do
+    local h = c.mHeros and c.mHeros[i]
+    if h then finalHp[#finalHp + 1] = string.format("[%d,%.0f]", i, h:getHP() or 0) end
+  end
+
   if hpDamage == 0 then hpDamage = 0 end
   if statDamage == 0 then statDamage = 0 end
   local serverDamage = (hpDamage > 0) and math.max(hpDamage, statDamage) or statDamage
@@ -261,14 +269,15 @@ function replay(infoJson, recordsJson)
   collectgarbage("collect")
 
   return string.format(
-    '{"hpDamage":%.0f,"statDamage":%.0f,"serverDamage":%.0f,"rounds":%d,"steps":%d,"manualSkills":%d,"win":%d}',
+    '{"hpDamage":%.0f,"statDamage":%.0f,"serverDamage":%.0f,"rounds":%d,"steps":%d,"manualSkills":%d,"win":%d,"hp":[%s]}',
     hpDamage,
     statDamage,
     serverDamage,
     rounds,
     steps,
     manualSkills,
-    replayWin
+    replayWin,
+    table.concat(finalHp, ",")
   )
 end
 
@@ -310,6 +319,22 @@ function judge(infoJson)
   return string.format('{"win":%d,"rounds":%d}', win, rounds)
 end
 `;
+
+// Bộ hàm bit của bản exe/apk (C++): kết quả 32 bit CÓ DẤU, kiểu số thực. Phải giống hệt native_cpp/Source/core/LuaCompatBindings.cpp.
+const NATIVE_BIT_LUA = `-- same results as the C++ \`bit\` functions of the exe/apk (signed 32-bit, returned as float)
+local function u32(x) x=assert(tonumber(x),"number expected"); if math.type(x)=="float" then x=(x>=0) and math.floor(x) or math.ceil(x); x=math.tointeger(x) or 0 end return x & 0xffffffff end
+local function s32(u) u=u & 0xffffffff; if u>=0x80000000 then u=u-0x100000000 end return u+0.0 end
+local bit={}
+function bit.bxor(a,...) local r=u32(a); for i=1,select("#",...) do r=r ~ u32((select(i,...))) end return s32(r) end
+function bit.band(a,...) local r=u32(a); for i=1,select("#",...) do r=r & u32((select(i,...))) end return s32(r) end
+function bit.bor(a,...) local r=u32(a); for i=1,select("#",...) do r=r | u32((select(i,...))) end return s32(r) end
+function bit.bnot(a) return s32(~u32(a)) end
+function bit.lshift(a,n) return s32(u32(a) << (u32(n)&31)) end
+function bit.rshift(a,n) return s32(u32(a) >> (u32(n)&31)) end
+function bit.rol(a,n) local v,k=u32(a),u32(n)&31; if k==0 then return s32(v) end return s32((v<<k)|(v>>(32-k))) end
+function bit.ror(a,n) local v,k=u32(a),u32(n)&31; if k==0 then return s32(v) end return s32((v>>k)|(v<<(32-k))) end
+_G.bit=bit; _G.bit32={band=bit.band,bor=bit.bor,bxor=bit.bxor,bnot=bit.bnot,lshift=bit.lshift,rshift=bit.rshift,lrotate=bit.rol,rrotate=bit.ror}
+package.loaded["bit32"]=_G.bit32`;
 
 function parseClientRecords(dataStr) {
   if (typeof dataStr !== "string" || !dataStr.trim()) {
@@ -384,6 +409,8 @@ async function createLuaEngine(variant) {
   await eng.doString(fs.readFileSync(POLYFILLS_PATH, "utf8"));
   if (variant === "web") {
     await eng.doString(extractBit32Block());
+  } else if (variant === "native") {
+    await eng.doString(NATIVE_BIT_LUA);
   }
   await eng.doString(LUA_DRIVER);
   const replay = eng.global.get("replay");
@@ -400,7 +427,7 @@ async function getEngine(variant) {
 
 async function handleMessage(msg) {
   const id = msg ? msg.id : undefined;
-  const variant = msg && msg.variant === "std" ? "std" : "web";
+  const variant = msg && (msg.variant === "std" || msg.variant === "native") ? msg.variant : "web";
   try {
     if (!msg || !msg.fightInfo || typeof msg.fightInfo !== "object") {
       throw new Error("Missing or invalid fightInfo");
@@ -442,6 +469,7 @@ async function handleMessage(msg) {
       rounds: Number(res.rounds) || 0,
       steps: Number(res.steps) || 0,
       manualSkills: Number(res.manualSkills) || 0,
+      hp: Array.isArray(res.hp) ? res.hp : [],
       variant,
     });
   } catch (err) {

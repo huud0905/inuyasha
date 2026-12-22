@@ -17,7 +17,8 @@ GuildConfig = {
         seconds = "持续时间",
         bossStartTime = "每日挑战BOSS开始时间",
         bossEndTime = "每日挑战BOSS结束时间",
-        changeNameUse = "公会改名消耗"
+        changeNameUse = "公会改名消耗",
+        animalRaised = "每次培养神兽消耗神兽丹数量"
     },
     key = nil,
     items_count = 1,
@@ -40,7 +41,8 @@ GuildConfig = {
             seconds = 1800,
             bossStartTime = 0,
             bossEndTime = 0.979166666667,
-            changeNameUse = "1605,16050112,1"
+            changeNameUse = "1605,16050112,1",
+            animalRaised = 5
         }
     }
 }

@@ -504,5 +504,7 @@ export function initFengariWasm(wasmUrl = './public/libs/lua54.wasm') {
   cachedAdapterPromise = wasmoonLib.LuaWasm.initialize(wasmUrl).then((luaWasm) =>
     createFengariWasmAdapter(luaWasm, wasmoonLib.LUA_REGISTRYINDEX ?? -1001000)
   );
+  // Tải lỗi (mạng chập chờn) thì bỏ kết quả hỏng để lần gọi sau tải lại được.
+  cachedAdapterPromise.catch(() => { cachedAdapterPromise = null; });
   return cachedAdapterPromise;
 }

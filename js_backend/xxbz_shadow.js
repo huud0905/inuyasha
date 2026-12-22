@@ -338,18 +338,21 @@ async function pumpNext() {
     } else {
       chosen = webRes;
       if (webRes.serverDamage !== job.clientDamage) {
-        const remaining = deadline - Date.now();
-        if (remaining > 0) {
+        // Bản web dự phòng và bản exe/apk có dãy số ngẫu nhiên riêng: thử lần lượt tới khi khớp.
+        for (const variant of ["std", "native"]) {
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) break;
           try {
-            const stdRes = await callWorker(
-              { fightInfo: job.fightInfo, data: job.data, variant: "std" },
+            const altRes = await callWorker(
+              { fightInfo: job.fightInfo, data: job.data, variant },
               remaining,
             );
-            if (stdRes && stdRes.ok && stdRes.serverDamage === job.clientDamage) {
-              chosen = stdRes;
+            if (altRes && altRes.ok && altRes.serverDamage === job.clientDamage) {
+              chosen = altRes;
+              break;
             }
           } catch {
-            // Keep the valid "web" result if the "std" check fails or times out.
+            // Giữ kết quả "web" hợp lệ nếu lần thử này lỗi hoặc quá giờ.
           }
         }
       }

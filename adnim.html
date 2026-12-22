@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.294</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.297</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -10616,7 +10616,7 @@
 
       // === Nhật ký lỗi ===
       const errLogKinds = { mat_qua: ["Mất quà","err"], sot_thuong: ["Sót thưởng","err"], luu_du_lieu: ["Lưu dữ liệu lỗi","err"], nap_tien: ["Lỗi nạp tiền","err"], may_chu: ["Máy chủ lỗi","err"], lenh_la: ["Lệnh máy chủ chưa có","warn"], tran_tu_choi: ["Trận bị từ chối","warn"], may_khach: ["Lỗi máy người chơi","warn"], thieu_du_lieu: ["Thiếu dữ liệu cấu hình",""] };
-      const errLogDetailKeys = { loai:"Loại quà", lap_lai:"Số lần lặp trước đó", chay_tu:"Chạy từ", tat_luc:"Tắt lúc", so_luong:"Số lượng", mon:"Món", hang:"Hạng", diem:"Điểm", ngay:"Mã ngày", ai:"Ải", sao:"Sao", luc_chien:"Lực chiến", luc_chien_dich:"Lực chiến địch", ti_le:"Tỉ lệ", loi:"Lỗi", stack:"Vị trí lỗi", chien_dich:"Chiến dịch", dot:"Đợt", qua:"Quà", tong:"Tổng người chơi", thieu:"Người bị thiếu", ghi_chu:"Ghi chú", kind:"Loại", entries:"Danh sách quà" };
+      const errLogDetailKeys = { cham_lai:"Máy chủ chấm lại", loai:"Loại quà", lap_lai:"Số lần lặp trước đó", chay_tu:"Chạy từ", tat_luc:"Tắt lúc", so_luong:"Số lượng", mon:"Món", hang:"Hạng", diem:"Điểm", ngay:"Mã ngày", ai:"Ải", sao:"Sao", luc_chien:"Lực chiến", luc_chien_dich:"Lực chiến địch", ti_le:"Tỉ lệ", loi:"Lỗi", stack:"Vị trí lỗi", chien_dich:"Chiến dịch", dot:"Đợt", qua:"Quà", tong:"Tổng người chơi", thieu:"Người bị thiếu", ghi_chu:"Ghi chú", kind:"Loại", entries:"Danh sách quà" };
       const errLogState = { rows: [], next: new Map(), summaries: new Map(), loading: false, seq: 0 };
       const errLogTzFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 

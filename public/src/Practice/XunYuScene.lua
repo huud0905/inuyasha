@@ -804,6 +804,8 @@ function XunYuScene:newEffect(params)
     config.endRelease = false
     config.endListener = nil
     config.completeListener = function(state)
+        -- Hiệu ứng chạy xong sau khi đã rời màn hình: nút đã giải phóng, không làm gì nữa.
+        if tolua.isnull(self) or not self.model or not config.skeleton or tolua.isnull(config.skeleton) then return end
         config.skeleton:setVisible(false)
         config.skeleton:removeAllChildren()
 

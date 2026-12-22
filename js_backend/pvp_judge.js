@@ -8,6 +8,9 @@ const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
 const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story"]);
+// Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
+// Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
+const ENGINE_KINDS = ["web", "std", "native"];
 
 const jobs = new Map();
 const queue = [];
@@ -75,6 +78,7 @@ function onWorkerMessage(w, msg) {
   inFlight = null;
   clearTimeout(cur.timer);
   workerJobs += 1;
+  if (cur.onRaw) { try { cur.onRaw(msg); } catch {} }
   const win = msg.ok === true && (msg.win === 0 || msg.win === 1) ? msg.win : null;
   if (workerJobs >= MAX_JOBS_PER_WORKER) {
     terminateWorker();
@@ -132,7 +136,7 @@ function pumpQueue() {
       pumpQueue();
     }, CALL_TIMEOUT_MS);
     if (typeof timer.unref === "function") timer.unref();
-    inFlight = { id, resolve: task.resolve, timer };
+    inFlight = { id, resolve: task.resolve, timer, onRaw: task.onRaw || null };
     try {
       w.postMessage({
         id,
@@ -155,12 +159,12 @@ function pumpQueue() {
   }
 }
 
-function enqueueJob(fightInfo, variant, isStale, kind = "pvp", data = "") {
+function enqueueJob(fightInfo, variant, isStale, kind = "pvp", data = "", onRaw = null) {
   if (queue.length >= MAX_QUEUE) {
     return Promise.resolve(null);
   }
   return new Promise((resolve) => {
-    queue.push({ fightInfo, variant, isStale, kind, data, resolve });
+    queue.push({ fightInfo, variant, isStale, kind, data, resolve, onRaw });
     pumpQueue();
   });
 }
@@ -251,9 +255,10 @@ export function start(playerId, mode, fightInfo, predictedWin) {
       predicted,
       verdict: null,
       done: false,
-      stdChecked: false,
-      stdResult: null,
-      stdPromise: null,
+      auto: {},
+      autoResult: {},
+      replays: {},
+      clientHp: null,
       replaced: false,
       createdAt: now,
       promise: null,
@@ -271,6 +276,57 @@ export function start(playerId, mode, fightInfo, predictedWin) {
   } catch {
     // Synchronous RPC callers must never throw
   }
+}
+
+async function matchOtherEngine(entry, claim, deadline) {
+  for (const kind of ENGINE_KINDS) {
+    if (kind === "web") continue;
+    if (entry.replaced) return false;
+    if (!entry.auto[kind]) {
+      entry.auto[kind] = enqueueJob(entry.fightInfo, kind, () => entry.replaced).then(
+        (res) => {
+          entry.autoResult[kind] = res === 0 || res === 1 ? res : null;
+        },
+        () => {
+          entry.autoResult[kind] = null;
+        }
+      );
+    }
+    await awaitWithTimeout(entry.auto[kind], deadline - Date.now());
+    if (entry.replaced) return false;
+    if (entry.autoResult[kind] === claim) {
+      entry.verdict = claim;
+      return true;
+    }
+  }
+  return false;
+}
+
+function clientReport(dataStr) {
+  let kind = null;
+  let hp = null;
+  if (typeof dataStr !== "string" || !dataStr) return { kind, hp };
+  try {
+    const m = dataStr.slice(-200).match(/"vm"\s*:\s*"(web|std|native)"/);
+    if (m) kind = m[1];
+  } catch {}
+  try {
+    const parsed = JSON.parse(dataStr);
+    const arr = parsed && Array.isArray(parsed.hp) ? parsed.hp[0] : null;
+    if (Array.isArray(arr)) {
+      const map = new Map();
+      for (const item of arr) {
+        if (!item || typeof item !== "object") continue;
+        const pos = Number(item.PosId);
+        const val = item.HP === null || item.HP === "" ? NaN : Number(item.HP);
+        if (Number.isInteger(pos) && pos >= 1 && pos <= 12 && Number.isFinite(val)) {
+          map.set(pos, val);
+        }
+      }
+      if (map.size > 0) hp = map;
+    }
+  } catch {}
+  return { kind, hp };
 }
 
 export function verdict(playerId, mode) {
@@ -300,24 +356,7 @@ export async function wait(playerId, mode, clientClaim, timeoutMs) {
 
     const hasClaim = clientClaim === 0 || clientClaim === 1;
     if (hasClaim && (entry.verdict === 0 || entry.verdict === 1) && entry.verdict !== clientClaim) {
-      if (!entry.stdChecked) {
-        if (!entry.stdPromise) {
-          const claimForStd = clientClaim;
-          entry.stdPromise = enqueueJob(entry.fightInfo, "std", () => entry.replaced).then((stdRes) => {
-            entry.stdChecked = true;
-            entry.stdResult = stdRes === 0 || stdRes === 1 ? stdRes : null;
-            if (!entry.replaced && entry.stdResult === claimForStd) {
-              entry.verdict = claimForStd;
-            }
-            return entry.stdResult;
-          });
-          entry.stdPromise.catch(() => {});
-        }
-        await awaitWithTimeout(entry.stdPromise, deadline - Date.now());
-      }
-      if (!entry.replaced && entry.stdChecked && entry.stdResult === clientClaim) {
-        entry.verdict = clientClaim;
-      }
+      await matchOtherEngine(entry, clientClaim, deadline);
     }
     if (entry.replaced) return null;
 
@@ -348,29 +387,91 @@ export async function replayVerdict(playerId, mode, dataStr, timeoutMs) {
     if (entry.replaced) return null;
     if (typeof dataStr !== "string" || dataStr === "") return null;
 
-    if (!entry.replayPromise) {
-      entry.replayPromise = enqueueJob(entry.fightInfo, "web", () => entry.replaced, "replay", dataStr)
-        .then((res) => {
-          entry.replayResult = (res === 0 || res === 1) ? res : null;
-          return entry.replayResult;
-        })
-        .catch(() => {});
+    const deadline = Date.now() + Math.max(0, Number(timeoutMs) || 10000);
+    const { kind, hp } = clientReport(dataStr);
+    entry.clientHp = hp;
+    entry.clientKind = kind;
+    const order = kind ? [kind, ...ENGINE_KINDS.filter((k) => k !== kind)] : ENGINE_KINDS;
+    for (const k of order) {
+      if (!entry.replays[k]) {
+        const info = { win: null, rounds: 0, sameHp: null };
+        entry.replays[k] = {
+          info,
+          promise: enqueueJob(entry.fightInfo, k, () => entry.replaced, "replay", dataStr, (msg) => {
+            if (!msg || msg.ok !== true) return;
+            info.rounds = Number(msg.rounds) || 0;
+            if (entry.clientHp && Array.isArray(msg.hp) && msg.hp.length > 0) {
+              info.sameHp = msg.hp.every(
+                ([pos, v]) =>
+                  entry.clientHp.has(pos) &&
+                  Math.abs(entry.clientHp.get(pos) - v) <= 1 + Math.abs(v) * 1e-9
+              );
+            }
+          }).then(
+            (res) => {
+              info.win = res === 0 || res === 1 ? res : null;
+            },
+            () => {}
+          ),
+        };
+      }
+      const { info } = entry.replays[k];
+      await awaitWithTimeout(entry.replays[k].promise, deadline - Date.now());
+      if (entry.replaced) return null;
+      if (info.win === 1) {
+        entry.verdict = 1;
+        console.log(
+          "[PvpJudge] replay accepted " +
+            JSON.stringify({ playerId: entry.playerId, mode: entry.mode, engine: k })
+        );
+        return 1;
+      }
     }
-    await awaitWithTimeout(entry.replayPromise, Math.max(0, Number(timeoutMs) || 10000));
-    if (entry.replaced) return null;
-    if (entry.replayResult === 1) {
-      entry.verdict = 1;
-      console.log(
-        "[PvpJudge] replay accepted " +
-          JSON.stringify({ playerId: entry.playerId, mode: entry.mode })
-      );
-    } else if (entry.replayResult === 0) {
+    if (order.some((k) => entry.replays[k]?.info.win === 0)) {
       console.warn(
         "[PvpJudge] replay rejected " +
-          JSON.stringify({ playerId: entry.playerId, mode: entry.mode })
+          JSON.stringify({ playerId: entry.playerId, mode: entry.mode, detail: explain(playerId, mode) })
+      );
+      return 0;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function explain(playerId, mode) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return null;
+    const NAMES = { web: "web", std: "web dự phòng", native: "exe/apk" };
+    const parts = [];
+    if (entry.clientKind && NAMES[entry.clientKind]) {
+      parts.push(`máy người chơi: ${NAMES[entry.clientKind]}`);
+    }
+    const matched = [];
+    let hasHpCheck = false;
+    for (const kind of ENGINE_KINDS) {
+      const rep = entry.replays && entry.replays[kind];
+      if (!rep) continue;
+      const { info } = rep;
+      if (info.win === 0 || info.win === 1) {
+        parts.push(`${NAMES[kind]}: ${info.win === 1 ? "thắng" : "thua"} hiệp ${info.rounds}`);
+      }
+      if (info.sameHp !== null && info.sameHp !== undefined) {
+        hasHpCheck = true;
+        if (info.sameHp === true) matched.push(NAMES[kind]);
+      }
+    }
+    if (hasHpCheck) {
+      parts.push(
+        matched.length > 0
+          ? `máu cuối trận khớp ${matched.join(", ")}`
+          : "máu cuối trận không khớp kiểu máy nào"
       );
     }
-    return entry.replayResult ?? null;
+    return parts.length > 0 ? parts.join(" · ") : null;
   } catch {
     return null;
   }
@@ -410,9 +511,12 @@ export async function beforeRpc(rpcKey, playerId, args) {
         const raw = a[3] !== null && typeof a[3] === "object" ? a[3].value : a[3];
         const claim = raw === 1 || raw === true || raw === "1" || raw === "true" ? 1 : 0;
         if (claim === 1) {
-          const v = await wait(pid, "story", claim, 8000);
+          const data = typeof a[4] === "string" ? a[4] : "";
+          const v = await wait(pid, "story", null, 8000);
+          // Chấm lại đúng các thao tác người chơi đã gửi, trên cả ba kiểu máy; không có thao tác thì cho máy tự đánh lại.
           if (v !== 1) {
-            await replayVerdict(pid, "story", typeof a[4] === "string" ? a[4] : "", 10000);
+            if (data) await replayVerdict(pid, "story", data, 12000);
+            else await wait(pid, "story", claim, 8000);
           }
         }
         return;
@@ -426,5 +530,5 @@ export async function beforeRpc(rpcKey, playerId, args) {
 }
 
 export function install() {
-  globalThis.__INU_PVP_JUDGE__ = { start, verdict, replayVerdict };
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict, replayVerdict, explain };
 }

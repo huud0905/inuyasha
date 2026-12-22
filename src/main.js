@@ -1,8 +1,8 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r794';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r794';
-import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r795';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r795';
+import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261222r795';
 import './cocos_shim/CocosCoreShim.js?v=20261210r460';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261210r460';
@@ -4264,8 +4264,8 @@ async function start() {
     const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
       ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') + '/'
       : './';
-    const urls = [`${base}public/libs/fengari-web.js`];
-    if (base !== './') urls.push('./public/libs/fengari-web.js');
+    const urls = [`${base}public/libs/fengari-web.js?v=20261222r795`];
+    if (base !== './') urls.push('./public/libs/fengari-web.js?v=20261222r795');
     for (const srcUrl of urls) {
       try {
         await new Promise((resolve, reject) => {
@@ -4281,26 +4281,50 @@ async function start() {
     return window.fengari || null;
   }
 
+  // Báo về nhật ký lỗi khi máy người chơi phải dùng bộ Lua dự phòng (chờ vào game để có mã người chơi).
+  function reportFallbackVm(reason) {
+    const why = String(reason?.message || reason || '').replace(/Failed to fetch|NetworkError|Load failed|AbortError/gi, 'không tải được tệp').slice(0, 160);
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (!globalThis.__INU_ACTIVE_PLAYER_ID__ && tries < 120) return;
+      clearInterval(timer);
+      globalThis.__INU_REPORT_ERROR__?.('LuaVM', `Máy này chạy bộ Lua dự phòng (chậm hơn): ${why} | ${String(navigator.userAgent || '').slice(0, 150)}`);
+    }, 5000);
+  }
+
   let wantFengari = false;
   try {
     wantFengari = /(?:[?&])vm=fengari(?:&|$)/i.test(location.search || '') ||
       localStorage.getItem('inu_lua_vm') === 'fengari';
   } catch { /* ignore */ }
   if (!wantFengari && typeof WebAssembly === 'object' && window.wasmoon) {
-    try {
-      const wasmUrl = new URL('public/libs/lua54.wasm?v=20261202r172', document.baseURI).href;
-      const wasmAdapter = await initFengariWasm(wasmUrl);
+    const wasmUrl = new URL('public/libs/lua54.wasm?v=20261202r172', document.baseURI).href;
+    let wasmAdapter = null;
+    let wasmErr = null;
+    // Mạng chập chờn một nhịp không được đẩy người chơi sang bộ Lua dự phòng: thử lại tới 3 lần.
+    for (let attempt = 0; attempt < 3 && !wasmAdapter; attempt++) {
+      try {
+        if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        wasmAdapter = await initFengariWasm(attempt === 0 ? wasmUrl : `${wasmUrl}&retry=${attempt}`);
+      } catch (err) {
+        wasmErr = err;
+      }
+    }
+    if (wasmAdapter) {
       window.__fengariFallback = window.fengari;
       window.fengari = wasmAdapter;
       globalThis.__INU_LUA_VM__ = 'wasm-lua5.4';
       console.log('[LuaVM] Active engine: Lua 5.4 WebAssembly (wasmoon)');
-    } catch (wasmErr) {
+    } else {
       globalThis.__INU_LUA_VM__ = 'fengari-fallback';
       console.warn('[LuaVM] WASM init failed, falling back to lazy Fengari JS:', wasmErr);
+      reportFallbackVm(wasmErr);
       await ensureFengariLoaded();
     }
   } else {
     globalThis.__INU_LUA_VM__ = 'fengari';
+    if (!wantFengari) reportFallbackVm('trình duyệt không có WebAssembly');
     await ensureFengariLoaded();
   }
 
@@ -4330,7 +4354,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r794';
+  const BUILT_CLIENT_VERSION = 'r795';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;

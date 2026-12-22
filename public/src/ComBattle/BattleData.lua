@@ -618,7 +618,9 @@ function BattleData:convertRecordsToString(callback)
     local string = _json._encode(BattleData.battle.records)
     BattleData:version({callback = function(data)
 		hp = _json._encode(BattleData.battle.recordHP)
-        string = string.format("{\"checkData\":%s,\"version\":\"%s\",\"configVersion\":\"%s\",\"hp\":%s,\"round\":%d}" , string , data.version, data.resVer , hp , bd.getBattleRoundMax())
+		-- Kiểu máy tính trận của bản này, để máy chủ chấm lại bằng đúng dãy số ngẫu nhiên.
+		local vm = _G.__INU_NATIVE_CPP__ and "native" or (math.maxinteger == 2147483647 and "std" or "web")
+        string = string.format("{\"checkData\":%s,\"version\":\"%s\",\"configVersion\":\"%s\",\"hp\":%s,\"round\":%d,\"vm\":\"%s\"}" , string , data.version, data.resVer , hp , bd.getBattleRoundMax(), vm)
         if callback then
             callback(string)
         end

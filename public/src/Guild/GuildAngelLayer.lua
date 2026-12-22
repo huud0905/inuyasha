@@ -14,6 +14,13 @@ local AngelLvModel
 --用等阶排序 animalStep
 local AngelStepModel
 
+-- Bộ cấu hình gốc của Thần Thú không còn: dùng đúng mốc kinh nghiệm cộng dồn của máy chủ (GUILD_ANGEL_STEP_EXP).
+local ServerStepExp = {
+    100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000,
+    5000, 6200, 7600, 9200, 11000, 13000, 15500, 18500, 22000, 26000,
+}
+local ServerMaxBuildLv = 30     -- cấp tối đa của kiến trúc Thần Thú trên máy chủ
+
 local GuildAngelLayer = class("GuildAngelLayer", function(params)
     params = params or {}
 
@@ -195,7 +202,7 @@ function GuildAngelLayer:ctor(params)
 
      --创建神兽增益属性描述
     local addAttributeDescribe = ui.newLabel({
-        text = TR("提升公会全员属性"),
+        text = (GuildAngelLvModel and GuildAngelLvModel.items) and TR("提升公会全员属性") or "Bồi Dưỡng Thần Thú",
         size = 26,
         color = ColorList.ccGold,
         font = _FONT_BUTTON,
@@ -399,10 +406,21 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
 
 
     --创建神兽的图片
-    local angelPic = cc.Sprite:create(AngelLvModel[angelInfo.GuildAngelInfo.Lv].animalPic .. ".png")
-    self.angelUINode:addChild(angelPic)
-    angelPic:setAnchorPoint(0.5,0)
-    angelPic:setPosition(w * 0.225,h * 0.32)
+    local lvInfo = AngelLvModel[angelInfo.GuildAngelInfo.Lv] or AngelLvModel[#AngelLvModel]
+    if lvInfo.animalPic then
+        local angelPic = cc.Sprite:create(lvInfo.animalPic .. ".png")
+        self.angelUINode:addChild(angelPic)
+        angelPic:setAnchorPoint(0.5,0)
+        angelPic:setPosition(w * 0.225,h * 0.32)
+    elseif not self.mAngelFigure then
+        -- Không có hình tĩnh: đặt nhân vật Kirara lên bệ đá, chỉ dựng một lần để không nháy khi bồi dưỡng.
+        self.mAngelFigure = figure.createFigure({
+            heroModelID = lvInfo.heroModelID,
+            parent = self.mBgSprite,
+            position = cc.p(w * 0.225,h * 0.33),
+            scale = 0.9,
+        })
+    end
 
 
      -- 创建神兽名字底图
@@ -414,7 +432,7 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
 
     --创建神兽的名字
     local angelNameLabel = ui.newLabel({
-            text = ColorList.gold .. angelInfo.GuildAngelInfo.Lv .. ColorList.purple .. AngelLvModel[angelInfo.GuildAngelInfo.Lv].animalName,
+            text = ColorList.gold .. angelInfo.GuildAngelInfo.Lv .. ColorList.purple .. lvInfo.animalName,
             font = _FONT_BUTTON,
             size = 26,
 
@@ -476,7 +494,7 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
     local expTotal = nextStepExp - lastStepExp
 
     --当前经验
-    local expCur = angelInfo.GuildAngelInfo.StepExp - lastStepExp
+    local expCur = math.max(0, math.min(expTotal, angelInfo.GuildAngelInfo.StepExp - lastStepExp))
 
     if expTotal <= 0 then
         self.expBar:setMaxValue(1)
@@ -495,12 +513,13 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
     local curAddAP,curAddDF,curAddHP = 0,0,0
     --遍历等阶表计算增加属性
     for i = 1,angelInfo.GuildAngelInfo.Lv do
-        if AngelLvModel[i].addAttrID == Fightattr.eAPADD then
-            curAddAP = curAddAP + AngelLvModel[i].addAttrNum
-        elseif AngelLvModel[i].addAttrID == Fightattr.eHPADD then
-            curAddHP = curAddHP + AngelLvModel[i].addAttrNum
-        elseif AngelLvModel[i].addAttrID == Fightattr.eDEFADD then
-            curAddDF = curAddDF + AngelLvModel[i].addAttrNum
+        local lvRow = AngelLvModel[i] or {}
+        if lvRow.addAttrID == Fightattr.eAPADD then
+            curAddAP = curAddAP + lvRow.addAttrNum
+        elseif lvRow.addAttrID == Fightattr.eHPADD then
+            curAddHP = curAddHP + lvRow.addAttrNum
+        elseif lvRow.addAttrID == Fightattr.eDEFADD then
+            curAddDF = curAddDF + lvRow.addAttrNum
         end
     end
 
@@ -579,6 +598,22 @@ function GuildAngelLayer:createAngelUI( needUpdateAni )
     hpLabel:setAnchorPoint(cc.p(0,0.5))
     hpLabel:setPosition(curPos)
     self.angelUINode:addChild(hpLabel)
+    if lvInfo.addAttrID == 0 then
+        -- Máy chủ không cộng chỉ số cho Thần Thú: nói đúng những gì người chơi nhận được khi bồi dưỡng.
+        for _, lb in ipairs({apLabelTag, apLabel, dfLabelTag, dfLabel, hpLabelTag, hpLabel}) do
+            lb:setVisible(false)
+        end
+        local gainLabel = ui.newLabel({
+            text = "Mỗi Đan: Thần Thú +20 kinh nghiệm, bạn +10 Cống Hiến",
+            color = ColorList.ccGreen,
+            font = _FONT_BUTTON,
+            size = 20,
+            needOutLine = true,
+        })
+        gainLabel:setAnchorPoint(cc.p(0,0.5))
+        gainLabel:setPosition(w * 0.55,h * 0.78)
+        self.angelUINode:addChild(gainLabel)
+    end
 
     --创建下级属性增加的数量
     local nextLvInfo = AngelLvModel[angelInfo.GuildAngelInfo.Lv + 1]
@@ -644,8 +679,17 @@ function GuildAngelLayer:initData( ... )
                 AngelLvModel[v.animalLV] = v
             end
         else
-            for lv = 1, 10 do
-                AngelLvModel[lv] = { animalLV = lv, animalName = TR("Thần Thú Công Hội"), animalPic = "c_105.png", addAttrID = 1, needGuildLv = lv }
+            for lv = 1, ServerMaxBuildLv do
+                AngelLvModel[lv] = {
+                    animalLV = lv,
+                    animalName = " " .. TR("公会神兽"),
+                    heroModelID = 12015009,
+                    addAttrID = 0,
+                    addAttrNum = 0,
+                    des = lv <= #ServerStepExp
+                        and string.format("Kiến trúc Thần Thú cấp %d: mở được bậc %d", lv, lv)
+                        or "Đã mở đủ 20 bậc Hào Quang",
+                }
             end
         end
     end
@@ -659,8 +703,14 @@ function GuildAngelLayer:initData( ... )
                 end
             end
         else
-            for st = 1, 10 do
-                AngelStepModel[st] = { animalStep = st, needExp = st * 1000, addAttrValue = st * 100 }
+            for st = 1, #ServerStepExp do
+                AngelStepModel[st] = {
+                    animalStep = st,
+                    needExp = ServerStepExp[st],
+                    pic = "angel_" .. (st + 1),
+                    name = string.format("Hào Quang bậc %d", st),
+                    des = string.format("Mở khi Thần Thú đạt bậc %d. Cần tổng cộng %d kinh nghiệm bồi dưỡng.", st, ServerStepExp[st]),
+                }
             end
         end
     end

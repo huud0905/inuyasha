@@ -807,6 +807,7 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
           luc_chien: allyFap,
           luc_chien_dich: enemyFap,
           ti_le: ratio !== null ? Number(ratio.toFixed(2)) : null,
+          cham_lai: globalThis.__INU_PVP_JUDGE__?.explain?.(String(player_id), "story") ?? null,
         },
       });
     }

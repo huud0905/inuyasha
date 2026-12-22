@@ -430,7 +430,7 @@ end
 end
 end
 --设置放技能结束
-node.config.skillStay = false
+if node and node.config then node.config.skillStay = false end
 if params.data.dead and #params.data.dead ~= 0 then
     local deadCount = #params.data.dead
     for i , v in pairs(params.data.dead) do

@@ -992,7 +992,10 @@ function GuildHomeScene:createDrawGuildReward( ... )
         })
     local leftTopPos = self.mSafeTopLeft or cc.p(0, bgSize.height)
     self.mBgSprite:addChild(drawBt)
-    drawBt:setPosition(leftTopPos.x + 50,leftTopPos.y - 270)
+    -- Nút Thần Thú (khi máy chủ mở) đã chiếm ô thứ ba bên trái: đặt rương thưởng ở ô kế tiếp để không đè lên nút.
+    local slotHeight = Ctrl.getImageSize("gh_40.png").height + 10
+    local slotIndex = NetworkResData:moduleIsOpenInServer(ModuleSub.eGodBeastGuild) and 3 or 2
+    drawBt:setPosition(leftTopPos.x + 50, leftTopPos.y - slotHeight * (slotIndex + 0.5))
 
     --添加小红点
     local dot = ui.createBubble{ needFlash = true, }
