@@ -150,9 +150,114 @@ function _get_player_lv_and_fap(conn, player_id) {
     return [30, 12000];
 }
 
-function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null) {
+function _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid) {
+    let rows;
+    try {
+        const sql = "SELECT player_id, player_name, lv, fap, head_image_id FROM players WHERE player_id != ? AND fap > 0";
+        const rawRows = conn.execute(sql, [player_id]).fetchall();
+        rows = (rawRows || []).map((r) => {
+            const pid = Array.isArray(r) ? r[0] : (r.player_id ?? r[0]);
+            const pname = Array.isArray(r) ? r[1] : (r.player_name ?? r[1]);
+            const lv = Array.isArray(r) ? r[2] : (r.lv ?? r[2]);
+            const fap = Array.isArray(r) ? r[3] : (r.fap ?? r[3]);
+            const head = Array.isArray(r) ? r[4] : (r.head_image_id ?? r[4]);
+            return { player_id: pid, player_name: pname, lv, fap: _as_int(fap, 0), head_image_id: head };
+        }).filter((r) => {
+            const sId = String(r.player_id ?? "");
+            const sName = String(r.player_name ?? "").trim();
+            return sName.length > 0 && !sId.startsWith("9");
+        });
+    } catch (_e) {
+        return null;
+    }
+
+    if (!rows || rows.length === 0) {
+        return null;
+    }
+
+    const [, player_fap] = _get_player_lv_and_fap(conn, player_id);
+    const clamped_node = Math.min(15, Math.max(1, node_id));
+    const goal = player_fap * (0.85 + 0.25 * (clamped_node - 1) / 14);
+
+    rows.sort((a, b) => (
+        (Math.abs(a.fap - goal) - Math.abs(b.fap - goal))
+        || String(a.player_id).localeCompare(String(b.player_id))
+    ));
+
+    const avoidSet = new Set((Array.isArray(avoid) ? avoid : []).map(String));
+    const near = rows.filter((r) => r.fap >= goal * 0.7 && r.fap <= goal * 1.3);
+    const fresh = near.filter((r) => !avoidSet.has(String(r.player_id)));
+
+    let pool;
+    let start = 0;
+    if (near.length > 0) {
+        pool = fresh.length > 0 ? fresh : near;
+        start = Math.abs(offset) % Math.min(5, pool.length);
+    } else {
+        pool = rows;
+    }
+
+    for (let i = 0; i < pool.length; i++) {
+        const row = pool[(start + i) % pool.length];
+        const team = buildTeamSideFighters(conn, row.player_id, ctx, true);
+        if (team && team.hasRealTeam) {
+            return { row, team };
+        }
+    }
+    if (pool !== rows) {
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const team = buildTeamSideFighters(conn, row.player_id, ctx, true);
+            if (team && team.hasRealTeam) {
+                return { row, team };
+            }
+        }
+    }
+    return null;
+}
+
+function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null, avoid = []) {
     if (node_id <= 0) {
         return { ..._GGZJ_EMPTY_TARGET, SlotFormationInfo: [] };
+    }
+    const opp = _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid);
+    if (opp) {
+        const { row, team } = opp;
+        let heroModelId = 12010001;
+        const fighters = Array.isArray(team.fighters) ? team.fighters : [];
+        for (const f of fighters) {
+            if (f && f.HeroModelId) {
+                heroModelId = f.HeroModelId;
+                break;
+            }
+        }
+        const slots6 = Array.isArray(team.slots6) ? team.slots6 : [];
+        const fapPerFighter = Math.floor(_as_int(row.fap, 0) / Math.max(1, fighters.length));
+        const slot_formation = [];
+        for (let i = 0; i < 6; i++) {
+            const s = slots6[i];
+            if (s && s.HeroModelId) {
+                slot_formation.push({
+                    Formation: i + 1,
+                    HeroModelId: s.HeroModelId,
+                    Step: _as_int(s.Step, 0),
+                    Lv: _as_int(s.Lv, 1),
+                    FAP: fapPerFighter,
+                });
+            }
+        }
+        return {
+            NodeId: node_id,
+            OpponentId: String(row.player_id),
+            Lv: _as_int(row.lv, 1),
+            Name: String(row.player_name),
+            ServerName: "Máy chủ S" + (parseInt(String(row.player_id).slice(0, 3), 10) || 1),
+            FAP: _as_int(row.fap, 0),
+            HeroModelId: heroModelId,
+            FashionModelId: 0,
+            PVPInterLv: 0,
+            SlotFormationInfo: slot_formation,
+        };
     }
     const rawFixtures = rank_fixtures();
     const fixtures = (Array.isArray(rawFixtures) && rawFixtures.length > 0) ? rawFixtures : [
@@ -218,6 +323,7 @@ function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null) {
     const srvIdx = (((node_id + offset) % _GGZJ_SERVERS.length) + _GGZJ_SERVERS.length) % _GGZJ_SERVERS.length;
     return {
         NodeId: node_id,
+        OpponentId: "",
         Lv: target_lv,
         Name: `${base.Name || "Yêu Quái"}${suffix}`,
         ServerName: _GGZJ_SERVERS[srvIdx],
@@ -255,6 +361,7 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
             s.NpcInfo = _default_ggzj_npcs();
             s.HireHeroList = _default_ggzj_hire_list();
             delete s.Target;
+            delete s.BeatenIds;
         }
     }
 
@@ -331,6 +438,7 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
     const t0 = (Array.isArray(target) && target.length >= 1) ? target[0] : null;
     const valid_target = (
         _isPlainObject(t0)
+        && "OpponentId" in t0
         && "Lv" in t0
         && "ServerName" in t0
         && "SlotFormationInfo" in t0
@@ -341,7 +449,7 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
         ))
     );
     if (!valid_target) {
-        s.Target = [_build_ggzj_target(conn, player_id, node_id, _as_int(s._refresh_seq, 0), ctx)];
+        s.Target = [_build_ggzj_target(conn, player_id, node_id, _as_int(s._refresh_seq, 0), ctx, Array.isArray(s.BeatenIds) ? s.BeatenIds : [])];
         changed = true;
     }
 
@@ -403,8 +511,17 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
     if (node_id !== Math.max(1, _as_int(state.NodeId, 1))) {
         return err("Ải hiện tại không hợp lệ!");
     }
-    const target_obj = (Array.isArray(state.Target) && state.Target.length > 0 ? state.Target[0] : null)
-        || _build_ggzj_target(conn, player_id, node_id, 0, ctx);
+    let target_obj = (Array.isArray(state.Target) && state.Target.length > 0 ? state.Target[0] : null)
+        || _build_ggzj_target(conn, player_id, node_id, 0, ctx, Array.isArray(state.BeatenIds) ? state.BeatenIds : []);
+    let oppTeam = null;
+    if (target_obj.OpponentId) {
+        oppTeam = buildTeamSideFighters(conn, target_obj.OpponentId, ctx, true);
+        if (!oppTeam || !oppTeam.hasRealTeam) {
+            state.Target = [_build_ggzj_target(conn, player_id, node_id, 0, ctx, [target_obj.OpponentId, ...(state.BeatenIds || [])])];
+            target_obj = state.Target[0];
+            oppTeam = target_obj.OpponentId ? buildTeamSideFighters(conn, target_obj.OpponentId, ctx, true) : null;
+        }
+    }
     let [ok_spend, avatar] = spend_currency(conn, player_id, "sta", 2);
     if (!ok_spend) {
         return err("Không đủ Tinh Lực!", avatar || {});
@@ -421,13 +538,21 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
         false,
     );
 
-    // Align enemy slots with the displayed Target[1].SlotFormationInfo
+    // Align enemy slots with real opponent team or displayed Target[0].SlotFormationInfo
     const models = (_isPlainObject(ctx) ? ctx.HERO_MODELS : null) || {};
     const objs = Array.isArray(fight_info.FightObjs) ? fight_info.FightObjs : [];
     if (objs.length > 0 && _isPlainObject(objs[0])) {
         const heros = Array.isArray(objs[0].Heros) ? objs[0].Heros : [];
         const slot_forms = Array.isArray(target_obj.SlotFormationInfo) ? target_obj.SlotFormationInfo : [];
-        if (heros.length >= 12 && slot_forms.length > 0) {
+        if (oppTeam && oppTeam.hasRealTeam && heros.length >= 12) {
+            for (let i = 0; i < 6; i++) {
+                heros[6 + i] = (oppTeam.slots6[i] && oppTeam.slots6[i].HeroModelId) ? oppTeam.slots6[i] : {};
+            }
+            fight_info.EnemyList = oppTeam.fighters;
+            if (Array.isArray(objs[0].TeamData)) {
+                objs[0].TeamData[1] = { Fsp: oppTeam.fsp, Fap: _as_int(target_obj.FAP, oppTeam.fap) };
+            }
+        } else if (heros.length >= 12 && slot_forms.length > 0) {
             let enemy_template = null;
             for (const h of heros.slice(6, 12)) {
                 if (_isPlainObject(h) && h.HeroModelId) {
@@ -465,10 +590,10 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
             for (let idx = aligned_count; idx < 6; idx++) {
                 heros[6 + idx] = {};
             }
-        }
-        for (const h of heros.slice(6, 12)) {
-            if (_isPlainObject(h) && h.HeroModelId) {
-                h.CRId = 0;
+            for (const h of heros.slice(6, 12)) {
+                if (_isPlainObject(h) && h.HeroModelId) {
+                    h.CRId = 0;
+                }
             }
         }
         // Apply GGZJ Formation[1..6] & hired hero (slot 7) when customized
@@ -591,12 +716,20 @@ function _ggzj_fight(conn, player_id, data, ctx) {
         }
     }
 
+    const curTarget = Array.isArray(state.Target) && state.Target.length > 0 ? state.Target[0] : null;
+    if (curTarget && curTarget.OpponentId) {
+        if (!Array.isArray(state.BeatenIds)) {
+            state.BeatenIds = [];
+        }
+        state.BeatenIds.push(curTarget.OpponentId);
+    }
+
     const next_node = cur_node < 15 ? cur_node + 1 : 0;
     state.NodeId = next_node;
     state.CurrStage = next_node > 0 ? next_node : 15;
     state.FightCount = 0;
     state._refresh_seq = 0;
-    state.Target = [_build_ggzj_target(conn, player_id, next_node, 0, ctx)];
+    state.Target = [_build_ggzj_target(conn, player_id, next_node, 0, ctx, state.BeatenIds || [])];
 
     const [reward_groups] = _make_reward_groups(10000 + cur_node * 2000, 0, 400 + cur_node * 60);
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
@@ -799,7 +932,11 @@ function _ggzj_refreshggzjnpc(conn, player_id, data, ctx) {
     const seq = _as_int(state._refresh_seq, 0) + 1;
     state._refresh_seq = seq;
     const node_id = Math.max(1, _as_int(state.NodeId, 1));
-    state.Target = [_build_ggzj_target(conn, player_id, node_id, seq, ctx)];
+    const avoid = [
+        state.Target && state.Target[0] ? state.Target[0].OpponentId : null,
+        ...(state.BeatenIds || []),
+    ].filter((id) => id !== null && id !== undefined && id !== "");
+    state.Target = [_build_ggzj_target(conn, player_id, node_id, seq, ctx, avoid)];
     let npcs = (Array.isArray(state.NpcInfo) && state.NpcInfo.length > 0) ? state.NpcInfo : _default_ggzj_npcs();
     if (npcs.length > 1) {
         npcs = [...npcs.slice(1), npcs[0]];
