@@ -758,8 +758,11 @@ export function _bddinfo_selectbuff(conn, player_id, data, ctx) {
     return ok({ BuffInfo: state.BuffInfo, Info: state.Info, NodeInfo: state.NodeInfo });
 }
 
-function buildBddFightInfo(conn, player_id, node_id, ctx) {
-    return _build_fight_info(
+// Sức mạnh quái theo số sao, khớp mức chênh của lực chiến đề xuất trên màn hình.
+const BDD_STAR_POWER = { 1: 1, 2: 1.09, 3: 1.24 };
+
+function buildBddFightInfo(conn, player_id, node_id, star, ctx) {
+    const fight = _build_fight_info(
         conn,
         player_id,
         apk_full_parity_engine.pick_authentic_enemy_model("bdd", node_id, get(ctx, "HERO_MODELS", {})),
@@ -769,15 +772,38 @@ function buildBddFightInfo(conn, player_id, node_id, ctx) {
         ctx,
         {},
     );
+
+    const power = BDD_STAR_POWER[star] ?? 1;
+    if (power > 1 && Array.isArray(fight.EnemyList)) {
+        for (const enemy of fight.EnemyList) {
+            enemy.HP = Math.trunc(enemy.HP * power);
+            enemy.AP = Math.trunc(enemy.AP * power);
+            enemy.DEF = Math.trunc(enemy.DEF * power);
+            enemy.MaxHP = enemy.HP;
+            enemy.TotalHp = enemy.HP;
+        }
+
+        // FightObjs dùng chung enemy với EnemyList nên đã được scale một lần.
+        const teamData = fight.FightObjs?.[0]?.TeamData?.[1];
+        if (teamData) {
+            teamData.Fap = fight.EnemyList.reduce(
+                (sum, enemy) => sum + enemy.HP + enemy.AP * 10 + enemy.DEF * 10,
+                0,
+            );
+        }
+    }
+
+    return fight;
 }
 
 export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
+    const star = Math.max(1, Math.min(3, _as_int(_arg(data, 1), 1)));
     if (!state.NodeInfo.some((node) => _as_int(node.Id) === node_id)) {
         return err("Ải không tồn tại!");
     }
-    return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, ctx) });
+    return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, star, ctx) });
 }
 
 function _bdd_take_feats(state, reward_groups) {
@@ -834,7 +860,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
             IsSuccess: true,
             Statu: 1,
             BossInfo: { NodeId: node_id, Star: _as_int(target_node.StarCount) },
-            FightInfo: buildBddFightInfo(conn, player_id, node_id, ctx),
+            FightInfo: buildBddFightInfo(conn, player_id, node_id, star, ctx),
             Info: state.Info,
             NodeInfo: state.NodeInfo,
         });
@@ -880,7 +906,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     state.BaseGetGameResourceList = reward_groups;
     save_feature_state(conn, player_id, "bddinfo", state);
 
-    const fight_info = buildBddFightInfo(conn, player_id, node_id, ctx);
+    const fight_info = buildBddFightInfo(conn, player_id, node_id, star, ctx);
     return ok({
         IsSuccess: true,
         Statu: 1,
