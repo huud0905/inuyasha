@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T17:36:46.465Z",
+  "updatedAt": "2026-12-22T17:43:08Z",
   "win32": {
     "version": "1.3.6.1797960308",
     "displayVersion": "1.3.6",
@@ -25,9 +25,9 @@
   "ios": {
     "version": "1.3.6",
     "displayVersion": "1.3.6",
-    "serverVersion": "r761",
-    "releaseTag": "cpp-v1.3.7-r761",
-    "ipaUrl": "https://github.com/huud0905/inuyasha/releases/download/cpp-v1.3.7-r761/InuYasha-iOS-v1.3.6-r761.ipa",
-    "ipaSha256": "235990bc529711704e34003e90e6ab93f01fd0ce946635f61526865840b96257"
+    "serverVersion": "r803",
+    "releaseTag": "ios-v1.3.7-r803",
+    "ipaUrl": "https://github.com/huud0905/inuyasha/releases/download/ios-v1.3.7-r803/InuYasha-iOS-v1.3.6-r803.ipa",
+    "ipaSha256": "e0c9eaf00db0573cae45d1c5e6cc12b4248c1640744300b689a8c35d8d4f998e"
   }
 }
