@@ -175,7 +175,9 @@ export function noteConsoleLine(level, args, nowMs = Date.now()) {
   const { kind, source, playerId, message, detail } = classified;
 
   const textKey = REWARD_KINDS.has(kind) ? message : message.replace(/\d+/g, "#");
-  const key = `${kind}|${source}|${playerId}|${textKey}`;
+  // Mỗi lần tạm dừng hay phục hồi vì mất kho dữ liệu là một sự việc riêng, không gộp với lần trước.
+  const eventKey = /^\[NodeLease\] (?:Tạm dừng|Phục hồi)/.test(message) ? `|${nowMs}` : "";
+  const key = `${kind}|${source}|${playerId}|${textKey}${eventKey}`;
 
   const seen = repeats.get(key);
   if (seen && nowMs - seen.at < WINDOW_MS) {

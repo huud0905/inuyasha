@@ -1,8 +1,8 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r795';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r795';
-import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261222r795';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r796';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r796';
+import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261222r796';
 import './cocos_shim/CocosCoreShim.js?v=20261210r460';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
 import { NetworkHook } from './cocos_shim/NetworkHook.js?v=20261210r460';
@@ -4264,8 +4264,8 @@ async function start() {
     const base = (typeof window !== 'undefined' && window.__INU_CODE_CDN_BASE__)
       ? String(window.__INU_CODE_CDN_BASE__).replace(/\/+$/, '') + '/'
       : './';
-    const urls = [`${base}public/libs/fengari-web.js?v=20261222r795`];
-    if (base !== './') urls.push('./public/libs/fengari-web.js?v=20261222r795');
+    const urls = [`${base}public/libs/fengari-web.js?v=20261222r796`];
+    if (base !== './') urls.push('./public/libs/fengari-web.js?v=20261222r796');
     for (const srcUrl of urls) {
       try {
         await new Promise((resolve, reject) => {
@@ -4354,7 +4354,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r795';
+  const BUILT_CLIENT_VERSION = 'r796';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;

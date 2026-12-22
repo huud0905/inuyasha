@@ -564,6 +564,9 @@ export class TursoHttpClient {
       bytesSynced: 0,
       lastSyncAt: 0,
     };
+    // Do khoá thuê (node_lease.js) đặt: { mayWrite(), fence(), onRejected() }. null = không giới hạn.
+    this.writeGuard = null;
+    this._inFlightWrites = new Set();
   }
 
   _recordTursoResultStats(rawResult) {
@@ -582,6 +585,21 @@ export class TursoHttpClient {
     return Boolean(this.pipelineUrl && this.authToken);
   }
 
+  canWrite() {
+    return !this.writeGuard || this.writeGuard.mayWrite();
+  }
+
+  // Không chờ hay thử lại lệnh ghi đã gửi khi máy chủ mất khoá.
+  abortInFlightWrites(reason) {
+    const err = new Error(reason);
+    let count = 0;
+    for (const ac of this._inFlightWrites) {
+      ac.abort(err);
+      count += 1;
+    }
+    return count;
+  }
+
   async executeBatch(statements, opts = {}) {
     if (!this.isConfigured() || !statements || statements.length === 0) {
       return [];
@@ -591,24 +609,30 @@ export class TursoHttpClient {
 
     let hasDdlOrTx = false;
     let hasWriteDml = false;
+    let readOnly = true;
     for (const s of statements) {
       const upper = stripSqlStringsAndComments(s?.sql).trim().toUpperCase();
       if (TURSO_DDL_OR_TX_RE.test(upper)) hasDdlOrTx = true;
       if (TURSO_WRITE_DML_RE.test(upper)) hasWriteDml = true;
+      if (!/^(?:SELECT|EXPLAIN|PRAGMA)\b/.test(upper)) readOnly = false;
     }
+    const guard = readOnly || opts?.leaseOp ? null : this.writeGuard;
+    // Câu kiểm tra khoá đi cùng giao dịch: nếu khoá đã thuộc node khác thì kho dữ liệu tự huỷ cả lô, kể cả khi lô này bị kẹt trên mạng rồi mới tới.
+    const fence = guard && !hasDdlOrTx && opts?.transactional !== false ? guard.fence() : null;
+    const list = fence ? [fence, ...statements] : statements;
     const useAtomicTxBatch =
-      statements.length > 1 &&
+      list.length > 1 &&
       opts?.transactional !== false &&
       !hasDdlOrTx &&
-      (hasWriteDml || opts?.transactional === true);
+      (hasWriteDml || Boolean(fence) || opts?.transactional === true);
 
     let requests;
     let totalSteps = 0;
     let commitStepIdx = -1;
     if (useAtomicTxBatch) {
       const steps = [{ condition: null, stmt: { sql: "BEGIN", args: [] } }];
-      for (let i = 0; i < statements.length; i++) {
-        const s = statements[i];
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
         steps.push({
           condition: { type: "ok", step: i },
           stmt: {
@@ -617,9 +641,9 @@ export class TursoHttpClient {
           },
         });
       }
-      commitStepIdx = statements.length + 1;
+      commitStepIdx = list.length + 1;
       steps.push({
-        condition: { type: "ok", step: statements.length },
+        condition: { type: "ok", step: list.length },
         stmt: { sql: "COMMIT", args: [] },
       });
       steps.push({
@@ -635,7 +659,7 @@ export class TursoHttpClient {
       totalSteps = steps.length;
       requests = [{ type: "batch", batch: { steps } }, { type: "close" }];
     } else {
-      requests = statements.map((s) => ({
+      requests = list.map((s) => ({
         type: "execute",
         stmt: {
           sql: String(s.sql),
@@ -648,7 +672,11 @@ export class TursoHttpClient {
 
     let lastErr = null;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (guard && !guard.mayWrite()) {
+        throw Object.assign(new Error("Turso tạm ngừng ghi: máy chủ chưa có lại khoá"), { writePaused: true });
+      }
       const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+      if (guard && ac) this._inFlightWrites.add(ac);
       const timer = ac ? setTimeout(() => ac.abort(new Error("Turso HTTP request timed out")), timeoutMs) : null;
       try {
         const res = await fetch(this.pipelineUrl, {
@@ -700,6 +728,10 @@ export class TursoHttpClient {
               const stepErr = stepErrors[k];
               if (stepErr) {
                 const msg = stepErr.message || JSON.stringify(stepErr);
+                if (fence && k === 1 && fence.isRejection(msg)) {
+                  guard.onRejected();
+                  throw Object.assign(new Error("Turso từ chối ghi: khoá đã thuộc node khác"), { writePaused: true });
+                }
                 throw Object.assign(new Error(`Turso SQL error: ${msg}`), {
                   isSqlError: true,
                   transientSql: isTransientTursoSqlError(msg),
@@ -712,7 +744,7 @@ export class TursoHttpClient {
                 transientSql: true,
               });
             }
-            for (let i = 0; i < statements.length; i++) {
+            for (let i = 0; i < list.length; i++) {
               const r = stepResults[i + 1];
               if (!r) {
                 throw Object.assign(new Error(`Turso batch step ${i + 1} result missing`), {
@@ -724,7 +756,7 @@ export class TursoHttpClient {
               parsed.push(decodeTursoStmtResult(r));
             }
           } else {
-            for (let i = 0; i < statements.length; i++) {
+            for (let i = 0; i < list.length; i++) {
               const item = results[i];
               if (!item) {
                 throw Object.assign(new Error(`Turso response missing for statement ${i}`), {
@@ -743,12 +775,13 @@ export class TursoHttpClient {
               parsed.push(decodeTursoStmtResult(item.response?.result));
             }
           }
-          return parsed;
+          return fence ? parsed.slice(1) : parsed;
         }
       } catch (err) {
         lastErr = err;
         if (
           attempt === maxAttempts - 1 ||
+          err?.writePaused ||
           String(err?.message || "").startsWith("Turso HTTP ") ||
           (err?.isSqlError && !err?.transientSql)
         ) {
@@ -756,6 +789,7 @@ export class TursoHttpClient {
         }
       } finally {
         if (timer) clearTimeout(timer);
+        if (guard && ac) this._inFlightWrites.delete(ac);
       }
       const jitter = Math.floor(Math.random() * 80);
       await new Promise((r) => setTimeout(r, 300 * Math.pow(2, attempt) + jitter));

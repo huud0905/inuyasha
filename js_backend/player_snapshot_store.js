@@ -1618,6 +1618,7 @@ export class PlayerSnapshotCoordinator {
     this.evicting = false;
     this.evictionHolds = 0;
     this.shuttingDown = false;
+    this.writesPaused = false; // mất kết nối kho dữ liệu: giữ nguyên hồ sơ chưa lưu trong bộ nhớ, chờ có lại khoá
 
     this.stats = {
       mode: this.mode,
@@ -2172,6 +2173,7 @@ export class PlayerSnapshotCoordinator {
       || !this.runtimeConfig.lazyMode
       || this.evicting
       || this.shuttingDown
+      || this.writesPaused
       || this.evictionHolds > 0
     ) {
       return { evicted: 0, flushedBeforeEvict: 0 };
@@ -2439,7 +2441,7 @@ export class PlayerSnapshotCoordinator {
   ensureTimer() {
     if (this.timer || this.shuttingDown || !this.isEnabled()) return;
     this.timer = setInterval(() => {
-      if (this.shuttingDown) return;
+      if (this.shuttingDown || this.writesPaused) return;
       if (this.dirtyPlayers.size > 0 && !this.flushing) {
         void this.flushDue({ force: false }).catch((err) => {
           console.warn("[PlayerSnapshotStore] flushDue failed:", err?.message || err);
@@ -2486,6 +2488,7 @@ export class PlayerSnapshotCoordinator {
 
   async flushPlayers(playerIds, { force = false, releaseLease = false } = {}) {
     if (!this.isEnabled()) return { ok: true, flushed: 0, skipped: 0 };
+    if (this.writesPaused) return { ok: false, flushed: 0, skipped: 0, paused: true };
     const rawTargets = [];
     const seenTarget = new Set();
     for (const rawPid of playerIds || []) {
@@ -2758,7 +2761,7 @@ export class PlayerSnapshotCoordinator {
       result = await this.flushPlayers(allIds, { force: true, releaseLease: true });
     }
 
-    if (this.isEnabled() && this.nodeId) {
+    if (this.isEnabled() && this.nodeId && this.turso.canWrite?.() !== false) {
       try {
         await this.turso.executeBatch(
           [

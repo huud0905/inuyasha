@@ -183,7 +183,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r795";
+const APP_VERSION = "r796";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1039,6 +1039,8 @@ async function main() {
   let tursoHydrated = false;
   let nodeLease = null;
   let leaseStandby = false;
+  let leasePaused = false; // mất kết nối kho dữ liệu: ngừng phục vụ và ngừng ghi, giữ nguyên bộ nhớ
+  let leasePauseSeq = 0; // số lần tạm dừng, để lần phục hồi cũ không mở lại máy chủ khi đã mất kết nối thêm lần nữa
   let tursoHydratedAtMs = 0;
   let tursoLastError = null;
   let tursoReadsBlocked = false;
@@ -1369,7 +1371,11 @@ async function main() {
           turso,
           nodeId: defaultNodeId(),
           priority: defaultPriority(),
+          maxSuspendSec: Math.max(5, Number(process.env.INU_LEASE_PAUSE_MAX_SEC) || 7200),
+          fence: process.env.INU_LEASE_FENCE !== "0",
           log: console,
+          onSuspend: () => pauseForLostLease(),
+          onResume: ({ pausedSec }) => void resumeAfterLeasePause(pausedSec),
           onLost: (reason) => {
             console.error(`[NodeLease] Lease lost (${reason}) — exiting immediately without flushing to protect data.`);
             runState.markAbnormalExit(`mất quyền ghi dữ liệu (${reason})`);
@@ -1380,6 +1386,7 @@ async function main() {
             void gracefulShutdown("LEASE_HANDOFF");
           },
         });
+        turso.writeGuard = nodeLease.writeGuard;
         let leaseRes = { held: false };
         try {
           await nodeLease.init();
@@ -1594,6 +1601,11 @@ async function main() {
     }
     const maxRetries = shuttingDown ? 12 : 240; // mất kết nối tạm thời: thử lại hơn 10 phút trước khi bỏ
     while (tursoWriteQueue.length > 0) {
+      if (!turso.canWrite()) {
+        // Chưa có lại khoá: giữ nguyên hàng chờ, không tính vào số lần thử.
+        if (!noRetryTimer) scheduleTursoRetryTimer(2500);
+        return { ok: false, remaining: tursoWriteQueue.length, paused: true };
+      }
       const rawChunk = tursoWriteQueue.splice(0, 1600);
       const compacted = compactTursoBatch(rawChunk);
       if (rawChunk.length > compacted.length) {
@@ -1714,6 +1726,58 @@ async function main() {
       }, TURSO_FLUSH_DEBOUNCE_MS);
       if (typeof tursoFlushTimer.unref === "function") tursoFlushTimer.unref();
     }
+  }
+
+  // Mất liên lạc với khoá: ngừng phục vụ và ngừng ghi ngay, không bỏ gì trong bộ nhớ.
+  function pauseForLostLease() {
+    leasePaused = true;
+    leasePauseSeq++;
+    if (snapshotStore) snapshotStore.writesPaused = true;
+    turso.abortInFlightWrites("Turso dừng lệnh ghi đang gửi: máy chủ mất liên lạc với khoá");
+    // Máy người chơi tự kết nối lại như sau một lần khởi động lại. Chép danh sách ra trước vì đóng kết nối nào thì nó tự rời Map.
+    for (const sock of [...chatClients.keys()]) {
+      try { sock.destroy(); } catch {}
+    }
+    if (godDomainWs?.clients) {
+      for (const sock of [...godDomainWs.clients.keys()]) {
+        try { sock.destroy(); } catch {}
+      }
+    }
+  }
+
+  // Có lại khoá: lưu hồ sơ và hàng chờ trước, xong mới nhận người chơi trở lại.
+  async function resumeAfterLeasePause(pausedSec) {
+    const seq = leasePauseSeq;
+    if (snapshotStore) snapshotStore.writesPaused = false;
+    if (shuttingDown || resetting) { leasePaused = false; return; } // luồng tắt máy hoặc đặt lại tự lưu phần của nó
+    const unsaved = () => ({ players: snapshotStore?.dirtyPlayers.size || 0, writes: tursoWriteQueue.length });
+    const before = unsaved();
+    const save = (async () => {
+      for (let pass = 0; pass < 5 && seq === leasePauseSeq; pass++) {
+        if (pass > 0) await new Promise((r) => setTimeout(r, 1000));
+        if (seq !== leasePauseSeq) return;
+        await drainTursoQueue();
+        if (snapshotStore?.isEnabled()) {
+          await snapshotStore.flushPlayers([...snapshotStore.dirtyPlayers.keys()]);
+        }
+        const cur = unsaved();
+        if (cur.players === 0 && cur.writes === 0) return;
+      }
+    })().catch((err) => console.error("[NodeLease] Lỗi khi lưu dữ liệu sau tạm dừng:", err?.message || err));
+    // Kho dữ liệu trả lời quá chậm thì vẫn mở lại sau 30 giây, phần còn lại được ghi tiếp như ngày thường.
+    let timer = null;
+    await Promise.race([
+      save,
+      new Promise((r) => {
+        timer = setTimeout(r, 30_000);
+        if (typeof timer.unref === "function") timer.unref();
+      }),
+    ]);
+    if (timer) clearTimeout(timer);
+    if (seq !== leasePauseSeq) return; // lại mất kết nối trong lúc lưu, lần có khoá sau làm tiếp
+    leasePaused = false;
+    const left = unsaved();
+    console.error(`[NodeLease] Phục hồi sau ${pausedSec} giây tạm dừng, vẫn giữ khoá: đã lưu ${Math.max(0, before.players - left.players)} hồ sơ và ${Math.max(0, before.writes - left.writes)} lệnh ghi, còn chờ ${left.players} hồ sơ và ${left.writes} lệnh ghi. Phục vụ lại.`);
   }
 
   // Short-lived RAM caches for cross-cluster leaderboard, formation & PvP bridge (0 Turso reads!)
@@ -3260,7 +3324,7 @@ async function main() {
   }
 
   const tursoUsageCkptTimer = setInterval(() => {
-    if (!turso || !tursoHydrated || shuttingDown) return;
+    if (!turso || !tursoHydrated || shuttingDown || leasePaused) return;
     const reqDb = makeRequestDb(db.getConnection());
     try {
       if (syncTursoUsageSnapshot(reqDb.conn)) {
@@ -3273,7 +3337,7 @@ async function main() {
 
   // Đẩy lô lịch sử nhân vật và nhật ký truy cập mỗi 30s (+ quét phiên hết hạn)
   const playerHistoryFlushTimer = setInterval(() => {
-    if (shuttingDown) return;
+    if (shuttingDown || leasePaused) return;
     if (turso && !tursoHydrated) return;
     playerHistory.flushHistory({ turso, getConn: () => db.getConnection() })
       .then((r) => { if (r?.ok === false) console.warn("[PlayerHistory] Chưa ghi được lịch sử hành động:", r.error || "không rõ"); })
@@ -3287,7 +3351,7 @@ async function main() {
   playerHistoryFlushTimer.unref?.();
   // Ghi tiến độ Cấp/Lực Chiến theo ngày cho biểu đồ trang chủ (10 phút/lần, chạy lần đầu sau 90s)
   const runProgressSample = () => {
-    if (shuttingDown) return;
+    if (shuttingDown || leasePaused) return;
     if (turso && !tursoHydrated) return;
     playerProgress.sampleProgress({ turso, getConn: () => db.getConnection() }).catch(() => {});
   };
@@ -3340,7 +3404,7 @@ async function main() {
 
   let _expiredEventsPruneInFlight = false;
   const _expiredEventsPruneTimer = setInterval(async () => {
-    if (_expiredEventsPruneInFlight || shuttingDown || resetting) return;
+    if (_expiredEventsPruneInFlight || shuttingDown || leasePaused || resetting) return;
     if (turso && !tursoHydrated) return;
     _expiredEventsPruneInFlight = true;
     const reqDb = makeRequestDb(db.getConnection());
@@ -3363,7 +3427,7 @@ async function main() {
 
   let _toprankInFlight = false;
   async function runTopRankTick() {
-    if (_toprankInFlight || shuttingDown || resetting) return;
+    if (_toprankInFlight || shuttingDown || leasePaused || resetting) return;
     if (turso && !tursoHydrated) return;
     _toprankInFlight = true;
     let reqDb;
@@ -3372,7 +3436,7 @@ async function main() {
       const conn = reqDb.conn;
       const nowSec = Math.floor(Date.now() / 1000);
       if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || recruitRuns.hasDueRecruitRuns(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
-      if (shuttingDown || resetting) return;
+      if (shuttingDown || leasePaused || resetting) return;
       toprank.settleDueTopRankCampaigns(conn);
       try {
         settleDueGddhRewards(conn, Math.floor(Date.now() / 1000));
@@ -3996,6 +4060,15 @@ async function main() {
       sendJson(
         res,
         { ok: false, Status: -1, Code: 503, Message: "Máy chủ đang khởi động lại, vui lòng thử lại sau!", error: "Server is shutting down" },
+        503,
+        { Connection: "close" }
+      );
+      return;
+    }
+    if (leasePaused && !/^\/api\/health(?:[?#]|$)/i.test(String(req.url || ""))) {
+      sendJson(
+        res,
+        { ok: false, Status: -1, Code: 503, Message: "Máy chủ tạm dừng vì mất kết nối kho dữ liệu, sẽ tự chạy lại khi có kết nối. Vui lòng chờ ít phút!", error: "Máy chủ tạm dừng vì mất kết nối kho dữ liệu" },
         503,
         { Connection: "close" }
       );
@@ -8211,7 +8284,8 @@ async function main() {
             tursoHydrated: Boolean(!turso || tursoHydrated),
             ...(tursoLastError ? { tursoError: tursoLastError } : {}),
             version: APP_VERSION,
-            ...(nodeLease ? { lease: { ...nodeLease.snapshot(), standby: leaseStandby } } : {}),
+            // Đang tạm dừng cũng báo standby:true để bộ giám sát (từ khoá "standby":false) biết node này không phục vụ.
+            ...(nodeLease ? { lease: { ...nodeLease.snapshot(), standby: leaseStandby || leasePaused, paused: leasePaused } } : {}),
             uptimeSec,
             tursoStats: {
               ...tursoStats,
@@ -8683,7 +8757,7 @@ async function main() {
       else { try { socket.destroy(); } catch {} }
       return;
     }
-    if (shuttingDown) {
+    if (shuttingDown || leasePaused) {
       socket.destroy();
       return;
     }
@@ -8746,7 +8820,7 @@ async function main() {
     meta._msgQueue = Promise.resolve();
     if (head.length) socket.unshift(head);
     socket.on("data", (chunk) => {
-      if (shuttingDown || meta.closed || socket.destroyed) return;
+      if (shuttingDown || leasePaused || meta.closed || socket.destroyed) return;
       if (rxBuf.length + pendingRxBytes + chunk.length > MAX_WS_RX_BYTES) {
         socket.destroy();
         return;
@@ -8754,7 +8828,7 @@ async function main() {
       pendingRxBytes += chunk.length;
       meta._msgQueue = meta._msgQueue.then(async () => {
         pendingRxBytes -= chunk.length;
-        if (shuttingDown || meta.closed || socket.destroyed) return;
+        if (shuttingDown || leasePaused || meta.closed || socket.destroyed) return;
         beginInFlightOp();
         try {
         meta.lastRxAt = Math.floor(Date.now() / 1000);
@@ -8846,7 +8920,7 @@ async function main() {
               wsSend(socket, { Code: 0, Status: 0, Id: msgId, ModuleName: modName, MethodName: methName, Data: { TimeTick: ts }, Value: { TimeTick: ts } });
               continue;
             }
-            if (shuttingDown) {
+            if (shuttingDown || leasePaused) {
               wsSend(socket, { Code: -1, Status: -1, Id: msgId, ModuleName: modName, MethodName: methName, Message: "Server shutting down" });
               continue;
             }
@@ -9020,7 +9094,7 @@ async function main() {
             if (data.ExtraMsg !== undefined) meta.extraMsg = String(data.ExtraMsg || "").slice(0, 2048);
             markPlayerActivity(meta.playerId);
           } else if (cmd === 3) {
-            if (shuttingDown || !meta.authenticated || !meta.playerId) continue;
+            if (shuttingDown || leasePaused || !meta.authenticated || !meta.playerId) continue;
             const nowMs = Date.now();
             if (nowMs - (meta.lastChatSentAt || 0) < 1200) {
               wsSend(socket, { Code: -1, CommandType: 3, Message: "ChatTooFast" });
@@ -9256,7 +9330,7 @@ async function main() {
   let _autoUpdateTimer = null;
 
   async function runOverflowAutoUpdateCycle() {
-    if (!_autoUpdateState.enabled || _autoUpdateState.inProgress || shuttingDown) return;
+    if (!_autoUpdateState.enabled || _autoUpdateState.inProgress || shuttingDown || leasePaused) return;
     _autoUpdateState.inProgress = true;
     try {
       const st = await getHostUpdateStatus(true);
@@ -9338,6 +9412,18 @@ async function main() {
           try { sock.end(); } catch {}
         }
         chatClients.clear();
+        // Tắt đúng lúc mất kết nối kho dữ liệu: chờ có lại khoá để lưu. Hết giờ thì thoát mà không ghi gì.
+        if (leasePaused) {
+          console.error("[NodeLease] Nhận lệnh tắt trong lúc tạm dừng: chờ tối đa 45 giây để có lại kho dữ liệu và lưu.");
+          const leaseDeadline = Date.now() + 45_000;
+          while (leasePaused && Date.now() < leaseDeadline) await new Promise((r) => setTimeout(r, 250));
+          if (leasePaused) {
+            console.error("[NodeLease] Kho dữ liệu chưa trả lời lại, tắt khi chưa lưu được phần mới nhất.");
+            runState.markAbnormalExit("tắt trong lúc mất kết nối kho dữ liệu, chưa lưu được phần mới nhất");
+            process.exit(1);
+            return;
+          }
+        }
 
         if (turso && tursoHydrated) {
           const ckptReqDb = makeRequestDb(db.getConnection());
@@ -9409,15 +9495,20 @@ async function main() {
           }
         }
 
-        const drainDeadline = Date.now() + 18_000;
+        // Render chỉ cho 30 giây để tắt; systemd trên VPS mặc định cho 90 giây.
+        const drainDeadline = Date.now() + (process.env.RENDER ? 18_000 : 45_000);
+        // Hồ sơ chưa lưu được cũng thử lại như hàng chờ, trừ người chơi đang do máy chủ khác giữ.
+        const unsavedPlayers = () =>
+          snapshotStore?.isEnabled() ? [...snapshotStore.dirtyPlayers.keys()].filter((pid) => !snapshotStore.isLoanedOut(pid)) : [];
         let attempt = 0;
-        while (turso && tursoWriteQueue.length > 0) {
+        while (turso && (tursoWriteQueue.length > 0 || unsavedPlayers().length > 0)) {
           if (tursoFlushTimer) {
             clearTimeout(tursoFlushTimer);
             tursoFlushTimer = null;
           }
           await drainTursoQueue({ noRetryTimer: true });
-          if (tursoWriteQueue.length === 0) break;
+          if (unsavedPlayers().length > 0) await snapshotStore.flushPlayers(unsavedPlayers(), { force: true, releaseLease: true });
+          if (tursoWriteQueue.length === 0 && unsavedPlayers().length === 0) break;
           const remainingMs = drainDeadline - Date.now();
           if (remainingMs <= 0) break;
           attempt++;
@@ -9430,13 +9521,13 @@ async function main() {
           clearTimeout(tursoFlushTimer);
           tursoFlushTimer = null;
         }
-        const unsavedCount = tursoWriteQueue.length;
-        if (nodeLease && unsavedCount === 0 && !leaseStandby) {
+        const unsavedCount = tursoWriteQueue.length + unsavedPlayers().length;
+        if (nodeLease && unsavedCount === 0 && !leaseStandby && !leasePaused) {
           try { await nodeLease.release(); console.log("[NodeLease] Lease released after clean flush."); } catch {}
         }
         try { db.close?.(); } catch {}
-        if (unsavedCount > 0) {
-          runState.markAbnormalExit(`tắt khi còn ${unsavedCount} lệnh ghi chưa lưu`);
+        if (unsavedCount > 0 || leasePaused) {
+          runState.markAbnormalExit(leasePaused ? "mất kết nối kho dữ liệu trong lúc tắt, chưa lưu được phần mới nhất" : `tắt khi còn ${unsavedCount} hồ sơ hoặc lệnh ghi chưa lưu`);
           console.error(`[InuYasha Web JS] Shutdown finished with ${unsavedCount} unsaved Turso writes remaining!`);
           process.exit(1);
           return;

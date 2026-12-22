@@ -16,6 +16,10 @@ export function defaultNodeId(env = process.env, hostname) {
   return `${prefix}#${hex}`;
 }
 
+const DB_NOW = "CAST(strftime('%s','now') AS INTEGER)";
+const SELECT_SQL = `SELECT holder, epoch, expires_at, priority AS holder_priority, want_holder, want_priority, want_at, ${DB_NOW} AS now_s FROM node_lease WHERE lease_key = ?`;
+const EMPTY_VIEW = { holder: "", epoch: 0, expiresInSec: 0, holderPriority: 0 };
+
 /** Creates a leader lease controller stored in Turso database. */
 export function createNodeLease(opts = {}) {
   const {
@@ -24,38 +28,66 @@ export function createNodeLease(opts = {}) {
     priority = 1,
     ttlSec = 30,
     heartbeatSec = 10,
-    failStopSec = ttlSec + 10,
+    retrySec = 2,
+    suspendSec = ttlSec - 2,
+    maxSuspendSec = 7200,
     graceSec = priority > 1 ? 15 : 0,
+    watchSec = 60,
     leaseKey = "game-server",
+    fence = true,
     log = console,
-    onLost = (reason) => {},
-    onHandoff = (info) => {},
+    onSuspend = () => {},
+    onResume = () => {},
+    onLost = () => {},
+    onHandoff = () => {},
     nowMs = () => Date.now(),
   } = opts;
 
-  let timer = null;
-  let watchdogTimer = null;
-  let watchdogExceededCount = 0;
-  let inFlight = false;
+  // idle: chưa giữ khoá (đang dự phòng hoặc đã trả khoá)
+  // held: giữ khoá, được phục vụ và ghi
+  // suspended: mất liên lạc với kho dữ liệu, ngừng ghi nhưng giữ nguyên bộ nhớ và tiếp tục thử gia hạn
+  // lost: node khác đã giữ khoá hoặc đã chờ quá lâu, máy chủ phải thoát mà không ghi gì
+  let state = "idle";
+  let epoch = 0;
   let lastOkMs = null;
-  let lostCalled = false;
-  let declaredLost = false;
-  let lastHeld = false;
-
-  // Đánh dấu mất quyền leader một lần duy nhất
-  function declareLost(reason) {
-    if (lostCalled) return;
-    lostCalled = true;
-    declaredLost = true;
-    onLost(reason);
-  }
-  let lastHolder = "";
-  let lastEpoch = 0;
-  let lastExpiresInSec = 0;
-  let lastHolderPriority = 0;
+  let suspendedAtMs = null;
+  let overdueTicks = 0;
+  let beatTimer = null;
+  let clockTimer = null;
+  let beatInFlight = false;
   let handoffCalled = false;
+  let lastFailLogMs = 0;
+  let watchSinceMs = null;
+  let dbOffsetMs = 0;
+  let view = { ...EMPTY_VIEW };
+  let fenceState = fence ? "unknown" : "off";
 
-  /** Initializes table node_lease in a separate DDL execution batch. */
+  function active() {
+    return state === "held" || state === "suspended";
+  }
+
+  function readRow(res) {
+    const row = res?.[1]?.rows?.[0];
+    if (!row) {
+      view = { ...EMPTY_VIEW };
+      return null;
+    }
+    const holder = String(row.holder);
+    const rowEpoch = Number(row.epoch);
+    const nowS = Number(row.now_s);
+    const expiresInSec = Number(row.expires_at) - nowS;
+    const holderPriority = Number(row.holder_priority) || 0;
+    dbOffsetMs = nowS * 1000 - nowMs();
+    view = { holder, epoch: rowEpoch, expiresInSec, holderPriority };
+    const handoffRequested = Boolean(
+      holder === nodeId &&
+      row.want_holder && String(row.want_holder) !== nodeId &&
+      Number(row.want_priority) < priority &&
+      row.want_at != null && nowS - Number(row.want_at) < 60
+    );
+    return { ...view, handoffRequested };
+  }
+
   async function init() {
     const sql = `CREATE TABLE IF NOT EXISTS node_lease (
       lease_key TEXT PRIMARY KEY,
@@ -65,11 +97,10 @@ export function createNodeLease(opts = {}) {
       acquired_at INTEGER NOT NULL,
       priority INTEGER NOT NULL DEFAULT 1
     )`;
-    await turso.executeBatch([{ sql, params: [] }]);
-    // Handoff request columns (added lazily; ignore 'duplicate column' on later boots).
+    await turso.executeBatch([{ sql, params: [] }], { leaseOp: true });
     for (const col of ["want_holder TEXT", "want_priority INTEGER", "want_at INTEGER"]) {
       try {
-        await turso.executeBatch([{ sql: `ALTER TABLE node_lease ADD COLUMN ${col}`, params: [] }]);
+        await turso.executeBatch([{ sql: `ALTER TABLE node_lease ADD COLUMN ${col}`, params: [] }], { leaseOp: true });
       } catch (err) {
         if (!/duplicate column/i.test(String(err?.message || ""))) {
           log.error?.(`[NodeLease] add column ${col}: ${err.message}`);
@@ -78,74 +109,280 @@ export function createNodeLease(opts = {}) {
     }
   }
 
-  /** Attempts to acquire or renew the leader lease atomically. */
+  // Giành khoá: chỉ dùng lúc khởi động và khi đang dự phòng, không dùng để gia hạn.
   async function tryAcquire() {
+    const sentMs = nowMs();
+    const watched = watchSinceMs !== null && sentMs - watchSinceMs >= watchSec * 1000;
+    // Quyền chiếm khoá chỉ có hiệu lực vài giây theo đồng hồ DB để yêu cầu bị kẹt gửi muộn không cướp nhầm.
+    const takeoverUntil = watched ? Math.floor((sentMs + dbOffsetMs) / 1000) + 8 : 0;
+
+    // Mỗi lần chiếm khoá đều tăng epoch để nhận diện được các lệnh ghi trễ của tiến trình cũ.
+    // Khoá hết hạn mà chưa release có thể thuộc node đang tạm dừng giữ dữ liệu chưa lưu, nên node khác phải theo dõi liên tục đủ watchSec mới được chiếm; khoá đã release (expires_at = 0) thì lấy ngay.
     const upsertStmt = {
       sql: `INSERT INTO node_lease (lease_key, holder, epoch, expires_at, acquired_at, priority)
-VALUES (?, ?, 1, CAST(strftime('%s','now') AS INTEGER) + ?, CAST(strftime('%s','now') AS INTEGER), ?)
+VALUES (?, ?, 1, ${DB_NOW} + ?, ${DB_NOW}, ?)
 ON CONFLICT(lease_key) DO UPDATE SET
   holder = excluded.holder,
-  epoch = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.epoch ELSE node_lease.epoch + 1 END,
+  epoch = node_lease.epoch + 1,
   acquired_at = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.acquired_at ELSE excluded.acquired_at END,
   expires_at = excluded.expires_at,
   priority = excluded.priority,
   want_holder = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_holder ELSE NULL END,
   want_priority = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_priority ELSE NULL END,
   want_at = CASE WHEN node_lease.holder = excluded.holder THEN node_lease.want_at ELSE NULL END
-WHERE node_lease.holder = excluded.holder OR node_lease.expires_at + ? < CAST(strftime('%s','now') AS INTEGER)`,
-      params: [leaseKey, nodeId, ttlSec, priority, graceSec],
+WHERE node_lease.holder = excluded.holder
+   OR node_lease.expires_at = 0
+   OR (node_lease.expires_at + ? < ${DB_NOW} AND ${DB_NOW} <= ?)`,
+      params: [leaseKey, nodeId, ttlSec, priority, graceSec, takeoverUntil],
     };
 
     const selectStmt = {
-      sql: `SELECT holder, epoch, expires_at, priority AS holder_priority, want_holder, want_priority, want_at, (CAST(strftime('%s','now') AS INTEGER)) AS now_s FROM node_lease WHERE lease_key = ?`,
+      sql: SELECT_SQL,
       params: [leaseKey],
     };
 
-    const res = await turso.executeBatch([upsertStmt, selectStmt], { timeoutMs: 7000, retries: 1 });
-    const row = res?.[1]?.rows?.[0];
+    let res;
+    try {
+      res = await turso.executeBatch([upsertStmt, selectStmt], { timeoutMs: 7000, retries: 1, leaseOp: true });
+    } catch (err) {
+      watchSinceMs = null;
+      throw err;
+    }
+
+    if (watchSinceMs === null) watchSinceMs = nowMs();
+
+    const row = readRow(res);
     if (!row) {
-      lastHeld = false;
       return { held: false, holder: "", epoch: 0, expiresInSec: 0 };
     }
 
-    const holder = String(row.holder);
-    const epoch = Number(row.epoch);
-    const expiresAt = Number(row.expires_at);
-    const nowS = Number(row.now_s);
-    const expiresInSec = expiresAt - nowS;
-    lastHolderPriority = Number(row.holder_priority) || 0;
-    // A higher-priority node (lower number) asked for the lease within the last 60 s.
-    const handoffRequested = Boolean(
-      holder === nodeId &&
-      row.want_holder && String(row.want_holder) !== nodeId &&
-      Number(row.want_priority) < priority &&
-      row.want_at != null && nowS - Number(row.want_at) < 60
-    );
-    const held = holder === nodeId;
-
-    lastHeld = held;
-    lastHolder = holder;
-    lastEpoch = epoch;
-    lastExpiresInSec = expiresInSec;
-
+    const held = row.holder === nodeId;
     if (held) {
-      lastOkMs = nowMs();
-      if (!declaredLost) {
-        lostCalled = false;
-      }
+      epoch = Math.max(epoch, row.epoch);
+      lastOkMs = sentMs;
     }
 
-    return { held, holder, epoch, expiresInSec, handoffRequested };
+    return {
+      held,
+      holder: row.holder,
+      epoch: row.epoch,
+      expiresInSec: row.expiresInSec,
+      handoffRequested: row.handoffRequested,
+    };
   }
 
-  /** Standby node with better priority asks the current lower-priority holder to hand over. */
+  // Gia hạn: chỉ thành công khi holder và epoch trong kho vẫn đúng của tiến trình này, nên không bao giờ giành lại khoá đã mất.
+  async function renew() {
+    const sentMs = nowMs();
+    const updateStmt = {
+      sql: `UPDATE node_lease SET expires_at = ${DB_NOW} + ?, priority = ? WHERE lease_key = ? AND holder = ? AND epoch = ?`,
+      params: [ttlSec, priority, leaseKey, nodeId, epoch],
+    };
+    const selectStmt = {
+      sql: SELECT_SQL,
+      params: [leaseKey],
+    };
+    const res = await turso.executeBatch([updateStmt, selectStmt], {
+      timeoutMs: state === "suspended" ? 5000 : 7000,
+      retries: 1,
+      leaseOp: true,
+    });
+    const row = readRow(res);
+    if (!row) {
+      return { held: false, holder: "", epoch: 0, handoffRequested: false };
+    }
+    const held = row.holder === nodeId && row.epoch === epoch;
+    if (held) lastOkMs = sentMs;
+    return {
+      held,
+      holder: row.holder,
+      epoch: row.epoch,
+      handoffRequested: row.handoffRequested,
+    };
+  }
+
+  function declareLost(reason) {
+    if (state === "lost") return;
+    stop();
+    state = "lost";
+    onLost(reason);
+  }
+
+  function stop() {
+    if (beatTimer) {
+      clearTimeout(beatTimer);
+      beatTimer = null;
+    }
+    if (clockTimer) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+    overdueTicks = 0;
+    if (state !== "lost") state = "idle";
+    suspendedAtMs = null;
+  }
+
+  function suspend() {
+    const now = nowMs();
+    state = "suspended";
+    suspendedAtMs = now;
+    lastFailLogMs = now;
+    const silentSec = lastOkMs !== null ? Math.round((now - lastOkMs) / 1000) : 0;
+    log.error?.(`[NodeLease] Tạm dừng: ${silentSec} giây chưa gia hạn được khoá. Ngừng phục vụ, ngừng ghi, giữ nguyên dữ liệu trong bộ nhớ và tiếp tục thử lại.`);
+    try {
+      onSuspend({ silentSec });
+    } catch (err) {
+      log.error?.(`[NodeLease] onSuspend: ${err?.message || err}`);
+    }
+    // Thử lại ngay, không đợi hết nhịp đang chờ.
+    if (state === "suspended" && !beatInFlight) scheduleBeat(0);
+  }
+
+  function resume() {
+    const pausedSec = suspendedAtMs !== null ? Math.round((nowMs() - suspendedAtMs) / 1000) : 0;
+    state = "held";
+    suspendedAtMs = null;
+    try {
+      onResume({ pausedSec });
+    } catch (err) {
+      log.error?.(`[NodeLease] onResume: ${err?.message || err}`);
+    }
+  }
+
+  function noteFailure(err) {
+    if (state === "held") {
+      log.error?.(`[NodeLease] heartbeat error: ${err?.message || err}`, err);
+    } else if (state === "suspended") {
+      const now = nowMs();
+      if (now - lastFailLogMs >= 60_000) {
+        lastFailLogMs = now;
+        log.error?.(`[NodeLease] heartbeat error: ${err?.message || err}`, err);
+      }
+    }
+  }
+
+  function checkClock() {
+    if (state === "held") {
+      if (lastOkMs !== null && nowMs() - lastOkMs >= suspendSec * 1000) {
+        // Chờ hai nhịp để tiến trình vừa bị đứng có một cơ hội gia hạn trước; mayWrite() đã chặn ghi trong lúc đó.
+        overdueTicks += 1;
+        if (overdueTicks >= 2) suspend();
+      } else {
+        overdueTicks = 0;
+      }
+    } else if (state === "suspended") {
+      if (nowMs() - suspendedAtMs >= maxSuspendSec * 1000) {
+        log.error?.(`[NodeLease] Đã chờ ${Math.round(maxSuspendSec / 60)} phút mà kho dữ liệu chưa trả lời lại, không chờ nữa.`);
+        declareLost("renew-failed");
+      }
+    }
+  }
+
+  function scheduleBeat(sec) {
+    if (beatTimer) {
+      clearTimeout(beatTimer);
+      beatTimer = null;
+    }
+    beatTimer = setTimeout(beat, sec * 1000);
+    if (beatTimer.unref) beatTimer.unref();
+  }
+
+  function fenceStatement(ep) {
+    return {
+      sql: `INSERT INTO node_lease (lease_key, holder, epoch, expires_at, acquired_at)
+SELECT 'fence', NULL, 0, 0, 0
+WHERE NOT EXISTS (SELECT 1 FROM node_lease WHERE lease_key = ? AND holder = ? AND epoch = ?)`,
+      params: [leaseKey, nodeId, ep],
+    };
+  }
+
+  function isFenceRejection(message) {
+    return /NOT NULL constraint failed: node_lease\.holder/i.test(String(message || ""));
+  }
+
+  // Chỉ dùng câu kiểm tra khoá sau khi thử trên chính kho dữ liệu này: đúng epoch phải qua, sai epoch phải bị từ chối.
+  async function checkFence() {
+    try {
+      await turso.executeBatch([fenceStatement(epoch)], { timeoutMs: 5000, retries: 1, leaseOp: true });
+    } catch (err) {
+      if (err?.isSqlError && !err?.transientSql) {
+        fenceState = "off";
+        log.error?.(`[NodeLease] Kho dữ liệu không nhận câu kiểm tra khoá, tắt lớp bảo vệ phụ: ${err?.message || err}`);
+      }
+      return;
+    }
+    try {
+      await turso.executeBatch([fenceStatement(-1)], { timeoutMs: 5000, retries: 1, leaseOp: true });
+      fenceState = "off";
+      log.error?.("[NodeLease] Kho dữ liệu không nhận câu kiểm tra khoá, tắt lớp bảo vệ phụ: epoch giả không bị từ chối");
+    } catch (err) {
+      if (isFenceRejection(err?.message)) {
+        fenceState = "ready";
+      } else if (err?.isSqlError && !err?.transientSql) {
+        fenceState = "off";
+        log.error?.(`[NodeLease] Kho dữ liệu không nhận câu kiểm tra khoá, tắt lớp bảo vệ phụ: ${err?.message || err}`);
+      }
+    }
+  }
+
+  async function beat() {
+    if (beatInFlight || !active()) return;
+    beatInFlight = true;
+    let nextSec = retrySec;
+    try {
+      const res = await renew();
+      if (!active()) return;
+      if (!res.held) {
+        declareLost(`taken-by:${res.holder || "không rõ"}`);
+        return;
+      }
+      nextSec = heartbeatSec;
+      overdueTicks = 0;
+      if (state === "suspended") {
+        resume();
+      } else if (res.handoffRequested && !handoffCalled) {
+        handoffCalled = true;
+        // Giữ heartbeat tiếp tục chạy vì server còn đang lưu dữ liệu và chưa được mất khoá trước release().
+        log.log?.("[NodeLease] Handoff requested by a higher-priority node.");
+        onHandoff({ reason: "handoff-requested" });
+      }
+      if (active() && fenceState === "unknown") await checkFence();
+    } catch (err) {
+      if (active()) noteFailure(err);
+    } finally {
+      beatInFlight = false;
+      if (active()) scheduleBeat(nextSec);
+    }
+  }
+
+  function startHeartbeat() {
+    if (state !== "idle") return;
+    state = "held";
+    overdueTicks = 0;
+    handoffCalled = false;
+    clockTimer = setInterval(checkClock, 1000);
+    if (clockTimer.unref) clockTimer.unref();
+    scheduleBeat(0);
+  }
+
+  function mayWrite() {
+    // Tính trực tiếp từ đồng hồ mỗi lần gọi để luôn đúng ngay cả khi timer bị trễ.
+    return state === "held" && lastOkMs !== null && nowMs() - lastOkMs < suspendSec * 1000;
+  }
+
+  const writeGuard = {
+    mayWrite,
+    fence: () => (fenceState === "ready" ? { ...fenceStatement(epoch), isRejection: isFenceRejection } : null),
+    onRejected: () => declareLost("fenced"),
+  };
+
   async function requestHandoff() {
     try {
       await turso.executeBatch([{
-        sql: `UPDATE node_lease SET want_holder = ?, want_priority = ?, want_at = CAST(strftime('%s','now') AS INTEGER)
+        sql: `UPDATE node_lease SET want_holder = ?, want_priority = ?, want_at = ${DB_NOW}
 WHERE lease_key = ? AND holder <> ? AND priority > ?`,
         params: [nodeId, priority, leaseKey, nodeId, priority],
-      }]);
+      }], { leaseOp: true });
       return true;
     } catch (err) {
       log.error?.(`[NodeLease] requestHandoff error: ${err.message}`);
@@ -153,15 +390,14 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
     }
   }
 
-  /** Releases the lease and stops heartbeat. */
   async function release() {
+    const ep = epoch;
     stop();
-    lastHeld = false;
     try {
       await turso.executeBatch([{
-        sql: "UPDATE node_lease SET expires_at = 0 WHERE lease_key = ? AND holder = ?",
-        params: [leaseKey, nodeId],
-      }]);
+        sql: "UPDATE node_lease SET expires_at = 0 WHERE lease_key = ? AND holder = ? AND epoch = ?",
+        params: [leaseKey, nodeId, ep],
+      }], { timeoutMs: 7000, retries: 2, leaseOp: true });
       return true;
     } catch (err) {
       log.error?.(`[NodeLease] release error: ${err.message}`, err);
@@ -169,88 +405,28 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
     }
   }
 
-  /** Stops the heartbeat timer. */
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-    if (watchdogTimer) {
-      clearInterval(watchdogTimer);
-      watchdogTimer = null;
-    }
-    watchdogExceededCount = 0;
-  }
-
-  /** Starts periodic lease renewal. */
-  function startHeartbeat() {
-    if (timer) return;
-    // Watchdog độc lập phát hiện treo gia hạn lease
-    watchdogExceededCount = 0;
-    watchdogTimer = setInterval(() => {
-      if (lastOkMs !== null && !lostCalled) {
-        if (nowMs() - lastOkMs > failStopSec * 1000) {
-          watchdogExceededCount += 1;
-          if (watchdogExceededCount >= 2) {
-            stop();
-            log.error?.("[NodeLease] watchdog timeout: gia hạn lease quá hạn");
-            declareLost("renew-timeout");
-          }
-        } else {
-          watchdogExceededCount = 0;
-        }
-      }
-    }, 1000);
-    if (watchdogTimer.unref) watchdogTimer.unref();
-
-    timer = setInterval(async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const res = await tryAcquire();
-        if (lostCalled) return;
-        if (!res.held) {
-          stop();
-          declareLost(`taken-by:${res.holder}`);
-        } else if (res.handoffRequested && !handoffCalled) {
-          handoffCalled = true;
-          stop();
-          log.log?.("[NodeLease] Handoff requested by a higher-priority node.");
-          onHandoff({ reason: "handoff-requested" });
-        }
-      } catch (err) {
-        log.error?.(`[NodeLease] heartbeat error: ${err.message}`, err);
-        if (lastOkMs !== null && nowMs() - lastOkMs > failStopSec * 1000) {
-          stop();
-          declareLost("renew-failed");
-        }
-      } finally {
-        inFlight = false;
-      }
-    }, heartbeatSec * 1000);
-    if (timer.unref) timer.unref();
-  }
-
-  /** Returns true if the lease is held and loss has not been declared. */
   function isHeld() {
-    return Boolean(lastHeld && !lostCalled);
+    return state === "held";
   }
 
-  /** Returns state snapshot for monitoring and health endpoints. */
   function snapshot() {
-    const lastOkAgoSec = lastOkMs !== null ? Math.round((nowMs() - lastOkMs) / 1000) : null;
-    return {
+    const out = {
       nodeId,
       priority,
       held: isHeld(),
-      holder: lastHolder,
-      epoch: lastEpoch,
-      expiresInSec: lastExpiresInSec,
-      lastOkAgoSec,
+      suspended: state === "suspended",
+      holder: view.holder,
+      epoch: view.epoch,
+      expiresInSec: view.expiresInSec,
+      lastOkAgoSec: lastOkMs !== null ? Math.round((nowMs() - lastOkMs) / 1000) : null,
+      fence: fenceState,
     };
+    if (state === "suspended") {
+      out.suspendedForSec = suspendedAtMs !== null ? Math.round((nowMs() - suspendedAtMs) / 1000) : 0;
+    }
+    return out;
   }
 
-  /** Loops tryAcquire until lease is acquired or signal aborted. */
   async function acquireBlocking({ pollSec = 10, onStandby, signal } = {}) {
     while (true) {
       if (signal?.aborted) {
@@ -262,7 +438,7 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
           startHeartbeat();
           return res;
         }
-        if (lastHolderPriority > priority) await requestHandoff();
+        if (view.holderPriority > priority) await requestHandoff();
         onStandby?.(snapshot());
       } catch (err) {
         log.error?.(`[NodeLease] acquireBlocking error: ${err.message}`, err);
@@ -293,6 +469,8 @@ WHERE lease_key = ? AND holder <> ? AND priority > ?`,
     startHeartbeat,
     stop,
     isHeld,
+    mayWrite,
+    writeGuard,
     snapshot,
     acquireBlocking,
   };
