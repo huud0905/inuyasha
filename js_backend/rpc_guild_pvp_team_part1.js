@@ -874,8 +874,8 @@ function _clear_player_guild_membership(conn, targetId) {
     st.ShareId = "";
     st.ShareTime = 0;
     save_feature_state(conn, targetId, "guild_state", st);
-  } catch {
-    // ignore
+  } catch (err) {
+    console.error("[GuildState] Không lưu được trạng thái công hội:", err);
   }
   try {
     const socialSt = load_feature_state(conn, targetId, "guild", () => ({
@@ -885,8 +885,8 @@ function _clear_player_guild_membership(conn, targetId) {
     }));
     socialSt.JoinedGuildId = null;
     save_feature_state(conn, targetId, "guild", socialSt);
-  } catch {
-    // ignore
+  } catch (err) {
+    console.error("[GuildState] Không lưu được trạng thái công hội:", err);
   }
 }
 
@@ -1065,8 +1065,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       socialSt.JoinedGuildId = newId;
       socialSt.AppliedIds = [];
       save_feature_state(conn, player_id, "guild", socialSt);
-    } catch {
-      // ignore
+    } catch (err) {
+      console.error("[GuildState] Không lưu được trạng thái công hội:", err);
     }
     let foundingGoods = null;
     if (!temp_unlimited_config.is_unlimited() && typeof ctx?.upsert_player_goods === "function") {
@@ -1080,8 +1080,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         }
         newGuild.FoundingDonateGranted = true;
         mp.saveGuildRegistry(conn, sid, reg);
-      } catch {
-        // ignore
+      } catch (err) {
+        console.error(`[GuildFounding] Không cấp được quà lập công hội cho ${player_id}:`, err);
       }
     }
     return ok(
@@ -1131,8 +1131,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         socialSt.AppliedIds = filteredIds;
         save_feature_state(conn, player_id, "guild", socialSt);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.error("[GuildState] Không lưu được trạng thái công hội:", err);
     }
     return ok({ GuildId: guild_id, AppliedIds: state.applied_ids || [] });
   }
@@ -1161,8 +1161,9 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       }
       guild.FoundingDonateGranted = true;
       mp.saveGuildRegistry(conn, sid, reg);
-    } catch {
+    } catch (err) {
       // Tiếp tục xử lý RPC nếu bước cấp quà hoặc lưu thất bại.
+      console.error(`[GuildFounding] Không cấp được quà lập công hội cho ${player_id}:`, err);
     }
   }
 
@@ -1243,8 +1244,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
           foundingGiftSt.Granted = true;
           save_feature_state(conn, player_id, "guild_founding_gift", foundingGiftSt);
         }
-      } catch {
-        // ignore
+      } catch (err) {
+        console.error("[GuildState] Không lưu được trạng thái công hội:", err);
       }
     }
     const affected = new Set([pidStr]);
@@ -1993,8 +1994,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         const appState = load_feature_state(conn, appPid, "guild_state", _default_guild_state);
         appState.joined = true;
         save_feature_state(conn, appPid, "guild_state", appState);
-      } catch {
-        // ignore
+      } catch (err) {
+        console.error("[GuildState] Không lưu được trạng thái công hội:", err);
       }
     }
     mp.saveGuildRegistry(conn, sid, reg);

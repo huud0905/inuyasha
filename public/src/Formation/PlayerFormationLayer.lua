@@ -3511,6 +3511,8 @@ function PlayerFormationLayer:createZhenjue( parent )
     self.mSelectedZhenJueIdx = self.mSelectedZhenJueIdx or 1
 
     local curZhenJue = zhenJueInfo[self.mSelectedZhenJueIdx] or {}
+    -- Ô trống máy chủ gửi dạng { Id rỗng, ModelId = 0 }: coi như chưa trang bị
+    if not IdIsValid(curZhenJue.Id) then curZhenJue = {} end
     local curZhenJueModel = ZhenjueModel.items[curZhenJue.ModelId]
 
     local function updateZhenJueInfo( ... )
@@ -3520,6 +3522,7 @@ function PlayerFormationLayer:createZhenjue( parent )
     
         -- 当前选中的阵决信息
         curZhenJue = zhenJueInfo[self.mSelectedZhenJueIdx] or {}
+        if not IdIsValid(curZhenJue.Id) then curZhenJue = {} end
         curZhenJueModel = ZhenjueModel.items[curZhenJue.ModelId]
     end
 
@@ -3527,6 +3530,7 @@ function PlayerFormationLayer:createZhenjue( parent )
         self.mSelectedZhenJueIdx = selectedIdx
 
         curZhenJue = zhenJueInfo[selectedIdx] or {}
+        if not IdIsValid(curZhenJue.Id) then curZhenJue = {} end
         curZhenJueModel = ZhenjueModel.items[curZhenJue.ModelId]
     end
 

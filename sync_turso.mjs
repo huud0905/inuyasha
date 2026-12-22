@@ -526,7 +526,7 @@ export async function pullTursoToSqlite(db, turso, opts = {}) {
                   opts.snapshotStore?.recordCompaction(comp);
                   opts.snapshotStore?.markDirty(sr.player_id, { critical: true });
                 }
-              } catch { /* ignore */ }
+              } catch (err) { console.warn(`[SyncTurso] Bag compaction skipped for player=${sr?.player_id}:`, err?.message || err); }
               opts.snapshotStore?.recordHydratedMeta(sr.player_id, sr.state_hash, sr.version, compacted ? null : decodedProfile, {
                 pinned: false,
                 ownerNode: sr.owner_node,

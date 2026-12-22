@@ -98,6 +98,7 @@ local function installNullNodeGuards()
         if not guard then
             local checkChild = name == "addChild" or name == "removeChild"
             local zeroSize = name == "getContentSize"
+            local wantBool = name == "setVisible"
             guard = function(self, ...)
                 if self == nil or isNullObj(self) then
                     reportNullCall(name, "self")
@@ -109,6 +110,12 @@ local function installNullNodeGuards()
                     if child == nil or isNullObj(child) then
                         reportNullCall(name, "child")
                         return nil
+                    end
+                end
+                if wantBool then
+                    local value = ...
+                    if value ~= nil and type(value) ~= "boolean" then
+                        return orig(self, value ~= 0)
                     end
                 end
                 return orig(self, ...)

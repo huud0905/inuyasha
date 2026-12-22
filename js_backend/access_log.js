@@ -45,6 +45,8 @@ export function sanitizeDeviceId(v) {
 function shortUa(uaStr) {
   if (!uaStr) return "";
   const ua = String(uaStr);
+  // Bản cài (exe/apk) dùng chung một user agent giả Windows nên không suy ra được hệ máy từ đây.
+  if (/\bInuYasha\/\d/i.test(ua) && !/Electron\//i.test(ua)) return "Game cài máy (exe/apk)";
   let browser = "";
   let os = "";
 

@@ -150,7 +150,7 @@ function RecruitScene:onEnterTransitionFinish()
     if self.mNewDuanZaoSprite then
         dump("refersh redDotInfo")
         local tempCount = NetworkResData:getRedDotInfoById(ModuleSub.eEquip)
-        local visble = tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep()
+        local visble = tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep() ~= nil
         self.mNewDuanZaoSprite:setVisible(visble)
     end
 

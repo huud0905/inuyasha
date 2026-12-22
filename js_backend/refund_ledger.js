@@ -11,7 +11,8 @@ export function recordRefundLedger(conn, playerId, entry) {
     list.unshift({ ts: Math.floor(Date.now() / 1000), ...entry });
     noteHistory(conn, { loai: entry?.kind, op: entry?.op, model: entry?.modelId, truoc: entry?.before });
     return mp.saveSharedState(conn, playerId, FEATURE, { list: list.slice(0, MAX_ENTRIES) });
-  } catch {
+  } catch (err) {
+    console.warn(`[Ledger] Không ghi được sổ hoàn trả cho ${playerId}:`, err);
     // Lỗi nhật ký không chặn tái sinh.
     return false;
   }

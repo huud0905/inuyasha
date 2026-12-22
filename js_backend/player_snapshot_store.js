@@ -1842,7 +1842,7 @@ export class PlayerSnapshotCoordinator {
                 repaired = true;
                 this.markDirty(pid, { critical: true });
               }
-            } catch { /* non-fatal */ }
+            } catch (err) { console.warn(`[PlayerSnapshot] Không sửa được hồ sơ từ bản cũ cho ${pid}:`, err?.message || err); }
             let compacted = false;
             if (this.compactPlayerFn) {
               try {
@@ -1852,7 +1852,7 @@ export class PlayerSnapshotCoordinator {
                   this.recordCompaction(comp);
                   this.markDirty(pid, { critical: repaired });
                 }
-              } catch { /* non-fatal */ }
+              } catch (err) { console.warn(`[PlayerSnapshot] Không gộp được túi đồ cho ${pid}:`, err?.message || err); }
             }
             this.recordHydratedMeta(sr.player_id, repaired ? "" : sr.state_hash, sr.version, (compacted || repaired) ? null : decodedProfile, {
               pinned: pin,
@@ -2012,7 +2012,7 @@ export class PlayerSnapshotCoordinator {
                 repaired = true;
                 this.markDirty(pid, { critical: true });
               }
-            } catch { /* non-fatal */ }
+            } catch (err) { console.warn(`[PlayerSnapshot] Không sửa được hồ sơ từ bản cũ cho ${pid}:`, err?.message || err); }
             if (this.compactPlayerFn) {
               try {
                 const comp = this.compactPlayerFn(wConn, pid);
@@ -2020,7 +2020,7 @@ export class PlayerSnapshotCoordinator {
                   this.recordCompaction(comp);
                   this.markDirty(pid, { critical: repaired });
                 }
-              } catch { /* non-fatal */ }
+              } catch (err) { console.warn(`[PlayerSnapshot] Không gộp được túi đồ cho ${pid}:`, err?.message || err); }
             }
             this.recordHydratedMeta(pid, repaired ? "" : sr.state_hash, sr.version, null, {
               ownerNode: sr.owner_node,

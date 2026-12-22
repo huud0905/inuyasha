@@ -885,6 +885,8 @@ if callback then
     local okCb, cbErr = pcall(callback, response)
     if not okCb then
         print("[HttpClient] callback error:", tostring(moduleName) .. "." .. tostring(methodName), tostring(cbErr))
+        -- Hàm nhận lỗi giữa chừng thì lệnh tắt vòng xoay trong đó không chạy: tắt ở đây để không che màn hình.
+        if LoadingWait and type(LoadingWait.ends) == "function" then pcall(LoadingWait.ends, LoadingWait) end
     end
 end
 

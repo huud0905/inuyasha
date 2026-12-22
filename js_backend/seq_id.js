@@ -160,7 +160,8 @@ export function nextPlayerId(conn, serverId = 1) {
       hwm[hwmKey] = cur;
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
     }
-  } catch {
+  } catch (err) {
+    console.warn("[SeqId] Không lưu được mốc ID:", err);
     // ignore
   }
   return formatServerPlayerId(srv, cur);
@@ -334,8 +335,8 @@ export function nextSeqId(conn, kind = "misc") {
         hwm[kind] = cur;
         mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "seq_high_water_mark", hwm);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn("[SeqId] Không lưu được mốc ID:", err);
     }
   }
   return formatSeqId(cur, spec.pad);
@@ -432,7 +433,8 @@ export async function nextAccountIdTurso(turso, { forceScan = false } = {}) {
           params: [mp.GLOBAL_SCOPE, "seq_high_water_mark", JSON.stringify(nextHwm)],
         },
       ]);
-    } catch {
+    } catch (err) {
+      console.warn("[SeqId] Không lưu được mốc ID:", err);
       // In-memory HWM already advanced; best-effort Turso persistence
     }
     return formatSeqId(nextVal, 8);

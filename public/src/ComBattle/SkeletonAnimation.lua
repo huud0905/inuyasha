@@ -218,11 +218,6 @@ function SkeletonAnimation.action(params)
     entry = params.skeleton:setAnimation(tIndex , params.action , params.loop or false)
 end
 
-if not entry then
-    error("没找到对应的动画:"..params.skeleton.animationName)
-    return
-end
-
 local function deferNativeSpineCb(fn)
     if _G.__INU_NATIVE_CPP__ then
         local sched = cc.Director:getInstance():getScheduler()
@@ -237,6 +232,19 @@ local function deferNativeSpineCb(fn)
     else
         fn()
     end
+end
+
+if not entry then
+    -- Bộ xương không có động tác này: báo về nhật ký lỗi rồi chạy tiếp, không bỏ dở màn hình đang dựng.
+    local caller = debug and debug.getinfo and debug.getinfo(2, "Sl") or nil
+    print("[SkeletonAnimation] error: missing animation", tostring(params.action), "in", tostring(params.skeleton.animationName or "?"),
+        caller and (tostring(caller.short_src) .. ":" .. tostring(caller.currentline)) or "")
+    if params.completeListener and not params.loop then
+        deferNativeSpineCb(function()
+            params.completeListener({trackIndex = tIndex, loopCount = 1})
+        end)
+    end
+    return
 end
 
 --注册回调

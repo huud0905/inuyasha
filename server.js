@@ -69,6 +69,8 @@ import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as playerHistory from "./js_backend/player_history.js";
 import * as accessLog from "./js_backend/access_log.js";
 import * as errorLog from "./js_backend/error_log.js";
+import { installConsoleJournal } from "./js_backend/console_journal.js";
+import * as runState from "./js_backend/run_state.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
@@ -181,7 +183,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r791";
+const APP_VERSION = "r792";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1000,6 +1002,7 @@ async function handleStatic(req, res, urlPath) {
 }
 
 async function main() {
+  installConsoleJournal();
   const opts = parseCliArgs(process.argv.slice(2));
   setRuntimeEnv(process.env);
   const localCfgPre = !opts.noTurso ? loadLocalTursoConfig(WEB_ROOT) : {};
@@ -1369,6 +1372,7 @@ async function main() {
           log: console,
           onLost: (reason) => {
             console.error(`[NodeLease] Lease lost (${reason}) — exiting immediately without flushing to protect data.`);
+            runState.markAbnormalExit(`mất quyền ghi dữ liệu (${reason})`);
             process.exit(1);
           },
           onHandoff: () => {
@@ -1388,6 +1392,7 @@ async function main() {
         }
         if (leaseRes.held) {
           nodeLease.startHeartbeat();
+          runState.beginRunState({ dir: WEB_ROOT, nodeId: defaultNodeId() });
           console.log(`[NodeLease] Lease acquired (epoch ${leaseRes.epoch}) as ${nodeLease.snapshot().nodeId}`);
         } else {
           leaseStandby = true;
@@ -1397,6 +1402,7 @@ async function main() {
             if (!got.held || shuttingDown) return;
             console.log(`[NodeLease] Lease taken over (epoch ${got.epoch}) — hydrating from Turso.`);
             leaseStandby = false;
+            runState.beginRunState({ dir: WEB_ROOT, nodeId: defaultNodeId() });
             await tryHydrateFromTurso("lease-takeover");
             if (!tursoHydrated && !tursoRehydrateTimer) scheduleNextTursoHydrateRetry();
           })();
@@ -1561,10 +1567,12 @@ async function main() {
       const dropped = tursoWriteQueue.length - keepTail;
       tursoWriteQueue.length = keepTail;
       tursoStats.droppedErrors += dropped;
+      console.error(`[Turso] Bỏ ${dropped} lệnh ghi mới vì hàng chờ đầy (${TURSO_QUEUE_HARD_CAP})`);
     }
     const sliceFront = frontItems.slice(0, TURSO_QUEUE_HARD_CAP);
     if (sliceFront.length < frontItems.length) {
       tursoStats.droppedErrors += frontItems.length - sliceFront.length;
+      console.error(`[Turso] Bỏ ${frontItems.length - sliceFront.length} lệnh ghi cũ vì hàng chờ đầy (${TURSO_QUEUE_HARD_CAP})`);
     }
     tursoWriteQueue.unshift(...sliceFront);
   }
@@ -1584,7 +1592,7 @@ async function main() {
       clearTimeout(tursoFlushTimer);
       tursoFlushTimer = null;
     }
-    const maxRetries = shuttingDown ? 12 : 5;
+    const maxRetries = shuttingDown ? 12 : 240; // mất kết nối tạm thời: thử lại hơn 10 phút trước khi bỏ
     while (tursoWriteQueue.length > 0) {
       const rawChunk = tursoWriteQueue.splice(0, 1600);
       const compacted = compactTursoBatch(rawChunk);
@@ -1642,6 +1650,7 @@ async function main() {
                 retryItems.push({ sql: item.sql, params: item.params, _retryCount: tries });
               } else {
                 tursoStats.droppedErrors++;
+                console.error(`[Turso] Bỏ lệnh ghi sau ${maxRetries} lần thử:`, String(item.sql || "").slice(0, 160), finalErr?.message || finalErr);
               }
             }
             const toRequeue = [...retryItems, ...remainingSub, ...remainingTail];
@@ -3266,9 +3275,13 @@ async function main() {
   const playerHistoryFlushTimer = setInterval(() => {
     if (shuttingDown) return;
     if (turso && !tursoHydrated) return;
-    playerHistory.flushHistory({ turso, getConn: () => db.getConnection() }).catch(() => {});
+    playerHistory.flushHistory({ turso, getConn: () => db.getConnection() })
+      .then((r) => { if (r?.ok === false) console.warn("[PlayerHistory] Chưa ghi được lịch sử hành động:", r.error || "không rõ"); })
+      .catch(() => {});
     try { accessLog.sweepSessions(); } catch {}
-    accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
+    accessLog.flushAccessLog({ turso, getConn: () => db.getConnection() })
+      .then((r) => { if (r?.ok === false) console.warn("[AccessLog] Chưa ghi được nhật ký truy cập:", r.error || "không rõ"); })
+      .catch(() => {});
     errorLog.flushErrorLog({ turso, getConn: () => db.getConnection() }).catch(() => {});
   }, 30_000);
   playerHistoryFlushTimer.unref?.();
@@ -3319,7 +3332,8 @@ async function main() {
         const endSec = admin_engine.parseDateTimeToSec(ev.endDate);
         return endSec > 0 && endSec < nowSec;
       });
-    } catch {
+    } catch (err) {
+      console.warn("[AdminEvents] Không kiểm tra được sự kiện hết hạn:", err);
       return false;
     }
   }
@@ -7378,14 +7392,14 @@ async function main() {
           const reqDb = makeRequestDb(baseConn);
           try {
             if (typeof baseConn.begin === "function") baseConn.begin();
-            const { statusCode, data } = handleRpcRequest(reqDb.conn, rpcInput);
+            const { statusCode, data, errorStack } = handleRpcRequest(reqDb.conn, rpcInput);
             if (statusCode >= 500) {
               if (typeof baseConn.rollback === "function") baseConn.rollback();
               if (rpcIdemKey) {
                 rpcIdempotencyCache.delete(rpcIdemKey);
                 if (resolveRpcIdem) resolveRpcIdem(null);
               }
-              record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", "", peekPlayerId || "");
+              record500(peekRpcKey || pathLower, data?.Msg || data?.Message || "RPC 500", errorStack || "", peekPlayerId || "");
               return sendJson(res, data, statusCode);
             }
             if (typeof baseConn.commit === "function") baseConn.commit();
@@ -8866,6 +8880,7 @@ async function main() {
               });
               if ((rpcOut?.statusCode || 200) >= 500) {
                 if (typeof wsBaseConn.rollback === "function") wsBaseConn.rollback();
+                record500(`${modLower}.${methLower}`, rpcOut?.data?.Msg || rpcOut?.data?.Message || "RPC 500", rpcOut?.errorStack || "", targetPid);
               } else {
                 if (typeof wsBaseConn.commit === "function") wsBaseConn.commit();
                 if (targetPid) mutatedPlayersSinceBoot.add(targetPid);
@@ -9356,6 +9371,9 @@ async function main() {
             console.log(
               `[InuYasha Web JS] Shutdown snapshot flush: flushed=${snapShutdown.flushed}, skipped=${snapShutdown.skipped}, ok=${snapShutdown.ok}`
             );
+            if (snapShutdown.ok === false) {
+              console.error("[InuYasha Web JS] Shutdown chưa lưu hết hồ sơ người chơi:", snapShutdown.error?.message || snapShutdown.error || "không rõ");
+            }
           } catch (snapErr) {
             console.error("[InuYasha Web JS] Shutdown snapshot flush error:", snapErr?.message || snapErr);
           }
@@ -9418,12 +9436,15 @@ async function main() {
         }
         try { db.close?.(); } catch {}
         if (unsavedCount > 0) {
+          runState.markAbnormalExit(`tắt khi còn ${unsavedCount} lệnh ghi chưa lưu`);
           console.error(`[InuYasha Web JS] Shutdown finished with ${unsavedCount} unsaved Turso writes remaining!`);
           process.exit(1);
           return;
         }
+        runState.endRunState();
       } catch (err) {
         console.error("[InuYasha Web JS] Error during graceful shutdown:", err);
+        runState.markAbnormalExit(`lỗi khi tắt máy chủ: ${err?.message || err}`);
         try { db.close?.(); } catch {}
         process.exit(1);
         return;
@@ -9550,6 +9571,7 @@ const isDirectMain = Boolean(
 if (isDirectMain) {
   main().catch((err) => {
     console.error("[server.js] Fatal startup error:", err);
+    runState.markAbnormalExit(`không khởi động được: ${err?.message || err}`, { dir: WEB_ROOT, nodeId: defaultNodeId() });
     process.exit(1);
   });
 }

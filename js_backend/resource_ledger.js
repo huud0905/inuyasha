@@ -211,7 +211,8 @@ export function ledgerFlush(conn, source) {
         );
       }
     }
-  } catch {
+  } catch (err) {
+    console.warn("[Ledger] Không ghi được sổ vật phẩm:", err);
     // Lỗi sổ cái không chặn RPC.
   }
 }

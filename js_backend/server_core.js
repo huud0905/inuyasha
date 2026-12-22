@@ -4720,6 +4720,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     return {
       statusCode: 500,
       data: formatRpcResponse({}, null, -1, err.message || "Internal Server Error"),
+      errorStack: String(err?.stack || ""),
     };
   } finally {
     admin_engine.setEventServerContext(0);

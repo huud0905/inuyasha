@@ -671,7 +671,8 @@ export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null)
       getEffectiveModulesInfo(conn);
     }
     return { removed, list: kept };
-  } catch {
+  } catch (err) {
+    console.warn("[AdminEvents] Không kết thúc được sự kiện hết hạn:", err);
     return { removed: 0, list: [] };
   }
 }

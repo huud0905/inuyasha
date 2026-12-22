@@ -611,7 +611,8 @@ function settleBddWeek(conn, wk) {
                     { ResourceTypeSub: 1112, ModelId: 0, Count: gold },
                 ],
             });
-        } catch {
+        } catch (err) {
+            console.error(`settleBddWeek: không gửi được quà hạng ${rank} (${kc} KC, ${gold} vàng) cho ${player_id}:`, err);
             continue;
         }
     }

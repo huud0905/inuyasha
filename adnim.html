@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.293</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.294</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -6767,7 +6767,7 @@
               <h2><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg> Nhật ký lỗi</h2>
               <span class="badge" id="errlog-total">0</span>
             </div>
-            <div style="margin-bottom:10px;color:var(--muted);font-size:13px;">Ghi lại mọi lỗi của máy chủ và máy người chơi: quà bị rơi, sót thưởng, trận bị từ chối, máy chủ lỗi. Lưu 180 ngày.</div>
+            <div style="margin-bottom:10px;color:var(--muted);font-size:13px;">Ghi lại mọi lỗi của máy chủ và máy người chơi: quà bị rơi, sót thưởng, lưu dữ liệu hỏng, nạp tiền lỗi, trận bị từ chối, lệnh máy chủ chưa có, máy chủ lỗi. Lưu 180 ngày.</div>
             <div id="errlog-summary" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
             <div class="row-flex" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center;">
               <select id="errlog-server" style="width:auto;min-width:140px;"><option value="">Tất cả máy chủ</option></select>
@@ -10615,8 +10615,8 @@
       });
 
       // === Nhật ký lỗi ===
-      const errLogKinds = { mat_qua: ["Mất quà","err"], sot_thuong: ["Sót thưởng","err"], may_chu: ["Máy chủ lỗi","err"], tran_tu_choi: ["Trận bị từ chối","warn"], may_khach: ["Lỗi máy người chơi","warn"], thieu_du_lieu: ["Thiếu dữ liệu cấu hình",""] };
-      const errLogDetailKeys = { loai:"Loại quà", so_luong:"Số lượng", mon:"Món", hang:"Hạng", diem:"Điểm", ngay:"Mã ngày", ai:"Ải", sao:"Sao", luc_chien:"Lực chiến", luc_chien_dich:"Lực chiến địch", ti_le:"Tỉ lệ", loi:"Lỗi", stack:"Vị trí lỗi", chien_dich:"Chiến dịch", dot:"Đợt", qua:"Quà", tong:"Tổng người chơi", thieu:"Người bị thiếu", ghi_chu:"Ghi chú", kind:"Loại", entries:"Danh sách quà" };
+      const errLogKinds = { mat_qua: ["Mất quà","err"], sot_thuong: ["Sót thưởng","err"], luu_du_lieu: ["Lưu dữ liệu lỗi","err"], nap_tien: ["Lỗi nạp tiền","err"], may_chu: ["Máy chủ lỗi","err"], lenh_la: ["Lệnh máy chủ chưa có","warn"], tran_tu_choi: ["Trận bị từ chối","warn"], may_khach: ["Lỗi máy người chơi","warn"], thieu_du_lieu: ["Thiếu dữ liệu cấu hình",""] };
+      const errLogDetailKeys = { loai:"Loại quà", lap_lai:"Số lần lặp trước đó", chay_tu:"Chạy từ", tat_luc:"Tắt lúc", so_luong:"Số lượng", mon:"Món", hang:"Hạng", diem:"Điểm", ngay:"Mã ngày", ai:"Ải", sao:"Sao", luc_chien:"Lực chiến", luc_chien_dich:"Lực chiến địch", ti_le:"Tỉ lệ", loi:"Lỗi", stack:"Vị trí lỗi", chien_dich:"Chiến dịch", dot:"Đợt", qua:"Quà", tong:"Tổng người chơi", thieu:"Người bị thiếu", ghi_chu:"Ghi chú", kind:"Loại", entries:"Danh sách quà" };
       const errLogState = { rows: [], next: new Map(), summaries: new Map(), loading: false, seq: 0 };
       const errLogTzFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
@@ -10799,7 +10799,7 @@
           
           const kindInfo = errLogKinds[r.kind] || [r.kind, ""];
           const kindBadgeCls = kindInfo[1] ? `badge ${kindInfo[1]}` : "badge";
-          const kindHtml = `<span class="${kindBadgeCls}">${esc(kindInfo[0])}</span>`;
+          const kindHtml = `<span class="${kindBadgeCls}" style="white-space:nowrap;">${esc(kindInfo[0])}</span>`;
 
           const playerName = r.player_id && r._names ? r._names[r.player_id] : "";
           let playerHtml = "—";
@@ -10839,8 +10839,8 @@
             <td>${esc(sLabel)}</td>
             <td>${kindHtml}</td>
             <td>${playerHtml}</td>
-            <td>${msgHtml}</td>
-            <td style="font-size:12px;max-width:300px;word-break:break-word;">${detailHtml}</td>
+            <td style="min-width:260px;max-width:460px;overflow-wrap:anywhere;">${msgHtml}</td>
+            <td style="font-size:12px;min-width:220px;max-width:340px;overflow-wrap:anywhere;">${detailHtml}</td>
             <td>${fmtNum(r.count || 1)}${unseenBadge}</td>
           </tr>`;
         });

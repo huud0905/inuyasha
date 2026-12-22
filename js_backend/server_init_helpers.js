@@ -2304,18 +2304,19 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
   if (healedBuckets.size > 0) {
     try {
       for (const { canon, gidNum, totalAdded, oldCats } of healedBuckets.values()) {
+        if (totalAdded > 0) {
+          upsertPlayerGoods(conn, playerId, canon, gidNum, totalAdded);
+        }
         for (const oc of new Set(oldCats)) {
           cur.execute(
             "DELETE FROM player_goods WHERE player_id = ? AND category = ? AND goods_model_id = ?",
             [playerId, oc, gidNum]
           );
         }
-        if (totalAdded > 0) {
-          upsertPlayerGoods(conn, playerId, canon, gidNum, totalAdded);
-        }
       }
       needsGoodsReload = true;
-    } catch {
+    } catch (err) {
+      console.error(`[GoodsHeal] Không chuyển được đồ sai kho của ${playerId}:`, err);
       // fallback safely to raw rows below
     }
   }
@@ -2431,18 +2432,18 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         gemInfo.push({ Id: nextNumericEntityId("5"), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType, Num: cnt });
       }
       conn.execute(
-        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000",
-        [playerId]
-      );
-      conn.execute(
         `INSERT INTO player_feature_state (player_id, feature, data_json)
          VALUES (?, ?, ?)
          ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [playerId, "gems", JSON.stringify({ GemInfo: gemInfo })]
       );
+      conn.execute(
+        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 20000000 AND goods_model_id < 20010000",
+        [playerId]
+      );
     }
-  } catch {
-    // ignore migration fallback
+  } catch (err) {
+    console.error(`[GoodsHeal] Không chuyển được đá quý của ${playerId}:`, err);
   }
 
   let warfarespiritInfo = [];
@@ -2470,18 +2471,18 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
         warfarespiritInfo.push({ Id: nextNumericEntityId("8"), WarfarespiritModelId: mid, ModelId: mid, Lv: 0, Exp: 0, EXP: 0, Num: cnt });
       }
       conn.execute(
-        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000",
-        [playerId]
-      );
-      conn.execute(
         `INSERT INTO player_feature_state (player_id, feature, data_json)
          VALUES (?, ?, ?)
          ON CONFLICT(player_id, feature) DO UPDATE SET data_json = excluded.data_json`,
         [playerId, "warfarespirit", JSON.stringify({ Items: warfarespiritInfo })]
       );
+      conn.execute(
+        "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id >= 25020000 AND goods_model_id < 25030000",
+        [playerId]
+      );
     }
-  } catch {
-    // ignore migration fallback
+  } catch (err) {
+    console.error(`[GoodsHeal] Không chuyển được chiến hồn của ${playerId}:`, err);
   }
 
   const bagSizes = [

@@ -130,7 +130,7 @@ function LimitStoreScene:onEnter()
     if self.mNewDuanZaoSprite then
         dump("refersh redDotInfo")
         local tempCount = NetworkResData:getRedDotInfoById(ModuleSub.eEquip)
-        local visble = tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep()
+        local visble = tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep() ~= nil
         if self.mNewDuanZaoSprite.setVisible then
             self.mNewDuanZaoSprite:setVisible(visble)
         end

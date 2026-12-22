@@ -239,13 +239,15 @@ export function recordClientErrors({ playerId, serverId, source, errors } = {}) 
       playerTimestamps.push(now);
 
       const kind = (text.startsWith("表") || text.startsWith("Bảng ") || text.startsWith("Thiếu tệp")) ? "thieu_du_lieu" : "may_khach";
+      // Bản cài: cửa sổ đã đóng trước khi máy chủ trả lời thì mọi hàm của nó thành nil, không phải lỗi mất dữ liệu.
+      const closedEarly = /^\[InuYashaNative\w*\] \[HttpClient\] callback error: .*attempt to call a nil value \(method '/.test(text);
       recordError({
         kind,
         playerId: pid,
         serverId,
         source: source || "client",
         message: text,
-        detail: {},
+        detail: closedEarly ? { ghi_chu: "Thường do người chơi đóng cửa sổ trước khi máy chủ trả lời, không mất gì." } : {},
         ts: now,
       });
     }
@@ -545,6 +547,34 @@ export async function markErrorsSeen({ turso, getConn, uptoId } = {}) {
   const sql = "UPDATE error_log SET seen = 1 WHERE seen = 0 AND id <= ?";
   await execSql({ turso, getConn, sql, params: [idNum] });
   return { ok: true };
+}
+
+// Bản sao các dòng chưa ghi xuống DB (để cứu lại khi máy chủ phải tắt đột ngột).
+export function peekBufferedErrors(max = 300) {
+  return buffer.slice(-max).map((r) => ({ ...r }));
+}
+
+// Nạp lại các dòng đã cứu được từ lần chạy trước.
+export function restoreBufferedErrors(rows) {
+  if (!Array.isArray(rows)) return 0;
+  let added = 0;
+  for (const r of rows.slice(0, 300)) {
+    if (!r || typeof r !== "object" || !r.kind || !Number.isFinite(Number(r.ts))) continue;
+    buffer.push({
+      ts: Number(r.ts),
+      last_ts: Number(r.last_ts) || Number(r.ts),
+      kind: String(r.kind).slice(0, 40),
+      player_id: String(r.player_id || "").slice(0, 40),
+      server_id: Number(r.server_id) || 0,
+      source: String(r.source || "").slice(0, 120),
+      message: String(r.message || "").slice(0, 500),
+      detail: typeof r.detail === "string" ? r.detail.slice(0, 2000) : "{}",
+      count: Number(r.count) || 1,
+      seen: 0,
+    });
+    added += 1;
+  }
+  return added;
 }
 
 // Thống kê bộ đệm và trạng thái flush

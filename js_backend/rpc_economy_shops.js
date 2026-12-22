@@ -738,7 +738,8 @@ function settleBossWeek(conn, wk) {
                 content: `Chúc mừng! Bạn đạt hạng ${rank} Xếp hạng Yêu Vương tuần trước.`,
                 resources: [{ ResourceTypeSub: 1503, ModelId: id, Count: qty }],
             });
-        } catch {
+        } catch (err) {
+            console.error(`settleBossWeek: không gửi được quà hạng ${rank} (mảnh ${id} x${qty}) cho ${player_id}:`, err);
             continue;
         }
     }

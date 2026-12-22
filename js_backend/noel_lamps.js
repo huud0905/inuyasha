@@ -155,7 +155,8 @@ export function recordNoelProgress(conn, playerId, increments, nowSec = nowTs())
       save_feature_state(conn, playerId, NOEL_STATE_FEATURE, state);
     }
     return changed;
-  } catch {
+  } catch (err) {
+    console.warn(`[NoelLamps] Không ghi được tiến độ đèn Noel cho ${playerId}:`, err);
     return false;
   }
 }

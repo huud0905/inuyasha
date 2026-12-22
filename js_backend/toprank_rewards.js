@@ -637,6 +637,7 @@ export function hasDueTopRankCampaigns(conn, nowSec = nowTs()) {
     );
     return dueCampaigns.length > 0;
   } catch (error) {
+    console.warn("[TopRank] Không kiểm tra được kỳ đến hạn:", error);
     return false;
   }
 }

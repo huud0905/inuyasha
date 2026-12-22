@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
-import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r791';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r791';
+import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r792';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261222r792';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261204r240';
 import './cocos_shim/CocosCoreShim.js?v=20261210r460';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
@@ -377,8 +377,12 @@ function renderDrawNodeGraphics(gfx, node) {
   }
 }
 
+function isLiveParticleTexture(tex) {
+  return Boolean(tex && !tex.destroyed && tex.baseTexture && !tex.baseTexture.destroyed);
+}
+
 function getFallbackParticleTexture() {
-  if (fallbackParticleTexture && !fallbackParticleTexture.destroyed) return fallbackParticleTexture;
+  if (isLiveParticleTexture(fallbackParticleTexture)) return fallbackParticleTexture;
   const canvas = document.createElement('canvas');
   canvas.width = 32;
   canvas.height = 32;
@@ -644,6 +648,19 @@ function createParticleLayer(maxSize = 256) {
   return new PIXI.Container();
 }
 
+// Ảnh hạt có thể đã bị giải phóng khi dọn bộ nhớ: lấy lại ảnh còn sống rồi gán cho mọi hạt đang có.
+function ensureLiveParticleTexture(state) {
+  if (isLiveParticleTexture(state.texture)) return state.texture;
+  const resolved = state.textureName ? resolveCocosTexture(state.textureName) : null;
+  const next = resolved && resolved !== PIXI.Texture.EMPTY && isLiveParticleTexture(resolved)
+    ? resolved
+    : getFallbackParticleTexture();
+  state.texture = next;
+  for (const p of state.particles) if (p.sprite && !p.sprite.destroyed) p.sprite.texture = next;
+  for (const sp of state.pool) if (sp && !sp.destroyed) sp.texture = next;
+  return next;
+}
+
 function syncParticleNode(display, node) {
   let state = display._particleState;
   const pNode = node.particle || {};
@@ -718,12 +735,13 @@ function spawnOneParticle(state, cfg) {
   const eb = clamp01(ec.b + randVar(ecv.b));
   const ea = clamp01(ec.a + randVar(ecv.a));
 
+  const liveTexture = ensureLiveParticleTexture(state);
   let sprite = state.pool.pop();
   if (!sprite || sprite.destroyed) {
-    sprite = new PIXI.Sprite(state.texture || getFallbackParticleTexture());
+    sprite = new PIXI.Sprite(liveTexture);
     sprite.anchor.set(0.5, 0.5);
   } else {
-    sprite.texture = state.texture || getFallbackParticleTexture();
+    sprite.texture = liveTexture;
   }
   sprite.blendMode = cfg.blendAdditive ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL;
   sprite.visible = true;
@@ -829,6 +847,7 @@ function tickActiveParticlesUnsafe(dt, stage) {
     if (!isDisplayEffectivelyVisible(display, stage)) continue;
     const cfg = state.cfg;
     if (!cfg) continue;
+    ensureLiveParticleTexture(state);
 
     // Emit new particles while active and within duration
     const effectiveMaxParticles = Math.max(4, Math.floor(cfg.maxParticles * rateScale));
@@ -4311,7 +4330,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r791';
+  const BUILT_CLIENT_VERSION = 'r792';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;

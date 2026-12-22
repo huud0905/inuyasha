@@ -2320,7 +2320,7 @@ function BattleLayer:updateRedDot()
 
     if self.mNewDuanZaoSprite then
         local tempCount = NetworkResData:getRedDotInfoById(ModuleSub.eEquip)
-        local duanZaoVisible = (tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep())
+        local duanZaoVisible = (tempCount ~= 0 or CalcPrefData:getSlotEquipCanStep() ~= nil)
         self.mNewDuanZaoSprite:setVisible(duanZaoVisible)
         panelRedDot = panelRedDot or duanZaoVisible
     end

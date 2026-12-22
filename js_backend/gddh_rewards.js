@@ -49,7 +49,8 @@ export function isGddhSettleDue(conn, nowSecArg = nowTs()) {
     }));
 
     return Boolean(settleState?.initialized && latestDueDay - settleState.lastDayKey > 0);
-  } catch {
+  } catch (err) {
+    console.warn("[GDDH] Không kiểm tra được lịch trao thưởng:", err);
     return false;
   }
 }
