@@ -3316,6 +3316,10 @@ function PlayerFormationLayer:createSlotGem(parent)
                 return
             end
             local tempModel = GemModel.items[gem.ModelId]
+            -- Ô trống máy chủ gửi dạng ModelId = 0: không có thuộc tính để hiện.
+            if not tempModel then
+                return
+            end
 
             -- 创建新妖灵的名称
             local tempLabel = ui.newLabel({

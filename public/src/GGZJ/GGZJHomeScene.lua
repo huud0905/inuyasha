@@ -560,8 +560,11 @@ function GGZJHomeScene:createTopInfoView()
         if cnt == 0 then
             timesLabel:setString(TR("挑战失败"))
             self.mBtnFight:setVisible(false)
-            self.mAutoFightBtn:setVisible(false)
+            -- Thanh trên được dựng trước nút tự động, lúc đó nút chưa có.
+            if self.mAutoFightBtn then self.mAutoFightBtn:setVisible(false) end
             cache:set("GGZJAutoFlag", false, -1)
+        else
+            timesLabel:setString(TR("挑战次数:"))
         end
 
         -- 删除旧的节点

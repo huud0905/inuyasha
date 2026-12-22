@@ -390,7 +390,16 @@ function GuildPvpScene:pageHandler( parent, parentSize, pageIdx )
 			local lineEndPoint1 = cc.p(lineStartPoint.x + dirR * 100, lineStartPoint.y)
 			local lineEndPoint2 = cc.p(lineEndPoint1.x, groupSize.height * 0.5)
 
-			local linesNode = cc.DrawNode:create(4 * Adapter.MinScale)
+			-- Bản cài (exe/apk) không nhận độ dày nét ở create(): vẽ nét dày bằng drawSegment.
+			local isNativeApp = _G.__INU_NATIVE_CPP__
+			local linesNode = isNativeApp and cc.DrawNode:create() or cc.DrawNode:create(4 * Adapter.MinScale)
+			local function drawThickLine(from, to)
+				if isNativeApp then
+					linesNode:drawSegment(from, to, 2 * Adapter.MinScale, tempLineColor)
+				else
+					linesNode:drawLine(from, to, tempLineColor)
+				end
+			end
 			tempLayout:addChild(linesNode)
 
 			local xAdd = 0
@@ -403,11 +412,11 @@ function GuildPvpScene:pageHandler( parent, parentSize, pageIdx )
 				linesNode:clear()
 
 				local tempX = cc.clampf(lineStartPoint.x + xAdd, math.min(lineStartPoint.x, lineEndPoint1.x), math.max(lineStartPoint.x, lineEndPoint1.x))
-				linesNode:drawLine(lineStartPoint, cc.p(tempX, lineEndPoint1.y), tempLineColor)
+				drawThickLine(lineStartPoint, cc.p(tempX, lineEndPoint1.y))
 
 				if tempX == lineEndPoint1.x then
 					local tempY = cc.clampf(lineEndPoint1.y + yAdd, math.min(lineEndPoint1.y, lineEndPoint2.y), math.max(lineEndPoint1.y, lineEndPoint2.y))
-					linesNode:drawLine(lineEndPoint1, cc.p(lineEndPoint1.x, tempY), tempLineColor)
+					drawThickLine(lineEndPoint1, cc.p(lineEndPoint1.x, tempY))
 
 					if tempY == lineEndPoint2.y then
 						linesNode:stopAllActions()

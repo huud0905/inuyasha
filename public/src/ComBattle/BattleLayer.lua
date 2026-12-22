@@ -58,8 +58,12 @@ function BattleLayer:onExit( ... )
     --清理资源
 --    display.removeSpriteFrames("effect_ui_skill_display.plist" , "effect_ui_skill_display.png")
 
-    BattleData:clearStage()
-    BattleData:clearBattle()
+    -- Trận mới có thể đã ghi dữ liệu trước khi màn trận cũ kịp thoát: chỉ xoá khi dữ liệu còn là của màn này,
+    -- nếu không trận mới sẽ kẹt mãi ở màn nạp.
+    if not BattleData.battle or not BattleData.battle.layer or BattleData.battle.layer == self then
+        BattleData:clearStage()
+        BattleData:clearBattle()
+    end
 
     if bd.ThreadCalc then
         if BattleData.game.LogicCore then
@@ -105,6 +109,15 @@ function BattleLayer:ctor(params)
             ui.showFlashView({text = "Chưa xóa logic trận đấu!", duration = 5})
         end
         BattleData.game.LogicCore = BattleLogicCalc:getInstance()
+    end
+
+    -- Trận mới luôn bắt đầu bằng dữ liệu trống: bảng cũ có thể còn kết quả và thao tác của trận trước.
+    if next(BattleData.battle or {}) ~= nil or next(BattleData.stage or {}) ~= nil then
+        if BattleData.battle and BattleData.battle.cameraCleanup then
+            pcall(BattleData.battle.cameraCleanup)
+        end
+        BattleData:clearStage()
+        BattleData:clearBattle()
     end
 
     --记录数据

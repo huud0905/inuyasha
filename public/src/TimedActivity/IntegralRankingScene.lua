@@ -509,6 +509,11 @@ end
 
 -- showToDay 展示当日排行 否则 展示总排行
 function IntegralRankingScene:showRankLayer(showToDay)
+	-- Mạng chậm: dữ liệu chưa về thì chưa mở bảng xếp hạng.
+	if not self.mPageInfo then
+		ui.showFlashView({text = "Đang tải bảng xếp hạng, xin chờ giây lát!"})
+		return
+	end
     local layer = require("Common.ModalColorLayer").new({
         bgImage       = "c_36.png",     
         closeBtnImage = "c_15.png",

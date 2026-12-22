@@ -249,6 +249,12 @@ function GodDomainStartScene:createOpreateBtn( ... )
             normalImage = "c_50055.png",
             position    = cc.p(70, 100),
             clickAction = function()
+                -- Mạng chậm: dữ liệu trang chưa về thì tải lại, không mở cửa sổ trống.
+                if not self.mPageInfo or self.mPageInfo.WinNum == nil then
+                    ui.showFlashView({text = "Đang tải dữ liệu, bấm lại sau giây lát!"})
+                    self:getData()
+                    return
+                end
                 local layer = require("GodDomain.GodDomainDayBoxLayer").new(self.mPageInfo, function ( ... )
                     if self.mBgLayer.refreshPlayerAttrs then
                         self.mBgLayer:refreshPlayerAttrs()

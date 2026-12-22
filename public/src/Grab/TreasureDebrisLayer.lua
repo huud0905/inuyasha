@@ -710,6 +710,8 @@ function TreasureDebrisLayer:responseCompose(event)
                 position = cc.p(v:getContentSize().width * 0.5, v:getContentSize().height * 0.5),
                 loop = false,
                 completeListener = i==#self.mDebrisCardList and function()
+                    -- Cửa sổ đã đóng trước khi hiệu ứng xong: không còn gì để dựng tiếp.
+                    if tolua.isnull(self) or not self.mDebrisCardList then return end
                     for j ,v2 in pairs(self.mDebrisCardList) do
                         local system = cc.ParticleSystemQuad:create("duobao.plist")
                         system:setPosition(v2:getPosition())

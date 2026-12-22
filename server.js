@@ -183,7 +183,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r796";
+const APP_VERSION = "r797";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -9386,6 +9386,7 @@ async function main() {
     if (resetting) return;
     if (shutdownPromise) return shutdownPromise;
     shuttingDown = true;
+    const shutdownStartedMs = Date.now();
     shutdownPromise = (async () => {
       console.log(`[InuYasha Web JS] Received ${sig}, draining active requests and flushing pending Turso writes...`);
       try {
@@ -9414,8 +9415,8 @@ async function main() {
         chatClients.clear();
         // Tắt đúng lúc mất kết nối kho dữ liệu: chờ có lại khoá để lưu. Hết giờ thì thoát mà không ghi gì.
         if (leasePaused) {
-          console.error("[NodeLease] Nhận lệnh tắt trong lúc tạm dừng: chờ tối đa 45 giây để có lại kho dữ liệu và lưu.");
-          const leaseDeadline = Date.now() + 45_000;
+          console.error("[NodeLease] Nhận lệnh tắt trong lúc tạm dừng: chờ tối đa khoảng 40 giây để có lại kho dữ liệu và lưu.");
+          const leaseDeadline = shutdownStartedMs + 42_000;
           while (leasePaused && Date.now() < leaseDeadline) await new Promise((r) => setTimeout(r, 250));
           if (leasePaused) {
             console.error("[NodeLease] Kho dữ liệu chưa trả lời lại, tắt khi chưa lưu được phần mới nhất.");
@@ -9495,8 +9496,10 @@ async function main() {
           }
         }
 
-        // Render chỉ cho 30 giây để tắt; systemd trên VPS mặc định cho 90 giây.
-        const drainDeadline = Date.now() + (process.env.RENDER ? 18_000 : 45_000);
+        // Thời hạn tắt thật: Render 30 giây, VPS 60 giây (systemd TimeoutStopSec). Phải xong trước mốc đó.
+        const drainDeadline = process.env.RENDER
+          ? Math.min(Date.now() + 18_000, shutdownStartedMs + 27_000)
+          : shutdownStartedMs + 54_000;
         // Hồ sơ chưa lưu được cũng thử lại như hàng chờ, trừ người chơi đang do máy chủ khác giữ.
         const unsavedPlayers = () =>
           snapshotStore?.isEnabled() ? [...snapshotStore.dirtyPlayers.keys()].filter((pid) => !snapshotStore.isLoanedOut(pid)) : [];

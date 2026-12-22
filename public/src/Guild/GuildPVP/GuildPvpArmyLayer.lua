@@ -219,7 +219,8 @@ function GuildPvpArmyLayer:createPlayerView( playerInfo )
 			tempLabel:setPosition(cc.p(120, self.mPlayerViewSize.height * 0.3))
 			tempLayout:addChild(tempLabel)
 		else
-			local emptyView = cc.DrawNode:create(4)
+			-- Bản cài (exe/apk) không nhận độ dày nét ở create().
+			local emptyView = _G.__INU_NATIVE_CPP__ and cc.DrawNode:create() or cc.DrawNode:create(4)
 			emptyView:setPosition(cc.p(70, self.mPlayerViewSize.height / 2))
 			tempLayout:addChild(emptyView)
 	

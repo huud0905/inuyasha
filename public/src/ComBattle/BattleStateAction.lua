@@ -345,6 +345,13 @@ NULL
 ]]
 function BattleStateAction:valueState(params)
     local node = BattleData:findNodeByPos(params.state.posId)
+    if not node then
+        -- Trận vừa kết thúc, tướng không còn trên màn hình: bỏ qua hiệu ứng, chạy tiếp bước sau.
+        if params.callback then
+            params.callback()
+        end
+        return
+    end
     local dType = self:convertToDisplayType(params.state.changeType)
     --检查这个buff是否是持续性的
     local findInList = false

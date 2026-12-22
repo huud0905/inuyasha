@@ -235,6 +235,8 @@ local function deferNativeSpineCb(fn)
 end
 
 if not entry then
+    -- Nút đã giải phóng (cửa sổ đóng trước khi hiệu ứng xong): không phải thiếu động tác, không báo.
+    if tolua.isnull(params.skeleton) then return end
     -- Bộ xương không có động tác này: báo về nhật ký lỗi rồi chạy tiếp, không bỏ dở màn hình đang dựng.
     local caller = debug and debug.getinfo and debug.getinfo(2, "Sl") or nil
     print("[SkeletonAnimation] error: missing animation", tostring(params.action), "in", tostring(params.skeleton.animationName or "?"),

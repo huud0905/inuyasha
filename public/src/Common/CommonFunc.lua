@@ -4175,6 +4175,10 @@ function calcZhenJueXiLianAttr(zhenJueInfo, zhenJueModel, needMaxValue )
     local curAttrs = {}
     local maxAttrs = {}
     local tempModel = zhenJueModel or ZhenjueModel.items[zhenJueInfo.ModelId]
+    -- Ô trống máy chủ gửi dạng ModelId = 0: không có thuộc tính nào.
+    if not tempModel then
+        return curAttrs, maxAttrs
+    end
 
     --基础属性
     local baseAttrs = AnalysisStrAttrList(tempModel.initAttrStr)
