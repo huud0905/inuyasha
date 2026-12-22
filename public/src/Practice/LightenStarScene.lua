@@ -14,6 +14,52 @@ require("Config.QualityModel")
 
 require("Config.AttrtreeSlotRelation")
 
+if getmetatable(AttrtreeModel.items) == nil then
+    local B = 1000
+    local L = 100
+    setmetatable(AttrtreeModel.items, {
+        __index = function(t, k)
+            if type(k) == "number" and k > 1001 then
+                local n = k - 1
+                if n > B then
+                    local m = n - B
+                    local q = math.floor(m / L)
+                    local r = m % L
+                    local srcID = B - L + 1 + ((m - 1) % L)
+                    local src = rawget(t, srcID + 1)
+                    if not src then return nil end
+                    local bRow = rawget(t, B + 1)
+                    local bMinusLRow = rawget(t, B - L + 1)
+                    local bMinusLPlusRRow = rawget(t, B - L + r + 1)
+                    if not bRow or not bMinusLRow or not bMinusLPlusRRow then return nil end
+
+                    local function calcCur(field)
+                        return bRow[field] + q * (bRow[field] - bMinusLRow[field]) + (bMinusLPlusRRow[field] - bMinusLRow[field])
+                    end
+
+                    local newItem = {
+                        ID = n,
+                        name = tostring(n),
+                        intro = bRow.intro,
+                        pic = bRow.pic,
+                        curHPADDTotal = calcCur("curHPADDTotal"),
+                        curAPADDTotal = calcCur("curAPADDTotal"),
+                        curDEFADDTotal = calcCur("curDEFADDTotal"),
+                        needGold = bRow.needGold + 1000 * m,
+                        needStar = bRow.needStar,
+                        needLV = bRow.needLV,
+                        xunyuAddNum = bRow.xunyuAddNum + math.floor(m / 10),
+                        addAttrList = src.addAttrList,
+                    }
+                    rawset(t, k, newItem)
+                    return newItem
+                end
+            end
+            return nil
+        end
+    })
+end
+
 
 --本地保存的玩家布阵信息
 local formationInfo = {
@@ -953,7 +999,7 @@ function LightenStarScene:updataUi()
         local xunyuTreeNeed
         --寻玉增加的次数
         local xunyuAdd
-        for i = LightenStarInfo.ID + 1,#AttrtreeModel.items do
+        for i = LightenStarInfo.ID + 1, math.max(#AttrtreeModel.items, LightenStarInfo.ID + 11) do
             if AttrtreeModel.items[i].xunyuAddNum > AttrtreeModel.items[LightenStarInfo.ID + 1].xunyuAddNum then
                 xunyuTreeNeed = AttrtreeModel.items[i].ID - LightenStarInfo.ID
                 xunyuAdd = AttrtreeModel.items[i].xunyuAddNum - AttrtreeModel.items[LightenStarInfo.ID + 1].xunyuAddNum
@@ -1560,7 +1606,7 @@ function LightenStarScene:lightStar(bt,funcStr)
     elseif NetworkResData:getPlayerInfo().Lv < targetStarInfo.needLV then
         --等级限制
         ui.showFlashView({parent = self, text = TR("需要等级Lv") .. targetStarInfo.needLV,})
-    elseif LightenStarInfo.ID == AttrtreeModel.items[#AttrtreeModel.items].ID then
+    elseif not AttrtreeModel.items[LightenStarInfo.ID + 2] then
         --点星已经达到最大
         ui.showFlashView({parent = self, text = TR("悟道已完成"),})
     else

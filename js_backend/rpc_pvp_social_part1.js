@@ -2219,6 +2219,15 @@ export function _reconcile_player_stars(conn, player_id, star_id, current_star_c
       total_spent += _safe_int(stars[i][1], 0);
     }
   }
+  // Add extended steps cost (O(1))
+  if (star_id >= stars.length) {
+    const extended_first = apk_story_fap_engine.get_attrtree_extended_step(stars.length);
+    if (extended_first && Array.isArray(extended_first) && extended_first.length >= 2) {
+      const extended_cost = _safe_int(extended_first[1], 0);
+      const extended_count = star_id - stars.length + 1;
+      total_spent += extended_cost * extended_count;
+    }
+  }
   const expected_avail = Math.max(0, total_earned - total_spent);
 
   if (current_star_count < expected_avail) {
@@ -2302,7 +2311,12 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
 
     for (let step = 0; step < max_steps; step++) {
       const next_index = cur_id + 1;
-      const next_cfg = next_index >= 0 && next_index < stars.length ? stars[next_index] : null;
+      let next_cfg = null;
+      if (next_index >= 0 && next_index < stars.length) {
+        next_cfg = stars[next_index];
+      } else if (next_index >= stars.length) {
+        next_cfg = apk_story_fap_engine.get_attrtree_extended_step(next_index);
+      }
       if (!Array.isArray(next_cfg) || next_cfg.length !== 4) {
         if (upgraded === 0) {
           return err("Đã đạt cấp sao tối đa");

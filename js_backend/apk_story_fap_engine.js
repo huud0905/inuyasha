@@ -336,6 +336,77 @@ function _get_max_numeric_key(tbl) {
     return maxKey;
 }
 
+const _ATTRTREE_EXTENDED_CACHE = new WeakMap();
+
+function _get_extended_attrtree_row(attr_rows, n) {
+    if (!Number.isInteger(n)) return null;
+    let cached = _ATTRTREE_EXTENDED_CACHE.get(attr_rows);
+    if (!cached) {
+        let byId = _ATTR_ROWS_BY_ID.get(attr_rows);
+        if (byId === undefined) {
+            byId = new Map();
+            for (const row of Object.values(attr_rows)) {
+                const id = String(_fieldD(row, ["ID", "Id", "id"], ""));
+                if (!byId.has(id)) byId.set(id, row);
+            }
+            _ATTR_ROWS_BY_ID.set(attr_rows, byId);
+        }
+        const keys = Array.from(byId.keys()).map(k => Number(k)).filter(k => !isNaN(k));
+        if (keys.length === 0) {
+            cached = { B: -1, byId };
+            _ATTRTREE_EXTENDED_CACHE.set(attr_rows, cached);
+        } else {
+            const B = Math.max(...keys);
+            const L = 100;
+            if (keys.length < L + 1) {
+                cached = { B: -1, byId };
+                _ATTRTREE_EXTENDED_CACHE.set(attr_rows, cached);
+            } else {
+                const rowB = byId.get(String(B));
+                const rowBL = byId.get(String(B - L));
+                cached = { B, L, rowB, rowBL, byId };
+                _ATTRTREE_EXTENDED_CACHE.set(attr_rows, cached);
+            }
+        }
+    }
+    if (cached.B === -1 || n <= cached.B) return null;
+    const { B, L, rowB, rowBL, byId } = cached;
+    const m = n - B;
+    const q = Math.floor(m / L);
+    const r = m % L;
+    const srcId = B - L + 1 + ((m - 1) % L);
+    const src = byId.get(String(srcId)) || {};
+
+    const curHPADDTotal = _int(_fieldD(rowB, ["curHPADDTotal"], 0)) + q * (_int(_fieldD(rowB, ["curHPADDTotal"], 0)) - _int(_fieldD(rowBL, ["curHPADDTotal"], 0))) + (_int(_fieldD(byId.get(String(B - L + r)) || {}, ["curHPADDTotal"], 0)) - _int(_fieldD(rowBL, ["curHPADDTotal"], 0)));
+    const curAPADDTotal = _int(_fieldD(rowB, ["curAPADDTotal"], 0)) + q * (_int(_fieldD(rowB, ["curAPADDTotal"], 0)) - _int(_fieldD(rowBL, ["curAPADDTotal"], 0))) + (_int(_fieldD(byId.get(String(B - L + r)) || {}, ["curAPADDTotal"], 0)) - _int(_fieldD(rowBL, ["curAPADDTotal"], 0)));
+    const curDEFADDTotal = _int(_fieldD(rowB, ["curDEFADDTotal"], 0)) + q * (_int(_fieldD(rowB, ["curDEFADDTotal"], 0)) - _int(_fieldD(rowBL, ["curDEFADDTotal"], 0))) + (_int(_fieldD(byId.get(String(B - L + r)) || {}, ["curDEFADDTotal"], 0)) - _int(_fieldD(rowBL, ["curDEFADDTotal"], 0)));
+
+    const needGold = _int(_fieldD(rowB, ["needGold"], 0)) + 1000 * m;
+    const needStar = _int(_fieldD(rowB, ["needStar"], 0));
+    const needLV = _int(_fieldD(rowB, ["needLV"], 0));
+    const xunyuAddNum = _int(_fieldD(rowB, ["xunyuAddNum"], 0)) + Math.floor(m / 10);
+    const addAttrList = _fieldD(src, ["addAttrList"], "");
+    const intro = _fieldD(rowB, ["intro"], "");
+    const pic = _fieldD(rowB, ["pic"], "");
+
+    return {
+        ID: n,
+        Id: n,
+        id: n,
+        name: String(n),
+        curHPADDTotal,
+        curAPADDTotal,
+        curDEFADDTotal,
+        needGold,
+        needStar,
+        needLV,
+        xunyuAddNum,
+        addAttrList,
+        intro,
+        pic
+    };
+}
+
 function _get_attrtree_row(attr_rows, starIdStr) {
     let byId = _ATTR_ROWS_BY_ID.get(attr_rows);
     if (byId === undefined) {
@@ -346,7 +417,14 @@ function _get_attrtree_row(attr_rows, starIdStr) {
         }
         _ATTR_ROWS_BY_ID.set(attr_rows, byId);
     }
-    return byId.get(starIdStr) ?? {};
+    const baseRes = byId.get(starIdStr);
+    if (baseRes !== undefined) return baseRes;
+    const n = Number(starIdStr);
+    if (Number.isInteger(n)) {
+        const ext = _get_extended_attrtree_row(attr_rows, n);
+        if (ext !== null) return ext;
+    }
+    return {};
 }
 
 function _get_mate_step_cheer_row(cheer_rows, mate_step_sum) {
@@ -2616,7 +2694,24 @@ export function get_attrtree_rows() {
 }
 
 export function get_attrtree_row(star_id) {
-    return get_attrtree_rows()[_int(star_id)] ?? {};
+    return _get_attrtree_row(_rows("AttrtreeModel.json"), String(_int(star_id)));
+}
+
+export function get_attrtree_extended_step(star_id) {
+    const n = Number(star_id);
+    if (!Number.isInteger(n)) return null;
+    const attr_rows = _rows("AttrtreeModel.json");
+    const ext = _get_extended_attrtree_row(attr_rows, n);
+    if (!ext) return null;
+    const pairs = _parse_attr_pairs(_fieldD(ext, ["addAttrList"], ""))
+        .filter(([enumId]) => enumId > 0)
+        .map(([enumId, amount]) => [enumId, amount]);
+    return [
+        _int(_fieldD(ext, ["needLV"], 0)),
+        _int(_fieldD(ext, ["needStar"], 0)),
+        _int(_fieldD(ext, ["needGold"], 0)),
+        pairs,
+    ];
 }
 
 export function get_attrtree_steps() {
