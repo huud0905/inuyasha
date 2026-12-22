@@ -4067,6 +4067,10 @@ local function installNetworkCompat()
                 end)
             end
 
+            -- VPS trước, Render dự phòng; giữ nguyên địa chỉ ManageCenter đã lưu vì đổi địa chỉ sẽ xóa lịch sử đăng nhập của người chơi.
+            if canRetryTransient and url:sub(1, #"https://inuyasha-server.onrender.com/") == "https://inuyasha-server.onrender.com/" then
+                reqOpts.url = otherNodeUrl(url)
+            end
             local okCall = dispatchNative()
             if okCall then
                 return

@@ -39,7 +39,11 @@
 namespace inuyasha::win32 {
 namespace {
 
-constexpr const wchar_t* kReleaseManifestHost = L"inuyasha.onrender.com";
+constexpr const wchar_t* kReleaseManifestHosts[] = {
+    L"s1.khuyendaxoa.com",
+    L"play.khuyendaxoa.com",
+    L"inuyasha-server.onrender.com",
+};
 constexpr const wchar_t* kReleaseManifestPathPrefix = L"/public/native_release.json";
 constexpr const wchar_t* kPromptTitle = L"InuYasha - C\u1EADp nh\u1EADt phi\u00EAn b\u1EA3n m\u1EDBi";
 constexpr uint64_t kMaxManifestBytes = 256ULL * 1024ULL;           // 256 KiB
@@ -949,15 +953,24 @@ void UpdateWorkerMain() {
         std::wstring manifestPath = std::wstring(kReleaseManifestPathPrefix) +
                                     L"?t=" + std::to_wstring(GetTickCount64());
         std::string manifestJson;
-        if (!HttpGetToString(kReleaseManifestHost, INTERNET_DEFAULT_HTTPS_PORT, manifestPath, manifestJson)) {
+        Win32ReleaseInfo rel{};
+        bool manifestFound = false;
+        for (const wchar_t* host : kReleaseManifestHosts) {
+            if (g_stopRequested.load()) return;
+            std::string attemptJson;
+            Win32ReleaseInfo attemptRel{};
+            if (HttpGetToString(host, INTERNET_DEFAULT_HTTPS_PORT, manifestPath, attemptJson) &&
+                    ParseWin32ReleaseManifest(attemptJson, attemptRel)) {
+                manifestJson = std::move(attemptJson);
+                rel = std::move(attemptRel);
+                manifestFound = true;
+                break;
+            }
+        }
+        if (!manifestFound) {
             return;
         }
         if (g_stopRequested.load()) return;
-
-        Win32ReleaseInfo rel{};
-        if (!ParseWin32ReleaseManifest(manifestJson, rel)) {
-            return;
-        }
 
         // 2. Compare semantic version (strictly upgrade-only).
         const SemVer localVer = ParseSemVer(GetNativeClientVersion());

@@ -255,9 +255,9 @@ void AppDelegate::configureSearchPaths() {
     // Configure differential OTA updater & immediately apply search path priority:
     //   ota_overlay/{src_override,src,res} (only when active) BEFORE bundled Content/{src_override,src,res}
     inuyasha::OtaConfig otaCfg;
-    otaCfg.manifestUrl = "https://inuyasha.onrender.com/public/app_manifest.json";
-    otaCfg.assetBaseUrl = "https://inuyasha.onrender.com/";
-    otaCfg.codeBaseUrl = "https://inuyasha.onrender.com/";
+    otaCfg.manifestUrl = "https://play.khuyendaxoa.com/public/app_manifest.json";
+    otaCfg.assetBaseUrl = "https://play.khuyendaxoa.com/";
+    otaCfg.codeBaseUrl = "https://play.khuyendaxoa.com/";
     otaCfg.resCdnBaseUrl = "https://inuyasha-web.huud09052009.workers.dev/";
     otaCfg.bundledContentDir = bundledRoot;
 #if (AX_TARGET_PLATFORM == AX_PLATFORM_ANDROID)

@@ -216,11 +216,11 @@ std::string resolveDownloadUrl4Layer(const std::string& key, const OtaConfig& cf
         key.rfind("public/src_override/", 0) == 0 ||
         key.rfind("native_cpp/Content/src_override/", 0) == 0) {
         const std::string codeBase = normalizeDir(
-            cfg.codeBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.codeBaseUrl);
+            cfg.codeBaseUrl.empty() ? "https://play.khuyendaxoa.com/" : cfg.codeBaseUrl);
         return codeBase + key + q;
     }
     const std::string fallback = normalizeDir(
-        cfg.assetBaseUrl.empty() ? "https://inuyasha.onrender.com/" : cfg.assetBaseUrl);
+        cfg.assetBaseUrl.empty() ? "https://play.khuyendaxoa.com/" : cfg.assetBaseUrl);
     return fallback + key + q;
 }
 
@@ -472,19 +472,26 @@ bool fetchHttpSyncFromWorker(const HttpRequestOptions& opts,
         return false;
     }
 
-    const std::string primaryPrefix = "https://inuyasha.onrender.com/";
-    if (opts.url.rfind(primaryPrefix, 0) == 0) {
-        if (!ok || !outResp.succeeded || outResp.statusCode >= 500) {
-            HttpRequestOptions mirrorOpts = opts;
-            mirrorOpts.url = "https://play.khuyendaxoa.com/" + opts.url.substr(primaryPrefix.length());
-            HttpResponseData mirrorResp;
-            bool mirrorOk = fetchHttpSyncOnce(mirrorOpts, waitTimeoutSec, cancelled, mirrorResp);
+    const std::string primaryPrefix = "https://play.khuyendaxoa.com/";
+    const auto usable = [](const HttpResponseData& resp) {
+        return resp.statusCode == 304 || (resp.succeeded && resp.statusCode < 500);
+    };
+    if (opts.url.rfind(primaryPrefix, 0) == 0 && !usable(outResp)) {
+        const std::string suffix = opts.url.substr(primaryPrefix.length());
+        const char* fallbackPrefixes[] = {
+            "https://inuyasha.pages.dev/",
+            "https://inuyasha.onrender.com/"
+        };
+        for (const char* fallbackPrefix : fallbackPrefixes) {
+            HttpRequestOptions fallbackOpts = opts;
+            fallbackOpts.url = std::string(fallbackPrefix) + suffix;
+            HttpResponseData fallbackResp;
+            bool fallbackOk = fetchHttpSyncOnce(fallbackOpts, waitTimeoutSec, cancelled, fallbackResp);
             if (cancelled.load()) {
                 return false;
             }
-            // 304 = nothing changed; "succeeded" only covers 200-299.
-            if (mirrorOk && (mirrorResp.statusCode == 304 || (mirrorResp.succeeded && mirrorResp.statusCode < 500))) {
-                outResp = std::move(mirrorResp);
+            if (fallbackOk && usable(fallbackResp)) {
+                outResp = std::move(fallbackResp);
                 return true;
             }
         }

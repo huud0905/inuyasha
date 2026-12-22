@@ -604,7 +604,8 @@ jobs:
           APK_SHA256="$(sha256sum "$OUT_APK" | awk '{print tolower($1)}')"
           COMMIT_MSG="$(git -C "$GITHUB_WORKSPACE" log -1 --pretty=%s 2>/dev/null || true)"
           if [ -z "$COMMIT_MSG" ]; then COMMIT_MSG="Cap nhat ban native Android moi."; fi
-          COMMIT_MSG="$(printf '%s' "$COMMIT_MSG" | sed 's/\[skip ci\]//g' | xargs | cut -c1-160)"
+          # Trim whitespace with sed; avoid xargs parsing commit subjects.
+          COMMIT_MSG="$(printf '%s' "$COMMIT_MSG" | sed 's/\[skip ci\]//g; s/^[[:space:]]*//; s/[[:space:]]*$//' | cut -c1-160)"
 
           META_DIR="$GITHUB_WORKSPACE/dist_native_cpp/android_meta"
           mkdir -p "$META_DIR"

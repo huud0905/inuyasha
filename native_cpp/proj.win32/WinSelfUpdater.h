@@ -17,7 +17,7 @@ const char* GetNativeClientVersion();
  *
  * Behavior:
  *  - Waits a few seconds after launch so startup/boot isn't slowed down.
- *  - Fetches https://inuyasha.onrender.com/public/native_release.json over HTTPS.
+ *  - Fetches /public/native_release.json over HTTPS from several hosts in order.
  *  - Compares semantic version (major.minor.patch.build); skips unless remote > local.
  *  - Detects Inno Setup installation (unins000.exe) vs Portable ZIP mode.
  *  - Streams the matching release binary into %TEMP%\InuYashaUpdate\ and verifies

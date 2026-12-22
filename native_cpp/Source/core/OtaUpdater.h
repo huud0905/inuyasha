@@ -43,9 +43,9 @@ enum class OtaState : int {
  * `<overlayRootDir>/src/...` and `<overlayRootDir>/res/...`.
  */
 struct OtaConfig {
-    std::string manifestUrl = "https://inuyasha.onrender.com/public/app_manifest.json";
-    std::string assetBaseUrl = "https://inuyasha.onrender.com/";
-    std::string codeBaseUrl = "https://inuyasha.onrender.com/";
+    std::string manifestUrl = "https://play.khuyendaxoa.com/public/app_manifest.json";
+    std::string assetBaseUrl = "https://play.khuyendaxoa.com/";
+    std::string codeBaseUrl = "https://play.khuyendaxoa.com/";
     std::string resCdnBaseUrl = "https://inuyasha-web.huud09052009.workers.dev/";
     std::string bundledContentDir;     // Bundled Content/ directory (empty -> Axmol default resource root)
     std::string bundledManifestPath;   // Bundled app_manifest.json path inside Content/

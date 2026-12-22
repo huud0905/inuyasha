@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Flow:
  *  1. Waits a few seconds after launch so startup/OpenGL init is never affected.
- *  2. Fetches https://inuyasha.onrender.com/public/native_release.json over HTTPS.
+ *  2. Fetches /public/native_release.json over HTTPS from several hosts in order.
  *  3. Compares android.versionCode against the installed app versionCode (upgrade-only).
  *  4. Downloads the new APK silently into cache/apk_updates/ and verifies exact 64-hex SHA-256.
  *  5. Prompts the user via a Vietnamese AlertDialog; on confirmation, requests
@@ -46,7 +46,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ApkSelfUpdater {
 
     private static final String TAG = "InuYashaUpdater";
-    private static final String MANIFEST_BASE_URL = "https://inuyasha.onrender.com/public/native_release.json";
+    private static final String[] MANIFEST_URLS = {
+            "https://s1.khuyendaxoa.com/public/native_release.json",
+            "https://play.khuyendaxoa.com/public/native_release.json",
+            "https://inuyasha-server.onrender.com/public/native_release.json"
+    };
     private static final String UPDATE_DIR_NAME = "apk_updates";
     private static final int INITIAL_DELAY_MS = 5000;
     private static final int MAX_MANIFEST_BYTES = 256 * 1024;
@@ -117,15 +121,24 @@ public final class ApkSelfUpdater {
             }
             if (!isCurrentGeneration(generation)) return;
 
-            String manifestUrl = MANIFEST_BASE_URL + "?t=" + System.currentTimeMillis();
-            String jsonText = httpGetUtf8(manifestUrl, generation);
-            if (!isCurrentGeneration(generation) ||
-                    jsonText == null || jsonText.isEmpty()) {
-                return;
+            JSONObject androidObj = null;
+            for (String manifestBaseUrl : MANIFEST_URLS) {
+                if (!isCurrentGeneration(generation)) return;
+                String manifestUrl = manifestBaseUrl + "?t=" + System.currentTimeMillis();
+                String jsonText = httpGetUtf8(manifestUrl, generation);
+                if (jsonText == null || jsonText.isEmpty()) {
+                    continue;
+                }
+                try {
+                    JSONObject root = new JSONObject(jsonText);
+                    androidObj = root.optJSONObject("android");
+                } catch (org.json.JSONException e) {
+                    continue;
+                }
+                if (androidObj != null) {
+                    break;
+                }
             }
-
-            JSONObject root = new JSONObject(jsonText);
-            JSONObject androidObj = root.optJSONObject("android");
             if (androidObj == null) {
                 return;
             }
