@@ -2660,11 +2660,19 @@ function handleGodWeapon(conn, playerId, method, data, ctx) {
         }
       }
       const unequippedEquips = (conn.execute(
-        "SELECT id, equip_model_id, stack_num FROM player_equips WHERE player_id = ? ORDER BY lv ASC, step ASC, id ASC",
+        "SELECT id, equip_model_id, stack_num, lv, step FROM player_equips WHERE player_id = ? ORDER BY lv ASC, step ASC, id ASC",
         [playerId]
-      ).fetchall() || []).filter((r) => !equippedEquipIds.has(String(r.id)));
+      ).fetchall() || []).filter((r) => {
+        if (equippedEquipIds.has(String(r.id))) return false;
+        if (toInt(r.lv, 0) > 0) return false;
+        if (toInt(r.step, 0) > 0) return false;
+        const model = EQUIP_MODELS[r.equip_model_id];
+        if (!model) return false;
+        const colorLV = toInt(model.colorLV, 0);
+        return colorLV >= 1 && colorLV <= 5;
+      });
       if (unequippedEquips.length === 0) {
-        return err("Không có trang bị dư để nâng cấp Thần Khí");
+        return err("Không còn trang bị dư để dùng. Đồ hồng, đỏ, vàng, đồ đã cường hóa hoặc đột phá được giữ lại.");
       }
 
       const maxNeedExp = toInt(gwLvTbl[String(maxGwLv)]?.lvUpNeedExp, 999999999);
