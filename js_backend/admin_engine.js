@@ -8,7 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
-import { paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { defaultRewardCenter, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
@@ -2278,7 +2278,7 @@ export function sendRewardMail(conn, payload) {
       };
     }
   }
-  const curRows = mp.loadSharedState(conn, target, "reward_center", () => []);
+  const curRows = mp.loadSharedState(conn, target, "reward_center", () => defaultRewardCenter(now));
   const arr = Array.isArray(curRows) ? curRows : [];
   arr.unshift({ ...entry, ResourceList: finalResources });
   mp.saveSharedState(conn, target, "reward_center", arr);
@@ -5849,7 +5849,7 @@ export function distributeRankRewardsAdmin(conn, payload = {}) {
       SendTime: now,
       ResourceList: tier.resources,
     };
-    const curRows = mp.loadSharedState(conn, p.playerId, "reward_center", () => []);
+    const curRows = mp.loadSharedState(conn, p.playerId, "reward_center", () => defaultRewardCenter(now));
     const arr = Array.isArray(curRows) ? curRows : [];
     arr.unshift(entry);
     mp.saveSharedState(conn, p.playerId, "reward_center", arr);

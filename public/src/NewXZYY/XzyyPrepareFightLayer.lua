@@ -21,7 +21,7 @@ end)
 --NodeId
 --isPassed:是否第一次
 -- ]]
-function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
+function XzyyPrepareFightLayer:ctor(NodeId,isPassed,proposeFap)
     local nodeInfor = {}
     BddEnsureFloor(math.floor(NodeId / 100))
     local nodeTable =  BddPointModel.items
@@ -37,7 +37,7 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
     local bgSize = self.mBgSprite:getContentSize()
     --节点名字
     local nodeName = ui.newLabel({
-        text = string.format(TR("{f5c535}第%d关  %s"), NodeId % 10, BddNodeModel.items[NodeId].name),
+        text = string.format(TR("{f5c535}第%d关  %s"), (math.floor(NodeId / 100) - 11) * 3 + NodeId % 10, BddNodeModel.items[NodeId].name),
         size = 29,
         font = _FONT_PANGWA,
         needOutLine = true,
@@ -98,8 +98,9 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
 
 
         --战功
+        local dropVal = tonumber(nodeInfor[i].drop) or 0
         local zhangong = ui.newLabel({
-            text = string.format(TR("{06ff00}战功:{ffffff}%d{db_1124.png}"),nodeInfor[i].drop),
+            text = string.format(TR("{06ff00}战功:{ffffff}%d{db_1124.png}"), dropVal * dropVal + 50),
             size = 23,
             font = _FONT_DEFAULT,
         })
@@ -108,8 +109,9 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
 
 
         --推荐战斗力
+        local tuijian = type(proposeFap) == "table" and tonumber(proposeFap[i]) and NumberToBigUnit(tonumber(proposeFap[i])) or nodeInfor[i].proposeFAP
         local zhangong = ui.newLabel({
-            text = string.format(TR("{fbfe00}推荐战力:%s"), nodeInfor[i].proposeFAP),
+            text = string.format(TR("{fbfe00}推荐战力:%s"), tuijian),
             size = 24,
             font = _FONT_PANGWA,
             needOutLine = true
@@ -130,7 +132,7 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,kcPaid)
         tiaozhan:setPosition(cc.p(bgSize.width * 0.9, bgSize.height * (0.55 - (i-1) * 0.21)))
         self.mBgSprite:addChild(tiaozhan)
 
-        if i== 3 and isPassed == false and not kcPaid then
+        if i== 3 and isPassed == false then
             local shoutong = ui.newLabel({ text = "{fbfe00}+20 KC", size = 24, font = _FONT_PANGWA, needOutLine = true })
             tiaozhan:addChild(shoutong)
             shoutong:setPosition(cc.p(tiaozhan:getContentSize().width * 0.8,tiaozhan:getContentSize().height * 0.9))

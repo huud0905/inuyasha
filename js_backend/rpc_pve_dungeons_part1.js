@@ -2,6 +2,7 @@
 
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as admin_engine from "./admin_engine.js";
+import * as bdd from "./bdd_rules.js";
 import * as mp from "./multiplayer_store.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -586,12 +587,8 @@ function bddWeekKey(nowSec) {
 function bddTrackWeek(state, delta) {
     const d = Math.max(0, Math.trunc(Number(delta) || 0));
     if (d <= 0) return;
-    // Xếp hạng sao tuần = số sao CAO NHẤT trong một lượt (không cộng dồn qua các lần reset)
-    const best = Math.max(Number(state._WeekStars) || 0, Math.trunc(Number(state.Info?.StarCount) || 0));
-    if (best > (Number(state._WeekStars) || 0)) {
-        state._WeekStars = best;
-        state._WeekAt = nowTs();
-    }
+    // Xếp hạng tuần = số sao MỚI kiếm được trong tuần (tháp không còn đặt lại)
+    state._WeekStars = Math.max(0, Number(state._WeekStars) || 0) + d; state._WeekAt = nowTs();
 }
 
 function settleBddWeek(conn, wk) {
@@ -636,6 +633,40 @@ function settleBddWeek(conn, wk) {
     }
 }
 
+// Rương tầng chưa mở của luật cũ: gửi vào Khu Quà trước khi đưa người chơi lên tầng cao nhất
+function mailPendingBddBox(conn, player_id, state) {
+    const info = state.Info;
+    if (!info.NeedDrawReward || info.CurrFloor > info.MaxThreeFloor) return;
+    const floor_id = info.CurrFloor - 1;
+    const got = _as_int(info.BeforeFloorStarCount);
+    const stars = got >= 9 ? 9 : got >= 6 ? 6 : got >= 3 ? 3 : 0;
+    if (stars <= 0 || state._BoxClaims?.[`${floor_id}:${stars}`]) return;
+    const flat = apk_full_parity_engine.resolve_bdd_star_box_reward(floor_id, stars);
+    let feats = 0;
+    const goods = [];
+    for (const e of flat) {
+        if ((e.ResourceTypeSub ?? e.ResourceType) === 1124) {
+            feats += e.Num ?? e.Count ?? 0;
+        } else {
+            goods.push(e);
+        }
+    }
+    if (goods.length > 0)
+        admin_engine.sendRewardMail(conn, {
+            target: String(player_id),
+            title: "Rương Mộ Thần Binh",
+            content: `Mộ Thần Binh đổi luật mới. Rương tầng ${floor_id - 10} bạn chưa mở được gửi vào đây.`,
+            resources: goods.map((e) => ({
+                ResourceTypeSub: e.ResourceTypeSub ?? e.ResourceType,
+                ModelId: e.GoodsModelId ?? e.ModelId ?? 0,
+                Count: e.Num ?? e.Count ?? 1
+            }))
+        });
+    state.Feats += feats;
+    info.Feats = state.Feats;
+    (state._BoxClaims ??= {})[`${floor_id}:${stars}`] = true;
+}
+
 function loadBdd(conn, player_id, ctx) {
     const state = load_feature_state(conn, player_id, "bddinfo", _default_bdd_state);
     const st = _normalize_bdd_state(conn, player_id, state, ctx);
@@ -651,6 +682,18 @@ function loadBdd(conn, player_id, ctx) {
         st._WeekAt = 0;
         save_feature_state(conn, player_id, "bddinfo", st);
     }
+    let dirty = bdd.rollDay(st, nowTs());
+    if (!st._Endless) {
+        try {
+            mailPendingBddBox(conn, player_id, st);
+            bdd.migrateEndless(st, _bdd_make_floor_nodes);
+            dirty = true;
+        } catch (e) {
+            console.error("migrateBdd:", player_id, e?.message);
+        }
+    }
+    bdd.publicInfo(st);
+    if (dirty) save_feature_state(conn, player_id, "bddinfo", st);
     return st;
 }
 
@@ -671,41 +714,7 @@ export function _bddinfo_info(conn, player_id, data, ctx) {
 }
 
 export function _bddinfo_reset(conn, player_id, data, ctx) {
-    const old_state = loadBdd(conn, player_id, ctx);
-    const old_info = old_state.Info;
-    const reset_count = old_info.ResetCount + 1;
-    const reset_row = configRows("BddResetUseRelation.json")
-        .find((row) => _as_int(row?.ID) === reset_count);
-    if (!reset_row) return err("Đã hết lượt đặt lại hôm nay!");
-    const cost = _as_int(reset_row.useDiamond);
-    let avatar = null;
-    if (cost > 0 && !temp_unlimited_config.is_unlimited()) {
-        const [paid, spent_avatar] = spend_currency(conn, player_id, "diamond", cost);
-        if (!paid) return err("Không đủ kim cương!");
-        avatar = spent_avatar;
-    }
-    for (const node of old_state.NodeInfo ?? []) {
-        if (_as_int(node.StarCount) >= 3) {
-            (old_state._KcNodes ??= {})[_as_int(node.Id)] = true;
-        }
-    }
-    const fresh = _default_bdd_state();
-    fresh._KcNodes = old_state._KcNodes ?? {};
-    fresh.Feats = old_state.Feats;
-    fresh.Info.Feats = old_state.Feats;
-    fresh.Info.FAP = old_info.FAP;
-    fresh.Info.MaxStarCount = Math.max(old_info.MaxStarCount, old_info.StarCount);
-    fresh.Info.MaxThreeFloor = old_info.MaxThreeFloor;
-    fresh.Info.ResetCount = reset_count;
-    fresh._ResetDay = Math.floor((_now_ts() + 7 * 3600) / 86400);
-    fresh._WeekKey = old_state._WeekKey;
-    fresh._WeekStars = old_state._WeekStars;
-    fresh._WeekAt = old_state._WeekAt;
-    fresh.BuyShopInfo = old_state.BuyShopInfo;
-    fresh.EquipShopInfo = old_state.EquipShopInfo;
-    _normalize_bdd_state(conn, player_id, fresh, ctx);
-    save_feature_state(conn, player_id, "bddinfo", fresh);
-    return ok(_bdd_response(fresh), avatar);
+    return err("Mộ Thần Binh không còn đặt lại. Bạn leo tiếp từ tầng đang đứng, mỗi ngày 20 lượt.");
 }
 
 export function _bddinfo_getbuffs(conn, player_id, data, ctx) {
@@ -754,12 +763,10 @@ export function _bddinfo_selectbuff(conn, player_id, data, ctx) {
 
     state.Info.NeedSelectBuff = false;
     if (!state.Info.NeedDrawReward) advanceBddAfterClaim(state);
+    bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({ BuffInfo: state.BuffInfo, Info: state.Info, NodeInfo: state.NodeInfo });
 }
-
-// Sức mạnh quái theo số sao, khớp mức chênh của lực chiến đề xuất trên màn hình.
-const BDD_STAR_POWER = { 1: 1, 2: 1.09, 3: 1.24 };
 
 function buildBddFightInfo(conn, player_id, node_id, star, ctx) {
     const fight = _build_fight_info(
@@ -773,7 +780,7 @@ function buildBddFightInfo(conn, player_id, node_id, star, ctx) {
         {},
     );
 
-    const power = BDD_STAR_POWER[star] ?? 1;
+    const power = bdd.BDD_STAR_POWER[star] ?? 1;
     if (power > 1 && Array.isArray(fight.EnemyList)) {
         for (const enemy of fight.EnemyList) {
             enemy.HP = Math.trunc(enemy.HP * power);
@@ -803,8 +810,12 @@ export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
     if (!state.NodeInfo.some((node) => _as_int(node.Id) === node_id)) {
         return err("Ải không tồn tại!");
     }
+    if (bdd.leftToday(state) <= 0) return err(`Hôm nay bạn đã dùng hết ${bdd.BDD_DAILY} lượt. Lượt mới có lúc 0 giờ.`);
     return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, star, ctx) });
 }
+
+// Tiền tệ không được mang GoodsModelId, nếu không sẽ bị xếp vào nhóm vật phẩm và mất
+const _bdd_currency = (type, num) => ({ ResourceTypeSub: type, Num: num });
 
 function _bdd_take_feats(state, reward_groups) {
     let feats = 0;
@@ -827,19 +838,8 @@ function _clientWin(v) {
     return v !== false && v !== 0 && v !== "false" && v !== "0";
 }
 
-function _bdd_first_pass_once(state, node_id, difficulty, claimed_floor) {
-    const list = apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, difficulty);
-    const paid = Math.floor(node_id / 100) <= claimed_floor || Boolean(state._KcNodes?.[node_id]);
-    const res = paid ? list.filter((item) => item.ResourceTypeSub !== 1111) : list;
-    if (res.some((item) => item.ResourceTypeSub === 1111)) {
-        (state._KcNodes ??= {})[node_id] = true;
-    }
-    return res;
-}
-
 export function _bddinfo_fight(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    const claimed_floor = state.Info.MaxThreeFloor;
     const node_id = _as_int(_arg(data, 0), state.NodeInfo[0].Id);
     const star = Math.max(1, Math.min(3, _as_int(_arg(data, 1), 3)));
     const target_node = state.NodeInfo.find((node) => _as_int(node.Id) === node_id);
@@ -866,11 +866,14 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
         });
     }
 
+    if (bdd.leftToday(state) <= 0) return err(`Hôm nay bạn đã dùng hết ${bdd.BDD_DAILY} lượt. Lượt mới có lúc 0 giờ.`);
+
     const prev_star = _as_int(target_node.StarCount);
     const new_star = Math.max(prev_star, star);
     const delta_star = Math.max(0, new_star - prev_star);
     target_node.StarCount = new_star;
     target_node.Passed = true;
+    bdd.recordWin(state, node_id, new_star);
 
     const info = state.Info;
     info.StarCount += delta_star;
@@ -891,9 +894,10 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 
     const reward_flat = [
         ...apk_full_parity_engine.resolve_bdd_point_reward(node_id, star, false),
+        _bdd_currency(1112, bdd.BDD_WIN_GOLD), _bdd_currency(1117, bdd.BDD_WIN_SOUL),
     ];
     for (let d = prev_star + 1; d <= new_star; d += 1) {
-        reward_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
+        reward_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
     }
     let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(reward_flat);
     if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(5000, 0, 250);
@@ -904,6 +908,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     state.Feats += feats;
     info.Feats = state.Feats;
     state.BaseGetGameResourceList = reward_groups;
+    bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
 
     const fight_info = buildBddFightInfo(conn, player_id, node_id, star, ctx);
@@ -922,163 +927,44 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 }
 
 export function _bddinfo_onekeythreestar(conn, player_id, data, ctx) {
-    const state = loadBdd(conn, player_id, ctx);
-    const info = state.Info;
-    const claimed_floor = info.MaxThreeFloor;
-    if (info.CurrFloor > info.MaxThreeFloor) {
-        return err("Chưa từng hoàn thành tầng này với 3 sao!");
-    }
-    if (info.NeedDrawReward || info.NeedSelectBuff) {
-        return err("Hãy xử lý phần thưởng và buff của tầng trước!");
-    }
-    if (state.NodeInfo.every((node) => _as_int(node.StarCount) >= 3)) {
-        return err("Tầng này đã đạt đủ sao!");
-    }
-    let swept = 0;
-    const first_pass_flat = [];
-    for (const node of state.NodeInfo) {
-        const prev_star = _as_int(node.StarCount);
-        if (prev_star < 3) {
-            const delta = 3 - prev_star;
-            node.StarCount = 3;
-            info.StarCount += delta;
-            bddTrackWeek(state, delta);
-            info.CanUseStarCount += delta;
-            swept += 1;
-            const node_id = _as_int(node.Id);
-            for (let d = prev_star + 1; d <= 3; d += 1) {
-                first_pass_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
-            }
-        }
-        node.Passed = true;
-    }
-
-    info.MaxStarCount = Math.max(info.MaxStarCount, info.StarCount);
-    info.BeforeFloorStarCount = 9;
-    info.MaxThreeFloor = Math.max(info.MaxThreeFloor, info.CurrFloor);
-    info.NeedDrawReward = true;
-    info.NeedSelectBuff = true;
-    _bdd_advance_floor(state);
-
-    const reward_count = swept;
-    state.Feats += 50 * reward_count;
-    info.Feats = state.Feats;
-
-    const [reward_groups] = _make_reward_groups(5000 * reward_count, 0, 200 * reward_count);
-    const first_pass_groups = apk_full_parity_engine.flat_list_to_grant_groups(first_pass_flat);
-    if (first_pass_groups.length > 0) {
-        if (reward_groups.length === 0) {
-            reward_groups.push(...first_pass_groups);
-        } else {
-            for (const [kind, entries] of Object.entries(first_pass_groups[0])) {
-                (reward_groups[0][kind] ??= []).push(...entries);
-            }
-        }
-    }
-    const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
-    const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
-        ? _safe_grant(conn, player_id, grantGroups, ctx)
-        : {};
-    state.Feats += feats;
-    info.Feats = state.Feats;
-    state.BoxGetGameResourceList = reward_groups;
-    save_feature_state(conn, player_id, "bddinfo", state);
-    return ok({
-        Info: info,
-        NodeInfo: state.NodeInfo,
-        BoxGetGameResourceList: reward_groups,
-        BaseGetGameResourceList: reward_groups,
-    }, avatar);
+    return err("Nút này đã bỏ. Hãy dùng Vượt Ải Nhanh để quét các ải 3 sao.");
 }
 
 export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const info = state.Info;
-    const claimed_floor = info.MaxThreeFloor;
-    if (info.NeedDrawReward || info.NeedSelectBuff) {
-        return err("Hãy xử lý phần thưởng và buff của tầng trước!");
+    const left = bdd.leftToday(state);
+    if (left <= 0) {
+        return err(`Hôm nay bạn đã dùng hết ${bdd.BDD_DAILY} lượt. Lượt mới có lúc 0 giờ.`);
     }
-    if (info.CurrFloor > info.MaxThreeFloor) {
-        return err("Chưa từng hoàn thành tầng này với 3 sao!");
+    const ids = bdd.listSweep(state, left);
+    if (ids.length === 0) {
+        return err("Chưa có ải 3 sao nào để quét hôm nay!");
     }
 
-    let swept = 0;
-    const first_pass_flat = [];
-    const box_groups = [];
-    const floors = _bdd_floor_nodes_map();
-    const tiers = configRows("BddRewardStarsRelation.json");
-    const claims = state._BoxClaims ?? {};
-    const legacy_ids = state._LegacyBoxRewardIds ?? info.BoxRewardIds.slice();
-
-    while (
-        swept < 200
-        && info.CurrFloor <= info.MaxThreeFloor
-        && _bdd_floor_exists(info.CurrFloor)
-        && state.NodeInfo.some((node) => _as_int(node.StarCount) < 3 || !node.Passed)
-    ) {
-        const floor_id = info.CurrFloor;
-        for (const node of state.NodeInfo) {
-            const prev_star = Math.max(0, Math.min(3, _as_int(node.StarCount)));
-            const delta = 3 - prev_star;
-            node.StarCount = 3;
-            node.Passed = true;
-            info.StarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.StarCount) + delta);
-            bddTrackWeek(state, delta);
-            info.CanUseStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, info.CanUseStarCount) + delta);
-            const node_id = _as_int(node.Id);
-            for (let d = prev_star + 1; d <= 3; d += 1) {
-                first_pass_flat.push(..._bdd_first_pass_once(state, node_id, d, claimed_floor));
-            }
-        }
-
-        info.BeforeFloorStarCount = 9;
-        const claim_key = `${floor_id}:3`;
-        const tier = tiers.find((row) =>
-            _as_int(row?.floorModelID) === Math.min(floor_id, 60) && _as_int(row?.stars) === 3,
+    const flat = [];
+    for (const id of ids) {
+        flat.push(
+            ...apk_full_parity_engine.resolve_bdd_point_reward(id, 3, false),
+            ...apk_full_parity_engine.resolve_bdd_first_pass_reward(id, 3),
+            _bdd_currency(1112, bdd.BDD_WIN_GOLD),
+            _bdd_currency(1117, bdd.BDD_WIN_SOUL),
+            _bdd_currency(1124, 50)
         );
-        if (tier?.reward && !claims[claim_key] && !legacy_ids.some((id) =>
-            id >= 11 ? Number(id) === floor_id : id > 0 && 11 + Math.floor((id - 1) / 3) === floor_id,
-        )) {
-            const groups = apk_full_parity_engine.flat_list_to_grant_groups(
-                apk_full_parity_engine.resolve_bdd_star_box_reward(floor_id, 3),
-            );
-            if (groups.length > 0) {
-                box_groups.push(...groups);
-                state._LegacyBoxRewardIds = legacy_ids;
-                state._BoxClaims = claims;
-                claims[claim_key] = true;
-                if (!info.BoxRewardIds.includes(floor_id)) info.BoxRewardIds.push(floor_id);
-            }
-        }
-
-        _bdd_advance_floor(state);
-        swept += 1;
+    }
+    for (const floor of bdd.markSweep(state, ids)) {
+        flat.push(...apk_full_parity_engine.resolve_bdd_star_box_reward(floor, 3));
     }
 
-    info.NeedDrawReward = false;
-    info.NeedSelectBuff = false;
-    if (swept === 0) return err("Không có tầng nào để vượt nhanh!");
-
-    info.MaxStarCount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(info.MaxStarCount, info.StarCount));
-    const [reward_groups] = _make_reward_groups(5000 * swept, 0, 200 * swept);
-    const first_pass_groups = apk_full_parity_engine.flat_list_to_grant_groups(first_pass_flat);
-    for (const group of [...first_pass_groups, ...box_groups]) {
-        if (reward_groups.length === 0) {
-            reward_groups.push(group);
-        } else {
-            for (const [kind, entries] of Object.entries(group)) {
-                (reward_groups[0][kind] ??= []).push(...entries);
-            }
-        }
-    }
-
+    const reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(bdd.mergeFlat(flat));
     const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
     const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
         ? _safe_grant(conn, player_id, grantGroups, ctx)
         : {};
-    state.Feats = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, state.Feats + 50 * swept + feats));
+    state.Feats = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, state.Feats + feats));
     info.Feats = state.Feats;
     state.BoxGetGameResourceList = reward_groups;
+    bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({
         Info: info,
@@ -1086,6 +972,11 @@ export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
         BuffInfo: state.BuffInfo,
         BoxGetGameResourceList: reward_groups,
         BaseGetGameResourceList: reward_groups,
+        SweepInfo: {
+            Count: ids.length,
+            High: bdd.stageIndex(ids[0]) + 1,
+            Low: bdd.stageIndex(ids[ids.length - 1]) + 1,
+        },
     }, avatar);
 }
 
@@ -1133,6 +1024,7 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     state.Feats += feats;
     info.Feats = state.Feats;
     state.BoxGetGameResourceList = reward_groups;
+    bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({
         BoxGetGameResourceList: reward_groups,

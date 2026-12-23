@@ -269,6 +269,17 @@ function RankScene:getShortServerTag(row)
     return sShort
 end
 
+function RankScene:canOpenProfile(row)
+    return row ~= nil and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank and tostring(row.PlayerId or "") ~= "" and self:getServerIdOfRow(row) == tonumber(self.mMyServerId)
+end
+
+function RankScene:openProfile()
+    local row = self:getCurrentList()[self.mSelectIndex]
+    if self:canOpenProfile(row) then
+        self:addChild(require("Home.RoleInforLayer").new(nil, tostring(row.PlayerId)), 30)
+    end
+end
+
 function RankScene:getServerIdOfRow(row)
     if not row then return 1 end
     local sid = tonumber(row.ServerId) or 0
@@ -1169,12 +1180,7 @@ function RankScene:createRightShowcase()
     self.mProfileTap:setPosition(cc.p(panelW / 2 - 110, 205))
     self.mRightPanel:addChild(self.mProfileTap, 7)
     bindTapLayout(self.mProfileTap, function()
-        local row = self:getCurrentList()[self.mSelectIndex]
-        if not row or row.IsGuildRow == 1 or self.mRankType == RankType.eGuildRank then return end
-        local pid = tostring(row.PlayerId or "")
-        if pid ~= "" then
-            self:addChild(require("Home.RoleInforLayer").new(nil, pid), 30)
-        end
+        self:openProfile()
     end, true)
     local tapHint = ui.newLabel({
         text        = "Chạm để xem hồ sơ",
@@ -1231,6 +1237,26 @@ function RankScene:createRightShowcase()
     })
     self.mFormationBtn:setScale(0.88)
     self.mRightPanel:addChild(self.mFormationBtn, 8)
+    -- Nút trang cá nhân đứng cùng chỗ với nút đội hình, mỗi lúc chỉ hiện một nút
+    self.mProfileBtn = ui.newButton({
+        normalImage = "xt_13.png",
+        position = cc.p(74, 52),
+        clickAction = function()
+            self:openProfile()
+        end,
+    })
+    self.mProfileBtn:setScale(0.88)
+    self.mRightPanel:addChild(self.mProfileBtn, 8)
+    self.mProfileBtnLab = ui.newLabel({
+        text = "TRANG\nCÁ NHÂN",
+        font = _FONT_PANGWA,
+        size = 19,
+        color = cc.c3b(255, 214, 66),
+        needOutLine = true,
+        align = ui.TEXT_ALIGN_CENTER,
+    })
+    self.mProfileBtnLab:setPosition(cc.p(74, 28))
+    self.mRightPanel:addChild(self.mProfileBtnLab, 9)
 
     self.mPraiseBtn = ui.newButton({
         normalImage = "phb_8.png",
@@ -1414,10 +1440,12 @@ function RankScene:refreshRightShowcase()
     local hasRow = (row ~= nil)
     self.mShowStatCard:setVisible(hasRow)
     self.mStageRing:setVisible(hasRow)
-    local canProfile = hasRow and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank
+    local canProfile = self:canOpenProfile(row)
     self.mProfileTap:setVisible(canProfile)
     self.mProfileHint:setVisible(canProfile)
-    self.mFormationBtn:setVisible(hasRow)
+    self.mFormationBtn:setVisible(hasRow and not canProfile)
+    self.mProfileBtn:setVisible(canProfile)
+    self.mProfileBtnLab:setVisible(canProfile)
     self.mPraiseBtn:setVisible(hasRow)
     self.mPraiseCountBg:setVisible(hasRow)
     self.mEmptyShowcaseLab:setVisible(not hasRow)

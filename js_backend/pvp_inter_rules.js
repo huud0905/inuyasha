@@ -188,6 +188,7 @@ export function rollSeason(info, now) {
   info.Lv = newLv;
   info.Level = newLv;
   info.Dan = newLv;
+  info.HistoryMaxLv = newLv; // quà lên bậc lần đầu tính lại mỗi mùa
 
   const newRate = newLv === 1 ? START_RATE : tierNeed(newLv);
   info.Rate = newRate;
@@ -200,6 +201,34 @@ export function rollSeason(info, now) {
   info.ArenaSeason = currentSeason.SeasonId;
 
   return true;
+}
+
+// So sánh xếp hạng giao tranh
+export function compareInterRank(a, b) {
+  const ra = Number(a?.rate) || 0;
+  const rb = Number(b?.rate) || 0;
+  if (ra !== rb) {
+    return rb - ra; // Rate cao hơn đứng trước
+  }
+  const fa = Number(a?.fights) || 0;
+  const fb = Number(b?.fights) || 0;
+  if (ra >= 3500) {
+    // Bằng điểm ở Đại Yêu thì ai đánh ít trận hơn xếp trên.
+    if (fa !== fb) {
+      return fa - fb;
+    }
+  } else {
+    const fapa = Number(a?.fap) || 0;
+    const fapb = Number(b?.fap) || 0;
+    if (fapa !== fapb) {
+      return fapb - fapa; // Fap cao hơn xếp trước
+    }
+  }
+  const pida = String(a?.pid || '');
+  const pidb = String(b?.pid || '');
+  if (pida < pidb) return -1;
+  if (pida > pidb) return 1;
+  return 0;
 }
 
 // Lấy thông tin hiệu lực tính cho ngày hiện tại mà không làm thay đổi object gốc

@@ -107,6 +107,9 @@ RuleDescription = {
             "6. Đại Yêu cần 3500 điểm và nằm trong Top 50 cả ba máy chủ: Top 50 là I, Top 40 là II, Top 30 là III, Top 20 là IV, Top 10 là V.",
             "7. Thắng 2, 4, 6, 10, 15, 20 trận trong ngày được mở rương. Nhớ nhận trước 0 giờ.",
             "8. Mỗi mùa kéo dài 2 tháng, bắt đầu 0 giờ ngày 1 các tháng 1, 3, 5, 7, 9, 11. Sang mùa mới mọi người lùi 2 bậc lớn.",
+            "9. Hết mùa nhận quà qua thư theo bậc cuối mùa, cần đánh ít nhất 100 trận trong mùa. Đủ 3500 điểm mà ngoài Top 50 thì nhận mức Yêu Vương V. Bằng điểm thì ai đánh ít trận hơn xếp trên.",
+            "10. Kim Cương cuối mùa: Bán Yêu 300-500, Ngoan Yêu 700-1.100, Cường Yêu 1.500-2.200, Yêu Tướng 3.000-4.500, Yêu Vương 5.500-10.000, Đại Yêu 13.000-30.000, Top 3 được 40.000, Top 2 được 50.000, Top 1 được 70.000 KC.",
+            "11. Quà còn có Vàng, Đan Chuyển Sinh. Từ Yêu Vương có thêm Quà Mảnh Server (C) để ghép thời trang Dũng Khí hoặc Trí Tuệ, Top 1 nhận đủ 200 mảnh.",
         },
         desInfor = {
             TR("1.跨服战天照王者开启时间和结束时间是每周日早10点到次日早9点"),

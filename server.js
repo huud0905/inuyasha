@@ -62,6 +62,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
 import { settleDueGddhRewards, isGddhSettleDue } from "./js_backend/gddh_rewards.js";
+import * as interSeason from "./js_backend/pvp_inter_season.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
 import * as giftValues from "./js_backend/gift_values.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
@@ -184,7 +185,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r805";
+const APP_VERSION = "r806";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -2106,6 +2107,25 @@ async function main() {
     return null;
   }
 
+  const seasonTopCache = new Map(); // seasonId -> { at, top }, kết quả mùa đã qua không đổi
+
+  // Nạp đủ mọi người chơi của máy chủ này; chỉ trả true khi không thiếu ai.
+  async function loadAllPlayersStrict() {
+    if (!turso || !snapshotStore || !snapshotStore.isEnabled()) return true;
+    try {
+      const r = await snapshotStore.ensureAllPlayersLoaded();
+      return r.ok === true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Danh sách Đại Yêu cuối mùa của một máy chủ khác; null khi chưa lấy được.
+  async function fetchPeerSeasonTop(apiUrl, seasonId) {
+    const res = await fetchPeerJsonGlobal(`${apiUrl}/api/internal/pvp/season?seasonId=${seasonId}`, { "x-inu-peer-sig": signPeerAccountQuery(`pvp_season:${seasonId}`) }, 20000);
+    return res?.ok === true && Number(res.seasonId) === seasonId && Array.isArray(res.top) ? res.top : null;
+  }
+
   // Bảng PvP Liên Server gộp thật của mọi máy chủ; focusPid là người cần biết hạng.
   async function buildMergedInterRanking(conn, req, focusPid) {
     const peers = getPeerClusterServers(conn, req);
@@ -3508,6 +3528,61 @@ async function main() {
   }
   const _toprankTimer = setInterval(runTopRankTick, 60_000);
   if (typeof _toprankTimer.unref === "function") _toprankTimer.unref();
+
+  // Chốt mùa Đấu Liên Server: chạy lại mỗi phút tới khi mọi người đã nhận quà
+  let _interSeasonInFlight = false; let _interSeasonWarnAt = 0; let _interSeasonNextAt = 0;
+  async function runInterSeasonTick() {
+    if (_interSeasonInFlight || shuttingDown || leasePaused || resetting) return;
+    if (turso && !tursoHydrated) return;
+    if (Date.now() < _interSeasonNextAt) return;
+    _interSeasonInFlight = true;
+    let reqDb;
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const due = interSeason.dueSeason(nowSec);
+      if (!due) return;
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      if (interSeason.isSeasonSettled(conn, due.SeasonId)) return;
+      const peers = getPeerClusterServers(conn, null);
+      const tops = await Promise.all(peers.map((p) => fetchPeerSeasonTop(p.apiUrl, due.SeasonId)));
+      const missing = peers.filter((_, i) => !tops[i]).map((p) => p.shortName);
+      const waitFrom = interSeason.waitingSince(conn, due.SeasonId);
+      const peersReady = missing.length === 0 || (waitFrom > 0 && nowSec >= waitFrom + interSeason.PEER_WAIT);
+      // Nạp người chơi sau cùng: chờ máy khác lâu thì người nhàn rỗi có thể đã bị dọn khỏi bộ nhớ
+      const allLoaded = await loadAllPlayersStrict();
+      if (shuttingDown || leasePaused || resetting) return;
+      const r = interSeason.settleSeason(conn, nowSec, {
+        seasonId: due.SeasonId,
+        peerTops: peersReady ? tops.filter(Boolean) : null,
+        allLoaded,
+        missing,
+      });
+      if (!r.done) _interSeasonNextAt = Date.now() + 300_000;
+      if (r.paid > 0 || r.done) {
+        console.log(`[Settle] Mùa Liên Server ${due.SeasonId}: gửi ${r.paid} quà, chờ ${r.waiting}, lỗi ${r.failed}, xong ${r.done}`);
+      }
+      if (!r.done && nowSec - _interSeasonWarnAt >= 3600) {
+        _interSeasonWarnAt = nowSec;
+        errorLog.recordError({
+          kind: "sot_thuong",
+          source: "Liên Server",
+          message: "Chưa chốt xong quà mùa",
+          detail: { mua: due.SeasonId, thieu_may_chu: missing, nap_du: allLoaded, cho: r.waiting, loi: r.failed },
+        });
+      }
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+    } catch (err) {
+      _interSeasonNextAt = Date.now() + 60_000;
+      console.warn("[Settle] Mùa Liên Server lỗi:", err?.message || err);
+    } finally {
+      _interSeasonInFlight = false;
+      reqDb?.cleanup();
+    }
+  }
+  const _interSeasonTimer = setInterval(runInterSeasonTick, 60_000);
+  if (typeof _interSeasonTimer.unref === "function") _interSeasonTimer.unref();
+  setTimeout(runInterSeasonTick, 20_000).unref?.();
 
   const TURSO_CLOUD_TTL_MS = 60_000;
   const TURSO_CLOUD_ERR_TTL_MS = 15_000;
@@ -8470,6 +8545,43 @@ async function main() {
             });
           } finally {
             pvpConn.close();
+          }
+        }
+
+        if (pathLower === "/api/internal/pvp/season") {
+          const seasonId = Number(parsedUrl.searchParams.get("seasonId") || 0);
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!hasValidPeerSignature(sig, `pvp_season:${seasonId}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          if (!interSeason.hasSeasonEnded(seasonId, Math.floor(Date.now() / 1000))) {
+            return sendJson(res, { ok: false, notEnded: true });
+          }
+          const cachedTop = seasonTopCache.get(seasonId);
+          if (cachedTop && Date.now() - cachedTop.at < 600_000) {
+            return sendJson(res, { ok: true, seasonId, top: cachedTop.top });
+          }
+          if (!(await loadAllPlayersStrict())) {
+            return sendJson(res, { ok: false, loading: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            const top = interSeason.greatPlayers(interSeason.listSeasonPlayers(conn, seasonId));
+            if (seasonTopCache.size > 6) {
+              const firstKey = seasonTopCache.keys().next().value;
+              if (firstKey !== undefined) seasonTopCache.delete(firstKey);
+            }
+            seasonTopCache.set(seasonId, { at: Date.now(), top });
+            return sendJson(res, {
+              ok: true,
+              seasonId,
+              top,
+            });
+          } finally {
+            conn.close();
           }
         }
 

@@ -1,4 +1,5 @@
 import { _load_items, parse_resource_str, merge_reward_dict } from "./apk_config_engine.js";
+import { stagePower } from "./bdd_rules.js";
 
 const _CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 const _CN_ENEMY_NAME_MAP = {
@@ -729,17 +730,10 @@ function _resolve_mode_stage_balance(mode_lower, stage_id, base_lv, propose_fap,
         lv = Math.max(_int(row.needLV, 1), Math.min(90, chNum <= 20 ? Math.round(1 + (chNum - 1) * 1.55) : chNum + 11));
         isBossStage = true;
     } else if (mode_lower === "bdd") {
-        const row = _node_row("BddNodeModel.json", sid);
-        const floor = _int(row.floorModelID, sid >= 1100 ? Math.floor(sid / 100) : 11);
+        const floor = sid >= 1100 ? Math.floor(sid / 100) : 11;
         const floorIdx = Math.max(0, floor - 11);
         lv = Math.min(90, 25 + floorIdx * 3);
-        const baseFap = Math.trunc(35000 * Math.pow(1.16, floorIdx));
-        if (safeAlly > 0) {
-            const ratio = 0.60 + floorIdx * 0.04;
-            targetTeamFap = Math.min(Math.trunc(baseFap * 1.4), Math.max(Math.trunc(baseFap * 0.45), Math.trunc(safeAlly * ratio)));
-        } else {
-            targetTeamFap = baseFap;
-        }
+        targetTeamFap = stagePower(sid);
         isBossStage = (sid % 10) >= 3;
     } else if (mode_lower === "teambattle" || mode_lower === "ggzj") {
         const nodeRow = mode_lower === "ggzj" ? {} : _node_row("TeambattleNodeModel.json", sid);

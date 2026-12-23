@@ -1159,6 +1159,7 @@ function _build_guild_leaderboard_rows(conn, player_id, { crossServer = false, f
   return { rows: topRows, myRankRow, totalCount: rows.length };
 }
 
+function _compare_inter_rows(a, b) { const pick = (r) => ({ rate: _safe_int(r.Rate, 0), fights: _safe_int(r.InterFights, 0), fap: _safe_int(r.FAP, 0), pid: String(r.PlayerId || r.Id || "") }); return rules.compareInterRank(pick(a), pick(b)); }
 export function sort_and_rank_leaderboard_rows(rows, rank_type, myPlayerId = "") {
   const list = Array.isArray(rows) ? rows : [];
   const rt = _safe_int(rank_type, 1);
@@ -1170,7 +1171,7 @@ export function sort_and_rank_leaderboard_rows(rows, rank_type, myPlayerId = "")
         _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
     );
   } else if (rt === 3) {
-    list.sort((a, b) => _safe_int(b.Rate, 0) - _safe_int(a.Rate, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+    list.sort(_compare_inter_rows);
   } else if (rt === 4) {
     list.sort(
       (a, b) =>
@@ -1363,12 +1364,13 @@ export function _build_leaderboard_rows(
       const rate = _safe_int(pi?.Rate, 120);
       const total = Math.max(0, _safe_int(pi?.TotalCount, 0));
       const wins = Math.max(0, _safe_int(pi?.WinCount, 0));
+      r.InterFights = total;
       r.PVPInterLv = lv;
       r.Rate = rate;
       r.Score = rate;
       r.WinRate = total > 0 ? Math.round((wins * 100) / total) : _safe_int(r.WinRate, 50);
     }
-    combined.sort((a, b) => _safe_int(b.Rate, 0) - _safe_int(a.Rate, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
+    combined.sort(_compare_inter_rows);
   } else if (rank_type === 4) {
     // Tướng Mạnh Nhất: ưu tiên slot FAP thực tế từ player_slots, kết hợp player_heroes
     const topSlotMap = new Map();

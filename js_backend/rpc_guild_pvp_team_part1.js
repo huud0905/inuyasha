@@ -7,6 +7,7 @@ import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import * as rules from "./pvp_inter_rules.js";
+import { defaultRewardCenter } from "./first_charge.js";
 import { ledgerRecord } from "./resource_ledger.js";
 import {
   MOCK_GUILD,
@@ -204,7 +205,7 @@ function _make_auction_items(sid, now) {
 
 function _deliver_reward_center_mail(conn, targetPlayerId, title, content, resourceList) {
   if (!conn || !targetPlayerId || mp.isBotPlayerId(targetPlayerId)) return;
-  const rows = mp.loadSharedState(conn, String(targetPlayerId), "reward_center", () => []);
+  const rows = mp.loadSharedState(conn, String(targetPlayerId), "reward_center", () => defaultRewardCenter(_now()));
   const arr = Array.isArray(rows) ? rows : [];
   arr.unshift({
     Id: nextNumericEntityId("88"),

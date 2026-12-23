@@ -95,27 +95,6 @@ function XzyyMainScene:createUi()
             end,
             position = cc.p(930 * Adapter.AutoScaleX, display.height - 70 * Adapter.AutoScaleY),
         },
-        {              --一键三星
-            normalImage   = "c_77.png",
-            text = TR("一键三星"),
-            fontSize = 28,
-            clickAction = function()
-                local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePracticeOneKeyBDD)
-
-                if not isOpen then
-                    ui.showFlashView(retInfo.openMessage)
-                else
-                     --一键三星是否可用
-                    if self.mMaxThreeFloor < (self.mFloor + 10) then
-                        ui.showFlashView(TR("需要3星通过当前关卡才可使用！"))
-                         
-                    else
-                        self:requestOnekey()
-                    end
-                end    
-            end,
-            position = cc.p(750 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
-        },
         {
             normalImage   = "c_77.png",
             text = TR("一键通关"),
@@ -125,17 +104,15 @@ function XzyyMainScene:createUi()
 
                 if not isOpen then
                     ui.showFlashView(retInfo.openMessage)
+                elseif (tonumber(self.mDailyLeft) or 0) <= 0 then
+                    ui.showFlashView("Hôm nay bạn đã dùng hết lượt. Lượt mới có lúc 0 giờ.")
+                elseif tonumber(self.mCanSweep) ~= 1 then
+                    ui.showFlashView("Chưa có ải 3 sao nào để quét hôm nay!")
                 else
-                     --一键三星是否可用
-                    if self.mMaxThreeFloor < (self.mFloor + 10) then
-                        ui.showFlashView(TR("需要3星通过当前关卡才可使用！"))
-                         
-                    else
-                        self:requestOneKeyMax()
-                    end
+                    self:confirmSweep()
                 end    
             end,
-            position = cc.p(540 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
+            position = cc.p(700 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
         },
         {
             --属性加成
@@ -222,42 +199,6 @@ function XzyyMainScene:createUi()
             end,
             position = cc.p(960 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
         },
-        {
-            --重置 (luôn có thể đặt lại)
-            normalImage   = "c_77.png",
-            text = TR("重置"),
-            fontSize = 28,
-            clickAction = function()
-                local MessageBoxLayer = require("Common.MessageBoxLayer")
-                local costDiamond = 0
-                pcall(function()
-                    require("Config.BddResetUseRelation")
-                    local row = BddResetUseRelation.items[(self.mResetCount or 0) + 1]
-                    costDiamond = row and row.useDiamond or 0
-                end)
-                local content = costDiamond > 0
-                    and string.format("Đặt lại sẽ xóa tiến độ hiện tại và tốn %d Kim Cương. Bạn chắc chắn?", costDiamond)
-                    or "Đặt lại sẽ xóa tiến độ hiện tại (miễn phí lần này). Bạn chắc chắn?"
-                local layer
-                layer = MessageBoxLayer.new({
-                    bgImage = "c_43.png",
-                    title = TR("重置"),
-                    closeBtnImage = "",
-                    content = content,
-                    leftBtnTitle = TR("取消"),
-                    rightBtnTitle = TR("确定"),
-                    leftBtnCallback = function()
-                        if layer and not tolua.isnull(layer) then layer:removeFromParent() end
-                    end,
-                    rightBtnCallback = function()
-                        if layer and not tolua.isnull(layer) then layer:removeFromParent() end
-                        self:requestReset()
-                    end,
-                })
-                self:addChild(layer, 1)
-            end,
-            position = cc.p(330 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY),
-        },
     }
 
     table.foreach(self.mButtonInfo, function(i, var)
@@ -267,8 +208,6 @@ function XzyyMainScene:createUi()
 
         --一键三星是否开启
         if i == 4 then
-            self.mThreeButton = pButton
-        elseif i == 5 then
             self.mOneKeyMax = pButton
         elseif i == 3 then
             self.mRed = ui.createBubble({
@@ -323,6 +262,11 @@ function XzyyMainScene:createUi()
     self.mCurrentStarLable:setPosition(cc.p( 400, 20))
     self.mCurrentStarLable:setAnchorPoint(cc.p(0,0.5))
     FTPSprite:addChild(self.mCurrentStarLable)
+
+    self.mDailyLabel = ui.newLabel({ text = "", size = 28, font = _FONT_PANGWA, color = cc.c3b(255, 232, 118), needOutLine = true })
+    self.mDailyLabel:setPosition(cc.p(420 * Adapter.AutoScaleX, 50 * Adapter.AutoScaleY))
+    self.mDailyLabel:setScale(Adapter.MinScale)
+    self.mBgLayer:addChild(self.mDailyLabel)
 
 
 --
@@ -422,82 +366,11 @@ function XzyyMainScene:refeshData(needAction)
     
     local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePracticeOneKeyBDD)
 
-     --一键三星是否可用
-    if self.mMaxThreeFloor < (self.mFloor + 10) or not isOpen then 
-        self.mThreeButton:loadTextures("c_84.png", "c_84.png")     
-    else    
-        self.mThreeButton:loadTextures("c_77.png", "c_77.png")
-    end
-
-    if self.mMaxThreeFloor < (self.mFloor + 10) or not isOpen then 
-        self.mOneKeyMax:loadTextures("c_84.png", "c_84.png")     
-    else    
-        self.mOneKeyMax:loadTextures("c_77.png", "c_77.png")
-    end 
-
-    --重置界面
-    if self.mIsReset == true then
-        require("Config.VipModel")
-        require("Config.BddResetUseRelation")
-        self.mShanhu = cc.Sprite:create("xzyy_13.png")
-        self.Bgsprite:addChild(self.mShanhu,2)
-        self.mShanhu:setPosition(cc.p(self.mBgSize.width * 0.5,self.mBgSize.height * 0.5))
-
-        local guan = (self.mFloor - 1) * 3 + self.mNode % 10 - 1
-
-
-        local size = self.mShanhu:getContentSize()
-        --显示得提示文字
-        local tishi =  ui.newLabel({
-            text = string.format(TR("{f5c535}恭喜通过%d关！重置后可重新挑战！"), guan),
-            size = 22,
-            font = _FONT_DEFAULT,
-            needShadow = true,
-        })
-        tishi:setPosition(cc.p(size.width * 0.5, size.height * 0.55))
-        self.mShanhu:addChild(tishi)
-
-        local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.ePracticeOneKeyBDD)
-
-        if retInfo.openLv > NetworkResData:getPlayerInfo(false).Lv then
-            --一键三星提示语
-            local oneKeyLable = ui.newLabel({
-                text = string.format(TR("%d级可开启一键三星！"), retInfo.openLv),
-                size = 22,
-                font = _FONT_DEFAULT,
-                needShadow = true,
-            })
-            oneKeyLable:setPosition(cc.p(size.width * 0.5, size.height * 0.35))
-            self.mShanhu:addChild(oneKeyLable)
-        else
-            tishi:setPositionY(size.height * 0.5)
-        end
-        --重置按钮
-        local button = ui.newButton({
-            text = TR("重置"),
-            normalImage   = "c_8.png",
-            clickAction = function()
-                self:requestReset()
-            end,
-        })
-        button:setPosition(cc.p(size.width * 0.85, size.height * 0.4))
-        self.mShanhu:addChild(button)
-
-        if (VipModel.items[NetworkResData:getPlayerInfo(false).Vip].resetBDDNum - self.mResetCount) <= 0 then
-            button:setTouchEnabled(false)
-            button:loadTextures("c_183.png", "c_183.png")
-            tishi:setString(string.format(TR("{f5c535}恭喜通过%d关！今日重置次数已用完！"), guan))
-        else
-            local huafei =  ui.newLabel({
-                text = string.format("{db_1111.png} %d",BddResetUseRelation.items[self.mResetCount + 1].useDiamond),
-                size = 22,
-                font = _FONT_DEFAULT,
-                needShadow = true,
-            })
-            huafei:setPosition(cc.p(size.width * 0.85, size.height * 0.6))
-            self.mShanhu:addChild(huafei)
-        end
-        return
+    self:refreshDaily()
+    if (tonumber(self.mDailyLeft) or 0) <= 0 or tonumber(self.mCanSweep) ~= 1 or not isOpen then 
+        self.mOneKeyMax:loadTextures("c_84.png", "c_84.png") 
+    else 
+        self.mOneKeyMax:loadTextures("c_77.png", "c_77.png") 
     end
 
     --弹出奖励领取界面
@@ -742,7 +615,7 @@ function XzyyMainScene:createBoss(needAction)
                         if  self.mFloorInfor[i].Id  ~= self.mNode then
                             return
                         end
-                        local rewardLayer = require("NewXZYY.XzyyPrepareFightLayer").new(self.mFloorInfor[i].Id, self.mFloorInfor[i].Passed, math.floor(self.mFloorInfor[i].Id/100) <= self.mMaxThreeFloor)
+                        local rewardLayer = require("NewXZYY.XzyyPrepareFightLayer").new(self.mFloorInfor[i].Id, self.mFloorInfor[i].Passed, self.mProposeFap and self.mProposeFap[i] or nil)
                         self:addChild(rewardLayer)
                     end
                 })
@@ -814,6 +687,44 @@ function XzyyMainScene:createBoss(needAction)
 
 end
 
+function XzyyMainScene:readDaily(info)
+    self.mDailyMax = tonumber(info.DailyMax) or 20
+    self.mDailyLeft = tonumber(info.DailyLeft) or 0
+    self.mCanSweep = tonumber(info.CanSweep) or 0
+    self.mWeekStars = tonumber(info.WeekStars) or 0
+    self.mProposeFap = info.ProposeFap
+end
+
+function XzyyMainScene:refreshDaily()
+    if self.mDailyLabel and not tolua.isnull(self.mDailyLabel) then 
+        self.mDailyLabel:setString(string.format("Lượt hôm nay: %d/%d", self.mDailyLeft or 0, self.mDailyMax or 20)) 
+    end
+end
+
+function XzyyMainScene:confirmSweep()
+    local layer = nil
+    layer = require("Common.MessageBoxLayer").new({ 
+        bgImage = "c_43.png", 
+        title = "Vượt Ải Nhanh", 
+        closeBtnImage = "", 
+        content = string.format("Dùng %d lượt còn lại để quét các ải 3 sao cao nhất. Muốn leo tầng mới hôm nay thì hãy đánh trước. Quét luôn?", self.mDailyLeft), 
+        leftBtnTitle = TR("取消"), 
+        rightBtnTitle = TR("确定"), 
+        leftBtnCallback = function() 
+            if layer and not tolua.isnull(layer) then 
+                layer:removeFromParent() 
+            end 
+        end, 
+        rightBtnCallback = function() 
+            if layer and not tolua.isnull(layer) then 
+                layer:removeFromParent() 
+            end 
+            self:requestOneKeyMax() 
+        end 
+    })
+    self:addChild(layer, 1)
+end
+
 --[[
 --获取基础数据
 -- ]]
@@ -827,6 +738,7 @@ function XzyyMainScene:responseInitData(event)
     if event and event.Status == 0 then
         --当前星星
         self.mCurrentStar = event.Value.Info.StarCount
+        self:readDaily(event.Value.Info)
         --历史最高星星
         self.mMaxStar = event.Value.Info.MaxStarCount
         --战斗力
@@ -874,105 +786,6 @@ function XzyyMainScene:responseInitData(event)
 
 end
 
---[[
---一键三星
--- ]]
-function XzyyMainScene:requestOnekey()
-    LoadingWait:begin(self)
-    HttpRequest("BddInfo","OneKeyThreeStar", {}, handler(self, self.responseOneKey))
-end
-function XzyyMainScene:responseOneKey(event)
-    LoadingWait:ends()
-    if event and event.Status == 0 then
-        --当前星星
-        self.mCurrentStar = event.Value.Info.StarCount
-        --历史最高星星
-        self.mMaxStar = event.Value.Info.MaxStarCount
-        --战斗力
-        self.mFAP = event.Value.Info.FAP
-        --最高三星层数
-        self.mMaxThreeFloor = event.Value.Info.MaxThreeFloor
-        --层信息
-        self.mFloorInfor = event.Value.NodeInfo
-        --剩余重置次数
-        self.mResetCount = event.Value.Info.ResetCount
-        --是否需要重置
-        self.mIsReset = event.Value.Info.NeedReset
-        --是否有奖励
-        self.mIsHaveReward = event.Value.Info.NeedDrawReward
-        --是否需要选择BUFF加成
-        self.mIsNeedBuff = event.Value.Info.NeedSelectBuff
-        --上一层获得的星数
-        self.mLastFloorStar = event.Value.Info.BeforeFloorStarCount
-
-        --战功
-        self.mFeats = event.Value.Info.Feats
-
-        self.mCanUseStar = event.Value.Info.CanUseStarCount
-
-
-        local tempLayer = require("NewXZYY.XzyyOneKeyLayer").new({
-            baseGetGameResourceList = event.Value.BaseGetGameResourceList, 
-            boxGetGameResourceList  = event.Value.BoxGetGameResourceList, 
-            callBack                = handler(self,self.refeshData),
-            currentFloor            = self.mFloor,
-            type                    = 1,
-        })
-        cc.Director:getInstance():getRunningScene():addChild(tempLayer)
-    end
-end
-
-
---[[
---重置
--- ]]
-function XzyyMainScene:requestReset()
-    LoadingWait:begin(self)
-    HttpRequest("BddInfo","Reset", {}, handler(self, self.responseReset))
-end
-
-function XzyyMainScene:responseReset(event)
-    LoadingWait:ends()
-    if event and event.Status == 0 then
-        --当前星星
-        self.mCurrentStar = event.Value.Info.StarCount
-        --历史最高星星
-        self.mMaxStar = event.Value.Info.MaxStarCount
-        --战斗力
-        self.mFAP = event.Value.Info.FAP
-        --最高三星层数
-        self.mMaxThreeFloor = event.Value.Info.MaxThreeFloor
-        --层信息
-        self.mFloorInfor = event.Value.NodeInfo
-        --剩余重置次数
-        self.mResetCount = event.Value.Info.ResetCount
-        --是否需要重置
-        self.mIsReset = event.Value.Info.NeedReset
-        --是否有奖励
-        self.mIsHaveReward = event.Value.Info.NeedDrawReward
-        --是否需要选择BUFF加成
-        self.mIsNeedBuff = event.Value.Info.NeedSelectBuff
-        --上一层获得的星数
-        self.mLastFloorStar = event.Value.Info.BeforeFloorStarCount
-
-        self.mCanUseStar = event.Value.Info.CanUseStarCount
-
-        --战功
-        self.mFeats = event.Value.Info.Feats
-
-        --拥有的BUff信息
-        self.mHaveBuff = event.Value.BuffInfo
-
-        if self.mShanhu then
-            self.mShanhu:removeFromParent()
-            self.mShanhu = nil
-        end
-
-        self:refeshData(true)
-
-    end
-end
-
 --排行榜
 function XzyyMainScene:requestRank()
 
@@ -984,7 +797,7 @@ function XzyyMainScene:responseRank(event)
 
     LoadingWait:ends()
     if event and event.Status == 0 then
-        local rankLayer = require("NewXZYY.XzyyRankLayer").new(event.Value, self.mCurrentStar)
+        local rankLayer = require("NewXZYY.XzyyRankLayer").new(event.Value, self.mWeekStars or 0)
         self:addChild(rankLayer)
     end
 end
@@ -1011,6 +824,7 @@ function XzyyMainScene:requestOneKeyMax( ... )
         if response and response.Status == 0 then
             --当前星星
             self.mCurrentStar = response.Value.Info.StarCount
+            self:readDaily(response.Value.Info)
             --历史最高星星
             self.mMaxStar = response.Value.Info.MaxStarCount
             --战斗力
@@ -1039,11 +853,9 @@ function XzyyMainScene:requestOneKeyMax( ... )
             self.mCanUseStar = response.Value.Info.CanUseStarCount
 
             local tempLayer = require("NewXZYY.XzyyOneKeyLayer").new({
-                baseGetGameResourceList = response.Value.BaseGetGameResourceList, 
-                boxGetGameResourceList  = response.Value.BoxGetGameResourceList, 
-                callBack                = handler(self, self.refeshData),
-                currentFloor            = self.mFloor,
-                type                    = 2,
+                rewardList = response.Value.BaseGetGameResourceList, 
+                sweepInfo = response.Value.SweepInfo, 
+                callBack = handler(self, self.refeshData)
             })
             cc.Director:getInstance():getRunningScene():addChild(tempLayer)
         end
