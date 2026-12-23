@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T12:36:28.012Z",
+  "updatedAt": "2026-12-23T12:39:44Z",
   "win32": {
-    "version": "1.3.6.1797960308",
+    "version": "1.3.6.1798028630",
     "displayVersion": "1.3.6",
-    "serverVersion": "r803",
+    "serverVersion": "r808",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r803-b1797960308.exe",
-    "setupSha256": "dbff40ddf68b222251c11a0e7f4a24c3f5aa843c13fd7fc55e5bb022728eb05c",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r803-b1797960308.zip",
-    "portableSha256": "d5b9ac0bd9e45914dc61ff92ac26988b95473d2780441802f027bce96d12eb8e",
-    "notes": "r803: new Windows, Android and iOS builds that no longer depend on the suspended Render site"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r808-b1798028630.exe",
+    "setupSha256": "0944008a494abf23c1d468e78f322fcdc1910eb915c8fede9f01403049d9cd21",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r808-b1798028630.zip",
+    "portableSha256": "1a12a992e8cb83295b85c8a94345373afb2aa7cd2a37ee0f7395fd1122535e32",
+    "notes": "r808: exe and apk draw effect layers once-premultiplied, so glows match the web"
   },
   "android": {
     "version": "1.3.6.29967144",
