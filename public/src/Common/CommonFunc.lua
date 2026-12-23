@@ -325,6 +325,173 @@ function fitLabelText(label, text, maxWidth)
 end
 
 
+-- Bảng dữ liệu ký tự font ảnh (make_fancy_font.py tạo ra). Tách bằng dấu cách, không dùng %S vì Lua trên Windows cắt mất chữ à
+local FANCY_MAP = [==[!,2,0,17,-33,93 ",23,0,22,-33,137 #,49,0,42,-33,340 $,95,0,26,-33,180 %,125,0,31,-33,227 &,160,0,27,-33,193 ',191,0,15,-33,73 (,210,0,20,-33,120 ),234,0,20,-33,120 *,258,0,25,-33,170 +,287,0,45,-33,367 ,,336,0,17,-33,93 -,357,0,22,-33,137 .,383,0,17,-33,93 /,404,0,24,-67,107 0,432,0,26,-33,180 1,462,0,20,-37,113 2,486,0,25,-33,173 3,515,0,24,-33,163 4,543,0,26,-33,177 5,573,0,25,-33,170 6,602,0,26,-33,180 7,632,0,22,-33,140 8,658,0,24,-33,163 9,686,0,26,-33,180 :,716,0,17,-33,93 ;,737,0,17,-33,93 <,758,0,45,-33,367 =,807,0,45,-33,367 >,856,0,45,-33,367 ?,905,0,22,-33,137 @,931,0,52,-33,440 A,987,0,25,-33,170 B,2,1,27,-33,187 C,33,1,26,-33,183 D,63,1,27,-33,190 E,94,1,24,-33,163 F,122,1,23,-33,147 G,149,1,26,-33,183 H,179,1,27,-33,193 I,210,1,18,-33,97 J,232,1,18,-37,100 K,254,1,26,-33,180 L,284,1,23,-33,150 M,311,1,33,-33,247 N,348,1,28,-33,200 O,380,1,27,-33,187 P,411,1,26,-33,177 Q,441,1,26,-33,183 R,471,1,26,-33,183 S,501,1,25,-33,173 T,530,1,23,-37,143 U,557,1,27,-33,190 V,588,1,25,-33,170 W,617,1,32,-33,243 X,653,1,25,-37,163 Y,682,1,24,-40,150 Z,710,1,25,-33,167 [,739,1,20,-33,120 \,763,1,25,-57,107 ],792,1,20,-33,120 ^,816,1,52,-33,440 _,872,1,30,-33,220 `,906,1,30,-33,220 a,940,1,24,-33,157 b,968,1,24,-33,160 c,996,1,24,-33,157 d,2,2,24,-33,160 e,30,2,24,-33,157 f,58,2,18,-33,103 g,80,2,24,-33,153 h,108,2,24,-33,163 i,136,2,16,-33,83 j,156,2,18,-43,87 k,178,2,23,-33,153 l,205,2,16,-33,83 m,225,2,32,-33,240 n,261,2,24,-33,163 o,289,2,24,-33,157 p,317,2,24,-33,160 q,345,2,24,-33,160 r,373,2,20,-33,117 s,397,2,23,-33,147 t,424,2,20,-33,117 u,448,2,24,-33,163 v,476,2,21,-33,133 w,501,2,28,-33,203 x,533,2,22,-37,133 y,559,2,22,-33,140 z,585,2,22,-33,137 {,611,2,30,-33,220 |,645,2,30,-33,220 },679,2,30,-33,220 ~,713,2,45,-33,367 à,762,2,24,-33,157 á,790,2,24,-33,157 ả,818,2,24,-33,157 ã,846,2,24,-33,157 ạ,874,2,24,-33,157 ă,902,2,24,-33,157 ằ,930,2,24,-33,157 ắ,958,2,24,-33,157 ẳ,986,2,24,-33,157 ẵ,2,3,24,-33,157 ặ,30,3,24,-33,157 â,58,3,24,-33,157 ầ,86,3,24,-33,157 ấ,114,3,24,-33,157 ẩ,142,3,24,-33,157 ẫ,170,3,24,-33,157 ậ,198,3,24,-33,157 è,226,3,24,-33,157 é,254,3,24,-33,157 ẻ,282,3,24,-33,157 ẽ,310,3,24,-33,157 ẹ,338,3,24,-33,157 ê,366,3,24,-33,157 ề,394,3,24,-33,157 ế,422,3,24,-33,157 ể,450,3,24,-33,157 ễ,478,3,24,-33,157 ệ,506,3,24,-33,157 ì,534,3,17,-43,83 í,555,3,17,-33,83 ỉ,576,3,16,-33,83 ĩ,596,3,19,-43,83 ị,619,3,16,-33,83 ò,639,3,24,-33,157 ó,667,3,24,-33,157 ỏ,695,3,24,-33,157 õ,723,3,24,-33,157 ọ,751,3,24,-33,157 ô,779,3,24,-33,157 ồ,807,3,24,-33,157 ố,835,3,24,-33,157 ổ,863,3,24,-33,157 ỗ,891,3,24,-33,157 ộ,919,3,24,-33,157 ơ,947,3,24,-33,157 ờ,975,3,24,-33,157 ớ,2,4,24,-33,157 ở,30,4,24,-33,157 ỡ,58,4,24,-33,157 ợ,86,4,24,-33,157 ù,114,4,24,-33,163 ú,142,4,24,-33,163 ủ,170,4,24,-33,163 ũ,198,4,24,-33,163 ụ,226,4,24,-33,163 ư,254,4,25,-33,163 ừ,283,4,25,-33,163 ứ,312,4,25,-33,163 ử,341,4,25,-33,163 ữ,370,4,25,-33,163 ự,399,4,25,-33,163 ỳ,428,4,22,-33,140 ý,454,4,22,-33,140 ỷ,480,4,22,-33,140 ỹ,506,4,22,-33,140 ỵ,532,4,22,-33,140 đ,558,4,24,-33,160 À,586,4,25,-33,170 Á,615,4,25,-33,170 Ả,644,4,25,-33,170 Ã,673,4,25,-33,170 Ạ,702,4,25,-33,170 Ă,731,4,25,-33,170 Ằ,760,4,25,-33,170 Ắ,789,4,25,-33,170 Ẳ,818,4,25,-33,170 Ẵ,847,4,25,-33,170 Ặ,876,4,25,-33,170 Â,905,4,25,-33,170 Ầ,934,4,25,-33,170 Ấ,963,4,25,-33,170 Ẩ,992,4,25,-33,170 Ẫ,2,5,25,-33,170 Ậ,31,5,25,-33,170 È,60,5,24,-33,163 É,88,5,24,-33,163 Ẻ,116,5,24,-33,163 Ẽ,144,5,24,-33,163 Ẹ,172,5,24,-33,163 Ê,200,5,24,-33,163 Ề,228,5,24,-33,163 Ế,256,5,24,-33,163 Ể,284,5,24,-33,163 Ễ,312,5,24,-33,163 Ệ,340,5,24,-33,163 Ì,368,5,18,-37,97 Í,390,5,18,-33,97 Ỉ,412,5,18,-33,97 Ĩ,434,5,19,-40,97 Ị,457,5,18,-33,97 Ò,479,5,27,-33,187 Ó,510,5,27,-33,187 Ỏ,541,5,27,-33,187 Õ,572,5,27,-33,187 Ọ,603,5,27,-33,187 Ô,634,5,27,-33,187 Ồ,665,5,27,-33,187 Ố,696,5,27,-33,187 Ổ,727,5,27,-33,187 Ỗ,758,5,27,-33,187 Ộ,789,5,27,-33,187 Ơ,820,5,27,-33,187 Ờ,851,5,27,-33,187 Ớ,882,5,27,-33,187 Ở,913,5,27,-33,187 Ỡ,944,5,27,-33,187 Ợ,975,5,27,-33,187 Ù,2,6,27,-33,190 Ú,33,6,27,-33,190 Ủ,64,6,27,-33,190 Ũ,95,6,27,-33,190 Ụ,126,6,27,-33,190 Ư,157,6,28,-33,190 Ừ,189,6,28,-33,190 Ứ,221,6,28,-33,190 Ử,253,6,28,-33,190 Ữ,285,6,28,-33,190 Ự,317,6,28,-33,190 Ỳ,349,6,24,-40,150 Ý,377,6,24,-40,150 Ỷ,405,6,24,-40,150 Ỹ,433,6,24,-40,150 Ỵ,461,6,24,-40,150 Đ,489,6,27,-33,190]==]
+
+local fancyGlyphs = nil
+
+-- Phân tích FANCY_MAP một lần duy nhất
+local function loadFancyGlyphs()
+    if fancyGlyphs then
+        return fancyGlyphs
+    end
+    fancyGlyphs = {}
+    for entry in string.gmatch(FANCY_MAP, "[^ ]+") do
+        local ch, x, row, w, left, adv = string.match(entry, "^(.-),(%d+),(%d+),(%d+),(%-?%d+),(%d+)$")
+        if ch then
+            fancyGlyphs[ch] = {
+                x = tonumber(x),
+                row = tonumber(row),
+                w = tonumber(w),
+                left = tonumber(left) / 10,
+                adv = tonumber(adv) / 10,
+            }
+        end
+    end
+    return fancyGlyphs
+end
+
+-- Hằng số kích thước font ảnh
+local FANCY_PX = 44
+local FANCY_CELL = 66
+local FANCY_PITCH = 70
+local FANCY_PAD = 2
+local FANCY_SPACE = 9
+local FANCY_GAP = 1
+
+-- Tính tổng chiều rộng chuỗi ký tự theo tỉ lệ scale
+local function fancyWidth(units, scale)
+    local glyphs = loadFancyGlyphs()
+    local width = 0
+    for i = 1, #units do
+        local ch = units[i]
+        local adv = FANCY_SPACE
+        if ch ~= " " then
+            local g = glyphs[ch]
+            if g then
+                adv = g.adv
+            end
+        end
+        width = width + adv + FANCY_GAP
+    end
+    return width * scale
+end
+
+-- Tạo chữ nghệ thuật từ atlas, fallback sang nhãn thường nếu thiếu ký tự.
+function createFancyText(text, style, size, anchorX, maxWidth)
+    text = tostring(text or "")
+    if SanitizeUtmText then
+        text = SanitizeUtmText(text)
+    end
+    style = style or "gold"
+    size = size or 24
+    anchorX = anchorX or 0.5
+
+    local units = splitTextUnits(text)
+    local scale = size / FANCY_PX
+    local glyphs = loadFancyGlyphs()
+
+    local canUseFancy = glyphs ~= nil
+    if canUseFancy then
+        for i = 1, #units do
+            local u = units[i]
+            if u ~= " " and not glyphs[u] then
+                canUseFancy = false
+                break
+            end
+        end
+    end
+
+    local node = cc.Node:create()
+
+    if not canUseFancy then
+        local color = cc.c3b(255, 206, 70)
+        if style == "white" then
+            color = cc.c3b(255, 255, 255)
+        elseif style == "green" then
+            color = cc.c3b(110, 235, 90)
+        end
+
+        local label = ui.newLabel({
+            text = text,
+            font = _FONT_PANGWA,
+            size = size,
+            color = color,
+            needOutLine = true,
+            outlineColor = cc.c3b(74, 26, 6),
+            outlineSize = 2,
+        })
+        local shown = text
+        if maxWidth then
+            shown = fitLabelText(label, text, maxWidth)
+        end
+        label:setAnchorPoint(cc.p(anchorX, 0.5))
+        label:setPosition(0, 0)
+        node:addChild(label)
+        node.mTextWidth = tonumber(label:getContentSize().width) or 0
+        node.mShownText = shown
+        return node
+    end
+
+    local width = fancyWidth(units, scale)
+    local shown = text
+    if maxWidth and width > maxWidth and #units > 1 then
+        local count = #units - 1
+        while count >= 1 do
+            local last = count
+            while last > 1 and units[last] == " " do
+                last = last - 1
+            end
+
+            local candidate = {}
+            for i = 1, last do
+                candidate[i] = units[i]
+            end
+            candidate[#candidate + 1] = "."
+            candidate[#candidate + 1] = "."
+            candidate[#candidate + 1] = "."
+
+            local candidateWidth = fancyWidth(candidate, scale)
+            if candidateWidth <= maxWidth or last == 1 then
+                units = candidate
+                width = candidateWidth
+                shown = table.concat(candidate)
+                break
+            end
+            count = last - 1
+        end
+    end
+
+    -- Vẽ viền trước (z=1) rồi mới vẽ mặt chữ (z=2) để tránh viền đè chữ kế.
+    local start = -width * anchorX
+    local layers = {
+        {file = "txt_line.png", z = 1},
+        {file = "txt_" .. style .. ".png", z = 2},
+    }
+    for layerIndex = 1, #layers do
+        local layer = layers[layerIndex]
+        local pen = 0
+        for i = 1, #units do
+            local u = units[i]
+            local g = u ~= " " and glyphs[u] or nil
+            local adv = g and g.adv or FANCY_SPACE
+            if g then
+                local sprite = ui.newSprite(layer.file)
+                sprite:setTextureRect(cc.rect(g.x, g.row * FANCY_PITCH + FANCY_PAD, g.w, FANCY_CELL))
+                sprite:setAnchorPoint(cc.p(0, 0.5))
+                sprite:setScale(scale)
+                sprite:setPosition(start + pen + g.left * scale, 0)
+                node:addChild(sprite, layer.z)
+            end
+            pen = pen + (adv + FANCY_GAP) * scale
+        end
+    end
+
+    node.mTextWidth = width
+    node.mShownText = shown
+    return node
+end
+
 -- null table value
 NULL = setmetatable({}, {
     __index= function(obj, key)

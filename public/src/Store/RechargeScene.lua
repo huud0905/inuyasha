@@ -136,17 +136,9 @@ function RechargeScene:createLayout()
     frame:setPosition(cc.p(670, 439))
     self.mParentLayer:addChild(frame)
 
-    self.mTitleLabel = ui.newLabel({
-        text = "NẠP KIM CƯƠNG",
-        font = _FONT_PANGWA,
-        size = 32,
-        color = cc.c3b(255, 236, 170),
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
-    })
-    self.mTitleLabel:setAnchorPoint(cc.p(0.5, 0.5))
-    self.mTitleLabel:setPosition(cc.p(545, 716))
-    self.mParentLayer:addChild(self.mTitleLabel)
+    self.mTitleHolder = cc.Node:create()
+    self.mTitleHolder:setPosition(cc.p(545, 716))
+    self.mParentLayer:addChild(self.mTitleHolder)
 
     self.mRailHead = cc.Node:create()
     self.mParentLayer:addChild(self.mRailHead)
@@ -198,17 +190,9 @@ function RechargeScene:createLayout()
         tab.mActive:setVisible(false)
         row:addChild(tab.mActive)
 
-        tab.mLabel = ui.newLabel({
-            text = tab.name,
-            font = _FONT_PANGWA,
-            size = 20,
-            color = cc.c3b(255, 255, 255),
-            needOutLine = true,
-            outlineColor = ColorList.ccOutline,
-        })
-        tab.mLabel:setAnchorPoint(cc.p(0.5, 0.5))
-        tab.mLabel:setPosition(cc.p(96, 26))
-        row:addChild(tab.mLabel)
+        tab.mLabelHolder = cc.Node:create()
+        tab.mLabelHolder:setPosition(cc.p(96, 26))
+        row:addChild(tab.mLabelHolder, 3)
 
         if tabKey == "card" then
             local dot = ui.createBubble({needFlash = false})
@@ -363,28 +347,12 @@ function RechargeScene:refreshRailHead()
             expText = FormatRechargeVnd(curExp) .. " / " .. FormatRechargeVnd(maxExp)
         end
 
-        local expLabel = ui.newLabel({
-            text = expText,
-            font = _FONT_TITLE,
-            size = 17,
-            color = cc.c3b(255, 255, 255),
-            needOutLine = true,
-            outlineColor = ColorList.ccOutline,
-        })
-        expLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        local expLabel = createFancyText(expText, "white", 18)
         expLabel:setPosition(cc.p(106, 629))
         self.mRailHead:addChild(expLabel)
 
         if vip < self.mMaxVip then
-            local nextLabel = ui.newLabel({
-                text = "để lên cấp sau",
-                font = _FONT_TITLE,
-                size = 15,
-                color = cc.c3b(226, 222, 240),
-                needOutLine = true,
-                outlineColor = ColorList.ccOutline,
-            })
-            nextLabel:setAnchorPoint(cc.p(0.5, 0.5))
+            local nextLabel = createFancyText("để lên cấp sau", "white", 16)
             nextLabel:setPosition(cc.p(106, 611))
             self.mRailHead:addChild(nextLabel)
         end
@@ -400,14 +368,16 @@ function RechargeScene:showPage(key)
     for _, tab in ipairs(self.mPageTabs) do
         local active = tab.key == key
         tab.mActive:setVisible(active)
-        tab.mLabel:setColor(active and cc.c3b(255, 255, 255) or cc.c3b(248, 240, 220))
+        tab.mLabelHolder:removeAllChildren()
+        tab.mLabelHolder:addChild(createFancyText(tab.name, active and "gold" or "white", 20))
         if active then
             activeTab = tab
         end
     end
 
     if activeTab then
-        self.mTitleLabel:setString(activeTab.title)
+        self.mTitleHolder:removeAllChildren()
+        self.mTitleHolder:addChild(createFancyText(activeTab.title, "gold", 32))
     end
 
     if key == "card" then
@@ -482,15 +452,7 @@ function RechargeScene:createPackTile(row, info, index, x, y)
         end
     end
 
-    local pointLabel = ui.newLabel({
-        text = string.formatNumberThousands(info.GamePoint) .. " KC",
-        font = _FONT_TITLE,
-        size = 27,
-        color = cc.c3b(255, 216, 74),
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
-    })
-    pointLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    local pointLabel = createFancyText(string.formatNumberThousands(info.GamePoint) .. " KC", "gold", 27)
     pointLabel:setPosition(cc.p(x, y - 22))
     row:addChild(pointLabel)
 
@@ -499,12 +461,13 @@ function RechargeScene:createPackTile(row, info, index, x, y)
             text = "Tặng thêm " .. string.formatNumberThousands(info.GiveGamePoint),
             font = _FONT_TITLE,
             size = 18,
-            color = cc.c3b(150, 240, 150),
+            color = cc.c3b(124, 255, 96),
             needOutLine = true,
-            outlineColor = ColorList.ccOutline,
+            outlineColor = cc.c3b(10, 30, 12),
+            outlineSize = 2,
         })
         giftLabel:setAnchorPoint(cc.p(0.5, 0.5))
-        giftLabel:setPosition(cc.p(x, y - 47))
+        giftLabel:setPosition(cc.p(x, y - 48))
         row:addChild(giftLabel)
     end
 
@@ -519,10 +482,6 @@ function RechargeScene:createPackTile(row, info, index, x, y)
     local buyButton = ui.newButton({
         normalImage = chargeOpen == false and "c_84.png" or "c_77.png",
         position = cc.p(x, y - 84),
-        text = price,
-        fontSize = 24,
-        textColor = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
         clickAction = function()
             if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
                 ui.showFlashView({parent = self, image = nil, text = TR("暂未开放充值")})
@@ -535,6 +494,10 @@ function RechargeScene:createPackTile(row, info, index, x, y)
             })
         end,
     })
+    local buySize = buyButton:getContentSize()
+    local priceLabel = createFancyText(price, "white", 24)
+    priceLabel:setPosition(cc.p(buySize.width / 2, buySize.height / 2 + 1))
+    buyButton:addChild(priceLabel)
     buyButton:setScale(0.84)
     row:addChild(buyButton)
 
@@ -728,16 +691,9 @@ function RechargeScene:createVipPage(root)
     self.mTargetVipLvLabel:setPosition(cc.p(136, 484))
     parent:addChild(self.mTargetVipLvLabel)
 
-    self.mVipNameLabel = ui.newLabel({
-        text = "",
-        font = _FONT_PANGWA,
-        size = 26,
-        color = cc.c3b(166, 28, 20),
-        needOutLine = false,
-    })
-    self.mVipNameLabel:setAnchorPoint(cc.p(0, 0.5))
-    self.mVipNameLabel:setPosition(cc.p(136, 512))
-    parent:addChild(self.mVipNameLabel)
+    self.mVipNameHolder = cc.Node:create()
+    self.mVipNameHolder:setPosition(cc.p(136, 512))
+    parent:addChild(self.mVipNameHolder)
 
     payCard(parent, 868, 66, 446, 428)
     self.mVipStripMarks = {}
@@ -1616,16 +1572,22 @@ function RechargeScene:createCardMain(parent, i)
     end
     cardLabel(box, summary, 300, 321, 24, ColorList.ccWhite, 0.5, _FONT_TITLE)
 
-    cardLabel(box, CARD_PAGE[i].name, 28, 270, 32, CARD_GOLD, 0, _FONT_PANGWA)
+    local nameNode = createFancyText(CARD_PAGE[i].name, "gold", 32, 0)
+    nameNode:setPosition(cc.p(28, 270))
+    box:addChild(nameNode)
     if view.owned then
         cardLabel(box, "Còn " .. view.leftDays .. " ngày", 330, 270, 18, CARD_GREEN, 1, _FONT_TITLE)
     end
 
     cardLabel(box, "Nhận ngay", 28, 232, 22, ColorList.ccWhite, 0, _FONT_TITLE)
-    cardLabel(box, string.formatNumberThousands(view.buyDiamond) .. " KC", 330, 232, 24, CARD_GOLD, 1, _FONT_TITLE)
+    local buyVal = createFancyText(string.formatNumberThousands(view.buyDiamond) .. " KC", "gold", 24, 1)
+    buyVal:setPosition(cc.p(330, 232))
+    box:addChild(buyVal)
 
     cardLabel(box, "Mỗi ngày, trong " .. view.days .. " ngày", 28, 202, 22, ColorList.ccWhite, 0, _FONT_TITLE)
-    cardLabel(box, string.formatNumberThousands(view.dailyDiamond) .. " KC", 330, 202, 24, CARD_GOLD, 1, _FONT_TITLE)
+    local dailyVal = createFancyText(string.formatNumberThousands(view.dailyDiamond) .. " KC", "gold", 24, 1)
+    dailyVal:setPosition(cc.p(330, 202))
+    box:addChild(dailyVal)
 
     local dailyList = AnalysisStrResList(view.daily)
     for k = 1, math.min(#dailyList, 4) do
@@ -1665,39 +1627,43 @@ function RechargeScene:createCardMain(parent, i)
         local button = ui.newButton({
             normalImage = "c_77.png",
             position = cc.p(120, 46),
-            text = buttonText,
-            fontSize = 24,
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
             clickAction = buy,
         })
+        local btnSize = button:getContentSize()
+        local btnLabel = createFancyText(buttonText, "white", 24)
+        btnLabel:setPosition(cc.p(btnSize.width / 2, btnSize.height / 2 + 1))
+        button:addChild(btnLabel)
         button:setScale(1.05)
         box:addChild(button)
     else
         local dailyButton = ui.newButton({
             normalImage = view.canDaily and "c_77.png" or "c_84.png",
             position = cc.p(104, 46),
-            text = view.canDaily and "Nhận hôm nay" or "Đã nhận hôm nay",
-            fontSize = view.canDaily and 24 or 19,
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
             clickAction = function()
                 if view.canDaily then
                     self:requestDrawDailyReward(i)
                 end
             end,
         })
+        local dailySize = dailyButton:getContentSize()
+        local dailyLabel = createFancyText(
+            view.canDaily and "Nhận hôm nay" or "Đã nhận hôm nay",
+            "white",
+            view.canDaily and 24 or 19
+        )
+        dailyLabel:setPosition(cc.p(dailySize.width / 2, dailySize.height / 2 + 1))
+        dailyButton:addChild(dailyLabel)
         box:addChild(dailyButton)
 
         local renewButton = ui.newButton({
             normalImage = "c_8.png",
             position = cc.p(270, 46),
-            text = "Gia hạn",
-            fontSize = 20,
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
             clickAction = buy,
         })
+        local renewSize = renewButton:getContentSize()
+        local renewLabel = createFancyText("Gia hạn", "white", 20)
+        renewLabel:setPosition(cc.p(renewSize.width / 2, renewSize.height / 2 + 1))
+        renewButton:addChild(renewLabel)
         box:addChild(renewButton)
     end
 
@@ -1739,11 +1705,17 @@ function RechargeScene:createCardList(parent, cards, sel)
             item:addChild(thumb)
         end
 
-        cardLabel(item, CARD_PAGE[index].name, 134, 96, 24, ColorList.ccWhite, 0)
+        local tileName = createFancyText(CARD_PAGE[index].name, "white", 24, 0)
+        tileName:setPosition(cc.p(134, 96))
+        item:addChild(tileName)
         if view.price and view.price > 0 then
-            cardLabel(item, FormatRechargeVnd(view.price), 134, 66, 22, CARD_GOLD, 0)
+            local priceNode = createFancyText(FormatRechargeVnd(view.price), "gold", 22, 0)
+            priceNode:setPosition(cc.p(134, 66))
+            item:addChild(priceNode)
         else
-            cardLabel(item, "Mua thẻ", 134, 66, 22, CARD_GOLD, 0)
+            local priceNode = createFancyText("Mua thẻ", "gold", 22, 0)
+            priceNode:setPosition(cc.p(134, 66))
+            item:addChild(priceNode)
         end
         if view.owned then
             cardLabel(item, "Còn " .. tostring(view.leftDays) .. " ngày", 134, 38, 18, CARD_GREEN, 0)
@@ -1830,7 +1802,7 @@ function RechargeScene:createCardDays(parent, i)
             end
             cell:addChild(chest)
         end
-        cardLabel(cell, string.formatNumberThousands(view.dailyDiamond) .. " KC", 54, 36, 18, CARD_GOLD)
+        cardLabel(cell, string.formatNumberThousands(view.dailyDiamond) .. " KC", 54, 36, 19, cc.c3b(255, 204, 52))
         if done then
             cardLabel(cell, "Đã nhận", 54, 14, 16, CARD_GREEN)
             local tick = cc.Sprite:create("c_47.png")
@@ -1971,11 +1943,12 @@ function RechargeScene:updateLayer()
         self.mVipHead:addChild(badge)
     end
 
-    if self.mVipNameLabel then
+    if self.mVipNameHolder then
         local vipName = self.mCurSelVipLv >= SUPER_VIP_LEVEL and
             ("SVIP " .. (self.mCurSelVipLv - SUPER_VIP_LEVEL + 1)) or
             ("VIP " .. self.mCurSelVipLv)
-        self.mVipNameLabel:setString(vipName)
+        self.mVipNameHolder:removeAllChildren()
+        self.mVipNameHolder:addChild(createFancyText(vipName, "gold", 26, 0))
     end
 
     local text

@@ -128,7 +128,7 @@ export function installHostExtensions(vm) {
     '_rendererScaleX', '_rendererScaleY', '_rendererOpacity',
     '_rotSkewY', '_timeScale', '_inverted', '_eventListeners', 'swallow',
     '_cascadeOpacity', '_charMapFile', '_charMapW', '_charMapH', '_charMapStart', '_attachmentTextures',
-    '_mixes', '_capInsets', '__host_default_camera',
+    '_mixes', '_capInsets', '_textureRect', '__host_default_camera',
     '_drawOps', '_drawRev', 'kind', 'x1', 'y1', 'x2', 'y2', 'w', 'rgb', 'rad', 'pts', 'closed',
     'fc', 'fa', 'bw', 'bc', 'ba', 'ang', 'lineToCenter', 'sx', 'sy', 'solid',
     '_isParticle', '_particleRev', '_particlePlist', '_particlePreset', '_particleTex',
@@ -364,6 +364,17 @@ export function installHostExtensions(vm) {
       if (ciW > 0 && ciH > 0) {
         item.capInsets = { x: ciX, y: ciY, width: ciW, height: ciH };
       }
+    }
+    graphPop();
+    graphRawGet(node, '_textureRect');
+    if (lua.lua_type(L, -1) === lua.LUA_TTABLE) {
+      const trIdx = lua.lua_absindex(L, -1);
+      graphRawGet(trIdx, 'x'); const trX = graphNumber(-1, 0); graphPop();
+      graphRawGet(trIdx, 'y'); const trY = graphNumber(-1, 0); graphPop();
+      graphRawGet(trIdx, 'width'); const trW = graphNumber(-1, 0); graphPop();
+      graphRawGet(trIdx, 'height'); const trH = graphNumber(-1, 0); graphPop();
+      // Xuất cả khi width/height = 0 để renderer ẩn sprite
+      item.textureRect = { x: trX, y: trY, width: trW, height: trH };
     }
     graphPop();
     optionalString(item, 'skelPath', '_skelPath');

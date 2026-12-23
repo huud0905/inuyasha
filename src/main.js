@@ -1,7 +1,7 @@
 // Round 28 renderer patch SHA-256 314eb4c4521ccb4384a351f613a7e4f6b97b9aa9a5cb207c7d57cdfdb5c21e45
 // round25 font renderer and scrolling
 import { LuaVMHost } from './cocos_shim/LuaVMHost.js?v=20261222r798';
-import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261223r805';
+import { installHostExtensions } from './cocos_shim/LuaHostExtensions.js?v=20261223r811';
 import { initFengariWasm } from './cocos_shim/FengariWasmAdapter.js?v=20261222r796';
 import './cocos_shim/CocosCoreShim.js?v=20261210r460';
 import './cocos_shim/CocosUISpineAudioShim.js?v=20261210r460';
@@ -3026,11 +3026,10 @@ function buildPixiNode(node, depth = 0, parentMeta = null, vmHost = null) {
           const cache = (globalThis.__INU_TEX_RECT_CACHE__ ||= new Map());
           let cropped = cache.get(cacheKey);
           if (!cropped || cropped.destroyed || cropped.baseTexture !== bt || cropped.baseTexture?.destroyed) {
-            if (cache.size >= 128) {
+            if (cache.size >= 2048) {
+              // Chỉ xoá mục cũ khỏi map, không huỷ texture đang có thể được sprite dùng
               const oldestKey = cache.keys().next().value;
-              const oldestTex = cache.get(oldestKey);
               cache.delete(oldestKey);
-              try { if (oldestTex && !oldestTex.destroyed) oldestTex.destroy(false); } catch { /* ignore */ }
             }
             cropped = new PIXI.Texture(bt, new PIXI.Rectangle(fx, fy, rw, rh));
             cache.set(cacheKey, cropped);
@@ -4355,7 +4354,7 @@ async function start() {
   director._setupResolutionPolicy = fitCanvas;
   fitCanvas();
 
-  const BUILT_CLIENT_VERSION = 'r810';
+  const BUILT_CLIENT_VERSION = 'r811';
   try {
     const verBadge = document.getElementById('app-version-badge');
     if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;

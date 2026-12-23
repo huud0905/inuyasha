@@ -1005,7 +1005,7 @@ function RankScene:createRankingRow(row, idx)
             text        = tostring(rankNum),
             font        = _FONT_PANGWA,
             size        = 22,
-            color       = cc.c3b(104, 56, 20),
+            color       = cc.c3b(52, 22, 4),
             needOutLine = false,
         })
         rLab:setPosition(cc.p(46, rowH / 2))
@@ -1048,7 +1048,7 @@ function RankScene:createRankingRow(row, idx)
         text        = rawTitle,
         font        = _FONT_PANGWA,
         size        = 22,
-        color       = cc.c3b(74, 36, 12),
+        color       = cc.c3b(34, 12, 2),
         needOutLine = false,
     })
     nameLab:setAnchorPoint(cc.p(0, 0.5))
@@ -1060,7 +1060,7 @@ function RankScene:createRankingRow(row, idx)
         text        = subtitle,
         font        = _FONT_PANGWA,
         size        = 15,
-        color       = cc.c3b(64, 34, 12),
+        color       = cc.c3b(52, 22, 4),
         needOutLine = false,
     })
     subLab:setAnchorPoint(cc.p(0, 0.5))
@@ -1072,7 +1072,7 @@ function RankScene:createRankingRow(row, idx)
         text        = self:formatMetricShort(row),
         font        = _FONT_PANGWA,
         size        = 27,
-        color       = rankNum == 1 and cc.c3b(140, 14, 6) or cc.c3b(74, 32, 6),
+        color       = rankNum == 1 and cc.c3b(118, 0, 0) or cc.c3b(44, 14, 0),
         needOutLine = false,
     })
     metricLab:setAnchorPoint(cc.p(1, 0.5))

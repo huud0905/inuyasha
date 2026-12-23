@@ -66,19 +66,19 @@ function FirstRechargeLayer:baseUI()
         [1] = {
             bg        = "shc_7.jpg",
             title     = "shc_9.png",
-            diamond   = 8888,
+            diamond   = 2000,
             chargeNum = ChargeConfig.items[1].num,
         },
         [2] = {
             bg        = "shc_6.jpg",
             title     = "shc_8.png",
-            diamond   = 22222,
+            diamond   = 4000,
             chargeNum = ChargeConfig.items[2].num
         },
         [3] = {
             bg        = "shc_3.jpg",
             title     = "shc_1.png",
-            diamond   = 66666,
+            diamond   = 12000,
             chargeNum = ChargeConfig.items[3].num
         },
     }
@@ -120,19 +120,19 @@ function FirstRechargeLayer:baseUI()
     -- "文字"
     local text = {
         [1] = {
-            text   = string.format(TR("充值最高可获{E71312}双倍%s"), GetResourceName(ResourcetypeSub.eDiamond)),
+            text   = "",
             pos    = cc.p(middlePos.x + 200, middlePos.y + 170),
             size   = 42,
             color  = ColorList.ccGold,
             anchor = cc.p(0.5, 0.5)
         },
         [2] = {
-            text  = string.format(TR("充值达到 %s 元即可获得价值"), 8888),
+            text  = "",
             pos   = cc.p(middlePos.x + 200, middlePos.y + 120),
             color = cc.c3b(0xF5, 0xC5, 0x35),
         },
         [3] = {
-            text   = string.format("8888%s", GetResourceName(ResourcetypeSub.eDiamond)),
+            text   = "",
             pos    = cc.p(middlePos.x + 188, middlePos.y + 70),
             color  = ColorList.ccPurple,
             anchor = cc.p(1, 0.5),
@@ -237,7 +237,9 @@ function FirstRechargeLayer:setUI(model, uiInfo, rechargeInfo, chargeStatus)
         local formatted = tostring(tempCount):reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", "")
         self.mLabels[2]:setString(string.format("Nạp thêm %sđ nữa để nhận quà", formatted))
     end
-    self.mLabels[3]:setString(string.format("%s%s", uiInfo.diamond, GetResourceName(ResourcetypeSub.eDiamond)))
+    local diamondText = string.formatNumberThousands(uiInfo.diamond) .. " " .. GetResourceName(ResourcetypeSub.eDiamond)
+    self.mLabels[1]:setString("Tối đa có thể nhận {E71312}" .. diamondText)
+    self.mLabels[3]:setString(diamondText)
 
     -- title
     self.mImages[1]:setTexture(shareTextureCache:addImage(uiInfo.title))
