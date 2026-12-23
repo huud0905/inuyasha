@@ -2606,6 +2606,24 @@ export function setPlayerVipAdmin(conn, payload = {}) {
   };
 }
 
+export function clearPlayerIntroAdmin(conn, payload = {}) {
+  const pid = String(payload.player_id || payload.playerId || "").trim();
+  if (!pid) throw new Error("Thiếu player_id!");
+  if (mp.isBotPlayerId(pid)) throw new Error("Bot hệ thống không có giới thiệu!");
+  const pRow = mp.getPlayerRow(conn, pid);
+  if (!pRow) throw new Error("Không tìm thấy người chơi!");
+  const state = mp.loadSharedState(conn, pid, "profile", () => null);
+  const before = typeof state?.Intro === "string" ? state.Intro : "";
+  if (before === "") throw new Error("Người chơi này đang dùng giới thiệu mặc định, không có gì để xoá!");
+  mp.saveSharedState(conn, pid, "profile", { ...state, Intro: "" });
+  return {
+    ok: true,
+    player_id: pid,
+    player_name: String(pRow.player_name || pid),
+    introBefore: before,
+  };
+}
+
 export function revokePlayerItemsAdmin(conn, payload = {}) {
   const pid = String(payload.player_id || payload.playerId || "").trim();
   if (!pid) {
@@ -3603,6 +3621,7 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     active_sessions: mp.safeInt(sessCntRow?.cnt ?? sessCntRow?.[0], 0),
     sibling_characters: siblings,
     guild_name: guildName,
+    intro: String(mp.loadSharedState(conn, pid, "profile", () => null)?.Intro || ""),
     lv: mp.safeInt(pRow.lv, 1),
     vip: mp.safeInt(pRow.vip, 0),
     vip_exp: vipProgressVnd(featMap.player_charge_events, pRow.vip),

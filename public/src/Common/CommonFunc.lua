@@ -19,6 +19,311 @@ INVALID_NUMBER = -2147483648
 -- 超级SVIP等级
 SUPER_VIP_LEVEL = 11   -- Vip11 == SVip1
 
+-- Huy hiệu VIP: vipb_N.png (cao 128) và vipc_N.png (cao 36, dùng trong chữ chat); N = 1..25, số cấp vẽ sẵn trong hình
+local VIP_BADGE_MAX = 25
+local VIP_BADGE_PIC_H = 128
+
+local function normalizeVipBadgeLevel(vip)
+    local n = math.floor(tonumber(vip) or 0)
+    n = math.min(n, VIP_BADGE_MAX)
+    if n < 1 then
+        return 0
+    end
+    return n
+end
+
+function createVipBadge(vip, height)
+    local n = normalizeVipBadgeLevel(vip)
+    if n == 0 then
+        return nil
+    end
+
+    local sprite = ui.newSprite(string.format("vipb_%d.png", n))
+    if sprite == nil then
+        return nil
+    end
+
+    local scale = (height or 32) / VIP_BADGE_PIC_H
+    sprite:setScale(scale)
+    sprite.mBadgeWidth = (tonumber(sprite:getContentSize().width) or VIP_BADGE_PIC_H) * scale
+    return sprite
+end
+
+-- Huy hiệu VIP có ánh sáng, chỉ dùng ở chỗ lớn. Bậc 0: VIP 5-10, bậc 1-3: SVIP 1-5, 6-10, 11-15; càng cao càng rực.
+function createVipEmblem(vip, height)
+    local h = height or 32
+    local badge = createVipBadge(vip, h)
+    if not badge then
+        return nil
+    end
+
+    local node = cc.Node:create()
+    node.mBadgeWidth = badge.mBadgeWidth
+    node:addChild(badge, 5)
+
+    local n = normalizeVipBadgeLevel(vip)
+    if n < 5 then
+        return node
+    end
+
+    local tier = n >= SUPER_VIP_LEVEL and 1 or 0
+    if n >= 21 then
+        tier = 3
+    elseif n >= 16 then
+        tier = 2
+    end
+
+    local mainColor = cc.c3b(255, 196, 70)
+    if tier == 0 and n >= 6 then
+        mainColor = cc.c3b(110, 180, 255)
+    elseif tier == 2 then
+        mainColor = cc.c3b(190, 130, 255)
+    elseif tier == 3 then
+        mainColor = cc.c3b(255, 120, 30)
+    end
+
+    local starColor = cc.c3b(255, 240, 170)
+    if tier == 2 then
+        starColor = cc.c3b(235, 220, 255)
+    end
+
+    local function light(pic, size, color, z, opacity)
+        local s = ui.newSprite(pic)
+        if not s then
+            return nil
+        end
+        local w = tonumber(s:getContentSize().width) or 1
+        if w > 0 then
+            s:setScale(size / w)
+        end
+        s:setColor(color)
+        s:setOpacity(opacity)
+        s:setBlendFunc(0x302, 0x1)
+        node:addChild(s, z)
+        return s
+    end
+
+    -- Quầng sáng thở
+    local glowSize = h * (tier == 3 and 2.7 or 2.1)
+    local glow = light("vip_glow.png", glowSize, mainColor, 1, tier == 0 and 110 or 200)
+    if glow then
+        glow:runAction(cc.RepeatForever:create(cc.Sequence:create(
+            cc.FadeTo:create(1.1, tier == 0 and 200 or 255),
+            cc.FadeTo:create(1.1, tier == 0 and 80 or 160)
+        )))
+    end
+
+    -- Bậc 2: một lớp tia sáng xoay chậm
+    if tier == 2 then
+        local ray = light("vip_rays.png", h * 2.3, mainColor, 2, 210)
+        if ray then
+            ray:runAction(cc.RepeatForever:create(cc.RotateBy:create(16, 360)))
+        end
+    end
+
+    -- Bậc 3: hai lớp tia sáng xoay ngược nhau, huy hiệu phập phồng nhẹ
+    if tier == 3 then
+        local ray1 = light("vip_rays.png", h * 2.6, mainColor, 2, 255)
+        if ray1 then
+            ray1:runAction(cc.RepeatForever:create(cc.RotateBy:create(14, 360)))
+        end
+
+        local ray2 = light("vip_rays.png", h * 2.0, starColor, 3, 190)
+        if ray2 then
+            ray2:runAction(cc.RepeatForever:create(cc.RotateBy:create(10, -360)))
+        end
+
+        local base = badge:getScale()
+        badge:runAction(cc.RepeatForever:create(cc.Sequence:create(
+            cc.ScaleTo:create(0.9, base * 1.05),
+            cc.ScaleTo:create(0.9, base)
+        )))
+    end
+
+    -- Đốm sao lấp lánh
+    local starPos = {
+        {-0.52, 0.34},
+        {0.55, 0.40},
+        {0.60, -0.22},
+        {-0.58, -0.28},
+        {0.05, 0.60},
+        {0.0, -0.55}
+    }
+    local starCount = ({[0] = 0, 2, 4, 6})[tier]
+    for k = 1, starCount do
+        local pos = starPos[k]
+        local star = light("vip_star.png", h * 0.34, starColor, 6, 0)
+        if star then
+            star:setPosition(cc.p(pos[1] * h, pos[2] * h))
+            star:runAction(cc.Sequence:create(
+                cc.DelayTime:create(k * 0.35),
+                cc.CallFunc:create(function()
+                    star:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                        cc.FadeTo:create(0.3, 255),
+                        cc.FadeTo:create(0.45, 0),
+                        cc.DelayTime:create(1.4)
+                    )))
+                end)
+            ))
+        end
+    end
+
+    -- Bậc 3: tàn lửa bay lên
+    if tier == 3 then
+        local emberX = {-0.45, -0.2, 0.05, 0.28, 0.5}
+        for k = 1, 5 do
+            local ember = light("vip_glow.png", h * 0.16, mainColor, 4, 0)
+            if ember then
+                local dx = h * 0.06 * (k % 2 == 0 and 1 or -1)
+                local dy = h * 1.0
+                ember:setPosition(cc.p(emberX[k] * h, -0.35 * h))
+                ember:runAction(cc.Sequence:create(
+                    cc.DelayTime:create(k * 0.4),
+                    cc.CallFunc:create(function()
+                        ember:runAction(cc.RepeatForever:create(cc.Sequence:create(
+                            cc.Spawn:create(
+                                cc.MoveBy:create(1.5, cc.p(dx, dy)),
+                                cc.Sequence:create(
+                                    cc.FadeTo:create(0.35, 240),
+                                    cc.FadeTo:create(1.15, 0)
+                                )
+                            ),
+                            cc.MoveBy:create(0.02, cc.p(-dx, -dy)),
+                            cc.DelayTime:create(0.3)
+                        )))
+                    end)
+                ))
+            end
+        end
+    end
+
+    return node
+end
+
+function vipBadgeTag(vip)
+    local n = normalizeVipBadgeLevel(vip)
+    if n == 0 then
+        return ""
+    end
+    return string.format("{vipc_%d.png}", n)
+end
+
+-- Tách văn bản theo ký tự hiển thị.
+local function splitTextUnits(text)
+    local units = {}
+    local i = 1
+    local previousCodePoint = nil
+
+    while i <= #text do
+        local first = string.byte(text, i)
+        local length = nil
+        local codePoint = nil
+
+        if first < 128 then
+            length = 1
+            codePoint = first
+        elseif first >= 194 and first <= 223 then
+            length = 2
+        elseif first >= 224 and first <= 239 then
+            length = 3
+        elseif first >= 240 and first <= 244 then
+            length = 4
+        end
+
+        local valid = length ~= nil and i + length - 1 <= #text
+        if valid and length > 1 then
+            local second = string.byte(text, i + 1)
+            if second < 128 or second > 191 then
+                valid = false
+            else
+                codePoint = first % (2 ^ (7 - length)) * (2 ^ 6) + second - 128
+                local j = 3
+                while j <= length do
+                    local byte = string.byte(text, i + j - 1)
+                    if byte < 128 or byte > 191 then
+                        valid = false
+                        break
+                    end
+                    codePoint = codePoint * 64 + byte - 128
+                    j = j + 1
+                end
+            end
+        end
+
+        if valid then
+            local unit = string.sub(text, i, i + length - 1)
+            local joins = previousCodePoint == 8205
+                or codePoint == 8205
+                or (codePoint >= 768 and codePoint <= 879)
+                or (codePoint >= 6832 and codePoint <= 6911)
+                or (codePoint >= 8400 and codePoint <= 8447)
+                or (codePoint >= 65024 and codePoint <= 65039)
+                or (codePoint >= 127995 and codePoint <= 127999)
+
+            if #units > 0 and joins then
+                units[#units] = units[#units] .. unit
+            else
+                units[#units + 1] = unit
+            end
+            previousCodePoint = codePoint
+            i = i + length
+        else
+            previousCodePoint = nil
+            i = i + 1
+        end
+    end
+
+    return units
+end
+
+-- Cắt theo số ký tự hiển thị.
+function cutTextUnits(text, maxUnits)
+    text = tostring(text or "")
+    local units = splitTextUnits(text)
+    if #units <= maxUnits then
+        return text
+    end
+
+    local result = table.concat(units, "", 1, maxUnits)
+    return string.gsub(result, " +$", "") .. "..."
+end
+
+-- Thu gọn nhãn để vừa chiều rộng.
+function fitLabelText(label, text, maxWidth)
+    text = tostring(text or "")
+    label:setString(text)
+    local function width()
+        return tonumber(label:getContentSize().width) or 0
+    end
+    if width() <= maxWidth then
+        return text
+    end
+
+    local units = splitTextUnits(text)
+    if #units < 2 then
+        return text
+    end
+
+    local low = 1
+    local high = #units - 1
+    local best = 1
+    while low <= high do
+        local middle = math.floor((low + high) / 2)
+        local candidate = string.gsub(table.concat(units, "", 1, middle), " +$", "") .. "..."
+        label:setString(candidate)
+        if width() <= maxWidth then
+            best = middle
+            low = middle + 1
+        else
+            high = middle - 1
+        end
+    end
+
+    local result = string.gsub(table.concat(units, "", 1, best), " +$", "") .. "..."
+    label:setString(result)
+    return result
+end
+
 
 -- null table value
 NULL = setmetatable({}, {

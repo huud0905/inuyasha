@@ -10,7 +10,7 @@ require("Config.GoodsModel")
 require("Config.VipBuyLimitModel")
 local control = require("Common.Ctrl")
 
-local USER_VIEW_VIP_GIFT_COUNT = 20
+local USER_VIEW_VIP_GIFT_COUNT = 25
 local scheduler = cc.Director:getInstance():getScheduler()
 local BatchRecruitLayer = require("Store.BatchRecruitLayer")
 local CardNode = require("Common.CardNode")
@@ -466,6 +466,12 @@ function StoreScene:createGiftPreviewList(goodsModelId, listSize)
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
         tempLabel:setPosition(cc.p(45, tempCellSize.height / 2))
         lvItem:addChild(tempLabel)
+        -- Tên dài thì thu nhỏ cho vừa, không để mất số lượng
+        local maxWidth = tempCellSize.width - tempLabel:getPositionX() - 4
+        local labelWidth = tempLabel:getContentSize().width
+        if labelWidth > maxWidth and maxWidth > 0 then
+            tempLabel:setScale(maxWidth / labelWidth)
+        end
     end
 
     return tempListView
@@ -769,7 +775,7 @@ function StoreScene:showVipGifFilter(vipGiftList)
     for i = 1, table.maxn(vipGiftList) do
         local item = vipGiftList[i]
         item.Lv = getVipGiftLv(item.GoodsModelId)
-        if item.Lv <= (vipLv + USER_VIEW_VIP_GIFT_COUNT) then
+        if item.Lv and GoodsModel.items[item.GoodsModelId] and item.Lv <= (vipLv + USER_VIEW_VIP_GIFT_COUNT) then
             if item.Num == 0 then
                 table.insert(viewVipGiftList, item)
             end
@@ -825,7 +831,8 @@ end
 --- 请求VIP礼包列表
 function StoreScene:requestVipGiftList()
     LoadingWait:begin(self)
-    HttpRequest("ShopGift", "ShopGiftList",{}, handler(self, self.responseVipGiftList))
+    -- 25: bản này đọc được gói quà tới SVIP 15 (VIP 25)
+    HttpRequest("ShopGift", "ShopGiftList",{25}, handler(self, self.responseVipGiftList))
 end
 function StoreScene:responseVipGiftList(response)
     LoadingWait:ends()

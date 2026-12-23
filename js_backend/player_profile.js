@@ -8,9 +8,38 @@ const FEATURE = "profile";
 const MAX_FIGHTS = 20;
 const TITLE_TTL = 300;
 const MAX_LIKES_PER_DAY = 30;
+const DEFAULT_INTRO = "InuYasha là số 1";
+const INTRO_MAX = 60;
+const INTRO_COOLDOWN = 5;
 const dayKey = () => Math.floor((nowTs() + 7 * 3600) / 86400);
 
-const defaultProfile = () => ({ FavHeroModelId: 0, Fights: [], LikeDay: 0, LikedIds: [] });
+const defaultProfile = () => ({ FavHeroModelId: 0, Fights: [], LikeDay: 0, LikedIds: [], Intro: "", IntroTs: 0 });
+
+function cleanIntro(raw) {
+  return String(raw ?? "")
+    .slice(0, 1000)
+    .normalize("NFC")
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
+    .replace(/[\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{M}{}<>]/gu, "")
+    .replace(/[^\u0000-\uFFFF]/gu, "")
+    .replace(/[\s\p{Zs}]+/gu, " ")
+    .trim();
+}
+
+function introBlocked(text) {
+  const lower = text.normalize("NFC").toLowerCase();
+  if (/(?:https?:|www\.|t\.me|\b[\p{L}\p{N}]+\.(?:com|net|vn|org|info|xyz|top|club|io|me|tk|gg|online|shop|site)\b)/iu.test(lower)) return true;
+  if (/\b(?:zalo|telegram)\b/iu.test(lower)) return true;
+  if (/(?<!\d)(?:\d[\s.-]*){9,}(?!\d)/u.test(text)) return true;
+
+  const words = lower.replace(/[^\p{L}\p{N}\s]/gu, "");
+  const swearWords = ["địt", "đụ", "đĩ", "lồn", "cặc", "buồi", "đéo", "đm", "đmm", "đcm", "dcm", "dmm", "vcl", "vkl", "clgt", "ditme", "dit me", "óc chó", "fuck", "bitch"];
+  return swearWords.some(word => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/ /g, "\\s+")}(?![\\p{L}\\p{N}])`, "u").test(words));
+}
+
+function introOf(profile) {
+  return profile.Intro || DEFAULT_INTRO;
+}
 
 const FIGHT_MODES = {
   "pvp.pvpfightsync": ["pvp", "Quyết Đấu"],
@@ -34,6 +63,8 @@ function loadProfile(conn, playerId) {
   const state = load_feature_state(conn, playerId, FEATURE, defaultProfile);
   if (!Array.isArray(state.Fights)) state.Fights = [];
   state.FavHeroModelId = Number(state.FavHeroModelId) || 0;
+  state.Intro = typeof state.Intro === "string" ? state.Intro : "";
+  state.IntroTs = typeof state.IntroTs === "number" ? state.IntroTs : 0;
   state.LikeDay = Number(state.LikeDay) || 0;
   if (!Array.isArray(state.LikedIds)) {
     state.LikedIds = [];
@@ -130,7 +161,7 @@ export function record_profile_fight(conn, playerId, key, value) {
     Id: id,
     Mode: mode[1],
     Win: win ? 1 : 0,
-    Foe: String(name).slice(0, 40),
+    Foe: [...String(name)].slice(0, 40).join(""),
     FoeLv: Number(row?.lv ?? lf.targetLv) || 0,
     FoeFap: Number(row?.fap ?? lf.targetFap) || 0,
     Ts: Number(lf.ts) || nowTs()
@@ -201,6 +232,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
 
     return ok({
       FavHeroModelId: profile.FavHeroModelId,
+      Intro: introOf(profile),
       Fights: profile.Fights,
       WinCount: winCount,
       Titles: titles,
@@ -243,6 +275,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
         Team: team
       },
       FavHeroModelId: targetProfile.FavHeroModelId,
+      Intro: introOf(targetProfile),
       Titles: getTitles(conn, target, ctx),
       Ranks: getArenaRanks(conn, target, ctx),
       PraiseNum: Number(praises?.[target]) || 0,
@@ -282,6 +315,24 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     titleCache.delete(target);
 
     return ok({ PraiseNum: praises[target], Liked: 1 });
+  }
+
+  if (key === "profile.setintro") {
+    const text = cleanIntro(args?.[0]);
+    if ([...text].length > INTRO_MAX) return err(`Giới thiệu tối đa ${INTRO_MAX} ký tự`);
+    if (introBlocked(text)) return err("Giới thiệu không được có từ tục, số điện thoại hoặc link");
+
+    const profile = loadProfile(conn, playerId);
+    const ts = nowTs();
+    if (ts - profile.IntroTs >= 0 && ts - profile.IntroTs < INTRO_COOLDOWN) {
+      return err("Bạn sửa hơi nhanh, thử lại sau vài giây");
+    }
+
+    profile.Intro = text === DEFAULT_INTRO ? "" : text;
+    profile.IntroTs = ts;
+    save_feature_state(conn, playerId, FEATURE, profile);
+
+    return ok({ Intro: introOf(profile) });
   }
 
   if (key === "profile.setfavhero") {

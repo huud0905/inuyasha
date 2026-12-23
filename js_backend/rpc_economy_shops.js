@@ -1550,9 +1550,9 @@ function handleShop(conn, player_id, key, data, ctx) {
             return ok(state.map((row) => ({ ...row, MaxNum: -1 })));
         }
         if (isGift) {
-            // App cũ chưa biết các túi SVIP 11 trở lên (mở cửa hàng sẽ lỗi), nên chỉ gửi cho người từ VIP 20.
+            // App cũ chưa biết các túi SVIP 11 trở lên (mở cửa hàng sẽ lỗi), nên chỉ gửi cho người từ VIP 20. Bản mới gửi kèm 25 = đọc được gói tới SVIP 15.
             const vipRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
-            if (integer(vipRow?.vip ?? vipRow?.[0], 0) < 20) {
+            if (integer(vipRow?.vip ?? vipRow?.[0], 0) < 20 && integer(data?.[0], 0) < 25) {
                 return ok(state.filter((row) => integer(get(row, "GoodsModelId", 0)) < 16010121));
             }
         }

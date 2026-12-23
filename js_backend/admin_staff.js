@@ -40,7 +40,7 @@ const TAB_ROUTES = {
     ["POST", "chat/mute"], ["POST", "chat/unmute"]],
   modules: [["*", "modules"]],
   players: [["GET", "players"], ["GET", "player/summary"], ["POST", "player/reset-password"], ["POST", "player/change-email"],
-    ["POST", "player/update"], ["POST", "player/vip"], ["POST", "player/ban"], ["POST", "player/delete"], ["POST", "player/delete-batch"],
+    ["POST", "player/update"], ["POST", "player/vip"], ["POST", "player/ban"], ["POST", "player/clear-intro"], ["POST", "player/delete"], ["POST", "player/delete-batch"],
     ["GET", "accounts/keys"], ["POST", "accounts/sync-keys"], ["GET", "catalog"]],
   "guilds-rank": [["GET", "guilds"], ["POST", "guild/rename"], ["POST", "guild/disband"], ["GET", "rankings"], ["POST", "rankings/reward"],
     ["*", "events/toprank"], ["GET", "catalog"]],

@@ -667,6 +667,15 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         "2": { CardId: 2, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 },
       };
     }
+    const cardPrices = new Map(
+      (vietqr.getPublicPaymentConfig(conn)?.products?.cards || []).map((p) => [Number(p.CardId), Number(p.PriceVnd) || 0])
+    );
+    const dailyRewardRows = rewardTable(conn, "card.daily", { _reward_entry });
+    const weeklyRewardRows = rewardTable(conn, "card.weekly", { _reward_entry });
+    const rewardString = (rows, cid) =>
+      (rows?.[cid] || [])
+        .map((entry) => `${entry.ResourceTypeSub},${entry.ModelId},${entry.Num}`)
+        .join("||");
     const buildCardList = () =>
       [1, 2].map((cid) => {
         const c = state.Cards[String(cid)] || { CardId: cid, ExpireTime: 0, BuyClaimed: false, DailyDay: -1, WeeklyWeek: -1, ContinuousDays: 0 };
@@ -679,6 +688,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           CanDrawTodayReward: active && dailyDay(c) < today,
           CanDrawWeekReward: active && canDrawWeekly(c),
           ContinuousReceiveDays: streakDays(c),
+          PriceVnd: cardPrices.get(cid) || 0,
+          BuyDiamond: _CARD_MODELS[cid].BuyDiamond,
+          ContinueDays: _CARD_MODELS[cid].ContinueDays,
+          DailyReward: rewardString(dailyRewardRows, cid),
+          WeekReward: rewardString(weeklyRewardRows, cid),
         };
       });
 

@@ -4078,6 +4078,55 @@ function HomeScene:createPlayerInfo()
         diamondLabel:setString(NumberToBigUnit(player.Diamond))
     end, {EventsName.eDiamond})
 
+    -- Bấm kim cương hoặc huy hiệu VIP để mở trang Nạp tương ứng
+    local function cardGiftReady()
+        return NetworkResData:getRedDotInfoById(ModuleSub.eMonthCard30) == 1
+            or NetworkResData:getRedDotInfoById(ModuleSub.eMonthCard50) == 1
+    end
+
+    local function openVipCenter(moduleSub)
+        game.replaceScene(require("Store.RechargeScene").new(nil, moduleSub), "CCTransitionShrinkGrow", 0.2)
+    end
+
+    if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) or NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) then
+        local diamondButton = ui.newButton({
+            normalImage = "null.png",
+            size = cc.size(118, 30),
+            clickAction = function()
+                openVipCenter(cardGiftReady() and ModuleSub.eMonthCard or nil)
+            end,
+        })
+        diamondButton:setPosition(cc.p(tempBgSize.width * 0.45, diamondPosY))
+        tempBgSprite:addChild(diamondButton, 5)
+
+        local plusSprite = cc.Sprite:create("dwdh_20.png")
+        plusSprite:setScale(0.5)
+        plusSprite:setPosition(cc.p(tempBgSize.width * 0.6, diamondPosY))
+        tempBgSprite:addChild(plusSprite, 4)
+
+        local cardDot = ui.createBubble({needFlash = false})
+        cardDot:setScale(0.7)
+        cardDot:setPosition(cc.p(tempBgSize.width * 0.6 + 12, diamondPosY + 10))
+        tempBgSprite:addChild(cardDot, 6)
+        cardDot:setVisible(cardGiftReady())
+        Notification:registerAutoObserver(cardDot, function()
+            cardDot:setVisible(cardGiftReady())
+        end, {
+            EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard30),
+            EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard50),
+        })
+
+        local vipButton = ui.newButton({
+            normalImage = "null.png",
+            size = cc.size(80, 28),
+            clickAction = function()
+                openVipCenter(ModuleSub.eVIP)
+            end,
+        })
+        vipButton:setPosition(cc.p(45, tempBgSize.height - 14))
+        tempBgSprite:addChild(vipButton, 5)
+    end
+
     -- 金币
     local goldLabel = ui.newLabel({
         text        = NumberToBigUnit(player.Gold),

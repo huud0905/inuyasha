@@ -1174,6 +1174,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         "lv_plan",
         "trial_diamonds",
         "login_tracker",
+        "event_card",
         "player_charge",
         "success_target",
         "v600_timed_buf",
@@ -1370,6 +1371,23 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       const vipState = getFeatState("vip_welfare");
       const vipTodayVn = Math.floor((nowSec + 7 * 3600) / 86400);
       red["2704"] = vipState && Number(vipState.LastDay ?? -1) === vipTodayVn ? 0 : 1;
+
+      // Thẻ tháng: quà ngày chưa nhận hoặc rương tuần có thể nhận
+      const cardState = getFeatState("event_card");
+      const today = vipTodayVn;
+      const thisWeek = Math.floor((today + 3) / 7);
+      const dailyDay = (c) => Number(c.DailyVnDay ?? Number(c.DailyDay ?? -2) + 1);
+      const weeklyWeek = (c) => Number(c.WeeklyVnWeek ?? Number(c.WeeklyWeek ?? -2) + 1);
+      const streakDays = (c) => (dailyDay(c) < today - 1 ? 0 : Number(c.ContinuousDays ?? 0));
+      const canDrawWeekly = (c) =>
+        streakDays(c) >= 6 &&
+        (c.WeeklyVnDay != null ? true : weeklyWeek(c) < thisWeek);
+      for (const cid of [1, 2]) {
+        const card = cardState?.Cards?.[String(cid)];
+        const active = Number(card?.ExpireTime ?? 0) > nowSec;
+        const canDraw = active && (dailyDay(card || {}) < today || canDrawWeekly(card || {}));
+        red[String(6600 + cid)] = canDraw ? 1 : 0;
+      }
 
       // 3. Quỹ Đầu Tư (2703): VIP >= 11 (hoặc đã mở) & có mốc cấp chưa nhận
       const lvPlanState = getFeatState("lv_plan");

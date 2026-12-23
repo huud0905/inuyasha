@@ -58,7 +58,18 @@ local function viewStretch()
 end
 
 local function newCard(parent, x, y, w, h)
-    local card = sizedSprite("yl_28.png", cc.size(w, h))
+    -- Ảnh thẻ có góc trang trí 60 px.
+    local card = ui.newScale9Sprite("card_info.png")
+    if type(card.setCapInsets) == "function" then
+        card:setCapInsets(cc.rect(60, 60, 60, 60))
+    end
+    local target = cc.size(w / 0.36, h / 0.36)
+    if card.setPreferredSize then
+        card:setPreferredSize(target)
+    elseif card.setContentSize then
+        card:setContentSize(target)
+    end
+    card:setScale(0.36)
     card:setPosition(x, y)
     card:setOpacity(225)
     if parent then
@@ -66,6 +77,9 @@ local function newCard(parent, x, y, w, h)
     end
     return card
 end
+
+local DEFAULT_INTRO = "InuYasha là số 1"
+local INTRO_MAX = 60
 
 local function newText(parent, text, x, y, size, color, bold)
     local fontName = bold and _FONT_PANGWA or _FONT_DEFAULT
@@ -117,6 +131,18 @@ function RoleInforLayer:getShownPlayer()
 end
 
 function RoleInforLayer:createShowcase()
+    local bg = cc.Sprite:create("profile_bg.jpg")
+    if bg then
+        bg:setScale(1136 / 1704)
+        bg:setPosition(568, 320)
+        self.mBgSprite:addChild(bg, 0)
+    end
+
+    -- Làm tối nền cho nội dung nổi lên.
+    local dim = cc.LayerColor:create(cc.c4b(6, 8, 30, 60), 1136, 640)
+    dim:setPosition(0, 0)
+    self.mBgSprite:addChild(dim, 0)
+
     self.mShow = cc.Node:create()
     self.mBgSprite:addChild(self.mShow, 1)
 
@@ -151,6 +177,10 @@ function RoleInforLayer:createShowcase()
     self.mCrestHolder:setScaleX(fit)
     glow:setScaleX(fit)
 
+    local crestStrip = sizedSprite("dwdh_19.png", cc.size(230, 32))
+    crestStrip:setPosition(440, 512)
+    self.mShow:addChild(crestStrip)
+
     self.mCrestSub = ui.newLabel({
         text = "",
         font = _FONT_PANGWA,
@@ -161,6 +191,10 @@ function RoleInforLayer:createShowcase()
     self.mCrestSub:setAnchorPoint(cc.p(0.5, 0.5))
     self.mCrestSub:setPosition(440, 512)
     self.mShow:addChild(self.mCrestSub)
+
+    local statStrip = sizedSprite("dwdh_19.png", cc.size(360, 66))
+    statStrip:setPosition(440, 64)
+    self.mShow:addChild(statStrip)
 
     self.mStat1 = ui.newLabel({
         text = "",
@@ -184,7 +218,39 @@ function RoleInforLayer:createShowcase()
     self.mFavLab:setPosition(440, 48)
     self.mShow:addChild(self.mFavLab)
 
+    self:createIntroCard()
     self:refreshShowcase()
+end
+
+function RoleInforLayer:createIntroCard()
+    newCard(self.mShow, 122, 110, 200, 150)
+    newText(self.mShow, "GIỚI THIỆU", 38, 164, 17, cc.c3b(255, 222, 110), true)
+
+    self.mIntroLab = ui.newLabel({
+        text = "",
+        font = _FONT_DEFAULT,
+        size = 17,
+        color = cc.c3b(240, 240, 250),
+        dimensions = cc.size(170, 0),
+        noAutoFormat = true,
+    })
+    self.mIntroLab:setAnchorPoint(cc.p(0, 1))
+    self.mIntroLab:setPosition(38, 144)
+    self.mShow:addChild(self.mIntroLab)
+
+    if not self.mViewId then
+        local editButton = ui.newButton({
+            normalImage = "c_8.png",
+            text = "Sửa",
+            clickAction = function()
+                if tolua.isnull(self) then return end
+                self:openIntroEdit()
+            end,
+        })
+        editButton:setScale(0.62)
+        editButton:setPosition(cc.p(181, 163))
+        self.mShow:addChild(editButton)
+    end
 end
 
 function RoleInforLayer:refreshShowcase()
@@ -230,7 +296,7 @@ function RoleInforLayer:refreshShowcase()
 
     local subText = ""
     if best and best.Name then
-        subText = "Bảng " .. tostring(best.Name) .. " • " .. serverNameStr
+        subText = "Bảng " .. tostring(best.Name) .. " | " .. serverNameStr
     end
     if self.mCrestSub then
         self.mCrestSub:setString(subText)
@@ -261,6 +327,10 @@ function RoleInforLayer:refreshShowcase()
     if self.mFavLab then
         local favStr = favId > 0 and ("Tướng yêu thích: " .. heroName) or "Chưa chọn tướng yêu thích"
         self.mFavLab:setString(favStr)
+    end
+
+    if self.mIntroLab then
+        self.mIntroLab:setString(self.mProfile == nil and "" or tostring(self.mProfile.Intro or DEFAULT_INTRO))
     end
 end
 
@@ -354,13 +424,27 @@ function RoleInforLayer:buildInfoTab(node)
     node:addChild(headNode)
 
     local playerName = tostring(p.PlayerName or "")
-    newText(node, playerName, 792, 538, 25, cc.c3b(255, 222, 110), true)
+    local nameLab = newText(node, playerName, 792, 538, 25, cc.c3b(255, 222, 110), true)
+    fitLabelText(nameLab, playerName, 212)
 
     local Lv = tonumber(p.Lv) or 1
-    local vip = tonumber(p.Vip) or 0
-    local vipStr = vip >= SUPER_VIP_LEVEL and string.format("SVIP %d", vip - SUPER_VIP_LEVEL + 1) or string.format("VIP %d", vip)
-    local lvVipText = string.format("Cấp %d  •  %s", Lv, vipStr)
-    newText(node, lvVipText, 792, 510, 19, cc.c3b(150, 200, 255), false)
+    local lvLab = newText(node, string.format("Cấp %d", Lv), 792, 510, 19, cc.c3b(150, 200, 255), false)
+    local badge = createVipEmblem(p.Vip, 48)
+    if badge then
+        local textW = math.max(nameLab:getContentSize().width, lvLab:getContentSize().width)
+        local x = 792 + textW + 12 + badge.mBadgeWidth / 2
+        if x + badge.mBadgeWidth / 2 > 1008 then
+            badge = createVipEmblem(p.Vip, 34)
+            if badge then
+                badge:setPosition(cc.p(792 + lvLab:getContentSize().width + 12 + badge.mBadgeWidth / 2, 511))
+            end
+        else
+            badge:setPosition(cc.p(x, 524))
+        end
+        if badge then
+            node:addChild(badge)
+        end
+    end
 
     local guildName = tostring(p.GuildName or "Chưa vào")
     if guildName == "" then guildName = "Chưa vào" end
@@ -461,8 +545,8 @@ function RoleInforLayer:buildInfoTab(node)
     else
         local rankEntries = {
             {name = "Liên Server", data = ranks.Inter, type = "inter"},
-            {name = "Quyết Đấu", data = ranks.Pvp, type = "other"},
-            {name = "Võ Đấu", data = ranks.Gddh, type = "other"},
+            {name = "Quyết Đấu", data = ranks.Pvp, type = "other", icon = "icon_duel.png"},
+            {name = "Võ Đấu", data = ranks.Gddh, type = "other", icon = "icon_martial.png"},
         }
         for k = 1, 3 do
             local info = rankEntries[k]
@@ -484,7 +568,7 @@ function RoleInforLayer:buildInfoTab(node)
                 local danImg = string.format("kfpw_%d.png", dan)
                 local danSpr = cc.Sprite:create(danImg)
                 if danSpr then
-                    local s = 58 / danSpr:getContentSize().height
+                    local s = 88 / danSpr:getContentSize().height
                     danSpr:setScale(s)
                     danSpr:setPosition(cc.p(tx, 396))
                     node:addChild(danSpr)
@@ -493,10 +577,10 @@ function RoleInforLayer:buildInfoTab(node)
                     end
                 end
             else
-                local rankImg = (rankNum == 1) and "syzb_18.png" or "syzb_19.png"
+                local rankImg = info.icon
                 local rankSpr = cc.Sprite:create(rankImg)
                 if rankSpr then
-                    rankSpr:setScale(0.6)
+                    rankSpr:setScale(54 / rankSpr:getContentSize().height)
                     rankSpr:setPosition(cc.p(tx, 396))
                     node:addChild(rankSpr)
                     if not played then
@@ -525,9 +609,9 @@ function RoleInforLayer:buildInfoTab(node)
 
             if info.type == "inter" and entryData and entryData.TierName and played then
                 mainTitleText = entryData.TierName
-                mainTitleSize = 15
+                mainTitleSize = 17
                 if rankNum > 0 then
-                    subNameText = info.name .. " • " .. rankTextStr
+                    subNameText = info.name .. " | " .. rankTextStr
                 end
             end
 
@@ -539,19 +623,17 @@ function RoleInforLayer:buildInfoTab(node)
         end
     end
 
-    local darkCard3 = newCard(node, 896, 238, 440, 144)
+    local darkCard3 = newCard(node, 896, self.mViewId and 268 or 238, 440, self.mViewId and 84 or 144)
     darkCard3:setOpacity(225)
 
     local serverName = tostring((NetworkResData:getServerInfo(true) or {}).ServerName or "")
-    newText(node, "{96C8FF}Máy chủ: {F0F0FA}" .. serverName, 694, 292, 17, cc.c3b(240, 240, 250), false)
+    newText(node, "{96C8FF}Máy chủ: {F0F0FA}" .. serverName, 702, 292, 17, cc.c3b(240, 240, 250), false)
 
     if self.mViewId then
-        newText(node, "{96C8FF}Chiến Lực: {F0F0FA}" .. NumberToBigUnit(p.FAP or 0), 900, 292, 17, cc.c3b(240, 240, 250), false)
+        newText(node, "{96C8FF}Chiến Lực: {F0F0FA}" .. NumberToBigUnit(p.FAP or 0), 962, 292, 17, cc.c3b(240, 240, 250), false)
         local favModel = HeroModel.items[tonumber(self.mProfile and self.mProfile.FavHeroModelId) or 0]
         local favHeroName = favModel and tostring(favModel.name or "") or "chưa chọn"
-        newText(node, "{96C8FF}Tướng yêu thích: {F0F0FA}" .. favHeroName, 694, 258, 17, cc.c3b(240, 240, 250), false)
-        local privLab = newText(node, "Lịch sử đấu là riêng tư, chỉ chủ hồ sơ xem được.", 896, 206, 15, cc.c3b(170, 175, 200), false)
-        privLab:setAnchorPoint(cc.p(0.5, 0.5))
+        newText(node, "{96C8FF}Tướng yêu thích: {F0F0FA}" .. favHeroName, 702, 258, 17, cc.c3b(240, 240, 250), false)
         return
     end
 
@@ -560,7 +642,7 @@ function RoleInforLayer:buildInfoTab(node)
     if monthCardDays > 0 then
         monthCardText = string.format("{96C8FF}Thẻ Tháng: {F0F0FA}còn %d ngày", monthCardDays)
     end
-    newText(node, monthCardText, 900, 292, 17, cc.c3b(240, 240, 250), false)
+    newText(node, monthCardText, 962, 292, 17, cc.c3b(240, 240, 250), false)
 
     local textList = {
         string.format(TR("体力: %d/%d"), 0, 0),
@@ -571,8 +653,8 @@ function RoleInforLayer:buildInfoTab(node)
         string.format(TR("耐力回满时间: %02d:%02d:%02d"), 0, 0, 0),
     }
     local PositionList = {
-        cc.p(694, 262), cc.p(834, 262), cc.p(972, 262),
-        cc.p(694, 238), cc.p(834, 238), cc.p(972, 238)
+        cc.p(702, 262), cc.p(832, 262), cc.p(962, 262),
+        cc.p(702, 238), cc.p(832, 238), cc.p(962, 238)
     }
     self.refeshLableList = {}
 
@@ -603,10 +685,10 @@ function RoleInforLayer:buildInfoTab(node)
 
         if roleInforData.VIT >= VitConfig.items[1].maxNum then
             self.refeshLableList[2]:setString(TR("体力已满!"))
-            self.refeshLableList[2]:setPositionX(834)
+            self.refeshLableList[2]:setPositionX(832)
             self.refeshLableList[3]:setString("")
         else
-            self.refeshLableList[2]:setPositionX(834)
+            self.refeshLableList[2]:setPositionX(832)
             local h, m, s = getDateFromSeconds(VITtime, true)
             local h2, m2, s2 = getDateFromSeconds(VITtime + (VitConfig.items[1].maxNum - roleInforData.VIT - 1) * VitConfig.items[1].recoverCD, true)
             self.refeshLableList[2]:setString(string.format(TR("体力恢复时间: %02d:%02d:%02d"), h, m, s))
@@ -616,10 +698,10 @@ function RoleInforLayer:buildInfoTab(node)
         local staMax = roleInforData.STAMaxNum or 100
         if roleInforData.STA >= staMax then
             self.refeshLableList[5]:setString(TR("耐力已满!"))
-            self.refeshLableList[5]:setPositionX(834)
+            self.refeshLableList[5]:setPositionX(832)
             self.refeshLableList[6]:setString("")
         else
-            self.refeshLableList[5]:setPositionX(834)
+            self.refeshLableList[5]:setPositionX(832)
             local h, m, s = getDateFromSeconds(STAtime, true)
             local h2, m2, s2 = getDateFromSeconds(STAtime + (staMax - roleInforData.STA - 1) * StaConfig.items[1].recoverCD, true)
             self.refeshLableList[5]:setString(string.format(TR("耐力恢复时间: %02d:%02d:%02d"), h, m, s))
@@ -632,7 +714,7 @@ function RoleInforLayer:buildInfoTab(node)
         {"db_1112.png", p.Gold},
         {"db_1117.png", p.HeroEXP},
     }
-    local moneyPositionsX = {694, 842, 984}
+    local moneyPositionsX = {702, 832, 962}
     for i, money in ipairs(moneyList) do
         local moneyLabel = ui.newLabel({
             text = string.format("{%s} %s", money[1], NumberToBigUnit(money[2] or 0)),
@@ -870,7 +952,7 @@ function RoleInforLayer:buildFightTab(node)
             local modeStr = tostring(f.Mode or "")
             local fap = tonumber(f.FoeFap) or 0
             if fap > 0 then
-                modeStr = modeStr .. "  •  LC " .. NumberToBigUnit(fap)
+                modeStr = modeStr .. "  |  LC " .. NumberToBigUnit(fap)
             end
 
             local foeName = tostring(f.Foe or "")
@@ -935,9 +1017,11 @@ function RoleInforLayer:buildTitleTab(node)
             newCard(node, x, y, 132, 122)
 
             local rank = tonumber(title.Rank) or i
-            local cupSprite = cc.Sprite:create(rank == 1 and "syzb_18.png" or "syzb_19.png")
+            local cupScale = (rank >= 1 and rank <= 3) and 0.4 or 0.6
+            local cupImg = (rank >= 1 and rank <= 3) and string.format("rank_%d.png", rank) or "syzb_19.png"
+            local cupSprite = cc.Sprite:create(cupImg)
             cupSprite:setPosition(cc.p(x, y + 26))
-            cupSprite:setScale(0.6)
+            cupSprite:setScale(cupScale)
             node:addChild(cupSprite)
 
             local rankStr = (rank <= 10) and string.format(TR("TOP %d"), rank) or string.format(TR("Hạng %d"), rank)
@@ -1105,6 +1189,89 @@ function RoleInforLayer:openHeroPicker(mode)
 
         listView:pushBackCustomItem(layout)
     end
+end
+
+function RoleInforLayer:openIntroEdit()
+    local saving = false
+    local box = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = "Giới thiệu bản thân",
+        closeBtnImage = "",
+        DIYUiCallback = function(target, BgSprite, mBgSize)
+            local introHint = ui.newLabel({
+                text = "Tối đa " .. tostring(INTRO_MAX) .. " ký tự, ai xem hồ sơ cũng đọc được",
+                font = _FONT_DEFAULT,
+                size = 20,
+                color = cc.c3b(96, 54, 24),
+            })
+            introHint:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.70))
+            BgSprite:addChild(introHint)
+
+            local editBox = ui.newEditBox({
+                image = "c_71.png",
+                multiLines = false,
+                size = cc.size(math.min(440, mBgSize.width * 0.84), 44),
+                fontSize = 20,
+                fontColor = ColorList.ccBlack,
+                listener = function() end,
+            })
+            if editBox.setMaxLength then editBox:setMaxLength(INTRO_MAX) end
+            editBox:setPlaceHolder(DEFAULT_INTRO)
+            local currentIntro = self.mProfile and self.mProfile.Intro
+            if currentIntro and tostring(currentIntro) ~= DEFAULT_INTRO then
+                editBox:setText(tostring(currentIntro))
+            end
+            editBox:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.50))
+            BgSprite:addChild(editBox)
+
+            local closeButton = ui.newButton({
+                normalImage = "c_15.png",
+                position = cc.p(mBgSize.width * 0.91, mBgSize.height * 0.9),
+                clickAction = function()
+                    target:removeFromParentAndCleanup(true)
+                end,
+            })
+            BgSprite:addChild(closeButton)
+
+            local saveButton = ui.newButton({
+                normalImage = "c_7.png",
+                position = cc.p(mBgSize.width * 0.5, mBgSize.height * 0.2),
+                text = "Lưu",
+                clickAction = function()
+                    if saving then return end
+                    local text = tostring(editBox:getText() or "")
+                    local len = string.utf8len(text)
+                    if len > INTRO_MAX then
+                        ui.showFlashView({parent = target, text = string.format("Tối đa %d ký tự, bạn đang nhập %d", INTRO_MAX, len)})
+                        return
+                    end
+                    saving = true
+                    LoadingWait:begin(self)
+                    HttpRequest("Profile", "SetIntro", {text}, function(ret)
+                        LoadingWait:ends()
+                        saving = false
+                        if tolua.isnull(self) then return end
+                        if ret and ret.Status == 0 and ret.Value then
+                            self.mProfile = self.mProfile or {}
+                            self.mProfile.Intro = ret.Value.Intro or DEFAULT_INTRO
+                            self:refreshShowcase()
+                            if not tolua.isnull(target) then
+                                target:removeFromParentAndCleanup(true)
+                            end
+                            ui.showFlashView({parent = self, text = "Đã lưu giới thiệu!"})
+                        else
+                            ui.showFlashView({
+                                parent = not tolua.isnull(target) and target or display.getRunningScene(),
+                                text = (ret and ret.Message) or "Chưa lưu được, thử lại sau",
+                            })
+                        end
+                    end)
+                end,
+            })
+            BgSprite:addChild(saveButton)
+        end,
+    })
+    display.getRunningScene():addChild(box, 2000)
 end
 
 function RoleInforLayer:openRename()

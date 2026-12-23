@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.310</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.311</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7718,7 +7718,7 @@
         const queryParams = qIdx >= 0 ? new URLSearchParams(pStr.slice(qIdx + 1)) : null;
 
         // Player-specific route (ignore action verbs like player/vip, player/ban, player/summary, etc.)
-        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "delete", "delete-batch", "summary", "reset-password", "change-email", "update", "revoke-items"]);
+        const RESERVED_PLAYER_VERBS = new Set(["vip", "ban", "clear-intro", "delete", "delete-batch", "summary", "reset-password", "change-email", "update", "revoke-items"]);
         const pidMatch = pathOnly.match(/^players?\/([^/]+)$/i);
         const pathPid = pidMatch && !RESERVED_PLAYER_VERBS.has(pidMatch[1].toLowerCase()) ? pidMatch[1] : "";
         const rawTarget = typeof body?.target === "string" ? body.target.trim() : "";
@@ -15968,10 +15968,23 @@
               </div>`;
             }).join("")}
             <div class="ps-box" style="margin-top:12px;">
+              <div class="ps-box-title">Giới Thiệu Bản Thân</div>
+              ${s.intro ? `<div style="word-break:break-word;margin-bottom:8px;">${esc(s.intro)}</div><button class="btn btn-sm btn-danger" id="btn-ps-clear-intro" type="button">Xoá giới thiệu</button>` : `<span style="color:var(--muted);font-size:12px;">Đang dùng câu mặc định</span>`}
+            </div>
+            <div class="ps-box" style="margin-top:12px;">
               <div class="ps-box-title"><svg class='ico ico-sm' aria-hidden='true'><use href='#i-shield'/></svg> Đội Hình Ra Trận (Top 6)</div>
               <div class="ps-mini-chips">${lineupHtml}</div>
             </div>
           `;
+          const clearIntroButton = $("btn-ps-clear-intro");
+          clearIntroButton?.addEventListener("click", () => {
+            if (!confirm(`Xoá giới thiệu của "${s.player_name}"? Hồ sơ sẽ hiện lại câu mặc định.`)) return;
+            withBusyButton(clearIntroButton, "", async () => {
+              await api("player/clear-intro", { method: "POST", body: { player_id: s.player_id } });
+              toast(`Đã xoá giới thiệu của "${s.player_name}"!`);
+              await openPlayerSummaryModal(s.player_id);
+            }, { errPrefix: "Lỗi xoá giới thiệu: " });
+          });
         } catch (e) {
           $("ps-modal-body").innerHTML = `<div style="color:var(--danger);padding:18px 0;text-align:center;">Lỗi tải tóm tắt: ${esc(e.message)}</div>`;
         }

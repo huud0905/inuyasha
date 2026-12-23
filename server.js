@@ -186,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r808";
+const APP_VERSION = "r809";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5331,6 +5331,13 @@ async function main() {
               try { recalcPlayerSlots(conn, result.player_id); } catch (e) { console.warn("[revoke-exploit] recalcPlayerSlots failed", e?.message || e); }
               if (typeof conn.commit === "function") conn.commit();
               admin_engine.appendAuditLog(conn, { action: "player.revoke_exploit", category: "players", summary: `Thu hồi tài nguyên gian lận của ${result.player_name} (${result.player_id})`, detail: result });
+              await flushWrites();
+              return { status: 200, data: { ok: true, result } };
+            }
+            if (sub === "player/clear-intro" && req.method === "POST") {
+              if (body?.player_id && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.player_id);
+              const result = admin_engine.clearPlayerIntroAdmin(conn, body);
+              admin_engine.appendAuditLog(conn, { action: "player.clear_intro", category: "players", summary: `Xoá giới thiệu của ${result.player_name} (${result.player_id})`, detail: result });
               await flushWrites();
               return { status: 200, data: { ok: true, result } };
             }

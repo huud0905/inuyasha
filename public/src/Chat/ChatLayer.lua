@@ -648,12 +648,7 @@ function ChatLayer:createItem(data, miniLayer)
                 messageName = "{lt_14.png}".." {lt_13.png}"..messageName .."{lt_15.png}" .. " "
             end
 
-            --玩家是否是vip
-            if messageInfo.Vip > 0 and messageInfo.Vip < SUPER_VIP_LEVEL then
-                messageName = messageName .. "{fbfe00}VIP" .. messageInfo.Vip
-            elseif messageInfo.Vip > 0 and messageInfo.Vip >= SUPER_VIP_LEVEL then
-                messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (messageInfo.Vip - SUPER_VIP_LEVEL + 1)
-            end
+            messageName = messageName .. vipBadgeTag(messageInfo.Vip) .. "{fbfe00}"
         end
     else
         local channelColor
@@ -683,13 +678,8 @@ function ChatLayer:createItem(data, miniLayer)
         if info and info.PVPInterLv and (info.PVPInterLv == 8 or info.PVPInterLv == 100) then
             messageName = "{lt_14.png}".." {lt_13.png}"..messageName .."{lt_15.png}" .. " "
         end
-        --玩家是否是vip
         local infoVip = tonumber(info.vip) or 0
-        if infoVip > 0 and infoVip < SUPER_VIP_LEVEL then
-            messageName = messageName .. "{fbfe00}VIP" .. infoVip
-        elseif infoVip > 0 and infoVip >= SUPER_VIP_LEVEL then
-            messageName = messageName .. "{lt_10.png}" .. "{fbfe00}" .. (infoVip - SUPER_VIP_LEVEL + 1)
-        end
+        messageName = messageName .. vipBadgeTag(infoVip) .. "{fbfe00}"
 
         messageContent = string.gsub(tostring(data.Message or ""), "[{}]", "")
     end
@@ -1455,11 +1445,7 @@ function ChatLayer:createPlayerInfo( data )
     --创建玩家的名字
     --如果玩家是vip需要显示
     local name = data.From.Name
-    if info.vip > 0 and info.vip < SUPER_VIP_LEVEL then
-        name = name .. "{fbfe00}VIP" .. info.vip
-    elseif info.vip > 0 and info.vip >= SUPER_VIP_LEVEL then
-        name = name .. " {lt_10.png}" .. "{fbfe00,UTMCAFETA.ttf}" .. (info.vip - SUPER_VIP_LEVEL + 1)
-    end
+    name = name .. " " .. vipBadgeTag(info.vip)
     local nameLable = ui.newLabel({
         text = name,
         x = w * 0.6,

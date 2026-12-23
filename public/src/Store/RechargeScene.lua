@@ -7,32 +7,45 @@
 
 require("Config.VipModel")
 require("Config.GoodsOutputRelation")
+require("Config.VipLvIntroRelation")
+require("Config.VipWelfareModel")
 
 local scheduler = cc.Director:getInstance():getScheduler()
 local CardNode = require("Common.CardNode")
 local calcUpdataVipLvExp
 local calcReachVIPExp
+local PAY_BROWN = cc.c3b(66, 32, 10)
+
+local function payCard(parent, w, h, x, y, z)
+    local sprite = ui.newScale9Sprite("card_info.png")
+    if type(sprite.setCapInsets) == "function" then
+        sprite:setCapInsets(cc.rect(60, 60, 60, 60))
+    end
+    sprite:setContentSize(cc.size(w / 0.36, h / 0.36))
+    sprite:setScale(0.36)
+    sprite:setPosition(cc.p(x, y))
+    parent:addChild(sprite, z or 0)
+    return sprite
+end
 
 local RechargeScene = class("RechargeScene", function()
     return ui.newScene("RechargeScene")
 end)
-
-local MODELID_VIP0 = 16010001
 
 local function addVipExpTag()
 end
 
 function RechargeScene:initRechargeList()
     self.mRechargeList = {
-        {type = 1, icon = "sc_7.png", value = "cz_32.png"},
-        {type = 2, icon = "sc_8.png", value = "cz_33.png"},
-        {type = 3, icon = "sc_9.png", value = "cz_34.png"},
-        {type = 4, icon = "sc_9.png", value = "cz_35.png"},
-        {type = 5, icon = "sc_9.png", value = "cz_36.png"},
-        {type = 6, icon = "sc_9.png", value = "cz_37.png"},
-        {type = 7, icon = "sc_9.png", value = "cz_38.png"},
-        {type = 8, icon = "sc_9.png", value = "cz_39.png"},
-        {type = 9, icon = "sc_9.png", value = "cz_40.png"},
+        {type = 1, icon = "pay_kc_1.png", value = "cz_32.png"},
+        {type = 2, icon = "pay_kc_2.png", value = "cz_33.png"},
+        {type = 3, icon = "pay_kc_3.png", value = "cz_34.png"},
+        {type = 4, icon = "pay_kc_4.png", value = "cz_35.png"},
+        {type = 5, icon = "pay_kc_5.png", value = "cz_36.png"},
+        {type = 6, icon = "pay_kc_6.png", value = "cz_37.png"},
+        {type = 7, icon = "pay_kc_7.png", value = "cz_38.png"},
+        {type = 8, icon = "pay_kc_8.png", value = "cz_39.png"},
+        {type = 9, icon = "pay_kc_9.png", value = "cz_40.png"},
     }
 end
 
@@ -59,7 +72,7 @@ function RechargeScene:ctor(callback, defaultModuleSub)
 
     --- 父背景图
     self.mBkgLayer = require("Common.CommonBgLayer").new({
-        bgSprite = "sc_1.jpg",
+        bgSprite = "jd_8.jpg",
         --title = "sc_17.png",
         closeBtnImage = "c_15.png",
         useBgAsParent = true,
@@ -86,39 +99,7 @@ function RechargeScene:ctor(callback, defaultModuleSub)
 
     self:initRechargeList()
 
-    local titleSprite = cc.Sprite:create("sc_27.png")
-    titleSprite:setPosition(cc.p(550, 715))
-    self.mParentLayer:addChild(titleSprite)
-
-    -- Nút mở nhanh trang Web Nạp VietQR (tiện lưu ảnh QR trên iOS/Android)
-    local webNapBtn = ui.newButton({
-        normalImage  = "c_8.png",
-        text         = "Web Nạp QR",
-        fontSize     = 20,
-        textColor    = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
-        position     = cc.p(915, 715),
-        clickAction  = function()
-            local url = "https://inuyasha.pages.dev/nap"
-            if self.mChargeInfoList and self.mChargeInfoList[1] and self.mChargeInfoList[1].WebTopupUrl and self.mChargeInfoList[1].WebTopupUrl ~= "" then
-                url = self.mChargeInfoList[1].WebTopupUrl
-            end
-            local ok = false
-            if cc.Application and cc.Application.getInstance then
-                local app = cc.Application:getInstance()
-                if app and type(app.openURL) == "function" then
-                    ok = pcall(app.openURL, app, url)
-                end
-            end
-            ui.showFlashView({ parent = self, text = ok and "Đang mở trang Web Nạp VietQR..." or ("Web Nạp: " .. url) })
-        end,
-    })
-    webNapBtn:setScale(0.82)
-    self.mParentLayer:addChild(webNapBtn, 5)
-    --- 创建页面左边部分
-    self:createLeftView()
-    --- 创建页面右边部分
-    self:createRightView()
+    self:createLayout()
 end
 
 function RechargeScene:onEnterTransitionFinish()
@@ -150,310 +131,771 @@ function RechargeScene:onEnterTransitionFinish()
     self:executeGuide()
 end
 
--- 创建页面的左半部分
-function RechargeScene:createLeftView()
-    local defaultIndex = 1
+function RechargeScene:createLayout()
+    local frame = cc.Sprite:create("pay_frame.jpg")
+    frame:setPosition(cc.p(670, 439))
+    self.mParentLayer:addChild(frame)
 
-    local leftTabType = {  -- 页面左边部分页签的类型
-        eVip = 1, -- Vip页签
-        eRechargeTotal = 2, -- 累计充值
-        eSingleRecharge = 3, -- 单笔充值
-        eChargeDays = 4, -- 天数累计
-        eMonthCard30 = 5, -- 30月卡
-        eMonthCard50 = 6, -- 大月卡
-        eLuckDraw = 7, -- 宝库抽奖
+    self.mTitleLabel = ui.newLabel({
+        text = "NẠP KIM CƯƠNG",
+        font = _FONT_PANGWA,
+        size = 32,
+        color = cc.c3b(255, 236, 170),
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
+    })
+    self.mTitleLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    self.mTitleLabel:setPosition(cc.p(545, 716))
+    self.mParentLayer:addChild(self.mTitleLabel)
+
+    self.mRailHead = cc.Node:create()
+    self.mParentLayer:addChild(self.mRailHead)
+    self:refreshRailHead()
+
+    local vipOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP)
+    if vipOpen then
+        Notification:registerAutoObserver(self.mRailHead, function()
+            self:refreshRailHead()
+        end, {EventsName.eVip})
+    end
+
+    local card30Open = NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard30)
+    local card50Open = NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard50)
+    self.mPageTabs = {
+        {key = "pack", name = "Nạp Kim Cương", title = "NẠP KIM CƯƠNG"},
     }
-
-    -- 页面左半部分页签信息
-    self.mLeftTabInfoList = {}
-    -- 判断是否开启VIP模块
-    if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eVIP, Name = "VIP", Type = leftTabType.eVip})
-
-        if self.mDefaultModuleSub == ModuleSub.eVIP then
-            defaultIndex = #self.mLeftTabInfoList
-        end
+    if card30Open or card50Open then
+        table.insert(self.mPageTabs, {
+            key = "card",
+            name = "Thẻ Ưu Đãi",
+            title = "THẺ ƯU ĐÃI",
+        })
+    end
+    if vipOpen then
+        table.insert(self.mPageTabs, {
+            key = "vip",
+            name = "Đặc Quyền VIP",
+            title = "ĐẶC QUYỀN VIP",
+        })
     end
 
-    -- 是否有30元月卡
-    if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard30) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard30, Name = "Thẻ Thường", Type = leftTabType.eMonthCard30})
-        if self.mDefaultModuleSub == ModuleSub.eMonthCard30 then
-            defaultIndex = #self.mLeftTabInfoList
+    for index, tab in ipairs(self.mPageTabs) do
+        local tabKey = tab.key
+        local row = ccui.Layout:create()
+        row:setContentSize(cc.size(192, 50))
+        row:setPosition(cc.p(10, 554 - (index - 1) * 56))
+        row:setTouchEnabled(true)
+        self.mParentLayer:addChild(row)
+
+        local normal = cc.Sprite:create("side_btn_normal.png")
+        normal:setScale(0.56)
+        normal:setPosition(cc.p(96, 25))
+        row:addChild(normal)
+
+        tab.mActive = cc.Sprite:create("side_btn_active.png")
+        tab.mActive:setScale(0.56)
+        tab.mActive:setPosition(cc.p(96, 25))
+        tab.mActive:setVisible(false)
+        row:addChild(tab.mActive)
+
+        tab.mLabel = ui.newLabel({
+            text = tab.name,
+            font = _FONT_PANGWA,
+            size = 20,
+            color = cc.c3b(255, 255, 255),
+            needOutLine = true,
+            outlineColor = ColorList.ccOutline,
+        })
+        tab.mLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        tab.mLabel:setPosition(cc.p(96, 26))
+        row:addChild(tab.mLabel)
+
+        if tabKey == "card" then
+            local dot = ui.createBubble({needFlash = false})
+            dot:setPosition(cc.p(180, 42))
+            row:addChild(dot)
+            tab.mDot = dot
+
+            local function refreshCardDot()
+                dot:setVisible(
+                    NetworkResData:getRedDotInfoById(ModuleSub.eMonthCard30) == 1
+                    or NetworkResData:getRedDotInfoById(ModuleSub.eMonthCard50) == 1
+                )
+            end
+            refreshCardDot()
+            Notification:registerAutoObserver(dot, refreshCardDot, {
+                EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard30),
+                EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard50),
+            })
         end
+
+        row:addTouchEventListener(function(sender, eventType)
+            if eventType == ccui.TouchEventType.ended then
+                local began = sender:getTouchBeganPosition()
+                local ended = sender:getTouchEndPosition()
+                if math.abs(ended.x - began.x) < 18 then
+                    self:showPage(tabKey)
+                end
+            end
+        end)
     end
-    -- 是否有30元月卡
-    if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard50) then
-        table.insert(self.mLeftTabInfoList, {moduleID = ModuleSub.eMonthCard50, Name = "Thẻ Chí Tôn", Type = leftTabType.eMonthCard50})
+
+    local webButton = ui.newButton({
+        normalImage = "c_8.png",
+        position = cc.p(106, 150),
+        text = "Web Nạp QR",
+        fontSize = 20,
+        textColor = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:openWebTopup()
+        end,
+    })
+    webButton:setScale(0.9)
+    self.mParentLayer:addChild(webButton)
+
+    local stage = cc.Sprite:create("hero_stage.png")
+    stage:setScale(0.25)
+    stage:setPosition(cc.p(106, 214))
+    self.mParentLayer:addChild(stage)
+
+    local holder = cc.Node:create()
+    holder:setPosition(cc.p(106, 222))
+    self.mParentLayer:addChild(holder)
+    figure.createFigure({
+        figureName = "hero_quanyecha",
+        parent = holder,
+        zorder = 5,
+        position = cc.p(0, 0),
+        scale = 0.42,
+    })
+
+    self.mPageNode = cc.Node:create()
+    self.mPageNode:setPosition(cc.p(0, 0))
+    self.mParentLayer:addChild(self.mPageNode)
+
+    local startKey = "pack"
+    if self.mDefaultModuleSub == ModuleSub.eVIP then
+        startKey = "vip"
+    elseif self.mDefaultModuleSub == ModuleSub.eMonthCard
+        or self.mDefaultModuleSub == ModuleSub.eMonthCard30
+        or self.mDefaultModuleSub == ModuleSub.eMonthCard50 then
+        startKey = "card"
         if self.mDefaultModuleSub == ModuleSub.eMonthCard50 then
-            defaultIndex = #self.mLeftTabInfoList
+            self.mCardSel = 2
         end
     end
 
-    ---- 获取限时活动相关的条目
-    --local activityInfo = NetworkResData:getTimedActivityOpenInfo(true)
-    ---- 是否有累计充值
-    --if activityInfo[ModuleSub.eTimedChargeTotal] then
-    --    for _, item in pairs(activityInfo[ModuleSub.eTimedChargeTotal]) do
-    --        table.insert(self.mLeftTabInfoList, {Name = item.Name, Type = leftTabType.eRechargeTotal, ActivityId = item.ActivityId})
-    --    end
-    --    if self.mDefaultModuleSub == ModuleSub.eTimedChargeTotal then
-    --        defaultIndex = #self.mLeftTabInfoList
-    --    end
-    --end
-    ---- 是否有单笔充值
-    --if activityInfo[ModuleSub.eTimedChargeSingle] then
-    --    for _, item in pairs(activityInfo[ModuleSub.eTimedChargeSingle]) do
-    --        table.insert(self.mLeftTabInfoList, {Name = item.Name, Type = leftTabType.eSingleRecharge, ActivityId = item.ActivityId})
-    --    end
-    --    if self.mDefaultModuleSub == ModuleSub.eTimedChargeSingle then
-    --        defaultIndex = #self.mLeftTabInfoList
-    --    end
-    --end
-    ---- 是否有天数累计
-    --if activityInfo[ModuleSub.eChargeDays] then
-    --    for _, item in pairs(activityInfo[ModuleSub.eChargeDays]) do
-    --        table.insert(self.mLeftTabInfoList, {Name = item.Name, Type = leftTabType.eChargeDays, ActivityId = item.ActivityId})
-    --    end
-    --    if self.mDefaultModuleSub == ModuleSub.eChargeDays then
-    --        defaultIndex = #self.mLeftTabInfoList
-    --    end
-    --end
-   --
-    ---- 宝库抽奖
-    --if activityInfo[ModuleSub.eTimedLuckDraw] then
-    --    for _, item in pairs(activityInfo[ModuleSub.eTimedLuckDraw]) do
-    --        table.insert(self.mLeftTabInfoList, {Name = item.Name, Type = leftTabType.eLuckDraw, ActivityId = item.ActivityId})
-    --    end
-    --    if self.mDefaultModuleSub == ModuleSub.eTimedLuckDraw then
-    --        defaultIndex = #self.mLeftTabInfoList
-    --    end
-    --end
-
-    local viewInfoList = {}
-    for index, item in ipairs(self.mLeftTabInfoList) do
-        table.insert(viewInfoList, {text = item.Name, tag = index})
+    local hasStartTab = false
+    for _, tab in ipairs(self.mPageTabs) do
+        if tab.key == startKey then
+            hasStartTab = true
+            break
+        end
     end
+    if not hasStartTab then
+        startKey = self.mPageTabs[1].key
+    end
+    self:showPage(startKey)
+end
 
-    if #viewInfoList == 0 then  -- 如果没有需要显示的页签，则显示一张背景图即可
-        local niceImage = cc.Sprite:create("sc_18.jpg")
-        niceImage:setPosition(cc.p(290, 404))
-        self.mParentLayer:addChild(niceImage)
+function RechargeScene:openWebTopup()
+    local url = "https://inuyasha.pages.dev/nap"
+    if self.mChargeInfoList and self.mChargeInfoList[1] and self.mChargeInfoList[1].WebTopupUrl and self.mChargeInfoList[1].WebTopupUrl ~= "" then
+        url = self.mChargeInfoList[1].WebTopupUrl
+    end
+    local ok = false
+    if cc.Application and cc.Application.getInstance then
+        local app = cc.Application:getInstance()
+        if app and type(app.openURL) == "function" then
+            ok = pcall(app.openURL, app, url)
+        end
+    end
+    ui.showFlashView({parent = self, text = ok and "Đang mở trang Web Nạp VietQR..." or ("Web Nạp: " .. url)})
+end
+
+function RechargeScene:refreshRailHead()
+    if not self.mRailHead or tolua.isnull(self.mRailHead) then
         return
     end
 
-    local tempSize = ui.getImageSize("sc_29.png")
-    local TabView = require("Common.TabView")
-    self.mLeftTabLayer = TabView.new({
-        normalImage = "sc_65.png",
-        selectedImage = "sc_66.png",
-        disabledImage = "sc_65.png",
-        cellSize  = ui.getImageSize("sc_29.png"),
-        default = defaultIndex,
-        isVert = false,
-        tabMargin = 10,
-        tabPosition = TabView.eLeft, -- tab 按钮相对于cell的位置
-        tabAlign = TabView.eTop,  -- tab 按钮相对于cell的排列方式
-        tabList = viewInfoList,
-        titlePosRateY = 0.52,
-        titlePosRateX = 0.55,
-        cellHandler = function(parent, index)
-            local tempBgSprite = cc.Sprite:create("sc_29.png")
-            tempBgSprite:setPosition(cc.p(tempSize.width / 2, tempSize.height / 2))
-            parent:addChild(tempBgSprite)
+    self.mRailHead:removeAllChildren()
 
-            local tempItem = self.mLeftTabInfoList[index]
-            if tempItem.Type == leftTabType.eVip then -- Vip
-                self:createLeftVip(tempBgSprite, tempSize)
-            elseif tempItem.Type == leftTabType.eRechargeTotal then -- 累计充值
-                self:createLeftRechargeTotal(tempBgSprite, tempSize, tempItem.ActivityId)
-            elseif tempItem.Type == leftTabType.eSingleRecharge then -- 单笔充值
-                self:createLeftSingleRecharge(tempBgSprite, tempSize, tempItem.ActivityId)
-            elseif tempItem.Type == leftTabType.eChargeDays then -- 天数累计
-                self:createLeftChargeDays(tempBgSprite, tempSize, tempItem.ActivityId)
-            elseif tempItem.Type == leftTabType.eMonthCard30 then -- 30月卡
-                self:createLeftMonthCard(tempBgSprite, tempSize, 1)
-            elseif tempItem.Type == leftTabType.eMonthCard50 then -- 50月卡
-                self:createLeftMonthCard(tempBgSprite, tempSize, 2)
-            elseif tempItem.Type == leftTabType.eLuckDraw then  -- 宝库抽奖
-                self:createLeftLuckDraw(tempBgSprite, tempSize, tempItem.ActivityId)
+    if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
+        local vipTap = ccui.Layout:create()
+        vipTap:setContentSize(cc.size(180, 130))
+        vipTap:setPosition(cc.p(16, 606))
+        vipTap:setTouchEnabled(true)
+        vipTap:addTouchEventListener(function(sender, eventType)
+            if eventType == ccui.TouchEventType.ended then
+                local began = sender:getTouchBeganPosition()
+                local ended = sender:getTouchEndPosition()
+                if math.abs(ended.x - began.x) < 18 then
+                    self:showPage("vip")
+                end
             end
-        end,
-        changedHandler = function(toIndex, fromIndex)
-            -- todo
-        end
-    })
-    self.mLeftTabLayer:setAnchorPoint(cc.p(0.5, 0.5))
-    self.mLeftTabLayer:setPosition(cc.p(320, 390))
-    self.mParentLayer:addChild(self.mLeftTabLayer)
-    --创建按钮小红点
-    for i, btn in ipairs(self.mLeftTabLayer:getTabs()) do 
-        local tag = btn:getTag()
-        local btnSize = btn:getContentSize()
-        local tempItem = self.mLeftTabInfoList[tag]
-        local function dealRedDotVisible(redDotSprite)
-            local redDotData = 0
-            redDotData = NetworkResData:getRedDotInfoById(tempItem.moduleID)
-            redDotSprite:setVisible(redDotData == 1)
-        end
-        local tempSprite = ui.createBubble({position = cc.p(btnSize.width * 0.9, btnSize.height * 0.9)})
-        btn:addChild(tempSprite)
+        end)
+        self.mRailHead:addChild(vipTap)
 
-        local eventNames = {EventsName.eNewTimedActivity, EventsName.eRedDotPrefix .. tostring(tempItem.moduleID)}
-        Notification:registerAutoObserver(tempSprite, dealRedDotVisible, eventNames)
-        dealRedDotVisible(tempSprite)
+        local playerInfo = NetworkResData:getPlayerInfo()
+        local vip = playerInfo.Vip or 0
+        local badge = createVipEmblem(vip, 84)
+        if badge then
+            badge:setPosition(cc.p(106, 690))
+            self.mRailHead:addChild(badge)
+        else
+            local vipLabel = ui.newLabel({
+                text = "VIP 0",
+                font = _FONT_PANGWA,
+                size = 30,
+                color = cc.c3b(255, 216, 74),
+                needOutLine = true,
+                outlineColor = ColorList.ccOutline,
+            })
+            vipLabel:setAnchorPoint(cc.p(0.5, 0.5))
+            vipLabel:setPosition(cc.p(106, 690))
+            self.mRailHead:addChild(vipLabel)
+        end
+
+        local expText = "Cấp cao nhất"
+        if vip < self.mMaxVip then
+            local curExp, maxExp = calcUpdataVipLvExp()
+            expText = FormatRechargeVnd(curExp) .. " / " .. FormatRechargeVnd(maxExp)
+        end
+
+        local expLabel = ui.newLabel({
+            text = expText,
+            font = _FONT_TITLE,
+            size = 17,
+            color = cc.c3b(255, 255, 255),
+            needOutLine = true,
+            outlineColor = ColorList.ccOutline,
+        })
+        expLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        expLabel:setPosition(cc.p(106, 629))
+        self.mRailHead:addChild(expLabel)
+
+        if vip < self.mMaxVip then
+            local nextLabel = ui.newLabel({
+                text = "để lên cấp sau",
+                font = _FONT_TITLE,
+                size = 15,
+                color = cc.c3b(226, 222, 240),
+                needOutLine = true,
+                outlineColor = ColorList.ccOutline,
+            })
+            nextLabel:setAnchorPoint(cc.p(0.5, 0.5))
+            nextLabel:setPosition(cc.p(106, 611))
+            self.mRailHead:addChild(nextLabel)
+        end
     end
 end
 
--- 创建页面右边部分
-function RechargeScene:createRightView()
-    self.mRechargeView = ccui.ListView:create()
-    -- set list view ex direction
-    self.mRechargeView:setDirection(ccui.ScrollViewDir.vertical)
-    self.mRechargeView:setBounceEnabled(true)
-    self.mRechargeView:setContentSize(cc.size(500, 532))
-    self.mRechargeView:setPosition(cc.p(630, 125))
-    self.mParentLayer:addChild(self.mRechargeView)
-end
+function RechargeScene:showPage(key)
+    self.mPageKey = key
+    self.mVipHead = nil
+    self.mPageNode:removeAllChildren()
 
--- 创建页面左边部分的Vip页签
-function RechargeScene:createLeftVip(parent, parentSize)
-    local bgSprite = ui.newSprite("sc_30.png")
-    bgSprite:setPosition(cc.p(parentSize.width / 2,parentSize.height - 100))
-    parent:addChild(bgSprite)
+    local activeTab = nil
+    for _, tab in ipairs(self.mPageTabs) do
+        local active = tab.key == key
+        tab.mActive:setVisible(active)
+        tab.mLabel:setColor(active and cc.c3b(255, 255, 255) or cc.c3b(248, 240, 220))
+        if active then
+            activeTab = tab
+        end
+    end
 
-    local text
-    if self.mPlayerVipLv >= SUPER_VIP_LEVEL then
-        text = string.format(TR("当前会员等级: %s超级会员%d"),ColorList.gold,self.mPlayerVipLv - SUPER_VIP_LEVEL + 1)
+    if activeTab then
+        self.mTitleLabel:setString(activeTab.title)
+    end
+
+    if key == "card" then
+        self:createCardPage(self.mPageNode)
+    elseif key == "vip" then
+        self:createVipPage(self.mPageNode)
     else
-        text = string.format(TR("当前会员等级: %s会员%d"),ColorList.gold,self.mPlayerVipLv)
+        self:createPackPage(self.mPageNode)
     end
-    self.mCurVipLvLabel = ui.newLabel({
+end
+
+function RechargeScene:reloadPage()
+    if self.mPageNode and not tolua.isnull(self.mPageNode) and self.mPageKey then
+        self:refreshRailHead()
+        self:showPage(self.mPageKey)
+    end
+end
+
+function RechargeScene:createPackPage(parent)
+    local listView = ccui.ListView:create()
+    listView:setDirection(ccui.ScrollViewDir.vertical)
+    listView:setBounceEnabled(true)
+    if listView.setScrollBarEnabled then
+        listView:setScrollBarEnabled(false)
+    end
+    listView:setContentSize(cc.size(870, 500))
+    listView:setPosition(cc.p(235, 170))
+    parent:addChild(listView)
+
+    local chargeInfoList = self.mChargeInfoList or {}
+    local chargeCount = table.maxn(chargeInfoList)
+    local rowCount = math.ceil(chargeCount / 5)
+    for rowIndex = 1, rowCount do
+        local row = ccui.Layout:create()
+        row:setContentSize(cc.size(870, 250))
+
+        local firstIndex = (rowIndex - 1) * 5 + 1
+        local lastIndex = math.min(rowIndex * 5, chargeCount)
+        for index = firstIndex, lastIndex do
+            local column = (index - 1) % 5
+            local x = 87 + column * 174
+            self:createPackTile(row, chargeInfoList[index], index, x, 126)
+        end
+
+        listView:pushBackCustomItem(row)
+    end
+
+    local note = ui.newLabel({
+        text = "Thanh toán xong kim cương vào thẳng tài khoản. Nhãn X2 chỉ tính cho lần mua đầu của mỗi gói.",
+        font = _FONT_TITLE,
+        size = 19,
+        color = PAY_BROWN,
+        needOutLine = false,
+    })
+    note:setAnchorPoint(cc.p(0.5, 0.5))
+    note:setPosition(cc.p(670, 154))
+    parent:addChild(note)
+end
+
+function RechargeScene:createPackTile(row, info, index, x, y)
+    local bg = payCard(row, 164, 240, x, y)
+
+    if self.mRechargeList and #self.mRechargeList > 0 then
+        local rechargeInfo = self.mRechargeList[math.min(#self.mRechargeList, index)]
+        if rechargeInfo and rechargeInfo.icon then
+            local icon = cc.Sprite:create(rechargeInfo.icon)
+            if icon then
+                icon:setScale(0.62)
+                icon:setPosition(cc.p(x, y + 50))
+                row:addChild(icon)
+            end
+        end
+    end
+
+    local pointLabel = ui.newLabel({
+        text = string.formatNumberThousands(info.GamePoint) .. " KC",
+        font = _FONT_TITLE,
+        size = 27,
+        color = cc.c3b(255, 216, 74),
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
+    })
+    pointLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    pointLabel:setPosition(cc.p(x, y - 22))
+    row:addChild(pointLabel)
+
+    if (tonumber(info.GiveGamePoint) or 0) > 0 then
+        local giftLabel = ui.newLabel({
+            text = "Tặng thêm " .. string.formatNumberThousands(info.GiveGamePoint),
+            font = _FONT_TITLE,
+            size = 18,
+            color = cc.c3b(150, 240, 150),
+            needOutLine = true,
+            outlineColor = ColorList.ccOutline,
+        })
+        giftLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        giftLabel:setPosition(cc.p(x, y - 47))
+        row:addChild(giftLabel)
+    end
+
+    local price
+    if (tonumber(info.PriceVnd) or 0) > 0 then
+        price = FormatRechargeVnd(info.PriceVnd)
+    else
+        price = getCurrencyUnit() .. tostring(info.ChargePoint)
+    end
+
+    local chargeOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge)
+    local buyButton = ui.newButton({
+        normalImage = chargeOpen == false and "c_84.png" or "c_77.png",
+        position = cc.p(x, y - 84),
+        text = price,
+        fontSize = 24,
+        textColor = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
+                ui.showFlashView({parent = self, image = nil, text = TR("暂未开放充值")})
+                return
+            end
+            self:openVietQRCheckout({
+                ProductId = info.ProductId,
+                ChargePoint = info.ChargePoint,
+                IsMonthCard = false,
+            })
+        end,
+    })
+    buyButton:setScale(0.84)
+    row:addChild(buyButton)
+
+    if info.IsFirst and NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
+        local ribbonImage = nil
+        if info.Ratio == 2 then
+            ribbonImage = "sc_16.png"
+        elseif info.Ratio == 3 then
+            ribbonImage = "sc_19.png"
+        end
+        if ribbonImage then
+            local ribbon = cc.Sprite:create(ribbonImage)
+            ribbon:setScale(0.72)
+            ribbon:setPosition(cc.p(x + 29, y + 97))
+            row:addChild(ribbon)
+        end
+    end
+end
+
+function RechargeScene:refreshRechargeView()
+    if self.mPageKey == "pack" then
+        self:reloadPage()
+    end
+end
+
+-- Tab VIP: chọn từng cấp để xem quà VIP, quà mỗi ngày và đặc quyền của cấp đó
+local function vipCreateLayout(width, height)
+    local layout = ccui.Layout:create()
+    layout:setContentSize(cc.size(width, height))
+    return layout
+end
+
+local function vipPushTitle(body, text, note)
+    local row = vipCreateLayout(868, 42)
+
+    local background = ui.newSprite("side_btn_normal.png")
+    background:setScale(0.48)
+    background:setPosition(cc.p(90, 21))
+    row:addChild(background)
+
+    local label = ui.newLabel({
         text = text,
-        x = parentSize.width * 0.5,
-        y = parentSize.height - 45,
-        font = _FONT_TITLE,
-        size = 24,
-        align = ui.TEXT_ALIGN_CNETER,
-        valign = ui.TEXT_ALIGN_CENTER,
-        --color = cc.c3b(0xfb, 0xfe, 0x00),
+        font = _FONT_PANGWA,
+        size = 20,
+        color = cc.c3b(255, 236, 170),
         needOutLine = true,
         outlineColor = ColorList.ccOutline,
     })
-    parent:addChild(self.mCurVipLvLabel)
+    label:setAnchorPoint(cc.p(0.5, 0.5))
+    label:setPosition(cc.p(90, 22))
+    row:addChild(label)
 
-    self.mTargetVipLvLabel = ui.newLabel({
-        text = "",
-        x = parentSize.width * 0.5,
-        y = parentSize.height - 80,
+    if note then
+        local noteLabel = ui.newLabel({
+            text = note,
+            font = _FONT_TITLE,
+            size = 19,
+            color = PAY_BROWN,
+            needOutLine = false,
+        })
+        noteLabel:setAnchorPoint(cc.p(0, 0.5))
+        noteLabel:setPosition(cc.p(182, 21))
+        row:addChild(noteLabel)
+    end
+
+    body:pushBackCustomItem(row)
+end
+
+local function vipResourceCount(resources)
+    if not resources then
+        return 0
+    end
+    return table.maxn(resources)
+end
+
+local function vipPushCardRows(body, resources, target)
+    local count = vipResourceCount(resources)
+    local rowCount = math.ceil(count / 6)
+
+    for rowIndex = 0, rowCount - 1 do
+        local row = vipCreateLayout(868, 120)
+
+        for col = 1, 6 do
+            local resourceIndex = rowIndex * 6 + col
+            if resourceIndex <= count then
+                local item = resources[resourceIndex]
+                local resourceTypeSub = item.resourceTypeSub or item.resourcetypeSub or item.outputTypeID
+                local modelId = item.modelId or item.outputModelID
+                local num = item.num or item.count or item.outputNum
+                local card = createCardNode({
+                    resourceTypeSub = resourceTypeSub,
+                    modelId = modelId,
+                    num = num,
+                    cardShowAttrs = {
+                        CardShowAttr.eBorder,
+                        CardShowAttr.eNum
+                    },
+                    isTouch = true,
+                    target = target
+                })
+
+                local x = 72 + (col - 1) * 144
+                if card then
+                    card:setScale(0.76)
+                    card:setPosition(cc.p(x, 82))
+                    row:addChild(card)
+                end
+
+                local nameLabel = ui.newLabel({
+                    text = GetResourceName(resourceTypeSub, modelId),
+                    font = _FONT_TITLE,
+                    size = 18,
+                    color = PAY_BROWN,
+                    needOutLine = false,
+                    align = ui.TEXT_ALIGN_CENTER,
+                    dimensions = cc.size(138, 0),
+                })
+                nameLabel:setAnchorPoint(cc.p(0.5, 1))
+                nameLabel:setPosition(cc.p(x, 43))
+                row:addChild(nameLabel)
+            end
+        end
+
+        body:pushBackCustomItem(row)
+    end
+end
+
+local function vipPushTextRow(body, text)
+    local label = ui.newLabel({
+        text = text,
         font = _FONT_TITLE,
-        size = 22,
-        align = ui.TEXT_ALIGN_CNETER,
-        valign = ui.TEXT_ALIGN_CENTER,
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
+        size = 21,
+        color = PAY_BROWN,
+        needOutLine = false,
     })
-    parent:addChild(self.mTargetVipLvLabel)
+    label:setMaxLineWidth(830)
+    label:setAnchorPoint(cc.p(0, 1))
 
-    local lineSprite = ui.newSprite("c_19.png")
-    lineSprite:setScale(0.6)
-    lineSprite:setPosition(cc.p(parentSize.width / 2,parentSize.height - 110))
-    parent:addChild(lineSprite)
+    local height = label:getContentSize().height + 10
+    local row = vipCreateLayout(868, height)
+    label:setPosition(cc.p(16, height - 5))
+    row:addChild(label)
+    body:pushBackCustomItem(row)
+end
 
-    --- 计算经验值
+function RechargeScene:createVipPage(root)
+    local parent = cc.Node:create()
+    parent:setPosition(cc.p(224, 135))
+    root:addChild(parent)
+
+    self.mVipHead = cc.Node:create()
+    parent:addChild(self.mVipHead, 2)
+
     self.mVipExpProg = require("Common.ProgressBar").new({
         bgImage = "sc_11.png",
         barImage = "sc_12.png",
         showVnd = true,
-        currValue = 0,  -- 当前进度
-        maxValue = 100, -- 最大值
-        barType = ProgressBarType.eHorizontal, -- 进度条类型，水平进度／垂直进度条，取值为ProgressBarType的枚举值。
-        needLabel = true,   -- 是否需要文字显示进度
+        currValue = 0,
+        maxValue = 100,
+        barType = ProgressBarType.eHorizontal,
+        needLabel = false,
         font = _FONT_PANGWA,
         color = ColorList.ccWhite,
         needOutLine = true,
         outlineColor = ColorList.ccOutline,
     })
-    self.mVipExpProg:setPosition(cc.p(parentSize.width * 0.5, parentSize.height - 145))
+    self.mVipExpProg:setPosition(cc.p(560, 484))
+    self.mVipExpProg:setScaleX(0.8)
     self.mVipExpProg.mProgressTimer:setScale(1)
     parent:addChild(self.mVipExpProg)
 
-    --- 查看等级特权描述的按钮
-    local tempBtn = ui.newButton({
-        normalImage = "c_7.png",
-        position = cc.p(parentSize.width * 0.5, 45),
-        text = TR("会员特权"),
+    self.mVipExpLabel = ui.newLabel({
+        text = "",
+        font = _FONT_TITLE,
+        size = 19,
+        color = PAY_BROWN,
+        needOutLine = false,
+    })
+    self.mVipExpLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    self.mVipExpLabel:setPosition(cc.p(560, 512))
+    parent:addChild(self.mVipExpLabel)
+
+    self.mTargetVipLvLabel = ui.newLabel({
+        text = "",
+        font = _FONT_TITLE,
+        size = 19,
+        color = PAY_BROWN,
+        needOutLine = false,
+    })
+    self.mTargetVipLvLabel:setAnchorPoint(cc.p(0, 0.5))
+    self.mTargetVipLvLabel:setPosition(cc.p(136, 484))
+    parent:addChild(self.mTargetVipLvLabel)
+
+    self.mVipNameLabel = ui.newLabel({
+        text = "",
+        font = _FONT_PANGWA,
+        size = 26,
+        color = cc.c3b(166, 28, 20),
+        needOutLine = false,
+    })
+    self.mVipNameLabel:setAnchorPoint(cc.p(0, 0.5))
+    self.mVipNameLabel:setPosition(cc.p(136, 512))
+    parent:addChild(self.mVipNameLabel)
+
+    payCard(parent, 868, 66, 446, 428)
+    self.mVipStripMarks = {}
+    self.mVipStrip = ccui.ListView:create()
+    self.mVipStrip:setDirection(ccui.ScrollViewDir.horizontal)
+    self.mVipStrip:setBounceEnabled(true)
+    if self.mVipStrip.setScrollBarEnabled then
+        self.mVipStrip:setScrollBarEnabled(false)
+    end
+    self.mVipStrip:setItemsMargin(2)
+    self.mVipStrip:setContentSize(cc.size(814, 58))
+    self.mVipStrip:setPosition(cc.p(39, 399))
+    parent:addChild(self.mVipStrip)
+
+
+    for lv = 1, self.mMaxVip do
+        local vipLevel = lv
+        local item = ccui.Layout:create()
+        item:setContentSize(cc.size(66, 58))
+        item:setTouchEnabled(true)
+
+        local mark = cc.LayerColor:create(cc.c4b(255, 206, 60, 170), 66, 58)
+        mark:setAnchorPoint(cc.p(0, 0))
+        mark:setPosition(cc.p(0, 0))
+        mark:setVisible(false)
+        item:addChild(mark)
+        self.mVipStripMarks[vipLevel] = mark
+
+        local badge = createVipBadge(vipLevel, 42)
+        if badge then
+            if badge.mBadgeWidth > 60 then
+                badge = createVipBadge(vipLevel, 42 * 60 / badge.mBadgeWidth)
+            end
+            if badge then
+                badge:setPosition(cc.p(33, 29))
+                item:addChild(badge)
+            end
+        end
+
+        item:addTouchEventListener(function(sender, eventType)
+            if eventType == ccui.TouchEventType.ended then
+                local began = sender:getTouchBeganPosition()
+                local ended = sender:getTouchEndPosition()
+                if math.abs(ended.x - began.x) < 18 then
+                    self:selectVipLevel(vipLevel)
+                end
+            end
+        end)
+
+        self.mVipStrip:pushBackCustomItem(item)
+    end
+
+    self.mVipBody = ccui.ListView:create()
+    self.mVipBody:setDirection(ccui.ScrollViewDir.vertical)
+    self.mVipBody:setBounceEnabled(true)
+    if self.mVipBody.setScrollBarEnabled then
+        self.mVipBody:setScrollBarEnabled(false)
+    end
+    self.mVipBody:setContentSize(cc.size(868, 382))
+    self.mVipBody:setPosition(cc.p(12, 10))
+    parent:addChild(self.mVipBody)
+
+    local buyVipBtn = ui.newButton({
+        normalImage = "c_77.png",
+        position = cc.p(802, 498),
+        text = TR("Đến mua quà VIP"),
         fontSize = 22,
         textColor = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         clickAction = function()
-            cc.Director:getInstance():pushScene(require("Store.VipPrivilegeScene").new())
---            self:addChild(require("Store.VipPrivilegeLayer").new(self.mPlayerVipLv))
-        end
-    })
-    parent:addChild(tempBtn)
-
-    local vipGiftBkg = cc.Sprite:create("sc_25.png")
-    vipGiftBkg:setPosition(cc.p(parentSize.width * 0.5, parentSize.height * 0.63))
-    parent:addChild(vipGiftBkg)
-
-    self.mVipLvGiftLabel = ui.newLabel({
-        text = string.format(TR("{fbfe00}会员%d {ffffff}尊享礼包"), 0),
-        x = 88,
-        y = 13,
-        font = _FONT_TITLE,
-        size = 20,
-        color = ColorList.ccWhite,
-        needOutLine = true,
-        outlineColor = ColorList.ccOutline,
-        align = ui.TEXT_ALIGN_CENTER,
-        valign = ui.TEXT_ALIGN_CENTER,
-    })
-    vipGiftBkg:addChild(self.mVipLvGiftLabel)
-
-    --- 创建VIP特权描述信息的view
-    local tempSliderView = require("Common.SliderTableView").new({
-        width = 360,
-        height = 245,
-        isVertical = false,
-        selectIndex = self.mCurSelVipLv,
-        selItemOnMiddle = true,
-        disableOutsideClick = false,
-        itemCountOfSlider = function()
-            return VipModel.items_count
-        end,
-        itemSizeOfSlider = function()
-            return 360, 125
-        end,
-        sliderItemAtIndex = function(pSender, itemNode, itemIndex, isSelected)
-            local propsList = GoodsOutputRelation.items[MODELID_VIP0 + itemIndex] or {}
-            for i = 1, table.maxn(propsList) do
-                local item = propsList[i]
-                --创建卡牌
-                local tempCard = CardNode.new({
-                    isBigCard = false,
-                    isTouchEnabled = false,
-                    onClickCallback = function(cardNode, data) end})
-                local cardInfo = tempCard:setCardData({modelId = item.outputModelID, resourceTypeSub = item.outputTypeID, num = item.outputNum,
-                    cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eName}})
-                local x = 55 + ((i - 1) % 3) * 110
-                local y = 140 - (math.ceil(i / 3) - 1) * 120
-                tempCard:setPosition(cc.p(x, y))
-                itemNode:addChild(tempCard)
+            -- Cửa hàng luôn mở trang Vật Phẩm trước, nên chuyển sang trang quà VIP sau khi vào.
+            local shop = require("Store.StoreScene").new()
+            local openShop = shop.onEnterTransitionFinish
+            shop.onEnterTransitionFinish = function(scene, ...)
+                if openShop then openShop(scene, ...) end
+                if not tolua.isnull(scene) then
+                    scene:setCurrentPage(3)
+                end
             end
+            game.replaceScene(shop, "CCtransitionCrossFade", 0.15)
         end,
-        selectItemChanged = function(sender, index)
-            self.mCurSelVipLv = index
-            if self.mCurSelVipLv >= self.mMaxVip then
-                self.mCurSelVipLv = self.mMaxVip
-            end
-            self:updateLayer()
-        end
     })
-    tempSliderView:setPosition(cc.p(parentSize.width * 0.5, parentSize.height * 0.36))
-    parent:addChild(tempSliderView)
-    tempSliderView:setSelectItemIndex(self.mCurSelVipLv)
-    tempSliderView:setTouchEnabled(false)
+    buyVipBtn:setScale(0.8)
+    parent:addChild(buyVipBtn)
+
+    Notification:registerAutoObserver(self.mVipHead, function()
+        self:updateLayer()
+    end, {EventsName.eVip})
+
+    local level = math.max(1, math.min(self.mCurSelVipLv, self.mMaxVip))
+    self:selectVipLevel(level)
+
+    local percent = math.max(0, math.min(100, (level - 6.5) / math.max(1, self.mMaxVip - 12) * 100))
+    if self.mVipStrip.forceDoLayout then
+        self.mVipStrip:forceDoLayout()
+    end
+    self.mVipStrip:jumpToPercentHorizontal(percent)
+end
+
+function RechargeScene:selectVipLevel(level)
+    self.mCurSelVipLv = level
+    for lv, mark in ipairs(self.mVipStripMarks) do
+        mark:setVisible(lv == level)
+    end
+    self:updateLayer()
+    self:fillVipBody(level)
+end
+
+local function vipIntroText(intro, level)
+    if level >= SUPER_VIP_LEVEL then
+        intro = string.gsub(intro, "Quà VIP ({%x+})" .. level .. "{", "Quà SVIP %1" .. (level - SUPER_VIP_LEVEL + 1) .. "{")
+    end
+    intro = string.gsub(intro, "%%({%x+})%%", "%%%1")
+    return intro
+end
+
+function RechargeScene:fillVipBody(level)
+    self.mVipBody:removeAllItems()
+
+    local goodsInfo = VipModel.items[level]
+    local goodsList = goodsInfo and GoodsOutputRelation.items[goodsInfo.vipGoodsModelID] or {}
+    if vipResourceCount(goodsList) > 0 then
+        vipPushTitle(self.mVipBody, "Quà VIP", "mua ở cửa hàng bằng kim cương")
+        vipPushCardRows(self.mVipBody, goodsList, self)
+    end
+
+    local welfareInfo = VipWelfareModel.items[level]
+    local welfareList = welfareInfo and AnalysisStrResList(welfareInfo.resourceList) or {}
+    if vipResourceCount(welfareList) > 0 then
+        vipPushTitle(self.mVipBody, "Quà mỗi ngày", "nhận ở HĐ Đặc Sắc, mục Phúc Lợi Hội Viên")
+        vipPushCardRows(self.mVipBody, welfareList, self)
+    end
+
+    local introList = VipLvIntroRelation.items[level] or {}
+    local introCount = table.maxn(introList)
+    local hasIntro = false
+    for i = 1, introCount do
+        local intro = introList[i] and introList[i].intro
+        if intro ~= nil and intro ~= "" then
+            hasIntro = true
+            break
+        end
+    end
+
+    if hasIntro then
+        vipPushTitle(self.mVipBody, "Đặc quyền")
+        for i = 1, introCount do
+            local intro = introList[i] and introList[i].intro
+            if intro ~= nil and intro ~= "" then
+                vipPushTextRow(self.mVipBody, vipIntroText(intro, level))
+            end
+        end
+    end
+
+    if self.mVipBody.forceDoLayout then
+        self.mVipBody:forceDoLayout()
+    end
+    self.mVipBody:jumpToTop()
 end
 
 -- 创建页面左面部分累计充值页签
@@ -994,261 +1436,478 @@ function RechargeScene:createLeftChargeDays(parent, parentSize, activityId)
 end
 
 -- 创建页面左边部分月卡页签
-function RechargeScene:createLeftMonthCard(parent, parentSize , index)
+local CARD_GOLD = cc.c3b(255, 216, 74)
+local CARD_GREEN = cc.c3b(150, 240, 150)
+
+local function cardLabel(parent, text, x, y, size, color, anchorX, font)
+    local label = ui.newLabel({
+        text = text or "",
+        font = font or _FONT_TITLE,
+        size = size or 18,
+        color = color or ColorList.ccWhite,
+        needOutLine = true,
+        outlineColor = ColorList.ccOutline,
+    })
+    label:setAnchorPoint(cc.p(anchorX or 0.5, 0.5))
+    label:setPosition(cc.p(x, y))
+    parent:addChild(label)
+    return label
+end
+
+local function cardBorder(parent, w, h, thick)
+    local borderColor = cc.c4b(255, 196, 40, 255)
+    local strips = {
+        {w, thick, 0, h - thick},
+        {w, thick, 0, 0},
+        {thick, h - thick * 2, 0, thick},
+        {thick, h - thick * 2, w - thick, thick},
+    }
+    for _, strip in ipairs(strips) do
+        local edge = cc.LayerColor:create(borderColor, strip[1], strip[2])
+        edge:setAnchorPoint(cc.p(0, 0))
+        edge:setPosition(cc.p(strip[3], strip[4]))
+        parent:addChild(edge, 1)
+    end
+end
+
+local CARD_PAGE = {
+    {name = "Thẻ Thường", module = "eMonthCard30", bonus = "Vàng nhận được +25%"},
+    {name = "Thẻ Chí Tôn", module = "eMonthCard50", bonus = "EXP nhận được +10%"},
+}
+
+function RechargeScene:getCardView(i)
+    local info = self.mMonthCardInfo and self.mMonthCardInfo[i] or {}
+    local model = CardModel and CardModel.items and CardModel.items[i]
+    local price = tonumber(info.PriceVnd) or 0
+    local buyDiamond = tonumber(info.BuyDiamond)
+    local days = tonumber(info.ContinueDays)
+    local daily = info.DailyReward
+    local week = info.WeekReward
+
+    if model then
+        if buyDiamond == nil then
+            local rewards = AnalysisStrResList(model.buyReward or "")
+            for _, reward in ipairs(rewards or {}) do
+                if tonumber(reward.resourcetypeSub) == 1111 then
+                    buyDiamond = (buyDiamond or 0) + (tonumber(reward.count) or 0)
+                end
+            end
+        end
+        days = days or tonumber(model.continueTime) or 0
+        daily = daily or model.dailyReward or ""
+        week = week or model.weekReward or ""
+    end
+
+    buyDiamond = buyDiamond or 0
+    days = days or 0
+    daily = daily or ""
+    week = week or ""
+
+    local dailyDiamond = 0
+    for _, reward in ipairs(AnalysisStrResList(daily) or {}) do
+        if tonumber(reward.resourcetypeSub) == 1111 then
+            dailyDiamond = dailyDiamond + (tonumber(reward.count) or 0)
+        end
+    end
+
+    local currTime = NetworkResData:getCurrentTime()
+    local owned = info.ExpireTime ~= nil and info.ExpireTime > currTime or false
+    local leftDays = owned and math.ceil((info.ExpireTime - currTime) / 86400) or 0
+
+    return {
+        info = info,
+        model = model,
+        price = price,
+        buyDiamond = buyDiamond,
+        days = days,
+        daily = daily,
+        week = week,
+        dailyDiamond = dailyDiamond,
+        total = buyDiamond + dailyDiamond * days,
+        owned = owned,
+        leftDays = leftDays,
+        canDaily = owned and info.CanDrawTodayReward or false,
+        canWeek = owned and info.CanDrawWeekReward or false,
+        streak = owned and (tonumber(info.ContinuousReceiveDays) or 0) or 0,
+    }
+end
+
+function RechargeScene:createCardPage(parent)
     if not self.mMonthCardInfo then
         self:requestMonthCardInfo()
         return
     end
-    --月卡信息
-    local monthCardInfo = self.mMonthCardInfo[index]
-    --月卡模型
-    local cardModel = CardModel and CardModel.items and CardModel.items[index]
-    if not cardModel then
+
+    local cards = {}
+    for i, page in ipairs(CARD_PAGE) do
+        local model = CardModel and CardModel.items and CardModel.items[i]
+        if model and NetworkResData:moduleIsOpenInServer(ModuleSub[page.module]) then
+            cards[#cards + 1] = i
+        end
+    end
+
+    if #cards == 0 then
         return
     end
-    --当前时间
-    local currTime = NetworkResData:getCurrentTime()
-    --是否已购买
-    local isBuyed = monthCardInfo and monthCardInfo.ExpireTime and monthCardInfo.ExpireTime > currTime or false
-    --创建抖动动作
-    local function createShakeAction()
-        local rotateLeft = cc.RotateTo:create(0.1, -15)
-        local rotateRight= cc.RotateTo:create(0.1, 15)
-        local shakeAction = cc.Sequence:create(
-            rotateLeft, 
-            rotateRight, 
-            rotateLeft, 
-            rotateRight,rotateLeft,
-            cc.RotateTo:create(0.05, 0),
-            cc.DelayTime:create(0.5)
-        )
-       return shakeAction
+
+    local selected = false
+    for _, i in ipairs(cards) do
+        if i == self.mCardSel then
+            selected = true
+            break
+        end
     end
 
-    --描述背景图
-    local desBgSprite = ui.newSprite("sc_70.png")
-    desBgSprite:setAnchorPoint(cc.p(0.5, 1))
-    desBgSprite:setPosition(parentSize.width / 2, 490)
-    parent:addChild(desBgSprite)
-    --月卡标题（越南语）
-    local cardTitles = { "Thẻ Tháng Thường", "Thẻ Tháng Chí Tôn" }
-    local valueLabel = ui.newLabel({
-        text        = cardTitles[index] or "Thẻ Tháng",
-        font        = _FONT_PANGWA,
-        size        = 28,
-        color       = ColorList.ccGold,
-        needOutLine = true,
-    })
-    valueLabel:setPosition(195, 240)
-    desBgSprite:addChild(valueLabel)
-    --描述文本
-    local desTextList = 
-    {   
-        { 
-            "Nhận ngay " .. ColorList.gold .. "3.000" .. ColorList.white .. " Kim Cương",
-            "Vàng nhận được " .. ColorList.gold .. "+25%",
-            "Mỗi ngày nhận " .. ColorList.gold .. "Rương Nhỏ",
-            "Nhận " .. ColorList.gold .. "6" .. ColorList.white .. " ngày liền: mở " .. ColorList.gold .. "Rương Lớn"
-        },
-        {
-            "Nhận ngay " .. ColorList.gold .. "6.000" .. ColorList.white .. " Kim Cương",
-            "EXP nhận được " .. ColorList.gold .. "+10%",
-            "Mỗi ngày nhận " .. ColorList.gold .. "Rương Nhỏ",
-            "Nhận " .. ColorList.gold .. "6" .. ColorList.white .. " ngày liền: mở " .. ColorList.gold .. "Rương Lớn"
-        }
-    }
-    --描述标签
-    local startPosY = 195
-    for i, desText in ipairs(desTextList[index]) do
-        local desTextLabel =  ui.newLabel({
-            text = desText,
-            size = 18,
-            needOutLine = true,
-            dimensions = cc.size(255, 0),
-            font = _FONT_TITLE,
-            valign = ui.TEXT_VALIGN_TOP,
-        })
-        desTextLabel:setAnchorPoint(cc.p(0, 1))
-        desTextLabel:setPosition(cc.p(135, startPosY))
-        startPosY = startPosY - desTextLabel:getContentSize().height - 5
-        desBgSprite:addChild(desTextLabel)
-    end
-    --可领取月卡小宝箱提示（越南语）
-    local getTipLabel = ui.newLabel({
-        text        = "Rương Nhỏ Mỗi Ngày",
-        font        = _FONT_PANGWA,
-        size        = 20,
-        color       = ColorList.ccGold,
-        needOutLine = true,
-    })
-    getTipLabel:setPosition(cc.p(115, 30))
-    desBgSprite:addChild(getTipLabel)
-    --小宝箱按钮
-    local smallBoxBtn = ui.newButton({
-        normalImage = "sc_71.png",
-        position = cc.p(240, 35),
-        scale = 0.8,
-        clickAction = function()
-            if not isBuyed or not monthCardInfo.CanDrawTodayReward then
-                local layer = require("Common.MessageBoxLayer").new({
-                    bgImage         = "c_43.png",
-                    title           = TR("宝箱奖励"),
-                    middleBtnTitle  = TR("确定"),
-                })
-                layer:showGetGameResoureList(cardModel.dailyReward, TR("你还不能领取奖励哦"))
-                self:addChild(layer)
-            else
-                self:requestDrawDailyReward(cardModel.ID)
+    if not selected then
+        self.mCardSel = nil
+        for _, i in ipairs(cards) do
+            local view = self:getCardView(i)
+            if view.canDaily or view.canWeek then
+                self.mCardSel = i
+                break
             end
         end
-    })
-    if isBuyed and monthCardInfo.CanDrawTodayReward then 
-        smallBoxBtn:runAction(cc.RepeatForever:create(createShakeAction()))
-        --小红点
-        local smallBoxBtnSize = smallBoxBtn:getContentSize()
-        local redDot = ui.createBubble({
-            hintStr = "",
-            needFlash = true,
-        })
-        redDot:setPosition(cc.p(smallBoxBtnSize.width * 0.9, smallBoxBtnSize.height * 0.9))
-        smallBoxBtn:addChild(redDot)
+        self.mCardSel = self.mCardSel or cards[#cards]
     end
-    desBgSprite:addChild(smallBoxBtn)
 
-    --可领取月卡大宝箱提示（越南语）
-    local getTip2Label = ui.newLabel({
-        text        = "Rương Lớn Thẻ Tháng",
-        font        = _FONT_PANGWA,
-        size        = 22,
-        color       = ColorList.ccGold,
-        needOutLine = true,
+    local sel = self.mCardSel
+    self:createCardMain(parent, sel)
+    self:createCardList(parent, cards, sel)
+    self:createCardDays(parent, sel)
+
+    local view = self:getCardView(sel)
+    if view.owned and view.info.CanDrawBuyReward then
+        self:requestDrawBuyReward(view.model.ID)
+    end
+end
+
+function RechargeScene:showCardReward(resStr)
+    local layer = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = TR("宝箱奖励"),
+        middleBtnTitle = TR("确定"),
     })
-    getTip2Label:setPosition(cc.p(185, 150))
-    parent:addChild(getTip2Label)
+    layer:showGetGameResoureList(resStr, "Quà trong rương")
+    self:addChild(layer)
+end
 
-    --大宝箱按钮
-    local bigBoxBtn = ui.newButton({
-        normalImage = "sc_71.png",
-        position = cc.p(330, 150),
-        clickAction = function()
-            if not isBuyed or not monthCardInfo.CanDrawWeekReward then
-                local layer = require("Common.MessageBoxLayer").new({
-                    bgImage         = "c_43.png",
-                    title           = TR("宝箱奖励"),
-                    middleBtnTitle  = TR("确定"),
-                })
-                layer:showGetGameResoureList(cardModel.weekReward, TR("你还不能领取奖励哦"))
-                self:addChild(layer)
-            else
-                self:requestDrawWeeklyReward(cardModel.ID)
-            end
+function RechargeScene:createCardMain(parent, i)
+    local view = self:getCardView(i)
+    local model = view.model
+    local box = cc.Node:create()
+    box:setPosition(cc.p(236, 330))
+    box:setScale(0.965)
+    parent:addChild(box)
+
+    local picture = cc.Sprite:create("pay_card_" .. i .. ".jpg")
+    picture:setScale(0.6)
+    picture:setAnchorPoint(cc.p(0, 0))
+    picture:setPosition(cc.p(0, 0))
+    box:addChild(picture)
+
+    local summary
+    if view.price > 0 then
+        summary = "Mua với {ffd84a}" .. FormatRechargeVnd(view.price)
+            .. "{ffffff} nhận tổng {ffd84a}"
+            .. string.formatNumberThousands(view.total) .. " Kim Cương"
+    else
+        summary = "Nhận tổng {ffd84a}"
+            .. string.formatNumberThousands(view.total) .. " Kim Cương"
+    end
+    cardLabel(box, summary, 300, 321, 24, ColorList.ccWhite, 0.5, _FONT_TITLE)
+
+    cardLabel(box, CARD_PAGE[i].name, 28, 270, 32, CARD_GOLD, 0, _FONT_PANGWA)
+    if view.owned then
+        cardLabel(box, "Còn " .. view.leftDays .. " ngày", 330, 270, 18, CARD_GREEN, 1, _FONT_TITLE)
+    end
+
+    cardLabel(box, "Nhận ngay", 28, 232, 22, ColorList.ccWhite, 0, _FONT_TITLE)
+    cardLabel(box, string.formatNumberThousands(view.buyDiamond) .. " KC", 330, 232, 24, CARD_GOLD, 1, _FONT_TITLE)
+
+    cardLabel(box, "Mỗi ngày, trong " .. view.days .. " ngày", 28, 202, 22, ColorList.ccWhite, 0, _FONT_TITLE)
+    cardLabel(box, string.formatNumberThousands(view.dailyDiamond) .. " KC", 330, 202, 24, CARD_GOLD, 1, _FONT_TITLE)
+
+    local dailyList = AnalysisStrResList(view.daily)
+    for k = 1, math.min(#dailyList, 4) do
+        local reward = dailyList[k]
+        local node = createCardNode({
+            resourceTypeSub = reward.resourcetypeSub,
+            modelId = reward.modelId,
+            num = reward.count,
+            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum},
+            isTouch = true,
+            target = self,
+        })
+        node:setScale(0.66)
+        node:setPosition(cc.p(60 + (k - 1) * 78, 146))
+        box:addChild(node)
+    end
+
+    cardLabel(box, "Trong thời gian có thẻ: " .. CARD_PAGE[i].bonus, 28, 96, 19, cc.c3b(190, 226, 255), 0, _FONT_TITLE)
+
+    local function buy()
+        if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
+            ui.showFlashView({parent = self, text = TR("暂未开放充值")})
+            return
         end
-    })
-    if isBuyed and monthCardInfo.CanDrawWeekReward then
-        bigBoxBtn:runAction(cc.RepeatForever:create(createShakeAction()))
-        local bigBoxBtnSize = bigBoxBtn:getContentSize()
-        --小红点
-        local redDot = ui.createBubble({
-            hintStr = "",
-            needFlash = true,
+        self:openVietQRCheckout({
+            CardId = model.ID,
+            IsMonthCard = true,
+            ChargePoint = model.price,
         })
-        redDot:setPosition(cc.p(bigBoxBtnSize.width * 0.9, bigBoxBtnSize.height * 0.9))
-        bigBoxBtn:addChild(redDot)
-    end
-    parent:addChild(bigBoxBtn)
-
-    --连续领取天数
-    if isBuyed then 
-        local contiReceiveDaysLabel = ui.newLabel({
-            text = string.format(TR("连续领取%s%d%s天"), ColorList.green, monthCardInfo.ContinuousReceiveDays, ColorList.white),
-            x = parentSize.width / 2,
-            y = 115,
-            needOutLine = true,
-            font = _FONT_TITLE,
-            size = 20,
-            color = ColorList.ccWhite,
-            align = ui.TEXT_ALIGN_CENTER,
-        })
-        parent:addChild(contiReceiveDaysLabel)
     end
 
-    --购买按钮
-    local buyBtn = ui.newButton({
-        normalImage = "c_77.png",
-        position = cc.p(parentSize.width / 2 - 30, 65),
-        text = isBuyed and "Gia Hạn" or TR("购买"),
-        fontSize = 22,
-        textColor = ColorList.ccWhite,
-        outlineColor = ColorList.ccOutline,
-        clickAction = function()
-            if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
-                ui.showFlashView({parent = self, text = TR("暂未开放充值")})
-                return
-            end
-
-            self:openVietQRCheckout({
-                CardId      = cardModel.ID,
-                IsMonthCard = true,
-                ChargePoint = cardModel.price,
-            })
+    if not view.owned then
+        local buttonText = "Mua thẻ"
+        if view.price > 0 then
+            buttonText = "Mua " .. FormatRechargeVnd(view.price)
         end
-    })
-    parent:addChild(buyBtn)
-    if not isBuyed then
-        addVipExpTag(parent, cardModel.price, parentSize.width / 2 - 30, 20, 0.5)
-    end
-
-    -- 月卡剩余天数
-    if isBuyed then 
-        local leftDays = math.ceil((monthCardInfo.ExpireTime - currTime) / 86400)
-        local leftDaysLabel = ui.newLabel({
-            text = string.format(TR("剩余%d天"), leftDays),
-            x = parentSize.width / 2 + 60,
-            y = 65,
-            needOutLine = true,
-            font = _FONT_TITLE,
-            size = 20,
-            color = ColorList.ccWhite,
-            align = ui.TEXT_ALIGN_LEFT,
-            anchorPoint = cc.p(0, 0.5),
+        local button = ui.newButton({
+            normalImage = "c_77.png",
+            position = cc.p(120, 46),
+            text = buttonText,
+            fontSize = 24,
+            textColor = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            clickAction = buy,
         })
-        parent:addChild(leftDaysLabel)
-    end
-
-    -- 如果可以领取激活奖励直接领了
-    if isBuyed and monthCardInfo.CanDrawBuyReward then
-        self:requestDrawBuyReward(cardModel.ID)
-    end
-
-    --测试购买按钮
-    local debugModel = tonumber(IPlatform:getInstance():getConfigItem("Debug"))
-    if CCApplication:getInstance():getTargetPlatform() == kTargetAndroid then
-        local godModel = tonumber(IPlatform:getInstance():getConfigItem("GodModel"))
-        if godModel and godModel > 0 then
-            debugModel = 1
-        else
-            debugModel = 0
-        end
-    end
-
-    if debugModel and debugModel > 0 then
-        -- 模拟充值月卡按钮
-        local testBuyBtn = ui.newButton({
-            normalImage = "c_7.png",
-            position = cc.p(100, 500),
-            text = TR("测试购买"),
-            fontSize = 22,
+        button:setScale(1.05)
+        box:addChild(button)
+    else
+        local dailyButton = ui.newButton({
+            normalImage = view.canDaily and "c_77.png" or "c_84.png",
+            position = cc.p(104, 46),
+            text = view.canDaily and "Nhận hôm nay" or "Đã nhận hôm nay",
+            fontSize = view.canDaily and 24 or 19,
+            textColor = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
             clickAction = function()
-                if tempMonthCard then
-                    ui.showFlashView({parent = self, text = TR("已购买该月卡")})
-                    return
+                if view.canDaily then
+                    self:requestDrawDailyReward(i)
                 end
-                self:requestMonthCardActivity(cardModel.ID)
-            end
+            end,
         })
-        parent:addChild(testBuyBtn)
+        box:addChild(dailyButton)
+
+        local renewButton = ui.newButton({
+            normalImage = "c_8.png",
+            position = cc.p(270, 46),
+            text = "Gia hạn",
+            fontSize = 20,
+            textColor = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            clickAction = buy,
+        })
+        box:addChild(renewButton)
     end
-    
+
+    return box
+end
+
+function RechargeScene:createCardList(parent, cards, sel)
+    if not self.mMonthCardInfo then
+        self:requestMonthCardInfo()
+        return
+    end
+
+    for k, i in ipairs(cards) do
+        local index = i
+        local view = self:getCardView(index)
+        local x = 826
+        local y = 502 - (k - 1) * 171
+        local item = ccui.Layout:create()
+        item:setContentSize(cc.size(278, 160))
+        item:setPosition(cc.p(x, y))
+        parent:addChild(item)
+
+        payCard(item, 278, 160, 139, 80)
+
+        if index == sel then
+            local glow = ui.newScale9Sprite("c_34.png")
+            if type(glow.setCapInsets) == "function" then
+                glow:setCapInsets(cc.rect(30, 30, 30, 30))
+            end
+            glow:setContentSize(cc.size(290, 172))
+            glow:setPosition(cc.p(139, 80))
+            item:addChild(glow, 3)
+        end
+
+        local thumb = cc.Sprite:create("pay_thumb_" .. tostring(index) .. ".jpg")
+        if thumb then
+            thumb:setScale(0.5)
+            thumb:setPosition(cc.p(70, 74))
+            item:addChild(thumb)
+        end
+
+        cardLabel(item, CARD_PAGE[index].name, 134, 96, 24, ColorList.ccWhite, 0)
+        if view.price and view.price > 0 then
+            cardLabel(item, FormatRechargeVnd(view.price), 134, 66, 22, CARD_GOLD, 0)
+        else
+            cardLabel(item, "Mua thẻ", 134, 66, 22, CARD_GOLD, 0)
+        end
+        if view.owned then
+            cardLabel(item, "Còn " .. tostring(view.leftDays) .. " ngày", 134, 38, 18, CARD_GREEN, 0)
+        end
+
+        local tag = cc.LayerColor:create(cc.c4b(178, 30, 36, 255), 118, 28)
+        tag:setAnchorPoint(cc.p(0, 0))
+        tag:setPosition(cc.p(146, 124))
+        item:addChild(tag)
+        cardLabel(tag, string.formatNumberThousands(view.total) .. " KC", 59, 14, 18, ColorList.ccWhite)
+
+        if view.canDaily or view.canWeek then
+            local dot = ui.createBubble({needFlash = false})
+            dot:setPosition(cc.p(14, 148))
+            item:addChild(dot)
+        end
+
+        item:setTouchEnabled(true)
+        item:addTouchEventListener(function(sender, eventType)
+            if eventType == ccui.TouchEventType.ended then
+                local began = sender:getTouchBeganPosition()
+                local ended = sender:getTouchEndPosition()
+                if math.abs(ended.x - began.x) < 18 then
+                    self.mCardSel = index
+                    -- dựng lại trang sau khi xử lý chạm xong, vì ô vừa bấm cũng bị thay
+                    self:runAction(cc.CallFunc:create(function() self:reloadPage() end))
+                end
+            end
+        end)
+    end
+end
+
+function RechargeScene:createCardDays(parent, i)
+    if not self.mMonthCardInfo then
+        self:requestMonthCardInfo()
+        return
+    end
+
+    local view = self:getCardView(i)
+    payCard(parent, 868, 184, 670, 231)
+
+    local title = cardLabel(parent, "PHẦN THƯỞNG HẰNG NGÀY", 258, 300, 22, CARD_GOLD, 0)
+    local titleWidth = title:getContentSize().width
+    cardLabel(parent, "(làm mới lúc 00:00)", 258 + titleWidth + 10, 300, 17, cc.c3b(200, 196, 214), 0)
+
+    local statusText = "Mua thẻ để mở khoá quà"
+    local statusColor = CARD_GOLD
+    if view.owned then
+        statusText = "Đã nhận liền " .. tostring(view.streak) .. " ngày"
+        statusColor = ColorList.ccWhite
+    end
+    cardLabel(parent, statusText, 1086, 300, 18, statusColor, 1)
+
+    local got = math.min(view.streak or 0, 6)
+    for k = 1, 6 do
+        local day = k
+        local cell = ccui.Layout:create()
+        cell:setContentSize(cc.size(108, 132))
+        cell:setPosition(cc.p(254 + (k - 1) * 113, 150))
+        parent:addChild(cell)
+
+        local isToday = k == got + 1 and view.canDaily
+        local done = k <= got
+        local bgColor = cc.c4b(255, 255, 255, 22)
+        if isToday then
+            bgColor = cc.c4b(255, 196, 40, 70)
+        end
+        local bg = cc.LayerColor:create(bgColor, 108, 132)
+        bg:setAnchorPoint(cc.p(0, 0))
+        bg:setPosition(cc.p(0, 0))
+        cell:addChild(bg)
+
+        if isToday then
+            cardBorder(cell, 108, 132, 3)
+        end
+
+        cardLabel(cell, "Ngày " .. tostring(k), 54, 118, 18, ColorList.ccWhite)
+        local chest = cc.Sprite:create("pay_box_1.png")
+        if chest then
+            chest:setScale(0.3)
+            chest:setPosition(cc.p(54, 74))
+            if done or not isToday then
+                chest:setOpacity(130)
+            end
+            cell:addChild(chest)
+        end
+        cardLabel(cell, string.formatNumberThousands(view.dailyDiamond) .. " KC", 54, 36, 18, CARD_GOLD)
+        if done then
+            cardLabel(cell, "Đã nhận", 54, 14, 16, CARD_GREEN)
+            local tick = cc.Sprite:create("c_47.png")
+            if tick then
+                tick:setScale(0.45)
+                tick:setPosition(cc.p(54, 74))
+                cell:addChild(tick)
+            end
+        elseif isToday then
+            cardLabel(cell, "Bấm để nhận", 54, 14, 16, CARD_GOLD)
+        end
+
+        cell:setTouchEnabled(true)
+        cell:addTouchEventListener(function(sender, eventType)
+            if eventType == ccui.TouchEventType.ended then
+                local began = sender:getTouchBeganPosition()
+                local ended = sender:getTouchEndPosition()
+                if math.abs(ended.x - began.x) < 18 then
+                    if isToday then
+                        self:requestDrawDailyReward(i)
+                    else
+                        self:showCardReward(view.daily)
+                    end
+                end
+            end
+        end)
+    end
+
+    local big = ccui.Layout:create()
+    big:setContentSize(cc.size(154, 132))
+    big:setPosition(cc.p(934, 150))
+    parent:addChild(big)
+
+    local bigColor = cc.c4b(255, 255, 255, 22)
+    if view.canWeek then
+        bigColor = cc.c4b(255, 196, 40, 70)
+    end
+    local bigBg = cc.LayerColor:create(bigColor, 154, 132)
+    bigBg:setAnchorPoint(cc.p(0, 0))
+    bigBg:setPosition(cc.p(0, 0))
+    big:addChild(bigBg)
+
+    if view.canWeek then
+        cardBorder(big, 154, 132, 3)
+    end
+
+    cardLabel(big, "Rương Lớn", 77, 118, 18, ColorList.ccWhite)
+    local bigChest = cc.Sprite:create("pay_box_2.png")
+    if bigChest then
+        bigChest:setScale(0.31)
+        bigChest:setPosition(cc.p(77, 77))
+        if not view.canWeek then
+            bigChest:setOpacity(130)
+        end
+        big:addChild(bigChest)
+    end
+    cardLabel(big, "Đủ 6 ngày liền", 77, 34, 16, ColorList.ccWhite)
+    local weekText = tostring(got) .. "/6 ngày"
+    if view.canWeek then
+        weekText = "Bấm để nhận"
+    end
+    cardLabel(big, weekText, 77, 14, 16, CARD_GOLD)
+
+    big:setTouchEnabled(true)
+    big:addTouchEventListener(function(sender, eventType)
+        if eventType == ccui.TouchEventType.ended then
+            local began = sender:getTouchBeganPosition()
+            local ended = sender:getTouchEndPosition()
+            if math.abs(ended.x - began.x) < 18 then
+                if view.canWeek then
+                    self:requestDrawWeeklyReward(i)
+                else
+                    self:showCardReward(view.week)
+                end
+            end
+        end
+    end)
 end
 
 -- 创建页面左边部分宝库抽奖页签
@@ -1296,149 +1955,38 @@ calcReachVIPExp = function(level)
 end
 
 --- 刷新右边充值产品列表
-function RechargeScene:refreshRechargeView()
-    if not self.mRechargeView then
-        return
-    end
-
-    dump("refreshRechargeView", table.maxn(self.mChargeInfoList))
-    self.mRechargeView:removeAllChildren()
-    for i = 1, table.maxn(self.mChargeInfoList) do
-        local lvItem = ccui.Layout:create()
-        lvItem:setContentSize(cc.size(500, 532 / 4))
-
-        local info = self.mChargeInfoList[i]
-        local index = math.min(#self.mRechargeList, i)
-        local data = self.mRechargeList[index]
-        
-        local cellBkg = cc.Sprite:create("sc_5.png")
-        cellBkg:setPosition(cc.p(250, 70))
-        lvItem:addChild(cellBkg)
-
-        local iconSprite = cc.Sprite:create(data.icon)
-        iconSprite:setPosition(cc.p(67, 68))
-        cellBkg:addChild(iconSprite)
-
-        local priceText
-        if info.PriceVnd and tonumber(info.PriceVnd) and tonumber(info.PriceVnd) > 0 then
-            local s = tostring(math.floor(tonumber(info.PriceVnd)))
-            while true do
-                local nextS, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1.%2")
-                s = nextS
-                if k == 0 then break end
-            end
-            priceText = "Giá: " .. s .. " đ"
-        else
-            priceText = string.format(TR("仅售:%s%d"), getCurrencyUnit(), info.ChargePoint)
-        end
-        local priceLabel = ui.newLabel({
-            text = priceText,
-            font = _FONT_TITLE,
-            size = 22,
-            color = ColorList.ccWhite,
-            needOutLine = true,
-            outlineColor = ColorList.ccOutline,
-            align = ui.TEXT_ALIGN_LEFT,
-            valign = ui.TEXT_VALIGN_CENTER,
-            dimensions = cc.size(210, 32)
-        })
-        priceLabel:setPosition(cc.p(224, 45))
-        cellBkg:addChild(priceLabel)
-        addVipExpTag(cellBkg, info.ChargePoint, 119, 17, 0)
-
-        local lableValue = ui.newLabel({
-            text = string.format(TR("%d送%d"), info.GamePoint, info.GiveGamePoint),
-            size = 23,
-            color = cc.c3b(0xE8, 0xFF, 0x2C),
-            font = _FONT_TITLE,
-            align = ui.TEXT_ALIGN_LEFT,
-            valign = ui.TEXT_VALIGN_TOP,
-            needOutLine = true,
-            x = 241,
-            y = 105,
-            dimensions = cc.size(250, 90),
-        })
-        lableValue:setAnchorPoint(cc.p(0.5, 1))
-        cellBkg:addChild(lableValue)
-
-        local btnImage = "c_8.png"
-        if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
-            btnImage = "c_84.png"
-        end
-        local rechargeButton = ui.newButton({
-            normalImage = btnImage,
-            position = cc.p(402, 63),
-            text = TR("购买"),
-            fontSize = 24,
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            clickAction = function()
-                if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
-                    ui.showFlashView({parent = self, image = nil, text = TR("暂未开放充值")})
-                    return
-                end
-                self:openVietQRCheckout({
-                    ProductId   = info.ProductId,
-                    ChargePoint = info.ChargePoint,
-                    IsMonthCard = false,
-                })
-            end
-        })
-        cellBkg:addChild(rechargeButton)
-        if info.IsFirst and NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
-            local icon = ""
-            if info.Ratio == 2 then
-                icon = "sc_16.png"
-            elseif info.Ratio == 3 then
-                icon = "sc_19.png"
-            end
-            if icon ~= "" then
-                local iconSprite = cc.Sprite:create(icon)
-                iconSprite:setPosition(cc.p(422,99))
-                cellBkg:addChild(iconSprite)
-            end
-        end
-
-        self.mRechargeView:pushBackCustomItem(lvItem)
-    end
-end
 
 function RechargeScene:updateLayer()
     self.mPlayerVipLv = NetworkResData:getPlayerInfo().Vip
+    if self.mVipHead == nil or tolua.isnull(self.mVipHead) then
+        return
+    end
 
-    local text = ""
-    if self.mPlayerVipLv == self.mMaxVip then
-        text = TR("您已经达到最高会员等级了！！")
+    self.mVipHead:removeAllChildren()
+    -- ô nền tối để ánh sáng của huy hiệu nổi lên trên giấy sáng
+    payCard(self.mVipHead, 112, 76, 68, 498)
+    local badge = createVipEmblem(self.mCurSelVipLv, 54)
+    if badge then
+        badge:setPosition(cc.p(68, 497))
+        self.mVipHead:addChild(badge)
+    end
+
+    if self.mVipNameLabel then
+        local vipName = self.mCurSelVipLv >= SUPER_VIP_LEVEL and
+            ("SVIP " .. (self.mCurSelVipLv - SUPER_VIP_LEVEL + 1)) or
+            ("VIP " .. self.mCurSelVipLv)
+        self.mVipNameLabel:setString(vipName)
+    end
+
+    local text
+    if self.mPlayerVipLv >= self.mCurSelVipLv then
+        text = "{1a6a1a}Bạn đã đạt cấp này"
     else
-        local selVipLv = self.mCurSelVipLv ~= 0 and self.mCurSelVipLv or 1
-        local needVipExp = calcReachVIPExp(selVipLv)
-        if needVipExp > 0 then
-            local formattedExp = FormatRechargeVnd(needVipExp)
-            -- Vip11~20以及以上显示为SVIP1~10
-            if selVipLv >= SUPER_VIP_LEVEL then
-                text = string.format("Cần nạp thêm {06ff00}%s{ffffff} để lên {fbfe00}SVIP %d",
-                    formattedExp, selVipLv - SUPER_VIP_LEVEL + 1)
-            else
-                text = string.format("Cần nạp thêm {06ff00}%s{ffffff} để lên {fbfe00}VIP %d",
-                    formattedExp, selVipLv)
-            end
-        end
+        text = "{4a240c}Cần nạp thêm {b01808}" ..
+            FormatRechargeVnd(calcReachVIPExp(self.mCurSelVipLv)) ..
+            "{4a240c} để lên cấp này"
     end
     self.mTargetVipLvLabel:setString(text)
-    -- Vip11~20以及以上显示为SVIP1~10
-    if self.mCurSelVipLv >= SUPER_VIP_LEVEL then
-        self.mVipLvGiftLabel:setString(string.format(TR("{fbfe00}超级会员%d 尊享礼包"), self.mCurSelVipLv - SUPER_VIP_LEVEL + 1))
-    else
-        self.mVipLvGiftLabel:setString(string.format(TR("{fbfe00}会员%d 尊享礼包"), self.mCurSelVipLv))
-    end
-    -- Vip11~20以及以上显示为SVIP1~10
-    local txtVipinfo
-    if self.mPlayerVipLv >= SUPER_VIP_LEVEL then
-        txtVipinfo = string.format(TR("当前会员等级: %s超级会员%d"),ColorList.gold, self.mPlayerVipLv - SUPER_VIP_LEVEL + 1)
-    else
-        txtVipinfo = string.format(TR("当前会员等级: %s会员%d"),ColorList.gold, self.mPlayerVipLv)
-    end
-    self.mCurVipLvLabel:setString(txtVipinfo)
 
     local curExp, maxExp
     if self.mPlayerVipLv < self.mMaxVip then
@@ -1447,9 +1995,11 @@ function RechargeScene:updateLayer()
         curExp = NetworkResData:getPlayerInfo().VipEXP
         maxExp = VipModel.items[self.mMaxVip].expTotal
     end
-    --- 计算经验值
     self.mVipExpProg:setMaxValue(maxExp)
     self.mVipExpProg:setCurrValue(curExp)
+    if self.mVipExpLabel then
+        self.mVipExpLabel:setString("Đã nạp " .. FormatRechargeVnd(curExp) .. " / " .. FormatRechargeVnd(maxExp))
+    end
 end
 
 --- AppStore 或 第三方平台 充值完成后SDK的回调
@@ -1558,7 +2108,7 @@ function RechargeScene:requestGetChargeList(notUseLoadingLayer)
             self.mBkgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond})
 
             -- 刷新页面左边部分
-            self.mLeftTabLayer:reloadPage()
+            self:reloadPage()
         end
     end)
 end
@@ -1692,7 +2242,7 @@ function RechargeScene:requestChargeTotalInfo(activityId)
         end
         self.mChargeTotalInfo[activityId] = response.Value
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1726,7 +2276,7 @@ function RechargeScene:requestDrawChargeTotalReward(activityId, rewardId)
             end
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1744,7 +2294,7 @@ function RechargeScene:requestChargeSingleInfo(activityId)
         end
         self.mChargeSingleInfo[activityId] = response.Value
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1778,7 +2328,7 @@ function RechargeScene:requestDrawSingleChargeReward(activityId, rewardId)
             end
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1797,7 +2347,7 @@ function RechargeScene:requestChargeDaysInfo(activityId)
 
         self.mChargeDaysInfo[activityId] = response.Value
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1837,7 +2387,7 @@ function RechargeScene:requestDrawChargeDaysReward(activityId, rewardId)
         end
         
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1866,7 +2416,7 @@ function RechargeScene:requestMonthCardInfo()
         local days = maxExpire > now and math.ceil((maxExpire - now) / 86400) or 0
         NetworkResData:updateAvatar({MonthCardExpireTime = days})
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1896,7 +2446,7 @@ function RechargeScene:requestDrawDailyReward(monthCardId)
             self.mMonthCardInfo[item.CardId] = item
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1926,7 +2476,7 @@ function RechargeScene:requestDrawWeeklyReward(monthCardId)
             self.mMonthCardInfo[item.CardId] = item
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1955,7 +2505,7 @@ function RechargeScene:requestDrawBuyReward(monthCardId)
             self.mMonthCardInfo[item.CardId] = item
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 
@@ -1974,7 +2524,7 @@ function RechargeScene:requestMonthCardActivity(monthCardId)
             self.mMonthCardInfo[item.CardId] = item
         end
         -- 刷新页面左边部分
-        self.mLeftTabLayer:reloadPage()
+        self:reloadPage()
     end)
 end
 

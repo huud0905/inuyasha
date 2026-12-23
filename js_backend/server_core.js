@@ -4646,7 +4646,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         key.startsWith("activefeedback.") ||
         key.startsWith("integralranking.") ||
         key.startsWith("scorenew.") ||
-        key.startsWith("timedbuf.");
+        key.startsWith("timedbuf.") ||
+        key.startsWith("cardinfo.");
       if (need2400 || need3000 || isActivityRedDotKey) {
         try {
           const rd = computeRedDotInfo(conn, player_id, {
