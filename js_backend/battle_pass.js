@@ -28,8 +28,10 @@ const LEVEL_PRICE_KC = 700; // Kim Cương cho XP_PER_LEVEL điểm
 const MAX_BUY_LEVELS = 10;
 const VN_OFFSET = 25200;
 const DAY_SEC = 86400;
-const DEFAULT_START = "2027-02-01";
+const DEFAULT_START = "2027-01-01";
 const REWARD_TABLE_KEY = "battlepass.rewards";
+// Quà Mảnh Thần đổi theo mùa: mùa 1 là A, mùa 2 là B, mùa 3 là C, rồi quay lại A. Trong bảng quà luôn ghi món A
+const GOD_SHARD_ROTATION = [16060024, 16060025, 16060005];
 // Sau cấp 50: cứ đủ BOX_EXP điểm được 1 rương bí ẩn. Người đã mở Cao Cấp rút theo bảng riêng, dễ ra đồ xịn hơn
 const BOX_TABLE_KEY = "battlepass.box";
 const BOX_VIP_TABLE_KEY = "battlepass.boxvip";
@@ -218,6 +220,15 @@ function claimable(state, table) {
   return out;
 }
 
+// Bảng quà 50 cấp của một mùa
+function seasonRewards(conn, seasonId) {
+  const rows = rewardTable(conn, REWARD_TABLE_KEY, {});
+  if (!Array.isArray(rows)) return [];
+  const id = GOD_SHARD_ROTATION[Math.max(0, seasonId - 1) % GOD_SHARD_ROTATION.length];
+  const swap = (res) => String(res || "").split(`1606,${GOD_SHARD_ROTATION[0]},`).join(`1606,${id},`);
+  return rows.map((r) => ({ ...r, Free: swap(r.Free), Premium: swap(r.Premium) }));
+}
+
 function boxesLeft(state) {
   return Math.max(0, Math.floor(state.Over / BOX_EXP) - state.BoxOpened);
 }
@@ -250,7 +261,7 @@ function redValue(info) {
 
 // Gửi bù quà chưa nhận của mùa trước vào khu quà; rương chưa mở thì mở hộ
 function flushOldSeasonRewards(conn, playerId, oldState, now) {
-  const table = rewardTable(conn, REWARD_TABLE_KEY, {});
+  const table = seasonRewards(conn, oldState.Season);
   const pending = claimable(oldState, table);
   const res = pending.map((p) => p.res);
   const boxes = Math.min(boxesLeft(oldState), 300);
@@ -483,7 +494,7 @@ export function battlePassRedDot(conn, playerId, now = nowTs()) {
     const season = battlePassSeason(now);
     if (!season || !playerId) return null;
     const state = loadState(conn, playerId, season, now);
-    const table = rewardTable(conn, REWARD_TABLE_KEY, {});
+    const table = seasonRewards(conn, season.Id);
     return boxesLeft(state) > 0 || claimable(state, table).length > 0 ? 1 : -1;
   } catch {
     return null;
@@ -501,7 +512,7 @@ export function handle_battle_pass_rpc(conn, player_id, key, args, ctx) {
     return err("Chiến Lệnh chưa mở");
   }
 
-  const table = rewardTable(conn, REWARD_TABLE_KEY, {});
+  const table = seasonRewards(conn, season.Id);
   const state = loadState(conn, player_id, season, now);
 
   if (key === "battlepass.getinfo") {
