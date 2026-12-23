@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.305</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.306</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -5388,7 +5388,8 @@
                   <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="12">VIP 12</button>
                   <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="15">VIP 15</button>
                   <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="18">SVIP 8</button>
-                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="20">SVIP 10 MAX</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="20">SVIP 10</button>
+                  <button type="button" class="qty-preset-btn quick-vip-preset" data-vip="25">SVIP 15 MAX</button>
                 </div>
                 <button type="button" class="btn btn-sm btn-gold" id="btn-quick-vip-apply"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-crown"/></svg> Nâng VIP Ngay</button>
               </div>
@@ -18168,32 +18169,37 @@
 
       // ---- QUICK VIP UPGRADE (VIP 0..20 / SVIP 10) ----
       const VIP_LEVEL_OPTIONS = [
-        { lv: 0, label: "VIP 0", sub: "0 EXP" },
-        { lv: 1, label: "VIP 1", sub: "60 EXP" },
-        { lv: 2, label: "VIP 2", sub: "300 EXP" },
-        { lv: 3, label: "VIP 3", sub: "600 EXP" },
-        { lv: 4, label: "VIP 4", sub: "1K EXP" },
-        { lv: 5, label: "VIP 5", sub: "2K EXP" },
-        { lv: 6, label: "VIP 6", sub: "3.5K EXP" },
-        { lv: 7, label: "VIP 7", sub: "5K EXP" },
-        { lv: 8, label: "VIP 8", sub: "7K EXP" },
-        { lv: 9, label: "VIP 9", sub: "8K EXP" },
-        { lv: 10, label: "VIP 10", sub: "8.5K EXP" },
-        { lv: 11, label: "VIP 11", sub: "9K EXP" },
-        { lv: 12, label: "VIP 12", sub: "30K EXP" },
-        { lv: 13, label: "VIP 13", sub: "90K EXP" },
-        { lv: 14, label: "VIP 14", sub: "150K EXP" },
-        { lv: 15, label: "VIP 15", sub: "300K EXP" },
-        { lv: 16, label: "SVIP 6", sub: "VIP 16 • 600K", svip: true },
-        { lv: 17, label: "SVIP 7", sub: "VIP 17 • 900K", svip: true },
-        { lv: 18, label: "SVIP 8", sub: "VIP 18 • 1.2M", svip: true },
-        { lv: 19, label: "SVIP 9", sub: "VIP 19 • 1.5M", svip: true },
-        { lv: 20, label: "SVIP 10", sub: "VIP 20 MAX • 3M", svip: true },
+        { lv: 0, label: "VIP 0", sub: "Chưa nạp" },
+        { lv: 1, label: "VIP 1", sub: "Nạp 10K" },
+        { lv: 2, label: "VIP 2", sub: "Nạp 20K" },
+        { lv: 3, label: "VIP 3", sub: "Nạp 35K" },
+        { lv: 4, label: "VIP 4", sub: "Nạp 50K" },
+        { lv: 5, label: "VIP 5", sub: "Nạp 70K" },
+        { lv: 6, label: "VIP 6", sub: "Nạp 100K" },
+        { lv: 7, label: "VIP 7", sub: "Nạp 150K" },
+        { lv: 8, label: "VIP 8", sub: "Nạp 200K" },
+        { lv: 9, label: "VIP 9", sub: "Nạp 300K" },
+        { lv: 10, label: "VIP 10", sub: "Nạp 400K" },
+        { lv: 11, label: "SVIP 1", sub: "VIP 11 • 500K", svip: true },
+        { lv: 12, label: "SVIP 2", sub: "VIP 12 • 700K", svip: true },
+        { lv: 13, label: "SVIP 3", sub: "VIP 13 • 1M", svip: true },
+        { lv: 14, label: "SVIP 4", sub: "VIP 14 • 1.5M", svip: true },
+        { lv: 15, label: "SVIP 5", sub: "VIP 15 • 2M", svip: true },
+        { lv: 16, label: "SVIP 6", sub: "VIP 16 • 3M", svip: true },
+        { lv: 17, label: "SVIP 7", sub: "VIP 17 • 4M", svip: true },
+        { lv: 18, label: "SVIP 8", sub: "VIP 18 • 5M", svip: true },
+        { lv: 19, label: "SVIP 9", sub: "VIP 19 • 7M", svip: true },
+        { lv: 20, label: "SVIP 10", sub: "VIP 20 • 10M", svip: true },
+        { lv: 21, label: "SVIP 11", sub: "VIP 21 • 15M", svip: true },
+        { lv: 22, label: "SVIP 12", sub: "VIP 22 • 20M", svip: true },
+        { lv: 23, label: "SVIP 13", sub: "VIP 23 • 30M", svip: true },
+        { lv: 24, label: "SVIP 14", sub: "VIP 24 • 40M", svip: true },
+        { lv: 25, label: "SVIP 15", sub: "VIP 25 MAX • 50M", svip: true },
       ];
 
       function formatVipLabel(lv) {
         const n = Number(lv) || 0;
-        return n >= 16 ? `SVIP ${n - 10} (VIP ${n})` : `VIP ${n}`;
+        return n >= 11 ? `SVIP ${n - 10} (VIP ${n})` : `VIP ${n}`;
       }
 
       let vipTarget = { playerId: "", playerName: "", currentVip: 0, selectedVip: 15 };

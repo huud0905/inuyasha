@@ -4,7 +4,7 @@ vip = "#Vip等级",
 mutipleR = "系数%"
 },
 key = {"vip"},
-items_count = 21,
+items_count = 26,
 items = {
 [0] = {
 vip = 0,
@@ -89,6 +89,26 @@ mutipleR = 195
 [20] = {
 vip = 20,
 mutipleR = 200
-}
+},
+        [21] = {
+            vip = 21,
+            mutipleR = 205
+        },
+        [22] = {
+            vip = 22,
+            mutipleR = 210
+        },
+        [23] = {
+            vip = 23,
+            mutipleR = 215
+        },
+        [24] = {
+            vip = 24,
+            mutipleR = 220
+        },
+        [25] = {
+            vip = 25,
+            mutipleR = 225
+        }
 }
 }

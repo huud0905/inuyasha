@@ -28,6 +28,7 @@ import {
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import { ledgerRecord } from "./resource_ledger.js";
+import { handle_profile_rpc } from "./player_profile.js";
 import {
   aggregateConsumeQuantities,
   consumeStackedEntityBatch,
@@ -2291,6 +2292,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     state.lastFight = {
       targetId: target_id,
       targetRank: _safe_int(target.Rank, prevRank),
+      targetName: String(target.Name ?? target.PlayerName ?? ""),
       prevRank,
       prevHistortRank,
       prevIntegral,
@@ -2371,6 +2373,9 @@ export function handle_social_rpc(conn, player_id, key, data, ctx) {
   const args = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
   const context = ctx && typeof ctx === "object" ? ctx : {};
 
+  if (norm_key.startsWith("profile.")) {
+    return handle_profile_rpc(conn, player_id, norm_key, args, context);
+  }
   if (norm_key.startsWith("gddh.") || norm_key.startsWith("gddhshop.")) {
     return _round32g_handle_gddh(conn, player_id, norm_key, args, context);
   }

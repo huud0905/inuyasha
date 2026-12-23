@@ -6,6 +6,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import * as rules from "./pvp_inter_rules.js";
 import { ledgerRecord } from "./resource_ledger.js";
 import {
   MOCK_GUILD,
@@ -2441,7 +2442,7 @@ export function _default_pvp_inter_state() {
 function _sync_win_boxes(info) {
   const wins = Math.max(0, integer(info.TodayWinCount, 0));
   if (!isRecord(info.WinBox)) info.WinBox = {};
-  for (const w of [2, 4, 6]) {
+  for (const w of rules.isV2(_now()) ? rules.WIN_BOXES.map((b) => b.winNum) : [2, 4, 6]) {
     const k = String(w);
     const cur = integer(info.WinBox[k], 0);
     if (wins >= w && cur === 0) info.WinBox[k] = 1;
@@ -2453,7 +2454,8 @@ export function _normalize_pvp_inter_info(info, stateObj = null) {
   let changed = false;
   const today = _pvp_inter_utc7_day();
   const cfg = apk_full_parity_engine.get_pvp_inter_config();
-  const dailyTimes = Math.max(10, integer(cfg.dailyTimes, 10));
+  const v2 = rules.isV2(_now());
+  const dailyTimes = v2 ? rules.DAILY_FIGHTS : Math.max(10, integer(cfg.dailyTimes, 10));
 
   if (!Object.hasOwn(info, "Level")) { info.Level = 1; changed = true; }
   if (!isRecord(info.WinBox)) { info.WinBox = {}; changed = true; }
@@ -2496,24 +2498,27 @@ export function _normalize_pvp_inter_info(info, stateObj = null) {
   info.BuyCount = integer(get(info, "BuyCount", info.BuyFightCount));
   info.BuyFightCount = info.BuyCount;
 
+  if (v2) {
+    if (rules.rollSeason(info, _now())) {
+      info.FightCount = dailyTimes;
+      info.MaxFightCount = dailyTimes;
+      changed = true;
+    }
+    // Bậc nhỏ của Đại Yêu cần hạng liên server, server.js điền lại sau khi gộp bảng
+    const tier = rules.tierInfo(info.Lv, info.Rate, 0);
+    info.V2 = 1;
+    info.Sub = tier.Sub;
+    info.TierName = tier.TierName;
+    info.NextNeed = tier.NextNeed;
+    info.FightSTA = rules.STA_COST;
+  }
   _sync_win_boxes(info);
   if (stateObj) stateObj.__changed = changed;
   return info;
 }
 
 function _pvp_inter_season_info() {
-  const cfg = apk_full_parity_engine.get_pvp_inter_config();
-  const seasonDays = Math.max(7, integer(cfg.season, 28));
-  const seasonLen = seasonDays * 86400;
-  const epochStart = 1704067200; // Deterministic season epoch anchor
-  const now = _now();
-  const seasonIdx = Math.max(0, Math.floor((now - epochStart) / seasonLen));
-  const beginDate = epochStart + seasonIdx * seasonLen;
-  return {
-    SeasonId: seasonIdx + 1,
-    BeginDate: beginDate,
-    EndDate: beginDate + seasonLen,
-  };
+  return rules.seasonInfo(_now());
 }
 
 function _to_uping_challenger(rawOpp) {
@@ -2628,13 +2633,87 @@ function _reconcile_pvp_inter_reward_str(conn, player_id, fromStr, toStr, ctx) {
   return avatar;
 }
 
+// chọn đối thủ gần sức, tránh người vừa gặp
+export function _pick_inter_match_target(ownFap, remote, local, recentIds = [], randomInt = crypto.randomInt) {
+  const allMap = new Map();
+  const remoteIds = new Set();
+  for (const p of remote || []) {
+    const pid = String(p?.PlayerId || "");
+    if (pid && !allMap.has(pid)) {
+      allMap.set(pid, p);
+      remoteIds.add(pid);
+    }
+  }
+  for (const p of local || []) {
+    const pid = String(p?.PlayerId || "");
+    if (pid && !allMap.has(pid)) {
+      allMap.set(pid, p);
+    }
+  }
+  const all = Array.from(allMap.values());
+  if (all.length === 0) return null;
+
+  const own = Number(ownFap) || 0;
+  if (own <= 0) {
+    return all[randomInt(all.length)];
+  }
+
+  const gap = (p) => Math.abs((Number(p.FAP) || 0) - own) / own;
+  const recent = new Set((recentIds || []).map(String));
+  const justMet = new Set(Array.from(recent).slice(0, 3));
+
+  const steps = [
+    (p) => !recent.has(String(p.PlayerId)) && gap(p) <= 0.15,
+    (p) => !recent.has(String(p.PlayerId)) && gap(p) <= 0.30,
+    (p) => !justMet.has(String(p.PlayerId)) && gap(p) <= 0.30,
+    (p) => !recent.has(String(p.PlayerId)) && gap(p) <= 0.50,
+  ];
+
+  let candidates = [];
+  for (const cond of steps) {
+    candidates = all.filter(cond);
+    if (candidates.length > 0) break;
+  }
+
+  const pickFromCandidates = (list) => {
+    if (list.length === 0) return null;
+    const rem = list.filter((p) => remoteIds.has(String(p.PlayerId)));
+    const loc = list.filter((p) => !remoteIds.has(String(p.PlayerId)));
+    let pool = [];
+    if (rem.length > 0 && loc.length > 0) {
+      pool = randomInt(100) < 60 ? rem : loc;
+    } else {
+      pool = rem.length > 0 ? rem : loc;
+    }
+    pool.sort((a, b) => gap(a) - gap(b));
+    const nearest = pool.slice(0, 8);
+    if (nearest.length === 0) return null;
+    return nearest.length === 1 ? nearest[0] : nearest[randomInt(nearest.length)];
+  };
+
+  if (candidates.length > 0) {
+    const res = pickFromCandidates(candidates);
+    if (res) return res;
+  }
+
+  let fallback = all.filter((p) => !justMet.has(String(p.PlayerId)));
+  if (fallback.length === 0) {
+    fallback = [...all];
+  }
+  fallback.sort((a, b) => gap(a) - gap(b));
+  const top3 = fallback.slice(0, 3);
+  if (top3.length === 0) return null;
+  return top3.length === 1 ? top3[0] : top3[randomInt(top3.length)];
+}
+
 export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
-  if (method === "fightformatch" || method === "fightforuping") {
+  const v2 = rules.isV2(_now());
+  if (method === "fightformatch" || method === "fightforuping" || (v2 && method === "getpvpinterinfo")) {
     const preState = load_feature_state(conn, player_id, "pvp_inter", _default_pvp_inter_state);
     const prevLf = preState.lastFight;
     if (prevLf && !prevLf.synced) {
       const prevV = globalThis.__INU_PVP_JUDGE__?.verdict(player_id, "pvp_inter") ?? null;
-      if (prevV !== null && prevV !== integer(prevLf.serverWin, 0)) {
+      if (prevV !== null && (prevLf.v2 || prevV !== integer(prevLf.serverWin, 0))) {
         _handle_pvp_inter(conn, player_id, "fightsync", [String(prevLf.targetId || "")], ctx);
       }
     }
@@ -2651,7 +2730,13 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
   const actualWin = actualWinInt === 1;
 
   const track = { __changed: false };
+  const seasonBefore = state.PVPinterInfo?.ArenaSeason;
   const info = _normalize_pvp_inter_info(state.PVPinterInfo, track);
+  if (info.ArenaSeason !== seasonBefore) {
+    // Sang mùa mới: bỏ trận thăng bậc đang dở của mùa cũ
+    state.PVPinterUpingInfo = null;
+    state.PVPinterUpDefaultTime = 0;
+  }
   const hasUping = Array.isArray(state.PVPinterUpingInfo) && state.PVPinterUpingInfo.length === 3;
   const hasActiveUping = hasUping && integer(state.PVPinterUpDefaultTime, 0) > _now();
   if (hasUping && !hasActiveUping) {
@@ -2664,7 +2749,8 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     save_feature_state(conn, player_id, "pvp_inter", state);
   }
 
-  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 60 });
+  // Trận ghép cần cả người chơi yếu, không chỉ nhóm mạnh nhất.
+  const realPeers = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: method === "getpvpinterinfo" ? 60 : 600 });
   const ownFap = _own_fap(conn, player_id);
   const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
   const opponents = [...realPeers];
@@ -2680,6 +2766,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       PVPinterSeasonInfo: _pvp_inter_season_info(),
       PVPinterFightLog: Array.isArray(state.PVPinterFightLog) ? state.PVPinterFightLog : [],
       PVPinterInfo: info,
+      ...(v2 ? { ArenaBoxes: rules.WIN_BOXES } : {}),
       ...(hasActiveUping
         ? {
             PVPinterUpingInfo: state.PVPinterUpingInfo,
@@ -2702,7 +2789,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     }
     const snap = _get_player_snapshot(conn, player_id);
     const vipLv = Math.max(0, integer(snap?.vip, 0));
-    const maxDailyBuy = Math.min(50, 10 + vipLv * 3);
+    const maxDailyBuy = v2 ? rules.MAX_DAILY_BUY : Math.min(50, 10 + vipLv * 3);
     const alreadyBought = integer(get(info, "BuyFightCount", 0));
     if (!temp_unlimited_config.is_unlimited() && alreadyBought + count > maxDailyBuy) {
       return err(`Đã đạt giới hạn mua lượt hôm nay (tối đa ${maxDailyBuy} lượt)`);
@@ -2726,7 +2813,8 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
 
   if (method === "rewardwinbox") {
     const winNum = _int_arg(args, 0, 2);
-    if (![2, 4, 6].includes(winNum)) {
+    const v2Box = v2 ? rules.WIN_BOXES.find((b) => b.winNum === winNum) : null;
+    if (v2 ? !v2Box : ![2, 4, 6].includes(winNum)) {
       return err("Mốc rương thắng không hợp lệ");
     }
     if (integer(info.TodayWinCount, 0) < winNum) {
@@ -2735,7 +2823,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     if (integer(info.WinBox?.[String(winNum)], 0) === 2) {
       return err("Bạn đã nhận rương thắng này hôm nay rồi");
     }
-    const boxRow = apk_full_parity_engine.get_pvp_inter_winbox_row(info.Lv, winNum);
+    const boxRow = v2Box || apk_full_parity_engine.get_pvp_inter_winbox_row(info.Lv, winNum);
     const reward = boxRow?.reward
       ? parse_resource_str_to_reward(boxRow.reward)
       : { Goods: [{ ResourceTypeSub: 1605, ModelId: 16050062, GoodsModelId: 16050062, Num: 200, Count: 200 }] };
@@ -2756,7 +2844,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       return err("Đã hết lượt khiêu chiến liên server hôm nay");
     }
     const cfg = apk_full_parity_engine.get_pvp_inter_config();
-    const staCost = Math.max(1, integer(cfg.fightSTA, 2));
+    const staCost = v2 ? rules.STA_COST : Math.max(1, integer(cfg.fightSTA, 2));
     const [staOk, staAv] = spend_currency(conn, player_id, "sta", staCost);
     if (!staOk) {
       return err("Không đủ Thể lực/Tinh lực để bắt đầu ghép đấu");
@@ -2765,29 +2853,17 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     const realHumans = realPeers.filter((p) => !mp.isBotPlayerId(p.PlayerId));
     const remoteReady = realHumans.filter((p) => p.IsCrossCluster && mp.getCrossClusterFighter(p.PlayerId));
     const localHumans = realHumans.filter((p) => !p.IsCrossCluster);
-    let matchPool;
-    if (remoteReady.length > 0 && localHumans.length > 0) {
-      // Favor cross-cluster peers (60%) so S1/S2/S3 players actively battle each other in Đấu Liên Server
-      matchPool = crypto.randomInt(100) < 60 ? remoteReady : localHumans;
-    } else if (remoteReady.length > 0) {
-      matchPool = remoteReady;
-    } else if (localHumans.length > 0) {
-      matchPool = localHumans;
-    } else {
-      matchPool = realHumans.length > 0 ? realHumans : opponents;
-    }
-    if (matchPool.length === 0) {
+    const recentIds = (Array.isArray(state.PVPinterFightLog) ? state.PVPinterFightLog : [])
+      .slice(0, 10)
+      .map((e) => String(e?.TargetId || ""))
+      .filter(Boolean);
+    const picked =
+      _pick_inter_match_target(ownFap, remoteReady, localHumans, recentIds) ||
+      _pick_inter_match_target(ownFap, realHumans.length > 0 ? realHumans : opponents, [], recentIds);
+    if (!picked) {
       return err("Hiện chưa có đối thủ ghép trận khả dụng");
     }
-    // Match against one of the 5 players closest in power (not any of the top 60).
-    let matchCandidates = matchPool;
-    if (ownFap > 0 && matchPool.length > 1) {
-      matchCandidates = [...matchPool]
-        .sort((a, b) => Math.abs((Number(a?.FAP) || 0) - ownFap) - Math.abs((Number(b?.FAP) || 0) - ownFap))
-        .slice(0, 5);
-    }
-    const index = matchCandidates.length > 1 ? crypto.randomInt(matchCandidates.length) : 0;
-    const target = { ...matchCandidates[index] };
+    const target = { ...picked };
     if (!Object.hasOwn(target, "ServerName") || !target.ServerName) {
       target.ServerName = mp.getServerName(target.ServerId ?? 1);
     }
@@ -2816,7 +2892,8 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     const beforeUpingFail = integer(get(info, "UpingFailCount", 0));
     const lvCfg = apk_full_parity_engine.get_pvp_inter_lv_row(beforeLv);
     const k = Math.max(10, integer(lvCfg.ratingK, 28));
-    const scoreDelta = isWin ? k : -Math.max(5, Math.floor(k / 2));
+    const gap = rules.powerGap(ownFap, target.FAP);
+    const scoreDelta = v2 ? rules.scoreDelta({ win: isWin, alive: 3, gap, lv: beforeLv }) : isWin ? k : -Math.max(5, Math.floor(k / 2));
 
     info.FightCount = Math.max(0, integer(info.FightCount, 1) - 1);
     info.TotalCount = integer(get(info, "TotalCount", 0)) + 1;
@@ -2826,7 +2903,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       info.Rank = Math.max(1, beforeRank - 1);
       _sync_win_boxes(info);
     }
-    info.Score = Math.max(100, beforeRate + scoreDelta);
+    info.Score = v2 ? rules.applyDelta(beforeLv, beforeRate, scoreDelta) : Math.max(100, beforeRate + scoreDelta);
     info.Rate = info.Score;
 
     // Trigger 3-challenger BO3 promotion if player crossed next tier needRating (up to maxLv=6)
@@ -2834,7 +2911,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     let triggeredUping = false;
     if (beforeLv < maxPromoLv) {
       const nextCfg = apk_full_parity_engine.get_pvp_inter_lv_row(beforeLv + 1);
-      const nextNeed = integer(nextCfg.needRating, 999999);
+      const nextNeed = v2 ? rules.promoNeed(beforeLv) : integer(nextCfg.needRating, 999999);
       if (info.Rate >= nextNeed) {
         triggeredUping = true;
         info.UpingWinCount = 0;
@@ -2874,6 +2951,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     state.lastFight = {
       fightId: uuid4(),
       mode: "match",
+      targetName: String(target.Name ?? target.PlayerName ?? ""),
       targetId: String(target.PlayerId),
       serverWin: winInt,
       synced: false,
@@ -2892,6 +2970,10 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       logId: logEntry.Id,
       winRewardStr,
       loseRewardStr,
+      v2,
+      gap,
+      delta: scoreDelta,
+      season: info.ArenaSeason ?? null,
     };
     save_feature_state(conn, player_id, "pvp_inter", state);
     globalThis.__INU_PVP_JUDGE__?.start(player_id, "pvp_inter", fightPayload, winInt);
@@ -2992,7 +3074,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       state.PVPinterUpDefaultTime = 0;
     } else if (info.UpingFailCount >= 2) {
       isSucess = 1;
-      info.Rate = Math.max(100, integer(get(info, "Rate", 120)) - 25);
+      info.Rate = v2 ? rules.applyDelta(beforeLv, integer(get(info, "Rate", 120)), -25) : Math.max(100, integer(get(info, "Rate", 120)) - 25);
       info.Score = info.Rate;
       info.UpingWinCount = 0;
       info.UpingFailCount = 0;
@@ -3003,6 +3085,8 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     state.lastFight = {
       fightId: uuid4(),
       mode: "uping",
+      season: info.ArenaSeason ?? null,
+      targetName: String(target.Name ?? target.PlayerName ?? ""),
       targetId: String(target.PlayerId),
       slotId: String(slot.Id ?? slot.TargetId ?? target.PlayerId),
       slotIndex,
@@ -3053,11 +3137,17 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
     if (
       lf &&
       !lf.synced &&
+      (lf.season ?? null) === (info.ArenaSeason ?? null) &&
       age >= 0 &&
       age <= 600 &&
       (!reqTargetId || String(lf.targetId) === reqTargetId || String(lf.slotId || "") === reqTargetId)
     ) {
-      if (actualWinInt !== integer(lf.serverWin, 0)) {
+      // Luật mới: điểm còn tính theo số tướng sống sót do máy chủ chấm lại
+      const v2Alive = lf.v2 ? globalThis.__INU_PVP_JUDGE__?.alive?.(player_id, "pvp_inter") ?? null : null;
+      const v2Delta = lf.v2
+        ? rules.scoreDelta({ win: actualWin, alive: v2Alive, gap: Number(lf.gap) || 0, lv: integer(lf.beforeLv, 1) })
+        : 0;
+      if (actualWinInt !== integer(lf.serverWin, 0) || (lf.v2 && v2Delta !== integer(lf.delta, 0))) {
         isSucess = 0;
         if (lf.mode === "match") {
           const beforeRate = integer(lf.beforeRate, 120);
@@ -3066,11 +3156,11 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
           const beforeWinCount = integer(lf.beforeWinCount, 0);
           const beforeTodayWinCount = integer(lf.beforeTodayWinCount, 0);
           const k = Math.max(10, integer(lf.ratingK, 28));
-          const newDelta = actualWin ? k : -Math.max(5, Math.floor(k / 2));
+          const newDelta = lf.v2 ? v2Delta : actualWin ? k : -Math.max(5, Math.floor(k / 2));
 
           // Preserve boxes already claimed; recalculate claimable status for reverted TodayWinCount
           const nextWinBox = {};
-          for (const wKey of ["2", "4", "6"]) {
+          for (const wKey of lf.v2 ? rules.WIN_BOXES.map((b) => String(b.winNum)) : ["2", "4", "6"]) {
             const curSt = integer(info.WinBox?.[wKey], 0);
             const prevSt = integer(lf.beforeWinBox?.[wKey], 0);
             nextWinBox[wKey] = curSt === 2 ? 2 : prevSt;
@@ -3081,20 +3171,18 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
           info.Rank = actualWin ? Math.max(1, beforeRank - 1) : beforeRank;
           _sync_win_boxes(info);
 
-          info.Score = Math.max(100, beforeRate + newDelta);
+          info.Score = lf.v2 ? rules.applyDelta(beforeLv, beforeRate, newDelta) : Math.max(100, beforeRate + newDelta);
           info.Rate = info.Score;
 
           const maxPromoLv = Math.max(6, integer(lf.maxPromoLv, 6));
-          if (actualWin && beforeLv < maxPromoLv && !Array.isArray(state.PVPinterUpingInfo)) {
-            const nextCfg = apk_full_parity_engine.get_pvp_inter_lv_row(beforeLv + 1);
-            const nextNeed = integer(nextCfg.needRating, 999999);
-            if (info.Rate >= nextNeed) {
-              info.UpingWinCount = 0;
-              info.UpingFailCount = 0;
-              state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents, ownFap);
-              state.PVPinterUpDefaultTime = now + 86400;
-            }
-          } else if (!actualWin && lf.triggeredUping) {
+          const nextNeed = lf.v2 ? rules.promoNeed(beforeLv) : integer(apk_full_parity_engine.get_pvp_inter_lv_row(beforeLv + 1).needRating, 999999);
+          const reached = beforeLv < maxPromoLv && nextNeed > 0 && info.Rate >= nextNeed;
+          if (actualWin && reached && !Array.isArray(state.PVPinterUpingInfo)) {
+            info.UpingWinCount = 0;
+            info.UpingFailCount = 0;
+            state.PVPinterUpingInfo = _pick_uping_challengers(realPeers, opponents, ownFap);
+            state.PVPinterUpDefaultTime = now + 86400;
+          } else if (lf.triggeredUping && (!actualWin || (lf.v2 && !reached))) {
             info.UpingWinCount = integer(lf.beforeUpingWin, 0);
             info.UpingFailCount = integer(lf.beforeUpingFail, 0);
             state.PVPinterUpingInfo = null;
@@ -3109,6 +3197,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
               entry.AfterRate = info.Rate;
               entry.AfterLv = info.Lv;
               entry.ScoreChange = newDelta;
+              if (lf.v2 && v2Alive !== null) entry.Alive = v2Alive;
               updatedLog = entry;
             }
           }
@@ -3158,7 +3247,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
             state.PVPinterUpDefaultTime = 0;
           } else if (info.UpingFailCount >= 2) {
             isSucess = 1;
-            info.Rate = Math.max(100, bInfo.Rate - 25);
+            info.Rate = v2 ? rules.applyDelta(bInfo.Lv, bInfo.Rate, -25) : Math.max(100, bInfo.Rate - 25);
             info.Score = info.Rate;
             info.UpingWinCount = 0;
             info.UpingFailCount = 0;

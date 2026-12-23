@@ -5,7 +5,7 @@ VipLvIntroRelation = {
         orderNum = "#序号"
     },
     key = {"LV", "orderNum"},
-    items_count = 21,
+    items_count = 26,
     items = {
         [0] = {
             {
@@ -1361,6 +1361,316 @@ VipLvIntroRelation = {
             {
                 intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}55{000000} lần Quà Đá Hồn 3",
                 LV = 20,
+                orderNum = 12
+            }
+        },
+        [21] = {
+            {
+                intro = "{e71312}1.{000000}Được mua Quà SVIP {e71312}11{000000}",
+                LV = 21,
+                orderNum = 1
+            },
+            {
+                intro = "{e71312}2.{000000}Cường hóa xuất hiện bạo kích, tăng ngẫu nhiên trang bị Lv{e71312}2{000000}-{e71312}5{000000}",
+                LV = 21,
+                orderNum = 2
+            },
+            {
+                intro = "{e71312}3.{000000}Mỗi ngày được mua {e71312}28{000000} lần Thuốc Thể Lực và {e71312}42{000000} lần Thuốc Hoạt Lực",
+                LV = 21,
+                orderNum = 3
+            },
+            {
+                intro = "{e71312}4.{000000}Vàng sản sinh từ Kho Vàng tăng {e71312}185%{000000}",
+                LV = 21,
+                orderNum = 4
+            },
+            {
+                intro = "{e71312}5.{000000}Vàng sản sinh từ Quỹ Mỗi Ngày tăng {e71312}105%{000000}",
+                LV = 21,
+                orderNum = 5
+            },
+            {
+                intro = "{e71312}6.{000000}Mỗi ngày giới hạn {e71312}265{000000} lượt Chiêu Tài",
+                LV = 21,
+                orderNum = 6
+            },
+            {
+                intro = "{e71312}7.{000000}Mỗi ngày giới hạn {e71312}20{000000} lượt khiêu chiến Yêu Vương",
+                LV = 21,
+                orderNum = 7
+            },
+            {
+                intro = "{e71312}8.{000000}Mỗi ngày có thể mua {e71312}24{000000} lượt khiêu chiến Yêu Vương",
+                LV = 21,
+                orderNum = 8
+            },
+            {
+                intro = "{e71312}9.{000000}Giới hạn lượt làm mới Shop Bí Ẩn là {e71312}7{000000} lần, có thể dùng KC làm mới {e71312}165{000000} lần mỗi ngày",
+                LV = 21,
+                orderNum = 9
+            },
+            {
+                intro = "{e71312}10.{000000}Mỗi ngày được mua {e71312}23{000000} lần Meihaku Lam",
+                LV = 21,
+                orderNum = 10
+            },
+            {
+                intro = "{e71312}11.{000000}Mỗi ngày được mua {e71312}8{000000} lần lượt Tầm Ngọc",
+                LV = 21,
+                orderNum = 11
+            },
+            {
+                intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}60{000000} lần Quà Đá Hồn 3",
+                LV = 21,
+                orderNum = 12
+            }
+        },
+        [22] = {
+            {
+                intro = "{e71312}1.{000000}Được mua Quà SVIP {e71312}12{000000}",
+                LV = 22,
+                orderNum = 1
+            },
+            {
+                intro = "{e71312}2.{000000}Cường hóa xuất hiện bạo kích, tăng ngẫu nhiên trang bị Lv{e71312}2{000000}-{e71312}5{000000}",
+                LV = 22,
+                orderNum = 2
+            },
+            {
+                intro = "{e71312}3.{000000}Mỗi ngày được mua {e71312}30{000000} lần Thuốc Thể Lực và {e71312}44{000000} lần Thuốc Hoạt Lực",
+                LV = 22,
+                orderNum = 3
+            },
+            {
+                intro = "{e71312}4.{000000}Vàng sản sinh từ Kho Vàng tăng {e71312}195%{000000}",
+                LV = 22,
+                orderNum = 4
+            },
+            {
+                intro = "{e71312}5.{000000}Vàng sản sinh từ Quỹ Mỗi Ngày tăng {e71312}110%{000000}",
+                LV = 22,
+                orderNum = 5
+            },
+            {
+                intro = "{e71312}6.{000000}Mỗi ngày giới hạn {e71312}275{000000} lượt Chiêu Tài",
+                LV = 22,
+                orderNum = 6
+            },
+            {
+                intro = "{e71312}7.{000000}Mỗi ngày giới hạn {e71312}21{000000} lượt khiêu chiến Yêu Vương",
+                LV = 22,
+                orderNum = 7
+            },
+            {
+                intro = "{e71312}8.{000000}Mỗi ngày có thể mua {e71312}26{000000} lượt khiêu chiến Yêu Vương",
+                LV = 22,
+                orderNum = 8
+            },
+            {
+                intro = "{e71312}9.{000000}Giới hạn lượt làm mới Shop Bí Ẩn là {e71312}7{000000} lần, có thể dùng KC làm mới {e71312}175{000000} lần mỗi ngày",
+                LV = 22,
+                orderNum = 9
+            },
+            {
+                intro = "{e71312}10.{000000}Mỗi ngày được mua {e71312}24{000000} lần Meihaku Lam",
+                LV = 22,
+                orderNum = 10
+            },
+            {
+                intro = "{e71312}11.{000000}Mỗi ngày được mua {e71312}9{000000} lần lượt Tầm Ngọc",
+                LV = 22,
+                orderNum = 11
+            },
+            {
+                intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}65{000000} lần Quà Đá Hồn 3",
+                LV = 22,
+                orderNum = 12
+            }
+        },
+        [23] = {
+            {
+                intro = "{e71312}1.{000000}Được mua Quà SVIP {e71312}13{000000}",
+                LV = 23,
+                orderNum = 1
+            },
+            {
+                intro = "{e71312}2.{000000}Cường hóa xuất hiện bạo kích, tăng ngẫu nhiên trang bị Lv{e71312}2{000000}-{e71312}5{000000}",
+                LV = 23,
+                orderNum = 2
+            },
+            {
+                intro = "{e71312}3.{000000}Mỗi ngày được mua {e71312}32{000000} lần Thuốc Thể Lực và {e71312}46{000000} lần Thuốc Hoạt Lực",
+                LV = 23,
+                orderNum = 3
+            },
+            {
+                intro = "{e71312}4.{000000}Vàng sản sinh từ Kho Vàng tăng {e71312}205%{000000}",
+                LV = 23,
+                orderNum = 4
+            },
+            {
+                intro = "{e71312}5.{000000}Vàng sản sinh từ Quỹ Mỗi Ngày tăng {e71312}115%{000000}",
+                LV = 23,
+                orderNum = 5
+            },
+            {
+                intro = "{e71312}6.{000000}Mỗi ngày giới hạn {e71312}285{000000} lượt Chiêu Tài",
+                LV = 23,
+                orderNum = 6
+            },
+            {
+                intro = "{e71312}7.{000000}Mỗi ngày giới hạn {e71312}22{000000} lượt khiêu chiến Yêu Vương",
+                LV = 23,
+                orderNum = 7
+            },
+            {
+                intro = "{e71312}8.{000000}Mỗi ngày có thể mua {e71312}28{000000} lượt khiêu chiến Yêu Vương",
+                LV = 23,
+                orderNum = 8
+            },
+            {
+                intro = "{e71312}9.{000000}Giới hạn lượt làm mới Shop Bí Ẩn là {e71312}7{000000} lần, có thể dùng KC làm mới {e71312}185{000000} lần mỗi ngày",
+                LV = 23,
+                orderNum = 9
+            },
+            {
+                intro = "{e71312}10.{000000}Mỗi ngày được mua {e71312}25{000000} lần Meihaku Lam",
+                LV = 23,
+                orderNum = 10
+            },
+            {
+                intro = "{e71312}11.{000000}Mỗi ngày được mua {e71312}10{000000} lần lượt Tầm Ngọc",
+                LV = 23,
+                orderNum = 11
+            },
+            {
+                intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}70{000000} lần Quà Đá Hồn 3",
+                LV = 23,
+                orderNum = 12
+            }
+        },
+        [24] = {
+            {
+                intro = "{e71312}1.{000000}Được mua Quà SVIP {e71312}14{000000}",
+                LV = 24,
+                orderNum = 1
+            },
+            {
+                intro = "{e71312}2.{000000}Cường hóa xuất hiện bạo kích, tăng ngẫu nhiên trang bị Lv{e71312}2{000000}-{e71312}5{000000}",
+                LV = 24,
+                orderNum = 2
+            },
+            {
+                intro = "{e71312}3.{000000}Mỗi ngày được mua {e71312}34{000000} lần Thuốc Thể Lực và {e71312}48{000000} lần Thuốc Hoạt Lực",
+                LV = 24,
+                orderNum = 3
+            },
+            {
+                intro = "{e71312}4.{000000}Vàng sản sinh từ Kho Vàng tăng {e71312}215%{000000}",
+                LV = 24,
+                orderNum = 4
+            },
+            {
+                intro = "{e71312}5.{000000}Vàng sản sinh từ Quỹ Mỗi Ngày tăng {e71312}120%{000000}",
+                LV = 24,
+                orderNum = 5
+            },
+            {
+                intro = "{e71312}6.{000000}Mỗi ngày giới hạn {e71312}295{000000} lượt Chiêu Tài",
+                LV = 24,
+                orderNum = 6
+            },
+            {
+                intro = "{e71312}7.{000000}Mỗi ngày giới hạn {e71312}23{000000} lượt khiêu chiến Yêu Vương",
+                LV = 24,
+                orderNum = 7
+            },
+            {
+                intro = "{e71312}8.{000000}Mỗi ngày có thể mua {e71312}30{000000} lượt khiêu chiến Yêu Vương",
+                LV = 24,
+                orderNum = 8
+            },
+            {
+                intro = "{e71312}9.{000000}Giới hạn lượt làm mới Shop Bí Ẩn là {e71312}7{000000} lần, có thể dùng KC làm mới {e71312}195{000000} lần mỗi ngày",
+                LV = 24,
+                orderNum = 9
+            },
+            {
+                intro = "{e71312}10.{000000}Mỗi ngày được mua {e71312}26{000000} lần Meihaku Lam",
+                LV = 24,
+                orderNum = 10
+            },
+            {
+                intro = "{e71312}11.{000000}Mỗi ngày được mua {e71312}10{000000} lần lượt Tầm Ngọc",
+                LV = 24,
+                orderNum = 11
+            },
+            {
+                intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}75{000000} lần Quà Đá Hồn 3",
+                LV = 24,
+                orderNum = 12
+            }
+        },
+        [25] = {
+            {
+                intro = "{e71312}1.{000000}Được mua Quà SVIP {e71312}15{000000}",
+                LV = 25,
+                orderNum = 1
+            },
+            {
+                intro = "{e71312}2.{000000}Cường hóa xuất hiện bạo kích, tăng ngẫu nhiên trang bị Lv{e71312}2{000000}-{e71312}5{000000}",
+                LV = 25,
+                orderNum = 2
+            },
+            {
+                intro = "{e71312}3.{000000}Mỗi ngày được mua {e71312}36{000000} lần Thuốc Thể Lực và {e71312}50{000000} lần Thuốc Hoạt Lực",
+                LV = 25,
+                orderNum = 3
+            },
+            {
+                intro = "{e71312}4.{000000}Vàng sản sinh từ Kho Vàng tăng {e71312}225%{000000}",
+                LV = 25,
+                orderNum = 4
+            },
+            {
+                intro = "{e71312}5.{000000}Vàng sản sinh từ Quỹ Mỗi Ngày tăng {e71312}125%{000000}",
+                LV = 25,
+                orderNum = 5
+            },
+            {
+                intro = "{e71312}6.{000000}Mỗi ngày giới hạn {e71312}305{000000} lượt Chiêu Tài",
+                LV = 25,
+                orderNum = 6
+            },
+            {
+                intro = "{e71312}7.{000000}Mỗi ngày giới hạn {e71312}24{000000} lượt khiêu chiến Yêu Vương",
+                LV = 25,
+                orderNum = 7
+            },
+            {
+                intro = "{e71312}8.{000000}Mỗi ngày có thể mua {e71312}32{000000} lượt khiêu chiến Yêu Vương",
+                LV = 25,
+                orderNum = 8
+            },
+            {
+                intro = "{e71312}9.{000000}Giới hạn lượt làm mới Shop Bí Ẩn là {e71312}7{000000} lần, có thể dùng KC làm mới {e71312}205{000000} lần mỗi ngày",
+                LV = 25,
+                orderNum = 9
+            },
+            {
+                intro = "{e71312}10.{000000}Mỗi ngày được mua {e71312}27{000000} lần Meihaku Lam",
+                LV = 25,
+                orderNum = 10
+            },
+            {
+                intro = "{e71312}11.{000000}Mỗi ngày được mua {e71312}11{000000} lần lượt Tầm Ngọc",
+                LV = 25,
+                orderNum = 11
+            },
+            {
+                intro = "{e71312}12.{000000}Mỗi ngày được mua {e71312}80{000000} lần Quà Đá Hồn 3",
+                LV = 25,
                 orderNum = 12
             }
         }

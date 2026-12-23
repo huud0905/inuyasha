@@ -7,7 +7,7 @@ VipBuyLimitModel = {
         ifResetBuyMaxNum = "是否每日重置限购"
     },
     key = {"LV", "typeID", "modelID"},
-    items_count = 21,
+    items_count = 26,
     items = {
         [0] = {
             [1603] = {
@@ -3302,6 +3302,1246 @@ VipBuyLimitModel = {
                     typeID = 1605,
                     modelID = 16050104,
                     buyMaxNum = 255,
+                    ifResetBuyMaxNum = true
+                }
+            }
+        },
+        [21] = {
+            [1601] = {
+                [16010001] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010001,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010002] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010002,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010003] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010003,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010004] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010004,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010005] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010005,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010006] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010006,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010007] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010007,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010008] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010008,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010009] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010009,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010010] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010010,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010011] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010011,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010012] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010012,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010013] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010013,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010014] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010014,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010015] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010015,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010016] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010016,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010017] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010017,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010018] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010018,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010019] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010019,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010020] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010020,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010021] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010021,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010121] = {
+                    LV = 21,
+                    typeID = 1601,
+                    modelID = 16010121,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                }
+            },
+            [1603] = {
+                [16030003] = {
+                    LV = 21,
+                    typeID = 1603,
+                    modelID = 16030003,
+                    buyMaxNum = 60,
+                    ifResetBuyMaxNum = true
+                },
+                [16030006] = {
+                    LV = 21,
+                    typeID = 1603,
+                    modelID = 16030006,
+                    buyMaxNum = 28,
+                    ifResetBuyMaxNum = true
+                },
+                [16030008] = {
+                    LV = 21,
+                    typeID = 1603,
+                    modelID = 16030008,
+                    buyMaxNum = 42,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1604] = {
+                [16040005] = {
+                    LV = 21,
+                    typeID = 1604,
+                    modelID = 16040005,
+                    buyMaxNum = 23,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1605] = {
+                [16050014] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050014,
+                    buyMaxNum = 8,
+                    ifResetBuyMaxNum = true
+                },
+                [16050025] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050025,
+                    buyMaxNum = 15,
+                    ifResetBuyMaxNum = true
+                },
+                [16050036] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050036,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050037] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050037,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050038] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050038,
+                    buyMaxNum = 2,
+                    ifResetBuyMaxNum = true
+                },
+                [16050104] = {
+                    LV = 21,
+                    typeID = 1605,
+                    modelID = 16050104,
+                    buyMaxNum = 265,
+                    ifResetBuyMaxNum = true
+                }
+            }
+        },
+        [22] = {
+            [1601] = {
+                [16010001] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010001,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010002] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010002,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010003] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010003,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010004] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010004,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010005] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010005,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010006] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010006,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010007] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010007,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010008] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010008,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010009] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010009,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010010] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010010,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010011] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010011,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010012] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010012,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010013] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010013,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010014] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010014,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010015] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010015,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010016] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010016,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010017] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010017,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010018] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010018,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010019] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010019,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010020] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010020,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010021] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010021,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010121] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010121,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010122] = {
+                    LV = 22,
+                    typeID = 1601,
+                    modelID = 16010122,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                }
+            },
+            [1603] = {
+                [16030003] = {
+                    LV = 22,
+                    typeID = 1603,
+                    modelID = 16030003,
+                    buyMaxNum = 65,
+                    ifResetBuyMaxNum = true
+                },
+                [16030006] = {
+                    LV = 22,
+                    typeID = 1603,
+                    modelID = 16030006,
+                    buyMaxNum = 30,
+                    ifResetBuyMaxNum = true
+                },
+                [16030008] = {
+                    LV = 22,
+                    typeID = 1603,
+                    modelID = 16030008,
+                    buyMaxNum = 44,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1604] = {
+                [16040005] = {
+                    LV = 22,
+                    typeID = 1604,
+                    modelID = 16040005,
+                    buyMaxNum = 24,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1605] = {
+                [16050014] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050014,
+                    buyMaxNum = 8,
+                    ifResetBuyMaxNum = true
+                },
+                [16050025] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050025,
+                    buyMaxNum = 15,
+                    ifResetBuyMaxNum = true
+                },
+                [16050036] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050036,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050037] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050037,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050038] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050038,
+                    buyMaxNum = 2,
+                    ifResetBuyMaxNum = true
+                },
+                [16050104] = {
+                    LV = 22,
+                    typeID = 1605,
+                    modelID = 16050104,
+                    buyMaxNum = 275,
+                    ifResetBuyMaxNum = true
+                }
+            }
+        },
+        [23] = {
+            [1601] = {
+                [16010001] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010001,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010002] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010002,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010003] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010003,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010004] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010004,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010005] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010005,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010006] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010006,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010007] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010007,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010008] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010008,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010009] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010009,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010010] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010010,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010011] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010011,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010012] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010012,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010013] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010013,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010014] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010014,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010015] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010015,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010016] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010016,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010017] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010017,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010018] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010018,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010019] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010019,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010020] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010020,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010021] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010021,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010121] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010121,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010122] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010122,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010123] = {
+                    LV = 23,
+                    typeID = 1601,
+                    modelID = 16010123,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                }
+            },
+            [1603] = {
+                [16030003] = {
+                    LV = 23,
+                    typeID = 1603,
+                    modelID = 16030003,
+                    buyMaxNum = 70,
+                    ifResetBuyMaxNum = true
+                },
+                [16030006] = {
+                    LV = 23,
+                    typeID = 1603,
+                    modelID = 16030006,
+                    buyMaxNum = 32,
+                    ifResetBuyMaxNum = true
+                },
+                [16030008] = {
+                    LV = 23,
+                    typeID = 1603,
+                    modelID = 16030008,
+                    buyMaxNum = 46,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1604] = {
+                [16040005] = {
+                    LV = 23,
+                    typeID = 1604,
+                    modelID = 16040005,
+                    buyMaxNum = 25,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1605] = {
+                [16050014] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050014,
+                    buyMaxNum = 8,
+                    ifResetBuyMaxNum = true
+                },
+                [16050025] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050025,
+                    buyMaxNum = 15,
+                    ifResetBuyMaxNum = true
+                },
+                [16050036] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050036,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050037] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050037,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050038] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050038,
+                    buyMaxNum = 2,
+                    ifResetBuyMaxNum = true
+                },
+                [16050104] = {
+                    LV = 23,
+                    typeID = 1605,
+                    modelID = 16050104,
+                    buyMaxNum = 285,
+                    ifResetBuyMaxNum = true
+                }
+            }
+        },
+        [24] = {
+            [1601] = {
+                [16010001] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010001,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010002] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010002,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010003] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010003,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010004] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010004,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010005] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010005,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010006] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010006,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010007] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010007,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010008] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010008,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010009] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010009,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010010] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010010,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010011] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010011,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010012] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010012,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010013] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010013,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010014] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010014,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010015] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010015,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010016] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010016,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010017] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010017,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010018] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010018,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010019] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010019,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010020] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010020,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010021] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010021,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010121] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010121,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010122] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010122,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010123] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010123,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010124] = {
+                    LV = 24,
+                    typeID = 1601,
+                    modelID = 16010124,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                }
+            },
+            [1603] = {
+                [16030003] = {
+                    LV = 24,
+                    typeID = 1603,
+                    modelID = 16030003,
+                    buyMaxNum = 75,
+                    ifResetBuyMaxNum = true
+                },
+                [16030006] = {
+                    LV = 24,
+                    typeID = 1603,
+                    modelID = 16030006,
+                    buyMaxNum = 34,
+                    ifResetBuyMaxNum = true
+                },
+                [16030008] = {
+                    LV = 24,
+                    typeID = 1603,
+                    modelID = 16030008,
+                    buyMaxNum = 48,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1604] = {
+                [16040005] = {
+                    LV = 24,
+                    typeID = 1604,
+                    modelID = 16040005,
+                    buyMaxNum = 26,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1605] = {
+                [16050014] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050014,
+                    buyMaxNum = 8,
+                    ifResetBuyMaxNum = true
+                },
+                [16050025] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050025,
+                    buyMaxNum = 15,
+                    ifResetBuyMaxNum = true
+                },
+                [16050036] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050036,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050037] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050037,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050038] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050038,
+                    buyMaxNum = 2,
+                    ifResetBuyMaxNum = true
+                },
+                [16050104] = {
+                    LV = 24,
+                    typeID = 1605,
+                    modelID = 16050104,
+                    buyMaxNum = 295,
+                    ifResetBuyMaxNum = true
+                }
+            }
+        },
+        [25] = {
+            [1601] = {
+                [16010001] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010001,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010002] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010002,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010003] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010003,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010004] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010004,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010005] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010005,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010006] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010006,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010007] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010007,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010008] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010008,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010009] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010009,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010010] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010010,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010011] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010011,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010012] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010012,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010013] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010013,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010014] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010014,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010015] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010015,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010016] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010016,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010017] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010017,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010018] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010018,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010019] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010019,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010020] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010020,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010021] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010021,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010121] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010121,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010122] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010122,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010123] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010123,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010124] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010124,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                },
+                [16010125] = {
+                    LV = 25,
+                    typeID = 1601,
+                    modelID = 16010125,
+                    buyMaxNum = 1,
+                    ifResetBuyMaxNum = false
+                }
+            },
+            [1603] = {
+                [16030003] = {
+                    LV = 25,
+                    typeID = 1603,
+                    modelID = 16030003,
+                    buyMaxNum = 80,
+                    ifResetBuyMaxNum = true
+                },
+                [16030006] = {
+                    LV = 25,
+                    typeID = 1603,
+                    modelID = 16030006,
+                    buyMaxNum = 36,
+                    ifResetBuyMaxNum = true
+                },
+                [16030008] = {
+                    LV = 25,
+                    typeID = 1603,
+                    modelID = 16030008,
+                    buyMaxNum = 50,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1604] = {
+                [16040005] = {
+                    LV = 25,
+                    typeID = 1604,
+                    modelID = 16040005,
+                    buyMaxNum = 27,
+                    ifResetBuyMaxNum = true
+                }
+            },
+            [1605] = {
+                [16050014] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050014,
+                    buyMaxNum = 8,
+                    ifResetBuyMaxNum = true
+                },
+                [16050025] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050025,
+                    buyMaxNum = 15,
+                    ifResetBuyMaxNum = true
+                },
+                [16050036] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050036,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050037] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050037,
+                    buyMaxNum = 20,
+                    ifResetBuyMaxNum = true
+                },
+                [16050038] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050038,
+                    buyMaxNum = 2,
+                    ifResetBuyMaxNum = true
+                },
+                [16050104] = {
+                    LV = 25,
+                    typeID = 1605,
+                    modelID = 16050104,
+                    buyMaxNum = 305,
                     ifResetBuyMaxNum = true
                 }
             }

@@ -179,6 +179,14 @@ local function safeNewEffect(params)
     return nil
 end
 
+-- VIP 11 trở lên hiển thị là SVIP 1, 2, ...
+local function vipText(vipVal)
+    if vipVal >= SUPER_VIP_LEVEL then
+        return string.format("SVIP %d", vipVal - SUPER_VIP_LEVEL + 1)
+    end
+    return string.format("VIP %d", vipVal)
+end
+
 local function bindTapLayout(layout, onTap, swallow)
     layout:setTouchEnabled(true)
     layout:setSwallowTouches(swallow == true)
@@ -281,7 +289,7 @@ function RankScene:formatRowSubtitle(row)
     table.insert(parts, "Lv." .. fmtNum(row.Lv or row.LV or 1))
     local vipVal = tonumber(row.Vip or row.VIP) or 0
     if vipVal > 0 then
-        table.insert(parts, "VIP " .. tostring(vipVal))
+        table.insert(parts, vipText(vipVal))
     end
     if self.mRankType == RankType.eGeneralsRank then
         local hName = getHeroDisplayName(row.TopHeroModelId or row.HeadImageId)
@@ -1155,6 +1163,30 @@ function RankScene:createRightShowcase()
     self.mFigureHolder:setPosition(cc.p(panelW / 2, 218))
     self.mRightPanel:addChild(self.mFigureHolder, 5)
 
+    -- Chạm vào nhân vật để mở hồ sơ
+    self.mProfileTap = ccui.Layout:create()
+    self.mProfileTap:setContentSize(cc.size(220, 230))
+    self.mProfileTap:setPosition(cc.p(panelW / 2 - 110, 205))
+    self.mRightPanel:addChild(self.mProfileTap, 7)
+    bindTapLayout(self.mProfileTap, function()
+        local row = self:getCurrentList()[self.mSelectIndex]
+        if not row or row.IsGuildRow == 1 or self.mRankType == RankType.eGuildRank then return end
+        local pid = tostring(row.PlayerId or "")
+        if pid ~= "" then
+            self:addChild(require("Home.RoleInforLayer").new(nil, pid), 30)
+        end
+    end, true)
+    local tapHint = ui.newLabel({
+        text        = "Chạm để xem hồ sơ",
+        font        = _FONT_PANGWA,
+        size        = 14,
+        color       = cc.c3b(200, 225, 255),
+        needOutLine = true,
+    })
+    tapHint:setPosition(cc.p(panelW / 2, 172))
+    self.mRightPanel:addChild(tapHint, 7)
+    self.mProfileHint = tapHint
+
     -- Thẻ chỉ số bằng thanh cuộn viền vàng gốc c_11.png
     local cardW, cardH = 290, 68
     self.mShowStatCard = ccui.Layout:create()
@@ -1382,6 +1414,9 @@ function RankScene:refreshRightShowcase()
     local hasRow = (row ~= nil)
     self.mShowStatCard:setVisible(hasRow)
     self.mStageRing:setVisible(hasRow)
+    local canProfile = hasRow and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank
+    self.mProfileTap:setVisible(canProfile)
+    self.mProfileHint:setVisible(canProfile)
     self.mFormationBtn:setVisible(hasRow)
     self.mPraiseBtn:setVisible(hasRow)
     self.mPraiseCountBg:setVisible(hasRow)
@@ -1416,7 +1451,7 @@ function RankScene:refreshRightShowcase()
 
     local vipVal = tonumber(row.Vip or row.VIP) or 0
     local vipStr = (vipVal > 0 and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank)
-        and string.format(" [VIP %d]", vipVal)
+        and (" [" .. vipText(vipVal) .. "]")
         or ""
     self.mShowNameLab:setString(truncateText(tostring(row.Name or row.PlayerName or ""), 17) .. vipStr)
     self.mShowNameLab:setColor(RANK_TOP_COLORS[rankNum] or ColorList.ccWhite)

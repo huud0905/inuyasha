@@ -98,6 +98,16 @@ RuleDescription = {
         }
     },
     eCrossServer = {
+        desInforV2 = {
+            "1. Mỗi ngày có 20 trận, mỗi trận tốn 1 H.Lực. Đối thủ là người chơi S1, S2, S3 có lực chiến gần bạn.",
+            "2. Thắng được 30 điểm, cộng 2 điểm cho mỗi tướng còn sống. Đối thủ mạnh hơn thì cộng thêm tới 10 điểm, yếu hơn thì bớt tới 10 điểm.",
+            "3. Thua bị trừ 20 điểm, từ Yêu Tướng trở lên trừ 28 điểm. Thua người mạnh hơn thì trừ ít hơn.",
+            "4. Các bậc: Bán Yêu, Ngoan Yêu, Cường Yêu (I-III), Yêu Tướng (I-IV), Yêu Vương (I-V), Đại Yêu (I-V).",
+            "5. Đủ điểm sang bậc lớn thì đánh trận thăng bậc trong 24 giờ: gặp 3 đối thủ, thắng 2 là lên. Bậc lớn không bị tụt trong mùa.",
+            "6. Đại Yêu cần 3500 điểm và nằm trong Top 50 cả ba máy chủ: Top 50 là I, Top 40 là II, Top 30 là III, Top 20 là IV, Top 10 là V.",
+            "7. Thắng 2, 4, 6, 10, 15, 20 trận trong ngày được mở rương. Nhớ nhận trước 0 giờ.",
+            "8. Mỗi mùa kéo dài 2 tháng, bắt đầu 0 giờ ngày 1 các tháng 1, 3, 5, 7, 9, 11. Sang mùa mới mọi người lùi 2 bậc lớn.",
+        },
         desInfor = {
             TR("1.跨服战天照王者开启时间和结束时间是每周日早10点到次日早9点"),
             TR("2.跨服战里面可以和其他服的玩家进行战斗"),

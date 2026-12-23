@@ -257,6 +257,7 @@ export function start(playerId, mode, fightInfo, predictedWin) {
       done: false,
       auto: {},
       autoResult: {},
+      aliveBy: {},
       replays: {},
       clientHp: null,
       replaced: false,
@@ -265,7 +266,18 @@ export function start(playerId, mode, fightInfo, predictedWin) {
     };
     jobs.set(key, entry);
 
-    entry.promise = enqueueJob(snapshot, "web", () => entry.replaced).then((res) => {
+    entry.promise = enqueueJob(
+      snapshot,
+      "web",
+      () => entry.replaced,
+      "pvp",
+      "",
+      (msg) => {
+        if (msg && msg.ok === true && Number.isInteger(msg.alive)) {
+          entry.aliveBy.web = { win: msg.win, alive: msg.alive };
+        }
+      }
+    ).then((res) => {
       if (!entry.replaced && (res === 0 || res === 1)) {
         entry.verdict = res;
       }
@@ -283,7 +295,18 @@ async function matchOtherEngine(entry, claim, deadline) {
     if (kind === "web") continue;
     if (entry.replaced) return false;
     if (!entry.auto[kind]) {
-      entry.auto[kind] = enqueueJob(entry.fightInfo, kind, () => entry.replaced).then(
+      entry.auto[kind] = enqueueJob(
+        entry.fightInfo,
+        kind,
+        () => entry.replaced,
+        "pvp",
+        "",
+        (msg) => {
+          if (msg && msg.ok === true && Number.isInteger(msg.alive)) {
+            entry.aliveBy[kind] = { win: msg.win, alive: msg.alive };
+          }
+        }
+      ).then(
         (res) => {
           entry.autoResult[kind] = res === 0 || res === 1 ? res : null;
         },
@@ -327,6 +350,24 @@ function clientReport(dataStr) {
     }
   } catch {}
   return { kind, hp };
+}
+
+// số tướng còn sống của người chơi theo lượt chấm đã chốt kết quả.
+export function alive(playerId, mode) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry || (entry.verdict !== 0 && entry.verdict !== 1)) return null;
+    for (const kind of ENGINE_KINDS) {
+      const info = entry.aliveBy[kind];
+      if (info && info.win === entry.verdict) {
+        return info.alive;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function verdict(playerId, mode) {
@@ -502,6 +543,9 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "gddh.rankwrestlerace":
         await wait(pid, "gddh", null, 8000);
         return;
+      case "pvpinter.getpvpinterinfo":
+        await wait(pid, "pvp_inter", null, 3000);
+        return;
       case "pvpinter.fightformatch":
       case "pvpinter.fightforuping":
         await wait(pid, "pvp_inter", null, 8000);
@@ -530,5 +574,5 @@ export async function beforeRpc(rpcKey, playerId, args) {
 }
 
 export function install() {
-  globalThis.__INU_PVP_JUDGE__ = { start, verdict, replayVerdict, explain };
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict, alive, replayVerdict, explain };
 }

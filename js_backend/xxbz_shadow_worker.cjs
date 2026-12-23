@@ -310,13 +310,21 @@ function judge(infoJson)
   local hasWin = type(last) == "table" and type(last.isWin) == "boolean"
   local win = (hasWin and last.isWin) and 1 or 0
 
+  local alive = 0
+  for i = 1, 6 do
+    local h = c.mHeros and c.mHeros[i]
+    if h and (h:getHP() or 0) > 0 then
+      alive = alive + 1
+    end
+  end
+
   collectgarbage("collect")
 
   if not hasWin then
     error("PvP battle ended without boolean isWin")
   end
 
-  return string.format('{"win":%d,"rounds":%d}', win, rounds)
+  return string.format('{"win":%d,"rounds":%d,"alive":%d}', win, rounds, alive)
 end
 `;
 
@@ -448,6 +456,7 @@ async function handleMessage(msg) {
         ok: true,
         win: res.win,
         rounds: Number(res.rounds) || 0,
+        alive: Number.isInteger(res.alive) ? res.alive : null,
         variant,
       });
       return;

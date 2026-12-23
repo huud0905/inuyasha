@@ -23,6 +23,7 @@ import {
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
+import * as rules from "./pvp_inter_rules.js";
 
 function _isPlainObject(val) {
   return val !== null && typeof val === "object" && !Array.isArray(val);
@@ -731,6 +732,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       fightId: uuid4(),
       targetId: target_pid,
       targetRank: opp_rank,
+      targetName: String(target_opp.Name ?? target_opp.PlayerName ?? ""),
       myRankBefore: my_rank,
       step: my_step,
       serverWin: winInt,
@@ -1225,6 +1227,7 @@ export function sort_and_rank_leaderboard_rows(rows, rank_type, myPlayerId = "")
   for (let i = 0; i < list.length; i++) {
     list[i].Rank = i + 1;
     list[i].Id = String(list[i].Id || list[i].PlayerId || "");
+    if (rt === 3 && rules.isV2(nowTs())) list[i].TierName = rules.tierInfo(_safe_int(list[i].PVPInterLv, 1), _safe_int(list[i].Rate, 120), i + 1).TierName;
     if (myPidStr && String(list[i].PlayerId || "") === myPidStr) {
       myRankRow = list[i];
     }
@@ -1237,7 +1240,7 @@ export function _build_leaderboard_rows(
   player_id,
   rank_type,
   ctx,
-  { crossServer = false, friendsOnly = false, targetServerId = 0, withMeta = false, noFallbackBots = false } = {}
+  { crossServer = false, friendsOnly = false, targetServerId = 0, withMeta = false, noFallbackBots = false, localOnly = false } = {}
 ) {
   const hasSelf = Boolean(player_id && String(player_id).trim() !== "");
   const player = hasSelf ? _fetch_player(conn, player_id) : { server_id: targetServerId || 1 };
@@ -1266,6 +1269,7 @@ export function _build_leaderboard_rows(
     serverId: isCross || isFriends ? null : viewSid,
     excludePlayerId: hasSelf ? player_id : null,
     limit: 200,
+    includeRemote: !localOnly,
   });
 
   const seen = new Set();
@@ -1350,7 +1354,8 @@ export function _build_leaderboard_rows(
       } catch {}
     }
     for (const r of combined) {
-      const pi = pInterMap.get(String(r.PlayerId || ""));
+      const rawPi = pInterMap.get(String(r.PlayerId || ""));
+      const pi = rules.isV2(nowTs()) ? rules.effectiveInfo(rawPi, nowTs()) : rawPi;
       let lv = _safe_int(pi?.Lv, 1);
       if (lv === 100) lv = 8;
       else if (lv > 20) lv -= 20;
@@ -1599,6 +1604,7 @@ export function _build_leaderboard_rows(
   for (let i = 0; i < combined.length; i++) {
     combined[i].Rank = i + 1;
     combined[i].Id = String(combined[i].Id || combined[i].PlayerId || "");
+    if (rank_type === 3 && rules.isV2(nowTs())) combined[i].TierName = rules.tierInfo(_safe_int(combined[i].PVPInterLv, 1), _safe_int(combined[i].Rate, 120), i + 1).TierName;
     if (String(combined[i].PlayerId) === String(player_id)) {
       myRankRow = combined[i];
     }

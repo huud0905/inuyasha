@@ -6,7 +6,7 @@ HighVipLvIntroRelation = {
         pic = "图片"
     },
     key = {"LV", "orderNum"},
-    items_count = 20,
+    items_count = 25,
     items = {
         {
             {
@@ -368,6 +368,76 @@ HighVipLvIntroRelation = {
             {
                 intro = "Thưởng Vàng+100%",
                 LV = 20,
+                orderNum = 2,
+                pic = "sc_37"
+            }
+        },
+        {
+            {
+                intro = "Thưởng Vàng+185%",
+                LV = 21,
+                orderNum = 1,
+                pic = "sc_36"
+            },
+            {
+                intro = "Thưởng Vàng+105%",
+                LV = 21,
+                orderNum = 2,
+                pic = "sc_37"
+            }
+        },
+        {
+            {
+                intro = "Thưởng Vàng+195%",
+                LV = 22,
+                orderNum = 1,
+                pic = "sc_36"
+            },
+            {
+                intro = "Thưởng Vàng+110%",
+                LV = 22,
+                orderNum = 2,
+                pic = "sc_37"
+            }
+        },
+        {
+            {
+                intro = "Thưởng Vàng+205%",
+                LV = 23,
+                orderNum = 1,
+                pic = "sc_36"
+            },
+            {
+                intro = "Thưởng Vàng+115%",
+                LV = 23,
+                orderNum = 2,
+                pic = "sc_37"
+            }
+        },
+        {
+            {
+                intro = "Thưởng Vàng+215%",
+                LV = 24,
+                orderNum = 1,
+                pic = "sc_36"
+            },
+            {
+                intro = "Thưởng Vàng+120%",
+                LV = 24,
+                orderNum = 2,
+                pic = "sc_37"
+            }
+        },
+        {
+            {
+                intro = "Thưởng Vàng+225%",
+                LV = 25,
+                orderNum = 1,
+                pic = "sc_36"
+            },
+            {
+                intro = "Thưởng Vàng+125%",
+                LV = 25,
                 orderNum = 2,
                 pic = "sc_37"
             }

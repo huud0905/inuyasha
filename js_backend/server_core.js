@@ -37,6 +37,7 @@ import {
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
+import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
 import { handle_progression_rpc } from "./rpc_progression_items.js";
 import { FIGHT_VERIFY_TOLERANCE, handle_pve_dungeons_rpc } from "./rpc_pve_dungeons.js";
@@ -4593,6 +4594,11 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         const recordedSpent = typeof conn === "object" && conn !== null ? safeInt(conn.__dailyDiamondSpent, 0) : 0;
         const diamondSpent = Math.max(0, diamondBefore - diamondAfter, recordedSpent);
         const countedSpent = NON_CONSUMPTION_DIAMOND_RPCS.has(key) ? 0 : diamondSpent;
+        try {
+          if (record_profile_fight(conn, player_id, key, rpcResponseObj.Value) && typeof conn.commit === "function") conn.commit();
+        } catch (profileErr) {
+          console.warn("[server_core.js] fight history warning:", profileErr?.message || profileErr);
+        }
         const dailyTrack = record_daily_task_progress(
           conn,
           player_id,

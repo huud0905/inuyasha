@@ -8,7 +8,7 @@ ShopVipGiftModel = {
         currPrice = "当前价格"
     },
     key = {"ID"},
-    items_count = 21,
+    items_count = 26,
     items = {
         [0] = {
             ID = 0,
@@ -177,6 +177,46 @@ ShopVipGiftModel = {
             sellTypeID = 1111,
             initPrice = 296640,
             currPrice = 29664
+        },
+        [21] = {
+            ID = 21,
+            serverGroupID = 0,
+            goodsModelID = 16010121,
+            sellTypeID = 1111,
+            initPrice = 320000,
+            currPrice = 32000
+        },
+        [22] = {
+            ID = 22,
+            serverGroupID = 0,
+            goodsModelID = 16010122,
+            sellTypeID = 1111,
+            initPrice = 350000,
+            currPrice = 35000
+        },
+        [23] = {
+            ID = 23,
+            serverGroupID = 0,
+            goodsModelID = 16010123,
+            sellTypeID = 1111,
+            initPrice = 380000,
+            currPrice = 38000
+        },
+        [24] = {
+            ID = 24,
+            serverGroupID = 0,
+            goodsModelID = 16010124,
+            sellTypeID = 1111,
+            initPrice = 410000,
+            currPrice = 41000
+        },
+        [25] = {
+            ID = 25,
+            serverGroupID = 0,
+            goodsModelID = 16010125,
+            sellTypeID = 1111,
+            initPrice = 450000,
+            currPrice = 45000
         }
     }
 }

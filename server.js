@@ -55,6 +55,7 @@ import {
 import { buildTeamSideFighters } from "./js_backend/rpc_economy_shops.js";
 import { buildEnemySidePetsArray } from "./js_backend/bot_players_engine.js";
 import * as mp from "./js_backend/multiplayer_store.js";
+import * as arenaRules from "./js_backend/pvp_inter_rules.js";
 import * as admin_engine from "./js_backend/admin_engine.js";
 import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 
@@ -183,7 +184,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r803";
+const APP_VERSION = "r804";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1895,7 +1896,7 @@ async function main() {
       return peers;
     }
     const run = (async () => {
-      const limit = 50;
+      const limit = 300;
       const sig = signPeerAccountQuery(`pvp_roster:${limit}`);
       await Promise.allSettled(
         stalePeers.map(async (p) => {
@@ -1961,6 +1962,9 @@ async function main() {
     let resolvedPid = String(activePid || "").trim();
     let peers = [];
     let upingTargetIds = [];
+    let ownFap = 0;
+    let recentTargets = [];
+    let localIds = new Set();
     try {
       if (!resolvedPid && sessionId) {
         const sRow = tmpConn.execute("SELECT player_id FROM sessions WHERE session_id = ? LIMIT 1", [String(sessionId)]).fetchone();
@@ -1969,6 +1973,17 @@ async function main() {
       peers = await ensureCrossClusterPvpRoster(tmpConn, req);
       if (peers.length === 0) return;
 
+      if (rpcKey === "pvpinter.fightformatch" && resolvedPid) {
+        try {
+          ownFap = Number(tmpConn.execute("SELECT fap FROM players WHERE player_id = ?", [resolvedPid]).fetchone()?.fap) || 0;
+          localIds = new Set(tmpConn.execute("SELECT player_id FROM players").fetchall().map((r) => String(r.player_id)));
+          const logRow = tmpConn
+            .execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'pvp_inter' LIMIT 1", [resolvedPid])
+            .fetchone();
+          const log = logRow?.data_json ? JSON.parse(logRow.data_json)?.PVPinterFightLog : null;
+          if (Array.isArray(log)) recentTargets = log.slice(0, 10).map((e) => String(e?.TargetId || ""));
+        } catch { /* ignore */ }
+      }
       if (rpcKey === "pvpinter.fightforuping" && resolvedPid) {
         const reqTarget = String(rpcArgs?.[0] || "").trim();
         if (reqTarget) upingTargetIds.push(reqTarget);
@@ -2005,13 +2020,15 @@ async function main() {
     };
 
     if (rpcKey === "pvpinter.fightformatch") {
-      // Prefetch up to 3 uncached remote opponents across peer clusters (round-robin S1/S2/S3)
-      const remotePool = mp.listCrossClusterPlayers({ excludePlayerId: resolvedPid, limit: 24 });
-      const uncached = remotePool.filter((p) => !mp.isCrossClusterFighterFresh(p.PlayerId, PEER_PVP_FIGHTER_TTL_MS));
-      const pickList = uncached.slice(0, 3);
-      for (const cand of pickList) {
-        queueTarget(cand.PlayerId, cand.RemoteApiUrl);
-      }
+      // Nạp trước đội hình của những người gần sức nhất và chưa gặp gần đây.
+      const recentSet = new Set(recentTargets);
+      const gapOf = (p) => Math.abs((Number(p.FAP) || 0) - ownFap);
+      const nearest = mp
+        .listCrossClusterPlayers({ excludePlayerId: resolvedPid, limit: 1000 })
+        .filter((p) => !localIds.has(String(p.PlayerId)))
+        .sort((a, b) => Number(recentSet.has(String(a.PlayerId))) - Number(recentSet.has(String(b.PlayerId))) || gapOf(a) - gapOf(b))
+        .slice(0, 8);
+      for (const cand of nearest) queueTarget(cand.PlayerId, cand.RemoteApiUrl);
     } else if (rpcKey === "pvpinter.fightforuping") {
       for (const tid of upingTargetIds) queueTarget(tid);
       if (targetsToFetch.length === 0) {
@@ -2068,6 +2085,8 @@ async function main() {
       peerLeaderboardCache.set(cacheKey, { data: res, expiresAt: now + PEER_LB_TTL_MS });
       return res;
     }
+    prunePeerCache(peerLeaderboardCache);
+    peerLeaderboardCache.set(cacheKey, { data: null, expiresAt: now + 15_000 });
     return null;
   }
 
@@ -2085,6 +2104,44 @@ async function main() {
       return res;
     }
     return null;
+  }
+
+  // Bảng PvP Liên Server gộp thật của mọi máy chủ; focusPid là người cần biết hạng.
+  async function buildMergedInterRanking(conn, req, focusPid) {
+    const peers = getPeerClusterServers(conn, req);
+    const lbCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+    const localRes = _build_leaderboard_rows(conn, focusPid, 3, lbCtx, {
+      crossServer: true,
+      withMeta: true,
+      noFallbackBots: true,
+      localOnly: true,
+    });
+    const peerSettled = peers.length > 0 ? await Promise.allSettled(
+      peers.map(async (p) => ({ peer: p, res: await fetchPeerLeaderboard(p.apiUrl, 3, p.serverId) }))
+    ) : [];
+    const merged = [];
+    const seen = new Set();
+    const pushRow = (r, fallbackPeer = null) => {
+      if (!r || r.IsCrossCluster || Number(r.IsBot || 0) === 1) return;
+      const pid = String(r.PlayerId || r.Id || "").trim();
+      if (!pid || seen.has(pid)) return;
+      seen.add(pid);
+      const rSid = Number(r.ServerId || fallbackPeer?.serverId || 1);
+      merged.push({
+        ...r,
+        ServerId: rSid,
+        ServerName: r.ServerName || fallbackPeer?.serverName || `S${rSid}`,
+        ServerShort: r.ServerShort || fallbackPeer?.shortName || `S${rSid}`,
+        Zone: r.Zone || fallbackPeer?.serverName || `S${rSid}`,
+      });
+    };
+    for (const r of localRes?.rows || []) pushRow(r, null);
+    if (localRes?.myRankRow) pushRow(localRes.myRankRow, null);
+    for (const st of peerSettled) {
+      if (st.status !== "fulfilled" || !st.value?.res?.rows) continue;
+      for (const r of st.value.res.rows) pushRow(r, st.value.peer);
+    }
+    return merged.length > 0 ? sort_and_rank_leaderboard_rows(merged, 3, focusPid) : null;
   }
 
   async function enrichCrossClusterLeaderboardRpc(conn, req, rpcKey, rpcArgs, data, activePid) {
@@ -2118,7 +2175,7 @@ async function main() {
 
       if (scope === "cross") {
         const localReal = (Array.isArray(data.Value.RankList) ? data.Value.RankList : []).filter(
-          (r) => r && Number(r.IsBot || 0) !== 1 && !String(r.PlayerId || "").startsWith("npc_")
+          (r) => r && Number(r.IsBot || 0) !== 1 && !r.IsCrossCluster && !String(r.PlayerId || "").startsWith("npc_")
         );
         const peerSettled = await Promise.allSettled(
           peers.map(async (p) => ({ peer: p, res: await fetchPeerLeaderboard(p.apiUrl, rankType, p.serverId) }))
@@ -2126,7 +2183,7 @@ async function main() {
         const merged = [];
         const seen = new Set();
         const pushRow = (r, fallbackPeer = null) => {
-          if (!r || Number(r.IsBot || 0) === 1) return;
+          if (!r || r.IsCrossCluster || Number(r.IsBot || 0) === 1) return;
           const isGuild = Number(r.IsGuildRow || 0) === 1 || rankType === 9;
           const rSid = Number(r.ServerId || fallbackPeer?.serverId || 1);
           const dedupeKey = isGuild
@@ -2143,6 +2200,8 @@ async function main() {
           });
         };
         for (const r of localReal) pushRow(r, null);
+        // Hạng của chính mình luôn phải có mặt, kể cả khi ngoài top 50
+        if (data.Value.MyRank && !data.Value.MyRank.IsGuildRow) pushRow(data.Value.MyRank, null);
         for (const st of peerSettled) {
           if (st.status !== "fulfilled" || !st.value?.res?.rows) continue;
           const { peer, res: pRes } = st.value;
@@ -2181,43 +2240,34 @@ async function main() {
       if (peers.length === 0) return;
       const page = Math.max(0, Number(rpcArgs?.[0] || 0) || 0);
       const pageSize = 10;
-      const lbCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
-      const localRes = _build_leaderboard_rows(conn, activePid, 3, lbCtx, {
-        crossServer: true,
-        withMeta: true,
-        noFallbackBots: true,
-      });
-      const peerSettled = await Promise.allSettled(
-        peers.map(async (p) => ({ peer: p, res: await fetchPeerLeaderboard(p.apiUrl, 3, p.serverId) }))
-      );
-      const merged = [];
-      const seen = new Set();
-      const pushRow = (r, fallbackPeer = null) => {
-        if (!r || Number(r.IsBot || 0) === 1) return;
-        const pid = String(r.PlayerId || r.Id || "").trim();
-        if (!pid || seen.has(pid)) return;
-        seen.add(pid);
-        const rSid = Number(r.ServerId || fallbackPeer?.serverId || 1);
-        merged.push({
-          ...r,
-          ServerId: rSid,
-          ServerName: r.ServerName || fallbackPeer?.serverName || `S${rSid}`,
-          ServerShort: r.ServerShort || fallbackPeer?.shortName || `S${rSid}`,
-          Zone: r.Zone || fallbackPeer?.serverName || `S${rSid}`,
-        });
-      };
-      for (const r of localRes?.rows || []) pushRow(r, null);
-      for (const st of peerSettled) {
-        if (st.status !== "fulfilled" || !st.value?.res?.rows) continue;
-        for (const r of st.value.res.rows) pushRow(r, st.value.peer);
-      }
-      if (merged.length > 0) {
-        const sorted = sort_and_rank_leaderboard_rows(merged, 3, activePid);
+      const sorted = await buildMergedInterRanking(conn, req, activePid);
+      if (sorted) {
         const allRows = sorted.rows || [];
         const totalPage = Math.max(1, Math.ceil(allRows.length / pageSize));
         const clampedPage = Math.min(page, totalPage - 1);
         data.Value.PVPinterTopRank = allRows.slice(clampedPage * pageSize, (clampedPage + 1) * pageSize);
         data.Value.TotalPage = totalPage;
+      }
+      return;
+    }
+
+    if (rpcKey === "pvpinter.getpvpinterinfo" || rpcKey === "profile.getinfo" || rpcKey === "profile.getplayer") {
+      const focus = rpcKey === "profile.getplayer" ? String(rpcArgs?.[0] || "").trim() : String(activePid || "");
+      const inter = data.Value.Ranks?.Inter;
+      if (!focus || (rpcKey !== "pvpinter.getpvpinterinfo" && Number(inter?.Played || 0) !== 1)) return;
+      const sorted = await buildMergedInterRanking(conn, req, focus);
+      const rank = Number(sorted?.myRankRow?.Rank) || 0;
+      if (rank <= 0) return;
+      if (inter) inter.Rank = rank;
+      else data.Value.Rank = rank;
+      // Bậc nhỏ của Đại Yêu tính theo hạng gộp ba máy chủ
+      if (arenaRules.isV2(Math.floor(Date.now() / 1000))) {
+        if (inter) inter.TierName = arenaRules.tierInfo(inter.Dan, inter.Rate, rank).TierName;
+        const own = inter ? null : data.Value.PVPinterInfo;
+        if (own) {
+          const tier = arenaRules.tierInfo(own.Lv, own.Rate, rank);
+          data.Value.PVPinterInfo = { ...own, Sub: tier.Sub, TierName: tier.TierName, NextNeed: tier.NextNeed };
+        }
       }
       return;
     }
@@ -7354,6 +7404,11 @@ async function main() {
                 if (peekPlayerId && snapshotStore && snapshotStore.isEnabled()) {
                   await snapshotStore.ensurePlayerLoaded(peekPlayerId);
                 }
+                // Xem hồ sơ người khác: nạp dữ liệu người đó trước khi đọc.
+                if (/^profile$/i.test(String(peek?.ModuleName || "")) && /^getplayer$/i.test(String(peek?.MethodName || "")) && snapshotStore && snapshotStore.isEnabled()) {
+                  const viewPid = String((Array.isArray(peek?.Data) ? peek.Data[0] : "") || "").trim();
+                  if (/^\d{6,20}$/.test(viewPid)) await snapshotStore.ensurePlayerLoaded(viewPid);
+                }
                 if (peekPlayerId && turso && tursoHydrated) {
                   await refreshPlayerFromTursoOnceOnBoot(peekPlayerId);
                 }
@@ -7501,6 +7556,9 @@ async function main() {
             if (
               peekRpcKey === "leaderboard.ranklist" ||
               peekRpcKey === "leaderboard.formation" ||
+              peekRpcKey === "pvpinter.getpvpinterinfo" ||
+              peekRpcKey === "profile.getinfo" ||
+              peekRpcKey === "profile.getplayer" ||
               peekRpcKey === "pvpinter.getpvpintertoprank" ||
               peekRpcKey === "pvpinter.getslotformations" ||
               peekRpcKey === "slot.slotformations"
@@ -8354,6 +8412,7 @@ async function main() {
               targetServerId: serverId,
               withMeta: true,
               noFallbackBots: true,
+              localOnly: true,
             });
             return sendJson(res, {
               ok: true,
@@ -8391,7 +8450,7 @@ async function main() {
         }
 
         if (pathLower === "/api/internal/pvp/roster") {
-          const limit = Math.max(1, Math.min(80, Number(parsedUrl.searchParams.get("limit") || 50) || 50));
+          const limit = Math.max(1, Math.min(300, Number(parsedUrl.searchParams.get("limit") || 50) || 50));
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
           if (!hasValidPeerSignature(sig, `pvp_roster:${limit}`)) {
             return sendJson(res, { ok: false, error: "Forbidden" }, 403);

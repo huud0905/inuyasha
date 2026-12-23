@@ -70,6 +70,12 @@ function CrossServerBattleScene:rateConvertToVictor( rate,lv )
     return math.max(0, math.floor(0.5 + ((tonumber(rate) or 0) - needRating) / k))
 end
 
+-- H.Lực tốn cho mỗi trận (luật mới do máy chủ gửi)
+function CrossServerBattleScene:getFightSTA()
+    local info = selfData.mCrossServerInfo and selfData.mCrossServerInfo.PVPinterInfo
+    return tonumber(info and info.FightSTA) or PvpinterConfig.items[1].fightSTA
+end
+
 function CrossServerBattleScene:ctor(canLookCSBSecond)
     -- 在一定的时间间隔内 再次拉取数据
     if selfData.lastUpdateTime and NetworkResData:getCurrentTime() - selfData.lastUpdateTime >= timeInterval then
@@ -167,7 +173,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
 
     -- 段位
     local tempLab = ui.newLabel({
-        text         = PvpinterLvRelation.items[dan].name or "",
+        text         = (PVPinterInfo and PVPinterInfo.TierName) or PvpinterLvRelation.items[dan].name or "",
         size         = 36, --* Adapter.MinScale,
         color        = ColorList.ccGold,
         needOutLine  = true,
@@ -268,7 +274,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             self.mNodeRoot:addChild(tempLab,5)
         end
 
-        if PVPinterInfo.Lv >= PvpinterConfig.items[1].maxLv then
+        if PVPinterInfo.Lv >= PvpinterConfig.items[1].maxLv or (PVPinterInfo.V2 == 1 and (tonumber(PVPinterInfo.NextNeed) or 0) <= 0) then
             tempLab = ui.newLabel({
                 text        = TR("积分:"),
                 size        = 24 * Adapter.MinScale,
@@ -319,7 +325,8 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
             local bgSprite,lab = ui.createLabelWithBg({
                 bgFilename  = "c_63.png",
                 bgSize      = cc.size(117,33),
-                labelStr    = string.format("%d/%d",self:rateConvertToVictor(PVPinterInfo.Rate,PVPinterInfo.Lv),100),
+                labelStr    = PVPinterInfo.V2 == 1 and string.format("%d/%d", tonumber(PVPinterInfo.Rate) or 0, tonumber(PVPinterInfo.NextNeed) or 0)
+                    or string.format("%d/%d",self:rateConvertToVictor(PVPinterInfo.Rate,PVPinterInfo.Lv),100),
                 fontSize    = 24,
                 fontName    = _FONT_PANGWA,
                 alignType   = ui.TEXT_ALIGN_CENTER,
@@ -386,7 +393,7 @@ function CrossServerBattleScene:createMySelfInfoUI( ... )
                 text        = TR("开始匹配"),
                 position    = cc.p(965 * Adapter.MinScale, downY),
                 clickAction = function()
-                    if NetworkResData:getPlayerInfo().STA < PvpinterConfig.items[1].fightSTA then
+                    if NetworkResData:getPlayerInfo().STA < self:getFightSTA() then
                         showStaOrVitNotEnough(ResourcetypeSub.eSTA,function( ... )end)
                         return
                     end
@@ -417,6 +424,14 @@ function CrossServerBattleScene:createBoxRewards( ... )
     local WinCount = tonumber(selfData.mCrossServerInfo.PVPinterInfo.TodayWinCount or selfData.mCrossServerInfo.PVPinterInfo.WinCount) or 0
 
     local rewardModelIndexByWinCount = PvpinterWinBoxModel.items[pvpinterLv] or PvpinterWinBoxModel.items[1] or {}
+    local arenaBoxes = selfData.mCrossServerInfo.ArenaBoxes
+    if type(arenaBoxes) == "table" and #arenaBoxes > 0 then
+        rewardModelIndexByWinCount = {}
+        for _, v in ipairs(arenaBoxes) do
+            local num = tonumber(v.winNum) or 0
+            rewardModelIndexByWinCount[num] = { winNum = num, reward = v.reward }
+        end
+    end
     local rewardsItems = {}
     for k,v in pairs(rewardModelIndexByWinCount) do
         table.insert(rewardsItems,v)
@@ -427,12 +442,12 @@ function CrossServerBattleScene:createBoxRewards( ... )
     end)
 
     local tempLab = ui.newLabel({
-        text        = TR("胜利宝箱:"),
+        text        = (#rewardsItems > 3 and TR("胜利宝箱:") .. " " .. tostring(WinCount) or TR("胜利宝箱:")),
         size        = 20 * Adapter.MinScale,
         font        = _FONT_PANGWA,
         needOutLine = true,
     })
-    tempLab:setPosition(cc.p(65 * Adapter.MinScale,90 * Adapter.MinScale))
+    tempLab:setPosition(cc.p((#rewardsItems > 3 and 95 or 65) * Adapter.MinScale,90 * Adapter.MinScale))
     self.mNodeRoot:addChild(tempLab)
 
     local function getBoxImageByStatus(winNum, status)
@@ -445,6 +460,7 @@ function CrossServerBattleScene:createBoxRewards( ... )
                 break
             end
         end
+        if idx and #rewardsItems > 3 then idx = math.min(3, math.ceil(idx / 2)) end
         
         local img = {
             [1] = "dj_20001.png",
@@ -520,6 +536,14 @@ function CrossServerBattleScene:createBoxRewards( ... )
         end
     end
 
+    local function boxText(winNum)
+        if #rewardsItems > 3 then
+            return tostring(winNum) .. " trận"
+        else
+            return string.format(TR("%d/%d次"), WinCount, winNum)
+        end
+    end
+
     local boxWidth = 80
     local barWidth = Ctrl.getImageSize("xy_11.png").width
     local boxCnt = #rewardsItems     -- 宝箱数量
@@ -535,6 +559,7 @@ function CrossServerBattleScene:createBoxRewards( ... )
                 clickAction = boxClickAction,
             }
             boxBtn:setTag(v.winNum)
+            if boxCnt > 3 then boxBtn:setScale(0.62) end
             baseNode:addChild(boxBtn, 1)
 
             boxBtns[v.winNum] = boxBtn  -- 以积分为键值保存宝箱按钮
@@ -542,9 +567,9 @@ function CrossServerBattleScene:createBoxRewards( ... )
 
             -- 积分描述
             local label = ui.newLabel{
-                text    = string.format(TR("%d/%d次"), WinCount,v.winNum),
+                text    = boxText(v.winNum),
                 font    = _FONT_PANGWA,
-                size    = 26,
+                size    = boxCnt > 3 and 20 or 26,
                 color   = ColorList.ccGold,
                 x       = xPos,
                 y       = -8,
@@ -564,7 +589,7 @@ function CrossServerBattleScene:createBoxRewards( ... )
             return
         end
 
-        btn.label:setString(string.format(TR("%d/%d次"), WinCount,rewardModelIndexByWinCount[winNum].winNum))
+        btn.label:setString(boxText(winNum))
         btn.status = status
 
         -- 加载宝箱状态对应图片(关闭/打开)
@@ -582,6 +607,7 @@ function CrossServerBattleScene:createBoxRewards( ... )
                     loop       = true,
                 })
                 btn.flash:setAnchorPoint(cc.p(0.5, 0.5))
+                if boxCnt > 3 then btn.flash:setScale(0.62) end
             end
 
             -- 宝箱晃动actions
@@ -675,7 +701,8 @@ function CrossServerBattleScene:createTopButton( ... )
             scaleY      = 1 * Adapter.MinScale,
             visible     = true,
             clickAction = function()
-                ui.showRole(RuleDescription.eCrossServer.desInfor)
+                local info = selfData.mCrossServerInfo and selfData.mCrossServerInfo.PVPinterInfo
+                ui.showRole((info and info.V2 == 1 and RuleDescription.eCrossServer.desInforV2) or RuleDescription.eCrossServer.desInfor)
             end
         },
         [4] = {
@@ -1312,7 +1339,7 @@ function CrossServerBattleScene:createPromotionBattleView( ... )
             scale        = 0.5,
             buttonAction = function ( ... )
                 -- body
-                if NetworkResData:getPlayerInfo().STA < PvpinterConfig.items[1].fightSTA then
+                if NetworkResData:getPlayerInfo().STA < self:getFightSTA() then
                     showStaOrVitNotEnough(ResourcetypeSub.eSTA,function( ... )end)
                     return
                 end
@@ -1484,7 +1511,8 @@ function CrossServerBattleScene:startBattle( ... )
                 cc.Director:getInstance():getRunningScene():addChild(layer, 100)
             end
 
-            if hasRealResult and curInfo and (realWin ~= serverWin) then
+            local isV2 = curInfo and curInfo.PVPinterInfo and curInfo.PVPinterInfo.V2 == 1
+            if hasRealResult and curInfo and (realWin ~= serverWin or isV2) then
                 local winInt = realWin and 1 or 0
                 local targetId = curInfo.TargetInfo and (curInfo.TargetInfo.PlayerId or curInfo.TargetInfo.Id) or ""
                 curInfo.IsWinFight = winInt
@@ -1568,10 +1596,9 @@ function CrossServerBattleScene:calcVictorNum( beforeRate,beforeLv,afterRate,aft
         afterVit = LVCHA - self:rateConvertToVictor(afterRate,afterLv)
         return -(beforeVit + afterVit)
     else
-        -- 正常
-        beforeVit = self:rateConvertToVictor(beforeRate,beforeLv)
-        afterVit = self:rateConvertToVictor(afterRate,beforeLv)
-        return afterVit - beforeVit
+        -- 正常: lấy đúng số điểm cộng/trừ, kể cả khi điểm thấp hơn mốc của bậc
+        local k = PvpinterConfig.items[1].exchangeRate
+        return math.floor(0.5 + ((tonumber(afterRate) or 0) - (tonumber(beforeRate) or 0)) / k)
     end
     return 0
 end

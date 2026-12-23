@@ -393,6 +393,7 @@ const _CARD_MODELS = {
 const _DAYDAYFUND_VIP_MULT = [
   100, 105, 110, 114, 120, 125, 130, 135, 140, 145, 150,
   155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
+  205, 210, 215, 220, 225,
 ];
 
 function _parse_res_triple_str(str) {
@@ -839,7 +840,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         return err("Chưa đầu tư hoặc đã thu hoạch Quỹ Kim Tệ hôm nay");
       }
       const pRow = mp.getPlayerRow(conn, player_id);
-      const vipLv = Math.max(0, Math.min(20, mp.safeInt(pRow?.vip, 0)));
+      const vipLv = Math.max(0, Math.min(_DAYDAYFUND_VIP_MULT.length - 1, mp.safeInt(pRow?.vip, 0)));
       const multR = _DAYDAYFUND_VIP_MULT[vipLv] || 100;
       const mult = Math.max(30, _int(state.Multiple, 35));
       const baseGold = 5000 * mult;

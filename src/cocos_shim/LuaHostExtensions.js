@@ -952,6 +952,15 @@ export function installHostExtensions(vm) {
     return 1;
   });
 
+  // Tỉ lệ màn hình đang bị kéo ngang so với khung 1136x640 (web phủ kín cửa sổ), để màn hồ sơ giữ dáng tướng.
+  register('__host_view_stretch', (state) => {
+    const c = globalThis.document?.querySelector?.('canvas');
+    const w = Number(c?.clientWidth) || 0;
+    const h = Number(c?.clientHeight) || 0;
+    lua.lua_pushnumber(state, w > 0 && h > 0 ? (w / 1136) / (h / 640) : 1);
+    return 1;
+  });
+
   register('__host_get_update_check_progress', (state) => {
     const st = typeof globalThis.__INU_GET_UPDATE_CHECK_PROGRESS__ === 'function'
       ? globalThis.__INU_GET_UPDATE_CHECK_PROGRESS__()
@@ -2595,21 +2604,41 @@ export function installHostExtensions(vm) {
     const text = readLuaString(state, 1);
     let copied = false;
     try {
+      const legacyCopy = () => {
+        if (typeof document === 'undefined' || !document.body) return false;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        try {
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          return document.execCommand('copy');
+        } catch {
+          return false;
+        } finally {
+          ta.remove();
+        }
+      };
+
       if (globalThis.navigator?.clipboard?.writeText) {
         globalThis.navigator.clipboard.writeText(text).then(() => {
           showWebToast('Đã sao chép vào bộ nhớ tạm!');
-        }).catch(() => {});
+        }).catch(() => {
+          if (legacyCopy()) {
+            showWebToast('Đã sao chép vào bộ nhớ tạm!');
+          } else {
+            showWebToast('Trình duyệt chặn sao chép, hãy ghi lại: ' + text);
+          }
+        });
         copied = true;
-      } else if (typeof document !== 'undefined' && document.body) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        copied = document.execCommand('copy');
-        ta.remove();
-        if (copied) showWebToast('Đã sao chép vào bộ nhớ tạm!');
+      } else {
+        copied = legacyCopy();
+        if (copied) {
+          showWebToast('Đã sao chép vào bộ nhớ tạm!');
+        }
       }
     } catch { /* ignore */ }
     lua.lua_pushboolean(state, copied);

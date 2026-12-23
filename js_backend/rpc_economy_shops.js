@@ -1474,6 +1474,11 @@ function handleShop(conn, player_id, key, data, ctx) {
                 row.CurrPrice = cat.CurrPrice;
             }
         }
+        // Túi quà thêm sau này chưa có trong danh sách đã lưu của người chơi cũ: bổ sung, giữ nguyên số đã mua.
+        const known = new Set(state.map((row) => integer(get(row, "GoodsModelId", 0))));
+        for (const cat of defaultStock) {
+            if (!known.has(integer(cat.GoodsModelId))) state.push({ ...cat });
+        }
     }
 
     const useDailyLimit = !isGift && !temp_unlimited_config.is_unlimited();
@@ -1543,6 +1548,13 @@ function handleShop(conn, player_id, key, data, ctx) {
     if (!key.includes("buy")) {
         if (temp_unlimited_config.is_unlimited()) {
             return ok(state.map((row) => ({ ...row, MaxNum: -1 })));
+        }
+        if (isGift) {
+            // App cũ chưa biết các túi SVIP 11 trở lên (mở cửa hàng sẽ lỗi), nên chỉ gửi cho người từ VIP 20.
+            const vipRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+            if (integer(vipRow?.vip ?? vipRow?.[0], 0) < 20) {
+                return ok(state.filter((row) => integer(get(row, "GoodsModelId", 0)) < 16010121));
+            }
         }
         if (!useDailyLimit) return ok(state);
         return ok(state.map((row) => {

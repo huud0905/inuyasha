@@ -11,7 +11,7 @@ GoodsOutputRelation = {
         ISView = "是否可预览"
     },
     key = {"goodsOutputOddsCode", "ID"},
-    items_count = 314,
+    items_count = 319,
     items = {
         [16010001] = {
             [1] = {
@@ -28590,6 +28590,159 @@ GoodsOutputRelation = {
                 oddsMax = 1000000,
                 pic = "",
                 ISView = 1
+            }
+        },
+        [16010121] = {
+            [1] = {
+                goodsOutputOddsCode = 16010121,
+                ID = 1,
+                outputTypeID = 1303,
+                outputModelID = 13030805,
+                outputNum = 1,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [2] = {
+                goodsOutputOddsCode = 16010121,
+                ID = 2,
+                outputTypeID = 1605,
+                outputModelID = 16050079,
+                outputNum = 4,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [3] = {
+                goodsOutputOddsCode = 16010121,
+                ID = 3,
+                outputTypeID = 1605,
+                outputModelID = 16050065,
+                outputNum = 25000,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            }
+        },
+        [16010122] = {
+            [1] = {
+                goodsOutputOddsCode = 16010122,
+                ID = 1,
+                outputTypeID = 1302,
+                outputModelID = 13020805,
+                outputNum = 1,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [2] = {
+                goodsOutputOddsCode = 16010122,
+                ID = 2,
+                outputTypeID = 1606,
+                outputModelID = 16061118,
+                outputNum = 10,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [3] = {
+                goodsOutputOddsCode = 16010122,
+                ID = 3,
+                outputTypeID = 1605,
+                outputModelID = 16050034,
+                outputNum = 40000,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            }
+        },
+        [16010123] = {
+            [1] = {
+                goodsOutputOddsCode = 16010123,
+                ID = 1,
+                outputTypeID = 1304,
+                outputModelID = 13040805,
+                outputNum = 1,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [2] = {
+                goodsOutputOddsCode = 16010123,
+                ID = 2,
+                outputTypeID = 1606,
+                outputModelID = 16060008,
+                outputNum = 20,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            }
+        },
+        [16010124] = {
+            [1] = {
+                goodsOutputOddsCode = 16010124,
+                ID = 1,
+                outputTypeID = 1301,
+                outputModelID = 13010805,
+                outputNum = 1,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [2] = {
+                goodsOutputOddsCode = 16010124,
+                ID = 2,
+                outputTypeID = 1606,
+                outputModelID = 16060009,
+                outputNum = 30,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            }
+        },
+        [16010125] = {
+            [1] = {
+                goodsOutputOddsCode = 16010125,
+                ID = 1,
+                outputTypeID = 1606,
+                outputModelID = 16061166,
+                outputNum = 1,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [2] = {
+                goodsOutputOddsCode = 16010125,
+                ID = 2,
+                outputTypeID = 1602,
+                outputModelID = 16020057,
+                outputNum = 4,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
+            },
+            [3] = {
+                goodsOutputOddsCode = 16010125,
+                ID = 3,
+                outputTypeID = 1605,
+                outputModelID = 16050079,
+                outputNum = 8,
+                oddsMin = 0,
+                oddsMax = 0,
+                pic = "0",
+                ISView = 0
             }
         }
     }

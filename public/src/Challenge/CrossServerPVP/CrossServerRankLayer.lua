@@ -142,10 +142,10 @@ function CrossServerRankLayer:refreshListItem( lvItem,index )
 
             -- 段位
             tempLabel = ui.newLabel({
-                text = (lvCfg and lvCfg.name) or "",
+                text = tempData.TierName or (lvCfg and lvCfg.name) or "",
                 font = _FONT_PANGWA,
                 color = ColorList.ccGold,
-                size = 24,
+                size = tempData.TierName and 20 or 24,
                 needOutLine = true,
             })
             tempLabel:setPosition(cc.p(tempSprite:getContentSize().width / 2,15))
