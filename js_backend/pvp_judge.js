@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd"]);
 // Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
 // Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
 const ENGINE_KINDS = ["web", "std", "native"];
@@ -481,6 +481,19 @@ export async function replayVerdict(playerId, mode, dataStr, timeoutMs) {
   }
 }
 
+export function certainLoss(playerId, mode) {
+  try {
+    if (isDisabled()) return false;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return false;
+    const rep = entry.clientKind ? entry.replays?.[entry.clientKind] : null;
+    // Phát lại đúng trận của người chơi (cùng kiểu máy, khớp máu cuối trận) mà vẫn thua thì chắc chắn là thua.
+    return Boolean(rep && rep.info.win === 0 && rep.info.sameHp === true);
+  } catch {
+    return false;
+  }
+}
+
 export function explain(playerId, mode) {
   try {
     if (isDisabled()) return null;
@@ -518,6 +531,21 @@ export function explain(playerId, mode) {
   }
 }
 
+async function judgePveClaim(pid, mode, rawClaim, rawData) {
+  // Ải chương: chỉ cần phán quyết khi client báo thắng (judge chỉ dùng để chấp nhận thắng)
+  const raw = rawClaim !== null && typeof rawClaim === "object" ? rawClaim.value : rawClaim;
+  const claim = raw === 1 || raw === true || raw === "1" || raw === "true" ? 1 : 0;
+  if (claim === 1) {
+    const data = typeof rawData === "string" ? rawData : "";
+    const v = await wait(pid, mode, null, 8000);
+    // Chấm lại đúng các thao tác người chơi đã gửi, trên cả ba kiểu máy; không có thao tác thì cho máy tự đánh lại.
+    if (v !== 1) {
+      if (data) await replayVerdict(pid, mode, data, 12000);
+      else await wait(pid, mode, claim, 8000);
+    }
+  }
+}
+
 export async function beforeRpc(rpcKey, playerId, args) {
   try {
     if (isDisabled()) return;
@@ -550,21 +578,12 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "pvpinter.fightforuping":
         await wait(pid, "pvp_inter", null, 8000);
         return;
-      case "battle.fight": {
-        // Ải chương: chỉ cần phán quyết khi client báo thắng (judge chỉ dùng để chấp nhận thắng)
-        const raw = a[3] !== null && typeof a[3] === "object" ? a[3].value : a[3];
-        const claim = raw === 1 || raw === true || raw === "1" || raw === "true" ? 1 : 0;
-        if (claim === 1) {
-          const data = typeof a[4] === "string" ? a[4] : "";
-          const v = await wait(pid, "story", null, 8000);
-          // Chấm lại đúng các thao tác người chơi đã gửi, trên cả ba kiểu máy; không có thao tác thì cho máy tự đánh lại.
-          if (v !== 1) {
-            if (data) await replayVerdict(pid, "story", data, 12000);
-            else await wait(pid, "story", claim, 8000);
-          }
-        }
+      case "battle.fight":
+        await judgePveClaim(pid, "story", a[3], a[4]);
         return;
-      }
+      case "bddinfo.fight":
+        await judgePveClaim(pid, "bdd", a[2], a[3]);
+        return;
       default:
         return;
     }
@@ -574,5 +593,5 @@ export async function beforeRpc(rpcKey, playerId, args) {
 }
 
 export function install() {
-  globalThis.__INU_PVP_JUDGE__ = { start, verdict, alive, replayVerdict, explain };
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict, alive, replayVerdict, explain, certainLoss };
 }

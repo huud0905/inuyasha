@@ -1031,7 +1031,7 @@ export function resolve_bdd_point_reward(node_id, difficulty = 1, is_first_pass 
     return _flat_list_from_parsed(_scale_bdd_drop(parsed, scale));
 }
 
-const BDD_FIRST_PASS_DIAMOND = 20;
+const BDD_FIRST_PASS_DIAMOND = 50;
 
 export function resolve_bdd_first_pass_reward(node_id, difficulty = 1) {
     const node = _bdd_node_model_for_id(node_id);
@@ -1064,9 +1064,10 @@ export function resolve_bdd_star_box_reward(floor_id, stars = 3) {
     return _flat_list_from_parsed(_parse_res_full("1124,0,1||1111,0,10||1112,0,1000"));
 }
 
-export function get_bdd_buff_choices(stars = 0) {
+export function get_bdd_buff_choices(stars = 0, excludeAttrs = null) {
     let rows = _list_rows("BddBuffShopRelation.json");
     if (rows.length === 0) rows = Object.values(_dict_rows("BddBuffShopRelation.json"));
+    if (excludeAttrs && excludeAttrs.size > 0) rows = rows.filter(row => !excludeAttrs.has(_int(row.fightattrID)));
     rows.sort((a, b) => _int(a.needStars) - _int(b.needStars) || _int(a.ID) - _int(b.ID));
     if (rows.length === 0) return [];
     const eligible = rows.filter(row => _int(row.needStars) <= _int(stars));

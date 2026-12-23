@@ -3,6 +3,7 @@
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bdd from "./bdd_rules.js";
+import { recordError } from "./error_log.js";
 import * as mp from "./multiplayer_store.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -584,11 +585,12 @@ function bddWeekKey(nowSec) {
     return Math.floor((day + 3) / 7);
 }
 
-function bddTrackWeek(state, delta) {
-    const d = Math.max(0, Math.trunc(Number(delta) || 0));
-    if (d <= 0) return;
-    // Xếp hạng tuần = số sao MỚI kiếm được trong tuần (tháp không còn đặt lại)
-    state._WeekStars = Math.max(0, Number(state._WeekStars) || 0) + d; state._WeekAt = nowTs();
+const BDD_TOTAL_STARS_SQL = `MAX(COALESCE(CAST(json_extract(data_json,'$.Info.MaxStarCount') AS INTEGER),0), COALESCE(CAST(json_extract(data_json,'$.Info.StarCount') AS INTEGER),0))`;
+const BDD_STAR_AT_SQL = `COALESCE(CAST(json_extract(data_json,'$._StarAt') AS INTEGER),0)`;
+
+// Lúc đạt số sao hiện tại, để ai đạt trước xếp trên khi bằng sao
+function bddTrackStars(state, delta) {
+    if (Math.max(0, Math.trunc(Number(delta) || 0)) > 0) state._StarAt = nowTs();
 }
 
 function settleBddWeek(conn, wk) {
@@ -600,16 +602,8 @@ function settleBddWeek(conn, wk) {
     if (last <= 0) return;
 
     const rows = conn.execute(
-        `SELECT player_id
-         FROM player_feature_state
-         WHERE feature='bddinfo'
-           AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
-           AND CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) > 0
-         ORDER BY MIN(CAST(json_extract(data_json,'$._WeekStars') AS INTEGER), MAX(COALESCE(CAST(json_extract(data_json,'$.Info.MaxStarCount') AS INTEGER),0), COALESCE(CAST(json_extract(data_json,'$.Info.StarCount') AS INTEGER),0))) DESC,
-                  CAST(json_extract(data_json,'$._WeekAt') AS INTEGER) ASC,
-                  player_id ASC
-         LIMIT 10`,
-        [wk - 1],
+        `SELECT player_id FROM player_feature_state WHERE feature='bddinfo' AND ${BDD_TOTAL_STARS_SQL} > 0 ORDER BY ${BDD_TOTAL_STARS_SQL} DESC, ${BDD_STAR_AT_SQL} ASC, player_id ASC LIMIT 10`,
+        [],
     ).fetchall();
 
     for (const [index, { player_id }] of rows.entries()) {
@@ -620,7 +614,7 @@ function settleBddWeek(conn, wk) {
             admin_engine.sendRewardMail(conn, {
                 target: String(player_id),
                 title: "Quà Xếp Hạng Mộ Thần Binh Tuần",
-                content: `Chúc mừng! Bạn đạt hạng ${rank} Xếp hạng sao Mộ Thần Binh tuần trước.`,
+                content: `Chúc mừng! Bạn đang đứng hạng ${rank} bảng tổng sao Mộ Thần Binh.`,
                 resources: [
                     { ResourceTypeSub: 1111, ModelId: 0, Count: kc },
                     { ResourceTypeSub: 1112, ModelId: 0, Count: gold },
@@ -676,12 +670,6 @@ function loadBdd(conn, player_id, ctx) {
     } catch (e) {
         console.error("settleBddWeek:", e?.message);
     }
-    if (Number(st._WeekKey) !== wk) {
-        st._WeekKey = wk;
-        st._WeekStars = 0;
-        st._WeekAt = 0;
-        save_feature_state(conn, player_id, "bddinfo", st);
-    }
     let dirty = bdd.rollDay(st, nowTs());
     if (!st._Endless) {
         try {
@@ -692,6 +680,7 @@ function loadBdd(conn, player_id, ctx) {
             console.error("migrateBdd:", player_id, e?.message);
         }
     }
+    bdd.clampBuffs(st);
     bdd.publicInfo(st);
     if (dirty) save_feature_state(conn, player_id, "bddinfo", st);
     return st;
@@ -719,7 +708,7 @@ export function _bddinfo_reset(conn, player_id, data, ctx) {
 
 export function _bddinfo_getbuffs(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
-    const choices = apk_full_parity_engine.get_bdd_buff_choices(get(state.Info, "CanUseStarCount", 0));
+    const choices = apk_full_parity_engine.get_bdd_buff_choices(get(state.Info, "CanUseStarCount", 0), bdd.cappedAttrs(state));
     const buff_list = choices.length > 0 ? choices.map((row) => ({
         Id: _as_int(get(row, "ID", row.Id), 301),
         NeedStars: _as_int(get(row, "NeedStars", get(row, "Star", get(row, "CostStar", 3))), 3),
@@ -762,13 +751,14 @@ export function _bddinfo_selectbuff(conn, player_id, data, ctx) {
     }
 
     state.Info.NeedSelectBuff = false;
+    bdd.clampBuffs(state);
     if (!state.Info.NeedDrawReward) advanceBddAfterClaim(state);
     bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
     return ok({ BuffInfo: state.BuffInfo, Info: state.Info, NodeInfo: state.NodeInfo });
 }
 
-function buildBddFightInfo(conn, player_id, node_id, star, ctx) {
+function buildBddFightInfo(conn, player_id, node_id, star, ctx, state = null) {
     const fight = _build_fight_info(
         conn,
         player_id,
@@ -800,7 +790,55 @@ function buildBddFightInfo(conn, player_id, node_id, star, ctx) {
         }
     }
 
+    if (state && Array.isArray(state.BuffInfo) && state.BuffInfo.length > 0 && Array.isArray(fight.FightObjs?.[0]?.Heros)) bdd.applyBuffs(fight.FightObjs[0].Heros.slice(0, 6), state.BuffInfo);
     return fight;
+}
+
+// Dự phòng khi bộ chấm không trả lời: nới tay để không từ chối nhầm người thắng thật
+const BDD_VERIFY_TOLERANCE = 1.3;
+const BDD_VERIFY_FAP_TRUST = 0.8;
+const _bddJudgeTags = new Map(); // người chơi -> { node_id, star } của trận đang chờ chấm
+
+function startBddJudge(player_id, node_id, star, fight) {
+    globalThis.__INU_PVP_JUDGE__?.start(String(player_id), "bdd", fight, null);
+    _bddJudgeTags.set(String(player_id), { node_id, star });
+}
+
+// Dựng lại lượt chấm khi máy chủ khởi động lại giữa trận
+export function ensureBddJudgeForClaim(conn, player_id, data, ctx) {
+    try {
+        const pid = String(player_id || "").trim();
+        if (!pid || _bddJudgeTags.has(pid) || temp_unlimited_config.is_unlimited() || !_clientWin(_arg(data, 2))) return false;
+        const state = load_feature_state(conn, pid, "bddinfo", _default_bdd_state);
+        const node_id = _as_int(_arg(data, 0));
+        const star = Math.max(1, Math.min(3, _as_int(_arg(data, 1), 3)));
+        if (!state.NodeInfo?.some((n) => _as_int(n.Id) === node_id)) return false;
+        startBddJudge(pid, node_id, star, buildBddFightInfo(conn, pid, node_id, star, ctx, state));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// Trận thắng do máy người chơi báo lên có đáng tin không
+function verifyBddWin(conn, player_id, node_id, star, ctx, state) {
+    if (temp_unlimited_config.is_unlimited()) return true;
+    const pid = String(player_id);
+    const tag = _bddJudgeTags.get(pid);
+    _bddJudgeTags.delete(pid);
+    const certainLoss = globalThis.__INU_PVP_JUDGE__?.certainLoss?.(pid, "bdd") === true;
+    if (!certainLoss && tag && tag.node_id === node_id && tag.star === star && globalThis.__INU_PVP_JUDGE__?.verdict(pid, "bdd") === 1) return true;
+    const fight = buildBddFightInfo(conn, player_id, node_id, star, ctx, state);
+    const obj = fight.FightObjs?.[0];
+    if (!obj) return true;
+    const metric = (list) => list.reduce((s, h) => s + (Number(h?.HP) || 0) + (Number(h?.AP) || 0) * 10 + (Number(h?.DEF) || 0) * 10, 0);
+    const own = obj.Heros.slice(0, 6), foe = obj.Heros.slice(6, 12);
+    const ownFap = metric(own), foeFap = metric(foe);
+    if (!certainLoss && ownFap >= foeFap * BDD_VERIFY_FAP_TRUST) return true;
+    const boosted = own.map(h => h && h.HeroModelId ? { ...h, HP: h.HP * BDD_VERIFY_TOLERANCE, AP: h.AP * BDD_VERIFY_TOLERANCE } : h);
+    if (!certainLoss && mp.simulateQuickPvpTeams(boosted, foe, obj.TeamData?.[0]?.Fsp ?? 0, obj.TeamData?.[1]?.Fsp ?? 0, ownFap, foeFap, { unlimitedRounds: true })) return true;
+    recordError({ kind: "tran_tu_choi", playerId: pid, source: "BddInfo.Fight", message: "Trận thắng Mộ Thần Binh bị máy chủ từ chối", detail: { ai: bdd.stageIndex(node_id) + 1, sao: star, suc_doi: Math.trunc(ownFap), suc_quai: Math.trunc(foeFap), cham_lai: globalThis.__INU_PVP_JUDGE__?.explain?.(pid, "bdd") ?? null } });
+    return false;
 }
 
 export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
@@ -811,7 +849,9 @@ export function _bddinfo_getfightinfo(conn, player_id, data, ctx) {
         return err("Ải không tồn tại!");
     }
     if (bdd.leftToday(state) <= 0) return err(`Hôm nay bạn đã dùng hết ${bdd.BDD_DAILY} lượt. Lượt mới có lúc 0 giờ.`);
-    return ok({ FightInfo: buildBddFightInfo(conn, player_id, node_id, star, ctx) });
+    const fight = buildBddFightInfo(conn, player_id, node_id, star, ctx, state);
+    if (!temp_unlimited_config.is_unlimited()) startBddJudge(player_id, node_id, star, fight);
+    return ok({ FightInfo: fight });
 }
 
 // Tiền tệ không được mang GoodsModelId, nếu không sẽ bị xếp vào nhóm vật phẩm và mất
@@ -867,6 +907,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     }
 
     if (bdd.leftToday(state) <= 0) return err(`Hôm nay bạn đã dùng hết ${bdd.BDD_DAILY} lượt. Lượt mới có lúc 0 giờ.`);
+    if (!verifyBddWin(conn, player_id, node_id, star, ctx, state)) return ok({ IsSuccess: false, Statu: 0, ServerVerified: "Lose", BossInfo: { NodeId: node_id, Star: _as_int(target_node.StarCount) }, Info: state.Info, NodeInfo: state.NodeInfo });
 
     const prev_star = _as_int(target_node.StarCount);
     const new_star = Math.max(prev_star, star);
@@ -877,7 +918,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
 
     const info = state.Info;
     info.StarCount += delta_star;
-    bddTrackWeek(state, delta_star);
+    bddTrackStars(state, delta_star);
     info.CanUseStarCount += delta_star;
     info.MaxStarCount = Math.max(info.MaxStarCount, info.StarCount);
     state.Feats += 50;
@@ -911,7 +952,7 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     bdd.publicInfo(state);
     save_feature_state(conn, player_id, "bddinfo", state);
 
-    const fight_info = buildBddFightInfo(conn, player_id, node_id, star, ctx);
+    const fight_info = buildBddFightInfo(conn, player_id, node_id, star, ctx, state);
     return ok({
         IsSuccess: true,
         Statu: 1,
@@ -1034,21 +1075,15 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
     }, avatar);
 }
 
-let _bddRankCache = { at: 0, week: 0, rows: [] };
+let _bddRankCache = { at: 0, rows: [] };
 
 export function _bddinfo_ranking(conn, player_id, data, ctx) {
     const state = loadBdd(conn, player_id, ctx);
     const now = nowTs();
-    const wk = bddWeekKey(now);
-    if (_bddRankCache.at === 0 || _bddRankCache.week !== wk || now - _bddRankCache.at >= 20) {
+    if (_bddRankCache.at === 0 || now - _bddRankCache.at >= 20) {
         const results = conn.execute(
-            `SELECT player_id, MIN(CAST(json_extract(data_json,'$._WeekStars') AS INTEGER), MAX(COALESCE(CAST(json_extract(data_json,'$.Info.MaxStarCount') AS INTEGER),0), COALESCE(CAST(json_extract(data_json,'$.Info.StarCount') AS INTEGER),0))) AS maxStar
-             FROM player_feature_state
-             WHERE feature = 'bddinfo'
-               AND CAST(json_extract(data_json,'$._WeekKey') AS INTEGER) = ?
-               AND CAST(json_extract(data_json,'$._WeekStars') AS INTEGER) > 0
-             ORDER BY maxStar DESC, CAST(json_extract(data_json,'$._WeekAt') AS INTEGER) ASC, player_id ASC LIMIT 50`,
-            [wk],
+            `SELECT player_id, ${BDD_TOTAL_STARS_SQL} AS maxStar FROM player_feature_state WHERE feature = 'bddinfo' AND ${BDD_TOTAL_STARS_SQL} > 0 ORDER BY maxStar DESC, ${BDD_STAR_AT_SQL} ASC, player_id ASC LIMIT 50`,
+            [],
         ).fetchall();
         const rows = [];
         for (const { player_id: rowPlayerId, maxStar } of results) {
@@ -1060,13 +1095,13 @@ export function _bddinfo_ranking(conn, player_id, data, ctx) {
                 continue;
             }
         }
-        _bddRankCache = { at: now, week: wk, rows };
+        _bddRankCache = { at: now, rows };
     }
 
     let ranks = _bddRankCache.rows;
     if (ranks.length === 0) {
         const row = rpc_pvp_social._build_self_rank_row(conn, player_id, 1, ctx);
-        const maxStar = Number(state._WeekStars) || 0;
+        const maxStar = Math.max(Number(state.Info?.MaxStarCount) || 0, Number(state.Info?.StarCount) || 0);
         ranks = [{ ...row, Rank: 1, Star: maxStar, TotalStar: maxStar, Score: maxStar * 100, WeekStarCount: maxStar }];
     }
     return ok(ranks);

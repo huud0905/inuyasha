@@ -1520,6 +1520,8 @@ function CrossServerBattleScene:startBattle( ... )
                 curInfo.FightResult = winInt
                 curInfo.Win = realWin
                 HttpRequest("PVPinter", "FightSync", { tostring(targetId), winInt }, function(syncRet)
+                    -- Bản exe/apk huỷ màn cũ ngay khi vào trận: không gọi hàm qua self ở đây, và lỗi gì cũng phải mở bảng kết quả
+                    local okSync, syncErr = pcall(function()
                     if syncRet and syncRet.Status == 0 and type(syncRet.Value) == "table" then
                         local v = syncRet.Value
                         if v.IsWinFight ~= nil then
@@ -1534,7 +1536,7 @@ function CrossServerBattleScene:startBattle( ... )
                             local bRate = v.BeforeRate or beforeSnap.Rate or v.PVPinterInfo.Rate
                             local bLv = v.BeforeLv or beforeSnap.Lv or v.PVPinterInfo.Lv
                             curInfo.PVPinterInfo = v.PVPinterInfo
-                            curInfo.VictorNum = self:calcVictorNum(bRate, bLv, v.PVPinterInfo.Rate, v.PVPinterInfo.Lv, isUpBattle)
+                            curInfo.VictorNum = CrossServerBattleScene:calcVictorNum(bRate, bLv, v.PVPinterInfo.Rate, v.PVPinterInfo.Lv, isUpBattle)
                             selfData.mIsDownDan = ((v.PVPinterInfo.Lv - bLv) < 0)
                         end
                         if v.PVPinterFightLog then
@@ -1568,10 +1570,14 @@ function CrossServerBattleScene:startBattle( ... )
                             end
                             curInfo.BattleStatus = battleStatus
                         end
-                        self:updateCrossSeverInfo({
+                        CrossServerBattleScene:updateCrossSeverInfo({
                             PVPinterInfo = v.PVPinterInfo,
                             PVPinterUpingInfo = v.PVPinterUpingInfo,
                         }, isUpBattle)
+                    end
+                    end)
+                    if not okSync then
+                        print("[CrossServer] error: FightSync", tostring(syncErr))
                     end
                     showBalance()
                 end)

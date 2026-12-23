@@ -215,6 +215,80 @@ export function mergeFlat(list) {
     return order;
 }
 
+// Bùa mua bằng sao: giá trị theo phần vạn (600 = 6%). Tháp vô tận nên các chỉ số né, đỡ, giảm sát thương... phải có trần, nếu không cộng dồn sẽ thành bất tử.
+export const BDD_BUFF_CAPS = { 301: 5000, 302: 3000, 303: 5000, 305: 4000, 411: 4000 };
+
+export function clampBuffs(state) {
+    if (!state || !Array.isArray(state.BuffInfo)) return;
+    for (const b of state.BuffInfo) {
+        if (!b || typeof b.FightattrId !== 'number' || typeof b.AddValue !== 'number') continue;
+        const cap = BDD_BUFF_CAPS[b.FightattrId];
+        if (cap !== undefined && b.AddValue > cap) {
+            b.AddValue = cap;
+        }
+    }
+}
+
+export function cappedAttrs(state) {
+    const reached = new Set();
+    if (!state || !Array.isArray(state.BuffInfo)) return reached;
+    for (const b of state.BuffInfo) {
+        if (!b || typeof b.FightattrId !== 'number' || typeof b.AddValue !== 'number') continue;
+        const cap = BDD_BUFF_CAPS[b.FightattrId];
+        if (cap !== undefined && b.AddValue >= cap) {
+            reached.add(b.FightattrId);
+        }
+    }
+    return reached;
+}
+
+export function applyBuffs(heroes, buffs) {
+    if (!Array.isArray(heroes)) return;
+    const rawState = { BuffInfo: buffs };
+    clampBuffs(rawState);
+    const sums = {};
+    if (Array.isArray(rawState.BuffInfo)) {
+        for (const b of rawState.BuffInfo) {
+            if (!b || typeof b.FightattrId !== 'number' || typeof b.AddValue !== 'number') continue;
+            if (!Number.isFinite(b.AddValue) || b.AddValue < 0) continue;
+            sums[b.FightattrId] = (sums[b.FightattrId] || 0) + b.AddValue;
+        }
+    }
+    for (const idStr of Object.keys(sums)) {
+        const id = Number(idStr);
+        const cap = BDD_BUFF_CAPS[id];
+        if (cap !== undefined && sums[id] > cap) {
+            sums[id] = cap;
+        }
+    }
+    for (const h of heroes) {
+        if (!h || typeof h !== 'object' || !h.HeroModelId) continue;
+        for (const idStr of Object.keys(sums)) {
+            const id = Number(idStr);
+            const v = sums[id];
+            if (id === 402) {
+                if (typeof h.HP === 'number') h.HP = Math.trunc(h.HP * (1 + v / 10000));
+                if (typeof h.MaxHP === 'number') h.MaxHP = Math.trunc(h.MaxHP * (1 + v / 10000));
+                if (typeof h.TotalHp === 'number') h.TotalHp = Math.trunc(h.TotalHp * (1 + v / 10000));
+            } else if (id === 401) {
+                if (typeof h.AP === 'number') h.AP = Math.trunc(h.AP * (1 + v / 10000));
+            } else if (id === 301) {
+                h.HIT = (h.HIT || 0) + v;
+            } else if (id === 302) {
+                h.DOD = (h.DOD || 0) + v;
+            } else if (id === 303) {
+                h.CRI = (h.CRI || 0) + v;
+            } else if (id === 305) {
+                h.BLO = (h.BLO || 0) + v;
+            } else if (id === 410) {
+                h.DAMADDR = (h.DAMADDR || 0) + v;
+            } else if (id === 411) {
+                h.DAMCUTR = (h.DAMCUTR || 0) + v;
+            }
+        }
+    }
+}
+
 // Cung cấp thông tin công khai cho client
 export function publicInfo(state) {
     const info = state.Info || {};
@@ -222,7 +296,7 @@ export function publicInfo(state) {
     info.DailyMax = BDD_DAILY;
     info.DailyLeft = leftToday(state);
     info.CanSweep = listSweep(state, 1).length > 0 ? 1 : 0;
-    info.WeekStars = Number(state._WeekStars) || 0;
+    info.WeekStars = Math.max(Number(info.MaxStarCount) || 0, Number(info.StarCount) || 0); // tổng sao, bản r806 đọc trường này ở bảng hạng
     
     if (state.NodeInfo && Array.isArray(state.NodeInfo)) {
         info.ProposeFap = state.NodeInfo.map(n => [1, 2, 3].map(s => proposeFap(n.Id, s)));

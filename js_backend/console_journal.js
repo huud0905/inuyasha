@@ -121,7 +121,7 @@ export function classifyConsoleLine(args) {
       const jsonStart = line.indexOf("{");
       if (jsonStart !== -1) {
         const obj = JSON.parse(line.slice(jsonStart));
-        if (obj.mode === "story") {
+        if (obj.mode === "story" || obj.mode === "bdd") {
           return null;
         }
         if (obj.playerId) {

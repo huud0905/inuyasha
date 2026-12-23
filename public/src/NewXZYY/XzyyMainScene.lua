@@ -691,7 +691,6 @@ function XzyyMainScene:readDaily(info)
     self.mDailyMax = tonumber(info.DailyMax) or 20
     self.mDailyLeft = tonumber(info.DailyLeft) or 0
     self.mCanSweep = tonumber(info.CanSweep) or 0
-    self.mWeekStars = tonumber(info.WeekStars) or 0
     self.mProposeFap = info.ProposeFap
 end
 
@@ -797,7 +796,7 @@ function XzyyMainScene:responseRank(event)
 
     LoadingWait:ends()
     if event and event.Status == 0 then
-        local rankLayer = require("NewXZYY.XzyyRankLayer").new(event.Value, self.mWeekStars or 0)
+        local rankLayer = require("NewXZYY.XzyyRankLayer").new(event.Value, self.mMaxStar or 0)
         self:addChild(rankLayer)
     end
 end

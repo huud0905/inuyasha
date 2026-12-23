@@ -133,7 +133,7 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,proposeFap)
         self.mBgSprite:addChild(tiaozhan)
 
         if i== 3 and isPassed == false then
-            local shoutong = ui.newLabel({ text = "{fbfe00}+20 KC", size = 24, font = _FONT_PANGWA, needOutLine = true })
+            local shoutong = ui.newLabel({ text = "{fbfe00}+50 KC", size = 24, font = _FONT_PANGWA, needOutLine = true })
             tiaozhan:addChild(shoutong)
             shoutong:setPosition(cc.p(tiaozhan:getContentSize().width * 0.8,tiaozhan:getContentSize().height * 0.9))
         end

@@ -637,7 +637,8 @@ function TeamWaitScene:responseTeamInfor(event)
                     mapId = TeambattleNodeModel.items[self.mInstanceId].fightBgPic,
                     --fastSkip = self.mFastSkip,
                     callback = function(result)
-                        self:requestFightResult(event, result)
+                        -- Bản exe/apk huỷ màn này ngay khi vào trận nên không gọi qua self.
+                        TeamWaitScene:requestFightResult(event, result)
                     end})
             end
         end
@@ -655,7 +656,6 @@ function TeamWaitScene:requestFightResult(event, battleResult)
         win = (r == true)
     end
     local function showResult(isWin, rewards)
-        if tolua.isnull(self) then return end
         local params = clone(event.Value)
         params.IsWinFight = isWin and 1 or 0
         params.TeamInfo = event.Value.FightInfo and event.Value.FightInfo.TeamInfo
@@ -722,7 +722,8 @@ function TeamWaitScene:responseBeginFight(event)
                 --fastSkip = self.mFastSkip,
                 mapId = TeambattleNodeModel.items[self.mInstanceId].fightBgPic,
                 callback = function(result)
-                    self:requestFightResult(event, result)
+                    -- Bản exe/apk huỷ màn này ngay khi vào trận nên không gọi qua self.
+                    TeamWaitScene:requestFightResult(event, result)
                 end})
         end
     elseif event and event.Status == -7121 then

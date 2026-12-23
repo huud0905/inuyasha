@@ -76,6 +76,7 @@ import * as runState from "./js_backend/run_state.js";
 import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
+import { ensureBddJudgeForClaim } from "./js_backend/rpc_pve_dungeons_part1.js";
 import { pipeline } from "node:stream/promises";
 
 function getTrustedClientIp(req) {
@@ -185,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r806";
+const APP_VERSION = "r807";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -7588,6 +7589,13 @@ async function main() {
               } catch {} finally {
                 jConn.close();
               }
+            } else if (peekRpcKey === "bddinfo.fight") {
+              const jConn = db.getConnection();
+              try {
+                ensureBddJudgeForClaim(jConn, peekPlayerId, prePeekArgs, { HERO_MODELS });
+              } catch {} finally {
+                jConn.close();
+              }
             }
             await pvpJudge.beforeRpc(peekRpcKey, peekPlayerId, prePeekArgs);
           }
@@ -9105,6 +9113,13 @@ async function main() {
               const jConn = db.getConnection();
               try {
                 ensureStoryJudgeForClaim(jConn, wsPeekPid, params);
+              } catch {} finally {
+                jConn.close();
+              }
+            } else if (`${modLower}.${methLower}` === "bddinfo.fight" && wsPeekPid) {
+              const jConn = db.getConnection();
+              try {
+                ensureBddJudgeForClaim(jConn, wsPeekPid, params, { HERO_MODELS });
               } catch {} finally {
                 jConn.close();
               }
