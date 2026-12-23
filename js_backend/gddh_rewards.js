@@ -231,19 +231,20 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
         } catch (_) {}
         const integral = Number(data?.Integral || 0);
         if (integral > 100) {
-          participants.push({ playerId: pid, integral });
+          // Dữ liệu sót lại của nhân vật đã xoá: không xếp hạng, nếu không sẽ đẩy người thật xuống một hạng
+          const pRow = conn.execute(
+            "SELECT lv, fap, player_name FROM players WHERE player_id = ?",
+            [pid]
+          ).fetchone();
+          if (!pRow) continue;
+          participants.push({
+            playerId: pid,
+            integral,
+            lv: Number(pRow.lv || 1),
+            fap: Number(pRow.fap || 0),
+            playerName: pRow.player_name || ""
+          });
         }
-      }
-
-      // Lấy thêm lv và fap từ bảng players để xếp hạng
-      for (const p of participants) {
-        const pRow = conn.execute(
-          "SELECT lv, fap, player_name FROM players WHERE player_id = ?",
-          [p.playerId]
-        ).fetchone();
-        p.lv = Number(pRow?.lv || 1);
-        p.fap = Number(pRow?.fap || 0);
-        p.playerName = pRow?.player_name || "";
       }
 
       // Sắp xếp: Integral giảm dần -> fap giảm dần -> player_id tăng dần
