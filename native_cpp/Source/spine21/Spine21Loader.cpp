@@ -2493,18 +2493,21 @@ void Spine21Node::draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32
             float lum = 0.299f * r + 0.587f * g + 0.114f * b;
             r = g = b = lum;
         }
-        const float mul = m_premultipliedAlpha ? a : 1.0f;
+        // Match blend factors and vertex RGB to premultiplied textures to avoid double-applying alpha.
+        const bool premul = m_premultipliedAlpha || (!m_customBlend && tex->hasPremultipliedAlpha());
+        const float mul = premul ? a : 1.0f;
         const uint8_t cr = static_cast<uint8_t>(r * mul * 255.0f);
         const uint8_t cg = static_cast<uint8_t>(g * mul * 255.0f);
         const uint8_t cb = static_cast<uint8_t>(b * mul * 255.0f);
         const uint8_t ca = static_cast<uint8_t>(a * 255.0f);
 
-        ax::BlendFunc bf = m_premultipliedAlpha ? ax::BlendFunc::ALPHA_PREMULTIPLIED
-                                                : ax::BlendFunc::ALPHA_NON_PREMULTIPLIED;
+        ax::BlendFunc bf = premul ? ax::BlendFunc::ALPHA_PREMULTIPLIED
+                                  : ax::BlendFunc::ALPHA_NON_PREMULTIPLIED;
         if (m_customBlend) {
             bf = m_blendFunc;
         } else if (slot.data && slot.data->additiveBlending && !skipAdditive) {
-            bf = ax::BlendFunc::ADDITIVE;
+            bf = premul ? ax::BlendFunc{ax::BlendFunc::ALPHA_PREMULTIPLIED.src, ax::BlendFunc::ADDITIVE.dst}
+                        : ax::BlendFunc::ADDITIVE;
         }
 
         // Batch adjacent slots sharing identical texture & blendFunc (reuse pooled batches safely per-pass)
