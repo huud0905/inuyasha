@@ -507,12 +507,19 @@ function TimedTreasure:refreshReward(tempData)
         end
     end
 
-    self.mOneceReward = createCardNode({resourceTypeSub = ResourcetypeSub.eDiamond, modelId = ResourcetypeSub.eDiamond, num = currentRewardCount, cardShowAttrs = { CardShowAttr.eBorder, CardShowAttr.eName,CardShowAttr.eNum},isTouch = true})
-    self.mParentSprite:addChild(self.mOneceReward)
-    self.mOneceReward:setPosition(cc.p(self.mBgSize.width * 0.5 + 230, self.mBgSize.height * 0.5 - 230 ))
+    -- Kiểm tra xem đã nhận hết thưởng chưa
+    local allClaimed = currentRewardCount == 0
+
+    if not allClaimed then
+        self.mOneceReward = createCardNode({resourceTypeSub = ResourcetypeSub.eDiamond, modelId = ResourcetypeSub.eDiamond, num = currentRewardCount, cardShowAttrs = { CardShowAttr.eBorder, CardShowAttr.eName,CardShowAttr.eNum},isTouch = true})
+        self.mParentSprite:addChild(self.mOneceReward)
+        self.mOneceReward:setPosition(cc.p(self.mBgSize.width * 0.5 + 230, self.mBgSize.height * 0.5 - 230 ))
+    end
 
    --一次性奖励的内容
-    if  tempInfor.HighestHurt >= currentRewardHurt then
+    if allClaimed then
+        self.mMaxHarm:setString("{00ff00}Đã nhận hết thưởng KC")
+    elseif tempInfor.HighestHurt >= currentRewardHurt then
         self.mMaxHarm:setString(string.format("{00ff00}%d{ffffff}/%d",tempInfor.HighestHurt,currentRewardHurt))
     else
         self.mMaxHarm:setString(string.format("{ff0000}%d{ffffff}/%d",tempInfor.HighestHurt,currentRewardHurt))
@@ -526,22 +533,24 @@ function TimedTreasure:refreshReward(tempData)
 
     self.mFightCount:setString(string.format(TR("挑战次数:%d"), tempInfor.RemainCount))
 
-    self.mRewardButton = ui.newButton({
-        normalImage  = "c_8.png",
-        text         = TR("领 取"),
-        clickAction  = function()
-            if currentRewardHurt > tempInfor.HighestHurt then
-                ui.showFlashView({parent = self, text = TR("未达到要求伤害值！")})
-                return
+    if not allClaimed then
+        self.mRewardButton = ui.newButton({
+            normalImage  = "c_8.png",
+            text         = TR("领 取"),
+            clickAction  = function()
+                if currentRewardHurt > tempInfor.HighestHurt then
+                    ui.showFlashView({parent = self, text = TR("未达到要求伤害值！")})
+                    return
+                end
+                self:requestReward(ID, currentRewardHurt)
             end
-            self:requestReward(ID, currentRewardHurt)
-        end
-    })
-    self.mRewardButton:setPosition(cc.p(self.mBgSize.width * 0.5 + 400, self.mBgSize.height * 0.5 - 230))
-    self.mParentSprite:addChild(self.mRewardButton)
+        })
+        self.mRewardButton:setPosition(cc.p(self.mBgSize.width * 0.5 + 400, self.mBgSize.height * 0.5 - 230))
+        self.mParentSprite:addChild(self.mRewardButton)
 
-    if currentRewardHurt > tempInfor.HighestHurt then
-        self.mRewardButton:loadTextures("c_183.png", "c_183.png")
+        if currentRewardHurt > tempInfor.HighestHurt then
+            self.mRewardButton:loadTextures("c_183.png", "c_183.png")
+        end
     end
 end
 

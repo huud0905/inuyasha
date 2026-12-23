@@ -1636,7 +1636,7 @@ function _normalize_xxbz_state(state) {
         for (const box of state.XxbzList) {
             box.RemainCount = 5;
             box.HighestHurt = 0;
-            box.DrawnMaxNum = 0;
+            // DrawnMaxNum không đặt lại: mỗi mốc chỉ thưởng 500 KC một lần.
             box.IsPass = 0;
             box.IsDraw = 0;
             box.Status = 0;
