@@ -160,7 +160,7 @@ import * as admin_ai from "./js_backend/admin_ai_engine.js";
 import { answerGuideQuestion } from "./js_backend/guide_ai.js";
 import { collectRawCounts as collectGuideStatsRaw } from "./js_backend/guide_stats.js";
 import * as vietqr from "./js_backend/vietqr_engine.js";
-import { vipProgressVnd } from "./js_backend/first_charge.js";
+import { restoreFirstDoubleUsed, vipProgressVnd } from "./js_backend/first_charge.js";
 import * as portalApi from "./js_backend/portal_api.js";
 import * as playerProgress from "./js_backend/player_progress.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
@@ -184,7 +184,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r804";
+const APP_VERSION = "r805";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -8581,6 +8581,7 @@ async function main() {
             }
             const history = vietqr.getPlayerChargeHistory(pConn, pid, 30);
             const cs = mp.loadSharedState(pConn, pid, "player_charge_events", () => ({ FirstUsedProducts: [], VipEXP: 0 }));
+            restoreFirstDoubleUsed(cs);
             return sendJson(res, {
               ok: true,
               history,

@@ -29,7 +29,7 @@ import {
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as vietqr from "./vietqr_engine.js";
-import { vipProgressVnd } from "./first_charge.js";
+import { restoreFirstDoubleUsed, vipProgressVnd } from "./first_charge.js";
 import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
@@ -474,6 +474,7 @@ export function listAccountCharacters(conn, accountIdOrIds) {
       FirstUsedProducts: [],
       VipEXP: 0,
     }));
+    restoreFirstDoubleUsed(cs);
     const mc = mp.loadSharedState(conn, pid, "event_card", () => ({ Cards: {} }));
     return {
       playerId: pid,

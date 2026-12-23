@@ -111,6 +111,31 @@ export function trimFirstChargeOrderHistory(state) {
   state.OrderHistory = state.OrderHistory.slice(0, 100);
 }
 
+// Khôi phục danh sách gói đã dùng ưu đãi x2 nạp đầu từ lịch sử đơn hàng đã xác nhận.
+// Chỉ thêm, không xóa; không tạo mảng khi không có gì để thêm. Trả true nếu state thay đổi.
+export function restoreFirstDoubleUsed(state) {
+  if (!state || typeof state !== "object") return false;
+  const history = Array.isArray(state.OrderHistory) ? state.OrderHistory : [];
+  const existing = Array.isArray(state.FirstUsedProducts) ? state.FirstUsedProducts : null;
+  const seen = new Set(existing ? existing.map(String) : []);
+  const toAdd = [];
+  for (const order of history) {
+    if (!order || Number(order.Status) !== 1 || !order.IsFirstDouble) continue;
+    if (!order.ProductId) continue;
+    const productId = String(order.ProductId);
+    if (seen.has(productId)) continue;
+    seen.add(productId);
+    toAdd.push(productId);
+  }
+  if (toAdd.length === 0) return false;
+  if (existing) {
+    existing.push(...toAdd);
+  } else {
+    state.FirstUsedProducts = toAdd;
+  }
+  return true;
+}
+
 export function syncFirstChargeGifts(conn, playerId, chargeState, pricesVnd, revoking = false) {
   const tierPrices = {};
   for (const [key, fallback] of Object.entries(DEFAULT_TIER_PRICES)) {

@@ -35,6 +35,12 @@
     return `${normApi(c.apiUrl || "")}|${Number(c.serverId || 0)}|${String(c.playerId || "")}`;
   }
 
+  // Khóa để khử trùng nhân vật theo serverId + playerId (bỏ qua apiUrl)
+  function charDedupeKey(c) {
+    if (!c) return "";
+    return `${Number(c.serverId || 0)}|${String(c.playerId || "")}`;
+  }
+
   async function apiFetchAt(baseUrl, path, opts = {}) {
     const cleanBase = normApi(baseUrl || PRIMARY_API);
     if (!P.isTrustedApiOrigin(cleanBase, state.clusters)) {
@@ -558,7 +564,7 @@
           throw new Error(firstErr);
         }
         const mergedChars = [];
-        const seenPid = new Set();
+        const seenDedupe = new Set();
         const clusterTokens = {};
         const configsByApi = {};
         let pickedCfg = null;
@@ -571,9 +577,9 @@
           }
           for (const ch of res.characters || []) {
             const item = Object.assign({}, ch, { apiUrl: cleanApi, clusterName: cl.name });
-            const key = charKey(item);
-            if (seenPid.has(key)) continue;
-            seenPid.add(key);
+            const key = charDedupeKey(item);
+            if (seenDedupe.has(key)) continue;
+            seenDedupe.add(key);
             mergedChars.push(item);
           }
         }
@@ -832,17 +838,9 @@
         const okApiSet = new Set(okMe.map((h) => h.cleanApi));
         const failedApis = validHits.filter((h) => !okApiSet.has(h.cleanApi) && h.r.status !== 401).map((h) => h.cleanApi);
         const mergedChars = [];
-        const seenKey = new Set();
-        for (const oldCh of state.characters || []) {
-          const oldApi = normApi(oldCh.apiUrl || "");
-          if (oldApi && failedApis.includes(oldApi)) {
-            const k = charKey(oldCh);
-            if (!seenKey.has(k)) {
-              seenKey.add(k);
-              mergedChars.push(oldCh);
-            }
-          }
-        }
+        const seenDedupe = new Set();
+
+        // 1) Thêm nhân vật mới (fresh) từ các API thành công TRƯỚC
         for (const h of okMe) {
           if (h.r.data.accountExists === false) {
             if (state.clusterTokens[h.cleanApi]) delete state.clusterTokens[h.cleanApi];
@@ -857,15 +855,34 @@
           }
           for (const ch of Array.isArray(h.r.data.characters) ? h.r.data.characters : []) {
             const item = Object.assign({}, ch, { apiUrl: h.cleanApi, clusterName: h.cl.name });
-            const key = charKey(item);
-            if (seenKey.has(key)) continue;
-            seenKey.add(key);
+            const key = charDedupeKey(item);
+            if (seenDedupe.has(key)) continue;
+            seenDedupe.add(key);
             mergedChars.push(item);
           }
         }
+
+        // 2) Sau đó mới thêm nhân vật cũ (stale) từ các API thất bại
+        for (const oldCh of state.characters || []) {
+          const oldApi = normApi(oldCh.apiUrl || "");
+          if (oldApi && failedApis.includes(oldApi)) {
+            const key = charDedupeKey(oldCh);
+            if (!seenDedupe.has(key)) {
+              seenDedupe.add(key);
+              mergedChars.push(oldCh);
+            }
+          }
+        }
+
         mergedChars.sort((a, b) => (a.serverId - b.serverId) || (b.lv - a.lv));
         state.characters = mergedChars;
-        const curSel = getSelectedChar();
+
+        // Giữ đúng nhân vật đang chọn (serverId + playerId) dù địa chỉ máy chủ của dòng đó đã bị gộp
+        const [, prevSid, prevPid] = String(state.selectedCharKey || "").split("|");
+        const curSel =
+          state.characters.find((c) => charKey(c) === state.selectedCharKey) ||
+          state.characters.find((c) => charDedupeKey(c) === `${Number(prevSid || 0)}|${prevPid || ""}`) ||
+          getSelectedChar();
         state.selectedPlayerId = curSel?.playerId || "";
         state.selectedCharKey = curSel ? charKey(curSel) : "";
         syncSessionStorage();

@@ -1,36 +1,10 @@
 import crypto from "crypto";
 import os from "os";
 import * as mp from "./multiplayer_store.js";
-import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { recordHistory } from "./player_history.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import { firstDoubleBonus } from "./event_rewards.js";
-import * as admin_engine from "./admin_engine.js";
-
-// Mỗi kỳ sự kiện Nhân Đôi Kim Cương (4407) mới thì làm mới quyền nhận x2 lần nạp đầu.
-// Trả true nếu chargeState bị thay đổi (caller tự lưu).
-export function syncDoubleDiamondRound(conn, chargeState) {
-  try {
-    if (!chargeState || typeof chargeState !== "object") return false;
-    const win = admin_engine.getActiveEventWindow(conn, { moduleSubs: [4407] }, null);
-    if (!win || !win.start) return false;
-    const prev = chargeState.DoubleRoundStart;
-    const prevEnd = Number(chargeState.DoubleRoundEnd) || 0;
-    const curEnd = Number(win.end) || 0;
-    if (prev === win.start) {
-      if (curEnd && prevEnd !== curEnd) { chargeState.DoubleRoundEnd = curEnd; return true; }
-      return false;
-    }
-    chargeState.DoubleRoundStart = win.start;
-    if (curEnd) chargeState.DoubleRoundEnd = curEnd;
-    // Kỳ mới bắt đầu sau khi kỳ trước kết thúc (hoặc chưa có dữ liệu kỳ) thì làm mới; sửa/mở lại trong cùng kỳ thì giữ.
-    if (prev !== undefined && (!prevEnd || win.start < prevEnd)) return true;
-    chargeState.FirstUsedProducts = [];
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -1224,7 +1198,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") {
     chargeState.PendingOrders = {};
   }
-  syncDoubleDiamondRound(conn, chargeState);
+  restoreFirstDoubleUsed(chargeState);
   const usedFirst = new Set(Array.isArray(chargeState.FirstUsedProducts) ? chargeState.FirstUsedProducts.map(String) : []);
   const isFirstDouble = !spec.IsMonthCard && !usedFirst.has(spec.ProductId);
   const promoBonus = cfg.bonusPercent > 0 ? Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100) : 0;
@@ -1680,7 +1654,7 @@ function fulfillChargeOrderInSavepoint(
   if (!chargeState.PendingOrders || typeof chargeState.PendingOrders !== "object") chargeState.PendingOrders = {};
   if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
   if (!Array.isArray(chargeState.FirstUsedProducts)) chargeState.FirstUsedProducts = [];
-  syncDoubleDiamondRound(conn, chargeState);
+  restoreFirstDoubleUsed(chargeState);
 
   // Second idempotency check on player's own history
   const histDone = chargeState.OrderHistory.find((h) => String(h?.OrderId || "") === resolvedOrderId && safeInt(h?.Status, 0) === 1);

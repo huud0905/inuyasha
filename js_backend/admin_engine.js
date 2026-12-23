@@ -8,7 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
-import { paidTotalVnd, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
@@ -6478,6 +6478,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     if (!Array.isArray(chargeState.Orders)) chargeState.Orders = [];
     if (!Array.isArray(chargeState.OrderHistory)) chargeState.OrderHistory = [];
     if (!Array.isArray(chargeState.FirstUsedProducts)) chargeState.FirstUsedProducts = [];
+    restoreFirstDoubleUsed(chargeState);
 
     if (payload?.firstDouble === true) {
       const doubleProductId = `com.inuyasha.tier${chargePoint}`;
