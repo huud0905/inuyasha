@@ -2817,8 +2817,13 @@ function ShowSubModule(params, ...)
         moduleLua = "ExtraActivity.ExtraActivityScene"
         moduleParams = {{moduleId = ModuleSub.eLuckySymbol, onCloseCallback = callBack}}
     elseif subModuleId == ModuleSub.eDaliyTask then -- = 3000,    -- "每日任务"
-        display.getRunningScene():addChild(require("Task.DailyTasksLayer").new())
-        return
+        if NetworkResData:getRedDotInfoById(12001) ~= 0 then -- Mùa Chiến Lệnh đang mở: nhiệm vụ ngày nằm trong đó
+            moduleLua = "OpenActivity.BattlePassScene"
+            moduleParams = {callBack or false, "day"}
+        else
+            display.getRunningScene():addChild(require("Task.DailyTasksLayer").new())
+            return
+        end
     elseif subModuleId == ModuleSub.eFirstRecharge then -- = 3100,    -- "首冲豪礼"
         display.getRunningScene():addChild(require("Home.FirstRechargeLayer").new())
         return

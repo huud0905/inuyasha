@@ -1258,6 +1258,90 @@ export function linkFriendsBidirectional(conn, playerA, playerB) {
   }
 }
 
+// Tìm trong toàn bộ người chơi của máy chủ, theo tên hoặc UID (có hay không có dấu chấm)
+export function searchPlayersByText(conn, playerId, text, limit = 15) {
+  const q = String(text || "").trim();
+  if (!q) return [];
+  const norm = q.toLocaleLowerCase("vi").normalize("NFC");
+  const isDigitDot = /^[0-9.]+$/.test(q);
+  const cleanDigits = isDigitDot ? q.replace(/\./g, "") : "";
+  const rows = conn.execute("SELECT player_id, player_name FROM players WHERE is_new_player = 0").fetchall() || [];
+  const cards = [];
+  for (const r of rows) {
+    const pid = String(r.player_id || r.PlayerId || "");
+    if (!pid || pid === String(playerId)) continue;
+    if (isBotPlayerId(pid) || isQaPlayerId(pid) || isHostedGuestPlayerId(pid)) continue;
+    const name = String(r.player_name || r.PlayerName || "");
+    const nameNorm = name.toLocaleLowerCase("vi").normalize("NFC");
+
+    let matchRank = -1; // 0: exact, 1: startsWith, 2: containsName, 3: idMatch
+    if (nameNorm === norm) {
+      matchRank = 0;
+    } else if (nameNorm.startsWith(norm)) {
+      matchRank = 1;
+    } else if (nameNorm.includes(norm)) {
+      matchRank = 2;
+    } else if (isDigitDot) {
+      if (pid === q || pid === cleanDigits || (cleanDigits.length >= 6 && pid.includes(cleanDigits))) {
+        matchRank = 3;
+      }
+    }
+    if (matchRank >= 0) {
+      cards.push({ pid, rank: matchRank, name: nameNorm });
+    }
+  }
+  cards.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.name.localeCompare(b.name, "vi");
+  });
+  return cards.slice(0, limit).map((x) => toSocialPlayerCard(conn, x.pid)).filter(Boolean);
+}
+
+// Gợi ý bạn: người chơi thật cùng máy chủ, lực chiến gần mình, ưu tiên mới đăng nhập trong 7 ngày
+export function recommendPlayers(conn, playerId, excludeIds, limit = 10) {
+  const selfRow = conn.execute("SELECT server_id, fap FROM players WHERE player_id = ?", [playerId]).fetchone();
+  const sid = selfRow ? (selfRow.server_id ?? selfRow.ServerId ?? 0) : 0;
+  const selfFap = selfRow ? Number(selfRow.fap ?? selfRow.Fap ?? 0) : 0;
+  const now = nowTs();
+  const sevenDaysAgo = now - 7 * 86400;
+
+  const rows = conn.execute(
+    "SELECT player_id, last_login_time, fap FROM players WHERE is_new_player = 0 AND server_id = ? AND player_id <> ?",
+    [sid, playerId]
+  ).fetchall() || [];
+
+  const candidates = [];
+  for (const r of rows) {
+    const pid = String(r.player_id || r.PlayerId || "");
+    if (!pid || excludeIds.has(pid)) continue;
+    if (isBotPlayerId(pid) || isQaPlayerId(pid) || isHostedGuestPlayerId(pid)) continue;
+    const loginTime = Number(r.last_login_time || r.LastLoginTime || 0);
+    const fapVal = Number(r.fap || r.Fap || 0);
+    const active = loginTime > sevenDaysAgo ? 1 : 0;
+    const diff = Math.abs(fapVal - selfFap);
+    candidates.push({ pid, active, diff });
+  }
+
+  candidates.sort((a, b) => {
+    if (a.active !== b.active) return b.active - a.active;
+    return a.diff - b.diff;
+  });
+
+  const pool = candidates.slice(0, 60);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  const result = [];
+  for (const c of pool) {
+    if (result.length >= limit) break;
+    const card = toSocialPlayerCard(conn, c.pid);
+    if (card) result.push(card);
+  }
+  return result;
+}
+
 export function unlinkFriendsBidirectional(conn, playerA, playerB) {
   if (!conn || !playerA || !playerB) return;
   for (const [owner, peer] of [

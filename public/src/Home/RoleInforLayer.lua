@@ -172,7 +172,12 @@ function RoleInforLayer:createShowcase()
     self.mCrestHolder:setPosition(440, 560)
     self.mShow:addChild(self.mCrestHolder)
 
+    -- Huy hiệu VIP nằm bên trái TOP
+    self.mVipHolder = cc.Node:create()
+    self.mShow:addChild(self.mVipHolder, 2)
+
     local fit = 1 / viewStretch()
+    self.mVipHolder:setScaleX(fit)
     self.mFigureHolder:setScaleX(fit)
     self.mCrestHolder:setScaleX(fit)
     glow:setScaleX(fit)
@@ -286,6 +291,16 @@ function RoleInforLayer:refreshShowcase()
         rankLab:setAnchorPoint(cc.p(0.5, 0.5))
         rankLab:setPosition(0, 0)
         self.mCrestHolder:addChild(rankLab)
+    end
+
+    if self.mVipHolder then
+        self.mVipHolder:removeAllChildren()
+        local badge = createVipEmblem(p.Vip, 66)
+        if badge then
+            self.mVipHolder:addChild(badge)
+        end
+        -- Chưa có thứ hạng thì huy hiệu đứng giữa, thay chỗ TOP
+        self.mVipHolder:setPosition(best and 284 or 440, best and 540 or 560)
     end
 
     local serverNameStr = ""
@@ -429,22 +444,6 @@ function RoleInforLayer:buildInfoTab(node)
 
     local Lv = tonumber(p.Lv) or 1
     local lvLab = newText(node, string.format("Cấp %d", Lv), 792, 510, 19, cc.c3b(150, 200, 255), false)
-    local badge = createVipEmblem(p.Vip, 48)
-    if badge then
-        local textW = math.max(nameLab:getContentSize().width, lvLab:getContentSize().width)
-        local x = 792 + textW + 12 + badge.mBadgeWidth / 2
-        if x + badge.mBadgeWidth / 2 > 1008 then
-            badge = createVipEmblem(p.Vip, 34)
-            if badge then
-                badge:setPosition(cc.p(792 + lvLab:getContentSize().width + 12 + badge.mBadgeWidth / 2, 511))
-            end
-        else
-            badge:setPosition(cc.p(x, 524))
-        end
-        if badge then
-            node:addChild(badge)
-        end
-    end
 
     local guildName = tostring(p.GuildName or "Chưa vào")
     if guildName == "" then guildName = "Chưa vào" end

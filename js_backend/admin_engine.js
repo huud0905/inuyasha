@@ -8,6 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import * as vietqr from "./vietqr_engine.js";
+import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
@@ -6405,6 +6406,9 @@ export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
           card.ExpireTime = subtract(card.ExpireTime, cSpec.ContinueDays * 86400);
           mp.saveSharedState(conn, pid, "event_card", cardState);
         }
+      }
+      if (order.IsBattlePass && !order.BattlePassFallback) {
+        revokeBattlePassPremium(conn, pid, mp.safeInt(order.BattlePassSeason, 0));
       }
 
       const revoked = {

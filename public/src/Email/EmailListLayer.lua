@@ -379,6 +379,7 @@ function EmailListLayer:getOptionButtons(emailData, tag)
                         -- 删除已处理的好友请求并重新加载界面
                         table.remove(self.mEmailData[tag].data, k)
                         self.mTabCtrl:reloadPage()
+                        self:refreshRedDot(EmailTag.eFriends) -- tắt chấm đỏ khi hết lời mời
                         break
                     end
                 end

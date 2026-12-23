@@ -7,6 +7,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as noel_lamps from "./noel_lamps.js";
+import { addBattlePassCredit, recordBattlePassProgress } from "./battle_pass.js"; // Chiến Lệnh
 import {
   check_bag_capacity_for_rewards,
   err,
@@ -429,6 +430,7 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
   }
   conn.execute("UPDATE players SET credit = COALESCE(credit, 0) + ? WHERE player_id = ?", [credit, player_id]);
   const res = _claim(conn, player_id, feature, state, resources, ctx, buildValue());
+  if (res[0] === 0) addBattlePassCredit(conn, player_id, state.TotalCredit); // Điểm Chiến Lệnh: chỉ cộng khi đã nhận thành công
   const av = res[2] && typeof res[2] === "object" ? res[2] : {};
   const stillHasClaimable =
     state.TasksInfo.some((t) => Boolean(t.CanDrawCredit)) ||
@@ -682,6 +684,7 @@ export function record_daily_task_progress(
 
   if (increments.size > 0) {
     try { noel_lamps.recordNoelProgress(conn, player_id, increments, now); } catch { /* Noel không được làm hỏng nhiệm vụ ngày */ }
+    recordBattlePassProgress(conn, player_id, increments, now); // Cập nhật tiến độ Chiến Lệnh
   }
   if (increments.size === 0) {
     return { updated: false, hasClaimable: false };

@@ -1,4 +1,9 @@
+import { BATTLE_PASS_BOX, BATTLE_PASS_BOX_VIP, BATTLE_PASS_REWARDS } from "./battle_pass_rewards.js"; // Bảng quà Chiến Lệnh
+
 export const EXTRA_REWARD_TABLES_B = {
+  "battlepass.rewards": { group: "Chiến Lệnh", label: "Quà 50 cấp Chiến Lệnh (miễn phí và cao cấp)", build: () => structuredClone(BATTLE_PASS_REWARDS) },
+  "battlepass.box": { group: "Chiến Lệnh", label: "Rương bí ẩn, người chơi miễn phí (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX) },
+  "battlepass.boxvip": { group: "Chiến Lệnh", label: "Rương bí ẩn, người đã mở Cao Cấp (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX_VIP) },
   "card.buy": { group: "Thẻ tháng", label: "Quà kích hoạt theo loại thẻ", build: ({ _reward_entry }) => ({
     1: [_reward_entry(1111, 3000)],
     2: [_reward_entry(1111, 6000)],

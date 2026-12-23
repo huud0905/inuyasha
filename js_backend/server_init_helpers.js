@@ -28,6 +28,8 @@ import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import { rewardTable } from "./event_rewards.js";
+import { friendRedDot } from "./rpc_pvp_social.js"; // Chấm đỏ lời mời kết bạn
+import { battlePassRedDot, BATTLE_PASS_RED_ID } from "./battle_pass.js"; // Chấm đỏ Chiến Lệnh
 import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import {
@@ -1399,6 +1401,9 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
 
       // 4. HĐ Đặc Sắc (2700 — icon cha): sáng nếu bất kỳ tab con nào có quà
       red["2700"] = (red["2706"] === 1 || red["2712"] === 1 || red["2704"] === 1 || red["2703"] === 1) ? 1 : 0;
+      const bpDot = battlePassRedDot(conn, playerId); // Chấm đỏ Chiến Lệnh
+      if (bpDot !== null) red[BATTLE_PASS_RED_ID] = bpDot;
+      Object.assign(red, friendRedDot(conn, playerId)); // Lời mời kết bạn đang chờ
 
       // 5. Nạp Lần Đầu (3100 — FirstRecharge)
       const fcState = getFeatState("player_charge");

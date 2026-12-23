@@ -360,6 +360,9 @@ function VietQRPayLayer:ctor(params)
     elseif self.mOrder.IsMonthCard then
         rewardStr = string.format("Kích hoạt 30 ngày + Nhận ngay %s KC", fmtNum(totalDia))
     end
+    if self.mOrder.IsBattlePass then
+        rewardStr = "Mở hàng quà Cao Cấp cho cả mùa, nhận bù các cấp đã qua"
+    end
     local rewLbl = ui.newLabel({
         text  = rewardStr,
         size  = 16,
@@ -439,7 +442,7 @@ function VietQRPayLayer:ctor(params)
     panel:addChild(memoVal)
 
     local memoSub = ui.newLabel({
-        text  = "Tiền vào cộng KC tự động trong 2–5 giây!",
+        text  = self.mOrder.IsBattlePass and "Tiền vào tự mở Cao Cấp trong 2–5 giây!" or "Tiền vào cộng KC tự động trong 2–5 giây!",
         size  = 13,
         font  = _FONT_PANGWA,
         color = cc.c3b(26, 126, 54),
@@ -562,8 +565,14 @@ function VietQRPayLayer:checkOrderStatus(isManual)
             self:stopTimers()
             local dia = tonumber(v.TotalDiamond) or tonumber(self.mOrder.TotalDiamond) or 0
             local vip = tonumber(v.CurrentVip) or tonumber(v.VipAfter) or 0
+            local doneText = string.format("Nạp thành công! +%s Kim Cương (VIP %d)", fmtNum(dia), vip)
+            if v.IsBattlePass and v.BattlePassFallback then
+                doneText = string.format("Cao Cấp đã mở từ trước, đổi thành +%s Kim Cương", fmtNum(dia))
+            elseif v.IsBattlePass then
+                doneText = "Đã mở Chiến Lệnh Cao Cấp!"
+            end
             if self.mStatusLbl then
-                self.mStatusLbl:setString(string.format("NẠP THÀNH CÔNG! +%s Kim Cương · VIP %d", fmtNum(dia), vip))
+                self.mStatusLbl:setString(v.IsBattlePass and doneText or string.format("NẠP THÀNH CÔNG! +%s Kim Cương · VIP %d", fmtNum(dia), vip))
                 self.mStatusLbl:setTextColor(cc.c4b(18, 134, 52, 255))
             end
             if self.mTimerLbl then
@@ -571,7 +580,7 @@ function VietQRPayLayer:checkOrderStatus(isManual)
             end
             ui.showFlashView({
                 parent = self,
-                text = string.format("Nạp thành công! +%s Kim Cương (VIP %d)", fmtNum(dia), vip),
+                text = doneText,
             })
             if type(self.mOnSuccess) == "function" then
                 pcall(self.mOnSuccess, v)

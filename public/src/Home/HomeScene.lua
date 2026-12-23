@@ -66,6 +66,11 @@ local cacheTextureList = {
     },
 }
 
+-- Mùa Chiến Lệnh đang mở (máy chủ gửi chấm 12001: 1 có quà, -1 chưa có quà, không gửi là chưa mở)
+local function battlePassIsOpen()
+    return NetworkResData:getRedDotInfoById(12001) ~= 0
+end
+
 local HomeScene = class("HomeScene", function()
     return ui.newScene("HomeScene")
 end)
@@ -1279,6 +1284,10 @@ function HomeScene:createRedDot(muduleId, parent, pos)
             end
         end
         
+        if muduleId == ModuleSub.eDaliyTask and NetworkResData:getRedDotInfoById(12001) == 1 then
+            redDotData = 1 -- Chiến Lệnh có quà chưa nhận
+        end
+
         redDotSprite:setVisible(redDotData == 1)
     end
 
@@ -2428,6 +2437,11 @@ function HomeScene:createRightLayer()
                 end
                 --- 新手引导逻辑结束
                 self:removeModalLayer()
+                local guideEvent = otherGuideId and GuideMng:getGuideEventID(otherGuideId)
+                if battlePassIsOpen() and guideEvent ~= 226 and guideEvent ~= 227 then -- đang hướng dẫn NV Ngày thì vẫn mở màn cũ
+                    game.replaceScene(require("OpenActivity.BattlePassScene").new())
+                    return
+                end
                 self.mModalLayer = require("Task.DailyTasksLayer").new({onCloseCallback = function()
                     self:removeModalLayer()
                     self:refreshPage()
@@ -2645,6 +2659,14 @@ function HomeScene:createRightLayer()
 
     if self.mTempValue then
         table.insert(rightBtnInfos, nextButonInfor)
+    end
+
+    -- Mùa Chiến Lệnh đang mở: nút NV Ngày thành nút Chiến Lệnh, nhiệm vụ ngày nằm trong đó
+    if battlePassIsOpen() then
+        local dailyInfo = rightBtnInfos[1]
+        dailyInfo.normalImage = "bp_icon.png"
+        dailyInfo.textureResType = nil
+        dailyInfo.texturePlist = nil
     end
 
 

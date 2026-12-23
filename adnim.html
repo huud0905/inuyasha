@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.313</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.314</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -20043,11 +20043,13 @@
 
         const ptb = $("vqr-prices-tbody");
         if (ptb && cfg.products) {
-          const allItems = [...(cfg.products.diamonds || []), ...(cfg.products.cards || [])];
+          const allItems = [...(cfg.products.diamonds || []), ...(cfg.products.cards || []), ...(cfg.products.passes || [])];
           ptb.innerHTML = allItems.map((p) => {
             const vnd = Number(p.PriceVnd || 0);
             const ratePer100 = p.GamePoint > 0 ? Math.round((vnd / p.GamePoint) * 100) : 0;
-            const bonusDesc = p.IsMonthCard
+            const bonusDesc = p.IsBattlePass
+              ? `<span class="badge ok">Mở hàng Cao Cấp cho cả mùa</span>`
+              : p.IsMonthCard
               ? `<span class="badge ok">+${fmtNum(p.DailyDiamond || 0)} KC/ngày × 30 ngày</span>`
               : `<span class="badge warn">Lần đầu: ${fmtNum(p.GamePoint * 2)} KC</span>`;
             return `<tr>

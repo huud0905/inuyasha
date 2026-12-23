@@ -1428,6 +1428,12 @@ function _find_social_person(state, target_id) {
   return null;
 }
 
+// Chấm đỏ khi có lời mời kết bạn chờ trả lời (1700: nút Thư ngoài sảnh, 1902: thẻ Bạn bè trong Thư)
+export function friendRedDot(conn, player_id) {
+  const has = mp.loadFriendInbox(conn, player_id).applies.length > 0 ? 1 : 0;
+  return { "1700": has, "1902": has };
+}
+
 export function _handle_friend_social(conn, player_id, key, data, ctx) {
   const state = load_feature_state(conn, player_id, "social", _default_social_state);
   const inbox = mp.loadFriendInbox(conn, player_id);
@@ -1531,48 +1537,32 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   }
 
   if (key === "friend.getrecommendfriends" || key === "friend.getrecommendfriendlist" || key === "friend.recommendfriends") {
-    const friend_ids = new Set(mergedFriends.map(f => String(f.PlayerId)));
-    friend_ids.add(String(player_id));
-    const sid = mp.getPlayerServerId(conn, player_id);
-    const realCandidates = mp.listRealPlayers(conn, { serverId: sid, excludePlayerId: player_id, limit: 15 })
-      .filter((p) => !friend_ids.has(String(p.PlayerId)));
-    const seen = new Set(realCandidates.map((p) => String(p.PlayerId)));
-    const recs = [...realCandidates];
-    for (const r of [...recommends, ..._normalize_fixtures().map(_fixture_to_social_player)]) {
-      const pid = String(r.PlayerId);
-      if (friend_ids.has(pid) || seen.has(pid)) continue;
-      seen.add(pid);
-      recs.push(JSON.parse(JSON.stringify(r)));
+    const exclude_ids = new Set(mergedFriends.map(f => String(f.PlayerId)));
+    exclude_ids.add(String(player_id));
+    for (const app of inbox.applies || []) {
+      if (app && app.SendPlayerId) exclude_ids.add(String(app.SendPlayerId));
     }
-    return ok(recs.slice(0, 15));
+    const limit = Math.max(1, Math.min(20, _safe_int(_arg(data, 0), 10)));
+    return ok(mp.recommendPlayers(conn, player_id, exclude_ids, limit));
   }
 
-  if (key === "friend.searchfriend" || key === "friend.findfriend") {
-    const keyword = String(_arg(data, 0, "") || "").trim().toLowerCase();
-    const realAll = mp.listRealPlayers(conn, { serverId: null, excludePlayerId: player_id, limit: 50 });
-    const pool = [
-      ...realAll,
-      ...mergedFriends,
-      ...recommends,
-      ..._normalize_fixtures().map(_fixture_to_social_player),
-    ];
-    const seen = new Set();
-    const results = [];
-    for (const p of pool) {
-      const pid = String(p.PlayerId);
-      if (seen.has(pid) || pid === String(player_id)) continue;
-      if (!keyword || pid.toLowerCase().includes(keyword) || String(p.Name).toLowerCase().includes(keyword)) {
-        seen.add(pid);
-        results.push(JSON.parse(JSON.stringify(p)));
-      }
-    }
-    return ok(results);
+  if (key === "friend.searchfriend" || key === "friend.findfriend" || key === "friend.playersearch") {
+    return ok(mp.searchPlayersByText(conn, player_id, String(_arg(data, 0, "") || "")));
   }
 
   if (key === "friend.deletefriend" || key === "friend.removefriend") {
     const target_id = String(_arg(data, 0, ""));
     state.friends = friends.filter(f => String(f.PlayerId) !== target_id);
     mp.unlinkFriendsBidirectional(conn, player_id, target_id);
+    if (!mp.isBotPlayerId(target_id)) {
+      const peer = load_feature_state(conn, target_id, "social", () => null);
+      if (peer && Array.isArray(peer.friends)) {
+        if (peer.friends.some(f => String(f.PlayerId) === String(player_id))) {
+          peer.friends = peer.friends.filter(f => String(f.PlayerId) !== String(player_id));
+          save_feature_state(conn, target_id, "social", peer);
+        }
+      }
+    }
     save_feature_state(conn, player_id, "social", state);
     return ok({ PlayerId: target_id });
   }
@@ -1627,19 +1617,30 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
       state.recommends = recommends.filter(r => String(r.PlayerId) !== target_id);
     }
     save_feature_state(conn, player_id, "social", state);
-    return ok({ PlayerId: target_id, IsAgree: is_agree ? 1 : 0 });
+    return ok({ PlayerId: target_id, IsAgree: is_agree ? 1 : 0 }, { RedDotInfo: friendRedDot(conn, player_id) });
   }
 
   if (key === "friend.friendapply" || key === "friendmessage.friendapply") {
     const target_id = String(_arg(data, 0, ""));
-    const msg_text = String(_arg(data, 1, "") || "");
+    const msg_text = String(_arg(data, 1, "") || "").slice(0, 100);
+    if (!target_id || target_id === String(player_id)) return err("Người chơi không hợp lệ");
+    if (mp.isBotPlayerId(target_id) || fixtureIds.has(target_id)) {
+      return err("Người chơi này không nhận lời mời kết bạn");
+    }
+    if (!mp.toSocialPlayerCard(conn, target_id)) return err("Không tìm thấy người chơi");
+    if (inbox.friendIds && inbox.friendIds.includes(target_id)) return err("Hai bạn đã là bạn bè");
+
     const applied = state.applied || (state.applied = []);
-    if (target_id && !applied.includes(target_id)) {
-      applied.push(target_id);
+    if (!applied.includes(target_id)) applied.push(target_id);
+
+    // Người kia đã mời mình trước: thành bạn luôn
+    if (inbox.applies.some((a) => String(a.SendPlayerId) === target_id)) {
+      mp.linkFriendsBidirectional(conn, player_id, target_id);
+      save_feature_state(conn, player_id, "social", state);
+      return ok({ PlayerId: target_id, IsFriend: 1 }, { RedDotInfo: friendRedDot(conn, player_id) });
     }
-    if (target_id) {
-      mp.deliverFriendApply(conn, player_id, target_id, msg_text);
-    }
+
+    mp.deliverFriendApply(conn, player_id, target_id, msg_text);
     if (msg_text) {
       const sent = state.sent_messages || (state.sent_messages = []);
       sent.push({ ToPlayerId: target_id, Content: msg_text, SendTime: nowTs() });
@@ -1649,7 +1650,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   }
 
   // --- Friend STA ---
-  if (key === "friend.sendsta" || key === "friend.givefriendsta" || key === "friend.sendfriendsta") {
+  if (key === "friend.sendsta" || key === "friend.givefriendsta" || key === "friend.sendfriendsta" || key === "friendmessage.sendfriendsta") {
     const target_id = String(_arg(data, 0, ""));
     const friend = mergedFriends.find((f) => String(f.PlayerId) === target_id);
     if (!friend?.CanSendSTA) return err("Không thể gửi thể lực cho người chơi này");
@@ -1658,7 +1659,7 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     return ok({ PlayerId: target_id, IsSendSTA: 1 });
   }
 
-  if (key === "friend.receivesta" || key === "friend.getsta" || key === "friend.receivefriendsta") {
+  if (key === "friend.receivesta" || key === "friend.getsta" || key === "friend.receivefriendsta" || key === "friendmessage.receivefriendsta") {
     const target_id = String(_arg(data, 0, ""));
     let gained = 0;
     const receivedFrom = new Set();
@@ -1754,9 +1755,10 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
   }
 
   if (key === "friendmessage.getfriendstamessages") {
+    const ungot = mergedSta.filter((m) => _safe_int(m.IsGet, 0) === 0);
     return ok({
-      STAData: mergedSta,
-      STADrawLeftCount: mergedSta.filter((m) => _safe_int(m.IsGet, 0) === 0).length,
+      STAData: ungot,
+      STADrawLeftCount: ungot.length,
     });
   }
 
@@ -1780,9 +1782,18 @@ export function _handle_friend_social(conn, player_id, key, data, ctx) {
     const applied = state.applied || (state.applied = []);
     let sentCount = 0;
     for (const target_id of list) {
-      if (target_id === String(player_id)) continue;
+      if (!target_id || target_id === String(player_id)) continue;
+      if (mp.isBotPlayerId(target_id) || fixtureIds.has(target_id)) continue;
+      if (!mp.toSocialPlayerCard(conn, target_id)) continue;
+      if (inbox.friendIds && inbox.friendIds.includes(target_id)) continue;
+
       if (!applied.includes(target_id)) applied.push(target_id);
-      mp.deliverFriendApply(conn, player_id, target_id, "");
+
+      if (inbox.applies.some((a) => String(a.SendPlayerId) === target_id)) {
+        mp.linkFriendsBidirectional(conn, player_id, target_id);
+      } else {
+        mp.deliverFriendApply(conn, player_id, target_id, "");
+      }
       sentCount += 1;
     }
     save_feature_state(conn, player_id, "social", state);

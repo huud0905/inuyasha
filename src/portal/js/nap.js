@@ -350,7 +350,7 @@
               <td><strong style="font-family:monospace;color:var(--gold-soft);">${escHtml(r.PayCode || r.OrderId)}</strong></td>
               <td>${escHtml(r.ProductLabel || "Gói Nạp")}</td>
               <td style="font-weight:700;">${fmtVnd(r.AmountVnd)}</td>
-              <td style="color:#7dd3fc;font-weight:700;">+${fmtNum(r.TotalDiamond)} KC</td>
+              <td style="color:#7dd3fc;font-weight:700;">${Number(r.TotalDiamond) > 0 ? `+${fmtNum(r.TotalDiamond)} KC` : "—"}</td>
               <td>${st}</td>
               <td>${act}</td>
             </tr>`;
@@ -397,7 +397,8 @@
     banner.classList.remove("paid", "err");
     if (order.Status === 1) {
       banner.classList.add("paid");
-      banner.innerHTML = `✓ <span>NẠP THÀNH CÔNG! Đã cộng <strong>+${fmtNum(order.TotalDiamond)} Kim Cương</strong> (VIP ${fmtNum(
+      if (order.IsBattlePass && !order.BattlePassFallback) banner.innerHTML = `✓ <span>THÀNH CÔNG! Đã mở <strong>${escHtml(order.ProductLabel || "Chiến Lệnh Cao Cấp")}</strong> cho nhân vật ${escHtml(order.PlayerName || "")}!</span>`;
+      else banner.innerHTML = `✓ <span>NẠP THÀNH CÔNG! Đã cộng <strong>+${fmtNum(order.TotalDiamond)} Kim Cương</strong> (VIP ${fmtNum(
         order.CurrentVip ?? order.VipAfter ?? 0
       )}) vào nhân vật ${escHtml(order.PlayerName || "")}!</span>`;
       if ($("qr-timer")) $("qr-timer").textContent = "GIAO DỊCH HOÀN TẤT";
@@ -428,7 +429,8 @@
     if ($("qr-order-title")) $("qr-order-title").textContent = `Thanh Toán Đơn ${order.PayCode || order.OrderId}`;
     if ($("ck-player")) $("ck-player").textContent = `${order.PlayerName || "---"} (S${order.ServerId || 1})`;
     if ($("ck-pack")) {
-      $("ck-pack").textContent = `${order.ProductLabel || "Gói nạp"} (+${fmtNum(order.TotalDiamond)} KC${
+      if (order.IsBattlePass) $("ck-pack").textContent = order.ProductLabel || "Chiến Lệnh Cao Cấp";
+      else $("ck-pack").textContent = `${order.ProductLabel || "Gói nạp"} (+${fmtNum(order.TotalDiamond)} KC${
         order.IsFirstDouble ? " · x2" : ""
       })`;
     }
@@ -523,7 +525,7 @@
         state.currentOrder = Object.assign({}, state.currentOrder, res.order, { QrMatrix: res.order.QrMatrix || state.currentOrder.QrMatrix });
         updateCheckoutStatusUi(state.currentOrder);
         if (res.order.Status === 1) {
-          toast(`Nạp thành công +${fmtNum(res.order.TotalDiamond)} Kim Cương!`, "ok");
+          toast(res.order.IsBattlePass && !res.order.BattlePassFallback ? "Đã mở Chiến Lệnh Cao Cấp!" : `Nạp thành công +${fmtNum(res.order.TotalDiamond)} Kim Cương!`, "ok");
           if (state.payToken) loadHistory();
         } else if (isManual) {
           toast(res.order.ReconcileNote || "Chưa nhận được giao dịch — hệ thống tự kiểm tra mỗi 3 giây!");

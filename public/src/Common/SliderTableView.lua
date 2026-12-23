@@ -379,9 +379,11 @@ function SliderTableView:setContainerPos(newPos, needAction, needCheckPos, speed
     end
 
     self.mContainerNode:stopAllActions()
+    self.mAutoTarget = needAction and cc.p(newPos.x, newPos.y) or nil -- đích đang tự trôi tới
     if needAction then
         if needCheckPos then
             local checkPos = self:checkNewPos(newPos)
+            self.mAutoTarget = cc.p(checkPos.x, checkPos.y)
             self:setViewItem(newPos)
             local array = nil
             if speed and speed ~= 0 then
@@ -589,6 +591,11 @@ function SliderTableView:setOnTouch()
     start.x, start.y = currPos.x, currPos.y
     prev.x, prev.y = currPos.x, currPos.y
     self.mTouchEnd = false
+    -- Để phân biệt chạm với vuốt: quãng xa nhất ngón tay đã đi, và lúc chạm danh sách có đang trôi không
+    self.mTouchMaxMove = 0
+    local target = self.mAutoTarget
+    local nowX, nowY = self.mContainerNode:getPosition()
+    self.mTouchOnMoving = target ~= nil and (math.abs(target.x - nowX) > 6 or math.abs(target.y - nowY) > 6)
 
     if self.onTouchBegin then
         self.onTouchBegin(self, touch, event)
@@ -598,6 +605,8 @@ function SliderTableView:setOnTouch()
 end
 local posXVec = {}
 local function touchMoved(touch, event)
+local movePos = touch:getLocation()
+self.mTouchMaxMove = math.max(self.mTouchMaxMove or 0, math.abs(movePos.x - start.x), math.abs(movePos.y - start.y))
 local tempPosX, tempPosY = self.mContainerNode:getPosition()
 -- 先检测是否以滑出了边界
 local lastItem = self.mItemInfos[#self.mItemInfos]
@@ -625,8 +634,10 @@ table.remove(posXVec, 1)
 table.insert(posXVec, cc.p(self.mContainerNode:getPosition()))
 end
 end
-local function touchEnd(touch, event)
+local function touchEnd(touch, event, canceled)
 self.mTouchEnd = true
+local endPos = touch:getLocation()
+self.mTouchMaxMove = math.max(self.mTouchMaxMove or 0, math.abs(endPos.x - start.x), math.abs(endPos.y - start.y))
 if self.mNeedInertia then
     posXVec[1] = posXVec[1] or cc.p(self.mContainerNode:getPosition())
     posXVec[2] = cc.p(self.mContainerNode:getPosition())
@@ -653,7 +664,7 @@ self:calculateSelectIndex(diffX + speed.x * 6, diffY + speed.y * 6)
 local tempPosX, tempPosY = self.mContainerNode:getPosition()
 local tempSpeed = math.max(self.mIsVertical and speed.y or speed.x, 50)
 self:setContainerPos(cc.p(tempPosX + speed.x * 6, tempPosY + speed.y * 6), true, true, tempSpeed)
-if self.onItemClecked then
+if self.onItemClecked and not canceled then
     local distance = math.sqrt(math.pow(currPos.x - start.x, 2) + math.pow(currPos.y - start.y, 2))
     if distance < 20 then
         -- 获取当前被点击Item的Index
@@ -669,11 +680,17 @@ if self.onTouchEnd then
 end
 end
 
+-- Chạm bị hủy (trên web: vừa bắt đầu vuốt) thì chỉ kết thúc lượt kéo, không tính là bấm vào mục
+local function touchCancelled(touch, event)
+    touchEnd(touch, event, true)
+end
+
 local tempListener = cc.EventListenerTouchOneByOne:create()
 tempListener:setSwallowTouches(false)
 tempListener:registerScriptHandler(touchBegin, cc.Handler.EVENT_TOUCH_BEGAN )
 tempListener:registerScriptHandler(touchMoved, cc.Handler.EVENT_TOUCH_MOVED )
 tempListener:registerScriptHandler(touchEnd, cc.Handler.EVENT_TOUCH_ENDED )
+tempListener:registerScriptHandler(touchCancelled, cc.Handler.EVENT_TOUCH_CANCELLED )
 
 local eventDispatcher = touchNode:getEventDispatcher()
 eventDispatcher:addEventListenerWithSceneGraphPriority(tempListener, touchNode)

@@ -5,6 +5,7 @@ import { paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstCh
 import { recordHistory } from "./player_history.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import { firstDoubleBonus } from "./event_rewards.js";
+import { battlePassPremiumStatus, activateBattlePassPremium } from "./battle_pass.js";
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -82,14 +83,19 @@ export const CARD_MODELS_BASE = {
   },
 };
 
+// Hàng Cao Cấp của Chiến Lệnh. FallbackDiamond: số KC trả thay khi tiền vào mà không mở được (đã mở rồi, hết mùa)
+export const BATTLE_PASS_PRODUCT = { ProductId: "com.inuyasha.battlepass", Label: "Chiến Lệnh Cao Cấp", ChargePoint: 50, PriceVnd: 100000, FallbackDiamond: 4600 };
+
 const DEFAULT_PRICES_VND = Object.fromEntries([
   ...CHARGE_PRODUCTS_BASE.map((p) => [p.ProductId, p.PriceVndA]),
   ...Object.values(CARD_MODELS_BASE).map((c) => [c.ProductId, c.PriceVndA]),
+  [BATTLE_PASS_PRODUCT.ProductId, BATTLE_PASS_PRODUCT.PriceVnd],
 ]);
 
 const PRESET_B_PRICES_VND = Object.fromEntries([
   ...CHARGE_PRODUCTS_BASE.map((p) => [p.ProductId, p.PriceVndB]),
   ...Object.values(CARD_MODELS_BASE).map((c) => [c.ProductId, c.PriceVndB]),
+  [BATTLE_PASS_PRODUCT.ProductId, BATTLE_PASS_PRODUCT.PriceVnd],
 ]);
 
 export function getPricePreset(presetName) {
@@ -302,7 +308,7 @@ export function getCatalogWithVnd(cfg) {
     CardId: c.CardId,
     PriceVnd: safeInt(prices[c.ProductId], c.PriceVndA),
   }));
-  return { diamonds, cards };
+  return { diamonds, cards, passes: [{ ProductId: BATTLE_PASS_PRODUCT.ProductId, Label: BATTLE_PASS_PRODUCT.Label, ChargePoint: BATTLE_PASS_PRODUCT.ChargePoint, GamePoint: 0, GiveGamePoint: 0, FirstRatio: 1, IsMonthCard: false, IsBattlePass: true, CardId: 0, PriceVnd: safeInt(prices[BATTLE_PASS_PRODUCT.ProductId], BATTLE_PASS_PRODUCT.PriceVnd) }] };
 }
 
 export function savePaymentConfig(conn, patch = {}) {
@@ -1132,6 +1138,20 @@ export function resolveProductSpec(cfg, { productId, cardId, chargePoint }) {
   const pidStr = String(productId || "").trim();
   const cid = safeInt(cardId, 0);
 
+  if (pidStr === BATTLE_PASS_PRODUCT.ProductId) {
+    return {
+      ProductId: BATTLE_PASS_PRODUCT.ProductId,
+      Label: BATTLE_PASS_PRODUCT.Label,
+      IsMonthCard: false,
+      IsBattlePass: true,
+      CardId: 0,
+      ChargePoint: BATTLE_PASS_PRODUCT.ChargePoint,
+      BaseDiamond: 0,
+      GiveGamePoint: 0,
+      PriceVnd: safeInt(prices[BATTLE_PASS_PRODUCT.ProductId], BATTLE_PASS_PRODUCT.PriceVnd),
+    };
+  }
+
   if (cid === 1 || cid === 2 || pidStr === "com.inuyasha.monthcard1" || pidStr === "com.inuyasha.monthcard2") {
     const resolvedCid = cid === 2 || pidStr === "com.inuyasha.monthcard2" ? 2 : 1;
     const c = CARD_MODELS_BASE[resolvedCid];
@@ -1182,6 +1202,14 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
 
   const spec = resolveProductSpec(cfg, { productId, cardId, chargePoint });
   const now = nowSec();
+
+  let passSeason = 0;
+  if (spec.IsBattlePass) {
+    const status = battlePassPremiumStatus(conn, pid, now);
+    if (status.season === 0) throw new Error("Chiến Lệnh chưa mở mùa!");
+    if (status.premium) throw new Error("Bạn đã mở Chiến Lệnh Cao Cấp mùa này rồi!");
+    passSeason = status.season;
+  }
   const payCode = generatePayCode(cfg.orderPrefix);
   const orderId = `VQR-${payCode}-${now}`;
   const payosOrderCode = generatePayOSOrderCode(conn);
@@ -1200,11 +1228,11 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
   }
   restoreFirstDoubleUsed(chargeState);
   const usedFirst = new Set(Array.isArray(chargeState.FirstUsedProducts) ? chargeState.FirstUsedProducts.map(String) : []);
-  const isFirstDouble = !spec.IsMonthCard && !usedFirst.has(spec.ProductId);
-  const promoBonus = cfg.bonusPercent > 0 ? Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100) : 0;
+  const isFirstDouble = !spec.IsMonthCard && !spec.IsBattlePass && !usedFirst.has(spec.ProductId);
+  const promoBonus = spec.IsBattlePass || cfg.bonusPercent <= 0 ? 0 : Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100);
   const previewBonus = spec.IsMonthCard
     ? Math.max(0, spec.BuyDiamond - spec.BaseDiamond)
-    : (isFirstDouble ? firstDoubleBonus(conn, spec.ChargePoint, spec.BaseDiamond, mp.getPlayerServerId(conn, pid)) : spec.GiveGamePoint) + promoBonus;
+    : (spec.IsBattlePass ? 0 : (isFirstDouble ? firstDoubleBonus(conn, spec.ChargePoint, spec.BaseDiamond, mp.getPlayerServerId(conn, pid)) : spec.GiveGamePoint) + promoBonus);
   const previewTotalDiamond = spec.BaseDiamond + previewBonus;
 
   const bankBin = cfg.bankBin;
@@ -1260,11 +1288,12 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     PlayerName: String(pRow.player_name || "Chiến Binh"),
     ServerId: safeInt(pRow.server_id, 1),
     ProductId: spec.ProductId,
-    ProductLabel: spec.Label,
+    ProductLabel: spec.IsBattlePass ? `${spec.Label} (mùa ${passSeason})` : spec.Label,
     IsMonthCard: spec.IsMonthCard,
     CardId: spec.CardId,
     ChargePoint: spec.ChargePoint,
     AmountVnd: spec.PriceVnd,
+    ...(spec.IsBattlePass ? { IsBattlePass: true, BattlePassSeason: passSeason } : {}),
     PaidVnd: 0,
     BaseDiamond: spec.BaseDiamond,
     BonusDiamond: previewBonus,
@@ -1444,6 +1473,8 @@ export function getPublicOrderStatus(conn, codeOrId, opts = {}) {
     ProductId: order.ProductId || "",
     ProductLabel: order.ProductLabel || (order.IsMonthCard ? `Thẻ Tháng #${order.CardId || 1}` : `Gói ${order.ChargePoint} CP`),
     IsMonthCard: Boolean(order.IsMonthCard),
+    IsBattlePass: Boolean(order.IsBattlePass),
+    BattlePassFallback: Boolean(order.BattlePassFallback),
     CardId: safeInt(order.CardId, 0),
     ChargePoint: safeInt(order.ChargePoint, 0),
     AmountVnd: safeInt(order.AmountVnd, 0),
@@ -1667,6 +1698,7 @@ function fulfillChargeOrderInSavepoint(
   }
 
   const isMonthCard = Boolean(order.IsMonthCard);
+  const isBattlePass = Boolean(order.IsBattlePass);
   const cardId = safeInt(order.CardId, 0);
   const spec = resolveProductSpec(cfg, {
     productId: order.ProductId,
@@ -1678,8 +1710,15 @@ function fulfillChargeOrderInSavepoint(
   let baseDiamond = 0;
   let bonusDiamond = 0;
   let isFirstDouble = false;
+  let passResult = null;
 
-  if (isMonthCard) {
+  if (isBattlePass) {
+    // Mở Cao Cấp của mùa đang chạy; không mở được (đã mở, hết mùa) thì trả bằng Kim Cương để không mất tiền
+    passResult = activateBattlePassPremium(conn, pid, now);
+    if (!passResult.ok) {
+      baseDiamond = Math.max(1, Math.floor(((receivedVnd > 0 ? receivedVnd : requiredVnd) / BATTLE_PASS_PRODUCT.PriceVnd) * BATTLE_PASS_PRODUCT.FallbackDiamond));
+    }
+  } else if (isMonthCard) {
     const cSpec = CARD_MODELS_BASE[cardId === 2 ? 2 : 1];
     baseDiamond = cSpec.Price * 10;
     bonusDiamond = Math.max(0, cSpec.BuyDiamond - baseDiamond);
@@ -1720,7 +1759,7 @@ function fulfillChargeOrderInSavepoint(
     }
   }
 
-  const totalDiamond = Math.max(10, baseDiamond + bonusDiamond);
+  const totalDiamond = isBattlePass ? (baseDiamond + bonusDiamond) : Math.max(10, baseDiamond + bonusDiamond);
   const vipExpGain = Math.max(10, chargePoint * 10);
 
   // 1. Update players.diamond & players.vip
@@ -1846,7 +1885,7 @@ function fulfillChargeOrderInSavepoint(
     PlayerName: String(pRow.player_name || order.PlayerName || "Chiến Binh"),
     ServerId: sid,
     ProductId: spec.ProductId,
-    ProductLabel: spec.Label,
+    ProductLabel: isBattlePass ? (passResult.ok ? `${spec.Label} (mùa ${passResult.season})` : `${spec.Label} (đổi thành Kim Cương)`) : spec.Label,
     IsMonthCard: isMonthCard,
     CardId: cardId,
     ChargePoint: chargePoint,
@@ -1855,6 +1894,7 @@ function fulfillChargeOrderInSavepoint(
     BaseDiamond: baseDiamond,
     BonusDiamond: bonusDiamond,
     TotalDiamond: totalDiamond,
+    ...(isBattlePass ? { IsBattlePass: true, BattlePassSeason: passResult.ok ? passResult.season : 0, BattlePassFallback: !passResult.ok } : {}),
     IsFirstDouble: isFirstDouble,
     VipBefore: curVip,
     VipAfter: nextVip,

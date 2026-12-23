@@ -36,6 +36,7 @@ import {
   verifyClusterSsoToken,
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
+import { handle_battle_pass_rpc } from "./battle_pass.js"; // RPC Chiến Lệnh
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
@@ -4556,6 +4557,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       if (player_id) applyVitStaRegen(conn, player_id, Math.floor(Date.now() / 1000));
       const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
       const domain_handlers = [
+        handle_battle_pass_rpc, // Ưu tiên xử lý RPC Chiến Lệnh
         handle_guild_pvp_team_rpc,
         handle_v600_features_rpc,
         handle_economy_rpc,
@@ -4647,7 +4649,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         key.startsWith("integralranking.") ||
         key.startsWith("scorenew.") ||
         key.startsWith("timedbuf.") ||
-        key.startsWith("cardinfo.");
+        key.startsWith("cardinfo.") ||
+        key.startsWith("battlepass."); // Cập nhật chấm đỏ Chiến Lệnh
       if (need2400 || need3000 || isActivityRedDotKey) {
         try {
           const rd = computeRedDotInfo(conn, player_id, {
