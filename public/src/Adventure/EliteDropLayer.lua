@@ -16,6 +16,7 @@ title = TR("副本预览"),
 end)
 
 function EliteDropLayer:ctor(battleInfo, eliteData, fightCallback)
+    if ApplyKc2027 then ApplyKc2027() end
     self.mBattleInfo = battleInfo
     self.mCurElite = eliteData
     self.mFightCallback = fightCallback

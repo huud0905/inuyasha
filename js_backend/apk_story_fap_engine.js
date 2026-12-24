@@ -3,6 +3,7 @@ import { _load_items, merge_reward_dict, parse_resource_str } from "./apk_config
 import { loadCfg, normalizeHeroRebornId, parseLuaItemsTable } from "./runtime_env.js";
 import { grant_reward_list } from "./rpc_common.js";
 import * as admin_engine from "./admin_engine.js";
+import { chapterBoxKc, dailyChestKc, kc2027On, setKc } from "./kc_2027.js";
 
 let _PET_MODELS_CACHE = null;
 let _PET_TAL_MODELS_CACHE = null;
@@ -2448,7 +2449,14 @@ function _box_reward(filename, box_id) {
         infMult = 1.0 + Math.min(3.0, (chId - 90) * 0.02);
     }
     const row = _rows(filename)[String(lookupId)] ?? {};
-    const output = _fieldD(row, ["outputResource", "OutputResource"], "");
+    let output = _fieldD(row, ["outputResource", "OutputResource"], "");
+    const kc2027Value = kc2027On() ? chapterBoxKc(filename, lookupId, _rows(filename)) : undefined;
+    const isKc2027Active = typeof kc2027Value === "number";
+
+    if (isKc2027Active && output) {
+        output = setKc(output, kc2027Value);
+    }
+
     let reward = output ? parse_resource_str(output) : {};
     if (!reward || Object.keys(reward).length === 0) {
         reward = {
@@ -2461,12 +2469,12 @@ function _box_reward(filename, box_id) {
         reward = {
             ...reward,
             PlayerAttr: reward.PlayerAttr.map((p) => {
-                // KC không nhân: mỗi chương luôn 500 KC.
-                const isDiamond = Number(p.ResourceTypeSub) === 1111;
-                const multiplier = isDiamond ? 1.0 : infMult;
+                if (isKc2027Active && Number(p.ResourceTypeSub) === 1111) {
+                    return p;
+                }
                 return {
                     ...p,
-                    Num: Math.max(1, Math.trunc((Number(p.Num) || 0) * multiplier)),
+                    Num: Math.max(1, Math.trunc((Number(p.Num) || 0) * infMult)),
                 };
             }),
         };
@@ -2595,9 +2603,14 @@ export function build_daily_tasks_for_level(day, player_lv) {
     const reward_info = [];
     for (const need_credit of chest_thresholds) {
         const chest = reward_rows[String(need_credit)] ?? {};
-        const resource = parse_resource_str(
-            _fieldD(chest, ["resourceList", "ResourceList"], "")
-        );
+        let rawResourceStr = _fieldD(chest, ["resourceList", "ResourceList"], "");
+        if (kc2027On()) {
+            const kcAmount = dailyChestKc(need_credit);
+            if (kcAmount !== undefined) {
+                rawResourceStr = setKc(rawResourceStr, kcAmount);
+            }
+        }
+        const resource = parse_resource_str(rawResourceStr);
         const resource_list = [];
         for (const entries of Object.values(resource)) {
             if (Array.isArray(entries)) {

@@ -64,6 +64,7 @@ end)
     onCloseCallback: 关闭窗体时的回调函数
 -- ]]
 function DailyTasksLayer:ctor(params)
+    if ApplyKc2027 then ApplyKc2027() end
     self.mCurLevel = NetworkResData:getPlayerInfo().Lv
 
     self.onCloseCallback = params and params.onCloseCallback

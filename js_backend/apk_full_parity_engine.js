@@ -1,4 +1,5 @@
 import { _load_items, parse_resource_str, merge_reward_dict } from "./apk_config_engine.js";
+import { ELITE_FIGHT_KC, ELITE_FIRST_KC, kc2027On, setKc } from "./kc_2027.js";
 import { stagePower } from "./bdd_rules.js";
 
 const _CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
@@ -429,7 +430,12 @@ export function nmDropRows(nodeId) {
 export function elNodeRow(id) {
     const nid = _int(id);
     const real = _indexed_rows("ElitebattleNodeModel.json")[String(nid)];
-    if (real && typeof real === "object") return real;
+    if (real && typeof real === "object") {
+        if (kc2027On()) {
+            return Object.assign({}, real, { firstReward: setKc(real.firstReward, ELITE_FIRST_KC) });
+        }
+        return real;
+    }
     if (nid >= 47 && nid <= EL_MAX) {
         const k = nid - 46;
         const scale = 1 + Math.min(50, k * 0.03);
@@ -438,11 +444,10 @@ export function elNodeRow(id) {
         const row46 = _indexed_rows("ElitebattleNodeModel.json")["46"] ?? {};
         const dropGold = Math.floor(_int(row46.dropGold) * scale);
         const dropHeroExp = Math.floor(_int(row46.dropHeroExp) * scale);
-        // KC giữ nguyên 500 mỗi chương, không nhân
-        const r46Parts = String(row46.firstReward ?? "").split("||");
-        const kcParts = r46Parts.filter(p => p.split(",")[0].trim() === "1111");
-        const scaledRest = _scale_resource_str(row46.firstReward ?? "", scale);
-        const firstReward = [...kcParts, scaledRest].filter(Boolean).join("||");
+        let firstReward = _scale_resource_str(row46.firstReward ?? "", scale);
+        if (kc2027On()) {
+            firstReward = `1111,0,${ELITE_FIRST_KC}||` + firstReward;
+        }
         const needBattleNodeModelID = (nid + 19) * 100 + 20;
         const proposeFAP = (120000 * Math.pow(1.03, Math.min(k, 400))).toFixed(0) + "K";
         return Object.assign({}, tplRow, {
@@ -463,7 +468,16 @@ export function elNodeRow(id) {
 export function elDropRows(nodeId) {
     const nid = _int(nodeId);
     if (nid <= 46) {
-        return _weighted_drop_rows("ElitebattleNodeDropRelation.json", nid);
+        const rows = _weighted_drop_rows("ElitebattleNodeDropRelation.json", nid);
+        if (kc2027On()) {
+            return rows.map(r => {
+                if (_int(r.typeID) === 1111) {
+                    return Object.assign({}, r, { num: ELITE_FIGHT_KC, Num: ELITE_FIGHT_KC });
+                }
+                return r;
+            });
+        }
+        return rows;
     }
     if (nid >= 47 && nid <= EL_MAX) {
         const k = nid - 46;

@@ -7906,14 +7906,7 @@ do
             row.dropGold = math.floor((tonumber(row46.dropGold) or 0) * scale)
             row.dropHeroExp = math.floor((tonumber(row46.dropHeroExp) or 0) * scale)
             if row.firstReward then
-              local scaled = scale_res_str(row.firstReward, scale)
-              local raw_entry = string.match(row46.firstReward or "", "1111,[0-9]+,[0-9]+")
-              -- KC giữ nguyên 500 mỗi chương, không nhân
-              if raw_entry then
-                row.firstReward = raw_entry .. "||" .. scaled
-              else
-                row.firstReward = scaled
-              end
+              row.firstReward = scale_res_str(row.firstReward, scale)
             end
             row.needBattleNodeModelID = (nid + 19) * 100 + 20
             row.proposeFAP = string.format("%.0f", 120000 * (1.03 ^ math.min(k, 400))) .. "K"

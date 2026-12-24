@@ -4,6 +4,7 @@
  */
 
 import crypto from "node:crypto";
+import { kc2027On } from "./kc_2027.js";
 import {
   HERO_MODELS,
   EQUIP_MODELS,
@@ -1421,7 +1422,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         1, 2, 3, 4, 5, 6, 7, 9, 12, 16, 20, 25, 30, 40, 50, 60, 75, 90,
         105, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400,
       ];
-      red["8200"] = swDays.some((d) => d <= swLoginDays && (d <= 30 || pVip >= 4) && !swClaimed.has(d)) ? 1 : 0;
+      red["8200"] = swDays.some((d) => d <= swLoginDays && (!kc2027On() || d <= 30 || pVip >= 4) && !swClaimed.has(d)) ? 1 : 0;
 
       // 7. Quà Thành Tích (4900 — SuccessTarget): check real claimable milestones (short-circuits O(1) on first match)
       const stState = getFeatState("success_target");

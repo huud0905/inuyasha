@@ -7,6 +7,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as noel_lamps from "./noel_lamps.js";
 import * as mp from "./multiplayer_store.js";
+import { kc2027On } from "./kc_2027.js";
 import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
 import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -2244,11 +2245,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     state.LoginDays = loginDays;
     const vipRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
     const vip = Math.max(0, Math.min(25, _int(vipRow?.vip ?? vipRow?.[0], 0)));
-    const swLocked = (d) => d > 30 && vip < 4;
+    const swNew = kc2027On();
+    const swLocked = (d) => swNew && d > 30 && vip < 4;
     // 30 ngày đầu ai cũng nhận như nhau; sau đó cần VIP 4 trở lên, mỗi cấp VIP thêm 3,6%, SVIP 15 nhận đủ 100%.
     const swAmount = (d) => {
       const base = _int(swRewards[d], 0);
-      if (d <= 30) return base;
+      if (!swNew || d <= 30) return base;
       const effectiveVip = Math.max(4, vip);
       return Math.floor((base * Math.min(1000, 100 + 36 * effectiveVip)) / 100000) * 100;
     };
@@ -2257,8 +2259,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         Days: d,
         Status: state.ClaimedDays.includes(d) ? 2 : (swLocked(d) ? 0 : (d <= loginDays ? 1 : 0)),
         Diamond: swAmount(d),
-        MaxDiamond: _int(swRewards[d], 0),
-        NeedVip: swLocked(d) ? 4 : 0,
+        ...(swNew ? { MaxDiamond: _int(swRewards[d], 0), NeedVip: swLocked(d) ? 4 : 0 } : {}),
       }));
     if (key.endsWith(".getswdiamondinfo")) {
       return ok({ LoginDays: loginDays, SwDiamondInfo: buildSwList() });

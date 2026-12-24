@@ -29,6 +29,7 @@ local ConsumeType = {
     diamond = 3,
 }
 function EliteLayer:ctor(titleBkg, parentLayer)
+    if ApplyKc2027 then ApplyKc2027() end
 
     self.mEliteNodeList = {}
     self.mTitleBkg = titleBkg

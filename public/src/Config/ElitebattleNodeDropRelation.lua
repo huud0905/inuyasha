@@ -79,7 +79,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 11,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [10] = {
@@ -167,7 +167,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 12,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [21] = {
@@ -231,7 +231,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 13,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [29] = {
@@ -311,7 +311,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 14,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [39] = {
@@ -423,7 +423,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 15,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [53] = {
@@ -551,7 +551,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 16,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [69] = {
@@ -695,7 +695,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 17,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [87] = {
@@ -831,7 +831,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 18,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [104] = {
@@ -983,7 +983,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 19,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [123] = {
@@ -1151,7 +1151,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 20,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [144] = {
@@ -1311,7 +1311,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 21,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [164] = {
@@ -1487,7 +1487,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 22,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [186] = {
@@ -1679,7 +1679,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 23,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [210] = {
@@ -1847,7 +1847,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 24,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [231] = {
@@ -2023,7 +2023,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 25,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [253] = {
@@ -2199,7 +2199,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 26,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [275] = {
@@ -2375,7 +2375,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 27,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [297] = {
@@ -2551,7 +2551,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 28,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [319] = {
@@ -2727,7 +2727,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 29,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [341] = {
@@ -2903,7 +2903,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 30,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [363] = {
@@ -3079,7 +3079,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 31,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [385] = {
@@ -3255,7 +3255,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 32,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [407] = {
@@ -3431,7 +3431,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 33,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [429] = {
@@ -3607,7 +3607,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 34,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [451] = {
@@ -3783,7 +3783,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 35,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [473] = {
@@ -3983,7 +3983,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 36,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [498] = {
@@ -4183,7 +4183,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 37,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [523] = {
@@ -4383,7 +4383,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 38,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [548] = {
@@ -4583,7 +4583,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 39,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [573] = {
@@ -4783,7 +4783,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 40,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [598] = {
@@ -4983,7 +4983,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 41,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [623] = {
@@ -5183,7 +5183,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 42,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [648] = {
@@ -5383,7 +5383,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 43,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [673] = {
@@ -5583,7 +5583,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 44,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [698] = {
@@ -5783,7 +5783,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 45,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         },
         [723] = {
@@ -5983,7 +5983,7 @@ ElitebattleNodeDropRelation = {
             nodeModelID = 46,
             typeID = 1111,
             modelID = 0,
-            num = 300,
+            num = 200,
             dropOdds = 10000
         }
     }

@@ -26,6 +26,7 @@ import {
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_v600_features from "./rpc_v600_features.js";
 import { trustClaimedWin } from "./pve_win_check.js";
+import { kc2027On } from "./kc_2027.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -651,11 +652,11 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     } else if (node.Flag >= 2 && index + 1 === nodes.length && nodeId < apk_full_parity_engine.EL_MAX) {
         nodes.push({ NodeModelId: nodeId + 1, Flag: 1, CanDraw: "False" });
     }
-    // Mỗi ngày chỉ 3 trận đầu rơi KC (3 x 300 = 900): chặn mua Lệnh Tinh Anh bằng vàng để cày KC
+    // Mỗi ngày chỉ 6 trận đầu rơi KC, từ 1/1/2027 còn 3 trận (3 x 300 = 900): chặn mua Lệnh Tinh Anh bằng vàng để cày KC
     const vnDay = Math.floor(vnNow / 86400);
     if (info.KcDay !== vnDay) { info.KcDay = vnDay; info.KcFights = 0; }
     const eliteCfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
-    const maxEliteFree = _round32g_int(eliteCfg.maxFightNum, 3);
+    const maxEliteFree = kc2027On() ? _round32g_int(eliteCfg.maxFightNum, 3) : 2 * _round32g_int(eliteCfg.maxFightNum, 3);
     let rawEliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
     let eliteRewards = rawEliteRewards;
     const isUnlimited = temp_unlimited_config.is_unlimited();

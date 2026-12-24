@@ -15,6 +15,7 @@ local BattleStarBoxLayer = class("BattleStarBoxLayer", function()
 end)
 
 function BattleStarBoxLayer:ctor(aBoxData, cbDrawBox, isRoadBox, roadBoxResource, isNightmare)
+    if ApplyKc2027 then ApplyKc2027() end
     self.mBoxRewardList = {}
     self.mParentLayer = self.mBgSprite
     self.mDrawBoxCallback = cbDrawBox

@@ -94,6 +94,7 @@ local BattleLayer = class("BattleLayer", function()
 end)
 
 function BattleLayer:ctor(titleBkg, parentLayer, battleInfo, chapter, nodeModelId,isNightmare)
+    if ApplyKc2027 then ApplyKc2027() end
     --如果有章节信息，需要显示正确的图片信息
     if isNightmare then
         BattleDataCache = require("Adventure.NightmareDataCache")

@@ -13,7 +13,7 @@ DailytaskRewardModel = {
     items = {
         [30] = {
             needCredit = 30,
-            resourceList = "1111,0,50||1605,16050011,5",
+            resourceList = "1111,0,75||1605,16050011,5",
             playerEXPFactor = 10,
             needLV = 1,
             outputGuildFund = 50,
@@ -22,7 +22,7 @@ DailytaskRewardModel = {
         },
         [80] = {
             needCredit = 80,
-            resourceList = "1111,0,100||1117,0,5000||1605,16050011,5",
+            resourceList = "1111,0,150||1117,0,5000||1605,16050011,5",
             playerEXPFactor = 25,
             needLV = 1,
             outputGuildFund = 70,
@@ -31,7 +31,7 @@ DailytaskRewardModel = {
         },
         [130] = {
             needCredit = 130,
-            resourceList = "1111,0,200||1605,16050016,1||1604,16040003,1||1117,0,5000",
+            resourceList = "1111,0,300||1605,16050016,1||1604,16040003,1||1117,0,5000",
             playerEXPFactor = 45,
             needLV = 1,
             outputGuildFund = 100,
@@ -40,7 +40,7 @@ DailytaskRewardModel = {
         },
         [170] = {
             needCredit = 170,
-            resourceList = "1111,0,400||1605,16050011,5",
+            resourceList = "1111,0,600||1605,16050011,5",
             playerEXPFactor = 55,
             needLV = 1,
             outputGuildFund = 130,
@@ -49,7 +49,7 @@ DailytaskRewardModel = {
         },
         [220] = {
             needCredit = 220,
-            resourceList = "1111,0,750||1605,16050013,1",
+            resourceList = "1111,0,1200||1605,16050013,1",
             playerEXPFactor = 75,
             needLV = 1,
             outputGuildFund = 150,

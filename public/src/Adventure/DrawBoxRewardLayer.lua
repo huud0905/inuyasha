@@ -29,6 +29,7 @@ local DrawBoxRewardLayer = class("DrawBoxRewardLayer", function()
 end)
 
 function DrawBoxRewardLayer:ctor(params)
+    if ApplyKc2027 then ApplyKc2027() end
     self.mChpaterId = params.ChapterId
     self.mBoxInfoList = params.boxList
     self.mCallback = params.callback

@@ -5157,3 +5157,162 @@ function showAttrChangeEffect(effectStrList)
         delayTime = delayTime + 0.5
     end
 end
+
+-- Từ 0h ngày 1/1/2027 (giờ máy chủ) các màn quà hiện mức KC mới. Gọi mỗi lần mở màn nên không cần khởi động lại.
+function ApplyKc2027()
+  local ok, on = pcall(function()
+    local FROM = tonumber(_G.KC_2027_FROM) or 1798736400
+    local now = FROM
+    local okTime, timeVal = pcall(function()
+      return NetworkResData and type(NetworkResData.getCurrentTime) == "function" and NetworkResData:getCurrentTime()
+    end)
+    if okTime and type(timeVal) == "number" then
+      now = timeVal
+    else
+      now = os.time()
+    end
+    if now < FROM then
+      return false
+    end
+
+    local function setKc(s, n)
+      if type(s) == "string" then
+        return (string.gsub(s, "1111,0,%d+", "1111,0," .. n))
+      end
+      return s
+    end
+
+    -- Xử lý DailytaskRewardModel.items (daily chest theo needCredit)
+    do
+      local m = _G.DailytaskRewardModel
+      if m and type(m.items) == "table" and not m.__kc2027 then
+        m.__kc2027 = true
+        local amounts = { [30]=50, [80]=100, [130]=200, [170]=400, [220]=750 }
+        for _, row in pairs(m.items) do
+          local credit = rawget(row, "needCredit") or rawget(row, "NeedCredit")
+          if credit and amounts[credit] and rawget(row, "resourceList") then
+            row.resourceList = setKc(row.resourceList, amounts[credit])
+          end
+        end
+      end
+    end
+
+    -- Hàm trợ giúp xử lý box (star/road)
+    local function processBoxTable(tbl, boxType)
+      if type(tbl) ~= "table" or type(tbl.items) ~= "table" or tbl.__kc2027 then return end
+
+      local starCfg = { [1]={300}, [2]={100,200}, [3]={50,100,200} }
+      local roadCfg = { [1]={200}, [2]={100,100}, [3]={50,50,50} }
+      local cfg = (boxType == "star") and starCfg or roadCfg
+
+      local function correctRow(row, key)
+        if not row then return end
+        local ch
+        if key >= 911 then
+          ch = 81 + ((math.floor(key / 10) - 91) % 10)
+        else
+          ch = math.floor(key / 10)
+        end
+        local slot = key % 10
+        local itemsTbl = tbl.items
+        local n = 0
+        for i = 1, 3 do
+          if rawget(itemsTbl, ch * 10 + i) ~= nil then
+            n = n + 1
+          end
+        end
+        local amounts = cfg[n]
+        if amounts and amounts[slot] and rawget(row, "outputResource") then
+          row.outputResource = setKc(row.outputResource, amounts[slot])
+        end
+      end
+
+      if tbl.items then
+        tbl.__kc2027 = true
+        for k, row in pairs(tbl.items) do
+          if type(k) == "number" then
+            correctRow(row, k)
+          end
+        end
+      end
+
+      local mt = getmetatable(tbl.items)
+      if mt and type(mt.__index) == "function" then
+        local old_index = mt.__index
+        mt.__index = function(t, k)
+          local row = old_index(t, k)
+          if row and type(k) == "number" then
+            correctRow(row, k)
+          end
+          return row
+        end
+      end
+    end
+
+    processBoxTable(_G.BattleChapterBoxRelation, "star")
+    processBoxTable(_G.BattleRoadBoxRelation, "road")
+
+    -- Xử lý ElitebattleNodeModel.items (firstReward)
+    do
+      local m = _G.ElitebattleNodeModel
+      if m and m.items and not m.__kc2027 then
+        m.__kc2027 = true
+        for _, row in pairs(m.items) do
+          if rawget(row, "firstReward") then
+            local fr = row.firstReward
+            if type(fr) == "string" then
+              if fr == "" then
+                row.firstReward = "1111,0,500||"
+              elseif not fr:find("1111,0,") then
+                row.firstReward = "1111,0,500||" .. fr
+              else
+                row.firstReward = setKc(fr, 500)
+              end
+            end
+          end
+        end
+        local mt = getmetatable(m.items)
+        if mt and type(mt.__index) == "function" then
+          local old_index = mt.__index
+          mt.__index = function(t, k)
+            local row = old_index(t, k)
+            if row and rawget(row, "firstReward") then
+              local fr = row.firstReward
+              if type(fr) == "string" then
+                if fr == "" then
+                  row.firstReward = "1111,0,500||"
+                elseif not fr:find("1111,0,") then
+                  row.firstReward = "1111,0,500||" .. fr
+                else
+                  row.firstReward = setKc(fr, 500)
+                end
+              end
+            end
+            return row
+          end
+        end
+      end
+    end
+
+    -- Xử lý ElitebattleNodeDropRelation.items (drop 300 KC)
+    do
+      local m = _G.ElitebattleNodeDropRelation
+      if m and type(m.items) == "table" and not m.__kc2027 then
+        m.__kc2027 = true
+        for _, row in pairs(m.items) do
+          local typeID = rawget(row, "typeID") or rawget(row, "TypeID")
+          if typeID == 1111 or typeID == "1111" then
+            if rawget(row, "num") then
+              row.num = 300
+            elseif rawget(row, "Num") then
+              row.Num = 300
+            end
+          end
+        end
+      end
+    end
+
+    return true
+  end)
+  return ok and on == true
+end
