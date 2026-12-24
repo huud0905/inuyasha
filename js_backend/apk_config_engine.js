@@ -1,5 +1,6 @@
 import { loadCfg, loadItems, nowTs, uuid4 } from "./runtime_env.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import { equipLvCostSum } from "./equip_lv_cost.js";
 import * as admin_engine from "./admin_engine.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
@@ -1712,17 +1713,8 @@ export function _equip_refund(emid, lv, step) {
       if (firstColor !== targetColor) {
         continue;
       }
-      const maxLvKey = Object.keys(item).reduce((m, k) => {
-        const n = parseInt(k, 10);
-        return Number.isFinite(n) && n > m ? n : m;
-      }, 0);
-      const maxRowFallback = item[String(maxLvKey)] || {};
-      const safeLv = Math.min(Math.max(0, lv), 10000);
-      let total = 0;
-      for (let level = 0; level < safeLv; level++) {
-        const levelRow = item[String(level)] || maxRowFallback;
-        total += parseInt(levelRow.lvUpUseNum || 0, 10);
-      }
+      const safeLv = Math.max(0, lv);
+      const total = equipLvCostSum(item, 0, safeLv);
       if (total > 0) {
         merge_reward_dict(reward, parse_resource_str(`1112,0,${total}`));
       }

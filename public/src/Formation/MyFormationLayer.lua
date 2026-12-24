@@ -1662,6 +1662,7 @@ function MyFormationLayer:oneKeyEquipLvUpRequest()
 
     require("Config.EquipModel")
     require("Config.EquipLvUpuseRelation")
+    local Equipment = require("Equipment.EquipmentCommon")
 
     -- 构造参数列表
     local playerInfo = NetworkResData:getPlayerInfo()
@@ -1677,8 +1678,7 @@ function MyFormationLayer:oneKeyEquipLvUpRequest()
                 -- 判断金币是否够升一级 (nil-safe when Lv > 240 in unlimited level mode)
                 local equipModel = EquipModel.items[tempEquip.EquipModelId]
                 local lvUpUseItem = equipModel and EquipLvUpuseRelation.items[equipModel.colorLV]
-                local costRow = lvUpUseItem and lvUpUseItem[tempEquip.Lv]
-                local cost = (costRow and costRow.lvUpUseNum) or 0
+                local cost = Equipment.getLvCost(lvUpUseItem, tempEquip.Lv or 0)
                 if NetworkResData:getPlayerAttr(ResourcetypeSub.eGold) >= cost then
                     enoughGold = true
                 end

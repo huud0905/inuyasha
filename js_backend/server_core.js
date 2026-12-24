@@ -3,6 +3,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import { equipLvUpTo } from "./equip_lv_cost.js";
 import * as admin_engine from "./admin_engine.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
@@ -2727,22 +2728,6 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         return elv_tables[idx] && typeof elv_tables[idx] === "object" ? elv_tables[idx] : {};
       }
 
-      function _equip_lv_max_key(color_lv) {
-        const tbl = _equip_lv_table(color_lv);
-        let maxK = 0;
-        for (const k of Object.keys(tbl)) {
-          const n = Number(k);
-          if (Number.isFinite(n) && n > maxK) maxK = n;
-        }
-        return maxK;
-      }
-
-      function _equip_lv_cost(color_lv, cur_lv) {
-        const tbl = _equip_lv_table(color_lv);
-        const row = tbl[String(cur_lv)] || {};
-        return Math.max(0, Number(row.lvUpUseNum || 0));
-      }
-
       if (key === "equip.onekeyequiplvup") {
         const eq_ids = data && Array.isArray(data[0]) ? [...new Set(data[0].map(String))] : [];
         const equips_info = [];
@@ -2757,25 +2742,13 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           if (!er) continue;
           const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
           const color_lv = Number(em.colorLV || 1);
-          const max_tbl_lv = _equip_lv_max_key(color_lv);
+          const tbl = _equip_lv_table(color_lv);
           const old_lv = Number(er.lv);
-          let cur_lv = old_lv;
-          let spent = 0;
 
           const unlimitedEquipLv = temp_unlimited_config.is_unlimited();
-          while (cur_lv < cap_lv) {
-            if (!unlimitedEquipLv && cur_lv >= max_tbl_lv) break;
-            if (cur_lv > max_tbl_lv) {
-              cur_lv = cap_lv;
-              break;
-            }
-            const step_cost = _equip_lv_cost(color_lv, cur_lv);
-            if (!unlimitedEquipLv) {
-              if (gold < step_cost) break;
-              gold -= step_cost;
-            }
-            spent += step_cost;
-            cur_lv += 1;
+          const { lv: cur_lv, spent } = equipLvUpTo(tbl, old_lv, cap_lv, unlimitedEquipLv ? Infinity : gold);
+          if (!unlimitedEquipLv) {
+            gold -= spent;
           }
 
           let finalNum = normStackNum(er.stack_num, 1);
@@ -2834,26 +2807,14 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         if (er) {
           const em = EQUIP_MODELS[Number(er.equip_model_id)] || {};
           const color_lv = Number(em.colorLV || 1);
-          const max_tbl_lv = _equip_lv_max_key(color_lv);
+          const tbl = _equip_lv_table(color_lv);
           const old_lv = Number(er.lv);
-          let cur_lv = old_lv;
-          let spent = 0;
           const target_lv = Math.min(cap_lv, old_lv + count);
 
           const unlimitedEquipLvSingle = temp_unlimited_config.is_unlimited();
-          while (cur_lv < target_lv) {
-            if (!unlimitedEquipLvSingle && cur_lv >= max_tbl_lv) break;
-            if (cur_lv > max_tbl_lv) {
-              cur_lv = target_lv;
-              break;
-            }
-            const step_cost = _equip_lv_cost(color_lv, cur_lv);
-            if (!unlimitedEquipLvSingle) {
-              if (gold < step_cost) break;
-              gold -= step_cost;
-            }
-            spent += step_cost;
-            cur_lv += 1;
+          const { lv: cur_lv, spent } = equipLvUpTo(tbl, old_lv, target_lv, unlimitedEquipLvSingle ? Infinity : gold);
+          if (!unlimitedEquipLvSingle) {
+            gold -= spent;
           }
 
           const delta = cur_lv - old_lv;

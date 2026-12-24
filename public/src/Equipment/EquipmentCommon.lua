@@ -612,6 +612,30 @@ function Equipment.formatEnhanceAttrs(object)
 end
 
 
+function Equipment.getLvCost(dataset, lv)
+    if not dataset then return 0 end
+    local M = nil
+    for k, _ in pairs(dataset) do
+        local n = tonumber(k)
+        if n and (not M or n > M) then
+            M = n
+        end
+    end
+    if not M then return 0 end
+
+    if lv <= M then
+        local row = dataset[lv] or dataset[tostring(lv)]
+        return (row and row.lvUpUseNum) or 0
+    else
+        local rowM = dataset[M] or dataset[tostring(M)]
+        local rowPrev = dataset[M - 1] or dataset[tostring(M - 1)]
+        local costM = (rowM and rowM.lvUpUseNum) or 0
+        local costPrev = (rowPrev and rowPrev.lvUpUseNum) or 0
+        local step = math.max(0, costM - costPrev)
+        return costM + (lv - M) * step
+    end
+end
+
 function Equipment.getEnhanceCost(object, enhance)
     local totalMaxLV = math.max(200, (object and object.maxLV) or 200)
     local level = (object and object.Lv) or 0
@@ -627,12 +651,9 @@ function Equipment.getEnhanceCost(object, enhance)
 
         if not enhance then enhance = 1 end
         local steps = math.min(math.max(1, enhance), totalMaxLV - level)
-        local fallbackRow = dataset[200] or dataset[199] or dataset[120]
 
         for i = 0, steps - 1 do
-            local row = dataset[level + i] or fallbackRow
-            if not row then break end
-            cost = cost + (row.lvUpUseNum or 0)
+            cost = cost + Equipment.getLvCost(dataset, level + i)
         end
 
         return cost
