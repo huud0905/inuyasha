@@ -667,6 +667,11 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
         let entry = null;
         let spendAv = {};
 
+        // Chỉ cho phát bằng quỹ lì xì: phát bằng Kim Cương bị lợi dụng để chuyển KC giữa các tài khoản.
+        if (!is3ArgForm) {
+            return err("Không thể phát lì xì bằng Kim Cương");
+        }
+
         if (is3ArgForm) {
             const channel = _int_arg(args, 0, 0);
             if (channel !== 1 && channel !== 2) {
@@ -700,29 +705,6 @@ function _handle_redbag(conn, player_id, method, args, ctx) {
                 Fund: 1,
                 Channel: channel,
                 GuildId: guildId,
-            };
-        } else {
-            const amount = Math.max(10, Math.min(100000, _int_arg(args, 0, 100)));
-            const count = Math.max(1, Math.min(50, _int_arg(args, 1, 5)));
-            const msg = _str_arg(args, 2, "Chúc mừng!").slice(0, 80);
-            if (amount < count) {
-                return err("Tổng Kim Cương lì xì phải lớn hơn hoặc bằng số lượng gói");
-            }
-            if (!temp_unlimited_config.is_unlimited()) {
-                const [okSpend, av] = spend_currency(conn, player_id, "diamond", amount);
-                if (!okSpend) return err(`Không đủ ${amount} Kim Cương để phát lì xì`);
-                spendAv = av;
-            }
-            entry = {
-                Id: nextNumericEntityId("88"),
-                SenderId: String(player_id),
-                SenderName: player.Name,
-                TotalDiamond: amount,
-                RemainDiamond: amount,
-                RemainCount: count,
-                ClaimedBy: [],
-                Msg: msg,
-                CreateTime: nowTs(),
             };
         }
 

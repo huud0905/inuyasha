@@ -105,13 +105,28 @@ function ShiWanDiamond:createUI( retVal )
             layout:addChild(labelInfo)
         end
         
+        local needVipNum = tonumber(data.NeedVip) or 0
         local tempLabel = ui.newLabel({
         	text = string.format(TR("登录%d天"),data.Days),
         	size = 24,
         	color = ColorList.ccBlack,
         })
         tempLabel:setAnchorPoint(cc.p(0,0.5))
-        tempLabel:setPosition(cc.p(45,59))
+        -- Sau ngày 30 số KC tính theo VIP.
+        if data.Days > 30 and data.MaxDiamond then
+            tempLabel:setPosition(cc.p(45, 72))
+            local maxDiamondStr = string.formatNumberThousands and string.formatNumberThousands(data.MaxDiamond) or tostring(data.MaxDiamond)
+            local vipDiamondLabel = ui.newLabel({
+                text = needVipNum > 0 and string.format("Cần VIP %d trở lên", needVipNum) or ("Theo VIP, tối đa " .. maxDiamondStr),
+                size = 18,
+                color = ColorList.ccBlack,
+            })
+            vipDiamondLabel:setAnchorPoint(cc.p(0, 0.5))
+            vipDiamondLabel:setPosition(cc.p(45, 42))
+            layout:addChild(vipDiamondLabel)
+        else
+            tempLabel:setPosition(cc.p(45, 59))
+        end
         layout:addChild(tempLabel)
 
         if ShiwanyuanbaoRelation.items[data.Days].getVipExp > 0 then
@@ -130,7 +145,7 @@ function ShiWanDiamond:createUI( retVal )
         local diamondCard = createCardNode({
         	resourceTypeSub =  ResourcetypeSub.eDiamond,
             modelId         = 0,
-            num             = ShiwanyuanbaoRelation.items[data.Days].getDimonds, 
+            num             = data.Diamond or ShiwanyuanbaoRelation.items[data.Days].getDimonds, 
             cardShowAttrs   = {CardShowAttr.eBorder,CardShowAttr.eNum},
             isTouch         = true, --是否可点击
         })
@@ -157,7 +172,12 @@ function ShiWanDiamond:createUI( retVal )
                 if data.Status == 2 then
                     ui.showFlashView({text = TR("你已经领取了奖励哦")})
                 elseif data.Status == 0 then
-                    ui.showFlashView({text = TR("你还不能领取奖励哦")})
+                    local needVipNum = tonumber(data.NeedVip) or 0
+                    if needVipNum > 0 then
+                        ui.showFlashView({text = string.format("Cần VIP %d trở lên để nhận mốc này", needVipNum)})
+                    else
+                        ui.showFlashView({text = TR("你还不能领取奖励哦")})
+                    end
                 else
                     self:requestGetReward(data.Days,function ( ... )
                         data.Status = 2

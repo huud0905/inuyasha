@@ -25,6 +25,7 @@ import {
 } from "./rpc_common.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_v600_features from "./rpc_v600_features.js";
+import { trustClaimedWin } from "./pve_win_check.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -484,12 +485,40 @@ function _build_win_target_cs_hp(conn, player_id) {
     return list;
 }
 
-export function _round32g_elite(conn, player_id, method, data, ctx) {
-    function _clientWin(v) {
-        const value = v !== null && typeof v === "object" ? v.value : v;
-        return value !== false && value !== 0 && value !== "false" && value !== "0";
-    }
+function _eliteClientWin(v) {
+    const value = v !== null && typeof v === "object" ? v.value : v;
+    return value !== false && value !== 0 && value !== "false" && value !== "0";
+}
 
+const _eliteJudgeTags = new Map(); // người chơi -> ải đang chờ chấm
+
+function eliteFightInfo(conn, player_id, ctx, nodeId) {
+    return _round32g_fight_info(conn, player_id, ctx, { mode: "elite", stage_id: nodeId });
+}
+
+function startEliteJudge(player_id, nodeId, fight) {
+    globalThis.__INU_PVP_JUDGE__?.start(String(player_id), "elite", fight, null);
+    _eliteJudgeTags.set(String(player_id), nodeId);
+}
+
+// Dựng lại lượt chấm khi máy chủ khởi động lại giữa trận
+export function ensureEliteJudgeForClaim(conn, player_id, data, ctx) {
+    try {
+        const pid = String(player_id || "").trim();
+        if (!pid || _eliteJudgeTags.has(pid) || temp_unlimited_config.is_unlimited()) return false;
+        if (!_eliteClientWin(_round32g_arg(data, 1, true))) return false;
+        const nodeId = _round32g_int(_round32g_arg(data, 0, 11));
+        const state = load_feature_state(conn, pid, "elite_battle", emptyObject);
+        const row = state.NodeList?.find((n) => n.NodeModelId === nodeId);
+        if (Number(row?.Flag) !== 1) return false;
+        startEliteJudge(pid, nodeId, eliteFightInfo(conn, pid, ctx, nodeId));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function _round32g_elite(conn, player_id, method, data, ctx) {
     const feature = "elite_battle";
     const state = _round32g_state(conn, player_id, feature, () => ({
         BattleInfo: { FightCount: 5, BuyCount: 0, ConsumeBuyCount: 0, RefreshCount: 1, CanFightTime: 0 },
@@ -547,7 +576,12 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
 
     const nodeId = _round32g_int(_round32g_arg(data, 0, 11));
     if (method === "getfightinfo") {
-        return ok({ FightInfo: _round32g_fight_info(conn, player_id, ctx, { mode: "elite", stage_id: nodeId }) });
+        const fight = eliteFightInfo(conn, player_id, ctx, nodeId);
+        const row = state.NodeList.find((n) => n.NodeModelId === nodeId);
+        if (!temp_unlimited_config.is_unlimited() && Number(row?.Flag) === 1) {
+            startEliteJudge(player_id, nodeId, fight);
+        }
+        return ok({ FightInfo: fight });
     }
     if (method === "buyfightcount") {
         let avatar = {};
@@ -586,6 +620,16 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     }
 
     if (info.FightCount < 1 || node.Flag === 0) return err("Đã hết lượt Ải Tinh Anh hoặc ải chưa mở");
+    const win = _eliteClientWin(_round32g_arg(data, 1, true));
+    // Lần đầu qua ải phải được máy chủ chấm lại, thua thì không mất lượt.
+    if (win && node.Flag === 1 && !temp_unlimited_config.is_unlimited()) {
+        const pid = String(player_id);
+        const tag = _eliteJudgeTags.get(pid);
+        _eliteJudgeTags.delete(pid);
+        if (!trustClaimedWin({ playerId: pid, mode: "elite", tagMatches: tag === nodeId, buildFight: () => eliteFightInfo(conn, player_id, ctx, nodeId), source: "EliteBattle.Fight", message: "Trận thắng Ải Tinh Anh bị máy chủ từ chối", detail: { ai: nodeId - 10 } })) {
+            return ok({ IsSuccess: "False", ServerVerified: "Lose", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 });
+        }
+    }
     let avatar = {};
     if (!temp_unlimited_config.is_unlimited()) {
         const cfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
@@ -594,7 +638,6 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
         if (!okVit) return err("Không đủ Thể Lực");
         avatar = vitAv || {};
     }
-    const win = _clientWin(_round32g_arg(data, 1, true));
     info.FightCount -= 1;
     if (!win) {
         save_feature_state(conn, player_id, feature, state);
@@ -608,11 +651,11 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     } else if (node.Flag >= 2 && index + 1 === nodes.length && nodeId < apk_full_parity_engine.EL_MAX) {
         nodes.push({ NodeModelId: nodeId + 1, Flag: 1, CanDraw: "False" });
     }
-    // Tối đa 2 x lượt miễn phí/ngày được rơi KC: chặn mua Lệnh Tinh Anh bằng vàng để cày KC
+    // Mỗi ngày chỉ 3 trận đầu rơi KC (3 x 300 = 900): chặn mua Lệnh Tinh Anh bằng vàng để cày KC
     const vnDay = Math.floor(vnNow / 86400);
     if (info.KcDay !== vnDay) { info.KcDay = vnDay; info.KcFights = 0; }
     const eliteCfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
-    const maxEliteFree = 2 * _round32g_int(eliteCfg.maxFightNum, 3);
+    const maxEliteFree = _round32g_int(eliteCfg.maxFightNum, 3);
     let rawEliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
     let eliteRewards = rawEliteRewards;
     const isUnlimited = temp_unlimited_config.is_unlimited();

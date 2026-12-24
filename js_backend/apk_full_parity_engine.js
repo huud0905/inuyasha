@@ -438,7 +438,11 @@ export function elNodeRow(id) {
         const row46 = _indexed_rows("ElitebattleNodeModel.json")["46"] ?? {};
         const dropGold = Math.floor(_int(row46.dropGold) * scale);
         const dropHeroExp = Math.floor(_int(row46.dropHeroExp) * scale);
-        const firstReward = _scale_resource_str(row46.firstReward ?? "", scale);
+        // KC giữ nguyên 500 mỗi chương, không nhân
+        const r46Parts = String(row46.firstReward ?? "").split("||");
+        const kcParts = r46Parts.filter(p => p.split(",")[0].trim() === "1111");
+        const scaledRest = _scale_resource_str(row46.firstReward ?? "", scale);
+        const firstReward = [...kcParts, scaledRest].filter(Boolean).join("||");
         const needBattleNodeModelID = (nid + 19) * 100 + 20;
         const proposeFAP = (120000 * Math.pow(1.03, Math.min(k, 400))).toFixed(0) + "K";
         return Object.assign({}, tplRow, {

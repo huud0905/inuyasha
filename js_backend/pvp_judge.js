@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite"]);
 // Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
 // Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
 const ENGINE_KINDS = ["web", "std", "native"];
@@ -583,6 +583,9 @@ export async function beforeRpc(rpcKey, playerId, args) {
         return;
       case "bddinfo.fight":
         await judgePveClaim(pid, "bdd", a[2], a[3]);
+        return;
+      case "elitebattle.fight":
+        await judgePveClaim(pid, "elite", a[1], a[2]);
         return;
       default:
         return;

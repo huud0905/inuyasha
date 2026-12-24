@@ -2242,10 +2242,23 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (!Array.isArray(state.ClaimedDays)) state.ClaimedDays = [];
     const loginDays = Math.max(1, _int(state.LoginDays, 0), _int(tracker?.TotalDays, 1));
     state.LoginDays = loginDays;
+    const vipRow = conn.execute("SELECT vip FROM players WHERE player_id = ?", [player_id]).fetchone();
+    const vip = Math.max(0, Math.min(25, _int(vipRow?.vip ?? vipRow?.[0], 0)));
+    const swLocked = (d) => d > 30 && vip < 4;
+    // 30 ngày đầu ai cũng nhận như nhau; sau đó cần VIP 4 trở lên, mỗi cấp VIP thêm 3,6%, SVIP 15 nhận đủ 100%.
+    const swAmount = (d) => {
+      const base = _int(swRewards[d], 0);
+      if (d <= 30) return base;
+      const effectiveVip = Math.max(4, vip);
+      return Math.floor((base * Math.min(1000, 100 + 36 * effectiveVip)) / 100000) * 100;
+    };
     const buildSwList = () =>
       swDays.map((d) => ({
         Days: d,
-        Status: state.ClaimedDays.includes(d) ? 2 : (d <= loginDays ? 1 : 0),
+        Status: state.ClaimedDays.includes(d) ? 2 : (swLocked(d) ? 0 : (d <= loginDays ? 1 : 0)),
+        Diamond: swAmount(d),
+        MaxDiamond: _int(swRewards[d], 0),
+        NeedVip: swLocked(d) ? 4 : 0,
       }));
     if (key.endsWith(".getswdiamondinfo")) {
       return ok({ LoginDays: loginDays, SwDiamondInfo: buildSwList() });
@@ -2257,8 +2270,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (reqDays > loginDays && !temp_unlimited_config.is_unlimited()) {
       return err(`Cần đăng nhập tích lũy ${reqDays} ngày để nhận`);
     }
+    if (swLocked(reqDays) && !temp_unlimited_config.is_unlimited()) {
+      return err("Cần VIP 4 trở lên để nhận mốc này");
+    }
     state.ClaimedDays.push(reqDays);
-    const diamondAmt = swRewards[reqDays];
+    const diamondAmt = swAmount(reqDays);
     const resources = [_reward_entry(1111, diamondAmt)];
     return _claim_res(feature, state, resources, {
       LoginDays: loginDays,

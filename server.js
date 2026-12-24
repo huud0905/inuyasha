@@ -77,6 +77,7 @@ import * as qaAccounts from "./js_backend/qa_accounts.js";
 import * as xxbzShadow from "./js_backend/xxbz_shadow.js";
 import * as pvpJudge from "./js_backend/pvp_judge.js";
 import { ensureBddJudgeForClaim } from "./js_backend/rpc_pve_dungeons_part1.js";
+import { ensureEliteJudgeForClaim } from "./js_backend/rpc_economy_shops.js";
 import { pipeline } from "node:stream/promises";
 
 function getTrustedClientIp(req) {
@@ -186,7 +187,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r815";
+const APP_VERSION = "r816";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -7603,6 +7604,13 @@ async function main() {
               } catch {} finally {
                 jConn.close();
               }
+            } else if (peekRpcKey === "elitebattle.fight") {
+              const jConn = db.getConnection();
+              try {
+                ensureEliteJudgeForClaim(jConn, peekPlayerId, prePeekArgs, { HERO_MODELS });
+              } catch {} finally {
+                jConn.close();
+              }
             }
             await pvpJudge.beforeRpc(peekRpcKey, peekPlayerId, prePeekArgs);
           }
@@ -9127,6 +9135,13 @@ async function main() {
               const jConn = db.getConnection();
               try {
                 ensureBddJudgeForClaim(jConn, wsPeekPid, params, { HERO_MODELS });
+              } catch {} finally {
+                jConn.close();
+              }
+            } else if (`${modLower}.${methLower}` === "elitebattle.fight" && wsPeekPid) {
+              const jConn = db.getConnection();
+              try {
+                ensureEliteJudgeForClaim(jConn, wsPeekPid, params, { HERO_MODELS });
               } catch {} finally {
                 jConn.close();
               }

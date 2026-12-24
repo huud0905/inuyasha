@@ -2460,10 +2460,15 @@ function _box_reward(filename, box_id) {
     } else if (infMult > 1.0 && Array.isArray(reward.PlayerAttr)) {
         reward = {
             ...reward,
-            PlayerAttr: reward.PlayerAttr.map((p) => ({
-                ...p,
-                Num: Math.max(1, Math.trunc((Number(p.Num) || 0) * infMult)),
-            })),
+            PlayerAttr: reward.PlayerAttr.map((p) => {
+                // KC không nhân: mỗi chương luôn 500 KC.
+                const isDiamond = Number(p.ResourceTypeSub) === 1111;
+                const multiplier = isDiamond ? 1.0 : infMult;
+                return {
+                    ...p,
+                    Num: Math.max(1, Math.trunc((Number(p.Num) || 0) * multiplier)),
+                };
+            }),
         };
     }
     return reward;
