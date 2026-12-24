@@ -1383,12 +1383,12 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         if (!temp_unlimited_config.is_unlimited()) {
             const pRow = conn.execute("SELECT vit FROM players WHERE player_id = ?", [player_id]).fetchone();
             const curVit = _round32g_int(pRow?.vit, 0);
-            if (curVit < 5) return err("Không đủ Thể Lực!");
-            fightCount = Math.min(fightCount, Math.floor(curVit / 5));
+            if (curVit < NIGHTMARE_VIT_COST) return err("Không đủ Thể Lực!");
+            fightCount = Math.min(fightCount, Math.floor(curVit / NIGHTMARE_VIT_COST));
             const [okCharge, cAv, chargeMsg] = charge_sweep(conn, player_id, fightCount, 2, consumeType, ctx);
             if (!okCharge) return err(chargeMsg);
             chargeAvatar = cAv || {};
-            const [okVit, vAv] = spend_currency(conn, player_id, "vit", 5 * fightCount);
+            const [okVit, vAv] = spend_currency(conn, player_id, "vit", NIGHTMARE_VIT_COST * fightCount);
             if (!okVit) return err("Không đủ Thể Lực!", vAv || {});
             vitAvatar = vAv || {};
         }
@@ -1422,7 +1422,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
 
     let fightVitAvatar = {};
     if (!temp_unlimited_config.is_unlimited()) {
-        const [okVit, vAv] = spend_currency(conn, player_id, "vit", 5);
+        const [okVit, vAv] = spend_currency(conn, player_id, "vit", NIGHTMARE_VIT_COST);
         if (!okVit) return err("Không đủ Thể Lực!", vAv || {});
         fightVitAvatar = vAv || {};
     }
@@ -1478,10 +1478,11 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         conn, player_id, ctx, feature, state, value,
         _nmMergeExp(adventureRewards(apk_full_parity_engine.resolve_nightmare_fight_reward(nodeId)), exp),
     );
-    if (nmResp?.Avatar && Object.keys(fightVitAvatar).length > 0) Object.assign(nmResp.Avatar, fightVitAvatar);
+    if (nmResp?.[2] && Object.keys(fightVitAvatar).length > 0) Object.assign(nmResp[2], fightVitAvatar);
     return nmResp;
 }
 
+const NIGHTMARE_VIT_COST = 10;
 const eliteMethods = new Set(["getbattleinfo", "getfightinfo", "buyfightcount", "drawfirstreward", "fight"]);
 const bossMethods = new Set([
     "getbosslist", "getbossinfo", "jifenranking", "getfightinfo", "fight",
