@@ -8,6 +8,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { buildTeamSideFighters } from "./rpc_economy_shops.js";
+import { kc2027On } from "./kc_2027.js";
 
 import {
     err,
@@ -1627,6 +1628,7 @@ function _normalize_xxbz_state(state) {
 
     const nowSec = Math.floor(Date.now() / 1000);
     const day = Math.floor((nowSec + 7 * 3600) / 86400);
+    const kcMode = kc2027On(nowSec) ? "once" : "daily";
     if (state.ResetDay !== day) {
         state.ResetDay = day;
         state.BuyCount = 0;
@@ -1636,10 +1638,20 @@ function _normalize_xxbz_state(state) {
         for (const box of state.XxbzList) {
             box.RemainCount = 5;
             box.HighestHurt = 0;
-            // DrawnMaxNum không đặt lại: mỗi mốc chỉ thưởng 500 KC một lần.
+            // Trước 1/1/2027 mỗi mốc 500 KC nhận lại hằng ngày; từ 1/1/2027 mỗi mốc một lần.
+            if (kcMode === "daily") box.DrawnMaxNum = 0;
             box.IsPass = 0;
             box.IsDraw = 0;
             box.Status = 0;
+        }
+    }
+
+    // Đổi luật (một lần): sang 2027 mọi mốc tính lại từ đầu; về hằng ngày thì mở lại
+    // các mốc r815 còn giữ, trừ rương vừa nhận hôm nay (Status 2).
+    if (state.KcMode !== kcMode) {
+        state.KcMode = kcMode;
+        for (const box of state.XxbzList) {
+            if (kcMode === "once" || _as_int(box.Status, 0) !== 2) box.DrawnMaxNum = 0;
         }
     }
 
