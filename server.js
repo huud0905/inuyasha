@@ -177,7 +177,6 @@ import {
   loadSnapshotRuntimeConfig,
   saveSnapshotRuntimeConfig,
 } from "./js_backend/player_snapshot_store.js";
-import { compactPlayerBags } from "./js_backend/bag_compactor.js";
 import { ClusterLoadBalancer } from "./js_backend/cluster_load_balancer.js";
 import { GodDomainWsEngine } from "./js_backend/goddomain_ws_engine.js";
 import { DeployHandoffGate } from "./js_backend/deploy_handoff_gate.js";
@@ -187,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r819";
+const APP_VERSION = "r820";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1330,7 +1329,6 @@ async function main() {
         mode: process.env.INU_SNAPSHOT_MODE || "primary",
         flushIntervalMs: Number(process.env.INU_SNAPSHOT_FLUSH_MS || 120_000),
         idleFlushMs: Number(process.env.INU_SNAPSHOT_IDLE_MS || 45_000),
-        compactPlayerFn: compactPlayerBags,
         getRuntimePressure: () => {
           let latest = {};
           try {

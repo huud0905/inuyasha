@@ -1095,6 +1095,9 @@ function EquipmentScene:requestTreasureEnhance(entityId, materials)
         if self._subview and self._subview.handleRequest then
             self._subview:handleRequest(retVal.Value)
         end
+        if (tonumber(retVal.Value and retVal.Value.StaleRemoved) or 0) > 0 then
+            ui.showFlashView("Danh sách nguyên liệu đã cũ, game vừa cập nhật lại. Bạn hãy chọn lại.")
+        end
     end)
 end
 

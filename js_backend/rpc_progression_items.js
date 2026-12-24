@@ -34,6 +34,8 @@ import {
   splitStackForSingleUse,
   consumeStackedEntity,
   consumeStackedEntityBatch,
+  emitAvatarEntityDelta,
+  serializeTreasureRow,
   mergeAvatarEntity,
 } from "./entity_stack_helper.js";
 
@@ -1112,6 +1114,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     let gold;
     let lvup_consumed_ids = null;
     let lvup_updated_treasures = null;
+    let stale_removed = 0;
 
     if (method === "treasurelvup") {
       const exp_ratio = Number(model.expR || 0.5);
@@ -1144,13 +1147,17 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
       // Pass 1 (read-only): compute exact planned EXP and ops so insufficient Gold NEVER destroys materials.
       const plannedOps = [];
+      const missing_ids = [];
       let planned_exp = 0;
       for (const [id, reqQty] of matQtyById.entries()) {
         const material = conn.execute(
           "SELECT treasure_model_id, exp, stack_num FROM player_treasures WHERE id=? AND player_id=?",
           [id, player_id],
         ).fetchone();
-        if (!material) continue;
+        if (!material) {
+          missing_ids.push(id);
+          continue;
+        }
         const mat_model_id = _int(material.treasure_model_id);
         const material_model = get(models, String(mat_model_id), {});
         const mat_base = Math.max(1, _int(get(material_model, "baseExp", 1000)));
@@ -1175,6 +1182,15 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           plannedOps.push({ kind: "consume_stack", id, reqQty, mat_total });
         }
       }
+      for (const id of missing_ids) {
+        emitAvatarEntityDelta(avatar, "Treasure", null, { deletedId: id });
+      }
+      if (missing_ids.length > 0) {
+        // the client's stack counts are as old as its ids: resend the folded stacks
+        const stacks = conn.execute("SELECT * FROM player_treasures WHERE player_id=? AND stack_num > 1", [player_id]).fetchall();
+        for (const row of stacks) emitAvatarEntityDelta(avatar, "Treasure", serializeTreasureRow(row));
+      }
+      stale_removed = missing_ids.length;
 
       if (planned_exp <= 0 && material_ids.length === 0) {
         if (!isTestAllowed) {
@@ -1780,6 +1796,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     if (lvup_updated_treasures !== null && lvup_updated_treasures.length > 0) {
       retVal.UpdatedTreasures = lvup_updated_treasures;
     }
+    if (stale_removed > 0) retVal.StaleRemoved = stale_removed;
     return ok(retVal, avatar);
   }
 
