@@ -372,7 +372,7 @@ function SeniorSweepLayer:sweepFight(nodeModel, nodeData)
     ----
 
     local leftCount = self.mNodeInfo.ModelData.fightNumMax - self.mNodeInfo.FightCount
-    leftCount = math.min(10, leftCount)
+    leftCount = math.min(99, leftCount)
     if self.mIsNightmare then
         self.mNodeDataList = {
             [1] = {
@@ -423,66 +423,32 @@ function SeniorSweepLayer:sweepFight(nodeModel, nodeData)
     if not self:isSatisfyFight(itemData, true) then
         return
     end
-    local resource = AnalysisStrResList(BattleConfig.items[1].conFightUseResource)
-    local tokenCount = NetworkResData:getGoodsCountByModelId(resource[1].modelId)
-    if  tokenCount >= itemData.conFightCount then
-        local params = {
-            ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
-            NodeModelId = self.mNodeInfo.ModelData.ID,
-            level = self.mNodeInfo.StarCount,
-            fightCount = itemData.conFightCount,
-            consumeType = USE_GOODS,
-            callback = function()
-                self:refreshFragmentData()
-                self:refreshDropView(self.mFragment)
-            end
-        }
-        self.mConFightCallback(params)
-    else
-        local consume = BattleConfig.items[1].conFightUseDiamond * (itemData.conFightCount - tokenCount)
-        if  self.mIsNightmare then
-            consume = NightmareConfig.items[1].conFightUseDiamond * itemData.conFightCount - tokenCount
-        end
-
-        self.mLayerHint = MessageBoxLayer.new({
-            bgImage = "c_43.png",
-            content = string.format(TR("剩余冒险连战符{db_50011.png}:%d个是否额外花费%d个%s继续？"), tokenCount, consume, GetResourceName(ResourcetypeSub.eDiamond)),
-            title = TR("提示"),
-            leftBtnTitle = TR("取消"),
-            rightBtnTitle = TR("确定"),
-            rightBtnCallback = function()
-                self:removeChild(self.mLayerHint)
-                self.mLayerHint = nil
-                if NetworkResData:getPlayerInfo().Diamond < consume then
-                    self:addChild(require("Store.RechargeHintLayer").new())
-                    return
-                end
-                --构造数据
-                self.battleLayer.mSelectFightNode = clone(self.mNodeInfo)
-                self.battleLayer.mChapter = BattleDataCache:readChapter(self.mNodeInfo.ModelData.chapterModelID)
-                --构造数据
-                local params = {
-                    ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
-                    NodeModelId = self.mNodeInfo.ModelData.ID,
-                    level = self.mNodeInfo.StarCount,
-                    fightCount = itemData.conFightCount,
-                    consumeType = USE_DIAMOND,
-                    callback = function()
-                        self:refreshFragmentData()
-                        self:refreshDropView(self.mFragment)
-                    end
-                }
-                self.mConFightCallback(params)
-            end,
-            leftBtnCallback = function()
-                self:removeChild(self.mLayerHint)
-                self.mLayerHint = nil
-            end
-        })
-        self:addChild(self.mLayerHint)
+    if self.mIsNightmare then
+        require("Config.NightmareConfig")
     end
-
-
+    local perUseNum = self.mIsNightmare and NightmareConfig.items[1].perUseNum or 5
+    local perFight = self.mIsNightmare and 2 or 1
+    local maxCount = math.max(1, math.min(itemData.conFightCount, math.floor(NetworkResData:getPlayerInfo().VIT / perUseNum)))
+    ChooseSweepCount(self, maxCount, function(n)
+        ConfirmSweepCost(self, n, perFight, function(consumeType)
+            --构造数据
+            self.battleLayer.mSelectFightNode = clone(self.mNodeInfo)
+            self.battleLayer.mChapter = BattleDataCache:readChapter(self.mNodeInfo.ModelData.chapterModelID)
+            --构造数据
+            local params = {
+                ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
+                NodeModelId = self.mNodeInfo.ModelData.ID,
+                level = self.mNodeInfo.StarCount,
+                fightCount = n,
+                consumeType = consumeType,
+                callback = function()
+                    self:refreshFragmentData()
+                    self:refreshDropView(self.mFragment)
+                end
+            }
+            self.mConFightCallback(params)
+        end)
+    end)
 end
 
 

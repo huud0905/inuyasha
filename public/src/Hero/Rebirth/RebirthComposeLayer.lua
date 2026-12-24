@@ -338,7 +338,12 @@ if self:isGoFight( nodeInfo ) then
     NodeModelId     = model.ID,
     fightCount      = fightCount,
     }
-    self:requestConFight(params)
+    local clampedFightCount = math.min(params.fightCount, math.max(1, math.floor(NetworkResData:getPlayerInfo().VIT / NightmareConfig.items[1].perUseNum)))
+    params.fightCount = clampedFightCount
+    ConfirmSweepCost(self, clampedFightCount, 2, function(consumeType)
+        params.consumeType = consumeType
+        self:requestConFight(params)
+    end)
 end
 end)
 end)
@@ -560,12 +565,13 @@ function RebirthComposeLayer:requestConFight(params)
     if NetworkResData:getPlayerInfo().VIT < NightmareConfig.items[1].perUseNum * params.fightCount then
         fightCount = math.floor(NetworkResData:getPlayerInfo().VIT / NightmareConfig.items[1].perUseNum)
     end
+    fightCount = math.max(1, fightCount)
 
     self.mCurFightCount = fightCount
     self.mSelectModelId = params.NodeModelId
     self.mSelectChapterId = params.ChapterModelId
 
-    HttpRequest("Nightmare","ConFight",{params.ChapterModelId, params.NodeModelId, params.fightCount}, handler(self, self.responseConFight))
+    HttpRequest("Nightmare","ConFight",{params.ChapterModelId, params.NodeModelId, fightCount, params.consumeType}, handler(self, self.responseConFight))
 end
 
 function RebirthComposeLayer:responseConFight(response)

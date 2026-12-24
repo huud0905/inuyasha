@@ -5158,6 +5158,83 @@ function showAttrChangeEffect(effectStrList)
     end
 end
 
+function ChooseSweepCount(parent, maxCount, cb)
+    if maxCount <= 10 then
+        cb(maxCount)
+        return
+    end
+    local msgCls = MessageBoxLayer
+    if not msgCls then
+        local ok, mod = pcall(require, "Common.MessageBoxLayer")
+        if ok then msgCls = mod end
+    end
+    local box
+    box = msgCls.new({
+        bgImage = "c_43.png",
+        title = TR("提示"),
+        content = "Chọn số lần quét",
+        leftBtnTitle = "10 lần",
+        rightBtnTitle = maxCount .. " lần",
+        leftBtnCallback = function()
+            if box then
+                box:removeFromParent()
+                box = nil
+            end
+            cb(10)
+        end,
+        rightBtnCallback = function()
+            if box then
+                box:removeFromParent()
+                box = nil
+            end
+            cb(maxCount)
+        end,
+    })
+    parent:addChild(box)
+end
+
+function ConfirmSweepCost(parent, fightCount, perFight, cb)
+    local tokens = NetworkResData:getGoodsCountByModelId(16050011)
+    local covered = math.min(fightCount, math.floor(tokens / perFight))
+    local short = fightCount - covered
+    if short <= 0 then
+        cb(2)
+        return
+    end
+    local diamonds = short * perFight
+    local msgCls = MessageBoxLayer
+    if not msgCls then
+        local ok, mod = pcall(require, "Common.MessageBoxLayer")
+        if ok then msgCls = mod end
+    end
+    local box
+    box = msgCls.new({
+        bgImage = "c_43.png",
+        title = TR("提示"),
+        content = string.format("Lệnh Liên Chiến không đủ cho %d lượt. Dùng thêm %d Kim Cương để quét?", short, diamonds),
+        leftBtnTitle = TR("取消"),
+        rightBtnTitle = TR("确定"),
+        leftBtnCallback = function()
+            if box then
+                box:removeFromParent()
+                box = nil
+            end
+        end,
+        rightBtnCallback = function()
+            if box then
+                box:removeFromParent()
+                box = nil
+            end
+            if NetworkResData:getPlayerInfo().Diamond < diamonds then
+                parent:addChild(require("Store.RechargeHintLayer").new())
+            else
+                cb(3)
+            end
+        end,
+    })
+    parent:addChild(box)
+end
+
 -- Từ 0h ngày 1/1/2027 (giờ máy chủ) các màn quà hiện mức KC mới. Gọi mỗi lần mở màn nên không cần khởi động lại.
 function ApplyKc2027()
   local ok, on = pcall(function()

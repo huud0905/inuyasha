@@ -71,6 +71,7 @@ import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSna
 // Các RPC tiêu kim cương chỉ bị giữ tạm rồi hoàn/chuyển lại, không tính vào tích lũy tiêu KC
 const NON_CONSUMPTION_DIAMOND_RPCS = new Set(["auction.auction", "redbag.sendredbag", "guildwarfarebet.bet"]);
 import { get_month_card_bonus, grant_reward_list, load_feature_state, save_feature_state, spend_currency } from "./rpc_common.js";
+import { charge_sweep } from "./sweep_cost.js";
 import {
   normStackNum,
   grantStackedEntity,
@@ -2253,7 +2254,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       dailyResetBattleNodes(conn, player_id);
       const ch_id = data.length > 0 ? safeInt(data[0], 11) : 11;
       const node_id = data.length > 1 ? safeInt(data[1], 1111) : 1111;
-      let fight_count = Math.max(1, Math.min(10, data.length > 3 ? safeInt(data[3], 1) : 1));
+      let fight_count = Math.max(1, Math.min(99, data.length > 3 ? safeInt(data[3], 1) : 1));
+      const consume_type = data.length > 4 ? safeInt(data[4], 2) : 2;
 
       const ps = queryOne(
         conn,
@@ -2266,6 +2268,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       const cur_hexp = ps ? Number(ps.hero_exp) : 0;
 
       let vitErr = false;
+      let chargeAvatar = {};
       const nodeRow = queryOne(
         conn,
         "SELECT flag, star_count, fight_count FROM player_battle_nodes WHERE player_id = ? AND mode = 'battle' AND chapter_id = ? AND node_id = ?",
@@ -2287,6 +2290,13 @@ function handleRpcRequestInner(conn, rawBodyStr) {
             vitErr = true;
           } else {
             fight_count = Math.max(1, Math.min(fight_count, remAttempts, Math.floor(cur_vit / 5)));
+            const [chargeOk, cAv, chargeMsg] = charge_sweep(conn, player_id, fight_count, 1, consume_type, { upsert_player_goods: upsertPlayerGoods });
+            if (!chargeOk) {
+              rpcResponseObj = formatRpcResponse({}, null, -1, chargeMsg);
+              vitErr = true;
+            } else {
+              chargeAvatar = cAv || {};
+            }
           }
         }
       }
@@ -2379,8 +2389,10 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         const lv_av = checkLevelUp(conn, player_id, total_exp) || {};
         if (typeof conn.commit === "function") conn.commit();
 
-        const av = { VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
-        if (Object.keys(goods_avatar).length > 0) av.GoodsInfo = goods_avatar;
+        const av = { ...chargeAvatar, VIT: new_vit, Gold: new_gold, HeroEXP: new_hexp, ...lv_av };
+        if (chargeAvatar.GoodsInfo || Object.keys(goods_avatar).length > 0) {
+          av.GoodsInfo = { ...(chargeAvatar.GoodsInfo || {}), ...goods_avatar };
+        }
         if (Object.keys(debris_avatar).length > 0) av.TreasureDebrisInfo = debris_avatar;
         for (const avKey of ["HeroInfo", "EquipInfo", "TreasureInfo"]) {
           if (entity_avatar[avKey].size > 0) av[avKey] = Array.from(entity_avatar[avKey].values());

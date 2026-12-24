@@ -71,3 +71,4 @@ export function chapterBoxKc(filename, boxId, rows) {
 
 export const ELITE_FIRST_KC = 500;
 export const ELITE_FIGHT_KC = 300;
+export const ELITE_VIRTUAL_FIRST_KC_BEFORE_2027 = 2000;

@@ -27,6 +27,7 @@ import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_v600_features from "./rpc_v600_features.js";
 import { trustClaimedWin } from "./pve_win_check.js";
 import { kc2027On } from "./kc_2027.js";
+import { charge_sweep } from "./sweep_cost.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -1375,13 +1376,18 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         return ok(node, avatar);
     }
     if (method === "confight") {
-        let fightCount = Math.max(1, Math.min(10, _round32g_int(_round32g_arg(data, 2, 1), 1)));
+        let fightCount = Math.max(1, Math.min(99, _round32g_int(_round32g_arg(data, 2, 1), 1)));
+        const consumeType = _round32g_int(_round32g_arg(data, 3, 2), 2);
         let vitAvatar = {};
+        let chargeAvatar = {};
         if (!temp_unlimited_config.is_unlimited()) {
             const pRow = conn.execute("SELECT vit FROM players WHERE player_id = ?", [player_id]).fetchone();
             const curVit = _round32g_int(pRow?.vit, 0);
             if (curVit < 5) return err("Không đủ Thể Lực!");
             fightCount = Math.min(fightCount, Math.floor(curVit / 5));
+            const [okCharge, cAv, chargeMsg] = charge_sweep(conn, player_id, fightCount, 2, consumeType, ctx);
+            if (!okCharge) return err(chargeMsg);
+            chargeAvatar = cAv || {};
             const [okVit, vAv] = spend_currency(conn, player_id, "vit", 5 * fightCount);
             if (!okVit) return err("Không đủ Thể Lực!", vAv || {});
             vitAvatar = vAv || {};
@@ -1399,7 +1405,18 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
         const resp = _round32g_claim(
             conn, player_id, ctx, feature, state, { IsTriggerTrader: false }, rewards,
         );
-        if (resp?.Avatar && Object.keys(vitAvatar).length > 0) Object.assign(resp.Avatar, vitAvatar);
+        if (resp?.[2]) {
+            const avatar = resp[2];
+            if (Object.keys(chargeAvatar).length > 0) {
+                const { GoodsInfo: chargeGoods, ...chargeRest } = chargeAvatar;
+                const existingGoods = avatar.GoodsInfo;
+                Object.assign(avatar, chargeRest);
+                if (chargeGoods && Object.keys(chargeGoods).length > 0) {
+                    avatar.GoodsInfo = { ...chargeGoods, ...(existingGoods || {}) };
+                }
+            }
+            if (Object.keys(vitAvatar).length > 0) Object.assign(avatar, vitAvatar);
+        }
         return resp;
     }
 

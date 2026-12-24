@@ -2541,7 +2541,7 @@ function BattleLayer:requestConFight(params)
     self.mSelectChapterId = params.ChapterModelId
     if self.mNightmare then
         HttpRequest("Nightmare","ConFight",{params.ChapterModelId,
-            params.NodeModelId, fightCount},
+            params.NodeModelId, fightCount, params.consumeType},
             handler(self, self.responseConFight))
     else
         HttpRequest("Battle","ConFight",{params.ChapterModelId,

@@ -480,7 +480,7 @@ export function record_daily_task_progress(
   if (key === "battle.fight" || key === "battle.hiautofight") {
     if (val.IsSuccess !== "False" && val.IsSuccess !== false) add(1, 1); // Xử lý chiến đấu hoặc auto chiến ải thường, không tin args
   } else if (key === "battle.confight") {
-    const cnt = Math.max(1, Math.min(10, Math.trunc(Number(Array.isArray(val.ConFightResultList) && val.ConFightResultList.length > 0 ? val.ConFightResultList.length : (Array.isArray(val.BaseGetGameResourceList) && val.BaseGetGameResourceList.length > 0 ? val.BaseGetGameResourceList.length : 1)))));
+    const cnt = Math.max(1, Math.min(99, Math.trunc(Number(Array.isArray(val.ConFightResultList) && val.ConFightResultList.length > 0 ? val.ConFightResultList.length : (Array.isArray(val.BaseGetGameResourceList) && val.BaseGetGameResourceList.length > 0 ? val.BaseGetGameResourceList.length : 1)))));
     add(1, cnt); // Không tin client args, đếm dựa trên kết quả server
   } else if (key === "battle.onekeysweep") {
     add(1, Math.max(1, Math.trunc(Number(val.FightCount ?? 1)))); // Dùng FightCount từ server, không dùng args

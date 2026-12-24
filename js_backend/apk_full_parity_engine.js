@@ -1,5 +1,5 @@
 import { _load_items, parse_resource_str, merge_reward_dict } from "./apk_config_engine.js";
-import { ELITE_FIGHT_KC, ELITE_FIRST_KC, kc2027On, setKc } from "./kc_2027.js";
+import { ELITE_FIGHT_KC, ELITE_FIRST_KC, ELITE_VIRTUAL_FIRST_KC_BEFORE_2027, kc2027On, setKc } from "./kc_2027.js";
 import { stagePower } from "./bdd_rules.js";
 
 const _CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
@@ -445,9 +445,8 @@ export function elNodeRow(id) {
         const dropGold = Math.floor(_int(row46.dropGold) * scale);
         const dropHeroExp = Math.floor(_int(row46.dropHeroExp) * scale);
         let firstReward = _scale_resource_str(row46.firstReward ?? "", scale);
-        if (kc2027On()) {
-            firstReward = `1111,0,${ELITE_FIRST_KC}||` + firstReward;
-        }
+        const firstKc = kc2027On() ? ELITE_FIRST_KC : ELITE_VIRTUAL_FIRST_KC_BEFORE_2027;
+        firstReward = `1111,0,${firstKc}||` + firstReward;
         const needBattleNodeModelID = (nid + 19) * 100 + 20;
         const proposeFAP = (120000 * Math.pow(1.03, Math.min(k, 400))).toFixed(0) + "K";
         return Object.assign({}, tplRow, {

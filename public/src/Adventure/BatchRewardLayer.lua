@@ -78,28 +78,26 @@ function BatchRewardLayer:createListView()
     self.mListView:setPosition(cc.p(90, 45))
     self.mParentLayer:addChild(self.mListView)
 
+    if #self.mRewardList > 10 then
+        self.mIsSummary = true
+        self.mTotalFights = #self.mRewardList
+        self.mRewardList = self:buildSummaryGroups(self.mRewardList)
+        self.mListItemCount = table.maxn(self.mRewardList)
+        self.mCurrentIndex = self.mListItemCount
+        self:refreshListView()
+        self:addConfirmButton()
+        self.mListView:forceDoLayout()
+        self.mListView:jumpToTop()
+        return
+    end
+
     self.mCurrentIndex = 1
     self.mListItemCount = table.maxn(self.mRewardList)
     local function onScheduler()
         if  self.mScheduleHandle then
             if (self.mCurrentIndex > self.mListItemCount) then
                 self:closeScheduler()
-                local lvItem = ccui.Layout:create()
-                lvItem:setContentSize(cc.size(960, 90))
-                local btnConfirm = ui.newButton({
-                    normalImage = "c_7.png",
-                    text = TR("确定"),
-                    fontSize = 24,
-                    position = cc.p(480, 40),
-                    textColor = ColorList.ccWhite,
-                    outlineColor = ColorList.ccOutline,
-                    clickAction = function()
-                        self:setVisible(false)
-                        NetworkResData:showUpdateLayer(handler(self, self.onCloseLayer))
-                    end
-                })
-                lvItem:addChild(btnConfirm)
-                self.mListView:pushBackCustomItem(lvItem)
+                self:addConfirmButton()
                 self.mListView:forceDoLayout()
                 self.mListView:jumpToBottom()
                 return
@@ -108,6 +106,154 @@ function BatchRewardLayer:createListView()
         end
     end
     self.mScheduleHandle = scheduler:scheduleScriptFunc(onScheduler, 0.5, false)
+end
+
+function BatchRewardLayer:addConfirmButton()
+    local lvItem = ccui.Layout:create()
+    lvItem:setContentSize(cc.size(960, 90))
+    local btnConfirm = ui.newButton({
+        normalImage = "c_7.png",
+        text = TR("确定"),
+        fontSize = 24,
+        position = cc.p(480, 40),
+        textColor = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            self:setVisible(false)
+            NetworkResData:showUpdateLayer(handler(self, self.onCloseLayer))
+        end
+    })
+    lvItem:addChild(btnConfirm)
+    self.mListView:pushBackCustomItem(lvItem)
+end
+
+function BatchRewardLayer:buildSummaryGroups(list)
+    local playerAttrMap, playerAttrOrder = {}, {}
+    local goodsMap, goodsOrder = {}, {}
+    local rebornMap, rebornOrder = {}, {}
+    local concatKeys = {
+        { key = "Hero", idField = "HeroModelId" },
+        { key = "Equip", idField = "EquipModelId" },
+        { key = "Treasure", idField = "TreasureModelId" },
+        { key = "TreasureDebris", idField = "TreasureDebrisModelId" },
+    }
+    local concatBuckets = {}
+    local concatOrder = {}
+    for _, info in ipairs(concatKeys) do
+        concatBuckets[info.key] = {}
+        concatOrder[info.key] = {}
+    end
+
+    local function mergeSum(map, order, item, id)
+        local addNum = tonumber(item.Num or item.num) or 0
+        if not map[id] then
+            local entry = clone(item)
+            entry.Num = addNum
+            if entry.num ~= nil then
+                entry.num = nil
+            end
+            map[id] = entry
+            table.insert(order, id)
+        else
+            map[id].Num = map[id].Num + addNum
+        end
+    end
+
+    local maxGroups = table.maxn(list)
+    for gi = 1, maxGroups do
+        local group = list[gi]
+        if type(group) == "table" then
+            if type(group.PlayerAttr) == "table" then
+                for k = 1, table.maxn(group.PlayerAttr) do
+                    local item = group.PlayerAttr[k]
+                    if type(item) == "table" and item.ResourceTypeSub ~= nil then
+                        mergeSum(playerAttrMap, playerAttrOrder, item, item.ResourceTypeSub)
+                    end
+                end
+            end
+            if type(group.Goods) == "table" then
+                for k = 1, table.maxn(group.Goods) do
+                    local item = group.Goods[k]
+                    if type(item) == "table" and item.GoodsModelId ~= nil then
+                        mergeSum(goodsMap, goodsOrder, item, item.GoodsModelId)
+                    end
+                end
+            end
+            if type(group.RebornGoods) == "table" then
+                for k = 1, table.maxn(group.RebornGoods) do
+                    local item = group.RebornGoods[k]
+                    if type(item) == "table" and item.ModelId ~= nil then
+                        mergeSum(rebornMap, rebornOrder, item, item.ModelId)
+                    end
+                end
+            end
+            for _, info in ipairs(concatKeys) do
+                local arr = group[info.key]
+                if type(arr) == "table" then
+                    local bMap = concatBuckets[info.key]
+                    local bOrder = concatOrder[info.key]
+                    for k = 1, table.maxn(arr) do
+                        local item = arr[k]
+                        if type(item) == "table" then
+                            local id = item[info.idField]
+                            if id == nil then
+                                id = tostring(item)
+                            end
+                            if not bMap[id] then
+                                bMap[id] = {}
+                                table.insert(bOrder, id)
+                            end
+                            table.insert(bMap[id], clone(item))
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local mergedPlayerAttr = {}
+    for _, id in ipairs(playerAttrOrder) do
+        table.insert(mergedPlayerAttr, playerAttrMap[id])
+    end
+
+    local kindBuckets = {}
+    for _, id in ipairs(goodsOrder) do
+        table.insert(kindBuckets, { key = "Goods", entries = { goodsMap[id] } })
+    end
+    for _, id in ipairs(rebornOrder) do
+        table.insert(kindBuckets, { key = "RebornGoods", entries = { rebornMap[id] } })
+    end
+    for _, info in ipairs(concatKeys) do
+        local bMap = concatBuckets[info.key]
+        local bOrder = concatOrder[info.key]
+        for _, id in ipairs(bOrder) do
+            table.insert(kindBuckets, { key = info.key, entries = bMap[id] })
+        end
+    end
+
+    if #kindBuckets == 0 then
+        return { { PlayerAttr = mergedPlayerAttr } }
+    end
+
+    local result = {}
+    for idx = 1, #kindBuckets, 7 do
+        local pseudo = {}
+        if idx == 1 then
+            pseudo.PlayerAttr = mergedPlayerAttr
+        end
+        local lastIdx = math.min(idx + 6, #kindBuckets)
+        for j = idx, lastIdx do
+            local bucket = kindBuckets[j]
+            if not pseudo[bucket.key] then
+                pseudo[bucket.key] = {}
+            end
+            for _, entry in ipairs(bucket.entries) do
+                table.insert(pseudo[bucket.key], entry)
+            end
+        end
+        table.insert(result, pseudo)
+    end
+    return result
 end
 
 function BatchRewardLayer:closeScheduler()
@@ -133,6 +279,9 @@ function BatchRewardLayer:refreshListView()
         local titleBkg = cc.Sprite:create("zy_4.png")
         titleBkg:setPosition(cc.p(330, 165))
         cellBkg:addChild(titleBkg)
+        if self.mIsSummary and i > 1 then
+            titleBkg:setVisible(false)
+        end
         local cards = {}
         for key, value in pairs(data) do
             if key == "PlayerAttr" then 
@@ -140,7 +289,7 @@ function BatchRewardLayer:refreshListView()
 --                    GetPlayerAttrImage(value[1].ResourceTypeSub), value[1].Num,
 --                    GetPlayerAttrImage(value[2].ResourceTypeSub), value[2].Num,
 --                    GetPlayerAttrImage(value[3].ResourceTypeSub), value[3].Num)
-                local textReward = TR("第") .. i .. TR("次战斗获得")
+                local textReward = self.mIsSummary and ('Tổng ' .. tostring(self.mTotalFights) .. ' trận: ') or (TR("第") .. i .. TR("次战斗获得"))
                 for j, v2 in pairs(value) do
                     textReward = textReward..string.format("{%s}%d  ",GetPlayerAttrImage(v2.ResourceTypeSub),v2.Num)
                 end
@@ -335,18 +484,20 @@ function BatchRewardLayer:refreshListView()
                 cellBkg:addChild(card)
             end
         else
-            local label = ui.newLabel({
-                text = TR("该次战斗没有掉落任何物品"),
-                x = 480,
-                y = 100,
-                font = _FONT_TITLE,
-                size = 32,
-                color = ColorList.ccBlack,
-                --outlineColor = ColorList.ccOutline,
-                align = ui.TEXT_ALIGN_CENTER,
-                valign = ui.TEXT_ALIGN_CENTER,
-            })
-            cellBkg:addChild(label)
+            if not (self.mIsSummary and i > 1) then
+                local label = ui.newLabel({
+                    text = TR("该次战斗没有掉落任何物品"),
+                    x = 480,
+                    y = 100,
+                    font = _FONT_TITLE,
+                    size = 32,
+                    color = ColorList.ccBlack,
+                    --outlineColor = ColorList.ccOutline,
+                    align = ui.TEXT_ALIGN_CENTER,
+                    valign = ui.TEXT_ALIGN_CENTER,
+                })
+                cellBkg:addChild(label)
+            end
         end
         self.mListView:pushBackCustomItem(lvItem)
     end

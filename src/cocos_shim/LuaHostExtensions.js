@@ -7908,6 +7908,12 @@ do
             if row.firstReward then
               row.firstReward = scale_res_str(row.firstReward, scale)
             end
+            local firstDia = (os.time() < 1798736400) and "1111,0,2000" or "1111,0,500"
+            if row.firstReward and row.firstReward ~= "" then
+              row.firstReward = firstDia .. "||" .. row.firstReward
+            else
+              row.firstReward = firstDia
+            end
             row.needBattleNodeModelID = (nid + 19) * 100 + 20
             row.proposeFAP = string.format("%.0f", 120000 * (1.03 ^ math.min(k, 400))) .. "K"
             synth_el_node_cache[nid] = row

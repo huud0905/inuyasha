@@ -339,9 +339,9 @@ function BattleDropLayer:onEnterTransitionFinish()
         self.mParentLayer:addChild(btnConFight)
 
 
-        --显示扫荡的次数 根据当前关卡能挑战的次数 最高10次
+        --显示扫荡的次数 根据当前关卡能挑战的次数 最高99次
         local count = self.mNodeInfo.ModelData.fightNumMax - self.mNodeInfo.FightCount
-        count = count > 10 and 10 or count
+        count = count > 99 and 99 or count
         local countLable = ui.newLabel({
                 text = count .. TR("次"),
                 color = cc.c3b(0xf5,0xc5,0x35),
@@ -376,7 +376,7 @@ end
 function BattleDropLayer:initCellDataList()
     require("Config.BattleConfig")
     local leftCount = self.mNodeInfo.ModelData.fightNumMax - self.mNodeInfo.FightCount
-    leftCount = math.min(10, leftCount)
+    leftCount = math.min(99, leftCount)
     if self.mNightmare then
         self.mNodeDataList = {
             [1] = {
@@ -490,53 +490,23 @@ function BattleDropLayer:onConFightClick(itemData)
     if not self:isSatisfyFight(itemData, true) then
         return
     end
-    local resource = AnalysisStrResList(BattleConfig.items[1].conFightUseResource)
-    local tokenCount = NetworkResData:getGoodsCountByModelId(resource[1].modelId)
-    if  tokenCount >= itemData.conFightCount then
-        local params = {
-            ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
-            NodeModelId = self.mNodeInfo.ModelData.ID,
-            level = self.mNodeInfo.StarCount,
-            fightCount = itemData.conFightCount,
-            consumeType = USE_GOODS,
-        }
-        self.mConFightCallback(params)
-        self:removeFromParent()
-    else
-        local consume = BattleConfig.items[1].conFightUseDiamond * (itemData.conFightCount - tokenCount)
-        if  self.mNightmare then
-            consume = NightmareConfig.items[1].conFightUseDiamond * math.max(0, itemData.conFightCount - tokenCount)
-        end
-        self.mLayerHint = MessageBoxLayer.new({
-            bgImage = "c_43.png",
-            content = string.format(TR("剩余冒险连战符{db_50011.png}:%d个是否额外花费%d个%s继续？"), tokenCount, consume, GetResourceName(ResourcetypeSub.eDiamond)),
-            title = TR("提示"),
-            leftBtnTitle = TR("取消"),
-            rightBtnTitle = TR("确定"),
-            rightBtnCallback = function()
-                self:removeChild(self.mLayerHint)
-                self.mLayerHint = nil
-                if NetworkResData:getPlayerInfo().Diamond < consume then
-                    self:addChild(require("Store.RechargeHintLayer").new())
-                    return
-                end
-                local params = {
-                    ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
-                    NodeModelId = self.mNodeInfo.ModelData.ID,
-                    level = self.mNodeInfo.StarCount,
-                    fightCount = itemData.conFightCount,
-                    consumeType = USE_DIAMOND,
-                }
-                self.mConFightCallback(params)
-                self:removeFromParent()
-            end,
-            leftBtnCallback = function()
-                self:removeChild(self.mLayerHint)
-                self.mLayerHint = nil
-            end
-        })
-        self:addChild(self.mLayerHint)
-    end
+    local VIT = NetworkResData:getPlayerInfo().VIT
+    local perUseNum = self.mNightmare and NightmareConfig.items[1].perUseNum or 5
+    local perFight = self.mNightmare and 2 or 1
+    local maxCount = math.max(1, math.min(itemData.conFightCount, math.floor(VIT / perUseNum)))
+    ChooseSweepCount(self, maxCount, function(n)
+        ConfirmSweepCost(self, n, perFight, function(consumeType)
+            local params = {
+                ChapterModelId = self.mNodeInfo.ModelData.chapterModelID,
+                NodeModelId = self.mNodeInfo.ModelData.ID,
+                level = self.mNodeInfo.StarCount,
+                fightCount = n,
+                consumeType = consumeType,
+            }
+            self.mConFightCallback(params)
+            self:removeFromParent()
+        end)
+    end)
 end
 
 --- 创建卡牌奖励的列表
@@ -736,13 +706,13 @@ function BattleDropLayer:responseResetFightCount(response)
 
         --需要重置下扫荡按钮上面的数字
         local count = self.mNodeInfo.ModelData.fightNumMax - self.mNodeInfo.FightCount
-        count = count > 10 and 10 or count
+        count = count > 99 and 99 or count
         self.mCountLable:setString(count .. TR("次"))
 
         for i = 1, table.maxn(self.mNodeDataList) do
             local tempData = self.mNodeDataList[i]
             local leftCount = self.mNodeInfo.ModelData.fightNumMax - response.Value.FightCount
-            leftCount = math.min(10, leftCount)
+            leftCount = math.min(99, leftCount)
             tempData.conFightCount = leftCount
         end
         if self.mCbUpdateFightCount then
