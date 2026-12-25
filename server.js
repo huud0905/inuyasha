@@ -62,6 +62,7 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
 import { settleDueGddhRewards, isGddhSettleDue } from "./js_backend/gddh_rewards.js";
+import { flushGddhBoard, gddhBoardMissing, rebuildGddhBoard } from "./js_backend/gddh_board.js";
 import * as interSeason from "./js_backend/pvp_inter_season.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
 import * as giftValues from "./js_backend/gift_values.js";
@@ -186,7 +187,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r832";
+const APP_VERSION = "r833";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3505,11 +3506,14 @@ async function main() {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
       const nowSec = Math.floor(Date.now() / 1000);
-      if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || recruitRuns.hasDueRecruitRuns(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
+      if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || gddhBoardMissing(conn) || recruitRuns.hasDueRecruitRuns(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
       if (shuttingDown || leasePaused || resetting) return;
       toprank.settleDueTopRankCampaigns(conn);
       try {
         settleDueGddhRewards(conn, Math.floor(Date.now() / 1000));
+        // Bảng điểm Võ Đấu cho màn hình: dựng lần đầu khi đã nạp đủ người, sau đó lưu lại khi có thay đổi
+        if (gddhBoardMissing(conn)) rebuildGddhBoard(conn);
+        else flushGddhBoard(conn);
       } catch (gddhErr) {
         console.warn("[GDDH] Settle error:", gddhErr?.message || gddhErr);
       }

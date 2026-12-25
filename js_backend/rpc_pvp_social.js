@@ -27,6 +27,7 @@ import {
 } from "./rpc_common.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import { gddhRankOf, nextGddhSeasonEnd, rankedGddh, rankGddhGuilds } from "./gddh_board.js";
 import { ledgerRecord } from "./resource_ledger.js";
 import { handle_profile_rpc } from "./player_profile.js";
 import {
@@ -1978,34 +1979,69 @@ function _round32g_gddh_rows(conn, player_id, state, ctx, shuffle = false) {
     row.ServerName = row.ServerName || mp.getServerName(row.ServerId ?? 1);
     row.Zone = row.Zone || row.ServerName;
   }
+  const ranked = rankedGddh(conn, { playerId: String(player_id), integral: _safe_int(state.Integral, 100) });
+  const selfRankObj = ranked.find(r => String(r.playerId) === String(player_id));
+  state.Rank = selfRankObj ? selfRankObj.rank : ranked.length + 1;
+
   const own = _build_self_rank_row(conn, player_id, state.Rank, ctx);
   own.GroupId = state.GroupId;
   own.Integral = state.Integral;
+  own.Rank = state.Rank;
+
+  const mappedRows = ranked.slice(0, 50).map(r => ({
+    Id: r.playerId,
+    PlayerId: r.playerId,
+    Name: r.playerName,
+    Lv: r.lv,
+    FAP: r.fap,
+    HeadImageId: r.head,
+    FashionModelId: r.fashion,
+    ServerId: r.serverId,
+    ServerName: mp.getServerName(r.serverId),
+    Zone: mp.getServerName(r.serverId),
+    Guild: r.guildName || "",
+    GuildName: r.guildName || "",
+    Integral: r.integral,
+    Rank: r.rank
+  }));
+
+  const foundIndex = mappedRows.findIndex(r => String(r.PlayerId) === String(player_id));
+  if (foundIndex !== -1) {
+    mappedRows[foundIndex] = { ...own, Rank: mappedRows[foundIndex].Rank };
+  } else {
+    mappedRows.push({ ...own, Rank: state.Rank });
+  }
 
   const groups = {};
   const labels = ["One", "Two", "Three", "Four"];
   for (let group = 1; group <= 4; group++) {
-    const rows = poolRows.map((row, idx) => ({ ...row, GroupId: group, Rank: idx + 1 }));
-    if (group === own.GroupId) {
-      rows.push({ ...own });
-    }
-    rows.sort((a, b) => _safe_int(b.Integral, 0) - _safe_int(a.Integral, 0) || _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0));
-    rows.forEach((r, idx) => {
-      r.Rank = idx + 1;
-      if (group === own.GroupId && String(r.PlayerId) === String(player_id)) {
-        state.Rank = r.Rank;
-      }
-    });
-    groups[labels[group - 1]] = rows;
+    groups[labels[group - 1]] = mappedRows.map(r => ({ ...r, GroupId: group }));
   }
+
+  const guildRankList = rankGddhGuilds(ranked).map(g => ({
+    IsSelfGuild: 0,
+    Rank: g.rank,
+    GuildName: g.guildName,
+    Integral: g.score,
+    LV: g.guildLv
+  }));
+
   const { guild: myGuild } = mp.getPlayerGuild(conn, player_id);
-  groups.GuildInfo = [{
-    IsSelfGuild: 1,
-    Rank: 1,
-    GuildName: myGuild ? myGuild.Name : "Khuyển Dạ Xoa",
-    Integral: 500,
-    LV: myGuild ? myGuild.Lv : 3,
-  }];
+  if (myGuild) {
+    const existingGuild = guildRankList.find(g => String(g.GuildName) === String(myGuild.Name));
+    if (!existingGuild) {
+      guildRankList.push({
+        IsSelfGuild: 1,
+        Rank: guildRankList.length + 1,
+        GuildName: myGuild.Name,
+        Integral: 0,
+        LV: myGuild.Lv
+      });
+    } else {
+      existingGuild.IsSelfGuild = 1;
+    }
+  }
+  groups.GuildInfo = guildRankList.filter((g, i) => i < 20 || g.IsSelfGuild);
   // WrestlePVP/WrestleRaceScene.lua positions exactly 3 challengers (tempPoint has 3 slots) with distinct ranks & HighValueMin
   const targets = poolRows.slice(0, 3).map((row, idx) => ({
     ...row,
@@ -2024,16 +2060,13 @@ function _reconcile_gddh_last_fight(conn, player_id, state, finalWin) {
     const newAdd = (finalWin === 1 ? 10 : 5) * mult;
     state.Integral = _safe_int(state.Integral, 100) + (newAdd - oldAdd);
     const coinDelta = lf.isFullPower ? 4 : 2;
+    state.Rank = gddhRankOf(conn, player_id, state.Integral);
     if (finalWin === 1) {
-      state.Rank = Math.min(_safe_int(state.Rank, lf.prevRank), _safe_int(lf.targetRank, state.Rank));
       state.HistortRank = Math.min(_safe_int(state.HistortRank, state.Rank), state.Rank);
       state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + coinDelta;
       ledgerRecord(conn, player_id, "wallet:GDDHCoin", coinDelta, state.GDDHCoin);
     } else {
-      if (_safe_int(state.Rank, 0) === Math.min(_safe_int(lf.prevRank, 0), _safe_int(lf.targetRank, 0))) {
-        state.Rank = lf.prevRank;
-        state.HistortRank = lf.prevHistortRank;
-      }
+      state.HistortRank = _safe_int(lf.prevHistortRank, state.HistortRank);
       state.GDDHCoin = Math.max(0, _safe_int(state.GDDHCoin, 0) - coinDelta);
       ledgerRecord(conn, player_id, "wallet:GDDHCoin", -coinDelta, state.GDDHCoin);
     }
@@ -2147,8 +2180,9 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       IsJoin: state.IsApply,
       InitBeginDate: now - 7200,
       BeginDate: now - 3600,
-      EndDate: now + 86400,
-      EndRewardDate: now + 172800,
+      // Giữa EndRewardDate và EndDate game chặn thách đấu ("đang phát thưởng"): chỉ để 1 phút quanh giờ chốt mùa
+      EndDate: Math.min(now + 86400, nextGddhSeasonEnd(now) + 60),
+      EndRewardDate: nextGddhSeasonEnd(now),
     });
   }
 
@@ -2286,8 +2320,8 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       state.RankCount = Math.max(0, _safe_int(state.RankCount, 10) - costRankCount);
     }
     state.Integral = prevIntegral + addIntegral;
+    state.Rank = gddhRankOf(conn, player_id, state.Integral);
     if (isWin) {
-      state.Rank = Math.min(state.Rank, target.Rank);
       state.HistortRank = Math.min(prevHistortRank, state.Rank);
       state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + (isFullPower ? 4 : 2);
       ledgerRecord(conn, player_id, "wallet:GDDHCoin", (isFullPower ? 4 : 2), state.GDDHCoin);
@@ -2321,9 +2355,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     };
     save_feature_state(conn, player_id, "gddh", state);
     globalThis.__INU_PVP_JUDGE__?.start(player_id, "gddh", fight, winInt);
-    const ranks = isWin && state.Rank !== prevRank
-      ? _round32g_gddh_rows(conn, player_id, state, ctx)[1]
-      : initialRanks;
+    const ranks = _round32g_gddh_rows(conn, player_id, state, ctx)[1];
     mp.recordEnemyAttack(conn, player_id, target_id, "gddh");
     const resp = {
       FightInfo: fight,

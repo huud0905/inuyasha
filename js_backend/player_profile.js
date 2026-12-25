@@ -2,6 +2,7 @@ import { err, load_feature_state, ok, save_feature_state, check_bag_capacity_for
 import * as mp from "./multiplayer_store.js";
 import { ACHIEVEMENTS, buildAchievements, parseBadges, ACH_REWARDS, parseDraw } from "./player_achievements.js";
 import { success_target_claimable } from "./success_targets.js";
+import { gddhRankOf } from "./gddh_board.js";
 import { shopNewOn } from "./shop_catalog.js"; // Thành Tích mở cùng lúc với Shop mới: 0h 1/1/2027
 import * as rules from "./pvp_inter_rules.js";
 import { _build_leaderboard_rows } from "./rpc_pvp_social_part1.js";
@@ -136,8 +137,8 @@ function getArenaRanks(conn, playerId, ctx) {
     const state = load_feature_state(conn, playerId, "gddh", () => null);
     if (state) {
       const played = (state.lastFight || Number(state.DailyAttackCount) > 0) ? 1 : 0;
-      const rank = Number(state.Rank) || 0;
       const integral = Number(state.Integral) || 0;
+      const rank = integral > 100 ? gddhRankOf(conn, playerId, integral) : 0;
       res.Gddh = { Played: played, Rank: rank, Integral: integral };
     }
   } catch {

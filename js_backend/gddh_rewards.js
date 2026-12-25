@@ -2,6 +2,7 @@ import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import { nowTs } from "./runtime_env.js";
+import { compareGddh, listLiveGddh, rebuildGddhBoard } from "./gddh_board.js";
 import { recordHistory } from "./player_history.js";
 import { recordError } from "./error_log.js";
 
@@ -215,48 +216,8 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
       settleState.lastDayKey = D;
       mp.saveSharedState(conn, settleScope, settleFeature, settleState);
 
-      // a. Lấy danh sách người tham gia (Integral > 100)
-      const featureRows = conn.execute(
-        "SELECT player_id, data_json FROM player_feature_state WHERE feature = 'gddh'",
-        []
-      ).fetchall();
-
-      const participants = [];
-      for (const fRow of featureRows) {
-        const pid = String(fRow.player_id);
-        if (!pid.match(/^\d{15}$/) || mp.isQaPlayerId(pid)) continue;
-        let data = null;
-        try {
-          data = typeof fRow.data_json === "string" ? JSON.parse(fRow.data_json) : fRow.data_json;
-        } catch (_) {}
-        const integral = Number(data?.Integral || 0);
-        if (integral > 100) {
-          // Dữ liệu sót lại của nhân vật đã xoá: không xếp hạng, nếu không sẽ đẩy người thật xuống một hạng
-          const pRow = conn.execute(
-            "SELECT lv, fap, player_name FROM players WHERE player_id = ?",
-            [pid]
-          ).fetchone();
-          if (!pRow) continue;
-          participants.push({
-            playerId: pid,
-            integral,
-            lv: Number(pRow.lv || 1),
-            fap: Number(pRow.fap || 0),
-            playerName: pRow.player_name || ""
-          });
-        }
-      }
-
-      // Sắp xếp: Integral giảm dần -> fap giảm dần -> player_id tăng dần
-      participants.sort((a, b) => {
-        if (b.integral !== a.integral) {
-          return b.integral - a.integral;
-        }
-        if (b.fap !== a.fap) {
-          return b.fap - a.fap;
-        }
-        return a.playerId.localeCompare(b.playerId);
-      });
+      // a. Người tham gia (Integral > 100), cùng cách xếp với màn Võ Đấu; nhân vật đã xoá không có dòng players nên không được tính
+      const participants = listLiveGddh(conn).filter(p => p.integral > 100).sort(compareGddh);
 
       // Gán thứ hạng bắt đầu từ 1
       participants.forEach((p, idx) => {
@@ -457,6 +418,11 @@ export function settleDueGddhRewards(conn, nowSecArg = nowTs()) {
         }
       }
 
+      try {
+        rebuildGddhBoard(conn);
+      } catch (err) {
+        console.warn("[GDDH] Lỗi dựng lại bảng điểm:", err);
+      }
       settledDays.push(D);
     }
 
