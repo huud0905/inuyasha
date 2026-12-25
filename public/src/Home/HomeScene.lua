@@ -2664,7 +2664,7 @@ function HomeScene:createRightLayer()
     -- Mùa Chiến Lệnh đang mở: nút NV Ngày thành nút Chiến Lệnh, nhiệm vụ ngày nằm trong đó
     if battlePassIsOpen() then
         local dailyInfo = rightBtnInfos[1]
-        dailyInfo.normalImage = "bp_icon.png"
+        dailyInfo.normalImage = "bp_icon2.png"
         dailyInfo.textureResType = nil
         dailyInfo.texturePlist = nil
     end
