@@ -98,6 +98,53 @@ local function newText(parent, text, x, y, size, color, bold)
     return label
 end
 
+local function newIconButton(parent, x, y, drawFn, onClick)
+    local d = cc.DrawNode:create()
+    d:setPosition(x, y)
+    drawFn(d)
+    if parent then
+        parent:addChild(d)
+    end
+    local btn = ui.newButton({
+        normalImage = "null.png",
+        clickAction = onClick,
+    })
+    btn:setScale9Enabled(true)
+    btn:setContentSize(cc.size(44, 44))
+    btn:setPosition(x, y)
+    if parent then
+        parent:addChild(btn)
+    end
+    return btn
+end
+
+local function drawPencil(d)
+    local gold = cc.c4f(1.0, 0.85, 0.35, 1.0)
+    local goldHi = cc.c4f(1.0, 0.94, 0.65, 1.0)
+    local wood = cc.c4f(0.95, 0.80, 0.58, 1.0)
+    local tip = cc.c4f(0.18, 0.18, 0.24, 1.0)
+    local dark = cc.c4f(0.35, 0.25, 0.10, 1.0)
+    d:drawSegment(cc.p(-4.5, -4.5), cc.p(7.5, 7.5), 3.0, gold)
+    d:drawSegment(cc.p(-4.0, -3.0), cc.p(7.0, 8.0), 0.9, goldHi)
+    d:drawSegment(cc.p(3.2, 7.6), cc.p(7.6, 3.2), 0.7, dark)
+    d:drawTriangle(cc.p(-7.2, -2.2), cc.p(-2.2, -7.2), cc.p(-10.5, -10.5), wood)
+    d:drawTriangle(cc.p(-9.0, -7.4), cc.p(-7.4, -9.0), cc.p(-10.5, -10.5), tip)
+end
+
+local function drawCopy(d)
+    local line = cc.c4f(0.75, 0.85, 1.0, 1.0)
+    local bg = cc.c4f(0.10, 0.12, 0.30, 1.0)
+    d:drawSegment(cc.p(-4, -4), cc.p(10, -4), 1.0, line)
+    d:drawSegment(cc.p(10, -4), cc.p(10, 10), 1.0, line)
+    d:drawSegment(cc.p(10, 10), cc.p(-4, 10), 1.0, line)
+    d:drawSegment(cc.p(-4, 10), cc.p(-4, -4), 1.0, line)
+    d:drawSolidRect(cc.p(-10, -10), cc.p(4, 4), bg)
+    d:drawSegment(cc.p(-10, -10), cc.p(4, -10), 1.0, line)
+    d:drawSegment(cc.p(4, -10), cc.p(4, 4), 1.0, line)
+    d:drawSegment(cc.p(4, 4), cc.p(-10, 4), 1.0, line)
+    d:drawSegment(cc.p(-10, 4), cc.p(-10, -10), 1.0, line)
+end
+
 function RoleInforLayer:ctor(alterInforCallBack, viewPlayerId)
     self.mAlterCallBack = alterInforCallBack
     self.mProfile = nil
@@ -223,6 +270,20 @@ function RoleInforLayer:createShowcase()
     self.mFavLab:setPosition(440, 48)
     self.mShow:addChild(self.mFavLab)
 
+    if not self.mViewId then
+        local figBtn = ui.newButton({
+            normalImage = "null.png",
+            clickAction = function()
+                if tolua.isnull(self) then return end
+                self:openHeroPicker("fav")
+            end
+        })
+        figBtn:setScale9Enabled(true)
+        figBtn:setContentSize(cc.size(260, 310))
+        figBtn:setPosition(440, 290)
+        self.mShow:addChild(figBtn)
+    end
+
     self:createIntroCard()
     self:refreshShowcase()
 end
@@ -317,7 +378,8 @@ function RoleInforLayer:refreshShowcase()
         self.mCrestSub:setString(subText)
     end
 
-    local showHeroId = tonumber(p.HeadImageId) or 0
+    local favId = tonumber(profile.FavHeroModelId) or 0
+    local showHeroId = favId > 0 and favId or (tonumber(p.HeadImageId) or 0)
 
     if showHeroId > 0 and figure and figure.createFigure then
         figure.createFigure({
@@ -333,14 +395,20 @@ function RoleInforLayer:refreshShowcase()
         self.mStat1:setString("Chiến Lực: " .. tostring(NumberToBigUnit(p.FAP or 0)))
     end
 
-    local favId = tonumber(profile.FavHeroModelId) or 0
     local heroName = ""
     if HeroModel and HeroModel.items and HeroModel.items[favId] then
         heroName = HeroModel.items[favId].name or ""
     end
 
     if self.mFavLab then
-        local favStr = favId > 0 and ("Tướng yêu thích: " .. heroName) or "Chưa chọn tướng yêu thích"
+        local favStr
+        if favId > 0 then
+            favStr = "Tướng yêu thích: " .. heroName
+        elseif not self.mViewId then
+            favStr = "Bấm vào tướng để chọn tướng yêu thích"
+        else
+            favStr = "Chưa chọn tướng yêu thích"
+        end
         self.mFavLab:setString(favStr)
     end
 
@@ -429,18 +497,32 @@ function RoleInforLayer:buildInfoTab(node)
     local darkCard1 = newCard(node, 896, 498, 440, 124)
     darkCard1:setOpacity(225)
 
-    local headNode = createCardNode({
+    local headParams = {
         resourceTypeSub = ResourcetypeSub.eHero,
         modelId = p.HeadImageId or 0,
         cardShowAttrs = {CardShowAttr.eBorder},
         fashionModelId = p.FashionModelId
-    })
+    }
+    if not self.mViewId then
+        headParams.isTouch = true
+        headParams.callFunc = function()
+            if tolua.isnull(self) then return end
+            self:openHeroPicker("avatar")
+        end
+    end
+    local headNode = createCardNode(headParams)
     headNode:setPosition(cc.p(734, 500))
     node:addChild(headNode)
 
     local playerName = tostring(p.PlayerName or "")
     local nameLab = newText(node, playerName, 792, 538, 25, cc.c3b(255, 222, 110), true)
-    fitLabelText(nameLab, playerName, 212)
+    fitLabelText(nameLab, playerName, 180)
+    if not self.mViewId then
+        newIconButton(node, 792 + nameLab:getContentSize().width + 22, 538, drawPencil, function()
+            if tolua.isnull(self) then return end
+            self:openRename()
+        end)
+    end
 
     local Lv = tonumber(p.Lv) or 1
     local lvLab = newText(node, string.format("Cấp %d", Lv), 792, 510, 19, cc.c3b(150, 200, 255), false)
@@ -468,28 +550,21 @@ function RoleInforLayer:buildInfoTab(node)
     uidLabel:setPosition(cc.p(792, 463))
     node:addChild(uidLabel)
 
-    local uidCopyBtn = ui.newButton({
-        normalImage = "c_8.png",
-        text = "Chép",
-        clickAction = function()
-            if tolua.isnull(self) then return end
-            local ok = false
-            if IPlatform and type(IPlatform.getInstance) == "function" then
-                local inst = IPlatform:getInstance()
-                if inst and type(inst.copyWords) == "function" then
-                    local callOk, res = pcall(inst.copyWords, inst, rawUid)
-                    ok = callOk and (res ~= false)
-                end
+    newIconButton(node, 792 + uidLabel:getContentSize().width + 24, 463, drawCopy, function()
+        if tolua.isnull(self) then return end
+        local ok = false
+        if IPlatform and type(IPlatform.getInstance) == "function" then
+            local inst = IPlatform:getInstance()
+            if inst and type(inst.copyWords) == "function" then
+                local callOk, res = pcall(inst.copyWords, inst, rawUid)
+                ok = callOk and (res ~= false)
             end
-            ui.showFlashView({
-                parent = self,
-                text = ok and ("Đã chép UID: " .. rawUid) or ("UID: " .. rawUid)
-            })
         end
-    })
-    uidCopyBtn:setScale(0.62)
-    uidCopyBtn:setPosition(cc.p(792 + uidLabel:getContentSize().width + 40, 463))
-    node:addChild(uidCopyBtn)
+        ui.showFlashView({
+            parent = self,
+            text = ok and ("Đã chép UID: " .. rawUid) or ("UID: " .. rawUid)
+        })
+    end)
 
     local praiseNum = 0
     if self.mProfile and self.mProfile.PraiseNum then
@@ -622,7 +697,7 @@ function RoleInforLayer:buildInfoTab(node)
         end
     end
 
-    local darkCard3 = newCard(node, 896, self.mViewId and 268 or 238, 440, self.mViewId and 84 or 144)
+    local darkCard3 = newCard(node, 896, self.mViewId and 268 or 205, 440, self.mViewId and 84 or 210)
     darkCard3:setOpacity(225)
 
     local serverName = tostring((NetworkResData:getServerInfo(true) or {}).ServerName or "")
@@ -652,8 +727,8 @@ function RoleInforLayer:buildInfoTab(node)
         string.format(TR("耐力回满时间: %02d:%02d:%02d"), 0, 0, 0),
     }
     local PositionList = {
-        cc.p(702, 262), cc.p(832, 262), cc.p(962, 262),
-        cc.p(702, 238), cc.p(832, 238), cc.p(962, 238)
+        cc.p(702, 248), cc.p(832, 248), cc.p(962, 248),
+        cc.p(702, 216), cc.p(832, 216), cc.p(962, 216)
     }
     self.refeshLableList = {}
 
@@ -722,80 +797,8 @@ function RoleInforLayer:buildInfoTab(node)
             color = cc.c3b(240, 240, 250)
         })
         moneyLabel:setAnchorPoint(cc.p(0, 0.5))
-        moneyLabel:setPosition(cc.p(moneyPositionsX[i], 194))
+        moneyLabel:setPosition(cc.p(moneyPositionsX[i], 148))
         node:addChild(moneyLabel)
-    end
-
-    local btnInfos = {
-        {
-            normalImage = "c_7.png",
-            text = TR("Đổi tên"),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                self:openRename()
-            end
-        },
-        {
-            normalImage = "c_7.png",
-            text = TR("Đổi AVA"),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                self:openHeroPicker("avatar")
-            end
-        },
-        {
-            normalImage = "c_7.png",
-            text = TR("Yêu thích"),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                self:openHeroPicker("fav")
-            end
-        },
-    }
-
-    if NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard) then
-        table.insert(btnInfos, {
-            normalImage = "c_77.png",
-            text = TR("购买月卡"),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eMonthCard)
-                if not isOpen then
-                    ui.showFlashView({parent = self, text = retInfo.openMessage})
-                    return
-                end
-                game.replaceScene(require("Store.RechargeScene").new(nil, ModuleSub.eMonthCard), "CCtransitionCrossFade", 0.15)
-            end
-        })
-    end
-
-    if NetworkResData:moduleIsOpenInServer(ModuleSub.eExtraActivityCDK) then
-        table.insert(btnInfos, {
-            normalImage = "c_77.png",
-            text = TR("礼包兑换"),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                game.replaceScene(require("ExtraActivity.ExtraActivityScene").new({moduleId = ModuleSub.eExtraActivityCDK}), "CCTransitionShrinkGrow", 0.2)
-            end
-        })
-    end
-
-    local btnPositions = {
-        {750, 130},
-        {896, 130},
-        {1042, 130},
-        {823, 72},
-        {969, 72}
-    }
-
-    for index, btnInfo in ipairs(btnInfos) do
-        local pos = btnPositions[index]
-        if pos then
-            local pButton = ui.newButton(btnInfo)
-            pButton:setPosition(cc.p(pos[1], pos[2]))
-            pButton:setScale(0.82)
-            node:addChild(pButton)
-        end
     end
 end
 
