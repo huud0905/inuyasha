@@ -192,6 +192,8 @@ function CSBSecondScene:ctor( isLookBack,checkBattleBackData )
             self:requestMyGuessInfo(function ( ... )
                 self:requestBattleRecord(self.mCurGroupType,self.mCurStageType)
             end)
+        else
+            self:requestBattleRecord(self.mCurGroupType, self.mCurStageType)
         end
     end
 end
@@ -1759,6 +1761,7 @@ function CSBSecondScene:startBattle( data,playerData,battleMeta )
                     local winnerName = leftWin and leftName or rightName
                     ui.showFlashView({
                         text = string.format("Kết quả trận đấu: %s giành chiến thắng!", tostring(winnerName)),
+                        parent = nextScene,
                     })
                 end
             end
