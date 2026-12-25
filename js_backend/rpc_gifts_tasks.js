@@ -577,7 +577,7 @@ export function record_daily_task_progress(
   }
 
   // ID 12: 1 lần tăng cấp Điện Tứ Hồn
-  if (key === "glory.glorylvup" || key === "glory.glorylvupforonekey") {
+  if (key === "glory.glorylvup" || key === "glory.glorylvupforonekey" || key === "glory.glorylvupformax") {
     add(12, 1);
   }
 
