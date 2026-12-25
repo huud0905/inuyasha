@@ -186,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r824";
+const APP_VERSION = "r825";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",

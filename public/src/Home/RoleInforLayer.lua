@@ -494,7 +494,7 @@ function RoleInforLayer:buildInfoTab(node)
     local p = self:getShownPlayer()
     self.mStaNode = node
 
-    local darkCard1 = newCard(node, 896, 498, 440, 124)
+    local darkCard1 = newCard(node, 896, self.mViewId and 498 or 478, 440, self.mViewId and 124 or 164)
     darkCard1:setOpacity(225)
 
     local headParams = {
@@ -608,13 +608,13 @@ function RoleInforLayer:buildInfoTab(node)
 
     self.mLikeLab = newText(node, tostring(praiseNum), 1074, 528, 22, cc.c3b(240, 240, 250), true)
 
-    local darkCard2 = newCard(node, 896, 372, 440, 112)
+    local darkCard2 = newCard(node, 896, self.mViewId and 372 or 334, 440, 112)
     darkCard2:setOpacity(225)
 
     local ranks = (self.mProfile and self.mProfile.Ranks) or nil
     local rankSlotsX = {750, 896, 1042}
     if not ranks then
-        local noRankLabel = newText(node, "Đang xem xếp hạng...", 896, 372, 18, cc.c3b(150, 200, 255), false)
+        local noRankLabel = newText(node, "Đang xem xếp hạng...", 896, self.mViewId and 372 or 334, 18, cc.c3b(150, 200, 255), false)
         noRankLabel:setAnchorPoint(cc.p(0.5, 0.5))
     else
         local rankEntries = {
@@ -644,7 +644,7 @@ function RoleInforLayer:buildInfoTab(node)
                 if danSpr then
                     local s = 88 / danSpr:getContentSize().height
                     danSpr:setScale(s)
-                    danSpr:setPosition(cc.p(tx, 396))
+                    danSpr:setPosition(cc.p(tx, self.mViewId and 396 or 358))
                     node:addChild(danSpr)
                     if not played then
                         danSpr:setOpacity(110)
@@ -655,7 +655,7 @@ function RoleInforLayer:buildInfoTab(node)
                 local rankSpr = cc.Sprite:create(rankImg)
                 if rankSpr then
                     rankSpr:setScale(54 / rankSpr:getContentSize().height)
-                    rankSpr:setPosition(cc.p(tx, 396))
+                    rankSpr:setPosition(cc.p(tx, self.mViewId and 396 or 358))
                     node:addChild(rankSpr)
                     if not played then
                         rankSpr:setOpacity(110)
@@ -689,19 +689,19 @@ function RoleInforLayer:buildInfoTab(node)
                 end
             end
 
-            local rankLab = newText(node, mainTitleText, tx, 356, mainTitleSize, rankColor, true)
+            local rankLab = newText(node, mainTitleText, tx, self.mViewId and 356 or 318, mainTitleSize, rankColor, true)
             rankLab:setAnchorPoint(cc.p(0.5, 0.5))
 
-            local nameLab = newText(node, subNameText, tx, 335, 15, cc.c3b(240, 240, 250), false)
+            local nameLab = newText(node, subNameText, tx, self.mViewId and 335 or 297, 15, cc.c3b(240, 240, 250), false)
             nameLab:setAnchorPoint(cc.p(0.5, 0.5))
         end
     end
 
-    local darkCard3 = newCard(node, 896, self.mViewId and 268 or 205, 440, self.mViewId and 84 or 210)
+    local darkCard3 = newCard(node, 896, self.mViewId and 268 or 186, 440, self.mViewId and 84 or 168)
     darkCard3:setOpacity(225)
 
     local serverName = tostring((NetworkResData:getServerInfo(true) or {}).ServerName or "")
-    newText(node, "{96C8FF}Máy chủ: {F0F0FA}" .. serverName, 702, 292, 17, cc.c3b(240, 240, 250), false)
+    newText(node, "{96C8FF}Máy chủ: {F0F0FA}" .. serverName, 702, self.mViewId and 292 or 244, 17, cc.c3b(240, 240, 250), false)
 
     if self.mViewId then
         newText(node, "{96C8FF}Chiến Lực: {F0F0FA}" .. NumberToBigUnit(p.FAP or 0), 962, 292, 17, cc.c3b(240, 240, 250), false)
@@ -716,7 +716,7 @@ function RoleInforLayer:buildInfoTab(node)
     if monthCardDays > 0 then
         monthCardText = string.format("{96C8FF}Thẻ Tháng: {F0F0FA}còn %d ngày", monthCardDays)
     end
-    newText(node, monthCardText, 962, 292, 17, cc.c3b(240, 240, 250), false)
+    newText(node, monthCardText, 962, 244, 17, cc.c3b(240, 240, 250), false)
 
     local textList = {
         string.format(TR("体力: %d/%d"), 0, 0),
@@ -727,8 +727,8 @@ function RoleInforLayer:buildInfoTab(node)
         string.format(TR("耐力回满时间: %02d:%02d:%02d"), 0, 0, 0),
     }
     local PositionList = {
-        cc.p(702, 248), cc.p(832, 248), cc.p(962, 248),
-        cc.p(702, 216), cc.p(832, 216), cc.p(962, 216)
+        cc.p(702, 204), cc.p(702, 174), cc.p(702, 146),
+        cc.p(920, 204), cc.p(920, 174), cc.p(920, 146)
     }
     self.refeshLableList = {}
 
@@ -759,10 +759,10 @@ function RoleInforLayer:buildInfoTab(node)
 
         if roleInforData.VIT >= VitConfig.items[1].maxNum then
             self.refeshLableList[2]:setString(TR("体力已满!"))
-            self.refeshLableList[2]:setPositionX(832)
+            self.refeshLableList[2]:setPositionX(702)
             self.refeshLableList[3]:setString("")
         else
-            self.refeshLableList[2]:setPositionX(832)
+            self.refeshLableList[2]:setPositionX(702)
             local h, m, s = getDateFromSeconds(VITtime, true)
             local h2, m2, s2 = getDateFromSeconds(VITtime + (VitConfig.items[1].maxNum - roleInforData.VIT - 1) * VitConfig.items[1].recoverCD, true)
             self.refeshLableList[2]:setString(string.format(TR("体力恢复时间: %02d:%02d:%02d"), h, m, s))
@@ -772,10 +772,10 @@ function RoleInforLayer:buildInfoTab(node)
         local staMax = roleInforData.STAMaxNum or 100
         if roleInforData.STA >= staMax then
             self.refeshLableList[5]:setString(TR("耐力已满!"))
-            self.refeshLableList[5]:setPositionX(832)
+            self.refeshLableList[5]:setPositionX(920)
             self.refeshLableList[6]:setString("")
         else
-            self.refeshLableList[5]:setPositionX(832)
+            self.refeshLableList[5]:setPositionX(920)
             local h, m, s = getDateFromSeconds(STAtime, true)
             local h2, m2, s2 = getDateFromSeconds(STAtime + (staMax - roleInforData.STA - 1) * StaConfig.items[1].recoverCD, true)
             self.refeshLableList[5]:setString(string.format(TR("耐力恢复时间: %02d:%02d:%02d"), h, m, s))
@@ -797,7 +797,7 @@ function RoleInforLayer:buildInfoTab(node)
             color = cc.c3b(240, 240, 250)
         })
         moneyLabel:setAnchorPoint(cc.p(0, 0.5))
-        moneyLabel:setPosition(cc.p(moneyPositionsX[i], 148))
+        moneyLabel:setPosition(cc.p(moneyPositionsX[i], 422))
         node:addChild(moneyLabel)
     end
 end

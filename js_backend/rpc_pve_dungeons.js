@@ -1,11 +1,12 @@
 /** RPC handlers for PvE, dungeon, territory, and expedition features. */
 
 import * as _part1 from "./rpc_pve_dungeons_part1.js";
-import { nowTs, uuid4 } from "./runtime_env.js";
+import { loadCfg, nowTs, uuid4 } from "./runtime_env.js";
 
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
+import * as mp from "./multiplayer_store.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { buildTeamSideFighters } from "./rpc_economy_shops.js";
 import { kc2027On } from "./kc_2027.js";
@@ -84,8 +85,28 @@ function _isPlainObject(val) {
 // 5. GGZJ (8 methods — Quá Quan Trảm Tướng / Dũng Sông Kho Báu)
 // ---------------------------------------------------------------------------
 
-const _GGZJ_SYSTEM_HEROES = [12013003, 12013004, 12013005, 12011005];
+const _GGZJ_SYSTEM_HEROES = [12013003, 12013004, 12013005, 12012003, 12012004, 12012005, 12011002, 12011003, 12011004];
 const _GGZJ_SYSTEM_HEROES_SET = new Set(_GGZJ_SYSTEM_HEROES);
+
+let _ggzj_relation_cache = null;
+function _get_ggzj_system_relation(lv, type_id, model_id) {
+    if (!_ggzj_relation_cache) {
+        _ggzj_relation_cache = new Map();
+        const items = loadCfg("GgzjSystemHeroRelation.json")?.items;
+        const walk = (node) => {
+            if (!node || typeof node !== "object") return;
+            if (Array.isArray(node)) {
+                for (const el of node) walk(el);
+            } else if (node.LV !== undefined && node.typeID !== undefined) {
+                _ggzj_relation_cache.set(`${node.LV}_${node.typeID}_${node.heroModelID}`, node);
+            } else {
+                for (const v of Object.values(node)) walk(v);
+            }
+        };
+        walk(items);
+    }
+    return _ggzj_relation_cache.get(`${lv}_${type_id}_${model_id}`) || null;
+}
 const _GGZJ_SERVERS = ["Hòa Bình S1", "Chiến Quốc S2", "Bồng Lai S3", "Thiết Toái S4", "Thiên Sinh S5"];
 const _GGZJ_EMPTY_TARGET = {
     NodeId: 0,
@@ -401,8 +422,8 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
         }
     }
 
-    if ((s.ShareType ?? 0) === 2) {
-        const lv = Math.max(1, Math.min(100, _as_int(s.HeroLv, 30)));
+    if ((s.ShareType ?? 0) === 2 || (s.ShareType ?? 0) === 3) {
+        const lv = Math.max(1, Math.min(120, _as_int(s.HeroLv, 30)));
         if (s.HeroLv !== lv) {
             s.HeroLv = lv;
             changed = true;
@@ -431,6 +452,22 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
         const key = `Formation${i}`;
         if (s[key] === null || s[key] === undefined) {
             s[key] = _as_int(form_list[i - 1], i);
+            changed = true;
+        }
+    }
+    if (_as_int(s.ShareType, 0) === 0 && _as_int(s.Formation7, 7) !== 7) {
+        const form = [];
+        for (let i = 1; i <= 7; i++) {
+            form.push(_as_int(s[`Formation${i}`], i));
+        }
+        const mercIdx = form.indexOf(7);
+        if (mercIdx !== -1) {
+            form[mercIdx] = form[6];
+            form[6] = 7;
+            s.Formation = form;
+            for (let i = 1; i <= 7; i++) {
+                s[`Formation${i}`] = form[i - 1];
+            }
             changed = true;
         }
     }
@@ -620,31 +657,80 @@ function _ggzj_getfightbeforeinfo(conn, player_id, data, ctx) {
                     const entry = { ...orig_allies[sref - 1] };
                     entry.SlotId = pos_idx + 1;
                     reordered.push(entry);
-                } else if (sref === 7 && hired_id > 0) {
-                    const hm = models[hired_id] ?? models[String(hired_id)] ?? {};
-                    const [hp_b, ap_b, df_b] = apk_story_fap_engine.compute_hero_base_stats(hired_id, hired_lv, 2, models);
-                    const entry = template_ally ? { ...template_ally } : {};
-                    Object.assign(entry, {
-                        HeroModelId: hired_id,
-                        NpcName: "",
-                        SlotId: pos_idx + 1,
-                        NAId: Number(hm.NAID || 1001129),
-                        RAId: Number(hm.RAID || 1002129),
-                        LargePic: hm.largePic || "hero_quanyecha",
-                        Quality: Number(hm.quality || 10),
-                        RaceId: Number(hm.raceID || 1),
-                        Lv: hired_lv,
-                        HP: hp_b,
-                        MaxHP: hp_b,
-                        TotalHp: hp_b,
-                        AP: ap_b,
-                        DEF: df_b,
-                        Step: 2,
-                        BuffList: apk_story_fap_engine.resolve_hero_battle_buff_list(hired_id, 2),
-                        IsBoss: false,
-                        BodyTypeR: 10000,
-                    });
-                    reordered.push(entry);
+                } else if (sref === 7 && _as_int(state.ShareType, 0) === 1 && state.ShareId) {
+                    const lender_team = buildTeamSideFighters(conn, state.ShareId, ctx);
+                    const lender_fighters = Array.isArray(lender_team?.fighters) ? lender_team.fighters : [];
+                    const found = lender_fighters.find((f) => Number(f.HeroModelId) === hired_id) || lender_fighters[0] || null;
+                    if (found && found.HeroModelId) {
+                        const entry = { ...found, SlotId: pos_idx + 1, NpcName: "" };
+                        reordered.push(entry);
+                    } else {
+                        reordered.push({});
+                    }
+                } else if (sref === 7 && (_as_int(state.ShareType, 0) === 2 || _as_int(state.ShareType, 0) === 3) && hired_id > 0) {
+                    const type_id = _as_int(state.ShareType, 0) === 3 ? 2 : 1;
+                    const rec = _get_ggzj_system_relation(hired_lv, type_id, hired_id);
+                    if (rec) {
+                        const hm = models[hired_id] ?? models[String(hired_id)] ?? {};
+                        const step = Number(rec.step || 0);
+                        const hp = Number(rec.HP || 0);
+                        const entry = template_ally ? { ...template_ally } : {};
+                        Object.assign(entry, {
+                            Id: uuid4(),
+                            HeroModelId: hired_id,
+                            NpcName: "",
+                            SlotId: pos_idx + 1,
+                            NAId: Number(hm.NAID || 1001129),
+                            RAId: Number(hm.RAID || 1002129),
+                            LargePic: hm.largePic || "hero_quanyecha",
+                            Quality: Number(hm.quality || 10),
+                            RaceId: Number(hm.raceID || 1),
+                            Lv: hired_lv,
+                            HP: hp,
+                            MaxHP: hp,
+                            TotalHp: hp,
+                            AP: Number(rec.AP || 0),
+                            DEF: Number(rec.DEF || 0),
+                            FSP: Number(rec.FSP || 0),
+                            RP: Number(rec.RP || 0),
+                            Step: step,
+                            BuffList: apk_story_fap_engine.resolve_hero_battle_buff_list(hired_id, step),
+                            HIT: Number(rec.HIT || 0),
+                            DOD: Number(rec.DOD || 0),
+                            CRI: Number(rec.CRI || 0),
+                            TEN: Number(rec.TEN || 0),
+                            BLO: Number(rec.BLO || 0),
+                            BOG: Number(rec.BOG || 0),
+                            CRID: Number(rec.CRID || 0),
+                            TEND: Number(rec.TEND || 0),
+                            CP: Number(rec.CP || 0),
+                            BCP: Number(rec.BCP || 0),
+                            CPR: Number(rec.CPR || 0),
+                            BCPR: Number(rec.BCPR || 0),
+                            DAMADD: Number(rec.DAMADD || 0),
+                            DAMCUT: Number(rec.DAMCUT || 0),
+                            DAMADDR: Number(rec.DAMADDR || 0),
+                            DAMCUTR: Number(rec.DAMCUTR || 0),
+                            APR: Number(rec.APR || 0),
+                            HPR: Number(rec.HPR || 0),
+                            DEFR: Number(rec.DEFR || 0),
+                            RebornStep: 0,
+                            DemonLv: 0,
+                            DemonFashionId: 0,
+                            CRId: 0,
+                            RADAMADDR: 0,
+                            RADAMCUTR: 0,
+                            RBDAMADDR: 0,
+                            RBDAMCUTR: 0,
+                            RCDAMADDR: 0,
+                            RCDAMCUTR: 0,
+                            IsBoss: false,
+                            BodyTypeR: 10000,
+                        });
+                        reordered.push(entry);
+                    } else {
+                        reordered.push({});
+                    }
                 } else {
                     reordered.push({});
                 }
@@ -770,21 +856,72 @@ function _ggzj_hire(conn, player_id, data, ctx) {
     const raw = load_feature_state(conn, player_id, "ggzj", _default_ggzj_state);
     const [state] = _normalize_ggzj_state(conn, player_id, raw, ctx);
     const arg0 = _arg(data, 0);
-    if (typeof arg0 === "number" && Number.isInteger(arg0) && (arg0 === 1 || arg0 === 2) && Array.isArray(data) && data.length >= 2) {
-        const share_type = arg0;
-        const guid = _as_str(_arg(data, 1), "00000000-0000-0000-0000-000000000000");
-        const hero_model_id = _as_int(_arg(data, 2), _GGZJ_SYSTEM_HEROES[0]);
-        state.ShareType = share_type;
-        if (share_type === 1) {
-            state.ShareId = guid || "88000000-0000-0000-0000-000000000001";
-            state.HeroModelId = hero_model_id;
-        } else {
-            const [player_lv] = _get_player_lv_and_fap(conn, player_id);
-            state.ShareId = "00000000-0000-0000-0000-000000000000";
-            state.HeroModelId = hero_model_id > 0 ? hero_model_id : _GGZJ_SYSTEM_HEROES[0];
-            state.HeroLv = Math.max(1, Math.min(100, player_lv));
+    let avatar_out = null;
+
+    if (typeof arg0 === "number" && Number.isInteger(arg0) && (arg0 === 1 || arg0 === 2 || arg0 === 3) && Array.isArray(data) && data.length >= 2) {
+        if (_as_int(state.ShareType, 0) !== 0) {
+            return err("Hôm nay bạn đã thuê lính rồi.");
         }
+        const share_type = arg0;
+        const cfg = loadCfg("GgzjConfig.json")?.items?.[0] || {};
+        const hire_diff_max = _as_int(cfg.hireLVDiffMax, 5);
+        let cost_str = "";
+        let final_model_id = _as_int(_arg(data, 2), 0);
+        let final_share_id = "00000000-0000-0000-0000-000000000000";
+        let final_hero_lv = 1;
+
+        if (share_type === 1) {
+            cost_str = _as_str(cfg.hireUse, "");
+            const lender_id = _as_str(_arg(data, 1), "");
+            if (!lender_id || String(lender_id) === String(player_id)) {
+                return err("Không thể thuê lính của chính mình.");
+            }
+            const sid = mp.getPlayerServerId(conn, player_id);
+            const reg = mp.loadGuildRegistry(conn, sid);
+            const player_gid = reg?.memberToGuild?.[String(player_id)];
+            const lender_gid = reg?.memberToGuild?.[String(lender_id)];
+            if (!player_gid || player_gid !== lender_gid) {
+                return err("Người cho thuê không cùng bang hội.");
+            }
+            const guild = reg.guilds?.[player_gid];
+            const lender_share = (guild?.Shares || []).find((s) => String(s.PlayerId) === String(lender_id));
+            final_model_id = lender_share?.HeroModelId ? Number(lender_share.HeroModelId) : final_model_id;
+
+            const [player_lv] = _get_player_lv_and_fap(conn, player_id);
+            const lender_row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [lender_id]).fetchone();
+            const lender_lv = Number(lender_row?.lv || 0);
+            if (lender_lv > player_lv + hire_diff_max) {
+                return err("Cấp độ người chơi cho thuê quá cao.");
+            }
+            const lender_team = buildTeamSideFighters(conn, lender_id, ctx);
+            if (!lender_team?.hasRealTeam) {
+                return err("Người chơi cho thuê chưa thiết lập đội hình.");
+            }
+            final_share_id = lender_id;
+            final_hero_lv = lender_lv;
+        } else {
+            cost_str = share_type === 2 ? _as_str(cfg.highHireUse, "") : _as_str(cfg.topHireUse, "");
+            if (!_GGZJ_SYSTEM_HEROES_SET.has(final_model_id)) {
+                return err("Lính đánh thuê này không khả dụng.");
+            }
+            const [player_lv] = _get_player_lv_and_fap(conn, player_id);
+            final_hero_lv = Math.max(1, Math.min(120, player_lv));
+        }
+
+        if (cost_str) {
+            const [spent, av, spend_msg] = spend_resource_str(conn, player_id, cost_str, ctx);
+            if (!spent) {
+                return err(spend_msg || "Không đủ tài nguyên thuê lính.");
+            }
+            avatar_out = av;
+        }
+
+        state.ShareType = share_type;
+        state.ShareId = final_share_id;
+        state.HeroModelId = final_model_id;
+        state.HeroLv = final_hero_lv;
     }
+
     const target = _as_str(arg0);
     const hire_list = (Array.isArray(state.HireHeroList) && state.HireHeroList.length > 0)
         ? state.HireHeroList
@@ -805,7 +942,7 @@ function _ggzj_hire(conn, player_id, data, ctx) {
         HeroModelId: state.HeroModelId,
         HeroLv: state.HeroLv,
         HireHeroList: hire_list,
-    });
+    }, avatar_out);
 }
 
 function _ggzj_formationchang(conn, player_id, data, ctx) {

@@ -607,7 +607,7 @@ function GGZJHeroHireLayer:responseList(type, result)
     if result and result.Status == 0 then
         self.mData[TabCtrlTag.eGuild] = {}
         for i, v in ipairs(result.Value["GuildShareInfo"] or {}) do
-            if v["ShareId"] ~= result.Value["ShareId"] then
+            if v["ShareId"] ~= result.Value["ShareId"] and v.PlayerId ~= NetworkResData:getPlayerInfo().PlayerId then
                 if v.Lv <= NetworkResData:getPlayerInfo().Lv + GgzjConfig.items[1].hireLVDiffMax then
                     table.insert(self.mData[TabCtrlTag.eGuild], v)
                 end

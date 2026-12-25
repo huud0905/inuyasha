@@ -1821,7 +1821,7 @@ function GGZJHomeScene:responseBaseInfo(result, showVSAction)
 
                     -- 查找雇佣的佣兵
                     for _, v in ipairs(heroes) do
-                        if v["ShareId"] == value["ShareId"] then
+                        if v["ShareId"] == value["ShareId"] or v["PlayerId"] == value["ShareId"] then
                             self.mShareHeroFAP = v.FAP or 0
                             self.mSlotInfo[7] = v
                             break
