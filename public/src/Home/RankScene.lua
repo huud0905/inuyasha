@@ -1234,6 +1234,10 @@ function RankScene:createRightShowcase()
                 ui.showFlashView({ parent = self, text = "Hiện không có đối tượng để thích!" })
                 return
             end
+            if row.IsGuildRow ~= 1 and tostring(row.PlayerId or "") == tostring((NetworkResData:getPlayerInfo() or {}).PlayerId or "-") then
+                ui.showFlashView({ parent = self, text = "Không thể tự thích chính mình, hãy chọn người khác!" })
+                return
+            end
             local payload = self:getCurrentPayload()
             if payload and payload.IsPraise then
                 ui.showFlashView({ parent = self, text = "Hôm nay bạn đã thích bảng xếp hạng này rồi!" })

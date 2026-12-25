@@ -571,37 +571,41 @@ function RoleInforLayer:buildInfoTab(node)
         praiseNum = self.mProfile.PraiseNum
     end
 
-    self.mLikeBtn = ui.newButton({
-        normalImage = "phb_8.png",
-        clickAction = function()
-            if tolua.isnull(self) then return end
-            local liked = tonumber(self.mProfile and self.mProfile.Liked) == 1
-            if liked then
-                ui.showFlashView({parent = self, text = "Hôm nay bạn đã thích hồ sơ này rồi!"})
-                return
-            else
-                HttpRequest("Profile", "Like", {tostring(p.PlayerId or "")}, function(ret)
-                    if tolua.isnull(self) then return end
-                    if ret and ret.Status == 0 and ret.Value then
-                        self.mProfile = self.mProfile or {}
-                        self.mProfile.PraiseNum = ret.Value.PraiseNum
-                        self.mProfile.Liked = 1
-                        ui.showFlashView({parent = self, text = "Đã thích!"})
-                        if self.mTabIndex == 1 then
-                            self:showTab(1)
+    if self.mViewId then
+        self.mLikeBtn = ui.newButton({
+            normalImage = "phb_8.png",
+            clickAction = function()
+                if tolua.isnull(self) then return end
+                local liked = tonumber(self.mProfile and self.mProfile.Liked) == 1
+                if liked then
+                    ui.showFlashView({parent = self, text = "Hôm nay bạn đã thích hồ sơ này rồi!"})
+                    return
+                else
+                    HttpRequest("Profile", "Like", {tostring(p.PlayerId or "")}, function(ret)
+                        if tolua.isnull(self) then return end
+                        if ret and ret.Status == 0 and ret.Value then
+                            self.mProfile = self.mProfile or {}
+                            self.mProfile.PraiseNum = ret.Value.PraiseNum
+                            self.mProfile.Liked = 1
+                            ui.showFlashView({parent = self, text = "Đã thích!"})
+                            if self.mTabIndex == 1 then
+                                self:showTab(1)
+                            end
+                        else
+                            ui.showFlashView({parent = self, text = (ret and ret.Message) or "Chưa thích được, thử lại sau"})
                         end
-                    else
-                        ui.showFlashView({parent = self, text = (ret and ret.Message) or "Chưa thích được, thử lại sau"})
-                    end
-                end)
+                    end)
+                end
             end
-        end
-    })
+        })
+    else
+        self.mLikeBtn = ui.newSprite("phb_8.png")
+    end
     self.mLikeBtn:setPosition(cc.p(1040, 528))
     self.mLikeBtn:setScale(0.85)
     node:addChild(self.mLikeBtn)
 
-    local liked = tonumber(self.mProfile and self.mProfile.Liked) == 1
+    local liked = self.mViewId and tonumber(self.mProfile and self.mProfile.Liked) == 1
     if liked then
         self.mLikeBtn:setOpacity(140)
     end
@@ -1326,9 +1330,6 @@ function RoleInforLayer:openRename()
                     position = cc.p(mBgSize.width * 0.91, mBgSize.height * 0.9),
                     clickAction = function()
                         target:removeFromParentAndCleanup(true)
-                        if self and not tolua.isnull(self) then
-                            self:removeFromParentAndCleanup(true)
-                        end
                     end,
                 }
             )
@@ -1410,8 +1411,7 @@ function RoleInforLayer:openRename()
             BgSprite:addChild(sureButton)
         end
     })
-    self:setVisible(false)
-    display.getRunningScene():addChild(self.messageBox)
+    display.getRunningScene():addChild(self.messageBox, 100)
 end
 
 function RoleInforLayer:requestAlterName()
@@ -1446,7 +1446,8 @@ function RoleInforLayer:responseAlterName(event)
             self.mAlterCallBack()
         end
         self.messageBox:removeFromParent()
-        self:removeFromParent()
+        self:refreshShowcase()
+        self:showTab(self.mTabIndex or 1)
 
         -- 给平台设置角色名称变化的统计信息
         local nameTable = {Type = "UserNameChanged",

@@ -2052,6 +2052,9 @@ export function _handle_leaderboard(conn, player_id, key, data, ctx) {
     if (!targetKey && !temp_unlimited_config.is_unlimited()) {
       return err("Không tìm thấy đối tượng chúc phúc");
     }
+    if (targetKey === String(player_id)) {
+      return err("Không thể tự thích chính mình, hãy chọn người khác.");
+    }
     let nextPraiseNum = 1;
     if (targetKey) {
       const praises = _load_leaderboard_praises(conn);

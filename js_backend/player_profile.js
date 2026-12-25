@@ -286,6 +286,9 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
 
   if (key === "profile.like") {
     const target = String(args?.[0] || playerId).trim();
+    if (target === String(playerId)) {
+      return err("Không thể tự thích hồ sơ của mình");
+    }
     const targetRow = conn.execute("SELECT 1 FROM players WHERE player_id = ? AND is_new_player = 0", [target]).fetchone();
     if (!targetRow || mp.isQaPlayerId(target)) {
       return err("Người chơi này ở máy chủ khác, chưa thích được");
