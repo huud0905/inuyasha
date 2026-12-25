@@ -370,7 +370,14 @@ function BattleSettleLayer:setAutoAdventure()
         end
         require("Adventure.AutoAdventure"):setNightmare(self.mBattleType == BattleType.eNightmare)
         local node = require("Adventure.AutoAdventure"):init(self.mWiner, btnClose,nil,self, handler(self, self.onAutoFightStatus))
-        node:setPosition(Adapter.AutoPos(830, 80))
+        -- Có bảng thống kê ở nửa phải thì ô Auto nằm bên trái, dưới nút Đóng
+        local hint = self.mBattleWinHintLayer or self.mBattleLoseHintLayer
+        if hint and hint.mSplitStats == true then
+            node:setPosition(Adapter.SafePos(225, 25))
+            node:setScale(0.72)
+        else
+            node:setPosition(Adapter.AutoPos(830, 80))
+        end
         self:addChild(node)
     end
 

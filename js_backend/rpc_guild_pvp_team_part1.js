@@ -911,7 +911,7 @@ function refreshGuildShares(conn, shares) {
       const chunk = ownerIds.slice(i, i + CHUNK_SIZE);
       const placeholders = chunk.map(() => "?").join(", ");
       const rows = conn.execute(
-        `SELECT player_id, slot_id, hero_id, hero_model_id, fap, fsp FROM player_slots WHERE player_id IN (${placeholders})`,
+        `SELECT player_id, slot_id, hero_id, hero_model_id, fap, fsp, ap, def, hp FROM player_slots WHERE player_id IN (${placeholders})`,
         chunk,
       ).fetchall();
       for (const row of (rows || [])) {
@@ -996,6 +996,13 @@ function refreshGuildShares(conn, shares) {
     if (slotFsp > 0 && entry.FSP !== slotFsp) {
       entry.FSP = slotFsp;
       changed = true;
+    }
+    for (const [key, col] of [["AP", "ap"], ["DEF", "def"], ["HP", "hp"]]) {
+      const val = integer(slot[col], 0);
+      if (val > 0 && entry[key] !== val) {
+        entry[key] = val;
+        changed = true;
+      }
     }
     const nextHireCost = Math.max(1000, Math.floor(integer(entry.FAP, 0) / 2));
     if (entry.HireCost !== nextHireCost) {

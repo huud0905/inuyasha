@@ -109,23 +109,21 @@ function BattleLoseHintLayer:ctor(rewards, callback, xzyyData, battleType)
     self.mCloseBtn:setScale(Adapter.MinScale)
     self.mParentLayer:addChild(self.mCloseBtn)
 
-    if self.mBattleType ~= BattleType.eNightmare then
-        self.btnAutoFight = ui.newButton({
-            normalImage = "c_7.png",
-            text =  TR("继续挂机"),
-            fontSize = 26,
-            position = Adapter.SafePos(self.mSplitStats and 365 or 655, 75),
-            textColor = ColorList.ccWhite,
-            outlineColor = ColorList.ccOutline,
-            clickAction = function()
-                require("Adventure.AutoAdventure"):setNightmare(battleType == BattleType.eNightmare)
-                require("Adventure.AutoAdventure"):runAutoFight()
-            end
-        })
-        self.btnAutoFight:setVisible(false)
-        self.btnAutoFight:setScale(Adapter.MinScale)
-        self.mParentLayer:addChild(self.btnAutoFight)
-    end
+    self.btnAutoFight = ui.newButton({
+        normalImage = "c_7.png",
+        text =  TR("继续挂机"),
+        fontSize = 26,
+        position = Adapter.SafePos(self.mSplitStats and 365 or 655, 75),
+        textColor = ColorList.ccWhite,
+        outlineColor = ColorList.ccOutline,
+        clickAction = function()
+            require("Adventure.AutoAdventure"):setNightmare(battleType == BattleType.eNightmare)
+            require("Adventure.AutoAdventure"):runAutoFight()
+        end
+    })
+    self.btnAutoFight:setVisible(false)
+    self.btnAutoFight:setScale(Adapter.MinScale)
+    self.mParentLayer:addChild(self.btnAutoFight)
 
     --- 添加数值奖励信息，包含经验，钱币，将魂
     if not self.mXzyyData then

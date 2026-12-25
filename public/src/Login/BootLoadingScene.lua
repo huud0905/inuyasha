@@ -416,6 +416,10 @@ function BootLoadingScene:startBootPipeline()
                                 pcall(scheduler.unscheduleScriptEntry, scheduler, w)
                             end
                             if not self.mFinished and not tolua.isnull(self) then
+                                if _G.__INU_NATIVE_CPP__ and _G.__INU_SOFT_REBOOT_IN_PROGRESS__ then
+                                    self:setHint("Đã tải xong bản cập nhật, hãy mở lại game.")
+                                    return
+                                end
                                 print("[BootLoadingScene] Reload watchdog fired - showing retry")
                                 _G.__INU_SOFT_REBOOT_IN_PROGRESS__ = false
                                 self:showRetryButton("Không thể tự nạp lại bản cập nhật, vui lòng bấm Thử lại.")
