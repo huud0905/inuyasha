@@ -1,5 +1,8 @@
 // Tiến độ các mốc quà cũ (SuccessTarget), dùng chung cho màn Thành Tích và chấm đỏ.
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import * as apk_config_engine from "./apk_config_engine.js";
+import { EQUIP_MODELS } from "./runtime_env.js";
+import { computeEquipArtifactInfo } from "./server_init_helpers.js";
 
 function _int(value, defaultValue = 0) {
   try {
@@ -55,7 +58,7 @@ export function success_target_progress(conn, player_id, loginDays) {
   } catch {}
 
   // Aggregate real player progression metrics from DB tables & feature states
-  const equipRows = conn.execute("SELECT equip_model_id, lv, step FROM player_equips WHERE player_id = ?", [player_id]).fetchall();
+  const equipRows = conn.execute("SELECT id, equip_model_id, lv, step FROM player_equips WHERE player_id = ?", [player_id]).fetchall();
   const heroRows = conn.execute("SELECT id, lv, step, lianti_lv FROM player_heroes WHERE player_id = ?", [player_id]).fetchall();
   const slotRows = conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [player_id]).fetchall();
   const heroById = new Map(heroRows.map((h) => [String(h.id ?? h[0]), { lv: _int(h.lv ?? h[1], 1), step: _int(h.step ?? h[2], 0), lianti: _int(h.lianti_lv ?? h[3], 0) }]));
@@ -64,18 +67,42 @@ export function success_target_progress(conn, player_id, loginDays) {
   const totalSlotHeroLv = slottedHeroes.reduce((acc, h) => acc + h.lv, 0);
   const treasureCount = _int(conn.execute("SELECT COUNT(*) FROM player_treasures WHERE player_id = ?", [player_id]).fetchone()?.[0], 0);
 
-  let maxWeaponLv = 0, maxHelmetLv = 0, maxArmorLv = 0, maxNeckLv = 0, totalEquipStep = 0;
+  const equipStepRows = apk_config_engine._load_items("EquipStepRelation.json") || {};
+  let totalEquipStep = 0;
+  const equipPinjis = [];
+  const eqRowsForArtifact = [];
   for (const eq of equipRows) {
-    const mid = _int(eq.equip_model_id ?? eq[0], 0);
-    const elv = _int(eq.lv ?? eq[1], 1);
-    const estep = _int(eq.step ?? eq[2], 0);
+    const eid = eq.id ?? eq[0];
+    const mid = _int(eq.equip_model_id ?? eq[1], 0);
+    const estep = _int(eq.step ?? eq[3], 0);
     totalEquipStep += estep;
-    const prefix = Math.floor(mid / 10000);
-    if (prefix === 1301) maxWeaponLv = Math.max(maxWeaponLv, elv);
-    else if (prefix === 1302) maxHelmetLv = Math.max(maxHelmetLv, elv);
-    else if (prefix === 1303) maxArmorLv = Math.max(maxArmorLv, elv);
-    else if (prefix === 1304) maxNeckLv = Math.max(maxNeckLv, elv);
+    // Phẩm cấp (pinji) = itemLv gốc + itemLv bậc tiến giai
+    const baseItemLv = _int(EQUIP_MODELS?.[mid]?.itemLv, 0);
+    const stepTbl = equipStepRows[String(mid)];
+    const stepRow = stepTbl && typeof stepTbl === "object" ? stepTbl[String(estep)] : null;
+    equipPinjis.push(baseItemLv + _int(stepRow?.itemLv, 0));
+    eqRowsForArtifact.push({ id: eid, equip_model_id: mid, step: estep });
   }
+  // Gọi lười Tiến Giai Đại Sư cho mốc 37..41 (tránh vòng lặp import)
+  let artifactInfoCache = null;
+  const getArtifactLv = (partKey) => {
+    if (artifactInfoCache === null) {
+      try {
+        artifactInfoCache = computeEquipArtifactInfo(conn, player_id, { eqRows: eqRowsForArtifact }) || {};
+      } catch {
+        artifactInfoCache = {};
+      }
+    }
+    if (partKey === "max") {
+      return Math.max(
+        _int(artifactInfoCache["1"]?.Lv, 0),
+        _int(artifactInfoCache["2"]?.Lv, 0),
+        _int(artifactInfoCache["3"]?.Lv, 0),
+        _int(artifactInfoCache["4"]?.Lv, 0)
+      );
+    }
+    return _int(artifactInfoCache[partKey]?.Lv, 0);
+  };
 
   const readFeatJson = (featName) => {
     const r = conn.execute("SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1", [player_id, featName]).fetchone();
@@ -123,7 +150,7 @@ export function success_target_progress(conn, player_id, loginDays) {
       const seqCounts = {}, sat = new Set();
       for (const c of conds) {
         const reqLv = Math.max(1, _int(c.cond2, 1));
-        const cnt = equipRows.filter((e) => _int(e.lv ?? e[1], 1) >= reqLv).length;
+        const cnt = equipRows.filter((e) => _int(e.lv ?? e[2], 1) >= reqLv).length;
         seqCounts[String(c.sequence)] = cnt;
         if (cnt >= c.cond1) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
         reachedNum = Math.max(reachedNum, cnt);
@@ -143,10 +170,10 @@ export function success_target_progress(conn, player_id, loginDays) {
       return { reachedNum, maxSeq, seqCounts, sat };
     }
     if (tid === 19) {
-      // Tăng Cấp Tr.Bị (modelID 4918): 4 equips at step >= cond1
+      // Tăng Cấp Tr.Bị (modelID 4918): 4 trang bị có phẩm cấp >= cond1
       const seqCounts = {}, sat = new Set();
       for (const c of conds) {
-        const cnt = equipRows.filter((e) => _int(e.step ?? e[2], 0) >= c.cond1).length;
+        const cnt = equipPinjis.filter((p) => p >= c.cond1).length;
         seqCounts[String(c.sequence)] = cnt;
         if (cnt >= 4) { maxSeq = Math.max(maxSeq, c.sequence); sat.add(c.sequence); }
         reachedNum = Math.max(reachedNum, cnt);
@@ -192,11 +219,11 @@ export function success_target_progress(conn, player_id, loginDays) {
     else if (tid === 34) reachedNum = Math.max(reachedNum, totalEquipStep);
     else if (tid === 35) reachedNum = Math.max(reachedNum, bossScore);
     else if (tid === 36) reachedNum = Math.max(reachedNum, exploreCount);
-    else if (tid === 37) reachedNum = Math.max(reachedNum, maxWeaponLv);
-    else if (tid === 38) reachedNum = Math.max(reachedNum, maxHelmetLv);
-    else if (tid === 39) reachedNum = Math.max(reachedNum, maxArmorLv);
-    else if (tid === 40) reachedNum = Math.max(reachedNum, maxNeckLv);
-    else if (tid === 41) reachedNum = Math.max(reachedNum, Math.max(maxWeaponLv, maxHelmetLv, maxArmorLv, maxNeckLv));
+    else if (tid === 37) reachedNum = Math.max(reachedNum, getArtifactLv("1"));
+    else if (tid === 38) reachedNum = Math.max(reachedNum, getArtifactLv("2"));
+    else if (tid === 39) reachedNum = Math.max(reachedNum, getArtifactLv("3"));
+    else if (tid === 40) reachedNum = Math.max(reachedNum, getArtifactLv("4"));
+    else if (tid === 41) reachedNum = Math.max(reachedNum, getArtifactLv("max"));
 
     for (const c of conds) {
       if (reachedNum >= c.cond1) maxSeq = Math.max(maxSeq, c.sequence);
