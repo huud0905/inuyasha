@@ -27,6 +27,7 @@ import {
   err,
   rank_fixtures,
 } from "./rpc_common.js";
+import { renameDiamond } from "./shop_catalog.js";
 import {
   normStackNum,
   isExpTreasureModelId,
@@ -534,9 +535,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           paymentAvatar.GoodsInfo = { 16050002: rem };
         }
       } else {
-        const [paid, spendAv] = spend_currency(conn, player_id, "diamond", 100);
+        const [paid, spendAv] = spend_currency(conn, player_id, "diamond", renameDiamond());
         if (!paid) {
-          return err("Không đủ 100 Kim Cương để đổi tên!");
+          return err(`Không đủ ${renameDiamond()} Kim Cương để đổi tên!`);
         }
         if (isDict(spendAv)) Object.assign(paymentAvatar, spendAv);
       }

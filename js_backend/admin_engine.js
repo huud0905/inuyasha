@@ -71,7 +71,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 2703, OrderNum: 15, IfOpen: 1, Name: "HĐ Đặc Sắc - Quỹ Trưởng Thành" },
   { SubModuleId: 2716, OrderNum: 16, IfOpen: 1, Name: "HĐ Đặc Sắc - Giftcode" },
   { SubModuleId: 3000, OrderNum: 17, IfOpen: 1, Name: "Nhiệm Vụ Ngày (DailyTask)" },
-  { SubModuleId: 4900, OrderNum: 18, IfOpen: 1, Name: "Quà Thành Tích (SuccessReward)" },
+  { SubModuleId: 4900, OrderNum: 18, IfOpen: 1, Name: "Thành Tích (SuccessReward)" },
   { SubModuleId: 8200, OrderNum: 19, IfOpen: 1, Name: "Vạn Kim Cương (ShiWanYuanBao)" },
   { SubModuleId: 3300, OrderNum: 20, IfOpen: 1, Name: "Nạp Tiền" },
   { SubModuleId: 6100, OrderNum: 21, IfOpen: 1, Name: "Đấu Liên Server (PVPInter)" },

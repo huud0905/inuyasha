@@ -3901,6 +3901,24 @@ function getSlotOpenCount(isMateIndex, starId)
     return openCount
 end
 
+-- Shop mới, Thành Tích, Danh Hiệu mới cùng bật lúc 0h ngày 1/1/2027 (giờ máy chủ)
+function ShopNewIsOn()
+  local ok, on = pcall(function()
+    local FROM = tonumber(_G.SHOP_2027_FROM) or 1798736400
+    local now = FROM
+    local okTime, timeVal = pcall(function()
+      return NetworkResData and type(NetworkResData.getCurrentTime) == "function" and NetworkResData:getCurrentTime()
+    end)
+    if okTime and type(timeVal) == "number" then
+      now = timeVal
+    else
+      now = os.time()
+    end
+    return now >= FROM
+  end)
+  return ok and on
+end
+
 --
 function ShowRewardGoods(baseDropList)
     if not baseDropList then

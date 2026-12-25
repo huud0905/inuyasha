@@ -29,6 +29,8 @@ import * as mp from "./multiplayer_store.js";
 import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import { rewardTable } from "./event_rewards.js";
+import { achievementRedDot } from "./player_profile.js"; // Chấm đỏ quà huy hiệu
+import { shopNewOn } from "./shop_catalog.js"; // 0h 1/1/2027
 import { friendRedDot } from "./rpc_pvp_social.js"; // Chấm đỏ lời mời kết bạn
 import { battlePassRedDot, BATTLE_PASS_RED_ID } from "./battle_pass.js"; // Chấm đỏ Chiến Lệnh
 import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -1424,6 +1426,10 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       ];
       red["8200"] = swDays.some((d) => d <= swLoginDays && (!kc2027On() || d <= 30 || pVip >= 4) && !swClaimed.has(d)) ? 1 : 0;
 
+      if (shopNewOn()) {
+        // 7. Thành Tích (4900): quà theo bậc và mốc quà cũ trong từng huy hiệu
+        red["4900"] = achievementRedDot(conn, playerId) ? 1 : 0;
+      } else {
       // 7. Quà Thành Tích (4900 — SuccessTarget): check real claimable milestones (short-circuits O(1) on first match)
       const stState = getFeatState("success_target");
       const claimedMap = (stState?.ClaimedMap && typeof stState.ClaimedMap === "object") ? stState.ClaimedMap : {};
@@ -1615,6 +1621,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         }
       }
       red["4900"] = hasSuccessTarget ? 1 : 0;
+      }
 
       // 8. Thưởng Năng Động (10701 & 10702 — ActiveFeedback)
       const afState = getFeatState("v600_timed_buf");

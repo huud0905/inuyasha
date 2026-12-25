@@ -1,5 +1,8 @@
-import { err, load_feature_state, ok, save_feature_state } from "./rpc_common.js";
+import { err, load_feature_state, ok, save_feature_state, check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups, parse_resource_str_to_reward } from "./rpc_common.js";
 import * as mp from "./multiplayer_store.js";
+import { ACHIEVEMENTS, buildAchievements, parseBadges, ACH_REWARDS, parseDraw } from "./player_achievements.js";
+import { success_target_claimable } from "./success_targets.js";
+import { shopNewOn } from "./shop_catalog.js"; // Thành Tích mở cùng lúc với Shop mới: 0h 1/1/2027
 import * as rules from "./pvp_inter_rules.js";
 import { _build_leaderboard_rows } from "./rpc_pvp_social_part1.js";
 import { nowTs } from "./runtime_env.js";
@@ -13,7 +16,7 @@ const INTRO_MAX = 60;
 const INTRO_COOLDOWN = 5;
 const dayKey = () => Math.floor((nowTs() + 7 * 3600) / 86400);
 
-const defaultProfile = () => ({ FavHeroModelId: 0, Fights: [], LikeDay: 0, LikedIds: [], Intro: "", IntroTs: 0 });
+const defaultProfile = () => ({ FavHeroModelId: 0, Fights: [], LikeDay: 0, LikedIds: [], Intro: "", IntroTs: 0, AchBest: {}, AchDates: {}, AchDrawn: {}, AchPins: null, InterWins: null });
 
 function cleanIntro(raw) {
   return String(raw ?? "")
@@ -71,6 +74,12 @@ function loadProfile(conn, playerId) {
   } else {
     state.LikedIds = state.LikedIds.map(id => String(id));
   }
+  // Chuẩn hóa trường thành tích và chiến thắng liên server
+  state.AchBest = state.AchBest && typeof state.AchBest === "object" && !Array.isArray(state.AchBest) ? state.AchBest : {};
+  state.AchDates = state.AchDates && typeof state.AchDates === "object" && !Array.isArray(state.AchDates) ? state.AchDates : {};
+  state.AchDrawn = state.AchDrawn && typeof state.AchDrawn === "object" && !Array.isArray(state.AchDrawn) ? state.AchDrawn : {};
+  state.AchPins = Array.isArray(state.AchPins) ? state.AchPins.map(x => Number(x)).filter(x => Number.isFinite(x)) : null;
+  state.InterWins = (typeof state.InterWins === "number" && Number.isFinite(state.InterWins) && state.InterWins >= 0) ? state.InterWins : null;
   return state;
 }
 
@@ -171,10 +180,21 @@ export function record_profile_fight(conn, playerId, key, value) {
     profile.Fights.length = MAX_FIGHTS;
   }
 
+  // Cập nhật số trận thắng PvP liên server nếu đạt điều kiện
+  if (mode[0] === "pvp_inter" && win) {
+    if (profile.InterWins === null) {
+      profile.InterWins = Math.max(1, Number(state.PVPinterInfo?.WinCount) || 0);
+    } else {
+      profile.InterWins += 1;
+    }
+  }
+
   save_feature_state(conn, playerId, FEATURE, profile);
   return true;
 }
 
+const ACH_TARGETS = ACHIEVEMENTS.flatMap((a) => a.Targets);
+const achievementRedDotCache = new Map(); // playerId -> { at, val }
 const titleCache = new Map(); // playerId -> { at, titles }
 
 // Lấy danh sách danh hiệu
@@ -229,6 +249,19 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     const titles = getTitles(conn, playerId, ctx);
     const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
     const winCount = profile.Fights.filter(f => f.Win === 1).length;
+    const praiseNum = Number(praises?.[playerId]) || 0;
+
+    let ach = { list: [], badges: [], changed: false, points: 0, maxPoints: 0, canDraw: 0 };
+    try {
+      if (shopNewOn()) ach = buildAchievements(conn, playerId, profile, praiseNum, nowTs());
+      if (ach.changed) {
+        save_feature_state(conn, playerId, FEATURE, profile);
+      }
+    } catch (e) {
+      console.warn("getinfo buildAchievements error:", e);
+    }
+
+    achievementRedDotCache.delete(playerId);
 
     return ok({
       FavHeroModelId: profile.FavHeroModelId,
@@ -236,9 +269,14 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       Fights: profile.Fights,
       WinCount: winCount,
       Titles: titles,
-      PraiseNum: Number(praises?.[playerId]) || 0,
+      PraiseNum: praiseNum,
       Ranks: getArenaRanks(conn, playerId, ctx),
       Liked: likedToday(profile, playerId) ? 1 : 0,
+      Achievements: ach.list,
+      Badges: ach.badges,
+      AchPoints: ach.points,
+      AchMax: ach.maxPoints,
+      AchCanDraw: ach.canDraw,
       Now: nowTs()
     });
   }
@@ -260,6 +298,14 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     const targetProfile = loadProfile(conn, target);
     const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
     const ownProfile = loadProfile(conn, playerId);
+    const targetPraise = Number(praises?.[target]) || 0;
+
+    let targetAch = { list: [], badges: [], points: 0, maxPoints: 0 };
+    try {
+      if (shopNewOn()) targetAch = buildAchievements(conn, target, targetProfile, targetPraise, nowTs());
+    } catch (e) {
+      console.warn("getplayer buildAchievements error:", e);
+    }
 
     return ok({
       Player: {
@@ -278,8 +324,12 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       Intro: introOf(targetProfile),
       Titles: getTitles(conn, target, ctx),
       Ranks: getArenaRanks(conn, target, ctx),
-      PraiseNum: Number(praises?.[target]) || 0,
+      PraiseNum: targetPraise,
       Liked: likedToday(ownProfile, target) ? 1 : 0,
+      Achievements: targetAch.list,
+      Badges: targetAch.badges,
+      AchPoints: targetAch.points,
+      AchMax: targetAch.maxPoints,
       Now: nowTs()
     });
   }
@@ -356,5 +406,140 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     return ok({ FavHeroModelId: modelId });
   }
 
+  if ((key === "profile.drawach" || key === "profile.setbadges") && !shopNewOn()) {
+    return err("Thành Tích mở từ 0h ngày 1/1/2027");
+  }
+
+  if (key === "profile.drawach") {
+    const rawId = args?.[0];
+    const rawTier = args?.[1];
+    const profile = loadProfile(conn, playerId);
+    const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
+    const praiseNum = Number(praises?.[playerId]) || 0;
+
+    let ach;
+    try {
+      ach = buildAchievements(conn, playerId, profile, praiseNum, nowTs());
+    } catch {
+      return err("Chưa nhận được, thử lại sau");
+    }
+
+    const parsed = parseDraw(rawId, rawTier, ach.list);
+    if (parsed.error) {
+      return err(parsed.error);
+    }
+
+    // Cộng dồn các phần quà cùng loại để bảng nhận quà chỉ hiện một dòng
+    const sums = new Map();
+    for (const t of parsed.targets) {
+      for (const part of ACH_REWARDS[t.Tier - 1].split("||")) {
+        const [sub, modelId, num] = part.split(",");
+        const id = `${sub},${modelId}`;
+        sums.set(id, (sums.get(id) || 0) + Number(num));
+      }
+    }
+    const group = parse_resource_str_to_reward([...sums].map(([id, num]) => `${id},${num}`).join("||"));
+    const bagCheck = check_bag_capacity_for_rewards(conn, playerId, [group]);
+    if (!bagCheck || !bagCheck.ok) {
+      return err((bagCheck && bagCheck.error) || "Túi đồ đã đầy");
+    }
+
+    // Đánh dấu đã nhận quà
+    for (const t of parsed.targets) {
+      const idStr = String(t.Id);
+      const rawDrawn = profile.AchDrawn[idStr];
+      const drawn = [0, 0, 0];
+      if (Array.isArray(rawDrawn)) {
+        for (let i = 0; i < 3; i++) {
+          drawn[i] = rawDrawn[i] === 1 ? 1 : 0;
+        }
+      }
+      drawn[t.Tier - 1] = 1;
+      profile.AchDrawn[idStr] = drawn;
+    }
+
+    save_feature_state(conn, playerId, FEATURE, profile);
+    const avatar = grant_reward_list(conn, playerId, [group], ctx) || {};
+
+    let achAfter;
+    try {
+      achAfter = buildAchievements(conn, playerId, profile, praiseNum, nowTs());
+    } catch {
+      achAfter = { list: ach.list, points: ach.points, maxPoints: ach.maxPoints, canDraw: 0 };
+    }
+
+    achievementRedDotCache.delete(playerId);
+
+    return ok({
+      Achievements: achAfter.list,
+      AchPoints: achAfter.points,
+      AchMax: achAfter.maxPoints,
+      AchCanDraw: achAfter.canDraw,
+      BaseGetGameResourceList: hydrate_reward_groups([group], avatar)
+    }, avatar);
+  }
+
+  if (key === "profile.setbadges") {
+    const rawBadges = args?.[0];
+    const profile = loadProfile(conn, playerId);
+    const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
+    const praiseNum = Number(praises?.[playerId]) || 0;
+
+    let ach;
+    try {
+      ach = buildAchievements(conn, playerId, profile, praiseNum, nowTs());
+    } catch {
+      ach = { list: [], badges: [] };
+    }
+
+    const parsed = parseBadges(rawBadges, ach.list);
+    if (parsed.error) {
+      return err(parsed.error);
+    }
+
+    profile.AchPins = parsed.ids;
+    save_feature_state(conn, playerId, FEATURE, profile);
+
+    return ok({ Badges: parsed.ids });
+  }
+
   return err("Yêu cầu không hợp lệ");
+}
+
+// Kiểm tra phụ trợ xem có quà thành tích hoặc mốc quà cũ nào nhận được không
+function hasAchGift(conn, playerId, ach) {
+  if (ach.canDraw > 0) return true;
+  if (!ach.progress) return false;
+  const claimedMap = load_feature_state(conn, playerId, "success_target", () => null)?.ClaimedMap;
+  return success_target_claimable(ach.progress, ACH_TARGETS, claimedMap);
+}
+
+// Kiểm tra chấm đỏ thành tích (cache 60 giây)
+export function achievementRedDot(conn, playerId) {
+  try {
+    const now = nowTs();
+    const cached = achievementRedDotCache.get(playerId);
+    if (cached && now - cached.at < 60) {
+      return cached.val;
+    }
+
+    const profile = loadProfile(conn, playerId);
+    const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
+    const praiseNum = Number(praises?.[playerId]) || 0;
+    const ach = buildAchievements(conn, playerId, profile, praiseNum, now);
+    const val = hasAchGift(conn, playerId, ach);
+
+    if (achievementRedDotCache.size > 2000) {
+      achievementRedDotCache.clear();
+    }
+    achievementRedDotCache.set(playerId, { at: now, val });
+    return val;
+  } catch {
+    return false;
+  }
+}
+
+// Xóa cache chấm đỏ thành tích của người chơi
+export function clearAchievementRedDot(playerId) {
+  achievementRedDotCache.delete(playerId);
 }

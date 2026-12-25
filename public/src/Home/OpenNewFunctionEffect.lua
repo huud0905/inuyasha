@@ -188,15 +188,15 @@ end)
 ))
 end
 elseif muduleId == ModuleSub.eSuccessReward then   --七日活动
-local tempSprite = cc.Sprite:createWithSpriteFrameName("sy_94.png")
+local tempSprite = ShopNewIsOn() and cc.Sprite:create("sy_thanhtich.png") or cc.Sprite:createWithSpriteFrameName("sy_94.png")
 tempSprite:setScale(Adapter.MinScale)
 local callFuc = function()
 local tempBtn = ui.newButton({
-normalImage = "sy_94.png",
+normalImage = ShopNewIsOn() and "sy_thanhtich.png" or "sy_94.png",
+textureResType = not ShopNewIsOn() and ccui.TextureResType.plistType or nil,
+texturePlist = not ShopNewIsOn() and cacheTextureList.naviBtnImg.plistFileDay or nil,
 scale = Adapter.MinScale,
 muduleId = ModuleSub.eSuccessReward,  -- 开服礼包
-textureResType = ccui.TextureResType.plistType,
-texturePlist = cacheTextureList.naviBtnImg.plistFileDay,
 clickAction = function()
 -------------- 新手引导 --------------
 local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导

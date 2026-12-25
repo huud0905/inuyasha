@@ -80,6 +80,8 @@ end
 
 local DEFAULT_INTRO = "InuYasha là số 1"
 local INTRO_MAX = 60
+-- Phí đổi tên: khi Shop mới bật thì bằng giá Thẻ Đổi Tên
+local function renameDiamond() return ShopNewIsOn() and 1000 or 100 end
 
 local function newText(parent, text, x, y, size, color, bold)
     local fontName = bold and _FONT_PANGWA or _FONT_DEFAULT
@@ -98,6 +100,45 @@ local function newText(parent, text, x, y, size, color, bold)
     return label
 end
 
+-- Huy hiệu thành tích: khung theo bậc (0 = chưa đạt), biểu tượng theo loại.
+local ACH_TIER = {[0] = {"Chưa đạt", cc.c3b(170,175,200)}, {"ĐỒNG", cc.c3b(255,180,120)}, {"BẠC", cc.c3b(215,228,245)}, {"VÀNG", cc.c3b(255,222,110)}}
+
+local function newMedal(parent, item, x, y, size, stretch)
+    local node = cc.Node:create()
+    node:setPosition(x, y)
+    local scale = size / 160
+    node:setScaleX(scale / viewStretch() / (stretch or 1))
+    node:setScaleY(scale)
+    if parent then
+        parent:addChild(node)
+    end
+
+    local tier = item and tonumber(item.Tier) or 0
+    if tier < 0 then tier = 0 elseif tier > 3 then tier = 3 end
+
+    local baseSprite = ui.newSprite(string.format("ach_b%d.png", tier))
+    if baseSprite then
+        baseSprite:setPosition(0, 0)
+        node:addChild(baseSprite)
+    end
+
+    local iconId = item and item.Id or 0
+    local iconSprite = ui.newSprite(string.format("ach_ic_%s.png", tostring(iconId)))
+    if iconSprite then
+        iconSprite:setPosition(0, 0)
+        if tier == 0 and iconSprite.setColor then
+            iconSprite:setColor(cc.c3b(95, 95, 115))
+        end
+        node:addChild(iconSprite)
+    end
+
+    return node
+end
+
+-- Màn Thành Tích ngoài sảnh vẽ cùng một kiểu huy hiệu
+RoleInforLayer.newMedal = newMedal
+RoleInforLayer.ACH_TIER = ACH_TIER
+RoleInforLayer.viewStretch = viewStretch
 local function newIconButton(parent, x, y, drawFn, onClick)
     local d = cc.DrawNode:create()
     d:setPosition(x, y)
@@ -270,6 +311,9 @@ function RoleInforLayer:createShowcase()
     self.mFavLab:setPosition(440, 48)
     self.mShow:addChild(self.mFavLab)
 
+    -- Ba huy hiệu thành tích đứng bên phải nhân vật
+    self.mBadgeHolder = cc.Node:create()
+    self.mShow:addChild(self.mBadgeHolder, 2)
     if not self.mViewId then
         local figBtn = ui.newButton({
             normalImage = "null.png",
@@ -415,6 +459,8 @@ function RoleInforLayer:refreshShowcase()
     if self.mIntroLab then
         self.mIntroLab:setString(self.mProfile == nil and "" or tostring(self.mProfile.Intro or DEFAULT_INTRO))
     end
+
+    self:refreshBadges()
 end
 
 function RoleInforLayer:createTabs()
@@ -422,6 +468,8 @@ function RoleInforLayer:createTabs()
     self.mTabDefs = { {"CÁ NHÂN", "buildInfoTab"}, {"ĐỘI HÌNH", "buildTeamTab"} }
     if not self.mViewId then table.insert(self.mTabDefs, {"LỊCH SỬ ĐẤU", "buildFightTab"}) end
     table.insert(self.mTabDefs, {"DANH HIỆU", "buildTitleTab"})
+    -- Của mình thì xem ở màn Thành Tích ngoài sảnh; thẻ này chỉ để xem người khác.
+    if self.mViewId and ShopNewIsOn() then table.insert(self.mTabDefs, {"THÀNH TÍCH", "buildAchTab"}) end
     self.mTabBtns = {}
 
     for i, def in ipairs(self.mTabDefs) do
@@ -452,6 +500,7 @@ function RoleInforLayer:createTabs()
         layout:addTouchEventListener(function(sender, eventType)
             if eventType == ccui.TouchEventType.ended then
                 if tolua.isnull(self) then return end
+                self.mAchId = nil
                 self:showTab(i)
             end
         end)
@@ -990,7 +1039,8 @@ function RoleInforLayer:buildFightTab(node)
     end
 end
 
-function RoleInforLayer:buildTitleTab(node)
+-- Thẻ Danh Hiệu cũ, dùng tới hết 31/12/2026
+function RoleInforLayer:buildTitleTabOld(node)
     newCard(node, 896, 292, 440, 536)
     local titleLabel = ui.newLabel({
         text = TR("DANH HIỆU"),
@@ -1036,6 +1086,340 @@ function RoleInforLayer:buildTitleTab(node)
 
             local nameLabel = newText(node, tostring(title.Name or ""), x, y - 40, 14, cc.c3b(240, 240, 250), false)
             nameLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        end
+    end
+end
+
+-- Mỗi bảng xếp hạng một hình riêng, dùng chung hình với huy hiệu
+local TITLE_ICON = {[1] = 2, [2] = 1, [4] = 17, [6] = 22, [7] = 3, [8] = 4, [10] = 12}
+
+function RoleInforLayer:buildTitleTab(node)
+    if not ShopNewIsOn() then return self:buildTitleTabOld(node) end
+    newCard(node, 896, 292, 440, 536)
+    local titleLabel = ui.newLabel({
+        text = TR("DANH HIỆU"),
+        size = 22,
+        font = _FONT_PANGWA,
+        color = cc.c3b(255, 222, 110),
+        needOutLine = true,
+    })
+    titleLabel:setPosition(cc.p(896, 534))
+    node:addChild(titleLabel)
+
+    local headerLabel = newText(node, TR("Theo Bảng Xếp Hạng máy chủ"), 896, 504, 16, cc.c3b(240, 240, 250), false)
+    headerLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+    local titles = (self.mProfile and self.mProfile.Titles) or {}
+
+    if #titles == 0 then
+        local emptyLabel = newText(node, TR("Chưa có dữ liệu xếp hạng."), 896, 292, 19, cc.c3b(240, 240, 250), false)
+        emptyLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    else
+        local xs = {756, 896, 1036}
+        local ys = {424, 424 - 132, 424 - 264}
+
+        for i, title in ipairs(titles) do
+            local colIdx = ((i - 1) % 3) + 1
+            local rowIdx = math.floor((i - 1) / 3) + 1
+            local x = xs[colIdx]
+            local y = ys[rowIdx]
+
+            newCard(node, x, y, 132, 122)
+
+            local rank = tonumber(title.Rank) or i
+            local icon = TITLE_ICON[tonumber(title.Type)]
+            local cupImg = icon and string.format("ach_ic_%d.png", icon) or "syzb_19.png"
+            local cupSprite = cc.Sprite:create(cupImg)
+            cupSprite:setPosition(cc.p(x, y + 24))
+            cupSprite:setScaleX(0.6 / viewStretch())
+            cupSprite:setScaleY(0.6)
+            node:addChild(cupSprite)
+
+            if rank >= 1 and rank <= 3 then
+                local smallRankSprite = cc.Sprite:create(string.format("rank_%d.png", rank))
+                smallRankSprite:setPosition(cc.p(x - 38, y + 32))
+                smallRankSprite:setScaleX(0.2 / viewStretch())
+                smallRankSprite:setScaleY(0.2)
+                node:addChild(smallRankSprite)
+            end
+
+            local nameLabel = newText(node, tostring(title.Name or ""), x, y - 19, 16, cc.c3b(255, 222, 110), true)
+            nameLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+            local rankStr = (rank <= 10) and string.format(TR("TOP %d"), rank) or string.format(TR("Hạng %d"), rank)
+            local rankColor
+            if rank == 1 then
+                rankColor = cc.c3b(255, 222, 110)
+            elseif rank == 2 then
+                rankColor = cc.c3b(215, 228, 245)
+            elseif rank == 3 then
+                rankColor = cc.c3b(255, 180, 120)
+            elseif rank >= 4 and rank <= 10 then
+                rankColor = cc.c3b(150, 200, 255)
+            else
+                rankColor = cc.c3b(240, 240, 250)
+            end
+
+            local rankLabel = newText(node, rankStr, x, y - 41, 15, rankColor, false)
+            rankLabel:setAnchorPoint(cc.p(0.5, 0.5))
+        end
+    end
+end
+
+function RoleInforLayer:buildAchTab(node)
+    newCard(node, 896, 292, 440, 536)
+    local titleLabel = ui.newLabel({
+        text = TR("THÀNH TÍCH"),
+        size = 22,
+        font = _FONT_PANGWA,
+        color = cc.c3b(255, 222, 110),
+        needOutLine = true,
+    })
+    titleLabel:setPosition(cc.p(896, 534))
+    node:addChild(titleLabel)
+
+    local achievements = (self.mProfile and self.mProfile.Achievements) or {}
+
+    if self.mAchId then
+        local foundItem = nil
+        for _, item in ipairs(achievements) do
+            if item.Id == self.mAchId then
+                foundItem = item
+                break
+            end
+        end
+        if foundItem then
+            self:buildAchDetail(node, foundItem)
+            return
+        end
+    end
+
+    local totalTier = 0
+    for _, item in ipairs(achievements) do
+        totalTier = totalTier + (tonumber(item.Tier) or 0)
+    end
+    local totalItems = #achievements
+    local maxPossibleY = 3 * totalItems
+
+    local headerStr = string.format("Đã đạt %d/%d huy hiệu  |  chạm để xem", totalTier, maxPossibleY)
+    local headerLabel = newText(node, headerStr, 896, 504, 16, cc.c3b(240, 240, 250), false)
+    headerLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+    if totalItems == 0 then
+        local emptyLabel = newText(node, TR("Chưa có dữ liệu thành tích."), 896, 292, 19, cc.c3b(240, 240, 250), false)
+        emptyLabel:setAnchorPoint(cc.p(0.5, 0.5))
+    else
+        local pages = math.max(1, math.ceil(totalItems / 12))
+        local page = tonumber(self.mAchPage) or 1
+        if page < 1 then page = 1 elseif page > pages then page = pages end
+        self.mAchPage = page
+
+        local startIndex = (page - 1) * 12 + 1
+        local endIndex = page * 12
+
+        local xs = {756, 896, 1036}
+        for idx = startIndex, math.min(endIndex, totalItems) do
+            local item = achievements[idx]
+            local internalIdx = idx - startIndex + 1
+            local colIdx = ((internalIdx - 1) % 3) + 1
+            local rowIdx = math.floor((internalIdx - 1) / 3) + 1
+            local x = xs[colIdx]
+            local y = 430 - (rowIdx - 1) * 114
+
+            newCard(node, x, y, 134, 110)
+            newMedal(node, item, x, y + 22, 58)
+
+            local nameLabel = newText(node, tostring(item.Name or ""), x, y - 20, 15, cc.c3b(240, 240, 250), false)
+            nameLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+            local tier = tonumber(item.Tier) or 0
+            local progText = ""
+            local progColor = cc.c3b(150, 200, 255)
+            if tier < 3 then
+                local val = NumberToBigUnit(item.Value or 0)
+                local goals = item.Goals or {0, 0, 0}
+                local goal = NumberToBigUnit(goals[tier + 1] or 0)
+                progText = val .. "/" .. goal
+            else
+                progText = "Hoàn thành"
+                progColor = cc.c3b(144, 255, 176)
+            end
+
+            local progLabel = newText(node, progText, x, y - 38, 13, progColor, false)
+            progLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+            local cellLayout = ccui.Layout:create()
+            cellLayout:setContentSize(cc.size(134, 110))
+            cellLayout:setPosition(x - 67, y - 55)
+            cellLayout:setTouchEnabled(true)
+            node:addChild(cellLayout)
+
+            cellLayout:addTouchEventListener(function(sender, eventType)
+                if eventType == ccui.TouchEventType.ended then
+                    if not tolua.isnull(self) then
+                        self.mAchId = item.Id
+                        self:showTab(self.mTabIndex)
+                    end
+                end
+            end)
+        end
+
+        if pages > 1 then
+            if page > 1 then
+                local prevBtn = ui.newButton({
+                    normalImage = "c_59.png",
+                    clickAction = function()
+                        if tolua.isnull(self) then return end
+                        self.mAchPage = self.mAchPage - 1
+                        self:showTab(self.mTabIndex)
+                    end
+                })
+                prevBtn:setPosition(cc.p(728, 534))
+                prevBtn:setScale(0.55)
+                node:addChild(prevBtn)
+            end
+
+            if page < pages then
+                local nextBtn = ui.newButton({
+                    normalImage = "c_29.png",
+                    clickAction = function()
+                        if tolua.isnull(self) then return end
+                        self.mAchPage = self.mAchPage + 1
+                        self:showTab(self.mTabIndex)
+                    end
+                })
+                nextBtn:setPosition(cc.p(1064, 534))
+                nextBtn:setScale(0.55)
+                node:addChild(nextBtn)
+            end
+        end
+    end
+end
+
+function RoleInforLayer:buildAchDetail(node, item)
+    newMedal(node, item, 896, 430, 130)
+
+    local nameLabel = newText(node, tostring(item.Name or ""), 896, 346, 24, cc.c3b(255, 222, 110), true)
+    nameLabel:setAnchorPoint(cc.p(0.5, 0.5))
+
+    local tier = tonumber(item.Tier) or 0
+    if tier < 0 then tier = 0 elseif tier > 3 then tier = 3 end
+    local tierInfo = ACH_TIER[tier] or {"", cc.c3b(255, 255, 255)}
+    local tierLine = newText(node, "Bậc: " .. tierInfo[1], 896, 320, 16, tierInfo[2], false)
+    tierLine:setAnchorPoint(cc.p(0.5, 0.5))
+
+    local goals = item.Goals or {0, 0, 0}
+    local ys = {280, 238, 196}
+    for k = 1, 3 do
+        local y = ys[k]
+        newCard(node, 896, y, 404, 38)
+
+        local smallItem = {Id = item.Id, Tier = (tier >= k) and k or 0}
+        newMedal(node, smallItem, 730, y, 30)
+
+        local descTemplate = tostring(item.Desc or "Đạt cấp %s")
+        local goalValStr = NumberToBigUnit(goals[k] or 0)
+        local descText = string.format(descTemplate, goalValStr)
+        newText(node, descText, 754, y, 17, cc.c3b(240, 240, 250), false)
+
+        local rightText = ""
+        local rightColor = cc.c3b(150, 200, 255)
+        if tier >= k then
+            rightText = "Đã đạt"
+            rightColor = cc.c3b(144, 255, 176)
+        else
+            rightText = NumberToBigUnit(item.Value or 0) .. "/" .. goalValStr
+        end
+
+        local rightLabel = newText(node, rightText, 1066, y, 15, rightColor, false)
+        rightLabel:setAnchorPoint(cc.p(1, 0.5))
+    end
+
+    local btnBack = ui.newButton({
+        normalImage = "c_8.png",
+        text = "Quay lại",
+        clickAction = function()
+            if tolua.isnull(self) then return end
+            self.mAchId = nil
+            self:showTab(self.mTabIndex)
+        end,
+    })
+    btnBack:setScale(0.8)
+    btnBack:setPosition(cc.p(896, 120))
+    node:addChild(btnBack)
+end
+
+-- Chạm huy hiệu của mình: mở màn Thành Tích, đóng lại thì cập nhật huy hiệu trưng bày.
+function RoleInforLayer:openAchievement(badgeId)
+    local parent = self:getParent()
+    if not parent then return end
+    parent:addChild(require("OpenActivity.SuccessTargetLayer").new({
+        badgeId = badgeId,
+        onJumpCallback = function()
+            if not tolua.isnull(self) then self:removeFromParent() end
+        end,
+        onCloseCallback = function()
+            if tolua.isnull(self) then return end
+            HttpRequest("Profile", "GetInfo", {}, function(ret)
+                if tolua.isnull(self) then return end
+                if ret and ret.Status == 0 and type(ret.Value) == "table" then
+                    self.mProfile = ret.Value
+                    self:refreshBadges()
+                end
+            end)
+        end,
+    }), self:getLocalZOrder())
+end
+
+function RoleInforLayer:refreshBadges()
+    if not self.mBadgeHolder or not ShopNewIsOn() then return end
+    self.mBadgeHolder:removeAllChildren()
+
+    local profile = self.mProfile or {}
+    local badges = profile.Badges or {}
+    local achievements = profile.Achievements or {}
+
+    for i, bId in ipairs(badges) do
+        if i <= 3 then
+            local targetItem = nil
+            for _, item in ipairs(achievements) do
+                if tonumber(item.Id) == tonumber(bId) then
+                    targetItem = item
+                    break
+                end
+            end
+
+            if targetItem then
+                local yPos = 392 - (i - 1) * 70
+                newMedal(self.mBadgeHolder, targetItem, 636, yPos, 56)
+
+                local touchLayout = ccui.Layout:create()
+                touchLayout:setContentSize(cc.size(60, 60))
+                touchLayout:setPosition(606, yPos - 30)
+                touchLayout:setTouchEnabled(true)
+                self.mBadgeHolder:addChild(touchLayout)
+
+                touchLayout:addTouchEventListener(function(sender, eventType)
+                    if eventType == ccui.TouchEventType.ended then
+                        if tolua.isnull(self) then return end
+                        if not self.mViewId then
+                            self:openAchievement(targetItem.Id)
+                            return
+                        end
+                        self.mAchId = targetItem.Id
+                        local achTabIdx = nil
+                        for idx, def in ipairs(self.mTabDefs or {}) do
+                            if def[2] == "buildAchTab" then
+                                achTabIdx = idx
+                                break
+                            end
+                        end
+                        if achTabIdx then
+                            self:showTab(achTabIdx)
+                        end
+                    end
+                end)
+            end
         end
     end
 end
@@ -1367,7 +1751,7 @@ function RoleInforLayer:openRename()
             local diamaond = ui.createLabelWithBg(
                 {
                     bgFilename = GetPlayerAttrImage(ResourcetypeSub.eDiamond, false),
-                    labelStr = "X 100",
+                    labelStr = "X " .. renameDiamond(),
                     alignType = ui.TEXT_ALIGN_LEFT,
                     offsetRate = 1.1,
                 }
@@ -1429,7 +1813,7 @@ function RoleInforLayer:requestAlterName()
     local count = NetworkResData:getGoodsCountByModelId(16050002)
     --钻石是否足够的情况判断
     if count <= 0 then
-        if 100 > NetworkResData:getPlayerAttr(ResourcetypeSub.eDiamond) then
+        if renameDiamond() > NetworkResData:getPlayerAttr(ResourcetypeSub.eDiamond) then
             ShowBuyDiamondHint()
             return
         end

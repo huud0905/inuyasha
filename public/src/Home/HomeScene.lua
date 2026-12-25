@@ -2881,10 +2881,11 @@ function HomeScene:createTopLayer()
             end,
         },  -- 精彩活动
         {
-            normalImage = "sy_23.png",
+            -- Thành Tích: hình mới từ 1/1/2027, trước đó là Quà Thành Tích
+            normalImage = ShopNewIsOn() and "sy_thanhtich.png" or "sy_23.png",
+            textureResType = not ShopNewIsOn() and ccui.TextureResType.plistType or nil,
+            texturePlist = not ShopNewIsOn() and cacheTextureList.naviBtnImg.plistFileDay or nil,
             muduleId = ModuleSub.eSuccessReward,  -- 开服礼包
-            textureResType = ccui.TextureResType.plistType,
-            texturePlist = cacheTextureList.naviBtnImg.plistFileDay,
             clickAction = function()
                 -------------- 新手引导 --------------
                 local otherGuideId = GuideMng:getOtherGuideId()  -- 需要进行的非主引导

@@ -690,6 +690,7 @@ export const RPC_LABELS = {
   'slot.slotformations': 'Đổi đội hình',
 
   // SuccessTargetInfo
+  'profile.drawach': 'Nhận quà huy hiệu',
   'successtargetinfo.drawreward': 'Nhận thưởng thành tựu',
   'successtargetinfo.drawtotalreward': 'Nhận thưởng tổng thành tựu',
   'successtargetinfo.exchange': 'Đổi thưởng thành tựu',

@@ -18,9 +18,13 @@ local CardNode = require("Common.CardNode")
 local Tag_VipGift_RedDot = 1011
 
 local PageType = {
-    props = 2,
+    catFirst = 101,  -- 101 đến 105: các mục hàng
     giftBag = 3,
 }
+
+-- Mục hàng, thứ tự khớp với Cat máy chủ gửi về
+local CATEGORIES = {"Tiêu Hao", "Tướng", "Trang Bị", "Hồn & Ngọc", "Sủng Vật"}
+local function isCatPage(pageType) return pageType > 100 end
 
 local StoreScene = class("StoreScene", function()
     return ui.newScene("StoreScene")
@@ -31,6 +35,7 @@ function StoreScene:ctor(pageType, onCloseCallback)
     self.mAnimate = true
     self.mCurrentPage = 0
     self.mPropsList = {}
+    self.mPropsLoaded = false
     self.mVipGiftList = {}
     self.mPageButtonList = {}
 
@@ -49,23 +54,25 @@ function StoreScene:ctor(pageType, onCloseCallback)
     end})
     self:addChild(self.mBkgLayer)
     self.mParentLayer = self.mBkgLayer:getBackgroundSprite()
+    self.mParentLayer:setFlippedX(true) -- Lật nền để Sango đứng bên phải
     --- 创建UI界面
     self:createUI()
 end
 
 function StoreScene:initPagesList()
-    self.mPageList = {
-        {
-            type = PageType.props,
-            text = TR("道具"),
-            pos = cc.p(367, 680)
-        }
-
-    }
+    self.mPageList = {}
+    -- Thẻ xếp thành cột dọc bên trái
+    for i = 1, #CATEGORIES do
+        table.insert(self.mPageList, {
+            type = 100 + i,
+            text = CATEGORIES[i],
+            pos = cc.p(92, 676 - (i - 1) * 56)
+        })
+    end
     local vipBag = {
         type = PageType.giftBag,
         text = TR("会员礼包"),
-        pos = cc.p(550, 680)
+        pos = cc.p(92, 676 - #CATEGORIES * 56)
     }
     if NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP) then
         table.insert(self.mPageList, vipBag)
@@ -118,7 +125,8 @@ end
 function StoreScene:createUI()
 
     local bkgSprite = cc.Sprite:create("sc_31.png")
-    bkgSprite:setPosition(cc.p(630, 400))
+    bkgSprite:setContentSize(cc.size(712, 560))
+    bkgSprite:setPosition(cc.p(534, 420))
     self.mParentLayer:addChild(bkgSprite)
 
     --- 充值按钮(页面全局)
@@ -126,7 +134,7 @@ function StoreScene:createUI()
         normalImage = "c_77.png",
         text = TR("立即充值"),
         fontSize = 26,
-        position = cc.p(864, 680),
+        position = cc.p(92, 167),
         textColor = ColorList.ccWhite,
         outlineColor = ColorList.ccOutline,
         clickAction = function()
@@ -146,6 +154,7 @@ function StoreScene:createUI()
             ))
         end
     })
+    self.mButtonRecharge:setScale(0.84)
     self.mParentLayer:addChild(self.mButtonRecharge)
 
     ui.newEffect({
@@ -182,14 +191,13 @@ function StoreScene:createPagesButton()
     for i = 1, table.maxn(self.mPageList) do
         local pageInfo = self.mPageList[i]
         local pButton = ui.newButton({
-            normalImage = "c_10.png",
-            lightedImage = "c_9.png",
+            normalImage = "side_btn_normal.png",
             text = pageInfo.text,
-            fontSize = 26,
+            fontSize = 40,
             position = pageInfo.pos,
             textColor = ColorList.ccWhite,
             outlineColor = ColorList.ccOutline,
-            titlePosRateY = 0.45,
+            titlePosRateY = 0.5,
             clickAction = function()
                 self:setCurrentPage(pageInfo.type)
                 --- 新手引导逻辑
@@ -204,6 +212,7 @@ function StoreScene:createPagesButton()
             end
         })
         pButton.pageType = pageInfo.type
+        pButton:setScale(0.5)
         self.mParentLayer:addChild(pButton)
 
         if pageInfo.type == PageType.giftBag then
@@ -213,7 +222,7 @@ function StoreScene:createPagesButton()
             })
             tempSprite:setVisible(false)
             tempSprite:setTag(Tag_VipGift_RedDot)
-            tempSprite:setPosition(cc.p(138,55))
+            tempSprite:setPosition(cc.p(318,72))
             pButton:addChild(tempSprite)
         end
         table.insert(self.mPageButtonList, pButton)
@@ -226,7 +235,7 @@ function StoreScene:createPagesButton()
 end
 
 function StoreScene:onEnterTransitionFinish()
-    self:setCurrentPage(PageType.props)
+    self:setCurrentPage(PageType.catFirst)
 	self:refreshRedDot()
     -- 执行该页面的新手引导
     self:executeGuide()
@@ -235,22 +244,24 @@ end
 function StoreScene:setCurrentPage(type)
     if self.mCurrentPage == type then
         print("then same page,return")
-        for _, button in pairs(self.mPageButtonList) do
-            if  button.pageType == type then
-                button:setHighlighted(true)
-                return
-            end
-        end
+        return
     end
 
     self.mCurrentPage = type
     for _, button in pairs(self.mPageButtonList) do
-        button:setHighlighted(button.pageType == type)
+        -- Thẻ đang mở màu xanh, thẻ khác màu nâu
+        local tabImage = button.pageType == type and "side_btn_active.png" or "side_btn_normal.png"
+        button:loadTextureNormal(tabImage)
+        button:loadTexturePressed(tabImage)
     end
     self.mListView:setTouchEnabled(true)
     self.mListViewOffset = 0
-    if  self.mCurrentPage == PageType.props then
-        self:requestPropsList()
+    if isCatPage(self.mCurrentPage) then
+        if self.mPropsLoaded then
+            self:refreshListView()
+        else
+            self:requestPropsList()
+        end
     elseif self.mCurrentPage == PageType.giftBag then
         self:requestVipGiftList()
     end
@@ -262,29 +273,30 @@ end
 -----------------------------------------------------
 function StoreScene:createListView()
 
-    local leftIcon = cc.Sprite:create("c_59.png")
-    leftIcon:setPosition(cc.p(267,428))
-    self.mParentLayer:addChild(leftIcon,2)
-
-    local rightIcon = cc.Sprite:create("c_29.png")
-    rightIcon:setPosition(cc.p(980,428))
-    self.mParentLayer:addChild(rightIcon,2)
-
     self.mListView = ui.newListView({
-        direction= "horizontal", --“vertical"
-        viewSize= cc.size(690, 480),
-        margin= 1,
-        itemSize= cc.size(230, 480),
+        direction= "vertical",
+        viewSize= cc.size(690, 540),
+        margin= 0,
+        itemSize= cc.size(690, 240),
         cellHandler= function(...)
-            if self.mCurrentPage == PageType.props then
+            if isCatPage(self.mCurrentPage) then
                 self:createPropsItem(...)
             elseif self.mCurrentPage == PageType.giftBag then
-                self:createVipGiftBagItem(...)
+                self:createVipGiftBagRow(...)
             end
         end,
     })
-    self.mListView:setPosition(cc.p(282, 160))
+    self.mListView:setPosition(cc.p(189, 150))
     self.mParentLayer:addChild(self.mListView, 1)
+end
+
+-- Hai thẻ có chiều cao hàng khác nhau nên đổi mẫu hàng của danh sách
+function StoreScene:setListRowHeight(height)
+    local cell = ccui.Layout:create()
+    cell:setTouchEnabled(true)
+    cell:setContentSize(cc.size(690, height))
+    self.mListView:removeAllItems()
+    self.mListView:setItemModel(cell)
 end
 
 function StoreScene:refreshListView()
@@ -295,11 +307,19 @@ function StoreScene:refreshListView()
     local dataset = nil
     self.mListView:removeAllChildren()
     self.mListView:setTouchEnabled(true)
-    if  self.mCurrentPage == PageType.props then
-        dataset = control.slice(self.mPropsList, 2)
+    if isCatPage(self.mCurrentPage) then
+        self:setListRowHeight(240)
+        local catList = {}
+        for _, row in ipairs(self.mPropsList) do
+            if (tonumber(row.Cat) or 1) == self.mCurrentPage - 100 then
+                table.insert(catList, row)
+            end
+        end
+        dataset = control.slice(catList, 3)
     elseif self.mCurrentPage == PageType.giftBag then
-        dataset = self.mVipGiftList
-        if table.maxn(dataset) <= 0 then
+        self:setListRowHeight(470)
+        dataset = control.slice(self.mVipGiftList, 3)
+        if table.maxn(self.mVipGiftList) <= 0 then
             self.mListView:setTouchEnabled(false)
             local sprite = cc.Sprite:create("c_136.png")
             local label = ui.newLabel({
@@ -322,9 +342,20 @@ function StoreScene:refreshListView()
 end
 
 --- 创建物品购买页面
+-- Tên món kèm số lượng trong gói
+local function goodsTitle(goodsModel, pack)
+    -- Bỏ đuôi "Ngẫu Nhiên" cho tên khỏi quá dài
+    local name = string.gsub(goodsModel.name, " Ngẫu Nhiên$", "")
+    local packNum = tonumber(pack) or 1
+    if packNum > 1 then
+        return name .. " x" .. packNum
+    end
+    return name
+end
+
 function StoreScene:createPropsItem(parent, i, props, nextcall)
     local lvItem = ccui.Layout:create()
-    lvItem:setContentSize(cc.size(230, 480))
+    lvItem:setContentSize(cc.size(690, 240))
     lvItem:setPosition(0,0)
     parent:addChild(lvItem)
 
@@ -332,10 +363,11 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
         local tempProps = props[k]
         local goodsModel = GoodsModel.items[tempProps.GoodsModelId]
         tempProps.GoodsModel = goodsModel
+        local pack = tonumber(tempProps.PackNum) or 1
 
         local cardButton = ui.newButton({
             normalImage = "sc_24.png",
-            position = cc.p(115, 360 - (k - 1) * 240),
+            position = cc.p(115 + (k - 1) * 230, 120),
             clickAction = function()
                 local vip = self:getNeedVipLv(tempProps.GoodsModelId)
                 if vip >= 0 then
@@ -348,7 +380,10 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
                 if self:isNotReachMaxBuyNum(tempProps.MaxNum, tempProps.Num, 1) == true then
                     self.mCurGoodsId = tempProps.GoodsModelId
                     self.mSelGoodsData = clone(tempProps)
-                    self:addChild(require("Store.GoodsPurchaseLayer").new(tempProps, handler(self, self.requestBuyProps)))
+                    local purchaseData = clone(tempProps)
+                    purchaseData.GoodsModel = clone(goodsModel)
+                    purchaseData.GoodsModel.name = goodsTitle(goodsModel, pack)
+                    self:addChild(require("Store.GoodsPurchaseLayer").new(purchaseData, handler(self, self.requestBuyProps)))
                 end
                 self.mListViewOffset = self.mListView:getInnerContainer():getPositionX()
             end
@@ -357,7 +392,7 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
 
         -- 道具名称
         local lblPropsName = ui.newLabel({
-            text = goodsModel.name,
+            text = goodsTitle(goodsModel, pack),
             x = 105,
             y = 190,
             font = _FONT_TITLE,
@@ -368,6 +403,9 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
             valign = ui.TEXT_ALIGN_CENTER,
             needOutLine  = true,
         })
+        if lblPropsName:getContentSize().width > 196 then
+            lblPropsName:setScale(196 / lblPropsName:getContentSize().width)
+        end
         cardButton:addChild(lblPropsName)
 
         local propsBkg = cc.Sprite:create("sc_23.png")
@@ -380,8 +418,10 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
         propsBkg:addChild(cardIcon)
 
         local buyHintStr = ""
-        if  tempProps.MaxNum < 0 then
+        if tempProps.MaxNum < 0 then
             buyHintStr = TR("无限购")
+        elseif tonumber(tempProps.Daily) == 1 then
+            buyHintStr = string.format("Hôm nay còn: %d", tempProps.MaxNum - tempProps.Num)
         else
             buyHintStr = string.format(TR("今日可购:%d"), tempProps.MaxNum - tempProps.Num)
         end
@@ -429,6 +469,7 @@ function StoreScene:createGiftPreviewList(goodsModelId, listSize)
     tempListView:setDirection(ccui.ScrollViewDir.vertical)
     tempListView:setBounceEnabled(true)
     tempListView:setContentSize(listSize)
+    tempListView:setTouchEnabled(#tempList * 30 > listSize.height) -- Ít món thì nhường thao tác vuốt cho danh sách ngoài
 
     local tempCellSize = cc.size(listSize.width, 30)
     -- 创建列表中的条目
@@ -477,11 +518,23 @@ function StoreScene:createGiftPreviewList(goodsModelId, listSize)
     return tempListView
 end
 
+-- Một hàng ba gói quà
+function StoreScene:createVipGiftBagRow(parent, i, gifts, nextcall)
+    local lvItem = ccui.Layout:create()
+    lvItem:setContentSize(cc.size(690, 470))
+    lvItem:setPosition(0, 0)
+    parent:addChild(lvItem)
+
+    for k = 1, #gifts do
+        self:createVipGiftBagItem(lvItem, i, gifts[k], nextcall, (k - 1) * 230)
+    end
+end
+
 --- 创建VIP礼包
-function StoreScene:createVipGiftBagItem(parent, i, giftData, nextcall)
+function StoreScene:createVipGiftBagItem(parent, i, giftData, nextcall, offsetX)
     local lvItem = ccui.Layout:create()
     lvItem:setContentSize(cc.size(230, 460))
-    lvItem:setPosition(0,0)
+    lvItem:setPosition(offsetX or 0, 5)
     parent:addChild(lvItem)
 
     local palyer = NetworkResData:getPlayerInfo()
@@ -796,7 +849,10 @@ end
     LoadingWait:ends()
      if response.Status == 0 then
          self.mPropsList = clone(response.Value)
-         self:refreshListView()
+         self.mPropsLoaded = true
+         if isCatPage(self.mCurrentPage) then
+             self:refreshListView()
+         end
      end
  end
 
@@ -820,12 +876,86 @@ function StoreScene:responseBuyProps(response)
     if response.Status == 0 then
         --self.mTableViewOffset = self.mTableView:getContentOffset()
         local goodsModel = GoodsModel.items[response.Value.GoodsModelId]
-        local hintStr = string.format(TR("成功购买%d 个 %s"), self.mBuyGoodsCount, goodsModel.name)
-        ui.showFlashView({parent = self, image = nil, text = hintStr})
+        local pack = tonumber(response.Value.PackNum) or 1
+        local totalCount = self.mBuyGoodsCount * pack
         self:updatePropsList(response.Value)
         self.mBkgLayer:refreshPlayerAttrs()
         self:refreshListView()
+
+        local asked = self:askOpenNow(goodsModel, totalCount)
+        if not asked then
+            local hintStr = string.format(TR("成功购买%d 个 %s"), totalCount, goodsModel.name)
+            ui.showFlashView({parent = self, image = nil, text = hintStr})
+        end
     end
+end
+
+-- Mua xong món mở được thì hỏi mở ngay
+function StoreScene:askOpenNow(goodsModel, count)
+    if not goodsModel or (goodsModel.typeID ~= 1602 and goodsModel.typeID ~= 1603 and goodsModel.typeID ~= 1606) then
+        return false
+    end
+    local goods = (NetworkResData:getGoodsItemByModelId(goodsModel.ID) or {})[1]
+    if not goods or goods.Num < 1 then
+        return false
+    end
+
+    local isPotion = goodsModel.ID >= 16030006 and goodsModel.ID <= 16030009
+    local box = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        closeBtnImage = "c_15.png",
+        title = "Mua thành công",
+        leftBtnTitle = "Để Sau",
+        rightBtnTitle = isPotion and "Dùng Ngay" or "Mở Ngay",
+        leftBtnCallback = function(target) target:removeFromParent() end,
+        rightBtnCallback = function(target) target:removeFromParent(); self:openBought(goodsModel, count) end,
+        DIYUiCallback = function(target, bgSprite, bgSize)
+            local card = createCardNode({
+                resourceTypeSub = goodsModel.typeID,
+                modelId = goodsModel.ID,
+                num = count,
+                cardShowAttrs = {CardShowAttr.eNum, CardShowAttr.eName, CardShowAttr.eBorder},
+                isTouch = true
+            })
+            card:setPosition(cc.p(bgSize.width * 0.5, bgSize.height * 0.60))
+            bgSprite:addChild(card)
+
+            local label = ui.newLabel({
+                text = isPotion and "Dùng luôn bây giờ?" or "Mở luôn bây giờ?",
+                size = 22,
+                color = ColorList.ccBlack,
+                x = bgSize.width * 0.5,
+                y = bgSize.height * 0.36
+            })
+            bgSprite:addChild(label)
+        end
+    })
+    self:addChild(box)
+    return true
+end
+
+function StoreScene:openBought(goodsModel, count)
+    local goods = (NetworkResData:getGoodsItemByModelId(goodsModel.ID) or {})[1]
+    if not goods then return end
+    local use = math.min(count, goods.Num)
+
+    if goodsModel.typeID == 1606 then
+        goods = clone(goods)
+        goods.Num = use
+        require("Bag.BagScene")._onChoiceBoxClicked(self, goods)
+        return
+    else
+        LoadingWait:begin(self)
+        HttpRequest("Goods", "GoodsUse", {goods.Id, goods.GoodsModelId, use}, handler(self, self.responseGoodsUse))
+    end
+end
+
+function StoreScene:requestUseChoiceBox(data, cnt, selectedModelId, closeCallBack)
+    LoadingWait:begin(self)
+    HttpRequest("Goods", "GoodsUseForBoxChoice", {data.Id, data.GoodsModelId, selectedModelId, cnt}, function(result)
+        if closeCallBack then closeCallBack() end
+        self:responseGoodsUse(result)
+    end)
 end
 
 --- 请求VIP礼包列表
@@ -879,19 +1009,38 @@ end
 
 function StoreScene:responseGoodsUse(response)
     LoadingWait:ends()
-    if response and response.Status == 0 then
-        local messageBoxLayer = require("Common.MessageBoxLayer").new({
-            bgImage = "c_43.png",
-            title = TR("礼包奖励"),
-            --closeBtnImage = "c_15.png",
-            middleBtnTitle = TR("确定"),
-            DIYUiCallback = function(target,BgSprite, mBgSize)
-
+    if response then
+        if response.Status == 0 then
+            local list = response.Value and response.Value.BaseGetGameResourceList
+            -- Thuốc chỉ cộng Thể Lực, Hoạt Lực thì không cần bảng quà
+            local function onlyStamina(resList)
+                if not resList or #resList == 0 then return true end
+                for _, group in ipairs(resList) do
+                    for kind, items in pairs(group) do
+                        if kind ~= "PlayerAttr" and type(items) == "table" and next(items) then return false end
+                        for _, attr in pairs(kind == "PlayerAttr" and items or {}) do
+                            if attr.ResourceTypeSub ~= ResourcetypeSub.eVIT and attr.ResourceTypeSub ~= ResourcetypeSub.eSTA then return false end
+                        end
+                    end
+                end
+                return true
             end
-        })
-        messageBoxLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList)
-        self:addChild(messageBoxLayer)
-        self.mBkgLayer:refreshPlayerAttrs()
+
+            if not list or onlyStamina(list) then
+                ui.showFlashView({parent = self, text = "Đã dùng xong"})
+            else
+                local messageBoxLayer = require("Common.MessageBoxLayer").new({
+                    bgImage = "c_43.png",
+                    title = "Nhận được",
+                    middleBtnTitle = TR("确定"),
+                    DIYUiCallback = function(target, BgSprite, mBgSize)
+                    end
+                })
+                messageBoxLayer:showGetGameResoureList(list)
+                self:addChild(messageBoxLayer)
+            end
+            self.mBkgLayer:refreshPlayerAttrs()
+        end
     end
 end
 
@@ -1022,4 +1171,13 @@ function StoreScene:nextStep(eventId, guideId)
     self:executeGuide()
 end
 
-return StoreScene
+-- Trước 0h 1/1/2027 mở Shop cũ (StoreSceneOld), sau đó mở Shop mới. Qua ngày đó có thể bỏ tệp cũ
+return {
+  new = function(...)
+    if ShopNewIsOn() then
+      return StoreScene.new(...)
+    else
+      return require("Store.StoreSceneOld").new(...)
+    end
+  end
+}

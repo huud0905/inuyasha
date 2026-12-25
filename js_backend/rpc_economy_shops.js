@@ -3,6 +3,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
+import { extraGoods, extraGoodsRow, loadShopDaily, OLD_GOODS_CAT, shopNewOn, syncRenameCardPrice } from "./shop_catalog.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import {
@@ -1518,6 +1519,34 @@ export function _round32g_handle_adventure(conn, player_id, key, data, ctx) {
     return null;
 }
 
+// Mua món thêm: trừ KC, tính lượt trong ngày, giao đủ số trong gói
+function buyExtraGoods(conn, player_id, extra, count, ctx) {
+    const daily = loadShopDaily(conn, player_id);
+    const bought = Math.max(0, integer(daily.Num[extra.GoodsModelId] ?? 0, 0));
+    const unlimited = temp_unlimited_config.is_unlimited();
+    if (!unlimited && bought + count > extra.DayMax) {
+        const n = Math.max(0, extra.DayMax - bought);
+        if (n === 0) return err("Hôm nay đã mua hết lượt, mai quay lại nhé");
+        return err(`Hôm nay chỉ mua thêm được ${n} lần nữa`);
+    }
+    if (!Number.isSafeInteger(extra.Price) || !Number.isSafeInteger(count) || extra.Price < 0 || count < 0 || extra.Price > Math.floor(MAX_SAFE_COUNT / count)) {
+        return err("Số lượng mua vượt giới hạn");
+    }
+    const total = extra.Price * count;
+    if (!Number.isSafeInteger(extra.PackNum) || extra.PackNum < 0 || extra.PackNum > Math.floor(MAX_SAFE_COUNT / count)) {
+        return err("Số lượng mua vượt giới hạn");
+    }
+    const give = extra.PackNum * count;
+    const [success, avatar] = spend_currency(conn, player_id, "diamond", total);
+    if (!success) return err("Kim cương không đủ", avatar);
+    daily.Num[extra.GoodsModelId] = bought + count;
+    save_feature_state(conn, player_id, "shop_daily", daily);
+    const updated = ctx.upsert_player_goods ? ctx.upsert_player_goods(conn, player_id, "props", extra.GoodsModelId, give) : [];
+    const resultAvatar = avatar ?? {};
+    resultAvatar.GoodsInfo = { [extra.GoodsModelId]: updated };
+    return ok({ GoodsModelId: extra.GoodsModelId, Num: daily.Num[extra.GoodsModelId], CurrPrice: extra.Price, PackNum: extra.PackNum }, resultAvatar);
+}
+
 function handleShop(conn, player_id, key, data, ctx) {
     const isGift = key.startsWith("shopgift.");
     const feature = isGift ? "shop_gifts" : "shop_goods";
@@ -1525,7 +1554,12 @@ function handleShop(conn, player_id, key, data, ctx) {
         ? apk_full_parity_engine.get_shop_vip_gifts_catalog()
         : apk_full_parity_engine.get_shop_goods_catalog();
     const defaultStock = catalog.length > 0 ? catalog : (isGift ? SHOP_GIFTS : SHOP_GOODS);
+    const extras = isGift ? [] : extraGoods(conn);
     const state = load_feature_state(conn, player_id, feature, () => defaultStock.map((row) => ({ ...row })));
+    if (!isGift && Array.isArray(state)) {
+        syncRenameCardPrice(state);
+        syncRenameCardPrice(defaultStock);
+    }
     if (isGift && Array.isArray(state)) {
         // Keep VIP gift prices synced with updated catalog (50% discount applies to existing players too)
         const priceByModel = new Map(defaultStock.map((r) => [integer(r.GoodsModelId), r]));
@@ -1570,6 +1604,13 @@ function handleShop(conn, player_id, key, data, ctx) {
         const entries = new Map(defaultStock.map((row) => [integer(row.GoodsModelId), row]));
         const counts = new Map(state.map((row) => [integer(row.GoodsModelId), purchaseCount(row)]));
         return ok(ids.map((id) => {
+            const extra = extras.find((e) => e.GoodsModelId === id);
+            if (extra) {
+                return {
+                    ...extraGoodsRow(extra, loadShopDaily(conn, player_id), temp_unlimited_config.is_unlimited()),
+                    DynamicPrice: [{ Num: 1, NewPrice: extra.Price, OldPrice: extra.Price }],
+                };
+            }
             const entry = entries.get(id);
             if (entry === undefined) {
                 const defaultPrice = id === 16050104 ? 20 : (id === 16050103 ? 50 : 20);
@@ -1608,8 +1649,18 @@ function handleShop(conn, player_id, key, data, ctx) {
     }
 
     if (!key.includes("buy")) {
+        // Shop vật phẩm: món cũ gắn thêm mục, món thêm xếp sau
+        const withExtras = (rows) => {
+            if (isGift || !shopNewOn()) return rows;
+            const daily = loadShopDaily(conn, player_id);
+            const unlimited = temp_unlimited_config.is_unlimited();
+            return [
+                ...rows.map((row) => ({ ...row, Cat: OLD_GOODS_CAT[integer(row.GoodsModelId)] ?? 1 })),
+                ...extras.map((e) => extraGoodsRow(e, daily, unlimited)),
+            ];
+        };
         if (temp_unlimited_config.is_unlimited()) {
-            return ok(state.map((row) => ({ ...row, MaxNum: -1 })));
+            return ok(withExtras(state.map((row) => ({ ...row, MaxNum: -1 }))));
         }
         if (isGift) {
             // App cũ chưa biết các túi SVIP 11 trở lên (mở cửa hàng sẽ lỗi), nên chỉ gửi cho người từ VIP 20. Bản mới gửi kèm 25 = đọc được gói tới SVIP 15.
@@ -1619,7 +1670,7 @@ function handleShop(conn, player_id, key, data, ctx) {
             }
         }
         if (!useDailyLimit) return ok(state);
-        return ok(state.map((row) => {
+        return ok(withExtras(state.map((row) => {
             const id = integer(row.GoodsModelId);
             if (!hasDailyLimit(id)) return row;
             const num = purchaseCount(row);
@@ -1628,7 +1679,7 @@ function handleShop(conn, player_id, key, data, ctx) {
             item.InitPrice = 150;
             item.CurrPrice = 150;
             return item;
-        }));
+        })));
     }
     if (data.length < 2) return err("Thiếu tham số mua hàng");
     const modelId = integer(data[0], 0);
@@ -1638,6 +1689,9 @@ function handleShop(conn, player_id, key, data, ctx) {
     if (modelId <= 0 || !Number.isSafeInteger(count) || count < 1 || count > 9999) {
         return err("Số lượng không hợp lệ");
     }
+
+    const extra = extras.find((e) => e.GoodsModelId === modelId);
+    if (extra) return buyExtraGoods(conn, player_id, extra, count, ctx);
 
     let row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
     if (row === undefined && !isGift && (modelId === 16050104 || modelId === 16050103)) {
