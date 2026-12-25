@@ -187,6 +187,30 @@ export function rebuildGddhBoard(conn) {
   dirty = false;
 }
 
+// Nhân vật bị admin xoá phải rời bảng ngay; người chơi chỉ rời bộ nhớ thì vẫn giữ.
+export function dropFromGddhBoard(conn, playerId) {
+  try {
+    if (!playerId) return;
+    const pid = String(playerId);
+    if (board !== null) {
+      board.delete(pid);
+    }
+    if (!conn) return;
+    const saved = mp.loadSharedState(conn, SCOPE, FEATURE, () => ({ rows: [], builtAt: 0 }));
+    if (saved && Array.isArray(saved.rows)) {
+      const nextRows = saved.rows.filter(r => r?.playerId !== pid);
+      if (nextRows.length !== saved.rows.length) {
+        mp.saveSharedState(conn, SCOPE, FEATURE, {
+          rows: nextRows,
+          builtAt: saved.builtAt || 0,
+        });
+      }
+    }
+  } catch (e) {
+    // Bỏ qua lỗi để không bao giờ throw
+  }
+}
+
 /**
  * Lưu bảng nếu có thay đổi (máy chủ gọi định kỳ, không lưu trong lúc xem màn hình)
  */

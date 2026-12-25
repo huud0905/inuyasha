@@ -7,6 +7,8 @@ const VN_OFFSET_SEC = 7 * 3600;
 const WEEK_SEC = 7 * 86400;
 const BRACKET_FEATURE = "pvp_inter_top_bracket";
 const FIGHT_FEATURE_PREFIX = "pvp_inter_top_fight_";
+// Đổi cách chọn người hoặc cách chấm thì tăng số này: bảng tuần đang chạy được chấm lại một lần.
+export const BRACKET_RULE = 2;
 
 function _pack_top_is_win(rounds) {
   let played = 0;
@@ -61,13 +63,31 @@ export function weekStart(nowSec) {
 }
 
 export function listEntrants(conn) {
-  const realPeers = mp.listRealPlayers(conn, { serverId: null, limit: 32 });
-  const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
-  const pool = [...realPeers];
-  for (const fx of rank_fixtures()) {
-    const pid = String(fx.PlayerId || "");
+  const local = mp.listRealPlayers(conn, { serverId: null, limit: 32, includeRemote: false }) || [];
+  const peers = mp.listCrossClusterPlayers({ limit: 5000 }) || [];
+  const seen = new Set();
+  const realPool = [];
+  for (const p of [...local, ...peers]) {
+    if (!p) continue;
+    const pid = String(p.PlayerId || "");
     if (!pid || seen.has(pid)) continue;
     seen.add(pid);
+    if (Number(p.IsBot) === 1 || mp.isBotPlayerId(pid)) continue;
+    realPool.push(p);
+  }
+  realPool.sort((a, b) => {
+    const fapDiff = (Number(b.FAP) || 0) - (Number(a.FAP) || 0);
+    if (fapDiff !== 0) return fapDiff;
+    const idA = String(a.PlayerId || "");
+    const idB = String(b.PlayerId || "");
+    return idA < idB ? -1 : idA > idB ? 1 : 0;
+  });
+  const pool = realPool.slice(0, 32);
+  const poolSeen = new Set(pool.map((p) => String(p.PlayerId)));
+  for (const fx of rank_fixtures()) {
+    const pid = String(fx.PlayerId || "");
+    if (!pid || poolSeen.has(pid)) continue;
+    poolSeen.add(pid);
     pool.push(fx);
   }
   while (pool.length < 32) {
@@ -102,6 +122,7 @@ export function listEntrants(conn) {
 export function needsBuild(conn, nowSec) {
   const stored = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, BRACKET_FEATURE, () => null);
   if (!stored || typeof stored !== "object" || !Array.isArray(stored.rows)) return true;
+  if (stored.rule !== BRACKET_RULE) return true;
   return stored.week !== weekStart(nowSec);
 }
 
@@ -229,7 +250,7 @@ export async function buildBracket({ nowSec, entrants, makeFight, runFight }) {
   }
 
   return {
-    bracket: { week, builtAt: nowSec, battleTime, rows, reports },
+    bracket: { week, rule: BRACKET_RULE, builtAt: nowSec, battleTime, rows, reports },
     fights,
   };
 }
@@ -305,6 +326,98 @@ export function loadReplay(conn, reportId) {
     ClientHeros: heros,
     FightObjs: [obj],
   };
+}
+
+export function localServerId(conn) {
+  const node = /s([1-9])$/.exec(String(process.env.INU_NODE_ID || ""));
+  if (node) return Number(node[1]);
+  if (!conn || typeof conn.execute !== "function") return 1;
+  try {
+    const row = conn
+      .execute(
+        "SELECT server_id FROM players WHERE is_new_player = 0 GROUP BY server_id ORDER BY COUNT(*) DESC, server_id ASC LIMIT 1",
+        [],
+      )
+      .fetchone();
+    const sid = Number(row?.server_id);
+    return Number.isInteger(sid) && sid > 0 ? sid : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function exportBracket(conn, week) {
+  const bracket = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, BRACKET_FEATURE, () => null);
+  if (
+    !bracket ||
+    typeof bracket !== "object" ||
+    bracket.week !== week ||
+    bracket.rule !== BRACKET_RULE ||
+    !Array.isArray(bracket.rows) ||
+    !bracket.reports ||
+    typeof bracket.reports !== "object"
+  ) {
+    return null;
+  }
+  const fightNos = new Set();
+  for (const rec of Object.values(bracket.reports)) {
+    if (!rec || typeof rec !== "object") return null;
+    const no = rec.f;
+    if (!Number.isInteger(no) || no <= 0) return null;
+    fightNos.add(no);
+  }
+  const fights = [];
+  for (const no of Array.from(fightNos).sort((a, b) => a - b)) {
+    const stored = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, `${FIGHT_FEATURE_PREFIX}${no}`, () => null);
+    if (
+      !stored ||
+      typeof stored !== "object" ||
+      stored.week !== week ||
+      !stored.fight ||
+      typeof stored.fight !== "object"
+    ) {
+      return null;
+    }
+    fights.push({
+      no,
+      week: stored.week,
+      allyName: stored.allyName,
+      fight: stored.fight,
+    });
+  }
+  return { bracket, fights };
+}
+
+export function importBracket(conn, data, week) {
+  if (!data || typeof data !== "object") return false;
+  const bracket = data.bracket;
+  if (
+    !bracket ||
+    typeof bracket !== "object" ||
+    bracket.week !== week ||
+    bracket.rule !== BRACKET_RULE ||
+    !Array.isArray(bracket.rows) ||
+    bracket.rows.length === 0 ||
+    !bracket.reports ||
+    typeof bracket.reports !== "object" ||
+    Array.isArray(bracket.reports)
+  ) {
+    return false;
+  }
+  if (!Array.isArray(data.fights)) return false;
+  const fightByNo = new Map();
+  for (const item of data.fights) {
+    if (!item || typeof item !== "object") return false;
+    if (!Number.isInteger(item.no) || item.no <= 0) return false;
+    if (item.week !== week) return false;
+    if (!item.fight || typeof item.fight !== "object" || Array.isArray(item.fight)) return false;
+    fightByNo.set(item.no, item);
+  }
+  for (const rec of Object.values(bracket.reports)) {
+    if (!rec || typeof rec !== "object" || !fightByNo.has(rec.f)) return false;
+  }
+  saveBracket(conn, data);
+  return true;
 }
 
 export function createFightRunner({ timeoutMs = 60000 } = {}) {

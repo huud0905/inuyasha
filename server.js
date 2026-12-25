@@ -188,7 +188,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r835";
+const APP_VERSION = "r836";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3589,7 +3589,7 @@ async function main() {
   if (typeof _interSeasonTimer.unref === "function") _interSeasonTimer.unref();
   setTimeout(runInterSeasonTick, 20_000).unref?.();
 
-  let _pvpTopInFlight = false; let _pvpTopNextAt = 0;
+  let _pvpTopInFlight = false; let _pvpTopNextAt = 0; let _pvpTopWaitSince = 0;
   async function runPvpTopWeeklyTick() {
     if (_pvpTopInFlight || shuttingDown || leasePaused || resetting) return;
     if (turso && !tursoHydrated) return;
@@ -3610,15 +3610,71 @@ async function main() {
       const startedAt = Date.now();
       const nowSec = Math.floor(startedAt / 1000);
       if (!(await withDb((c) => pvpTop.needsBuild(c, nowSec)))) return;
+      const sid = await withDb((c) => pvpTop.localServerId(c));
+      const week = pvpTop.weekStart(nowSec);
+      if (sid !== 1) {
+        const s1Peer = await withDb((c) =>
+          getPeerClusterServers(c, null).find((p) => Number(p.serverId) === 1)
+        );
+        let copied = false;
+        if (s1Peer?.apiUrl) {
+          const url = `${s1Peer.apiUrl}/api/internal/pvp/top32?week=${week}`;
+          const res = await fetchPeerJsonGlobal(
+            url,
+            { "x-inu-peer-sig": signPeerAccountQuery(`pvp_top32:${week}`) },
+            30_000
+          );
+          if (shuttingDown || leasePaused || resetting) return;
+          if (res?.ok === true) {
+            copied = await withDb((c) => pvpTop.importBracket(c, res, week));
+          }
+        }
+        if (copied) {
+          _pvpTopWaitSince = 0;
+          console.log("[Top32] Đã chép nhánh Top-32 từ S1");
+          return;
+        }
+        _pvpTopWaitSince ||= nowSec;
+        if (nowSec - _pvpTopWaitSince < 6 * 3600) {
+          _pvpTopNextAt = Date.now() + 180_000;
+          return;
+        }
+        console.warn("[Top32] Không chép được nhánh Top-32 từ S1 sau 6h, tự chốt cục bộ");
+      }
       if (!(await loadAllPlayersStrict())) {
         _pvpTopNextAt = Date.now() + 300_000;
         return;
       }
       if (shuttingDown || leasePaused || resetting) return;
+      let stalePeers = [];
       const entrants = await withDb(async (c) => {
         await ensureCrossClusterPvpRoster(c, null, { force: true });
+        if (sid === 1) {
+          const checkNow = Date.now();
+          const remotePeers = getPeerClusterServers(c, null).filter(
+            (p) => Number(p.serverId) !== 1
+          );
+          stalePeers = remotePeers
+            .filter((p) => {
+              const meta = mp.getCrossClusterRosterMeta(p.apiUrl);
+              return !meta || !Number.isFinite(meta.fetchedAt) || checkNow - meta.fetchedAt > 120_000;
+            })
+            .map((p) => p.shortName || `S${p.serverId}`);
+          if (stalePeers.length > 0) _pvpTopWaitSince ||= nowSec;
+          if (stalePeers.length > 0 && nowSec - _pvpTopWaitSince < 6 * 3600) {
+            return null;
+          }
+        }
         return pvpTop.listEntrants(c);
       });
+      if (shuttingDown || leasePaused || resetting) return;
+      if (!entrants) {
+        _pvpTopNextAt = Date.now() + 180_000;
+        return;
+      }
+      if (sid === 1 && stalePeers.length > 0) {
+        console.warn(`[Top32] Quá 6h vẫn thiếu BXH liên cụm (${stalePeers.join(", ")}), vẫn chốt nhánh`);
+      }
       for (const e of entrants) {
         const api = mp.getRemotePeerApiUrl(e.Id);
         if (!api) continue;
@@ -3652,6 +3708,7 @@ async function main() {
       const built = await pvpTop.buildBracket({ nowSec, entrants, makeFight, runFight });
       if (shuttingDown || leasePaused || resetting) return;
       await withDb((c) => pvpTop.saveBracket(c, built));
+      _pvpTopWaitSince = 0;
       const secs = Math.round((Date.now() - startedAt) / 1000);
       console.log(`[Top32] Đã chốt nhánh Top-32: ${fights} trận, ${secs}s`);
     } catch (err) {
@@ -8648,6 +8705,24 @@ async function main() {
             });
           } finally {
             pvpConn.close();
+          }
+        }
+
+        if (pathLower === "/api/internal/pvp/top32") {
+          const week = Number(parsedUrl.searchParams.get("week") || 0);
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!hasValidPeerSignature(sig, `pvp_top32:${week}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            const exported = week > 0 ? pvpTop.exportBracket(conn, week) : null;
+            return sendJson(res, exported ? { ok: true, ...exported } : { ok: false });
+          } finally {
+            conn.close();
           }
         }
 

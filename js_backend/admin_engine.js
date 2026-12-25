@@ -7,6 +7,7 @@
 
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
+import { dropFromGddhBoard } from "./gddh_board.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -2393,6 +2394,7 @@ export function setPlayerBan(conn, payload = {}) {
 }
 
 function _removeSinglePlayerRows(conn, pid, pRow) {
+  dropFromGddhBoard(conn, pid);
   const tables = [
     "player_heroes",
     "player_slots",
