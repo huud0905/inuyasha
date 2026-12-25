@@ -167,16 +167,9 @@ function HomeScene:ctor()
         self.mStartworkRewardTipLayer = require("ExtraActivity.StartworkRewardTipLayer").new()
         self:addChild(self.mStartworkRewardTipLayer)
     end
-    -- 创建游戏公告页面。
+    -- Bảng Thông Báo không tự hiện khi vào sảnh nữa, vẫn mở được trong Hệ Thống
     if not self.mNeedGuide and loginPlayer ~= tempPlayerId then
         loginPlayer = tempPlayerId
-        self.mAnnouncementLayer = require("System.AnnouncementLayer").new({
-            onCloseCallback = function()
-                self:removeChild(self.mAnnouncementLayer)
-                self.mAnnouncementLayer = nil
-            end,
-        })
-        self:addChild(self.mAnnouncementLayer, 200)
     end
 
     -- 防沉迷状态码
