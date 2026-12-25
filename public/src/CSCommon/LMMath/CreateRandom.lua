@@ -54,21 +54,80 @@ local mTypeDetect = require("CSCommon.LMType.TypeDetect") --类型检测
 local mAryConversion = require("CSCommon.LMMath.AryConversion") --进制转换
 
 local locStringSub = string.sub
+local locStringFormat = string.format
 local locBit32Bxor = bit32.bxor
 local locBit32Lrotate = bit32.lrotate
 local locBit32Rrotate = bit32.rrotate
+local locMathFloor = math.floor
+local locSelect = select
+local locTonumber = tonumber
+
+local function stableBxor(first, ...)
+    local res = locMathFloor(locTonumber(first)) % 4294967296
+    local count = locSelect("#", ...)
+    for i = 1, count do
+        local a = res
+        local b = locMathFloor(locTonumber((locSelect(i, ...)))) % 4294967296
+        local r = 0
+        local bit = 1
+        while a > 0 or b > 0 do
+            local aBit = a % 2
+            local bBit = b % 2
+            if aBit ~= bBit then
+                r = r + bit
+            end
+            a = (a - aBit) / 2
+            b = (b - bBit) / 2
+            bit = bit * 2
+        end
+        res = r
+    end
+    return locMathFloor(res)
+end
+
+local function stableLrotate(v, n)
+    v = locMathFloor(locTonumber(v)) % 4294967296
+    n = locMathFloor(n) % 32
+    if n == 0 then
+        return locMathFloor(v)
+    end
+    local pow2n = 2 ^ n
+    local pow2m = 2 ^ (32 - n)
+    local high = locMathFloor(v / pow2m)
+    local low = v % pow2m
+    return locMathFloor(low * pow2n + high)
+end
+
+local function stableRrotate(v, n)
+    n = locMathFloor(n) % 32
+    return stableLrotate(v, (32 - n) % 32)
+end
+
+local function stableHexToU32(s)
+    return locTonumber(locStringSub(s, 1, 4), 16) * 65536.0 + locTonumber(locStringSub(s, 5, 8), 16)
+end
+
+local function stableU32ToHex(x)
+    x = locMathFloor(x) % 4294967296
+    return locStringFormat("%04x%04x", locMathFloor(x / 65536.0), locMathFloor(x % 65536.0))
+end
 
 --- 初始化伪随机数的创建种子
 -- @param randomKey 生成伪随机数的种子
 --
-function CreateRandom:init(randomKey)
+function CreateRandom:init(randomKey, stable)
     if not mTypeDetect:isType(randomKey, "number") then
         return
     end
 
+    self.mStable = (stable == true or stable == 1)
+    local bxor = self.mStable and stableBxor or locBit32Bxor
+    local lrotate = self.mStable and stableLrotate or locBit32Lrotate
+    local rrotate = self.mStable and stableRrotate or locBit32Rrotate
+
     local locSelfRandomKey = self.mRandomKey
     locSelfRandomKey = randomKey
-    locSelfRandomKey = locBit32Bxor(locSelfRandomKey, locBit32Lrotate(locSelfRandomKey, 23), locBit32Rrotate(locSelfRandomKey, 5))
+    locSelfRandomKey = bxor(locSelfRandomKey, lrotate(locSelfRandomKey, 23), rrotate(locSelfRandomKey, 5))
     self.mVar = locSelfRandomKey % (1e3 - 1)
     self.mRandomKey = locSelfRandomKey
 end
@@ -96,7 +155,7 @@ function CreateRandom:getRandom(min, max)
     local randKey = locSelfRandomKey
     local startPos = (randKey % (#locSelfBox - 7)) + 1
     local char8 = locStringSub(locSelfBox, startPos, startPos + 7)
-    local int4 = tonumber(char8, 16) --转为16进制值
+    local int4 = self.mStable and stableHexToU32(char8) or tonumber(char8, 16) --转为16进制值
 
     --修改伪随机种子
     local locSelfVar = self.mVar
@@ -106,15 +165,21 @@ function CreateRandom:getRandom(min, max)
     end
 
     local result = (int4 % (max - min + 1)) + min
-    locSelfRandomKey = locBit32Bxor(randKey, "0x" .. char8, locSelfVar, result) --混合(多值因素混合)
+    if self.mStable then
+        result = locMathFloor(result)
+    end
+    local bxor = self.mStable and stableBxor or locBit32Bxor
+    local lrotate = self.mStable and stableLrotate or locBit32Lrotate
+    local rrotate = self.mStable and stableRrotate or locBit32Rrotate
+    locSelfRandomKey = bxor(randKey, self.mStable and int4 or ("0x" .. char8), locSelfVar, result) --混合(多值因素混合)
     --自混合扩展(防止聚集导致不随机均匀)
-    locSelfRandomKey = locBit32Bxor(locSelfRandomKey, locBit32Lrotate(locSelfRandomKey, locSelfVar % 7 + 16), locBit32Rrotate(locSelfRandomKey, locSelfVar % 3 + 2))
+    locSelfRandomKey = bxor(locSelfRandomKey, lrotate(locSelfRandomKey, locSelfVar % 7 + 16), rrotate(locSelfRandomKey, locSelfVar % 3 + 2))
     --转为十六进制
-    locSelfRandomKey = mAryConversion:DecimalToHex(locSelfRandomKey, "%08x")
+    locSelfRandomKey = self.mStable and stableU32ToHex(locSelfRandomKey) or mAryConversion:DecimalToHex(locSelfRandomKey, "%08x")
     --修改mBox
     self.mBox = locStringSub(locSelfBox, 1, startPos - 1) .. locSelfRandomKey .. locStringSub(locSelfBox, startPos + #locSelfRandomKey)
     --转为十进制
-    self.mRandomKey = tonumber(locSelfRandomKey, 16)
+    self.mRandomKey = self.mStable and stableHexToU32(locSelfRandomKey) or tonumber(locSelfRandomKey, 16)
 
     self.mVar = locSelfVar
 

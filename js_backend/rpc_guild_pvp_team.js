@@ -18,6 +18,7 @@ import {
     spend_currency,
     spend_wallet,
 } from "./rpc_common.js";
+import * as pvpTop from "./pvp_top_weekly.js";
 
 const {
     _arg,
@@ -36,226 +37,6 @@ const {
     _handle_pvp_inter,
     _handle_pvp_inter_shop,
 } = part1;
-
-function _pack_top_is_win(rounds) {
-    let played = 0;
-    let wins = 0;
-    for (let i = 0; i < rounds.length; i++) {
-        played |= 1 << i;
-        if (rounds[i]) wins |= 1 << i;
-    }
-    return ((wins << 16) | played) >>> 0;
-}
-
-function _deterministic_top_seed(keyStr) {
-    let h = 2166136261 >>> 0;
-    const s = String(keyStr || "top");
-    for (let i = 0; i < s.length; i++) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 16777619) >>> 0;
-    }
-    return (h % 2147483646) + 1;
-}
-
-function _load_top_verified_results(conn) {
-    const raw = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "pvp_inter_top_results", () => ({ byPair: {} }));
-    if (!raw || typeof raw !== "object") return { byPair: {} };
-    if (!raw.byPair || typeof raw.byPair !== "object") raw.byPair = {};
-    return raw;
-}
-
-function _fap_close_enough(savedFap, curFap) {
-    const a = Number(savedFap) || 0;
-    const b = Number(curFap) || 0;
-    if (a <= 0 || b <= 0) return false;
-    return Math.abs(a - b) / Math.max(a, b) <= 0.12;
-}
-
-function _build_top_bracket(conn, ctx = null) {
-    const realPeers = mp.listRealPlayers(conn, { serverId: null, limit: 32 });
-    const seen = new Set(realPeers.map((p) => String(p.PlayerId)));
-    const pool = [...realPeers];
-    for (const fx of rank_fixtures()) {
-        const pid = String(fx.PlayerId || "");
-        if (!pid || seen.has(pid)) continue;
-        seen.add(pid);
-        pool.push(fx);
-    }
-    while (pool.length < 32) {
-        const idx = pool.length + 1;
-        pool.push({
-            PlayerId: `top_bot_${idx}`,
-            Name: `Cao Thủ ${idx}`,
-            HeadImageId: 12010001 + (idx % 6),
-            ServerId: 1,
-            Zone: "S1",
-            GuildName: "Chiến Thần",
-            FashionModelId: 0,
-            FAP: Math.max(15000, 180000 - idx * 3500),
-        });
-    }
-
-    const toSide = (p) => {
-        const sName = p.Zone || p.ServerName || mp.getServerName(p.ServerId ?? 1);
-        return {
-            Id: String(p.PlayerId || ""),
-            Name: String(p.Name || "Chiến Binh"),
-            HeadImageId: Number(p.HeadImageId || 12010004) || 12010004,
-            ServerId: Number(p.ServerId || 1) || 1,
-            Zone: String(sName),
-            GuildName: String(p.GuildName || p.Guild || ""),
-            FashionModelId: Number(p.FashionModelId || 0) || 0,
-            FAP: Math.max(1000, Number(p.FAP || 30000) || 30000),
-        };
-    };
-
-    const now = nowTs();
-    const verifiedStore = _load_top_verified_results(conn);
-    const verifiedMap = verifiedStore.byPair || {};
-    const teamCache = new Map();
-    const simCache = new Map();
-
-    const getCombatTeam = (side) => {
-        const key = String(side.Id || "");
-        if (teamCache.has(key)) return teamCache.get(key);
-        const resolved = mp.resolvePlayerCombatSide(conn, key, ctx, side);
-        teamCache.set(key, resolved);
-        return resolved;
-    };
-
-    const resolvePairWin = (a, b, reportId = "") => {
-        // 1. Prefer verified real ComBattle outcome for this exact report or matchup (valid 24h & while FAP within 12%)
-        const checkKeys = [];
-        if (reportId) checkKeys.push(`${a.Id}__${b.Id}__${reportId}`);
-        checkKeys.push(`${a.Id}__${b.Id}`);
-        for (const k of checkKeys) {
-            const rec = verifiedMap[k];
-            if (
-                rec &&
-                (now - Number(rec.ts || 0)) <= 86400 &&
-                _fap_close_enough(rec.fapA, a.FAP) &&
-                _fap_close_enough(rec.fapB, b.FAP)
-            ) {
-                return Number(rec.win) === 1;
-            }
-        }
-        // Check reverse pair entry (if B vs A was verified)
-        const revRec = verifiedMap[`${b.Id}__${a.Id}`];
-        if (
-            revRec &&
-            (now - Number(revRec.ts || 0)) <= 86400 &&
-            _fap_close_enough(revRec.fapA, b.FAP) &&
-            _fap_close_enough(revRec.fapB, a.FAP)
-        ) {
-            return Number(revRec.win) !== 1;
-        }
-
-        // 2. Fallback: simulate real combat stats (HP/AP/DEF/FSP/CRI/DAMADDR/DAMCUTR) instead of raw FAP
-        const simKey = `${a.Id}__${b.Id}`;
-        if (simCache.has(simKey)) return simCache.get(simKey);
-        const teamA = getCombatTeam(a);
-        const teamB = getCombatTeam(b);
-        const winA = mp.simulateQuickPvpTeams(
-            teamA.slots6,
-            teamB.slots6,
-            teamA.fsp,
-            teamB.fsp,
-            teamA.fap,
-            teamB.fap,
-            { unlimitedRounds: true }
-        );
-        simCache.set(simKey, winA);
-        return winA;
-    };
-
-    const groups = new Map();
-    const matchIndex = new Map(); // reportId -> match
-
-    for (let g = 1; g <= 4; g++) {
-        const stages = new Map();
-        // Rotate roster per group so all 4 groups look rich while preserving top players in Group 1
-        let seeded = pool.slice(0, 32).map((_, i) => toSide(pool[(i + (g - 1) * 4) % pool.length]));
-        for (const st of [32, 16, 8, 4, 2]) {
-            const count = st / 2;
-            const rows = [];
-            const nextRound = [];
-            for (let m = 0; m < count; m++) {
-                const a = seeded[m * 2];
-                const b = seeded[m * 2 + 1];
-                const rIds = [
-                    `g${g}_s${st}_m${m + 1}_r1`,
-                    `g${g}_s${st}_m${m + 1}_r2`,
-                ];
-                const r1Win = resolvePairWin(a, b, rIds[0]) ? 1 : 0;
-                const r2Win = resolvePairWin(a, b, rIds[1]) ? 1 : 0;
-                const roundArr = [r1Win, r2Win];
-                if (r1Win !== r2Win) {
-                    const r3Id = `g${g}_s${st}_m${m + 1}_r3`;
-                    rIds.push(r3Id);
-                    roundArr.push(resolvePairWin(a, b, r3Id) ? 1 : 0);
-                }
-                const totalWins = roundArr.reduce((acc, v) => acc + v, 0);
-                const aWinsMatch = totalWins >= Math.ceil(roundArr.length / 2);
-                const row = {
-                    GroupId: g,
-                    Strong: st,
-                    AttackerId: a.Id,
-                    AttackerName: a.Name,
-                    AttackerHeadImageId: a.HeadImageId,
-                    AttackerServerId: a.ServerId,
-                    AttackerZone: a.Zone,
-                    AttackerGuildName: a.GuildName,
-                    AttackerFashionModelId: a.FashionModelId,
-                    AttackerFAP: a.FAP,
-                    DefenderId: b.Id,
-                    DefenderName: b.Name,
-                    DefenderHeadImageId: b.HeadImageId,
-                    DefenderServerId: b.ServerId,
-                    DefenderZone: b.Zone,
-                    DefenderGuildName: b.GuildName,
-                    DefenderFashionModelId: b.FashionModelId,
-                    DefenderFAP: b.FAP,
-                    BattleReportId: rIds.join(","),
-                    IsWin: _pack_top_is_win(roundArr),
-                    BattleTime: now + 3600,
-                    WinnerId: aWinsMatch ? a.Id : b.Id,
-                };
-                rows.push(row);
-                nextRound.push(aWinsMatch ? a : b);
-                for (const rid of rIds) matchIndex.set(rid, row);
-            }
-            stages.set(st, rows);
-            seeded = nextRound;
-        }
-        const champ = seeded[0];
-        stages.set(1, [{
-            GroupId: g,
-            Strong: 1,
-            AttackerId: champ.Id,
-            AttackerName: champ.Name,
-            AttackerHeadImageId: champ.HeadImageId,
-            AttackerServerId: champ.ServerId,
-            AttackerZone: champ.Zone,
-            AttackerGuildName: champ.GuildName,
-            AttackerFashionModelId: champ.FashionModelId,
-            AttackerFAP: champ.FAP,
-            DefenderId: champ.Id,
-            DefenderName: champ.Name,
-            DefenderHeadImageId: champ.HeadImageId,
-            DefenderServerId: champ.ServerId,
-            DefenderZone: champ.Zone,
-            DefenderGuildName: champ.GuildName,
-            DefenderFashionModelId: champ.FashionModelId,
-            DefenderFAP: champ.FAP,
-            BattleReportId: "",
-            IsWin: _pack_top_is_win([1, 1]),
-            BattleTime: now + 3600,
-            WinnerId: champ.Id,
-        }]);
-        groups.set(g, stages);
-    }
-    return { groups, matchIndex, battleTime: now + 3600 };
-}
 
 function _normalize_top_bets(state, bracket) {
     let changed = false;
@@ -327,8 +108,8 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
     if (method === "bet" && _int_arg(args, 2, 0) === 1) {
         return err("Vòng đấu này không nhận đặt cược");
     }
-    const bracket = _build_top_bracket(conn, ctx);
-    const betsChanged = _normalize_top_bets(state, bracket);
+    const bracket = pvpTop.loadBracket(conn);
+    const betsChanged = bracket ? _normalize_top_bets(state, bracket) : false;
     if (betsChanged) save_feature_state(conn, player_id, "pvp_inter_top", state);
 
     switch (method) {
@@ -338,6 +119,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             });
 
         case "bet": {
+            if (!bracket) {
+                return err("Bảng Top 32 đang được chấm, bạn quay lại sau ít phút nhé.");
+            }
             const betsType = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
             const targetId = _str_arg(args, 1, "");
             const reqStage = _int_arg(args, 2, 0);
@@ -364,6 +148,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             }
             if (!matchedRow) {
                 return err("Tuyển thủ không nằm trong danh sách thi đấu");
+            }
+            if (matchedRow.WinnerId) {
+                return err("Trận này đã có kết quả nên không nhận đặt cược.");
             }
             const dup = state.Bets.some(
                 (b) =>
@@ -427,6 +214,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         }
 
         case "getbattlecontent": {
+            if (!bracket) {
+                return err("Bảng Top 32 đang được chấm, bạn quay lại sau ít phút nhé.");
+            }
             const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
             const stage = _int_arg(args, 1, 16);
             const reportId = _str_arg(args, 2, "");
@@ -436,27 +226,13 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
             if (!match) {
                 return err("Không tìm thấy dữ liệu chiến báo");
             }
-            const seedKey = `${match.AttackerId}_${match.DefenderId}_${reportId || `g${groupId}_s${stage}`}`;
-            const randSeed = _deterministic_top_seed(seedKey);
-            const fightPayload = mp.buildRealOpponentFightInfo(
-                conn,
-                match.AttackerId,
-                match.DefenderId,
-                ctx,
-                match.DefenderHeadImageId || 12011005,
-                match.DefenderFAP || 30000,
-                "pvp_inter_top",
-                {
-                    PlayerId: match.DefenderId,
-                    Name: match.DefenderName,
-                    HeadImageId: match.DefenderHeadImageId,
-                    FAP: match.DefenderFAP,
-                    Lv: 60,
-                },
-                { randNum: randSeed }
-            );
+            const replayId = reportId || (String(match.BattleReportId || "").split(",")[0] || "");
+            const fightPayload = pvpTop.loadReplay(conn, replayId);
+            if (!fightPayload) {
+                return err("Không tìm thấy dữ liệu chiến báo");
+            }
             state.lastWatched = {
-                reportId: reportId || (String(match.BattleReportId || "").split(",")[0] || ""),
+                reportId: replayId,
                 groupId,
                 stage: Number(match.Strong || stage),
                 attackerId: String(match.AttackerId),
@@ -474,6 +250,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         }
 
         case "getbattlereport": {
+            if (!bracket) {
+                return err("Bảng Top 32 đang được chấm, bạn quay lại sau ít phút nhé.");
+            }
             const groupId = Math.max(1, Math.min(4, _int_arg(args, 0, 1)));
             let stage = _int_arg(args, 1, 0);
             if (![32, 16, 8, 4, 2, 1].includes(stage)) stage = 1;
@@ -486,6 +265,9 @@ function _handle_pvp_inter_top(conn, player_id, method, args, ctx) {
         }
 
         case "getownbattlereport": {
+            if (!bracket) {
+                return err("Bảng Top 32 đang được chấm, bạn quay lại sau ít phút nhé.");
+            }
             const pidStr = String(player_id);
             const myMatches = [];
             for (const stagesMap of bracket.groups.values()) {

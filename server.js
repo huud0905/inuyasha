@@ -64,6 +64,7 @@ import * as toprank from "./js_backend/toprank_rewards.js";
 import { settleDueGddhRewards, isGddhSettleDue } from "./js_backend/gddh_rewards.js";
 import { flushGddhBoard, gddhBoardMissing, rebuildGddhBoard } from "./js_backend/gddh_board.js";
 import * as interSeason from "./js_backend/pvp_inter_season.js";
+import * as pvpTop from "./js_backend/pvp_top_weekly.js";
 import * as adminStaff from "./js_backend/admin_staff.js";
 import * as giftValues from "./js_backend/gift_values.js";
 import * as recruitRuns from "./js_backend/recruit_runs.js";
@@ -187,7 +188,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r833";
+const APP_VERSION = "r834";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3587,6 +3588,83 @@ async function main() {
   const _interSeasonTimer = setInterval(runInterSeasonTick, 60_000);
   if (typeof _interSeasonTimer.unref === "function") _interSeasonTimer.unref();
   setTimeout(runInterSeasonTick, 20_000).unref?.();
+
+  let _pvpTopInFlight = false; let _pvpTopNextAt = 0;
+  async function runPvpTopWeeklyTick() {
+    if (_pvpTopInFlight || shuttingDown || leasePaused || resetting) return;
+    if (turso && !tursoHydrated) return;
+    if (Date.now() < _pvpTopNextAt) return;
+    _pvpTopInFlight = true;
+    const withDb = async (fn) => {
+      const reqDb = makeRequestDb(db.getConnection());
+      try {
+        const r = await fn(reqDb.conn);
+        if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+        return r;
+      } finally {
+        reqDb.cleanup();
+      }
+    };
+    let runner;
+    try {
+      const startedAt = Date.now();
+      const nowSec = Math.floor(startedAt / 1000);
+      if (!(await withDb((c) => pvpTop.needsBuild(c, nowSec)))) return;
+      if (!(await loadAllPlayersStrict())) {
+        _pvpTopNextAt = Date.now() + 300_000;
+        return;
+      }
+      if (shuttingDown || leasePaused || resetting) return;
+      const entrants = await withDb(async (c) => {
+        await ensureCrossClusterPvpRoster(c, null, { force: true });
+        return pvpTop.listEntrants(c);
+      });
+      for (const e of entrants) {
+        const api = mp.getRemotePeerApiUrl(e.Id);
+        if (!api) continue;
+        const isRemote = await withDb((c) => !c.execute("SELECT 1 FROM players WHERE player_id = ?", [e.Id]).fetchone());
+        if (!isRemote) continue;
+        const snap = await fetchPeerPvpFighter(api, e.Id, { force: true });
+        if (!snap) throw new Error("Chưa tải được đội của " + e.Name);
+      }
+      if (shuttingDown || leasePaused || resetting) return;
+      const ctx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+      const makeFight = (a, b) =>
+        withDb((c) =>
+          mp.buildRealOpponentFightInfo(
+            c,
+            a.Id,
+            b.Id,
+            ctx,
+            b.HeadImageId || 12011005,
+            b.FAP || 30000,
+            "pvp_inter_top",
+            { PlayerId: b.Id, Name: b.Name, HeadImageId: b.HeadImageId, FAP: b.FAP, Lv: 60 }
+          ).FightObjs[0]
+        );
+      runner = pvpTop.createFightRunner();
+      let fights = 0;
+      const runFight = (fi) => {
+        if (shuttingDown || leasePaused || resetting) return Promise.resolve(null);
+        fights += 1;
+        return runner.run(fi);
+      };
+      const built = await pvpTop.buildBracket({ nowSec, entrants, makeFight, runFight });
+      if (shuttingDown || leasePaused || resetting) return;
+      await withDb((c) => pvpTop.saveBracket(c, built));
+      const secs = Math.round((Date.now() - startedAt) / 1000);
+      console.log(`[Top32] Đã chốt nhánh Top-32: ${fights} trận, ${secs}s`);
+    } catch (err) {
+      _pvpTopNextAt = Date.now() + 600_000;
+      console.warn("[Top32] Lỗi chốt nhánh Top-32:", err?.message || err);
+    } finally {
+      runner?.close();
+      _pvpTopInFlight = false;
+    }
+  }
+  const _pvpTopTimer = setInterval(runPvpTopWeeklyTick, 60_000);
+  if (typeof _pvpTopTimer.unref === "function") _pvpTopTimer.unref();
+  setTimeout(runPvpTopWeeklyTick, 45_000).unref?.();
 
   const TURSO_CLOUD_TTL_MS = 60_000;
   const TURSO_CLOUD_ERR_TTL_MS = 15_000;

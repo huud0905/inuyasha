@@ -145,6 +145,7 @@ function ConvertDataToBattleData(formationData)
 		        fsp = q.TeamData[2].Fsp, --先攻值
 		        fap = q.TeamData[2].Fap, --战力值
 		    },
+		    stableRand = q.StableRand,
 		}
 
 		local petData = {}

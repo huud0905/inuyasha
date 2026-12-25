@@ -212,7 +212,7 @@ function BattleCalc:init(heros, teamData, petsData, maxRoundCount, randomKey, bP
     self.mLastFriendsNonManSkillAttackHero = nil --记录最近一个“我方”非手动使用技能的英雄
     --新建一个产生伪随机数的对象，并且使用随机种子初始化
     self.mCreateRandom = newObject(CreateRandom)
-    self.mCreateRandom:init(randomKey)
+    self.mCreateRandom:init(randomKey, teamData and teamData.stableRand)
     self.mFightFinished = nil --战役是否结束和战役结果标识(true:胜利; false:失败; nil:战役未结束)
     --创建一个战役矩阵实例(每次执行到这里都要新产生一个实例，以免使用默认实例)
     self.mBattleMatrix = newObject(BattleMatrix)
