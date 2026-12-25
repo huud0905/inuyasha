@@ -4159,8 +4159,12 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
     // Màn Ước chỉ có 6 lá (XhzwLipRelation 1..6): đổi nhanh = lên 6 lá và lưu vào state chung.
     const wish = load_feature_state(conn, playerId, "xhzw", () => ({}));
+    const oldLip = toInt(wish.LipNum, 0);
+    const diff = Math.max(1, 6 - oldLip);
+    const lifeAlt = toInt(wish.LifeAlterCount ?? wish.TotalAlterCount, 0) + diff;
     wish.LipNum = 6;
     wish.PerIntegral = 20;
+    wish.LifeAlterCount = lifeAlt;
     save_feature_state(conn, playerId, "xhzw", wish);
     return ok({
       Integral: toInt(wish.Integral, 0),

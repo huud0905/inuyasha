@@ -174,24 +174,6 @@ function HomeScene:ctor()
             onCloseCallback = function()
                 self:removeChild(self.mAnnouncementLayer)
                 self.mAnnouncementLayer = nil
-
-                --如果已经领取了万钻大奖就不弹出该界面
-                local player = NetworkResData:getPlayerInfo()
-                --模块是否开放
-                local isOpen = NetworkResData:modulePlayerIsOpen(ModuleSub.eSuccessReward)
-                local serverOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eSuccessReward)
-
-                if player.HasDrawSuccessReward and player.HasDrawSuccessReward == 0 and isOpen and serverOpen then
-                    self:addChild(require("OpenActivity.SuccessTargetLayer"):createHintLayer(function ()
-                        self.mModalLayer = require("OpenActivity.SuccessTargetLayer").new({onCloseCallback = function()
-                            --self:removeModalLayer()
-                            self:refreshPage()
-                            -- 创建页面上部控件
-                            self:createTopLayer()
-                        end})
-                        self:addChild(self.mModalLayer)
-                    end))
-                end
             end,
         })
         self:addChild(self.mAnnouncementLayer, 200)

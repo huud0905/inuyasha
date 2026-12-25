@@ -345,6 +345,9 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
   if (reset) {
     state.TurnCount = 0;
     state.AlterCount = 0;
+    if (state.LifeAlterCount === undefined) {
+      state.LifeAlterCount = _safe_int(state.TotalAlterCount, 0);
+    }
     state.TotalAlterCount = 0;
     state.RewardRefreshCount = 0;
     state.Day = day;
@@ -396,7 +399,9 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
     const increment = Math.random() < 0.66 ? 1 : 2;
     const new_lip = Math.min(6, Math.max(1, old_lip) + increment);
     state.AlterCount = _safe_int(state.AlterCount, 0) + 1;
-    state.TotalAlterCount = _safe_int(state.TotalAlterCount, 0) + 1;
+    const oldTotal = _safe_int(state.TotalAlterCount, 0);
+    state.TotalAlterCount = oldTotal + 1;
+    state.LifeAlterCount = _safe_int(state.LifeAlterCount, oldTotal) + 1; // cả đời, không xoá theo ngày
     state.LipNum = new_lip;
     state.PerIntegral = lip_integral[new_lip] ?? 0;
     save_feature_state(conn, player_id, "xhzw", state);
@@ -416,7 +421,9 @@ export function _handle_xhzw(conn, player_id, key, data, ctx) {
     const lip = _safe_int(state.LipNum, 0);
     if (lip <= 0) return ok({ ...JSON.parse(JSON.stringify(state)), BaseGetGameResourceList: [] });
     const gained = lip_integral[lip] ?? Math.max(1, _safe_int(state.PerIntegral, 1));
-    state.Integral = _safe_int(state.Integral, 0) + gained;
+    const newIntegral = _safe_int(state.Integral, 0) + gained;
+    state.Integral = newIntegral;
+    state.LifeBestIntegral = Math.max(_safe_int(state.LifeBestIntegral, 0), newIntegral);
     state.PerIntegral = 0;
     state.LipNum = 0;
     state.AlterCount = 0;

@@ -1531,35 +1531,44 @@ export function _build_leaderboard_rows(
         _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
     );
   } else if (rank_type === 7) {
-    // Leo Tháp (+ Uy danh Bí Cảnh làm tiêu chí phụ)
-    const unchartedMap = new Map();
+    // Leo Tháp: tháp cũ không còn lối vào, số tầng lấy từ Mộ Thần Binh (tầng 11 trong dữ liệu = tầng 1)
+    const bddMap = new Map();
     if (realPids.length > 0 && conn) {
       try {
         const ph = realPids.map(() => "?").join(",");
         const fRows = conn
           .execute(
-            `SELECT player_id, data_json FROM player_feature_state WHERE feature = 'v600_uncharted' AND player_id IN (${ph})`,
+            `SELECT player_id,
+                    json_extract(data_json,'$.Info.CurrFloor') AS cf,
+                    json_extract(data_json,'$.Info.MaxThreeFloor') AS mf,
+                    json_extract(data_json,'$.Info.MaxStarCount') AS ms,
+                    json_extract(data_json,'$.Info.StarCount') AS sc
+             FROM player_feature_state WHERE feature = 'bddinfo' AND player_id IN (${ph})`,
             realPids
           )
           .fetchall();
         for (const fr of fRows) {
-          try {
-            const parsed = JSON.parse(fr.data_json ?? fr[1] ?? "{}");
-            const prestige = _safe_int(parsed?.Info?.Prestige ?? parsed?.Prestige, 0);
-            unchartedMap.set(String(fr.player_id ?? fr[0] ?? ""), prestige);
-          } catch {}
+          const pid = String(fr.player_id ?? fr[0] ?? "");
+          const curr = _safe_int(fr.cf ?? fr[1], 0);
+          const maxThree = _safe_int(fr.mf ?? fr[2], 0);
+          const maxStar = _safe_int(fr.ms ?? fr[3], 0);
+          const star = _safe_int(fr.sc ?? fr[4], 0);
+          const tCount = Math.max(0, Math.max(curr - 1, maxThree) - 10);
+          const tStars = Math.max(maxStar, star);
+          bddMap.set(pid, { tCount, tStars });
         }
       } catch {}
     }
     for (const r of combined) {
       const pid = String(r.PlayerId || "");
-      r.TowerCount = Math.max(0, _safe_int(r.TowerCount, 0));
-      r.UnchartedPrestige = unchartedMap.get(pid) || 0;
+      const info = bddMap.get(pid) || { tCount: 0, tStars: 0 };
+      r.TowerCount = info.tCount;
+      r.TowerStars = info.tStars;
     }
     combined.sort(
       (a, b) =>
         _safe_int(b.TowerCount, 0) - _safe_int(a.TowerCount, 0) ||
-        _safe_int(b.UnchartedPrestige, 0) - _safe_int(a.UnchartedPrestige, 0) ||
+        _safe_int(b.TowerStars, 0) - _safe_int(a.TowerStars, 0) ||
         _safe_int(b.FAP, 0) - _safe_int(a.FAP, 0)
     );
   } else if (rank_type === 8) {

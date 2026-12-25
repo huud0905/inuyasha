@@ -4702,7 +4702,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.329</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.330</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -10051,7 +10051,7 @@
         if (changed && row.isConnected) trRenderSlots(row);
       }
 
-      function trAddTier(key, { from = "", to = "", count = 0, extra = [] } = {}) {
+      function trAddTier(key, { from = "", to = "", count = 0, extra = [], minVnd = "" } = {}) {
         const row = $(`tr-tiers-${key}`).insertRow();
         row._items = [
           ...(Number(count) > 0 ? [{ ResourceTypeSub: 1111, ModelId: 0, Count: Number(count) }] : []),
@@ -10065,6 +10065,7 @@
               <span aria-hidden="true">–</span>
               <input class="tr-input tr-tier-input" type="number" min="1" step="1" placeholder="Đến" aria-label="Đến hạng" value="${esc(to)}">
             </div>
+            ${key === "charge" ? `<input class="tr-input tr-min-input" type="number" min="0" step="1000" placeholder="Nạp từ (đ)" title="Tổng nạp tối thiểu trong kỳ để nhận quà mốc này. Để trống: kỳ sau tự điền mức mặc định. 0: không cần mức." aria-label="Nạp tối thiểu của mốc" style="width:100%;margin-top:4px;" value="${esc(minVnd ?? "")}">` : ""}
           </td>
           <td>
             <div class="gift-slot-grid tr-slots"></div>
@@ -10119,7 +10120,13 @@
         for (const key of Object.keys(trTierLabels)) {
           out[key] = Array.from($(`tr-tiers-${key}`).rows).map(row => {
             const [from, to] = Array.from(row.querySelectorAll("input.tr-tier-input"), input => input.valueAsNumber);
-            return { from, to, resources: (row._items || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Math.trunc(Number(r.Count)) })) };
+            const tierData = { from, to, resources: (row._items || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Math.trunc(Number(r.Count)) })) };
+            if (key === "charge") {
+              const minInput = row.querySelector("input.tr-min-input");
+              const minVal = minInput ? minInput.value.trim() : "";
+              if (minVal !== "") tierData.minVnd = Number(minVal);
+            }
+            return tierData;
           });
         }
         return out;
@@ -10129,7 +10136,7 @@
           const tbody = $(`tr-tiers-${key}`);
           while (tbody.rows.length) tbody.deleteRow(0);
           for (const tier of data[key] || []) {
-            const row = trAddTier(key, { from: tier.from, to: tier.to });
+            const row = trAddTier(key, { from: tier.from, to: tier.to, minVnd: tier.minVnd });
             row._items = (tier.resources || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Number(r.Count) || 0 }));
             trRenderSlots(row);
             void trResolveItemMeta(row);
@@ -10251,7 +10258,7 @@
                 const diamonds = tier.resources?.find(resource => Number(resource.ResourceTypeSub) === 1111);
                 const extra = (tier.resources ?? []).filter(resource => Number(resource.ResourceTypeSub) !== 1111);
                 if (diamonds || extra.length) {
-                  trAddTier(key, { from: tier.from, to: tier.to, count: diamonds?.Count ?? 0, extra });
+                  trAddTier(key, { from: tier.from, to: tier.to, count: diamonds?.Count ?? 0, extra, minVnd: tier.minVnd ?? "" });
                 }
               }
             }
@@ -10466,6 +10473,18 @@
               toast(`${label}, dòng ${index + 1}: nhập hạng nguyên từ 1 và hạng đến phải lớn hơn hoặc bằng hạng từ`, "err");
               return;
             }
+            let minVnd;
+            if (key === "charge") {
+              const minInput = row.querySelector("input.tr-min-input");
+              const minVal = minInput ? minInput.value.trim() : "";
+              if (minVal !== "") {
+                minVnd = Number(minVal);
+                if (!Number.isSafeInteger(minVnd) || minVnd < 0) {
+                  toast(`${label}, dòng ${index + 1}: Nạp từ (VND) phải là số nguyên >= 0`, "err");
+                  return;
+                }
+              }
+            }
             const rowItems = (row._items || []).map(r => ({ ResourceTypeSub: Number(r.ResourceTypeSub), ModelId: Number(r.ModelId) || 0, Count: Math.trunc(Number(r.Count)) }));
             if (!rowItems.length || rowItems.some(r => !Number.isSafeInteger(r.Count) || r.Count <= 0 || !(r.ResourceTypeSub > 0))) {
               toast(`${label}, dòng ${index + 1}: cần ít nhất 1 quà (bấm "＋ Thêm quà")`, "err");
@@ -10475,11 +10494,15 @@
               toast(`${label}, dòng ${index + 1}: khoảng hạng chồng lấn với một mốc phía trên`, "err");
               return;
             }
-            tiers[key].push({
+            const tierObj = {
               from,
               to,
               resources: rowItems,
-            });
+            };
+            if (minVnd !== undefined) {
+              tierObj.minVnd = minVnd;
+            }
+            tiers[key].push(tierObj);
           }
         }
 

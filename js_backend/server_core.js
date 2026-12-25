@@ -37,7 +37,7 @@ import {
   verifyClusterSsoToken,
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
-import { handle_battle_pass_rpc } from "./battle_pass.js"; // RPC Chiến Lệnh
+import { handle_battle_pass_rpc, battlePassSeasonNotice } from "./battle_pass.js"; // RPC Chiến Lệnh
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
@@ -4604,6 +4604,10 @@ function handleRpcRequestInner(conn, rawBodyStr) {
     }
 
     if (player_id && rpcResponseObj && rpcResponseObj.Avatar && typeof rpcResponseObj.Avatar === "object") {
+      const bpNotice = safeInt(rpcResponseObj.Status, 0) === 0 ? battlePassSeasonNotice(conn, player_id) : null;
+      if (bpNotice !== null) {
+        rpcResponseObj.Avatar.RedDotInfo = { "12001": bpNotice, ...(rpcResponseObj.Avatar.RedDotInfo || {}) };
+      }
       const existingRd = rpcResponseObj.Avatar.RedDotInfo;
       const need2400 = !existingRd || existingRd["2400"] === undefined;
       const need3000 = !existingRd || existingRd["3000"] === undefined;

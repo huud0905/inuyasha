@@ -327,10 +327,11 @@
       const { standings, tiers } = selected.campaign;
       const rows = (standings?.[tab] || []).slice(0, 10);
       const rewards = tiers?.[tab] || [];
-      list.innerHTML = rows.map(({ rank, name, value }) => {
+      list.innerHTML = rows.map(({ rank, giftRank, name, value }) => {
         const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
         const val = tab === "level" ? `Lv ${fmtNum(value)}` : tab === "fap" ? fmtNum(value) : "";
-        const tier = rewards.find(({ from, to }) => from <= rank && rank <= to);
+        const gift = giftRank ?? rank; // Top Nạp: hạng quà thật sau khi xét mức nạp tối thiểu
+        const tier = rewards.find(({ from, to }) => from <= gift && gift <= to);
         return `
           <div class="fb-lb-row">
             <div class="fb-lb-left">

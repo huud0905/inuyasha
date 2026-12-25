@@ -358,8 +358,8 @@ function RankScene:formatShowcaseStats(row)
             tonumber(row.TotalDemonLv) or 0)
         return line1, line2
     elseif rType == RankType.eTowerRank then
-        local line1 = string.format("Leo Tháp: Tầng %s", fmtNum(row.TowerCount or 0))
-        local line2 = string.format("Uy Vọng: %s | Lực: %s", fmtNum(row.UnchartedPrestige or 0), fmtBig(row.FAP or 0))
+        local line1 = string.format("Mộ Thần Binh: Tầng %s", fmtNum(row.TowerCount or 0))
+        local line2 = string.format("Sao Mộ: %s | Lực: %s", fmtNum(row.TowerStars or 0), fmtBig(row.FAP or 0))
         return line1, line2
     elseif rType == RankType.eStarRank then
         local line1 = string.format("Tổng Sao: %s sao", fmtNum(row.StarCount or 0))

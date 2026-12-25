@@ -501,6 +501,28 @@ export function battlePassRedDot(conn, playerId, now = nowTs()) {
   }
 }
 
+// Map lưu trữ mã mùa đã báo cho từng player (playerId -> seasonId)
+const bpSeasonNoticeMap = new Map();
+
+// Báo mùa mới mở (hoặc vừa hết) một lần cho người đang chơi, khỏi phải đăng nhập lại
+export function battlePassSeasonNotice(conn, playerId, now = nowTs()) {
+  try {
+    const seasonId = battlePassSeason(now)?.Id ?? 0;
+    const lastSeasonId = bpSeasonNoticeMap.get(playerId);
+    if (lastSeasonId === seasonId) {
+      return null;
+    }
+    bpSeasonNoticeMap.set(playerId, seasonId);
+    if (seasonId !== 0) {
+      return battlePassRedDot(conn, playerId, now);
+    } else {
+      return lastSeasonId !== undefined && lastSeasonId !== 0 ? 0 : null;
+    }
+  } catch {
+    return null;
+  }
+}
+
 export function handle_battle_pass_rpc(conn, player_id, key, args, ctx) {
   if (typeof key !== "string" || !key.startsWith("battlepass.")) return null;
   if (!player_id) return err("Chưa đăng nhập");

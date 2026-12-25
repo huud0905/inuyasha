@@ -30,7 +30,25 @@ function makeTier(from, to, diamonds, gold = 0, itemId = 0, itemCount = 0) {
 }
 
 // Quà mặc định: KC theo yêu cầu admin + Vàng + vật phẩm (admin có thể sửa trong giao diện)
-export const DEFAULT_TIERS = {
+export const CHARGE_MIN_VND = [[1,500000],[2,300000],[3,200000],[5,150000],[10,100000],[100,50000]];
+
+export function fillChargeMins(tiers) {
+  const copy = JSON.parse(JSON.stringify(tiers || {}));
+  if (!Array.isArray(copy.charge)) return copy;
+  copy.charge = copy.charge.map((tier) => {
+    if (tier.minVnd !== undefined && tier.minVnd !== null && tier.minVnd !== "") {
+      return tier;
+    }
+    const match = CHARGE_MIN_VND.find(([toRank]) => toRank >= tier.from);
+    return {
+      ...tier,
+      minVnd: match ? match[1] : 0,
+    };
+  });
+  return copy;
+}
+
+export const DEFAULT_TIERS = fillChargeMins({
   level: [
     makeTier(1, 1, 50_000, 30_000_000, DAN_CHUYEN_SINH, 100),
     makeTier(2, 2, 40_000, 20_000_000, DAN_CHUYEN_SINH, 60),
@@ -54,7 +72,7 @@ export const DEFAULT_TIERS = {
     makeTier(4, 5, 40_000, 10_000_000, DA_DOT_PHA, 30),
     makeTier(6, 10, 25_000, 10_000_000, DA_DOT_PHA, 30),
   ],
-};
+});
 
 function readInt(value, fallback = NaN) {
   if (typeof value !== "number" && typeof value !== "string") return fallback;
@@ -97,13 +115,23 @@ function normalizeTiers(tiers) {
       if (!Array.isArray(tier.resources)) {
         throw new Error(`Phần thưởng Top ${label} phải là một danh sách.`);
       }
-      return {
+      const resObj = {
         from,
         to,
         resources: admin_engine.normalizeResourceList(
           tier.resources.map((resource) => ({ ...resource })),
         ),
       };
+      if (key === "charge") {
+        if (tier.minVnd !== undefined && tier.minVnd !== null && tier.minVnd !== "") {
+          const mv = readInt(tier.minVnd);
+          if (!Number.isFinite(mv) || mv < 0 || mv > 1e12) {
+            throw new Error(`Mức nạp tối thiểu Top Nạp phải là số nguyên từ 0 đến 1000000000000.`);
+          }
+          resObj.minVnd = mv;
+        }
+      }
+      return resObj;
     }).sort((a, b) => a.from - b.from);
 
     let previousTo = 0;
@@ -173,7 +201,11 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
         return { rts, id, count: Number(r.Count ?? r.Num ?? 0), name: meta.name, iconUrl: meta.iconUrl };
       });
       if (resource || extra.length) {
-        tiers[key].push({ from: tier.from, to: tier.to, kc: resource?.Count ?? 0, extra, items });
+        const tierObj = { from: tier.from, to: tier.to, kc: resource?.Count ?? 0, extra, items };
+        if (key === "charge") {
+          tierObj.minVnd = tier.minVnd ?? 0;
+        }
+        tiers[key].push(tierObj);
       }
     }
   }
@@ -191,11 +223,15 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
 
     // Chỉ giữ hạng và giá trị của nhân vật thuộc tài khoản.
     for (const [key, entries] of Object.entries(rankings)) {
-      for (const { playerId, rank, name, value, diamonds } of entries) {
+      for (const { playerId, rank, name, value, diamonds, giftRank } of entries) {
         const character = byId.get(playerId);
         if (!character) continue;
         character.name = name || character.name;
-        character[key] = key === "charge" ? { rank, value: diamonds ?? 0 } : { rank, value };
+        if (key === "charge") {
+          character[key] = { rank, giftRank: giftRank ?? 0, value: diamonds ?? 0 };
+        } else {
+          character[key] = { rank, value };
+        }
       }
     }
     mine = characters.map(({ playerId }) => byId.get(playerId));
@@ -213,7 +249,7 @@ export function getPublicTopRank(conn, limit = 10, playerIds = []) {
       standings: {
         level: rankings.level.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
         fap: rankings.fap.slice(0, publicLimit).map(({ rank, name, value }) => ({ rank, name, value })),
-        charge: rankings.charge.slice(0, publicLimit).map(({ rank, name, value, diamonds }) => ({ rank, name, value: diamonds ?? 0 })),
+        charge: rankings.charge.slice(0, publicLimit).map(({ rank, giftRank, name, value, diamonds }) => ({ rank, giftRank: giftRank ?? 0, name, value: diamonds ?? 0 })),
       },
     },
   };
@@ -336,6 +372,29 @@ function rankPlayers(players, limit, getValue) {
   }));
 }
 
+// Hạng quà thực nhận của Top Nạp: mốc cao nhất từ hạng của mình trở xuống mà tổng nạp đạt mức tối thiểu (0 = không có quà)
+export function assignGiftRanks(entries, tiers) {
+  for (const entry of entries) {
+    let r = entry.rank;
+    let giftRank = 0;
+    while (true) {
+      const tier = (tiers || []).find((t) => t.from <= r && r <= t.to);
+      if (!tier) {
+        giftRank = 0;
+        break;
+      }
+      const minV = tier.minVnd || 0;
+      if (minV <= entry.value) {
+        giftRank = r;
+        break;
+      } else {
+        r = tier.to + 1;
+      }
+    }
+    entry.giftRank = giftRank;
+  }
+}
+
 export function computeTopRankings(conn, campaign, limit = 20) {
   const rankings = { level: [], fap: [], charge: [] };
   const count = Math.max(0, readInt(limit, 20));
@@ -427,6 +486,7 @@ export function computeTopRankings(conn, campaign, limit = 20) {
   // Top Nạp xếp theo KC đã nạp (tiền VND chỉ để phân thắng bại khi bằng KC)
   chargedPlayers.sort((a, b) => b.diamonds - a.diamonds || b.value - a.value || comparePlayerIds(a, b));
   rankings.charge = rankPlayers(chargedPlayers, count, (player) => player.value);
+  assignGiftRanks(rankings.charge, campaign.tiers?.charge || []);
   return rankings;
 }
 
@@ -456,17 +516,23 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
   const result = { level: [], fap: [], charge: [], delivered: 0 };
   for (const [key, label] of Object.entries(CATEGORIES)) {
     for (const entry of rankings[key]) {
-      const { rank, playerId, name, value } = entry;
-      const tier = tiers[key].find(({ from, to }) => from <= rank && rank <= to);
+      const { rank, playerId, name, value, giftRank: rawGiftRank } = entry;
+      const effectiveRank = key === "charge" ? (rawGiftRank !== undefined ? rawGiftRank : rank) : rank;
+      if (key === "charge" && effectiveRank === 0) continue;
+      const tier = tiers[key].find(({ from, to }) => from <= effectiveRank && effectiveRank <= to);
       if (!tier) continue;
 
       const shown = key === "charge" ? `${entry.diamonds ?? 0} KC` : value;
+      let content = `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${shown}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`;
+      if (key === "charge" && effectiveRank !== rank) {
+        content = `Chúc mừng bạn đạt hạng ${rank} Nạp (${name} - ${shown}) trong sự kiện Đua Top. Tổng nạp chưa đủ mức của hạng ${rank} nên bạn nhận quà hạng ${effectiveRank}. Quà đã vào Khu Quà.`;
+      }
       try {
         admin_engine.sendRewardMail(conn, {
           target: playerId,
           mode: "add",
           title: `Quà Top ${label} - Hạng ${rank}`,
-          content: `Chúc mừng bạn đạt hạng ${rank} ${label} (${name} - ${shown}) trong sự kiện Đua Top. Quà đã vào Khu Quà.`,
+          content,
           resources: tier.resources,
         });
         // Lưu cả quà thực gửi để đối soát/khiếu nại sau này.
@@ -506,7 +572,7 @@ export function settleTopRankCampaign(conn, id, nowSec = nowTs(), { force = fals
           id: String(nextNumericEntityId("88")),
           name: completed.name,
           serverId: completed.serverId,
-          tiers: JSON.parse(JSON.stringify(completed.tiers)),
+          tiers: fillChargeMins(completed.tiers),
           minChargeVnd: completed.minChargeVnd,
           repeatDays: completed.repeatDays,
           status: "pending",

@@ -63,6 +63,16 @@
     return tiers.find(({ from, to }) => from <= rank && rank <= to);
   }
 
+  function getEffectiveTier(tiers, entry) {
+    if (!entry) return null;
+    const rank = entry.giftRank ?? entry.rank;
+    return {
+      tier: tierForRank(tiers, rank),
+      giftRank: entry.giftRank,
+      rank: entry.rank
+    };
+  }
+
   function formatValue(value, personal = false, vnd) {
     if (kind === "level") return `Lv ${fmtNum(value)}`;
     if (kind === "charge") {
@@ -76,31 +86,46 @@
     loginCard.hidden = signedIn;
   }
 
-  function renderRowRewards(tier, emptyHtml) {
-    if (!tier) return emptyHtml;
+  function renderRowRewards(tierInfo, emptyHtml) {
+    const tier = tierInfo?.tier;
+    const giftRank = tierInfo?.giftRank;
+    const rank = tierInfo?.rank;
+
+    let extraHtml = "";
+    if (giftRank !== undefined && giftRank !== null) {
+      if (giftRank > 0 && giftRank !== rank) {
+        extraHtml = `<small class="duatop-extra">Nhận quà hạng ${escHtml(fmtNum(giftRank))} vì tổng nạp chưa đủ mức hạng này</small>`;
+      } else if (giftRank === 0) {
+        extraHtml = `<small class="duatop-extra">Chưa đủ mức nạp tối thiểu</small>`;
+      }
+    }
+
+    if (!tier) return extraHtml || emptyHtml;
     if (Array.isArray(tier.items) && tier.items.length) {
-      return `<div class="duatop-row-tiles">${tier.items.map((item) => `
+      const tiles = `<div class="duatop-row-tiles">${tier.items.map((item) => `
         <div class="duatop-row-tile" title="${escHtml(item.name)} ×${escHtml(fmtNum(item.count))}">
           <img src="${escHtml(ASSET_BASE + item.iconUrl)}" alt="${escHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='${ASSET_BASE}/public/res/ui/dj_50001.png'">
           <span class="duatop-tile-qty">${escHtml(shortCount(item.count))}</span>
         </div>`).join("")}</div>`;
+      return `${tiles}${extraHtml}`;
     }
     const kc = tier.kc > 0 ? `<span class="duatop-kc">+${escHtml(fmtNum(tier.kc))} KC</span>` : "";
-    const extra = tier.extra?.length
+    const tierExtra = tier.extra?.length
       ? `<small class="duatop-extra">${escHtml(tier.extra.join(" · "))}</small>`
       : "";
-    return `${kc}${extra || (kc ? "" : emptyHtml)}`;
+    const combinedExtra = [tierExtra, extraHtml].filter(Boolean).join("<br>");
+    return `${kc}${combinedExtra || (kc ? "" : emptyHtml)}`;
   }
 
   function renderStandings(rows, tiers, mine) {
     const names = new Set(mine.map(({ name }) => name).filter(Boolean));
     standings.innerHTML = rows.length ? rows.map((row) => {
-      const tier = tierForRank(tiers, row.rank);
+      const tierInfo = getEffectiveTier(tiers, row);
       return `<tr${names.has(row.name) ? ' class="duatop-own"' : ""}>
         <td><span class="rank-medal ${medals[row.rank] || ""}">${escHtml(fmtNum(row.rank))}</span></td>
         <td>${escHtml(row.name)}</td>
         <td>${escHtml(formatValue(row.value, false, row.vnd))}</td>
-        <td>${renderRowRewards(tier, "—")}</td>
+        <td>${renderRowRewards(tierInfo, "—")}</td>
       </tr>`;
     }).join("") : '<tr><td colspan="4">Chưa có chiến binh trong bảng này.</td></tr>';
 
@@ -112,12 +137,12 @@
     if (outside.length) {
       standings.innerHTML += '<tr class="duatop-gap"><td colspan="4" style="text-align:center;opacity:.6;">⋯</td></tr>' +
         outside.map(({ character, entry }) => {
-          const tier = tierForRank(tiers, entry.rank);
+          const tierInfo = getEffectiveTier(tiers, entry);
           return `<tr class="duatop-own">
             <td><span class="rank-medal">${escHtml(fmtNum(entry.rank))}</span></td>
             <td>${escHtml(character.name || "Nhân vật")} <small class="duatop-extra">(bạn)</small></td>
             <td>${escHtml(formatValue(entry.value, true, entry.vnd))}</td>
-            <td>${renderRowRewards(tier, '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
+            <td>${renderRowRewards(tierInfo, '<small class="duatop-extra">Chưa đạt mốc nhận quà</small>')}</td>
           </tr>`;
         }).join("");
     }
@@ -149,7 +174,10 @@
   function renderTiers(tiers) {
     tierList.innerHTML = tiers.length ? `<ul class="duatop-tier-list">${tiers.map((tier) => {
       const rank = tier.from === tier.to ? fmtNum(tier.from) : `${fmtNum(tier.from)}–${fmtNum(tier.to)}`;
-      return `<li><strong>Hạng ${escHtml(rank)}</strong>${renderItemTiles(tier)}</li>`;
+      const minVndDiv = kind === "charge" && Number(tier.minVnd) > 0 
+        ? `<div class="duatop-extra">Nạp từ ${escHtml(fmtNum(tier.minVnd))} đ trong tuần</div>` 
+        : "";
+      return `<li><strong>Hạng ${escHtml(rank)}</strong>${minVndDiv}${renderItemTiles(tier)}</li>`;
     }).join("")}</ul>` : '<p class="duatop-muted">Chưa có mốc quà cho bảng này.</p>';
   }
 

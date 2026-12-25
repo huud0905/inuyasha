@@ -84,6 +84,9 @@ export function success_target_progress(conn, player_id, loginDays) {
   };
   const recJson = readFeatJson("hero_recruit");
   const totalRecruitPulls = _int(recJson.TotalPulls, 0);
+  const xhzwJson = readFeatJson("xhzw");
+  const lifeAlterCount = Math.max(_int(xhzwJson.LifeAlterCount, 0), _int(xhzwJson.TotalAlterCount, 0));
+  const lifeBestIntegral = Math.max(_int(xhzwJson.LifeBestIntegral, 0), _int(xhzwJson.Integral, 0));
   const pvpJson = readFeatJson("pvp");
   const pvpFightCount = Math.max(_int(pvpJson.FightCount, 0), _int(pvpJson.TotalFights, 0), _int(pvpJson.WinCount, 0));
   const pvpWinCount = Math.max(_int(pvpJson.WinCount, 0), _int(pvpJson.TotalWins, 0));
@@ -177,7 +180,8 @@ export function success_target_progress(conn, player_id, loginDays) {
     else if (tid === 16) reachedNum = Math.max(reachedNum, mystRefreshCount);
     else if (tid === 17) reachedNum = Math.max(reachedNum, bossFights);
     else if (tid === 18) reachedNum = Math.max(reachedNum, bddStars);
-    else if (tid === 22 || tid === 32) reachedNum = Math.max(reachedNum, Math.max(pLv, totalRecruitPulls));
+    else if (tid === 22) reachedNum = Math.max(reachedNum, lifeAlterCount);
+    else if (tid === 32) reachedNum = Math.max(reachedNum, lifeBestIntegral);
     else if (tid === 23) reachedNum = Math.max(reachedNum, potionStaUse);
     else if (tid === 24) reachedNum = Math.max(reachedNum, potionVitUse);
     else if (tid === 25) reachedNum = Math.max(reachedNum, zcsfTotal);
