@@ -892,6 +892,133 @@ function _clear_player_guild_membership(conn, targetId) {
   }
 }
 
+function refreshGuildShares(conn, shares) {
+  if (!Array.isArray(shares) || shares.length === 0) return false;
+  const ownerIds = [...new Set(
+    shares
+      .map((s) => (s && s.PlayerId != null ? String(s.PlayerId) : ""))
+      .filter(Boolean),
+  )];
+  if (ownerIds.length === 0) return false;
+
+  const CHUNK_SIZE = 200;
+  const slotsByPlayer = new Map();
+  const matches = [];
+  const heroesById = new Map();
+
+  try {
+    for (let i = 0; i < ownerIds.length; i += CHUNK_SIZE) {
+      const chunk = ownerIds.slice(i, i + CHUNK_SIZE);
+      const placeholders = chunk.map(() => "?").join(", ");
+      const rows = conn.execute(
+        `SELECT player_id, slot_id, hero_id, hero_model_id, fap, fsp FROM player_slots WHERE player_id IN (${placeholders})`,
+        chunk,
+      ).fetchall();
+      for (const row of (rows || [])) {
+        const pid = row?.player_id != null ? String(row.player_id) : "";
+        if (!pid) continue;
+        let list = slotsByPlayer.get(pid);
+        if (!list) {
+          list = [];
+          slotsByPlayer.set(pid, list);
+        }
+        list.push(row);
+      }
+    }
+
+    const heroIdSet = new Set();
+    for (const entry of shares) {
+      if (!entry || typeof entry !== "object") continue;
+      const ownerId = entry.PlayerId != null ? String(entry.PlayerId) : "";
+      if (!ownerId) continue;
+      const slots = slotsByPlayer.get(ownerId);
+      if (!slots || slots.length === 0) continue;
+
+      const entryHeroId = entry.HeroId != null ? String(entry.HeroId) : "";
+      const entryModelId = integer(entry.HeroModelId, 0);
+      let slot = null;
+      if (entryHeroId) {
+        slot = slots.find(
+          (s) => s.hero_id != null && String(s.hero_id) === entryHeroId && integer(s.hero_model_id, 0) > 0,
+        ) || null;
+      }
+      if (!slot && entryModelId > 0) {
+        slot = slots.find((s) => integer(s.hero_model_id, 0) === entryModelId) || null;
+      }
+      if (!slot) continue;
+
+      const matchedHeroId = slot.hero_id ? String(slot.hero_id) : "";
+      if (matchedHeroId) heroIdSet.add(matchedHeroId);
+      matches.push({ entry, ownerId, slot, matchedHeroId });
+    }
+
+    const heroIds = [...heroIdSet];
+    for (let i = 0; i < heroIds.length; i += CHUNK_SIZE) {
+      const chunk = heroIds.slice(i, i + CHUNK_SIZE);
+      const placeholders = chunk.map(() => "?").join(", ");
+      const rows = conn.execute(
+        `SELECT id, player_id, lv, step FROM player_heroes WHERE id IN (${placeholders})`,
+        chunk,
+      ).fetchall();
+      for (const row of (rows || [])) {
+        const hid = row?.id != null ? String(row.id) : "";
+        if (hid) heroesById.set(hid, row);
+      }
+    }
+  } catch {
+    return false;
+  }
+
+  let changed = false;
+  for (const { entry, ownerId, slot, matchedHeroId } of matches) {
+    const nextModelId = integer(slot.hero_model_id, 0);
+    if (nextModelId <= 0) continue;
+
+    if (matchedHeroId && entry.HeroId !== matchedHeroId) {
+      entry.HeroId = matchedHeroId;
+      changed = true;
+    }
+    if (entry.HeroModelId !== nextModelId) {
+      entry.HeroModelId = nextModelId;
+      changed = true;
+    }
+    const nextSlot = integer(slot.slot_id, 0);
+    if (nextSlot > 0 && entry.Slot !== nextSlot) {
+      entry.Slot = nextSlot;
+      changed = true;
+    }
+    const slotFap = integer(slot.fap, 0);
+    if (slotFap > 0 && entry.FAP !== slotFap) {
+      entry.FAP = slotFap;
+      changed = true;
+    }
+    const slotFsp = integer(slot.fsp, 0);
+    if (slotFsp > 0 && entry.FSP !== slotFsp) {
+      entry.FSP = slotFsp;
+      changed = true;
+    }
+    const nextHireCost = Math.max(1000, Math.floor(integer(entry.FAP, 0) / 2));
+    if (entry.HireCost !== nextHireCost) {
+      entry.HireCost = nextHireCost;
+      changed = true;
+    }
+    const hRow = matchedHeroId ? heroesById.get(matchedHeroId) : null;
+    if (hRow && String(hRow.player_id ?? "") === ownerId) {
+      const nextLv = Math.max(1, integer(hRow.lv, integer(entry.Lv, 1)));
+      if (entry.Lv !== nextLv) {
+        entry.Lv = nextLv;
+        changed = true;
+      }
+      const nextStep = Math.max(0, integer(hRow.step, integer(entry.Step, 0)));
+      if (entry.Step !== nextStep) {
+        entry.Step = nextStep;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 function guildShareFixture(player) {
   const heroModelId = player?.SlotHeroModelIdList?.[0]?.Id || player?.HeadImageId || 12010004;
   return {
@@ -1723,34 +1850,10 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
 
   if (method === "getguildshare") {
     const realShares = Array.isArray(guild.Shares) && guild.Shares.length > 0 ? guild.Shares : [];
-    const guildNameMap = new Map();
-    const missingMemberIds = [];
-    for (const m of (Array.isArray(guild.Members) ? guild.Members : [])) {
-      const mpid = String(m?.PlayerId || m?.Id || "");
-      if (mpid && !realShares.some((s) => String(s.PlayerId) === mpid)) {
-        missingMemberIds.push(mpid);
-        guildNameMap.set(mpid, String(guild.Name || ""));
-      }
+    if (refreshGuildShares(conn, realShares)) {
+      mp.saveGuildRegistry(conn, sid, reg);
     }
-    const cardsMap = mp.getSocialPlayerCardsBatch(conn, missingMemberIds, guildNameMap);
-    const realMembers = missingMemberIds
-      .map((mpid) => cardsMap.get(mpid))
-      .filter(Boolean)
-      .map((p) => ({
-        ShareId: `${p.PlayerId}_share`,
-        PlayerId: p.PlayerId,
-        PlayerName: p.Name,
-        HeroId: `${p.PlayerId}_h1`,
-        HeroModelId: p.HeadImageId,
-        Lv: p.Lv,
-        FAP: p.FAP,
-        HireCost: 1000,
-      }));
-    const combined = [...realShares, ...realMembers];
-    const raw_shares = combined.length > 0
-      ? combined
-      : rank_fixtures().slice(0, 4).map(guildShareFixture);
-    const normalized_shares = raw_shares.map((entry, idx) => ({
+    const normalized_shares = realShares.map((entry, idx) => ({
       ...entry,
       ShareId: pythonString(
         entry.ShareId || entry.HeroId || entry.PlayerId

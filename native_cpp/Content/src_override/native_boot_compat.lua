@@ -5014,6 +5014,26 @@ local function installMoqikakaAndAxmol2MethodShims()
         setUsingCustomScrollThreshold = function(self, flag) return self end,
         isUsingCustomScrollThreshold = function(self) return false end,
     })
+    -- Ép Layout, ScrollView, ListView, PageView dùng scissor thay vì stencil 
+    -- (bộ đếm lớp stencil của engine không tự đặt lại: lệch một lần là mọi danh sách tàng hình tới khi tắt app)
+    do
+        local names = { "Layout", "ScrollView", "ListView", "PageView" }
+        for i = 1, 4 do
+            local name = names[i]
+            local cls = _G.ccui and _G.ccui[name]
+            if type(cls) == "table" and type(cls.create) == "function" and not rawget(cls, "__inuScissorClip") then
+                rawset(cls, "__inuScissorClip", true)
+                local orig = cls.create
+                cls.create = function(...)
+                    local node = orig(...)
+                    if node then
+                        pcall(node.setClippingType, node, 1)
+                    end
+                    return node
+                end
+            end
+        end
+    end
     -- Globally disable Axmol 2.x default ScrollBar indicator across all ScrollView / ListView / PageView
     do
         local sbTargets = {

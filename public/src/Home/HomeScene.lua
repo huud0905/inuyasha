@@ -44,8 +44,9 @@ local cacheTextureList = {
         pngFileDay = "home_main_btn_day.png",
         plistFileNight = "home_main_btn_night.plist",
         pngFileNight = "home_main_btn_night.png",
-        plistNewyear = "home_main_btn_newyear.plist",
-        pngNewyear = "home_main_btn_newyear.png",
+        -- Năm Mới dùng bộ hình ban đêm: bộ home_main_btn_newyear y hệt nhưng chữ trên biển bị dựng dọc
+        plistNewyear = "home_main_btn_night.plist",
+        pngNewyear = "home_main_btn_night.png",
         plistChristmas = "home_main_btn_christmas.plist",
         pngChristmas = "home_main_btn_christmas.png",
         plistChristmasDay = "home_main_btn_christmas_day_v2.plist",
@@ -1351,7 +1352,7 @@ function HomeScene:setMainButtons()
     local btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "sy_13.png", "sy_16.png", "sy_15.png", "sy_19.png", "sy_18.png"
     if self.mIsNightMode == true then
         if self.mIsNewyearMode == true then
-            btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "btn_newyear1.png", "btn_newyear2.png", "btn_newyear3.png", "btn_newyear4.png", "btn_newyear5.png"
+            btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "sy_76.png", "sy_72.png", "sy_74.png", "sy_75.png", "sy_77.png"
             plistTmpFileName = cacheTextureList.mainBtnImg.plistNewyear
         elseif self.mIsChristmasMode then
             btnImage1, btnImage2, btnImage3, btnImage4, btnImage5 = "btn_christmas1.png", "btn_christmas2.png", "btn_christmas3.png", "btn_christmas4.png", "btn_christmas5.png"
