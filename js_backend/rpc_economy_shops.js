@@ -142,7 +142,7 @@ export function _build_fighter_object(
     const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
     const resolvedName = npcName !== null && npcName !== undefined
         ? String(npcName)
-        : (isEnemy ? String(model.name || "") : "");
+        : (isEnemy ? apk_full_parity_engine.sanitize_npc_name(model.name, mid) : "");
 
     let largePic = model.largePic || "hero_beikongzhidecunminnan";
     let naId = integer(model.NAID || 1001129);
@@ -423,9 +423,28 @@ export function _round32g_fight_info(
         }
     }
 
+    // Trùm trong trận phải là con hiển thị trên màn hình chọn, không phải con do số ải chọn
+    if (boss && enemyWave.length === 1 && enemy_model !== 12010001) {
+        const shown = models[enemy_model] ?? models[String(enemy_model)];
+        if (shown && enemyWave[0].HeroModelId !== enemy_model) {
+            Object.assign(enemyWave[0], {
+                HeroModelId: enemy_model,
+                NpcName: apk_full_parity_engine.sanitize_npc_name(shown.name, enemy_model),
+                NAId: _round32g_int(shown.NAID, 1001129),
+                RAId: _round32g_int(shown.RAID, 1002129),
+                LargePic: shown.largePic || enemyWave[0].LargePic,
+                Quality: _round32g_int(shown.quality, 10),
+                RaceId: _round32g_int(shown.raceID)
+            });
+        }
+    }
+    // Một kẻ địch đơn lẻ đứng ở giữa hàng trước
+    const firstSlot = enemyWave.length === 1 ? 8 : 7;
+    // Ảnh chó trắng rất cao, ở kích thước boss thông thường tên của nó bị lệch khỏi màn hình
+    if (firstSlot === 8 && enemyWave[0].LargePic === "hero_yaoquan") enemyWave[0].BodyTypeR = 10000;
     enemyWave.slice(0, 6).forEach((enemy, index) => {
-        enemy.SlotId = 7 + index;
-        heroes[6 + index] = enemy;
+        enemy.SlotId = firstSlot + index;
+        heroes[firstSlot - 1 + index] = enemy;
     });
     const enemyFsp = enemyWave.reduce((sum, enemy) => sum + (enemy.FSP ?? 0), 0);
     const enemyFap = enemyWave.reduce((sum, enemy) =>
@@ -957,11 +976,12 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 stateMutated = true;
             }
             if (stateMutated || reqId) save_feature_state(conn, player_id, feature, state);
-            return ok({
-                FightInfo: _round32g_fight_info(
-                    conn, player_id, ctx, boss.BossModelId, Math.max(1, boss.CurHP), false, true,
-                ),
-            });
+            const fightInfo = _round32g_fight_info(conn, player_id, ctx, boss.BossModelId, Math.max(1, boss.CurHP), false, true);
+            // Tên trong trận bằng tên ở ngoài
+            if (boss.Name && fightInfo.EnemyList[0]) {
+                fightInfo.EnemyList[0].NpcName = boss.Name;
+            }
+            return ok({ FightInfo: fightInfo });
         }
         case "friendhelp":
             boss.CanHelpTime = now + 3600;

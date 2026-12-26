@@ -527,7 +527,8 @@ function AutoAdventure:startFight( info ,parent, retryCount)
                 if self.addCall then
                     self.addCall()
                 end
-                local isPassed = self.mSelectFightNode.StarCount >= starLv
+                -- Ác Mộng tự đi gửi sao 0 nên phải so với đủ 6 sao như lúc đánh tay, nếu không ải nào cũng coi như đã qua
+                local isPassed = self.mSelectFightNode.StarCount >= (isNightmare and 6 or starLv)
                 local needChat = self.mSelectFightNode.StarCount == 0 and not isNightmare
                 print("self.mSelectFightNode.StarCount", self.mSelectFightNode.StarCount)
 

@@ -2409,13 +2409,9 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
       "guildboss",
       fi.BossLv,
     );
-    // Di chuyển guild boss từ vị trí 7 sang vị trí 8
-    const heros = fightObj.FightObjs[0].Heros;
-    if (heros[6]?.HeroModelId && !heros[7]?.HeroModelId) {
-      heros[6].SlotId = 8;
-      heros[7] = heros[6];
-      heros[6] = {};
-    }
+    // Giữ kỹ năng Long Cốt Tinh cũ để tránh boss quá mạnh do kỹ năng màn hình chọn
+    const gboss = fightObj.FightObjs[0].Heros[7];
+    if (gboss?.HeroModelId === 12015019) Object.assign(gboss, fi.BossLv <= 5 ? { NAId: 1001003, RAId: 1002003, RaceId: 0 } : { NAId: 1001050, RAId: 1002050, RaceId: 2 });
     globalThis.__INU_PVP_JUDGE__?.startDamage?.(String(player_id), "gboss", fightObj);
     return ok({ FightInfo: { ...fi, ...fightObj } });
   }

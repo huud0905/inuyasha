@@ -645,7 +645,7 @@ export function handle_world_boss_rpc(conn, player_id, key, args, ctx) {
 
     const hp = Number(sData.Hp) || MIN_HP;
     const fight = _round32g_fight_info(conn, player_id, ctx, cur.bossId, hp, false, true, "default", 1);
-    const boss = fight.FightObjs[0].Heros[6];
+    const boss = fight.FightObjs[0].Heros[7];
     Object.assign(boss, BOSS_LOOK[cur.bossId], { NpcName: BOSS_NAME[cur.bossId], Quality: 15, RaceId: 0 });
     boss.AP = BOSS_AP;
     boss.DEF = BOSS_DEF;
@@ -654,10 +654,6 @@ export function handle_world_boss_rpc(conn, player_id, key, args, ctx) {
     boss.TotalHp = Math.trunc(hp);
     boss.IsBoss = true;
     fight.EnemyList[0] = boss;
-    // Boss đánh một mình nên đứng ô giữa hàng trước (ô 8), không đứng lệch lên góc trên
-    boss.SlotId = 8;
-    fight.FightObjs[0].Heros[7] = boss;
-    fight.FightObjs[0].Heros[6] = {};
     // Mỗi trận một dãy ngẫu nhiên riêng nhưng cố định, thoát ra vào lại không đổi được kết quả
     fight.FightObjs[0].RandNum = 1 + (cur.id * 7 + (N + 1) * 7919 + (Number(String(player_id).slice(-6)) || 0) * 31) % 9973;
 
