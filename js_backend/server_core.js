@@ -385,7 +385,7 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
       HeroModelId: resolvedHmid,
       NpcName: is_ally ? "" : (hm.name || ""),
       NAId: naId,
-      RAId: raId,
+      RAId: is_ally ? apk_story_fap_engine.resolve_hero_rage_skill(resolvedHmid, Number(skin?.rebornId || 0), raId) : raId,
       LargePic: large,
       Quality: Number(hm.quality || 6),
       RaceId: Number(hm.raceID || 1),
@@ -494,6 +494,13 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
     } catch {}
   }
 
+  // Số lần chuyển sinh lưu ở trạng thái "reborn", không có trong bảng tướng
+  let rebornHeroesMap = {};
+  try {
+    const rb_state_row = queryOne(conn, "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = 'reborn'", [player_id]);
+    rebornHeroesMap = JSON.parse(rb_state_row?.data_json || "{}")?.heroes || {};
+  } catch {}
+
   const heros = Array.from({ length: 12 }, () => ({}));
   let ally_fsp = 0;
   let ally_fap = 0;
@@ -525,7 +532,7 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
           fashionModelId: equippedFashionModelId,
           demonFashionId: heroDemonFashionId,
           demonLv: heroDemonLv,
-          rebornId: Number(h_rec.reborn_id || 0),
+          rebornId: normalizeHeroRebornId(HERO_MODELS[hmid], Number(rebornHeroesMap[String(hid)]?.RebornId || 0)),
           demonBuff: dMeta.DemonBuff || h_rec.demon_buff || "",
         }
       );

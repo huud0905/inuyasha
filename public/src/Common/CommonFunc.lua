@@ -3706,6 +3706,20 @@ function isNeedDefault(modelId)
 end
 
 
+-- Chiêu nộ tướng đang dùng: chuyển sinh 9 mở kỹ năng Chí Mạng (HeroModel.UAID), lấy chiêu mạnh hơn.
+-- Máy chủ có hàm giống hệt: resolve_hero_rage_skill trong apk_story_fap_engine.js
+function getHeroRageSkillId(heroModel, rebornId, raid)
+    local items = RebornLvModel and RebornLvModel.items
+    local row = items and items[tonumber(rebornId) or 0]
+    local uaid = heroModel and tonumber(heroModel.UAID) or 0
+    if not row or uaid <= 0 then return raid end
+    local open = items[row.classID * 1000 + row.rebornNum * 10]
+    if not open or open.ifUAID ~= 1 then return raid end
+    local ua, ra = AttackModel.items[uaid], AttackModel.items[raid]
+    if ua and (not ra or ua.factor > ra.factor) then return uaid end
+    return raid
+end
+
 function colorLV2Text(colorLV)
     local colorlist = {
         [1] = {TR("白色"), "808080"},

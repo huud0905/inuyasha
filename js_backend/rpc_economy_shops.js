@@ -1,4 +1,4 @@
-import { nowTs, uuid4, getR25Config, loadCfg, parseLuaItemsTable } from "./runtime_env.js";
+import { nowTs, uuid4, getR25Config, loadCfg, parseLuaItemsTable, normalizeHeroRebornId } from "./runtime_env.js";
 import * as admin_engine from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -183,7 +183,7 @@ export function _build_fighter_object(
         HeroModelId: mid,
         NpcName: resolvedName,
         NAId: naId,
-        RAId: raId,
+        RAId: apk_story_fap_engine.resolve_hero_rage_skill(mid, rebornId, raId),
         LargePic: largePic,
         Quality: integer(model.quality || 6),
         RaceId: integer(model.raceID || 1),
@@ -271,6 +271,8 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
         }
     }
 
+    // Số lần chuyển sinh lưu ở trạng thái "reborn", không có trong bảng tướng
+    const rebornHeroes = load_feature_state(conn, pid, "reborn", emptyObject)?.heroes || {};
     const heroById = new Map();
     const heroByModel = new Map();
     try {
@@ -342,7 +344,7 @@ export function buildTeamSideFighters(conn, targetId, ctx, isEnemy = false) {
                 boss: false,
                 step,
                 rebornStep,
-                rebornId: _round32g_int(hasRow ? row.reborn_id : slot.RebornId, 0),
+                rebornId: normalizeHeroRebornId(model, _round32g_int(rebornHeroes[String(hasRow ? row.id : slot.HeroId)]?.RebornId, 0)),
                 demonBuff: dMeta.DemonBuff || (hasRow ? row.demon_buff : "") || "",
                 prop,
                 npcName: isEnemy ? (isLead && playerName ? playerName : "") : "",

@@ -272,7 +272,7 @@ function MateInfoLayer:ctor(params)
     if talItem and talItem.RAID > 0 then
         createSkillInfo( AttackModel.items[talItem.RAID], "c_98.png")
     elseif heroModel and heroModel.RAID then
-        createSkillInfo( AttackModel.items[heroModel.RAID], "c_98.png")
+        createSkillInfo( AttackModel.items[getHeroRageSkillId(heroModel, self.mHeroInfo.RebornId, heroModel.RAID)], "c_98.png")
     end
     parentPosY = parentPosY - 15
 

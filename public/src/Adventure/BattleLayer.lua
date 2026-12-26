@@ -2782,7 +2782,7 @@ function BattleLayer:responseDrawRoadBox(response)
                 self.mGuideLayer = nil
                 local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
                 if eventId == 1182 then
-                    self:nextStep(GuideMng.mainGuideId)
+                    self:nextStep(eventId) -- phải truyền mã bước, truyền mã bài thì hướng dẫn bị xoá
                     return
                 end
                 -- 检查是否有新功能开始，如果有显示跳转页面
@@ -3129,11 +3129,40 @@ function BattleLayer:createGuideLayer(parent, eventId)
     self.mBattleSceneView:setTouchEnabled(false)
 end
 
+-- Bàn tay chỉ vào ải đang chờ đánh trong 3 chương đầu, giống bàn tay ở nút Mạo Hiểm ngoài sảnh, không khoá màn hình
+function BattleLayer:showFightFinger(visible)
+    if self.mFightFinger and not tolua.isnull(self.mFightFinger) then
+        self.mFightFinger:removeFromParent()
+    end
+    self.mFightFinger = nil
+    if not visible or self.mNightmare or GuideMng:isAllSkipped() then return end
+    if not self.mChapter or (tonumber(self.mChapter.ChapterModelId) or 99) > 13 then return end
+    local nodeData = self.mBattleNodeList and self.mBattleNodeList[#self.mBattleNodeList]
+    if not nodeData or nodeData.Flag == 2 or not self.mNodeBtnList then return end
+    local btn = self.mNodeBtnList[(tonumber(nodeData.NodeModelId) or 0) % 10] or self.mNodeBtnList[#self.mNodeBtnList]
+    if not btn or tolua.isnull(btn) then return end
+    local finger = cc.Node:create()
+    local size = btn:getContentSize()
+    finger:setPosition(cc.p(size.width / 2, size.height / 2))
+    btn:addChild(finger, 100)
+    for _, name in ipairs({ "tidian", "shouzhi" }) do
+        ui.newEffect({
+            parent = finger,
+            effectName = "effect_ui_dianjitishi",
+            animation = name,
+            loop = true,
+            endRelease = true
+        })
+    end
+    self.mFightFinger = finger
+end
+
 --- 执行该页面当前的引导步骤
 function BattleLayer:executeGuide()
     self.mBattleSceneView:setTouchEnabled(true)
     self.mInDialog_ = GuideMng:showDialogGuide(self:getParent(), GuideTriggerType.echapteropen, self.mChapter.ChapterModelId, function()
         self.mInDialog_ = false
+        self:showFightFinger(false)
 
         -- 获取强制引导的当前步骤的eventId
         local eventId = GuideMng:getGuideEventID(GuideMng.mainGuideId)
@@ -3187,6 +3216,8 @@ function BattleLayer:executeGuide()
                 end)
             end
         else
+            -- Không còn bài hướng dẫn nào: bàn tay chỉ vào ải đang chờ đánh (có hướng dẫn thì nhánh dưới tự tắt)
+            self:showFightFinger(true)
             --- 如果当前没有宝箱需要打开才判断其他的引导逻辑
             if not self.mNeedOpenDrawBox then
                 --- 先判断是否有等级触发的新手引导
@@ -3199,6 +3230,7 @@ function BattleLayer:executeGuide()
                         or eventId == 272
                         or eventId == 1642
                       then -- 挂机：指向挂机按钮
+                        self:showFightFinger(false)
                         self:createGuideLayer(self.mParentLayer, eventId)
                         return
                     end

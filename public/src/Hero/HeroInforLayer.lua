@@ -251,7 +251,7 @@ function HeroInforLayer:ctor(heroInfor)
     if talItem and talItem.RAID > 0 then
         createSkillInfo( AttackModel.items[talItem.RAID], "c_98.png")
     else
-        createSkillInfo( AttackModel.items[heroModel.RAID], "c_98.png")
+        createSkillInfo( AttackModel.items[getHeroRageSkillId(heroModel, self.mHero.RebornId, heroModel.RAID)], "c_98.png")
     end
 
     parentPosY = parentPosY - 30

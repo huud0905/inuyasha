@@ -3009,3 +3009,17 @@ export function resolve_hero_battle_buff_list(
 
     return out.join(",");
 }
+
+// Chuyển sinh 9 mở kỹ năng Chí Mạng (RebornLvModel.ifUAID = 1): chiêu nộ đổi sang bản mạnh hơn của tướng (HeroModel.UAID).
+// Đang mặc thời trang có chiêu riêng thì dùng chiêu nào mạnh hơn. Bản game có hàm giống hệt: getHeroRageSkillId trong CommonFunc.lua
+export function resolve_hero_rage_skill(heroModelId, rebornId = 0, raId = 0) {
+    const uaId = _int(_getModel(_rows("HeroModel.json"), _int(heroModelId, 0))?.UAID, 0);
+    const reborn = _rows("RebornLvModel.json");
+    const row = _getModel(reborn, _int(rebornId, 0));
+    if (uaId <= 0 || !_isPlainObject(row)) return raId;
+    const open = _getModel(reborn, _int(row.classID, 0) * 1000 + _int(row.rebornNum, 0) * 10);
+    if (_int(open?.ifUAID, 0) !== 1) return raId;
+    const attacks = _rows("AttackModel.json");
+    const factor = (id) => _int(_getModel(attacks, id)?.factor, 0);
+    return factor(uaId) > factor(raId) ? uaId : raId;
+}

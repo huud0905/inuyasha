@@ -1810,7 +1810,7 @@ function PlayerFormationLayer:createSlotHero(parent)
             end
 
             -- 技能攻击
-            createSkillInfo(AttackModel.items[RAID], "c_98.png")
+            createSkillInfo(AttackModel.items[getHeroRageSkillId(heroModel, hero and hero.RebornId, RAID)], "c_98.png")
 
             if self.mSelectedIndex == 1 and heroWfColorLv > 0 then
                 createSkillInfo({name = TR("攻击特效"), intro = heroModel.warfareDes}, "c_97.png")
