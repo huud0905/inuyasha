@@ -45,6 +45,8 @@ export const MODULE_LABELS = {
   goods: 'Vật phẩm',
   guild: 'Bang hội',
   guildbossinfo: 'Boss bang hội',
+  guildweek: 'Nhiệm vụ hội',
+  worldboss: 'Đại Yêu Giáng Thế',
   guildfb: 'Phó bản bang hội',
   guildfbshopbuy: 'Cửa hàng bang hội',
   guildreward: 'Thưởng bang hội',
@@ -429,6 +431,12 @@ export const RPC_LABELS = {
 
   // GuildBossInfo
   'guildbossinfo.fight': 'Đánh Boss bang',
+  'guildweek.getinfo': 'Xem nhiệm vụ hội',
+  'guildweek.draw': 'Nhận quà mốc nhiệm vụ hội',
+  'worldboss.getinfo': 'Xem Đại Yêu Giáng Thế',
+  'worldboss.getfightinfo': 'Vào trận Đại Yêu Giáng Thế',
+  'worldboss.fight': 'Đánh Đại Yêu Giáng Thế',
+  'worldboss.cheer': 'Cổ vũ Đại Yêu Giáng Thế',
   'guildbossinfo.getfightinfo': 'Xem thông tin trận Boss bang',
   'guildbossinfo.getguildboss': 'Xem Boss bang hội',
   'guildbossinfo.getranklist': 'Xem BXH sát thương Boss bang',

@@ -503,7 +503,7 @@ function BattleSettleLayer:requestGuildBossFight(  )
     Boolean:是否跳过]]
 
     LoadingWait:begin(self)
-    HttpRequest("GuildBossInfo", "Fight",
+    HttpRequest(type(self.mExtraArgs) == "table" and self.mExtraArgs.module or "GuildBossInfo", "Fight",
         {self.mFightResult.result,self.mFightResult.data,self.mFightResult.damage,cache:getIsSkip()},handler(self, self.responseGuildBossFight))
 end
 

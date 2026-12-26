@@ -634,6 +634,23 @@
     .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
     .stat-value { font-size: 28px; font-weight: 800; margin-top: 8px; color: var(--text); letter-spacing: -0.5px; }
     .stat-sub { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    :root { --viz-1:#338ced; --viz-2:#e76624; } :root[data-theme="light"] { --viz-1:#257de0; --viz-2:#f47230; }
+    .ps-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .ps-plot { height: 190px; display: flex; align-items: flex-end; gap: 2px; position: relative; border-bottom: 1px solid var(--border); }
+    .ps-col { flex: 1; min-width: 6px; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; cursor: default; outline: none; }
+    .ps-col:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+    .ps-seg { width: 100%; max-width: 24px; margin: 0 auto; }
+    .ps-seg:last-child { border-radius: 4px 4px 0 0; }
+    .ps-legend { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--text); }
+    .ps-key { width: 10px; height: 10px; display: inline-block; border-radius: 2px; }
+    .ps-hbar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+    .ps-hbar-label { width: 70px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ps-hbar-track { flex: 1; background: var(--bg-sub); border-radius: 4px; height: 14px; overflow: hidden; }
+    .ps-hbar-bar { height: 14px; border-radius: 0 4px 4px 0; }
+    .ps-hbar-val { width: 50px; text-align: right; color: var(--muted); font-size: 12px; }
+    .ps-tip { position: fixed; pointer-events: none; z-index: 9999; background: var(--bg-toast); border: 1px solid var(--border); padding: 8px 10px; font-size: 12.5px; border-radius: var(--radius); color: var(--text); box-shadow: var(--shadow); }
+    .ps-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width: 900px) { .ps-grid2 { grid-template-columns: 1fr; } }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td {
@@ -4702,7 +4719,7 @@
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.340</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.341</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -4731,6 +4748,7 @@
           </button>
         </div>
         <button class="nav-btn active" data-tab="overview"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Tổng Quan</button>
+        <button class="nav-btn" data-tab="player-stats"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Số Liệu</button>
         <button class="nav-btn" data-tab="servers"><svg class="ico" aria-hidden="true"><use href="#i-server"/></svg> Máy Chủ</button>
         <button class="nav-btn" data-tab="events"><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Sự Kiện (Timed)</button>
         <button class="nav-btn" data-tab="eventrewards"><svg class="ico" aria-hidden="true"><use href="#i-gift"/></svg> Quà Sự Kiện</button>
@@ -6762,6 +6780,26 @@
           </div>
         </section>
 
+        <section class="tab-pane" id="tab-player-stats">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Số liệu người chơi</h2>
+                </div>
+                <div class="toolbar" style="margin-bottom:16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="ps-server" class="input" style="width:auto;"><option value="">Cả ba máy chủ</option></select>
+                    <select id="ps-days" class="input" style="width:auto;">
+                        <option value="7">7 ngày</option>
+                        <option value="14">14 ngày</option>
+                        <option value="30" selected>30 ngày</option>
+                        <option value="60">60 ngày</option>
+                        <option value="90">90 ngày</option>
+                    </select>
+                    <button id="ps-reload" class="btn primary">Tải lại</button>
+                </div>
+                <div id="ps-status" class="stat-sub" style="margin-bottom:12px;"></div>
+                <div id="ps-body"></div>
+            </div>
+        </section>
         <section class="tab-pane" id="tab-error-log">
           <div class="card">
             <div class="card-header">
@@ -10618,6 +10656,7 @@
         if (ADMIN_KEY && tabName === "audit-backup") {
           refreshAuditLogs(true);
         }
+        if (ADMIN_KEY && tabName === "player-stats") { loadPlayerStats(false); }
         if (ADMIN_KEY && tabName === "error-log") {
           errLogLoad(true);
         }
@@ -10894,6 +10933,539 @@
           badge.style.display = "inline-block";
           badge.textContent = sumUnseen > 99 ? "99+" : String(sumUnseen);
         }
+      }
+
+      let PS_DATA = [];
+
+      async function loadPlayerStats(fresh = false) {
+          const clusters = getKnownClusters();
+          if (!clusters || !clusters.length) {
+        PS_DATA = [];
+        psRender();
+        return;
+          }
+          const daysEl = document.getElementById("ps-days");
+          const days = daysEl ? daysEl.value : "30";
+          const statusEl = document.getElementById("ps-status");
+          if (statusEl) statusEl.textContent = "Đang tải số liệu...";
+
+          const promises = clusters.map(async (cl) => {
+        const urlParams = `player-stats?days=${days}${fresh ? "&fresh=1" : ""}`;
+        try {
+            const res = await apiAt(cl.url, urlParams, { method: "GET" });
+            if (res && res.ok) {
+                return { url: cl.url, label: cl.label || cl.url, data: res };
+            }
+        } catch (e) {
+            // bỏ qua lỗi mạng
+        }
+        return { url: cl.url, label: cl.label || cl.url, error: true };
+          });
+
+          const results = await Promise.allSettled(promises);
+          PS_DATA = [];
+          const failedServers = [];
+
+          results.forEach((r) => {
+        if (r.status === "fulfilled" && r.value) {
+            if (r.value.error) {
+                failedServers.push(r.value.label);
+            } else {
+                PS_DATA.push(r.value);
+            }
+        }
+          });
+
+          // Điền danh sách server cho ô chọn (chỉ điền 1 lần nếu chưa có hoặc cập nhật)
+          const serverSel = document.getElementById("ps-server");
+          if (serverSel) {
+        const currentVal = serverSel.value;
+        let html = '<option value="">Cả ba máy chủ</option>';
+        clusters.forEach((cl) => {
+            html += `<option value="${esc(cl.url)}">${esc(cl.label || cl.url)}</option>`;
+        });
+        serverSel.innerHTML = html;
+        if (serverSel.querySelector(`option[value="${CSS.escape(currentVal)}"]`)) {
+            serverSel.value = currentVal;
+        }
+          }
+
+          if (statusEl) {
+        let text = "";
+        const minTuNgay = PS_DATA.reduce((acc, cur) => {
+            if (cur.data && cur.data.tuNgay && (!acc || cur.data.tuNgay < acc)) return cur.data.tuNgay;
+            return acc;
+        }, null);
+        if (minTuNgay) {
+            const parts = minTuNgay.split("-");
+            if (parts.length === 3) {
+                text += `Dữ liệu có từ ${parts[2]}/${parts[1]}/${parts[0]}. `;
+            } else {
+                text += `Dữ liệu có từ ${minTuNgay}. `;
+            }
+        }
+        text += "Mỗi nhân vật tính riêng từng máy chủ.";
+        if (failedServers.length > 0) {
+            text += ` Không kết nối được: ${failedServers.join(", ")}.`;
+        }
+        statusEl.textContent = text;
+          }
+
+          psRender();
+      }
+
+      function psMerge(list) {
+          if (!list || !list.length) return null;
+          let base = JSON.parse(JSON.stringify(list[0]));
+          for (let i = 1; i < list.length; i++) {
+        let d = list[i];
+        if (!d) continue;
+        if (d.tuNgay && (!base.tuNgay || d.tuNgay < base.tuNgay)) base.tuNgay = d.tuNgay;
+        if (d.homNay && (!base.homNay || d.homNay > base.homNay)) base.homNay = d.homNay;
+
+        // Gộp days
+        if (d.days && Array.isArray(d.days)) {
+            d.days.forEach(item => {
+                let found = base.days.find(x => x.day === item.day);
+                if (found) {
+                    found.active = (found.active || 0) + (item.active || 0);
+                    found.moi = (found.moi || 0) + (item.moi || 0);
+                    found.quayLai = (found.quayLai || 0) + (item.quayLai || 0);
+                    found.nguoiNap = (found.nguoiNap || 0) + (item.nguoiNap || 0);
+                    found.vnd = (found.vnd || 0) + (item.vnd || 0);
+                    found.phut = (found.phut || 0) + (item.phut || 0);
+                    found.phien = (found.phien || 0) + (item.phien || 0);
+                } else {
+                    base.days.push(JSON.parse(JSON.stringify(item)));
+                }
+            });
+            base.days.sort((a, b) => a.day.localeCompare(b.day));
+        }
+
+        // Gộp cohorts
+        if (d.cohorts && Array.isArray(d.cohorts)) {
+            d.cohorts.forEach(item => {
+                let found = base.cohorts.find(x => x.day === item.day);
+                if (found) {
+                    found.size = (found.size || 0) + (item.size || 0);
+                    ['k1', 'k3', 'k7', 'k14', 'k30'].forEach(k => {
+                        if (found[k] !== null && item[k] !== null) {
+                            found[k] = (found[k] || 0) + (item[k] || 0);
+                        } else if (found[k] === null || item[k] === null) {
+                            found[k] = null;
+                        }
+                    });
+                } else {
+                    base.cohorts.push(JSON.parse(JSON.stringify(item)));
+                }
+            });
+            base.cohorts.sort((a, b) => a.day.localeCompare(b.day));
+        }
+
+        // Gộp giuChan
+        if (d.giuChan) {
+            if (!base.giuChan) base.giuChan = {};
+            Object.keys(d.giuChan).forEach(k => {
+                if (!base.giuChan[k]) {
+                    base.giuChan[k] = { co: d.giuChan[k].co, con: d.giuChan[k].con };
+                } else {
+                    base.giuChan[k].co = (base.giuChan[k].co || 0) + (d.giuChan[k].co || 0);
+                    base.giuChan[k].con = (base.giuChan[k].con || 0) + (d.giuChan[k].con || 0);
+                }
+            });
+        }
+
+        // Gộp capNghi
+        if (d.capNghi && Array.isArray(d.capNghi)) {
+            d.capNghi.forEach(item => {
+                let found = base.capNghi.find(x => x.cap === item.cap);
+                if (found) {
+                    found.conChoi = (found.conChoi || 0) + (item.conChoi || 0);
+                    found.nghi = (found.nghi || 0) + (item.nghi || 0);
+                } else {
+                    base.capNghi.push(JSON.parse(JSON.stringify(item)));
+                }
+            });
+            base.capNghi.sort((a, b) => parseInt(a.cap, 10) - parseInt(b.cap, 10));
+        }
+
+        // Gộp gio (24 ints)
+        if (d.gio && Array.isArray(d.gio)) {
+            if (!base.gio || !Array.isArray(base.gio)) {
+                base.gio = new Array(24).fill(0);
+            }
+            for (let i = 0; i < 24; i++) {
+                base.gio[i] = (base.gio[i] || 0) + (d.gio[i] || 0);
+            }
+        }
+
+        // Gộp tong
+        if (d.tong) {
+            if (!base.tong) base.tong = {};
+            ['nhanVat', 'vao7', 'vao30', 'moi7', 'nap30', 'vnd30', 'napTuTruoc'].forEach(k => {
+                base.tong[k] = (base.tong[k] || 0) + (d.tong[k] || 0);
+            });
+        }
+          }
+          return base;
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+          const psServer = document.getElementById("ps-server");
+          const psDays = document.getElementById("ps-days");
+          const psReload = document.getElementById("ps-reload");
+
+          if (psServer) {
+        psServer.addEventListener("change", () => {
+            psRender();
+        });
+          }
+          if (psDays) {
+        psDays.addEventListener("change", () => {
+            loadPlayerStats(false);
+        });
+          }
+          if (psReload) {
+        psReload.addEventListener("click", () => {
+            loadPlayerStats(true);
+        });
+          }
+      });
+
+      // Render tab Số liệu: tiles, biểu đồ, cohort, chi tiết ngày
+      function psRender() {
+        const sSel = $("ps-server");
+        const urlVal = sSel ? sSel.value : "";
+        let data = null;
+        if (!urlVal) {
+          data = psMerge(PS_DATA.map(d => d.data));
+        } else {
+          const found = PS_DATA.find(d => d.url === urlVal);
+          data = found ? found.data : null;
+        }
+
+        const container = $("ps-body");
+        if (!container) return;
+
+        if (!data || !data.ok || !data.days || data.days.length === 0) {
+          container.innerHTML = `<div style="padding:20px;color:var(--muted)">Chưa có số liệu.</div>`;
+          return;
+        }
+
+        // Tính toán các chỉ số cho tiles
+        const days = data.days; // cũ trước, mới sau
+        const dm = (d) => String(d || "").split("-").reverse().slice(0, 2).join("/");
+        const homNayObj = days[days.length - 1] || {};
+        const homQuaObj = days[days.length - 2] || {};
+  
+        const vaoHomNay = homNayObj.active || 0;
+        const vaoHomQua = homQuaObj.active || 0;
+        const truoc = days.slice(-8, -1); // 7 ngày trọn vẹn, không tính hôm nay
+        const avg7Vao = truoc.length ? Math.round(truoc.reduce((acc, d) => acc + (d.active || 0), 0) / truoc.length) : vaoHomNay;
+
+        const moi7 = data.tong && data.tong.moi7 !== undefined ? data.tong.moi7 : 0;
+
+        // Giữ chân 1 và 7
+        const gc1 = data.giuChan && data.giuChan["1"] ? data.giuChan["1"] : { co: 0, con: 0 };
+        const pct1 = gc1.co > 0 ? ((gc1.con / gc1.co) * 100).toFixed(1).replace(".", ",") + "%" : "Chưa đủ dữ liệu";
+  
+        const gc7 = data.giuChan && data.giuChan["7"] ? data.giuChan["7"] : { co: 0, con: 0 };
+        const pct7 = gc7.co > 0 ? ((gc7.con / gc7.co) * 100).toFixed(1).replace(".", ",") + "%" : "Chưa đủ dữ liệu";
+
+        const vao30 = data.tong && data.tong.vao30 ? data.tong.vao30 : 1;
+        const nap30Count = data.tong && data.tong.nap30 ? data.tong.nap30 : 0;
+        const nap30Pct = ((nap30Count / vao30) * 100).toFixed(1).replace(".", ",") + "%";
+        const vnd30Val = data.tong && data.tong.vnd30 ? data.tong.vnd30 : 0;
+
+        // HTML Tiles
+        let html = `
+          <div class="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="stat-label">Vào game hôm nay</div>
+        <div class="stat-value">${fmtNum(vaoHomNay)}</div>
+        <div class="stat-sub">Hôm qua ${fmtNum(vaoHomQua)}, trung bình 7 ngày qua ${fmtNum(avg7Vao)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Người mới 7 ngày</div>
+        <div class="stat-value">${fmtNum(moi7)}</div>
+        <div class="stat-sub">&nbsp;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Quay lại sau 1 ngày</div>
+        <div class="stat-value">${pct1}</div>
+        <div class="stat-sub">${fmtNum(gc1.con)} trong ${fmtNum(gc1.co)} người mới</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Quay lại sau 7 ngày</div>
+        <div class="stat-value">${pct7}</div>
+        <div class="stat-sub">${fmtNum(gc7.con)} trong ${fmtNum(gc7.co)} người mới</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Người nạp 30 ngày</div>
+        <div class="stat-value">${fmtNum(nap30Count)}</div>
+        <div class="stat-sub">${nap30Pct} số người vào game 30 ngày qua</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tiền nạp 30 ngày</div>
+        <div class="stat-value">${fmtNum(vnd30Val)}đ</div>
+        <div class="stat-sub">&nbsp;</div>
+      </div>
+          </div>
+    
+          <div id="ps-charts"></div>
+        `;
+
+        // d. Table Cohorts
+        let cohortRows = "";
+        const cohorts = (data.cohorts || []).slice().reverse(); // newest first
+        cohorts.forEach(c => {
+          if (!c) return;
+          const fmtC = (val, sz) => {
+      if (val === null || val === undefined) return "–";
+      const p = sz > 0 ? ((val / sz) * 100).toFixed(1).replace(".", ",") : "0";
+      return `${fmtNum(val)} (${p}%)`;
+          };
+          cohortRows += `
+      <tr>
+        <td>${esc(dm(c.day))}</td>
+        <td>${fmtNum(c.size)}</td>
+        <td>${fmtC(c.k1, c.size)}</td>
+        <td>${fmtC(c.k3, c.size)}</td>
+        <td>${fmtC(c.k7, c.size)}</td>
+        <td>${fmtC(c.k14, c.size)}</td>
+        <td>${fmtC(c.k30, c.size)}</td>
+      </tr>
+          `;
+        });
+
+        html += `
+          <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h3>Người mới có quay lại không</h3></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead>
+          <tr><th>Ngày</th><th>Người mới</th><th>Sau 1 ngày</th><th>Sau 3 ngày</th><th>Sau 7 ngày</th><th>Sau 14 ngày</th><th>Sau 30 ngày</th></tr>
+        </thead>
+        <tbody>
+          ${cohortRows || '<tr><td colspan="7" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>'}
+        </tbody>
+      </table></div>
+          </div>
+        `;
+
+        // e. Table Chi tiết từng ngày
+        let dayRows = "";
+        const revDays = (data.days || []).slice().reverse();
+        revDays.forEach(d => {
+          dayRows += `
+      <tr>
+        <td>${esc(dm(d.day))}</td>
+        <td>${fmtNum(d.active)}</td>
+        <td>${fmtNum(d.moi)}</td>
+        <td>${fmtNum(d.quayLai)}</td>
+        <td>${fmtNum(d.active ? Math.round((d.phut || 0) / d.active) : 0)}</td>
+        <td>${fmtNum(d.nguoiNap)}</td>
+        <td>${fmtNum(d.vnd)}đ</td>
+      </tr>
+          `;
+        });
+
+        html += `
+          <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h3>Chi tiết từng ngày</h3></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead>
+          <tr><th>Ngày</th><th>Vào game</th><th>Người mới</th><th>Quay lại sau nghỉ</th><th>Phút chơi TB</th><th>Người nạp</th><th>Tiền nạp</th></tr>
+        </thead>
+        <tbody>
+          ${dayRows || '<tr><td colspan="7" style="text-align:center;color:var(--muted)">Không có dữ liệu</td></tr>'}
+        </tbody>
+      </table></div>
+          </div>
+        `;
+
+        container.innerHTML = html;
+        if (typeof psCharts === "function") {
+          psCharts(data);
+        }
+      }
+
+      function psTip(el, lines) {
+        let tip = $("ps-tip");
+        if (!tip) {
+          tip = document.createElement("div");
+          tip.id = "ps-tip";
+          tip.className = "ps-tip";
+          document.body.appendChild(tip);
+        }
+        const show = (e) => {
+          const rect = el.getBoundingClientRect();
+          tip.innerHTML = lines.map(([v, l], i) => i === 0 ? `<strong>${esc(String(v))}</strong> ${esc(String(l))}` : `${esc(String(v))} ${esc(String(l))}`).join("<br>");
+          tip.style.display = "block";
+          tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 10, rect.left)}px`;
+          tip.style.top = `${rect.top - tip.offsetHeight - 6}px`;
+        };
+        const hide = () => { tip.style.display = "none"; };
+        el.addEventListener("pointerenter", show);
+        el.addEventListener("pointermove", show);
+        el.addEventListener("pointerleave", hide);
+        el.addEventListener("focus", show);
+        el.addEventListener("blur", hide);
+      }
+
+      function psCharts(data) {
+        const wrap = $("ps-charts");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+
+        const days = data.days || [];
+        const maxActive = Math.max(1, ...days.map(d => d.active || 0));
+
+        // 1. Số người vào game mỗi ngày
+        const card1 = document.createElement("div");
+        card1.className = "card";
+        card1.innerHTML = `
+          <div class="card-header"><h3>Số người vào game mỗi ngày</h3></div>
+          <div class="stat-sub">Mỗi người chỉ tính một lần trong ngày</div>
+          <div class="ps-legend" style="display:flex;gap:16px;margin:8px 0;font-size:12px;">
+            <div style="display:flex;align-items:center;gap:4px;"><span class="ps-key" style="background:var(--viz-1);display:inline-block;width:10px;height:10px;"></span> Người cũ</div>
+            <div style="display:flex;align-items:center;gap:4px;"><span class="ps-key" style="background:var(--viz-2);display:inline-block;width:10px;height:10px;"></span> Người mới</div>
+          </div>
+          <div class="ps-plot" style="margin-top:22px;"></div>
+          <div class="ps-x-labels" style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px;"></div>
+        `;
+        const plot1 = card1.querySelector(".ps-plot");
+        const xLab1 = card1.querySelector(".ps-x-labels");
+
+        days.forEach((d, idx) => {
+          const active = d.active || 0;
+          const moi = d.moi || 0;
+          const oldP = Math.max(0, active - moi);
+          const col = document.createElement("div");
+          col.className = "ps-col";
+          col.style.position = "relative";
+          col.tabIndex = 0;
+
+          if (active === maxActive) {
+            const topVal = document.createElement("div");
+            topVal.style.cssText = "position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;";
+            topVal.textContent = fmtNum(active);
+            col.appendChild(topVal);
+          }
+
+          if (oldP > 0) {
+            const seg1 = document.createElement("div");
+            seg1.className = "ps-seg";
+            const h1 = (oldP / maxActive) * 100;
+            seg1.style.cssText = `max-width:24px;margin:0 auto;width:100%;height:${h1}%;background:var(--viz-1);${moi === 0 ? 'border-radius:4px 4px 0 0;' : ''}`;
+            col.appendChild(seg1);
+          }
+
+          if (moi > 0) {
+            const seg2 = document.createElement("div");
+            seg2.className = "ps-seg";
+            const h2 = (moi / maxActive) * 100;
+            seg2.style.cssText = `max-width:24px;margin:0 auto;width:100%;height:${h2}%;background:var(--viz-2);border-radius:4px 4px 0 0;`;
+            col.appendChild(seg2);
+          }
+
+          const avgMin = active > 0 ? Math.round((d.phut || 0) / active) : 0;
+          psTip(col, [
+            [fmtNum(active), `người, ngày ${String(d.day).split("-").reverse().join("/")}`],
+            [fmtNum(moi), "Người mới"],
+            [fmtNum(d.quayLai || 0), "Quay lại sau nghỉ"],
+            [fmtNum(d.nguoiNap || 0), "Người nạp"],
+            [fmtNum(avgMin), "Phút chơi trung bình"]
+          ]);
+          plot1.appendChild(col);
+
+          if (idx === 0 || idx === Math.floor(days.length / 2) || idx === days.length - 1) {
+            const parts = (d.day || "").split("-");
+            const lbl = parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.day;
+            const sp = document.createElement("span");
+            sp.textContent = lbl;
+            xLab1.appendChild(sp);
+          } else {
+            const sp = document.createElement("span");
+            xLab1.appendChild(sp);
+          }
+        });
+        wrap.appendChild(card1);
+
+        // Grid 2 phần: Cấp độ nghỉ & Giờ vào game
+        const grid2 = document.createElement("div");
+        grid2.className = "ps-grid2";
+        grid2.style.marginTop = "16px";
+
+        // 2a. Người chơi nghỉ ở cấp nào
+        const cardCap = document.createElement("div");
+        cardCap.className = "card";
+        const capNghi = data.capNghi || [];
+        const maxNghi = Math.max(1, ...capNghi.map(c => c.nghi || 0));
+        let capHtml = `
+          <div class="card-header"><h3>Người chơi nghỉ ở cấp nào</h3></div>
+          <div class="stat-sub">Nghỉ = không vào game 7 ngày qua</div>
+          <div class="ps-hbars" style="display:flex;flex-direction:column;gap:6px;margin-top:12px;">
+        `;
+        capNghi.forEach(c => {
+          const pct = ((c.nghi || 0) / maxNghi) * 100;
+          capHtml += `
+            <div class="ps-hbar ps-hbar-row" style="margin:0;" tabindex="0">
+              <span class="ps-hbar-label" style="width:86px;">Cấp ${esc(String(c.cap))}</span>
+              <div class="ps-hbar-track">
+                <div class="ps-hbar-bar" style="width:${pct}%;background:var(--viz-1);"></div>
+              </div>
+              <span class="ps-hbar-val" style="color:var(--text);">${fmtNum(c.nghi)}</span>
+            </div>
+          `;
+        });
+        capHtml += `</div>`;
+        cardCap.innerHTML = capHtml;
+
+        cardCap.querySelectorAll(".ps-hbar").forEach((row, idx) => {
+          const item = capNghi[idx];
+          if (item) {
+            psTip(row, [
+              [fmtNum(item.nghi), `Nghỉ ở cấp ${item.cap}`],
+              [fmtNum(item.conChoi || 0), "Còn chơi ở cấp này"]
+            ]);
+          }
+        });
+        grid2.appendChild(cardCap);
+
+        // 2b. Giờ người chơi vào game
+        const cardGio = document.createElement("div");
+        cardGio.className = "card";
+        cardGio.innerHTML = `
+          <div class="card-header"><h3>Giờ người chơi vào game</h3></div>
+          <div class="stat-sub">14 ngày qua, giờ Việt Nam</div>
+          <div class="ps-plot" style="margin-top:22px;"></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px;">
+            <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span>
+          </div>
+        `;
+        const plotGio = cardGio.querySelector(".ps-plot");
+        const gioArr = data.gio || new Array(24).fill(0);
+        const maxGio = Math.max(1, ...gioArr);
+
+        gioArr.forEach((val, h) => {
+          const col = document.createElement("div");
+          col.className = "ps-col";
+          col.tabIndex = 0;
+          if (val > 0) {
+            const seg = document.createElement("div");
+            seg.className = "ps-seg";
+            const pct = (val / maxGio) * 100;
+            seg.style.cssText = `max-width:24px;margin:0 auto;width:100%;height:${pct}%;background:var(--viz-1);border-radius:4px 4px 0 0;`;
+            col.appendChild(seg);
+          }
+          psTip(col, [
+            [fmtNum(val), `Lượt vào lúc ${h}h`]
+          ]);
+          plotGio.appendChild(col);
+        });
+        grid2.appendChild(cardGio);
+
+        wrap.appendChild(grid2);
       }
 
       async function errLogPollBadge() {

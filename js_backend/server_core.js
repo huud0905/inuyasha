@@ -38,6 +38,9 @@ import {
 } from "./server_init_helpers.js";
 import { handle_economy_rpc } from "./rpc_economy_shops.js";
 import { handle_battle_pass_rpc, battlePassSeasonNotice } from "./battle_pass.js"; // RPC Chiến Lệnh
+import { handle_comeback_rpc, noteReturn } from "./comeback.js";
+import { handle_guild_week_rpc, onGuildWeekRpc, guildWeekRedDot } from "./guild_week.js";
+import { handle_world_boss_rpc, worldBossNotice } from "./world_boss.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
@@ -1563,6 +1566,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
             data: formatRpcResponse({}, null, -1, `Tài khoản đã bị cấm chơi${loginBan.reason ? `: ${loginBan.reason}` : "!"}`),
           };
         }
+        noteReturn(conn, p_row, now); // phải xem lần vào game trước khi ghi giờ mới
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
         record_daily_login_progress(conn, p_row.player_id, now);
       }
@@ -4542,6 +4546,9 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       const req_list = Array.isArray(data) ? data : (data === null || data === undefined ? [] : [data]);
       const domain_handlers = [
         handle_battle_pass_rpc, // Ưu tiên xử lý RPC Chiến Lệnh
+        handle_comeback_rpc,
+        handle_guild_week_rpc,
+        handle_world_boss_rpc,
         handle_guild_pvp_team_rpc,
         handle_v600_features_rpc,
         handle_economy_rpc,
@@ -4585,6 +4592,12 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         } catch (profileErr) {
           console.warn("[server_core.js] fight history warning:", profileErr?.message || profileErr);
         }
+        const gwRes = onGuildWeekRpc(conn, player_id, key, rpcResponseObj.Value);
+        if (gwRes.added > 0 && typeof conn.commit === "function") conn.commit();
+        if (gwRes.added > 0 && guildWeekRedDot(conn, player_id) === 1) {
+          if (!rpcResponseObj.Avatar || typeof rpcResponseObj.Avatar !== "object") rpcResponseObj.Avatar = {};
+          rpcResponseObj.Avatar.RedDotInfo = { ...(rpcResponseObj.Avatar.RedDotInfo || {}), "12003": 1 };
+        }
         const dailyTrack = record_daily_task_progress(
           conn,
           player_id,
@@ -4618,6 +4631,10 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       const bpNotice = safeInt(rpcResponseObj.Status, 0) === 0 ? battlePassSeasonNotice(conn, player_id) : null;
       if (bpNotice !== null) {
         rpcResponseObj.Avatar.RedDotInfo = { "12001": bpNotice, ...(rpcResponseObj.Avatar.RedDotInfo || {}) };
+      }
+      const wbNotice = safeInt(rpcResponseObj.Status, 0) === 0 ? worldBossNotice(conn, player_id) : null;
+      if (wbNotice !== null) {
+        rpcResponseObj.Avatar.RedDotInfo = { "12002": wbNotice, ...(rpcResponseObj.Avatar.RedDotInfo || {}) };
       }
       const existingRd = rpcResponseObj.Avatar.RedDotInfo;
       const need2400 = !existingRd || existingRd["2400"] === undefined;

@@ -1263,6 +1263,12 @@ function HomeScene:createRedDot(muduleId, parent, pos)
         if muduleId == ModuleSub.eDaliyTask and NetworkResData:getRedDotInfoById(12001) == 1 then
             redDotData = 1 -- Chiến Lệnh có quà chưa nhận
         end
+        if muduleId == ModuleSub.eChallenge and NetworkResData:getRedDotInfoById(12002) == 1 then
+            redDotData = 1
+        end
+        if muduleId == ModuleSub.eGuild and NetworkResData:getRedDotInfoById(12003) == 1 then
+            redDotData = 1
+        end
 
         redDotSprite:setVisible(redDotData == 1)
     end
@@ -1286,6 +1292,9 @@ function HomeScene:createRedDot(muduleId, parent, pos)
         table.insert(eventNames, EventsName.ePropRedDotPrefix .. "16050001")
     elseif muduleId == ModuleSub.eChallenge then  -- 挑战需要耐力判断
         table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(ModuleSub.eChallengeGrab))
+        table.insert(eventNames, EventsName.eRedDotPrefix .. "12002")
+    elseif muduleId == ModuleSub.eGuild then
+        table.insert(eventNames, EventsName.eRedDotPrefix .. "12003")
     elseif muduleId == ModuleSub.eRecruit then -- 召唤
         table.insert(eventNames, EventsName.ePropRedDotPrefix.."16050003")
     elseif muduleId == ModuleSub.eOpenActivity then

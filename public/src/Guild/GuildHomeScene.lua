@@ -189,6 +189,7 @@ function GuildHomeScene:createUI(params)
             redDotFunc = function ( ... )
                 local redCount = NetworkResData:getRedDotInfoById(ModuleSub.eGuildFBPoints)
                 redCount = NetworkResData:getRedDotInfoById(ModuleSub.eGuildFB) + redCount
+                redCount = NetworkResData:getRedDotInfoById(12003) + redCount
                 return redCount > 0
             end
         },

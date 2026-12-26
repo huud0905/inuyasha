@@ -48,6 +48,39 @@ export const EXTRA_REWARD_TABLES_B = {
     back: "1111,0,300||1112,0,100000||1605,16050001,10",
     daily: "1111,0,150||1112,0,50000||1603,16030006,2",
   }) },
+  "comeback.gifts": { group: "Người chơi trở lại", label: "Quà người quay lại (nghỉ 14 ngày), Ngày 0 là quà trở về", build: () => ([
+    { Day: 0, Reward: "1111,0,300||1112,0,200000||1605,16050001,50||1603,16030006,10" },
+    { Day: 1, Reward: "1111,0,150||1605,16050001,20" },
+    { Day: 2, Reward: "1111,0,150||1605,16050065,10" },
+    { Day: 3, Reward: "1111,0,150||1603,16030006,5" },
+    { Day: 4, Reward: "1111,0,150||1605,16050001,30" },
+    { Day: 5, Reward: "1111,0,150||1605,16050065,20" },
+    { Day: 6, Reward: "1111,0,150||1605,16050096,20" },
+    { Day: 7, Reward: "1111,0,150||1602,16020013,1" }
+  ]) },
+  "guildweek.steps": { group: "Công Hội", label: "Quà mốc nhiệm vụ hội hằng tuần", build: () => ([
+    { Id: 1, Need: 1000, Reward: "1112,0,100000||1605,16050001,20" },
+    { Id: 2, Need: 2500, Reward: "1605,16050065,10||1113,0,200" },
+    { Id: 3, Need: 5000, Reward: "1111,0,300||1605,16050001,30" },
+    { Id: 4, Need: 8000, Reward: "1111,0,500||1605,16050096,20" }
+  ]) },
+  "worldboss.basic": { group: "Đại Yêu Giáng Thế", label: "Quà tham gia (1) và quà hạ boss (2)", build: () => ([
+    { Id: 1, Reward: "1112,0,50000||1605,16050001,20" },
+    { Id: 2, Reward: "1111,0,200||1605,16050065,10" }
+  ]) },
+  "worldboss.rank": { group: "Đại Yêu Giáng Thế", label: "Quà hạng chung các máy chủ", build: () => ([
+    { Id: 1, From: 1, To: 1, Reward: "1111,0,1500" },
+    { Id: 2, From: 2, To: 2, Reward: "1111,0,1200" },
+    { Id: 3, From: 3, To: 3, Reward: "1111,0,1000" },
+    { Id: 4, From: 4, To: 10, Reward: "1111,0,600" },
+    { Id: 5, From: 11, To: 30, Reward: "1111,0,300" },
+    { Id: 6, From: 31, To: 100, Reward: "1111,0,150" }
+  ]) },
+  "worldboss.local": { group: "Đại Yêu Giáng Thế", label: "Quà hạng trong từng máy chủ", build: () => ([
+    { Id: 1, From: 1, To: 1, Reward: "1111,0,500" },
+    { Id: 2, From: 2, To: 2, Reward: "1111,0,300" },
+    { Id: 3, From: 3, To: 3, Reward: "1111,0,200" }
+  ]) },
   "oldplayernewserver.level": { group: "Người chơi trở lại", label: "Quà đạt cấp ở máy chủ mới", build: () => ([
     { Id: 10, NeedLv: 10, Reward: "1111,0,200||1112,0,50000" },
     { Id: 20, NeedLv: 20, Reward: "1111,0,400||1605,16050001,10" },

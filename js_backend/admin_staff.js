@@ -12,6 +12,7 @@ const MAX_ACCOUNTS = 50;
 // Các tab admin mà tài khoản phụ có thể được cấp. Tab "servers" và "system" chỉ dành cho Admin token.
 export const STAFF_TABS = {
   overview: { label: "Tổng Quan" },
+  "player-stats": { label: "Số Liệu Người Chơi (có doanh thu)" },
   events: { label: "Sự Kiện (Timed)" },
   eventrewards: { label: "Quà Sự Kiện / Đua Top" },
   rewards: { label: "Thư & Phát Quà" },
@@ -31,6 +32,7 @@ export const STAFF_TABS = {
 // payment-config, restart, turso, snapshot, backup/import, audit/clear, qa-accounts POST, staff...) chỉ Admin token dùng được.
 const TAB_ROUTES = {
   overview: [["GET", "metrics"], ["GET", "chat/history"]],
+  "player-stats": [["GET", "player-stats"]],
   events: [["*", "events"], ["*", "events/copy"], ["*", "events/restore-use"], ["*", "events/phase-rewards"], ["GET", "catalog"]],
   eventrewards: [["*", "events/rewards"], ["*", "events/rewards/copy"], ["*", "events/phase-rewards"], ["*", "events/toprank"],
     ["*", "events/restore-use"], ["*", "events/copy"], ["GET", "catalog"]],

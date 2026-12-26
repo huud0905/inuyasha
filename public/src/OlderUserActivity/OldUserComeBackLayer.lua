@@ -13,7 +13,7 @@ eDaily = 2,     -- 每日礼包
 
 local OldUserComeBackLayer = class("OldUserComeBackLayer",function ()
 return require("Common.ModalColorLayer").new({
-bgImage = "ls_1.png",
+bgImage = "quayve_bg.png",
 closeBtnImage = "c_15.png",
 closeBtnPos = cc.p(910, 450),
 onCloseCallback = function (self)
@@ -57,11 +57,25 @@ end
 end
 
 function OldUserComeBackLayer:createReward(type)
+    -- Tiêu đề viết bằng chữ, hình nền không còn chữ
+    if self.mTitleNode then self.mTitleNode:removeFromParent() end
+    self.mTitleNode = cc.Node:create()
+    self.mBgSprite:addChild(self.mTitleNode, 5)
+    local title = createFancyText("QUÀ QUAY VỀ", "gold", 52)
+    title:setPosition(cc.p(565, 416))
+    self.mTitleNode:addChild(title)
+    local hint = ui.newLabel({
+        text = type == RewardType.eDaily and "Mỗi ngày vào game nhận một phần quà" or "Mừng bạn trở lại, nhận quà rồi cùng chơi tiếp nhé",
+        size = 24,
+        font = _FONT_PANGWA,
+        color = cc.c3b(120, 60, 20),
+    })
+    hint:setPosition(cc.p(575, 352))
+    self.mTitleNode:addChild(hint)
 
     self:createListView(type)
     local pic,txt= nil,nil
     if type == RewardType.eDaily then
-        self.mBgSprite:setTexture("ls_2.png")
         if self.mIsReceiveDailyReward then
             pic = "c_134.png"
             txt = TR("已领取")
@@ -79,7 +93,7 @@ function OldUserComeBackLayer:createReward(type)
 end,
 })
 self.mBgSprite:addChild(self.mButton)
-local totalOpenTime = 10
+local totalOpenTime = 7
 local dec = ui.newLabel{
 text = string.format(TR("每天可领取一次，可领取%d天"),totalOpenTime),
 size = 20,
@@ -91,7 +105,7 @@ dec:setPosition(cc.p(570,90))
 self.mBgSprite:addChild(dec)
 --显示领取的次数
 local timeDec = ui.newLabel{
-text = string.format("%d/%d",self.mCurrentDay + 1,totalOpenTime),
+text = string.format("%d/%d",self.mCurrentDay,totalOpenTime),
 size = 20,
 font = _FONT_DEFAULT,
 color = ColorList.ccGold,
@@ -224,9 +238,7 @@ function OldUserComeBackLayer:requestGetRewardInfo()
         self.mIsReceiveBackReward = result.Value.OldPlayerInfo.IsReceiveBackReward
         self.mIsReceiveDailyReward = result.Value.OldPlayerInfo.IsReceiveDailyReward
         self.mOpenTime = result.Value.OldPlayerInfo.OpenDay
-        local totalTime = (result.Value.OldPlayerInfo.OpenDay +self.mCurrentDay) * 24 * 3600
-        local endDate= result.Value.OldPlayerInfo.BackTime + totalTime
-        self.mLeftTime = math.max(tonumber(endDate) - NetworkResData:getCurrentTime(), 0)
+        self.mLeftTime = math.max((tonumber(result.Value.OldPlayerInfo.EndTime) or 0) - NetworkResData:getCurrentTime(), 0)
         self:createUI()
     end
 end)

@@ -12,6 +12,7 @@ import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { doublePhaseStart } from "./event_rewards.js";
+import { feature2027On } from "./feature_2027.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
@@ -1154,6 +1155,7 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
   setModuleOpen(6300, hasFest63xx && !hasHoliday64xx);
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
+  setModuleOpen(7703, feature2027On()); // quà người quay lại, nút chỉ hiện với người có quà
   // Home-screen theme schedule (Vietnam time, UTC+7): Noel runs until the New Year start, then the
   // New Year lobby (5900) until the end date, after which the plain day/night lobby returns.
   // Noel (9400) must be closed whenever New Year is open because HomeScene lets Noel override it.

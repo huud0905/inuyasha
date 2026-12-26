@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite", "wboss", "gboss"]);
 // Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
 // Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
 const ENGINE_KINDS = ["web", "std", "native"];
@@ -481,6 +481,139 @@ export async function replayVerdict(playerId, mode, dataStr, timeoutMs) {
   }
 }
 
+// Ghi nhận thông tin sát thương trận boss
+export function startDamage(playerId, mode, fightInfo) {
+  try {
+    if (isDisabled()) return;
+    const key = makeKey(playerId, mode);
+    if (!key || !fightInfo || typeof fightInfo !== "object" || !fightInfo.FightObjs) return;
+
+    const now = Date.now();
+    const prev = jobs.get(key);
+    if (prev) {
+      prev.replaced = true;
+      jobs.delete(key);
+      dropStaleQueued();
+    }
+    pruneExpired(now);
+    while (jobs.size >= MAX_ENTRIES) {
+      const oldestKey = jobs.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = jobs.get(oldestKey);
+      if (oldest) oldest.replaced = true;
+      jobs.delete(oldestKey);
+    }
+
+    const snapshot = JSON.parse(JSON.stringify({ FightObjs: fightInfo.FightObjs }));
+    const entry = {
+      playerId: String(playerId).trim(),
+      mode,
+      fightInfo: snapshot,
+      replays: {},
+      auto: {},
+      autoResult: {},
+      aliveBy: {},
+      verdict: null,
+      done: true,
+      promise: null,
+      predicted: null,
+      clientHp: null,
+      replaced: false,
+      createdAt: now,
+      dmg: null,
+    };
+    jobs.set(key, entry);
+  } catch {
+    // Không bao giờ ném lỗi
+  }
+}
+
+// Chấm điểm sát thương boss do client báo lên
+export async function judgeDamage(playerId, mode, claim, dataStr, timeoutMs = 15000) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    if (!entry) return null;
+
+    const claimNum = Math.max(0, Number(claim) || 0);
+    const rep = clientReport(dataStr);
+    const clientKind = rep && rep.kind;
+    const order = [clientKind, ...ENGINE_KINDS.filter((k) => k !== clientKind)].filter((k) => ENGINE_KINDS.includes(k));
+
+    const startT = Date.now();
+    let best = null;
+    let answered = false;
+
+    for (const k of order) {
+      const remaining = timeoutMs - (Date.now() - startT);
+      if (remaining <= 0) break;
+
+      let engineMax = null;
+      const onRaw = (msg) => {
+        if (msg && msg.ok) {
+          const hpDmg = Number(msg.hpDamage) || 0;
+          const statDmg = Number(msg.statDamage) || 0;
+          const srvDmg = Number(msg.serverDamage) || 0;
+          const val = Math.max(hpDmg, statDmg, srvDmg);
+          if (engineMax === null || val > engineMax) {
+            engineMax = val;
+          }
+        }
+      };
+
+      const jobPromise = enqueueJob(
+        entry.fightInfo,
+        k,
+        () => entry.replaced,
+        "replay",
+        typeof dataStr === "string" ? dataStr : "",
+        onRaw
+      );
+      await awaitWithTimeout(jobPromise, remaining);
+
+      if (engineMax !== null) {
+        answered = true;
+        if (best === null || engineMax > best) {
+          best = engineMax;
+        }
+        if (claimNum <= best * 1.02 + 1) {
+          entry.dmg = {
+            value: Math.trunc(Math.min(claimNum, best * 1.02 + 1)),
+            ok: true,
+          };
+          return entry.dmg;
+        }
+      }
+    }
+
+    if (answered && best !== null) {
+      entry.dmg = {
+        value: Math.trunc(best),
+        ok: false,
+      };
+      console.warn(
+        "[PvpJudge] damage capped " +
+          JSON.stringify({ playerId, mode, claim, best })
+      );
+    }
+
+    return entry.dmg;
+  } catch {
+    return null;
+  }
+}
+
+// Lấy kết quả sát thương trận boss
+export function damage(playerId, mode) {
+  try {
+    if (isDisabled()) return null;
+    const entry = getValidEntry(playerId, mode);
+    return entry ? entry.dmg : null;
+  } catch {
+    return null;
+  }
+}
+
 export function certainLoss(playerId, mode) {
   try {
     if (isDisabled()) return false;
@@ -587,6 +720,12 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "elitebattle.fight":
         await judgePveClaim(pid, "elite", a[1], a[2]);
         return;
+      case "worldboss.fight":
+        await judgeDamage(pid, "wboss", a[2], a[1], 15000);
+        return;
+      case "guildbossinfo.fight":
+        await judgeDamage(pid, "gboss", a[2], a[1], 15000);
+        return;
       default:
         return;
     }
@@ -596,5 +735,5 @@ export async function beforeRpc(rpcKey, playerId, args) {
 }
 
 export function install() {
-  globalThis.__INU_PVP_JUDGE__ = { start, verdict, alive, replayVerdict, explain, certainLoss };
+  globalThis.__INU_PVP_JUDGE__ = { start, verdict, alive, replayVerdict, explain, certainLoss, startDamage, damage };
 }

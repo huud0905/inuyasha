@@ -169,6 +169,8 @@ import { restoreFirstDoubleUsed, usedDoubleProducts, vipProgressVnd } from "./js
 import { doublePhaseStart } from "./js_backend/event_rewards.js";
 import * as portalApi from "./js_backend/portal_api.js";
 import * as playerProgress from "./js_backend/player_progress.js";
+import * as playerStatsMod from "./js_backend/player_stats.js";
+import * as worldBoss from "./js_backend/world_boss.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
@@ -189,7 +191,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r838";
+const APP_VERSION = "r839";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3586,6 +3588,103 @@ async function main() {
       reqDb?.cleanup();
     }
   }
+  function selfServerId(conn) {
+    return (
+      Number(process.env.INU_SERVER_ID) ||
+      Number(process.env.INU_NODE_ID?.match(/-s(\d+)$/)?.[1]) ||
+      Number(conn.execute("SELECT server_id FROM players GROUP BY server_id ORDER BY COUNT(*) DESC LIMIT 1").fetchone()?.server_id) ||
+      1
+    );
+  }
+  let _wbInFlight = false;
+  let _wbNextAt = 0;
+  let _wbWarnAt = 0;
+  const WORLD_BOSS_PEER_WAIT = 6 * 3600;
+
+  async function runWorldBossTick() {
+    if (_wbInFlight || shuttingDown || leasePaused || resetting) return;
+    if (turso && !tursoHydrated) return;
+    if (Date.now() < _wbNextAt) return;
+    _wbInFlight = true;
+    let reqDb;
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const near = worldBoss.sessionNear(nowSec);
+      const session = near.cur || (near.last && nowSec < near.last.end + 2 * 86400 ? near.last : null);
+      if (!session) {
+        _wbNextAt = Date.now() + 60_000;
+        return;
+      }
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      if (session === near.last && worldBoss.isSettled(conn, session.id)) {
+        _wbNextAt = Date.now() + 60_000;
+        return;
+      }
+      if (session === near.cur && worldBoss.openSession(conn, session) && (!turso || reqDb.hasWrites())) await reqDb.flushWritesFast();
+      const peers = getPeerClusterServers(conn, null);
+      const payloads = await Promise.all(
+        peers.map((p) =>
+          fetchPeerJsonGlobal(
+            `${p.apiUrl}/api/internal/worldboss?id=${session.id}`,
+            { "x-inu-peer-sig": signPeerAccountQuery(`worldboss:${session.id}`) },
+            8000
+          ).catch(() => null)
+        )
+      );
+      for (let i = 0; i < peers.length; i++) {
+        const payload = payloads[i];
+        if (payload && payload.ok === true && Number(payload.id) === session.id) {
+          worldBoss.setPeer(peers[i].serverId, payload);
+        }
+      }
+      if (session === near.cur) {
+        _wbNextAt = Date.now() + 8_000;
+        return;
+      }
+      if (nowSec < session.end + 300) {
+        _wbNextAt = Date.now() + 20_000;
+        return;
+      }
+      const missing = peers.filter((_, i) => !(payloads[i] && payloads[i].ok && payloads[i].closed === true)).map((p) => p.shortName);
+      const waitFrom = worldBoss.waitingSince(conn, session.id);
+      const peersReady = missing.length === 0 || (waitFrom > 0 && nowSec >= waitFrom + WORLD_BOSS_PEER_WAIT);
+      const allLoaded = await loadAllPlayersStrict();
+      if (shuttingDown || leasePaused || resetting) return;
+      const r = worldBoss.settleWorldBoss(conn, nowSec, {
+        session,
+        serverId: selfServerId(conn),
+        peersReady,
+        allLoaded,
+        missing,
+      });
+      if (r.paid > 0 || r.done) {
+        console.log(`[Settle] Đại Yêu Giáng Thế ${session.id}: gửi ${r.paid} quà, chờ ${r.waiting}, lỗi ${r.failed}, xong ${r.done}`);
+      }
+      if (!r.done) {
+        _wbNextAt = Date.now() + 120_000;
+        if (nowSec - _wbWarnAt >= 3600) {
+          _wbWarnAt = nowSec;
+          errorLog.recordError({
+            kind: "sot_thuong",
+            source: "Đại Yêu Giáng Thế",
+            message: "Chưa trả xong quà boss chung",
+            detail: { buoi: session.id, thieu_may_chu: missing, nap_du: allLoaded, loi: r.failed },
+          });
+        }
+      }
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+    } catch (err) {
+      _wbNextAt = Date.now() + 30_000;
+      console.warn("[Settle] Đại Yêu Giáng Thế lỗi:", err?.message || err);
+    } finally {
+      _wbInFlight = false;
+      reqDb?.cleanup();
+    }
+  }
+  const _worldBossTimer = setInterval(runWorldBossTick, 4_000);
+  if (typeof _worldBossTimer.unref === "function") _worldBossTimer.unref();
+
   const _interSeasonTimer = setInterval(runInterSeasonTick, 60_000);
   if (typeof _interSeasonTimer.unref === "function") _interSeasonTimer.unref();
   setTimeout(runInterSeasonTick, 20_000).unref?.();
@@ -5607,6 +5706,10 @@ async function main() {
                 status: 200,
                 data: { ok: true, playerId, ...hist, names, labels },
               };
+            }
+            if (sub === "player-stats" && req.method === "GET") {
+              const result = await playerStatsMod.playerStats({ turso, getConn: () => db.getConnection(), days: Number(parsedUrl.searchParams.get("days")) || 30, fresh: parsedUrl.searchParams.get("fresh") === "1" });
+              return { status: 200, data: result };
             }
             if (sub === "error-log" && req.method === "GET") {
               const sp = parsedUrl.searchParams;
@@ -8727,6 +8830,22 @@ async function main() {
           }
         }
 
+        if (pathLower === "/api/internal/worldboss") {
+          const sessionId = Number(parsedUrl.searchParams.get("id") || 0);
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!hasValidPeerSignature(sig, `worldboss:${sessionId}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            return sendJson(res, worldBoss.exportSession(conn, sessionId, selfServerId(conn), Math.floor(Date.now() / 1000)));
+          } finally {
+            conn.close();
+          }
+        }
         if (pathLower === "/api/internal/pvp/season") {
           const seasonId = Number(parsedUrl.searchParams.get("seasonId") || 0);
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();

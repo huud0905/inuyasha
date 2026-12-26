@@ -117,6 +117,10 @@ function GuildActivityLayer:ctor(  )
 		},
 	}
 
+	if NetworkResData:getCurrentTime() >= 1799600400 then
+		table.insert(activityInfo, 1, { bgFile = "ghfb_1.png", name = "Nhiệm Vụ Hội", intro = "Cả hội góp điểm mỗi tuần, đủ mốc cùng nhận quà", clickAction = function() self:addChild(require("Guild.GuildWeekLayer").new()) end, redDotFunc = function() return NetworkResData:getRedDotInfoById(12003) > 0 end })
+	end
+
 	for i,v in ipairs(activityInfo) do
 		local tempLayout = ccui.Layout:create()
 		tempLayout:setContentSize(cellSize)

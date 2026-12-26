@@ -235,7 +235,7 @@ function ChallengeListLayer:ctor(onCloseCallback)
     local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.ePVPInter)
     if isOpen then
        table.insert(self.mListItemInfo, { -- 跨服战
-            normalImage     = "tz_7_kf.png",
+            normalImage     = "tz_10_kf.png",
             title           = TR("跨服战"),
             intro           = TR("参加跨服排位赛获得积分兑换奖品"),
             muduleId        = ModuleSub.ePVPInter,
@@ -271,9 +271,10 @@ function ChallengeListLayer:ctor(onCloseCallback)
     local isOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eFairpvp)
     if isOpen then
         table.insert(self.mListItemInfo, {-- 万古大会
-            normalImage     = "tz_8.png",
+            normalImage     = "tz_8_kf.png",
             title           = TR("公平竞技场"),
-            intro           = TR("参加获得稀有道具"),
+            titleSize       = 26,
+            intro           = "Tham gia nhận đạo cụ hiếm",
             muduleId        = ModuleSub.eFairpvp,
             redDotModelId   = {ModuleSub.eFairpvp},
             clickAction     = function()
@@ -286,6 +287,11 @@ function ChallengeListLayer:ctor(onCloseCallback)
                 game.replaceScene(require("Challenge.FairPVP.FairPvpScene").new())
             end
         })
+    end
+
+    -- 0h ngày 11/1/2027 mở Đại Yêu Giáng Thế
+    if NetworkResData:getCurrentTime() >= 1799600400 then
+        table.insert(self.mListItemInfo, { normalImage = "tz_9_kf.png", title = "Đại Yêu Giáng Thế", intro = "Cả ba máy chủ\ncùng hạ một boss\n{fbfe00}Thứ 4, 7, CN 20:30-21:00", redDotModelId = {12002}, clickAction = function() self:addChild(require("Challenge.WorldBossLayer").new(), 50) end })
     end
 
     -- 更具开放等级自动排序
@@ -457,12 +463,36 @@ function ChallengeListLayer:refreshListItem(parent, index, model, nextcall)
         end
     end
 
+    if not tempData.muduleId and tempData.redDotModelId then
+        local parentSize = lvItem:getContentSize()
+        local bubbleSprite = ui.createBubble({position = cc.p(parentSize.width - 30, parentSize.height - 30)})
+        lvItem:addChild(bubbleSprite)
+
+        local function updateRedDot(sprite)
+            local showDot = 0
+            for _, id in ipairs(tempData.redDotModelId) do
+                if NetworkResData:getRedDotInfoById(id) == 1 then
+                    showDot = 1
+                    break
+                end
+            end
+            sprite:setVisible(showDot == 1)
+        end
+
+        local eventNames = {}
+        for _, id in ipairs(tempData.redDotModelId) do
+            table.insert(eventNames, EventsName.eRedDotPrefix .. tostring(id))
+        end
+        Notification:registerAutoObserver(bubbleSprite, updateRedDot, eventNames)
+        updateRedDot(bubbleSprite)
+    end
+
     -- 名称
     local tempSprite, tempLabel = ui.createLabelWithBg({
         bgFilename = "zdjd_6.png",
         labelStr    = tempData.title,
         fontName    = _FONT_PANGWA,
-        fontSize    = 32,
+        fontSize    = tempData.titleSize or 32,
         color       = ColorList.ccGold,
         alignType   = ui.TEXT_ALIGN_CENTER,
         needShadow  = true,                  -- 是否需要阴影

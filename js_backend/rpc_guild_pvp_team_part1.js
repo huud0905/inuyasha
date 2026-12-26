@@ -2409,6 +2409,14 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
       "guildboss",
       fi.BossLv,
     );
+    // Di chuyển guild boss từ vị trí 7 sang vị trí 8
+    const heros = fightObj.FightObjs[0].Heros;
+    if (heros[6]?.HeroModelId && !heros[7]?.HeroModelId) {
+      heros[6].SlotId = 8;
+      heros[7] = heros[6];
+      heros[6] = {};
+    }
+    globalThis.__INU_PVP_JUDGE__?.startDamage?.(String(player_id), "gboss", fightObj);
     return ok({ FightInfo: { ...fi, ...fightObj } });
   }
 
@@ -2422,8 +2430,10 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     const maxSaneDamage = Math.max(50000, Math.min(20000000, Math.floor(integer(player.FAP, 50000) * (truthy(fi.InspireBuffOpenState) ? 3.5 : 2.5))));
     const clientDmgRaw = Number(args?.[2]);
     const reportedDmg = Number.isFinite(clientDmgRaw) && clientDmgRaw > 0 ? Math.trunc(clientDmgRaw) : Math.floor(maxSaneDamage * 0.5);
-    let damage = Math.max(10000, Math.min(9e12, reportedDmg));
-    if (truthy(fi.InspireBuffOpenState)) damage = Math.min(maxSaneDamage, Math.trunc(damage * 1.2));
+    // máy chủ tự chấm lại trận; bộ chấm không trả lời thì chặn theo lực chiến
+    const judged = globalThis.__INU_PVP_JUDGE__?.damage?.(String(player_id), "gboss");
+    let damage = Math.max(10000, judged ? judged.value : Math.min(maxSaneDamage, reportedDmg));
+    if (truthy(fi.InspireBuffOpenState)) damage = Math.trunc(damage * 1.2);
 
     fi.BossHp = Math.max(0, integer(fi.BossHp) - damage);
     fi.TotalDamage = integer(fi.TotalDamage) + damage;
