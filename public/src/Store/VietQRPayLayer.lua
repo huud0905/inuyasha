@@ -356,7 +356,7 @@ function VietQRPayLayer:ctor(params)
     local totalDia = tonumber(self.mOrder.TotalDiamond) or 0
     local rewardStr = string.format("Nhận: +%s Kim Cương", fmtNum(totalDia))
     if self.mOrder.IsFirstDouble then
-        rewardStr = rewardStr .. "  (x2 Lần Đầu!)"
+        rewardStr = rewardStr .. "  (x2 Kim Cương!)"
     elseif self.mOrder.IsMonthCard then
         rewardStr = string.format("Kích hoạt 30 ngày + Nhận ngay %s KC", fmtNum(totalDia))
     end

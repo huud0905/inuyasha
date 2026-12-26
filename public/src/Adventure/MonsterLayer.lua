@@ -698,7 +698,7 @@ function MonsterLayer:refreshListView()
 
         local lblBoosLv = ui.newLabel({
             text = string.format("%d", bossInfo.Lv),
-            x = 0,
+            x = -8,
             y = 0,
             size = 34,
             font = _FONT_DEFAULT,
@@ -857,7 +857,7 @@ function MonsterLayer:refreshListView()
         --显示挑战需要消耗的体力
         --显示消耗的体力
         local vitLabel = ui.newLabel({
-                text = VitConfig.items[1].perUseNum .. TR("体力"),
+                text = VitConfig.items[1].perUseNum .. " " .. TR("体力"),
                 needOutLine = true,
             })
         mBtnLeave:addChild(vitLabel)
@@ -929,7 +929,7 @@ function MonsterLayer:refreshListView()
 
         --全力一击消耗的体力
         local challengevitLabel = ui.newLabel({
-                text = VitConfig.items[1].perUseNum * LuckbossConfig.items[1].alloutAttackUseR / 10000 .. TR("体力"),
+                text = math.floor(VitConfig.items[1].perUseNum * LuckbossConfig.items[1].alloutAttackUseR / 10000 + 0.5) .. " " .. TR("体力"),
                 needOutLine = true,
             })
         buttonChallenge:addChild(challengevitLabel)

@@ -1,4 +1,4 @@
-import { rewardTable, firstDoubleBonus } from "./event_rewards.js";
+import { rewardTable, firstDoubleBonus, doublePhaseStart } from "./event_rewards.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -12,7 +12,7 @@ import * as mp from "./multiplayer_store.js";
 import { kc2027On } from "./kc_2027.js";
 import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
-import { maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { boughtWithoutDouble, markDoubleUsed, maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, usedDoubleProducts, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ok,
   err,
@@ -1515,7 +1515,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       TotalChargePoint: 0,
     });
     if (restoreFirstDoubleUsed(state)) _save(conn, player_id, feature, state);
-    const usedFirst = new Set(Array.isArray(state.FirstUsedProducts) ? state.FirstUsedProducts.map(String) : []);
+    const usedFirst = usedDoubleProducts(state, doublePhaseStart(conn));
     const payCfg = vietqr.getPublicPaymentConfig(conn);
     const pricesVnd = {};
     for (const d of payCfg.products?.diamonds || []) pricesVnd[d.ProductId] = d.PriceVnd;
@@ -1740,10 +1740,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       _save(conn, player_id, "event_card", cardState);
     } else {
       baseDiamond = prodSpec ? prodSpec.GamePoint : chargePoint * 10;
-      if (!state.FirstUsedProducts.includes(productId)) {
+      if (!usedDoubleProducts(state, doublePhaseStart(conn, now)).has(String(productId))) {
         isFirstDouble = true;
         bonusDiamond = firstDoubleBonus(conn, chargePoint, baseDiamond, mp.getPlayerServerId(conn, player_id)); // x2 first-time bonus (editable: charge.double)
-        state.FirstUsedProducts.push(productId);
+        markDoubleUsed(state, productId, now);
       } else {
         bonusDiamond = prodSpec ? prodSpec.GiveGamePoint : Math.floor(baseDiamond * 0.1);
       }
@@ -2561,7 +2561,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const chargeEv = _state(conn, player_id, "player_charge_events", { FirstUsedProducts: [], TotalChargePoint: 0 });
       if (!Array.isArray(chargeEv.FirstUsedProducts)) chargeEv.FirstUsedProducts = [];
       if (restoreFirstDoubleUsed(chargeEv)) _save(conn, player_id, "player_charge_events", chargeEv);
-      const usedFirst = new Set(chargeEv.FirstUsedProducts.map(String));
+      const usedFirst = usedDoubleProducts(chargeEv, doublePhaseStart(conn));
       const dblEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4407] }, end_time);
       const dblWin = admin_engine.getActiveEventWindow(conn, { moduleSubs: [4407] }, end_time);
       const payCfg = vietqr.getPublicPaymentConfig(conn);
@@ -2569,19 +2569,17 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         const found = (payCfg.products?.diamonds || []).find((d) => d.ProductId === p.ProductId)?.PriceVnd;
         return found || vietqr.getPricePreset("A")[p.ProductId] || p.ChargePoint * 3000;
       };
-      // Mốc nào đã nạp (đơn lớn nhất trong kỳ sự kiện) thì được nhận phần Tặng của mốc đó.
-      const maxSingle = dblWin && dblWin.start > 0
-        ? maxSinglePaidVndInWindow(chargeEv, dblWin.start, dblWin.end)
-        : maxSinglePaidVnd(chargeEv);
+      // chỉ gói đã thật sự mua trong đợt mà chưa được x2 mới được nhận bù phần tặng
+      const claimable = (p) => boughtWithoutDouble(chargeEv, p.ProductId, priceOf(p), dblWin?.start > 0 ? dblWin.start : 0, dblEnd);
       const srvId = mp.getPlayerServerId(conn, player_id);
       if (key === "timedinfo.drawdoublediamondreward") {
         if (_eventClosed(dblEnd, now)) return err("Sự kiện đã kết thúc");
         const cp = _int(item.Id ?? _arg(args, 0, 0), 0);
         const prod = _CHARGE_PRODUCTS.find((p) => p.ChargePoint === cp);
-        if (!prod || usedFirst.has(prod.ProductId) || maxSingle < priceOf(prod)) return err(_UNAVAILABLE);
+        if (!prod || usedFirst.has(prod.ProductId) || !claimable(prod)) return err(_UNAVAILABLE);
         const bonus = firstDoubleBonus(conn, prod.ChargePoint, prod.GamePoint, srvId);
         if (!(bonus > 0)) return err(_UNAVAILABLE);
-        chargeEv.FirstUsedProducts.push(prod.ProductId);
+        markDoubleUsed(chargeEv, prod.ProductId, now);
         _save(conn, player_id, "player_charge_events", chargeEv);
         return _claim_res(feature, state, [_reward_entry(1111, bonus, 0)], { Id: cp });
       }
@@ -2589,7 +2587,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         Id: p.ChargePoint,
         GamePoint: p.GamePoint,
         BonusPoint: firstDoubleBonus(conn, p.ChargePoint, p.GamePoint, srvId),
-        Status: usedFirst.has(p.ProductId) ? 2 : (maxSingle >= priceOf(p) ? 1 : 0),
+        Status: usedFirst.has(p.ProductId) ? 2 : (claimable(p) ? 1 : 0),
       }));
       return ok({
         EndTime: dblEnd,

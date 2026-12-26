@@ -119,7 +119,7 @@ function ArenaExchangeLayer:ctor(params)
         text = string.format(TR("{FFFFFF,%s}当前声望：{%s}{FFFFFF,%s}%d"), _FONT_TITLE, pvpCoinImg, _FONT_DEFAULT, pvpCoin),
         size = 24,
         color = ColorList.ccGold,
-        needShadow = true,                  -- 是否需要阴影
+        needOutLine = true,
         align = ui.TEXT_ALIGN_CENTER,
         valign = ui.TEXT_VALIGN_CENTER,
         x = self.mBgSize.width * 0.48,

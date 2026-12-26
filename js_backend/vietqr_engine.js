@@ -1,10 +1,10 @@
 import crypto from "crypto";
 import os from "os";
 import * as mp from "./multiplayer_store.js";
-import { paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { recordHistory } from "./player_history.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
-import { firstDoubleBonus } from "./event_rewards.js";
+import { doublePhaseStart, firstDoubleBonus } from "./event_rewards.js";
 import { battlePassPremiumStatus, activateBattlePassPremium } from "./battle_pass.js";
 
 // ============================================================================
@@ -1227,7 +1227,8 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     chargeState.PendingOrders = {};
   }
   restoreFirstDoubleUsed(chargeState);
-  const usedFirst = new Set(Array.isArray(chargeState.FirstUsedProducts) ? chargeState.FirstUsedProducts.map(String) : []);
+  const doublePhase = doublePhaseStart(conn, now);
+  const usedFirst = usedDoubleProducts(chargeState, doublePhase);
   const isFirstDouble = !spec.IsMonthCard && !spec.IsBattlePass && !usedFirst.has(spec.ProductId);
   const promoBonus = spec.IsBattlePass || cfg.bonusPercent <= 0 ? 0 : Math.floor((spec.BaseDiamond * cfg.bonusPercent) / 100);
   const previewBonus = spec.IsMonthCard
@@ -1300,6 +1301,7 @@ export function createVietQROrderSync(conn, { playerId, productId, cardId, charg
     TotalDiamond: previewTotalDiamond,
     PromoBonus: spec.IsMonthCard ? 0 : promoBonus,
     IsFirstDouble: isFirstDouble,
+    ...(isFirstDouble && doublePhase > 0 ? { DoublePhase: doublePhase } : {}),
     Provider: sepayBlocked ? "payos" : cfg.provider,
     Source: source,
     Status: 0,
@@ -1750,10 +1752,12 @@ function fulfillChargeOrderInSavepoint(
     const promoBonus = Number.isFinite(order.PromoBonus)
       ? Math.max(0, safeInt(order.PromoBonus, 0))
       : (cfg.bonusPercent > 0 ? Math.floor((baseDiamond * cfg.bonusPercent) / 100) : 0);
-    if (!chargeState.FirstUsedProducts.includes(spec.ProductId)) {
+    // Đơn tạo trong đợt x2 mà tiền về sau khi hết đợt vẫn được x2
+    const doublePhase = Math.max(doublePhaseStart(conn, now), safeInt(order.DoublePhase, 0));
+    if (!usedDoubleProducts(chargeState, doublePhase).has(String(spec.ProductId))) {
       isFirstDouble = true;
       bonusDiamond = firstDoubleBonus(conn, chargePoint, baseDiamond, mp.getPlayerServerId(conn, pid)) + promoBonus;
-      chargeState.FirstUsedProducts.push(spec.ProductId);
+      markDoubleUsed(chargeState, spec.ProductId, now);
     } else {
       bonusDiamond = (spec.GiveGamePoint || 0) + promoBonus;
     }

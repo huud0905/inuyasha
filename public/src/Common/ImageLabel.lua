@@ -137,6 +137,60 @@ end
 return textImageList, fullText
 end
 
+-- Bổ sung viền cho các đoạn văn bản bảo vệ bên trong RichText trên native client
+function ImageLabel:addRichTextOutline(richText, params)
+    if type(richText.getProtectedChildren) ~= "function" or type(richText.addProtectedChild) ~= "function" then
+        return
+    end
+    richText:formatText()
+    local oc = params.outlineColor or {}
+    local oSize = math.max(1, tonumber(params.outlineSize) or 2)
+    local d = math.max(1.0, math.min(2.2, oSize * 0.75))
+    local oc4 = cc.c4b(oc.r or 0, oc.g or 0, oc.b or 0, oc.a or 255)
+    
+    for _, piece in ipairs(richText:getProtectedChildren()) do
+        if type(piece.getString) == "function" then
+            local text = piece:getString()
+            if text and text ~= "" then
+                local x, y = piece:getPosition()
+                local font = "UTMCAFETA.ttf"
+                local size = tonumber(params.size) or 24
+                if type(piece.getTTFConfig) == "function" then
+                    local okCfg, cfg = pcall(function() return piece:getTTFConfig() end)
+                    if okCfg and type(cfg) == "table" then
+                        if cfg.fontFilePath and cfg.fontFilePath ~= "" then
+                            font = cfg.fontFilePath
+                        end
+                        if cfg.fontSize and cfg.fontSize > 0 then
+                            size = cfg.fontSize
+                        end
+                    end
+                end
+                
+                local offsets = {
+                    { -d, -d },
+                    {  d, -d },
+                    { -d,  d },
+                    {  d,  d },
+                }
+                for _, offset in ipairs(offsets) do
+                    local okLab, label = pcall(cc.Label.createWithTTF, cc.Label, text, font, size)
+                    if okLab and label then
+                        if type(label.setTextColor) == "function" then
+                            label:setTextColor(oc4)
+                        end
+                        if type(piece.getAnchorPoint) == "function" then
+                            label:setAnchorPoint(piece:getAnchorPoint())
+                        end
+                        label:setPosition(x + offset[1], y + offset[2])
+                        richText:addProtectedChild(label, -1, 0)
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- 创建RichText, 参数为table列表
 function ImageLabel:createCustomRichText(params)
     -- 解析字符串
@@ -256,6 +310,7 @@ function ImageLabel:createCustomRichText(params)
     -- 设置描边显示
     if params.outlineColor then
         richText:setLabelOutline(params.outlineColor, params.outlineSize or 2)
+        if _G.__INU_NATIVE_CPP__ then self:addRichTextOutline(richText, params) end
     end
     -- 设置阴影显示
     if params.shadowColor then

@@ -931,7 +931,7 @@ function LightenStarScene:updataUi()
             local addValue = v:sub(v:find(",%d+"))
             addValue = addValue:sub(2,addValue:len())
 
-            str = str .. ColorList.white .. FightattrName[tonumber(addAttrEnumID)] .. ColorList.green .. addValue
+            str = str .. (str ~= "" and "  " or "") .. ColorList.white .. FightattrName[tonumber(addAttrEnumID)] .. " " .. ColorList.green .. addValue
         end
 
 
@@ -960,7 +960,7 @@ function LightenStarScene:updataUi()
             local addValue = v:sub(v:find(",%d+"))
             addValue = addValue:sub(2,addValue:len())
 
-            str = str .. ColorList.white .. FightattrName[tonumber(addAttrEnumID)] .. ColorList.green .. addValue
+            str = str .. (str ~= "" and "  " or "") .. ColorList.white .. FightattrName[tonumber(addAttrEnumID)] .. " " .. ColorList.green .. addValue
         end
 
         self.curStarAddInfo:setString(str)

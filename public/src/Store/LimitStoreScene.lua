@@ -291,7 +291,7 @@ function LimitStoreScene:refreshListView()
             itemNode:addChild(tempCard)
 
             local dicount = math.ceil(item.Discount / 1000)
-            item.price = item.BuyNum * dicount * 0.1
+            item.price = math.floor(item.BuyNum * dicount * 0.1 + 0.5)
             if dicount < 10 then
                 local disIcon = cc.Sprite:create("c_236.png")
                 disIcon:setPosition(cc.p(80, 78))

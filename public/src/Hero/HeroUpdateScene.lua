@@ -1407,6 +1407,8 @@ function HeroUpdateScene:createWarfare( ... )
         --skeletonSprite:setGLProgram(createOrGetShader());
 
         local _,color = colorLV2Text(wfInfo.ColorLv >= 1 and wfInfo.ColorLv or 1)
+        -- Đổi màu chữ tên Kết Giới cho dễ đọc trên nền nâu
+        color = ({[1] = "D9D9D9", [2] = "4CE04C", [3] = "6FB7FF", [7] = "FF5C6C"})[math.max(wfInfo.ColorLv or 1, 1)] or color
         local wfNameLabel = ui.newLabel({
             text = string.format("%d {%s}%s",wfInfo.Lv,color,wfModel.name),
             size = 24,
@@ -2067,7 +2069,7 @@ function HeroUpdateScene:createWarfare( ... )
 
         local nextColorTbl = wfLvRelation[wfInfo.ColorLv + 1]
         if nextColorTbl and nextColorTbl[0] and nextColorTbl[0].LVUpUse then
-            createCostAndOpreateBtn(nextColorTbl[0].LVUpUse,TR("进阶"),function ( ... )
+            createCostAndOpreateBtn(nextColorTbl[0].LVUpUse,"Tiến Bậc",function ( ... )
                 requestWarfaceOpreate("ColorLvUp",function ( ... )
                     leftLayer.createFunc()
                     rightLayer.createFunc()

@@ -482,6 +482,25 @@ export function activePhaseRewardValue(conn, key, serverId = 0, nowSec = null) {
   return result === undefined ? undefined : structuredClone(result);
 }
 
+// Lấy thời gian bắt đầu của giai đoạn sự kiện Nhân Đôi Kim Cương (moduleSub 4407) đang chạy
+export function doublePhaseStart(conn, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!conn) return 0;
+  const eventsState = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_events", () => ({}));
+  const eventsList = Array.isArray(eventsState?.list) ? eventsState.list : [];
+  let maxStart = 0;
+  for (const row of eventsList) {
+    if (!row || row.enabled !== true) continue;
+    if (toInt(row.moduleSub, 0) !== 4407) continue;
+    const startTs = _phaseDateToSec(row.startDate);
+    const endTs = _phaseDateToSec(row.endDate);
+    if (startTs <= 0 || endTs <= 0 || nowSec < startTs || nowSec > endTs) continue;
+    if (startTs > maxStart) {
+      maxStart = startTs;
+    }
+  }
+  return maxStart;
+}
+
 export function firstDoubleBonus(conn, chargePoint, baseDiamond, serverId = 0) {
   try {
     const rows = rewardTable(conn, "charge.double", {}, serverId);

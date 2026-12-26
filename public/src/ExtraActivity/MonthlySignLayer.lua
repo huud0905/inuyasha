@@ -163,6 +163,7 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
         end
 
         local bgFrameSize = v.bgFrame:getContentSize()
+        local cardSize = v.card:getContentSize()
         if status == REWADSTATUS.unactive then  -- 不可领取 (chưa tới ngày)
             if v.doneTag and not tolua.isnull(v.doneTag) then
                 v.doneTag:removeFromParent()
@@ -188,8 +189,8 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
                 outlineSize = 2,
             })
             todayLbl:setAnchorPoint(cc.p(0.5, 0.5))
-            todayLbl:setPosition(bgFrameSize.width / 2, bgFrameSize.height - 12)
-            v.bgFrame:addChild(todayLbl, 5)
+            todayLbl:setPosition(cardSize.width / 2, cardSize.height - 10)
+            v.card:addChild(todayLbl, 20)
             v.statusBadge = todayLbl
             if v.doneTag and not tolua.isnull(v.doneTag) then
                 v.doneTag:removeFromParent()
@@ -205,8 +206,8 @@ function MonthlySignLayer:do_reloadRewards(listView, rewards)
                 outlineSize = 2,
             })
             makeupLbl:setAnchorPoint(cc.p(0.5, 0.5))
-            makeupLbl:setPosition(bgFrameSize.width / 2, bgFrameSize.height - 12)
-            v.bgFrame:addChild(makeupLbl, 5)
+            makeupLbl:setPosition(cardSize.width / 2, cardSize.height - 10)
+            v.card:addChild(makeupLbl, 20)
             v.statusBadge = makeupLbl
             if v.doneTag and not tolua.isnull(v.doneTag) then
                 v.doneTag:removeFromParent()

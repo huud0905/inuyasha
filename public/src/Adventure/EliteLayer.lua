@@ -45,7 +45,7 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     local labelGetReward = ui.newLabel({
         text = TR("挑战次数:"),
         size = 18,
-        x = 435,
+        x = 462,
         y = 30,
         font = _FONT_TITLE,
         needOutLine = true,

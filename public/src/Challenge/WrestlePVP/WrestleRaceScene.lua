@@ -1515,14 +1515,26 @@ function WrestleRaceScene:updateChallenger()
         tempNode:addChild(tempSprite)
 
         -- 名字标签
+        local playerName = tostring(playerInfo.Name or "")
+        local _, nameLen = playerName:gsub("[^\128-\191]", "")
+        local longName = nameLen > 7
         local tempLabel = ui.newLabel({
-            text        = utf8CharLineFeed(playerInfo.Name or ""),
+            text        = longName and playerName or utf8CharLineFeed(playerName),
             color       = GetColorByQuality(tempModel.quality, 1),
             font        = _FONT_PANGWA,
             needOutLine = true,
             size        = 22,
         })
         tempLabel:setPosition(cc.p(tempSprite:getContentSize().width / 2, tempSprite:getContentSize().height / 2))
+        -- Xử lý tên dài trên băng rôn dọc
+        if longName then
+            tempLabel:setRotation(90)
+            local nameWidth = tempLabel:getContentSize().width
+            local maxWidth = tempSprite:getContentSize().height - 16
+            if nameWidth > maxWidth then
+                tempLabel:setScale(maxWidth / nameWidth)
+            end
+        end
         tempSprite:addChild(tempLabel)
 
         -- 等级

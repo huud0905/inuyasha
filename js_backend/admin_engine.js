@@ -10,7 +10,8 @@ import * as mp from "./multiplayer_store.js";
 import { dropFromGddhBoard } from "./gddh_board.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
-import { defaultRewardCenter, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { doublePhaseStart } from "./event_rewards.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
@@ -6334,6 +6335,11 @@ export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
         && !confirmedHistory.some((o) => o.ProductId === order.ProductId)) {
         chargeState.FirstUsedProducts = chargeState.FirstUsedProducts.filter((id) => id !== order.ProductId);
       }
+      if (order.IsFirstDouble && chargeState.DoubleUsedAt && typeof chargeState.DoubleUsedAt === "object") {
+        // Cập nhật mốc thời gian x2 dựa trên lịch sử đơn hàng đã xác nhận
+        const lastDouble = confirmedHistory.reduce((max, o) => (o.IsFirstDouble && o.ProductId === order.ProductId) ? Math.max(max, mp.safeInt(o.ConfirmedAt, 0)) : max, 0);
+        if (lastDouble > 0) { chargeState.DoubleUsedAt[order.ProductId] = lastDouble; } else { delete chargeState.DoubleUsedAt[order.ProductId]; }
+      }
       mp.saveSharedState(conn, pid, "player_charge_events", chargeState);
       conn.execute("UPDATE players SET diamond = ?, vip = ? WHERE player_id = ?", [curDiamond - diamondRemoved, vipAfter, pid]);
 
@@ -6510,10 +6516,10 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
       if (![3, 6, 30, 98, 198, 328, 648].includes(chargePoint)) {
         throw new Error("Gói này không có ưu đãi x2 nạp đầu!");
       }
-      if (chargeState.FirstUsedProducts.includes(doubleProductId)) {
+      if (usedDoubleProducts(chargeState, doublePhaseStart(conn)).has(doubleProductId)) {
         throw new Error("Gói này đã dùng ưu đãi x2 nạp đầu rồi!");
       }
-      chargeState.FirstUsedProducts.push(doubleProductId);
+      markDoubleUsed(chargeState, doubleProductId, nowTs());
       productId = doubleProductId;
       isFirstDoubleManual = true;
     }

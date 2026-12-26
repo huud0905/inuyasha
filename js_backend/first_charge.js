@@ -136,6 +136,69 @@ export function restoreFirstDoubleUsed(state) {
   return true;
 }
 
+// Trả về tập hợp các ID sản phẩm đã sử dụng x2, tùy thuộc vào mốc thời gian giai đoạn nạp.
+export function usedDoubleProducts(state, phaseStart = 0) {
+  const result = new Set();
+  const firstUsed = Array.isArray(state?.FirstUsedProducts) ? state.FirstUsedProducts : [];
+  const history = Array.isArray(state?.OrderHistory) ? state.OrderHistory : [];
+  if (phaseStart <= 0) {
+    for (const id of firstUsed) result.add(String(id));
+    for (const order of history) {
+      if (Number(order?.Status) === 1 && order?.IsFirstDouble && order?.ProductId != null) {
+        result.add(String(order.ProductId));
+      }
+    }
+  } else {
+    for (const id of firstUsed) {
+      const pidStr = String(id);
+      if (Number(state?.DoubleUsedAt?.[pidStr]) >= phaseStart) {
+        result.add(pidStr);
+      }
+    }
+    for (const order of history) {
+      if (Number(order?.Status) === 1 && order?.IsFirstDouble && order?.ProductId != null) {
+        const confirmedAt = mp.safeInt(order.ConfirmedAt, 0);
+        if (confirmedAt >= phaseStart) {
+          result.add(String(order.ProductId));
+        }
+      }
+    }
+  }
+  return result;
+}
+
+// Đánh dấu sản phẩm đã sử dụng lượt x2 nạp.
+export function markDoubleUsed(state, productId, now) {
+  if (!state || typeof state !== "object") return;
+  if (!Array.isArray(state.FirstUsedProducts)) {
+    state.FirstUsedProducts = [];
+  }
+  const pidStr = String(productId);
+  if (!state.FirstUsedProducts.includes(pidStr)) {
+    state.FirstUsedProducts.push(pidStr);
+  }
+  if (!state.DoubleUsedAt || typeof state.DoubleUsedAt !== "object" || Array.isArray(state.DoubleUsedAt)) {
+    state.DoubleUsedAt = {};
+  }
+  state.DoubleUsedAt[pidStr] = now;
+}
+
+// Kiểm tra xem gói đã được mua mà không dùng x2 trong khoảng thời gian chỉ định hay chưa.
+export function boughtWithoutDouble(state, productId, priceVnd, startTs, endTs) {
+  const history = Array.isArray(state?.OrderHistory) ? state.OrderHistory : [];
+  const targetId = String(productId);
+  for (const order of history) {
+    if (Number(order?.Status) !== 1) continue;
+    if (order?.IsFirstDouble || order?.IsMonthCard || order?.IsBattlePass) continue;
+    const orderTime = mp.safeInt(order?.ConfirmedAt, 0) || mp.safeInt(order?.CreatedAt, 0);
+    if (orderTime < startTs || orderTime > endTs) continue;
+    const orderPid = order?.ProductId != null ? String(order.ProductId) : "";
+    if (orderPid === targetId) return true;
+    if (orderPid.startsWith("manual_") && confirmedPaidVnd(order) === priceVnd) return true;
+  }
+  return false;
+}
+
 export function syncFirstChargeGifts(conn, playerId, chargeState, pricesVnd, revoking = false) {
   const tierPrices = {};
   for (const [key, fallback] of Object.entries(DEFAULT_TIER_PRICES)) {

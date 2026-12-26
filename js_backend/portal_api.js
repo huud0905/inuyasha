@@ -29,7 +29,8 @@ import {
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as vietqr from "./vietqr_engine.js";
-import { restoreFirstDoubleUsed, vipProgressVnd } from "./first_charge.js";
+import { restoreFirstDoubleUsed, usedDoubleProducts, vipProgressVnd } from "./first_charge.js";
+import { doublePhaseStart } from "./event_rewards.js";
 import * as mailOtp from "./mail_otp_engine.js";
 
 const OVERVIEW_CACHE_TTL_MS = 60_000;
@@ -489,7 +490,7 @@ export function listAccountCharacters(conn, accountIdOrIds) {
       gold: mp.safeInt(p.gold, 0),
       headImageId: mp.safeInt(p.head_image_id, 12011004),
       lastLoginTime: mp.safeInt(p.last_login_time, 0),
-      firstUsedProducts: Array.isArray(cs?.FirstUsedProducts) ? cs.FirstUsedProducts : [],
+      firstUsedProducts: [...usedDoubleProducts(cs, doublePhaseStart(conn))],
       monthCards: mc?.Cards || {},
     };
   });
