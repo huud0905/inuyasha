@@ -1051,30 +1051,18 @@ function RoleInforLayer:buildFightTab(node)
                 numLabel:setAnchorPoint(cc.p(0, 0.5))
             end
 
-            if tonumber(f.Rp) == 1 then
-                local btnReplay = ui.newButton({
+            if tonumber(f.Dt) == 1 or tonumber(f.Rp) == 1 then
+                local btnDetail = ui.newButton({
                     normalImage = "c_7.png",
-                    text = TR("Xem Lại"),
+                    text = TR("Chi Tiết"),
                     fontSize = 26,
-                    position = cc.p(352, 62),
+                    position = cc.p(346, 42),
                     clickAction = function()
-                        RoleInforLayer.playReplay(f.K, true)
+                        self:openFight(f)
                     end,
                 })
-                btnReplay:setScale(0.62)
-                itemLayout:addChild(btnReplay)
-
-                local btnShare = ui.newButton({
-                    normalImage = "c_7.png",
-                    text = TR("Gửi Chat"),
-                    fontSize = 26,
-                    position = cc.p(352, 25),
-                    clickAction = function()
-                        self:shareFight(f)
-                    end,
-                })
-                btnShare:setScale(0.62)
-                itemLayout:addChild(btnShare)
+                btnDetail:setScale(0.8)
+                itemLayout:addChild(btnDetail)
             end
 
             listView:pushBackCustomItem(itemLayout)
@@ -1082,8 +1070,69 @@ function RoleInforLayer:buildFightTab(node)
     end
 end
 
+-- Bảng Chi Tiết của một trận trong lịch sử: số liệu từng tướng, từng hiệp, xem lại và gửi chat
+function RoleInforLayer:openFight(f)
+    if tonumber(f.Dt) ~= 1 then
+        local box
+        box = require("Common.MessageBoxLayer").new({
+            bgImage = "c_43.png",
+            title = "Chi Tiết",
+            content = "Trận này chưa có số liệu từng tướng.\nXem lại trận một lần là có đủ.",
+            leftBtnTitle = TR("取消"),
+            rightBtnTitle = TR("Xem Lại"),
+            leftBtnCallback = function()
+                box:removeFromParent()
+            end,
+            rightBtnCallback = function()
+                box:removeFromParent()
+                RoleInforLayer.playReplay(f.K, f)
+            end
+        })
+        display.getRunningScene():addChild(box, 1100)
+        return
+    end
+    LoadingWait:begin()
+    HttpRequest("Profile", "GetFightDetail", {f.K}, function(ret)
+        LoadingWait:ends()
+        local stats = ret and ret.Status == 0 and ret.Value and require("ComBattle.BattleStatsLayer").unpackStats(ret.Value.Detail)
+        if not stats then
+            ui.showFlashView({text = (ret and ret.Message) or "Trận này không còn lưu số liệu"})
+            return
+        end
+        RoleInforLayer.showFightDetail(f, stats)
+    end)
+end
+
+function RoleInforLayer.showFightDetail(f, stats, parent)
+    local layer
+    local buttons = {}
+    if tonumber(f.Rp) == 1 then
+        buttons[1] = { text = "Xem Lại Trận", action = function()
+            layer:removeFromParent()
+            RoleInforLayer.playReplay(f.K, f)
+        end }
+        buttons[2] = { text = "Gửi Chat", action = function()
+            RoleInforLayer.shareFight(f)
+        end }
+    end
+    local text = os.date("!%d/%m/%Y %H:%M", (tonumber(f.Ts) or 0) + 7 * 3600) .. "  ·  " .. tostring(f.Mode or "")
+    local fap = tonumber(f.FoeFap) or 0
+    if fap > 0 then
+        text = text .. "  ·  LC đối thủ " .. NumberToBigUnit(fap)
+    end
+    layer = require("ComBattle.BattleStatsLayer").new({
+        stats = stats,
+        isWin = tonumber(f.Win) == 1,
+        enemyName = f.Foe,
+        footer = { text = text, buttons = buttons },
+    })
+    local host = parent or display.getRunningScene()
+    host:addChild(layer, 1000)
+end
+
 -- Diễn lại một trận từ dữ liệu máy chủ đã lưu. id là số trận trong lịch sử của mình, hoặc mã "TR..." lấy từ chat.
-function RoleInforLayer.playReplay(id, backToFights)
+-- fight: dòng lịch sử đang xem, có thì xem xong quay về Lịch Sử Đấu và mở lại bảng Chi Tiết.
+function RoleInforLayer.playReplay(id, fight)
     LoadingWait:begin()
     HttpRequest("Profile", "GetReplay", {id}, function(ret)
         LoadingWait:ends()
@@ -1101,15 +1150,30 @@ function RoleInforLayer.playReplay(id, backToFights)
             skill = display0.skill,
             mapId = ConfigFunc:getBattleNodeBgList(),
             callback = function()
+                local stats = fight and BattleData:getLastBattleStats()
                 -- Bản exe/apk huỷ màn cũ khi vào trận nên ở đây phải dựng màn mới
                 local scene = require("Home.HomeScene").new()
                 game.replaceScene(scene, "CCtransitionCrossFade", 0.1)
-                if backToFights then
+                if fight then
+                    -- Trận chưa có số liệu (bản cũ hoặc thoát giữa trận): xem lại xong thì gửi bù cho máy chủ lưu
+                    if stats and tonumber(fight.Dt) ~= 1 then
+                        local function sum(side)
+                            local total = 0
+                            for _, e in pairs(side or {}) do
+                                total = total + (tonumber(e.dmg) or 0)
+                            end
+                            return math.floor(total)
+                        end
+                        HttpRequest("Profile", "FightDone", {fight.K, tonumber(stats.rounds) or 0, sum(stats.ally), sum(stats.enemy), cjson.encode(require("ComBattle.BattleStatsLayer").packStats(stats) or {})}, function() end)
+                    end
                     scene:addChild(require("Home.RoleInforLayer").new(function()
                         if not tolua.isnull(scene) then
                             scene:refreshPage()
                         end
                     end, nil, true), 100) -- trên khung chat của sảnh
+                    if stats then
+                        RoleInforLayer.showFightDetail(fight, stats, scene)
+                    end
                 end
             end
         })
@@ -1117,7 +1181,7 @@ function RoleInforLayer.playReplay(id, backToFights)
 end
 
 -- Chia sẻ trận đấu lên kênh chat
-function RoleInforLayer:shareFight(f)
+function RoleInforLayer.shareFight(f)
     if NetworkResData:getPlayerInfo().IfDisableSendMsg then
         ui.showFlashView({text = TR("你被禁止发送信息")})
         return

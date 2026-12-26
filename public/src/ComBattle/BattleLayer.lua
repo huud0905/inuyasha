@@ -527,7 +527,7 @@ function BattleLayer:onFinishBattle(params)
                     end
                     return total
                 end
-                HttpRequest("Profile", "FightDone", {logK, tonumber(stats.rounds) or 0, math.floor(sum(stats.ally)), math.floor(sum(stats.enemy))}, function() end)
+                HttpRequest("Profile", "FightDone", {logK, tonumber(stats.rounds) or 0, math.floor(sum(stats.ally)), math.floor(sum(stats.enemy)), cjson.encode(require("ComBattle.BattleStatsLayer").packStats(stats) or {})}, function() end)
             end)
         end
 

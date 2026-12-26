@@ -70,6 +70,46 @@ export function sharedReplay(conn, n) {
   }
 }
 
+// Số liệu từng tướng của 20 trận trong lịch sử (bảng Chi Tiết)
+const DETAIL_KEEP = 20;
+const num = (v, max) => Math.max(0, Math.min(max, Math.trunc(Number(v) || 0)));
+
+// Chỉ giữ đúng các ô cần thiết, giới hạn số tướng, số hiệp và độ dài chữ
+function cleanDetail(d) {
+  if (!d || !Array.isArray(d.H)) return null;
+  // tướng: [phe, ô, mã tướng, tên, phẩm, đột phá, thời trang, loại, màn, sát thương, hồi phục, gánh chịu]
+  const H = d.H.slice(0, 24).filter(Array.isArray).map((h) => [
+    num(h[0], 1), num(h[1], 99), num(h[2], 1e9), [...String(h[3] ?? "")].slice(0, 40).join(""), num(h[4], 99), num(h[5], 99),
+    num(h[6], 1e9), num(h[7], 3), num(h[8], 99), num(h[9], 9e15), num(h[10], 9e15), num(h[11], 9e15)
+  ]);
+  if (H.length === 0) return null;
+  // hiệp: [hiệp, màn, hiệp trong màn, rồi cứ 4 số: thứ tự tướng, sát thương, hồi phục, gánh chịu]
+  const B = (Array.isArray(d.B) ? d.B : []).slice(0, 60).filter(Array.isArray).map((r) => r.slice(0, 3 + 4 * H.length).map((v) => num(v, 9e15)));
+  return { R: num(d.R, 999), G: Math.max(1, num(d.G, 99)), H, B };
+}
+
+// text: chuỗi JSON từ bản game (gửi dạng chuỗi vì máy chủ từ chối lệnh có quá 5000 ô)
+export function saveDetail(conn, playerId, k, text) {
+  let clean = null;
+  try {
+    if (typeof text === "string" && text.length <= 100000) clean = cleanDetail(JSON.parse(text));
+  } catch {}
+  if (!clean) return false;
+  const Z = zlib.deflateRawSync(Buffer.from(JSON.stringify(clean))).toString("base64");
+  save_feature_state(conn, playerId, `fight_st_${k % DETAIL_KEEP}`, { K: k, Z });
+  return true;
+}
+
+export function loadDetail(conn, playerId, k) {
+  try {
+    const st = load_feature_state(conn, playerId, `fight_st_${k % DETAIL_KEEP}`, () => ({}));
+    if (!st || Number(st.K) !== k || !st.Z) return null;
+    return JSON.parse(zlib.inflateRawSync(Buffer.from(st.Z, "base64")).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
 // Tải dữ liệu replay từ feature state
 export function loadReplay(conn, playerId, k) {
   try {

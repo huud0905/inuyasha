@@ -7,7 +7,7 @@ import { shopNewOn } from "./shop_catalog.js"; // Thành Tích mở cùng lúc v
 import * as rules from "./pvp_inter_rules.js";
 import { _build_leaderboard_rows } from "./rpc_pvp_social_part1.js";
 import { nowTs } from "./runtime_env.js";
-import { REPLAY_KEEP, fightKey, loadReplay, saveReplay, shareReplay, sharedReplay } from "./fight_replay.js";
+import { REPLAY_KEEP, fightKey, loadReplay, saveReplay, shareReplay, sharedReplay, loadDetail, saveDetail } from "./fight_replay.js";
 
 const FEATURE = "profile";
 const MAX_FIGHTS = 20;
@@ -321,11 +321,15 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     const profile = loadProfile(conn, playerId);
     const kNum = Number(args?.[0]);
     const entry = profile.Fights.find(f => f.K === kNum);
-    if (entry && entry.R === undefined) {
+    const needDetail = entry && !entry.Dt && typeof args?.[4] === "string";
+    if (entry && (entry.R === undefined || needDetail)) {
       const clean = (v, max) => Math.max(0, Math.min(max, Math.trunc(Number(v) || 0)));
-      entry.R = clean(args?.[1], 999);
-      entry.D = clean(args?.[2], 9e15);
-      entry.E = clean(args?.[3], 9e15);
+      if (entry.R === undefined) {
+        entry.R = clean(args?.[1], 999);
+        entry.D = clean(args?.[2], 9e15);
+        entry.E = clean(args?.[3], 9e15);
+      }
+      if (needDetail && saveDetail(conn, playerId, entry.K, args[4])) entry.Dt = 1;
       save_feature_state(conn, playerId, FEATURE, profile);
     }
     return ok({});
@@ -350,6 +354,13 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       return err("Trận này không còn lưu để xem lại");
     }
     return ok({ FightInfo: { FightObjs: objs, IsWinFight: entry.Win }, Mode: entry.Mode, Foe: entry.Foe, Win: entry.Win });
+  }
+
+  // Số liệu từng tướng của một trận trong lịch sử
+  if (key === "profile.getfightdetail") {
+    const entry = loadProfile(conn, playerId).Fights.find(f => f.K === Number(args?.[0]));
+    const detail = entry ? loadDetail(conn, playerId, entry.K) : null;
+    return detail ? ok({ Detail: detail }) : err("Trận này không còn lưu số liệu");
   }
 
   if (key === "profile.sharefight") {

@@ -242,7 +242,7 @@ export function captureLedger(conn, src, buf) {
 
       if (qStr === undefined) {
         qStr = isRpc && args != null
-          ? (/^rpc:Player\.Login/i.test(srcStr) ? "[đã ẩn: chứa token đăng nhập]" : safeJsonTrunc(args, MAX_ARGS_LEN))
+          ? (/^rpc:Player\.Login/i.test(srcStr) ? "[đã ẩn: chứa token đăng nhập]" : safeJsonTrunc(Array.isArray(args) && /^rpc:Profile\.FightDone/i.test(srcStr) ? args.slice(0, 4) : args, MAX_ARGS_LEN))
           : "";
       }
 

@@ -17,6 +17,7 @@ local METRICS = {
     {
         key       = "dmg",
         label     = "Sát thương",
+        upper     = "SÁT THƯƠNG",
         barImg    = "fb_78.png",
         barColor  = cc.c4b(214, 46, 40, 255),
         valColor  = cc.c3b(192, 34, 28),
@@ -24,6 +25,7 @@ local METRICS = {
     {
         key       = "heal",
         label     = "Hồi phục",
+        upper     = "HỒI PHỤC",
         barImg    = "sy_50.png",
         barColor  = cc.c4b(36, 178, 86, 255),
         valColor  = cc.c3b(20, 134, 58),
@@ -31,6 +33,7 @@ local METRICS = {
     {
         key       = "tank",
         label     = "Gánh chịu",
+        upper     = "GÁNH CHỊU",
         barImg    = "sc_12.png",
         barColor  = cc.c4b(226, 154, 26, 255),
         valColor  = cc.c3b(176, 102, 8),
@@ -901,6 +904,7 @@ function BattleStatsLayer:ctor(params)
     self.mIsWin = params.isWin
     self.mAllyName = tostring(params.allyName or (NetworkResData and NetworkResData:getPlayerInfo() and NetworkResData:getPlayerInfo().PlayerName) or "Phe Ta")
     self.mEnemyName = tostring(params.enemyName or "Đội Địch")
+    self.mFooter = params.footer -- { text = "...", buttons = { { text = "...", action = function } } }
     self.mCurMetric = params.initialMetric or "dmg"
     self.mRoundNums = getSortedRoundNums(self.mStats)
     self.mHasRounds = (#self.mRoundNums > 0)
@@ -956,6 +960,7 @@ function BattleStatsLayer:ctor(params)
 
     self:initHeader()
     self:initColumns()
+    if self.mFooter then self:initFooter() end
     self:refreshView()
 end
 
@@ -981,11 +986,9 @@ function BattleStatsLayer:initHeader()
     if infoStr ~= "" then
         local infoLbl = ui.newLabel({
             text         = infoStr,
-            size         = 24,
+            size         = 25,
             font         = _FONT_PANGWA,
-            color        = statusColor,
-            needOutLine  = true,
-            outlineColor = ColorList.ccOutline,
+            color        = statusColor, -- nền kem sáng nên không viền đen
         })
         infoLbl:setAnchorPoint(cc.p(0, 0.5))
         infoLbl:setPosition(cc.p(28, headerY))
@@ -1043,7 +1046,7 @@ function BattleStatsLayer:initColumns()
     local topBaseY = self.mHasRounds and (h - 170) or (h - 124)
     local hdrH = 34
     local colTopY = topBaseY - math.floor(hdrH * 0.5)
-    local listY = 18
+    local listY = self.mFooter and 72 or 18
     local listH = (topBaseY - hdrH - 6) - listY
 
     local padSide = 22
@@ -1189,6 +1192,107 @@ function BattleStatsLayer:initColumns()
     roundsContainer:addChild(self.mRoundsList)
 end
 
+-- Dòng dưới cùng của bảng Chi Tiết: thông tin trận bên trái, nút bên phải
+function BattleStatsLayer:initFooter()
+    local w = self.mBgSize.width
+    addRoundedBox(self.mBgSprite, 22, 64, w - 44, 2, 1, c4f(158, 122, 80, 145), 0, nil)
+    local x = w - 22
+    for i = #(self.mFooter.buttons or {}), 1, -1 do
+        local info = self.mFooter.buttons[i]
+        local btn = createRoundedPillButton(info.text, 150, 42, 21, info.action)
+        btn:setPosition(cc.p(x - 75, 36))
+        self.mBgSprite:addChild(btn)
+        x = x - 162
+    end
+    local lbl = ui.newLabel({
+        text  = tostring(self.mFooter.text or ""),
+        size  = 20,
+        font  = _FONT_PANGWA,
+        color = cc.c3b(68, 50, 32),
+    })
+    lbl:setAnchorPoint(cc.p(0, 0.5))
+    lbl:setPosition(cc.p(28, 36))
+    local maxW = x - 40
+    if lbl:getContentSize().width > maxW then
+        lbl:setScale(maxW / lbl:getContentSize().width)
+    end
+    self.mBgSprite:addChild(lbl)
+end
+
+-- Gói số liệu trận thành mảng ngắn để máy chủ lưu. Thứ tự các ô phải khớp cleanDetail trong js_backend/fight_replay.js
+function BattleStatsLayer.packStats(stats)
+    if type(stats) ~= "table" then return nil end
+    local function int(v) return math.floor(tonumber(v) or 0) end
+    local H, idx = {}, { {}, {} }
+    for side, bucket in ipairs({ stats.ally or {}, stats.enemy or {} }) do
+        local list = collectEntries(bucket)
+        sortEntries(list, "dmg")
+        for _, e in ipairs(list) do
+            local kind = (e.isDot and 3) or (e.isPet and 2) or (e.isBoss and 1) or 0
+            H[#H + 1] = { side - 1, int(e.posId), int(e.heroId), tostring(e.name or ""), int(e.quality), int(e.tupo), int(e.fashionModelId), kind, int(e.stageIdx), int(e.dmg), int(e.heal), int(e.tank) }
+            idx[side][e.key] = #H
+        end
+    end
+    if #H == 0 then return nil end
+    local B = {}
+    for _, r in ipairs(getSortedRoundNums(stats)) do
+        if #B >= 60 then break end
+        local ro = stats.byRound[r]
+        local row = { int(r), int(ro.stageIdx), int(ro.stageRound) }
+        for side, bucket in ipairs({ ro.ally or {}, ro.enemy or {} }) do
+            for key, e in pairs(bucket) do
+                local i = idx[side][key]
+                if i then
+                    row[#row + 1] = i
+                    row[#row + 1] = int(e.dmg)
+                    row[#row + 1] = int(e.heal)
+                    row[#row + 1] = int(e.tank)
+                end
+            end
+        end
+        B[#B + 1] = row
+    end
+    return { R = int(stats.rounds), G = int(stats.stages), H = H, B = B }
+end
+
+-- Dựng lại bảng số liệu từ dữ liệu máy chủ đã lưu
+function BattleStatsLayer.unpackStats(d)
+    if type(d) ~= "table" or type(d.H) ~= "table" then return nil end
+    local stats = { stages = tonumber(d.G) or 1, rounds = tonumber(d.R) or 0, ally = {}, enemy = {}, byRound = {}, roundOrder = {} }
+    for i, h in ipairs(d.H) do
+        local kind = tonumber(h[8]) or 0
+        local bucket = tonumber(h[1]) == 1 and stats.enemy or stats.ally
+        bucket[i] = {
+            key = i, posId = h[2], heroId = h[3], name = h[4], quality = h[5], tupo = h[6], fashionModelId = h[7], stageIdx = h[9],
+            isBoss = kind == 1, isPet = kind >= 2, isDot = kind == 3, dmg = h[10], heal = h[11], tank = h[12],
+        }
+    end
+    for _, row in ipairs(type(d.B) == "table" and d.B or {}) do
+        local r = tonumber(row[1]) or 0
+        local ro = {
+            round = r, stageIdx = row[2], stageRound = row[3], ally = {}, enemy = {},
+            allyTotals = { dmg = 0, heal = 0, tank = 0 }, enemyTotals = { dmg = 0, heal = 0, tank = 0 },
+        }
+        for p = 4, #row - 3, 4 do
+            local i = tonumber(row[p])
+            local isAlly = stats.ally[i] ~= nil
+            local base = stats.ally[i] or stats.enemy[i]
+            if base then
+                local e = { key = i, posId = base.posId, stageIdx = base.stageIdx, dmg = row[p + 1], heal = row[p + 2], tank = row[p + 3] }
+                local bucket = isAlly and ro.ally or ro.enemy
+                local totals = isAlly and ro.allyTotals or ro.enemyTotals
+                bucket[i] = e
+                totals.dmg = totals.dmg + (tonumber(e.dmg) or 0)
+                totals.heal = totals.heal + (tonumber(e.heal) or 0)
+                totals.tank = totals.tank + (tonumber(e.tank) or 0)
+            end
+        end
+        stats.byRound[r] = ro
+        stats.roundOrder[#stats.roundOrder + 1] = r
+    end
+    return stats
+end
+
 function BattleStatsLayer:refreshView()
     local meta = getMetricMeta(self.mCurMetric)
     local key = meta.key
@@ -1207,7 +1311,7 @@ function BattleStatsLayer:refreshView()
 
     if isOverview then
         if self.mOvCenterLbl then
-            self.mOvCenterLbl:setString("THEO HIỆP · " .. string.upper(meta.label))
+            self.mOvCenterLbl:setString("THEO HIỆP · " .. meta.upper)
         end
 
         local globalRoundMax = 1
@@ -1560,7 +1664,7 @@ function BattleStatsLayer.createInlinePanel(params)
         roundsContainer:setVisible(isOverview)
 
         if isOverview then
-            ovCenterLbl:setString("THEO HIỆP · " .. string.upper(meta.label))
+            ovCenterLbl:setString("THEO HIỆP · " .. meta.upper)
             local globalRoundMax = 1
             local peakRoundNum = nil
             local peakRoundSum = 0
