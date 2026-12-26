@@ -84,6 +84,10 @@ function XzyyMainScene:createUi()
             --妖灵商店
             normalImage   = "xzyy_37.png",
             clickAction = function()
+                -- Bỏ qua nếu chưa nhận dữ liệu từ server
+                if self.mMaxStar == nil or self.mFeats == nil then
+                    return
+                end
 
 --                game.replaceScene(require("NewXZYY.XzyyStoreScene").new({maxStar = self.mMaxStar,storeInfor = self.mShopInfor, feats = self.mFeats}), "CCtransitionCrossFade", 0);
                 local tempLayer  = require("NewXZYY.XzyyStoreScene").new({maxStar = self.mMaxStar,

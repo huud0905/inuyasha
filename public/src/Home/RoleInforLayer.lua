@@ -981,7 +981,7 @@ function RoleInforLayer:buildFightTab(node)
     if #fights == 0 then
         local emptyLabel = newText(node, TR("Chưa có trận nào.\nCác trận Quyết Đấu, Võ Đấu và PvP Liên Server\ntừ bây giờ sẽ được lưu ở đây."), 896, 300, 19, cc.c3b(240, 240, 250), false)
         emptyLabel:setAnchorPoint(cc.p(0.5, 0.5))
-        emptyLabel:setTextAlignment(ui.TEXT_ALIGN_CENTER)
+        if emptyLabel.setHorizontalAlignment then emptyLabel:setHorizontalAlignment(ui.TEXT_ALIGN_CENTER) end
     else
         local listView = ccui.ListView:create()
         listView:setDirection(ccui.ScrollViewDir.vertical)

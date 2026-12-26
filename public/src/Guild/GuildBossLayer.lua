@@ -149,6 +149,7 @@ function GuildBossLayer:createButton( ... )
         position = cc.p(465,80),
         visible = true,
         clickAction = function()
+            if self.mBaseInfo.FightCount == nil then return end
             if GuildConfig.items[1].bossBattleNum <= self.mBaseInfo.FightCount then
                 ui.showFlashView({parent = self,text = TR("今日挑战次数已用完!")})
                 return

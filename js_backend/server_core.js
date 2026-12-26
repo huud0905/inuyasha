@@ -65,6 +65,7 @@ function dailyResetBattleNodes(conn, player_id) {
 }
 
 import { isQaBlockedModule, qaOnLogin, qaRefresh } from "./qa_accounts.js";
+import { closedFeatureMessage } from "./closed_feature_gate.js";
 import { compensateLostZhenjue } from "./zhenjue_compensation.js";
 import { ledgerBegin, ledgerFlush, ledgerInvestBegin, ledgerSetSource, ledgerSnapshot } from "./resource_ledger.js";
 
@@ -1341,6 +1342,16 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         statusCode: 200,
         data: formatRpcResponse({}, null, -1, "Tài khoản QA không dùng được tính năng này (để đảm bảo ẩn hoàn toàn)."),
       };
+    }
+
+    if (player_id) {
+      const closedMsg = closedFeatureMessage(conn, key);
+      if (closedMsg) {
+        return {
+          statusCode: 200,
+          data: formatRpcResponse({}, null, -1, closedMsg),
+        };
+      }
     }
 
     // Per-server maintenance check

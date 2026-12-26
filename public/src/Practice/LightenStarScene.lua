@@ -699,7 +699,7 @@ function LightenStarScene:playAni(callBack)
         loop = false,
         endRelease = true,
         endListener = function( ... )
-            -- body
+            if tolua.isnull(self) then return end -- Màn hình có thể đã đóng
             for k,v in pairs(curveNodeVec) do
                 local p1 = slotPosVec[k]
                 local p3 = k == 6 and slotPosVec[1] or slotPosVec[k + 1]
@@ -1568,6 +1568,8 @@ function LightenStarScene:lightStar(bt,funcStr)
     local lv = NetworkResData:getPlayerInfo(true).Gold
     --找到玩家的星数
     local starCount = battleStarCount
+    -- Chưa có phản hồi server
+    if starCount == nil or targetStarInfo.needStar == nil then return end
     if starCount < targetStarInfo.needStar then
         --ui.showFlashView({parent = self, text = TR("战役星数不足"),})
         --星数不足弹出提示是否跳转到战役

@@ -121,6 +121,12 @@ end
 
 --- 普通战役战斗结算请求
 function BattleSettleLayer:requestFightResult()
+    -- Bị đăng xuất giữa trận: không còn thông tin ải, bỏ màn kết quả để không kẹt vòng chờ
+    if not self.mFightNodeInfo or not self.mFightNodeInfo.chapter or not self.mFightNodeInfo.nodeInfo then
+        self:runAction(cc.CallFunc:create(function() self:removeFromParent() end))
+        return
+    end
+
     --[[
         @参数顺序说明:
         Int32:章节模型Id

@@ -33,6 +33,7 @@ function ChatLayer:ctor(param)
     self.mIsGuildLayer = param and param.guild
 
     self:requestBlacklist(function ( ... )
+        if tolua.isnull(self) then return end
         if param and param.mini then
             self:createMiniChatUI()
         elseif param and param.guild then -- 公会界面聊天 传入界面大小pageViewSize

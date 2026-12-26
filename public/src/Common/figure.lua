@@ -21,6 +21,24 @@ figure = {}
 --                                  @parentNode 父结点)
 --params.buttonAction 	按钮事件（通ContrlButton的clickAction）
 --params.shadow 		是否有阴影
+-- Xử lý chuyển đổi bounding box về không gian node trên native client
+local function getBoundingBoxInNodeSpace(node)
+    local rect = node:getBoundingBox()
+    if not _G.__INU_NATIVE_CPP__ then
+        return rect
+    end
+    local px, py = node:getPosition()
+    local sx, sy = node:getScaleX(), node:getScaleY()
+    if sx == 0 or sy == 0 then
+        return rect
+    end
+    local x1 = (rect.x - px) / sx
+    local x2 = (rect.x + rect.width - px) / sx
+    local y1 = (rect.y - py) / sy
+    local y2 = (rect.y + rect.height - py) / sy
+    return cc.rect(math.min(x1, x2), math.min(y1, y2), math.abs(x2 - x1), math.abs(y2 - y1))
+end
+
 function figure.createFigure(params)
     require("ComBattle.SkeletonAnimation")
     --创建形象
@@ -64,10 +82,6 @@ end
 
 --是否可以点击
 if(params.clickAction) then
---获取包围盒
-local function getBoundingBoxInNodeSpace(node)
-return node:getBoundingBox()
-end
 -- 截获点击事件.
 local touchLayer = cc.Layer:create()
 
@@ -119,7 +133,7 @@ if (params.buttonAction) then
     })
     node:addChild(pButton)
     performWithDelay(pButton , function(time)
-    local rect = node:getBoundingBox()
+    local rect = getBoundingBoxInNodeSpace(node)
     pButton:setScale9Enabled(true)
     pButton:setContentSize(cc.size(rect.width, rect.height))
     pButton:setPosition(cc.p(rect.x + rect.width/2 ,rect.y + rect.height/2))

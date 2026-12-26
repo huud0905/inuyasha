@@ -2168,6 +2168,7 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
     if (key.includes("getinfo")) return ok(state);
 
     if (key.includes("refreshtgoodslist")) {
+        if (tier === "svip") return err("Shop này làm mới lúc 0 giờ mỗi ngày");
         let payment = data.length > 0 ? Number(data[0]) : 1;
         if (![1, 2, 3].includes(payment)) return err("Phương thức làm mới không hợp lệ");
         const free = integer(get(state, "FreeCount", 0));

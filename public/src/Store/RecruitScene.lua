@@ -1091,7 +1091,9 @@ function RecruitScene:addMaoPaoEffect(parent)
             endRelease = true,
             speed = math.random(1.0, 1.8),
             endListener = function()
-                self.bubbling()
+                if not tolua.isnull(self) and self.bubbling then
+                    self.bubbling()
+                end
             end
         })
     end
@@ -1233,6 +1235,7 @@ end
 
 function RecruitScene:responseEquipInfo(response)
     LoadingWait:ends()
+    if tolua.isnull(self) then return end
     if response and response.Status == 0 then
         self.mEnterEquipLayer = true
         self.mGetStoneCoolTime = response.Value.LastFreeCallTime - response.TimeTick

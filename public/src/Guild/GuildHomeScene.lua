@@ -841,7 +841,9 @@ function GuildHomeScene:requestGuildInfo()
                 TimeTick = res.TimeTick,
             })
 
-            self:refreshView()
+            if not tolua.isnull(self) then
+                self:refreshView()
+            end
         end
     end)
 end

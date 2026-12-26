@@ -211,9 +211,9 @@ function LevelPlanLayer:newPlanView()
             text= model.state == 2 and TR("已购买") or TR("购买"),
             clickAction= function(sender, event)
                 if self.params.player.Vip < self.model.vip then
-                    self.parent:addChild(require("Store.RechargeHintLayer").new({
+                    cc.Director:getInstance():getRunningScene():addChild(require("Store.RechargeHintLayer").new({
                         title = TR("会员等级不足")
-                    }))
+                    }), 256)
                 elseif self.params.player.Lv < model.LV then
                     ui.showFlashView(TR("等级不足"))
                 elseif model.state == 2 then

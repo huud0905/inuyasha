@@ -1862,6 +1862,7 @@ function HeroUpdateScene:createWarfare( ... )
         end)
     end
 
+    local createEffect
     local function requestWarfareMax()
         requestWarfaceOpreate("LvUpMax", function(retVal)
             local stepsDone = tonumber(retVal and retVal.Value and retVal.Value.StepsDone) or 0
@@ -1894,7 +1895,7 @@ function HeroUpdateScene:createWarfare( ... )
         end)
     end
 
-    local function createEffect( ... )
+    createEffect = function( ... )
         ui.newEffect({
             parent = leftLayer,
             effectName = "effect_ui_renwutupo",
